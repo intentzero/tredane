@@ -146,6 +146,30 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
     expect(isGreetingOnly('oi, quero marcar')).toBe(false)
   })
 
+  it('staging 05/12/2026: cumprimentos encadeados e apresentação continuam a ser só cumprimento', () => {
+    for (const text of [
+      'Oi, boa tarde',
+      'Oi, boa tarde!',
+      'Olá, bom dia, tudo bem?',
+      'Boa noite, tudo bem?',
+      'Oi, boa tarde! Sou a Carla',
+      'Bom dia, aqui é a Ana',
+      'Oi! Meu nome é Joana',
+      'Oi, tudo bem? Sou a Maria Clara',
+    ]) {
+      expect(isGreetingOnly(text), text).toBe(true)
+    }
+    for (const text of [
+      'Oi, boa tarde, quero marcar',
+      'Boa tarde, limpeza de pele',
+      'Oi, sou a Carla e quero saber o preço',
+      'Oi, boa tarde, tem horário amanhã?',
+      'Sou a Carla',
+    ]) {
+      expect(isGreetingOnly(text), text).toBe(false)
+    }
+  })
+
   it('TRE-60: «Boa tarde» + serviço nomeado não é WHEN (não encaminha a agendar)', () => {
     expect(route('Boa tarde, limpeza de pele')).toBeNull()
     expect(route('Boa noite, massagem')).toBeNull()
