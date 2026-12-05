@@ -28,7 +28,13 @@ describe('resumo do Início', () => {
       const empty = homeSummaryOp(db, caller, clock)
       expect(empty.today).toBe('2026-12-11')
       expect(empty.weekStart).toBe('2026-12-07')
-      expect(empty.needsYou).toEqual({ pendingPix: 0, presenceAwaiting: 0 })
+      expect(empty.needsYou).toEqual({
+        pendingPix: 0,
+        nextPix: null,
+        presenceAwaiting: 0,
+        nextPresence: null,
+      })
+      expect(empty.assistantToday.handlingNow).toBeNull() // IA desligada
       expect(empty.clinic).toEqual({
         whatsapp: 'disconnected',
         pix: 'disconnected',
@@ -99,7 +105,8 @@ describe('resumo do Início', () => {
           now,
           now,
         )
-      charge('awaiting_payment', 5000, { expiresAt: now + H })
+      charge('awaiting_payment', 5000, { expiresAt: now + 2 * H })
+      charge('awaiting_payment', 4000, { expiresAt: now + H }) // vence primeiro
       charge('awaiting_payment', 5000, { expiresAt: now - H }) // vencido
       charge('paid', 5000, { paidAt: monday + 9 * H })
       charge('paid', 7000, { paidAt: now - H })
@@ -123,12 +130,43 @@ describe('resumo do Início', () => {
       appt(lastSunday + 10 * H, { attendance: 'no_show' }) // semana passada
       appt(monday + 11 * H, { attendance: 'arrived' })
       appt(now + 24 * H, { presence: 'asked' })
+      db.run(
+        `UPDATE appointments SET contact_label = 'Renata Fictícia', presence_deadline_at = ?
+          WHERE tenant_id = ? AND presence_state = 'asked' AND starts_at > ?`,
+        now + 8 * H,
+        tenantId,
+        now,
+      )
       appt(now - H, { presence: 'asked' }) // já começou
       appt(now + 48 * H, { presence: 'confirmed' })
 
+      db.run(`UPDATE clinic_settings SET ai_assist_enabled = 1 WHERE tenant_id = ?`, tenantId)
+      // Uma das duas conversas passa à equipe: a assistente fica com a outra.
+      db.run(
+        `UPDATE conversations SET assignee_clerk_user_id = 'user_synth_owner_a' WHERE tenant_id = ? AND id = ?`,
+        tenantId,
+        convs[1]!.id,
+      )
+
       const s = homeSummaryOp(db, caller, clock)
-      expect(s.needsYou).toEqual({ pendingPix: 1, presenceAwaiting: 1 })
-      expect(s.assistantToday).toEqual({ conversationsAnswered: 1, webBookings: 1 })
+      expect(s.needsYou.pendingPix).toBe(2)
+      expect(s.needsYou.nextPix).toEqual({
+        contactLabel: 'Cliente',
+        amountCents: 4000,
+        startsAt: null,
+        expiresAt: now + H,
+      })
+      expect(s.needsYou.presenceAwaiting).toBe(1)
+      expect(s.needsYou.nextPresence).toEqual({
+        contactLabel: 'Renata Fictícia',
+        startsAt: now + 24 * H,
+        deadlineAt: now + 8 * H,
+      })
+      expect(s.assistantToday).toEqual({
+        conversationsAnswered: 1,
+        webBookings: 1,
+        handlingNow: 1,
+      })
       expect(s.week).toEqual({ signalsPaidCount: 2, signalsPaidCents: 12000, noShows: 1 })
     } finally {
       close()

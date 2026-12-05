@@ -15418,6 +15418,27 @@ button.panel-auth-inline-link {
   background: var(--color-danger-tint);
 }
 
+/* O próximo livre do dia, entre as marcações (M-93). */
+.inicio-free-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-line-border);
+  background: var(--color-surface-sunken);
+}
+
+.inicio-free-row .inicio-agenda-time {
+  color: var(--color-text-secondary);
+}
+
+.inicio-free-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+
 /* Assistente hoje. */
 .inicio-card--ai {
   background: var(--color-ai-tint);

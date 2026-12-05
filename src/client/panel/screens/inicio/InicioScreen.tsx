@@ -6,8 +6,9 @@
  * de hoje, as etapas do Acompanhamento e a configuração da clínica. Qualquer
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
+import { useUser } from '@clerk/react'
 import { Check, ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
   AgendaAppointmentItem,
@@ -19,8 +20,18 @@ import type {
   PipelineListResponse,
 } from '../../api'
 import { useAuthSession } from '../../auth/AuthContext'
+import { staffFirstNameFromDisplay, synthStaffFirstName } from '../../auth/staffDisplayName'
 import { useClinicTimezone } from '../../clinicTimezone'
-import { useInboxRealtime } from '../../realtime/InboxRealtime'
+import {
+  InboxRealtimeProvider,
+  isAcompanhamentoEvent,
+  isInboxEvent,
+  isScheduleEvent,
+  useInboxRealtime,
+} from '../../realtime/InboxRealtime'
+import type { RealtimeServerEvent } from '../../realtime/connection'
+import { freeSlotsOfDay } from '../agenda/freeSlots'
+import { shortName } from '../agenda/dayList'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useTenant } from '../../tenant/TenantContext'
@@ -29,11 +40,14 @@ import {
   agendaHeadline,
   appointmentTag,
   civilToday,
+  dayAndTime,
+  dueLabel,
   formatBrl,
   formatClock,
   formatToday,
   greeting,
   joinNames,
+  nextFreeSlot,
   waitLabel,
 } from './inicioModel'
 
@@ -81,18 +95,44 @@ function go(route: PanelRoute) {
   }
 }
 
+/** O Início ouve conversas, agenda e Acompanhar (§6.2). */
+function isHomeEvent(event: RealtimeServerEvent): boolean {
+  return isInboxEvent(event) || isScheduleEvent(event) || isAcompanhamentoEvent(event)
+}
+
+/** Só montar dentro de ClerkProvider (AUTH_MODE=clerk). */
+function ClerkFirstName({ children }: { children: (name: string | null) => ReactNode }) {
+  const { user } = useUser()
+  return <>{children(staffFirstNameFromDisplay(user?.firstName, user?.fullName))}</>
+}
+
 export function InicioScreen({ tenantId }: { tenantId: string }) {
-  const { api } = useAuthSession()
+  const { api, authMode, clerkUserId } = useAuthSession()
   const { generation, active } = useTenant()
   if (!api) return null
   const role = active.phase === 'ready' ? active.context.role : null
-  return (
+  const content = (name: string | null) => (
     <InicioContent
       api={api}
       tenantId={tenantId}
       generation={generation}
       isOwner={role === 'owner'}
+      firstName={name}
     />
+  )
+  return (
+    <InboxRealtimeProvider
+      tenantId={tenantId}
+      api={api}
+      generation={generation}
+      acceptEvent={isHomeEvent}
+    >
+      {authMode === 'clerk' ? (
+        <ClerkFirstName>{(name) => content(name ?? synthStaffFirstName(clerkUserId))}</ClerkFirstName>
+      ) : (
+        content(synthStaffFirstName(clerkUserId))
+      )}
+    </InboxRealtimeProvider>
   )
 }
 
@@ -101,12 +141,15 @@ export function InicioContent({
   tenantId,
   generation,
   isOwner,
+  firstName = null,
   now: nowProp,
 }: {
   api: PanelApi
   tenantId: string
   generation: number
   isOwner: boolean
+  /** Primeiro nome de quem está logada; sem nome, a saudação fica só «Boa tarde». */
+  firstName?: string | null
   /** Testes: relógio fixo. */
   now?: number
 }) {
@@ -190,7 +233,9 @@ export function InicioContent({
       ) : null}
 
       <div className="inicio-hello">
-        <p className="inicio-greeting">{greeting(timezone, now)}</p>
+        <p className="inicio-greeting">
+          {firstName ? `${greeting(timezone, now)}, ${firstName}` : greeting(timezone, now)}
+        </p>
         <p className="inicio-date">{formatToday(timezone, now)}</p>
       </div>
 
@@ -203,6 +248,7 @@ export function InicioContent({
               tenantId={tenantId}
               summary={summary.state}
               inbox={inbox.state}
+              timezone={timezone}
               now={now}
               onRetry={() => {
                 summary.reload()
@@ -292,12 +338,14 @@ function NeedsYouCard({
   tenantId,
   summary,
   inbox,
+  timezone,
   now,
   onRetry,
 }: {
   tenantId: string
   summary: Block<HomeSummary>
   inbox: Block<InboxListResponse>
+  timezone: string
   now: number
   onRetry: () => void
 }) {
@@ -355,19 +403,33 @@ function NeedsYouCard({
     })
   }
   if (s.pendingPix > 0) {
+    const p = s.nextPix
     rows.push({
       key: 'pix',
       title: s.pendingPix === 1 ? '1 sinal aguarda o Pix' : `${s.pendingPix} sinais aguardam o Pix`,
+      detail: p
+        ? [
+            p.contactLabel,
+            formatBrl(p.amountCents),
+            p.startsAt !== null ? dayAndTime(p.startsAt, timezone, now) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : undefined,
+      trail: p?.expiresAt != null ? dueLabel('vence', p.expiresAt, timezone, now) : undefined,
       route: agendaRoute,
     })
   }
   if (s.presenceAwaiting > 0) {
+    const p = s.nextPresence
     rows.push({
       key: 'presence',
       title:
         s.presenceAwaiting === 1
           ? '1 presença sem resposta'
           : `${s.presenceAwaiting} presenças sem resposta`,
+      detail: p ? `${p.contactLabel} · ${dayAndTime(p.startsAt, timezone, now)}` : undefined,
+      trail: p?.deadlineAt != null ? dueLabel('prazo', p.deadlineAt, timezone, now) : undefined,
       route: agendaRoute,
     })
   }
@@ -382,7 +444,12 @@ function NeedsYouCard({
           <h2 id="inicio-emdia" className="inicio-card-title">
             Tudo em dia
           </h2>
-          <p className="inicio-card-sub">Nenhuma conversa espera por você.</p>
+          <p className="inicio-card-sub">
+            Nenhuma conversa espera por você.
+            {summary.data.assistantToday.handlingNow
+              ? ` A assistente atende ${summary.data.assistantToday.handlingNow} agora.`
+              : ''}
+          </p>
         </div>
       </section>
     )
@@ -500,6 +567,48 @@ function AgendaCard({
   } else {
     const appts = state.data.appointments.filter((a) => a.status === 'confirmed')
     const upcoming = appts.filter((a) => a.endsAt > now).slice(0, 3)
+    const free = nextFreeSlot(freeSlotsOfDay(state.data.availability, today), now)
+    const freeRoute: PanelRoute | null = free
+      ? {
+          kind: 'area',
+          area: 'agenda',
+          tenantId,
+          section: 'agendar',
+          date: today,
+          time: formatClock(free.startsAt, timezone).padStart(5, '0'),
+          professionalId: free.professionalId,
+        }
+      : null
+    const freeRow =
+      free && freeRoute ? (
+        <li className="inicio-free-row">
+          <span className="inicio-agenda-time">{formatClock(free.startsAt, timezone)}</span>
+          <span className="inicio-free-text">
+            Livre até {formatClock(free.endsAt, timezone)} · {shortName(free.professionalName)}
+          </span>
+          <a
+            className="panel-btn-secondary inicio-marcar"
+            href={panelHref(freeRoute)}
+            onClick={go(freeRoute)}
+            aria-label={`Marcar às ${formatClock(free.startsAt, timezone)} com ${shortName(free.professionalName)}`}
+          >
+            + Marcar
+          </a>
+        </li>
+      ) : null
+    // O livre entra na lista pela ordem da hora, entre as marcações.
+    const rows: ReactNode[] = []
+    let freePlaced = false
+    for (const a of upcoming) {
+      if (freeRow && !freePlaced && free && free.startsAt < a.startsAt) {
+        rows.push(<Fragment key="free">{freeRow}</Fragment>)
+        freePlaced = true
+      }
+      rows.push(
+        <AgendaRow key={a.id} tenantId={tenantId} today={today} timezone={timezone} now={now} a={a} />,
+      )
+    }
+    if (freeRow && !freePlaced) rows.push(<Fragment key="free">{freeRow}</Fragment>)
     body = (
       <>
         <p className="inicio-card-sub">
@@ -507,16 +616,12 @@ function AgendaCard({
             ? 'Nenhuma marcação hoje.'
             : agendaHeadline(appts, now, timezone)}
         </p>
-        {upcoming.length > 0 ? (
-          <ul className="inicio-agenda-list">
-            {upcoming.map((a) => (
-              <AgendaRow key={a.id} tenantId={tenantId} today={today} timezone={timezone} now={now} a={a} />
-            ))}
-          </ul>
-        ) : null}
-        <a className="panel-btn-secondary inicio-marcar" href={panelHref(marcar)} onClick={go(marcar)}>
-          + Marcar
-        </a>
+        {rows.length > 0 ? <ul className="inicio-agenda-list">{rows}</ul> : null}
+        {free ? null : (
+          <a className="panel-btn-secondary inicio-marcar" href={panelHref(marcar)} onClick={go(marcar)}>
+            + Marcar
+          </a>
+        )}
       </>
     )
   }

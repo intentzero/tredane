@@ -110,3 +110,59 @@ export function appointmentTag(a: AgendaAppointmentItem, now: number): Appointme
   }
   return null
 }
+
+/** «hoje 15:00», «amanhã 9:00», «sexta 10:00», «12/12 10:00». */
+export function dayAndTime(ms: number, timeZone: string, now: number): string {
+  const day = civilToday(timeZone, ms)
+  const today = civilToday(timeZone, now)
+  const diff = Math.round(
+    (Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) -
+      Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))) /
+      86_400_000,
+  )
+  const time = formatClock(ms, timeZone)
+  if (diff === 0) return `hoje ${time}`
+  if (diff === 1) return `amanhã ${time}`
+  if (diff > 1 && diff < 7) {
+    const wd = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'long' })
+      .format(new Date(ms))
+      .replace(/-feira$/, '')
+    return `${wd} ${time}`
+  }
+  return `${day.slice(8, 10)}/${day.slice(5, 7)} ${time}`
+}
+
+/** Prazo curto: «vence em 18 min» até 1 h, depois «vence 18:00». */
+export function dueLabel(prefix: string, at: number, timeZone: string, now: number): string {
+  const min = Math.ceil((at - now) / 60_000)
+  if (min <= 60) return `${prefix} em ${Math.max(1, min)} min`
+  const sameDay = civilToday(timeZone, at) === civilToday(timeZone, now)
+  return `${prefix} ${sameDay ? formatClock(at, timeZone) : dayAndTime(at, timeZone, now)}`
+}
+
+export type NextFree = {
+  professionalId: string
+  professionalName: string
+  /** Primeiro minuto livre, já arredondado ao quarto de hora seguinte. */
+  startsAt: number
+  endsAt: number
+}
+
+const QUARTER = 15 * 60_000
+
+/** O próximo livre do dia com pelo menos 30 min, a partir de agora. */
+export function nextFreeSlot(
+  slots: ReadonlyArray<{ professionalId: string; professionalName: string; startsAt: number; endsAt: number }>,
+  now: number,
+): NextFree | null {
+  const from = Math.ceil(now / QUARTER) * QUARTER
+  let best: NextFree | null = null
+  for (const s of slots) {
+    const start = Math.max(s.startsAt, from)
+    if (s.endsAt - start < 30 * 60_000) continue
+    if (!best || start < best.startsAt) {
+      best = { professionalId: s.professionalId, professionalName: s.professionalName, startsAt: start, endsAt: s.endsAt }
+    }
+  }
+  return best
+}

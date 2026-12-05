@@ -3485,8 +3485,20 @@ export type HomeSummary = {
   timezone: string
   today: string
   weekStart: string
-  needsYou: { pendingPix: number; presenceAwaiting: number }
-  assistantToday: { conversationsAnswered: number; webBookings: number }
+  needsYou: {
+    pendingPix: number
+    /** O sinal que vence primeiro. */
+    nextPix: { contactLabel: string; amountCents: number; startsAt: number | null; expiresAt: number | null } | null
+    presenceAwaiting: number
+    /** A presença com o prazo mais próximo. */
+    nextPresence: { contactLabel: string; startsAt: number; deadlineAt: number | null } | null
+  }
+  assistantToday: {
+    conversationsAnswered: number
+    webBookings: number
+    /** Conversas que a assistente atende agora; null com a IA desligada. */
+    handlingNow: number | null
+  }
   week: { signalsPaidCount: number; signalsPaidCents: number; noShows: number }
   clinic: {
     whatsapp: 'disconnected' | 'connected' | 'interrupted'

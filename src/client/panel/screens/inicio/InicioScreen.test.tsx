@@ -28,8 +28,24 @@ function summary(over: Partial<HomeSummary> = {}): HomeSummary {
     timezone: 'America/Sao_Paulo',
     today: '2026-12-10',
     weekStart: '2026-12-07',
-    needsYou: { pendingPix: 1, presenceAwaiting: 1 },
-    assistantToday: { conversationsAnswered: 14, webBookings: 4 },
+    needsYou: {
+      pendingPix: 1,
+      // Sábado 12/12 10:00; vence em 18 min.
+      nextPix: {
+        contactLabel: 'Camila Rocha',
+        amountCents: 5000,
+        startsAt: Date.UTC(2026, 11, 12, 13, 0),
+        expiresAt: NOW + 18 * MIN,
+      },
+      presenceAwaiting: 1,
+      // Amanhã 9:00; prazo hoje 18:00.
+      nextPresence: {
+        contactLabel: 'Renata Dias',
+        startsAt: Date.UTC(2026, 11, 11, 12, 0),
+        deadlineAt: Date.UTC(2026, 11, 10, 21, 0),
+      },
+    },
+    assistantToday: { conversationsAnswered: 14, webBookings: 4, handlingNow: 5 },
     week: { signalsPaidCount: 7, signalsPaidCents: 35000, noShows: 2 },
     clinic: { whatsapp: 'connected', pix: 'connected', presenceAskEnabled: false },
     ...over,
@@ -113,6 +129,23 @@ function makeApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
           presence: { state: 'confirmed' } as AgendaAppointmentItem['presence'],
         }),
       ],
+      // Gi livre das 16:30 às 18:00.
+      availability: [
+        {
+          professionalId: 'pro_gi',
+          professionalName: 'Gi Souza',
+          days: [
+            {
+              date: '2026-12-10',
+              openMinutes: 600,
+              busyMinutes: 0,
+              windows: [],
+              free: [{ startsAt: Date.UTC(2026, 11, 10, 19, 30), endsAt: Date.UTC(2026, 11, 10, 21, 0) }],
+              blocks: [],
+            },
+          ],
+        },
+      ],
     })),
     listPipelineOpportunities: vi.fn(async () => ({
       opportunities: [],
@@ -130,7 +163,14 @@ function makeApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
 
 function renderInicio(api: PanelApi, isOwner = true) {
   return render(
-    <InicioContent api={api} tenantId="t" generation={1} isOwner={isOwner} now={NOW} />,
+    <InicioContent
+      api={api}
+      tenantId="t"
+      generation={1}
+      isOwner={isOwner}
+      firstName="Larissa"
+      now={NOW}
+    />,
   )
 }
 
@@ -144,9 +184,13 @@ describe('Início (TEL-14 / DEC-238)', () => {
     expect(screen.getByText('A mais antiga espera há 42 min.')).toBeTruthy()
     expect(screen.getByText('3 esperam a sua resposta')).toBeTruthy()
     expect(screen.getByText('1 sinal aguarda o Pix')).toBeTruthy()
+    expect(screen.getByText(/Camila Rocha · R\$\s?50 · sábado 10:00/)).toBeTruthy()
+    expect(screen.getByText('vence em 18 min')).toBeTruthy()
     expect(screen.getByText('1 presença sem resposta')).toBeTruthy()
+    expect(screen.getByText('Renata Dias · amanhã 9:00')).toBeTruthy()
+    expect(screen.getByText('prazo 18:00')).toBeTruthy()
 
-    expect(screen.getByText('Boa tarde')).toBeTruthy()
+    expect(screen.getByText('Boa tarde, Larissa')).toBeTruthy()
     expect(screen.getByText('Quinta, 10 de dezembro · 14:20')).toBeTruthy()
 
     expect(
@@ -155,6 +199,10 @@ describe('Início (TEL-14 / DEC-238)', () => {
     expect(screen.getByText('Luíza Fernandes')).toBeTruthy()
     expect(screen.getByText('em 40 min')).toBeTruthy()
     expect(screen.getByText('Confirmou')).toBeTruthy()
+    expect(screen.getByText('Livre até 18:00 · Gi')).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: 'Marcar às 16:30 com Gi' }).getAttribute('href'),
+    ).toBe('/c/t/agenda/agendar?date=2026-12-10&time=16%3A30&professionalId=pro_gi')
 
     expect(screen.getByText('conversas respondidas')).toBeTruthy()
     expect(screen.getByText('14')).toBeTruthy()
@@ -174,12 +222,16 @@ describe('Início (TEL-14 / DEC-238)', () => {
       makeApi({
         listInboxConversations: vi.fn(async () => inbox(0, 0)),
         getHomeSummary: vi.fn(async () =>
-          summary({ needsYou: { pendingPix: 0, presenceAwaiting: 0 } }),
+          summary({
+            needsYou: { pendingPix: 0, nextPix: null, presenceAwaiting: 0, nextPresence: null },
+          }),
         ),
       }),
     )
     expect(await screen.findByText('Tudo em dia')).toBeTruthy()
-    expect(screen.getByText('Nenhuma conversa espera por você.')).toBeTruthy()
+    expect(
+      screen.getByText('Nenhuma conversa espera por você. A assistente atende 5 agora.'),
+    ).toBeTruthy()
   })
 
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
