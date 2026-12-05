@@ -1,5 +1,4 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
-import { ptBR } from '@clerk/localizations'
 import { AccountMenu } from '../shell/AccountMenu'
 import { useEffect, type ReactNode } from 'react'
 import { useAuthSession, useClientConfig } from './AuthContext'
@@ -8,6 +7,7 @@ import {
   clerkUserProfileAppearance,
 } from './clerkAppearance'
 import { ClerkLogin } from './ClerkLogin'
+import { clerkLocalization } from './clerkLocalization'
 import { ClerkSignUp } from './ClerkSignUp'
 import { SyntheticLogin } from './SyntheticLogin'
 import { LoadingState, ErrorState } from '../states/StatusScreens'
@@ -63,7 +63,7 @@ export function AuthModeGate({ children }: { children: ReactNode }) {
       <ClerkProvider
         publishableKey={pk}
         afterSignOutUrl="/entrar"
-        localization={ptBR}
+        localization={clerkLocalization}
         appearance={clerkProviderAppearance}
       >
         <ClerkSessionBridge>{children}</ClerkSessionBridge>

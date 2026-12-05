@@ -50,6 +50,7 @@ const clerkSharedElements = {
   headerTitle: 'panel-clerk-title',
   headerSubtitle: 'panel-clerk-subtitle',
   formButtonPrimary: 'panel-clerk-primary',
+  formFieldInput: 'panel-clerk-input',
   footerAction: 'panel-clerk-footer',
   logoBox: 'panel-clerk-logo',
   otpCodeFieldInputs: 'panel-clerk-otp-inputs',

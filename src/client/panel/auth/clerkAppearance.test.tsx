@@ -33,7 +33,9 @@ describe('clerkAppearance', () => {
     expect(block).not.toMatch(/^\s*flex:\s*1\s+1\s+0/m)
     expect(block).toContain('--panel-otp-digit: min(var(--size-control-lg), var(--size-touch))')
     expect(block).toContain('width: var(--panel-otp-digit) !important')
-    expect(block).toContain('height: var(--panel-otp-digit) !important')
+    expect(block).toContain(
+      'height: calc(var(--panel-otp-digit) + var(--space-3)) !important',
+    )
     expect(block).toContain('gap: var(--space-2) !important')
   })
 

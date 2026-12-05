@@ -22,7 +22,7 @@ Cada linha liga um mock a sua especificação. **A especificação manda:** em c
 
 | ID | Arquivo | Tela da spec | Jornadas · Requisitos · Cenários | Mostra | Navega para |
 | --- | --- | --- | --- | --- | --- |
-| M-09 | `Entrar` (interativo) | TEL-08 | JRN-07, JRN-08 · REQ-005 · AC-17 | **Confirmado (Paulo 31/10/2026, «Faz»):** marca horizontal centrada (hero), formulário e «Sem convite?» num único bloco vertical centrado sobre fundo `surface.app` com mancha `primary.tint`. Passo e-mail → código (`autocomplete="one-time-code"`). Tela real: Clerk estilizado (`ClerkLogin`); synthetic alinhado. Desktop: `desktop/Entrar.dc.html` (coluna ~400 px) | M-10 |
+| M-09 | `Entrar` (interativo) | TEL-08 | JRN-07, JRN-08 · REQ-005 · AC-17 | **Confirmado (Paulo 31/10/2026, «Faz»):** marca horizontal centrada (hero), formulário e «Sem convite?» num único bloco vertical centrado sobre fundo `surface.app` com mancha `primary.tint`. Passo e-mail → código (`autocomplete="one-time-code"`). **Confirmado (DEC-237, Paulo 05/12/2026):** «Enviar código», lead «sem senha», e-mail inteiro com «Trocar», seis casas 3 + 3 sobre um único campo, um só lugar para ajuda, erro e reenvio, e «Código confirmado»; o tweak `inicio` mostra os sete estados. Tela real: Clerk estilizado (`ClerkLogin`, textos em `clerkLocalization`); cadastro e synthetic usam `OtpField`. Desktop: `desktop/Entrar.dc.html` (coluna ~400 px) | M-10 |
 | M-10 | `Clinicas` | TEL-08 | JRN-07 · REQ-005 · AC-17 | Escolha da clínica com papel em cada uma; aparece só com mais de uma clínica | M-01 |
 | M-11 | `JanelaFechada` | TEL-01, DEC-040 | JRN-02 · REQ-012 | Fora da janela de 24 h: texto livre **bloqueado**, aviso, **Escolher modelo** | M-12 |
 | M-12 | `Modelos` | TEL-01, DEC-040 | JRN-02 · REQ-012 | Lista de modelos aprovados, campos a preencher, prévia não editável, aviso de custo, **Enviar modelo** | M-11 |
@@ -130,7 +130,7 @@ Cada tela abaixo aparece com **um** estado. Implemente todos:
 | M-02 | Mensagem recebida com anexo não disponível, falha de processamento, conversa encerrada, conversa de outra pessoa, composição de texto em edição |
 | M-04 | Sem horários livres, sem configuração (“A agenda desta clínica ainda não foi configurada”), erro de rede com resultado incerto (reler a agenda antes de tentar de novo), sucesso |
 | M-05 | Cartão “Movendo…”, falha ao mover (volta à coluna e avisa), cartão atualizado por outra sessão (destaque 1,5 s) |
-| M-09 | Código incorreto/expirado, reenvio, e-mail sem convite (sem revelar se há conta) |
+| M-09 | Desenhados no mock (tweak `inicio`, DEC-237): e-mail incompleto, código a ser digitado, incorreto, expirado, reenviado e confirmado. Falta desenhar: e-mail sem convite (sem revelar se há conta) |
 | M-10 | Clínica sem acesso (removida do seletor), troca de clínica em andamento |
 | M-15 | Clínica pronta (sem a faixa de pendência), vários passos pendentes |
 | M-16, M-21, M-22 | Erros de validação por campo, nome duplicado, salvando, salvo; com teclado virtual aberto no celular o rodapé sticky não cobre o campo focado (ver M-64) |

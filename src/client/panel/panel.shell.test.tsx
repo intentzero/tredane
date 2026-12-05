@@ -199,7 +199,7 @@ describe('panel shell (#22)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeTruthy()
     await user.type(screen.getByLabelText('E-mail'), 'renata@exemplo.clinica')
-    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar código' }))
     await user.type(screen.getByLabelText('Código de 6 dígitos'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     await user.click(await screen.findByText('Renata (multi-clínica)'))
