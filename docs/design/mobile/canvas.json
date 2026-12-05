@@ -736,6 +736,15 @@
       "title": "M-88 Clínica: progresso da configuração (Proposto)",
       "is_interactive": false,
       "radius": 32
+    },
+    "AgendaFaixasProfissional.dc.html": {
+      "x": 1880,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-89 Agenda: faixas por profissional como filtro (Proposto)",
+      "is_interactive": true,
+      "radius": 32
     }
   },
   "order": [
@@ -818,7 +827,8 @@
     "ConversasTriagem.dc.html",
     "ConversaContexto.dc.html",
     "AgendaLinhaDoDia.dc.html",
-    "ClinicaProgresso.dc.html"
+    "ClinicaProgresso.dc.html",
+    "AgendaFaixasProfissional.dc.html"
   ],
   "notes": {
     "row1": {
@@ -910,7 +920,7 @@
       "y": 19684,
       "text": "Melhorias de UI/UX do painel (05/12/2026; DEC-231 Confirmado, resto Proposto)",
       "kind": "title1",
-      "maxW": 1800
+      "maxW": 2270
     }
   },
   "designSystems": []

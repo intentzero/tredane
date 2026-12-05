@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda do dia no desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:900px;display:flex;flex-wrap:wrap;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;font-size: 14px">
+
+<nav aria-label="Principal" style="flex:0 0 72px;background:#211339;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0">
+<a href="#conversas" aria-label="Conversas" style="width:44px;height:44px;border-radius: 12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></a>
+<a href="#acompanhar" aria-label="Acompanhar" style="width:44px;height:44px;border-radius: 12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg></a>
+<a href="#agenda" aria-label="Agenda" aria-current="page" style="width:44px;height:44px;border-radius: 12px;display:flex;align-items:center;justify-content:center;color:#FFFFFF;background:#3A2560"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></a>
+<a href="#clientes" aria-label="Clientes" style="width:44px;height:44px;border-radius: 12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg></a>
+<a href="#clinica" aria-label="Clínica" style="width:44px;height:44px;border-radius: 12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></a>
+</nav>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+
+<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
+<h1 style="margin:0;font-size: 18px;font-weight:600">Agenda</h1>
+<div style="display:flex;align-items:center;gap:6px">
+<button aria-label="Dia anterior" style="width:36px;height:36px;border:1px solid #8E7FA8;border-radius: 8px;background:#FFFFFF;color:#211339;font-size: 16px">‹</button>
+<button style="height:36px;padding:0 12px;border:1px solid #8E7FA8;border-radius: 8px;background:#FFFFFF;color:#211339;font-size: 14px;font-weight:500">Hoje</button>
+<button aria-label="Dia seguinte" style="width:36px;height:36px;border:1px solid #8E7FA8;border-radius: 8px;background:#FFFFFF;color:#211339;font-size: 16px">›</button>
+</div>
+<div style="flex:1 1 220px;min-width:0">
+<div style="font-size: 16px;font-weight:600">Quinta, 10 de dezembro</div>
+<div style="font-size: 13px;color:#544364">6 marcações · 21 h 35 livres a partir de agora</div>
+</div>
+<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius: 8px;padding:3px">
+<button aria-pressed="true" style="height:32px;padding:0 12px;border:0;border-radius: 6px;background:#FFFFFF;font-size: 13px;font-weight:600;color:#211339">Dia</button>
+<button aria-pressed="false" style="height:32px;padding:0 12px;border:0;border-radius: 6px;background:none;font-size: 13px;color:#544364">Semana</button>
+</div>
+<div role="group" aria-label="Agrupar" style="display:flex;background:#F0E9FF;border-radius: 8px;padding:3px">
+<button aria-pressed="true" style="height:32px;padding:0 12px;border:0;border-radius: 6px;background:#FFFFFF;font-size: 13px;font-weight:600;color:#211339">Por profissional</button>
+<button aria-pressed="false" style="height:32px;padding:0 12px;border:0;border-radius: 6px;background:none;font-size: 13px;color:#544364">Por sala</button>
+</div>
+<button style="height:40px;padding:0 18px;border:2px solid #211339;border-radius: 999px;background:#D5FF55;color:#211339;font-size: 14px;font-weight:600">+ Agendar</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;padding:20px 24px 32px;align-items:flex-start">
+
+<div style="flex:999 1 640px;min-width:0;overflow-x:auto;background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px">
+<div style="min-width:720px">
+
+<div style="display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));border-bottom:1px solid #DFD5EF">
+<div></div>
+<div style="padding:12px;border-left:1px solid #DFD5EF;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:24px;height:24px;border-radius: 999px;background:#5C32C9;color:#FFFFFF;font-size: 13px;font-weight:600;display:flex;align-items:center;justify-content:center">G</span><strong style="font-weight:600">Gi</strong><span style="margin-left:auto;font-size: 13px;color:#544364;font-weight:500">livre às 11:00</span></div>
+<div style="font-size: 13px;color:#544364">3 marcações · 7 h 20 livres</div>
+</div>
+<div style="padding:12px;border-left:1px solid #DFD5EF;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:24px;height:24px;border-radius: 999px;background:#2563A8;color:#FFFFFF;font-size: 13px;font-weight:600;display:flex;align-items:center;justify-content:center">P</span><strong style="font-weight:600">Paulo</strong><span style="margin-left:auto;font-size: 13px;color:#1F7A4D;font-weight:600">livre agora</span></div>
+<div style="font-size: 13px;color:#544364">1 marcação · 7 h 30 livres</div>
+</div>
+<div style="padding:12px;border-left:1px solid #DFD5EF;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:24px;height:24px;border-radius: 999px;background:#C2410C;color:#FFFFFF;font-size: 13px;font-weight:600;display:flex;align-items:center;justify-content:center">S</span><strong style="font-weight:600">Samuel</strong><span style="margin-left:auto;font-size: 13px;color:#1F7A4D;font-weight:600">livre agora</span></div>
+<div style="font-size: 13px;color:#544364">2 marcações · 6 h 45 livres</div>
+</div>
+</div>
+
+<div style="position:relative;display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));height:616px">
+
+<div aria-hidden="true" style="display:flex;flex-direction:column;font-size: 13px;color:#544364;text-align:right">
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">08:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">09:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">10:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">11:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">12:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">13:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">14:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">15:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">16:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">17:00</div>
+<div style="height:56px;padding:4px 8px 0;box-sizing:border-box">18:00</div>
+</div>
+
+<div style="position:relative;border-left:1px solid #DFD5EF;background:repeating-linear-gradient(to bottom,#DFD5EF 0,#DFD5EF 1px,transparent 1px,transparent 56px)">
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:134px;background:rgba(240,233,255,.55)"></div>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:57px;height:54px;border:1px solid #C6EBD3;border-left:4px solid #5C32C9;border-radius: 8px;background:#E3F5E8;text-align:left;padding:6px 10px;color:#211339;font-size: 13px;display:flex;flex-direction:column;gap:2px"><span style="display:flex;justify-content:space-between;gap:8px"><span><strong style="font-weight:600">09:00 · Marina Alves</strong></span><span style="font-size: 11px;font-weight:600;color:#1B6F45">Chegou</span></span><span style="color:#544364">Depilação · Sala 1</span></button>
+<div style="position:absolute;z-index:2;left:6px;right:6px;top:113px;height:54px;box-sizing:border-box;border:1px solid #B9A2F0;border-left:4px solid #5C32C9;border-radius: 8px;background:#EDE4FF;padding:6px 10px;font-size: 13px;display:flex;justify-content:space-between;gap:8px;box-shadow:0 4px 12px rgba(20,38,37,.14)">
+<div style="min-width:0;display:flex;flex-direction:column;gap:2px"><strong style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">10:00 · Carla Mendes</strong><span style="color:#544364;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Limpeza de pele · Sala 2</span></div>
+<div style="display:flex;align-items:center;gap:6px;flex:none"><button aria-label="Chegou" title="Chegou" style="width:32px;height:32px;padding:0;border:0;border-radius: 999px;background:#4C259E;color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></button><button aria-label="Não veio" title="Não veio" style="width:32px;height:32px;padding:0;border:1px solid #B42318;border-radius: 999px;background:#FFFFFF;color:#B42318;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+</div>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:169px;height:110px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:8px 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:flex-start">Livre 11:00–13:00 · 2 h<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:281px;height:35px;border:1px solid #DFD5EF;border-left:4px solid #5C32C9;border-radius: 8px;background:#FFFFFF;text-align:left;padding:0 10px;color:#211339;font-size: 13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><strong style="font-weight:600">13:00 · Juliana Prado</strong> · Depilação</span><span style="flex:none;font-size: 11px;color:#6E4200;background:#FCEBCB;border-radius: 999px;padding:1px 8px;font-weight:600">Aguarda Pix</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:318px;height:297px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:8px 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:flex-start">Livre 13:40–19:00 · 5 h 20<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+</div>
+
+<div style="position:relative;border-left:1px solid #DFD5EF;background:repeating-linear-gradient(to bottom,#DFD5EF 0,#DFD5EF 1px,transparent 1px,transparent 56px)">
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:134px;background:rgba(240,233,255,.55)"></div>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:141px;height:54px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:8px 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:flex-start">Livre 10:30–11:30 · 1 h<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:197px;height:54px;border:1px solid #DFD5EF;border-left:4px solid #2563A8;border-radius: 8px;background:#FFFFFF;text-align:left;padding:6px 10px;color:#211339;font-size: 13px;display:flex;flex-direction:column;gap:2px"><span style="display:flex;justify-content:space-between;gap:8px"><strong style="font-weight:600">11:30 · Renata Lima</strong><span style="font-size: 11px;font-weight:500;color:#544364">em 1 h 06</span></span><span style="color:#544364">Massagem · Sala 3</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:253px;height:362px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:8px 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:flex-start">Livre 12:30–19:00 · 6 h 30<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+</div>
+
+<div style="position:relative;border-left:1px solid #DFD5EF;background:repeating-linear-gradient(to bottom,#DFD5EF 0,#DFD5EF 1px,transparent 1px,transparent 56px)">
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:134px;background:rgba(240,233,255,.55)"></div>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:141px;height:222px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:8px 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:flex-start">Livre 10:30–14:30 · 4 h<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:365px;height:54px;border:1px solid #DFD5EF;border-left:4px solid #C2410C;border-radius: 8px;background:#FFFFFF;text-align:left;padding:6px 10px;color:#211339;font-size: 13px;display:flex;flex-direction:column;gap:2px"><strong style="font-weight:600">14:30 · Bianca Rocha</strong><span style="color:#544364">Drenagem · Sala 3</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:421px;height:26px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:0 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:center">Livre 15:30–16:00 · 30 min<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:449px;height:40px;border:1px solid #DFD5EF;border-left:4px solid #C2410C;border-radius: 8px;background:#FFFFFF;text-align:left;padding:0 10px;color:#211339;font-size: 13px;display:flex;align-items:center"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><strong style="font-weight:600">16:00 · Lívia Costa</strong> · Peeling · Sala 2</span></button>
+<button style="position:absolute;z-index:2;left:6px;right:6px;top:491px;height:124px;border:1px dashed #8E7FA8;border-radius: 8px;background:none;text-align:left;padding:8px 10px;color:#544364;font-size: 13px;display:flex;justify-content:space-between;align-items:flex-start">Livre 16:45–19:00 · 2 h 15<span style="color:#4C259E;font-weight:600">+ Marcar</span></button>
+</div>
+
+<div role="img" aria-label="Agora, 10:24" style="position:absolute;z-index:1;left:56px;right:0;top:126px;display:flex;align-items:center;pointer-events:none"><span style="flex:1;height:2px;background:#B42318"></span><span style="width:48px;font-size: 11px;font-weight:600;color:#FFFFFF;background:#B42318;border-radius: 999px;text-align:center;padding:2px 0;box-sizing:border-box">10:24</span></div>
+</div>
+
+</div>
+</div>
+
+<aside aria-label="Resumo do dia" style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Precisa de você · 2</h2>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div><strong style="font-weight:600">Carla Mendes</strong> · presença por marcar</div>
+<div style="font-size: 13px;color:#544364">10:00 com Gi · começou há 24 min</div>
+<div style="display:flex;gap:8px"><button style="height:36px;padding:0 14px;border:0;border-radius: 999px;background:#4C259E;color:#FFFFFF;font-size: 13px;font-weight:600">Chegou</button><button style="height:36px;padding:0 14px;border:1px solid #B42318;border-radius: 999px;background:#FFFFFF;color:#B42318;font-size: 13px;font-weight:600">Não veio</button></div>
+</div>
+<div style="height:1px;background:#DFD5EF"></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div><strong style="font-weight:600">Juliana Prado</strong> · aguarda Pix</div>
+<div style="font-size: 13px;color:#544364">13:00 com Gi · horário ainda não reservado</div>
+<div><button style="height:36px;padding:0 14px;border:1px solid #8E7FA8;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px;font-weight:600">Abrir conversa</button></div>
+</div>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">A seguir</h2>
+<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#2563A8"></span><div style="flex:1;min-width:0"><div><strong style="font-weight:600">11:30 · Renata Lima</strong></div><div style="font-size: 13px;color:#544364">Massagem · Paulo · Sala 3</div></div><span style="font-size: 13px;color:#544364;font-weight:500">em 1 h 06</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#5C32C9"></span><div style="flex:1;min-width:0"><div><strong style="font-weight:600">13:00 · Juliana Prado</strong></div><div style="font-size: 13px;color:#544364">Depilação · Gi · Sala 1</div></div><span style="font-size: 13px;color:#544364;font-weight:500">em 2 h 36</span></div>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0 0 4px;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Próximos livres</h2>
+<button style="display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;text-align:left;color:#211339;font-size: 14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#2563A8"></span><span style="flex:1"><strong style="font-weight:600">10:30</strong> · Paulo · 1 h</span><span style="color:#4C259E;font-weight:600;font-size: 13px">+ Marcar</span></button>
+<button style="display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;text-align:left;color:#211339;font-size: 14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#C2410C"></span><span style="flex:1"><strong style="font-weight:600">10:30</strong> · Samuel · 4 h</span><span style="color:#4C259E;font-weight:600;font-size: 13px">+ Marcar</span></button>
+<button style="display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;text-align:left;color:#211339;font-size: 14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#5C32C9"></span><span style="flex:1"><strong style="font-weight:600">11:00</strong> · Gi · 2 h</span><span style="color:#4C259E;font-weight:600;font-size: 13px">+ Marcar</span></button>
+</section>
+
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 05/12/2026 — M-89 e `desktop/AgendaDiaLivres`: melhorias da Agenda (**Proposto**)
+
+- Novos `mobile/AgendaFaixasProfissional` (M-89, interativo) e `desktop/AgendaDiaLivres`, vindos do canvas «Agenda — melhorias»: faixas por profissional como filtro no celular; livres na grade e coluna «Precisa de você / A seguir / Próximos livres» no desktop. Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde). Previews em `mobile/previews/M-89-…` e `desktop/previews/AgendaDiaLivres.png`.
+- Nada Confirmado: os pontos por decidir estão em TEL-04 de `ux-ui.md`.
+
 ## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web da cliente (DEC-232 **Confirmado** em parte, resto **Proposto**)
 
 - Novos `cliente/C-14` a `C-21`, vindos do canvas «Tredane cliente — melhorias de UI/UX»: início com a próxima marcação em destaque, horário com resumo, horário ocupado, revisão com o sinal em passos, «Falta só o sinal», remarcar num passo, pedir cancelamento à equipe e detalhes da marcação. Só valores de `tokens.json` (`check_mocks.py` verde). Previews PNG em `cliente/previews/`.
