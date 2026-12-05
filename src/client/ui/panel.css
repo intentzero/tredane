@@ -15856,6 +15856,8 @@ button.panel-auth-inline-link {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
 
 /* ——— Início (TEL-14 / DEC-239; M-96 a M-100, desktop/Inicio) ——— */
 .inicio {
@@ -16025,9 +16027,8 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Quem, valor e horário são o que se procura: quebra a linha, não corta (M-96). */
+  overflow-wrap: anywhere;
 }
 
 .inicio-needs-trail {
