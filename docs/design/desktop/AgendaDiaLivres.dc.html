@@ -120,7 +120,57 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 
-<aside aria-label="Resumo do dia" style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<aside aria-label="Mês, filtros e pendências" style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<section aria-label="Mês" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size: 14px;font-weight:600">Dezembro de 2026</h2><div style="display:flex;gap:4px"><button aria-label="Mês anterior" style="width:32px;height:32px;border:0;border-radius: 8px;background:none;color:#211339;font-size: 16px">‹</button><button aria-label="Mês seguinte" style="width:32px;height:32px;border:0;border-radius: 8px;background:none;color:#211339;font-size: 16px">›</button></div></div>
+<div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size: 11px;color:#544364"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px">
+<span></span>
+<button aria-label="1 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">1<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="2 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">2<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="3 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">3<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="4 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">4<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="5 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#6A5A7A;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">5<span style="width:6px;height:6px"></span></button>
+<button aria-label="6 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">6<span style="width:6px;height:6px"></span></button>
+<button aria-label="7 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">7<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="8 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">8<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="9 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">9<span style="width:6px;height:6px"></span></button>
+<button aria-current="date" aria-label="10 de dezembro, hoje, 6 marcações" style="height:36px;border:0;border-radius: 999px;background:#5C32C9;color:#FFFFFF;font-size: 13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">10<span style="width:6px;height:6px;border-radius: 999px;background:#FFFFFF"></span></button>
+<button aria-label="11 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">11<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="12 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#6A5A7A;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">12<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="13 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">13<span style="width:6px;height:6px"></span></button>
+<button aria-label="14 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">14<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="15 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">15<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="16 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">16<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="17 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">17<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="18 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">18<span style="width:6px;height:6px;border-radius: 999px;background:#5C32C9"></span></button>
+<button aria-label="19 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#6A5A7A;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">19<span style="width:6px;height:6px"></span></button>
+<button aria-label="20 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">20<span style="width:6px;height:6px"></span></button>
+<button aria-label="21 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">21<span style="width:6px;height:6px"></span></button>
+<button aria-label="22 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">22<span style="width:6px;height:6px"></span></button>
+<button aria-label="23 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">23<span style="width:6px;height:6px"></span></button>
+<button aria-label="24 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">24<span style="width:6px;height:6px"></span></button>
+<button aria-label="25 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">25<span style="width:6px;height:6px"></span></button>
+<button aria-label="26 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#6A5A7A;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">26<span style="width:6px;height:6px"></span></button>
+<button aria-label="27 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">27<span style="width:6px;height:6px"></span></button>
+<button aria-label="28 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">28<span style="width:6px;height:6px"></span></button>
+<button aria-label="29 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">29<span style="width:6px;height:6px"></span></button>
+<button aria-label="30 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">30<span style="width:6px;height:6px"></span></button>
+<button aria-label="31 de dezembro" style="height:36px;border:0;border-radius: 999px;background:none;color:#211339;font-size: 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">31<span style="width:6px;height:6px"></span></button>
+</div>
+</section>
+
+<section aria-label="Filtros" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<button aria-pressed="true" style="height:32px;padding:0 12px;border:0;border-radius: 999px;background:#211339;color:#FFFFFF;font-size: 13px;font-weight:500">Todas · 6</button>
+<button aria-pressed="false" style="height:32px;padding:0 12px;border:1px solid #DFD5EF;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#5C32C9"></span>Gi · 3</button>
+<button aria-pressed="false" style="height:32px;padding:0 12px;border:1px solid #DFD5EF;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#2563A8"></span>Paulo · 1</button>
+<button aria-pressed="false" style="height:32px;padding:0 12px;border:1px solid #DFD5EF;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#C2410C"></span>Samuel · 2</button>
+</div>
+<label style="display:flex;align-items:center;gap:8px;font-size: 13px;color:#211339;min-height:32px"><input type="checkbox" style="width:16px;height:16px;accent-color:#5C32C9">Mostrar cancelados</label>
+</section>
 
 <section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Precisa de você · 2</h2>
@@ -135,19 +185,6 @@ button{font-family:inherit;cursor:pointer}
 <div style="font-size: 13px;color:#544364">13:00 com Gi · horário ainda não reservado</div>
 <div><button style="height:36px;padding:0 14px;border:1px solid #8E7FA8;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px;font-weight:600">Abrir conversa</button></div>
 </div>
-</section>
-
-<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:10px">
-<h2 style="margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">A seguir</h2>
-<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#2563A8"></span><div style="flex:1;min-width:0"><div><strong style="font-weight:600">11:30 · Renata Lima</strong></div><div style="font-size: 13px;color:#544364">Massagem · Paulo · Sala 3</div></div><span style="font-size: 13px;color:#544364;font-weight:500">em 1 h 06</span></div>
-<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#5C32C9"></span><div style="flex:1;min-width:0"><div><strong style="font-weight:600">13:00 · Juliana Prado</strong></div><div style="font-size: 13px;color:#544364">Depilação · Gi · Sala 1</div></div><span style="font-size: 13px;color:#544364;font-weight:500">em 2 h 36</span></div>
-</section>
-
-<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius: 12px;padding:16px;display:flex;flex-direction:column;gap:6px">
-<h2 style="margin:0 0 4px;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Próximos livres</h2>
-<button style="display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;text-align:left;color:#211339;font-size: 14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#2563A8"></span><span style="flex:1"><strong style="font-weight:600">10:30</strong> · Paulo · 1 h</span><span style="color:#4C259E;font-weight:600;font-size: 13px">+ Marcar</span></button>
-<button style="display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;text-align:left;color:#211339;font-size: 14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#C2410C"></span><span style="flex:1"><strong style="font-weight:600">10:30</strong> · Samuel · 4 h</span><span style="color:#4C259E;font-weight:600;font-size: 13px">+ Marcar</span></button>
-<button style="display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;padding:0;text-align:left;color:#211339;font-size: 14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:#5C32C9"></span><span style="flex:1"><strong style="font-weight:600">11:00</strong> · Gi · 2 h</span><span style="color:#4C259E;font-weight:600;font-size: 13px">+ Marcar</span></button>
 </section>
 
 </aside>

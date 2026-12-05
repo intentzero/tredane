@@ -41,12 +41,20 @@ button{font-family:inherit;cursor:pointer}
 </header>
 
 <section aria-label="Quem atende" style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 16px 8px;display:flex;flex-direction:column;gap:2px">
-<div style="display:flex;align-items:center;justify-content:space-between;min-height:24px">
-<h2 style="margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</h2>
+<div style="display:flex;align-items:center;justify-content:space-between;min-height:32px">
+<h2 style="margin:0"><button onClick="{{toggle}}" aria-expanded="{{expanded}}" style="display:flex;align-items:center;gap:4px;border:0;background:none;padding:4px 0;min-height:32px;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:{{chevron}}"><path d="M6 9l6 6 6-6"></path></svg></button></h2>
 <sc-if value="{{filtered}}" hint-placeholder-val="{{false}}">
-<button onClick="{{showAll}}" style="border:0;background:none;color:#4C259E;font-size: 13px;font-weight:600;padding:4px 0;min-height:24px">Ver todas</button>
+<button onClick="{{showAll}}" style="border:0;background:none;color:#4C259E;font-size: 13px;font-weight:600;padding:4px 0;min-height:32px">Ver todas</button>
 </sc-if>
 </div>
+<sc-if value="{{collapsed}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;gap:8px;padding:2px 0 4px">
+<sc-for list="{{lanes}}" as="lane" hint-placeholder-count="3">
+<button onClick="{{lane.pick}}" aria-pressed="{{lane.pressed}}" style="height:38px;padding:0 12px;border:1px solid {{lane.chipBorder}};border-radius: 999px;background:{{lane.chipBg}};color:{{lane.chipInk}};font-size: 13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius: 999px;background:{{lane.color}}"></span>{{lane.name}} · {{lane.count}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{expanded}}" hint-placeholder-val="{{true}}">
 <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="3">
 <button onClick="{{lane.pick}}" aria-pressed="{{lane.pressed}}" style="display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:4px 8px;margin:0 -8px;box-sizing:content-box;border:0;border-radius: 12px;background:{{lane.bg}};text-align:left;opacity:{{lane.opacity}}">
 <span aria-hidden="true" style="flex:none;width:28px;height:28px;border-radius: 999px;background:{{lane.color}};color:#FFFFFF;font-size: 13px;font-weight:600;display:flex;align-items:center;justify-content:center">{{lane.initial}}</span>
@@ -66,6 +74,7 @@ button{font-family:inherit;cursor:pointer}
 <div aria-hidden="true" style="display:flex;justify-content:space-between;margin-left:130px;font-size: 11px;color:#6A5A7A">
 <span>08</span><span>12</span><span>16</span><span>19</span>
 </div>
+</sc-if>
 </section>
 
 <div style="flex:1;overflow:auto;padding:12px 16px 84px;display:flex;flex-direction:column;gap:8px">
@@ -132,21 +141,23 @@ button{font-family:inherit;cursor:pointer}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { who: 'todas' }; }
+  constructor(props) { super(props); this.state = { who: 'todas', collapsed: false }; }
   renderVals() {
     var who = (this.state && this.state.who) || 'todas';
+    var collapsed = !!(this.state && this.state.collapsed);
     var self = this;
     var DAY0 = 480, SPAN = 660;
     var pct = function (m) { return (m / SPAN * 100).toFixed(1) + '%'; };
     var people = [
-      { id: 'gi', name: 'Gi', color: '#5C32C9', sub: 'livre às 11:00', free: false, summary: 'Gi · 3 marcações · 7 h 20 livres', busy: [[540, 600], [600, 660], [780, 820]] },
-      { id: 'paulo', name: 'Paulo', color: '#2563A8', sub: 'livre agora', free: true, summary: 'Paulo · 1 marcação · 7 h 30 livres', busy: [[690, 750]] },
-      { id: 'samuel', name: 'Samuel', color: '#C2410C', sub: 'livre agora', free: true, summary: 'Samuel · 2 marcações · 6 h 45 livres', busy: [[870, 930], [960, 1005]] }
+      { id: 'gi', name: 'Gi', color: '#5C32C9', sub: 'livre às 11:00', free: false, count: 3, summary: 'Gi · 3 marcações · 7 h 20 livres', busy: [[540, 600], [600, 660], [780, 820]] },
+      { id: 'paulo', name: 'Paulo', color: '#2563A8', sub: 'livre agora', free: true, count: 1, summary: 'Paulo · 1 marcação · 7 h 30 livres', busy: [[690, 750]] },
+      { id: 'samuel', name: 'Samuel', color: '#C2410C', sub: 'livre agora', free: true, count: 2, summary: 'Samuel · 2 marcações · 6 h 45 livres', busy: [[870, 930], [960, 1005]] }
     ];
     var lanes = people.map(function (p) {
       var sel = who === p.id;
       return {
-        name: p.name, initial: p.name.charAt(0), color: p.color, sub: p.sub,
+        name: p.name, count: p.count, initial: p.name.charAt(0),
+        chipBg: sel ? '#211339' : '#FFFFFF', chipInk: sel ? '#FFFFFF' : '#211339', chipBorder: sel ? '#211339' : '#DFD5EF', color: p.color, sub: p.sub,
         subColor: p.free ? '#1F7A4D' : '#544364',
         pressed: sel ? 'true' : 'false',
         bg: sel ? '#EDE4FF' : 'transparent',
@@ -184,6 +195,8 @@ class Component extends DCLogic {
     var cur = people.filter(function (p) { return p.id === who; })[0];
     return {
       lanes: lanes, rows: rows, filtered: who !== 'todas',
+      collapsed: collapsed, expanded: !collapsed, chevron: collapsed ? 'rotate(-90deg)' : 'none',
+      toggle: function () { self.setState({ collapsed: !collapsed }); },
       summary: cur ? cur.summary : '6 marcações · 3 atendem hoje',
       cta: cur ? '+ Marcar com ' + cur.name : '+ Agendar hoje',
       showAll: function () { self.setState({ who: 'todas' }); }

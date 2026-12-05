@@ -1,9 +1,9 @@
 # Histórico do design
 
-## 05/12/2026 — M-89 e `desktop/AgendaDiaLivres`: melhorias da Agenda (**Proposto**)
+## 05/12/2026 — M-89 e `desktop/AgendaDiaLivres`: melhorias da Agenda (**Confirmado**, DEC-233)
 
-- Novos `mobile/AgendaFaixasProfissional` (M-89, interativo) e `desktop/AgendaDiaLivres`, vindos do canvas «Agenda — melhorias»: faixas por profissional como filtro no celular; livres na grade e coluna «Precisa de você / A seguir / Próximos livres» no desktop. Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde). Previews em `mobile/previews/M-89-…` e `desktop/previews/AgendaDiaLivres.png`.
-- Nada Confirmado: os pontos por decidir estão em TEL-04 de `ux-ui.md`.
+- Novos `mobile/AgendaFaixasProfissional` (M-89, interativo) e `desktop/AgendaDiaLivres`, vindos do canvas «Agenda — melhorias»: faixas recolhíveis por profissional como filtro no celular; livres na grade e «Precisa de você» abaixo do mês na coluna lateral do desktop. Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde). Previews em `mobile/previews/M-89-…` e `desktop/previews/AgendaDiaLivres.png`.
+- DEC-233 (Paulo, 05/12/2026): faixas recolhíveis, livres na grade a partir de agora, mês + «Precisa de você» e uma profissional de cada vez. Não implementado.
 
 ## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web da cliente (DEC-232 **Confirmado** em parte, resto **Proposto**)
 
