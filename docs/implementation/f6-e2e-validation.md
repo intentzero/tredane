@@ -95,7 +95,7 @@ Gravar evidência (screenshot/vídeo) só com dados fictícios. **Não** usar n�
 3. **LGPD / política / dossiê jurídico (#18)** — GATE-03/04; legal-review-brief.
 4. **Aparelhos reais 360 px+, VoiceOver, textos com clínica** — Q-UX-01; UX-08.
 5. **Catálogo, preços, expediente e política de cancelamento da clínica** — GATE-12; VAL-01–03.
-6. **DPA Woovi, AI Gateway logging off, e-mail transacional** — GATE-06/07/08.
+6. **DPA Woovi e Mercado Pago (o do Mercado Pago só se alguma clínica do piloto o escolher, DEC-233), AI Gateway logging off, e-mail transacional** — GATE-06/07/08.
 7. **Staging Cloudflare sem placeholders + ensaio PITR live** — #44 / GATE-09.
 8. **Decisão documentada de activar piloto** (responsável + runbooks + interrupção) — GATE-13.
 

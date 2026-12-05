@@ -22,7 +22,7 @@
 ## Fluxo
 
 1. **Prepare (TX):** intent + charge `pending` + snapshot; sem I/O externo.
-2. **Provedor (fora TX):** `adapter.createCharge` (Woovi ou Simulated); `uncertain`/`timeout` → `provider_create_state=uncertain` (reconciliar sem nova cobrança cega).
+2. **Provedor (fora TX):** `adapter.createCharge` do provedor da conta ativa (Woovi ou Simulated; Mercado Pago só quando estiver ligado, [DEC-233](../product/decisions.md), com prazo mínimo de 30 min); `uncertain`/`timeout` → `provider_create_state=uncertain` (reconciliar sem nova cobrança cega).
 3. **WhatsApp:** `sendOutboundMessageOp` com `clientRequestId` distinto (`…:wa`); falha WA **não** cancela cobrança.
 4. UI / conversa: «Aguardando Pix — horário não reservado»; cartão permanece em `em_atendimento`, com chip derivado da cobrança pendente (DEC-228). `horario_proposto` legado só é projetado em `em_atendimento`.
 

@@ -27,7 +27,7 @@
 | Caso | Acção |
 | --- | --- |
 | WhatsApp `unknown` | Consultar Graph status; reconciliar para accepted/failed/delivered; **nunca** auto-retry de envio |
-| Pix `uncertain` | Consultar Woovi por `correlationID`; reconciliar; **nunca** criar nova charge |
+| Pix `uncertain` | Consultar o provedor da cobrança (cada cobrança segue no provedor que a criou, DEC-233): Woovi por `correlationID`; Mercado Pago pelo id do pagamento ou, sem id, repetindo a criação com a mesma `X-Idempotency-Key` (o Mercado Pago não deve criar um segundo pagamento; confirmar em sandbox antes de usar com dinheiro real); reconciliar; **nunca** criar nova charge |
 | Ambos falharam permanente | Estado visível no painel; acção humana |
 
 ## Ensaio sintético
