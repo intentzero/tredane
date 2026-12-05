@@ -42,9 +42,10 @@ const wa = {
   perguntas: waLink('Tenho uma dúvida sobre o Tredane'),
 }
 // Preços de referência Confirmados (Paulo Santos, 19/11/2026). Mesmos valores do estudo em docs/product/unit-economics-assinatura.md.
+// DEC-230 (05/12/2026): os planos contam só profissionais; login não é dimensão de cobrança.
 const plans = [
-  { name: 'Estúdio', monthly: 'R$ 149', annual: 'R$ 124', fits: '1 profissional, 1 login' },
-  { name: 'Clínica', monthly: 'R$ 247', annual: 'R$ 206', fits: 'até 4 profissionais, 3 logins' },
+  { name: 'Estúdio', monthly: 'R$ 149', annual: 'R$ 124', fits: '1 profissional' },
+  { name: 'Clínica', monthly: 'R$ 247', annual: 'R$ 206', fits: 'até 4 profissionais' },
   { name: 'Casa', monthly: 'R$ 397', annual: 'R$ 331', fits: 'até 10 profissionais' },
 ]
 // Telas do aplicativo: a conversa e a agenda na abertura; Conversas em «Feito para equipe» (13/11/2026).
@@ -54,11 +55,6 @@ const shots = [
  { src: shotAgenda, alt: 'Tela da agenda de sexta, 6 de novembro: Lívia Moraes às 10:00 na Sala 1, marcada pela IA; intervalo de preparo; Sala 2 bloqueada para manutenção do aparelho; horário livre às 11:00.' },
 ]
 const [shotListAlt, shotChatAlt, shotAgendaAlt] = shots.map((s) => s.alt)
-// Motivos de fundo (13/11/2026): linhas de seda e flor de oito pétalas, sempre decorativos.
-const silkWarm = [560, 592, 624, 656].map((y) => `<path d="M-100 ${y} C 200 ${y - 140}, 420 ${y + 140}, 760 ${y - 20} S 1300 ${y - 200}, 1560 ${y - 60}"/>`).join('')
-const silkCool = [688, 720, 752].map((y) => `<path d="M-100 ${y} C 200 ${y - 124}, 420 ${y + 124}, 760 ${y - 20} S 1300 ${y - 184}, 1560 ${y - 60}"/>`).join('') + [150, 182].map((y) => `<path d="M-100 ${y} C 260 ${y - 110}, 520 ${y + 90}, 860 ${y - 40} S 1320 ${y - 130}, 1560 ${y - 30}"/>`).join('')
-const petal = 'M200 200 C 150 120, 150 60, 200 20 C 250 60, 250 120, 200 200Z'
-const flower = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="${petal}" transform="rotate(${a} 200 200)"/>`).join('')
 // Garantias de atendimento, agora em três (DEC-061, DEC-083, DEC-104, DEC-107 a DEC-115).
 const trust = [
  { icon: 'book' as const, title: 'Fala o que você ensinou.', text: 'Preço, duração e explicação são os seus. O que ela não sabe, pergunta para a equipe.' },
@@ -67,11 +63,11 @@ const trust = [
 ]
 const faq = [
  { q: 'Isso me ajuda a faturar mais?', a: 'A ideia é responder com o seu preço e mostrar horários livres enquanto a cliente ainda quer marcar. No piloto medimos junto com a clínica o que muda no dia a dia — sem prometer resultado financeiro.' },
+ { q: 'Quanto custa?', a: 'Três planos de referência: Estúdio R$ 149/mês (R$ 124 no anual) — 1 profissional; Clínica R$ 247/mês (R$ 206 no anual) — até 4 profissionais; Casa R$ 397/mês (R$ 331 no anual) — até 10 profissionais. No piloto alinhamos o plano à sua clínica.' },
  { q: 'Funciona com várias profissionais e salas?', a: 'Funciona. A agenda confere profissional, sala e intervalo antes de mostrar qualquer horário.' },
  { q: 'Preciso trocar o número da clínica?', a: 'Não necessariamente. No piloto conversamos sobre o número antes de conectar; a clínica participa da configuração com a nossa ajuda.' },
  { q: 'O que a IA responde sozinha?', a: 'O que é rotina: preço, duração, explicação do serviço e horários livres, com as frases e o cadastro da clínica. Marcar, remarcar e cancelar a cliente faz na página pelo link do WhatsApp. Saúde e qualquer pedido para falar com alguém vão para a equipe.' },
  { q: 'Funciona no computador?', a: 'Sim, no navegador. O desenho foi pensado primeiro para o celular, onde a equipe mais atende.' },
- { q: 'Quanto custa?', a: 'Três planos de referência: Estúdio R$ 149/mês (R$ 124 no anual) — 1 profissional, 1 login; Clínica R$ 247/mês (R$ 206 no anual) — até 4 profissionais, 3 logins; Casa R$ 397/mês (R$ 331 no anual) — até 10 profissionais. No piloto alinhamos o plano à sua clínica.' },
 ]
 ---
 <Base
@@ -84,10 +80,10 @@ const faq = [
 <div class="wrap">
 <a class="brand" href="#topo" aria-label="Tredane, início"><img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="120" height="26" /></a>
 <nav class="nav" aria-label="Seções">
-<a href="#ajuda">Como ajuda</a>
-<a href="#conversa">Na prática</a>
+<a href="#conversa">Como funciona</a>
 <a href="#pix">Sinal Pix</a>
-<a href="#confianca">Confiança</a>
+<a href="#planos">Planos</a>
+<a href="#perguntas">Perguntas</a>
 </nav>
 <div class="top-actions">
 {hasAppUrl && <a class="top-link" href={appUrl}>Entrar</a>}
@@ -98,8 +94,6 @@ const faq = [
 
 <main id="conteudo">
 <section id="topo" class="hero">
-<span class="aurora" aria-hidden="true"><i></i><i></i><i></i></span>
-<svg class="silk" aria-hidden="true" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-width="1.2"><g stroke="#F2B596" opacity=".3" set:html={silkWarm} /><g stroke="#9FD3D1" opacity=".26" set:html={silkCool} /></svg>
 <div class="wrap hero-grid">
 <div class="hero-copy">
 <p class="chip"><span class="dot"></span><span class="chip-long">clínicas de estética e depilação</span><span class="chip-short">estética e depilação</span></p>
@@ -107,43 +101,28 @@ const faq = [
 <p class="lead">Responde com o seu preço, mostra só horários livres e marca quando a cliente toca em Confirmar.</p>
 <div class="cta-row">
 <a class="btn btn-apricot" href={wa.abertura}><Icon name="message" size={20} stroke={2.2} />Quero minha agenda cheia</a>
-<a class="hero-link" href="#conversa">Ver na prática</a>
+<a class="hero-link hero-link-lg" href="#conversa">Ver na prática</a>
+</div>
+<div class="cta-sub">
 <p class="cta-note"><Icon name="check" size={16} stroke={2.4} />Abre uma conversa no WhatsApp com o Paulo. Sem formulário.</p>
+<a class="hero-link hero-link-sm" href="#planos">Ver planos</a>
 </div>
 </div>
 
 <div class="hero-stage">
-<span class="rings" aria-hidden="true"></span>
-<div class="stage-phone front"><Image src={shotConversa} alt={shotChatAlt} widths={[270, 540]} sizes="(max-width: 640px) 190px, 270px" width={270} height={559} format="webp" quality={80} loading="eager" decoding="async" /></div>
-<div class="stage-phone back"><Image src={shotAgenda} alt={shotAgendaAlt} widths={[240, 480]} sizes="(max-width: 640px) 170px, 240px" width={240} height={497} format="webp" quality={80} loading="eager" decoding="async" /></div>
+<div class="stage-phone front"><Image src={shotConversa} alt={shotChatAlt} widths={[330, 660]} sizes="(max-width: 640px) 232px, 330px" width={330} height={683} format="webp" quality={80} loading="eager" decoding="async" /></div>
+<div class="stage-phone back"><Image src={shotAgenda} alt={shotAgendaAlt} widths={[250, 500]} sizes="(max-width: 640px) 150px, 250px" width={250} height={518} format="webp" quality={80} loading="eager" decoding="async" /></div>
 <p class="hero-toast" aria-hidden="true"><span class="toast-ok"><Icon name="check" size={18} stroke={2.4} /></span><span><b>Lívia confirmou</b><small>sexta · 10:00 · Sala 1</small></span></p>
 </div>
-</div>
-<div class="wrap">
+
+<div class="hero-proof">
 <ul class="proof plain">
-<li>Atendimento no WhatsApp</li>
-<li>O preço é sempre o seu</li>
-<li>Marca, remarca e cancela na página da cliente</li>
+<li><Icon name="check" size={18} stroke={2.6} />Atendimento no WhatsApp</li>
+<li><Icon name="check" size={18} stroke={2.6} />O preço é sempre o seu</li>
+<li><Icon name="check" size={18} stroke={2.6} />Marca, remarca e cancela na página da cliente</li>
 </ul>
 <p class="fine">Telas do aplicativo, com nomes e valores fictícios.</p>
 </div>
-</section>
-
-<section id="ajuda" class="section bg-cream glow-corner">
-<svg class="flower" aria-hidden="true" viewBox="0 0 400 400" fill="none" stroke-width="1.2" set:html={flower} />
-<div class="wrap" style="display: flex; flex-direction: column; gap: 48px;">
-<div class="head reveal">
-<p class="eyebrow">Como o Tredane ajuda</p>
-<h2 class="h3s">Você cuida da clínica. A gente cuida da conversa.</h2>
-</div>
-<ul class="plain help-list help-bento">
-<li class="help help-feature reveal">
-<div class="help-copy"><span class="oi"><Icon name="message" size={22} /></span><h3>Cliente perguntou, cliente marcou.</h3><p>Ela pergunta o preço e já recebe a resposta, com os horários livres. Escolhe, confirma, pronto.</p></div>
-<div class="mini-chat" aria-hidden="true"><span class="mc-in">Quanto fica axila e meia perna?</span><span class="mc-out">R$ [valor], cerca de 40 min. Quer ver os horários livres?</span><span class="mc-slots"><span>sex 10:00</span><span>sex 11:00</span><span>sáb 09:30</span></span></div>
-</li>
-<li class="card help reveal"><span class="oi"><Icon name="calendar" size={22} /></span><h3>Cresce sem virar bagunça.</h3><p>Mais profissionais, mais salas, mais serviços. A agenda confere tudo antes de marcar.</p><span class="help-tags" aria-hidden="true"><span><Icon name="check" size={14} stroke={2.6} />Profissional</span><span><Icon name="check" size={14} stroke={2.6} />Sala</span><span><Icon name="check" size={14} stroke={2.6} />Intervalo</span></span></li>
-<li class="card help reveal"><span class="oi warm"><Icon name="users" size={22} /></span><h3>Sua equipe cuidando de gente.</h3><p>A pergunta repetida fica com a parceira. A equipe fica com quem está na cadeira.</p><span class="help-person" aria-hidden="true"><span class="hp-av">JS</span><span><b>Júlia Santos</b><small>Precisa de alguém</small></span></span></li>
-</ul>
 </div>
 </section>
 
@@ -162,11 +141,14 @@ const faq = [
 <li class="reveal card story story-key"><span class="story-t"><b>3</b></span><h3>Escolhe e toca em Confirmar</h3><p>Só aparece horário que cabe de verdade: profissional, sala e intervalo.</p><span class="mini-proposal"><span><small>Proposta de horário</small><b>sexta 06/11 · 10:00</b></span><span class="mini-ok">Confirmar</span></span></li>
 <li class="reveal card story story-dark"><span class="story-t"><b>4</b></span><h3>Sexta, 10h, na sua agenda</h3><p>Com a origem: foi a cliente que confirmou.</p><span class="mini-slot"><b>sex 10:00 · Sala 1</b><span>Lívia · Axila, Meia perna</span><span class="slot-tag">Marcado pela IA</span></span></li>
 </ol>
+<ul class="plain benefits">
+<li class="reveal"><span class="oi"><Icon name="calendar" size={22} /></span><div><h3>Cresce sem virar bagunça.</h3><p>Mais profissionais, mais salas, mais serviços. A agenda confere tudo antes de marcar.</p></div></li>
+<li class="reveal"><span class="oi"><Icon name="users" size={22} /></span><div><h3>Sua equipe cuidando de gente.</h3><p>A pergunta repetida fica com a parceira. A equipe fica com quem está na cadeira.</p></div></li>
+</ul>
 </div>
 </section>
 
-<section id="pix" class="section bg-white deco">
-<span class="rings-corner" aria-hidden="true"></span>
+<section id="pix" class="section bg-cream">
 <div class="wrap split">
 <div class="stack reveal">
 <p class="eyebrow">Sinal por Pix</p>
@@ -189,11 +171,8 @@ const faq = [
 </div>
 </section>
 
-<section id="confianca" class="panel-wrap bg-white">
+<section id="confianca" class="section trust">
 <div class="wrap">
-<div class="panel aurora-panel">
-<span class="aurora" aria-hidden="true"><i></i><i></i></span>
-<svg class="silk" aria-hidden="true" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-width="1.2"><g stroke="#9FD3D1" set:html={silkCool} /></svg>
 <div class="panel-top reveal">
 <div class="stack" style="gap: 16px;"><p class="eyebrow">Pode confiar</p><h2 class="h3s">Uma parceira que joga do seu lado.</h2></div>
 <p class="lead">Não inventa preço, não decide pela cliente e diz a verdade se perguntarem se é um robô. Saúde ou pedido de uma pessoa vão para a equipe.</p>
@@ -203,7 +182,6 @@ const faq = [
 <li class="reveal"><span class="oi"><Icon name={f.icon} size={22} /></span><h3>{f.title}</h3><p>{f.text}</p></li>
 ))}
 </ul>
-</div>
 </div>
 </section>
 
@@ -216,66 +194,61 @@ const faq = [
 <p class="lead">Quem precisa de alguém aparece primeiro. Quem assume, as outras veem. E cada horário entra na sala certa.</p>
 </div>
 <ul class="facts plain">
-<li class="reveal"><Icon name="zap" size={22} /><strong>Atualiza na hora.</strong> Toda a equipe vê sem recarregar.</li>
-<li class="reveal"><Icon name="phone" size={22} /><strong>No navegador do celular.</strong> Sem app de loja; avisa conversa nova.</li>
-<li class="reveal"><Icon name="users" size={22} /><strong>Papéis claros.</strong> A responsável configura; as atendentes atendem.</li>
-<li class="reveal"><Icon name="shield" size={22} /><strong>Dados separados.</strong> Nosso suporte só entra com a sua aprovação e escopo definido com você.</li>
+<li class="reveal"><strong>Atualiza na hora.</strong> Toda a equipe vê sem recarregar.</li>
+<li class="reveal"><strong>No navegador do celular.</strong> Sem app de loja; avisa conversa nova.</li>
+<li class="reveal"><strong>Papéis claros.</strong> A responsável configura; as atendentes atendem.</li>
+<li class="reveal"><strong>Dados separados.</strong> Nosso suporte só entra com a sua aprovação e escopo definido com você.</li>
 </ul>
 </div>
 <div class="team-shot reveal">
-<span class="disc" aria-hidden="true"></span>
-<div class="stage-phone light"><Image src={shotConversas} alt={shotListAlt} widths={[280, 560]} sizes="280px" width={280} height={580} format="webp" quality={80} loading="lazy" decoding="async" /></div>
+<div class="stage-phone light"><Image src={shotConversas} alt={shotListAlt} widths={[300, 600]} sizes="300px" width={300} height={621} format="webp" quality={80} loading="lazy" decoding="async" /></div>
 <p class="fine">Tela do aplicativo, com dados fictícios.</p>
 </div>
 </div>
 </section>
 
-<section id="piloto" class="section bg-cream" style="padding-top: 0;">
-<div class="wrap">
-<div class="panel apricot">
-<span class="orb" aria-hidden="true"></span>
-<span class="orb orb-2" aria-hidden="true"></span>
-<svg class="flower" aria-hidden="true" viewBox="0 0 400 400" fill="none" stroke-width="1.2" set:html={flower} />
-<div class="pilot-top panel-inner">
+<section id="planos" class="section bg-dots">
+<div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
+<div class="head reveal">
+<p class="eyebrow">Planos</p>
+<h2 class="h2">Planos de referência</h2>
+<p class="lead">Toda a equipe acessa, em qualquer plano. No piloto alinhamos o plano à sua clínica.</p>
+</div>
+<ul class="plain plans">
+{plans.map((p) => (
+<li class="card plan reveal">
+<h3>{p.name}</h3>
+<p class="plan-price">{p.monthly}<span>/mês</span></p>
+<p class="plan-annual">{p.annual} no anual</p>
+<p class="plan-fits">{p.fits}</p>
+</li>
+))}
+</ul>
+<div class="pilot-close reveal">
+<p><strong>Algum plano cabe na sua clínica?</strong><span>Fala direto com quem constrói o produto.</span></p>
+<a class="btn btn-apricot" href={wa.piloto}><Icon name="message" size={20} stroke={2.2} />Conversar no WhatsApp</a>
+</div>
+</div>
+</section>
+
+<section id="piloto" class="section pilot">
+<div class="wrap split pilot-grid">
 <div class="pilot-copy reveal">
 <p class="eyebrow">Em piloto</p>
-<h2 class="h2">Sua clínica merece crescer. Vamos começar?</h2>
-<p class="pilot-status" role="status"><strong>Estado atual:</strong> em piloto.</p>
-<p class="lead">No piloto, conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos. Planos de referência abaixo.</p>
+<h2 class="h2">Sua clínica merece crescer. <em>Vamos começar?</em></h2>
+<p class="lead">No piloto, conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos.</p>
 <div class="cta-row">
-<a class="btn btn-dark" href={wa.piloto}><Icon name="message" size={20} stroke={2.2} />Conversar no WhatsApp</a>
+<a class="btn btn-apricot" href={wa.piloto}><Icon name="message" size={20} stroke={2.2} />Conversar no WhatsApp</a>
 {hasContact && <a class="pilot-mail" href={`mailto:${contactEmail}?subject=Piloto%20Tredane`}>Prefiro e-mail</a>}
 </div>
-</div>
-<div class="pilot-person reveal">
-<Image class="pilot-photo" src={pauloSantos} alt="Paulo Santos" widths={[128, 256]} sizes="64px" width={128} height={128} format="webp" quality={82} loading="lazy" decoding="async" />
+<div class="pilot-person">
+<Image class="pilot-photo" src={pauloSantos} alt="Paulo Santos" widths={[112, 224]} sizes="56px" width={112} height={112} format="webp" quality={82} loading="lazy" decoding="async" />
 <p><strong>Paulo Santos</strong><span>Dúvidas no começo? Fala comigo no WhatsApp.</span></p>
 </div>
 </div>
-<div class="pilot-plans reveal">
-<h3>Planos de referência</h3>
-<table>
-<thead><tr><th scope="col">Plano</th><th scope="col">Mensal</th><th scope="col">No anual</th><th scope="col">Cabe</th></tr></thead>
-<tbody>
-{plans.map((p) => (
-<tr>
-<th scope="row">{p.name}</th>
-<td data-label="Mensal">{p.monthly}</td>
-<td data-label="No anual">{p.annual}</td>
-<td data-label="Cabe">{p.fits}</td>
-</tr>
-))}
-</tbody>
-</table>
-</div>
-<div class="grid2 pilot-lists">
+<div class="pilot-lists">
 <div class="pilot-box reveal"><h3>A clínica recebe</h3><ul><li>Ajuda para conectar o WhatsApp</li><li>Serviços, preços e agenda configurados junto com você</li><li>Contato direto com quem constrói o produto</li></ul></div>
 <div class="pilot-box reveal"><h3>O que pedimos</h3><ul><li>Um número de WhatsApp Business da clínica</li><li>Sua lista de serviços, profissionais e salas</li><li>Uma conta Pix da clínica, se quiser usar o sinal</li><li>Conversas rápidas sobre o que funcionou</li></ul></div>
-</div>
-<div class="pilot-close reveal">
-<p><strong>Algum plano cabe na sua clínica?</strong><span>Fala direto com quem constrói o produto.</span></p>
-<a class="btn btn-dark" href={wa.piloto}><Icon name="message" size={20} stroke={2.2} />Conversar no WhatsApp</a>
-</div>
 </div>
 </div>
 </section>
@@ -312,7 +285,7 @@ const faq = [
 {hasContact && <a href={`mailto:${contactEmail}`}>Contato</a>}
 </nav>
 </div>
-<div class="footer-legal" aria-label="Informações legais">
+<div class="footer-legal">
 <span>© 2026 Tredane. Tredane é um serviço da Lucimark.</span>
 <span>Razão social: LUCIMARK DESENVOLVIMENTO E TECNOLOGIA LTDA · CNPJ: 66.552.736/0001-80</span>
 <span>Endereço: Condomínio Ouro Vermelho II, Setor Habitacional Jardim Botânico, Brasília - DF, CEP 71680-385</span>

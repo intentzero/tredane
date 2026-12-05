@@ -547,8 +547,8 @@ export default function UnitEconomicsAssinatura() {
         headers={["Plano", "Mensal", "No anual", "Cabe", "Sobra no piloto", "Sobra em regime"]}
         columnAlign={["left", "right", "right", "left", "right", "right"]}
         rows={[
-          ["Estúdio", "R$ 149", "R$ 124", "1 profissional, 1 login", "11%", "62%"],
-          ["Clínica", "R$ 247", "R$ 206", "até 4 profissionais, 3 logins", "20%", "67%"],
+          ["Estúdio", "R$ 149", "R$ 124", "1 profissional", "11%", "62%"],
+          ["Clínica", "R$ 247", "R$ 206", "até 4 profissionais", "20%", "67%"],
           ["Casa", "R$ 397", "R$ 331", "até 10 profissionais", "20%", "68%"],
         ]}
         rowTone={["success", "info", "info"]}
