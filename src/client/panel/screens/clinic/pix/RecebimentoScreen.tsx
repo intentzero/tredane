@@ -166,6 +166,23 @@ function CustomDurationFields({
   )
 }
 
+function pendingPixTitle(count: number): string {
+  return count === 1 ? '1 Pix por pagar' : `${count} Pix por pagar`
+}
+
+/** Hora local do aparelho: o prazo é curto (até o prazo do sinal) e a responsável está na clínica. */
+function pendingPixBody(p: { count: number; lastExpiresAt: number | null }): string {
+  const at =
+    p.lastExpiresAt == null
+      ? null
+      : new Date(p.lastExpiresAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const valid =
+    p.count === 1
+      ? `Continua válido até vencer${at ? ` (às ${at})` : ''}.`
+      : `Continuam válidos até vencer${at ? ` (o último às ${at})` : ''}.`
+  return `${valid} Se a cliente pagar, o sinal cai nesta conta, mesmo depois de desconectar. Nada é cancelado.`
+}
+
 export function RecebimentoScreen({ tenantId, api, generation }: Props) {
   const [snap, setSnap] = useState<PixSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -187,6 +204,11 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
   const [customPolicy, setCustomPolicy] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+  /** DEC-236 (3): Pix ainda pagáveis — confirma antes de desconectar. */
+  const [disconnectWarn, setDisconnectWarn] = useState<{
+    count: number
+    lastExpiresAt: number | null
+  } | null>(null)
 
   const reload = useCallback(async () => {
     setError(null)
@@ -320,7 +342,28 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
     }
   }
 
+  /** Lê de novo os Pix por pagar: se houver, pede confirmação; senão desconecta já. */
+  async function onAskDisconnect() {
+    setBusy('disconnect')
+    setNotice(null)
+    let pending: PixSnapshot['pendingCharges'] = undefined
+    try {
+      const fresh = await api.getPix(tenantId, { generation, expectGeneration: () => generation })
+      pending = fresh.pendingCharges
+    } catch {
+      // Sem leitura nova, usa a última conhecida.
+      pending = snap?.pendingCharges
+    }
+    if (pending && pending.count > 0) {
+      setDisconnectWarn(pending)
+      setBusy(null)
+      return
+    }
+    await onDisconnect()
+  }
+
   async function onDisconnect() {
+    setDisconnectWarn(null)
     setBusy('disconnect')
     setNotice(null)
     try {
@@ -519,13 +562,28 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
             </span>
           </TextField>
         )}
+        {connected && disconnectWarn ? (
+          <Banner tone="warn" title={pendingPixTitle(disconnectWarn.count)} role="alert">
+            <p>{pendingPixBody(disconnectWarn)}</p>
+            <div className="clinic-card-footer">
+              <Button className="panel-btn-danger" isDisabled={busy !== null} onPress={() => void onDisconnect()}>
+                <BusyLabel busy={busy === 'disconnect'} busyText="Desconectando…">
+                  Desconectar mesmo assim
+                </BusyLabel>
+              </Button>
+              <Button className="panel-btn" isDisabled={busy !== null} onPress={() => setDisconnectWarn(null)}>
+                Voltar
+              </Button>
+            </div>
+          </Banner>
+        ) : null}
         <div className="clinic-card-footer">
           <CardNotice notice={accountNotice} />
-          {connected ? (
+          {connected && disconnectWarn ? null : connected ? (
             <Button
               className="panel-btn-danger"
               isDisabled={busy !== null}
-              onPress={() => void onDisconnect()}
+              onPress={() => void onAskDisconnect()}
             >
               <BusyLabel busy={busy === 'disconnect'} busyText="Desconectando…">
                 Desconectar conta

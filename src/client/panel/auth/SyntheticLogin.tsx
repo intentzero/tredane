@@ -11,6 +11,7 @@ import { navigatePanel } from '../routes'
 import { readPendingInviteToken, SYNTH_PERSONAS } from './session'
 import { useAuthSession } from './AuthContext'
 import { BrandHorizontal } from '../ui/Brand'
+import { AuthAtmosphere } from '../ui/AuthAtmosphere'
 import { OtpField } from './OtpField'
 
 /**
@@ -47,7 +48,7 @@ export function SyntheticLogin() {
 
   return (
     <div className="panel-auth" lang="pt-BR">
-      <div className="panel-auth-atmosphere" aria-hidden="true" />
+      <AuthAtmosphere />
       <div className="panel-auth-stack">
         <div className="panel-auth-hero">
           <div className="panel-auth-brand">
@@ -57,7 +58,7 @@ export function SyntheticLogin() {
 
         {step === 'email' ? (
           <form
-            className="panel-auth-form"
+            className="panel-auth-form panel-auth-card"
             onSubmit={(e) => {
               e.preventDefault()
               continueFromEmail()
@@ -98,7 +99,7 @@ export function SyntheticLogin() {
 
         {step === 'code' ? (
           <form
-            className="panel-auth-form"
+            className="panel-auth-form panel-auth-card"
             onSubmit={(e) => {
               e.preventDefault()
               continueFromCode()
@@ -140,7 +141,7 @@ export function SyntheticLogin() {
         ) : null}
 
         {step === 'persona' ? (
-          <div className="panel-auth-form">
+          <div className="panel-auth-form panel-auth-card">
             <div className="panel-auth-copy">
               <h1 className="panel-auth-title">Persona de desenvolvimento</h1>
               <p>Escolha um usuário sintético da seed. Login não concede membership.</p>

@@ -60,7 +60,7 @@ Origem: pergunta do responsável pelo produto («podemos adicionar alguns screen
 
 Origem: três rodadas de `/design` com o responsável pelo produto em 05/11/2026 ([canvas da mensagem](https://claude.ai/artifact/ANpCh81EamAM4Y2hpCKe5d) e [canvas do título](https://claude.ai/artifact/SLUVokPv8rfTKLuapWHX7T), privados), com «Sim, aplica a A» e «Sim, implementa». **Confirmado** como mensagem, estrutura e copy do site; **substitui** a copy da «Revisão de comunicação» acima, mantendo dela a regra dos endereços reais, a abertura escura e a ausência de formulário.
 
-- **Público:** clínicas de estética e depilação de pequeno e médio porte, com equipe; a leitora principal é a dona ou sócia-gestora. **Substitui** o tom de clínica de uma pessoa só («Você não precisa dar conta de tudo sozinha»), recusado pelo responsável.
+- **Público:** clínicas de estética de pequeno e médio porte, com equipe (a depilação faz parte do segmento e deixa de ser nomeada à parte: Paulo, 27/11/2026; ver «Segmento só «estética»» abaixo); a leitora principal é a dona ou sócia-gestora. **Substitui** o tom de clínica de uma pessoa só («Você não precisa dar conta de tudo sozinha»), recusado pelo responsável.
 - **Mensagem:** a clínica é a protagonista e cresce; o Tredane é a parceira que apoia, não «uma assistente a mais» e não «cresce junto». Emoção de crescimento e receita, não de cansaço: ficam fora «a qualquer hora», «madrugada», «sobrecarregada», «a recepção respira» e «substituir».
 - **Título (no presente):** «Sua clínica cresce. E você tem uma parceira do lado.» Subtítulo: «O Tredane responde cada cliente no WhatsApp com o seu preço, mostra os horários livres e marca quando ela confirma. Você só vê a agenda enchendo.» Botão: «Quero minha agenda cheia».
 - **Tom:** popular e emocional; frases curtas, palavras do balcão, imagem antes da explicação.
@@ -186,7 +186,21 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Badge do hero sem «Em piloto» (19/11/2026)
 
-**Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot): o pill do hero deixa de dizer «Em piloto · …». Texto final em `site/src/pages/index.astro`: desktop/largo «clínicas de estética e depilação»; abaixo de 520px «estética e depilação».
+**Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot): o pill do hero deixa de dizer «Em piloto · …». Texto final em `site/src/pages/index.astro`: desktop/largo «clínicas de estética e depilação»; abaixo de 520px «estética e depilação». **Revisto em 05/12/2026:** o texto do pill passa a «clínicas de estética» (secção seguinte).
+
+## Segmento só «estética» (05/12/2026)
+
+**Confirmado** (Paulo Santos, 27/11/2026: «do not mention the hair-removal clinics specifically, this is included in small and medium aestethics clinics»; pedido de correção da landing em 05/12/2026: «fix the landing copy to say only estética»). A landing deixa de nomear a depilação como segmento. **Revê** o texto do pill de 19/11/2026 e a frase da imagem de partilha de 23/11/2026.
+
+| Onde | Antes | Agora |
+| --- | --- | --- |
+| Pill do hero (`site/src/pages/index.astro`) | «clínicas de estética e depilação»; abaixo de 520px «estética e depilação» | «clínicas de estética» em todas as larguras; as classes `chip-long` e `chip-short` saem |
+| `description` da página | «Para clínicas de estética e depilação: …» | «Para clínicas de estética: …» |
+| Imagem de partilha (`site/capturas/og-image.html` e `site/public/og-image.png`) | «Para clínicas de estética e depilação. Em piloto.» | «Para clínicas de estética. Em piloto.»; `og:image` passa a `?v=20261205` |
+
+**Não muda:** os exemplos de serviço nas telas ilustrativas («Depilação a laser», axila e meia perna) continuam, porque são um serviço de uma clínica de estética e não o nome do segmento.
+
+**Em aberto** (Paulo, com revisão jurídica; não bloqueia a landing): a política de privacidade em `site/src/legal/privacidade.md` diz «Em clínicas de estética, depilação e similares». É texto jurídico e não foi alterado aqui. Os mocks antigos em `docs/design/landing/` e o [conceito de 23/10/2026](landing-page-concept.md) guardam a redação da época.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
@@ -261,6 +275,25 @@ Lima continua só sobre escuro, em mais lugares: ícones de «Pode confiar», pa
 - **Recortes alinhados:** os de «O que a cliente resolve sozinha» e de «Feito para equipe» usam a sexta 10:00 da Lívia; no recorte do chat, as perguntas passam a ser de horário de funcionamento e localização (horário fictício). «Cresce sem virar bagunça» e «Sua equipe cuidando de gente» mudam para «Feito para equipe».
 - **Em aberto:** (1) a frase do Paulo no Piloto não entrou: falta o texto dele. (2) As capturas da abertura ainda mostram a proposta confirmada no chat e «marcada pela IA»; trocar quando houver capturas do aplicativo real. (3) Continuam os limites de «O produto em cena»: página da cliente **Proposto** e só em staging; cancelamento com sinal pago pela equipe (REQ-114).
 - **Medições (05/12/2026, build local):** axe com 0 violações a 390 e 1440; Lighthouse 100 em desempenho, acessibilidade, boas práticas e SEO no celular e no computador (CLS 0). Não publicado em staging nem em produção.
+
+
+## Fundos que se movem e a tira (05/12/2026)
+
+Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmicos, «more lively and exciting without creating noise», e «Na prática» «takes a lot of vertical space and it is difficult to follow the sequence, depends on timing when the user scrolls». Desenho no canvas [«Landing: fundos dinâmicos e «Na prática»»](https://claude.ai/artifact/Ntg8pQ2sqTjAYNhDSvPpfT), com duas opções para a seção. Vale para a landing; não muda nenhuma decisão de produto.
+
+- **«Na prática» vira uma tira (`#conversa`). Confirmado** (Paulo: «Opção A, a tira»). Os cinco passos ficam à vista de uma vez, numerados da esquerda para a direita, cada um com um recorte desenhado e a legenda: No WhatsApp (pergunta o preço), Na página (serviço, hora, confirmação) e Na sua agenda (horário marcado). **Revê** «O produto em cena» e «Uma história só» neste ponto: saem o celular que tocava sozinho, as cinco barras, o botão de pausar, o «dedo» lima e o aviso «Entrou na agenda da clínica». Nada troca com o tempo. O controle que a Lívia usa em cada passo tem contorno lima. Textos, nomes e valores são os mesmos de antes; a legenda do passo 1 passa a «Pergunta o preço», porque «No WhatsApp» já está no rótulo.
+- **Sem rolagem lateral. Confirmado** (Paulo, 05/12/2026: «nao gosto que o usuario tenha de scrollar o na pratica»; «Sim, implementa» sobre o canvas [««Na prática» sem rolagem lateral»](https://claude.ai/artifact/DG9xXMTxBSEjMQQ5RMkPyx)). A primeira versão da tira era, abaixo de 1080 px, uma fila que a pessoa arrastava para o lado; saiu no mesmo dia. Abaixo de 960 px os cinco passos empilham numa linha do tempo vertical: número lima ligado ao seguinte por um traço, a legenda no meio (com «No WhatsApp», «Na página» ou «Na sua agenda» por cima) e, à direita, uma caixa de 136 px só com o controle do passo («Abrir agenda»; «Depilação a laser · 40 min»; 09:00 e 10:00; Confirmar; «Horário marcado»). A partir de 960 px ficam as cinco colunas com os recortes inteiros.
+- **Altura medida (servidor local):** 818 px em 1440, 853 px em 820 e 1.060 px em 390. A seção usa menos respiro que as outras (64 a 96 px em vez de 72 a 128). A altura anterior não foi medida nesta rodada.
+- **Movimento nos fundos. Confirmado** (Paulo Santos, 05/12/2026, «Ficam assim», depois de ver em staging). O desenho segue a página A do canvas. Quarta regra em `site/src/styles/fundos.css`, junto de folhas, luz e ritmo:
+  - o disco de luz deriva e cresce um pouco, em ciclos de 22 a 26 s, na abertura, em «Na prática», no palco do Pix, em «Pode confiar» e no Piloto;
+  - um anel fino nasce dentro do disco e some na borda dele, a cada 9 s na abertura e 11 s no Piloto;
+  - a trama de pontos de «Antes» e «Planos» desliza 24 px a cada 9 s e continua a sumir a partir do canto;
+  - as seções claras, o disco lilás de «Feito para equipe» e o convite de Planos ficam parados.
+- **Rolagem.** Só `transform` e `opacity`, sem desfoque nem máscara. Em «Na prática», «Pode confiar» e Piloto o disco sai do fundo da seção e passa a uma camada própria (`.luz`), que recorta só a si mesma; a seção continua sem recortar o conteúdo, como ficou em «Rolagem mais leve». A trama usa a camada `.trama`. O movimento só corre com a seção na tela (`.is-live`; na abertura, sem `.is-away`) e para com `prefers-reduced-motion`.
+- **Conferido no navegador (servidor local, 1440, 820 e 390 px):** sem rolagem horizontal na página nem na tira, nenhum texto das caixas transborda, sem erros no console, animações ativas só na seção visível.
+- **axe e Lighthouse (05/12/2026, build de produção servido em local, Chromium sem janela):** axe 4.14 (WCAG 2.0 a 2.2 A/AA e boas práticas), com a página rolada até o fim e todo o conteúdo revelado: **0 violações em 390 e 1440 px**. O axe deixa «a rever» o contraste dos textos sobre discos e tramas (29 a 390, 41 a 1440); os novos são as legendas da tira e a nota de «Na prática», sobre o disco que agora se mexe. Medidos contra a cor mais clara que pode ficar atrás deles (`#6B43D8`, centro do disco): `#E3D9F6` dá 4,54:1 e `#FFFFFF` 6,14:1. Os rótulos lilás `#DCCBFF` dariam 4,1:1 nesse centro, mas o centro fica na margem de baixo da seção, abaixo da nota final, mesmo com a deriva. **Lighthouse 13.7:** no celular 99 em desempenho (LCP 1,4 s, CLS 0,001, TBT 100 ms) e 100 em acessibilidade, boas práticas e SEO; no computador 100 nas quatro (LCP 0,3 s, CLS 0). Cumpre LP-AC-06 (desempenho de pelo menos 95). Medido em local, sem a rede real.
+- **Em aberto:** (1) Repetir o Lighthouse no domínio publicado de produção (em staging o SEO cai por causa do `noindex`). (2) Conferir a rolagem no aparelho onde o Paulo viu o engasgo. (3) O texto alternativo das capturas da abertura não mudou. (4) Não publicado em produção.
+- **Publicado em staging (05/12/2026):** `staging.tredane.com`, versão do Worker `2e06417a`. Conferido no navegador a 390 e 1440 px: tira e linha do tempo como em local (1.060 e 818 px), sem rolagem horizontal, `noindex` presente, console sem erros, disco animado com a seção na tela.
 
 ## Correções depois da publicação (05/12/2026)
 

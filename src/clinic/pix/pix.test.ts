@@ -7,6 +7,7 @@ import { upsertResourceOp, upsertServiceOp } from '../config'
 import {
   connectPixAccountOp,
   disconnectPixAccountOp,
+  getPayablePixChargesSummaryOp,
   getPixAccountOp,
   listPixChargesOp,
   recordLocalPixChargeOp,
@@ -338,6 +339,33 @@ describe('Clinic Pix account + signal config (#37)', () => {
     } finally {
       a.close()
       b.close()
+    }
+  })
+
+  it('DEC-236 (3): resumo dos Pix ainda pagáveis conta só os por pagar e não vencidos', () => {
+    const clock = createControllableClock(1_700_000_000_000)
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const caller = workerCaller('clinic-demo-a', 'owner_a')
+      expect(getPayablePixChargesSummaryOp(db, caller, clock)).toEqual({ count: 0, lastExpiresAt: null })
+      const now = clock.nowMs()
+      const add = (id: string, status: string, expiresAt: number | null) =>
+        db.run(
+          `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, amount_cents,
+             status, expires_at, created_at, updated_at)
+           VALUES (?, 'clinic-demo-a', 'acc_ficticia', 'fake', ?, 5000, ?, ?, ?, ?)`,
+          id, `ext_${id}`, status, expiresAt, now, now,
+        )
+      add('c_ok1', 'awaiting_payment', now + 10 * 60_000)
+      add('c_ok2', 'awaiting_payment', now + 25 * 60_000)
+      add('c_late', 'awaiting_payment', now - 60_000)
+      add('c_paid', 'paid', now + 30 * 60_000)
+      expect(getPayablePixChargesSummaryOp(db, caller, clock)).toEqual({
+        count: 2,
+        lastExpiresAt: now + 25 * 60_000,
+      })
+    } finally {
+      close()
     }
   })
 })

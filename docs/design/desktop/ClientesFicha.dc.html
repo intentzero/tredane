@@ -8,18 +8,18 @@ body{margin:0}
 button{font:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
 .d{--app:#F5F4EF;--card:#FFFFFF;--sunk:#EEEDE7;--tx:#142625;--tx2:#424B4A;--mu:#566160;--pr:#0E5A5C;--prInk:#0A4547;--prT:#E7F1F1;--prB:#B3D1D1;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--ai:#00665F;--aiB:#007F78;--aiT:#EAF7F2;--bd:#E1E3E0;--div:#EEEDE7;--danger:#B42318}
-.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:11px;color:var(--mu);text-decoration:none}
+.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:12px; line-height: 16px;color:var(--mu);text-decoration:none}
 .rl a.on{background:var(--prT);color:var(--prInk);font-weight:600}
 .sec{display:flex;flex-direction:column;gap:10px}
-.sec h2{margin:0;font-size:13px;font-weight:600}
-.sec-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:500;font-size:14px;width:100%;text-align:center}
-.danger-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--danger);font-weight:600;font-size:14px;width:100%}
+.sec h2{margin:0;font-size:13px; line-height: 18px;font-weight:600}
+.sec-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:500;font-size:14px; line-height: 20px;width:100%;text-align:center}
+.danger-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--danger);font-weight:600;font-size:14px; line-height: 20px;width:100%}
 .ai-box{border:1.5px dashed var(--aiB);border-radius:12px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px}
 .appt{padding:10px 12px;border-radius:10px;background:var(--sunk);display:flex;flex-direction:column;gap:2px}
-.appt strong{font-size:14px}
-.appt span{font-size:12px;color:var(--mu)}
+.appt strong{font-size:14px; line-height: 20px}
+.appt span{font-size:12px; line-height: 16px;color:var(--mu)}
 .badge{position:absolute;top:8px;right:12px;font-size:10px;font-weight:600;color:var(--mu);background:var(--sunk);padding:2px 8px;border-radius:999px;z-index:2}
-.conv{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--div);font-size:14px}
+.conv{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--div);font-size:14px; line-height: 20px}
 .conv:last-child{border-bottom:0}
 </style>
 </head>
@@ -38,12 +38,12 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
   </nav>
 
   <section style="padding:24px 28px;overflow:auto;min-width:0">
-    <p style="margin:0 0 4px;font-size:13px;color:var(--mu)">Clientes · Clínica Aurora</p>
+    <p style="margin:0 0 4px;font-size:13px; line-height: 18px;color:var(--mu)">Clientes · Clínica Aurora</p>
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px">
       <div style="display:flex;gap:16px;align-items:center">
-        <span style="width:64px;height:64px;border-radius:999px;background:var(--prT);color:var(--prInk);display:grid;place-items:center;font-weight:600;font-size:20px">JP</span>
+        <span style="width:64px;height:64px;border-radius:999px;background:var(--prT);color:var(--prInk);display:grid;place-items:center;font-weight:600;font-size:20px; line-height: 24px; letter-spacing: -0.01em">JP</span>
         <div>
-          <h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em">Juliana Prado</h1>
+          <h1 style="margin:0;font-size:28px; line-height: 32px;font-weight:600;letter-spacing:-.02em">Juliana Prado</h1>
           <p style="margin:6px 0 0;color:var(--mu)">(11) •••••-4281 · Cliente desde set/2026</p>
         </div>
       </div>
@@ -56,18 +56,18 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
         <h2>Dados</h2>
-        <dl style="margin:0;display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:14px">
+        <dl style="margin:0;display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:14px; line-height: 20px">
           <dt style="color:var(--mu)">Nome</dt><dd style="margin:0;font-weight:500">Juliana Prado</dd>
           <dt style="color:var(--mu)">WhatsApp</dt><dd style="margin:0;font-weight:500">(11) •••••-4281</dd>
           <dt style="color:var(--mu)">Bloqueio</dt><dd style="margin:0;font-weight:500">Não</dd>
         </dl>
-        <p style="margin:8px 0 0;font-size:12px;color:var(--mu)">Só dados explícitos. Sem sexo / género na ficha (Confirmado).</p>
+        <p style="margin:8px 0 0;font-size:12px; line-height: 16px;color:var(--mu)">Só dados explícitos. Sem sexo / género na ficha (Confirmado).</p>
       </div>
 
       <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
         <h2>Acompanhar</h2>
-        <p style="margin:0;font-size:14px"><strong>Em atendimento</strong> · responsável Ana</p>
-        <p style="margin:6px 0 0;font-size:13px;color:var(--mu)">Última interação hoje, 09:31</p>
+        <p style="margin:0;font-size:14px; line-height: 20px"><strong>Em atendimento</strong> · responsável Ana</p>
+        <p style="margin:6px 0 0;font-size:13px; line-height: 18px;color:var(--mu)">Última interação hoje, 09:31</p>
         <button type="button" class="sec-btn" style="margin-top:8px">Abrir no Acompanhar</button>
       </div>
 
@@ -98,7 +98,7 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
       <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
         <h2>Resumo da IA</h2>
         <div class="ai-box">
-          <p style="margin:0;font-size:13px;color:var(--mu)">Única entrada (Confirmado #365). Sob demanda.</p>
+          <p style="margin:0;font-size:13px; line-height: 18px;color:var(--mu)">Única entrada (Confirmado #365). Sob demanda.</p>
           <button type="button" class="sec-btn">Gerar resumo</button>
         </div>
       </div>
@@ -106,12 +106,12 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
   </section>
 
   <aside aria-label="Ações e risco" style="background:var(--card);border-left:1px solid var(--bd);padding:20px 16px;display:flex;flex-direction:column;gap:16px;overflow:auto">
-    <p style="margin:0;font-size:12px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Paridade com Contato</p>
+    <p style="margin:0;font-size:12px; line-height: 16px;color:var(--mu);font-weight: 500;text-transform:uppercase;letter-spacing: 0.06em">Paridade com Contato</p>
     <p style="margin:0;font-size:13px;color:var(--mu);line-height:1.45">No thread, o sidepane Contato mostra o mesmo núcleo. Aqui a ficha abre a partir de Clientes, sem precisar de conversa activa.</p>
     <div class="sec">
       <h2>Zona de risco</h2>
       <button type="button" class="danger-btn">Bloquear contacto</button>
-      <p style="margin:0;font-size:12px;color:var(--mu)">Owner: exclusão LGPD (REQ-071 / AC-52) noutro fluxo já existente.</p>
+      <p style="margin:0;font-size:12px; line-height: 16px;color:var(--mu)">Owner: exclusão LGPD (REQ-071 / AC-52) noutro fluxo já existente.</p>
     </div>
     <div class="sec" style="margin-top:auto;padding-top:16px;border-top:1px solid var(--div)">
       <h2>Fora deste recorte</h2>

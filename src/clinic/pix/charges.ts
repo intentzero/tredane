@@ -736,6 +736,22 @@ export function countPixCharges(
   )
 }
 
+/** DEC-236 (3): cobranças ainda pagáveis (por pagar e não vencidas) e o último prazo. */
+export function summarizePayableCharges(
+  db: ClinicDb,
+  tenantId: string,
+  nowMs: number,
+): { count: number; lastExpiresAt: number | null } {
+  const row = db.get<{ n: number; last: number | null }>(
+    `SELECT COUNT(*) AS n, MAX(expires_at) AS last FROM pix_charges
+      WHERE tenant_id = ? AND status = 'awaiting_payment'
+        AND (expires_at IS NULL OR expires_at > ?)`,
+    tenantId,
+    nowMs,
+  )
+  return { count: Number(row?.n ?? 0), lastExpiresAt: row?.last ?? null }
+}
+
 export function countAppointmentAllocations(
   db: ClinicDb,
   tenantId: string,

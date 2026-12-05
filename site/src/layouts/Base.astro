@@ -18,7 +18,7 @@ const { title, description, lang = 'pt-BR' } = Astro.props
 const ogLocale = lang === 'en' ? 'en_US' : 'pt_BR'
 const canonical = new URL(Astro.url.pathname, Astro.site)
 // ?v=: WhatsApp, LinkedIn e Slack guardam a imagem por URL; trocar o valor quando o arquivo mudar.
-const image = new URL('/og-image.png?v=20261123', Astro.site)
+const image = new URL('/og-image.png?v=20261205', Astro.site)
 const noIndex =
   import.meta.env.PUBLIC_NOINDEX === '1' ||
   import.meta.env.PUBLIC_NOINDEX === 'true'
