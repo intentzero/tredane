@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 05/12/2026 — M-93, M-94 e `desktop/Inicio`: Início, painel do dia (**Proposto**)
+
+- Novos `mobile/Inicio` (M-93, 390×1352), `mobile/InicioTudoEmDia` (M-94) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
+- Nova TEL-14 em `ux-ui.md`, **Proposto**. **Em aberto:** entrada na navegação (a Clínica sai da barra no celular), visão da Atendente e da profissional, e quais contagens o backend já tem. Não implementado.
+
 ## 05/12/2026 — M-09 `Entrar`: e-mail e código redesenhados (**Confirmado**, DEC-237)
 
 - `mobile/Entrar` refeito a partir do canvas «Entrar e código — Tredane»: «Enviar código», lead «sem senha», campo de 44 px e primário de 48 px, e-mail inteiro com «Trocar», seis casas 3 + 3 sobre um único campo, um só lugar para ajuda, erro e reenvio, contagem do reenvio e «Código confirmado». O tweak `inicio` mostra os sete estados; no protótipo `000000` é código incorreto e `999999` é expirado. Só valores de `tokens.json` (`check_mocks.py` verde). Preview `mobile/previews/M-09-Entrar.png` (passo de e-mail).

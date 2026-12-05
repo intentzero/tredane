@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início — painel do dia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;min-height:1352px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;font-size:14px;line-height:1.35;display:flex;flex-direction:column">
+
+<header style="display:flex;align-items:center;gap:10px;padding:14px 8px 10px 16px;background:#FFFFFF;border-bottom:1px solid #DFD5EF">
+<div aria-hidden="true" style="width:32px;height:32px;border-radius:8px;background:#211339;color:#D5FF55;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:18px">T</div>
+<div style="flex:1;min-width:0">
+<h1 style="margin:0;font-size:18px;font-weight:600">Início</h1>
+<button style="border:0;background:none;padding:0;font-size:13px;color:#544364;display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#1F7A4D"></span>Clínica Bella Pele (demo) ▾</button>
+</div>
+<button aria-label="Avisos" style="width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#211339"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"></path></svg></button>
+<a href="#clinica" aria-label="Configurar a clínica" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#211339"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></a>
+</header>
+
+<main style="flex:1;display:flex;flex-direction:column;gap:20px;padding:16px 16px 24px">
+
+<div>
+<div style="font-size:22px;font-weight:600">Boa tarde, Larissa</div>
+<div style="font-size:13px;color:#544364;margin-top:2px">Quinta, 10 de dezembro · 14:20</div>
+</div>
+
+<section aria-labelledby="h-precisa" style="background:#211339;border-radius:16px;padding:16px 16px 8px;color:#FFFFFF">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-size:40px;font-weight:600;line-height:1;color:#D5FF55">4</span>
+<h2 id="h-precisa" style="margin:0;font-size:16px;font-weight:600">coisas precisam de você</h2>
+</div>
+<div style="font-size:13px;color:#CBBFE0;margin-top:4px">A mais antiga espera há 42 min.</div>
+
+<div style="margin-top:12px;display:flex;flex-direction:column">
+<a href="#conversas-sem-responsavel" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="display:block;font-size:14px;font-weight:600">2 conversas sem responsável</strong><span style="font-size:13px;color:#CBBFE0">João Pedro e Maria Conceição</span></span>
+<span style="font-size:13px;font-weight:600;color:#352B18;background:#F4CA7B;border-radius:999px;padding:2px 8px;white-space:nowrap">42 min</span>
+<span aria-hidden="true" style="color:#CBBFE0;font-size:18px">›</span>
+</a>
+<a href="#conversas-sua-resposta" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="display:block;font-size:14px;font-weight:600">3 esperam a sua resposta</strong><span style="font-size:13px;color:#CBBFE0">Com você desde as 13:47</span></span>
+<span aria-hidden="true" style="color:#CBBFE0;font-size:18px">›</span>
+</a>
+<a href="#pix-pendente" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="display:block;font-size:14px;font-weight:600">1 sinal aguarda o Pix</strong><span style="font-size:13px;color:#CBBFE0">Camila Rocha · R$ 50 · sexta 10:00</span></span>
+<span style="font-size:13px;font-weight:500;color:#CBBFE0;white-space:nowrap">vence em 18 min</span>
+<span aria-hidden="true" style="color:#CBBFE0;font-size:18px">›</span>
+</a>
+<a href="#presenca-sem-resposta" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="display:block;font-size:14px;font-weight:600">1 presença sem resposta</strong><span style="font-size:13px;color:#CBBFE0">Renata Dias · amanhã 9:00</span></span>
+<span style="font-size:13px;font-weight:500;color:#CBBFE0;white-space:nowrap">prazo 18:00</span>
+<span aria-hidden="true" style="color:#CBBFE0;font-size:18px">›</span>
+</a>
+</div>
+</section>
+
+<section aria-labelledby="h-agenda" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 4px">
+<h2 id="h-agenda" style="margin:0;font-size:16px;font-weight:600">Hoje na agenda</h2>
+<a href="#agenda" style="font-size:13px;font-weight:500;min-height:44px;display:flex;align-items:center;text-decoration:none">Ver agenda</a>
+</div>
+<div style="padding:0 16px 12px;font-size:13px;color:#544364">6 marcações · 2 já atendidas · 1 h 30 livre à tarde</div>
+
+<a href="#compromisso" style="display:flex;gap:12px;padding:12px 16px;border-top:1px solid #DFD5EF;text-decoration:none;color:#211339">
+<span style="flex:none;width:44px;font-size:14px;font-weight:600">15:00</span>
+<span style="flex:1;min-width:0"><strong style="display:block;font-weight:600">Luíza Fernandes</strong><span style="font-size:13px;color:#544364">Limpeza de pele profunda · Gi · Sala 1</span></span>
+<span style="align-self:flex-start;font-size:11px;font-weight:600;color:#4C259E;background:#EDE4FF;border-radius:999px;padding:3px 8px;white-space:nowrap">em 40 min</span>
+</a>
+<a href="#compromisso" style="display:flex;gap:12px;padding:12px 16px;border-top:1px solid #DFD5EF;text-decoration:none;color:#211339">
+<span style="flex:none;width:44px;font-size:14px;font-weight:600">16:00</span>
+<span style="flex:1;min-width:0"><strong style="display:block;font-weight:600">João Pedro Almeida</strong><span style="font-size:13px;color:#544364">Depilação a laser · axila · Bia · Sala 2</span></span>
+<span style="align-self:flex-start;font-size:11px;font-weight:600;color:#1B6F45;background:#E3F5E8;border-radius:999px;padding:3px 8px;white-space:nowrap">Confirmou</span>
+</a>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid #DFD5EF;background:#FBF9FF;border-radius:0 0 12px 12px">
+<span style="flex:none;width:44px;font-size:14px;font-weight:600;color:#544364">16:30</span>
+<span style="flex:1;font-size:13px;color:#544364">Livre até 18:00 · Gi</span>
+<button style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:600">+ Marcar</button>
+</div>
+</section>
+
+<section aria-labelledby="h-ia" style="background:#EAF7F2;border:1px solid #007F78;border-radius:12px;padding:12px 16px 16px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="width:8px;height:8px;border-radius:50%;background:#007F78"></span>
+<h2 id="h-ia" style="margin:0;font-size:16px;font-weight:600;color:#211339;flex:1">Assistente hoje</h2>
+<span style="font-size:13px;font-weight:500;color:#00665F">Ligada</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">
+<div><div style="font-size:22px;font-weight:600;color:#00665F">14</div><div style="font-size:13px;color:#211339;line-height:1.25">conversas respondidas</div></div>
+<div><div style="font-size:22px;font-weight:600;color:#00665F">4</div><div style="font-size:13px;color:#211339;line-height:1.25">marcações pela página</div></div>
+<div><div style="font-size:22px;font-weight:600;color:#00665F">3</div><div style="font-size:13px;color:#211339;line-height:1.25">passadas à equipe</div></div>
+</div>
+</section>
+
+<section aria-labelledby="h-semana" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;padding:12px 16px 16px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<h2 id="h-semana" style="margin:0;font-size:16px;font-weight:600">Esta semana</h2>
+<a href="#acompanhar" style="font-size:13px;font-weight:500;min-height:44px;display:flex;align-items:center;text-decoration:none">Acompanhar</a>
+</div>
+<div style="font-size:13px;color:#544364">30 clientes em andamento · R$ 350 em sinais recebidos</div>
+<div role="img" aria-label="Novo 9, Em atendimento 6, Proposto 4, Agendado 11" style="display:flex;gap:3px;margin-top:12px;height:32px;font-size:13px;font-weight:600">
+<div style="flex:9;background:#E3ECFA;color:#2B5BA8;border-radius:6px;display:flex;align-items:center;justify-content:center">9</div>
+<div style="flex:6;background:#EDE4FF;color:#4C259E;border-radius:6px;display:flex;align-items:center;justify-content:center">6</div>
+<div style="flex:4;background:#FCEBCB;color:#6E4200;border-radius:6px;display:flex;align-items:center;justify-content:center">4</div>
+<div style="flex:11;background:#C6EBD3;color:#1B6F45;border-radius:6px;display:flex;align-items:center;justify-content:center">11</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:10px;font-size:13px;color:#544364">
+<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#2B5BA8"></span>Novo</div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#4C259E"></span>Em atendimento</div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#6E4200"></span>Proposto</div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#1B6F45"></span>Agendado</div>
+</div>
+</section>
+
+</main>
+
+<nav aria-label="Áreas" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #DFD5EF;padding:6px 0 10px;font-size:11px">
+<a href="Inicio.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;text-decoration:none;color:#5C32C9;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Início</a>
+<a href="#conversas" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;text-decoration:none;color:#544364;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Conversas<span style="position:absolute;top:0;left:50%;margin-left:6px;min-width:16px;height:16px;box-sizing:border-box;padding:0 4px;border-radius:999px;background:#F4CA7B;color:#352B18;font-size:11px;font-weight:600;line-height:16px;text-align:center">2</span></a>
+<a href="#acompanhar" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;text-decoration:none;color:#544364;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg>Acompanhar</a>
+<a href="#agenda" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;text-decoration:none;color:#544364;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Agenda</a>
+<a href="#clientes" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;text-decoration:none;color:#544364;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg>Clientes</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1352}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -799,6 +799,22 @@
       "title": "M-92 Agenda: faixas por profissional (Confirmado, DEC-235)",
       "is_interactive": true,
       "radius": 32
+    },
+    "Inicio.dc.html": {
+      "x": 0,
+      "y": 23736,
+      "w": 390,
+      "h": 1352,
+      "title": "M-93 Início: painel do dia (Proposto)",
+      "radius": 32
+    },
+    "InicioTudoEmDia.dc.html": {
+      "x": 470,
+      "y": 23736,
+      "w": 390,
+      "h": 844,
+      "title": "M-94 Início: tudo em dia (Proposto)",
+      "radius": 32
     }
   },
   "order": [
@@ -892,7 +908,9 @@
     "ClinicaSemana.dc.html",
     "HorarioSemana.dc.html",
     "PessoaAbas.dc.html",
-    "AgendaFaixasProfissional.dc.html"
+    "AgendaFaixasProfissional.dc.html",
+    "Inicio.dc.html",
+    "InicioTudoEmDia.dc.html"
   ],
   "notes": {
     "row1": {
@@ -999,6 +1017,13 @@
       "text": "Clínica: redesenho integrado M-44 (Proposto)",
       "kind": "title1",
       "maxW": 1430
+    },
+    "row16": {
+      "x": 0,
+      "y": 23636,
+      "text": "Início: painel do dia (TEL-14, Proposto)",
+      "kind": "title1",
+      "maxW": 860
     }
   },
   "designSystems": []
