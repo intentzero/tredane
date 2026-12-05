@@ -1,8 +1,10 @@
-# Página web da cliente — mocks C-01 a C-12
+# Página web da cliente — mocks C-01 a C-21
 
 **Estado:** **Proposto** (17/11/2026). A direção está **Confirmada** (DEC-196 a DEC-200, Paulo); estes mocks ainda não foram revistos por ele. Desenho técnico em [ADR-0018](../../adr/0018-pagina-web-cliente.md); spec de UX em [ux-ui.md](../../product/ux-ui.md) (secção «Página web da cliente»).
 
 Mobile first (390×844), com o **layout compacto Confirmado** (Paulo, 17/11/2026; regras em [ux-ui.md](../../product/ux-ui.md)), só com valores de [tokens.json](../tokens.json) (validado por `tools/check_mocks.py`). Nomes, valores e datas são **fictícios**. Cada `.html` é estático e autocontido, exportado do canvas de design (privado); o PNG está em `previews/`.
+
+Os mocks **C-14 a C-21** (05/12/2026) vêm do canvas «Tredane cliente — melhorias de UI/UX» e são propostas de melhoria sobre os anteriores; o estado de cada parte está na tabela e na [DEC-231](../../product/decisions.md). Não substituem C-01 a C-13 enquanto não forem implementados.
 
 | ID | Arquivo | Tela | Jornada · requisito |
 | --- | --- | --- | --- |
@@ -19,5 +21,13 @@ Mobile first (390×844), com o **layout compacto Confirmado** (Paulo, 17/11/2026
 | C-11 | `C-11-BuscaVazia.html` | Procurar: nada encontrado, com «Perguntar no WhatsApp» | JRN-21 · REQ-117 |
 | C-13 | `C-13-Agora.html` | Agendar 3 de 4 com «Agora»: antecedência mínima explicada só quando corta («O mais cedo possível é às 09:45.») (DEC-227, **Confirmado**) | JRN-21 · REQ-112 |
 | C-12 | `C-12-Calendario.html` | Escolher data: calendário do mês com dias livres marcados e «Primeira livre»; **«Que horas lhe dá jeito?»** em cima (Qualquer · Manhã · Tarde · Hora certa, uma só escolha) e **«Ver horários»** confirma dia + hora (DEC-227, revisão 24/11/2026) | JRN-21, JRN-22 · REQ-112, REQ-113 |
+| C-14 | `C-14-InicioDestaque.html` | Início com a próxima marcação em destaque («em 3 dias»), «Como chegar», «Pôr no calendário», «Cancelar» discreto e as outras marcações compactas (arranjo **Proposto**; «Pôr no calendário» **Confirmado**, DEC-231) | JRN-20 · REQ-115 |
+| C-15 | `C-15-HorarioResumo.html` | Agendar 3 de 4 com resumo do serviço e «Alterar» no topo e a profissional em cada hora; tocar numa hora leva à revisão (**Confirmado**, DEC-231; o resto **Proposto**) | JRN-21 · REQ-112 |
+| C-16 | `C-16-HorarioOcupado.html` | Estado: a vaga foi ocupada ao confirmar e a conveniência ficou sem horários; «Próximo livre» e alternativa com outra profissional (**Proposto**) | JRN-21 · REQ-112 |
+| C-17 | `C-17-RevisaoSinal.html` | Agendar 4 de 4: data e hora em destaque, sinal em três passos, «Confirmar e receber o Pix» (**Proposto**) | JRN-21 · REQ-112 |
+| C-18 | `C-18-FaltaSinal.html` | Ecrã final com sinal: «Falta só o sinal», prazo do Pix, andamento e «Abrir o WhatsApp para pagar» (**Confirmado**, DEC-231; a hora-limite na página está **Em aberto**) | JRN-21 · REQ-116 |
+| C-19 | `C-19-RemarcarUmPasso.html` | Remarcar num só passo: hora atual e nova lado a lado, «Remarcar para qui 26/11, 10:15» (**Confirmado**, DEC-231; revê o passo de confirmação do C-07) | JRN-22 · REQ-113 |
+| C-20 | `C-20-PedirCancelamento.html` | Cancelar com sinal pago: «Remarcar em vez de cancelar», três passos e «Pedir cancelamento à equipe» (**Confirmado**, DEC-231; o C-08 fica **Proposto**) | JRN-22 · REQ-114 |
+| C-21 | `C-21-Detalhes.html` | Detalhes da marcação: zonas, preço, sinal pago, quanto falta pagar, local, «Como chegar» e «Pôr no calendário» (**Confirmado**, DEC-231; endereço em texto **Em aberto**) | JRN-20 · REQ-115 |
 
-Estados que a UI real ainda precisa (não desenhados): carregando, sem horários na conveniência («Próximo livre: …», DEC-227),  vaga perdida ao confirmar, erro de rede, sessão expirada, página pausada pela owner, «Pedir à equipe» enquanto a janela de crédito não é aplicada (DEC-198), lista vazia em C-01, pesquisa a carregar.
+Estados que a UI real ainda precisa (não desenhados): carregando, erro de rede, sessão expirada, página pausada pela owner, lista vazia em C-01, pesquisa a carregar. Sem horários na conveniência e vaga perdida ao confirmar estão desenhados em C-16 (**Proposto**); «Pedir à equipe» com sinal pago está em C-20 (**Confirmado**, DEC-231).
