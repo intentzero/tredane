@@ -29,6 +29,8 @@
  * | INT-17 | Confirmado| FAQ oferta → «Qual o valor?» usa ActiveCatalogSubject (DEC-223 / TRE-121) |
  * | INT-19 | Confirmado| Preço sem serviço → «Qual serviço?» → «Bronzeamento» responde R$ (sem modelo) |
  * | INT-19b| Confirmado| Preço sem serviço → «Qual serviço?» → «Depilação» lista faixa de R$ (sem modelo) |
+ * | INT-20 | Confirmado| «Quanto custa a limpeza de pele?» (início do nome) → R$ de «Limpeza de pele profunda», sem modelo |
+ * | INT-20b| Confirmado| «Qual serviço?» → «limpeza de pele» → R$ de «Limpeza de pele profunda», sem modelo |
  * | INT-18 | Confirmado| «Quero saber os preços» (plural, sem serviço) → pergunta o serviço, sem «Não entendi bem» (DEC-221/222) |
  */
 import { listServices, replaceServiceZonesOp, upsertServiceOp } from '../../../config'
@@ -46,6 +48,17 @@ import type { DialogScenario } from './scenario'
 /** Equivalente a `it.todo` / `it.skip` no harness L1 (DEC-108). */
 export const INT_PENDING_LLM_INTENT =
   'pergunta aberta: redator + validador (DEC-104/107); classificador DEC-221 não fecha este caso'
+
+/**
+ * INT-20 / INT-20b: o cenário tem o alias «Limpeza de pele» ao lado de «Limpeza de pele profunda»,
+ * o que escondia o defeito de staging (a demo só tem o nome comprido). Desliga o alias.
+ */
+function deactivateLimpezaAlias(s: DialogScenario): void {
+  s.db.run(
+    `UPDATE services SET active = 0 WHERE tenant_id = ? AND name = 'Limpeza de pele'`,
+    s.tenantId,
+  )
+}
 
 /** INT-08 / INT-08b: 1.ª bolha sem URL + só cta_url «Abrir mapa» (um toque; Meta). */
 function assertLocationMapOffer(s: DialogScenario, caseId: string): string[] {
@@ -918,6 +931,44 @@ export const INT_DIALOG_CASES: DialogCase[] = [
         { modelCalled: false, route: 'catalog' },
         { modelCalled: false },
       ],
+    },
+  },
+  {
+    id: 'INT-20',
+    title: '«Quanto custa a limpeza de pele?» (início do nome) → R$ de «Limpeza de pele profunda» (staging 05/12/2026)',
+    turnosIdeais: 1,
+    prepare: deactivateLimpezaAlias,
+    turns: [{ role: 'client', text: 'Boa noite! Quanto custa a limpeza de pele?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/R\$\s*180,00/],
+          excludes: [/Qual serviço/i, /Não consegui entender/i, /Não entendi/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-20b',
+    title: 'Preço sem serviço → «Qual serviço?» → «limpeza de pele» responde o preço de «Limpeza de pele profunda»',
+    turnosIdeais: 2,
+    prepare: deactivateLimpezaAlias,
+    turns: [
+      { role: 'client', text: 'quero saber os preços' },
+      { role: 'client', text: 'limpeza de pele' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/serviço/i], excludes: [/Não entendi/i] },
+        { turn: 1, matches: [/R\$\s*180,00/], excludes: [/Não consegui entender/i, /Não entendi/i] },
+      ],
+      turnDecided: [{ modelCalled: false, route: 'catalog' }, { modelCalled: false }],
     },
   },
   {
