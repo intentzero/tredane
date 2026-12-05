@@ -1971,7 +1971,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    */
   async #syncPresence(caller: ClinicCaller): Promise<void> {
     try {
-      if (isDemoTenantId(caller.tenantId)) return
+      // Na demo o plano é calculado (agenda e laboratório mostram o estado), mas o alarme
+      // nunca é armado (#scheduleAlarmNoLaterThan): a pergunta só sai por «Perguntar de novo».
       const changed = syncPresencePlans(this.#db, caller.tenantId, this.#clock)
       await this.#emitPresenceUpdated(caller, changed)
       const next = nextPresenceWakeAt(this.#db, caller.tenantId, this.#clock.nowMs())
