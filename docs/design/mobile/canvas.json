@@ -831,6 +831,14 @@
       "h": 940,
       "title": "M-96 Início: erro num bloco e reconexão (Proposto)",
       "radius": 32
+    },
+    "InicioClinicaAConfigurar.dc.html": {
+      "x": 1880,
+      "y": 23736,
+      "w": 390,
+      "h": 844,
+      "title": "M-97 Início: clínica a configurar (Proposto)",
+      "radius": 32
     }
   },
   "order": [
@@ -928,7 +936,8 @@
     "Inicio.dc.html",
     "InicioTudoEmDia.dc.html",
     "InicioCarregando.dc.html",
-    "InicioErro.dc.html"
+    "InicioErro.dc.html",
+    "InicioClinicaAConfigurar.dc.html"
   ],
   "notes": {
     "row1": {
@@ -1041,7 +1050,7 @@
       "y": 23636,
       "text": "Início: painel do dia (TEL-14, Proposto)",
       "kind": "title1",
-      "maxW": 1800
+      "maxW": 2270
     }
   },
   "designSystems": []
