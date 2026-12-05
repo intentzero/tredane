@@ -8,6 +8,21 @@ export type { WooviPixAdapterOptions, WooviEnvironment } from './woovi/adapter'
 export { createWooviSandboxFixture, sandboxAdditional } from './woovi/sandbox'
 export type { WooviSandboxFixture, WooviSandboxOptions } from './woovi/sandbox'
 export {
+  MercadoPagoPixAdapter,
+  MERCADOPAGO_PROVIDER_ID,
+  MERCADOPAGO_BASE_URL,
+} from './mercadopago/adapter'
+export type { MercadoPagoPixAdapterOptions } from './mercadopago/adapter'
+export { createMercadoPagoSandboxFixture } from './mercadopago/sandbox'
+export type {
+  MercadoPagoSandboxFixture,
+  MercadoPagoSandboxOptions,
+} from './mercadopago/sandbox'
+export {
+  MERCADOPAGO_MIN_EXPIRES_SECONDS,
+  MERCADOPAGO_MAX_EXPIRES_SECONDS,
+} from './mercadopago/map'
+export {
   sealPixAppId,
   openPixAppId,
   appIdHint,

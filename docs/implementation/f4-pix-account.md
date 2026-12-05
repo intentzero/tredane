@@ -6,7 +6,7 @@
 
 | DEC / REQ | Comportamento |
 | --- | --- |
-| DEC-049 / ADR-0014 | Provedor **Woovi (OpenPix)**; Mercado Pago só alternativa documentada |
+| DEC-049 / ADR-0014 | Provedor **Woovi (OpenPix)**. **Revista pela DEC-230 (05/12/2026):** Mercado Pago passa a segundo provedor; esta issue só ligou a Woovi |
 | DEC-047 / REQ-076 | Sinal por serviço: fixo (centavos) ou % inteiro do preço; % exige preço |
 | DEC-047 / REQ-077 | Conta da clínica; Tredane não recebe/repassa; desconexão preserva cobranças |
 | DEC-047 | Prazo padrão **2 h** ajustável; política de cancelamento escrita pela owner |
@@ -27,6 +27,7 @@
 | --- | --- |
 | Contrato | `src/pix/contract.ts` |
 | Woovi | `src/pix/woovi/adapter.ts` |
+| Mercado Pago (DEC-230; só fixture, não ligado à conta) | `src/pix/mercadopago/adapter.ts` |
 | Sandbox CI | `src/pix/woovi/sandbox.ts` (fixture HTTP; sem conta live) |
 | Simulado | `src/pix/simulated/` (mantido) |
 | Cifra App ID | `src/pix/crypto.ts` |
