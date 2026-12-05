@@ -799,6 +799,14 @@
       "title": "M-92 Agenda: faixas por profissional (Confirmado, DEC-235)",
       "is_interactive": true,
       "radius": 32
+    },
+    "EntrarEscuro.dc.html": {
+      "x": 1880,
+      "y": 2488,
+      "w": 390,
+      "h": 844,
+      "title": "M-93 Entrar no tema escuro (código, DEC-098)",
+      "radius": 32
     }
   },
   "order": [
@@ -892,7 +900,8 @@
     "ClinicaSemana.dc.html",
     "HorarioSemana.dc.html",
     "PessoaAbas.dc.html",
-    "AgendaFaixasProfissional.dc.html"
+    "AgendaFaixasProfissional.dc.html",
+    "EntrarEscuro.dc.html"
   ],
   "notes": {
     "row1": {
