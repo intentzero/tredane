@@ -27,7 +27,8 @@
 | Meta (WhatsApp Business) | Mensagens enviadas e recebidas; número da clínica | Tredane como Tech Provider (DEC-009); termos da Meta a revisar |
 | Anthropic, via Cloudflare AI Gateway | Até 20 mensagens recentes, primeiro nome, catálogo de serviços (com a explicação para clientes, DEC-046) e etapa; nunca telefone, anexos, outras conversas nem dados de outra clínica | Gateway sem registro de conteúdo e não retenção pelo provedor **precisam de confirmação contratual** (DEC-011) |
 | Clerk | Nome, e-mail, sessão | Plano, DPA e região a conferir (DEC-043) |
-| Woovi / OpenPix (ADR-0014, DEC-049) | Cobranças do sinal na conta da clínica: valor, identificador, estado e dados que o provedor exigir para estorno | Contrato, DPA e se o Tredane atua só como tecnologia, sem intermediar o dinheiro (DEC-047); taxas contratuais a revalidar antes do piloto |
+| Woovi / OpenPix (ADR-0014, DEC-049; padrão pela DEC-233) | Cobranças do sinal na conta da clínica: valor, identificador, estado e dados que o provedor exigir para estorno | Contrato, DPA e se o Tredane atua só como tecnologia, sem intermediar o dinheiro (DEC-047); taxas contratuais a revalidar antes do piloto |
+| Mercado Pago (ADR-0014, DEC-233; **ainda não ligado**) | Só nas clínicas que o escolherem (uma conta ativa por vez): valor, identificador interno da cobrança, prazo e identificadores da clínica e da conta no Tredane; como pagador, sempre o **e-mail fixo da clínica**, nunca o da cliente (DEC-233). Os dados de quem paga ficam com o Mercado Pago pelo próprio Pix | Os mesmos pontos da Woovi (contrato, DPA, papel só de tecnologia, taxas), mais: autorização OAuth da conta da clínica e guarda dos tokens; se o e-mail fixo é aceito como pagador em todas as cobranças |
 | Cloudflare | Hospedagem de tudo acima | DPA e regiões dos Durable Objects, D1 e R2 a conferir |
 
 ## 4. Retenção e exclusão (Confirmado, sujeito a esta revisão)

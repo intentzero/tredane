@@ -10,16 +10,18 @@
 | DEC-047 / REQ-080 / AC-48 | Horário ocupado ou pagamento após prazo local → **Pago sem horário** + alerta durável (M-32) |
 | DEC-047 | Confirmação à cliente continua pelo fluxo humano de mensagem (#33) |
 | ADR-0014 | Eventos Woovi `OPENPIX:CHARGE_COMPLETED*`; assinatura RSA; consulta `GET /charge/{id}` para reconciliar valor/estado quando necessário |
+| DEC-233 / ADR-0014 | Mercado Pago (**ainda não ligado**: adaptador e fixture em `src/pix/mercadopago/`): notificação `payment` com assinatura HMAC-SHA256 `x-signature`; o corpo só traz o id, por isso o adaptador consulta `GET /v1/payments/{id}` e confere conta, clínica e valor |
 
 ## Garantias do provedor (documentar no adaptador)
 
 - **Webhook:** at-least-once; assinatura RSA-SHA256 (`x-webhook-signature`); reentrega possível.
 - **Consulta:** `getCharge` no adaptador — usada quando o envelope não basta ou o valor diverge do ledger (neste PR a conferência primária é ledger local no DO; mismatch → rejeição).
-- **Não há** atomicidade entre API financeira Woovi e SQLite do Clinic DO: o pagamento real no provedor pode existir sem compromisso local (pago sem horário / alerta).
+- **Mercado Pago (quando ligado):** at-least-once; `x-signature` = `ts` + `v1` (HMAC-SHA256 sobre `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`) com o segredo do webhook; tenant e conta vêm de `metadata.tredane_tenant_id` / `metadata.tredane_account_id` do pagamento consultado, não do corpo.
+- **Não há** atomicidade entre a API financeira do provedor e SQLite do Clinic DO: o pagamento real no provedor pode existir sem compromisso local (pago sem horário / alerta).
 
 ## Fluxo
 
-1. **Borda** `POST /api/webhooks/pix`: valida assinatura (Woovi ou HMAC sintético); exige `tredaneTenantId` / `tredaneAccountId` em `additionalInfo`; recibo D1 idempotente; enfileira só `charge.paid`.
+1. **Borda** `POST /api/webhooks/pix`: valida assinatura (Woovi ou HMAC sintético; Mercado Pago entra aqui quando for ligado, com a validação do adaptador); exige `tredaneTenantId` / `tredaneAccountId` em `additionalInfo` (Woovi) ou nos `metadata` do pagamento (Mercado Pago); recibo D1 idempotente; enfileira só `charge.paid`.
 2. **Fila** `pix_webhook` → Clinic DO `processPixPayment`.
 3. **TX SQLite única:** associa cobrança↔conta↔valor; disputa slot; ou confirma compromisso + alocações, ou `payment_resolution=paid_without_slot` + `pix_payment_alerts` aberto.
 4. **Pós-commit:** outbox `cobranca.paga` / `cobranca.sem_horario` / `appointment.confirmed` → WS; alerta persiste se fan-out falhar.
