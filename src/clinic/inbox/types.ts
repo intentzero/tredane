@@ -97,7 +97,7 @@ export type ConversationListItem = ConversationRow & {
   reviewFlaggedSource: 'client' | 'staff' | 'auto' | null
   reviewFlagReason: string | null
   /**
-   * DEC-230 (1): instante em que a espera completa 15 min de horário aberto.
+   * DEC-231 (1): instante em que a espera completa 15 min de horário aberto.
    * Só na listagem, quando a cliente falou por último numa conversa aberta.
    */
   waitAlertAt?: number | null

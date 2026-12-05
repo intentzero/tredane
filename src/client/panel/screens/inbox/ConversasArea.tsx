@@ -261,7 +261,7 @@ export function ConversasThreeCol({
   // DEC-074: o Agendar ocupa o lugar do contato; ao fechar, o contato volta ao que a pessoa lembrou.
   // DEC-162: Contato focado pode pedir o Agendar ao voltar à conversa (consumeAgendarOpen).
   const [agendarOpen, setAgendarOpen] = useState(() => consumeAgendarOpen())
-  /** DEC-230 (2): compromisso a remarcar quando o painel abre por «Remarcar por ela». */
+  /** DEC-231 (2): compromisso a remarcar quando o painel abre por «Remarcar por ela». */
   const [rescheduleId, setRescheduleId] = useState<string | null>(null)
   const panelOpen = hasThread && !agendarOpen && (pref ? pref === 'open' : roomy)
   // O conteúdo só é buscado na primeira abertura; depois fica montado (escondido).
@@ -458,7 +458,7 @@ function MobileThread({
 }) {
   // DEC-162: Contato focado no celular pede a folha Agendar ao voltar à conversa.
   const [agendarOpen, setAgendarOpen] = useState(() => consumeAgendarOpen())
-  /** DEC-230 (2): compromisso a remarcar quando a folha abre por «Remarcar por ela». */
+  /** DEC-231 (2): compromisso a remarcar quando a folha abre por «Remarcar por ela». */
   const [rescheduleId, setRescheduleId] = useState<string | null>(null)
   const sheetRef = useRef<HTMLElement | null>(null)
   const agendarConversationId = useRef(conversationId)
@@ -548,7 +548,7 @@ function ConversasAgendarPanel({
   onClose: () => void
   /** `sheet`: folha no celular, com a última mensagem da cliente citada (DEC-162). */
   variant?: 'aside' | 'sheet'
-  /** DEC-230 (2): aberto por «Remarcar por ela». */
+  /** DEC-231 (2): aberto por «Remarcar por ela». */
   rescheduleAppointmentId?: string | null
 }) {
   const [contactId, setContactId] = useState<string | null>(null)

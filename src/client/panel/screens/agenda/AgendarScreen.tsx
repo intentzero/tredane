@@ -69,7 +69,7 @@ type Props = {
     onClose: () => void
     /** DEC-162: folha no celular — última mensagem da cliente sob o cabeçalho. */
     quote?: string | null
-    /** DEC-230 (2): «Remarcar por ela» — abre em modo remarcar este compromisso. */
+    /** DEC-231 (2): «Remarcar por ela» — abre em modo remarcar este compromisso. */
     rescheduleAppointmentId?: string
   }
 }

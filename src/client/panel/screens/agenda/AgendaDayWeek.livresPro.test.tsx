@@ -87,7 +87,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Agenda celular — livres com uma profissional (DEC-230)', () => {
+describe('Agenda celular — livres com uma profissional (DEC-231)', () => {
   it('em «Todas» só há marcações; com uma profissional entram os livres dela', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const list = await screen.findByRole('list', { name: 'Horários do dia' })

@@ -10359,7 +10359,7 @@ button.panel-auth-inline-link {
   font-size: 0.78rem;
 }
 
-/* DEC-230 (2): «Remarcar por ela» — pílula com área de toque de 44 px (UX-08). */
+/* DEC-231 (2): «Remarcar por ela» — pílula com área de toque de 44 px (UX-08). */
 .inbox-dock-pills > .inbox-reschedule-chip {
   position: relative;
   display: inline-flex;
@@ -14436,7 +14436,7 @@ button.panel-auth-inline-link {
   }
 }
 
-/* DEC-230 (3): bloco livre de uma profissional na lista do dia (celular). */
+/* DEC-231 (3): bloco livre de uma profissional na lista do dia (celular). */
 .agenda-free {
   flex: 1;
   min-width: 0;

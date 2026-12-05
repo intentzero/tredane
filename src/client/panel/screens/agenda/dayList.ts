@@ -5,7 +5,7 @@
  *
  * Confirmado (Paulo, Agenda sem «Livre»): a lista não inclui cartões de
  * horário livre — só compromissos (e blocos de sala); o FAB cobre Agendar.
- * Revisto pela DEC-230 (3): com uma só profissional escolhida, os blocos livres
+ * Revisto pela DEC-231 (3): com uma só profissional escolhida, os blocos livres
  * dela entram na lista (`free`), mas só num dia que já tem marcações (M-59 não muda).
  */
 import type { AgendaAppointmentItem } from '../../api'
@@ -98,7 +98,7 @@ export function buildDayEntries(
     }
     flush()
   }
-  // DEC-230 (3): livres só entre marcações reais — dia vazio continua sem cartões «Livre».
+  // DEC-231 (3): livres só entre marcações reais — dia vazio continua sem cartões «Livre».
   if (entries.length > 0) {
     for (const f of free) entries.push({ kind: 'free', ...f, key: `free:${f.key}` })
   }
