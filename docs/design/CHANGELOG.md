@@ -1,12 +1,19 @@
 # Histórico do design
 
-## 05/12/2026 — M-93 a M-97 e `desktop/Inicio`: Início, painel do dia (tela inicial **Confirmada**, DEC-238; mocks **Proposto**)
+## 05/12/2026 — M-96 a M-100 e `desktop/Inicio`: Início, painel do dia (tela inicial **Confirmada**, DEC-239; mocks **Proposto**)
 
-- Novos `mobile/Inicio` (M-93, 390×1352), `mobile/InicioTudoEmDia` (M-94) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
-- DEC-238 (Paulo, 05/12/2026): o Início é a tela inicial do painel e a primeira aba; no celular a Clínica passa a um ícone no cabeçalho do Início. A Atendente vê o mesmo Início, sem «A clínica».
-- Nova TEL-14 em `ux-ui.md`, com a origem de cada número: seis já chegam ao painel, quatro pedem uma consulta nova e dois («passadas à equipe», «o que mais perguntaram») não têm registro e saíram dos mocks (DEC-238). A profissional não tem Início e continua a abrir na Agenda (DEC-238). Não implementado.
-- Novos `mobile/InicioCarregando` (M-95) e `mobile/InicioErro` (M-96): esqueletos, erro por bloco com **Tentar de novo** e faixa «Reconectando…»; sem permissão e acesso revogado ficam descritos na TEL-14 (M-08). 
-- Novo `mobile/InicioClinicaAConfigurar` (M-97): com a clínica a configurar, o cartão de progresso do M-88 fica no lugar de «Precisa de você» (DEC-238, Paulo, 05/12/2026).
+- **Renumeração:** estes mocks eram M-93 a M-97 e a decisão era DEC-238 no PR #1083; passaram a M-96 a M-100 e DEC-239 porque `main` já usava M-93 a M-95 (tema escuro e carregando, TEL-08) e a DEC-238 (tipografia por papel), que entraram antes.
+- Novos `mobile/Inicio` (M-96, 390×1352), `mobile/InicioTudoEmDia` (M-97) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
+- DEC-239 (Paulo, 05/12/2026): o Início é a tela inicial do painel e a primeira aba; no celular a Clínica passa a um ícone no cabeçalho do Início. A Atendente vê o mesmo Início, sem «A clínica».
+- Nova TEL-14 em `ux-ui.md`, com a origem de cada número: seis já chegam ao painel, quatro pedem uma consulta nova e dois («passadas à equipe», «o que mais perguntaram») não têm registro e saíram dos mocks (DEC-239). A profissional não tem Início e continua a abrir na Agenda (DEC-239). Não implementado.
+- Novos `mobile/InicioCarregando` (M-98) e `mobile/InicioErro` (M-99): esqueletos, erro por bloco com **Tentar de novo** e faixa «Reconectando…»; sem permissão e acesso revogado ficam descritos na TEL-14 (M-08). 
+- Novo `mobile/InicioClinicaAConfigurar` (M-100): com a clínica a configurar, o cartão de progresso do M-88 fica no lugar de «Precisa de você» (DEC-239, Paulo, 05/12/2026).
+
+## 05/12/2026 — Tokens v0.13.0: tipografia por papel e movimento (**Confirmado**, DEC-238)
+
+- `font.size`: `caption` 11 → 12, `headline` 18 → 20, `display` 22 → 24; novo `message` (15) para o balão da conversa. `font.lineHeight` ganha um valor por papel e `font.letterSpacing` os valores `label`, `headline`, `display` e `hero`. `motion` ganha `durationFastMs` (120), `durationBaseMs` (220), `durationSlowMs` (280) e `easingStandard`. `build_tokens.py` passa a gerar `--line-height-<papel>`, `--letter-spacing-*` e `--motion-*`.
+- Painel (`panel.css`): cada regra com tamanho de token recebe a entrelinha do mesmo papel (375 regras, por script; as que já tinham entrelinha ficaram como estavam); títulos com espaçamento negativo; 13 rótulos em caixa alta unificados em `caption`, peso médio e `letter-spacing-label`; balão da conversa em `message`; nome lido da lista em peso médio. Transições de tela em `navTransition.ts` (View Transitions API).
+- Mocks atualizados à nova escala (`mobile/`, `desktop/`, `admin/`, `cliente/`, `presenca/`; 165 arquivos, por script): 11 → 12, 18 → 20, 22 → 24 px, entrelinha do papel em cada texto, espaçamento negativo nos títulos e rótulos em caixa alta em 12 px, peso médio e 0,06em. `check_mocks.py` volta a aceitar só a escala de `tokens.json`. Previews regenerados (`render_previews.py`; os da `cliente/` por captura direta a 390×844). `marketing/` e `landing/` não mudaram: não são telas do produto. Origem: canvas «[Tredane — tipografia e transições](https://claude.ai/artifact/WXwCL8nhWnqgsn5cWp5ZAj)» (privado).
 
 ## 05/12/2026 — M-09 `Entrar`: e-mail e código redesenhados (**Confirmado**, DEC-237)
 

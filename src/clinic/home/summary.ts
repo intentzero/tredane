@@ -1,10 +1,10 @@
 /**
- * Resumo do Início (TEL-14 / DEC-238).
+ * Resumo do Início (TEL-14 / DEC-239).
  *
  * Só os números que o painel ainda não recebe por outra rota: o resto do
  * Início (conversas à espera, agenda do dia, etapas do Acompanhamento,
  * passos da configuração) vem das rotas que já existem, para que cada bloco
- * possa falhar sozinho (M-96).
+ * possa falhar sozinho (M-99).
  *
  * Dia e semana são do fuso da clínica (DEC-008); a semana começa à segunda
  * (DEC-040).

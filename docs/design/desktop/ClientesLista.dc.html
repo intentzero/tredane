@@ -8,17 +8,17 @@ body{margin:0}
 button,input{font:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
 .d{--app:#FBF9FF;--card:#FFFFFF;--sunk:#F0E9FF;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#B9A2F0;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--bd:#DFD5EF;--div:#DFD5EF;--ctl:#8E7FA8;--nav:#211339;--navIc:#CBBFE0;--navOn:#3A2560}
-.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:11px;color:var(--navIc);text-decoration:none}
+.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:12px; line-height: 16px;color:var(--navIc);text-decoration:none}
 .rl a.on{background:var(--navOn);color:#fff;font-weight:600}
-.chip{flex:none;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctl);background:var(--card);font-size:13px;color:var(--tx);display:inline-flex;align-items:center;gap:6px}
+.chip{flex:none;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctl);background:var(--card);font-size:13px; line-height: 18px;color:var(--tx);display:inline-flex;align-items:center;gap:6px}
 .chip.on{border-color:var(--tx);background:var(--tx);color:#fff;font-weight:600}
 .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;padding:12px 16px;min-height:64px;box-sizing:border-box;border-bottom:1px solid var(--div);cursor:pointer}
 .row.on{background:var(--prT);box-shadow:inset 4px 0 0 var(--pr)}
-.av{flex:none;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:600}
+.av{flex:none;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;font-size:13px; line-height: 18px;font-weight:600}
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.nm{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sn{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tag{padding:1px 8px;border-radius:6px;font-weight:600;font-size:11px}
+.nm{font-size:16px; line-height: 22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn{font-size:13px; line-height: 18px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{padding:1px 8px;border-radius:6px;font-weight:600;font-size:12px; line-height: 16px}
 .tag.ok{background:var(--okT);color:var(--ok)}
 .tag.wa{background:var(--waT);color:var(--wa)}
 .tag.pr{background:var(--prT);color:var(--prInk)}
@@ -42,13 +42,13 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
   <div style="display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--app)">
     <header style="flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 16px 12px;background:var(--card);border-bottom:1px solid var(--bd)">
       <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-        <h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em">Clientes</h1>
+        <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:600;letter-spacing:-.02em">Clientes</h1>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
           <button type="button" style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 8px 0 0;margin:0;border:0;background:transparent;color:var(--tx2);font:500 13px/1.35 Roboto,Helvetica,Arial,sans-serif;cursor:default">
             Clínica Aurora
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:999px;background:var(--ok)" aria-hidden="true"></span>Ao vivo</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px; line-height: 18px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:999px;background:var(--ok)" aria-hidden="true"></span>Ao vivo</span>
         </div>
       </div>
     </header>
@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
         <div style="padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px">
           <label style="display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:8px;background:var(--sunk)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5A7A" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px;color:var(--tx)">
+            <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px; line-height: 20px;color:var(--tx)">
           </label>
           <div role="group" aria-label="Filtros" style="display:flex;gap:6px;overflow-x:auto">
             <button type="button" class="chip on">Todas</button>
@@ -101,15 +101,15 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
       </section>
 
       <section aria-label="Ficha" style="background:var(--card);margin:16px;border-radius:12px;border:1px solid var(--bd);padding:24px;overflow:auto">
-        <p style="margin:0 0 8px;font-size:12px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Ficha (mesma do Contato da thread)</p>
+        <p style="margin:0 0 8px;font-size:12px; line-height: 16px;color:var(--mu);font-weight: 500;text-transform:uppercase;letter-spacing: 0.06em">Ficha (mesma do Contato da thread)</p>
         <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px">
-          <span class="av" style="width:56px;height:56px;font-size:18px;background:var(--prT);color:var(--prInk)">JP</span>
+          <span class="av" style="width:56px;height:56px;font-size:20px; line-height: 24px; letter-spacing: -0.01em;background:var(--prT);color:var(--prInk)">JP</span>
           <div>
-            <h2 style="margin:0;font-size:22px;font-weight:600">Juliana Prado</h2>
+            <h2 style="margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600">Juliana Prado</h2>
             <p style="margin:4px 0 0;color:var(--mu)">(11) •••••-4281</p>
           </div>
         </div>
-        <dl style="margin:0;display:grid;grid-template-columns:140px 1fr;gap:10px 16px;font-size:14px">
+        <dl style="margin:0;display:grid;grid-template-columns:140px 1fr;gap:10px 16px;font-size:14px; line-height: 20px">
           <dt style="color:var(--mu)">Estado</dt><dd style="margin:0;font-weight:500">Em atendimento · Ana</dd>
           <dt style="color:var(--mu)">Próximo horário</dt><dd style="margin:0;font-weight:500">Amanhã, 15:00 · Limpeza de pele · Sala 2</dd>
           <dt style="color:var(--mu)">Últimas conversas</dt><dd style="margin:0;font-weight:500">2 abertas · ver lista na ficha completa</dd>

@@ -80,6 +80,8 @@ export {
 } from './charge-commands'
 export {
   getPixAccountOp,
+  getPayablePixChargesSummaryOp,
+  type PayablePixChargesSummary,
   getPixSignalSettingsOp,
   updatePixSignalSettingsOp,
   connectPixAccountOp,

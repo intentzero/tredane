@@ -25,6 +25,7 @@ import {
 } from './account'
 import {
   countPixCharges,
+  summarizePayableCharges,
   listPixCharges,
   listPixChargesByAccount,
   recordPixCharge,
@@ -78,6 +79,18 @@ export function getPixAccountOp(
   const row = getPixAccount(db, meta.tenantId)!
   return toPixAccountPublic(row)
 }
+
+/** DEC-236 (3): Recebimento avisa antes de desconectar com Pix ainda pagáveis. */
+export function getPayablePixChargesSummaryOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+): PayablePixChargesSummary {
+  const meta = prepare(db, caller, clock)
+  return summarizePayableCharges(db, meta.tenantId, clock.nowMs())
+}
+
+export type PayablePixChargesSummary = { count: number; lastExpiresAt: number | null }
 
 export function getPixSignalSettingsOp(
   db: ClinicDb,

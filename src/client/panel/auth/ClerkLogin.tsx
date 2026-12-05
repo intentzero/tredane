@@ -3,6 +3,7 @@ import { CircleCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { BrandHorizontal } from '../ui/Brand'
+import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 import { navigatePanel } from '../routes'
 import { OTP_LENGTH, OtpField } from './OtpField'
 import { captureOAuthReturnFromLocation, readPendingInviteToken } from './session'
@@ -172,25 +173,19 @@ export function ClerkLogin() {
 
   if (!isLoaded || !signIn) {
     return (
-      <div className="panel-auth" lang="pt-BR">
-        <div className="panel-auth-atmosphere" aria-hidden="true" />
-        <div className="panel-auth-stack">
-          {brand}
-          <p className="panel-auth-lead">Preparando a entrada…</p>
-        </div>
-      </div>
+      <AppLoading label="Preparando a entrada…" />
     )
   }
 
   return (
     <div className="panel-auth" lang="pt-BR">
-      <div className="panel-auth-atmosphere" aria-hidden="true" />
+      <AuthAtmosphere />
       <div className="panel-auth-stack">
         {brand}
 
         {step === 'email' ? (
           <form
-            className="panel-auth-form"
+            className="panel-auth-form panel-auth-card"
             data-testid="signin-email-form"
             noValidate
             onSubmit={(e) => {
@@ -199,6 +194,7 @@ export function ClerkLogin() {
             }}
           >
             <div className="panel-auth-copy">
+              <p className="panel-auth-step">Passo 1 de 2</p>
               <h1 className="panel-auth-title">Entrar</h1>
               <p>
                 Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.
@@ -241,7 +237,7 @@ export function ClerkLogin() {
 
         {step === 'code' ? (
           <form
-            className="panel-auth-form"
+            className="panel-auth-form panel-auth-card"
             data-testid="signin-code-form"
             noValidate
             onSubmit={(e) => {
@@ -251,6 +247,7 @@ export function ClerkLogin() {
             }}
           >
             <div className="panel-auth-copy">
+              <p className="panel-auth-step">Passo 2 de 2</p>
               <h1 className="panel-auth-title">Confira seu e-mail</h1>
               <p>Enviamos um código de 6 dígitos para</p>
               <p className="panel-auth-sent-to">
@@ -320,7 +317,7 @@ export function ClerkLogin() {
         ) : null}
 
         {step === 'done' ? (
-          <div className="panel-auth-done" role="status" data-testid="signin-done">
+          <div className="panel-auth-done panel-auth-card" role="status" data-testid="signin-done">
             <span className="panel-auth-done-mark" aria-hidden="true">
               <CircleCheck size={32} />
             </span>

@@ -3187,7 +3187,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicRetention.getClinicPurgeState(this.#db)
   }
 
-  /** Resumo do Início (TEL-14 / DEC-238). */
+  /** Resumo do Início (TEL-14 / DEC-239). */
   async getHomeSummary(caller: ClinicCaller) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -4315,6 +4315,12 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     return clinicPix.getPixAccountOp(this.#db, caller, this.#clock)
+  }
+
+  async getPayablePixChargesSummary(caller: ClinicCaller) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicPix.getPayablePixChargesSummaryOp(this.#db, caller, this.#clock)
   }
 
   async connectPixAccount(

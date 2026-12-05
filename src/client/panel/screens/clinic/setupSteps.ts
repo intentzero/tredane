@@ -16,7 +16,7 @@ export type SetupStep = {
 /**
  * Passos da configuração da clínica, na ordem em que dependem uns dos outros:
  * o horário vale para as profissionais; as profissionais e as salas valem para
- * os serviços. Partilhado pela Clínica (M-88) e pelo Início (M-97, DEC-238).
+ * os serviços. Partilhado pela Clínica (M-88) e pelo Início (M-100, DEC-239).
  */
 export function clinicSetupSteps(readiness: ClinicConfigSnapshot['readiness']): SetupStep[] {
   return [

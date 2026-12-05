@@ -800,12 +800,36 @@
       "is_interactive": true,
       "radius": 32
     },
+    "EntrarEscuro.dc.html": {
+      "x": 1880,
+      "y": 2488,
+      "w": 390,
+      "h": 844,
+      "title": "M-93 Entrar no tema escuro (código, DEC-098)",
+      "radius": 32
+    },
+    "CarregandoEscuro.dc.html": {
+      "x": 2350,
+      "y": 2488,
+      "w": 390,
+      "h": 844,
+      "title": "M-94 Carregando no tema escuro (AppLoading, DEC-098)",
+      "radius": 32
+    },
+    "Carregando.dc.html": {
+      "x": 2820,
+      "y": 2488,
+      "w": 390,
+      "h": 844,
+      "title": "M-95 Carregando (AppLoading)",
+      "radius": 32
+    },
     "Inicio.dc.html": {
       "x": 0,
       "y": 23736,
       "w": 390,
       "h": 1352,
-      "title": "M-93 Início: painel do dia (Proposto)",
+      "title": "M-96 Início: painel do dia (Proposto)",
       "radius": 32
     },
     "InicioTudoEmDia.dc.html": {
@@ -813,7 +837,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-94 Início: tudo em dia (Proposto)",
+      "title": "M-97 Início: tudo em dia (Proposto)",
       "radius": 32
     },
     "InicioCarregando.dc.html": {
@@ -821,7 +845,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-95 Início: carregando (Proposto)",
+      "title": "M-98 Início: carregando (Proposto)",
       "radius": 32
     },
     "InicioErro.dc.html": {
@@ -829,7 +853,7 @@
       "y": 23736,
       "w": 390,
       "h": 940,
-      "title": "M-96 Início: erro num bloco e reconexão (Proposto)",
+      "title": "M-99 Início: erro num bloco e reconexão (Proposto)",
       "radius": 32
     },
     "InicioClinicaAConfigurar.dc.html": {
@@ -837,7 +861,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-97 Início: clínica a configurar (Proposto)",
+      "title": "M-100 Início: clínica a configurar (Proposto)",
       "radius": 32
     }
   },
@@ -933,6 +957,9 @@
     "HorarioSemana.dc.html",
     "PessoaAbas.dc.html",
     "AgendaFaixasProfissional.dc.html",
+    "EntrarEscuro.dc.html",
+    "CarregandoEscuro.dc.html",
+    "Carregando.dc.html",
     "Inicio.dc.html",
     "InicioTudoEmDia.dc.html",
     "InicioCarregando.dc.html",

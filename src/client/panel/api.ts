@@ -1155,7 +1155,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AvailabilityCheckResponse
     },
 
-    /** Resumo do Início (TEL-14 / DEC-238). */
+    /** Resumo do Início (TEL-14 / DEC-239). */
     async getHomeSummary(tenantId: string, opts?: FetchOpts): Promise<HomeSummary> {
       const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/home`, {}, opts)
       assertGeneration(opts)
@@ -3220,6 +3220,8 @@ export type PixSignalSettings = {
 export type PixSnapshot = {
   account: PixAccountPublic
   signalSettings: PixSignalSettings
+  /** DEC-236 (3): Pix por pagar ainda válidos (aviso antes de desconectar). */
+  pendingCharges?: { count: number; lastExpiresAt: number | null }
 }
 
 export type PixChargeDetail = {
@@ -3480,7 +3482,7 @@ export type AgendaProfessionalAvailability = {
   days: AgendaDayAvailability[]
 }
 
-/** Resumo do Início (TEL-14 / DEC-238); espelha `src/clinic/home/summary.ts`. */
+/** Resumo do Início (TEL-14 / DEC-239); espelha `src/clinic/home/summary.ts`. */
 export type HomeSummary = {
   timezone: string
   today: string

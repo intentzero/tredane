@@ -6,7 +6,6 @@ import {
   AccessEndedState,
   ErrorState,
   ForbiddenState,
-  LoadingState,
 } from '../states/StatusScreens'
 import { useTenant } from '../tenant/TenantContext'
 import { NeedsPersonAlerts } from '../screens/inbox/NeedsPersonAlerts'
@@ -18,6 +17,7 @@ import { ShellIdentity } from './ShellIdentity'
 import { ShellSlotProvider } from './ShellSlot'
 import { OfflineStrip } from '../states/OfflineStrip'
 import { BrandMark } from '../ui/Brand'
+import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
 
 type Props = {
@@ -71,7 +71,7 @@ export function PanelShell({
   if (active.phase === 'none' || active.phase === 'switching' || tenantMismatch) {
     const hint = active.phase === 'switching' ? active.nameHint : undefined
     return (
-      <LoadingState
+      <AppLoading
         label={
           tenantMismatch
             ? 'Atualizando a clínica…'
@@ -120,7 +120,7 @@ export function PanelShell({
   const isOwner = ctx.role === 'owner'
   const isProfessional = ctx.role === 'professional'
 
-  // DEC-238: a profissional não tem Início; o endereço leva-a à Agenda, sem erro.
+  // DEC-239: a profissional não tem Início; o endereço leva-a à Agenda, sem erro.
   if (isProfessional && area === 'inicio') {
     return <RedirectToAgenda tenantId={ctx.tenantId} />
   }
@@ -238,5 +238,5 @@ function RedirectToAgenda({ tenantId }: { tenantId: string }) {
   useEffect(() => {
     navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'dia' }, true)
   }, [tenantId])
-  return <LoadingState label="Abrindo a Agenda…" />
+  return <AppLoading label="Abrindo a Agenda…" />
 }

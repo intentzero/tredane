@@ -19,6 +19,7 @@ add('font-family', t['font']['family'])
 for k, v in t['font']['weight'].items(): add('font-weight-' + k, v)
 for k, v in t['font']['size'].items(): add('font-size-' + k, '%dpx' % v)
 for k, v in t['font']['lineHeight'].items(): add('line-height-' + kebab(k), v)
+for k, v in t['font'].get('letterSpacing', {}).items(): add('letter-spacing-' + kebab(k), v)
 for group, items in t['color'].items():
     for k, v in items.items(): add('color-%s-%s' % (kebab(group), kebab(k)), v)
 for k, v in t['radius'].items(): add('radius-' + k, '%dpx' % v)
@@ -26,6 +27,10 @@ for k, v in t.get('elevation', {}).items(): add('elevation-' + k, v)
 for k, v in t['space'].items(): add('space-' + k, '%dpx' % v)
 for k, v in t['size'].items():
     add('size-' + kebab(k), '%dpx' % v)
+# Movimento (DEC-238): durações e curva das transições de tela.
+for k in ('fast', 'base', 'slow'):
+    add('motion-duration-' + k, '%dms' % t['motion']['duration%sMs' % k.capitalize()])
+add('motion-easing-standard', t['motion']['easingStandard'])
 out.append('}')
 
 def dark_block(indent):

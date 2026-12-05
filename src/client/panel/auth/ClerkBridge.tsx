@@ -10,7 +10,8 @@ import {
 import { ClerkLogin } from './ClerkLogin'
 import { ClerkSignUp } from './ClerkSignUp'
 import { SyntheticLogin } from './SyntheticLogin'
-import { LoadingState, ErrorState } from '../states/StatusScreens'
+import { ErrorState } from '../states/StatusScreens'
+import { AppLoading } from '../ui/AuthAtmosphere'
 import { navigatePanel } from '../routes'
 
 function ClerkSessionBridge({ children }: { children: ReactNode }) {
@@ -36,7 +37,7 @@ export function AuthModeGate({ children }: { children: ReactNode }) {
   const config = useClientConfig()
 
   if (status.phase === 'boot') {
-    return <LoadingState label="Preparando autenticação…" />
+    return <AppLoading label="Preparando autenticação…" />
   }
   if (status.phase === 'error') {
     return (

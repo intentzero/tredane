@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carregando — celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes orbA{to{transform:translate(14%,18%) scale(1.15)}}
+@keyframes orbB{to{transform:translate(-18%,12%) scale(.9)}}
+@keyframes orbC{to{transform:translate(12%,-16%) scale(1.2)}}
+@keyframes dots{to{transform:translate(24px,24px)}}
+@keyframes bar{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
+@keyframes breathe{50%{opacity:.72}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<!--
+  M-95 Carregando — Confirmado (Paulo, 05/12/2026, «Yes, implement» e «Sim, faz»).
+  Tela cheia de arranque (`AppLoading`): o mesmo fundo animado da entrada (manchas
+  primary.base, primary.border e accent.fill sobre trama de pontos), logotipo horizontal a
+  «respirar», barra indeterminada em primary.base sobre line.divider e a frase em
+  text.secondary. Substitui o círculo que girava. Vale para «Preparando a entrada…»,
+  «Preparando autenticação…», «Abrindo o painel…», «Abrindo clínica…», «Carregando
+  clínicas…» e «Aceitando o convite…»; só a frase muda. Com movimento reduzido a barra fica
+  parada a meio (como no preview). Carregamentos dentro do painel não usam esta tela
+  (continuam com `LoadingState`). Tema escuro: M-94.
+-->
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 32px 24px">
+
+<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none">
+<div style="position: absolute; width: 420px; height: 420px; left: -180px; top: -190px; border-radius: 999px; background: radial-gradient(closest-side, rgba(92,50,201,.30), rgba(92,50,201,0)); animation: orbA 24s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 380px; height: 380px; right: -200px; top: 150px; border-radius: 999px; background: radial-gradient(closest-side, rgba(185,162,240,.55), rgba(185,162,240,0)); animation: orbB 30s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 440px; height: 440px; left: -80px; bottom: -220px; border-radius: 999px; background: radial-gradient(closest-side, rgba(213,255,85,.40), rgba(213,255,85,0)); animation: orbC 27s ease-in-out infinite alternate"></div>
+<div style="position: absolute; inset: -24px 0 0 -24px; background-image: radial-gradient(rgba(92,50,201,.18) 1px, transparent 1.5px); background-size: 24px 24px; -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 75%); animation: dots 40s linear infinite"></div>
+</div>
+
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px">
+<img src="../brand/svg/tredane-horizontal-cor.svg" alt="Tredane" height="48" style="height: 48px; width: auto; display: block; animation: breathe 2.6s ease-in-out infinite">
+
+<div role="status" aria-live="polite" aria-busy="true" style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+<div aria-hidden="true" style="width: 176px; height: 4px; border-radius: 999px; background: #DFD5EF; overflow: hidden">
+<div style="width: 40%; height: 100%; border-radius: 999px; background: #5C32C9; transform: translateX(75%); animation: bar 1.3s ease-in-out infinite"></div>
+</div>
+<p style="margin: 0; color: #544364; text-align: center">Abrindo clínica…</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

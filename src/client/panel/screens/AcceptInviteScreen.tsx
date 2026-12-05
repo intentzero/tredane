@@ -14,9 +14,10 @@ import { SignOutButton } from '../auth/ClerkBridge'
 import { PanelApiError } from '../api'
 import { errorCode, errorDetail, friendlyError } from '../copy/errors'
 import { homeRoute, navigatePanel } from '../routes'
-import { ErrorState, LoadingState } from '../states/StatusScreens'
+import { ErrorState } from '../states/StatusScreens'
 import { useTenant } from '../tenant/TenantContext'
 import { BrandHorizontal } from '../ui/Brand'
+import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 
 type Phase =
   | { kind: 'working' }
@@ -114,7 +115,7 @@ export function AcceptInviteScreen() {
   }, [api, signedIn, reloadTenants, selectTenant, attempt])
 
   if (phase.kind === 'working' || phase.kind === 'done') {
-    return <LoadingState label="Aceitando o convite…" />
+    return <AppLoading label="Aceitando o convite…" />
   }
 
   const errorAction =
@@ -141,7 +142,7 @@ export function AcceptInviteScreen() {
 
   return (
     <div className="panel-auth" lang="pt-BR">
-      <div className="panel-auth-atmosphere" aria-hidden="true" />
+      <AuthAtmosphere />
       <div className="panel-auth-stack">
         <div className="panel-auth-hero">
           <div className="panel-auth-brand">

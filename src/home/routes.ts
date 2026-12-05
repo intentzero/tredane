@@ -1,5 +1,5 @@
 /**
- * Rota do Início (TEL-14 / DEC-238).
+ * Rota do Início (TEL-14 / DEC-239).
  * Leitura: owner + attendant (clinic.inbox.read). A profissional não tem
  * Início (DEC-204) e recebe 403.
  */

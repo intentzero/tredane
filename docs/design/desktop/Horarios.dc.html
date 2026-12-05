@@ -15,17 +15,17 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 .d{--app:#FBF9FF;--card:#fff;--sunk:#F0E9FF;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#B9A2F0;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--bd:#DFD5EF;--ctl:#8E7FA8}
 .d button,.d a,.d select,.d input{font-family:inherit}
 .d button,.d a{color:inherit;cursor:pointer}
-.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size: 11px;color:var(--mu);text-decoration:none}
+.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size: 12px; line-height: 16px;color:var(--mu);text-decoration:none}
 .rl a.on{background:var(--prT);color:var(--prInk);font-weight:600}
-.sc{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;border-radius:8px;text-decoration:none;font-size: 14px}
-.sc small{display:block;font-size: 11px;color:var(--mu)}
+.sc{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;border-radius:8px;text-decoration:none;font-size: 14px; line-height: 20px}
+.sc small{display:block;font-size: 12px; line-height: 16px;color:var(--mu)}
 .sc.on{background:var(--prT);color:var(--prInk);font-weight:600}
 .sc.on small{color:var(--prInk);font-weight:400}
 .sc i{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
-.gh{font-size: 11px;font-weight:600;color:var(--mu);letter-spacing:.04em;text-transform:uppercase;padding:10px 12px 4px}
-.fl{display:flex;flex-direction:column;gap:6px;font-size: 13px;font-weight:600;color:var(--tx2)}
-.tm{height:44px;box-sizing:border-box;border:1px solid var(--ctl);border-radius:8px;padding:0 10px;font-size: 14px;color:var(--tx);background:#fff}
-.sec{margin:0;font-size: 11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2)}
+.gh{font-size: 12px; line-height: 16px;font-weight: 500;color:var(--mu);letter-spacing: 0.06em;text-transform:uppercase;padding:10px 12px 4px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size: 13px; line-height: 18px;font-weight:600;color:var(--tx2)}
+.tm{height:44px;box-sizing:border-box;border:1px solid var(--ctl);border-radius:8px;padding:0 10px;font-size: 14px; line-height: 20px;color:var(--tx);background:#fff}
+.sec{margin:0;font-size: 12px; line-height: 16px;font-weight: 500;letter-spacing: 0.06em;text-transform:uppercase;color:var(--tx2)}
 </style>
 </helmet>
 <div class="d" style="position:relative;width:1440px;height:900px;box-sizing:border-box;display:grid;grid-template-columns:84px 360px minmax(0,1fr);background:var(--app);color:var(--tx);overflow:hidden">
@@ -38,17 +38,17 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
     <a class="on" href="#" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Clínica</a>
     <span style="flex:1"></span>
     <button aria-label="Notificações" style="width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
-    <button aria-label="Conta de Luciana" style="width:36px;height:36px;border-radius:50%;border:1px solid var(--prB);background:var(--prT);color:var(--prInk);font-weight:600;font-size:14px">L</button>
+    <button aria-label="Conta de Luciana" style="width:36px;height:36px;border-radius:50%;border:1px solid var(--prB);background:var(--prT);color:var(--prInk);font-weight:600;font-size:14px; line-height: 20px">L</button>
   </nav>
 
   <section aria-label="Secções da clínica" style="background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0">
     <div style="padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--bd)">
       <div style="display:flex;align-items:center;justify-content:space-between">
-        <button style="border:0;background:none;padding:0;display:flex;align-items:center;gap:4px;font-size:14px;color:var(--tx2);height:28px">Clínica Bella Pele (demo)<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-        <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>Ao vivo</span>
+        <button style="border:0;background:none;padding:0;display:flex;align-items:center;gap:4px;font-size:14px; line-height: 20px;color:var(--tx2);height:28px">Clínica Bella Pele (demo)<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px; line-height: 16px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>Ao vivo</span>
       </div>
-      <h1 style="margin:0;font-size:22px;font-weight:600">Clínica</h1>
-      <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:var(--okT);color:var(--ok);font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Pronta para atender</div>
+      <h1 style="margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600">Clínica</h1>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:var(--okT);color:var(--ok);font-size:14px; line-height: 20px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Pronta para atender</div>
     </div>
     <nav aria-label="Secções" style="padding:8px 12px;display:flex;flex-direction:column;gap:2px">
       <a class="sc" href="#"><span>Início<small>Resumo e próximos passos</small></span></a>
@@ -69,14 +69,14 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 
       <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px">
         <div style="flex:1 1 280px">
-          <h2 style="margin:0;font-size:20px;font-weight:600">Horário da clínica</h2>
-          <p style="margin:4px 0 0;font-size:14px;color:var(--tx2)">Seg–qui 08:00–12:00 e 13:00–18:00 · sex 08:00–17:00 · sáb 08:00–13:00. Horário de Brasília.</p>
+          <h2 style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Horário da clínica</h2>
+          <p style="margin:4px 0 0;font-size:14px; line-height: 20px;color:var(--tx2)">Seg–qui 08:00–12:00 e 13:00–18:00 · sex 08:00–17:00 · sáb 08:00–13:00. Horário de Brasília.</p>
         </div>
         <sc-if value="{{dirty}}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--waT);border:1px solid #EBCB94;border-radius:12px">
-            <span style="font-size:14px;color:var(--wa)"><b style="font-weight:600">Quarta alterada.</b> Vale para Paula e Tiago.</span>
-            <button type="button" style="height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--ctl);background:#fff;font-size:14px;font-weight:600">Descartar</button>
-            <button type="button" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:var(--pr);color:#fff;font-size:14px;font-weight:600">Salvar horário</button>
+            <span style="font-size:14px; line-height: 20px;color:var(--wa)"><b style="font-weight:600">Quarta alterada.</b> Vale para Paula e Tiago.</span>
+            <button type="button" style="height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--ctl);background:#fff;font-size:14px; line-height: 20px;font-weight:600">Descartar</button>
+            <button type="button" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Salvar horário</button>
           </div>
         </sc-if>
       </div>
@@ -86,12 +86,12 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
           <div style="display:flex;align-items:center;gap:4px;flex:1 1 220px">
             <button type="button" aria-label="Semana anterior" style="width:36px;height:36px;border:1px solid var(--bd);border-radius:8px;background:#fff;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
             <button type="button" aria-label="Próxima semana" style="width:36px;height:36px;border:1px solid var(--bd);border-radius:8px;background:#fff;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-            <h3 id="sem-h" style="margin:0 0 0 6px;font-size:16px;font-weight:600">2 a 8 de novembro</h3>
+            <h3 id="sem-h" style="margin:0 0 0 6px;font-size:16px; line-height: 22px;font-weight:600">2 a 8 de novembro</h3>
           </div>
           <div role="group" aria-label="Mostrar profissionais na semana" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
-            <span style="font-size:12px;color:var(--tx2)">Mostrar</span>
+            <span style="font-size:12px; line-height: 16px;color:var(--tx2)">Mostrar</span>
             <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
-              <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="height:32px;padding:0 10px;border-radius:999px;border:{{p.border}};background:{{p.bg}};font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{p.color}}"></span>{{p.name}}</button>
+              <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="height:32px;padding:0 10px;border-radius:999px;border:{{p.border}};background:{{p.bg}};font-size:12px; line-height: 16px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{p.color}}"></span>{{p.name}}</button>
             </sc-for>
           </div>
         </div>
@@ -99,7 +99,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
         <div>
           <div aria-hidden="true" style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding-bottom:4px">
             <span></span>
-            <span style="position:relative;height:14px;font-size:12px;color:var(--mu)">
+            <span style="position:relative;height:14px;font-size:12px; line-height: 16px;color:var(--mu)">
               <sc-for list="{{ticks}}" as="t" hint-placeholder-count="7">
                 <span style="position:absolute;left:{{t.l}}%;transform:translateX(-50%)">{{t.label}}</span>
               </sc-for>
@@ -108,16 +108,16 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
           <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
             <button type="button" aria-pressed="{{d.pressed}}" aria-label="{{d.aria}}" onClick="{{d.select}}" style="width:100%;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--sunk);background:{{d.rowBg}};text-align:left;border-radius:0;box-shadow:{{d.bar}}">
               <span style="display:flex;flex-direction:column;gap:1px;padding-left:10px">
-                <span style="font-size:14px;font-weight:600">{{d.name}}</span>
-                <span style="font-size:12px;color:var(--mu)">{{d.date}}</span>
+                <span style="font-size:14px; line-height: 20px;font-weight:600">{{d.name}}</span>
+                <span style="font-size:12px; line-height: 16px;color:var(--mu)">{{d.date}}</span>
               </span>
               <span style="display:flex;flex-direction:column;gap:4px;padding-right:8px">
                 <span style="position:relative;height:24px;border-radius:8px;background:var(--app)">
                   <sc-for list="{{d.segs}}" as="s" hint-placeholder-count="2">
-                    <span style="position:absolute;top:0;bottom:0;left:{{s.l}}%;width:{{s.w}}%;background:var(--pr);border-radius:8px;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;padding-left:6px;box-sizing:border-box;overflow:hidden;white-space:nowrap">{{s.label}}</span>
+                    <span style="position:absolute;top:0;bottom:0;left:{{s.l}}%;width:{{s.w}}%;background:var(--pr);border-radius:8px;color:#fff;font-size:12px; line-height: 16px;font-weight:600;display:flex;align-items:center;padding-left:6px;box-sizing:border-box;overflow:hidden;white-space:nowrap">{{s.label}}</span>
                   </sc-for>
                   <sc-if value="{{d.closed}}" hint-placeholder-val="{{ false }}">
-                    <span style="position:absolute;inset:0;border-radius:8px;background-color:#FDF1F0;background-image:repeating-linear-gradient(135deg,#F1B8B2 0 6px,transparent 6px 12px);border:1px solid #F1B8B2;display:flex;align-items:center;padding-left:8px;color:#B42318;font-size:12px;font-weight:600"><span style="background:#fff;padding:1px 8px;border-radius:999px">Fechada · Feriado (Finados)</span></span>
+                    <span style="position:absolute;inset:0;border-radius:8px;background-color:#FDF1F0;background-image:repeating-linear-gradient(135deg,#F1B8B2 0 6px,transparent 6px 12px);border:1px solid #F1B8B2;display:flex;align-items:center;padding-left:8px;color:#B42318;font-size:12px; line-height: 16px;font-weight:600"><span style="background:#fff;padding:1px 8px;border-radius:999px">Fechada · Feriado (Finados)</span></span>
                   </sc-if>
                 </span>
                 <sc-for list="{{d.lanes}}" as="ln" hint-placeholder-count="0">
@@ -132,7 +132,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
           </sc-for>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--tx2)">
+        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px; line-height: 16px;color:var(--tx2)">
           <span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:10px;border-radius:3px;background:var(--pr)"></span>Clínica aberta</span>
           <span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:10px;border-radius:3px;background-color:#FDF1F0;background-image:repeating-linear-gradient(135deg,#F1B8B2 0 3px,transparent 3px 6px);border:1px solid #F1B8B2"></span>Fechada</span>
           <span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:6px;border-radius:3px;background-image:repeating-linear-gradient(135deg,#C2410C 0 3px,#FBEDE3 3px 6px)"></span>Folga</span>
@@ -142,16 +142,16 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 
       <section aria-labelledby="fol-h" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 8px 6px">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px">
-          <h3 id="fol-h" style="margin:0;font-size:16px;font-weight:600">Folgas e fechamentos</h3>
-          <button type="button" onClick="{{openFolga}}" style="height:36px;padding:0 12px;border:0;border-radius:8px;background:var(--prT);color:var(--prInk);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+          <h3 id="fol-h" style="margin:0;font-size:16px; line-height: 22px;font-weight:600">Folgas e fechamentos</h3>
+          <button type="button" onClick="{{openFolga}}" style="height:36px;padding:0 12px;border:0;border-radius:8px;background:var(--prT);color:var(--prInk);font-size:14px; line-height: 20px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
         </div>
         <ul style="list-style:none;margin:0;padding:0">
           <sc-for list="{{offs}}" as="o" hint-placeholder-count="3">
             <li style="display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;border-top:1px solid var(--sunk)">
               <span aria-hidden="true" style="width:4px;align-self:stretch;border-radius:2px;background:{{o.color}}"></span>
               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-                <b style="font-size:14px;font-weight:600">{{o.who}}</b>
-                <span style="font-size:14px;color:var(--tx2)">{{o.when}}</span>
+                <b style="font-size:14px; line-height: 20px;font-weight:600">{{o.who}}</b>
+                <span style="font-size:14px; line-height: 20px;color:var(--tx2)">{{o.when}}</span>
               </span>
               <button type="button" aria-label="{{o.menu}}" style="width:40px;height:40px;border:0;background:none;color:var(--tx2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
             </li>
@@ -164,18 +164,18 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
   <sc-if value="{{isDia}}" hint-placeholder-val="{{ false }}">
     <aside role="dialog" aria-label="{{selName}}" style="position:absolute;top:0;right:0;bottom:0;width:380px;box-sizing:border-box;box-shadow:-16px 0 40px rgba(20,38,37,.16);background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:16px 20px;min-height:0;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between">
-        <h3 style="margin:0;font-size:18px;font-weight:600">{{selName}}</h3>
+        <h3 style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">{{selName}}</h3>
         <button type="button" aria-label="Fechar" onClick="{{closePanel}}" style="width:40px;height:40px;border:0;background:none;border-radius:8px;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div style="display:flex;align-items:center;gap:12px">
-        <span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px;font-weight:600">Aberta neste dia</b><span style="font-size:14px;color:var(--mu)">Desligado, ninguém agenda.</span></span>
+        <span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px; line-height: 22px;font-weight:600">Aberta neste dia</b><span style="font-size:14px; line-height: 20px;color:var(--mu)">Desligado, ninguém agenda.</span></span>
         <button type="button" role="switch" aria-checked="{{sel.openAttr}}" aria-label="Aberta neste dia" onClick="{{toggleDay}}" style="position:relative;width:48px;height:28px;padding:0;border:0;border-radius:999px;background:{{sel.track}}"><span aria-hidden="true" style="position:absolute;top:3px;left:{{sel.knob}}px;width:22px;height:22px;border-radius:999px;background:#fff"></span></button>
       </div>
       <sc-if value="{{sel.note}}" hint-placeholder-val="{{ false }}">
-        <p style="margin:0;padding:10px 12px;border-radius:8px;background:#FDF1F0;border:1px solid #F1B8B2;font-size:14px;color:#B42318">{{sel.note}}</p>
+        <p style="margin:0;padding:10px 12px;border-radius:8px;background:#FDF1F0;border:1px solid #F1B8B2;font-size:14px; line-height: 20px;color:#B42318">{{sel.note}}</p>
       </sc-if>
       <sc-if value="{{sel.closed}}" hint-placeholder-val="{{ false }}">
-        <p style="margin:0;padding:10px 12px;border-radius:8px;background:var(--app);font-size:14px;color:var(--tx2)">Fechada neste dia. Ligue «Aberta» para definir as faixas.</p>
+        <p style="margin:0;padding:10px 12px;border-radius:8px;background:var(--app);font-size:14px; line-height: 20px;color:var(--tx2)">Fechada neste dia. Ligue «Aberta» para definir as faixas.</p>
       </sc-if>
       <div style="display:flex;flex-direction:column;gap:10px">
         <h4 class="sec">Faixas de atendimento</h4>
@@ -187,13 +187,13 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
             <button type="button" aria-label="{{w.aRemove}}" style="width:40px;height:40px;border:0;background:none;color:var(--tx2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
           </div>
         </sc-for>
-        <button type="button" style="align-self:flex-start;min-height:40px;padding:0 2px;border:0;background:none;color:var(--pr);font-size:14px;font-weight:600">+ Adicionar faixa</button>
+        <button type="button" style="align-self:flex-start;min-height:40px;padding:0 2px;border:0;background:none;color:var(--pr);font-size:14px; line-height: 20px;font-weight:600">+ Adicionar faixa</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <h4 class="sec">Usar este horário também em</h4>
         <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
           <sc-for list="{{chips}}" as="c" hint-placeholder-count="7">
-            <button type="button" aria-pressed="{{c.on}}" aria-label="{{c.full}}" disabled="{{c.disabled}}" onClick="{{c.toggle}}" style="height:40px;padding:0;border-radius:8px;border:{{c.border}};background:{{c.bg}};color:{{c.fg}};font-size:12px;font-weight:600">{{c.short}}</button>
+            <button type="button" aria-pressed="{{c.on}}" aria-label="{{c.full}}" disabled="{{c.disabled}}" onClick="{{c.toggle}}" style="height:40px;padding:0;border-radius:8px;border:{{c.border}};background:{{c.bg}};color:{{c.fg}};font-size:12px; line-height: 16px;font-weight:600">{{c.short}}</button>
           </sc-for>
         </div>
       </div>
@@ -201,19 +201,19 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
         <h4 class="sec">Quem atende neste dia</h4>
         <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">
           <sc-for list="{{sel.who}}" as="x" hint-placeholder-count="3">
-            <li style="display:flex;align-items:center;gap:8px;font-size:14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{x.color}}"></span>{{x.text}}</li>
+            <li style="display:flex;align-items:center;gap:8px;font-size:14px; line-height: 20px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{x.color}}"></span>{{x.text}}</li>
           </sc-for>
         </ul>
       </div>
       <span style="flex:1"></span>
-      <button type="button" onClick="{{closePanel}}" style="height:44px;border-radius:12px;border:0;background:var(--pr);color:#fff;font-weight:600;font-size:16px">{{applyLabel}}</button>
+      <button type="button" onClick="{{closePanel}}" style="height:44px;border-radius:12px;border:0;background:var(--pr);color:#fff;font-weight:600;font-size:16px; line-height: 22px">{{applyLabel}}</button>
     </aside>
   </sc-if>
 
   <sc-if value="{{isFolga}}" hint-placeholder-val="{{ false }}">
     <aside role="dialog" aria-labelledby="pf-h" style="position:absolute;top:0;right:0;bottom:0;width:380px;box-sizing:border-box;box-shadow:-16px 0 40px rgba(20,38,37,.16);background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:16px 20px;min-height:0;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between">
-        <h3 id="pf-h" style="margin:0;font-size:18px;font-weight:600">Folga ou fechamento</h3>
+        <h3 id="pf-h" style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Folga ou fechamento</h3>
         <button type="button" aria-label="Fechar" onClick="{{closePanel}}" style="width:40px;height:40px;border:0;background:none;border-radius:8px;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
 
@@ -222,10 +222,10 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
         <button type="button" aria-haspopup="listbox" aria-expanded="{{whoOpenAttr}}" aria-labelledby="pq-l" onClick="{{toggleList}}" style="min-height:48px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 12px;border:{{fieldBorder}};border-radius:12px;background:#fff;text-align:left">
           <span style="flex:1;display:flex;flex-wrap:wrap;gap:6px">
             <sc-if value="{{noWho}}" hint-placeholder-val="{{ false }}">
-              <span style="font-size:16px;color:var(--mu)">Escolha quem</span>
+              <span style="font-size:16px; line-height: 22px;color:var(--mu)">Escolha quem</span>
             </sc-if>
             <sc-for list="{{whoChips}}" as="c" hint-placeholder-count="2">
-              <span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:{{c.tint}};font-size:14px;font-weight:600"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{c.dot}}"></span>{{c.label}}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:{{c.tint}};font-size:14px; line-height: 20px;font-weight:600"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{c.dot}}"></span>{{c.label}}</span>
             </sc-for>
           </span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#544364" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -240,33 +240,33 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
                   </sc-if>
                 </span>
                 <span aria-hidden="true" style="width:10px;height:10px;border-radius:999px;background:{{o.dot}};flex:none"></span>
-                <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:600">{{o.label}}</span><span style="font-size:12px;color:var(--mu)">{{o.hint}}</span></span>
+                <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px; line-height: 22px;font-weight:600">{{o.label}}</span><span style="font-size:12px; line-height: 16px;color:var(--mu)">{{o.hint}}</span></span>
               </button>
             </sc-for>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 14px;border-top:1px solid var(--bd);background:var(--app)">
-              <span style="font-size:14px;color:var(--tx2)">{{countText}}</span>
-              <button type="button" onClick="{{toggleList}}" style="height:40px;padding:0 18px;border:0;border-radius:8px;background:var(--pr);color:#fff;font-size:14px;font-weight:600">Concluir</button>
+              <span style="font-size:14px; line-height: 20px;color:var(--tx2)">{{countText}}</span>
+              <button type="button" onClick="{{toggleList}}" style="height:40px;padding:0 18px;border:0;border-radius:8px;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Concluir</button>
             </div>
           </div>
         </sc-if>
       </div>
 
       <label class="fl">Motivo
-        <select class="tm" style="height:48px;font-size:16px;font-weight:400">
+        <select class="tm" style="height:48px;font-size:16px; line-height: 22px;font-weight:400">
           <option>Folga</option>
           <option selected="selected">Férias</option>
           <option>Feriado</option>
           <option>Manutenção</option>
           <option>Outro</option>
         </select>
-        <span style="font-size:12px;font-weight:400;color:var(--mu)">Um motivo para todos os selecionados.</span>
+        <span style="font-size:12px; line-height: 16px;font-weight:400;color:var(--mu)">Um motivo para todos os selecionados.</span>
       </label>
 
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-        <label class="fl">De<input class="tm" type="date" value="2026-11-10" style="height:48px;font-size:16px;font-weight:400"></label>
-        <label class="fl">Até<input class="tm" type="date" value="2026-11-20" style="height:48px;font-size:16px;font-weight:400"></label>
+        <label class="fl">De<input class="tm" type="date" value="2026-11-10" style="height:48px;font-size:16px; line-height: 22px;font-weight:400"></label>
+        <label class="fl">Até<input class="tm" type="date" value="2026-11-20" style="height:48px;font-size:16px; line-height: 22px;font-weight:400"></label>
       </div>
-      <label style="display:flex;align-items:center;gap:10px;font-size:16px;min-height:36px"><input type="checkbox" checked="checked" style="width:18px;height:18px;accent-color:#5C32C9">Dia inteiro · 11 dias</label>
+      <label style="display:flex;align-items:center;gap:10px;font-size:16px; line-height: 22px;min-height:36px"><input type="checkbox" checked="checked" style="width:18px;height:18px;accent-color:#5C32C9">Dia inteiro · 11 dias</label>
 
       <sc-if value="{{hasWarn}}" hint-placeholder-val="{{ true }}">
         <div role="status" style="display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--waT);border:1px solid #EBCB94;color:var(--wa)">
@@ -281,8 +281,8 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 
       <span style="flex:1"></span>
       <div style="display:flex;gap:8px">
-        <button type="button" onClick="{{closePanel}}" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ctl);background:#fff;font-weight:600;font-size:16px">Cancelar</button>
-        <button type="button" onClick="{{closePanel}}" disabled="{{noWho}}" style="flex:2;height:44px;border-radius:12px;border:0;background:{{saveBg}};color:#fff;font-weight:600;font-size:16px">{{saveLabel}}</button>
+        <button type="button" onClick="{{closePanel}}" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ctl);background:#fff;font-weight:600;font-size:16px; line-height: 22px">Cancelar</button>
+        <button type="button" onClick="{{closePanel}}" disabled="{{noWho}}" style="flex:2;height:44px;border-radius:12px;border:0;background:{{saveBg}};color:#fff;font-weight:600;font-size:16px; line-height: 22px">{{saveLabel}}</button>
       </div>
     </aside>
   </sc-if>

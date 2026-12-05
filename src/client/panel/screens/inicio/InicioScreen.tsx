@@ -1,8 +1,8 @@
 /**
- * Início (TEL-14 / DEC-238; mocks M-93 a M-97 e desktop/Inicio).
+ * Início (TEL-14 / DEC-239; mocks M-96 a M-100 e desktop/Inicio).
  *
  * Tela inicial da responsável e da atendente. Cada bloco carrega e falha
- * sozinho (M-96): o resumo do servidor (`/home`), a caixa de entrada, a agenda
+ * sozinho (M-99): o resumo do servidor (`/home`), a caixa de entrada, a agenda
  * de hoje, as etapas do Acompanhamento e a configuração da clínica. Qualquer
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
@@ -298,7 +298,7 @@ export function InicioContent({
   )
 }
 
-/** DEC-238: no celular a Clínica fica como ícone no cabeçalho do Início, só para a responsável. */
+/** DEC-239: no celular a Clínica fica como ícone no cabeçalho do Início, só para a responsável. */
 function ClinicHeaderLink({ tenantId, isOwner }: { tenantId: string; isOwner: boolean }) {
   if (!isOwner) return null
   const route: PanelRoute = { kind: 'area', area: 'clinica', tenantId, section: 'hub' }
@@ -805,7 +805,7 @@ function WeekCard({
   )
 }
 
-/** Só no desktop e só para a responsável (DEC-238). */
+/** Só no desktop e só para a responsável (DEC-239). */
 function ClinicStatusCard({ tenantId, clinic }: { tenantId: string; clinic: HomeSummary['clinic'] }) {
   const rows: Array<{ label: string; value: string; ok: boolean; route?: PanelRoute }> = [
     {

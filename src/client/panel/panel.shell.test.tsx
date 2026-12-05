@@ -207,7 +207,7 @@ describe('panel shell (#22)', () => {
     expect(await screen.findByRole('heading', { name: 'Escolha a clínica' })).toBeTruthy()
     await user.click(screen.getByText('Clínica Aurora (fictícia)'))
 
-    // DEC-238: depois de escolher a clínica o painel abre no Início, primeira aba.
+    // DEC-239: depois de escolher a clínica o painel abre no Início, primeira aba.
     expect(await screen.findByRole('heading', { name: 'Início' })).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'Áreas' })
     expect(within(nav).getAllByRole('link')[0]!.textContent).toBe('Início')

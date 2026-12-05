@@ -174,7 +174,7 @@ function renderInicio(api: PanelApi, isOwner = true) {
   )
 }
 
-describe('Início (TEL-14 / DEC-238)', () => {
+describe('Início (TEL-14 / DEC-239)', () => {
   it('mostra o que precisa de você, a agenda de hoje, a assistente e a semana', async () => {
     renderInicio(makeApi())
     expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
@@ -243,7 +243,7 @@ describe('Início (TEL-14 / DEC-238)', () => {
     expect(screen.queryByText('Quase pronta para atender')).toBeNull()
   })
 
-  it('com a clínica a configurar a responsável vê o progresso no lugar de «Precisa de você» (M-97)', async () => {
+  it('com a clínica a configurar a responsável vê o progresso no lugar de «Precisa de você» (M-100)', async () => {
     renderInicio(
       makeApi({
         getClinicConfig: vi.fn(async () => config(['whatsapp'])),
@@ -261,7 +261,7 @@ describe('Início (TEL-14 / DEC-238)', () => {
     expect(screen.queryByText('Esta semana')).toBeNull()
   })
 
-  it('a agenda falha sozinha e volta com «Tentar de novo» (M-96)', async () => {
+  it('a agenda falha sozinha e volta com «Tentar de novo» (M-99)', async () => {
     const queryAgenda = vi
       .fn()
       .mockRejectedValueOnce(new Error('falhou'))
@@ -274,7 +274,7 @@ describe('Início (TEL-14 / DEC-238)', () => {
   })
 })
 
-describe('rota do Início (DEC-238)', () => {
+describe('rota do Início (DEC-239)', () => {
   it('abre em /c/:clínica/inicio e é a tela inicial, menos para a profissional', () => {
     expect(resolvePanelRoute('/c/t/inicio')).toEqual({ kind: 'area', area: 'inicio', tenantId: 't' })
     expect(panelHref(homeRoute('t', 'owner'))).toBe('/c/t/inicio')

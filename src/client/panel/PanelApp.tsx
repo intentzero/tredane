@@ -20,6 +20,7 @@ import { InicioScreen } from './screens/inicio/InicioScreen'
 import { PanelShell } from './shell/PanelShell'
 import { SupportView } from './support/SupportView'
 import { ErrorState, LoadingState } from './states/StatusScreens'
+import { AppLoading } from './ui/AuthAtmosphere'
 import { TenantProvider, useTenant } from './tenant/TenantContext'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
@@ -144,11 +145,11 @@ function PanelRouter() {
         />
       )
     }
-    return <LoadingState label="Abrindo o painel…" />
+    return <AppLoading label="Abrindo o painel…" />
   }
 
   if (!signedIn) {
-    return <LoadingState label="Abrindo a entrada…" />
+    return <AppLoading label="Abrindo a entrada…" />
   }
 
   if (route.kind === 'invite-accept') {
