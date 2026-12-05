@@ -358,13 +358,13 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 - **Precisa de você.** Uma linha por tipo de pendência, cada uma com a contagem, quem e o prazo, e abre o lugar onde se resolve: conversas sem responsável (espera em âmbar a partir de 15 min, DEC-231), conversas à espera da resposta de quem está logada, sinal a aguardar Pix com o vencimento (DEC-236) e presença sem resposta com o prazo (DEC-234). O Início não tem ações próprias sobre conversa, horário ou Pix.
 - **Sem pendências (M-94).** O cartão passa a «Tudo em dia» e diz quantas conversas a assistente atende naquele momento.
 - **Hoje na agenda.** Total do dia, próximas marcações com o estado (em N min, Confirmou, Sinal pago, Sem resposta), o próximo livre com **+ Marcar** (abre TEL-05) e **Ver agenda** (TEL-04). Hora sempre no fuso da clínica (DEC-008).
-- **Assistente hoje.** Conversas respondidas pela IA, marcações feitas na página web da cliente (DEC-202) e conversas passadas à equipe. Só contagens; nenhum conteúdo de conversa.
+- **Assistente hoje.** Conversas respondidas pela IA e marcações feitas na página web da cliente (DEC-202). Só contagens; nenhum conteúdo de conversa. «Passadas à equipe» e «o que mais perguntaram» saíram do Início (DEC-238), porque o backend não as registra.
 - **Esta semana.** Contagem por etapa do Acompanhar (Novo, Em atendimento, Proposto, Agendado) e, no desktop, sinais recebidos e faltas.
 - **Navegação (Confirmado, DEC-238).** O Início é a primeira aba da barra inferior e o primeiro item do rail. No celular a Clínica sai da barra para um ícone no cabeçalho do Início, só para o Responsável; no desktop continua no rail.
 - **Atendente (Confirmado, DEC-238).** Vê o mesmo Início, menos o cartão **A clínica** e o ícone da Clínica; «Esperam a sua resposta» conta as conversas dela.
 - **A clínica (só desktop, só Responsável).** Estado do WhatsApp, do sinal por Pix e da confirmação de presença, cada um com ligação à tela de TEL-09.
 - **Tempo real:** as contagens seguiriam os mesmos eventos das listas de origem e seriam reconciliadas com a API na reconexão, como em §6.2. **Em aberto:** quais eventos alimentam cada bloco.
-- **Em aberto:** (1) o que vê a profissional, que só vê a agenda (DEC-204); até decisão continua a abrir na Agenda; (2) «passadas à equipe» e «o que mais perguntaram» não têm registro no backend (ver a tabela abaixo): criar o registro, trocar a contagem ou tirá-la do Início — bloqueia só esses dois números; (3) estados de carregamento, erro e sem permissão, por desenhar.
+- **Em aberto:** (1) o que vê a profissional, que só vê a agenda (DEC-204); até decisão continua a abrir na Agenda; (2) estados de carregamento, erro e sem permissão, por desenhar.
 
 **Origem de cada número (leitura do código em 05/12/2026; nenhuma consulta foi executada):**
 
@@ -380,8 +380,8 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 | Marcações pela página | Dado existe; falta a consulta | `operational_audit` com `appointment.client_web_booked` (actor `contact:web`). Com sinal, quem confirma o horário é o webhook do Pix, por isso `appointments.confirmed_by` sozinho não basta |
 | Sinais recebidos na semana | Dado existe; falta a consulta | `pix_charges` com `status = 'paid'` e `paid_at` na semana; falta decidir se reembolsados saem da soma |
 | Faltas na semana | Dado existe; falta a consulta | `appointments.attendance = 'no_show'` (DEC-205); só conta o que a equipe marcou |
-| Passadas à equipe | **Sem registro** | Só há o estado atual (`ai_reply_paused_at`, `pending_communications` `alter_awaiting_team`) e contadores dentro de uma sessão de marcação. O evento `conversation.ai_pause` da outbox é transporte, não histórico. Precisa de um registro durável por passagem |
-| O que mais perguntaram | **Sem registro** | Nada agrega as perguntas. `unmatched_terms` guarda só termos que o léxico não reconheceu, não as perguntas respondidas |
+| Passadas à equipe | **Fora do Início** (DEC-238); sem registro | Só há o estado atual (`ai_reply_paused_at`, `pending_communications` `alter_awaiting_team`) e contadores dentro de uma sessão de marcação. O evento `conversation.ai_pause` da outbox é transporte, não histórico. Precisa de um registro durável por passagem |
+| O que mais perguntaram | **Fora do Início** (DEC-238); sem registro | Nada agrega as perguntas. `unmatched_terms` guarda só termos que o léxico não reconheceu, não as perguntas respondidas |
 
 Os quatro números com «falta a consulta» pedem um endpoint de resumo do Início no Clinic DO, por clínica e no fuso dela, com a mesma autorização de Conversas e Agenda.
 
