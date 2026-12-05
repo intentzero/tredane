@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('./llm-wait', () => ({ waitLabLlmJobs: vi.fn().mockResolvedValue({ timedOut: false, processed: 1 }) }))
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import type { WorkerBindings } from '../worker/bindings'
 import { createLabMcpRoutes } from './routes'
@@ -114,6 +116,58 @@ describe('MCP de laboratório (DEC-186)', () => {
     const [caller, input] = labTurn.mock.calls[0]!
     expect(caller.tenantId).toBe('tenant_dec0de000000000000000001')
     expect(input).toMatchObject({ waId: '550000000001', text: 'Quero massagem amanhã' })
+  })
+
+  it('lab_say devolve o URL do botão «Abrir agenda» (página web da cliente) ao agente', async () => {
+    const url = 'https://staging.example.test/c/tok_lab_abc'
+    const cta = { displayText: 'Abrir agenda', url }
+    const labTurn = vi.fn().mockResolvedValue({
+      conversationId: 'c1',
+      messages: [{ id: 'm1', direction: 'outbound', body: 'Olá! Hoje abrimos…', deliveryState: 'delivered', createdAt: 1, ctaUrl: cta }],
+      tappable: null,
+      ctaUrl: cta,
+      aiOutcomes: [{ status: 'sent', conversationId: 'c1' }],
+      startedAt: 1,
+    })
+    const res = await post(envWith({ labTurn }), call('lab_say', { text: 'Oi' }))
+    const body = (await res.json()) as { result: { content: Array<{ text: string }> } }
+    const out = JSON.parse(body.result.content[0]!.text) as { ctaUrl: unknown; messages: Array<{ ctaUrl?: unknown }> }
+    expect(out.ctaUrl).toEqual(cta)
+    expect(out.messages[0]!.ctaUrl).toEqual(cta)
+    expect(new URL(url).pathname).toMatch(/^\/c\/[^/]+$/)
+  })
+
+  it('lab_say com espera do LLM mantém o URL lido antes de o envio ser liquidado', async () => {
+    const cta = { displayText: 'Abrir agenda', url: 'https://staging.example.test/c/tok_lab_def' }
+    const labTurn = vi.fn().mockResolvedValue({
+      conversationId: 'c1',
+      messages: [{ id: 'm1', direction: 'outbound', body: 'Olá!', deliveryState: 'delivered', createdAt: 1, ctaUrl: cta }],
+      tappable: null,
+      ctaUrl: cta,
+      aiOutcomes: [{ status: 'awaiting_llm', conversationId: 'c1' }],
+      startedAt: 1,
+    })
+    const labCollectAfterLlm = vi.fn().mockResolvedValue({
+      conversationId: 'c1',
+      messages: [
+        { id: 'm1', direction: 'outbound', body: 'Olá!', deliveryState: 'delivered', createdAt: 1 },
+        { id: 'm2', direction: 'outbound', body: 'Resposta do redator', deliveryState: 'delivered', createdAt: 2 },
+      ],
+      tappable: null,
+      ctaUrl: null,
+      aiOutcomes: [],
+      startedAt: 1,
+    })
+    const res = await post(envWith({ labTurn, labCollectAfterLlm }), call('lab_say', { text: 'Oi' }))
+    const body = (await res.json()) as { result: { content: Array<{ text: string }> } }
+    const out = JSON.parse(body.result.content[0]!.text) as {
+      ctaUrl: unknown
+      messages: Array<{ id: string; ctaUrl?: unknown }>
+    }
+    expect(labCollectAfterLlm).toHaveBeenCalled()
+    expect(out.ctaUrl).toEqual(cta)
+    expect(out.messages.find((m) => m.id === 'm1')!.ctaUrl).toEqual(cta)
+    expect(out.messages.find((m) => m.id === 'm2')!.ctaUrl).toBeUndefined()
   })
 
   it('recusa número real e entradas inválidas sem chamar o DO', async () => {

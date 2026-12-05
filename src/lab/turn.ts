@@ -30,7 +30,16 @@ export type LabMessage = {
   createdAt: number
   /** Só nas mensagens enviadas pelo sistema com botões ou lista: o que a cliente podia tocar. */
   options?: LabOutboundOptions
+  /** Só nas mensagens com botão de URL («Abrir agenda», ADR-0018): texto e URL do botão. */
+  ctaUrl?: LabCtaUrl
 }
+
+/**
+ * Botão de URL de um envio do turno (p. ex. `https://…/c/<token>`). O URL só existe no
+ * outbox até o envio ser liquidado (ADR-0018 §7a apaga-o); o laboratório lê-o antes disso
+ * e devolve-o só na resposta da ferramenta — não fica guardado nem vai para logs.
+ */
+export type LabCtaUrl = { displayText: string; url: string }
 
 export type LabTurnResult = {
   conversationId: string | null
@@ -38,6 +47,8 @@ export type LabTurnResult = {
   messages: LabMessage[]
   /** O que a cliente pode tocar agora (último envio com botões ou lista), se houver. */
   tappable: LabOutboundOptions | null
+  /** Último botão de URL deste turno (página web da cliente), se houver. Abrir como cliente; uso único, 30 min. */
+  ctaUrl: LabCtaUrl | null
   aiOutcomes: Array<{ status: string; conversationId: string; reason?: string }>
   click?: unknown
   turnsUsedToday: number
@@ -105,6 +116,104 @@ export function labDay(nowMs: number): string {
   return new Date(nowMs).toISOString().slice(0, 10)
 }
 
+function readCtaUrl(raw: unknown): LabCtaUrl | null {
+  if (!raw || typeof raw !== 'object') return null
+  const cta = raw as Record<string, unknown>
+  const displayText = typeof cta.displayText === 'string' ? cta.displayText.trim() : ''
+  const url = typeof cta.url === 'string' ? cta.url.trim() : ''
+  // Já liquidado: o URL foi trocado pelo marcador `[removido]` (ADR-0018 §7a).
+  if (!displayText || !/^https?:\/\//i.test(url)) return null
+  return { displayText, url }
+}
+
+type LabSends = {
+  optionsByMessage: Map<string, LabOutboundOptions>
+  ctaByMessage: Map<string, LabCtaUrl>
+  tappable: LabOutboundOptions | null
+  ctaUrl: LabCtaUrl | null
+}
+
+/**
+ * Envios `whatsapp.send` desde `sinceMs`: lê botões, lista e botão de URL do payload e
+ * **depois** marca cada envio como entregue (sintético) — o settle apaga o URL do outbox.
+ */
+async function settleLabSends(
+  db: ClinicDb,
+  tenantId: string,
+  sinceMs: number,
+  settleOutbound: LabHooks['settleOutbound'],
+): Promise<LabSends> {
+  const sends = db.all<OutboxSql>(
+    `SELECT id, idempotency_key, payload_json FROM outbox_events
+     WHERE tenant_id = ? AND type = 'whatsapp.send' AND occurred_at >= ?
+     ORDER BY occurred_at, id`,
+    tenantId,
+    sinceMs,
+  )
+  const out: LabSends = {
+    optionsByMessage: new Map(),
+    ctaByMessage: new Map(),
+    tappable: null,
+    ctaUrl: null,
+  }
+  for (const row of sends) {
+    const payload = parse(row.payload_json)
+    const outboundId = typeof payload.outboundId === 'string' ? payload.outboundId : ''
+    const messageId = typeof payload.messageId === 'string' ? payload.messageId : ''
+    const buttons = payload.interactiveButtons ?? null
+    const list = payload.interactiveList ?? null
+    if (buttons || list) {
+      const opts = { buttons, list }
+      if (messageId) out.optionsByMessage.set(messageId, opts)
+      out.tappable = opts
+    }
+    const cta = readCtaUrl(payload.interactiveCtaUrl)
+    if (cta) {
+      if (messageId) out.ctaByMessage.set(messageId, cta)
+      out.ctaUrl = cta
+    }
+    if (outboundId) {
+      try {
+        await settleOutbound({
+          outboxEventId: row.id,
+          idempotencyKey: row.idempotency_key,
+          outboundId,
+        })
+      } catch {
+        /* já resolvido ou sem estado a avançar: o laboratório só observa */
+      }
+    }
+  }
+  return out
+}
+
+function turnMessages(
+  db: ClinicDb,
+  tenantId: string,
+  conversationId: string,
+  sinceMs: number,
+  sends: LabSends,
+): LabMessage[] {
+  return db
+    .all<MsgSql>(
+      `SELECT id, direction, body, delivery_state, created_at FROM messages
+       WHERE tenant_id = ? AND conversation_id = ? AND created_at >= ?
+       ORDER BY created_at, id`,
+      tenantId,
+      conversationId,
+      sinceMs,
+    )
+    .map((m) => ({
+      id: m.id,
+      direction: m.direction,
+      body: m.body,
+      deliveryState: m.delivery_state,
+      createdAt: m.created_at,
+      ...(sends.optionsByMessage.has(m.id) ? { options: sends.optionsByMessage.get(m.id)! } : {}),
+      ...(sends.ctaByMessage.has(m.id) ? { ctaUrl: sends.ctaByMessage.get(m.id)! } : {}),
+    }))
+}
+
 export async function runLabTurn(
   db: ClinicDb,
   tenantId: string,
@@ -167,64 +276,17 @@ export async function runLabTurn(
     }
   }
 
-  // Marca os envios deste turno como entregues (sintético) e recolhe as opções tocáveis.
-  const sends = db.all<OutboxSql>(
-    `SELECT id, idempotency_key, payload_json FROM outbox_events
-     WHERE tenant_id = ? AND type = 'whatsapp.send' AND occurred_at >= ?
-     ORDER BY occurred_at, id`,
-    tenantId,
-    startMs,
-  )
-  const optionsByMessage = new Map<string, LabOutboundOptions>()
-  let tappable: LabOutboundOptions | null = null
-  for (const row of sends) {
-    const payload = parse(row.payload_json)
-    const outboundId = typeof payload.outboundId === 'string' ? payload.outboundId : ''
-    const messageId = typeof payload.messageId === 'string' ? payload.messageId : ''
-    const buttons = payload.interactiveButtons ?? null
-    const list = payload.interactiveList ?? null
-    if (buttons || list) {
-      const opts = { buttons, list }
-      if (messageId) optionsByMessage.set(messageId, opts)
-      tappable = opts
-    }
-    if (outboundId) {
-      try {
-        await hooks.settleOutbound({
-          outboxEventId: row.id,
-          idempotencyKey: row.idempotency_key,
-          outboundId,
-        })
-      } catch {
-        /* já resolvido ou sem estado a avançar: o laboratório só observa */
-      }
-    }
-  }
-
+  // Recolhe as opções tocáveis e o botão de URL e marca os envios como entregues (sintético).
+  const sends = await settleLabSends(db, tenantId, startMs, hooks.settleOutbound)
   const messages: LabMessage[] = conversationId
-    ? db
-        .all<MsgSql>(
-          `SELECT id, direction, body, delivery_state, created_at FROM messages
-           WHERE tenant_id = ? AND conversation_id = ? AND created_at >= ?
-           ORDER BY created_at, id`,
-          tenantId,
-          conversationId,
-          startMs,
-        )
-        .map((m) => ({
-          id: m.id,
-          direction: m.direction,
-          body: m.body,
-          deliveryState: m.delivery_state,
-          createdAt: m.created_at,
-          ...(optionsByMessage.has(m.id) ? { options: optionsByMessage.get(m.id)! } : {}),
-        }))
+    ? turnMessages(db, tenantId, conversationId, startMs, sends)
     : []
 
   return {
     conversationId,
     messages,
-    tappable,
+    tappable: sends.tappable,
+    ctaUrl: sends.ctaUrl,
     aiOutcomes,
     ...(click !== undefined ? { click } : {}),
     turnsUsedToday: budget.used + 1,
@@ -243,59 +305,13 @@ export async function collectLabTurnAfterLlm(
   hooks: Pick<LabHooks, 'settleOutbound' | 'nowMs'>,
   budget: { used: number; cap: number },
 ): Promise<LabTurnResult> {
-  const sends = db.all<OutboxSql>(
-    `SELECT id, idempotency_key, payload_json FROM outbox_events
-     WHERE tenant_id = ? AND type = 'whatsapp.send' AND occurred_at >= ?
-     ORDER BY occurred_at, id`,
-    tenantId,
-    input.sinceMs,
-  )
-  const optionsByMessage = new Map<string, LabOutboundOptions>()
-  let tappable: LabOutboundOptions | null = null
-  for (const row of sends) {
-    const payload = parse(row.payload_json)
-    const outboundId = typeof payload.outboundId === 'string' ? payload.outboundId : ''
-    const messageId = typeof payload.messageId === 'string' ? payload.messageId : ''
-    const buttons = payload.interactiveButtons ?? null
-    const list = payload.interactiveList ?? null
-    if (buttons || list) {
-      const opts = { buttons, list }
-      if (messageId) optionsByMessage.set(messageId, opts)
-      tappable = opts
-    }
-    if (outboundId) {
-      try {
-        await hooks.settleOutbound({
-          outboxEventId: row.id,
-          idempotencyKey: row.idempotency_key,
-          outboundId,
-        })
-      } catch {
-        /* já resolvido */
-      }
-    }
-  }
-  const messages: LabMessage[] = db
-    .all<MsgSql>(
-      `SELECT id, direction, body, delivery_state, created_at FROM messages
-       WHERE tenant_id = ? AND conversation_id = ? AND created_at >= ?
-       ORDER BY created_at, id`,
-      tenantId,
-      input.conversationId,
-      input.sinceMs,
-    )
-    .map((m) => ({
-      id: m.id,
-      direction: m.direction,
-      body: m.body,
-      deliveryState: m.delivery_state,
-      createdAt: m.created_at,
-      ...(optionsByMessage.has(m.id) ? { options: optionsByMessage.get(m.id)! } : {}),
-    }))
+  const sends = await settleLabSends(db, tenantId, input.sinceMs, hooks.settleOutbound)
+  const messages = turnMessages(db, tenantId, input.conversationId, input.sinceMs, sends)
   return {
     conversationId: input.conversationId,
     messages,
-    tappable,
+    tappable: sends.tappable,
+    ctaUrl: sends.ctaUrl,
     aiOutcomes: [],
     turnsUsedToday: budget.used,
     turnsCapToday: budget.cap,

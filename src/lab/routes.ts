@@ -53,7 +53,7 @@ export const LAB_TOOLS = [
   {
     name: 'lab_say',
     description:
-      'A cliente fictícia envia uma mensagem de texto e a IA da clínica demo responde (chama o modelo; conta no teto diário). Devolve as mensagens novas e, se a resposta trouxe botões ou lista, o que se pode tocar com lab_tap.',
+      'A cliente fictícia envia uma mensagem de texto e a IA da clínica demo responde (chama o modelo; conta no teto diário). Devolve as mensagens novas e, se a resposta trouxe botões ou lista, o que se pode tocar com lab_tap. Se trouxe o botão de URL «Abrir agenda», `ctaUrl.url` é o link da página web da cliente (uso único, 30 min): abrir no browser como cliente.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -69,7 +69,7 @@ export const LAB_TOOLS = [
   {
     name: 'lab_tap',
     description:
-      'A cliente fictícia toca num botão ou numa linha de lista de uma resposta anterior. Usar o id e o título devolvidos em `options`/`tappable` por lab_say ou lab_tap. Confirmar é um botão: só ele marca (DEC-061).',
+      'A cliente fictícia toca num botão ou numa linha de lista de uma resposta anterior. Usar o id e o título devolvidos em `options`/`tappable` por lab_say ou lab_tap. Confirmar é um botão: só ele marca (DEC-061). Um botão de URL não se toca: abrir `ctaUrl.url`.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -86,7 +86,7 @@ export const LAB_TOOLS = [
   {
     name: 'lab_state',
     description:
-      'Estado da clínica demo para uma cliente: contato, conversa, mensagens, propostas, jobs da IA e as marcações da clínica. Só leitura.',
+      'Estado da clínica demo para uma cliente: contato, conversa, mensagens, propostas, jobs da IA e as marcações da clínica. Só leitura. Não traz o link da página web (o URL é apagado depois do envio): obtê-lo pelo `ctaUrl` de lab_say/lab_tap.',
     inputSchema: {
       type: 'object',
       properties: { waId: WA_ID_PROP, messageLimit: { type: 'integer', minimum: 1, maximum: 100 } },
@@ -268,6 +268,23 @@ export const LAB_TOOLS = [
 
 type Args = Record<string, unknown>
 
+/**
+ * Envios liquidados antes do wait LLM já não têm o URL no outbox (ADR-0018 §7a): a
+ * recolha depois do wait vê `[removido]`. Mantém o botão de URL lido na primeira passagem.
+ */
+function keepEarlierCtaUrls(before: LabTurnResult, after: LabTurnResult): LabTurnResult {
+  const earlier = new Map(
+    (before.messages ?? []).filter((m) => m.ctaUrl).map((m) => [m.id, m.ctaUrl!] as const),
+  )
+  return {
+    ...after,
+    ctaUrl: after.ctaUrl ?? before.ctaUrl ?? null,
+    messages: (after.messages ?? []).map((m) =>
+      m.ctaUrl || !earlier.has(m.id) ? m : { ...m, ctaUrl: earlier.get(m.id)! },
+    ),
+  }
+}
+
 function str(v: unknown, max: number): string | null {
   return typeof v === 'string' && v.trim().length > 0 && v.length <= max ? v : null
 }
@@ -338,11 +355,13 @@ export async function callLabTool(name: string, rawArgs: unknown, env: WorkerBin
         ) {
           const { waitLabLlmJobs } = await import('./llm-wait')
           await waitLabLlmJobs(env, stub, caller, result.conversationId)
-          result = (await stub.labCollectAfterLlm(caller, {
+          const before = result
+          const after = (await stub.labCollectAfterLlm(caller, {
             conversationId: result.conversationId,
             sinceMs: result.startedAt,
             waId: waId!,
           })) as LabTurnResult
+          result = keepEarlierCtaUrls(before, after)
         }
         return toolTextResult(result)
       }

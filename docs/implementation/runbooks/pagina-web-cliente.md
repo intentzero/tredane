@@ -14,7 +14,7 @@
 
 1. Confirmar que a clínica demo tem serviços e profissionais. A página não depende de uma variável de ambiente.
 2. A página está sempre ligada nas clínicas do ambiente (DEC-202): não há interruptor por clínica.
-3. Pelo [MCP de laboratório](laboratorio-mcp.md) (`lab_say`): dizer «Oi», e depois «Quero marcar massagem amanhã às 10h» (o botão abre já na Massagem). Esperado, no «Oi»: uma mensagem com o expediente de hoje e o botão **«Abrir agenda»**; o `lab_state` mostra o botão de URL e **não** o token no corpo.
+3. Pelo [MCP de laboratório](laboratorio-mcp.md) (`lab_say`): dizer «Oi», e depois «Quero marcar massagem amanhã às 10h» (o botão abre já na Massagem). Esperado, no «Oi»: uma mensagem com o expediente de hoje e o botão **«Abrir agenda»**; o `lab_say` devolve `ctaUrl` com o texto «Abrir agenda» e o URL `…/c/<token>` (abrir no browser para seguir como cliente), e o corpo da mensagem **não** leva o token. O `lab_state` não mostra o URL: depois do envio ele é apagado (ADR-0018 §7a).
 4. Abrir o URL num telemóvel (ou na vista móvel do navegador): a página mostra o nome da clínica e «Olá, <primeiro nome>»; o endereço passa a `/c` (sem token). Recarregar mantém a sessão (30 min).
 5. Abrir **outra vez o mesmo URL**: «Este link já foi usado». Pedir outro no chat («Oi»): o link novo invalida o anterior.
 6. Agendar: serviço → (zonas) → «Quando prefere?» (até 3 horas, «Outros horários») → Confirmar. Com antecedência mínima de 1 h em Recebimento, «Agora» mostra «O mais cedo possível é às HH:MM»; marcar pelo painel dentro dessa hora funciona (DEC-227). Esperado: «Horário marcado», recibo no chat com «Marcado pela página. Não foi você?», marcação na agenda com o rótulo da cliente (web) e auditoria `appointment.client_web_booked`.
