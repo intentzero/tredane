@@ -14590,6 +14590,65 @@ button.panel-auth-inline-link {
 
 .appt-presence-when {
   flex: none;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.appt-presence-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+
+.appt-presence-note--error {
+  color: var(--color-danger-ink);
+}
+
+.appt-presence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.presence-settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.presence-settings-options legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.presence-settings-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch, 44px);
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.presence-settings-option:has(input:checked) {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.presence-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
 /* ── DEC-235 (1): «Quem atende» em faixas no celular ── */
 .agenda-lanes {
   display: flex;
@@ -14742,8 +14801,6 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
-.appt-presence-note {
-  margin: 0;
 /* ── DEC-235 (2): livres na grade do desktop ── */
 .agenda-grid-free {
   position: absolute;
@@ -14835,53 +14892,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
-.appt-presence-note--error {
-  color: var(--color-danger-ink);
-}
-
-.appt-presence-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.presence-settings-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.presence-settings-options legend {
-  padding: 0;
-  margin-bottom: var(--space-2);
-  font-weight: var(--font-weight-semibold);
-}
-
-.presence-settings-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-touch, 44px);
-  padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-control);
-  border-radius: var(--radius-button);
-  cursor: pointer;
-}
-
-.presence-settings-option:has(input:checked) {
-  border-color: var(--color-primary-base);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-ink);
-}
-
-.presence-settings-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
 .agenda-needs-actions {
   display: flex;
   gap: var(--space-2);

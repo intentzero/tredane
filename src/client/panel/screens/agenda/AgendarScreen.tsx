@@ -461,6 +461,17 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     void reloadPendingPix()
   }, [reloadPendingPix])
 
+  // DEC-236: no celular o aviso nasce abaixo da dobra e o Revisar fica inativo; traz o aviso à vista.
+  const pixWarnRef = useRef<HTMLDivElement | null>(null)
+  const pixWarnKey = useRef<string | null>(null)
+  useEffect(() => {
+    const key = pixWarnRef.current?.dataset.slot ?? null
+    if (key === pixWarnKey.current) return
+    pixWarnKey.current = key
+    if (!key) return
+    pixWarnRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  })
+
   // DEC-057: evento appointment.*/schedule_hold.* ou (re)ligação → recarrega a grade.
   useInboxRealtime(() => {
     void reloadSlots()
@@ -570,6 +581,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
       )
     : null
   const pixBlocking = pixClash != null && selected != null && pixAck !== slotKey(selected)
+  const pixBlockingKey = pixBlocking && selected ? slotKey(selected) : null
 
   const whenLabel = selected
     ? `${shortDate(date, timezone)}, ${formatSlotTime(selected.startsAt, timezone)}`
@@ -1004,7 +1016,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
             </p>
           ) : null}
           {pixClash && selected ? (
-            <div className="agd-warn agd-pix-warn" role={pixBlocking ? 'alert' : 'note'}>
+            <div
+              ref={pixWarnRef}
+              className="agd-warn agd-pix-warn"
+              role={pixBlocking ? 'alert' : 'note'}
+              data-slot={pixBlockingKey ?? undefined}
+            >
               <TriangleAlert aria-hidden size={20} strokeWidth={2} />
               <div>
                 <span>
