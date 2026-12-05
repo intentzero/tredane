@@ -807,6 +807,14 @@
       "h": 844,
       "title": "M-93 Entrar no tema escuro (código, DEC-098)",
       "radius": 32
+    },
+    "CarregandoEscuro.dc.html": {
+      "x": 2350,
+      "y": 2488,
+      "w": 390,
+      "h": 844,
+      "title": "M-94 Carregando no tema escuro (AppLoading, DEC-098)",
+      "radius": 32
     }
   },
   "order": [
@@ -901,7 +909,8 @@
     "HorarioSemana.dc.html",
     "PessoaAbas.dc.html",
     "AgendaFaixasProfissional.dc.html",
-    "EntrarEscuro.dc.html"
+    "EntrarEscuro.dc.html",
+    "CarregandoEscuro.dc.html"
   ],
   "notes": {
     "row1": {
