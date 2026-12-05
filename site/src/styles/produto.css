@@ -186,3 +186,7 @@
   .demo .ds, .demo .ds-check, .demo .demo-toast, .demo .demo-bars i, .is-live .cv.is-urgent, .is-live .ag .is-booked, .is-live .fd { animation: none !important; }
   .demo .tap { display: none !important; }
 }
+
+/* Piloto: a frase do Paulo, antes da foto (05/12/2026). */
+.pilot-quote { margin: 8px 0 0; padding: 20px 24px; border-radius: 22px; background: #2C1D47; }
+.pilot-quote p { font-size: clamp(18px, 1.8vw, 21px); line-height: 1.45; font-weight: 500; color: #FFFFFF; }
