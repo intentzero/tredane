@@ -7,6 +7,7 @@ import {
 } from '../clinic/demo/ids'
 import { upsertContact } from '../clinic/contacts'
 import { createConversation } from '../clinic/inbox/conversations'
+import { setActiveCatalogSubject } from '../clinic/ai/active-catalog-subject'
 import { bootClinicDb } from '../clinic/test-db'
 import { labResetAgenda } from './reset'
 import {
@@ -129,6 +130,34 @@ describe('lab_reset — demo hard reset', () => {
       expect(
         db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM appointment_proposals WHERE tenant_id = ?`, DEMO_CLINIC_TENANT_ID)!
           .n,
+      ).toBe(0)
+    } finally {
+      close()
+    }
+  })
+})
+
+describe('lab_reset — tabelas filhas da conversa', () => {
+  it('apaga a conversa com assunto de catálogo (DEC-223) sem FOREIGN KEY (staging 05/12/2026)', () => {
+    const clock = createControllableClock(NOW)
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const caller = workerCaller(DEMO_CLINIC_TENANT_ID, 'lab:test')
+      upsertContact(db, { tenantId: DEMO_CLINIC_TENANT_ID, waId: WA_SYNTH_A, displayName: 'Synth', id: 'ctc_subject' }, clock)
+      createConversation(db, { tenantId: DEMO_CLINIC_TENANT_ID, contactId: 'ctc_subject', status: 'open', id: 'cnv_subject' }, clock)
+      setActiveCatalogSubject(
+        db,
+        DEMO_CLINIC_TENANT_ID,
+        'cnv_subject',
+        { serviceId: 'svc_bronze', variantIds: [], audienceLine: null, source: 'price' },
+        clock,
+      )
+      labResetAgenda(db, caller, clock, { dryRun: false, waId: WA_SYNTH_A, protectionEnv: {} })
+      expect(
+        db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM conversations WHERE tenant_id = ?`, DEMO_CLINIC_TENANT_ID)!.n,
+      ).toBe(0)
+      expect(
+        db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM active_catalog_subjects WHERE tenant_id = ?`, DEMO_CLINIC_TENANT_ID)!.n,
       ).toBe(0)
     } finally {
       close()
