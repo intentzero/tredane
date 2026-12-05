@@ -4,6 +4,7 @@ import {
   isSlotTimePickByText,
   routeToClientWeb,
   servicesCitedInText,
+  servicesNamedInText,
   type RouteServiceHint,
 } from './route-intent'
 
@@ -31,6 +32,22 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
   it('o nome curto contido no longo não conta como ambíguo', () => {
     expect(servicesCitedInText(services, 'massagem relaxante').map((s) => s.id)).toEqual(['masrel'])
     expect(servicesCitedInText(services, 'uma massagem').map((s) => s.id)).toEqual(['mas'])
+  })
+
+  it('staging 05/12/2026: o início do nome reconhece o serviço só quando um único bate', () => {
+    const demo: RouteServiceHint[] = [
+      { id: 'limp', name: 'Limpeza de pele profunda', active: true, zones: [] },
+      { id: 'aval', name: 'Avaliação estética', active: true, zones: [] },
+      { id: 'lasax', name: 'Depilação a laser — axilas', active: true, zones: [] },
+      { id: 'laspe', name: 'Depilação a laser — pernas inteiras', active: true, zones: [] },
+    ]
+    const ids = (text: string) => servicesNamedInText(demo, text).map((s) => s.id)
+    expect(ids('Quanto custa a limpeza de pele?')).toEqual(['limp'])
+    expect(ids('limpeza de pele')).toEqual(['limp'])
+    // O início comum a dois serviços não escolhe nenhum.
+    expect(ids('quanto custa a depilação a laser?')).toEqual([])
+    // Uma palavra solta do fim do nome não basta («clínica estética» não é a avaliação).
+    expect(ids('vocês são uma clínica estética?')).toEqual([])
   })
 
   it('pedido de marcar sem serviço único abre sem serviço', () => {

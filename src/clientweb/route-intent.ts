@@ -168,18 +168,9 @@ function textCitesNamePrefix(text: string, name: string): boolean {
  * não deve impedir reconhecer o serviço nomeado).
  */
 export function servicesCitedInText(services: readonly RouteServiceHint[], text: string): RouteServiceHint[] {
-  const active = services.filter((s) => s.active)
-  // Mesmo reconhecedor da resposta de informação (nome, sinónimo, erro de escrita de uma letra),
-  // para o link e o preço não divergirem sobre o serviço citado.
-  const byService = active.filter((s) => {
-    if (textCitesTerm(text, s.name) || (s.synonyms ?? []).some((syn) => textCitesTerm(text, syn))) return true
-    const hit = serviceNameHit(text, s.name, s.synonyms)
-    return hit === 'exact' || hit === 'fuzzy'
-  })
-  if (byService.length > 0) return dropContainedNames(byService)
-  const byPrefix = active.filter((s) => textCitesNamePrefix(text, s.name))
-  if (byPrefix.length === 1) return byPrefix
-  return active.filter((s) =>
+  const byName = servicesNamedInText(services, text)
+  if (byName.length > 0) return byName
+  return services.filter((s) => s.active).filter((s) =>
     (s.zones ?? []).some(
       (z) =>
         z.active &&
@@ -188,8 +179,29 @@ export function servicesCitedInText(services: readonly RouteServiceHint[], text:
   )
 }
 
+/**
+ * Serviços ativos citados pelo nome ou sinónimo (sem variantes). Reconhecedor único do serviço
+ * nomeado: o link «Abrir agenda» e a resposta de preço/FAQ (`catalog-reply`) usam este, para não
+ * divergirem (staging 05/12/2026: «quanto custa a limpeza de pele» abria o link de «Limpeza de pele
+ * profunda» mas a resposta de preço perguntava «Qual serviço?»).
+ *
+ * Ordem: nome inteiro, sinónimo ou erro de uma letra; senão o início do nome («limpeza de pele»),
+ * só quando um único serviço bate.
+ */
+export function servicesNamedInText<T extends RouteServiceHint>(services: readonly T[], text: string): T[] {
+  const active = services.filter((s) => s.active)
+  const byService = active.filter((s) => {
+    if (textCitesTerm(text, s.name) || (s.synonyms ?? []).some((syn) => textCitesTerm(text, syn))) return true
+    const hit = serviceNameHit(text, s.name, s.synonyms)
+    return hit === 'exact' || hit === 'fuzzy'
+  })
+  if (byService.length > 0) return dropContainedNames(byService)
+  const byPrefix = active.filter((s) => textCitesNamePrefix(text, s.name))
+  return byPrefix.length === 1 ? byPrefix : []
+}
+
 /** «Massagem» e «Massagem relaxante» citados juntos: ganha o nome mais longo (o nome curto está contido). */
-function dropContainedNames(found: RouteServiceHint[]): RouteServiceHint[] {
+function dropContainedNames<T extends RouteServiceHint>(found: T[]): T[] {
   const names = found.map((s) => tokens(s.name))
   const contained = (a: string[], b: string[]): boolean => {
     if (a.length >= b.length) return false

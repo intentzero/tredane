@@ -19,7 +19,6 @@ import {
   catalogMissHint,
   catalogServiceList,
   resolveBookingObject,
-  serviceNameHit,
   serviceNameStemHit,
 } from './booking-object'
 import {
@@ -69,6 +68,7 @@ import { buildCancellationPolicyReply } from './policy-reply'
 import { buildOpeningHoursReply } from './opening-hours-reply'
 import { isLocationAsk } from './location-map-offer'
 import { isOpeningDayAsk } from './opening-day-ask'
+import { servicesNamedInText } from '../../clientweb/route-intent'
 import {
   handleFaqCatalog,
   isCatalogClarificationAsk,
@@ -226,12 +226,10 @@ function serviceFromNamedZones(services: ServiceRow[], source: string): ServiceR
 }
 
 function namedServices(services: ServiceRow[], text: string): ServiceRow[] {
-  // Mesmo reconhecedor do link «Abrir agenda» (acentos, sinónimos, typo de 1 letra).
-  // Sem isto, «depilacao» não casa «Depilação» e o modelo inventa «Não tenho os valores».
-  return services.filter((service) => {
-    const hit = serviceNameHit(text, service.name, service.synonyms)
-    return hit === 'exact' || hit === 'fuzzy'
-  })
+  // O mesmo reconhecedor do link «Abrir agenda» (acentos, sinónimos, typo de 1 letra, início do
+  // nome): sem isto, «depilacao» não casava «Depilação» e «limpeza de pele» não casava «Limpeza de
+  // pele profunda» (staging 05/12/2026), e a resposta perguntava «Qual serviço?».
+  return servicesNamedInText(services, text)
 }
 
 /** «vocês tem massagem?» / «a drenagem ajuda?» — token do nome do serviço no cadastro. */
