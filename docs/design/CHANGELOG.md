@@ -1,9 +1,9 @@
 # Histórico do design
 
-## 05/12/2026 — M-85 a M-88: melhorias de UI/UX do painel no celular (DEC-230 **Confirmado** em parte, resto **Proposto**)
+## 05/12/2026 — M-85 a M-88: melhorias de UI/UX do painel no celular (DEC-231 **Confirmado** em parte, resto **Proposto**)
 
 - Novos `mobile/ConversasTriagem`, `ConversaContexto`, `AgendaLinhaDoDia` e `ClinicaProgresso`, vindos do canvas «Tredane painel — melhorias de UI/UX». Só valores de `tokens.json` (`check_mocks.py` verde). Previews PNG em `mobile/previews/M-85` a `M-88`.
-- Confirmado pela DEC-230: espera em âmbar a partir de 15 min no horário aberto, «Remarcar por ela» no compositor, livres só com uma profissional escolhida e grupo «Em dia». O resto dos mocks espera revisão.
+- Confirmado pela DEC-231: espera em âmbar a partir de 15 min no horário aberto, «Remarcar por ela» no compositor, livres só com uma profissional escolhida e grupo «Em dia». O resto dos mocks espera revisão.
 
 ## 27/11/2026 — Mocks de marketing «Lia» (**Proposto**, Paulo)
 

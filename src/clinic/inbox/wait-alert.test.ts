@@ -12,7 +12,7 @@ const windows = [1, 2, 3, 4, 5].flatMap((d) => [
   { dayOfWeek: d, startMinute: 13 * 60, endMinute: 19 * 60 },
 ])
 
-describe('openTimeDeadline (DEC-230)', () => {
+describe('openTimeDeadline (DEC-231)', () => {
   it('dentro do horário: 15 min corridos', () => {
     expect(openTimeDeadline(at(3, 10), windows, [], TZ)).toBe(at(3, 10, 15))
   })

@@ -64,7 +64,7 @@ function renderThread(api: PanelApi, onReschedule = vi.fn()) {
   return onReschedule
 }
 
-describe('InboxThread — Remarcar por ela (DEC-230)', () => {
+describe('InboxThread — Remarcar por ela (DEC-231)', () => {
   it('com compromisso futuro, a pílula abre a folha em modo remarcar o mais próximo', async () => {
     const onReschedule = renderThread(
       mockApi([appt('apt_depois', NOW + 2 * 86_400_000), appt('apt_cancelado', NOW + 3_600_000, 'cancelled'), appt('apt_proximo', NOW + 86_400_000)]),

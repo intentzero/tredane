@@ -15,7 +15,7 @@ type Props = {
   now: number
   onOpen: (id: string) => void
   onSchedule?: () => void
-  /** DEC-230 (3): «+ Marcar» num bloco livre (profissional e início preenchidos). */
+  /** DEC-231 (3): «+ Marcar» num bloco livre (profissional e início preenchidos). */
   onScheduleAt?: (startsAt: number, professionalId: string) => void
   onOpenHold: (hold: ScheduleHold) => void
   /** DEC-205: quem pode marcar chegada; se houver id, só nessa coluna. */
@@ -149,7 +149,7 @@ export function AgendaDayList({
         </section>
       ) : null}
 
-      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Livres só com uma profissional (DEC-230). */}
+      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Livres só com uma profissional (DEC-231). */}
       {entries.length === 0 ? null : (
         <ol className="agenda-rows" aria-label="Horários do dia">
           {resolved.length >= 2 ? (

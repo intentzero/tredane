@@ -1,5 +1,5 @@
 /**
- * DEC-230 (1) — a espera na lista de Conversas fica em âmbar a partir de 15 min
+ * DEC-231 (1) — a espera na lista de Conversas fica em âmbar a partir de 15 min
  * contados só dentro do horário aberto da clínica.
  *
  * O servidor calcula, por conversa, o instante em que esses 15 min de horário

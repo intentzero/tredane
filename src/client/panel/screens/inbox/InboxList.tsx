@@ -121,7 +121,7 @@ export function InboxList({
   const [counts, setCounts] = useState<InboxCounts | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  /** DEC-230 (1): relógio de 1 min — «espera há N» avança e o âmbar acende sem refetch. */
+  /** DEC-231 (1): relógio de 1 min — «espera há N» avança e o âmbar acende sem refetch. */
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000)
@@ -230,7 +230,7 @@ export function InboxList({
     const drafting = draftingById[c.id] === true
     const escalated = escalatedById[c.id] === true
     const waiting = isWaitingOnTeam(c)
-    // DEC-230 (1): âmbar só depois de 15 min de horário aberto; antes, neutro.
+    // DEC-231 (1): âmbar só depois de 15 min de horário aberto; antes, neutro.
     const overdue = isWaitOverdue(c, now)
     // DEC-160: círculo só dual-unread (humano + IA); prévia «IA: …» limpa o badge.
     const attentionUnread = dualUnreadCount(c)

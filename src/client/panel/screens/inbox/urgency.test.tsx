@@ -68,7 +68,7 @@ describe('espera', () => {
   })
 })
 
-describe('isWaitOverdue (DEC-230)', () => {
+describe('isWaitOverdue (DEC-231)', () => {
   const now = 10_000_000
   it('cliente falou por último e o servidor marcou o instante: âmbar só depois dele', () => {
     const c = conv({ lastMessageDirection: 'inbound', lastMessageAt: now - 60 * 60_000, waitAlertAt: now + 1 })
@@ -88,7 +88,7 @@ describe('isWaitOverdue (DEC-230)', () => {
   })
 })
 
-describe('isAiAttending (DEC-230)', () => {
+describe('isAiAttending (DEC-231)', () => {
   it('IA responsável e sem pausa', () => {
     expect(isAiAttending(conv({ assigneeClerkUserId: 'system:ai-autodraft' }))).toBe(true)
   })

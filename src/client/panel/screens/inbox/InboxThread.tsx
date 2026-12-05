@@ -94,7 +94,7 @@ type Props = {
     open: boolean;
     controlsId: string;
     onToggle: () => void;
-    /** DEC-230 (2): «Remarcar por ela» abre a mesma folha em modo remarcar. */
+    /** DEC-231 (2): «Remarcar por ela» abre a mesma folha em modo remarcar. */
     onReschedule?: (appointmentId: string) => void;
   };
 };
@@ -504,7 +504,7 @@ export function InboxThread({
     void load();
   }, [tenantId, conversationId, generation]);
 
-  // DEC-230 (2): próximo compromisso confirmado do contato, para «Remarcar por ela».
+  // DEC-231 (2): próximo compromisso confirmado do contato, para «Remarcar por ela».
   const [nextAppointment, setNextAppointment] = useState<ContactAppointmentItem | null>(null);
   const nextApptContactId = detail?.contactId ?? null;
   const nextApptRefresh = detail?.updatedAt ?? null;
@@ -1828,7 +1828,7 @@ export function InboxThread({
           <div className="inbox-dock">
             {handoffStrip}
             <div className="inbox-dock-pills">
-              {/* DEC-230 (2): a equipe remarca pela cliente; o chat continua sem remarcar (DEC-202). */}
+              {/* DEC-231 (2): a equipe remarca pela cliente; o chat continua sem remarcar (DEC-202). */}
               {nextAppointment ? (
                 <Button
                   className="inbox-reschedule-chip"

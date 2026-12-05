@@ -351,7 +351,7 @@ export function AgendaDayWeek({
     if (readOnly) return
     navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date })
   }
-  /** DEC-230 (3): «+ Marcar» num livre abre o Agendar com profissional e início. */
+  /** DEC-231 (3): «+ Marcar» num livre abre o Agendar com profissional e início. */
   const goScheduleAt = (startsAt: number, professionalId: string) => {
     if (readOnly) return
     navigatePanel({
@@ -369,7 +369,7 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
-  // DEC-230 (3): no celular, os livres aparecem só com uma profissional escolhida;
+  // DEC-231 (3): no celular, os livres aparecem só com uma profissional escolhida;
   // numa clínica com uma só profissional ativa, «Todas» já é essa profissional.
   const onlyPro = professionals.length === 1 ? [professionals[0]!.id] : null
   const singlePro =
