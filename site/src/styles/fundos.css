@@ -8,16 +8,14 @@
 
 /* 1. Folhas. A seção seguinte cobre o fim da anterior; por isso cada uma ganha esse espaço embaixo. */
 main > section { position: relative; }
-main > section + section { margin-top: calc(-1 * var(--sheet)); border-radius: var(--sheet) var(--sheet) 0 0; overflow: hidden; }
+main > section + section { margin-top: calc(-1 * var(--sheet)); border-radius: var(--sheet) var(--sheet) 0 0; }
 main > section.section:not(:last-child) { padding-bottom: calc(var(--section) + var(--sheet)); }
 .hero { padding-bottom: calc(32px + var(--sheet)); }
 
 /* 2. Luz: o disco. Centro aceso, borda que encontra o fundo escuro. */
 .hero-stage::before,
 .pix::before,
-.trust::before,
 #planos .pilot-close::before,
-.pilot::before,
 .team-shot::before { content: ""; position: absolute; aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
 
 /* Abertura: atrás das duas telas. */
@@ -26,11 +24,10 @@ main > section.section:not(:last-child) { padding-bottom: calc(var(--section) + 
 .hero .btn-apricot { box-shadow: 0 18px 40px -18px #D5FF5599; }
 .toast-ok { background: #D5FF55; color: #211339; }
 
-/* 3. Ritmo. Na prática e Planos: lilás com trama de pontos que some a partir de um canto. */
-.bg-dots { background: #F0E9FF; }
-.bg-dots::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(#C4B1EE 1.5px, transparent 2px); background-size: 24px 24px; -webkit-mask-image: radial-gradient(75% 85% at 100% 0%, #000 0%, transparent 72%); mask-image: radial-gradient(75% 85% at 100% 0%, #000 0%, transparent 72%); }
-#planos.bg-dots::before { -webkit-mask-image: radial-gradient(75% 85% at 0% 0%, #000 0%, transparent 72%); mask-image: radial-gradient(75% 85% at 0% 0%, #000 0%, transparent 72%); }
-.bg-dots > .wrap { position: relative; }
+/* 3. Ritmo. Na prática e Planos: lilás com trama de pontos que some a partir de um canto.
+   O sumiço é uma camada do próprio fundo (lilás por cima dos pontos), não uma máscara: mais leve ao rolar. */
+.bg-dots { background-color: #F0E9FF; background-image: radial-gradient(75% 85% at 100% 0%, #F0E9FF00 0%, #F0E9FF 72%), radial-gradient(#C4B1EE 1.5px, transparent 2px); background-size: auto, 24px 24px; }
+#planos.bg-dots { background-image: radial-gradient(75% 85% at 0% 0%, #F0E9FF00 0%, #F0E9FF 72%), radial-gradient(#C4B1EE 1.5px, transparent 2px); }
 
 /* Passo 4 da história: o escuro da marca com o número em lima. */
 .story-dark { background: #211339; border-color: #211339; box-shadow: 0 28px 50px -28px #211339; }
@@ -54,9 +51,9 @@ main > section.section:not(:last-child) { padding-bottom: calc(var(--section) + 
 .pix-tick { background: #211339; color: #D5FF55; }
 
 /* Pode confiar: faixa violeta de ponta a ponta (antes um painel dentro do claro). */
-.trust { background: #5C32C9; color: #FFFFFF; }
-.trust::before { right: -14vw; top: -24vw; width: 64vw; background: radial-gradient(circle at 40% 60%, #7650E0 0%, #6A41D6 45%, #5C32C9 72%); }
-.trust > .wrap { position: relative; display: flex; flex-direction: column; gap: 56px; }
+/* O disco é desenhado no próprio fundo da seção: nada transborda, a seção não precisa recortar. */
+.trust { color: #FFFFFF; background: radial-gradient(circle 32vw at calc(100% - 18vw) 8vw, #7650E0 0%, #6A41D6 60%, #6340D1 100%, #5C32C900 calc(100% + 1.5px)) #5C32C9; }
+.trust > .wrap { display: flex; flex-direction: column; gap: 56px; }
 .trust .h3s { color: #FFFFFF; }
 .trust .eyebrow, .trust .lead, .trust .feats p { color: #FFFFFF; }
 .trust .feats li { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 24px; background: #4C259E; }
@@ -73,9 +70,17 @@ main > section.section:not(:last-child) { padding-bottom: calc(var(--section) + 
 #planos .pilot-close::before { right: -80px; top: 50%; width: 420px; translate: 0 -50%; background: radial-gradient(circle at 40% 40%, #5C32C9 0%, #4C259E 40%, #2C1D47 72%); }
 
 /* Piloto: o disco nasce do canto de baixo; «Vamos começar?» em lima. */
-.pilot::before { left: -18vw; bottom: -34vw; width: 70vw; background: radial-gradient(circle at 60% 30%, #5C32C9 0%, #3D2278 38%, #2C1D47 70%); }
-.pilot > .wrap { position: relative; }
+.pilot { background: radial-gradient(circle 35vw at 17vw calc(100% - 1vw), #5C32C9 0%, #3D2278 45%, #2C1D47 85%, #2C1D47 100%, #2C1D4700 calc(100% + 1.5px)) #211339; }
 .pilot .h2 em { font-style: normal; color: #D5FF55; }
+
+/* Cabeçalho fixo: o desfoque atrás dele (global.css) não se via com o fundo a 96% e custava a cada quadro. */
+.topbar.is-stuck { -webkit-backdrop-filter: none; backdrop-filter: none; background: #FBF9FF; }
+
+/* Abertura fora da tela: as telas param de balançar. */
+.hero.is-away :is(.stage-phone, .hero-toast) { animation-play-state: paused; }
+
+/* Perguntas: a última folha clara precisa de fundo próprio, senão o topo arredondado não aparece sobre o Piloto. */
+#perguntas { background: #FBF9FF; }
 
 /* Rodapé lilás fecha a última folha clara. */
 .footer { background: #F0E9FF; border-top: 0; }
