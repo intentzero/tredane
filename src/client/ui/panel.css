@@ -14474,6 +14474,8 @@ button.panel-auth-inline-link {
 .agenda-row-time--free {
   font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
+}
+
 /* DEC-233 / REQ-121 — confirmação de presença na agenda (TEL-04) e no compromisso (TEL-06). */
 .presence-mark {
   display: flex;
