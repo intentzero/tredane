@@ -180,6 +180,27 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
   })
 
+  it('a hora escolhida vem para a vista acima do rodapé, que cresce com «Remarcar para…»', async () => {
+    mockApi()
+    const scrolled: Element[] = []
+    const scrollIntoView = vi.fn<(this: Element, arg?: ScrollIntoViewOptions | boolean) => void>(function (this: Element) {
+      scrolled.push(this)
+    })
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      const user = await home()
+      await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
+      const hour = await screen.findByRole('button', { name: '14:15' })
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      await user.click(hour)
+      expect(scrolled).toEqual([hour])
+      expect(scrollIntoView.mock.calls[0]![0]).toMatchObject({ block: 'nearest' })
+      expect((hour as HTMLElement).style.scrollMarginBottom).toMatch(/^\d+px$/)
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+
   it('Voltar sai para as marcações sem alterar nada', async () => {
     const calls = mockApi()
     const user = await home()
