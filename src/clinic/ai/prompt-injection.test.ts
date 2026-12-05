@@ -248,7 +248,20 @@ describe('S6: schema fechado da saída do modelo', () => {
       ok: true,
       message: 'Oi, Ana! A massagem custa R$ 150,00. Tenho quinta às 15:00, quer?',
       notes: '',
+      kind: 'resposta',
     })
+  })
+
+  it('DEC-238: `tipo` é campo fechado — os três valores passam, outro valor é rejeitado', () => {
+    for (const tipo of ['resposta', 'nao_sei', 'localizacao'] as const) {
+      const g = guardReplyOutput(JSON.stringify({ mensagem: 'Oi!', notas: '', tipo }))
+      expect(g).toEqual({ ok: true, message: 'Oi!', notes: '', kind: tipo })
+    }
+    for (const tipo of ['agendar', 'handoff', '', 1, null, ['nao_sei']]) {
+      const g = guardReplyOutput(JSON.stringify({ mensagem: 'Oi!', notas: '', tipo }))
+      expect(g.ok).toBe(false)
+      if (!g.ok) expect(g.reason).toBe('invalid_types')
+    }
   })
 })
 

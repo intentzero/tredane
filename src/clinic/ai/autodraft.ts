@@ -14,7 +14,7 @@
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
-import { AI_TIMEOUT_MS, detectStrongInjectionSignals } from '../../ai'
+import { AI_TIMEOUT_MS, detectStrongInjectionSignals, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import { ClinicError } from '../errors'
@@ -31,25 +31,11 @@ import { getConversation } from '../inbox/conversations'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
 import { sendOutboundMessageOp } from '../inbox/operations'
 import {
-  CLIENT_WEB_LINKS_PER_CONVERSATION,
-  CLIENT_WEB_TIME_PICK_BODY,
   clientWebMyAppointmentsBody,
   clientWebOfferBody,
-  clientWebAbrirAgendaLinkPurpose,
-  clientWebRouteBody,
-  stripScheduleOffer,
-  countRecentWebLinks,
   isOpenAgendaButtonTitle,
-  isWebScheduleIntentExemptFromLinkLimit,
-  looksLikeClosingAssistOutbound,
-  openAgendaReplyButton,
-  type PrepareClientWebOffer,
 } from '../../clientweb/offer'
-import { isGreetingOnly, isSlotTimePickByText, servicesCitedInText } from '../../clientweb/route-intent'
-import {
-  clientWebLinkFieldsFromText,
-  clientWebSchedulePrefsFromText,
-} from '../../clientweb/route-context'
+import { isGreetingOnly } from '../../clientweb/route-intent'
 import {
   clinicTodayOpenState,
   hubOpeningBody,
@@ -59,10 +45,6 @@ import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { classifyTurn } from './classify-turn'
 import { catalogReply } from './catalog-reply'
-import { isFaqWhichServiceBody } from './faq-clarification'
-import { CATALOG_PRICE_ASK } from './booking-intent-text'
-import { buildOpeningHoursReply } from './opening-hours-reply'
-import { priceFollowupInteractiveButtons } from '../followup/post-booking'
 import {
   autodraftDebounceMs,
   interpretTurnForDebounce,
@@ -80,16 +62,10 @@ import {
   notifyHumanHandoff,
   type AiReplyPauseReason,
   readAiReplyPause,
-  replyHumanTeamOffer,
   replyWhileHandoffPaused,
   resumeAiReply,
   shouldAcknowledgeWhileHandoffPaused,
 } from './human-handoff'
-import {
-  isLocationMapOfferReply,
-  locationMapOfferInteractive,
-  rewriteRawMapsUrlOutbound,
-} from './location-map-offer'
 import {
   clearMediaAskTextOnRealInbound,
   decideMediaOnlyTurn,
@@ -120,7 +96,6 @@ import {
   hasSoftDeclineRequest,
   hasStopRequest,
 } from './nlu/sensitive'
-import { loadUpcomingAppointments, pickRescheduleAppointment } from './upcoming'
 import { isConversationPaused } from './protection'
 import { clearBookingFrame, filledSlots, getBookingFrame } from './schedule-session'
 import { retireActiveProposal } from '../proposals/proposals'
@@ -143,12 +118,18 @@ import { enqueueTypingIndicator } from './typing-indicator'
 import { getAiDailyUsage, recordModelCallTowardDailyCap } from './usage'
 import { checkAutomationQuota, contactIdForConversation, recordLimitReached } from './abuse-limits'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
-import { formatBookedWhenAt } from '../scheduling/format-booked-when'
 import { generateExceptionReply } from './exception-reply'
+import { sendRedactorReply } from './redactor-reply'
 import {
-  promiseTeamFollowUp,
-  textPromisesTeamFollowUp,
-} from './promise-team-follow-up'
+  agendaHomeCta,
+  handleCatalogInfo,
+  handleLinkRoute,
+  handleTeamOffer,
+  sendWebRoute as sendWebRouteHandler,
+  type TurnHandlerCtx,
+  type TurnHandlerResult,
+  type WebRouteInput,
+} from './turn-handlers'
 import { auditOutboundForFalseConfirmation } from '../../conversation-metrics/false-confirmation-audit'
 import {
   normalizeOutboundForRepeatCheck,
@@ -448,36 +429,6 @@ function conversationAwaitingPostBookingFarewell(
     if (/^(?:Agendado|Remarcado):/i.test(b)) sawAgendado = true
   }
   return sawPostBooking && sawAgendado
-}
-
-/**
- * TRE-82 / #990: em fechos, preferir `cta_url` Abrir agenda (um toque abre a página).
- * Sem URL (lab/http) ou pausa → sem botões (adeus clássico) ou reply de fallback.
- */
-async function preferAbrirAgendaCta(input: {
-  prepare?: PrepareClientWebOffer
-  paused?: boolean
-  tenantId: string
-  conversationId: string
-  serviceId?: string | null
-}): Promise<import('../inbox/types').SendOutboundInteractiveInput | null> {
-  if (input.paused || !input.prepare) return null
-  void input.serviceId
-  try {
-    // DEC-220: Abrir agenda abre a home («Suas próximas marcações»), não o funil de slots.
-    const offered = await input.prepare({
-      tenantId: input.tenantId,
-      conversationId: input.conversationId,
-      purpose: 'home',
-      appointmentId: null,
-      serviceId: null,
-      audienceLine: null,
-      variantIds: [],
-    })
-    return offered?.ctaUrl ? offered : null
-  } catch {
-    return null
-  }
 }
 
 /** DEC-228: todo fecho por despedida limpa estado e fecha o ciclo sem CTA. */
@@ -986,256 +937,37 @@ export async function runDueAutoDrafts(
       skip('open_agenda_title_already_offered')
       continue
     }
-    /**
-     * DEC-202 / DEC-220: o chat não marca, não remarca e não cancela. Envia o link «Abrir agenda»
-     * com o propósito certo. Preferir sempre `cta_url` quando há URL (um toque abre a página).
-     * Sem cta_url possível (sem número ativo, base sem https, envio recusado) → frase + reply
-     * «Abrir agenda» (lab) e **não** pausa. Remarcar/cancelar não escalam pelo teto de links
-     * e ainda recebem `cta_url` (não reply). Só a pausa da owner (e o teto em «quero marcar») escalam.
-     */
+    // DEC-221 / DEC-238: os handlers do turno vivem em `turn-handlers.ts` e são os mesmos para a
+    // etiqueta do léxico (aqui) e a do classificador (`llm-apply`). Aqui só se regista o resultado.
+    const handlerCtx: TurnHandlerCtx = {
+      db,
+      caller,
+      clock,
+      deps,
+      tenantId,
+      conversationId: job.conversationId,
+      messageId: job.messageId,
+      contactId: conv.contactId,
+      turnText,
+      turn,
+      signalTyping,
+    }
+    const finishHandled = (handled: TurnHandlerResult): void => {
+      cancelAutoDraft(db, tenantId, job.conversationId)
+      record({
+        ...job,
+        status: 'skipped',
+        suggestion: null,
+        reason: handled.reason,
+        replyOutbox: handled.replyOutbox,
+      })
+    }
     const sendWebRoute = async (
-      route: {
-        purpose: 'home' | 'agendar' | 'remarcar' | 'cancelar'
-        serviceId: string | null
-        noUpcoming: boolean
-        audienceLine?: 'feminino' | 'masculino' | null
-        variantIds?: string[]
-        preferredDate?: string | null
-        dayPart?: 'manha' | 'tarde' | 'noite' | null
-      },
+      route: WebRouteInput,
       reasonLabel: string,
       bodyOverride?: string,
     ): Promise<void> => {
-      // Trava de abuso: muitos links na mesma conversa numa hora → passa à equipe em «quero marcar».
-      const overLimit =
-        countRecentWebLinks(db, tenantId, job.conversationId, clock.nowMs()) >=
-        CLIENT_WEB_LINKS_PER_CONVERSATION
-      const exemptFromLinkLimit = isWebScheduleIntentExemptFromLinkLimit(route)
-      await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      let sentOk = false
-      let reasonOut = reasonLabel
-      const ownerPaused = deps.autoBookPaused === true
-      // Teto bloqueia cta só em «quero marcar»; remarca/cancela (exempt) ainda recebem cta_url.
-      const allowCta = !ownerPaused && (!overLimit || exemptFromLinkLimit)
-      const serviceName = route.serviceId
-        ? (turn.catalog.services.find((s) => s.id === route.serviceId)?.name ?? null)
-        : null
-      const linkTz = turn.settings.timezone || 'America/Sao_Paulo'
-      const linkToday = clinicCivilDateFromUtc(linkTz, clock.nowMs())
-      const deepLinkPurpose = route.purpose === 'remarcar' || route.purpose === 'cancelar'
-      const upcomingForLink = deepLinkPurpose
-        ? loadUpcomingAppointments(db, tenantId, conv.contactId, clock.nowMs(), 8)
-        : []
-      const namedLinkDate = deepLinkPurpose
-        ? clientWebSchedulePrefsFromText(turnText, linkToday).preferredDate
-        : null
-      const pickedAppointment = deepLinkPurpose
-        ? pickRescheduleAppointment(upcomingForLink, namedLinkDate, (startsAt) =>
-            clinicCivilDateFromUtc(linkTz, startsAt),
-          )
-        : null
-      const rescheduleWhen =
-        route.purpose === 'remarcar' && namedLinkDate && pickedAppointment
-          ? formatBookedWhenAt(linkTz, pickedAppointment.startsAt)
-          : null
-      const routeBody =
-        bodyOverride ??
-        (route.purpose === 'home'
-          ? undefined
-          : clientWebRouteBody({
-              purpose: route.purpose,
-              serviceName,
-              noUpcoming: route.noUpcoming,
-              rescheduleWhen,
-            }))
-      if (route.purpose === 'home' && bodyOverride) {
-        if (allowCta && deps.prepareClientWebOffer) {
-          try {
-            const offered = await deps.prepareClientWebOffer({
-              tenantId,
-              conversationId: job.conversationId,
-              purpose: 'home',
-              appointmentId: null,
-              serviceId: null,
-              audienceLine: null,
-              variantIds: [],
-            })
-            if (offered) {
-              const sent = sendOutboundMessageOp(
-                db,
-                caller,
-                {
-                  conversationId: job.conversationId,
-                  body: bodyOverride,
-                  interactive: offered,
-                  clientRequestId: `ai-web-${route.purpose}:${job.messageId}`,
-                  authorClerkUserId: AUTODRAFT_ACTOR_ID,
-                  authorDisplayName: AUTODRAFT_ACTOR_NAME,
-                },
-                clock,
-              )
-              replyOutbox = sent.outbox
-              sentOk = true
-            }
-          } catch {
-            /* cai no cumprimento só texto / reply */
-          }
-        }
-        if (!sentOk) {
-          // Cumprimento / home: sem cta_url (ou pausa da owner) → texto; reply só se a
-          // página puder sair (lab). Nunca handoff no cumprimento (GU-14).
-          const homeInteractive = allowCta
-            ? { buttons: [openAgendaReplyButton(route.serviceId)] }
-            : undefined
-          try {
-            const sent = sendOutboundMessageOp(
-              db,
-              caller,
-              {
-                conversationId: job.conversationId,
-                body: bodyOverride,
-                interactive: homeInteractive,
-                clientRequestId: `ai-web-${route.purpose}:${job.messageId}`,
-                authorClerkUserId: AUTODRAFT_ACTOR_ID,
-                authorDisplayName: AUTODRAFT_ACTOR_NAME,
-              },
-              clock,
-            )
-            replyOutbox = sent.outbox
-            sentOk = true
-          } catch (err) {
-            if (!(err instanceof ClinicError)) throw err
-            if (homeInteractive) {
-              try {
-                const sent = sendOutboundMessageOp(
-                  db,
-                  caller,
-                  {
-                    conversationId: job.conversationId,
-                    body: bodyOverride,
-                    clientRequestId: `ai-web-${route.purpose}:${job.messageId}`,
-                    authorClerkUserId: AUTODRAFT_ACTOR_ID,
-                    authorDisplayName: AUTODRAFT_ACTOR_NAME,
-                  },
-                  clock,
-                )
-                replyOutbox = sent.outbox
-                sentOk = true
-              } catch (err2) {
-                if (!(err2 instanceof ClinicError)) throw err2
-              }
-            }
-          }
-        }
-      } else if (allowCta && deps.prepareClientWebOffer) {
-        let offered: Awaited<ReturnType<NonNullable<typeof deps.prepareClientWebOffer>>> = null
-        try {
-          // DEC-220: Abrir agenda (agendar/home) → purpose=home; remarcar/cancelar deep-link.
-          const linkPurpose = clientWebAbrirAgendaLinkPurpose(route.purpose)
-          const deepLink = linkPurpose === 'remarcar' || linkPurpose === 'cancelar'
-          offered = await deps.prepareClientWebOffer({
-            tenantId,
-            conversationId: job.conversationId,
-            purpose: linkPurpose,
-            appointmentId: deepLink ? (pickedAppointment?.id ?? null) : null,
-            serviceId: null,
-            audienceLine: null,
-            variantIds: [],
-            preferredDate: null,
-            dayPart: null,
-          })
-        } catch {
-          offered = null
-        }
-        if (offered && routeBody) {
-          try {
-            const sent = sendOutboundMessageOp(
-              db,
-              caller,
-              {
-                conversationId: job.conversationId,
-                body: routeBody,
-                interactive: offered,
-                clientRequestId: `ai-web-${route.purpose}:${job.messageId}`,
-                authorClerkUserId: AUTODRAFT_ACTOR_ID,
-                authorDisplayName: AUTODRAFT_ACTOR_NAME,
-              },
-              clock,
-            )
-            replyOutbox = sent.outbox
-            sentOk = true
-          } catch (err) {
-            if (!(err instanceof ClinicError)) throw err
-          }
-        }
-      }
-      // DEC-202 / TRE-83: sem cta_url (lab/http) → frase + reply, sem pausa.
-      // Remarca/cancela com URL usam cta acima mesmo sob teto; reply só se prepare falhar.
-      // (home já caiu acima; pausa da owner / teto em «quero marcar» escalam abaixo.)
-      const allowReplyFallback =
-        !sentOk &&
-        route.purpose !== 'home' &&
-        allowCta &&
-        routeBody
-      if (allowReplyFallback) {
-        try {
-          const sent = sendOutboundMessageOp(
-            db,
-            caller,
-            {
-              conversationId: job.conversationId,
-              body: routeBody,
-              interactive: { buttons: [openAgendaReplyButton(route.serviceId)] },
-              clientRequestId: `ai-web-${route.purpose}:${job.messageId}`,
-              authorClerkUserId: AUTODRAFT_ACTOR_ID,
-              authorDisplayName: AUTODRAFT_ACTOR_NAME,
-            },
-            clock,
-          )
-          replyOutbox = sent.outbox
-          sentOk = true
-          reasonOut = reasonLabel
-        } catch (err) {
-          if (!(err instanceof ClinicError)) throw err
-          try {
-            const sent = sendOutboundMessageOp(
-              db,
-              caller,
-              {
-                conversationId: job.conversationId,
-                body: routeBody,
-                clientRequestId: `ai-web-${route.purpose}:${job.messageId}`,
-                authorClerkUserId: AUTODRAFT_ACTOR_ID,
-                authorDisplayName: AUTODRAFT_ACTOR_NAME,
-              },
-              clock,
-            )
-            replyOutbox = sent.outbox
-            sentOk = true
-          } catch (err2) {
-            if (!(err2 instanceof ClinicError)) throw err2
-          }
-        }
-      }
-      if (!sentOk) {
-        // Pausa da owner, ou teto em «quero marcar»: passa à equipe (GU-12/13, web-link-limit).
-        const handoff = notifyHumanHandoff(
-          db,
-          tenantId,
-          {
-            conversationId: job.conversationId,
-            reason: 'human_only',
-            clientRequestId: `ai-web-handoff:${job.messageId}`,
-            inboundText: turnText,
-          },
-          clock,
-        )
-        replyOutbox = handoff.outbox
-        reasonOut = overLimit && !exemptFromLinkLimit ? 'web_link_limit' : 'human_handoff'
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({ ...job, status: 'skipped', suggestion: null, reason: reasonOut, replyOutbox })
+      finishHandled(await sendWebRouteHandler(handlerCtx, route, reasonLabel, bodyOverride))
     }
     // DEC-087: texto livre «Terminar» / «Prosseguir» após o prompt idle. «Prosseguir» já não retoma
     // um funil (DEC-202): oferece o link «Abrir agenda».
@@ -1466,23 +1198,7 @@ export async function runDueAutoDrafts(
       // Pedido de equipe por texto: sugere o botão (não pausa). Stop (DEC-114) já saiu acima.
       // O toque em «Falar com a equipe» é que pausa (DEC-083) ou regista fora do horário (DEC-155).
       if (reason === 'customer_requested') {
-        const offer = replyHumanTeamOffer(
-          db,
-          tenantId,
-          {
-            conversationId: job.conversationId,
-            clientRequestId: `ai-team-offer:${job.messageId}`,
-          },
-          clock,
-        )
-        cancelAutoDraft(db, tenantId, job.conversationId)
-        record({
-          ...job,
-          status: 'skipped',
-          suggestion: null,
-          reason: 'human_team_offer',
-          replyOutbox: offer.outbox,
-        })
+        finishHandled(handleTeamOffer(handlerCtx))
         continue
       }
       const handoff = notifyHumanHandoff(
@@ -1567,12 +1283,7 @@ export async function runDueAutoDrafts(
       let replyOutbox: OutboxRow[] = []
       try {
         // DEC-220: lista de serviços + cta_url Abrir agenda (home); sem reply Equipe nesta bolha.
-        const agendaCta = await preferAbrirAgendaCta({
-          prepare: deps.prepareClientWebOffer,
-          paused: deps.autoBookPaused === true,
-          tenantId,
-          conversationId: job.conversationId,
-        })
+        const agendaCta = await agendaHomeCta(handlerCtx)
         const sent = sendOutboundMessageOp(
           db,
           caller,
@@ -1601,60 +1312,7 @@ export async function runDueAutoDrafts(
     {
       const route = turnClass.kind === 'link_route' ? turnClass.route : null
       if (route) {
-        const today = clinicCivilDateFromUtc(turn.settings.timezone || 'America/Sao_Paulo', clock.nowMs())
-        const scheduleOnly = clientWebSchedulePrefsFromText(turnText, today)
-        const linkFields =
-          route.purpose === 'agendar' && route.serviceId
-            ? clientWebLinkFieldsFromText(turnText, route.serviceId, turn.catalog.services, today)
-            : route.purpose === 'agendar'
-              ? { audienceLine: null, variantIds: [] as string[], ...scheduleOnly }
-              : {
-                  audienceLine: null,
-                  variantIds: [] as string[],
-                  preferredDate: null,
-                  dayPart: null,
-                }
-        let bodyOverride: string | undefined
-        // DEC-202: «Pode ser as 10:15» — corpo próprio (não repetir a frase de remarcar; INV-08).
-        if (isSlotTimePickByText(turnText)) {
-          bodyOverride = CLIENT_WEB_TIME_PICK_BODY
-        } else if ('mixed' in route && route.mixed && deps.autoBookPaused !== true) {
-          const serviceName = route.serviceId
-            ? (turn.catalog.services.find((s) => s.id === route.serviceId)?.name ?? null)
-            : null
-          let answer = catalogReply(db, tenantId, turnText, clock, {
-            conversationId: job.conversationId,
-            turn,
-          })
-          if (!answer && serviceName && /quanto|valor|pre[cç]o|custa/i.test(turnText)) {
-            answer = catalogReply(db, tenantId, `Quanto custa ${serviceName}?`, clock, {
-              conversationId: job.conversationId,
-              turn,
-            })
-          }
-          if (answer) {
-            // O link já convida a escolher o horário: tira a pergunta «Quer ver horários?» do preço.
-            answer = stripScheduleOffer(answer)
-            const combined = `${answer}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName })}`
-            if (combined.length <= 1000) bodyOverride = combined
-          }
-        } else if (route.purpose === 'agendar' && deps.autoBookPaused !== true) {
-          // TRE-77 / DEC-202: «pode me atender amanhã?» — expediente do dia + Abrir agenda;
-          // sem pedir serviço/procedimento e sem «Falar com a equipe» (CTA URL só).
-          const hours = buildOpeningHoursReply(db, tenantId, clock, turnText, job.conversationId)
-          if (hours) {
-            const serviceName = route.serviceId
-              ? (turn.catalog.services.find((s) => s.id === route.serviceId)?.name ?? null)
-              : null
-            const combined = `${hours}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName })}`
-            if (combined.length <= 1000) bodyOverride = combined
-          }
-        }
-        await sendWebRoute(
-          { ...route, ...linkFields },
-          `web_${route.purpose}_link`,
-          bodyOverride,
-        )
+        finishHandled(await handleLinkRoute(handlerCtx, route))
         continue
       }
     }
@@ -1663,106 +1321,9 @@ export async function runDueAutoDrafts(
       conversationId: job.conversationId,
       turn,
     })
-    // P6 (Paulo, 18/11/2026): preço ou duração de um serviço único → resposta e «Abrir agenda» com esse serviço.
-    if (
-      catalogText &&
-      deps.autoBookPaused !== true &&
-      deps.prepareClientWebOffer &&
-      countRecentWebLinks(db, tenantId, job.conversationId, clock.nowMs()) < CLIENT_WEB_LINKS_PER_CONVERSATION
-    ) {
-      const answer = stripScheduleOffer(catalogText)
-      const cited = servicesCitedInText(turn.catalog.services, turnText)
-      const single = cited.length === 1 ? cited[0]! : null
-      // TRE-94: tabela/faixa de preço também junta Abrir agenda (vários R$).
-      const isServiceFact =
-        /R\$\s*\d|\b\d+\s*min\b/i.test(answer) &&
-        !answer.includes('?') &&
-        ((answer.match(/R\$/g) ?? []).length <= 1 || CATALOG_PRICE_ASK.test(turnText))
-      if (single && isServiceFact) {
-        const today = clinicCivilDateFromUtc(turn.settings.timezone || 'America/Sao_Paulo', clock.nowMs())
-        const linkFields = clientWebLinkFieldsFromText(turnText, single.id, turn.catalog.services, today)
-        const combined = `${answer}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName: single.name })}`
-        if (combined.length <= 1000) {
-          await sendWebRoute(
-            { purpose: 'agendar', serviceId: single.id, noUpcoming: false, ...linkFields },
-            'web_agendar_link',
-            combined,
-          )
-          continue
-        }
-      }
-    }
+    // P6, botões e CTA da resposta de catálogo: `handleCatalogInfo` (turn-handlers.ts).
     if (catalogText) {
-      await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      // T3 (Paulo 09/11/2026): após preço total → Marcar outro | Terminar.
-      const isPriceTotal =
-        /\bNo total, ficam\b/i.test(catalogText) ||
-        /\bSomando tudo, ficam\b/i.test(catalogText)
-      // Preferência 21/11 (DEC-220): informação → cta_url Abrir agenda (home); sem reply Equipe nesta bolha.
-      // Localização (DEC-211): com URL Maps → só cta_url «Abrir mapa» (um toque; Meta não mistura reply).
-      // TRE-77 / TRE-94 / TRE-100: FAQ de expediente / preço / clarificação DEC-177 — mesmo cta_url home.
-      const catalogCited = servicesCitedInText(turn.catalog.services, turnText)
-      const catalogServiceId = catalogCited.length === 1 ? catalogCited[0]!.id : null
-      const locationOffer = isLocationMapOfferReply(catalogText)
-      const whichService = isFaqWhichServiceBody(catalogText)
-      const mapsUrl = locationOffer
-        ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl
-        : ''
-      const locationInteractive = locationOffer
-        ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock, {
-            serviceId: catalogServiceId,
-          })
-        : null
-      // TRE-113: «De qual serviço?» sem Abrir agenda (só esclarecimento).
-      const agendaCta =
-        !isPriceTotal && !locationOffer && !whichService
-          ? await preferAbrirAgendaCta({
-              prepare: deps.prepareClientWebOffer,
-              paused: deps.autoBookPaused === true,
-              tenantId,
-              conversationId: job.conversationId,
-            })
-          : null
-      const catalogButtons = isPriceTotal
-        ? priceFollowupInteractiveButtons()
-        : locationOffer || whichService
-          ? null
-          : agendaCta
-            ? null
-            : // Lab / sem https: reply Abrir agenda sozinho (nunca + Equipe).
-              [openAgendaReplyButton()]
-      try {
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: catalogText,
-            interactive: agendaCta
-              ? agendaCta
-              : locationInteractive
-                ? locationInteractive
-                : catalogButtons && catalogButtons.length > 0
-                  ? { buttons: catalogButtons }
-                  : undefined,
-            omitHumanTeamAugment: Boolean(
-              agendaCta || locationInteractive?.ctaUrl || (!isPriceTotal && !locationOffer),
-            ),
-            clientRequestId: agendaCta
-              ? `ai-web-home:${job.messageId}`
-              : `ai-catalog:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = sent.outbox
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({ ...job, status: 'skipped', suggestion: null, reason: 'catalog_reply', replyOutbox })
+      finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
       continue
     }
     if (getAiDailyUsage(db, tenantId, clock).capReached) {
@@ -1800,6 +1361,8 @@ export async function runDueAutoDrafts(
     // DEC-202: sem funil. Pergunta aberta fora do catálogo → redator de exceção (DEC-104), com
     // validador; falha → frase DEC-107 e alerta, sem pausar a IA.
     let suggestion: AiSuggestionRow | null = null
+    // DEC-238: `tipo` fechado do redator; decide o botão e o alerta no envio.
+    let redactorKind: ReplyKind = 'resposta'
     let modelCalled = false
     let modelCalls = 0
     const liveTurn = turn
@@ -1883,6 +1446,7 @@ export async function runDueAutoDrafts(
           recordModelCallTowardDailyCap(db, tenantId, clock)
         }
         if (exception.ok && exception.text.trim()) {
+          redactorKind = exception.kind ?? 'resposta'
           suggestion = insertSuggestion(db, {
             tenantId,
             conversationId: job.conversationId,
@@ -2027,75 +1591,16 @@ export async function runDueAutoDrafts(
           })
           continue
         }
-        // Opção B: se o redator colou o URL da clínica, troca pelo CTA Abrir mapa (um toque).
-        // TRE-82: fecho («Tudo bem, então…») → cta_url Abrir agenda (não reply+Equipe).
-        const mapsUrl = ensureClinicSettings(db, tenantId, clock).googleBusinessUrl
-        const rewritten = rewriteRawMapsUrlOutbound(draftText, job.conversationId, mapsUrl)
-        const body = rewritten.body
-        const mapInteractive = rewritten.useMapButtons
-          ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock)
-          : null
-        const closingCta =
-          !rewritten.useMapButtons && looksLikeClosingAssistOutbound(body)
-            ? await preferAbrirAgendaCta({
-                prepare: deps.prepareClientWebOffer,
-                paused: deps.autoBookPaused === true,
-                tenantId,
-                conversationId: job.conversationId,
-              })
-            : null
-        const infoCta =
-          !rewritten.useMapButtons && !closingCta
-            ? await preferAbrirAgendaCta({
-                prepare: deps.prepareClientWebOffer,
-                paused: deps.autoBookPaused === true,
-                tenantId,
-                conversationId: job.conversationId,
-              })
-            : null
-        const buttons =
-          mapInteractive || closingCta || infoCta
-            ? null
-            : humanTeamOfferButtons(db, tenantId, clock)
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body,
-            interactive: mapInteractive
-              ? mapInteractive
-              : closingCta
-                ? closingCta
-                : infoCta
-                  ? infoCta
-                  : buttons && buttons.length > 0
-                    ? { buttons }
-                    : null,
-            omitHumanTeamAugment: Boolean(closingCta || infoCta || mapInteractive?.ctaUrl),
-            clientRequestId: closingCta || infoCta
-              ? `ai-web-home:${job.messageId}`
-              : `ai-reply:${suggestion.id}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-            aiSuggestionId: suggestion.id,
-          },
-          clock,
-        )
+        // DEC-238: o `tipo` fechado decide o botão e o alerta; nada lê a prosa do modelo.
+        const sent = await sendRedactorReply(db, caller, clock, deps, {
+          conversationId: job.conversationId,
+          messageId: job.messageId,
+          suggestionId: suggestion.id,
+          text: draftText,
+          kind: redactorKind,
+        })
+        const body = sent.body
         replyOutbox = [...(replyOutbox ?? []), ...sent.outbox]
-        // TR-487: redator / frase DEC-125 que promete equipe → alerta sem pausa.
-        if (textPromisesTeamFollowUp(body)) {
-          promiseTeamFollowUp(
-            db,
-            tenantId,
-            {
-              conversationId: job.conversationId,
-              detailText: 'Resposta automática prometeu retorno da equipe. A conversa continua aberta à IA.',
-              messageId: job.messageId,
-            },
-            clock,
-          )
-        }
         void auditOutboundForFalseConfirmation(
           db,
           getConversationQualityCentralDb(),

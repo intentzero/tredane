@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bodyContainsClinicMapsUrl,
   isLocationAsk,
   isLocationMapOfferReply,
   LOCATION_MAP_CTA_BODY,
@@ -12,7 +11,7 @@ import {
   OPEN_MAP_REPLY_BUTTON_ID,
   openMapReplyButton,
   parseOpenMapReplyButton,
-  rewriteRawMapsUrlOutbound,
+  locationMapOfferBody,
 } from './location-map-offer'
 import type { Clock } from '../../db/clock'
 import type { ClinicDb } from '../store'
@@ -43,14 +42,11 @@ describe('oferta Abrir mapa (opção B)', () => {
     expect(isLocationMapOfferReply('Funcionamos das 09:00 às 18:00.')).toBe(false)
   })
 
-  it('reescreve outbound que cola o URL cadastrado', () => {
-    const link = 'https://maps.app.goo.gl/clinica-demo'
-    expect(bodyContainsClinicMapsUrl(`Estamos aqui: ${link}`, link)).toBe(true)
-    const out = rewriteRawMapsUrlOutbound(`Estamos aqui: ${link}`, 'cnv_x', link)
-    expect(out.useMapButtons).toBe(true)
-    expect(out.body).not.toMatch(/https?:\/\//i)
-    expect(LOCATION_MAP_OFFER_BODIES).toContain(out.body)
-    expect(rewriteRawMapsUrlOutbound('Sem link.', 'cnv_x', link).useMapButtons).toBe(false)
+  it('corpo fixo da oferta de mapa não leva URL (DEC-238)', () => {
+    const body = locationMapOfferBody('cnv_x', 'https://maps.app.goo.gl/clinica-demo')
+    expect(body).not.toMatch(/https?:\/\//i)
+    expect(LOCATION_MAP_OFFER_BODIES).toContain(body)
+    expect(isLocationMapOfferReply(body)).toBe(true)
   })
 
   it('com URL https: 1.ª bolha só cta_url Abrir mapa (um toque)', () => {

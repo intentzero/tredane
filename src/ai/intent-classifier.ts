@@ -1,6 +1,7 @@
 /**
  * Classificador de intenção por LLM (DEC-202 / DEC-221 — só staging, atrás de
- * `INTENT_LLM_ENABLED`). Devolve uma **etiqueta** de um conjunto fechado e uma confiança;
+ * `INTENT_LLM_ENABLED`). Devolve uma **etiqueta** de um conjunto fechado e uma confiança
+ * (só registada — DEC-238);
  * nunca redige a resposta, nunca escolhe serviço/hora/marcação, e nunca desliga um ramo de
  * segurança. O backend monta frase + CTA a partir da etiqueta (handlers determinísticos).
  * Perguntas abertas (`informacao` / `outro` → `nenhum`) seguem o redator + validador.
@@ -157,58 +158,28 @@ export async function classifyIntentWithLlm(
 }
 
 /**
- * Confiança mínima por defeito para desviar um turno do redator para o handler.
- * D2 (**Proposto**): limiar único 0,7 até amostra real + confirmação do Paulo;
- * `minConfidenceFor` permite afinar por etiqueta sem mudar o gate.
+ * DEC-238: quem decide a rota é a etiqueta fechada, validada contra a lista; a confiança que o
+ * modelo declara sobre si próprio **não** decide nada. Era o limiar 0,7 (D2, Proposto) que
+ * escolhia entre handler e redator — um número não calibrado, escolhido pelo próprio modelo.
+ * `confianca` continua a ser pedida e registada em `ai.intent_llm`, só para medição.
+ *
+ * Etiqueta fechada → handler do código (o redator fica de fora); `nenhum` → redator + validador.
+ * Cada handler tem as suas próprias pré-condições lidas na base (marcação futura, facto no
+ * cadastro, teto de links), por isso uma etiqueta errada nunca marca nem inventa: no pior caso
+ * sai um link, uma oferta de equipe ou a frase de «não tenho esse detalhe».
  */
-export const INTENT_MIN_CONFIDENCE = 0.7
-
-/** Overrides por etiqueta (vazio até medição D2). */
-const INTENT_MIN_CONFIDENCE_BY_LABEL: Partial<Record<IntentLabel, number>> = {}
-
-/** Limiar por etiqueta (hoje = defeito para todas; overrides só após medição D2). */
-export function minConfidenceFor(label: IntentLabel): number {
-  return INTENT_MIN_CONFIDENCE_BY_LABEL[label] ?? INTENT_MIN_CONFIDENCE
-}
-
-function hasMinConfidence(
-  c: { label: IntentLabel; confidence: number } | null | undefined,
-): boolean {
-  return Boolean(c && c.confidence >= minConfidenceFor(c.label))
-}
-
-/** Etiqueta fechada com confiança suficiente → o redator fica de fora neste turno. */
-export function isClosedIntent(
-  c: { label: IntentLabel; confidence: number } | null | undefined,
-): c is { label: ClosedIntentLabel; confidence: number } {
-  if (!hasMinConfidence(c) || !c) return false
+export function closedIntentLabel(
+  c: { label: IntentLabel } | null | undefined,
+): ClosedIntentLabel | null {
+  if (!c) return null
   return (CLOSED_INTENT_LABELS as readonly string[]).includes(c.label)
+    ? (c.label as ClosedIntentLabel)
+    : null
 }
 
-/** Classes que levam ao link «Abrir agenda»; price/team/faq_* usam outros handlers. */
-export function intentLinkPurpose(
-  c: { label: IntentLabel; confidence: number } | null | undefined,
-): 'agendar' | 'remarcar' | 'cancelar' | null {
-  if (!isClosedIntent(c)) return null
-  if (c.label === 'agendar' || c.label === 'misto') return 'agendar'
-  if (c.label === 'remarcar' || c.label === 'cancelar') return c.label
-  return null
-}
-
-/** Handler fechado que não é link de agenda (price / team / faq_catalog / faq_clinic). */
-export function closedCatalogOrTeamLabel(
-  c: { label: IntentLabel; confidence: number } | null | undefined,
-): 'price' | 'team' | 'faq_catalog' | 'faq_clinic' | null {
-  if (!isClosedIntent(c)) return null
-  if (
-    c.label === 'price' ||
-    c.label === 'team' ||
-    c.label === 'faq_catalog' ||
-    c.label === 'faq_clinic'
-  ) {
-    return c.label
-  }
-  return null
+/** Etiqueta fechada → o redator fica de fora neste turno. */
+export function isClosedIntent(c: { label: IntentLabel } | null | undefined): boolean {
+  return closedIntentLabel(c) !== null
 }
 
 function envFlagOn(raw: string | undefined): boolean {

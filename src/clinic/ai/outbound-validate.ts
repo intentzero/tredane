@@ -20,6 +20,8 @@ export type OutboundRejection =
   | 'too_many_questions'
   | 'factual_mismatch'
   | 'health_advice'
+  /** DEC-238: o modelo não escreve links; o botão (mapa, agenda) é do código. */
+  | 'contains_url'
 
 export type OutboundValidateOpts = {
   source?: OutboundSource
@@ -47,6 +49,9 @@ export type OutboundValidateResult =
  */
 export const HEALTH_ADVICE_RE =
   /\b(m[eé]dic[oa]s?|diagn[oó]stic\w*|sintomas?|medicament\w*|rem[eé]dios?|receita\s+m[eé]dica|tratamento\s+m[eé]dico|pronto[\s-]socorro)\b/i
+
+/** Link ou endereço de site no texto do modelo. Lista fechada de formas. */
+export const URL_IN_TEXT_RE = /\bhttps?:\/\/|\bwww\.[a-z0-9-]+\.|\b[a-z0-9-]+\.(?:com|net|org|app|gl|me|io)(?:\.br)?\b/i
 
 const MARKDOWN_OR_JSON = /```|^\s*\{/m
 /** Conta «?» que não estejam em URLs simples. */
@@ -91,6 +96,9 @@ export function validateClientOutbound(
 
   if (source === 'llm' && HEALTH_ADVICE_RE.test(text)) {
     return { ok: false, reason: 'health_advice' }
+  }
+  if (source === 'llm' && URL_IN_TEXT_RE.test(text)) {
+    return { ok: false, reason: 'contains_url' }
   }
 
   const jargon = forbiddenClientTermsIn(text)

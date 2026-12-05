@@ -9,15 +9,13 @@ import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
   buildExceptionUserContent,
-  guardReplyOutput,
-  applyDraftContinuity,
-  REPLY_OUTPUT_MAX_MESSAGE_CHARS,
+  type ReplyKind,
 } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import type { ClinicDb } from '../store'
 import { buildAiContextPayload } from './context'
-import { validateClientOutbound } from './outbound-validate'
+import { decideRedactorOutput } from './redactor-reply'
 import type { AiAssistDeps } from './types'
 import type { TurnContext } from './turn-context'
 
@@ -25,6 +23,8 @@ export type ExceptionReplyResult = {
   ok: boolean
   text: string
   notes: string
+  /** DEC-238: o que o redator disse que a mensagem é; só presente quando `ok`. */
+  kind?: ReplyKind
   modelCalled: boolean
   model: string | null
   inputTokens: number | null
@@ -92,29 +92,11 @@ export async function generateExceptionReply(
     }
   }
 
-  const guarded = guardReplyOutput(gen.text)
-  if (!guarded.ok) {
-    return {
-      ok: false,
-      text: '',
-      notes: '',
-      modelCalled: true,
-      model: gen.model,
-      inputTokens: gen.inputTokens,
-      outputTokens: gen.outputTokens,
-      latencyMs: gen.latencyMs,
-      rejection: guarded.reason,
-    }
-  }
-
-  const out = validateClientOutbound(guarded.message, {
-    source: 'llm',
+  const decision = decideRedactorOutput(gen.text, {
     context: contextInspection.payload,
     agendaFacts: contextInspection.agendaFacts,
-    requireSingleQuestion: false,
-    maxChars: REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   })
-  if (!out.ok) {
+  if (!decision.ok) {
     return {
       ok: false,
       text: '',
@@ -124,15 +106,15 @@ export async function generateExceptionReply(
       inputTokens: gen.inputTokens,
       outputTokens: gen.outputTokens,
       latencyMs: gen.latencyMs,
-      rejection: out.detail ?? out.reason,
+      rejection: decision.rejection,
     }
   }
 
-  const message = applyDraftContinuity(guarded.message, contextInspection.payload.messages)
   return {
     ok: true,
-    text: message,
-    notes: guarded.notes,
+    text: decision.text,
+    notes: decision.notes,
+    kind: decision.kind,
     modelCalled: true,
     model: gen.model,
     inputTokens: gen.inputTokens,

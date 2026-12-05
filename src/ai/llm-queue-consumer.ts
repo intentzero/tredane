@@ -89,8 +89,8 @@ async function callRedact(
       ...(env.AI_GATEWAY_BYOK_ALIAS ? { byokAlias: env.AI_GATEWAY_BYOK_ALIAS } : {}),
     },
   })
-  // DEC-221: classifica a etiqueta antes de redigir. Intent fechado com confiança
-  // suficiente → handler no DO (salvo sombra). Falha do classificador = segue o redator.
+  // DEC-221 / DEC-238: classifica a etiqueta antes de redigir. Etiqueta fechada → handler no DO
+  // (salvo sombra); a confiança declarada só se regista. Falha do classificador = segue o redator.
   let intent: RedactModelResult['intent'] = null
   const shadowOnly = snapshot.classifyShadow === true
   if (snapshot.classify) {

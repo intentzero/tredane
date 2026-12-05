@@ -4,14 +4,11 @@
 import { describe, expect, it } from 'vitest'
 import { SimulatedAiAdapter } from '../../ai'
 import {
-  INTENT_MIN_CONFIDENCE,
-  closedCatalogOrTeamLabel,
-  intentLinkPurpose,
+  closedIntentLabel,
   isClosedIntent,
   isIntentLlmEnabled,
   isIntentLlmShadowEnabled,
   isIntentLlmShadowOnly,
-  minConfidenceFor,
   shouldClassifyIntent,
 } from '../../ai/intent-classifier'
 import { upsertKnowledgeCategory, upsertKnowledgeEntry } from '../config/knowledge'
@@ -24,7 +21,7 @@ import { insertMessage } from '../inbox/messages'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import { enqueueAutoDraft, runDueAutoDrafts } from './autodraft'
-import { applyClosedHandlerOp, applyIntentLinkOp } from './llm-apply'
+import { applyClosedIntentOp } from './llm-apply'
 import { getLlmJobByIdempotency, llmJobIdempotencyKey } from './llm-jobs'
 import type { LlmQueueEnvelope } from './llm-queue-types'
 import type { AiAssistDeps } from './types'
@@ -48,33 +45,22 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     expect(isIntentLlmShadowOnly({ INTENT_LLM_ENABLED: '1', INTENT_LLM_SHADOW: '1' })).toBe(false)
   })
 
-  it('gate do redator: fechados com confiança ≥ limiar; abertos e baixa confiança não', () => {
-    const hi = INTENT_MIN_CONFIDENCE + 0.1
-    const lo = INTENT_MIN_CONFIDENCE - 0.01
-    expect(minConfidenceFor('faq_clinic')).toBe(INTENT_MIN_CONFIDENCE)
-    expect(isClosedIntent({ label: 'agendar', confidence: hi })).toBe(true)
-    expect(isClosedIntent({ label: 'price', confidence: hi })).toBe(true)
-    expect(isClosedIntent({ label: 'team', confidence: hi })).toBe(true)
-    expect(isClosedIntent({ label: 'faq_catalog', confidence: hi })).toBe(true)
-    expect(isClosedIntent({ label: 'faq_clinic', confidence: hi })).toBe(true)
-    expect(isClosedIntent({ label: 'nenhum', confidence: 0.99 })).toBe(false)
-    expect(isClosedIntent({ label: 'price', confidence: lo })).toBe(false)
-    expect(isClosedIntent({ label: 'faq_clinic', confidence: lo })).toBe(false)
-    expect(intentLinkPurpose({ label: 'agendar', confidence: hi })).toBe('agendar')
-    expect(intentLinkPurpose({ label: 'misto', confidence: hi })).toBe('agendar')
-    expect(intentLinkPurpose({ label: 'cancelar', confidence: hi })).toBe('cancelar')
-    expect(intentLinkPurpose({ label: 'remarcar', confidence: hi })).toBe('remarcar')
-    expect(intentLinkPurpose({ label: 'price', confidence: hi })).toBeNull()
-    expect(intentLinkPurpose({ label: 'faq_clinic', confidence: hi })).toBeNull()
-    expect(intentLinkPurpose({ label: 'nenhum', confidence: 0.99 })).toBeNull()
-    expect(closedCatalogOrTeamLabel({ label: 'price', confidence: hi })).toBe('price')
-    expect(closedCatalogOrTeamLabel({ label: 'team', confidence: hi })).toBe('team')
-    expect(closedCatalogOrTeamLabel({ label: 'faq_catalog', confidence: hi })).toBe('faq_catalog')
-    expect(closedCatalogOrTeamLabel({ label: 'faq_clinic', confidence: hi })).toBe('faq_clinic')
-    expect(closedCatalogOrTeamLabel({ label: 'agendar', confidence: hi })).toBeNull()
+  it('gate do redator (DEC-238): decide a etiqueta fechada; a confiança declarada não decide', () => {
+    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'faq_catalog', 'faq_clinic'] as const) {
+      expect(closedIntentLabel({ label })).toBe(label)
+      expect(isClosedIntent({ label })).toBe(true)
+    }
+    expect(closedIntentLabel({ label: 'nenhum' })).toBeNull()
+    expect(isClosedIntent({ label: 'nenhum' })).toBe(false)
+    expect(closedIntentLabel(null)).toBeNull()
+    // Mesma etiqueta, confiança baixa ou alta: a rota é a mesma.
+    const low: IntentModelResult = { label: 'price', raw: 'price', confidence: 0.05, model: 'm', inputTokens: 1, outputTokens: 1 }
+    const openSure: IntentModelResult = { ...low, label: 'nenhum', raw: 'outro', confidence: 0.99 }
+    expect(closedIntentLabel(low)).toBe('price')
+    expect(closedIntentLabel(openSure)).toBeNull()
   })
 
-  async function setup(opts: { classify: boolean; paused?: boolean }) {
+  async function setup(opts: { classify: boolean; paused?: boolean; body?: string }) {
     const clock = createControllableClock(NOW)
     const { db, close } = bootClinicDb({ clock })
     const tenantId = 'clinic-demo-intent'
@@ -102,7 +88,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         tenantId,
         conversationId: conv.id,
         direction: 'inbound',
-        body: 'Aceitam pacote para noivas no final do ano?',
+        body: opts.body ?? 'Aceitam pacote para noivas no final do ano?',
         deliveryState: 'received',
       },
       clock,
@@ -165,7 +151,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   it('classe de agenda envia o link com a frase fixa e regista a origem LLM', async () => {
     const s = await setup({ classify: true })
     try {
-      const out = await applyIntentLinkOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.92) },
@@ -188,7 +174,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   it('com a pausa da owner passa à equipe, sem link', async () => {
     const s = await setup({ classify: true, paused: true })
     try {
-      const out = await applyIntentLinkOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.92) },
@@ -207,7 +193,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   it('cancelar sem marcação futura: frase noUpcoming + cta_url home (DEC-220)', async () => {
     const s = await setup({ classify: true })
     try {
-      await applyIntentLinkOp(s.db, s.caller, s.clock, s.deps, {
+      await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('cancelar', 0.95) },
@@ -215,7 +201,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       const row = s.db.get<{ body: string; interactive_json: string | null }>(
         `SELECT m.body AS body, o.interactive_json AS interactive_json
          FROM outbound_messages o JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-home:%'`,
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
         s.tenantId,
       )
       expect(row?.body).toMatch(/Não encontrei marcações futuras/)
@@ -251,7 +237,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     const s = await setup({ classify: true })
     try {
       patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Consegue me passar pra alguém da recepção?')
-      const out = await applyClosedHandlerOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('team', 0.91) },
@@ -290,7 +276,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         s.clock,
       )
       patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Quanto custa a limpeza de pele?')
-      const out = await applyClosedHandlerOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('price', 0.88) },
@@ -299,7 +285,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       const sent = s.db.all<{ body: string; interactive_json: string | null }>(
         `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
          JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-home:%' OR o.client_request_id LIKE 'ai-closed-price:%')`,
+         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-%' OR o.client_request_id LIKE 'ai-catalog:%')`,
         s.tenantId,
       )
       expect(sent.length).toBeGreaterThanOrEqual(1)
@@ -347,7 +333,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         s.clock,
       )
       patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'O que inclui a íntima?')
-      const out = await applyClosedHandlerOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: {
@@ -364,7 +350,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       const sent = s.db.all<{ body: string; interactive_json: string | null }>(
         `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
          JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-home:%' OR o.client_request_id LIKE 'ai-closed-faq_catalog:%')`,
+         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-%' OR o.client_request_id LIKE 'ai-catalog:%')`,
         s.tenantId,
       )
       expect(sent).toHaveLength(1)
@@ -412,7 +398,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         s.clock,
       )
       patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Sobre a íntima')
-      const out = await applyClosedHandlerOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: {
@@ -429,7 +415,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       const sent = s.db.all<{ body: string; interactive_json: string | null }>(
         `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
          JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-home:%' OR o.client_request_id LIKE 'ai-closed-faq_catalog:%')`,
+         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-%' OR o.client_request_id LIKE 'ai-catalog:%')`,
         s.tenantId,
       )
       expect(sent).toHaveLength(1)
@@ -459,7 +445,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         s.clock,
       )
       patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Vocês têm estacionamento perto?')
-      const out = await applyClosedHandlerOp(s.db, s.caller, s.clock, s.deps, {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job.id,
         idempotencyKey: s.job.idempotencyKey,
         result: {
@@ -476,7 +462,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       const sent = s.db.all<{ body: string; interactive_json: string | null }>(
         `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
          JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-closed-faq_clinic:%'`,
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-catalog:%'`,
         s.tenantId,
       )
       expect(sent).toHaveLength(1)
@@ -486,4 +472,115 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       s.close()
     }
   })
+  function seedLimpeza(s: Awaited<ReturnType<typeof setup>>) {
+    const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Ana' }, s.clock)
+    upsertServiceOp(
+      s.db,
+      s.caller,
+      {
+        name: 'Limpeza de pele',
+        durationMinutes: 60,
+        bufferMinutes: 0,
+        priceCents: 18_000,
+        professionalIds: [pro.id],
+        roomRequirement: { mode: 'none' },
+      },
+      s.clock,
+    )
+  }
+
+  function aiOutbound(s: Awaited<ReturnType<typeof setup>>) {
+    return s.db.all<{ body: string; interactive_json: string | null; client_request_id: string }>(
+      `SELECT m.body AS body, o.interactive_json, o.client_request_id FROM outbound_messages o
+       JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+       WHERE o.tenant_id = ? ORDER BY o.created_at`,
+      s.tenantId,
+    )
+  }
+
+  it('DEC-238: confiança baixa não tira a etiqueta fechada do handler', async () => {
+    const s = await setup({ classify: true })
+    try {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.2) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = aiOutbound(s)
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.body).toMatch(/Abrir agenda/)
+      expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it.each([
+    ['price', 'Quanto custa a limpeza de pele?'],
+    ['misto', 'Quanto custa a limpeza de pele e quero marcar amanhã'],
+    ['agendar', 'Quero marcar limpeza de pele amanhã de manhã'],
+    ['cancelar', 'Quero cancelar o meu horário'],
+    ['remarcar', 'Preciso remarcar o meu horário'],
+    ['team', 'Quero falar com um atendente'],
+  ] as const)(
+    'DEC-238: etiqueta %s do classificador sai igual à do léxico para o mesmo texto',
+    async (label, question) => {
+      // Via léxico: o próprio texto é reconhecido e o autodraft responde sem modelo.
+      const lexical = await setup({ classify: true, body: question })
+      // Via classificador: o turno chegou ao job e a etiqueta veio do modelo.
+      const llm = await setup({ classify: true })
+      try {
+        seedLimpeza(lexical)
+        seedLimpeza(llm)
+        // O setup já correu o turno antes do serviço existir; refaz o do léxico com o cadastro.
+        lexical.db.run(`DELETE FROM outbound_messages WHERE tenant_id = ?`, lexical.tenantId)
+        lexical.db.run(
+          `DELETE FROM messages WHERE tenant_id = ? AND direction = 'outbound'`,
+          lexical.tenantId,
+        )
+        lexical.db.run(`DELETE FROM llm_jobs WHERE tenant_id = ?`, lexical.tenantId)
+        const inbound = lexical.db.get<{ id: string }>(
+          `SELECT id FROM messages WHERE tenant_id = ? AND direction = 'inbound'`,
+          lexical.tenantId,
+        )!
+        enqueueAutoDraft(
+          lexical.db,
+          lexical.tenantId,
+          { conversationId: lexical.convId, messageId: inbound.id },
+          lexical.clock,
+        )
+        lexical.db.run(
+          `UPDATE ai_autodraft_jobs SET due_at = ? WHERE tenant_id = ?`,
+          lexical.clock.nowMs(),
+          lexical.tenantId,
+        )
+        await runDueAutoDrafts(lexical.db, lexical.caller, lexical.clock, lexical.deps, { limit: 1 })
+
+        patchSnapshotQuestion(llm.db, llm.tenantId, llm.job.id, question)
+        await applyClosedIntentOp(llm.db, llm.caller, llm.clock, llm.deps, {
+          jobId: llm.job.id,
+          idempotencyKey: llm.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent(label, 0.9) },
+        })
+
+        const a = aiOutbound(lexical)
+        const b = aiOutbound(llm)
+        expect(a).toHaveLength(1)
+        expect(b).toHaveLength(1)
+        // A variante da frase depende do id da conversa (dialogue-acts); o que tem de ser igual
+        // é o que o código decidiu: os valores, o encaminhamento, o botão e a classe do envio.
+        const facts = (body: string) => (body.match(/R\$\s*\d[\d.]*,\d{2}|\d+\s*min/g) ?? []).join('|')
+        const tail = (body: string) => body.split('\n\n').at(-1)
+        expect(facts(b[0]!.body)).toBe(facts(a[0]!.body))
+        expect(tail(b[0]!.body)).toBe(tail(a[0]!.body))
+        expect(b[0]!.body.split('\n\n')).toHaveLength(a[0]!.body.split('\n\n').length)
+        expect(b[0]!.interactive_json).toBe(a[0]!.interactive_json)
+        expect(b[0]!.client_request_id.split(':')[0]).toBe(a[0]!.client_request_id.split(':')[0])
+      } finally {
+        lexical.close()
+        llm.close()
+      }
+    },
+  )
 })
