@@ -60,7 +60,7 @@ Origem: pergunta do responsável pelo produto («podemos adicionar alguns screen
 
 Origem: três rodadas de `/design` com o responsável pelo produto em 05/11/2026 ([canvas da mensagem](https://claude.ai/artifact/ANpCh81EamAM4Y2hpCKe5d) e [canvas do título](https://claude.ai/artifact/SLUVokPv8rfTKLuapWHX7T), privados), com «Sim, aplica a A» e «Sim, implementa». **Confirmado** como mensagem, estrutura e copy do site; **substitui** a copy da «Revisão de comunicação» acima, mantendo dela a regra dos endereços reais, a abertura escura e a ausência de formulário.
 
-- **Público:** clínicas de estética e depilação de pequeno e médio porte, com equipe; a leitora principal é a dona ou sócia-gestora. **Substitui** o tom de clínica de uma pessoa só («Você não precisa dar conta de tudo sozinha»), recusado pelo responsável.
+- **Público:** clínicas de estética de pequeno e médio porte, com equipe (a depilação faz parte do segmento e deixa de ser nomeada à parte: Paulo, 27/11/2026; ver «Segmento só «estética»» abaixo); a leitora principal é a dona ou sócia-gestora. **Substitui** o tom de clínica de uma pessoa só («Você não precisa dar conta de tudo sozinha»), recusado pelo responsável.
 - **Mensagem:** a clínica é a protagonista e cresce; o Tredane é a parceira que apoia, não «uma assistente a mais» e não «cresce junto». Emoção de crescimento e receita, não de cansaço: ficam fora «a qualquer hora», «madrugada», «sobrecarregada», «a recepção respira» e «substituir».
 - **Título (no presente):** «Sua clínica cresce. E você tem uma parceira do lado.» Subtítulo: «O Tredane responde cada cliente no WhatsApp com o seu preço, mostra os horários livres e marca quando ela confirma. Você só vê a agenda enchendo.» Botão: «Quero minha agenda cheia».
 - **Tom:** popular e emocional; frases curtas, palavras do balcão, imagem antes da explicação.
@@ -186,7 +186,21 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Badge do hero sem «Em piloto» (19/11/2026)
 
-**Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot): o pill do hero deixa de dizer «Em piloto · …». Texto final em `site/src/pages/index.astro`: desktop/largo «clínicas de estética e depilação»; abaixo de 520px «estética e depilação».
+**Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot): o pill do hero deixa de dizer «Em piloto · …». Texto final em `site/src/pages/index.astro`: desktop/largo «clínicas de estética e depilação»; abaixo de 520px «estética e depilação». **Revisto em 05/12/2026:** o texto do pill passa a «clínicas de estética» (secção seguinte).
+
+## Segmento só «estética» (05/12/2026)
+
+**Confirmado** (Paulo Santos, 27/11/2026: «do not mention the hair-removal clinics specifically, this is included in small and medium aestethics clinics»; pedido de correção da landing em 05/12/2026: «fix the landing copy to say only estética»). A landing deixa de nomear a depilação como segmento. **Revê** o texto do pill de 19/11/2026 e a frase da imagem de partilha de 23/11/2026.
+
+| Onde | Antes | Agora |
+| --- | --- | --- |
+| Pill do hero (`site/src/pages/index.astro`) | «clínicas de estética e depilação»; abaixo de 520px «estética e depilação» | «clínicas de estética» em todas as larguras; as classes `chip-long` e `chip-short` saem |
+| `description` da página | «Para clínicas de estética e depilação: …» | «Para clínicas de estética: …» |
+| Imagem de partilha (`site/capturas/og-image.html` e `site/public/og-image.png`) | «Para clínicas de estética e depilação. Em piloto.» | «Para clínicas de estética. Em piloto.»; `og:image` passa a `?v=20261205` |
+
+**Não muda:** os exemplos de serviço nas telas ilustrativas («Depilação a laser», axila e meia perna) continuam, porque são um serviço de uma clínica de estética e não o nome do segmento.
+
+**Em aberto** (Paulo, com revisão jurídica; não bloqueia a landing): a política de privacidade em `site/src/legal/privacidade.md` diz «Em clínicas de estética, depilação e similares». É texto jurídico e não foi alterado aqui. Os mocks antigos em `docs/design/landing/` e o [conceito de 23/10/2026](landing-page-concept.md) guardam a redação da época.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
