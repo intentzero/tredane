@@ -26,7 +26,7 @@ Frontmatter: `title`, `description`, `papel` (`responsavel` | `equipe` | `client
 
 ## Estrutura do índice
 
-Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço para…». Seções: Primeiros passos · Atender conversas · Acompanhar oportunidades · Agenda · Clientes · Configurar a clínica · Para a cliente · Resolver problemas · Perguntas frequentes · Glossário. **Publicado até agora:** Primeiros passos e Atender conversas (parcial). O restante é **Em aberto** (fases 2 e 3 do plano).
+Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço para…». Seções: Primeiros passos · Atender conversas · Acompanhar oportunidades · Agenda · Clientes · Configurar a clínica · Para a cliente · Resolver problemas · Perguntas frequentes · Glossário. **Publicado até agora:** Primeiros passos, Atender conversas (parcial), Agenda (marcar, reagendar/cancelar, presença, bloqueio da profissional), Acompanhar (etapas) e Configurar a clínica (equipe e profissionais, Assistente). Pausar a agenda online fica em rascunho (ADR-0018, **Proposto**). O restante é **Em aberto** (fases 2 e 3 do plano).
 
 ## Manutenção
 
@@ -47,6 +47,6 @@ Quem altera uma tela do painel atualiza os artigos cujo `telas:` a inclui (`grep
 ## Em aberto
 
 - Revisão do conteúdo por Paulo e confirmação da DEC-207.
-- Pipeline de capturas (Playwright contra o tenant demo) e artigos de Agenda, Acompanhar, Clientes, Configurar a clínica, Resolver problemas, FAQ e Glossário.
+- Pipeline de capturas (Playwright contra o tenant demo) e artigos de Clientes, do resto de Configurar a clínica (WhatsApp, serviços, horários, recebimento), Resolver problemas, FAQ e Glossário.
 - Provisionar o DNS `ajuda.tredane.com` e os environments do GitHub antes do primeiro deploy.
 - Link no rodapé da landing e entrada «Ajuda» no painel.

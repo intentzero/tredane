@@ -35,6 +35,9 @@ export default defineConfig({
       sidebar: [
         { label: 'Primeiros passos', items: [{ autogenerate: { directory: 'comecar' } }] },
         { label: 'Atender conversas', items: [{ autogenerate: { directory: 'conversas' } }] },
+        { label: 'Agenda', items: [{ autogenerate: { directory: 'agenda' } }] },
+        { label: 'Acompanhar', items: [{ autogenerate: { directory: 'acompanhar' } }] },
+        { label: 'Configurar a clínica', items: [{ autogenerate: { directory: 'clinica' } }] },
       ],
       plugins: [starlightLinksValidator({ errorOnLocalLinks: false })],
     }),

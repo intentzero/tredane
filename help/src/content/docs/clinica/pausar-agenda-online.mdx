@@ -1,0 +1,42 @@
+---
+title: Pausar ou retomar a agenda online
+description: Como parar na hora as marcações pela agenda online da cliente e o que acontece com os pedidos enquanto ela está pausada.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-20]
+estado: proposto
+draft: true
+revisado: 2026-12-05
+sidebar:
+  order: 4
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando você precisa parar todas as marcações pela agenda online de uma vez: uma emergência, uma mudança de equipe, um feriado não previsto. Só a responsável vê este cartão.
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span> → <span class="ui">Assistente</span>, veja o cartão <span class="ui">Agenda online: aberta</span>.
+2. Toque em <span class="ui">Pausar</span>. O cartão passa a mostrar <span class="ui">Agenda online: pausada</span>.
+3. Para voltar ao normal, toque em <span class="ui">Retomar</span>.
+
+</Steps>
+
+## O que muda
+
+| Estado | Para a cliente |
+|---|---|
+| **Aberta** | Marca, remarca e cancela pelo link. |
+| **Pausada** | Os pedidos de marcar vão para a equipe. A cliente só vê as marcações dela. |
+
+<Aside type="caution">
+Pausar não cancela horários já marcados. Se precisar desmarcar alguém, faça isso na Agenda: [Reagendar ou cancelar](/agenda/reagendar-ou-cancelar/).
+</Aside>
+
+## Relacionados
+
+- [Ligar o atendimento automático](/clinica/assistente/)
+- [Enviar o link de agenda](/conversas/enviar-link-de-agenda/)
