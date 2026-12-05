@@ -1,0 +1,55 @@
+---
+title: Cadastrar profissionais
+description: Como criar a ficha de quem executa serviços, escolher os serviços que faz, o horário dela e as folgas.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-15]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 3
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Para cada pessoa que executa serviços. A ficha de profissional é o que aparece como coluna na Agenda.
+
+<Aside>
+A ficha é ligada a uma conta da Equipe. Primeiro [convide a pessoa](/clinica/equipe-e-profissionais/) e espere ela aceitar; depois volte aqui ou use «Também executa serviços…» no ⋮ do membro.
+</Aside>
+
+## Criar a ficha
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span> → <span class="ui">Profissionais</span>, toque em <span class="ui">Adicionar profissional</span>.
+2. Escreva o **Nome na agenda**.
+3. Em **Membro da Equipe**, escolha a pessoa.
+4. Decida <span class="ui">Também atende no WhatsApp</span>: ligado, a mesma conta também atende conversas; desligado, ela só vê a agenda.
+5. Na aba **Serviços**, marque os **Serviços que faz**.
+6. Na aba **Horário**, escolha <span class="ui">Igual ao da clínica</span> ou <span class="ui">Horário próprio</span> e, no segundo caso, defina os dias e faixas.
+7. Na aba **Folgas**, registre folgas e férias já conhecidas.
+8. Toque em <span class="ui">Salvar</span>.
+
+</Steps>
+
+A lista mostra **Falta horário** quando a profissional ainda não tem horário para atender.
+
+## Desativar ou excluir
+
+- <span class="ui">Desativar</span> tira a profissional de novos agendamentos e mantém o histórico. Para cada horário futuro dela, você escolhe remanejar (o painel sugere quem está livre) ou manter. Nada é cancelado sozinho.
+- **Excluir** só é possível se ela nunca teve compromissos. Horário e folgas dela também são removidos, e não dá para desfazer.
+
+## O que pode dar errado
+
+- **«Escolha um membro da Equipe. Convide a pessoa primeiro em Equipe.»:** a pessoa ainda não aceitou o convite.
+- **«O membro escolhido precisa de e-mail no cadastro»:** peça que ela complete o cadastro.
+- **«Alguns serviços ficaram sem recurso ativo…»:** depois de desativar, esses serviços deixam de oferecer horários. Escolha outra profissional em Quem faz.
+
+## Relacionados
+
+- [Convidar a equipe e dar acesso às profissionais](/clinica/equipe-e-profissionais/)
+- [Horário e folgas](/clinica/horario-e-folgas/)
+- [Bloquear o meu horário](/agenda/bloquear-meu-horario/)
