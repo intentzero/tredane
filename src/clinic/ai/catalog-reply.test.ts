@@ -9,7 +9,8 @@ import { createConversation } from '../inbox/conversations'
 import { insertMessage, listMessages } from '../inbox/messages'
 import { setAiProfileOp } from '../config'
 import { bootClinicDb } from '../test-db'
-import { catalogReply } from './catalog-reply'
+import { catalogReply, pendingPriceClarification } from './catalog-reply'
+import { renderEveryVariant } from './dialogue-acts'
 import { LOCATION_MAP_OFFER_BODIES } from './location-map-offer'
 import { formatOpeningHours } from './schedule-context'
 import { handoffReason } from './human-handoff'
@@ -1280,6 +1281,24 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       expect(getScheduleSession(boot.db, tenantId, conversation.id)?.variantIds ?? []).toEqual([])
     } finally {
       boot.close()
+    }
+  })
+})
+
+describe('pendingPriceClarification', () => {
+  it('reconhece todas as redações de «Qual serviço?» depois de um pedido de preço (staging 05/12/2026)', () => {
+    const variants = renderEveryVariant('perguntar_servico', { lista: 'Bronzeamento, Depilação' })
+    expect(variants.length).toBeGreaterThan(1)
+    for (const ask of variants) {
+      expect(pendingPriceClarification(['Bronzeamento', 'Oi, quero saber os preços'], [ask]), ask).toBe(
+        true,
+      )
+    }
+  })
+
+  it('sem pedido de preço antes não fica pendente', () => {
+    for (const ask of renderEveryVariant('perguntar_servico', { lista: 'Bronzeamento' })) {
+      expect(pendingPriceClarification(['Bronzeamento', 'Oi, quero marcar'], [ask])).toBe(false)
     }
   })
 })

@@ -27,6 +27,8 @@
  * | INT-15 | Confirmado| «Fazem depilação íntima?» → client_explanation + Abrir agenda home, sem LLM (TRE-112) |
  * | INT-16 | Confirmado| faq_catalog ambíguo («depilação e massagem») → «De qual serviço?», sem LLM (TRE-113) |
  * | INT-17 | Confirmado| FAQ oferta → «Qual o valor?» usa ActiveCatalogSubject (DEC-223 / TRE-121) |
+ * | INT-19 | Confirmado| Preço sem serviço → «Qual serviço?» → «Bronzeamento» responde R$ (sem modelo) |
+ * | INT-19b| Confirmado| Preço sem serviço → «Qual serviço?» → «Depilação» lista faixa de R$ (sem modelo) |
  * | INT-18 | Confirmado| «Quero saber os preços» (plural, sem serviço) → pergunta o serviço, sem «Não entendi bem» (DEC-221/222) |
  */
 import { listServices, replaceServiceZonesOp, upsertServiceOp } from '../../../config'
@@ -874,6 +876,48 @@ export const INT_DIALOG_CASES: DialogCase[] = [
         },
       ],
       turnDecided: [{ modelCalled: false, route: 'catalog' }],
+    },
+  },
+  {
+    id: 'INT-19',
+    title: 'Preço sem serviço → «Qual serviço?» → «Bronzeamento» responde o preço (staging 05/12/2026)',
+    turnosIdeais: 2,
+    turns: [
+      { role: 'client', text: 'Oi, quero saber os preços' },
+      { role: 'client', text: 'Bronzeamento' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/serviço/i], excludes: [/Não entendi/i] },
+        { turn: 1, matches: [/R\$\s*150,00/], excludes: [/Não consegui entender/i, /Não entendi/i] },
+      ],
+      turnDecided: [
+        { modelCalled: false, route: 'catalog' },
+        { modelCalled: false },
+      ],
+    },
+  },
+  {
+    id: 'INT-19b',
+    title: 'Preço sem serviço → «Qual serviço?» → «Depilação» lista a faixa de preços',
+    turnosIdeais: 2,
+    turns: [
+      { role: 'client', text: 'Quais são os valores?' },
+      { role: 'client', text: 'Depilação' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/serviço/i], excludes: [/Não entendi/i] },
+        { turn: 1, matches: [/R\$/], excludes: [/Não consegui entender/i, /Não entendi/i] },
+      ],
+      turnDecided: [
+        { modelCalled: false, route: 'catalog' },
+        { modelCalled: false },
+      ],
     },
   },
   {

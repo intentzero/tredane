@@ -90,10 +90,14 @@ function hasPeriod(text: string): boolean {
 const SHORT_CONFIRM =
   /^(sim|pode ser|pode marcar|pode agendar|pode|confirmo|ok|okay|beleza|blz|👍|bora)([,\s]+(pode\s+marcar|confirmo|sim))?[\s!.?]*$/i
 
+/**
+ * Perguntas do backend que deixam um pedido de preço em aberto. `qual serviço` cobre todas as
+ * redações do acto `perguntar_servico` (não só «você quer? Temos»); staging 05/12/2026.
+ */
 const LINE_OR_ZONE_CLARIFY =
-  /feminina ou masculina|masculina ou feminina|quais zonas|qual zona|você quer\? temos/i
+  /feminina ou masculina|masculina ou feminina|quais zonas|qual zona|você quer\? temos|qual servi[cç]o/i
 
-function pendingPriceClarification(
+export function pendingPriceClarification(
   inboundNewestFirst: readonly string[],
   outboundNewestFirst: readonly string[],
 ): boolean {
@@ -770,8 +774,10 @@ export function catalogReply(
     return sayAct('informar_preco', cnv, { preço: lines.join('; '), duração: '' }, fb)
   }
 
+  // Preço pedido no turno anterior e serviço nomeado agora («Qual serviço?» → «Bronzeamento»).
+  const priceAsked = asksPrice || (pendingPriceEarly && namedService.length > 0)
   // E-01 / E-07 / C-12: preço ou duração de serviço sem variantes — antes do early-return.
-  if ((asksPrice || asksDuration) && svc) {
+  if ((priceAsked || asksDuration) && svc) {
     const activeZones = svc.zones.filter((zone) => zone.active)
     if (activeZones.length === 0) {
       if (opts.conversationId) {
@@ -779,10 +785,10 @@ export function catalogReply(
           serviceId: svc.id,
           variantIds: [],
           audienceLine: null,
-          source: asksPrice || asksDuration ? 'price' : 'named_turn',
+          source: priceAsked || asksDuration ? 'price' : 'named_turn',
         })
       }
-      if (asksPrice) {
+      if (priceAsked) {
         if (svc.priceCents == null) {
           return sayAct(
             'informar_preco_sem_cadastro',
