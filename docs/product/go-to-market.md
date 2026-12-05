@@ -28,7 +28,7 @@ A clínica piloto é um estúdio pequeno em Brasília-DF. O número de profissio
 3. **«Sem reclamações» não se mede.** A confirmação de presença pelo WhatsApp (DEC-234, 05/12/2026) passa a dar um número de faltas.
 4. **Ponto de equilíbrio não é meta de 2027.** O estudo de unit economics pede de 45 a 130 clínicas para cobrir um custo fixo de R$ 12.000 por mês, que é ele próprio uma hipótese.
 5. **O Product Hunt não alcança quem compra.** Fala com gente de tecnologia, não com responsáveis de clínica em Brasília. Fica como visibilidade opcional, depois do piloto.
-6. **Textos desalinhados.** A landing ainda diz «clínicas de estética e depilação», contra o segmento Confirmado. O GATE-01 ainda diz «sem CNPJ».
+6. **Textos desalinhados.** A landing dizia «clínicas de estética e depilação», contra o segmento Confirmado; corrigido em 05/12/2026 para «clínicas de estética» (ver [landing.md](landing.md), «Segmento só «estética»»). O GATE-01 ainda diz «sem CNPJ».
 
 ## 3. Fases
 
@@ -65,7 +65,7 @@ Vale a regra do projeto: só o que está Confirmado e em produção. O sinal por
 | Quantas profissionais tem a clínica piloto? Usa hoje outra ferramenta de agenda? | Paulo | Saber se o piloto testa só o plano Estúdio e se há troca de ferramenta |
 | Metas de clínicas pagantes da secção 3 | Paulo | Fases 3 e 4 |
 | O custo fixo de R$ 12.000 por mês é real? | Paulo | Qualquer meta de ponto de equilíbrio |
-| Corrigir «estética e depilação» na landing e em [landing.md](landing.md) | Paulo | Campanhas |
+| A política de privacidade ainda diz «clínicas de estética, depilação e similares»: manter ou alinhar ao segmento? | Paulo, com revisão jurídica | Nada; é texto jurídico |
 
 ## 7. O que este plano ainda não tem
 
