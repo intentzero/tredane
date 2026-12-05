@@ -737,12 +737,66 @@
       "is_interactive": false,
       "radius": 32
     },
+    "RecebimentoEscolherProvedor.dc.html": {
+      "x": 100,
+      "y": 21228,
+      "w": 390,
+      "h": 844,
+      "title": "M-89 Recebimento: escolher Woovi ou Mercado Pago (Proposto, DEC-233)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "RecebimentoMercadoPago.dc.html": {
+      "x": 570,
+      "y": 21228,
+      "w": 390,
+      "h": 844,
+      "title": "M-90 Recebimento: conta Mercado Pago conectada (Proposto, DEC-233)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "RecebimentoTrocarProvedor.dc.html": {
+      "x": 1040,
+      "y": 21228,
+      "w": 390,
+      "h": 844,
+      "title": "M-91 Recebimento: trocar de provedor (Proposto, DEC-233)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ClinicaSemana.dc.html": {
+      "x": 100,
+      "y": 22592,
+      "w": 390,
+      "h": 844,
+      "title": "M-44 Clínica: resumo da semana (interativo, Proposto)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "HorarioSemana.dc.html": {
+      "x": 570,
+      "y": 22592,
+      "w": 390,
+      "h": 844,
+      "title": "M-44 Horário da semana (interativo, Proposto)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "PessoaAbas.dc.html": {
+      "x": 1040,
+      "y": 22592,
+      "w": 390,
+      "h": 844,
+      "title": "M-44 Pessoa com abas (interativo, Proposto)",
+      "is_interactive": true,
+      "radius": 32
+    },
     "AgendaFaixasProfissional.dc.html": {
       "x": 1880,
       "y": 19984,
       "w": 390,
       "h": 844,
-      "title": "M-92 Agenda: faixas por profissional como filtro (Proposto)",
+      "title": "M-92 Agenda: faixas por profissional (Confirmado, DEC-235)",
       "is_interactive": true,
       "radius": 32
     }
@@ -828,6 +882,16 @@
     "ConversaContexto.dc.html",
     "AgendaLinhaDoDia.dc.html",
     "ClinicaProgresso.dc.html",
+    "RecebimentoEscolherProvedor.dc.html",
+    "RecebimentoMercadoPago.dc.html",
+    "RecebimentoTrocarProvedor.dc.html",
+    "ConversasListaProposta.dc.html",
+    "HorarioEditarDia.dc.html",
+    "HorarioNovaFolga.dc.html",
+    "HorarioNovaFolgaQuem.dc.html",
+    "ClinicaSemana.dc.html",
+    "HorarioSemana.dc.html",
+    "PessoaAbas.dc.html",
     "AgendaFaixasProfissional.dc.html"
   ],
   "notes": {
@@ -921,6 +985,20 @@
       "text": "Melhorias de UI/UX do painel (05/12/2026; DEC-231 Confirmado, resto Proposto)",
       "kind": "title1",
       "maxW": 2270
+    },
+    "row14": {
+      "x": 0,
+      "y": 21128,
+      "text": "Recebimento: escolha do provedor Pix (Proposto, DEC-233)",
+      "kind": "title1",
+      "maxW": 1430
+    },
+    "row15": {
+      "x": 0,
+      "y": 22492,
+      "text": "Clínica: redesenho integrado M-44 (Proposto)",
+      "kind": "title1",
+      "maxW": 1430
     }
   },
   "designSystems": []

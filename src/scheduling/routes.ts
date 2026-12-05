@@ -103,6 +103,9 @@ function createDoGateway(env: WorkerBindings, tenantId: string): SchedulingGatew
       stub.getClinicAppointment(caller, appointmentId),
     queryAgenda: (caller, input) => stub.queryClinicAgenda(caller, input),
     setAttendance: (caller, input) => stub.setClinicAppointmentAttendance(caller, input),
+    getPresenceSettings: (caller) => stub.getClinicPresenceSettings(caller),
+    updatePresenceSettings: (caller, input) => stub.updateClinicPresenceSettings(caller, input),
+    setPresence: (caller, input) => stub.setClinicAppointmentPresence(caller, input),
     previewHold: (caller, input) => stub.previewClinicHold(caller, input),
     createHold: (caller, input) => stub.createClinicHold(caller, input),
     listHolds: (caller, input) => stub.listClinicHolds(caller, input),
@@ -278,6 +281,84 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
         c.req.param('appointmentId'),
       )
       return c.json(serializeAppointmentDetail(detail))
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
+
+  /**
+   * DEC-234: a equipe regista que a cliente confirmou por outro meio (`confirm`) ou pergunta
+   * de novo (`reask`). Não marca, não remarca e não cancela.
+   */
+  app.post(
+    '/api/tenants/:tenantId/appointments/:appointmentId/presence',
+    ...tenant,
+    async (c) => {
+      try {
+        const ctx = c.get('tenantContext')!
+        requireClinicPermission(ctx, 'clinic.agenda.operate')
+        const body = await c.req.json<{ action?: unknown }>().catch(() => null)
+        if (!body || (body.action !== 'confirm' && body.action !== 'reask')) {
+          throw new ValidationError('invalid_presence_action', 'action deve ser confirm ou reask')
+        }
+        const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+        const result = await gw.setPresence(
+          callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+          { appointmentId: c.req.param('appointmentId'), action: body.action },
+        )
+        return c.json(result)
+      } catch (err) {
+        return schedulingErrorResponse(c, err)
+      }
+    },
+  )
+
+  /** DEC-234: configuração da confirmação de presença. Só a responsável (DEC-042). */
+  app.get('/api/tenants/:tenantId/config/presence', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.config.write')
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      return c.json(
+        await gw.getPresenceSettings(
+          callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+        ),
+      )
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
+
+  app.patch('/api/tenants/:tenantId/config/presence', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.config.write')
+      const body = await c.req
+        .json<{ enabled?: unknown; responseMinutes?: unknown }>()
+        .catch(() => null)
+      if (!body || typeof body !== 'object') {
+        throw new ValidationError('invalid_body', 'Corpo inválido')
+      }
+      const input: { enabled?: boolean; responseMinutes?: number } = {}
+      if (body.enabled !== undefined) {
+        if (typeof body.enabled !== 'boolean') {
+          throw new ValidationError('invalid_presence_enabled', 'enabled deve ser verdadeiro ou falso')
+        }
+        input.enabled = body.enabled
+      }
+      if (body.responseMinutes !== undefined) {
+        if (typeof body.responseMinutes !== 'number') {
+          throw new ValidationError('invalid_presence_response', 'responseMinutes deve ser número')
+        }
+        input.responseMinutes = body.responseMinutes
+      }
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      return c.json(
+        await gw.updatePresenceSettings(
+          callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+          input,
+        ),
+      )
     } catch (err) {
       return schedulingErrorResponse(c, err)
     }

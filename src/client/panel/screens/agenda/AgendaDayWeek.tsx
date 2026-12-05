@@ -24,6 +24,7 @@ import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { buildLane } from './lanes'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
+import { PresenceChip, PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { SelfBlockSheet } from './SelfBlockSheet'
 import { buildDayEntries, shortName } from './dayList'
@@ -685,6 +686,7 @@ export function AgendaDayWeek({
                                 {apt.professionalName}
                                 {apt.roomResourceName ? ` · ${apt.roomResourceName}` : ''}
                               </span>
+                              <WeekPresence apt={apt} timezone={timezone} />
                             </button>
                           </li>
                         ))}
@@ -1039,6 +1041,10 @@ function DayGrid({
               ? 'Não veio'
               : null
         const mark = showAttendanceFor(item) && (attendancePending(item, now) || attendanceMarked(item))
+        const presence =
+          item.status === 'confirmed' && item.attendance == null
+            ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })
+            : null
         return (
           <div
             key={item.id}
@@ -1062,6 +1068,7 @@ function DayGrid({
                 {attendanceLabel && !mark ? (
                   <span className="agenda-attendance-badge"> · {attendanceLabel}</span>
                 ) : null}
+                {presence ? <PresenceDot mark={presence} /> : null}
               </span>
               <span className="agenda-block-time">
                 {item.serviceName}
@@ -1081,4 +1088,11 @@ function DayGrid({
     </div>
     </>
   )
+}
+
+/** DEC-234: marca de presença na lista da semana. */
+function WeekPresence({ apt, timezone }: { apt: AgendaAppointmentItem; timezone: string }) {
+  if (apt.status !== 'confirmed' || apt.attendance != null) return null
+  const mark = presenceMark(apt.presence, { startsAt: apt.startsAt, timezone, now: Date.now() })
+  return mark ? <PresenceChip mark={mark} /> : null
 }

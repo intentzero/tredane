@@ -4,6 +4,7 @@ import { navigatePanel, type ClinicaSection } from '../../routes'
 import { AiAssistCard } from './AiAssistCard'
 import { NavRow } from './NavRow'
 import { OnlineAgendaCard } from './OnlineAgendaCard'
+import { PresenceAskCard } from './PresenceAskCard'
 
 /**
  * DEC-212: o Assistente é um índice. Dois interruptores no topo (atendimento automático e agenda
@@ -36,6 +37,7 @@ export function AssistantHub({
         initialEnabled={s.aiAssistEnabled === true}
       />
       {isOwner ? <OnlineAgendaCard tenantId={tenantId} api={api} generation={generation} /> : null}
+      {isOwner ? <PresenceAskCard tenantId={tenantId} api={api} generation={generation} /> : null}
       {isOwner ? (
         <ul className="clinic-nav-list" aria-label="Configurar o assistente">
           <li>

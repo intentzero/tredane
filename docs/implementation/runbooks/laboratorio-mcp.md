@@ -53,12 +53,23 @@ callback `cursor://` ou agents). Sem `return_to`, o `forceRedirect` do painel ia
 | Ferramenta | O que faz |
 | --- | --- |
 | `lab_status` | Tenant demo, teto diário e turnos usados. Chamar primeiro. |
-| `lab_say` | A cliente envia texto; a IA responde já (sem esperar o debounce). Devolve as mensagens novas e `tappable` (botões/lista a tocar). |
+| `lab_say` | A cliente envia texto; a IA responde já (sem esperar o debounce). Devolve as mensagens novas, `tappable` (botões/lista a tocar) e `ctaUrl` (botão de URL «Abrir agenda»: `{ displayText, url }`, ou `null`). |
 | `lab_tap` | A cliente toca num botão ou numa linha de lista (`buttonId` e `title` vêm de `options`/`tappable`; `kind: "list"` para listas). Só o botão Confirmar marca (DEC-061). |
-| `lab_state` | Contato, conversa, mensagens, propostas, jobs da IA e marcações da clínica. Só leitura. |
+| `lab_state` | Contato, conversa, mensagens, propostas, jobs da IA e marcações da clínica. Só leitura. **Não** traz o link da página web (ver abaixo). |
 | `lab_reset` | **Hard reset** da agenda e estado conversacional no Clinic DO (só staging): apaga marcações passadas e futuras, propostas, holds e conversas no âmbito do tenant ou de um `waId` (`5500…`). Tenants: demo (`tenant_dec0de…0001`) ou Teste Paulo (`tenant_b40dc579…` com proteções). `dryRun: true` por defeito. Não toca D1 nem configuração da clínica. |
 
 `waId` omitido usa `550000000001`; outro número (`5500…`) é outra cliente, com conversa própria.
+
+### Link da página web da cliente (`ctaUrl`)
+
+Quando a resposta da clínica demo leva o botão **«Abrir agenda»** (DEC-202, ADR-0018), `lab_say` e `lab_tap` devolvem
+`ctaUrl.url` (`https://<staging>/c/<token>`), no topo do resultado e na mensagem que o leva. Abrir esse URL no browser é
+abrir a página como a cliente. O token é de uso único e vale 30 min; um novo «Oi» emite outro.
+
+- O URL só sai **na resposta da ferramenta**: o laboratório lê-o do outbox antes de marcar o envio como entregue,
+  e esse passo apaga-o do outbox e da mensagem (ADR-0018 §7a). Por isso `lab_state` nunca o mostra, e não fica em logs.
+- O URL não leva `tenant_id` nem `contact_id`; só o token. Só existe na clínica demo em staging (DEC-186).
+- `lab_tap` não toca num botão de URL: abre-se o `url`.
 
 ## Receita de um teste
 

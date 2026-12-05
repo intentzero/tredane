@@ -14476,6 +14476,120 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
+/* DEC-234 / REQ-121 — confirmação de presença na agenda (TEL-04) e no compromisso (TEL-06). */
+.presence-mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.presence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: var(--size-border-width) solid transparent;
+  border-radius: 999px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+}
+
+.presence-mark--ok .presence-chip {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.presence-mark--warn .presence-chip {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-ink);
+}
+
+.presence-mark--danger .presence-chip {
+  background: var(--color-danger-tint);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-ink);
+}
+
+.presence-mark--wait .presence-chip {
+  background: var(--color-surface-card);
+  border-color: var(--color-line-control);
+  color: var(--color-text-primary);
+}
+
+.presence-mark--muted .presence-chip {
+  padding-inline: 0;
+  font-weight: var(--font-weight-regular, 400);
+  color: var(--color-text-muted);
+}
+
+.presence-dot {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 4px;
+}
+
+.presence-dot.presence-mark--ok {
+  color: var(--color-success-ink);
+}
+
+.presence-dot.presence-mark--warn {
+  color: var(--color-warning-ink);
+}
+
+.presence-dot.presence-mark--danger {
+  color: var(--color-danger-ink);
+}
+
+.presence-dot.presence-mark--wait {
+  color: var(--color-text-secondary);
+}
+
+.appt-presence {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.appt-presence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.appt-presence-head .presence-mark {
+  margin-top: 0;
+}
+
+.appt-presence-title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.appt-presence-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-small);
+}
+
+.appt-presence-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.appt-presence-when {
+  flex: none;
 /* ── DEC-235 (1): «Quem atende» em faixas no celular ── */
 .agenda-lanes {
   display: flex;
@@ -14628,6 +14742,8 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
+.appt-presence-note {
+  margin: 0;
 /* ── DEC-235 (2): livres na grade do desktop ── */
 .agenda-grid-free {
   position: absolute;
@@ -14719,6 +14835,53 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
 }
 
+.appt-presence-note--error {
+  color: var(--color-danger-ink);
+}
+
+.appt-presence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.presence-settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.presence-settings-options legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.presence-settings-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch, 44px);
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.presence-settings-option:has(input:checked) {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.presence-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 .agenda-needs-actions {
   display: flex;
   gap: var(--space-2);

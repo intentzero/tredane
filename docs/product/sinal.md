@@ -1,12 +1,12 @@
 # Sinal por Pix para confirmar agendamento
 
-**Estado:** comportamento **Confirmado** pelo responsável pelo produto em 24/10/2026 ([DEC-047](decisions.md)), incluindo confirmação automática, prazo de 2 h e confirmar sem sinal; provedor de Pix **Confirmado: Woovi (OpenPix)** ([DEC-049](decisions.md), [ADR-0014](../adr/0014-pix-provider.md)); telas **Propostas** (TEL-11, M-31 a M-33). Muda a decisão anterior “pagamentos fora do MVP”: **o sinal por Pix entra no MVP**; qualquer outro pagamento continua fora. Dinheiro real continua bloqueado por DPA/jurídico e taxas contratuais (GATE-08). Adaptador **Woovi** + conta/sinal (#37 / [f4-pix-account.md](../implementation/f4-pix-account.md)); cobrança na conversa = #38 / [f4-pix-charge.md](../implementation/f4-pix-charge.md); confirmação de pagamento = #39 / [f4-pix-payment.md](../implementation/f4-pix-payment.md); exceções / estorno = #40 / [f4-pix-exceptions.md](../implementation/f4-pix-exceptions.md).
+**Estado:** comportamento **Confirmado** pelo responsável pelo produto em 24/10/2026 ([DEC-047](decisions.md)), incluindo confirmação automática, prazo de 2 h e confirmar sem sinal; provedores de Pix **Confirmados: Woovi (OpenPix) ou Mercado Pago**, um por clínica ([DEC-233](decisions.md), que revê a [DEC-049](decisions.md); [ADR-0014](../adr/0014-pix-provider.md)) — o Mercado Pago ainda **não está ligado** (só adaptador com fixture); telas **Propostas** (TEL-11, M-31 a M-33). Muda a decisão anterior “pagamentos fora do MVP”: **o sinal por Pix entra no MVP**; qualquer outro pagamento continua fora. Dinheiro real continua bloqueado por DPA/jurídico e taxas contratuais (GATE-08). Adaptador **Woovi** + conta/sinal (#37 / [f4-pix-account.md](../implementation/f4-pix-account.md)); cobrança na conversa = #38 / [f4-pix-charge.md](../implementation/f4-pix-charge.md); confirmação de pagamento = #39 / [f4-pix-payment.md](../implementation/f4-pix-payment.md); exceções / estorno = #40 / [f4-pix-exceptions.md](../implementation/f4-pix-exceptions.md).
 
 ## Objetivo
 
 Permitir que a clínica peça um sinal por Pix para garantir um horário e reduzir faltas, sem que o Tredane receba ou repasse dinheiro.
 
-## Decisões (DEC-047, DEC-049)
+## Decisões (DEC-047, DEC-049, DEC-233)
 
 | Item | Estado |
 | --- | --- |
@@ -19,7 +19,10 @@ Permitir que a clínica peça um sinal por Pix para garantir um horário e reduz
 | Cancelamento depois do pagamento: a clínica escreve sua política; a equipe escolhe devolver ou reter, com motivo registrado; a política aparece para a cliente antes de pagar | **Confirmado** (24/10/2026) → **revista pela DEC-180**: política estruturada (**Aplica no próximo horário** · **Não devolve** · **Outro…**); texto à cliente **gerado**; sem opção «Devolve»/estorno Pix na configuração (taxas do provedor). A equipe no cancelamento operacional ainda decide Devolver/Reter no compromisso (REQ-082) |
 | Interruptor global «Pedir sinal ao agendar» (owner); desligado esconde UI de sinal em serviços e Agendar | **Confirmado** (DEC-180) |
 | Isenção durável no Contato (owner + atendente), com motivo; faixa na conversa | **Confirmado** (DEC-180); distinto do «Confirmar sem sinal» pontual (AC-51) |
-| Provedor escolhido por avaliação na F0 | **Confirmado** o método (DEC-047); escolha **Confirmado: Woovi (OpenPix)** (DEC-049 / [ADR-0014](../adr/0014-pix-provider.md)); Mercado Pago permanece alternativa documentada |
+| Provedor escolhido por avaliação na F0 | **Confirmado** o método (DEC-047); escolha **Confirmado: Woovi (OpenPix)** (DEC-049 / [ADR-0014](../adr/0014-pix-provider.md)) → **revista pela DEC-233** (05/12/2026) |
+| Dois provedores: a responsável escolhe **Woovi** (padrão) ou **Mercado Pago** em Recebimento; uma conta ativa por vez; trocar não apaga cobranças, e cada cobrança segue no provedor que a criou | **Confirmado** (DEC-233) |
+| Com Mercado Pago, o e-mail do pagador que a API pede é **um e-mail fixo da clínica**, guardado na conexão; a cliente não informa e-mail | **Confirmado** (DEC-233) |
+| Com Mercado Pago o prazo é só **30 min** (o provedor não aceita menos); com Woovi, 15 ou 30 min (DEC-182) | **Confirmado** (DEC-233) |
 | Ao receber o pagamento, o Tredane confirma o compromisso **se o horário ainda estiver livre**, sem nova ação da equipe (regra do sistema, não da IA) | **Confirmado** (24/10/2026) |
 | Prazo padrão para pagar: **30 min** (DEC-182; antes 2 h na DEC-047 / presets largos na DEC-179); a responsável escolhe só **15 min** ou **30 min** em Recebimento (M-33) | **Confirmado** (24/10/2026; forma revista DEC-182, 14/11/2026) |
 | Antecedência mínima do agendamento: **Desligado** · 30 min · 1 h · Outro… (min\|h); padrão Desligado; corta oferta e Agendar | **Confirmado** (DEC-182, 14/11/2026) |
@@ -74,6 +77,9 @@ REQ-076 a REQ-082; AC-44 a AC-51 ([requisitos](requirements.md), [aceite](accept
 
 | Pergunta | Quem decide | Bloqueia |
 | --- | --- | --- |
-| DPA, papel do Tredane e taxas contratuais finais com Woovi | Jurídico + produto; revalidar notas públicas de taxa antes do piloto ([ADR-0014](../adr/0014-pix-provider.md)) | Dinheiro real / `PIX_MODE=live`; **não** bloqueia `WooviPixAdapter` + fixture sandbox nem `SimulatedPixAdapter` |
+| Mercado Pago em sandbox real: o aviso de pagamento criado com o token da clínica chega à aplicação do Tredane? O prazo de exatamente 30 min é aceite? | Engenharia | Ligar o Mercado Pago (DEC-233); não bloqueia a Woovi |
+| E-mail do pagador no Mercado Pago: validar em sandbox que o e-mail fixo da clínica (DEC-233) é aceite em todas as cobranças, inclusive quando é o da própria conta que recebe | Engenharia | Criar cobrança no Mercado Pago |
+| Escolha do provedor em Recebimento: rever os mocks M-89 a M-91 (Proposto) | Responsável pelo produto | Implementar a tela de conexão do Mercado Pago |
+| DPA, papel do Tredane e taxas contratuais finais com Woovi **e com Mercado Pago** | Jurídico + produto; revalidar notas públicas de taxa antes do piloto ([ADR-0014](../adr/0014-pix-provider.md)) | Dinheiro real / `PIX_MODE=live`; **não** bloqueia `WooviPixAdapter` + fixture sandbox nem `SimulatedPixAdapter` |
 | Texto do modelo de WhatsApp com a cobrança e aprovação na Meta | Responsável pelo produto | Envio fora da janela de 24 h; rascunho TMPL-03 em [whatsapp-templates-draft.md](whatsapp-templates-draft.md); GATE-10 |
 | Requisitos fiscais e contratuais do sinal (recibo, nota) e revisão jurídica | Advogado | Uso com clientes reais; GATE-11 em [pilot-gates.md](pilot-gates.md) |

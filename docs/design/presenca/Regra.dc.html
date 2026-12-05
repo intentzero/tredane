@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica: quando perguntar a presença</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4C259E}a:hover{color:#211339}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1000px; box-sizing: border-box; background: #FBF9FF; color: #211339; font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.35; display: flex; flex-direction: column">
+
+<header style="flex: none; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; padding: 8px 16px 8px 4px; display: flex; align-items: center; gap: 4px">
+<a href="#" aria-label="Voltar para Clínica" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #211339"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; font-size: 18px; font-weight: 600">Confirmação de presença</h1>
+</header>
+
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="lig" style="font-weight: 600">Perguntar presença pelo WhatsApp</span><span style="font-size: 13px; color: #544364">A cliente responde com um toque antes do horário.</span></div>
+<button type="button" role="switch" aria-checked="true" aria-labelledby="lig" style="flex: none; width: 48px; height: 28px; border: 0; border-radius: 999px; background: #4C259E; padding: 3px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 999px; background: #FFFFFF"></span></button>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Quando perguntar</h2>
+
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span>Prazo para cancelar sem perder o sinal</span><span style="flex: none; font-weight: 600">24 h antes</span></div>
+<span style="font-size: 13px; color: #544364">Vem de <a href="#">Recebimento › Sinal</a>. Sem sinal, vale 24 h.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="folga">Tempo que a cliente tem para responder</span>
+<div role="radiogroup" aria-labelledby="folga" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button type="button" role="radio" aria-checked="false" style="height: 44px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; cursor: pointer">12 h</button>
+<button type="button" role="radio" aria-checked="true" style="height: 44px; border: 2px solid #4C259E; border-radius: 8px; background: #EDE4FF; color: #4C259E; font-weight: 600; cursor: pointer">24 h</button>
+<button type="button" role="radio" aria-checked="false" style="height: 44px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; cursor: pointer">48 h</button>
+</div>
+</div>
+
+<p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #F0E9FF">A pergunta sai <strong style="font-weight: 600">48 h antes</strong> do horário, sempre entre 8h e 20h.</p>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Quem marcou há pouco</h2>
+<p style="margin: 0; font-size: 13px; color: #544364">Esperamos 24 h depois da marcação antes de perguntar. Se não sobrarem 4 h para responder dentro do prazo, não perguntamos: quem acabou de marcar já confirmou.</p>
+
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 600; color: #544364">Para um horário na sexta às 14:00</span>
+<div style="display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 8px 0; border-bottom: 1px solid #DFD5EF; font-size: 12px; color: #544364"><span>Marcou</span><span>Pergunta sai</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 0; border-bottom: 1px solid #DFD5EF"><span>Há 10 dias</span><span style="font-weight: 600">quarta, 14:00</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 0; border-bottom: 1px solid #DFD5EF"><span>Terça, 18:00</span><span style="font-weight: 600">quarta, 18:00</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 0; border-bottom: 1px solid #DFD5EF"><span>Quarta, 16:00</span><span style="color: #544364">Não perguntamos</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 0 0"><span>Quinta, 20:00</span><span style="color: #544364">Não perguntamos</span></div>
+</div>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Se ela não responder</h2>
+<p style="margin: 0; font-size: 13px; color: #544364">Quando o prazo passa, a marcação aparece como «Sem resposta» na agenda para a equipe decidir. O horário nunca é cancelado sozinho.</p>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

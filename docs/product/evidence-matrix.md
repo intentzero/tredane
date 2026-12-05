@@ -63,7 +63,7 @@
 | AC-48 pago sem horário | #39 #40 | `exceptions.test.ts` | Alerta + sem duplicar | Confirmado (sintético) |
 | AC-49 expiração + pago tardio | #40 | `exceptions.test.ts`; `exceptions.e2e.test.ts` | Expirada; tardio rastreável | Confirmado (sintético) |
 | AC-50 cancel + estorno falhou | #40 | `exceptions.test.ts`; `exceptions.e2e.test.ts` | `refund_failed` ≠ Devolvido | Confirmado (sintético) |
-| GATE-08 DPA/taxas Woovi | #18 | — | Dinheiro real | Em aberto |
+| GATE-08 DPA/taxas Woovi e Mercado Pago (DEC-233; fecha por provedor) | #18 | — | Dinheiro real | Em aberto |
 
 ## Suporte
 

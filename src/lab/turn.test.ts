@@ -108,6 +108,61 @@ describe('turno do laboratório (DEC-186)', () => {
     }
   })
 
+  it('botão de URL «Abrir agenda»: devolve o URL lido antes do settle; ignora o já removido', async () => {
+    const { db, hooks, close, clock } = setup()
+    try {
+      const url = 'https://staging.example.test/c/tok_lab_123'
+      hooks.runAutoDrafts = vi.fn().mockImplementation(async () => {
+        const conv = db.get<{ id: string }>('SELECT id FROM conversations WHERE tenant_id = ?', DEMO_CLINIC_TENANT_ID)!
+        db.run(
+          `INSERT INTO messages (id, tenant_id, conversation_id, direction, body, delivery_state, created_at)
+           VALUES ('m_cta', ?, ?, 'outbound', 'Olá! Para agendar…', 'pending', ?)`,
+          DEMO_CLINIC_TENANT_ID,
+          conv.id,
+          clock.nowMs(),
+        )
+        db.run(
+          `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
+           VALUES ('ob_cta', ?, 'whatsapp.send', 'outbound_message', 'out_cta', 'pending', ?, 'k_cta', ?)`,
+          DEMO_CLINIC_TENANT_ID,
+          JSON.stringify({
+            outboundId: 'out_cta',
+            messageId: 'm_cta',
+            interactiveCtaUrl: { displayText: 'Abrir agenda', url },
+          }),
+          clock.nowMs(),
+        )
+        db.run(
+          `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
+           VALUES ('ob_old', ?, 'whatsapp.send', 'outbound_message', 'out_old', 'acknowledged', ?, 'k_old', ?)`,
+          DEMO_CLINIC_TENANT_ID,
+          JSON.stringify({
+            outboundId: 'out_old',
+            messageId: 'm_old',
+            interactiveCtaUrl: { displayText: 'Abrir agenda', url: '[removido]' },
+          }),
+          clock.nowMs() - 1,
+        )
+        return [{ status: 'sent', conversationId: conv.id }]
+      })
+      // O settle real apaga o URL do outbox (ADR-0018 §7a): o turno tem de o ler antes.
+      hooks.settleOutbound = vi.fn().mockImplementation(async (row: { outboxEventId: string }) => {
+        db.run(
+          `UPDATE outbox_events SET payload_json = ? WHERE id = ?`,
+          JSON.stringify({ outboundId: 'out_cta', messageId: 'm_cta', interactiveCtaUrl: { displayText: 'Abrir agenda', url: '[removido]' } }),
+          row.outboxEventId,
+        )
+      })
+      const out = await runLabTurn(db, DEMO_CLINIC_TENANT_ID, { waId: WA, text: 'Oi' }, hooks, budget())
+      expect(out.ctaUrl).toEqual({ displayText: 'Abrir agenda', url })
+      expect(out.tappable).toBeNull()
+      expect(out.messages.find((m) => m.id === 'm_cta')!.ctaUrl).toEqual({ displayText: 'Abrir agenda', url })
+      expect(hooks.settleOutbound).toHaveBeenCalledWith({ outboxEventId: 'ob_cta', idempotencyKey: 'k_cta', outboundId: 'out_cta' })
+    } finally {
+      close()
+    }
+  })
+
   it('teto diário esgotado: recusa antes de qualquer efeito', async () => {
     const { db, hooks, close } = setup()
     try {

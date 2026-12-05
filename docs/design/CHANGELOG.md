@@ -6,6 +6,10 @@
 - DEC-235 (Paulo, 05/12/2026): faixas recolhíveis, livres na grade a partir de agora, mês + «Precisa de você» e uma profissional de cada vez. Implementado no painel no mesmo dia.
 - DEC-236 (Paulo, 05/12/2026): Pix pendente em «Precisa de você» (aguarda Pix, vence às, Abrir conversa), nota «Pix pendente às HH:MM» no livre (celular e grade) e aviso no Agendar com Marcar mesmo assim / Escolher outro; sem reserva. Implementado no mesmo dia; a resposta da Agenda passa a trazer `pendingPix` (sem valor).
 
+## 05/12/2026 — Recebimento: escolha do provedor Pix (**Proposto**, DEC-233)
+
+- Novos M-89 `RecebimentoEscolherProvedor` (Woovi ou Mercado Pago, com o e-mail da clínica), M-90 `RecebimentoMercadoPago` (conta conectada, prazo só 30 min) e M-91 `RecebimentoTrocarProvedor` (o que muda ao trocar), com previews. Só tokens existentes; `check_mocks.py` verde. O M-33 não foi redesenhado: ganha **Trocar de provedor** na implementação.
+
 ## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web da cliente (DEC-232 **Confirmado** em parte, resto **Proposto**)
 
 - Novos `cliente/C-14` a `C-21`, vindos do canvas «Tredane cliente — melhorias de UI/UX»: início com a próxima marcação em destaque, horário com resumo, horário ocupado, revisão com o sinal em passos, «Falta só o sinal», remarcar num passo, pedir cancelamento à equipe e detalhes da marcação. Só valores de `tokens.json` (`check_mocks.py` verde). Previews PNG em `cliente/previews/`.
