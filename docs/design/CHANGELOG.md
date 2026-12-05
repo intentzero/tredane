@@ -3,7 +3,7 @@
 ## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web da cliente (DEC-231 **Confirmado** em parte, resto **Proposto**)
 
 - Novos `cliente/C-14` a `C-21`, vindos do canvas «Tredane cliente — melhorias de UI/UX»: início com a próxima marcação em destaque, horário com resumo, horário ocupado, revisão com o sinal em passos, «Falta só o sinal», remarcar num passo, pedir cancelamento à equipe e detalhes da marcação. Só valores de `tokens.json` (`check_mocks.py` verde). Previews PNG em `cliente/previews/`.
-- Confirmado pela DEC-231: toque na hora leva à revisão, remarcar num só passo, cancelar com sinal continua pedido à equipe, «Pôr no calendário», Detalhes e «Falta só o sinal». Nada disto está implementado.
+- Confirmado pela DEC-231: toque na hora leva à revisão, remarcar num só passo, cancelar com sinal continua pedido à equipe, «Pôr no calendário», Detalhes e «Falta só o sinal». Implementado na página no mesmo dia, menos o que a página não recebe (valor do sinal, quanto falta pagar, hora-limite do Pix, endereço em texto).
 
 ## 05/12/2026 — M-85 a M-88: melhorias de UI/UX do painel no celular (DEC-230 **Confirmado** em parte, resto **Proposto**)
 

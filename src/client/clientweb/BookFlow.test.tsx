@@ -486,6 +486,20 @@ describe('agendar pela página (C-02 a C-06)', () => {
     }
   })
 
+  it('«Falta só o sinal» (DEC-231): mostra o horário escolhido e o andamento até ficar reservado', async () => {
+    mockApi({ book: { status: 'pix_signal' } })
+    const user = await openBooking()
+    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+    await user.click(await screen.findByRole('button', { name: '14:15' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByRole('heading', { name: 'Falta só o sinal' })).toBeTruthy()
+    expect(screen.getByText(/14:15/)).toBeTruthy()
+    const steps = within(screen.getByRole('list', { name: 'Andamento' })).getAllByRole('listitem').map((li) => li.textContent)
+    expect(steps).toEqual(['Horário escolhido', 'Pagar o sinalPix no seu WhatsApp', 'Horário reservadoA confirmação chega no WhatsApp'])
+    expect(screen.getByText(/só fica reservado depois do pagamento/)).toBeTruthy()
+  })
+
   it('o botão Voltar percorre os passos e sai para as marcações', async () => {
     mockApi()
     const user = await openBooking()

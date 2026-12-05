@@ -120,7 +120,7 @@ async function home() {
   return user
 }
 
-describe('remarcar pela página (C-07)', () => {
+describe('remarcar pela página (C-07; DEC-231 num passo)', () => {
   it('pede as horas da marcação, escolhe, confirma e mostra o recibo', async () => {
     const calls = mockApi()
     const user = await home()
@@ -128,10 +128,18 @@ describe('remarcar pela página (C-07)', () => {
     expect(await screen.findByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
     expect(await screen.findByText('Quem prefere?')).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Gi' }).getAttribute('aria-checked')).toBe('true')
-    await user.click(await screen.findByRole('button', { name: '14:15' }))
-    expect(await screen.findByRole('heading', { name: 'Confirme a remarcação' })).toBeTruthy()
     expect(screen.getByText('Remarcar não gera novo sinal. O serviço e as zonas ficam iguais.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Confirmar remarcação' }))
+    // Antes de escolher, só há «Manter …»: nada se remarca sem uma hora tocada.
+    expect(screen.queryByRole('button', { name: /^Remarcar para/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Manter qua 25/11, 14:15' })).toBeTruthy()
+    const hour = await screen.findByRole('button', { name: '14:15' })
+    expect(hour.getAttribute('aria-pressed')).toBe('false')
+    await user.click(hour)
+    // Mesmo ecrã: a hora fica marcada e o botão diz a hora nova por extenso; nada foi enviado ainda.
+    expect(screen.getByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
+    expect(hour.getAttribute('aria-pressed')).toBe('true')
+    expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: /^Remarcar para \S+ 17\/11, 14:15$/ }))
     expect(await screen.findByRole('heading', { name: 'Marcação remarcada' })).toBeTruthy()
     expect(screen.getByText(/Se não foi você quem remarcou/)).toBeTruthy()
 
@@ -155,9 +163,21 @@ describe('remarcar pela página (C-07)', () => {
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
     await user.click(await screen.findByRole('button', { name: '14:15' }))
-    await user.click(await screen.findByRole('button', { name: 'Confirmar remarcação' }))
+    await user.click(await screen.findByRole('button', { name: /^Remarcar para/ }))
     expect((await screen.findByRole('alert')).textContent).toBe('Esse horário acabou de ser ocupado. Escolha outro.')
     expect(screen.queryByRole('heading', { name: 'Marcação remarcada' })).toBeNull()
+    // A escolha caiu: volta a só haver «Manter …».
+    expect(screen.queryByRole('button', { name: /^Remarcar para/ })).toBeNull()
+  })
+
+  it('«Manter …» sai sem remarcar, mesmo com uma hora escolhida', async () => {
+    const calls = mockApi()
+    const user = await home()
+    await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
+    await user.click(await screen.findByRole('button', { name: '14:15' }))
+    await user.click(screen.getByRole('button', { name: 'Manter qua 25/11, 14:15' }))
+    expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
+    expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
   })
 
   it('Voltar sai para as marcações sem alterar nada', async () => {
@@ -192,21 +212,36 @@ describe('cancelar pela página (C-08)', () => {
     expect(calls.some((c) => c.url.endsWith('/api/c/cancel'))).toBe(false)
   })
 
-  it('com sinal pago nunca chama cancelar: pede à equipe', async () => {
+  it('com sinal pago nunca chama cancelar: pede à equipe (DEC-231)', async () => {
     const calls = mockApi({ signal: true })
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
     expect(await screen.findByRole('heading', { name: 'Pedir cancelamento' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Cancelar marcação' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Pedir à equipe' }))
+    expect(screen.getByRole('heading', { name: 'Prefere mudar o dia?' })).toBeTruthy()
+    expect(screen.getByText('O horário só é libertado quando a equipe cancelar.')).toBeTruthy()
+    // Nunca afirma perda nem devolução do sinal: isso é a equipe que diz.
+    expect(document.body.textContent).not.toMatch(/perde|devolvid|reembols/i)
+    await user.click(screen.getByRole('button', { name: 'Pedir cancelamento à equipe' }))
     expect(await screen.findByRole('heading', { name: 'A equipe foi avisada' })).toBeTruthy()
     expect(calls.some((c) => c.url.endsWith('/api/c/cancel'))).toBe(false)
     expect(calls.filter((c) => c.url.endsWith('/api/c/ask-team'))).toHaveLength(1)
   })
 
+  it('com sinal pago, «Remarcar em vez de cancelar» abre o remarcar da mesma marcação', async () => {
+    const calls = mockApi({ signal: true })
+    const user = await home()
+    await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
+    await user.click(await screen.findByRole('button', { name: 'Remarcar em vez de cancelar' }))
+    expect(await screen.findByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
+    await screen.findByRole('button', { name: '14:15' })
+    expect(calls.find((c) => c.url.endsWith('/api/c/availability'))!.body).toMatchObject({ appointmentId: 'apt-1' })
+    expect(calls.some((c) => c.url.endsWith('/api/c/ask-team') || c.url.endsWith('/api/c/cancel'))).toBe(false)
+  })
+
   it('fora do expediente diz isso; marcação inexistente e erro têm aviso próprio', async () => {
     for (const [setup, click, title] of [
-      [{ signal: true, ask: { status: 'after_hours' } }, 'Pedir à equipe', 'Pedido recebido'],
+      [{ signal: true, ask: { status: 'after_hours' } }, 'Pedir cancelamento à equipe', 'Pedido recebido'],
       [{ cancel: { status: 'not_found' } }, 'Cancelar marcação', 'Esta marcação já não existe'],
     ] as const) {
       cleanup()
@@ -237,7 +272,7 @@ describe('cancelar pela página (C-08)', () => {
     await screen.findByRole('button', { name: '14:15' })
     await check()
     await user.click(screen.getByRole('button', { name: '14:15' }))
-    await screen.findByRole('heading', { name: 'Confirme a remarcação' })
+    await screen.findByRole('button', { name: /^Remarcar para/ })
     await check()
   })
 })
@@ -277,5 +312,39 @@ describe('link de remarcar e cancelar abre direto na marcação (Fase 5)', () =>
     await user.click(await screen.findByRole('button', { name: 'Cancelar marcação' }))
     await user.click(await screen.findByRole('button', { name: 'Ver minhas marcações' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
+  })
+})
+
+describe('Detalhes da marcação (DEC-231, C-21)', () => {
+  it('mostra serviço, profissional, duração, preço e sinal pago, e leva a remarcar ou pedir cancelamento', async () => {
+    mockApi({ signal: true })
+    const user = await home()
+    await user.click(screen.getByRole('button', { name: 'Detalhes de Limpeza de pele' }))
+    expect(await screen.findByRole('heading', { name: 'qua 25/11 · 14:15' })).toBeTruthy()
+    const text = document.body.textContent ?? ''
+    for (const t of ['Limpeza de pele', 'Gi', '45 min', 'Pago', 'Pôr no calendário']) expect(text).toContain(t)
+    expect(text).toMatch(/R\$\s120/)
+    await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
+    expect(await screen.findByRole('heading', { name: 'Pedir cancelamento' })).toBeTruthy()
+  })
+
+  it('Voltar regressa às marcações sem pedir nada ao servidor', async () => {
+    const calls = mockApi()
+    const user = await home()
+    const before = calls.length
+    await user.click(screen.getByRole('button', { name: 'Detalhes de Limpeza de pele' }))
+    expect(screen.queryByText('Sinal')).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
+    expect(calls.length).toBe(before)
+  })
+
+  it('sem violações de acessibilidade (axe)', async () => {
+    mockApi({ signal: true })
+    const user = await home()
+    await user.click(screen.getByRole('button', { name: 'Detalhes de Limpeza de pele' }))
+    await screen.findByRole('heading', { name: 'qua 25/11 · 14:15' })
+    const res = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+    expect(res.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
   })
 })

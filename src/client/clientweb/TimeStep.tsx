@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, CatalogProfessional, EmptyDay, PickPage, PickQuery, PickResult, PickWhen, Slot, SlotsResult } from './api'
 import { AskTimeSheet } from './AskTimeSheet'
 import { CalendarSheet } from './CalendarSheet'
@@ -47,6 +47,8 @@ export function TimeStep({
   professionals = [],
   preferredProfessionalId = null,
   onPreferredProfessionalChange,
+  selectedSlotId,
+  lead = null,
 }: {
   catalog: Catalog
   /** Linha por baixo do título: serviço e duração. */
@@ -66,6 +68,10 @@ export function TimeStep({
   /** null = Sem preferência. */
   preferredProfessionalId?: string | null
   onPreferredProfessionalChange?: (id: string | null) => void
+  /** DEC-231 (remarcar num passo): definido (mesmo null) = as horas são escolhas marcáveis. */
+  selectedSlotId?: string | null
+  /** Bloco antes de «Quem prefere?» (p. ex. hora atual e nova ao remarcar). */
+  lead?: ReactNode
 }) {
   const [when, setWhen] = useState<PickWhen | null>(initialWhen)
   const [requestedTime, setRequestedTime] = useState<string | null>(null)
@@ -167,6 +173,7 @@ export function TimeStep({
   return (
     <main className="cw-main cw-flush">
       <p className="cw-muted cw-margin">{subtitle}</p>
+      {lead}
       {showPref && (
         <div className="cw-pref cw-margin">
           <p className="cw-pref-label" id="cw-pref-label">
@@ -283,7 +290,13 @@ export function TimeStep({
           </h2>
           <div className="cw-times cw-times-pick">
             {shown.map((s) => (
-              <button key={s.id} type="button" className="cw-time" onClick={() => onPick(s)}>
+              <button
+                key={s.id}
+                type="button"
+                className={`cw-time${selectedSlotId === s.id ? ' is-on' : ''}`}
+                aria-pressed={selectedSlotId !== undefined ? selectedSlotId === s.id : undefined}
+                onClick={() => onPick(s)}
+              >
                 {s.time}
               </button>
             ))}
@@ -320,7 +333,12 @@ export function TimeStep({
               return (
                 <div key={s.id} className="cw-rail-item" data-time={s.time} data-first={first ? part : undefined}>
                   <span className="cw-rail-head">{first ? PART_LABEL[part] : ''}</span>
-                  <button type="button" className="cw-time" onClick={() => onPick(s)}>
+                  <button
+                    type="button"
+                    className={`cw-time${selectedSlotId === s.id ? ' is-on' : ''}`}
+                    aria-pressed={selectedSlotId !== undefined ? selectedSlotId === s.id : undefined}
+                    onClick={() => onPick(s)}
+                  >
                     {s.time}
                   </button>
                 </div>
