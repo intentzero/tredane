@@ -1,0 +1,77 @@
+---
+title: Pedir sinal por Pix para reservar o horário
+description: Como conectar a conta Woovi da clínica, ligar o sinal, escolher valor, prazo e regras de cancelamento, e dispensar o sinal de uma cliente.
+papel: [responsavel, equipe]
+telas: [TEL-09, TEL-11]
+jornadas: [JRN-16]
+estado: proposto
+draft: true
+revisado: 2026-12-05
+sidebar:
+  order: 8
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando a clínica quer que a cliente pague um sinal por Pix para garantir o horário. O sinal é opcional. Só a responsável altera estas regras; a atendente só dispensa o sinal de uma cliente.
+
+<Aside>
+O sinal é um Pix que a cliente paga para o horário deixar de ficar livre. **Até pagar, o horário continua disponível** para outras pessoas. O dinheiro vai direto para a conta da clínica.
+</Aside>
+
+## Conectar a conta Woovi
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span>, abra <span class="ui">Recebimento de sinais</span>.
+2. Cole o App ID completo da Woovi e toque em <span class="ui">Conectar conta</span>. Não compartilhe esse código com ninguém.
+3. O painel confirma: «Conta Woovi conectada. O dinheiro vai direto para a clínica.»
+
+</Steps>
+
+Para trocar de conta, toque em <span class="ui">Desconectar conta</span> e conecte a nova. As cobranças já feitas ficam no histórico.
+
+## Ligar o sinal e escolher as regras
+
+<Steps>
+
+1. Ligue <span class="ui">Pedir sinal ao agendar</span>.
+2. Em **Valor do sinal (toda a clínica)**, escolha valor fixo em reais ou percentual. Em %, o sistema calcula sobre o preço do serviço. O valor é um só para a clínica inteira.
+3. Escolha o **Prazo para a cliente pagar o sinal**. O padrão é 30 minutos; cobranças já enviadas mantêm o prazo original.
+4. Se quiser, defina a **Antecedência mínima do agendamento** (ex.: 2 h). Só aparecem horários com pelo menos essa margem.
+5. Em **Se cancelar ou remarcar depois de pagar**, escolha:
+   - **Aplica no próximo horário:** o valor fica como crédito, sem devolver o Pix. Defina a janela para cancelar ou remarcar com crédito (ex.: 36 h antes);
+   - **Não devolve:** o sinal fica com a clínica.
+6. Confira a prévia **Texto que a cliente vê** (agendamento, reagendamento e cancelamento) e toque em <span class="ui">Salvar regras do sinal</span>.
+
+</Steps>
+
+Esse texto também entra na resposta sobre remarcar e cancelar. As regras de atraso e falta ficam no [Assistente](/clinica/assistente/).
+
+Desligar o sinal guarda as regras: ao ligar de novo, valor, prazo e política voltam a aparecer.
+
+## Dispensar o sinal de uma cliente
+
+Para uma cliente frequente ou indicada pela responsável:
+
+<Steps>
+
+1. Abra o Contato da cliente (na conversa ou em Clientes).
+2. Ligue <span class="ui">Dispensar sinal nesta cliente</span> e escolha o motivo: Cliente frequente, Indicação da owner ou Outro.
+3. Toque em <span class="ui">Salvar isenção</span>. O Contato passa a mostrar **Sinal dispensado** e o Agendar confirma sem pedir Pix.
+
+</Steps>
+
+A isenção não cancela cobranças já enviadas nem muda as regras da clínica.
+
+## O que pode dar errado
+
+- **«Sem conta conectada»:** sem conta não dá para enviar cobrança. A atendente ainda pode confirmar sem sinal, com motivo, ou dispensar o sinal no Contato.
+- **«Credencial revogada»:** conecte a conta de novo.
+
+## Relacionados
+
+- [Marcar um horário](/agenda/marcar-horario/)
+- [Etapas do Acompanhar](/acompanhar/etapas/)

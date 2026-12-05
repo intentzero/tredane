@@ -1,0 +1,46 @@
+---
+title: Marcar um horário pela Agenda
+description: Como marcar, ou mandar o link da agenda, a partir da Agenda ou de uma conversa, com variantes e combos.
+papel: [equipe, responsavel]
+telas: [TEL-04, TEL-05]
+jornadas: [JRN-03]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 1
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando a equipe quer marcar por conta própria, por exemplo depois de combinar pelo telefone. Para a cliente escolher sozinha, a IA já envia o botão «Abrir agenda» no WhatsApp.
+
+<Steps>
+
+1. Na Agenda toque em <span class="ui">Agendar</span> num horário com lugar livre, ou, na conversa, em <span class="ui">Agendar</span> no cabeçalho.
+2. Se começou pela Agenda, escolha a cliente em <span class="ui">Cliente</span>. A partir da conversa ela já vem preenchida.
+3. Escolha o **Serviço**. Se ele tem variantes para os dois públicos, escolha <span class="ui">Para quem</span> (Feminino ou Masculino) e depois as variantes.
+4. Se o serviço tiver combos, um toque em <span class="ui">Atalho de pacote</span> marca todas as variantes do combo. O preço do combo aparece como «Combo aplicado», com a economia.
+5. Escolha a profissional (ou <span class="ui">Qualquer</span>), o dia e o horário.
+6. Toque em <span class="ui">Revisar agendamento</span> e confira.
+
+</Steps>
+
+## Marcar já ou deixar a cliente escolher
+
+Na revisão de uma conversa aparecem duas opções:
+
+- **Marcar já:** a equipe marca agora e o horário fica ocupado na agenda.
+- **Enviar link de agenda:** a cliente escolhe o dia e a hora na página e confirma lá. Nada fica reservado antes.
+
+Sem conversa ligada, o horário é marcado direto e a cliente não recebe aviso pelo WhatsApp.
+
+<Aside type="note" title="Serviço com sinal">
+O horário só é reservado quando o Pix for pago; até lá continua livre para outras pessoas. Para enviar o sinal, abra o Agendar a partir da conversa.
+</Aside>
+
+## O que pode dar errado
+
+- **«Esse horário acabou de ser ocupado. Nada foi reservado.»:** outra pessoa marcou antes. Escolha outro horário.
+- **«A janela de 24 h está fechada»:** o aviso ou o link não podem ser enviados pelo WhatsApp agora. Veja [mensagem fora da janela](/conversas/fora-da-janela-de-24h/).

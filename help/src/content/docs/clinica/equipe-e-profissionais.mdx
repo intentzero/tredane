@@ -1,0 +1,77 @@
+---
+title: Convidar a equipe e dar acesso às profissionais
+description: Como convidar atendentes e responsáveis, ligar quem executa serviços à ficha de profissional e o que cada papel vê no painel.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-13]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 6
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando alguém novo vai usar o painel: uma atendente, outra responsável ou uma profissional que só precisa ver a agenda dela. Só a responsável faz isso.
+
+## Convidar uma pessoa
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span>, abra <span class="ui">Equipe</span> e toque em <span class="ui">Convidar pessoa</span>.
+2. Escolha o papel: <span class="ui">Atendente</span> ou <span class="ui">Responsável</span>.
+3. Digite o e-mail da pessoa e toque em <span class="ui">Enviar convite</span>.
+4. A pessoa recebe um e-mail com um link válido por 7 dias. Enquanto ela não aceita, o convite aparece em pendentes, onde dá para <span class="ui">Reenviar convite</span> ou <span class="ui">Cancelar convite</span>.
+
+</Steps>
+
+Ao reenviar, o link anterior deixa de valer. Quando a pessoa aceita, ela entra com o código enviado ao e-mail, como em [Entrar no painel](/comecar/entrar-e-escolher-clinica/).
+
+## Dar acesso a uma profissional
+
+A profissional não é um papel do convite. Primeiro ela entra como membro da Equipe; depois você liga a conta dela à ficha de profissional.
+
+<Steps>
+
+1. Convide a pessoa como <span class="ui">Atendente</span> e espere ela aceitar.
+2. Na lista da Equipe, toque no ⋮ ao lado do nome dela e em <span class="ui">Também executa serviços…</span>. Abre a ficha em Profissionais.
+3. Em <span class="ui">Membro da Equipe</span>, confira que a pessoa certa está escolhida.
+4. Decida o interruptor <span class="ui">Também atende no WhatsApp</span>:
+   - **ligado:** a conta continua de atendente e também aparece como profissional na agenda;
+   - **desligado:** a conta passa a ser só de profissional.
+5. Salve a ficha.
+
+</Steps>
+
+Uma responsável que também executa serviços faz o mesmo caminho e continua responsável.
+
+## O que cada papel vê
+
+| Papel | O que pode fazer |
+|---|---|
+| **Responsável** | Tudo o que a atendente faz, e ainda configura a clínica, convida pessoas, muda papéis e remove acessos. A clínica fica sempre com pelo menos uma responsável. |
+| **Atendente** | Atende conversas, marca e remarca horários e vê clientes. Não entra em Clínica nem convida pessoas. |
+| **Profissional** | Vê o dia inteiro da agenda, com a coluna dela em destaque. Marca [Chegou ou Não veio](/agenda/marcar-presenca/) nos horários dela e [bloqueia o próprio horário](/agenda/bloquear-meu-horario/). Não vê conversas nem marca horários. |
+
+O papel de cada pessoa aparece na Equipe e na lista de clínicas de quem pertence a mais de uma.
+
+## Mudar papel ou remover acesso
+
+No ⋮ do membro: <span class="ui">Tornar responsável</span>, <span class="ui">Tornar atendente</span> ou <span class="ui">Remover acesso</span>. A pessoa removida deixa de ver a clínica.
+
+<Aside>
+Quem escolhe os papéis é sempre a responsável. A mudança vale na próxima vez que a pessoa abrir a clínica.
+</Aside>
+
+## O que pode dar errado
+
+- **«Convite criado e ficou pendente, mas o e-mail não saiu»:** toque em <span class="ui">Reenviar</span>. Os reenvios têm intervalo e limite; se acabarem, fale com o suporte.
+- **O link expirou:** reenvie o convite; vale mais 7 dias.
+- **A pessoa não aparece em Membro da Equipe na ficha:** ela ainda não aceitou o convite, ou já está ligada a outra ficha.
+
+## Relacionados
+
+- [Lista de configuração da responsável](/comecar/checklist-da-responsavel/)
+- [Entrar no painel e escolher a clínica](/comecar/entrar-e-escolher-clinica/)

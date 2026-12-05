@@ -1,0 +1,43 @@
+---
+title: Encontrar uma cliente e ver a ficha
+description: Como buscar uma cliente por nome ou telefone, filtrar a lista e o que a ficha mostra sobre horários e conversas.
+papel: [responsavel, equipe]
+telas: [TEL-12]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando precisa ver os dados de uma cliente sem abrir a conversa: o próximo horário, as visitas anteriores ou para marcar um horário.
+
+<Steps>
+
+1. Abra <span class="ui">Clientes</span>.
+2. Digite em **Buscar nome ou telefone**, ou use os filtros: <span class="ui">Todas</span>, <span class="ui">Com horário</span>, <span class="ui">Sem horários</span> e <span class="ui">Bloqueadas</span>.
+3. Toque na cliente para abrir a ficha.
+
+</Steps>
+
+A lista mostra o próximo horário de cada uma ou, se não houver, a última visita. As clientes aparecem aqui quando escrevem pelo WhatsApp ou são marcadas na agenda.
+
+## O que a ficha mostra
+
+A ficha é a mesma do Contato na conversa:
+
+- **Situação** da conversa: quem está atendendo ou «Ninguém assumiu»;
+- **Próximo horário**;
+- **Horários** e **Anteriores**;
+- **Outras conversas** com a clínica;
+- o telefone, que se mostra ou se esconde com <span class="ui">Mostrar telefone</span> / <span class="ui">Ocultar telefone</span>.
+
+Ações rápidas: <span class="ui">Agendar</span>, <span class="ui">Abrir conversa</span> e, no menu ⋮, <span class="ui">Ver no Acompanhamento</span>.
+
+## Relacionados
+
+- [Marcar um horário](/agenda/marcar-horario/)
+- [Bloquear ou excluir um contato](/clientes/bloquear-ou-excluir/)

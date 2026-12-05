@@ -1,0 +1,95 @@
+---
+title: Ligar o atendimento automático e ensinar as respostas da clínica
+description: Como ligar ou desligar a resposta automática no WhatsApp, cadastrar localização, regras e perguntas frequentes, e limitar excessos.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-15]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 7
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Na configuração da clínica, e sempre que mudar preço, endereço, regra de atraso ou uma resposta que a cliente pergunta muito. Tudo fica em <span class="ui">Clínica</span> → <span class="ui">Assistente</span>.
+
+## Atendimento automático no WhatsApp
+
+No topo do Assistente há o interruptor <span class="ui">Atendimento automático no WhatsApp</span>.
+
+| Estado | O que acontece |
+|---|---|
+| **Ligado** | Responde sozinha com o que você cadastrou: preços, horário, localização e respostas da clínica. Para marcar, remarcar ou cancelar, envia o botão «Abrir agenda». |
+| **Desligado** | Nada sai sozinho. A equipe responde tudo e envia o link da agenda pelo painel. |
+
+O atendimento automático **não marca, não remarca e não cancela** pelo chat; ele informa e envia o botão. As mensagens não ficam guardadas pelo provedor de IA nem são usadas para treinar modelos.
+
+A qualquer momento a equipe pode [assumir uma conversa](/conversas/assumir-conversa/) e depois [devolver à IA](/conversas/devolver-a-ia/).
+
+## Respostas da clínica
+
+Toque em <span class="ui">Respostas da clínica</span>. A linha mostra «Sem link de localização» enquanto o link não estiver preenchido.
+
+### Localização e regras
+
+<Steps>
+
+1. Em <span class="ui">Localização: link da localização Google</span>, cole o link do Google Maps (de preferência o curto, `maps.app.goo.gl`). Ele é enviado quando a cliente pede o endereço.
+2. Em <span class="ui">Regras gerais de remarcação e cancelamento</span>, escreva aviso prévio, atrasos e faltas. Ex.: «Avise com 24 h de antecedência. Atrasos acima de 15 minutos podem perder o horário.»
+3. Toque em <span class="ui">Salvar localização e regras</span>.
+
+</Steps>
+
+Abaixo dos campos, a prévia «Como a cliente recebe "Remarcar e cancelar"» mostra a mensagem como ela sai.
+
+<Aside>
+Se a clínica cobra sinal, os prazos e o que acontece com o dinheiro ficam em **Recebimento de sinais** e entram primeiro nessa resposta. Aqui escreva só atrasos e faltas, sem repetir os prazos. Sem regras cadastradas, a pergunta passa para a equipe.
+</Aside>
+
+### Perguntas frequentes
+
+Para o que a cliente pergunta e não está no cadastro (estacionamento, formas de pagamento, acompanhante…):
+
+<Steps>
+
+1. Toque em <span class="ui">Nova pergunta</span>.
+2. Em **Pergunta**, escreva do jeito que a cliente costuma perguntar. Ex.: «Tem estacionamento?»
+3. Escolha uma **Categoria** ou crie uma em <span class="ui">Nova</span>.
+4. Escreva a resposta como a clínica a diria no WhatsApp.
+5. Deixe <span class="ui">Publicar agora</span> ligado para a assistente já usar a resposta, ou desligado para guardar como rascunho (só a equipe vê).
+6. Toque em <span class="ui">Criar e publicar</span> ou <span class="ui">Criar pergunta</span>.
+
+</Steps>
+
+Cabem até 15 respostas publicadas ao mesmo tempo. Não crie perguntas sobre sinal, remarcação ou cancelamento: o painel avisa que esses assuntos já são respondidos pelo Recebimento e pelas regras acima.
+
+## Proteções: limitar excessos
+
+Em <span class="ui">Proteções</span>, o interruptor <span class="ui">Limitar excessos</span> trava quem tenta conversar ou marcar em excesso. Não afeta o que a equipe faz à mão nem desmarca nada. Recomendamos deixar ligado; desligado, a clínica fica sem teto próprio e só vale o limite da plataforma.
+
+Os números já vêm preenchidos. Para mudar, toque em <span class="ui">Personalizar os 6 limites</span>:
+
+| Limite | O que conta |
+|---|---|
+| **Janela (horas)** | O período em que os limites contam. |
+| **Respostas automáticas por cliente** | Respostas da IA a uma mesma cliente na janela. |
+| **Marcações e mudanças por cliente** | Pela agenda online, na janela. |
+| **Marcações à frente por cliente** | Horários futuros antes de marcar mais um pela agenda online. Remarcar não conta. |
+| **Sinais Pix por pagar por cliente** | Cobranças à espera de pagamento. Só conta serviços com sinal. |
+| **Marcações e mudanças na clínica** | Total da clínica na janela. |
+
+Toque em <span class="ui">Salvar números</span>.
+
+## O que pode dar errado
+
+- **«Link da localização inválido»:** use um link que comece por `https://`.
+- **«Confira as regras gerais e tente de novo»:** as regras repetem ou contradizem o que está no Recebimento de sinais. Deixe os prazos só lá.
+- **A cliente perguntou algo que não está cadastrado:** a assistente tenta responder com o que você cadastrou; se não conseguir, avisa a cliente e alerta a equipe. Se a pergunta se repete, cadastre-a em Perguntas frequentes.
+
+## Relacionados
+
+- [Lista de configuração da responsável](/comecar/checklist-da-responsavel/)
+- [Precisa de alguém](/conversas/precisa-de-alguem/)

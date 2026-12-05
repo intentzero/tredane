@@ -1,0 +1,61 @@
+---
+title: Cadastrar salas e equipamentos
+description: Como cadastrar salas e equipamentos, quantas clientes a sala atende ao mesmo tempo, o modo de atendimento e como fechar ou desativar uma sala.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-15]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 2
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Na configuração da clínica, antes dos serviços. A sala é onde o atendimento acontece; o serviço diz em quais salas pode ser feito.
+
+## Cadastrar uma sala
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span> → <span class="ui">Salas e equipamentos</span>, toque em <span class="ui">Adicionar sala</span>.
+2. Em **Tipo**, escolha <span class="ui">Sala</span> ou <span class="ui">Equipamento</span>.
+3. Dê um nome (ex.: «Sala com laser»).
+4. Em **Atende ao mesmo tempo**, diga quantas pessoas a sala atende juntas, de 1 a 50. Com 1, a sala atende uma pessoa de cada vez.
+5. Com mais de 1, escolha o **Modo de atendimento** e, se quiser, ligue **Mesmo sexo neste horário** (abaixo).
+6. Em **Serviços feitos aqui**, marque os serviços. Isso muda «Onde acontece» no serviço.
+7. Toque em <span class="ui">Salvar</span>.
+
+</Steps>
+
+## Sala compartilhada
+
+| Modo | Como funciona |
+|---|---|
+| **Cada profissional com a sua cliente** | Cada profissional ocupa só a si. A sala recusa quando chega à capacidade. |
+| **Uma profissional para todas** | A mesma profissional atende várias clientes nesta sala, até a capacidade. Ela não fica noutra sala no mesmo horário. |
+
+**Mesmo sexo neste horário:** ligado, o horário fica com o sexo da primeira marcação feminina ou masculina. Só a responsável pode permitir os dois naquele horário, na Agenda.
+
+Em <span class="ui">Mais</span>, a **Frase para a confirmação pelo WhatsApp** (opcional) entra na confirmação dos horários nesta sala. Ex.: «O espaço de bronzeamento é compartilhado.» Não diga quantas vagas restam.
+
+<Aside>
+Salas e equipamentos não têm horário próprio: ficam livres sempre que não houver marcação ou fechamento. Para fechar uma sala por um período (manutenção, por exemplo), use <span class="ui">Fechar esta sala</span>.
+</Aside>
+
+## Desativar ou excluir
+
+- <span class="ui">Desativar</span> tira a sala de novos agendamentos e mantém o histórico. Se houver horários futuros nela, você escolhe para cada um: remanejar para outra sala livre (o painel sugere) ou manter. Nada é cancelado sozinho.
+- **Excluir** só é possível se a sala nunca teve compromissos. Não dá para desfazer.
+
+## O que pode dar errado
+
+- **«Não é possível excluir: um serviço exige esta sala ou equipamento»:** mude o serviço antes.
+- **«Alguns serviços ficaram sem recurso ativo…»:** esses serviços deixam de oferecer novos horários. Escolha outra sala no serviço ou «Sem espaço definido».
+
+## Relacionados
+
+- [Cadastrar serviços](/clinica/servicos/)
+- [Cadastrar profissionais](/clinica/profissionais/)

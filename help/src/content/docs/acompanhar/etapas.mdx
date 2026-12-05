@@ -1,0 +1,48 @@
+---
+title: Entender as etapas do Acompanhamento
+description: O que significa cada etapa do quadro e como uma cliente passa de uma para outra.
+papel: [equipe, responsavel]
+telas: [TEL-03, M-83]
+jornadas: [JRN-03, JRN-04]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Para ver, de relance, em que ponto está cada cliente. Abra a aba <span class="ui">Acompanhar</span>.
+
+## As etapas
+
+Cada etapa tem uma cor, sempre com o nome e a contagem ao lado.
+
+| Etapa | O que significa |
+| --- | --- |
+| **Novo contato** | Chegou uma conversa nova. |
+| **Em atendimento** | A conversa está andando. Um selo **Aguardando Pix** aparece quando há sinal por pagar. |
+| **Agendado** | Há um horário futuro confirmado. |
+| **Concluído** | O horário passou e a cliente estava confirmada. |
+| **Perdido** | A cliente desistiu ou a conversa terminou sem horário. |
+
+## Como a etapa muda
+
+A etapa muda sozinha, conforme o atendimento:
+
+- Marcou um horário: vai para **Agendado**.
+- Cancelou o último horário futuro: volta para **Em atendimento**.
+- O horário passou: vai para **Concluído**.
+- A cliente se despediu («tchau», «era só isso») ou a equipe encerrou a conversa, sem horário futuro: vai para **Perdido**. Com horário futuro, continua em **Agendado**.
+
+Cada cliente aparece no máximo uma vez em **Perdido**. Se ela voltar a conversar ou marcar um horário, o cartão sai de Perdido.
+
+<Aside type="note">
+Para marcar como perdida à mão, use o menu **⋮** da conversa → <span class="ui">Marcar como perdida</span>.
+</Aside>
+
+## Abrir um contato
+
+Toque no cartão para ver a etapa, o próximo compromisso e o histórico de etapas. Use <span class="ui">Buscar contato</span> e o filtro por profissional para encontrar alguém.

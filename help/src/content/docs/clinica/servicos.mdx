@@ -1,0 +1,80 @@
+---
+title: Cadastrar serviços, opções e combos
+description: Como cadastrar um serviço com preço e duração, opções (zonas, tipos), quem faz, onde acontece, combos e as palavras que a cliente usa.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-15]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 4
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Na configuração da clínica e sempre que mudar preço, duração ou quem faz um procedimento. A assistente e a agenda usam só o que está aqui. Antes, cadastre [horário](/clinica/horario-e-folgas/), [salas](/clinica/salas-e-equipamentos/) e [profissionais](/clinica/profissionais/); dá para voltar depois.
+
+## Cadastrar um serviço
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span> → <span class="ui">Serviços</span>, toque em <span class="ui">Adicionar serviço</span>.
+2. Escreva o **Nome no catálogo** e, em **Também chamam de**, outros nomes que as clientes usam.
+3. Em **Como a cliente escolhe**, escolha:
+   - **Só um:** sempre o mesmo preço e a mesma duração. Preencha **Duração (min)** e **Preço (opcional)**;
+   - **Uma opção:** a cliente escolhe uma opção por visita (ex.: tipo de massagem);
+   - **Várias juntas:** a cliente junta opções na mesma visita; preço e tempo somam (ex.: zonas de depilação).
+4. Em **Quem faz**, toque nas profissionais que fazem o serviço.
+5. Em **Onde acontece** (obrigatório), escolha as salas possíveis ou **Sem espaço definido**. A marcação nova ocupa a primeira sala livre da lista.
+6. Confira o quadro **Como fica na agenda** e a lista **Pronto para atender**. Os itens com aviso trazem um atalho para corrigir.
+7. Se quiser, ajuste **Intervalo** (tempo livre depois do atendimento), **Dias e horas** em que o serviço pode ser feito, **Explicação para a IA** e **Equipamento**.
+8. Toque em <span class="ui">Salvar serviço</span>.
+
+</Steps>
+
+<Aside>
+Na **Explicação para clientes**, escreva só o que a IA pode dizer sobre o serviço. Não escreva promessas de resultado.
+</Aside>
+
+## Opções: nome, público, tempo e preço
+
+Com **Uma opção** ou **Várias juntas**, diga como se chama cada opção, no singular e no plural (ex.: «zona» e «zonas»). Para cada opção:
+
+- **Nome** e **Também chamam de**;
+- **Para quem, tempo e preço:** Feminino, Masculino ou Todos, com minutos e preço;
+- explicação opcional para a IA.
+
+Na mesma visita não se mistura feminino com masculino; «Todos» serve para os dois. Para mudar várias de uma vez, use <span class="ui">Mudar todos…</span> e <span class="ui">Aplicar a todas</span>.
+
+## Combos
+
+Em serviços com **Várias juntas**, toque em <span class="ui">Criar combo</span> para vender um conjunto de opções por um preço fechado:
+
+1. Dê o **Nome do combo** e escolha **Para quem**.
+2. Marque as opções que entram.
+3. Defina o **Preço do combo**. O painel mostra a **Economia** em relação à soma das opções e avisa se o combo não sair mais barato.
+
+Ao marcar, a equipe vê o combo como atalho de pacote.
+
+## O que a IA reconhece
+
+Em Serviços, abra <span class="ui">O que a IA reconhece</span> para ver cada nome do catálogo com as palavras que a cliente pode usar para ele. A resposta à cliente usa sempre o nome do catálogo. Toque em <span class="ui">Editar</span> para acrescentar palavras.
+
+## Desativar ou apagar
+
+- Desmarque **Serviço ativo** para tirar o serviço de novos agendamentos. O histórico fica.
+- **Apagar serviço** só aparece para serviços que nunca tiveram marcações, Pix ou proposta. Não dá para desfazer.
+
+## O que pode dar errado
+
+- **«Nenhuma profissional escolhida: ninguém recebe este serviço»:** escolha ao menos uma em Quem faz.
+- **«Falta dizer onde acontece»:** escolha uma sala ou Sem espaço definido.
+- **Opção sem preço:** preencha o preço de cada opção ativa.
+- **O serviço não aparece para marcar:** abra [Conferir](/clinica/conferir/) para ver o que falta.
+
+## Relacionados
+
+- [Conferir se a clínica está pronta](/clinica/conferir/)
+- [Marcar um horário](/agenda/marcar-horario/)
