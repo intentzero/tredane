@@ -44,8 +44,30 @@ export function isWaitingOnTeam(c: InboxConversation): boolean {
   return c.status !== 'closed' && c.lastMessageDirection === 'inbound' && c.lastMessageAt != null
 }
 
+/** Responsável «IA» do atendimento automático (mesmo id do servidor, `AI_ACTOR_ID`). */
+export const AI_ASSIGNEE_ID = 'system:ai-autodraft'
+
+/** DEC-230 (4): a IA está a atender — etiqueta da linha, não grupo. */
+export function isAiAttending(c: InboxConversation): boolean {
+  return c.status !== 'closed' && c.assigneeClerkUserId === AI_ASSIGNEE_ID && c.needsPerson !== true
+}
+
+/** DEC-230 (1): minutos de horário aberto até a espera ficar em âmbar. */
+export const WAIT_ALERT_MINUTES = 15
+
 /**
- * «espera há N» — formato curto (Em aberto na DEC-162; proposta: min, h, d).
+ * DEC-230 (1): a espera só fica em âmbar quando completa 15 min de horário
+ * aberto da clínica. O servidor manda o instante (`waitAlertAt`); resposta
+ * antiga sem o campo cai para 15 min corridos.
+ */
+export function isWaitOverdue(c: InboxConversation, now = Date.now()): boolean {
+  if (!isWaitingOnTeam(c)) return false
+  if (c.waitAlertAt !== undefined) return c.waitAlertAt != null && now >= c.waitAlertAt
+  return now - (c.lastMessageAt as number) >= WAIT_ALERT_MINUTES * 60_000
+}
+
+/**
+ * «espera há N» — formato curto: min, h, d (DEC-230 fecha o ponto da DEC-162).
  */
 export function waitingLabel(since: number, now = Date.now()): string {
   const min = Math.max(0, Math.floor((now - since) / 60_000))

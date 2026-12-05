@@ -5,6 +5,8 @@
  *
  * Confirmado (Paulo, Agenda sem «Livre»): a lista não inclui cartões de
  * horário livre — só compromissos (e blocos de sala); o FAB cobre Agendar.
+ * Revisto pela DEC-230 (3): com uma só profissional escolhida, os blocos livres
+ * dela entram na lista (`free`), mas só num dia que já tem marcações (M-59 não muda).
  */
 import type { AgendaAppointmentItem } from '../../api'
 
@@ -23,6 +25,23 @@ export type DayEntry =
       items: AgendaAppointmentItem[]
     }
   | { kind: 'now'; key: string; startsAt: number }
+  | {
+      kind: 'free'
+      key: string
+      startsAt: number
+      endsAt: number
+      professionalId: string
+      professionalName: string
+    }
+
+/** Bloco livre de uma profissional (vem de `freeSlotsOfDay`). */
+export type DayFreeBlock = {
+  key: string
+  professionalId: string
+  professionalName: string
+  startsAt: number
+  endsAt: number
+}
 
 function peakOf(items: AgendaAppointmentItem[], from: number, to: number): number {
   let peak = 0
@@ -39,6 +58,7 @@ export function buildDayEntries(
   items: AgendaAppointmentItem[],
   roomCapacity: ReadonlyMap<string, number>,
   now: number | null,
+  free: readonly DayFreeBlock[] = [],
 ): DayEntry[] {
   const entries: DayEntry[] = []
   const byRoom = new Map<string, AgendaAppointmentItem[]>()
@@ -77,6 +97,10 @@ export function buildDayEntries(
       clusterEnd = Math.max(clusterEnd, it.occupiesUntil, it.endsAt)
     }
     flush()
+  }
+  // DEC-230 (3): livres só entre marcações reais — dia vazio continua sem cartões «Livre».
+  if (entries.length > 0) {
+    for (const f of free) entries.push({ kind: 'free', ...f, key: `free:${f.key}` })
   }
   entries.sort((a, b) => a.startsAt - b.startsAt || a.key.localeCompare(b.key))
   if (now != null && entries.length > 0) {

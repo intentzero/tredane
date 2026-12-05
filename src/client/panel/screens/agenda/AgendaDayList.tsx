@@ -15,6 +15,8 @@ type Props = {
   now: number
   onOpen: (id: string) => void
   onSchedule?: () => void
+  /** DEC-230 (3): «+ Marcar» num bloco livre (profissional e início preenchidos). */
+  onScheduleAt?: (startsAt: number, professionalId: string) => void
   onOpenHold: (hold: ScheduleHold) => void
   /** DEC-205: quem pode marcar chegada; se houver id, só nessa coluna. */
   attendanceForProfessionalId?: string | null
@@ -81,6 +83,15 @@ function AptCard({
   )
 }
 
+/** «2 h», «45 min», «5 h 20». */
+export function durationLabel(ms: number): string {
+  const min = Math.round(ms / 60_000)
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m === 0 ? `${h} h` : `${h} h ${m}`
+}
+
 /** Lista cronológica do dia no celular (M-06 + sala compartilhada, DEC-059). */
 export function AgendaDayList({
   entries,
@@ -90,6 +101,7 @@ export function AgendaDayList({
   now,
   onOpen,
   onSchedule,
+  onScheduleAt,
   onOpenHold,
   attendanceForProfessionalId = null,
   canMarkAttendance = false,
@@ -137,7 +149,7 @@ export function AgendaDayList({
         </section>
       ) : null}
 
-      {/* Dia vazio / buracos: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). */}
+      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Livres só com uma profissional (DEC-230). */}
       {entries.length === 0 ? null : (
         <ol className="agenda-rows" aria-label="Horários do dia">
           {resolved.length >= 2 ? (
@@ -162,6 +174,32 @@ export function AgendaDayList({
                 <li key={e.key} className="agenda-row agenda-row--now" aria-label="Agora">
                   <span className="agenda-now-line" aria-hidden="true" />
                   <span className="agenda-now-label">Agora {formatSlotTime(now, timezone)}</span>
+                </li>
+              )
+            }
+            if (e.kind === 'free') {
+              const span = `${formatSlotTime(e.startsAt, timezone)}–${formatSlotTime(e.endsAt, timezone)}`
+              const dur = durationLabel(e.endsAt - e.startsAt)
+              return (
+                <li key={e.key} className="agenda-row">
+                  <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
+                  {onScheduleAt ? (
+                    <button
+                      type="button"
+                      className="agenda-free"
+                      aria-label={`Livre ${span}, ${dur}, ${e.professionalName}. Marcar nesse horário`}
+                      onClick={() => onScheduleAt(e.startsAt, e.professionalId)}
+                    >
+                      <span>
+                        Livre {span} · {dur}
+                      </span>
+                      <strong>+ Marcar</strong>
+                    </button>
+                  ) : (
+                    <span className="agenda-free agenda-free--static">
+                      Livre {span} · {dur}
+                    </span>
+                  )}
                 </li>
               )
             }

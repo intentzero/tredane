@@ -59,4 +59,11 @@ describe('lista do dia', () => {
     expect(initialsOf('Maria Souza')).toBe('MS')
     expect(shortName('Dr. Tiago')).toBe('Tiago')
   })
+
+  it('DEC-230: livres de uma profissional entram por hora, só num dia com marcações', () => {
+    const free = [{ key: 'p1:x', professionalId: 'p1', professionalName: 'Bruna', startsAt: BASE + 2 * H, endsAt: BASE + 4 * H }]
+    const withApt = buildDayEntries([apt('a', 0, 1, null), apt('b', 5, 1, null)], new Map(), null, free)
+    expect(withApt.map((e) => e.kind)).toEqual(['apt', 'free', 'apt'])
+    expect(buildDayEntries([], new Map(), null, free)).toEqual([])
+  })
 })

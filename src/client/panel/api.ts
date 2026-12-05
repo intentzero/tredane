@@ -2482,6 +2482,8 @@ export type InboxConversation = {
   reviewFlaggedAt?: number | null
   reviewFlaggedSource?: 'client' | 'staff' | 'auto' | null
   reviewFlagReason?: string | null
+  /** DEC-230 (1): a espera fica em âmbar a partir deste instante (15 min de horário aberto). */
+  waitAlertAt?: number | null
   contact: InboxContact
 }
 
