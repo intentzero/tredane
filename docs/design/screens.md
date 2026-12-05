@@ -104,6 +104,8 @@ Cada linha liga um mock a sua especificação. **A especificação manda:** em c
 
 ## Explorações de paleta
 
+**Confirmação de presença, Confirmado (Paulo, 05/12/2026, «Sim, implementa», DEC-231):** [fontes do canvas e diferenças para o implementado](presenca/README.md). Ilustra TEL-04 (estado no cartão do dia), TEL-06 (secção «Presença»), a mensagem no WhatsApp e o cartão de configuração em Clínica › Assistente. Sem preview PNG; a referência visual é o canvas.
+
 **Painel, Confirmado (Paulo, 16/11/2026, «gostei, implementa»):** [mock de paleta do app](paleta-app/PaletaApp.html) e [nota de escopo](paleta-app/README.md). Ilustra TEL-01 Conversas (JRN-01/02, REQ-010–018) em desktop e celular; os tokens v0.10.1 incluem ajuste **Proposto** do coral após feedback de 17/11/2026. Não substitui mocks funcionais nem critérios de aceite. A validação dos percursos reais em todas as telas continua **Em aberto**.
 
 | Arquivo | Estado e origem | O que mostra | Critérios |

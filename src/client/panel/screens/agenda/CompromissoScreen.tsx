@@ -16,6 +16,7 @@ import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, formatLongDate, formatSlotTime } from './format'
 import { friendlyError } from '../../copy/errors'
+import { PresenceSection } from './PresenceSection'
 
 type Props = {
   tenantId: string
@@ -363,6 +364,24 @@ export function CompromissoScreen({
             </div>
           ) : null}
         </dl>
+
+        {mode === 'view' ? (
+          <PresenceSection
+            tenantId={tenantId}
+            appointmentId={appointmentId}
+            api={api}
+            generation={generation}
+            presence={detail.presence}
+            startsAt={detail.startsAt}
+            hasConversation={detail.conversationId != null}
+            timezone={timezone}
+            canAct={canChange}
+            onChanged={(presence) => {
+              setDetail((d) => (d ? { ...d, presence } : d))
+              onChanged?.()
+            }}
+          />
+        ) : null}
 
         {paidSignal ? (
           <div className="inbox-notice" role="status" style={{ margin: '0 16px' }}>

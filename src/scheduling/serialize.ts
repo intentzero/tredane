@@ -90,6 +90,7 @@ function serializeListItem(item: AppointmentListItem, professionalView = false) 
     durationAdjusted: item.durationAdjusted,
     bookedByAi: item.bookedByAi,
     attendance: item.attendance ?? null,
+    presence: item.presence ?? null,
   }
 }
 
@@ -121,6 +122,7 @@ export function serializeAppointmentDetail(detail: AppointmentDetail) {
     cancelledBy: detail.cancelledBy,
     cancelledAt: detail.cancelledAt,
     attendance: detail.attendance ?? null,
+    presence: detail.presence ?? null,
     createdAt: detail.createdAt,
     events: detail.events.map((e) => ({
       id: e.id,

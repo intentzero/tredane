@@ -16,6 +16,7 @@ import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import type { AgendaViewInput, AgendaViewResult, AppointmentListItem } from './booking-types'
 import { buildAgendaAvailability } from './agenda-availability'
+import { PRESENCE_COLUMNS, presenceViewFromRow, type PresenceSql } from './presence-plan'
 import { HOLD_SELECT, mapHold, type HoldSql, type ScheduleHoldView } from './hold-rows'
 import {
   clinicDayBounds,
@@ -43,7 +44,7 @@ type AptSql = {
   applied_duration_minutes: number | null
   confirmed_by: string | null
   attendance: string | null
-}
+} & PresenceSql
 
 function addCivilDays(date: string, days: number): string {
   const { year, month, day } = parseCivilDate(date)
@@ -115,7 +116,7 @@ export function queryAgendaViewOp(
             contact_id, conversation_id, opportunity_id,
             version, change_reason, occupies_until,
             default_duration_minutes, applied_duration_minutes, confirmed_by,
-            attendance
+            attendance, ${PRESENCE_COLUMNS}
      FROM appointments
      WHERE tenant_id = ?
        AND starts_at < ?
@@ -182,6 +183,7 @@ export function queryAgendaViewOp(
       bookedByAi: row.confirmed_by === AI_AUTOBOOK_ACTOR,
       attendance:
         row.attendance === 'arrived' || row.attendance === 'no_show' ? row.attendance : null,
+      presence: row.status === 'confirmed' ? presenceViewFromRow(db, meta.tenantId, row) : null,
     })
   }
 

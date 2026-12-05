@@ -1,3 +1,13 @@
+import {
+  getPresenceSettingsOp,
+  setPresenceByTeamOp,
+  syncPresencePlans,
+  updatePresenceSettingsOp,
+  type PresenceSettings,
+  type TeamPresenceInput,
+  type UpdatePresenceSettingsInput,
+} from '../clinic/followup/presence'
+import type { PresenceView } from '../clinic/scheduling/presence-plan'
 import type { Clock } from '../db/clock'
 import {
   clinicConfig,
@@ -79,6 +89,16 @@ export type SchedulingGateway = {
     version: number
     professionalId: string
   }>
+  /** DEC-231: configuração e ações da confirmação de presença. */
+  getPresenceSettings(caller: ClinicCaller): Promise<PresenceSettings>
+  updatePresenceSettings(
+    caller: ClinicCaller,
+    input: UpdatePresenceSettingsInput,
+  ): Promise<PresenceSettings>
+  setPresence(
+    caller: ClinicCaller,
+    input: TeamPresenceInput,
+  ): Promise<{ appointmentId: string; presence: PresenceView | null }>
   previewHold(caller: ClinicCaller, input: HoldPreviewInput): Promise<HoldPreviewResult>
   createHold(
     caller: ClinicCaller,
@@ -125,6 +145,18 @@ export function createMemorySchedulingGateway(
     },
     async setAttendance(caller, input) {
       return clinicScheduling.setAppointmentAttendanceOp(db, caller, input, clock)
+    },
+    async getPresenceSettings(caller) {
+      return getPresenceSettingsOp(db, caller, clock)
+    },
+    async updatePresenceSettings(caller, input) {
+      const settings = updatePresenceSettingsOp(db, caller, input, clock)
+      syncPresencePlans(db, caller.tenantId, clock)
+      return settings
+    },
+    async setPresence(caller, input) {
+      const result = setPresenceByTeamOp(db, caller, input, clock)
+      return { appointmentId: result.appointmentId, presence: result.presence }
     },
     async previewHold(caller, input) {
       return clinicScheduling.previewHoldOp(db, caller, input, clock)

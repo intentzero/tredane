@@ -275,6 +275,26 @@ export function parseWhatsappWebhookPayload(rawJson: unknown): ParseWebhookResul
             messageType: 'text',
             providerTimestamp,
           })
+        } else if (messageType === 'button') {
+          // Botão de resposta rápida de um modelo aprovado (DEC-231): a Cloud API envia
+          // `type: "button"` com o texto e o payload do botão, não `interactive.button_reply`.
+          const button = asRecord(m.button)
+          const buttonText = button ? asString(button.text) : null
+          const buttonPayload = button ? asString(button.payload) : null
+          const context = asRecord(m.context)
+          if (buttonText) {
+            items.push({
+              kind: 'button_reply',
+              providerEventKey: `wa:msg:${id}`,
+              phoneNumberId,
+              waId: from,
+              displayName,
+              buttonId: buttonPayload ?? buttonText,
+              buttonTitle: buttonText,
+              contextMessageId: context ? asString(context.id) : null,
+              providerTimestamp,
+            })
+          }
         } else if (messageType === 'interactive') {
           const interactive = asRecord(m.interactive)
           const interactiveType = interactive ? asString(interactive.type) : null
