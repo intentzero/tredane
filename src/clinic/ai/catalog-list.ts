@@ -3,6 +3,7 @@
  * Frase determinística do backend (DEC-104): o modelo não escreve a lista. Não marca nada e não
  * guarda estado; antes abria uma lista interativa e prendia a conversa num funil.
  */
+import { foldText } from '../catalog/lexicon'
 import {
   explicitAudienceLine,
   filterServicesForLine,
@@ -30,9 +31,7 @@ const CATALOG_ASK: readonly RegExp[] = [
   /\bquais\s+(?:os\s+)?servicos\s+oferecem?\b/,
 ]
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
+const fold = foldText
 
 /** `ask` (sem audiência) ou `switch` (com audiência explícita); `null` se não é consulta. */
 export function catalogListIntent(

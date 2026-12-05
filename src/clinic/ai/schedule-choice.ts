@@ -4,6 +4,7 @@
  * A oferta já fechada («para axila e íntima») conta quando a cliente só aceita a hora.
  */
 import { explicitAudienceLine } from '../catalog/audience'
+import { findTermHits, foldText } from '../catalog/lexicon'
 import {
   allowsMultipleVariants,
   type VariantSelection,
@@ -24,9 +25,7 @@ const COUNTED_CATALOG_CHOICE = /\bas\s+(duas|tres|tr[eê]s)\b/i
  * O texto já vem dobrado (sem acento, minúsculas): «jóia» → joia, «ótimo» → otimo.
  */
 const GREETING_TUDO = /\btudo\s+(?:bem|bom|certo|joia|otimo)\b/gi
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
+const fold = foldText
 
 /** Tira «tudo bem / tudo bom / tudo certo / tudo jóia / tudo ótimo». O resto do texto fica. */
 function withoutGreetingTudo(folded: string): string {
@@ -34,43 +33,13 @@ function withoutGreetingTudo(folded: string): string {
   return folded.replace(new RegExp(GREETING_TUDO.source, 'gi'), ' ')
 }
 
-function editDistanceAtMostOne(a: string, b: string): boolean {
-  if (Math.abs(a.length - b.length) > 1) return false
-  let i = 0
-  let j = 0
-  let edits = 0
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      i += 1
-      j += 1
-      continue
-    }
-    edits += 1
-    if (edits > 1) return false
-    if (a.length === b.length) {
-      i += 1
-      j += 1
-    } else if (a.length > b.length) i += 1
-    else j += 1
-  }
-  if (i < a.length || j < b.length) edits += 1
-  return edits <= 1
-}
-
 /**
- * Uma palavra longa do texto está a uma letra do nome do serviço.
- * «bronzeamento» casa «Brinzeamento». Nomes curtos ou de várias palavras não entram.
+ * O texto cita o nome do serviço com erro de escrita (uma edição por palavra longa, léxico único):
+ * «bronzeamneto» casa «Bronzeamento»; «limpesa de pele» casa «Limpeza de pele».
  */
 export function citesServiceName(text: string, name: string): boolean {
-  const words = fold(name)
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length >= 3)
-  if (words.length !== 1 || words[0]!.length < 8) return false
-  const target = words[0]!
-  const tokens = fold(text)
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length >= 8)
-  return tokens.some((token) => token !== target && editDistanceAtMostOne(token, target))
+  // Léxico único: só conta quando o nome casou com erro de escrita (o nome exacto é outro ramo).
+  return findTermHits(text, name).some((hit) => hit.typo)
 }
 
 /** Linha explícita mais recente (textos do mais novo para o mais antigo). */

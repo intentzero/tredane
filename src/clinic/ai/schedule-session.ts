@@ -3,6 +3,7 @@
  * Tabela SQL: `schedule_sessions` (nome mantido). Tipo/acessores: BookingFrame / getBookingFrame.
  * ScheduleSession permanece como vista de compatibilidade até ao cutover completo.
  */
+import { foldText } from '../catalog/lexicon'
 import type { Clock } from '../../db/clock'
 import type { ClinicDb } from '../store'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
@@ -188,9 +189,7 @@ const PHASES = new Set<BookingFramePhase>([
   'pausado',
 ])
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
+const fold = foldText
 
 function asLine(value: string | null): ScheduleAudienceLine | null {
   return value === 'feminino' || value === 'masculino' ? value : null

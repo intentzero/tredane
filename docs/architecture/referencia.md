@@ -92,6 +92,8 @@
 
 **Confirmado** (DEC-142): pedido de listar o catálogo («quais serviços você tem?», «quero outro serviço» e equivalentes) é frase do backend. Sem audiência nesta conversa, lista interativa com as linhas Feminino e Masculino — não é o CTA do Flow nem botão de resposta. Com audiência, texto com os nomes ativos dessa audiência ou qualquer. Não marca.
 
+**Confirmado** (DEC-221/222; Paulo 05/12/2026: «soluções sistemáticas, nem que impliquem revisões arquiteturais»): o reconhecimento de nomes do catálogo (serviço, variante/zona, sinónimo) passa por um só módulo, [`src/clinic/catalog/lexicon.ts`](../../src/clinic/catalog/lexicon.ts): sem acentos, plural leve e erro de uma edição (troca de vizinhas incluída) em palavras longas. Não escrevas um `fold`, uma regex de palavra inteira nem uma distância de edição noutro módulo; usa `textCitesTerm`, `findTermHits` ou `textHasEveryWord`. As zonas comparam sem plural nem erro de escrita: esses vão pelo caminho aproximado, que confirma com a cliente (DEC-137). O serviço nomeado é um só reconhecedor, `servicesNamedInText` (link e preço usam o mesmo).
+
 **Confirmado** (DEC-061): o único commit do horário é o botão Confirmar de uma proposta versionada e ainda válida. Qualquer mudança material pede nova versão; a anterior deixa de valer.
 
 ## Quatro leituras de 06/11/2026
@@ -113,7 +115,8 @@ Em `main` @ `0e75888`, `docs/product/decisions.md` ainda não traz estas notas. 
 2. Acrescenta um diálogo L1 por comportamento novo ou corrigido, com o ID da família (`A-`, `FL-`, `CC-`…) e sem renumerar os existentes. Testes unitários não substituem o diálogo: a interação entre rotas só se vê no L1.
 3. Não relaxa uma invariante para um caso passar. Uma invariante que o caminho novo desmente corrige-se à parte e com razão escrita (lição G-08 da metodologia).
 4. Um defeito conhecido que ainda não se corrige entra como `knownFailure` (o caso tem de falhar até haver correção) e como achado CF no [plano de testes](../implementation/plano-testes-conversacional.md). Copy nova à cliente exige aprovação (DEC-104).
-5. `npm run eval:baseline` só depois do merge e com a árvore limpa; recusa corridas parciais ou com falhas.
+5. A matriz de catálogo (`src/clinic/ai/evals/catalog-matrix/`) gera um caso por serviço × forma de o nomear (nome, minúsculas, início do nome, erro de uma letra) × intenção (preço, preço depois de «Qual serviço?», «fazem?», «fazem?» → preço, marcar, duração, «o que é?») sobre a fotografia do catálogo da demo de staging. Uma classe ainda aberta entra em `KNOWN_FAILURES`; um serviço novo na demo entra na fotografia.
+6. `npm run eval:baseline` só depois do merge e com a árvore limpa; recusa corridas parciais ou com falhas.
 
 ## O que continua proposto
 

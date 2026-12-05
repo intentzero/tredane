@@ -6,6 +6,7 @@
  * Exclusão contígua: «sem orelha», «sem a orelha», «tirar orelha» (staging 08/11/2026).
  * compare / mention_only ficam diferidos.
  */
+import { findTermHits, foldText } from '../catalog/lexicon'
 import type { ServiceZoneRow } from '../config/types'
 
 /** Polaridade de pedido («não quero X»). */
@@ -32,27 +33,15 @@ export type VariantPolarity = {
   hasNegation: boolean
 }
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
+const fold = foldText
 
 /** Índices no texto dobrado onde o nome da zona casa (palavra). */
 function findZoneSpans(
   folded: string,
   zone: ServiceZoneRow,
 ): Array<{ start: number; end: number }> {
-  const name = fold(zone.name.trim())
-  if (name.length < 2) return []
-  const re = new RegExp(
-    `(?<![a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`,
-    'g',
-  )
-  const spans: Array<{ start: number; end: number }> = []
-  let m: RegExpExecArray | null
-  while ((m = re.exec(folded)) != null) {
-    spans.push({ start: m.index, end: m.index + m[0]!.length })
-  }
-  return spans
+  // Léxico único, com a regra das zonas: palavras exactas, sem plural nem erro de escrita.
+  return findTermHits(folded, zone.name, { typos: false, stem: false }).map(({ start, end }) => ({ start, end }))
 }
 
 /**
