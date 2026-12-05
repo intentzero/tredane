@@ -32,6 +32,8 @@ export type DayEntry =
       endsAt: number
       professionalId: string
       professionalName: string
+      /** DEC-236: Pix pendente que cai neste livre (nota, sem reservar). */
+      pendingPixAt?: number
     }
 
 /** Bloco livre de uma profissional (vem de `freeSlotsOfDay`). */
@@ -41,6 +43,7 @@ export type DayFreeBlock = {
   professionalName: string
   startsAt: number
   endsAt: number
+  pendingPixAt?: number
 }
 
 function peakOf(items: AgendaAppointmentItem[], from: number, to: number): number {

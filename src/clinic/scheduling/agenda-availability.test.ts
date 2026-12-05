@@ -105,4 +105,53 @@ describe('Agenda — expediente, livres e bloqueios', () => {
       s.close()
     }
   })
+
+  it('DEC-236: lista Pix por pagar com horário, sem valor; ignora pago, vencido e sem horário', () => {
+    const s = seed(mon(7))
+    try {
+      s.db.run(
+        `INSERT INTO contacts (id, tenant_id, wa_id, display_name, created_at) VALUES ('ct_1', 'clinic-demo-a', '5511900000001', 'Bruna Teste', ?)`,
+        mon(7),
+      )
+      const charge = (id: string, status: string, startsAt: number | null, expiresAt: number | null) =>
+        s.db.run(
+          `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, amount_cents,
+             status, expires_at, contact_id, conversation_id, professional_id, starts_at, ends_at, created_at, updated_at)
+           VALUES (?, 'clinic-demo-a', 'acc_ficticia', 'fake', ?, 5000, ?, ?, 'ct_1', 'cv_1', ?, ?, ?, ?, ?)`,
+          id,
+          `ext_${id}`,
+          status,
+          expiresAt,
+          s.pro.id,
+          startsAt,
+          startsAt == null ? null : startsAt + 3_600_000,
+          mon(7),
+          mon(7),
+        )
+      charge('chg_ok', 'awaiting_payment', mon(11), mon(8))
+      charge('chg_paid', 'paid', mon(12), mon(8))
+      charge('chg_late', 'awaiting_payment', mon(13), mon(6))
+      charge('chg_noslot', 'awaiting_payment', null, mon(8))
+      const pending = s.agenda('day').pendingPix
+      expect(pending).toEqual([
+        {
+          id: 'chg_ok',
+          contactLabel: 'Bruna Teste',
+          conversationId: 'cv_1',
+          professionalId: s.pro.id,
+          roomResourceId: null,
+          startsAt: mon(11),
+          endsAt: mon(12),
+          expiresAt: mon(8),
+        },
+      ])
+      expect(JSON.stringify(pending)).not.toContain('5000')
+      expect(s.agenda('day', s.idle.id).pendingPix).toEqual([])
+      // Não reserva: o livre continua inteiro (DEC-047).
+      const gi = s.agenda('day').availability.find((p) => p.professionalId === s.pro.id)!
+      expect(gi.days[0]!.free).toEqual([{ startsAt: mon(9), endsAt: mon(17) }])
+    } finally {
+      s.close()
+    }
+  })
 })

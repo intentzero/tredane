@@ -1,4 +1,6 @@
-import type { ScheduleHold } from '../../api'
+import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../../api'
+import { durationLabel } from './AgendaDayList'
+import { formatSlotTime } from './format'
 import { AgendaDayList, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
 import { initialsOf, shortName } from './dayList'
@@ -19,6 +21,12 @@ type Props = {
   monthMarks: ReadonlyMap<string, number>
   onViewMonth: (month: string) => void
   holds: ScheduleHold[]
+  /** DEC-235 (3): horários de hoje já começados com presença por marcar. */
+  needsYou?: AgendaAppointmentItem[]
+  onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show') => void
+  /** DEC-236: Pix de sinal por pagar com horário no dia; não reserva. */
+  pendingPix?: AgendaPendingPix[]
+  onOpenConversation?: (conversationId: string) => void
   onPickDate: (iso: string) => void
   onTogglePro: (id: string) => void
   onToggleRoom: (id: string) => void
@@ -29,7 +37,7 @@ type Props = {
 
 /**
  * Coluna de contexto da Agenda no desktop (≥ 1280 px, DEC-068; Agendar no cabeçalho, DEC-170): mês pequeno,
- * filtros por profissional e sala (e as horas a definir). A grade fica na área de trabalho ao lado.
+ * filtros por profissional e sala, «Precisa de você» (DEC-235) e as horas a definir. A grade fica na área de trabalho ao lado.
  */
 export function AgendaContext({
   date,
@@ -44,6 +52,10 @@ export function AgendaContext({
   monthMarks,
   onViewMonth,
   holds,
+  needsYou = [],
+  onSetAttendance,
+  pendingPix = [],
+  onOpenConversation,
   onPickDate,
   onTogglePro,
   onToggleRoom,
@@ -52,6 +64,9 @@ export function AgendaContext({
   onOpenHold,
 }: Props) {
   const filtering = selectedPros.length > 0 || selectedRooms.length > 0
+  const attendance = onSetAttendance ? needsYou : []
+  const needsCount = attendance.length + pendingPix.length
+  const proName = (id: string) => shortName(professionals.find((p) => p.id === id)?.name ?? '')
   return (
     <aside className="agenda-context" aria-label="Contexto da agenda">
       <AgendaMiniMonth
@@ -118,6 +133,73 @@ export function AgendaContext({
         <button type="button" className="agenda-context-clear" onClick={onClearFilters}>
           Limpar filtros
         </button>
+      ) : null}
+
+      {needsCount > 0 ? (
+        <section className="agenda-context-block agenda-needs" aria-labelledby="agenda-ctx-needs">
+          <h2 id="agenda-ctx-needs" className="panel-legend">
+            Precisa de você · {needsCount}
+          </h2>
+          <ul className="agenda-needs-list">
+            {pendingPix.map((p) => {
+              const at = formatSlotTime(p.startsAt, timezone)
+              const pro = proName(p.professionalId)
+              return (
+                <li key={p.id} className="agenda-needs-item agenda-needs-item--pix">
+                  <span className="agenda-needs-who agenda-needs-who--static">
+                    <strong>{p.contactLabel}</strong> · aguarda Pix
+                  </span>
+                  <span className="agenda-needs-meta">
+                    {at}
+                    {pro ? ` com ${pro}` : ''}
+                    {p.expiresAt != null ? ` · vence às ${formatSlotTime(p.expiresAt, timezone)}` : ''}
+                  </span>
+                  {p.conversationId && onOpenConversation ? (
+                    <span className="agenda-needs-actions">
+                      <button
+                        type="button"
+                        className="agenda-needs-open"
+                        aria-label={`Abrir conversa: ${p.contactLabel}, Pix pendente às ${at}`}
+                        onClick={() => onOpenConversation(p.conversationId!)}
+                      >
+                        Abrir conversa
+                      </button>
+                    </span>
+                  ) : null}
+                </li>
+              )
+            })}
+            {attendance.map((a) => (
+              <li key={a.id} className="agenda-needs-item">
+                <button type="button" className="agenda-needs-who" onClick={() => onOpen(a.id)}>
+                  <strong>{a.contactLabel || 'Sem nome'}</strong> · presença por marcar
+                </button>
+                <span className="agenda-needs-meta">
+                  {formatSlotTime(a.startsAt, timezone)} com {shortName(a.professionalName)} · começou há{' '}
+                  {durationLabel(Math.max(0, now - a.startsAt))}
+                </span>
+                <span className="agenda-needs-actions">
+                  <button
+                    type="button"
+                    className="agenda-needs-yes"
+                    aria-label={`Chegou: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
+                    onClick={() => onSetAttendance?.(a.id, 'arrived')}
+                  >
+                    Chegou
+                  </button>
+                  <button
+                    type="button"
+                    className="agenda-needs-no"
+                    aria-label={`Não veio: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
+                    onClick={() => onSetAttendance?.(a.id, 'no_show')}
+                  >
+                    Não veio
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {/* A lista do dia saiu daqui (repetia a grade); ficam só as horas a definir, que a grade não mostra. */}

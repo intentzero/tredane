@@ -21,16 +21,19 @@ import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
+import { AgendaLanes } from './AgendaLanes'
+import { buildLane } from './lanes'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceChip, PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { SelfBlockSheet } from './SelfBlockSheet'
-import { buildDayEntries, initialsOf, shortName } from './dayList'
+import { buildDayEntries, shortName } from './dayList'
 import { agendaMonthMarks } from './monthMarks'
-import { freeSlotsOfDay, occupancyOfDay, type DayOccupancy } from './freeSlots'
+import { freeSlotsOfDay, occupancyOfDay, type DayOccupancy, type FreeSlot } from './freeSlots'
 import {
   HOUR_HEIGHT,
   layoutDay,
+  minutesOfDay,
   nowOffset,
   visibleHours,
 } from './dayGrid'
@@ -65,6 +68,7 @@ type Props = {
 }
 
 const DEFAULT_TZ = 'America/Sao_Paulo'
+const LANES_KEY = 'tredane.agenda.lanesCollapsed'
 
 function shiftCivil(date: string, delta: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -123,6 +127,23 @@ export function AgendaDayWeek({
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [selectedRooms, setSelectedRooms] = useState<string[]>([])
+  // DEC-235 (1): faixas abertas por padrão; recolher fica lembrado neste aparelho.
+  const [lanesCollapsed, setLanesCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem(LANES_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleLanes = () =>
+    setLanesCollapsed((cur) => {
+      try {
+        window.localStorage.setItem(LANES_KEY, cur ? '0' : '1')
+      } catch {
+        /* sem armazenamento: vale só nesta sessão */
+      }
+      return !cur
+    })
   const [visibleMonth, setVisibleMonth] = useState(() => date.slice(0, 7))
   const [monthData, setMonthData] = useState<AgendaViewResponse | null>(null)
   const onViewMonth = useCallback((month: string) => {
@@ -379,12 +400,22 @@ export function AgendaDayWeek({
     (byDay.get(date) ?? []).filter(passesFilters),
     roomCapacity,
     date === today ? now : null,
-    singlePro ? freeSlotsOfDay(data?.availability, date, singlePro) : [],
+    singlePro ? freeSlotsOfDay(data?.availability, date, singlePro, data?.pendingPix) : [],
   )
   const holds: ScheduleHold[] = (data?.holds ?? []).filter(
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
   )
   const countOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.professionalId === id).length
+  // DEC-235 (1): barra do expediente por profissional nas faixas do celular.
+  const laneRange = visibleHours(byDay.get(date) ?? [], timezone)
+  const lanes = new Map(
+    narrow && view === 'day'
+      ? professionals.map((p) => [
+          p.id,
+          buildLane(p.id, byDay.get(date) ?? [], data?.availability, date, timezone, laneRange, now, date === today),
+        ])
+      : [],
+  )
   const dayCount = byDay.get(date)?.length ?? 0
   const summary = (() => {
     if (view !== 'day') return null
@@ -540,33 +571,17 @@ export function AgendaDayWeek({
 
       {narrow && view === 'day' && professionals.length > 1 ? (
         <>
-          <div className="agenda-pros">
-            <div className="agenda-pros-list" role="group" aria-label="Filtrar por profissional">
-              {professionals.map((p, i) => {
-                const on = selected.includes(p.id)
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="agenda-pro"
-                    aria-pressed={on}
-                    aria-label={`${p.name}, ${countOf(p.id)} ${countOf(p.id) === 1 ? 'horário' : 'horários'}`}
-                    data-dim={selected.length > 0 && !on ? '' : undefined}
-                    onClick={() =>
-                      setSelected((cur) => (cur.includes(p.id) ? cur.filter((x) => x !== p.id) : [...cur, p.id]))
-                    }
-                  >
-                    <span className={`agenda-avatar agenda-tone-${i % 4}`} aria-hidden>
-                      {initialsOf(p.name)}
-                    </span>
-                    <span>
-                      {shortName(p.name)} · {countOf(p.id)}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <AgendaLanes
+            professionals={professionals}
+            lanes={lanes}
+            selectedId={selected.length === 1 ? selected[0]! : null}
+            onPick={(id) => setSelected((cur) => (cur.length === 1 && cur[0] === id ? [] : [id]))}
+            collapsed={lanesCollapsed}
+            onToggleCollapsed={toggleLanes}
+            countOf={countOf}
+            startHour={laneRange.startHour}
+            endHour={laneRange.endHour}
+          />
           <p className="agenda-summary" role="status">
             <span>{summary}</span>
             {selected.length > 0 ? (
@@ -607,6 +622,10 @@ export function AgendaDayWeek({
             isToday={date === today}
             now={now}
             onOpen={(id) => openAppointment(id)}
+            free={
+              readOnly || selectedRooms.length > 0 ? [] : freeSlotsOfDay(data?.availability, date, selected, data?.pendingPix)
+            }
+            onScheduleAt={readOnly ? undefined : goScheduleAt}
             highlightProfessionalId={highlightProfessionalId}
             canMarkAttendance={canMarkAttendance}
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
@@ -789,6 +808,26 @@ export function AgendaDayWeek({
         )}
         onViewMonth={onViewMonth}
         holds={holds}
+        needsYou={
+          canMarkAttendance && !readOnly
+            ? (byDay.get(today) ?? [])
+                .filter((a) => attendancePending(a, now))
+                .sort((a, b) => a.startsAt - b.startsAt)
+            : []
+        }
+        onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+        pendingPix={
+          readOnly
+            ? []
+            : (data?.pendingPix ?? []).filter(
+                (p) =>
+                  civilDayOf(p.startsAt, timezone) === date
+                  && (selected.length === 0 || selected.includes(p.professionalId)),
+              )
+        }
+        onOpenConversation={(conversationId) =>
+          navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId })
+        }
         onPickDate={setDate}
         onTogglePro={(id) => toggle(setSelected, id)}
         onToggleRoom={(id) => toggle(setSelectedRooms, id)}
@@ -858,12 +897,17 @@ function DayGrid({
   isToday,
   now,
   onOpen,
+  free = [],
+  onScheduleAt,
   highlightProfessionalId,
   canMarkAttendance = false,
   attendanceForProfessionalId = null,
   onSetAttendance,
 }: {
   items: AgendaAppointmentItem[]
+  /** DEC-235 (2): livres de cada profissional a partir de agora, na coluna dela. */
+  free?: FreeSlot[]
+  onScheduleAt?: (startsAt: number, professionalId: string) => void
   professionals: { id: string; name: string }[]
   timezone: string
   isToday: boolean
@@ -875,7 +919,7 @@ function DayGrid({
   attendanceForProfessionalId?: string | null
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show' | null) => void
 }) {
-  const { startHour, endHour } = visibleHours(items, timezone)
+  const { startHour, endHour } = visibleHours([...items, ...free.map((f) => ({ id: f.key, startsAt: f.startsAt, endsAt: f.endsAt }))], timezone)
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
   const nowTop = isToday ? nowOffset(now, timezone, startHour, endHour) : null
 
@@ -900,6 +944,16 @@ function DayGrid({
       startHour,
     ).map((p) => ({ ...p, col: ci })),
   )
+  const freePlaced = free.flatMap((f) => {
+    const col = columns.findIndex((c) => c.id === f.professionalId)
+    if (col < 0) return []
+    const a = minutesOfDay(f.startsAt, timezone)
+    let b = minutesOfDay(f.endsAt, timezone)
+    if (b <= a) b = 24 * 60
+    const top = ((a - startHour * 60) / 60) * HOUR_HEIGHT
+    const height = ((b - a) / 60) * HOUR_HEIGHT
+    return [{ slot: f, col, top, height }]
+  })
   const showAttendanceFor = (item: AgendaAppointmentItem) =>
     canMarkAttendance
     && !!onSetAttendance
@@ -949,6 +1003,36 @@ function DayGrid({
           <span className="agenda-now-dot" />
         </div>
       ) : null}
+      {freePlaced.map(({ slot, col, top, height }) => {
+        const span = `${formatSlotTime(slot.startsAt, timezone)}–${formatSlotTime(slot.endsAt, timezone)}`
+        const dur = durationLabel(slot.endsAt - slot.startsAt)
+        const pix =
+          slot.pendingPixAt != null ? `Pix pendente às ${formatSlotTime(slot.pendingPixAt, timezone)}` : null
+        const style = {
+          top: top + 1,
+          height: height - 2,
+          left: `calc(var(--agenda-gutter) + (100% - var(--agenda-gutter)) * ${col / nCols} + 2px)`,
+          width: `calc((100% - var(--agenda-gutter)) * ${1 / nCols} - 6px)`,
+        }
+        const cls = `agenda-grid-free${height < 32 ? ' agenda-grid-free--short' : ''}`
+        return onScheduleAt ? (
+          <button
+            key={slot.key}
+            type="button"
+            role="listitem"
+            className={cls}
+            style={style}
+            aria-label={`Livre ${span}, ${dur}, ${slot.professionalName}${pix ? `, ${pix}` : ''}. Marcar nesse horário`}
+            onClick={() => onScheduleAt(slot.startsAt, slot.professionalId)}
+          >
+            <span className="agenda-grid-free-label">
+              Livre {span} · {dur}
+              {pix ? <span className="agenda-free-pix">{pix}</span> : null}
+            </span>
+            <strong>+ Marcar</strong>
+          </button>
+        ) : null
+      })}
       {placed.map(({ item, top, height, lane, lanes, col }) => {
         const attendanceLabel =
           item.attendance === 'arrived'

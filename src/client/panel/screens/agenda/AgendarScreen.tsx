@@ -14,6 +14,7 @@ import {
 } from 'react-aria-components'
 import {
   PanelApiError,
+  type AgendaPendingPix,
   type AvailabilityResponse,
   type AvailabilitySlot,
   type ClinicConfigSnapshot,
@@ -53,6 +54,7 @@ import {
   visibleDays,
   type ScheduleContext,
 } from './agendarModel'
+import { pendingPixIn } from './freeSlots'
 import './agendar.css'
 
 type Props = {
@@ -291,6 +293,10 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [success, setSuccess] = useState<Success | null>(null)
   const [reschedule, setReschedule] = useState<{ id: string; version: number } | null>(null)
+  /** DEC-236: Pix pendentes do dia escolhido (só aviso; nada fica reservado). */
+  const [pendingPix, setPendingPix] = useState<AgendaPendingPix[]>([])
+  /** Horário (slotKey) em que a equipe já tocou «Marcar mesmo assim». */
+  const [pixAck, setPixAck] = useState<string | null>(null)
   const conflictRef = useRef<HTMLDivElement | null>(null)
   const prefillTime = useRef<string | null>(ctx.time ?? null)
 
@@ -439,9 +445,37 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     void reloadSlots()
   }, [reloadSlots])
 
+  // DEC-236: cobranças Pix por pagar com horário no dia, para avisar antes de marcar por cima.
+  const reloadPendingPix = useCallback(async () => {
+    if (!date) return
+    try {
+      const res = await api.queryAgenda(tenantId, { date, view: 'day' }, fo)
+      setPendingPix(res.pendingPix ?? [])
+    } catch {
+      // Só um aviso: sem a lista, o Agendar segue como antes (o servidor continua a decidir).
+      setPendingPix([])
+    }
+  }, [api, tenantId, fo, date])
+
+  useEffect(() => {
+    void reloadPendingPix()
+  }, [reloadPendingPix])
+
+  // DEC-236: no celular o aviso nasce abaixo da dobra e o Revisar fica inativo; traz o aviso à vista.
+  const pixWarnRef = useRef<HTMLDivElement | null>(null)
+  const pixWarnKey = useRef<string | null>(null)
+  useEffect(() => {
+    const key = pixWarnRef.current?.dataset.slot ?? null
+    if (key === pixWarnKey.current) return
+    pixWarnKey.current = key
+    if (!key) return
+    pixWarnRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  })
+
   // DEC-057: evento appointment.*/schedule_hold.* ou (re)ligação → recarrega a grade.
   useInboxRealtime(() => {
     void reloadSlots()
+    void reloadPendingPix()
   })
 
   // Polling de reserva (DEC-057) caso o WebSocket caia.
@@ -536,6 +570,18 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     setConflict({ message, lostStartsAt: lost })
     await reloadSlots()
   }
+
+  // DEC-236: o horário escolhido cai num Pix pendente de outra conversa, da mesma profissional.
+  const pixClash = selected
+    ? pendingPixIn(
+        pendingPix.filter((p) => !ctx.conversationId || p.conversationId !== ctx.conversationId),
+        selected.professionalId,
+        selected.startsAt,
+        selected.endsAt,
+      )
+    : null
+  const pixBlocking = pixClash != null && selected != null && pixAck !== slotKey(selected)
+  const pixBlockingKey = pixBlocking && selected ? slotKey(selected) : null
 
   const whenLabel = selected
     ? `${shortDate(date, timezone)}, ${formatSlotTime(selected.startsAt, timezone)}`
@@ -969,6 +1015,40 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
               <s>{lostLabel}</s> ocupado
             </p>
           ) : null}
+          {pixClash && selected ? (
+            <div
+              ref={pixWarnRef}
+              className="agd-warn agd-pix-warn"
+              role={pixBlocking ? 'alert' : 'note'}
+              data-slot={pixBlockingKey ?? undefined}
+            >
+              <TriangleAlert aria-hidden size={20} strokeWidth={2} />
+              <div>
+                <span>
+                  {pixClash.contactLabel} tem um Pix pendente às {formatSlotTime(pixClash.startsAt, timezone)} com{' '}
+                  {selected.professionalName}
+                  {pixClash.expiresAt != null ? ` (vence às ${formatSlotTime(pixClash.expiresAt, timezone)})` : ''}. Se
+                  pagar depois, fica paga sem horário.
+                </span>
+                {pixBlocking ? (
+                  <span className="agd-pix-actions">
+                    <Button className="panel-btn agd-btn" onPress={() => setPixAck(slotKey(selected))}>
+                      Marcar mesmo assim
+                    </Button>
+                    <Button
+                      className="panel-btn agd-btn"
+                      onPress={() => {
+                        setSelected(null)
+                        setPixAck(null)
+                      }}
+                    >
+                      Escolher outro
+                    </Button>
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </section>
       </div>
 
@@ -986,7 +1066,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
         </p>
         <Button
           className="panel-btn panel-btn-primary agd-btn"
-          isDisabled={!selected || percentBlocked || (visit.zoned && visit.zones.length === 0) || (needsClientPick && !pickedClient)}
+          isDisabled={!selected || pixBlocking || percentBlocked || (visit.zoned && visit.zones.length === 0) || (needsClientPick && !pickedClient)}
           onPress={() => setReviewOpen(true)}
         >
           {ctx.conversationId && ctx.contactId ? 'Revisar' : 'Revisar e confirmar'}

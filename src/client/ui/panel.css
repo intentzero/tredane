@@ -14648,3 +14648,335 @@ button.panel-auth-inline-link {
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
+
+/* ── DEC-235 (1): «Quem atende» em faixas no celular ── */
+.agenda-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-4);
+}
+
+.agenda-lanes-h {
+  margin: 0;
+}
+
+.agenda-lanes-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.agenda-lanes-toggle[aria-expanded='false'] .agenda-lanes-chev {
+  transform: rotate(-90deg);
+}
+
+.agenda-lanes-toggle:focus-visible,
+.agenda-lane:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.agenda-lanes .agenda-pros {
+  padding: 0;
+}
+
+.agenda-lanes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.agenda-lane {
+  width: 100%;
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.agenda-lane[aria-pressed='true'] {
+  background: var(--color-primary-tint);
+}
+
+.agenda-lane[data-dim] {
+  opacity: 0.55;
+}
+
+.agenda-lane-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--font-size-small);
+}
+
+.agenda-lane-who {
+  flex: none;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agenda-lane-name {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agenda-lane-status {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.agenda-lane-status--free {
+  color: var(--color-success-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.agenda-lane-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.agenda-lane-busy {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--agenda-tone-edge, var(--color-primary-base));
+}
+
+.agenda-lane-past {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: color-mix(in srgb, var(--color-surface-card) 60%, transparent);
+}
+
+.agenda-lane-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-danger-ink);
+}
+
+.agenda-lanes-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-left: calc(28px + 92px + 2 * var(--space-3) - var(--space-2));
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* DEC-235: com mais de 5 profissionais, «Mais N profissionais» abre o resto. */
+.agenda-lanes-more {
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+  cursor: pointer;
+}
+
+.agenda-lanes-more:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* ── DEC-235 (2): livres na grade do desktop ── */
+.agenda-grid-free {
+  position: absolute;
+  z-index: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-border-width) dashed var(--color-line-control);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.agenda-grid-free--short {
+  align-items: center;
+  padding-block: 0;
+  font-size: var(--font-size-caption);
+}
+
+.agenda-grid-free-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agenda-grid-free strong {
+  flex: none;
+  color: var(--color-primary-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-grid-free:hover {
+  background: var(--color-primary-tint);
+}
+
+.agenda-grid-free:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* ── DEC-235 (3): «Precisa de você» na coluna da Agenda (desktop) ── */
+.agenda-needs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.agenda-needs-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.agenda-needs-item + .agenda-needs-item {
+  padding-top: var(--space-3);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.agenda-needs-who {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-body);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agenda-needs-who strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-needs-meta {
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+
+.agenda-needs-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.agenda-needs-yes,
+.agenda-needs-no {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.agenda-needs-yes {
+  border: 0;
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.agenda-needs-no {
+  border: var(--size-border-width) solid var(--color-danger-ink);
+  background: var(--color-surface-card);
+  color: var(--color-danger-ink);
+}
+
+.agenda-needs-who:focus-visible,
+.agenda-needs-yes:focus-visible,
+.agenda-needs-no:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* DEC-236: Pix pendente — nota no livre (não reserva) e item em «Precisa de você». */
+.agenda-free-pix {
+  display: block;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agenda-needs-who--static {
+  cursor: default;
+}
+
+.agenda-needs-open {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-divider);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.agenda-needs-open:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}

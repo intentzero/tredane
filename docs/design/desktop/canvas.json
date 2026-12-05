@@ -222,6 +222,14 @@
       "w": 1440,
       "h": 900,
       "title": "TEL-10 estados da vista · Proposto"
+    },
+    "AgendaDiaLivres.dc.html": {
+      "x": 3040,
+      "y": 1300,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-04 desktop: dia com livres na grade e resumo (Proposto)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -252,7 +260,8 @@
     "ClinicaEspaco.dc.html",
     "ClinicaCalendario.dc.html",
     "SuporteVistaLeitura.dc.html",
-    "SuporteVistaEstados.dc.html"
+    "SuporteVistaEstados.dc.html",
+    "AgendaDiaLivres.dc.html"
   ],
   "notes": {
     "row1": {
@@ -267,7 +276,7 @@
       "y": 1000,
       "text": "Agenda e estados críticos",
       "kind": "title1",
-      "maxW": 2960
+      "maxW": 4480
     },
     "row3": {
       "x": 0,

@@ -790,6 +790,15 @@
       "title": "M-44 Pessoa com abas (interativo, Proposto)",
       "is_interactive": true,
       "radius": 32
+    },
+    "AgendaFaixasProfissional.dc.html": {
+      "x": 1880,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-92 Agenda: faixas por profissional (Confirmado, DEC-235)",
+      "is_interactive": true,
+      "radius": 32
     }
   },
   "order": [
@@ -882,7 +891,8 @@
     "HorarioNovaFolgaQuem.dc.html",
     "ClinicaSemana.dc.html",
     "HorarioSemana.dc.html",
-    "PessoaAbas.dc.html"
+    "PessoaAbas.dc.html",
+    "AgendaFaixasProfissional.dc.html"
   ],
   "notes": {
     "row1": {
@@ -974,7 +984,7 @@
       "y": 19684,
       "text": "Melhorias de UI/UX do painel (05/12/2026; DEC-231 Confirmado, resto Proposto)",
       "kind": "title1",
-      "maxW": 1800
+      "maxW": 2270
     },
     "row14": {
       "x": 0,
