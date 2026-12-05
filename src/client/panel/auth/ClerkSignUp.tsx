@@ -2,6 +2,7 @@ import { useAuth, useSignUp } from '@clerk/react'
 import { useEffect, useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { BrandHorizontal } from '../ui/Brand'
+import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 import { navigatePanel, type PanelRoute } from '../routes'
 import { OtpField } from './OtpField'
 import { readPendingInviteToken } from './session'
@@ -167,23 +168,13 @@ export function ClerkSignUp() {
 
   if (!isLoaded) {
     return (
-      <div className="panel-auth" lang="pt-BR">
-        <div className="panel-auth-atmosphere" aria-hidden="true" />
-        <div className="panel-auth-stack">
-          <div className="panel-auth-hero">
-            <div className="panel-auth-brand">
-              <BrandHorizontal height={48} />
-            </div>
-          </div>
-          <p className="panel-auth-lead">Preparando cadastro…</p>
-        </div>
-      </div>
+      <AppLoading label="Preparando cadastro…" />
     )
   }
 
   return (
     <div className="panel-auth" lang="pt-BR">
-      <div className="panel-auth-atmosphere" aria-hidden="true" />
+      <AuthAtmosphere />
       <div className="panel-auth-stack">
         <div className="panel-auth-hero">
           <div className="panel-auth-brand">
@@ -193,7 +184,7 @@ export function ClerkSignUp() {
 
         {step === 'email' ? (
           <form
-            className="panel-auth-form"
+            className="panel-auth-form panel-auth-card"
             data-testid="signup-email-form"
             onSubmit={(e) => {
               e.preventDefault()
@@ -258,7 +249,7 @@ export function ClerkSignUp() {
 
         {step === 'code' ? (
           <form
-            className="panel-auth-form"
+            className="panel-auth-form panel-auth-card"
             data-testid="signup-code-form"
             onSubmit={(e) => {
               e.preventDefault()

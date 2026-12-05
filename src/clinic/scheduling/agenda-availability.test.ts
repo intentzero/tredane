@@ -113,6 +113,12 @@ describe('Agenda — expediente, livres e bloqueios', () => {
         `INSERT INTO contacts (id, tenant_id, wa_id, display_name, created_at) VALUES ('ct_1', 'clinic-demo-a', '5511900000001', 'Bruna Teste', ?)`,
         mon(7),
       )
+      s.db.run(
+        `INSERT INTO conversations (id, tenant_id, contact_id, status, assignment_version, unread_count, created_at, updated_at)
+         VALUES ('cv_1', 'clinic-demo-a', 'ct_1', 'open', 0, 0, ?, ?)`,
+        mon(7),
+        mon(7),
+      )
       const charge = (id: string, status: string, startsAt: number | null, expiresAt: number | null) =>
         s.db.run(
           `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, amount_cents,
@@ -150,6 +156,30 @@ describe('Agenda — expediente, livres e bloqueios', () => {
       // Não reserva: o livre continua inteiro (DEC-047).
       const gi = s.agenda('day').availability.find((p) => p.professionalId === s.pro.id)!
       expect(gi.days[0]!.free).toEqual([{ startsAt: mon(9), endsAt: mon(17) }])
+    } finally {
+      s.close()
+    }
+  })
+
+  it('DEC-236 (4): Pix de cliente excluída fica na lista, sem nome nem conversa', () => {
+    const s = seed(mon(7))
+    try {
+      // «Excluir contato» apaga o contato e as conversas e põe contact_id a NULL na cobrança.
+      s.db.run(
+        `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, amount_cents,
+           status, expires_at, contact_id, conversation_id, professional_id, starts_at, ends_at, created_at, updated_at)
+         VALUES ('chg_del', 'clinic-demo-a', 'acc_ficticia', 'fake', 'ext_chg_del', 5000,
+           'awaiting_payment', ?, NULL, 'cv_apagada', ?, ?, ?, ?, ?)`,
+        mon(8),
+        s.pro.id,
+        mon(11),
+        mon(12),
+        mon(7),
+        mon(7),
+      )
+      expect(s.agenda('day').pendingPix).toEqual([
+        expect.objectContaining({ id: 'chg_del', contactLabel: 'Cliente excluída', conversationId: null }),
+      ])
     } finally {
       s.close()
     }

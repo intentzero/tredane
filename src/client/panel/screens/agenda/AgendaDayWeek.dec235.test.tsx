@@ -214,4 +214,14 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
     const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
     expect(within(context).queryByText(/aguarda Pix/)).toBeNull()
   })
+
+  it('cliente excluída: o Pix fica na lista, sem «Abrir conversa» (DEC-236 (4))', async () => {
+    stubWidth('desktop')
+    const deleted = [{ ...(PENDING_PIX[0] as object), contactLabel: 'Cliente excluída', conversationId: null }]
+    render(<AgendaDayWeek tenantId="t" api={mockApi(deleted).api} generation={1} view="day" />)
+    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    expect(within(context).getByText('Cliente excluída')).toBeTruthy()
+    expect(within(context).getByText('11:30 com Gi · vence às 10:00')).toBeTruthy()
+    expect(within(context).queryByRole('button', { name: /Abrir conversa/ })).toBeNull()
+  })
 })

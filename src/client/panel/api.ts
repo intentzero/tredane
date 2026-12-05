@@ -3212,6 +3212,8 @@ export type PixSignalSettings = {
 export type PixSnapshot = {
   account: PixAccountPublic
   signalSettings: PixSignalSettings
+  /** DEC-236 (3): Pix por pagar ainda válidos (aviso antes de desconectar). */
+  pendingCharges?: { count: number; lastExpiresAt: number | null }
 }
 
 export type PixChargeDetail = {

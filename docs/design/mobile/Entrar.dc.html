@@ -14,6 +14,12 @@
 body{margin:0}
 button,input{font:inherit}
 button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
+@keyframes orbA{to{transform:translate(14%,18%) scale(1.15)}}
+@keyframes orbB{to{transform:translate(-18%,12%) scale(.9)}}
+@keyframes orbC{to{transform:translate(12%,-16%) scale(1.2)}}
+@keyframes dots{to{transform:translate(24px,24px)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </helmet>
 <!--
@@ -23,10 +29,19 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
   e-mail inteiro com «Trocar», seis casas 3 + 3 sobre um único campo (colar e one-time-code),
   um só lugar para ajuda, erro e reenvio, contagem do reenvio e «Código confirmado».
   Tweak `inicio` escolhe o estado; no protótipo 000000 = incorreto e 999999 = expirado.
+  Revisão de 05/12/2026 (Paulo, «Yes, implement» e «atualiza os mocks»): fundo animado
+  (`AuthAtmosphere`: manchas primary.base, primary.border, accent.fill e ai.border sobre trama
+  de pontos), formulário num cartão translúcido, «Passo 1 de 2» / «Passo 2 de 2». No cartão as
+  casas do código medem 40 px para as seis caberem (no código: largura útil do cartão ÷ 6).
 -->
-<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; justify-content: center; padding: 32px 24px">
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; justify-content: center; padding: 32px 16px">
 
-<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 70% at 50% 28%, #EDE4FF 0%, rgba(237,228,255,0) 62%)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none">
+<div style="position: absolute; width: 420px; height: 420px; left: -180px; top: -190px; border-radius: 999px; background: radial-gradient(closest-side, rgba(92,50,201,.30), rgba(92,50,201,0)); animation: orbA 24s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 380px; height: 380px; right: -200px; top: 150px; border-radius: 999px; background: radial-gradient(closest-side, rgba(185,162,240,.55), rgba(185,162,240,0)); animation: orbB 30s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 440px; height: 440px; left: -80px; bottom: -220px; border-radius: 999px; background: radial-gradient(closest-side, rgba(213,255,85,.40), rgba(213,255,85,0)); animation: orbC 27s ease-in-out infinite alternate"></div>
+<div style="position: absolute; inset: -24px 0 0 -24px; background-image: radial-gradient(rgba(92,50,201,.18) 1px, transparent 1.5px); background-size: 24px 24px; -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 75%); animation: dots 40s linear infinite"></div>
+</div>
 
 <div style="position: relative; display: flex; flex-direction: column; gap: 32px">
 
@@ -34,9 +49,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <img src="../brand/svg/tredane-horizontal-cor.svg" alt="Tredane" height="48" style="height: 48px; width: auto; display: block">
 </div>
 
+<div style="box-sizing: border-box; padding: 24px; border: 1px solid #DFD5EF; border-radius: 16px; background: rgba(255,255,255,.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(33,19,57,.12), 0 2px 6px rgba(33,19,57,.06); animation: cardIn .35s ease-out both">
 <sc-if value="{{isEmail}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
+<p style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4C259E">Passo 1 de 2</p>
 <h1 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600">Entrar</h1>
 <p style="margin: 0; color: #544364">Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.</p>
 </div>
@@ -59,6 +76,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
+<p style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4C259E">Passo 2 de 2</p>
 <h1 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600">Confira seu e-mail</h1>
 <p style="margin: 0; color: #544364">Enviamos um código de 6 dígitos para</p>
 <p style="margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px">
@@ -71,7 +89,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <label for="entrar-codigo" style="font-size: 13px; color: #544364; text-align: center">Código de 6 dígitos</label>
 <div style="position: relative; display: flex; justify-content: center; gap: 8px">
 <sc-for list="{{cells}}" as="c" hint-placeholder-count="6">
-<div aria-hidden="true" style="position: relative; width: 44px; height: 56px; box-sizing: border-box; margin-left: {{c.ml}}; border: {{c.bw}} solid {{c.border}}; border-radius: 8px; background: {{c.bg}}; box-shadow: {{c.ring}}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #211339">{{c.ch}}<sc-if value="{{c.caret}}" hint-placeholder-val="{{ false }}"><span style="width: 2px; height: 22px; background: #5C32C9"></span></sc-if></div>
+<div aria-hidden="true" style="position: relative; width: 40px; height: 56px; box-sizing: border-box; margin-left: {{c.ml}}; border: {{c.bw}} solid {{c.border}}; border-radius: 8px; background: {{c.bg}}; box-shadow: {{c.ring}}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #211339">{{c.ch}}<sc-if value="{{c.caret}}" hint-placeholder-val="{{ false }}"><span style="width: 2px; height: 22px; background: #5C32C9"></span></sc-if></div>
 </sc-for>
 <input id="entrar-codigo" ref="{{codeRef}}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-describedby="entrar-codigo-msg" value="{{code}}" onChange="{{onCode}}" onFocus="{{codeFocusOn}}" onBlur="{{codeFocusOff}}" style="position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; caret-color: transparent; opacity: 0; font-size: 16px; cursor: text">
 </div>
@@ -141,6 +159,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </div>
 </div>
 </sc-if>
+</div>
 
 <sc-if value="{{showFoot}}" hint-placeholder-val="{{ true }}">
 <p style="margin: 0; font-size: 13px; color: #6A5A7A; text-align: center">Sem convite? Peça ao responsável da sua clínica.</p>
@@ -197,7 +216,7 @@ ml: i === 3 ? '8px' : '0',
 bw: active ? '2px' : '1px',
 border: active ? '#5C32C9' : bad ? '#B42318' : '#8E7FA8',
 bg: bad ? '#FDF1F0' : '#FFFFFF',
-ring: active ? '0 0 0 3px #EDE4FF' : 'none'
+ring: active ? '0 0 0 4px rgba(92,50,201,.16)' : 'none'
 };
 });
 const mm = Math.floor(s.secs / 60);
