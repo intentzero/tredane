@@ -39,7 +39,7 @@ Este documento descreve telas, componentes e estados visíveis que materializam 
 
 ```
 TEL-08 Entrar (e-mail → código) → seletor de clínica (só com mais de uma)
-Cabeçalho global: [clínica ativa ▾ troca] · Conversas · Acompanhamento · Agenda · Clientes · [Clínica: só responsável] · [indicador de conexão] · [usuário]
+Cabeçalho global: [clínica ativa ▾ troca] · Início (tela inicial, DEC-238) · Conversas · Acompanhamento · Agenda · Clientes · [Clínica: só responsável; no celular, ícone no cabeçalho do Início, DEC-238] · [indicador de conexão] · [usuário]
 TEL-09 Clínica (só responsável): Serviços · Profissionais e salas · Horários e bloqueios · Equipe · WhatsApp
 ├── TEL-01 Conversas (lista + conversa aberta + painel do contato)
 │     └── TEL-05 Agendar horário (painel lateral a partir da conversa)
@@ -47,7 +47,7 @@ TEL-09 Clínica (só responsável): Serviços · Profissionais e salas · Horár
 │     └── abre a conversa vinculada em TEL-01
 ├── TEL-04 Agenda (dia por profissional / por sala)
 │     └── TEL-06 Detalhe do compromisso (cancelar, reagendar)
-├── TEL-14 Início (painel do dia; tela inicial **Confirmada**, DEC-238; conteúdo **Proposto**, lugar na navegação **Em aberto**)
+├── TEL-14 Início (painel do dia; tela inicial **Confirmada**, DEC-238; conteúdo **Proposto**, primeira aba **Confirmada**, DEC-238)
 └── TEL-12 Clientes (lista + ficha operacional; **Confirmado** Opção C, Paulo 31/10/2026) — mesma ficha canónica que o painel Contato de TEL-01; ver [clientes-vista.md](clientes-vista.md)
 TEL-07 Estados globais: conexão, sincronização, acesso revogado, erro de carregamento
 ```
@@ -360,9 +360,10 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 - **Hoje na agenda.** Total do dia, próximas marcações com o estado (em N min, Confirmou, Sinal pago, Sem resposta), o próximo livre com **+ Marcar** (abre TEL-05) e **Ver agenda** (TEL-04). Hora sempre no fuso da clínica (DEC-008).
 - **Assistente hoje.** Conversas respondidas pela IA, marcações feitas na página web da cliente (DEC-202) e conversas passadas à equipe. Só contagens; nenhum conteúdo de conversa.
 - **Esta semana.** Contagem por etapa do Acompanhar (Novo, Em atendimento, Proposto, Agendado) e, no desktop, sinais recebidos e faltas.
+- **Navegação (Confirmado, DEC-238).** O Início é a primeira aba da barra inferior e o primeiro item do rail. No celular a Clínica sai da barra para um ícone no cabeçalho do Início, só para o Responsável; no desktop continua no rail.
 - **A clínica (só desktop, só Responsável).** Estado do WhatsApp, do sinal por Pix e da confirmação de presença, cada um com ligação à tela de TEL-09.
 - **Tempo real:** as contagens seguiriam os mesmos eventos das listas de origem e seriam reconciliadas com a API na reconexão, como em §6.2. **Em aberto:** quais eventos alimentam cada bloco.
-- **Em aberto (decisão de Paulo, bloqueia a implementação):** (1) como se volta ao Início e onde fica a Clínica no celular (seis abas não cabem em 360 px; os mocks põem-na num ícone do cabeçalho, contra a Opção C Confirmada de 31/10/2026); (2) o que veem a Atendente e a profissional, que só vê a agenda (DEC-204) — os mocks mostram só o Responsável; (3) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir; (4) estados de carregamento, erro e sem permissão, por desenhar.
+- **Em aberto (decisão de Paulo; (1) bloqueia a implementação):** (1) o que veem a Atendente e a profissional, que só vê a agenda (DEC-204) — os mocks mostram só o Responsável; (2) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir; (3) estados de carregamento, erro e sem permissão, por desenhar.
 
 ### Página web da cliente (DEC-196 a DEC-199, DEC-218, DEC-232; mocks `C-01` a `C-21`, Proposto)
 
