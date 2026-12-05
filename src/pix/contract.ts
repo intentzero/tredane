@@ -15,7 +15,7 @@ import type {
  * - Não envia mensagens WhatsApp nem conhece conversas — só cobrança/estorno.
  * - Implementações reais usam HTTP `fetch` (Workers); o simulado é in-process.
  * - Provedores de produto Confirmados: Woovi / OpenPix e Mercado Pago, um por
- *   clínica (DEC-230, que revê a DEC-049; ADR-0014).
+ *   clínica (DEC-231, que revê a DEC-049; ADR-0014).
  *   Adaptadores reais: `WooviPixAdapter` (#37) e `MercadoPagoPixAdapter` (só fixture,
  *   ainda não ligado à conta nem ao webhook). Simulado permanece para testes unitários.
  */

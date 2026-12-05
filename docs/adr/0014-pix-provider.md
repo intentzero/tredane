@@ -1,6 +1,6 @@
 # ADR-0014 — Provedor de Pix para o sinal
 
-- **Estado:** **Confirmado** (05/12/2026): **dois provedores, Woovi (OpenPix) e Mercado Pago**, um por clínica — [DEC-230](../product/decisions.md), que revê a escolha única de 24/10/2026 ([DEC-049](../product/decisions.md)). A Woovi continua o padrão. Avaliação de engenharia e matriz abaixo permanecem como evidência. O método (avaliação na F0) permanece **Confirmado** ([DEC-047](../product/decisions.md)).
+- **Estado:** **Confirmado** (05/12/2026): **dois provedores, Woovi (OpenPix) e Mercado Pago**, um por clínica — [DEC-231](../product/decisions.md), que revê a escolha única de 24/10/2026 ([DEC-049](../product/decisions.md)). A Woovi continua o padrão. Avaliação de engenharia e matriz abaixo permanecem como evidência. O método (avaliação na F0) permanece **Confirmado** ([DEC-047](../product/decisions.md)).
 - **Origem:** [Sinal por Pix](../product/sinal.md), REQ-076 a REQ-082; issue [#17](https://github.com/intentzero/tredane/issues/17).
 - **Bloqueador de dinheiro real:** DPA/revisão jurídica e taxas contratuais finais (critérios 6–7 / GATE-08). O adaptador **simulado**, o contrato e o **`WooviPixAdapter`** com fixture sandbox cobrem testes sintéticos ([#37](https://github.com/intentzero/tredane/issues/37) / [f4-pix-account.md](../implementation/f4-pix-account.md)). Conta M-33 em produção com App ID real exige GATE-08.
 
@@ -53,7 +53,7 @@ Foram comparados **quatro** provedores com Pix no Brasil. Fontes e data constam 
 | Alternativa documentada | **Mercado Pago** permanece na matriz como alternativa (melhor UX OAuth para M-33 / familiaridade). Não é o provedor primário. |
 | Evitar como primeira escolha | **Asaas BaaS** (risco de parecer intermediação) e **Efí** (mTLS/operacional). |
 
-## Revisão de 05/12/2026 — segundo provedor (Confirmado, [DEC-230](../product/decisions.md))
+## Revisão de 05/12/2026 — segundo provedor (Confirmado, [DEC-231](../product/decisions.md))
 
 A clínica escolhe **Woovi** ou **Mercado Pago** em Recebimento, com uma conta ativa por vez. A linha «Alternativa documentada» da tabela acima fica substituída: o Mercado Pago passa a provedor aceite. Asaas BaaS e Efí continuam fora.
 
@@ -61,13 +61,13 @@ Diferenças que o código tem de absorver (documentação do Mercado Pago lida e
 
 | Ponto | Woovi | Mercado Pago | Tratamento |
 | --- | --- | --- | --- |
-| Prazo da cobrança | `expiresIn` em segundos | `date_of_expiration` entre 30 minutos e 30 dias | Com Mercado Pago só 30 min (DEC-230); o adaptador recusa menos e soma 60 s de folga ao vencimento enviado quando o prazo é o mínimo |
+| Prazo da cobrança | `expiresIn` em segundos | `date_of_expiration` entre 30 minutos e 30 dias | Com Mercado Pago só 30 min (DEC-231); o adaptador recusa menos e soma 60 s de folga ao vencimento enviado quando o prazo é o mínimo |
 | Credencial da clínica | App ID colado pela responsável | Access token OAuth (180 dias) + refresh token | Renovação automática e estado «reconectar»: **por fazer** |
 | Segredo do Tredane | nenhum | `client_secret` da aplicação e segredo de webhook | Dois segredos novos do Worker: **por fazer** |
 | Webhook | RSA do corpo, com a cobrança dentro | `x-signature` (HMAC-SHA256 do id, do `x-request-id` e do `ts`); o corpo só traz o id | O adaptador confere a assinatura e **consulta** o pagamento com o token da clínica |
 | Tenant e conta | `additionalInfo` | `metadata` | Pagamento sem `metadata` do Tredane é recusado |
 | Valor | centavos inteiros | reais com decimais | Conversão no adaptador; o domínio continua em centavos |
-| Pagador | não exigido | `payer.email` exigido | E-mail fixo da clínica, guardado na conexão (DEC-230); aceitação pelo provedor **por validar em sandbox** |
+| Pagador | não exigido | `payer.email` exigido | E-mail fixo da clínica, guardado na conexão (DEC-231); aceitação pelo provedor **por validar em sandbox** |
 | Estorno | `POST /charge/{id}/refund` | `POST /v1/payments/{id}/refunds`, pode ficar `in_process` | Cabe no contrato; consulta de estorno existe no Mercado Pago |
 
 **Não provado:** nada disto correu contra uma conta de teste real do Mercado Pago. Em particular, falta confirmar que o aviso de um pagamento criado com o token OAuth da clínica chega à aplicação do Tredane; a documentação lida não o diz.
@@ -76,5 +76,5 @@ Diferenças que o código tem de absorver (documentação do Mercado Pago lida e
 
 - Contrato `PixProviderAdapter` com **`SimulatedPixAdapter`** e **`WooviPixAdapter`** (`src/pix/`). CI usa fixture sandbox (sem conta live).
 - **`MercadoPagoPixAdapter`** (`src/pix/mercadopago/`) cumpre o mesmo contrato e só corre contra fixture. Ligar o Mercado Pago ainda exige: provedor na conta da clínica (`pix_account` hoje só guarda App ID Woovi), OAuth e renovação de token, rota e validação de webhook por provedor (`webhook-validate.ts` e `webhook-ingest.ts` hoje só conhecem a Woovi), prazo por provedor em Recebimento e a tela M-33.
-- Trocar de provedor afeta o adaptador e a conexão de conta (M-33); as cobranças antigas ficam no provedor que as criou (DEC-230).
+- Trocar de provedor afeta o adaptador e a conexão de conta (M-33); as cobranças antigas ficam no provedor que as criou (DEC-231).
 - App ID real / sandbox Woovi (não versionados) e revisão jurídica (GATE-08) bloqueiam dinheiro real; criação na conversa = #38; pagamento = #39.
