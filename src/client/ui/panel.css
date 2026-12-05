@@ -14801,6 +14801,26 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
+/* DEC-235: com mais de 5 profissionais, «Mais N profissionais» abre o resto. */
+.agenda-lanes-more {
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+  cursor: pointer;
+}
+
+.agenda-lanes-more:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
 /* ── DEC-235 (2): livres na grade do desktop ── */
 .agenda-grid-free {
   position: absolute;

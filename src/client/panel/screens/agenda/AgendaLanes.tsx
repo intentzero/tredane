@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import type { AgendaProfessional } from './AgendaDayList'
 import { initialsOf, PROFESSIONAL_TONES, shortName } from './dayList'
 import type { Lane } from './lanes'
@@ -16,6 +17,10 @@ type Props = {
   startHour: number
   endHour: number
 }
+
+/** DEC-235: com mais de 5 profissionais, as faixas abertas mostram 4 e «Mais N». */
+const LANES_ALL_MAX = 5
+const LANES_SHORT = 4
 
 function countLabel(n: number) {
   return `${n} ${n === 1 ? 'horário' : 'horários'}`
@@ -38,6 +43,13 @@ export function AgendaLanes({
   endHour,
 }: Props) {
   const tone = (i: number) => i % PROFESSIONAL_TONES
+  const [showAll, setShowAll] = useState(false)
+  const long = professionals.length > LANES_ALL_MAX
+  const selectedHidden =
+    long && selectedId != null && professionals.findIndex((p) => p.id === selectedId) >= LANES_SHORT
+  const expanded = !long || showAll || selectedHidden
+  const shown = expanded ? professionals : professionals.slice(0, LANES_SHORT)
+  const hiddenCount = professionals.length - LANES_SHORT
   const ticks = [startHour, Math.round((startHour * 2 + endHour) / 3), Math.round((startHour + endHour * 2) / 3), endHour]
   return (
     <section className="agenda-lanes" aria-labelledby="agenda-lanes-h">
@@ -84,7 +96,7 @@ export function AgendaLanes({
         ) : (
           <>
             <ul className="agenda-lanes-list">
-              {professionals.map((p, i) => {
+              {shown.map((p, i) => {
                 const on = selectedId === p.id
                 const lane = lanes.get(p.id)
                 const n = countOf(p.id)
@@ -128,6 +140,17 @@ export function AgendaLanes({
                 <span key={k}>{String(h).padStart(2, '0')}</span>
               ))}
             </div>
+            {long && !selectedHidden ? (
+              <button
+                type="button"
+                className="agenda-lanes-more"
+                aria-expanded={expanded}
+                onClick={() => setShowAll((v) => !v)}
+              >
+                {/* Com mais de 5, ficam sempre 2 ou mais escondidas: plural. */}
+                {expanded ? 'Mostrar menos' : `Mais ${hiddenCount} profissionais`}
+              </button>
+            ) : null}
           </>
         )}
       </div>
