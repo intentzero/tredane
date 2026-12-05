@@ -262,6 +262,23 @@ Lima continua só sobre escuro, em mais lugares: ícones de «Pode confiar», pa
 - **Em aberto:** (1) a frase do Paulo no Piloto não entrou: falta o texto dele. (2) As capturas da abertura ainda mostram a proposta confirmada no chat e «marcada pela IA»; trocar quando houver capturas do aplicativo real. (3) Continuam os limites de «O produto em cena»: página da cliente **Proposto** e só em staging; cancelamento com sinal pago pela equipe (REQ-114).
 - **Medições (05/12/2026, build local):** axe com 0 violações a 390 e 1440; Lighthouse 100 em desempenho, acessibilidade, boas práticas e SEO no celular e no computador (CLS 0). Não publicado em staging nem em produção.
 
+
+## Fundos que se movem e a tira (05/12/2026)
+
+Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmicos, «more lively and exciting without creating noise», e «Na prática» «takes a lot of vertical space and it is difficult to follow the sequence, depends on timing when the user scrolls». Desenho no canvas [«Landing: fundos dinâmicos e «Na prática»»](https://claude.ai/artifact/Ntg8pQ2sqTjAYNhDSvPpfT), com duas opções para a seção. Vale para a landing; não muda nenhuma decisão de produto.
+
+- **«Na prática» vira uma tira (`#conversa`). Confirmado** (Paulo: «Opção A, a tira»). Os cinco passos ficam à vista de uma vez, numerados da esquerda para a direita, cada um com um recorte desenhado e a legenda: No WhatsApp (pergunta o preço), Na página (serviço, hora, confirmação) e Na sua agenda (horário marcado). **Revê** «O produto em cena» e «Uma história só» neste ponto: saem o celular que tocava sozinho, as cinco barras, o botão de pausar, o «dedo» lima e o aviso «Entrou na agenda da clínica». Nada troca com o tempo. O controle que a Lívia usa em cada passo tem contorno lima. Textos, nomes e valores são os mesmos de antes; a legenda do passo 1 passa a «Pergunta o preço», porque «No WhatsApp» já está no rótulo.
+- **Sem rolagem lateral. Confirmado** (Paulo, 05/12/2026: «nao gosto que o usuario tenha de scrollar o na pratica»; «Sim, implementa» sobre o canvas [««Na prática» sem rolagem lateral»](https://claude.ai/artifact/DG9xXMTxBSEjMQQ5RMkPyx)). A primeira versão da tira era, abaixo de 1080 px, uma fila que a pessoa arrastava para o lado; saiu no mesmo dia. Abaixo de 960 px os cinco passos empilham numa linha do tempo vertical: número lima ligado ao seguinte por um traço, a legenda no meio (com «No WhatsApp», «Na página» ou «Na sua agenda» por cima) e, à direita, uma caixa de 136 px só com o controle do passo («Abrir agenda»; «Depilação a laser · 40 min»; 09:00 e 10:00; Confirmar; «Horário marcado»). A partir de 960 px ficam as cinco colunas com os recortes inteiros.
+- **Altura medida (servidor local):** 818 px em 1440, 853 px em 820 e 1.060 px em 390. A seção usa menos respiro que as outras (64 a 96 px em vez de 72 a 128). A altura anterior não foi medida nesta rodada.
+- **Movimento nos fundos. Proposto** até o Paulo ver em staging: o pedido é dele, o desenho segue a página A do canvas. Quarta regra em `site/src/styles/fundos.css`, junto de folhas, luz e ritmo:
+  - o disco de luz deriva e cresce um pouco, em ciclos de 22 a 26 s, na abertura, em «Na prática», no palco do Pix, em «Pode confiar» e no Piloto;
+  - um anel fino nasce dentro do disco e some na borda dele, a cada 9 s na abertura e 11 s no Piloto;
+  - a trama de pontos de «Antes» e «Planos» desliza 24 px a cada 9 s e continua a sumir a partir do canto;
+  - as seções claras, o disco lilás de «Feito para equipe» e o convite de Planos ficam parados.
+- **Rolagem.** Só `transform` e `opacity`, sem desfoque nem máscara. Em «Na prática», «Pode confiar» e Piloto o disco sai do fundo da seção e passa a uma camada própria (`.luz`), que recorta só a si mesma; a seção continua sem recortar o conteúdo, como ficou em «Rolagem mais leve». A trama usa a camada `.trama`. O movimento só corre com a seção na tela (`.is-live`; na abertura, sem `.is-away`) e para com `prefers-reduced-motion`.
+- **Conferido no navegador (servidor local, 1440, 820 e 390 px):** sem rolagem horizontal na página nem na tira, nenhum texto das caixas transborda, sem erros no console, animações ativas só na seção visível.
+- **Em aberto:** (1) axe e Lighthouse não foram repetidos (LP-AC-06); repetir antes de publicar. (2) Conferir a rolagem no aparelho onde o Paulo viu o engasgo. (3) O texto alternativo das capturas da abertura não mudou. (4) Não publicado em staging nem em produção.
+
 ## Correções depois da publicação (05/12/2026)
 
 **Confirmado** (Paulo Santos, 05/12/2026, America/Sao_Paulo: «merge the PR and deploy to prodution», depois «fix», sobre os pontos em aberto listados na entrega). Publicado em produção no mesmo dia.
