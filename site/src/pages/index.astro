@@ -42,9 +42,10 @@ const wa = {
   perguntas: waLink('Tenho uma dúvida sobre o Tredane'),
 }
 // Preços de referência Confirmados (Paulo Santos, 19/11/2026). Mesmos valores do estudo em docs/product/unit-economics-assinatura.md.
+// DEC-230 (05/12/2026): os planos contam só profissionais; login não é dimensão de cobrança.
 const plans = [
-  { name: 'Estúdio', monthly: 'R$ 149', annual: 'R$ 124', fits: '1 profissional, 1 login' },
-  { name: 'Clínica', monthly: 'R$ 247', annual: 'R$ 206', fits: 'até 4 profissionais, 3 logins' },
+  { name: 'Estúdio', monthly: 'R$ 149', annual: 'R$ 124', fits: '1 profissional' },
+  { name: 'Clínica', monthly: 'R$ 247', annual: 'R$ 206', fits: 'até 4 profissionais' },
   { name: 'Casa', monthly: 'R$ 397', annual: 'R$ 331', fits: 'até 10 profissionais' },
 ]
 // Telas do aplicativo: a conversa e a agenda na abertura; Conversas em «Feito para equipe» (13/11/2026).
@@ -71,7 +72,7 @@ const faq = [
  { q: 'Preciso trocar o número da clínica?', a: 'Não necessariamente. No piloto conversamos sobre o número antes de conectar; a clínica participa da configuração com a nossa ajuda.' },
  { q: 'O que a IA responde sozinha?', a: 'O que é rotina: preço, duração, explicação do serviço e horários livres, com as frases e o cadastro da clínica. Marcar, remarcar e cancelar a cliente faz na página pelo link do WhatsApp. Saúde e qualquer pedido para falar com alguém vão para a equipe.' },
  { q: 'Funciona no computador?', a: 'Sim, no navegador. O desenho foi pensado primeiro para o celular, onde a equipe mais atende.' },
- { q: 'Quanto custa?', a: 'Três planos de referência: Estúdio R$ 149/mês (R$ 124 no anual) — 1 profissional, 1 login; Clínica R$ 247/mês (R$ 206 no anual) — até 4 profissionais, 3 logins; Casa R$ 397/mês (R$ 331 no anual) — até 10 profissionais. No piloto alinhamos o plano à sua clínica.' },
+ { q: 'Quanto custa?', a: 'Três planos de referência: Estúdio R$ 149/mês (R$ 124 no anual) — 1 profissional; Clínica R$ 247/mês (R$ 206 no anual) — até 4 profissionais; Casa R$ 397/mês (R$ 331 no anual) — até 10 profissionais. No piloto alinhamos o plano à sua clínica.' },
 ]
 ---
 <Base

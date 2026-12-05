@@ -67,7 +67,7 @@ Origem: três rodadas de `/design` com o responsável pelo produto em 05/11/2026
 - **Estrutura:** 1. Abertura com as telas do aplicativo (três no computador, Conversas e Agenda no celular) no lugar da cena ilustrativa; 2. «Como o Tredane ajuda» (três cartões: cliente perguntou, cliente marcou; cresce sem virar bagunça; sua equipe cuidando de gente); 3. «Na prática» (a conversa da Lívia em quatro passos numerados, sem horário noturno); 4. Sinal por Pix («Marcou, pagou o sinal, garantiu.»); 5. «Pode confiar» (três garantias: fala o que você ensinou; quem escolhe o horário é a cliente; na hora certa, chama a equipe; transparência sobre IA e pausa ficam no texto de abertura do bloco); 6. «Feito para equipe» (quatro fatos, sem as telas, que subiram para a abertura); 7. Piloto («Sua clínica merece crescer. Vamos começar?»); 8. Perguntas, abrindo com «Isso me ajuda a faturar mais?» e «Funciona com várias profissionais e salas?».
 - **Limites:** «cresce» é desejo, não garantia; nenhum número de faturamento até medir no piloto. A IA só marca com o toque da cliente em Confirmar (DEC-061).
 - **Proposto:** a reação das donas a este tom; validar com clínicas do piloto.
-- **Em aberto (bloqueia a publicação):** capturas do aplicativo real (`og-image.png` regenerada em 23/11/2026); faixa de porte («pequeno e médio») — os tetos de profissionais/logins dos planos Confirmados em 19/11/2026 (Estúdio 1 / Clínica até 4 / Casa até 10) fecham a referência comercial, mas a definição de porte do piloto em copy continua a validar. Responsável: responsável pelo produto.
+- **Em aberto (bloqueia a publicação):** capturas do aplicativo real (`og-image.png` regenerada em 23/11/2026); faixa de porte («pequeno e médio») — os tetos de profissionais dos planos Confirmados em 19/11/2026 (sem teto de logins desde a DEC-230, 05/12/2026) (Estúdio 1 / Clínica até 4 / Casa até 10) fecham a referência comercial, mas a definição de porte do piloto em copy continua a validar. Responsável: responsável pelo produto.
 - **Medido em 05/11/2026:** `astro check` sem erros; sem rolagem horizontal em 360px; revisão visual em 1440px e 360px. axe e Lighthouse **não** foram rodados nesta rodada.
 
 ## Logo maior e fundos com ritmo (05/11/2026)
@@ -201,9 +201,11 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 | Quem acompanha o piloto | Paulo Santos (foto em `site/src/assets/paulo-santos-piloto.jpg`) |
 | Frase no cartão (ao lado da foto) | **Confirmado** (Paulo Santos, 19/11/2026): «Dúvidas no começo? Fala comigo no WhatsApp.» Substitui «Acompanha o piloto…» / «Fica com a sua clínica…» (jargão e vago para o público da clínica). |
 | WhatsApp Tredane | `+55 61 99588 8039` → `wa.me/5561995888039` |
-| Estúdio | mensal R$ 149 · no anual R$ 124 · 1 profissional, 1 login |
-| Clínica | mensal R$ 247 · no anual R$ 206 · até 4 profissionais, 3 logins |
+| Estúdio | mensal R$ 149 · no anual R$ 124 · 1 profissional (DEC-230) |
+| Clínica | mensal R$ 247 · no anual R$ 206 · até 4 profissionais (DEC-230) |
 | Casa | mensal R$ 397 · no anual R$ 331 · até 10 profissionais |
+
+**Revisão DEC-230 (Confirmado, Paulo, 05/12/2026):** os planos contam só profissionais; login deixa de ser dimensão de cobrança e toda a equipe acessa em qualquer plano. Frase **Proposta** para a página: «Toda a equipe acessa, em qualquer plano.» Aplicado em `site/src/pages/index.astro` (tabela de planos e FAQ «Quanto custa?») em 05/12/2026; a frase Proposta ainda não está na página. A proposta de UI/UX no [canvas privado](https://claude.ai/artifact/TXyvfZEBe5euEm3Dv42BSD) (planos em seção própria, «Como ajuda» e «Na prática» numa só, abertura do celular) continua **Proposta**.
 
 Na página (`site/src/pages/index.astro`): o bloco do piloto mostra a foto, o nome e a frase do cartão acima; os CTAs de WhatsApp usam o número; a tabela de planos e a FAQ «Quanto custa?» usam estes valores. Os mocks em `docs/design/landing` podem ficar atrás; a fonte activa é `site/` e este documento. E-mail comercial continua **Em aberto** (só aparece se `PUBLIC_CONTACT_EMAIL` for real).
 
@@ -227,7 +229,7 @@ Na página (`site/src/pages/index.astro`): o bloco do piloto mostra a foto, o no
 | E-mail de contato (hoje `contato@tredane.example`) | Responsável pelo produto |
 | WhatsApp do Tredane para o CTA (`PUBLIC_WHATSAPP_URL`) e nome/foto de quem acompanha o piloto | **Confirmado** (Paulo Santos, 19/11/2026): `+55 61 99588 8039`; piloto acompanhado por Paulo Santos com foto em `site/src/assets/paulo-santos-piloto.jpg`. Mensagem pronta do `wa.me` **Proposta** («Quero conhecer o piloto do Tredane») |
 | Política de privacidade publicada em `/privacidade`; depende do parecer jurídico ([dossiê](legal-review-brief.md)) e do CNPJ (VAL-13); rastreio GATE-03 em [pilot-gates.md](pilot-gates.md) | Responsável pelo produto + advogado |
-| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional, 1 login); Clínica R$ 247 · R$ 206 (até 4 profissionais, 3 logins); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). Condições comerciais do piloto com cada clínica (desconto, adesão, quem paga a Meta) continuam **Em aberto** |
+| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). Condições comerciais do piloto com cada clínica (desconto, adesão, quem paga a Meta) continuam **Em aberto** |
 | Logo e marca definitivos (hoje provisórios) | Responsável pelo produto |
 | `SITE_URL` de **produção** (canônica, Open Graph e mapa do site; staging usa `https://staging.tredane.com` via `npm run build:staging`) e o e-mail em `PUBLIC_CONTACT_EMAIL` | Responsável pelo produto |
 | Medição de visitas: só com ferramenta sem cookies e após a política de privacidade | Responsável pelo produto |
