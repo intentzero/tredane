@@ -14890,7 +14890,7 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-small);
 }
 
-/* DEC-238: nome, barra e «livre agora» numa linha só. */
+/* DEC-239: nome, barra e «livre agora» numa linha só. */
 .agenda-lanes {
   --lane-name-w: 60px;
   --lane-status-w: 86px;
@@ -14973,7 +14973,7 @@ button.panel-auth-inline-link {
   background: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
 }
 
-/* DEC-238: cada hora da régua fica por baixo do seu ponto na barra. */
+/* DEC-239: cada hora da régua fica por baixo do seu ponto na barra. */
 .agenda-lanes-ticks {
   position: relative;
   height: 16px;
@@ -15181,7 +15181,7 @@ button.panel-auth-inline-link {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-/* ══ DEC-238: Agenda — «Precisa de você» no celular, lista do dia, folha, semana ══ */
+/* ══ DEC-239: Agenda — «Precisa de você» no celular, lista do dia, folha, semana ══ */
 
 /* Faixa «Precisa de você» (celular). */
 .agenda-needs-strip {

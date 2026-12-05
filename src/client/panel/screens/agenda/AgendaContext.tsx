@@ -32,7 +32,7 @@ type Props = {
   onClearFilters: () => void
   onOpen: (id: string) => void
   onOpenHold: (hold: ScheduleHold) => void
-  /** DEC-238: na semana, os dias com mais tempo livre daqui para a frente. */
+  /** DEC-239: na semana, os dias com mais tempo livre daqui para a frente. */
   freeDays?: { date: string; label: string; free: string }[]
 }
 

@@ -24,7 +24,7 @@ type Props = {
   attendanceForProfessionalId?: string | null
   canMarkAttendance?: boolean
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show' | null) => void
-  /** DEC-238: o Pix pendente da lista abre a conversa. */
+  /** DEC-239: o Pix pendente da lista abre a conversa. */
   onOpenConversation?: (conversationId: string) => void
 }
 
@@ -51,7 +51,7 @@ function AptCard({
   now,
   chip = null,
 }: {
-  /** DEC-238: «Agora» no horário em curso e «Próxima · em 1 h 06» no seguinte (só hoje). */
+  /** DEC-239: «Agora» no horário em curso e «Próxima · em 1 h 06» no seguinte (só hoje). */
   chip?: { kind: 'now' | 'next'; label: string } | null
   item: AgendaAppointmentItem
   professionals: AgendaProfessional[]
@@ -134,7 +134,7 @@ export function AgendaDayList({
           (e, i): e is Extract<DayEntry, { kind: 'apt' }> =>
             i < nowIdx && e.kind === 'apt' && e.item.status === 'confirmed' && e.item.attendance != null,
         )
-  // DEC-238: só hoje (há linha «Agora»). Em curso = já começou e ainda não acabou;
+  // DEC-239: só hoje (há linha «Agora»). Em curso = já começou e ainda não acabou;
   // próxima = a primeira marcação confirmada depois de agora.
   const nextApt =
     nowIdx < 0

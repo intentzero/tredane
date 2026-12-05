@@ -55,7 +55,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
   }
 
   // Desktop: o compromisso abre por cima da grade (DEC-069); no celular, numa folha sobre o dia
-  // (DEC-238); no tablet, em tela cheia.
+  // (DEC-239); no tablet, em tela cheia.
   if (section === 'compromisso' && appointmentId && !wide && !narrow && !isProfessional) {
     return (
       <CompromissoScreen

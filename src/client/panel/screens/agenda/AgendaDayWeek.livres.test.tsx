@@ -69,7 +69,7 @@ afterEach(() => {
 })
 
 describe('Agenda — livres e ocupação do expediente', () => {
-  it('semana: tempo livre em horas no cartão do dia e barra do expediente por profissional (DEC-238)', async () => {
+  it('semana: tempo livre em horas no cartão do dia e barra do expediente por profissional (DEC-239)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
     expect(await screen.findByText('4 h livres a partir de agora')).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Paula: 4 h livres' })).toBeTruthy()
