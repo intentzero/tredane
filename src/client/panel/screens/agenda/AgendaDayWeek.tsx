@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
@@ -12,7 +12,6 @@ import {
 import { errorDetail, friendlyError } from '../../copy/errors'
 import { useOutsideClose } from '../../ui/useOutsideClose'
 import { navigatePanel } from '../../routes'
-import { Badge } from '../../states/Badge'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { ErrorState } from '../../states/StatusScreens'
 import { useMediaQuery } from '../../ui/useMediaQuery'
@@ -22,14 +21,19 @@ import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
+import { AgendaNeedsStrip } from './AgendaNeedsStrip'
+import { AgendaSheet } from './AgendaSheet'
+import { AgendaWeekCards } from './AgendaWeekCards'
+import { AgendaWeekGrid } from './AgendaWeekGrid'
+import { needsSummary, needsTitle } from './NeedsYouList'
 import { buildLane } from './lanes'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
-import { PresenceChip, PresenceDot, presenceMark } from './presence'
+import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { SelfBlockSheet } from './SelfBlockSheet'
 import { buildDayEntries, shortName } from './dayList'
 import { agendaMonthMarks } from './monthMarks'
-import { freeSlotsOfDay, occupancyOfDay, type DayOccupancy, type FreeSlot } from './freeSlots'
+import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
   HOUR_HEIGHT,
   layoutDay,
@@ -122,7 +126,8 @@ export function AgendaDayWeek({
   const [detail, setDetail] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(() => Date.now())
-  const [openDay, setOpenDay] = useState<string | null>(null)
+  // DEC-238: ao rolar a lista, o Agendar do celular encolhe para não tapar o cartão.
+  const [fabCompact, setFabCompact] = useState(false)
   const narrow = useMediaQuery('(max-width: 767.98px)')
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [selected, setSelected] = useState<string[]>([])
@@ -154,6 +159,8 @@ export function AgendaDayWeek({
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const panelOpen = wide && openId != null
+  // DEC-238: no celular o horário abre numa folha por cima do dia.
+  const sheetOpen = narrow && !readOnly && openId != null
   useOutsideClose(panelRef, () => closePanel(), panelOpen)
 
   // Esc fecha o painel; o foco vai ao painel ao abrir e volta ao item ao fechar.
@@ -205,7 +212,7 @@ export function AgendaDayWeek({
       closePanel()
       return
     }
-    if (wide && !openId) returnFocus.current = document.activeElement as HTMLElement | null
+    if ((wide || narrow) && !openId) returnFocus.current = document.activeElement as HTMLElement | null
     navigatePanel(detailRoute(tenantId, id, date))
   }
 
@@ -388,6 +395,26 @@ export function AgendaDayWeek({
   }
 
   const dayLabel = formatDayLabel(date, timezone)
+  /** DEC-238: bloqueios, Pix pendente e fim do expediente na lista do dia (celular). */
+  function dayExtras() {
+    const pros = (data?.availability ?? []).filter(
+      (p) => selected.length === 0 || selected.includes(p.professionalId),
+    )
+    const days = pros.map((p) => p.days.find((d) => d.date === date)).filter((d) => d != null)
+    // Com uma profissional, os bloqueios dela; em «Todas», só os da clínica inteira.
+    const one = selected.length === 1 || professionals.length === 1
+    const blocks = days.flatMap((d) => d.blocks.filter((b) => one || b.scope === 'clinic'))
+    const ends = days.flatMap((d) => (d.openMinutes > 0 ? d.windows.map((w) => w.endsAt) : []))
+    return {
+      blocks,
+      pendingPix: (data?.pendingPix ?? []).filter(
+        (p) =>
+          civilDayOf(p.startsAt, timezone) === date
+          && (selected.length === 0 || selected.includes(p.professionalId)),
+      ),
+      closesAt: ends.length > 0 ? Math.max(...ends) : null,
+    }
+  }
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
@@ -401,6 +428,7 @@ export function AgendaDayWeek({
     roomCapacity,
     date === today ? now : null,
     singlePro ? freeSlotsOfDay(data?.availability, date, singlePro, data?.pendingPix) : [],
+    narrow && !readOnly ? dayExtras() : {},
   )
   const holds: ScheduleHold[] = (data?.holds ?? []).filter(
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
@@ -417,6 +445,39 @@ export function AgendaDayWeek({
       : [],
   )
   const dayCount = byDay.get(date)?.length ?? 0
+  // DEC-235 (3) / DEC-236 / DEC-238: «Precisa de você» — coluna no desktop, faixa no celular.
+  const needsAttendance =
+    canMarkAttendance && !readOnly
+      ? (byDay.get(today) ?? []).filter((a) => attendancePending(a, now)).sort((a, b) => a.startsAt - b.startsAt)
+      : []
+  const needsPix = readOnly
+    ? []
+    : (data?.pendingPix ?? []).filter((p) => {
+        const civil = civilDayOf(p.startsAt, timezone)
+        return (
+          (view === 'week' ? weekDays.includes(civil) : civil === date)
+          && (selected.length === 0 || selected.includes(p.professionalId))
+        )
+      })
+  const openConversation = (conversationId: string) =>
+    navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId })
+  const openDayView = (day: string) => {
+    setDate(day)
+    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'dia' })
+  }
+  // Semana: uma só faixa de horas para todos os dias (marcações e expediente).
+  const weekRange = visibleHours(
+    [
+      ...allAppointments,
+      ...(data?.availability ?? []).flatMap((p) =>
+        p.days.flatMap((d) => (d.openMinutes > 0 ? d.windows.map((w, i) => ({ id: `${p.professionalId}:${d.date}:${i}`, ...w })) : [])),
+      ),
+    ],
+    timezone,
+  )
+  const weekItems = new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
+  // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
+  const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
   const summary = (() => {
     if (view !== 'day') return null
     const names = professionals.filter((p) => selected.includes(p.id)).map((p) => shortName(p.name))
@@ -569,6 +630,19 @@ export function AgendaDayWeek({
         </div>
       )}
 
+      {narrow && view === 'day' ? (
+        <AgendaNeedsStrip
+          timezone={timezone}
+          now={now}
+          professionals={professionals}
+          attendance={needsAttendance}
+          pendingPix={needsPix}
+          onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+          onOpenConversation={openConversation}
+          onOpen={(id) => openAppointment(id)}
+        />
+      ) : null}
+
       {narrow && view === 'day' && professionals.length > 1 ? (
         <>
           <AgendaLanes
@@ -593,7 +667,17 @@ export function AgendaDayWeek({
         </>
       ) : null}
 
-      <div className="panel-scroll agenda-body">
+      <div
+        className="panel-scroll agenda-body"
+        onScroll={
+          narrow && view === 'day'
+            ? (e) => {
+                const compact = e.currentTarget.scrollTop > 8
+                setFabCompact((cur) => (cur === compact ? cur : compact))
+              }
+            : undefined
+        }
+      >
         {view === 'day' && (narrow || readOnly) ? (
           <AgendaDayList
             entries={entries}
@@ -611,6 +695,7 @@ export function AgendaDayWeek({
             canMarkAttendance={canMarkAttendance}
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
             onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+            onOpenConversation={readOnly ? undefined : openConversation}
           />
         ) : view === 'day' ? (
           <DayGrid
@@ -631,131 +716,68 @@ export function AgendaDayWeek({
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
             onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
           />
-        ) : (
-          weekDays.map((day) => {
-            const label = formatDayLabel(day, timezone)
-            const items = (byDay.get(day) ?? []).filter(
-              (a) => !narrow || selected.length === 0 || selected.includes(a.professionalId),
-            )
-            const occupancy = occupancyOfDay(data?.availability, day, narrow ? selected : [])
-            const freeCount = freeSlotsOfDay(data?.availability, day, narrow ? selected : []).length
-            if (narrow) {
-              const isOpen = (openDay ?? today) === day
-              const n = items.length
-              const panelId = `agenda-week-${day}`
-              return (
-                <section
-                  key={day}
-                  className={`agenda-week-card${day === today ? ' agenda-week-card--today' : ''}${n === 0 ? ' agenda-week-card--empty' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="agenda-week-card-head"
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    disabled={n === 0}
-                    onClick={() => setOpenDay(isOpen ? '' : day)}
-                  >
-                    <span className="agenda-week-card-date" aria-hidden>
-                      <span className="agenda-week-card-wd">{label.weekday}</span>
-                      <span className="agenda-week-card-n">{label.day}</span>
-                    </span>
-                    <span className="agenda-week-card-title">
-                      {day === today ? 'Hoje · ' : ''}
-                      {n === 0 ? 'Nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`}
-                      {freeCount > 0 ? <span className="agenda-week-card-free"> · {freeCount} livres</span> : null}
-                    </span>
-                    {n > 0 ? <ChevronDown aria-hidden size={18} className="agenda-week-card-chev" /> : null}
-                  </button>
-                  <OccupancyBars occupancy={occupancy} />
-                  {isOpen && n > 0 ? (
-                    <div id={panelId} className="agenda-week-card-body">
-                      <ul className="agenda-apt-list">
-                        {items.map((apt) => (
-                          <li key={apt.id}>
-                            <button type="button" className="agenda-apt" onClick={() => openAppointment(apt.id)}>
-                              <span className="agenda-apt-time">
-                                {formatSlotTime(apt.startsAt, timezone)}
-                                {' – '}
-                                {formatSlotTime(apt.endsAt, timezone)}
-                              </span>
-                              <span className="agenda-apt-title">{apt.contactLabel || apt.serviceName}</span>
-                              <span className="agenda-apt-meta">
-                                {apt.serviceName}
-                                {' · '}
-                                {apt.professionalName}
-                                {apt.roomResourceName ? ` · ${apt.roomResourceName}` : ''}
-                              </span>
-                              <WeekPresence apt={apt} timezone={timezone} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      <button
-                        type="button"
-                        className="agenda-week-card-open"
-                        onClick={() => {
-                          setDate(day)
-                          navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'dia' })
-                        }}
-                      >
-                        Abrir o dia
-                      </button>
-                    </div>
-                  ) : null}
-                </section>
-              )
+        ) : narrow ? (
+          <AgendaWeekCards
+            weekDays={weekDays}
+            today={today}
+            timezone={timezone}
+            now={now}
+            byDay={weekItems}
+            availability={data?.availability}
+            professionals={professionals}
+            selected={selected}
+            range={weekRange}
+            needsLabel={
+              needsAttendance.length + needsPix.length > 0
+                ? `${needsTitle(needsAttendance.length + needsPix.length)} · ${needsSummary(needsAttendance.length, needsPix.length)}`
+                : ''
             }
-            return (
-              <section key={day} className="agenda-day-group">
-                <h2 className="panel-legend">
-                  {label.weekday} {label.day}
-                  {day === today ? <Badge tone="new">Hoje</Badge> : null}
-                  {freeCount > 0 ? <span className="agenda-week-card-free"> · {freeCount} livres</span> : null}
-                </h2>
-                <OccupancyBars occupancy={occupancy} />
-                {items.length === 0 ? (
-                  <p className="panel-meta">Nenhum horário marcado.</p>
-                ) : (
-                  <ul className="agenda-apt-list">
-                    {items.map((apt) => (
-                      <li key={apt.id}>
-                        <button
-                          type="button"
-                          className="agenda-apt"
-                          onClick={() => openAppointment(apt.id)}
-                        >
-                          <span className="agenda-apt-time">
-                            {formatSlotTime(apt.startsAt, timezone)}
-                            {' – '}
-                            {formatSlotTime(apt.endsAt, timezone)}
-                          </span>
-                          <span className="agenda-apt-title">
-                            {apt.contactLabel || apt.serviceName}
-                          </span>
-                          <span className="agenda-apt-meta">
-                            {apt.serviceName}
-                            {' · '}
-                            {apt.professionalName}
-                            {apt.roomResourceName ? ` · ${apt.roomResourceName}` : ''}
-                            {apt.durationAdjusted ? ' · duração ajustada' : ''}
-                            {apt.bookedByAi ? ' · Marcado pela IA' : ''}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )
-          })
+            onPickPro={(id) => setSelected(id ? [id] : [])}
+            onOpenDay={openDayView}
+            onOpenAppointment={(id) => openAppointment(id)}
+            onSchedule={
+              readOnly
+                ? undefined
+                : (day) => navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day })
+            }
+          />
+        ) : (
+          <AgendaWeekGrid
+            weekDays={weekDays}
+            today={today}
+            timezone={timezone}
+            now={now}
+            byDay={weekItems}
+            availability={data?.availability}
+            professionals={professionals}
+            selected={selected}
+            range={weekRange}
+            onOpen={(id) => openAppointment(id)}
+            onOpenDay={openDayView}
+            onScheduleAt={
+              readOnly
+                ? undefined
+                : (day, time) =>
+                    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
+            }
+          />
         )}
       </div>
 
       {narrow && view === 'day' && !readOnly ? (
-        <Button className="agenda-fab" onPress={goSchedule} aria-label={`Agendar ${dayLabel.weekday} ${dayLabel.day}`}>
+        <Button
+          className={`agenda-fab${fabCompact ? ' agenda-fab--compact' : ''}`}
+          onPress={() =>
+            fabPro
+              ? navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date, professionalId: fabPro.id })
+              : goSchedule()
+          }
+          aria-label={`${fabPro ? `Marcar com ${shortName(fabPro.name)},` : 'Agendar'} ${dayLabel.weekday} ${dayLabel.day}`}
+        >
           <Plus aria-hidden size={20} strokeWidth={2} />
-          Agendar {date === today ? 'hoje' : dayLabel.weekday}
+          <span className="agenda-fab-label">
+            {fabPro ? `Marcar com ${shortName(fabPro.name)}` : `Agendar ${date === today ? 'hoje' : dayLabel.weekday}`}
+          </span>
         </Button>
       ) : null}
       {narrow && view === 'day' && readOnly && highlightProfessionalId ? (
@@ -780,10 +802,39 @@ export function AgendaDayWeek({
           onSaved={() => void load()}
         />
       ) : null}
+      {sheetOpen ? (
+        <AgendaSheet label="Compromisso" onClose={closePanel}>
+          <CompromissoScreen
+            key={openId}
+            tenantId={tenantId}
+            appointmentId={openId!}
+            api={api}
+            generation={generation}
+            isOwner={isOwner}
+            onClose={closePanel}
+            onChanged={() => void load()}
+          />
+        </AgendaSheet>
+      ) : null}
     </div>
   )
 
   if (!wide) return work
+
+  // DEC-238: na semana, os três dias com mais tempo livre daqui para a frente.
+  const freeDays =
+    view === 'week'
+      ? weekDays
+          .filter((d) => d >= today && isClosedDay(data?.availability, d, selected) !== true)
+          .map((d) => ({ date: d, ms: freeMsOfDay(data?.availability, d, selected) }))
+          .filter((d) => d.ms > 0)
+          .sort((a, b) => b.ms - a.ms)
+          .slice(0, 3)
+          .map((d) => {
+            const l = formatDayLabel(d.date, timezone)
+            return { date: d.date, label: d.date === today ? 'Hoje' : `${l.weekday} ${l.day}`, free: durationLabel(d.ms) }
+          })
+      : []
 
   const toggle = (set: (fn: (cur: string[]) => string[]) => void, id: string) =>
     set((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
@@ -808,27 +859,12 @@ export function AgendaDayWeek({
         )}
         onViewMonth={onViewMonth}
         holds={holds}
-        needsYou={
-          canMarkAttendance && !readOnly
-            ? (byDay.get(today) ?? [])
-                .filter((a) => attendancePending(a, now))
-                .sort((a, b) => a.startsAt - b.startsAt)
-            : []
-        }
+        needsYou={needsAttendance}
         onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
-        pendingPix={
-          readOnly
-            ? []
-            : (data?.pendingPix ?? []).filter(
-                (p) =>
-                  civilDayOf(p.startsAt, timezone) === date
-                  && (selected.length === 0 || selected.includes(p.professionalId)),
-              )
-        }
-        onOpenConversation={(conversationId) =>
-          navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId })
-        }
-        onPickDate={setDate}
+        pendingPix={needsPix}
+        onOpenConversation={openConversation}
+        freeDays={freeDays}
+        onPickDate={view === 'week' ? openDayView : setDate}
         onTogglePro={(id) => toggle(setSelected, id)}
         onToggleRoom={(id) => toggle(setSelectedRooms, id)}
         onClearFilters={() => {
@@ -862,31 +898,6 @@ export function AgendaDayWeek({
         </aside>
       ) : null}
     </div>
-  )
-}
-
-/** Barra de ocupação do expediente por profissional (Proposto, TEL-04). */
-function OccupancyBars({ occupancy }: { occupancy: DayOccupancy[] }) {
-  if (occupancy.length === 0) return null
-  return (
-    <ul className="agenda-occ" aria-label="Ocupação do expediente">
-      {occupancy.map((o) => {
-        return (
-          <li
-            key={o.professionalId}
-            className="agenda-occ-row"
-            role="img"
-            aria-label={`${shortName(o.professionalName)}: ${o.percent}% do expediente ocupado`}
-          >
-            <span className="agenda-occ-name" aria-hidden>{shortName(o.professionalName)}</span>
-            <span className="agenda-occ-track" aria-hidden>
-              <span className="agenda-occ-fill" style={{ width: `${o.percent}%` }} />
-            </span>
-            <span className="agenda-occ-pct" aria-hidden>{o.percent}%</span>
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 
@@ -1088,11 +1099,4 @@ function DayGrid({
     </div>
     </>
   )
-}
-
-/** DEC-234: marca de presença na lista da semana. */
-function WeekPresence({ apt, timezone }: { apt: AgendaAppointmentItem; timezone: string }) {
-  if (apt.status !== 'confirmed' || apt.attendance != null) return null
-  const mark = presenceMark(apt.presence, { startsAt: apt.startsAt, timezone, now: Date.now() })
-  return mark ? <PresenceChip mark={mark} /> : null
 }

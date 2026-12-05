@@ -1,6 +1,5 @@
 import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../../api'
-import { durationLabel } from './AgendaDayList'
-import { formatSlotTime } from './format'
+import { NeedsYouList } from './NeedsYouList'
 import { AgendaDayList, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
 import { initialsOf, shortName } from './dayList'
@@ -33,6 +32,8 @@ type Props = {
   onClearFilters: () => void
   onOpen: (id: string) => void
   onOpenHold: (hold: ScheduleHold) => void
+  /** DEC-238: na semana, os dias com mais tempo livre daqui para a frente. */
+  freeDays?: { date: string; label: string; free: string }[]
 }
 
 /**
@@ -62,11 +63,11 @@ export function AgendaContext({
   onClearFilters,
   onOpen,
   onOpenHold,
+  freeDays = [],
 }: Props) {
   const filtering = selectedPros.length > 0 || selectedRooms.length > 0
   const attendance = onSetAttendance ? needsYou : []
   const needsCount = attendance.length + pendingPix.length
-  const proName = (id: string) => shortName(professionals.find((p) => p.id === id)?.name ?? '')
   return (
     <aside className="agenda-context" aria-label="Contexto da agenda">
       <AgendaMiniMonth
@@ -140,62 +141,31 @@ export function AgendaContext({
           <h2 id="agenda-ctx-needs" className="panel-legend">
             Precisa de você · {needsCount}
           </h2>
-          <ul className="agenda-needs-list">
-            {pendingPix.map((p) => {
-              const at = formatSlotTime(p.startsAt, timezone)
-              const pro = proName(p.professionalId)
-              return (
-                <li key={p.id} className="agenda-needs-item agenda-needs-item--pix">
-                  <span className="agenda-needs-who agenda-needs-who--static">
-                    <strong>{p.contactLabel}</strong> · aguarda Pix
-                  </span>
-                  <span className="agenda-needs-meta">
-                    {at}
-                    {pro ? ` com ${pro}` : ''}
-                    {p.expiresAt != null ? ` · vence às ${formatSlotTime(p.expiresAt, timezone)}` : ''}
-                  </span>
-                  {p.conversationId && onOpenConversation ? (
-                    <span className="agenda-needs-actions">
-                      <button
-                        type="button"
-                        className="agenda-needs-open"
-                        aria-label={`Abrir conversa: ${p.contactLabel}, Pix pendente às ${at}`}
-                        onClick={() => onOpenConversation(p.conversationId!)}
-                      >
-                        Abrir conversa
-                      </button>
-                    </span>
-                  ) : null}
-                </li>
-              )
-            })}
-            {attendance.map((a) => (
-              <li key={a.id} className="agenda-needs-item">
-                <button type="button" className="agenda-needs-who" onClick={() => onOpen(a.id)}>
-                  <strong>{a.contactLabel || 'Sem nome'}</strong> · presença por marcar
+          <NeedsYouList
+            timezone={timezone}
+            now={now}
+            professionals={professionals}
+            attendance={attendance}
+            pendingPix={pendingPix}
+            onSetAttendance={onSetAttendance}
+            onOpenConversation={onOpenConversation}
+            onOpen={onOpen}
+          />
+        </section>
+      ) : null}
+
+      {freeDays.length > 0 ? (
+        <section className="agenda-context-block" aria-labelledby="agenda-ctx-free">
+          <h2 id="agenda-ctx-free" className="panel-legend">
+            Onde há mais vaga
+          </h2>
+          <ul className="agenda-freedays">
+            {freeDays.map((d) => (
+              <li key={d.date}>
+                <button type="button" className="agenda-freeday" onClick={() => onPickDate(d.date)}>
+                  <span>{d.label}</span>
+                  <strong>{d.free}</strong>
                 </button>
-                <span className="agenda-needs-meta">
-                  {formatSlotTime(a.startsAt, timezone)} com {shortName(a.professionalName)} · começou há{' '}
-                  {durationLabel(Math.max(0, now - a.startsAt))}
-                </span>
-                <span className="agenda-needs-actions">
-                  <button
-                    type="button"
-                    className="agenda-needs-yes"
-                    aria-label={`Chegou: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
-                    onClick={() => onSetAttendance?.(a.id, 'arrived')}
-                  >
-                    Chegou
-                  </button>
-                  <button
-                    type="button"
-                    className="agenda-needs-no"
-                    aria-label={`Não veio: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
-                    onClick={() => onSetAttendance?.(a.id, 'no_show')}
-                  >
-                    Não veio
-                  </button>
-                </span>
               </li>
             ))}
           </ul>

@@ -799,6 +799,31 @@
       "title": "M-92 Agenda: faixas por profissional (Confirmado, DEC-235)",
       "is_interactive": true,
       "radius": 32
+    },
+    "AgendaDiaPrecisaDeVoce.dc.html": {
+      "x": 1880,
+      "y": 20948,
+      "w": 390,
+      "h": 844,
+      "title": "M-93 Agenda do dia: «Precisa de você», próxima e fim do expediente (Confirmado, DEC-238)",
+      "radius": 32,
+      "is_interactive": true
+    },
+    "AgendaHorarioFolha.dc.html": {
+      "x": 2350,
+      "y": 20948,
+      "w": 390,
+      "h": 844,
+      "title": "M-94 Agenda: horário em folha sobre o dia (Confirmado, DEC-238)",
+      "radius": 32
+    },
+    "AgendaSemanaLinhas.dc.html": {
+      "x": 2820,
+      "y": 20948,
+      "w": 390,
+      "h": 844,
+      "title": "M-95 Agenda da semana: passado em linhas e barras do expediente (Confirmado, DEC-238)",
+      "radius": 32
     }
   },
   "order": [
@@ -892,7 +917,10 @@
     "ClinicaSemana.dc.html",
     "HorarioSemana.dc.html",
     "PessoaAbas.dc.html",
-    "AgendaFaixasProfissional.dc.html"
+    "AgendaFaixasProfissional.dc.html",
+    "AgendaDiaPrecisaDeVoce.dc.html",
+    "AgendaHorarioFolha.dc.html",
+    "AgendaSemanaLinhas.dc.html"
   ],
   "notes": {
     "row1": {

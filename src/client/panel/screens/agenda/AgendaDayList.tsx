@@ -1,6 +1,7 @@
-import { ChevronDown, Users } from 'lucide-react'
+import { Ban, ChevronDown, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { AgendaAppointmentItem, ScheduleHold } from '../../api'
+import { BLOCK_REASON_LABELS } from '../clinic/format'
 import { formatSlotTime } from './format'
 import { AttendanceBar } from './AttendanceBar'
 import { PresenceChip, presenceMark } from './presence'
@@ -23,6 +24,8 @@ type Props = {
   attendanceForProfessionalId?: string | null
   canMarkAttendance?: boolean
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show' | null) => void
+  /** DEC-238: o Pix pendente da lista abre a conversa. */
+  onOpenConversation?: (conversationId: string) => void
 }
 
 function toneOf(professionals: AgendaProfessional[], id: string): number {
@@ -46,7 +49,10 @@ function AptCard({
   canMarkAttendance,
   onSetAttendance,
   now,
+  chip = null,
 }: {
+  /** DEC-238: «Agora» no horário em curso e «Próxima · em 1 h 06» no seguinte (só hoje). */
+  chip?: { kind: 'now' | 'next'; label: string } | null
   item: AgendaAppointmentItem
   professionals: AgendaProfessional[]
   timezone: string
@@ -65,15 +71,18 @@ function AptCard({
       ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })
       : null
   return (
-    <div className={`agenda-card-wrap agenda-card--tone-${tone}`}>
+    <div className={`agenda-card-wrap agenda-card--tone-${tone}${chip?.kind === 'next' ? ' agenda-card-wrap--next' : ''}`}>
       <button type="button" className={`agenda-card agenda-card--tone-${tone}`} onClick={() => onOpen(item.id)}>
         <Mini pro={{ id: item.professionalId, name: item.professionalName }} professionals={professionals} />
         <span className="agenda-card-body">
           <span className="agenda-card-title">
-            {item.contactLabel || 'Sem nome'}
-            {attendanceLabel && !(canMarkAttendance && onSetAttendance) ? (
-              <span className="agenda-attendance-badge"> · {attendanceLabel}</span>
-            ) : null}
+            <span className="agenda-card-name">
+              {item.contactLabel || 'Sem nome'}
+              {attendanceLabel && !(canMarkAttendance && onSetAttendance) ? (
+                <span className="agenda-attendance-badge"> · {attendanceLabel}</span>
+              ) : null}
+            </span>
+            {chip ? <span className={`agenda-card-chip agenda-card-chip--${chip.kind}`}>{chip.label}</span> : null}
           </span>
           <span className="agenda-card-line">
             {item.serviceName} · até {formatSlotTime(item.endsAt, timezone)}
@@ -113,6 +122,7 @@ export function AgendaDayList({
   attendanceForProfessionalId = null,
   canMarkAttendance = false,
   onSetAttendance,
+  onOpenConversation,
 }: Props) {
   const [showResolved, setShowResolved] = useState(false)
   // Só hoje: o que já passou e já tem presença marcada recolhe numa linha.
@@ -124,6 +134,23 @@ export function AgendaDayList({
           (e, i): e is Extract<DayEntry, { kind: 'apt' }> =>
             i < nowIdx && e.kind === 'apt' && e.item.status === 'confirmed' && e.item.attendance != null,
         )
+  // DEC-238: só hoje (há linha «Agora»). Em curso = já começou e ainda não acabou;
+  // próxima = a primeira marcação confirmada depois de agora.
+  const nextApt =
+    nowIdx < 0
+      ? undefined
+      : entries.find(
+          (e, i): e is Extract<DayEntry, { kind: 'apt' }> =>
+            i > nowIdx && e.kind === 'apt' && e.item.status === 'confirmed',
+        )
+  const chipOf = (item: AgendaAppointmentItem) => {
+    if (nowIdx < 0 || item.status !== 'confirmed') return null
+    if (item.startsAt <= now && item.endsAt > now) return { kind: 'now' as const, label: 'Agora' }
+    if (nextApt?.item.id === item.id) {
+      return { kind: 'next' as const, label: `Próxima · em ${durationLabel(item.startsAt - now)}` }
+    }
+    return null
+  }
   const collapse = resolved.length >= 2 && !showResolved
   const resolvedKeys = new Set(resolved.map((e) => e.key))
   const visible = collapse ? entries.filter((e) => !resolvedKeys.has(e.key)) : entries
@@ -213,6 +240,66 @@ export function AgendaDayList({
                 </li>
               )
             }
+            if (e.kind === 'block') {
+              const reason = BLOCK_REASON_LABELS[e.reason] ?? e.reason
+              return (
+                <li key={e.key} className="agenda-row">
+                  <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
+                  <span className="agenda-blocked">
+                    <Ban aria-hidden size={14} strokeWidth={2} />
+                    <span>
+                      <strong>Bloqueado</strong>
+                      {reason ? ` · ${reason}` : ''} · até {formatSlotTime(e.endsAt, timezone)}
+                    </span>
+                  </span>
+                </li>
+              )
+            }
+            if (e.kind === 'end') {
+              return (
+                <li key={e.key} className="agenda-row agenda-row--end">
+                  <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
+                  <span className="agenda-day-end">Fim do expediente</span>
+                </li>
+              )
+            }
+            if (e.kind === 'pix') {
+              const p = e.pix
+              const pro = professionals.find((x) => x.id === p.professionalId)
+              const body = (
+                <>
+                  <span className="agenda-card-title">
+                    <span className="agenda-card-name">{p.contactLabel}</span>
+                    <span className="agenda-card-chip agenda-card-chip--pix">Aguarda Pix</span>
+                  </span>
+                  <span className="agenda-card-line">
+                    até {formatSlotTime(p.endsAt, timezone)}
+                    {pro ? ` · ${shortName(pro.name)}` : ''}
+                  </span>
+                  <span className="agenda-pix-note">
+                    {p.expiresAt != null ? `Pix vence às ${formatSlotTime(p.expiresAt, timezone)} · ` : ''}
+                    horário ainda não reservado
+                  </span>
+                </>
+              )
+              return (
+                <li key={e.key} className="agenda-row">
+                  <span className="agenda-row-time">{formatSlotTime(e.startsAt, timezone)}</span>
+                  {p.conversationId && onOpenConversation ? (
+                    <button
+                      type="button"
+                      className="agenda-pix"
+                      aria-label={`${p.contactLabel}, aguarda Pix, ${formatSlotTime(e.startsAt, timezone)}. Abrir conversa`}
+                      onClick={() => onOpenConversation(p.conversationId!)}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <span className="agenda-pix">{body}</span>
+                  )}
+                </li>
+              )
+            }
             if (e.kind === 'apt') {
               return (
                 <li key={e.key} className={`agenda-row${sameStart ? ' agenda-row--same' : ''}`}>
@@ -224,6 +311,7 @@ export function AgendaDayList({
                     professionals={professionals}
                     timezone={timezone}
                     now={now}
+                    chip={chipOf(e.item)}
                     onOpen={onOpen}
                     canMarkAttendance={
                       canMarkAttendance &&

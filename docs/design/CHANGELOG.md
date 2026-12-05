@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 05/12/2026 — M-93 a M-95 e `desktop/AgendaSemanaGrade`: Agenda no celular e semana (**Confirmado**, DEC-238)
+
+- Novos `mobile/AgendaDiaPrecisaDeVoce` (M-93, interativo), `mobile/AgendaHorarioFolha` (M-94), `mobile/AgendaSemanaLinhas` (M-95) e `desktop/AgendaSemanaGrade`, vindos do canvas «Agenda — melhorias de UI/UX». Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde; o âmbar da faixa passou a `warning.tint` e `warning.border`). Previews em `mobile/previews/M-93` a `M-95` e `desktop/previews/AgendaSemanaGrade.png`; os outros previews não foram regenerados.
+- A grade da semana do desktop foi revista no mesmo dia a pedido de Paulo («this seems too cramped»): hora com 72 px, etiqueta de presença numa linha e a hora de «agora» na coluna das horas.
+- M-57 `AgendaSemanaCartoes` e `desktop/AgendaSemana` ficam substituídos. Em M-94, «Trocar de sala» e o preço do canvas saíram do mock: não fazem parte da decisão.
+- Implementado no painel no mesmo dia, sem mudança na API.
+
 ## 05/12/2026 — M-09 `Entrar`: e-mail e código redesenhados (**Confirmado**, DEC-237)
 
 - `mobile/Entrar` refeito a partir do canvas «Entrar e código — Tredane»: «Enviar código», lead «sem senha», campo de 44 px e primário de 48 px, e-mail inteiro com «Trocar», seis casas 3 + 3 sobre um único campo, um só lugar para ajuda, erro e reenvio, contagem do reenvio e «Código confirmado». O tweak `inicio` mostra os sete estados; no protótipo `000000` é código incorreto e `999999` é expirado. Só valores de `tokens.json` (`check_mocks.py` verde). Preview `mobile/previews/M-09-Entrar.png` (passo de e-mail).

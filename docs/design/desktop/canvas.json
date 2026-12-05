@@ -230,6 +230,14 @@
       "h": 900,
       "title": "TEL-04 desktop: dia com livres na grade e resumo (Proposto)",
       "expand": "fill"
+    },
+    "AgendaSemanaGrade.dc.html": {
+      "x": 4560,
+      "y": 1300,
+      "w": 1440,
+      "h": 1080,
+      "title": "TEL-04 desktop: semana em grade com cabeçalho por dia (Confirmado, DEC-238)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -261,7 +269,8 @@
     "ClinicaCalendario.dc.html",
     "SuporteVistaLeitura.dc.html",
     "SuporteVistaEstados.dc.html",
-    "AgendaDiaLivres.dc.html"
+    "AgendaDiaLivres.dc.html",
+    "AgendaSemanaGrade.dc.html"
   ],
   "notes": {
     "row1": {

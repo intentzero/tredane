@@ -8,7 +8,7 @@
  * Revisto pela DEC-231 (3): com uma só profissional escolhida, os blocos livres
  * dela entram na lista (`free`), mas só num dia que já tem marcações (M-59 não muda).
  */
-import type { AgendaAppointmentItem } from '../../api'
+import type { AgendaAppointmentItem, AgendaPendingPix } from '../../api'
 
 const STEP = 15 * 60_000
 
@@ -35,6 +35,22 @@ export type DayEntry =
       /** DEC-236: Pix pendente que cai neste livre (nota, sem reservar). */
       pendingPixAt?: number
     }
+  /** DEC-238: bloqueio (folga, feriado…) dentro do dia, com rótulo. */
+  | { kind: 'block'; key: string; startsAt: number; endsAt: number; reason: string; scope: 'professional' | 'clinic' }
+  /** DEC-238: Pix de sinal por pagar com horário neste dia; o horário não está reservado (DEC-047). */
+  | { kind: 'pix'; key: string; startsAt: number; pix: AgendaPendingPix }
+  /** DEC-238: fim do expediente do dia. */
+  | { kind: 'end'; key: string; startsAt: number }
+
+export type DayBlock = { id: string; startsAt: number; endsAt: number; reason: string; scope: 'professional' | 'clinic' }
+
+/** DEC-238: o que a lista do dia mostra além de marcações e livres. */
+export type DayExtras = {
+  blocks?: readonly DayBlock[]
+  pendingPix?: readonly AgendaPendingPix[]
+  /** Fim do expediente (ms); null ou ausente = sem marca. */
+  closesAt?: number | null
+}
 
 /** Bloco livre de uma profissional (vem de `freeSlotsOfDay`). */
 export type DayFreeBlock = {
@@ -62,6 +78,7 @@ export function buildDayEntries(
   roomCapacity: ReadonlyMap<string, number>,
   now: number | null,
   free: readonly DayFreeBlock[] = [],
+  extras: DayExtras = {},
 ): DayEntry[] {
   const entries: DayEntry[] = []
   const byRoom = new Map<string, AgendaAppointmentItem[]>()
@@ -104,10 +121,24 @@ export function buildDayEntries(
   // DEC-231 (3): livres só entre marcações reais — dia vazio continua sem cartões «Livre».
   if (entries.length > 0) {
     for (const f of free) entries.push({ kind: 'free', ...f, key: `free:${f.key}` })
+    // DEC-238: bloqueios, Pix pendente e fim do expediente só num dia que já tem marcações.
+    const seen = new Set<string>()
+    for (const b of extras.blocks ?? []) {
+      if (seen.has(b.id)) continue
+      seen.add(b.id)
+      entries.push({ kind: 'block', key: `block:${b.id}`, startsAt: b.startsAt, endsAt: b.endsAt, reason: b.reason, scope: b.scope })
+    }
+    for (const p of extras.pendingPix ?? []) entries.push({ kind: 'pix', key: `pix:${p.id}`, startsAt: p.startsAt, pix: p })
+    // O fim do expediente fecha a lista; com algo marcado depois dessa hora, a linha enganaria.
+    const closesAt = extras.closesAt
+    if (closesAt != null && entries.every((e) => e.startsAt < closesAt)) {
+      entries.push({ kind: 'end', key: 'end', startsAt: closesAt })
+    }
   }
-  entries.sort((a, b) => a.startsAt - b.startsAt || a.key.localeCompare(b.key))
+  // O fim do expediente fecha a lista, mesmo com um horário que passe dele.
+  entries.sort((a, b) => Number(a.kind === 'end') - Number(b.kind === 'end') || a.startsAt - b.startsAt || a.key.localeCompare(b.key))
   if (now != null && entries.length > 0) {
-    const idx = entries.findIndex((e) => e.startsAt > now)
+    const idx = entries.findIndex((e) => e.kind === 'end' || e.startsAt > now)
     const marker: DayEntry = { kind: 'now', key: 'now', startsAt: now }
     if (idx === -1) entries.push(marker)
     else entries.splice(idx, 0, marker)

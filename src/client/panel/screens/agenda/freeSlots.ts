@@ -92,3 +92,34 @@ export function occupancyOfDay(
   }
   return out
 }
+
+/** Tempo livre do dia (ms), somando os blocos livres das profissionais escolhidas (vazio = todas). */
+export function freeMsOfDay(
+  availability: AgendaProfessionalAvailability[] | undefined,
+  date: string,
+  professionalIds: readonly string[] = [],
+): number {
+  let total = 0
+  for (const pro of availability ?? []) {
+    if (professionalIds.length > 0 && !professionalIds.includes(pro.professionalId)) continue
+    for (const f of pro.days.find((d) => d.date === date)?.free ?? []) total += Math.max(0, f.endsAt - f.startsAt)
+  }
+  return total
+}
+
+/** Dia sem expediente para as profissionais escolhidas; `null` sem dados de disponibilidade. */
+export function isClosedDay(
+  availability: AgendaProfessionalAvailability[] | undefined,
+  date: string,
+  professionalIds: readonly string[] = [],
+): boolean | null {
+  let seen = false
+  for (const pro of availability ?? []) {
+    if (professionalIds.length > 0 && !professionalIds.includes(pro.professionalId)) continue
+    const day = pro.days.find((d) => d.date === date)
+    if (!day) continue
+    seen = true
+    if (day.openMinutes > 0) return false
+  }
+  return seen ? true : null
+}
