@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 05/12/2026 — Tokens v0.13.0: tipografia por papel e movimento (**Confirmado**, DEC-238)
+
+- `font.size`: `caption` 11 → 12, `headline` 18 → 20, `display` 22 → 24; novo `message` (15) para o balão da conversa. `font.lineHeight` ganha um valor por papel e `font.letterSpacing` os valores `label`, `headline`, `display` e `hero`. `motion` ganha `durationFastMs` (120), `durationBaseMs` (220), `durationSlowMs` (280) e `easingStandard`. `build_tokens.py` passa a gerar `--line-height-<papel>`, `--letter-spacing-*` e `--motion-*`.
+- Painel (`panel.css`): cada regra com tamanho de token recebe a entrelinha do mesmo papel (375 regras, por script; as que já tinham entrelinha ficaram como estavam); títulos com espaçamento negativo; 13 rótulos em caixa alta unificados em `caption`, peso médio e `letter-spacing-label`; balão da conversa em `message`; nome lido da lista em peso médio. Transições de tela em `navTransition.ts` (View Transitions API).
+- Mocks atualizados à nova escala (`mobile/`, `desktop/`, `admin/`, `cliente/`, `presenca/`; 165 arquivos, por script): 11 → 12, 18 → 20, 22 → 24 px, entrelinha do papel em cada texto, espaçamento negativo nos títulos e rótulos em caixa alta em 12 px, peso médio e 0,06em. `check_mocks.py` volta a aceitar só a escala de `tokens.json`. Previews regenerados (`render_previews.py`; os da `cliente/` por captura direta a 390×844). `marketing/` e `landing/` não mudaram: não são telas do produto. Origem: canvas «[Tredane — tipografia e transições](https://claude.ai/artifact/WXwCL8nhWnqgsn5cWp5ZAj)» (privado).
+
 ## 05/12/2026 — M-09 `Entrar`: e-mail e código redesenhados (**Confirmado**, DEC-237)
 
 - `mobile/Entrar` refeito a partir do canvas «Entrar e código — Tredane»: «Enviar código», lead «sem senha», campo de 44 px e primário de 48 px, e-mail inteiro com «Trocar», seis casas 3 + 3 sobre um único campo, um só lugar para ajuda, erro e reenvio, contagem do reenvio e «Código confirmado». O tweak `inicio` mostra os sete estados; no protótipo `000000` é código incorreto e `999999` é expirado. Só valores de `tokens.json` (`check_mocks.py` verde). Preview `mobile/previews/M-09-Entrar.png` (passo de e-mail).

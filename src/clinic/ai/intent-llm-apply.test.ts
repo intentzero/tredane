@@ -45,7 +45,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     expect(isIntentLlmShadowOnly({ INTENT_LLM_ENABLED: '1', INTENT_LLM_SHADOW: '1' })).toBe(false)
   })
 
-  it('gate do redator (DEC-238): decide a etiqueta fechada; a confiança declarada não decide', () => {
+  it('gate do redator (DEC-239): decide a etiqueta fechada; a confiança declarada não decide', () => {
     for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'faq_catalog', 'faq_clinic'] as const) {
       expect(closedIntentLabel({ label })).toBe(label)
       expect(isClosedIntent({ label })).toBe(true)
@@ -498,7 +498,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     )
   }
 
-  it('DEC-238: confiança baixa não tira a etiqueta fechada do handler', async () => {
+  it('DEC-239: confiança baixa não tira a etiqueta fechada do handler', async () => {
     const s = await setup({ classify: true })
     try {
       const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
@@ -524,7 +524,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['remarcar', 'Preciso remarcar o meu horário'],
     ['team', 'Quero falar com um atendente'],
   ] as const)(
-    'DEC-238: etiqueta %s do classificador sai igual à do léxico para o mesmo texto',
+    'DEC-239: etiqueta %s do classificador sai igual à do léxico para o mesmo texto',
     async (label, question) => {
       // Via léxico: o próprio texto é reconhecido e o autodraft responde sem modelo.
       const lexical = await setup({ classify: true, body: question })

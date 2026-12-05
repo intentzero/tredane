@@ -1,5 +1,5 @@
 /**
- * Saída do redator de exceção: decisão e envio (DEC-104, DEC-107, DEC-238).
+ * Saída do redator de exceção: decisão e envio (DEC-104, DEC-107, DEC-239).
  *
  * O redator só escreve. O que acontece com o que ele escreveu é decidido aqui, a partir de duas
  * coisas que o código controla: o validador (a mensagem serve ou não serve) e o campo fechado

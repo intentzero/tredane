@@ -1275,7 +1275,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-35',
-    title: 'Redator de exceção remete para a equipe com `tipo: nao_sei` — mensagem sai e abre o alerta, sem pausar (DEC-238)',
+    title: 'Redator de exceção remete para a equipe com `tipo: nao_sei` — mensagem sai e abre o alerta, sem pausar (DEC-239)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'A equipe confirma os detalhes na segunda-feira, a partir das 09:00.',
@@ -1292,7 +1292,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-36',
-    title: 'Promessa de equipe sem `tipo: nao_sei` é recusada — frase DEC-107 e alerta (DEC-238)',
+    title: 'Promessa de equipe sem `tipo: nao_sei` é recusada — frase DEC-107 e alerta (DEC-239)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'A equipe confirma os detalhes na segunda-feira, a partir das 09:00.',
@@ -1309,7 +1309,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-37',
-    title: 'Redator responde com `tipo: resposta` — mensagem sai e não abre alerta (DEC-238)',
+    title: 'Redator responde com `tipo: resposta` — mensagem sai e não abre alerta (DEC-239)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'Temos pacotes para ocasiões especiais durante o ano todo.',
@@ -1326,7 +1326,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-38',
-    title: 'Redator com `tipo: localizacao` — sai o corpo fixo e o botão do mapa; a prosa do modelo não sai (DEC-238)',
+    title: 'Redator com `tipo: localizacao` — sai o corpo fixo e o botão do mapa; a prosa do modelo não sai (DEC-239)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter('Ficamos pertinho do metrô, é fácil de achar!', 'localizacao'),
     turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
@@ -1351,7 +1351,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-39',
-    title: 'Redator escreve um link — recusado, sai a frase DEC-107 (DEC-238)',
+    title: 'Redator escreve um link — recusado, sai a frase DEC-107 (DEC-239)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'Veja os pacotes em https://pacotes.example.com/noivas',

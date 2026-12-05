@@ -31,7 +31,7 @@ export function buildExceptionClinicFacts(ctx: AiContextPayload): string {
   if (!c) return 'Clínica: (sem dados)'
   const lines = [
     `Nome: ${c.name ? u(c.name) : '(não informado)'}`,
-    // DEC-238: o modelo não recebe o link. Sabe só se existe; o botão do mapa é do código.
+    // DEC-239: o modelo não recebe o link. Sabe só se existe; o botão do mapa é do código.
     c.googleBusinessUrl
       ? 'Localização no mapa: cadastrada (o sistema envia o botão)'
       : 'Localização no mapa: (não cadastrada)',

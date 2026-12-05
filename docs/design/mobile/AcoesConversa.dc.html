@@ -20,10 +20,10 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;padding:8px 16px 24px;display:flex;flex-direction:column}
 .hdl{width:40px;height:4px;border-radius:2px;background:var(--ctl);margin:0 auto 12px}
 .who{display:flex;align-items:center;gap:12px;padding-bottom:12px}
-.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size: 13px;background:var(--aiAv);color:var(--ai)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size: 13px; line-height: 18px;background:var(--aiAv);color:var(--ai)}
 .sum{background:var(--aiT);border:1px solid var(--aiB);border-radius:16px;padding:12px;margin-bottom:8px}
-.sum h3{margin:0 0 4px;font-size: 13px;font-weight:600;color:var(--ai);display:flex;gap:6px;align-items:center}
-.sum p{margin:0;font-size: 13px;color:var(--tx2)}
+.sum h3{margin:0 0 4px;font-size: 13px; line-height: 18px;font-weight:600;color:var(--ai);display:flex;gap:6px;align-items:center}
+.sum p{margin:0;font-size: 13px; line-height: 18px;color:var(--tx2)}
 .row{display:flex;align-items:center;gap:14px;height:52px;border:0;background:none;text-align:left;width:100%;padding:0 4px;border-bottom:1px solid var(--bd);font-weight:500}
 .row svg{flex:none;color:var(--tx2)}
 .row.dg{color:var(--dg);border-bottom:0;margin-top:4px}
@@ -37,7 +37,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
     <span class="hdl"></span>
     <div class="who">
       <span class="av" aria-hidden="true">JP</span>
-      <div style="flex:1;min-width:0"><div style="font-weight:600">Juliana Prado</div><div style="font-size:14px;color:var(--mu)">+55 11 9••••-0142 · Depilação a laser</div></div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600">Juliana Prado</div><div style="font-size:14px; line-height: 20px;color:var(--mu)">+55 11 9••••-0142 · Depilação a laser</div></div>
     </div>
     <div class="sum">
       <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Resumo da IA</h3>
@@ -45,7 +45,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
     </div>
     <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Ver contato e oportunidade</button>
     <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Reservar bloco (por período)</button>
-    <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span style="flex:1">Corrigir etapa<span style="display:block;font-size:12px;font-weight:400;color:var(--mu)">Atual: Em atendimento · muda sozinha ao agendar</span></span></button>
+    <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span style="flex:1">Corrigir etapa<span style="display:block;font-size:12px; line-height: 16px;font-weight:400;color:var(--mu)">Atual: Em atendimento · muda sozinha ao agendar</span></span></button>
     <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Marcar como perdida</button>
     <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/></svg>Transferir para outra pessoa</button>
     <button class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Encerrar conversa</button>

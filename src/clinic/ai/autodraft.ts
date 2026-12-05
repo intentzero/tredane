@@ -937,7 +937,7 @@ export async function runDueAutoDrafts(
       skip('open_agenda_title_already_offered')
       continue
     }
-    // DEC-221 / DEC-238: os handlers do turno vivem em `turn-handlers.ts` e são os mesmos para a
+    // DEC-221 / DEC-239: os handlers do turno vivem em `turn-handlers.ts` e são os mesmos para a
     // etiqueta do léxico (aqui) e a do classificador (`llm-apply`). Aqui só se regista o resultado.
     const handlerCtx: TurnHandlerCtx = {
       db,
@@ -1361,7 +1361,7 @@ export async function runDueAutoDrafts(
     // DEC-202: sem funil. Pergunta aberta fora do catálogo → redator de exceção (DEC-104), com
     // validador; falha → frase DEC-107 e alerta, sem pausar a IA.
     let suggestion: AiSuggestionRow | null = null
-    // DEC-238: `tipo` fechado do redator; decide o botão e o alerta no envio.
+    // DEC-239: `tipo` fechado do redator; decide o botão e o alerta no envio.
     let redactorKind: ReplyKind = 'resposta'
     let modelCalled = false
     let modelCalls = 0
@@ -1591,7 +1591,7 @@ export async function runDueAutoDrafts(
           })
           continue
         }
-        // DEC-238: o `tipo` fechado decide o botão e o alerta; nada lê a prosa do modelo.
+        // DEC-239: o `tipo` fechado decide o botão e o alerta; nada lê a prosa do modelo.
         const sent = await sendRedactorReply(db, caller, clock, deps, {
           conversationId: job.conversationId,
           messageId: job.messageId,

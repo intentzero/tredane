@@ -53,47 +53,47 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <sc-if value="{{isEmail}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
-<p style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4C259E">Passo 1 de 2</p>
-<h1 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600">Entrar</h1>
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #4C259E">Passo 1 de 2</p>
+<h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Entrar</h1>
 <p style="margin: 0; color: #544364">Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.</p>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<label for="entrar-email" style="font-size: 13px; color: #544364">E-mail</label>
-<input id="entrar-email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="nome@clinica.com.br" aria-describedby="entrar-email-msg" value="{{email}}" onChange="{{onEmail}}" onKeyDown="{{onEmailKey}}" onFocus="{{emailFocusOn}}" onBlur="{{emailFocusOff}}" style="height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{emailBorder}}; border-radius: 8px; font-size: 16px; color: #211339; background: #FFFFFF; outline: none; box-shadow: {{emailRing}}">
+<label for="entrar-email" style="font-size: 13px; line-height: 18px; color: #544364">E-mail</label>
+<input id="entrar-email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="nome@clinica.com.br" aria-describedby="entrar-email-msg" value="{{email}}" onChange="{{onEmail}}" onKeyDown="{{onEmailKey}}" onFocus="{{emailFocusOn}}" onBlur="{{emailFocusOff}}" style="height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{emailBorder}}; border-radius: 8px; font-size: 16px; line-height: 22px; color: #211339; background: #FFFFFF; outline: none; box-shadow: {{emailRing}}">
 <div id="entrar-email-msg" aria-live="polite">
 <sc-if value="{{emailErr}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #B42318">
+<p style="margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 18px; color: #B42318">
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
 <span>Falta um pedaço do e-mail. Confira se está como no convite, por exemplo nome@clinica.com.br.</span>
 </p>
 </sc-if>
 </div>
 </div>
-<button type="button" onClick="{{sendEmail}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Enviar código</button>
+<button type="button" onClick="{{sendEmail}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Enviar código</button>
 </div>
 </sc-if>
 
 <sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
-<p style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4C259E">Passo 2 de 2</p>
-<h1 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600">Confira seu e-mail</h1>
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #4C259E">Passo 2 de 2</p>
+<h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Confira seu e-mail</h1>
 <p style="margin: 0; color: #544364">Enviamos um código de 6 dígitos para</p>
 <p style="margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px">
 <strong style="font-weight: 600; overflow-wrap: anywhere">{{email}}</strong>
-<button type="button" onClick="{{changeEmail}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #4C259E; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer">Trocar</button>
+<button type="button" onClick="{{changeEmail}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #4C259E; font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer">Trocar</button>
 </p>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<label for="entrar-codigo" style="font-size: 13px; color: #544364; text-align: center">Código de 6 dígitos</label>
+<label for="entrar-codigo" style="font-size: 13px; line-height: 18px; color: #544364; text-align: center">Código de 6 dígitos</label>
 <div style="position: relative; display: flex; justify-content: center; gap: 8px">
 <sc-for list="{{cells}}" as="c" hint-placeholder-count="6">
-<div aria-hidden="true" style="position: relative; width: 40px; height: 56px; box-sizing: border-box; margin-left: {{c.ml}}; border: {{c.bw}} solid {{c.border}}; border-radius: 8px; background: {{c.bg}}; box-shadow: {{c.ring}}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #211339">{{c.ch}}<sc-if value="{{c.caret}}" hint-placeholder-val="{{ false }}"><span style="width: 2px; height: 22px; background: #5C32C9"></span></sc-if></div>
+<div aria-hidden="true" style="position: relative; width: 40px; height: 56px; box-sizing: border-box; margin-left: {{c.ml}}; border: {{c.bw}} solid {{c.border}}; border-radius: 8px; background: {{c.bg}}; box-shadow: {{c.ring}}; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600; color: #211339">{{c.ch}}<sc-if value="{{c.caret}}" hint-placeholder-val="{{ false }}"><span style="width: 2px; height: 22px; background: #5C32C9"></span></sc-if></div>
 </sc-for>
-<input id="entrar-codigo" ref="{{codeRef}}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-describedby="entrar-codigo-msg" value="{{code}}" onChange="{{onCode}}" onFocus="{{codeFocusOn}}" onBlur="{{codeFocusOff}}" style="position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; caret-color: transparent; opacity: 0; font-size: 16px; cursor: text">
+<input id="entrar-codigo" ref="{{codeRef}}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-describedby="entrar-codigo-msg" value="{{code}}" onChange="{{onCode}}" onFocus="{{codeFocusOn}}" onBlur="{{codeFocusOff}}" style="position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: transparent; caret-color: transparent; opacity: 0; font-size: 16px; line-height: 22px; cursor: text">
 </div>
-<div id="entrar-codigo-msg" aria-live="polite" style="min-height: 36px; display: flex; justify-content: center; text-align: left; font-size: 13px">
+<div id="entrar-codigo-msg" aria-live="polite" style="min-height: 36px; display: flex; justify-content: center; text-align: left; font-size: 13px; line-height: 18px">
 <sc-if value="{{msgHint}}" hint-placeholder-val="{{ true }}">
 <p style="margin: 0; color: #6A5A7A; text-align: center">Dá para colar o código. Ele vale por poucos minutos.</p>
 </sc-if>
@@ -128,21 +128,21 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </div>
 
 <sc-if value="{{showEnter}}" hint-placeholder-val="{{ true }}">
-<button type="button" onClick="{{submitCode}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Entrar</button>
+<button type="button" onClick="{{submitCode}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Entrar</button>
 </sc-if>
 <sc-if value="{{showBusy}}" hint-placeholder-val="{{ false }}">
-<button type="button" aria-disabled="true" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; font-weight: 600; opacity: 0.72; cursor: default">Conferindo…</button>
+<button type="button" aria-disabled="true" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; line-height: 22px; font-weight: 600; opacity: 0.72; cursor: default">Conferindo…</button>
 </sc-if>
 <sc-if value="{{showNewCode}}" hint-placeholder-val="{{ false }}">
-<button type="button" onClick="{{resend}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Enviar novo código</button>
+<button type="button" onClick="{{resend}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Enviar novo código</button>
 </sc-if>
 
 <sc-if value="{{showWait}}" hint-placeholder-val="{{ true }}">
-<p style="margin: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 13px; color: #6A5A7A">Não chegou? Veja a caixa de spam.<span>Reenviar código em {{clock}}</span></p>
+<p style="margin: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 13px; line-height: 18px; color: #6A5A7A">Não chegou? Veja a caixa de spam.<span>Reenviar código em {{clock}}</span></p>
 </sc-if>
 <sc-if value="{{showResend}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; font-size: 13px; color: #6A5A7A">Não chegou?
-<button type="button" onClick="{{resend}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #4C259E; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer">Reenviar código</button>
+<p style="margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 8px; font-size: 13px; line-height: 18px; color: #6A5A7A">Não chegou?
+<button type="button" onClick="{{resend}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #4C259E; font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer">Reenviar código</button>
 </p>
 </sc-if>
 </div>
@@ -154,7 +154,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<h1 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600">Código confirmado</h1>
+<h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Código confirmado</h1>
 <p style="margin: 0; color: #544364">Abrindo a sua clínica…</p>
 </div>
 </div>
@@ -162,7 +162,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </div>
 
 <sc-if value="{{showFoot}}" hint-placeholder-val="{{ true }}">
-<p style="margin: 0; font-size: 13px; color: #6A5A7A; text-align: center">Sem convite? Peça ao responsável da sua clínica.</p>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #6A5A7A; text-align: center">Sem convite? Peça ao responsável da sua clínica.</p>
 </sc-if>
 </div>
 </div>

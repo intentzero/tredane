@@ -23,7 +23,7 @@ export type ExceptionReplyResult = {
   ok: boolean
   text: string
   notes: string
-  /** DEC-238: o que o redator disse que a mensagem é; só presente quando `ok`. */
+  /** DEC-239: o que o redator disse que a mensagem é; só presente quando `ok`. */
   kind?: ReplyKind
   modelCalled: boolean
   model: string | null

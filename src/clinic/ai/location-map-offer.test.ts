@@ -42,7 +42,7 @@ describe('oferta Abrir mapa (opção B)', () => {
     expect(isLocationMapOfferReply('Funcionamos das 09:00 às 18:00.')).toBe(false)
   })
 
-  it('corpo fixo da oferta de mapa não leva URL (DEC-238)', () => {
+  it('corpo fixo da oferta de mapa não leva URL (DEC-239)', () => {
     const body = locationMapOfferBody('cnv_x', 'https://maps.app.goo.gl/clinica-demo')
     expect(body).not.toMatch(/https?:\/\//i)
     expect(LOCATION_MAP_OFFER_BODIES).toContain(body)

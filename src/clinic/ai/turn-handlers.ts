@@ -1,5 +1,5 @@
 /**
- * Handlers do turno (DEC-221 / DEC-238): o que o chat faz depois de saber a classe do turno.
+ * Handlers do turno (DEC-221 / DEC-239): o que o chat faz depois de saber a classe do turno.
  *
  * Uma só implementação por classe. Quem reconhece a classe — o léxico (`classifyTurn`, no
  * autodraft) ou o classificador por modelo (`llm-apply`) — entrega a etiqueta; a frase, o botão,

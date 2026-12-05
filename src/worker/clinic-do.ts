@@ -2560,7 +2560,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const deps = this.#aiAssistDeps(
       clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId)),
     )
-    // DEC-238: etiqueta fechada → handler do código; aberta → redator validado.
+    // DEC-239: etiqueta fechada → handler do código; aberta → redator validado.
     const outcome = closedIntentLabel(input.result.intent)
       ? await applyClosedIntentOp(this.#db, caller, this.#clock, deps, input)
       : await applyLlmResultOp(this.#db, caller, this.#clock, deps, input)

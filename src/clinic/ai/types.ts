@@ -68,7 +68,7 @@ export type AiAssistDeps = {
    * agenda». Ausente (ambiente sem https) = o chat passa à equipe.
    */
   prepareClientWebOffer?: import('../../clientweb/offer').PrepareClientWebOffer
-  /** DEC-221 / DEC-238: classifica intenção por LLM e, se a etiqueta for fechada, desvia do redator. */
+  /** DEC-221 / DEC-239: classifica intenção por LLM e, se a etiqueta for fechada, desvia do redator. */
   intentLlmEnabled?: boolean
   /**
    * Sombra: classifica + loga sem desviar. Combinável com `intentLlmEnabled` desligado

@@ -259,7 +259,7 @@ export async function applyLlmResultOp(
     createdAt: clock.nowMs(),
   })
 
-  // DEC-238: o `tipo` fechado decide o botão e o alerta; nada lê a prosa do modelo.
+  // DEC-239: o `tipo` fechado decide o botão e o alerta; nada lê a prosa do modelo.
   const sent = await sendRedactorReply(db, caller, clock, deps, {
     conversationId: job.conversationId,
     messageId: job.messageId,
@@ -313,7 +313,7 @@ export function failLlmJobOp(
 }
 
 /**
- * DEC-221 / DEC-238: etiqueta fechada do classificador → o **mesmo** handler que o léxico usa
+ * DEC-221 / DEC-239: etiqueta fechada do classificador → o **mesmo** handler que o léxico usa
  * para essa classe (`turn-handlers.ts`). Nunca redige. Pausa da owner, teto de links, marcação
  * futura e falta de facto no cadastro são as regras do handler, iguais nas duas vias.
  */

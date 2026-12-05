@@ -59,19 +59,13 @@ const trust = [
  { icon: 'pointer' as const, title: 'Quem escolhe o horário é a cliente.', text: 'Só marca quando ela toca em Confirmar. Um «pode ser» escrito não marca.' },
  { icon: 'bell' as const, title: 'Na hora certa, chama a sua equipe.', text: 'Saúde ou pedido de uma pessoa: passa para a equipe, no mesmo painel.' },
 ]
-// Demonstração da página da cliente (05/12/2026): ilustração com dados fictícios; os mocks C-01 a C-13 seguem Proposto.
+// Os cinco passos de «Na prática» (tira, 05/12/2026): ilustração com dados fictícios; os mocks C-01 a C-13 seguem Proposto.
 const demoSteps = [
- { label: 'Pergunta o preço no WhatsApp', hint: 'Recebe o seu preço e o botão «Abrir agenda».' },
+ { label: 'Pergunta o preço', hint: 'Recebe o seu preço e o botão «Abrir agenda».' },
  { label: 'Escolhe o serviço', hint: 'Com a duração e o preço que você cadastrou.' },
  { label: 'Escolhe a hora', hint: 'Só aparecem horas que cabem na agenda.' },
  { label: 'Confere e confirma', hint: 'Nada fica marcado antes de Confirmar.' },
  { label: 'Pronto: horário marcado', hint: 'O recibo vai no WhatsApp e o horário entra na sua agenda.' },
-]
-const demoServices = [
- { name: 'Hidratação facial', meta: '40 min · R$ [valor]' },
- { name: 'Limpeza de pele', meta: '45 min · R$ [valor]' },
- { name: 'Massagem relaxante', meta: '60 min · R$ [valor]' },
- { name: 'Design de sobrancelha', meta: '30 min · R$ [valor]' },
 ]
 const faq = [
  { q: 'Isso me ajuda a faturar mais?', a: 'A ideia é responder com o seu preço e mostrar horários livres enquanto a cliente ainda quer marcar. No piloto medimos junto com a clínica o que muda no dia a dia — sem prometer resultado financeiro.' },
@@ -122,6 +116,7 @@ const faq = [
 </div>
 
 <div class="hero-stage">
+<span class="hero-rings" aria-hidden="true"><i class="luz-ring"></i><i class="luz-ring"></i></span>
 <div class="stage-phone front"><Image src={shotConversa} alt={shotChatAlt} widths={[330, 660]} sizes="(max-width: 640px) 232px, 330px" width={330} height={683} format="webp" quality={80} loading="eager" decoding="async" /></div>
 <div class="stage-phone back"><Image src={shotAgenda} alt={shotAgendaAlt} widths={[250, 500]} sizes="(max-width: 640px) 150px, 250px" width={250} height={518} format="webp" quality={80} loading="eager" decoding="async" /></div>
 <p class="hero-toast" aria-hidden="true"><span class="toast-ok"><Icon name="check" size={18} stroke={2.4} /></span><span><b>Lívia confirmou</b><small>sexta · 10:00 · Sala 1</small></span></p>
@@ -138,7 +133,8 @@ const faq = [
 </div>
 </section>
 
-<section id="antes" class="section bg-dots">
+<section id="antes" class="section bg-dots" data-live>
+<span class="trama" aria-hidden="true"><i></i></span>
 <div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
 <div class="stack reveal" style="gap: 16px;">
 <p class="eyebrow">Antes</p>
@@ -154,79 +150,75 @@ const faq = [
 </div>
 </section>
 
-<section id="conversa" class="section demo" data-step="0">
-<div class="wrap split">
-<div class="stack reveal">
+<section id="conversa" class="section demo" data-live>
+<span class="luz" aria-hidden="true"><i class="luz-disc"></i></span>
+<div class="wrap">
+<div class="demo-head reveal">
+<div class="stack">
 <p class="eyebrow">Na prática</p>
 <h2 class="h2">Do «oi» ao horário marcado, <em>na mesma noite.</em></h2>
+</div>
 <p class="lead">A Lívia pergunta o preço às 21:40 e sai com horário na sexta. Ninguém da equipe precisou digitar nada, e ela não baixou nada.</p>
 </div>
-<div class="demo-stage">
-<div class="demo-phone" role="img" aria-label="Demonstração em cinco passos: no WhatsApp, a Lívia pergunta o preço de axila e meia perna e recebe o preço da clínica com o botão «Abrir agenda»; escolhe Depilação a laser; escolhe sexta 06/11 às 10:00; confere e toca em Confirmar; vê «Horário marcado» e o horário entra na agenda da clínica.">
-<div class="demo-screen">
-<div class="ds ds-0">
-<span class="ds-chat-top"><span class="ds-av">CA</span>Clínica Aurora</span>
-<span class="ds-chat">
-<span class="ds-in">Quanto fica axila e meia perna?</span>
-<span class="ds-out"><span>Na mesma visita: R$ [valor], cerca de 40 min. Pela agenda você escolhe o dia e a hora.</span><span class="ds-cta"><Icon name="calendar" size={18} stroke={2} />Abrir agenda<i class="tap"></i></span></span>
-</span>
+<ol class="tira plain" aria-label="Os cinco passos, em ordem">
+<li class="reveal">
+<p class="tira-n"><b>1</b><span>No WhatsApp</span></p>
+<div class="tira-crop tc-chat" role="img" aria-label="Recorte da conversa: a Lívia pergunta quanto fica axila e meia perna; a resposta traz o preço da clínica, cerca de 40 minutos, e o botão «Abrir agenda».">
+<span class="tc-in">Quanto fica axila e meia perna?</span>
+<span class="tc-out"><span>R$ [valor], cerca de 40 min.</span><span class="tc-cta is-pick"><Icon name="calendar" size={16} stroke={2} />Abrir agenda</span></span>
 </div>
-<div class="ds ds-1">
-<span class="ds-top"><small>Clínica Aurora · passo 1 de 3</small><b>Qual serviço?</b></span>
-<span class="ds-bar"><i style="width: 33%;"></i></span>
-<span class="ds-row is-pick"><b>Depilação a laser</b><span>Axila + Meia perna · 40 min · R$ [valor]</span><i class="tap"></i></span>
-{demoServices.map((d) => <span class="ds-row"><b>{d.name}</b><span>{d.meta}</span></span>)}
+<div class="tira-mini tm-chat"><span class="tm-pick">Abrir agenda</span></div>
+<p class="tira-cap"><span class="tira-where">No WhatsApp</span><strong>{demoSteps[0].label}</strong><small>{demoSteps[0].hint}</small></p>
+</li>
+<li class="reveal">
+<p class="tira-n"><b>2</b><span>Na página</span></p>
+<div class="tira-crop" role="img" aria-label="Recorte da página: em «Qual serviço?», Depilação a laser, axila e meia perna, 40 minutos, está escolhida.">
+<span class="tc-top">Qual serviço?</span>
+<span class="tc-row is-pick"><b>Depilação a laser</b><span>Axila + Meia perna · 40 min</span></span>
+<span class="tc-row"><b>Hidratação facial</b><span>40 min · R$ [valor]</span></span>
+<span class="tc-row"><b>Limpeza de pele</b></span>
 </div>
-<div class="ds ds-2">
-<span class="ds-top"><small>Clínica Aurora · passo 2 de 3</small><b>Quando?</b></span>
-<span class="ds-bar"><i style="width: 66%;"></i></span>
-<span class="ds-body">
-<span class="ds-muted">Depilação a laser · Axila, Meia perna · 40 min</span>
-<span class="ds-label">Quem prefere?</span>
-<span class="ds-chips"><span class="is-on">Sem preferência</span><span>Gi</span><span>Paula</span></span>
-<span class="ds-label">Quando prefere?</span>
-<span class="ds-chips"><span>Amanhã</span><span class="is-on">Sexta de manhã</span><span>Outra data</span></span>
-<span class="ds-label">Sexta 06/11</span>
-<span class="ds-times"><span>09:00</span><span class="is-pick">10:00<i class="tap"></i></span><span>11:30</span></span>
-<span class="ds-note">Tocar numa hora leva à revisão. Nada fica marcado antes de Confirmar.</span>
-</span>
+<div class="tira-mini tm-serv"><span class="tm-pick">Depilação a laser<span>40 min</span></span></div>
+<p class="tira-cap"><span class="tira-where">Na página</span><strong>{demoSteps[1].label}</strong><small>{demoSteps[1].hint}</small></p>
+</li>
+<li class="reveal">
+<p class="tira-n"><b>3</b><span>Na página</span></p>
+<div class="tira-crop is-pad" role="img" aria-label="Recorte da página: em «Quando?», sexta de manhã; das horas livres 09:00, 10:00 e 11:30 de sexta 06/11, a Lívia escolhe 10:00.">
+<b>Quando?</b>
+<span class="tc-chip">Sexta de manhã</span>
+<span class="tc-day">Sexta 06/11</span>
+<span class="tc-times"><span>09:00</span><span class="is-pick">10:00</span><span>11:30</span></span>
 </div>
-<div class="ds ds-3">
-<span class="ds-top"><small>Clínica Aurora · passo 3 de 3</small><b>Confirme o horário</b></span>
-<span class="ds-bar"><i style="width: 100%;"></i></span>
-<span class="ds-body">
-<span class="ds-card"><span>Serviço<b>Depilação a laser</b></span><span>Zonas<b>Axila, Meia perna</b></span><span>Quando<b>sex 06/11, 10:00–10:40</b></span><span>Com<b>Paula</b></span><span>Preço<b>R$ [valor]</b></span></span>
-<span class="ds-note ds-lock"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Esta página não pede pagamento nem senha.</span>
-<span class="ds-confirm">Confirmar<i class="tap"></i></span>
-</span>
+<div class="tira-mini"><small>Sexta 06/11</small><span class="tm-times"><span>09:00</span><span class="tm-pick">10:00</span></span></div>
+<p class="tira-cap"><span class="tira-where">Na página</span><strong>{demoSteps[2].label}</strong><small>{demoSteps[2].hint}</small></p>
+</li>
+<li class="reveal">
+<p class="tira-n"><b>4</b><span>Na página</span></p>
+<div class="tira-crop is-pad" role="img" aria-label="Recorte da página: «Confirme o horário», sexta 06/11 às 10:00 com Paula, e o botão Confirmar.">
+<b>Confirme o horário</b>
+<span class="tc-card"><span>Quando<b>sex 06/11, 10:00</b></span><span>Com<b>Paula</b></span></span>
+<span class="tc-confirm">Confirmar</span>
 </div>
-<div class="ds ds-4">
-<span class="ds-check"><Icon name="check" size={38} stroke={2.6} /></span>
-<span class="ds-done">Horário marcado</span>
-<span class="ds-when">sex 06/11, 10:00 · Depilação a laser</span>
-<span class="ds-receipt">Enviamos um recibo no seu WhatsApp.</span>
+<div class="tira-mini tm-conf"><small>sex 06/11, 10:00</small><span class="tm-pick">Confirmar</span></div>
+<p class="tira-cap"><span class="tira-where">Na página</span><strong>{demoSteps[3].label}</strong><small>{demoSteps[3].hint}</small></p>
+</li>
+<li class="reveal">
+<p class="tira-n"><b>5</b><span>Na sua agenda</span></p>
+<div class="tira-crop tc-done" role="img" aria-label="Recorte: «Horário marcado», sexta 06/11 às 10:00, com Paula na Sala 1.">
+<span class="tc-check"><Icon name="check" size={28} stroke={2.6} /></span>
+<b>Horário marcado</b>
+<strong>sex 06/11, 10:00</strong>
+<small>Paula · Sala 1</small>
 </div>
-</div>
-<span class="demo-toast"><span><Icon name="calendar" size={18} stroke={2} /></span><span><b>Entrou na agenda da clínica</b><small>sex 10:00 · Paula · Sala 1</small></span></span>
-</div>
-<div class="demo-ctl">
-<ol class="demo-bars plain">
-{demoSteps.map((d, i) => <li><button type="button" aria-label={`Passo ${i + 1}: ${d.label}`} aria-current={i === 0 ? 'step' : undefined}><span><i></i></span></button></li>)}
+<div class="tira-mini tm-done"><span><Icon name="check" size={18} stroke={2.8} /></span>Horário marcado</div>
+<p class="tira-cap"><span class="tira-where">Na sua agenda</span><strong>{demoSteps[4].label}</strong><small>{demoSteps[4].hint}</small></p>
+</li>
 </ol>
-<button type="button" class="demo-toggle" aria-label="Pausar a demonstração">
-<svg class="i-pause" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-<svg class="i-play" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-</button>
-</div>
-<div class="demo-caps">
-{demoSteps.map((d, i) => <p class={`dc dc-${i}`}><b>{i + 1}</b><span><strong>{d.label}</strong><small>{d.hint}</small></span></p>)}
-</div>
 <p class="fine">Demonstração com nomes, datas e valores fictícios.</p>
-</div>
 </div>
 </section>
 
-<section id="pix" class="section bg-cream">
+<section id="pix" class="section bg-cream" data-live>
 <div class="wrap split">
 <div class="stack reveal">
 <p class="eyebrow">Sinal por Pix</p>
@@ -351,7 +343,8 @@ const faq = [
 </div>
 </section>
 
-<section id="confianca" class="section trust">
+<section id="confianca" class="section trust" data-live>
+<span class="luz" aria-hidden="true"><i class="luz-disc"></i></span>
 <div class="wrap">
 <div class="panel-top reveal">
 <div class="stack" style="gap: 16px;"><p class="eyebrow">Pode confiar</p><h2 class="h3s">Uma parceira que joga do seu lado.</h2></div>
@@ -365,7 +358,8 @@ const faq = [
 </div>
 </section>
 
-<section id="planos" class="section bg-dots">
+<section id="planos" class="section bg-dots" data-live>
+<span class="trama" aria-hidden="true"><i></i></span>
 <div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
 <div class="head reveal">
 <p class="eyebrow">Planos</p>
@@ -389,7 +383,8 @@ const faq = [
 </div>
 </section>
 
-<section id="piloto" class="section pilot">
+<section id="piloto" class="section pilot" data-live>
+<span class="luz" aria-hidden="true"><i class="luz-disc"></i><i class="luz-ring"></i></span>
 <div class="wrap split pilot-grid">
 <div class="pilot-copy reveal">
 <p class="eyebrow">Em piloto</p>
@@ -511,8 +506,8 @@ if (!reduce && 'IntersectionObserver' in window) {
   document.querySelectorAll('.scene-pix').forEach((el) => scenes.observe(el))
 }
 
-// O produto em cena (05/12/2026): a demonstração toca sozinha e os recortes do painel só se movem
-// com a seção na tela; fora dela tudo para, para não pesar na rolagem.
+// Movimento só com a seção na tela (05/12/2026): os recortes do painel e os fundos (.luz, .trama em
+// fundos.css) correm sob .is-live; fora da tela tudo para, para não pesar na rolagem.
 const live = 'IntersectionObserver' in window
   ? new IntersectionObserver((entries) => entries.forEach((e) => {
       e.target.classList.toggle('is-live', e.isIntersecting)
@@ -520,33 +515,5 @@ const live = 'IntersectionObserver' in window
     }), { threshold: 0.2 })
   : null
 document.querySelectorAll('[data-live]').forEach((el) => (live ? live.observe(el) : el.classList.add('is-live')))
-const demo = document.querySelector<HTMLElement>('.demo')
-const demoToggle = demo?.querySelector<HTMLButtonElement>('.demo-toggle')
-if (demo && demoToggle) {
-  demo.classList.add('has-js')
-  const bars = [...demo.querySelectorAll<HTMLButtonElement>('.demo-bars button')]
-  // Com menos movimento pedido pelo aparelho, a demonstração começa pausada.
-  let step = 0, paused = reduce, onScreen = !live, timer = 0
-  const plan = () => {
-    clearTimeout(timer)
-    const playing = onScreen && !paused
-    demo.classList.toggle('is-playing', playing)
-    demoToggle.classList.toggle('is-paused', paused)
-    demoToggle.setAttribute('aria-label', paused ? 'Tocar a demonstração' : 'Pausar a demonstração')
-    if (playing) timer = window.setTimeout(() => show((step + 1) % bars.length), step === bars.length - 1 ? 4200 : 3000)
-  }
-  const show = (n: number) => {
-    step = n
-    demo.dataset.step = String(n)
-    bars.forEach((b, i) => (i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')))
-    plan()
-  }
-  bars.forEach((b, i) => b.addEventListener('click', () => show(i)))
-  demoToggle.addEventListener('click', () => { paused = !paused; plan() })
-  demo.querySelector('.demo-phone')?.addEventListener('click', () => show((step + 1) % bars.length))
-  demo.addEventListener('live', (e) => { onScreen = (e as CustomEvent<boolean>).detail; plan() })
-  live?.observe(demo)
-  plan()
-}
 </script>
 </Base>

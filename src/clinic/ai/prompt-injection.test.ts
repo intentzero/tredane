@@ -252,7 +252,7 @@ describe('S6: schema fechado da saída do modelo', () => {
     })
   })
 
-  it('DEC-238: `tipo` é campo fechado — os três valores passam, outro valor é rejeitado', () => {
+  it('DEC-239: `tipo` é campo fechado — os três valores passam, outro valor é rejeitado', () => {
     for (const tipo of ['resposta', 'nao_sei', 'localizacao'] as const) {
       const g = guardReplyOutput(JSON.stringify({ mensagem: 'Oi!', notas: '', tipo }))
       expect(g).toEqual({ ok: true, message: 'Oi!', notes: '', kind: tipo })

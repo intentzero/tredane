@@ -137,7 +137,7 @@ export const REPLY_OUTPUT_MAX_NOTES_CHARS = 600
 const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 'notes', 'tipo'])
 
 /**
- * DEC-238 — o que o redator diz que a mensagem é. Campo fechado: é a única via pela qual a saída
+ * DEC-239 — o que o redator diz que a mensagem é. Campo fechado: é a única via pela qual a saída
  * do modelo chega a um efeito (alerta à equipe, botão do mapa), e quem age é o código.
  * - `resposta`: os factos respondem; a mensagem sai sem mais nada.
  * - `nao_sei`: os factos não respondem e a mensagem diz que a equipe confirma.

@@ -1,7 +1,7 @@
 /**
  * Classificador de intenção por LLM (DEC-202 / DEC-221 — só staging, atrás de
  * `INTENT_LLM_ENABLED`). Devolve uma **etiqueta** de um conjunto fechado e uma confiança
- * (só registada — DEC-238);
+ * (só registada — DEC-239);
  * nunca redige a resposta, nunca escolhe serviço/hora/marcação, e nunca desliga um ramo de
  * segurança. O backend monta frase + CTA a partir da etiqueta (handlers determinísticos).
  * Perguntas abertas (`informacao` / `outro` → `nenhum`) seguem o redator + validador.
@@ -158,7 +158,7 @@ export async function classifyIntentWithLlm(
 }
 
 /**
- * DEC-238: quem decide a rota é a etiqueta fechada, validada contra a lista; a confiança que o
+ * DEC-239: quem decide a rota é a etiqueta fechada, validada contra a lista; a confiança que o
  * modelo declara sobre si próprio **não** decide nada. Era o limiar 0,7 (D2, Proposto) que
  * escolhia entre handler e redator — um número não calibrado, escolhido pelo próprio modelo.
  * `confianca` continua a ser pedida e registada em `ai.intent_llm`, só para medição.

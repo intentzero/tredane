@@ -1,5 +1,5 @@
 /**
- * DEC-238 — a saída do redator só chega a um efeito pelo campo fechado `tipo`; a leitura de
+ * DEC-239 — a saída do redator só chega a um efeito pelo campo fechado `tipo`; a leitura de
  * prosa que resta só recusa.
  */
 import { describe, expect, it } from 'vitest'

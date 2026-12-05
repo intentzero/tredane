@@ -1,105 +1,96 @@
 /* O produto em cena, 05/12/2026 (ver docs/product/landing.md, «O produto em cena»).
-   Carregada depois de fundos.css. Duas seções: a demonstração da página da cliente (#agenda)
+   Carregada depois de fundos.css. Duas seções: a tira dos cinco passos (#conversa)
    e os recortes do painel (#equipe). Todo movimento que se repete só toca com a seção na tela
-   (.is-live / .is-playing, postos pelo script de index.astro) e para com prefers-reduced-motion. */
+   (.is-live, posto pelo script de index.astro) e para com prefers-reduced-motion. */
 
-/* ---------- #agenda: a marcação que toca sozinha ---------- */
-.demo { color: #FFFFFF; background: radial-gradient(circle 340px at 76% 46%, #6B43D8 0%, #4C259E 45%, #2C1D47 100%, #2C1D4700 calc(100% + 1.5px)) #211339; }
-@media (max-width: 979px) { .demo { background: radial-gradient(circle 300px at 50% calc(100% - 470px), #6B43D8 0%, #4C259E 45%, #2C1D47 100%, #2C1D4700 calc(100% + 1.5px)) #211339; } }
-.demo .h2 { color: #FFFFFF; }
+/* ---------- #conversa: a tira dos cinco passos (05/12/2026, «Fundos que se movem e a tira») ----------
+   Os cinco passos ficam à vista de uma vez, em ordem; nada troca sozinho. Abaixo de 960 px a tira
+   vira uma linha do tempo vertical, sem rolagem lateral. O disco de luz da seção está em fundos.css (.luz). */
+.demo { color: #FFFFFF; background: #211339; }
+/* Mais baixa que as outras seções: a tira já ocupa a largura toda. */
+main > #conversa.section { padding-top: clamp(64px, 7vw, 96px); padding-bottom: calc(clamp(64px, 7vw, 96px) + var(--sheet)); }
+.demo > .wrap { display: flex; flex-direction: column; gap: 40px; }
+.demo .h2 { font-size: clamp(30px, 4vw, 48px); color: #FFFFFF; }
 .demo .h2 em { font-style: normal; color: #D5FF55; }
 .demo .eyebrow { color: #DCCBFF; }
 .demo .lead, .demo .fine { color: #E3D9F6; }
 .demo :is(a, button):focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
-.demo-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
+.demo-head { display: grid; gap: 16px 56px; align-items: end; }
+.demo-head .stack { gap: 12px; }
+@media (min-width: 900px) { .demo-head { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
 
-.demo-phone { position: relative; width: min(100%, 330px); padding: 10px; border-radius: 44px; background: #FFFFFF; box-shadow: 0 40px 80px -30px #0D061C; cursor: pointer; }
-.demo-screen { height: 560px; border-radius: 34px; overflow: hidden; background: #FBF9FF; color: #211339; display: flex; flex-direction: column; font-size: 14px; }
-.ds { display: none; flex: 1; flex-direction: column; min-height: 0; }
-.demo[data-step="0"] .ds-0, .demo[data-step="1"] .ds-1, .demo[data-step="2"] .ds-2, .demo[data-step="3"] .ds-3, .demo[data-step="4"] .ds-4 { display: flex; animation: demo-in .35s ease both; }
-.ds-top { padding: 16px 18px 12px; background: #FFFFFF; }
-.ds-top small { display: block; font-size: 12px; color: #544364; }
-.ds-top b { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
-.ds-bar { height: 4px; background: #E4D8FF; }
-.ds-bar i { display: block; height: 100%; background: #5C32C9; }
-.ds-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
-.ds-muted { color: #544364; }
-.ds-label { font-weight: 600; }
-/* 0: conversa no WhatsApp */
-.ds-0 { background: #F0E9FF; }
-.ds-chat-top { display: flex; align-items: center; gap: 10px; padding: 16px 18px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; font-size: 15px; font-weight: 600; }
-.ds-av { width: 34px; height: 34px; flex: none; border-radius: 50%; background: #211339; color: #FFFFFF; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
-.ds-chat { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 18px; font-size: 15px; line-height: 1.4; }
-.ds-in { align-self: flex-end; max-width: 80%; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: #DCCBFF; }
-.ds-out { align-self: flex-start; max-width: 88%; border-radius: 18px 18px 18px 4px; background: #FFFFFF; overflow: hidden; display: flex; flex-direction: column; }
-.ds-out > span:first-child { padding: 12px 14px; }
-.ds-cta { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-top: 1px solid #DFD5EF; color: #4C259E; font-weight: 600; }
-/* 1: serviços */
-.ds-row { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; border-bottom: 1px solid #DFD5EF; }
-.ds-row b { font-size: 16px; font-weight: 600; }
-.ds-row span { color: #544364; }
-.ds-row.is-pick { background: #F0E9FF; }
-/* 2: hora */
-.ds-chips { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 500; }
-.ds-chips span { padding: 9px 14px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #DFD5EF; }
-.ds-chips .is-on { background: #E4D8FF; border-color: #5C32C9; }
-.ds-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ds-times span { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 14px; background: #FFFFFF; border: 1.5px solid #CDBDF0; font-size: 17px; font-weight: 600; }
-.ds-times .is-pick { background: #211339; border-color: #211339; color: #FFFFFF; box-shadow: 0 0 0 4px #D5FF55; }
-.ds-note { font-size: 13px; line-height: 1.45; color: #544364; }
-/* 3: revisão */
-.ds-card { display: flex; flex-direction: column; border-radius: 16px; background: #FFFFFF; border: 1px solid #DFD5EF; }
-.ds-card span { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; color: #544364; }
-.ds-card span + span { border-top: 1px solid #F0E9FF; }
-.ds-card b { font-weight: 600; color: #211339; text-align: right; }
-.ds-lock { display: flex; gap: 8px; align-items: flex-start; }
-.ds-lock svg { flex: none; margin-top: 2px; color: #4C259E; }
-.ds-confirm { position: relative; margin-top: auto; display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 16px; background: #5C32C9; color: #FFFFFF; font-size: 17px; font-weight: 600; box-shadow: 0 0 0 4px #D5FF55; }
-/* 4: feito */
-.ds-4 { align-items: center; justify-content: center; gap: 14px; padding: 24px 22px; text-align: center; }
-.ds-check { width: 76px; height: 76px; border-radius: 26px; background: #D5FF55; color: #211339; display: inline-flex; align-items: center; justify-content: center; }
-.ds-done { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
-.ds-when { font-size: 15px; font-weight: 600; }
-.ds-receipt { padding: 12px 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #DFD5EF; color: #544364; }
-.demo-toast { display: none; position: absolute; z-index: 2; right: -14px; bottom: 64px; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 18px; background: #FFFFFF; color: #211339; font-size: 14px; line-height: 1.3; box-shadow: 0 24px 48px -18px #0D061C; }
-.demo[data-step="4"] .demo-toast { display: flex; }
-.demo-toast > span:first-child { width: 36px; height: 36px; flex: none; border-radius: 12px; background: #211339; color: #D5FF55; display: inline-flex; align-items: center; justify-content: center; }
-.demo-toast > span:last-child { display: flex; flex-direction: column; }
-.demo-toast b { font-weight: 600; }
-.demo-toast small { font-size: 13px; color: #544364; }
-
-/* O «dedo»: um ponto lima toca no controle certo antes de cada troca. */
-.tap { display: none; position: absolute; right: 16px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%; background: #D5FF55; box-shadow: 0 0 0 6px #D5FF5555; opacity: 0; pointer-events: none; }
-.demo.is-playing .tap { display: block; animation: demo-tap 3s ease both; }
-
-/* Passos: cinco barras e uma legenda por vez. */
-.demo-ctl { display: flex; align-items: center; gap: 10px; width: min(100%, 360px); }
-.demo:not(.has-js) .demo-ctl { display: none; }
-.demo-bars { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.demo-bars button { display: flex; align-items: center; width: 100%; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-.demo-bars span { display: block; width: 100%; height: 6px; border-radius: 999px; background: #FFFFFF33; overflow: hidden; }
-.demo-bars i { display: block; width: 0; height: 100%; border-radius: 999px; background: #D5FF55; }
-.demo[data-step="1"] .demo-bars li:nth-child(-n+1) i, .demo[data-step="2"] .demo-bars li:nth-child(-n+2) i, .demo[data-step="3"] .demo-bars li:nth-child(-n+3) i, .demo[data-step="4"] .demo-bars li:nth-child(-n+4) i { width: 100%; }
-.demo[data-step="0"] .demo-bars li:nth-child(1) i, .demo[data-step="1"] .demo-bars li:nth-child(2) i, .demo[data-step="2"] .demo-bars li:nth-child(3) i, .demo[data-step="3"] .demo-bars li:nth-child(4) i, .demo[data-step="4"] .demo-bars li:nth-child(5) i { width: 100%; }
-.demo.is-playing[data-step="0"] .demo-bars li:nth-child(1) i, .demo.is-playing[data-step="1"] .demo-bars li:nth-child(2) i, .demo.is-playing[data-step="2"] .demo-bars li:nth-child(3) i, .demo.is-playing[data-step="3"] .demo-bars li:nth-child(4) i { animation: demo-fill 3s linear both; }
-.demo.is-playing[data-step="4"] .demo-bars li:nth-child(5) i { animation: demo-fill 4.2s linear both; }
-.demo-toggle { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: #2C1D47; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.demo-toggle .i-play, .demo-toggle.is-paused .i-pause { display: none; }
-.demo-toggle.is-paused .i-play { display: block; }
-.demo-caps { width: min(100%, 360px); min-height: 64px; }
-.dc { display: none; align-items: flex-start; gap: 12px; }
-.demo[data-step="0"] .dc-0, .demo[data-step="1"] .dc-1, .demo[data-step="2"] .dc-2, .demo[data-step="3"] .dc-3, .demo[data-step="4"] .dc-4 { display: flex; }
-.dc > b { width: 32px; height: 32px; flex: none; border-radius: 50%; background: #D5FF55; color: #211339; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
-.dc > span { display: flex; flex-direction: column; gap: 2px; }
-.dc strong { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.dc small { font-size: 14px; line-height: 1.4; color: #E3D9F6; }
-
-@keyframes demo-in { from { opacity: 0; transform: translateY(10px); } }
-@keyframes demo-fill { from { width: 0; } to { width: 100%; } }
-@keyframes demo-tap { 0%, 62% { opacity: 0; transform: scale(1.5); } 74% { opacity: .9; transform: scale(1); } 86% { opacity: .9; transform: scale(.78); } 100% { opacity: 0; transform: scale(1.7); } }
-@keyframes demo-pop { 0% { opacity: 0; transform: scale(.6); } 60% { transform: scale(1.08); } }
-.demo[data-step="4"] .ds-check { animation: demo-pop .5s .15s ease both; }
-.demo[data-step="4"] .demo-toast { animation: demo-pop .5s .6s ease both; }
+.tira { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.tira > li { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tira-n { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #E3D9F6; white-space: nowrap; }
+.tira-n b { width: 30px; height: 30px; flex: none; border-radius: 50%; background: #D5FF55; color: #211339; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.tira-n::after { content: ""; flex: 1; height: 2px; background: #FFFFFF38; }
+.tira > li:last-child .tira-n::after { display: none; }
+.tira-crop { height: 212px; display: flex; flex-direction: column; border-radius: 22px; background: #FBF9FF; color: #211339; font-size: 13px; line-height: 1.4; overflow: hidden; }
+.tira-crop.is-pad { gap: 10px; padding: 14px; }
+.tira-crop > b { font-size: 15px; font-weight: 600; }
+.tira-cap { display: flex; flex-direction: column; gap: 4px; }
+.tira-cap strong { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.tira-cap small { font-size: 14px; line-height: 1.45; color: #E3D9F6; }
+.tira-where, .tira-mini { display: none; }
+/* Abaixo de 960 px: linha do tempo vertical, sem rolagem lateral. Número e traço à esquerda, legenda
+   no meio e, à direita, uma caixa pequena só com o controle que a Lívia toca. */
+@media (max-width: 959px) {
+  .tira { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .tira > li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 136px; column-gap: 12px; align-items: start; padding-bottom: 20px; }
+  .tira > li:last-child { padding-bottom: 0; }
+  .tira-n { grid-row: 1; grid-column: 1; align-self: stretch; flex-direction: column; gap: 6px; margin-bottom: -20px; }
+  .tira-n span { display: none; }
+  .tira-n::after { width: 2px; height: auto; }
+  .tira-cap { grid-row: 1; grid-column: 2; padding-top: 3px; }
+  .tira-where { display: block; font-size: 13px; color: #DCCBFF; }
+  .tira-crop { display: none; }
+  .tira-mini { grid-row: 1; grid-column: 3; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 72px; padding: 10px; border-radius: 16px; background: #FBF9FF; color: #211339; font-size: 13px; line-height: 1.3; font-weight: 600; white-space: nowrap; text-align: center; }
+}
+.tira-mini small { font-size: 12px; font-weight: 500; color: #544364; }
+.tm-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 36px; border-radius: 10px; box-shadow: 0 0 0 3px #D5FF55; }
+.tm-chat { background: #F0E9FF; }
+.tm-chat .tm-pick { min-height: 40px; border-radius: 12px; background: #FFFFFF; color: #4C259E; }
+.tm-serv .tm-pick { padding: 8px 4px; border-radius: 12px; background: #F0E9FF; }
+.tm-serv .tm-pick span { font-weight: 400; color: #544364; }
+.tm-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tm-times span { display: flex; align-items: center; justify-content: center; min-height: 36px; border-radius: 10px; background: #FFFFFF; border: 1.5px solid #CDBDF0; }
+.tm-times .tm-pick { background: #211339; border-color: #211339; color: #FFFFFF; }
+.tm-conf .tm-pick { background: #5C32C9; color: #FFFFFF; }
+.tm-done { align-items: center; }
+.tm-done > span { width: 30px; height: 30px; border-radius: 10px; background: #D5FF55; display: inline-flex; align-items: center; justify-content: center; }
+/* O toque de cada passo: contorno lima no controle que a Lívia usa. */
+.tira-crop .is-pick { box-shadow: inset 0 0 0 3px #D5FF55; }
+/* 1: conversa */
+.tc-chat { justify-content: flex-end; gap: 8px; padding: 14px; background: #F0E9FF; }
+.tc-in { align-self: flex-end; max-width: 86%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: #DCCBFF; }
+.tc-out { align-self: flex-start; max-width: 92%; display: flex; flex-direction: column; border-radius: 14px 14px 14px 4px; background: #FFFFFF; overflow: hidden; }
+.tc-out > span:first-child { padding: 8px 12px; }
+.tc-cta { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border-top: 1px solid #DFD5EF; border-radius: 0 0 14px 4px; color: #4C259E; font-weight: 600; }
+/* 2: serviço */
+.tc-top { padding: 12px 14px 10px; background: #FFFFFF; border-bottom: 3px solid #E4D8FF; font-size: 15px; font-weight: 600; }
+.tc-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; }
+.tc-row + .tc-row { border-top: 1px solid #DFD5EF; }
+.tc-row b { font-size: 14px; font-weight: 600; }
+.tc-row span { color: #544364; }
+.tc-row.is-pick { background: #F0E9FF; }
+/* 3: hora */
+.tc-chip { align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: #E4D8FF; border: 1.5px solid #5C32C9; font-weight: 500; }
+.tc-day { font-weight: 600; }
+.tc-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 14px; font-weight: 600; }
+.tc-times span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; background: #FFFFFF; border: 1.5px solid #CDBDF0; }
+.tc-times .is-pick { background: #211339; border-color: #211339; color: #FFFFFF; box-shadow: 0 0 0 3px #D5FF55; }
+/* 4: revisão */
+.tc-card { display: flex; flex-direction: column; border-radius: 12px; background: #FFFFFF; border: 1px solid #DFD5EF; }
+.tc-card span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 8px 10px; color: #544364; }
+.tc-card span + span { border-top: 1px solid #F0E9FF; }
+.tc-card b { font-weight: 600; color: #211339; }
+.tc-confirm { margin-top: auto; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 14px; background: #5C32C9; color: #FFFFFF; font-size: 15px; font-weight: 600; box-shadow: 0 0 0 3px #D5FF55; }
+/* 5: feito */
+.tc-done { align-items: center; justify-content: center; gap: 8px; padding: 14px; text-align: center; }
+.tc-check { width: 56px; height: 56px; border-radius: 20px; background: #D5FF55; color: #211339; display: inline-flex; align-items: center; justify-content: center; }
+.tc-done b { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.tc-done strong { font-weight: 600; }
+.tc-done small { font-size: 13px; color: #544364; }
 
 /* ---------- #antes: a cena sem o Tredane ---------- */
 .antes-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
@@ -183,8 +174,7 @@
 .is-live .fd:nth-child(3) { animation-delay: 2.6s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .demo .ds, .demo .ds-check, .demo .demo-toast, .demo .demo-bars i, .is-live .cv.is-urgent, .is-live .ag .is-booked, .is-live .fd { animation: none !important; }
-  .demo .tap { display: none !important; }
+  .is-live .cv.is-urgent, .is-live .ag .is-booked, .is-live .fd { animation: none !important; }
 }
 
 /* Piloto: a frase do Paulo, antes da foto (05/12/2026). */

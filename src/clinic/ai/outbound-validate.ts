@@ -20,7 +20,7 @@ export type OutboundRejection =
   | 'too_many_questions'
   | 'factual_mismatch'
   | 'health_advice'
-  /** DEC-238: o modelo não escreve links; o botão (mapa, agenda) é do código. */
+  /** DEC-239: o modelo não escreve links; o botão (mapa, agenda) é do código. */
   | 'contains_url'
 
 export type OutboundValidateOpts = {

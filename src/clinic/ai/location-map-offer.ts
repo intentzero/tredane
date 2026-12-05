@@ -54,7 +54,7 @@ export function isLocationMapOfferReply(body: string): boolean {
 }
 
 /**
- * Corpo fixo da oferta de mapa (opção B, sem URL no texto). DEC-238: o redator nunca recebe nem
+ * Corpo fixo da oferta de mapa (opção B, sem URL no texto). DEC-239: o redator nunca recebe nem
  * escreve o link; quando diz `tipo: localizacao`, o código envia este corpo e o botão.
  */
 export function locationMapOfferBody(conversationId: string, mapsUrl: string): string {
