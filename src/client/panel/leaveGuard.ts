@@ -4,6 +4,8 @@
  * O voltar do navegador é desfeito até a pessoa escolher.
  */
 
+import { runNavTransition } from './navTransition'
+
 type LeaveGuard = {
   isDirty: () => boolean
   ask: (proceed: () => void) => void
@@ -25,10 +27,14 @@ export function setLeaveGuard(next: LeaveGuard | null): void {
 /** Aplica a mudança de endereço, ou pede confirmação se a ficha estiver suja. */
 export function commitPanelHref(href: string, replace: boolean): void {
   const apply = () => {
+    const fromPath = window.location.pathname
     if (replace) window.history.replaceState(null, '', href)
     else window.history.pushState(null, '', href)
     armedHref = hrefNow()
-    window.dispatchEvent(new PopStateEvent('popstate'))
+    const notify = () => window.dispatchEvent(new PopStateEvent('popstate'))
+    // DEC-238: o endereço já mudou; só a troca de tela é animada. `replace` é redirecionamento, sem movimento.
+    if (replace) notify()
+    else runNavTransition(fromPath, window.location.pathname, notify)
   }
   if (skipping || !guard?.isDirty()) {
     skipping = false

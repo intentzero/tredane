@@ -16,21 +16,21 @@ button,input,textarea{font:inherit}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
 .d{--app:#F5F4EF;--card:#FFFFFF;--sunk:#EEEDE7;--tx:#142625;--tx2:#424B4A;--mu:#566160;--pr:#0E5A5C;--prInk:#0A4547;--prT:#E7F1F1;--prB:#B3D1D1;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--ai:#00665F;--aiB:#007F78;--aiT:#EAF7F2;--aiAv:#D6F4E8;--ctl:#7A8584;--bd:#E1E3E0;--div:#EEEDE7}
 .d button,.d a{color:inherit;cursor:pointer}
-.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:11px;color:var(--mu);text-decoration:none}
+.rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:12px; line-height: 16px;color:var(--mu);text-decoration:none}
 .rl a.on{background:var(--prT);color:var(--prInk);font-weight:600}
-.chip{flex:none;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctl);background:var(--card);font-size:13px;color:var(--tx);display:inline-flex;align-items:center;gap:6px}
+.chip{flex:none;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctl);background:var(--card);font-size:13px; line-height: 18px;color:var(--tx);display:inline-flex;align-items:center;gap:6px}
 .chip.on{border-color:var(--tx);background:var(--tx);color:#FFFFFF;font-weight:600}
-.chip .n{font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:var(--sunk);color:var(--tx2);font-variant-numeric:tabular-nums}
+.chip .n{font-size:12px; line-height: 16px;font-weight:600;padding:0 6px;border-radius:999px;background:var(--sunk);color:var(--tx2);font-variant-numeric:tabular-nums}
 .chip.on .n{background:rgba(255,255,255,.2);color:#FFFFFF}
 .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;padding:10px 16px;min-height:60px;box-sizing:border-box;border-bottom:1px solid var(--div);cursor:pointer}
 .row.on{background:var(--prT);box-shadow:inset 4px 0 0 var(--pr)}
-.av{flex:none;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:600}
+.av{flex:none;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;font-size:13px; line-height: 18px;font-weight:600}
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.nm{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tm{font-size:11px;color:var(--mu);flex:none}
-.sn{font-size:14px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--mu);margin-top:2px}
+.nm{font-size:16px; line-height: 22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{font-size:12px; line-height: 16px;color:var(--mu);flex:none}
+.sn{font-size:14px; line-height: 20px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px; line-height: 16px;color:var(--mu);margin-top:2px}
 .tag{padding:1px 8px;border-radius:6px;font-weight:600}
 .tag.ok{background:var(--okT);color:var(--ok)}
 .tag.wa{background:var(--waT);color:var(--wa)}
@@ -38,19 +38,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .m{max-width:65%;padding:8px 12px 6px;border-radius:12px;font-size:14px;border:1px solid var(--bd);background:var(--card);line-height:1.4}
 .m.in{align-self:flex-start;border-bottom-left-radius:4px}
 .m.out{align-self:flex-end;border-bottom-right-radius:4px;background:var(--prT);border-color:var(--prB)}
-.mt{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:11px;color:var(--mu);margin-top:2px}
-.day{align-self:center;font-size:11px;color:var(--mu);background:var(--sunk);padding:4px 12px;border-radius:999px;margin:4px 0}
-.sys{align-self:center;font-size:11px;color:var(--mu);display:flex;align-items:center;gap:6px;padding:4px 0;text-align:center}
-.hdr-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--prB);background:var(--card);color:var(--prInk);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.mt{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:12px; line-height: 16px;color:var(--mu);margin-top:2px}
+.day{align-self:center;font-size:12px; line-height: 16px;color:var(--mu);background:var(--sunk);padding:4px 12px;border-radius:999px;margin:4px 0}
+.sys{align-self:center;font-size:12px; line-height: 16px;color:var(--mu);display:flex;align-items:center;gap:6px;padding:4px 0;text-align:center}
+.hdr-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--prB);background:var(--card);color:var(--prInk);font-weight:600;font-size:13px; line-height: 18px;display:inline-flex;align-items:center;gap:6px;flex:none}
 .pane{position:absolute;top:0;right:0;bottom:0;width:380px;background:var(--card);border-left:1px solid var(--bd);box-shadow:-8px 0 24px rgba(20,38,37,.08);display:flex;flex-direction:column;z-index:6;overflow:hidden}
 .pane-body{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
-.pane dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:14px}
+.pane dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:14px; line-height: 20px}
 .pane dt{color:var(--mu)}.pane dd{margin:0;font-weight:500}
-.pane h2{margin:0;font-size:13px;font-weight:600;color:var(--tx)}
+.pane h2{margin:0;font-size:13px; line-height: 18px;font-weight:600;color:var(--tx)}
 .pane .note{margin:0;font-size:13px;color:var(--mu);line-height:1.4}
 .ai-box{border:1.5px dashed var(--aiB);border-radius:12px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px}
-.sec-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:500;font-size:14px;width:100%;text-align:center}
-.danger-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:#B42318;font-weight:600;font-size:14px;width:100%}
+.sec-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:500;font-size:14px; line-height: 20px;width:100%;text-align:center}
+.danger-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:#B42318;font-weight:600;font-size:14px; line-height: 20px;width:100%}
 </style>
 </helmet>
 <!--
@@ -67,25 +67,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Clínica</a>
     <span style="flex:1"></span>
     <button type="button" aria-label="Notificações" style="width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--mu)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
-    <button type="button" aria-label="Conta de Luciana" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--prB);background:var(--prT);color:var(--prInk);font-weight:600;font-size:13px">L</button>
+    <button type="button" aria-label="Conta de Luciana" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--prB);background:var(--prT);color:var(--prInk);font-weight:600;font-size:13px; line-height: 18px">L</button>
   </nav>
 
   <section aria-label="Lista de conversas" style="background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0">
     <div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--bd);flex:none">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-        <h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em">Conversas</h1>
+        <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:600;letter-spacing:-.02em">Conversas</h1>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <button type="button" style="border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--tx2);height:28px;max-width:70%;min-width:0">
+        <button type="button" style="border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:4px;font-size:13px; line-height: 18px;color:var(--tx2);height:28px;max-width:70%;min-width:0">
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Clínica Aurora</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok);flex:none"><span style="width:8px;height:8px;border-radius:999px;background:var(--ok)"></span>Ao vivo</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px; line-height: 16px;color:var(--ok);flex:none"><span style="width:8px;height:8px;border-radius:999px;background:var(--ok)"></span>Ao vivo</span>
       </div>
       <label style="display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:8px;background:var(--sunk)">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#566160" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
         <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar nesta clínica</span>
-        <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;font-size:14px;color:var(--tx);outline:none">
+        <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;font-size:14px; line-height: 20px;color:var(--tx);outline:none">
       </label>
       <div role="group" aria-label="Filtros" style="display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px">
         <button type="button" class="chip on" aria-pressed="true">Todas<span class="n">5</span></button>
@@ -184,8 +184,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
       <button type="button" aria-label="Informações de Juliana Prado" style="flex:1;min-width:0;border:0;background:none;padding:4px 0;display:flex;align-items:center;gap:12px;text-align:left;border-radius:8px;height:52px">
         <span class="av" style="background:var(--aiAv);color:var(--ai)">JP</span>
         <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
-          <span style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Juliana Prado</span>
-          <span style="font-size:13px;color:var(--mu);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          <span style="font-size:16px; line-height: 22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Juliana Prado</span>
+          <span style="font-size:13px; line-height: 18px;color:var(--mu);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             <span class="tag ok">Em atendimento</span>
             <span>Você · Aguardando Pix</span>
           </span>
@@ -215,22 +215,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 
     <div style="flex:none;background:var(--card);border-top:1px solid var(--bd);padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px">
       <section aria-label="Sugestão da IA" style="border:1.5px dashed var(--aiB);border-radius:12px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px">
-        <div style="font-size:13px;font-weight:600;color:var(--ai);display:flex;align-items:center;gap:6px">
+        <div style="font-size:13px; line-height: 18px;font-weight:600;color:var(--ai);display:flex;align-items:center;gap:6px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
           Sugestão da IA — revise antes de enviar
         </div>
-        <p style="margin:0;font-size:14px">Claro, Juliana! Vou conferir os horários de sexta à tarde e te envio as opções em seguida.</p>
+        <p style="margin:0;font-size:14px; line-height: 20px">Claro, Juliana! Vou conferir os horários de sexta à tarde e te envio as opções em seguida.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--ai);color:#FFFFFF;font-weight:600;font-size:13px">Enviar</button>
-          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--aiB);background:var(--card);color:var(--ai);font-weight:500;font-size:13px">Editar</button>
-          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ai);font-size:13px">Gerar outra</button>
-          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--mu);font-size:13px">Descartar</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--ai);color:#FFFFFF;font-weight:600;font-size:13px; line-height: 18px">Enviar</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--aiB);background:var(--card);color:var(--ai);font-weight:500;font-size:13px; line-height: 18px">Editar</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ai);font-size:13px; line-height: 18px">Gerar outra</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--mu);font-size:13px; line-height: 18px">Descartar</button>
         </div>
       </section>
       <div style="display:flex;align-items:flex-end;gap:8px">
         <label style="flex:1;min-width:0">
           <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Resposta para Juliana Prado</span>
-          <textarea rows="1" placeholder="Ou escreva a sua resposta" style="width:100%;box-sizing:border-box;min-height:36px;max-height:96px;padding:8px 14px;border:1px solid var(--ctl);border-radius:18px;font-size:14px;color:var(--tx);resize:none;background:var(--card)"></textarea>
+          <textarea rows="1" placeholder="Ou escreva a sua resposta" style="width:100%;box-sizing:border-box;min-height:36px;max-height:96px;padding:8px 14px;border:1px solid var(--ctl);border-radius:18px;font-size:14px; line-height: 20px;color:var(--tx);resize:none;background:var(--card)"></textarea>
         </label>
         <button type="button" disabled aria-label="Enviar (escreva uma mensagem)" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--bd);background:var(--sunk);color:var(--mu);display:grid;place-items:center;cursor:default;flex:none">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -242,8 +242,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   <aside class="pane" aria-label="Contato">
     <header style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd);min-height:60px;box-sizing:border-box">
       <div>
-        <h1 style="margin:0;font-size:16px;font-weight:600">Contato</h1>
-        <span style="font-size:12px;color:var(--mu)">Ficha · resumo e bloqueio só aqui</span>
+        <h1 style="margin:0;font-size:16px; line-height: 22px;font-weight:600">Contato</h1>
+        <span style="font-size:12px; line-height: 16px;color:var(--mu)">Ficha · resumo e bloqueio só aqui</span>
       </div>
       <button type="button" aria-label="Fechar Contato" style="width:36px;height:36px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--mu)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -276,9 +276,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
         <div style="border:1px solid var(--bd);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px">
           <span style="display:flex;justify-content:space-between;gap:8px;align-items:center">
             <span class="tag ok">Em atendimento</span>
-            <span style="font-size:11px;color:var(--mu)">agora</span>
+            <span style="font-size:12px; line-height: 16px;color:var(--mu)">agora</span>
           </span>
-          <span style="font-size:14px;color:var(--tx2)">Pode ser sexta à tarde?</span>
+          <span style="font-size:14px; line-height: 20px;color:var(--tx2)">Pode ser sexta à tarde?</span>
         </div>
       </section>
 

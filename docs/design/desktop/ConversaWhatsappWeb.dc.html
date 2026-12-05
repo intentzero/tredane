@@ -16,24 +16,24 @@ button,input,textarea{font:inherit}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
 .d{--card:#FFFFFF;--sunk:#F0F2F5;--tx:#111B21;--tx2:#3B4A54;--mu:#667781;--pr:#0E5A5C;--prInk:#0A4547;--prT:#E7F1F1;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF3D6;--ai:#00665F;--aiT:#F3EFFC;--aiAv:#D6F4E8;--bd:#E9EDEF;--tick:#2A7FBF}
 .d button,.d a{color:inherit;cursor:pointer}
-.rl a{width:64px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:11px;color:var(--mu);text-decoration:none}
+.rl a{width:64px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:12px; line-height: 16px;color:var(--mu);text-decoration:none}
 .rl a.on{background:var(--prT);color:var(--prInk);font-weight:600}
-.chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--sunk);font-size:14px;color:var(--tx2);display:inline-flex;align-items:center;gap:6px}
+.chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--sunk);font-size:14px; line-height: 20px;color:var(--tx2);display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--prT);color:var(--prInk);font-weight:500}
-.chip .n{font-size:12px;color:inherit;opacity:.8;font-variant-numeric:tabular-nums}
+.chip .n{font-size:12px; line-height: 16px;color:inherit;opacity:.8;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:0 12px;height:72px;box-sizing:border-box;border-radius:10px;cursor:pointer}
 .row.on{background:#F0F2F5}
-.av{flex:none;width:48px;height:48px;border-radius:999px;display:grid;place-items:center;font-size:15px;font-weight:500}
+.av{flex:none;width:48px;height:48px;border-radius:999px;display:grid;place-items:center;font-size:15px; line-height: 21px;font-weight:500}
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;border-bottom:1px solid var(--bd);height:100%;justify-content:center}
 .row.on .meta,.row.nb .meta{border-bottom-color:transparent}
 .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.nm{font-size:16px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tm{font-size:12px;color:var(--mu);flex:none}
-.sn{font-size:14px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
-.tag{padding:1px 7px;border-radius:6px;font-size:11px;font-weight:600;flex:none}
+.nm{font-size:16px; line-height: 22px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{font-size:12px; line-height: 16px;color:var(--mu);flex:none}
+.sn{font-size:14px; line-height: 20px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.tag{padding:1px 7px;border-radius:6px;font-size:12px; line-height: 16px;font-weight:600;flex:none}
 .tag.ok{background:var(--okT);color:var(--ok)}
 .tag.wa{background:var(--waT);color:var(--wa)}
-.unr{flex:none;min-width:20px;height:20px;border-radius:999px;background:var(--pr);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;padding:0 5px;box-sizing:border-box}
+.unr{flex:none;min-width:20px;height:20px;border-radius:999px;background:var(--pr);color:#fff;font-size:12px; line-height: 16px;font-weight:600;display:grid;place-items:center;padding:0 5px;box-sizing:border-box}
 .msgs{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 7% 8px}
 .b{position:relative;max-width:65%;box-sizing:border-box;padding:6px 7px 8px 9px;border-radius:7.5px;font-size:14.2px;line-height:19px;color:var(--tx);box-shadow:0 1px .5px rgba(11,20,26,.13);margin-top:2px}
 .b.in{align-self:flex-start;background:#FFFFFF}
@@ -46,14 +46,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A
 .b.out .tail{right:-8px}
 .sp{display:inline-block;width:62px;height:1px}
 .sp.i{width:40px}
-.mt{position:absolute;right:7px;bottom:4px;font-size:11px;line-height:15px;color:var(--mu);display:flex;gap:3px;align-items:center}
+.mt{position:absolute;right:7px;bottom:4px;font-size:12px;line-height:15px;color:var(--mu);display:flex;gap:3px;align-items:center}
 .who{display:block;font-size:12.8px;line-height:20px;font-weight:500}
 .chipc{align-self:center;background:#FFFFFF;color:#54656F;font-size:12.5px;line-height:21px;padding:5px 12px 6px;border-radius:7.5px;box-shadow:0 1px .5px rgba(11,20,26,.13);margin:12px 0 4px}
 .evt{align-self:center;background:#FFF5D9;color:#54471F;font-size:12.5px;line-height:18px;padding:6px 12px;border-radius:7.5px;box-shadow:0 1px .5px rgba(11,20,26,.13);margin:12px 0 4px;display:flex;gap:6px;align-items:center}
 .btns{align-self:flex-end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-top:2px}
-.btns button{height:40px;border:0;border-radius:7.5px;background:var(--out);color:#027EB5;font-size:14px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.btns button{height:40px;border:0;border-radius:7.5px;background:var(--out);color:#027EB5;font-size:14px; line-height: 20px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
 .ib{width:40px;height:40px;flex:none;border:0;background:none;border-radius:999px;display:grid;place-items:center;color:#54656F}
-.hb{height:40px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;color:#3B4A54;font-size:14px}
+.hb{height:40px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;color:#3B4A54;font-size:14px; line-height: 20px}
 .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12.5px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
 </style>
 </helmet>
@@ -73,19 +73,19 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A
     <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>Clínica</a>
     <span style="flex:1"></span>
     <button type="button" aria-label="Notificações" class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg></button>
-    <button type="button" aria-label="Conta de Luciana" style="width:36px;height:36px;border-radius:999px;border:0;background:var(--prT);color:var(--prInk);font-weight:600;font-size:13px">L</button>
+    <button type="button" aria-label="Conta de Luciana" style="width:36px;height:36px;border-radius:999px;border:0;background:var(--prT);color:var(--prInk);font-weight:600;font-size:13px; line-height: 18px">L</button>
   </nav>
 
   <section aria-label="Lista de conversas" style="background:#FFFFFF;border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0">
     <div style="padding:14px 16px 8px;display:flex;flex-direction:column;gap:12px;flex:none">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px">
-        <h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em">Conversas</h1>
-        <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:999px;background:var(--ok)"></span>Ao vivo</span>
+        <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:600;letter-spacing:-.01em">Conversas</h1>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px; line-height: 16px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:999px;background:var(--ok)"></span>Ao vivo</span>
       </div>
       <label style="display:flex;align-items:center;gap:12px;height:40px;padding:0 14px;border-radius:999px;background:var(--sunk)">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#54656F" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
         <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar nesta clínica</span>
-        <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;font-size:15px;color:var(--tx);outline:none">
+        <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;font-size:15px; line-height: 21px;color:var(--tx);outline:none">
       </label>
       <div role="group" aria-label="Filtros" style="display:flex;gap:8px;overflow-x:auto">
         <button type="button" class="chip on" aria-pressed="true">Todas <span class="n">5</span></button>
@@ -131,10 +131,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A
   <section aria-label="Conversa com Juliana Prado" style="min-width:0;min-height:0;display:flex;flex-direction:column">
     <header style="flex:none;position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:0 16px;height:64px;background:#FFFFFF;box-shadow:0 1px 3px rgba(11,20,26,.08)">
       <button type="button" aria-label="Informações de Juliana Prado" style="flex:1;min-width:0;border:0;background:none;padding:0;display:flex;align-items:center;gap:14px;text-align:left;height:56px">
-        <span class="av" style="width:40px;height:40px;font-size:14px;background:var(--aiAv);color:var(--ai)">JP</span>
+        <span class="av" style="width:40px;height:40px;font-size:14px; line-height: 20px;background:var(--aiAv);color:var(--ai)">JP</span>
         <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
-          <span style="font-size:16px;color:var(--tx)">Juliana Prado</span>
-          <span style="font-size:13px;color:var(--mu);display:flex;align-items:center;gap:6px;white-space:nowrap"><span class="tag ok">Em atendimento</span>Você · Aguardando Pix</span>
+          <span style="font-size:16px; line-height: 22px;color:var(--tx)">Juliana Prado</span>
+          <span style="font-size:13px; line-height: 18px;color:var(--mu);display:flex;align-items:center;gap:6px;white-space:nowrap"><span class="tag ok">Em atendimento</span>Você · Aguardando Pix</span>
         </span>
       </button>
       <button type="button" class="hb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18M12 14v4M10 16h4"></path></svg>Agendar</button>
@@ -200,7 +200,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A
         <form style="display:flex;align-items:flex-end;gap:4px;min-height:52px;padding:6px;box-sizing:border-box;background:#FFFFFF;border-radius:26px;box-shadow:0 1px 2px rgba(11,20,26,.12),0 2px 8px rgba(11,20,26,.06)">
           <label style="flex:1;min-width:0;display:flex;align-items:center;min-height:40px">
             <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mensagem para Juliana Prado</span>
-            <input type="text" placeholder="Escreva uma mensagem" style="flex:1;min-width:0;border:0;background:transparent;font-size:15px;color:var(--tx);outline:none;padding:0 6px">
+            <input type="text" placeholder="Escreva uma mensagem" style="flex:1;min-width:0;border:0;background:transparent;font-size:15px; line-height: 21px;color:var(--tx);outline:none;padding:0 6px">
           </label>
           <button type="button" class="ib" aria-label="Sugerir resposta com IA" style="color:var(--ai)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"></path><path d="M18.5 14.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"></path></svg></button>
           <button type="submit" aria-label="Enviar" disabled style="width:40px;height:40px;flex:none;border:0;border-radius:999px;display:grid;place-items:center;background:#E9EDEF;color:#8696A0"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.01 6.53L15 12 3.39 13.87z"></path></svg></button>
