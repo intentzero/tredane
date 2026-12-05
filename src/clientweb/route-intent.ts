@@ -53,9 +53,23 @@ const WHEN =
 const INFO =
   /\b(quanto\s+(?:custa|é|e|fica|sai|tempo|dura)|qual\s+(?:o|é\s+o)?\s*(?:valor|pre[cç]o|endere[cç]o)|valor(?:es)?|pre[cç]os?|custa|dura[cç][aã]o|demora|quanto\s+tempo|o\s+que\s+[eé]|como\s+funciona|para\s+que\s+serve|onde\s+fica|endere[cç]o|quem\s+faz|d[oó]i|contraindica|cuidados?)\b/i
 
-/** Cumprimento puro: a abertura do chat leva o link para a página inicial. */
-const GREET_ONLY =
-  /^(oi+|ol[aá]|bom\s+dia|boa\s+tarde|boa\s+noite|oie|opa|e\s+a[ií]|tudo\s+bem|td\s+bem)([\s,!.?]+(tudo\s+bem|td\s+bem|como\s+vai))?[\s!.?]*$/i
+/** Um cumprimento («oi», «boa tarde», «tudo bem?»…). */
+const GREET_WORD = String.raw`(?:oi+|oie|ol[aá]|opa|e\s+a[ií]|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|td\s+bem|como\s+vai(?:\s+voc[eê])?)`
+/** Palavra de nome: letras, sem verbos de pedido nem ligações («e quero…» não é nome). */
+const NAME_WORD = String.raw`(?!(?:e|quero|queria|gostaria|preciso|pra|para|marcar|agendar|saber)\b)\p{L}{2,}`
+/** Apresentação curta no fim: «sou a Carla», «aqui é a Ana», «meu nome é Joana». */
+const INTRO = String.raw`(?:sou\s+(?:a|o)|aqui\s+[eé]\s+(?:a|o)|meu\s+nome\s+[eé]|me\s+chamo)\s+${NAME_WORD}(?:\s+${NAME_WORD}){0,2}`
+
+/**
+ * Cumprimento puro: a abertura do chat leva o link para a página inicial. Um ou mais
+ * cumprimentos seguidos («Oi, boa tarde», «Olá, bom dia, tudo bem?») e, opcionalmente, uma
+ * apresentação no fim («Oi, boa tarde! Sou a Carla»). Qualquer pedido na mesma frase sai daqui
+ * (staging 05/12/2026: «Oi, boa tarde» caía no modelo e recebia «Não consegui entender bem»).
+ */
+const GREET_ONLY = new RegExp(
+  String.raw`^${GREET_WORD}(?:[\s,!.?]+${GREET_WORD})*(?:[\s,!.?]+${INTRO})?[\s!.?]*$`,
+  'iu',
+)
 
 export function isGreetingOnly(text: string): boolean {
   return GREET_ONLY.test(text.trim())
