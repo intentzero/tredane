@@ -456,7 +456,12 @@ export function catalogReply(
     const link = settings.googleBusinessUrl.trim()
     // DEC-211: sem link cadastrado, a equipe confirma.
     if (!link) {
-      return sayAct('esclarecer', cnv, {}, 'Não tenho a localização cadastrada; a equipe confirma.')
+      return sayAct(
+        'informar_local_sem_cadastro',
+        cnv,
+        {},
+        'Não tenho a localização cadastrada; a equipe confirma.',
+      )
     }
     // DEC-211: corpo sem URL; o envio anexa cta_url «Abrir mapa» (um toque).
     return sayAct(
