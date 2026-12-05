@@ -15538,6 +15538,15 @@ button.panel-auth-inline-link {
   view-transition-name: panel-nav;
 }
 
+/* A conversa não tem barra de abas: ao entrar ela some de imediato e, ao voltar, aparece já no lugar. */
+:root[data-nav]::view-transition-old(panel-nav):only-child {
+  display: none;
+}
+
+:root[data-nav]::view-transition-new(panel-nav):only-child {
+  animation: none;
+}
+
 :root[data-nav]::view-transition-old(root),
 :root[data-nav]::view-transition-new(root) {
   mix-blend-mode: normal;
