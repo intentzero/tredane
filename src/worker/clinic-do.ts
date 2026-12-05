@@ -4309,6 +4309,12 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicPix.getPixAccountOp(this.#db, caller, this.#clock)
   }
 
+  async getPayablePixChargesSummary(caller: ClinicCaller) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicPix.getPayablePixChargesSummaryOp(this.#db, caller, this.#clock)
+  }
+
   async connectPixAccount(
     caller: ClinicCaller,
     input: ConnectPixInput,

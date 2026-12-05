@@ -106,6 +106,7 @@ function createDoGateway(env: WorkerBindings, tenantId: string): PixAccountGatew
   const stub = env.CLINIC.get(env.CLINIC.idFromName(clinicDurableObjectName(tenantId)))
   return {
     getAccount: (caller) => stub.getPixAccount(caller),
+    getPayableChargesSummary: (caller) => stub.getPayablePixChargesSummary(caller),
     connect: (caller, input, deps) => stub.connectPixAccount(caller, input, deps),
     disconnect: (caller) => stub.disconnectPixAccount(caller),
     revoke: (caller, reason) => stub.revokePixCredential(caller, reason),
@@ -173,9 +174,12 @@ export function createPixAccountRoutes(opts: PixAccountRouteOptions = {}) {
       const caller = workerCaller(ctx.tenantId, principal.clerkUserId)
       const account = await gw.getAccount(caller)
       const settings = await gw.getSignalSettings(caller)
+      // DEC-236 (3): só contagem e último prazo (sem valores nem clientes).
+      const pendingCharges = await gw.getPayableChargesSummary(caller)
       return c.json({
         account: serializePixAccount(account),
         signalSettings: serializePixSignalSettings(settings),
+        pendingCharges: { count: pendingCharges.count, lastExpiresAt: pendingCharges.lastExpiresAt },
       })
     } catch (err) {
       return pixErrorResponse(c, err)

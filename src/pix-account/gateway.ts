@@ -13,6 +13,7 @@ import type {
   ConnectPixInput,
   CreateSignalChargeInput,
   ExpireDueChargesResult,
+  PayablePixChargesSummary,
   PixAccountPublic,
   PixChargeRow,
   PixConnectDeps,
@@ -40,6 +41,8 @@ export type PixChargeCreateDeps = PixConnectDeps & {
 
 export type PixAccountGateway = {
   getAccount(caller: ClinicCaller): Promise<PixAccountPublic>
+  /** DEC-236 (3): Pix ainda pagáveis, para avisar antes de desconectar. */
+  getPayableChargesSummary(caller: ClinicCaller): Promise<PayablePixChargesSummary>
   connect(
     caller: ClinicCaller,
     input: ConnectPixInput,
@@ -137,6 +140,9 @@ export function createMemoryPixAccountGateway(
   return {
     async getAccount(caller) {
       return clinicPix.getPixAccountOp(db, caller, clock)
+    },
+    async getPayableChargesSummary(caller) {
+      return clinicPix.getPayablePixChargesSummaryOp(db, caller, clock)
     },
     async connect(caller, input, deps) {
       return clinicPix.connectPixAccountOp(db, caller, input, clock, deps)
