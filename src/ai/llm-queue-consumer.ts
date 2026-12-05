@@ -187,6 +187,7 @@ async function callRedact(
       outputTokens: null,
       latencyMs: gen.latencyMs,
       code: gen.code,
+      ...(gen.httpStatus !== undefined ? { httpStatus: gen.httpStatus } : {}),
       intent,
     }
   }
@@ -289,6 +290,7 @@ export async function processLlmJob(
         // mesmo log. Só códigos: nem a pergunta nem a resposta entram aqui.
         providerOk: result.ok,
         providerCode: result.ok ? null : (result.code ?? null),
+        providerStatus: result.httpStatus ?? null,
         intentLabel: result.intent?.label ?? null,
         reason: applied.reason ?? null,
       },
