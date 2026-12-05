@@ -32,7 +32,7 @@ export type DayEntry =
       endsAt: number
       professionalId: string
       professionalName: string
-      /** DEC-234: Pix pendente que cai neste livre (nota, sem reservar). */
+      /** DEC-236: Pix pendente que cai neste livre (nota, sem reservar). */
       pendingPixAt?: number
     }
 

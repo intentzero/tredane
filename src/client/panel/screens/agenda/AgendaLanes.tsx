@@ -6,7 +6,7 @@ import type { Lane } from './lanes'
 type Props = {
   professionals: AgendaProfessional[]
   lanes: ReadonlyMap<string, Lane>
-  /** DEC-233 (4): uma profissional de cada vez; null = Todas. */
+  /** DEC-235 (4): uma profissional de cada vez; null = Todas. */
   selectedId: string | null
   onPick: (id: string) => void
   collapsed: boolean
@@ -22,7 +22,7 @@ function countLabel(n: number) {
 }
 
 /**
- * DEC-233 (1): «Quem atende» no celular. Abertas, uma faixa por profissional com a
+ * DEC-235 (1): «Quem atende» no celular. Abertas, uma faixa por profissional com a
  * barra do expediente e «livre agora / livre às HH:MM»; recolhidas, os chips da DEC-170.
  * Tocar filtra uma profissional; tocar de novo volta a Todas.
  */

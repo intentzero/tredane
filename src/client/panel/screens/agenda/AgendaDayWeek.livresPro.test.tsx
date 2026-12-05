@@ -104,7 +104,7 @@ describe('Agenda celular — livres com uma profissional (DEC-231)', () => {
     )
   })
 
-  it('DEC-233 (4): uma profissional de cada vez — tocar outra troca, tocar a mesma volta a Todas', async () => {
+  it('DEC-235 (4): uma profissional de cada vez — tocar outra troca, tocar a mesma volta a Todas', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByRole('list', { name: 'Horários do dia' })
     fireEvent.click(screen.getByRole('button', { name: /^Gi, 1 horário/ }))

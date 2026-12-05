@@ -413,6 +413,6 @@
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
-/* DEC-234: aviso de Pix pendente no horário escolhido. */
+/* DEC-236: aviso de Pix pendente no horário escolhido. */
 .agd-pix-warn { margin-top: var(--space-3); }
 .agd-pix-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }

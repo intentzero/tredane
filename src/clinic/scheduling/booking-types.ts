@@ -181,7 +181,7 @@ export type AgendaViewResult = {
   /** Expediente, livres e bloqueios por profissional (sem decidir conflito). */
   availability: AgendaProfessionalAvailability[]
   /**
-   * DEC-234: Pix de sinal por pagar com horário no intervalo. Não reserva nada
+   * DEC-236: Pix de sinal por pagar com horário no intervalo. Não reserva nada
    * (DEC-047); só avisa. Sem valor.
    */
   pendingPix: AgendaPendingPix[]

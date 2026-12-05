@@ -1,10 +1,10 @@
 # Histórico do design
 
-## 05/12/2026 — M-89 e `desktop/AgendaDiaLivres`: melhorias da Agenda (**Confirmado**, DEC-233)
+## 05/12/2026 — M-92 e `desktop/AgendaDiaLivres`: melhorias da Agenda (**Confirmado**, DEC-235)
 
-- Novos `mobile/AgendaFaixasProfissional` (M-89, interativo) e `desktop/AgendaDiaLivres`, vindos do canvas «Agenda — melhorias»: faixas recolhíveis por profissional como filtro no celular; livres na grade e «Precisa de você» abaixo do mês na coluna lateral do desktop. Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde). Previews em `mobile/previews/M-89-…` e `desktop/previews/AgendaDiaLivres.png`.
-- DEC-233 (Paulo, 05/12/2026): faixas recolhíveis, livres na grade a partir de agora, mês + «Precisa de você» e uma profissional de cada vez. Implementado no painel no mesmo dia.
-- DEC-234 (Paulo, 05/12/2026): Pix pendente em «Precisa de você» (aguarda Pix, vence às, Abrir conversa), nota «Pix pendente às HH:MM» no livre (celular e grade) e aviso no Agendar com Marcar mesmo assim / Escolher outro; sem reserva. Implementado no mesmo dia; a resposta da Agenda passa a trazer `pendingPix` (sem valor).
+- Novos `mobile/AgendaFaixasProfissional` (M-92, interativo) e `desktop/AgendaDiaLivres`, vindos do canvas «Agenda — melhorias»: faixas recolhíveis por profissional como filtro no celular; livres na grade e «Precisa de você» abaixo do mês na coluna lateral do desktop. Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde). Previews em `mobile/previews/M-92-…` e `desktop/previews/AgendaDiaLivres.png`.
+- DEC-235 (Paulo, 05/12/2026): faixas recolhíveis, livres na grade a partir de agora, mês + «Precisa de você» e uma profissional de cada vez. Implementado no painel no mesmo dia.
+- DEC-236 (Paulo, 05/12/2026): Pix pendente em «Precisa de você» (aguarda Pix, vence às, Abrir conversa), nota «Pix pendente às HH:MM» no livre (celular e grade) e aviso no Agendar com Marcar mesmo assim / Escolher outro; sem reserva. Implementado no mesmo dia; a resposta da Agenda passa a trazer `pendingPix` (sem valor).
 
 ## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web da cliente (DEC-232 **Confirmado** em parte, resto **Proposto**)
 

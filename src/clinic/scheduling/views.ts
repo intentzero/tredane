@@ -256,7 +256,7 @@ type PendingPixSql = {
 }
 
 /**
- * DEC-234: cobranças de sinal por pagar com horário no intervalo, para a Agenda
+ * DEC-236: cobranças de sinal por pagar com horário no intervalo, para a Agenda
  * avisar («aguarda Pix», «Pix pendente às HH:MM» no livre e no Agendar). O horário
  * continua livre (DEC-047): isto não entra no cálculo de livres nem de conflito.
  */

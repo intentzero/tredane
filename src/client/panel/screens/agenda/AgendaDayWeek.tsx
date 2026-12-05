@@ -126,7 +126,7 @@ export function AgendaDayWeek({
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [selectedRooms, setSelectedRooms] = useState<string[]>([])
-  // DEC-233 (1): faixas abertas por padrão; recolher fica lembrado neste aparelho.
+  // DEC-235 (1): faixas abertas por padrão; recolher fica lembrado neste aparelho.
   const [lanesCollapsed, setLanesCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem(LANES_KEY) === '1'
@@ -405,7 +405,7 @@ export function AgendaDayWeek({
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
   )
   const countOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.professionalId === id).length
-  // DEC-233 (1): barra do expediente por profissional nas faixas do celular.
+  // DEC-235 (1): barra do expediente por profissional nas faixas do celular.
   const laneRange = visibleHours(byDay.get(date) ?? [], timezone)
   const lanes = new Map(
     narrow && view === 'day'
@@ -903,7 +903,7 @@ function DayGrid({
   onSetAttendance,
 }: {
   items: AgendaAppointmentItem[]
-  /** DEC-233 (2): livres de cada profissional a partir de agora, na coluna dela. */
+  /** DEC-235 (2): livres de cada profissional a partir de agora, na coluna dela. */
   free?: FreeSlot[]
   onScheduleAt?: (startsAt: number, professionalId: string) => void
   professionals: { id: string; name: string }[]

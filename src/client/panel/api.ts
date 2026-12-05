@@ -3401,7 +3401,7 @@ export type AgendaViewResponse = {
   holds?: ScheduleHold[]
   /** Expediente, livres e bloqueios por profissional; ausente em respostas antigas. */
   availability?: AgendaProfessionalAvailability[]
-  /** DEC-234: Pix de sinal por pagar com horário no intervalo; não reserva. Sem valor. */
+  /** DEC-236: Pix de sinal por pagar com horário no intervalo; não reserva. Sem valor. */
   pendingPix?: AgendaPendingPix[]
 }
 

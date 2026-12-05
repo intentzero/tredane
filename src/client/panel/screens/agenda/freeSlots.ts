@@ -11,7 +11,7 @@ export type FreeSlot = {
   startsAt: number
   endsAt: number
   /**
-   * DEC-234: início do primeiro Pix pendente da mesma profissional que cai neste
+   * DEC-236: início do primeiro Pix pendente da mesma profissional que cai neste
    * livre («Pix pendente às HH:MM»). O livre continua livre (DEC-047).
    */
   pendingPixAt?: number
@@ -44,7 +44,7 @@ export function freeSlotsOfDay(
 }
 
 /**
- * DEC-234: o primeiro Pix pendente da profissional que se sobrepõe a [startsAt, endsAt).
+ * DEC-236: o primeiro Pix pendente da profissional que se sobrepõe a [startsAt, endsAt).
  * Usado no livre da Agenda e no aviso do Agendar.
  */
 export function pendingPixIn(

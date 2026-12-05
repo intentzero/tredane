@@ -106,7 +106,7 @@ describe('Agenda — expediente, livres e bloqueios', () => {
     }
   })
 
-  it('DEC-234: lista Pix por pagar com horário, sem valor; ignora pago, vencido e sem horário', () => {
+  it('DEC-236: lista Pix por pagar com horário, sem valor; ignora pago, vencido e sem horário', () => {
     const s = seed(mon(7))
     try {
       s.db.run(

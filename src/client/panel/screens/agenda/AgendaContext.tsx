@@ -21,10 +21,10 @@ type Props = {
   monthMarks: ReadonlyMap<string, number>
   onViewMonth: (month: string) => void
   holds: ScheduleHold[]
-  /** DEC-233 (3): horários de hoje já começados com presença por marcar. */
+  /** DEC-235 (3): horários de hoje já começados com presença por marcar. */
   needsYou?: AgendaAppointmentItem[]
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show') => void
-  /** DEC-234: Pix de sinal por pagar com horário no dia; não reserva. */
+  /** DEC-236: Pix de sinal por pagar com horário no dia; não reserva. */
   pendingPix?: AgendaPendingPix[]
   onOpenConversation?: (conversationId: string) => void
   onPickDate: (iso: string) => void
@@ -37,7 +37,7 @@ type Props = {
 
 /**
  * Coluna de contexto da Agenda no desktop (≥ 1280 px, DEC-068; Agendar no cabeçalho, DEC-170): mês pequeno,
- * filtros por profissional e sala, «Precisa de você» (DEC-233) e as horas a definir. A grade fica na área de trabalho ao lado.
+ * filtros por profissional e sala, «Precisa de você» (DEC-235) e as horas a definir. A grade fica na área de trabalho ao lado.
  */
 export function AgendaContext({
   date,

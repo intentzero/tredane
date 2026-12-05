@@ -14476,7 +14476,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-/* ── DEC-233 (1): «Quem atende» em faixas no celular ── */
+/* ── DEC-235 (1): «Quem atende» em faixas no celular ── */
 .agenda-lanes {
   display: flex;
   flex-direction: column;
@@ -14628,7 +14628,7 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── DEC-233 (2): livres na grade do desktop ── */
+/* ── DEC-235 (2): livres na grade do desktop ── */
 .agenda-grid-free {
   position: absolute;
   z-index: 0;
@@ -14677,7 +14677,7 @@ button.panel-auth-inline-link {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-/* ── DEC-233 (3): «Precisa de você» na coluna da Agenda (desktop) ── */
+/* ── DEC-235 (3): «Precisa de você» na coluna da Agenda (desktop) ── */
 .agenda-needs-list {
   margin: 0;
   padding: 0;
@@ -14755,7 +14755,7 @@ button.panel-auth-inline-link {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-/* DEC-234: Pix pendente — nota no livre (não reserva) e item em «Precisa de você». */
+/* DEC-236: Pix pendente — nota no livre (não reserva) e item em «Precisa de você». */
 .agenda-free-pix {
   display: block;
   font-size: var(--font-size-small);

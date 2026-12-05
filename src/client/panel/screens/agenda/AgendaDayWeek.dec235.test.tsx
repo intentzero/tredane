@@ -113,7 +113,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('DEC-233 (1) — faixas por profissional no celular', () => {
+describe('DEC-235 (1) — faixas por profissional no celular', () => {
   beforeEach(() => stubWidth('phone'))
 
   it('cada faixa diz se está livre agora ou a que horas fica livre', async () => {
@@ -137,7 +137,7 @@ describe('DEC-233 (1) — faixas por profissional no celular', () => {
   })
 })
 
-describe('DEC-233 (2) e (3) — desktop', () => {
+describe('DEC-235 (2) e (3) — desktop', () => {
   beforeEach(() => stubWidth('desktop'))
 
   it('a grade mostra os livres de cada profissional na coluna dela, e «+ Marcar» abre o Agendar', async () => {
@@ -175,7 +175,7 @@ describe('DEC-233 (2) e (3) — desktop', () => {
   })
 })
 
-describe('DEC-234 — Pix pendente na Agenda', () => {
+describe('DEC-236 — Pix pendente na Agenda', () => {
   it('desktop: «Precisa de você» lista o Pix pendente e abre a conversa; o livre mostra a nota', async () => {
     stubWidth('desktop')
     render(<AgendaDayWeek tenantId="t" api={mockApi(PENDING_PIX).api} generation={1} view="day" />)

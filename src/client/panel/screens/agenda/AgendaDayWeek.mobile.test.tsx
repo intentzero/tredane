@@ -89,7 +89,7 @@ describe('Agenda — dia no celular', () => {
     expect(within(room).getByText('1 lugar livre')).toBeTruthy()
   })
 
-  it('filtro por quem atende: uma de cada vez (DEC-233), resumo e «Ver todos»', async () => {
+  it('filtro por quem atende: uma de cada vez (DEC-235), resumo e «Ver todos»', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
     expect(screen.getByRole('status', { name: '' }).textContent).toMatch(/Todos os 3 profissionais/)

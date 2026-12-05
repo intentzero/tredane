@@ -28,7 +28,7 @@ function avail(free: Array<[number, number]>, openMinutes = 660, blocks: Array<[
   ] satisfies AgendaProfessionalAvailability[]
 }
 
-describe('buildLane (DEC-233)', () => {
+describe('buildLane (DEC-235)', () => {
   it('põe compromissos e bloqueios na barra, em % da faixa de horas', () => {
     const lane = buildLane('p', [apt(9), apt(13, 30)], avail([], 660, [[17, 18]]), '2026-10-28', TZ, RANGE, at(10), true)
     expect(lane.busy.map((s) => [Math.round(s.left), Math.round(s.width)])).toEqual([

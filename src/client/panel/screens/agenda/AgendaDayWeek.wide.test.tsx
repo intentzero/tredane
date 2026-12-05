@@ -294,7 +294,7 @@ describe('Agenda — presença no grid acima da linha agora', () => {
         canMarkAttendance
       />,
     )
-    // Laura também aparece em «Precisa de você» (DEC-233); o teste olha para a grade.
+    // Laura também aparece em «Precisa de você» (DEC-235); o teste olha para a grade.
     await screen.findAllByText(/Laura Pires/)
     const grid = document.querySelector('.agenda-grid') as HTMLElement
     // 9:00 e 10:00 (agora = 10:00) pedem presença; o wrap leva --attendance acima da linha.

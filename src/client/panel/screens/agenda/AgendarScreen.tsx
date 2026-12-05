@@ -293,7 +293,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [success, setSuccess] = useState<Success | null>(null)
   const [reschedule, setReschedule] = useState<{ id: string; version: number } | null>(null)
-  /** DEC-234: Pix pendentes do dia escolhido (só aviso; nada fica reservado). */
+  /** DEC-236: Pix pendentes do dia escolhido (só aviso; nada fica reservado). */
   const [pendingPix, setPendingPix] = useState<AgendaPendingPix[]>([])
   /** Horário (slotKey) em que a equipe já tocou «Marcar mesmo assim». */
   const [pixAck, setPixAck] = useState<string | null>(null)
@@ -445,7 +445,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     void reloadSlots()
   }, [reloadSlots])
 
-  // DEC-234: cobranças Pix por pagar com horário no dia, para avisar antes de marcar por cima.
+  // DEC-236: cobranças Pix por pagar com horário no dia, para avisar antes de marcar por cima.
   const reloadPendingPix = useCallback(async () => {
     if (!date) return
     try {
@@ -560,7 +560,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     await reloadSlots()
   }
 
-  // DEC-234: o horário escolhido cai num Pix pendente de outra conversa, da mesma profissional.
+  // DEC-236: o horário escolhido cai num Pix pendente de outra conversa, da mesma profissional.
   const pixClash = selected
     ? pendingPixIn(
         pendingPix.filter((p) => !ctx.conversationId || p.conversationId !== ctx.conversationId),

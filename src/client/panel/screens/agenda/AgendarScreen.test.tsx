@@ -623,7 +623,7 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
   })
 })
 
-describe('DEC-234 — Pix pendente no horário escolhido', () => {
+describe('DEC-236 — Pix pendente no horário escolhido', () => {
   function withPendingPix(conversationId = 'conv_outra') {
     const api = makeApi() as ReturnType<typeof makeApi> & { queryAgenda: ReturnType<typeof vi.fn> }
     api.queryAgenda = vi.fn(async (_t: string, q: { date: string }) => ({

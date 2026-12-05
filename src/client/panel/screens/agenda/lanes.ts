@@ -1,5 +1,5 @@
 /**
- * DEC-233 (1): faixa de cada profissional no topo da Agenda do celular.
+ * DEC-235 (1): faixa de cada profissional no topo da Agenda do celular.
  * Puro, sem React: a barra do expediente do dia (ocupado, passado, agora) e
  * a frase «livre agora» / «livre às HH:MM», a partir do que a API devolve.
  * O cliente não decide conflito; só desenha os intervalos que recebe.
