@@ -12,6 +12,7 @@ import {
   type PixChargeDetail,
 } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
+import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, formatLongDate, formatSlotTime } from './format'
@@ -97,6 +98,23 @@ export function CompromissoScreen({
   useEffect(() => {
     void load()
   }, [load])
+
+  // DEC-231: a resposta da cliente chega pelo WhatsApp com o compromisso aberto.
+  useInboxRealtime((signals) => {
+    const mine = signals.some(
+      (sig) =>
+        sig.kind === 'event' &&
+        sig.event.eventType === 'appointment.presence_updated' &&
+        (sig.event.entity.id === appointmentId || sig.event.payload.appointmentId === appointmentId),
+    )
+    if (!mine) return
+    void api
+      .getAppointment(tenantId, appointmentId, { generation, expectGeneration: () => generation })
+      .then((d) => setDetail((cur) => (cur ? { ...cur, presence: d.presence } : d)))
+      .catch(() => {
+        /* a próxima leitura completa corrige */
+      })
+  })
 
   if (!detail && !error) return <LoadingState label="Carregando compromisso…" />
   if (error && !detail) {
