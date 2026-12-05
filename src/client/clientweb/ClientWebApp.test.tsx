@@ -227,7 +227,13 @@ describe('ClientWebApp (C-01, C-09)', () => {
     mockApi()
     const { container } = render(<ClientWebApp />)
     await screen.findByRole('heading', { name: 'Olá, Marina' })
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Remarcar', 'Cancelar', 'Agendar novo horário'])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Pôr no calendário',
+      'Remarcar',
+      'Cancelar',
+      'Detalhes',
+      'Agendar novo horário',
+    ])
     expect(container.querySelector('.cw-bar')).toBeTruthy()
     expect(container.querySelector('.cw-empty-hero')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()

@@ -29,7 +29,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   {
-    // Scripts Node em CommonJS (ex.: ferramentas dos mocks de marketing).
+    // Scripts CommonJS de Node junto dos mocks (ex.: marketing/*/tools/render-static.cjs).
     files: ['docs/design/**/tools/*.cjs'],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },

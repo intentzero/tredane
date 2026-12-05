@@ -69,6 +69,8 @@ type Props = {
     onClose: () => void
     /** DEC-162: folha no celular — última mensagem da cliente sob o cabeçalho. */
     quote?: string | null
+    /** DEC-231 (2): «Remarcar por ela» — abre em modo remarcar este compromisso. */
+    rescheduleAppointmentId?: string
   }
 }
 
@@ -245,9 +247,13 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   const ctx = useMemo<ScheduleContext>(
     () =>
       embedded
-        ? { conversationId: embedded.conversationId, contactId: embedded.contactId }
+        ? {
+            conversationId: embedded.conversationId,
+            contactId: embedded.contactId,
+            rescheduleAppointmentId: embedded.rescheduleAppointmentId,
+          }
         : readScheduleContext(),
-    [embedded?.conversationId, embedded?.contactId],
+    [embedded?.conversationId, embedded?.contactId, embedded?.rescheduleAppointmentId],
   )
   const fo = useMemo(() => ({ generation, expectGeneration: () => generation }), [generation])
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)

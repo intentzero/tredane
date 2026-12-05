@@ -1,0 +1,83 @@
+/* Fundos com mais energia, 05/12/2026 (ver docs/product/landing.md, «Fundos: folhas, luz e ritmo»).
+   Carregada depois de estrutura-dez.css. Três regras para a página inteira, sem enfeites soltos:
+   1. Folhas: cada seção sobe sobre a anterior com o topo arredondado.
+   2. Luz: um disco violeta aceso atrás de cada tela do produto e dos convites; sempre a mesma forma.
+   3. Ritmo: escuro, lilás, claro, violeta, claro, lilás, escuro, claro. Lima só sobre escuro. */
+
+:root { --sheet: clamp(28px, 4vw, 56px); }
+
+/* 1. Folhas. A seção seguinte cobre o fim da anterior; por isso cada uma ganha esse espaço embaixo. */
+main > section { position: relative; }
+main > section + section { margin-top: calc(-1 * var(--sheet)); border-radius: var(--sheet) var(--sheet) 0 0; overflow: hidden; }
+main > section.section:not(:last-child) { padding-bottom: calc(var(--section) + var(--sheet)); }
+.hero { padding-bottom: calc(32px + var(--sheet)); }
+
+/* 2. Luz: o disco. Centro aceso, borda que encontra o fundo escuro. */
+.hero-stage::before,
+.pix::before,
+.trust::before,
+#planos .pilot-close::before,
+.pilot::before,
+.team-shot::before { content: ""; position: absolute; aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
+
+/* Abertura: atrás das duas telas. */
+.hero-stage::before { left: 50%; top: 50%; width: min(128%, 680px); translate: -50% -50%; background: radial-gradient(circle at 38% 34%, #6B43D8 0%, #4C259E 38%, #2C1D47 72%); }
+@media (max-width: 640px) { .hero-stage::before { width: 112%; } }
+.hero .btn-apricot { box-shadow: 0 18px 40px -18px #D5FF5599; }
+.toast-ok { background: #D5FF55; color: #211339; }
+
+/* 3. Ritmo. Na prática e Planos: lilás com trama de pontos que some a partir de um canto. */
+.bg-dots { background: #F0E9FF; }
+.bg-dots::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(#C4B1EE 1.5px, transparent 2px); background-size: 24px 24px; -webkit-mask-image: radial-gradient(75% 85% at 100% 0%, #000 0%, transparent 72%); mask-image: radial-gradient(75% 85% at 100% 0%, #000 0%, transparent 72%); }
+#planos.bg-dots::before { -webkit-mask-image: radial-gradient(75% 85% at 0% 0%, #000 0%, transparent 72%); mask-image: radial-gradient(75% 85% at 0% 0%, #000 0%, transparent 72%); }
+.bg-dots > .wrap { position: relative; }
+
+/* Passo 4 da história: o escuro da marca com o número em lima. */
+.story-dark { background: #211339; border-color: #211339; box-shadow: 0 28px 50px -28px #211339; }
+.story-dark p { color: #E3D9F6; }
+.story-dark .story-t b { background: #D5FF55; color: #211339; }
+.mini-slot { background: #2C1D47; }
+.mini-slot span:not(.slot-tag) { color: #E3D9F6; }
+.slot-tag { background: #D5FF55; color: #211339; }
+
+/* Sinal Pix: a cena vira um palco escuro, com o disco nascendo de baixo e o pago em lima. */
+.pix-stage::before { display: none; animation: none; }
+.pix { overflow: hidden; background: #211339; }
+.pix > * { position: relative; }
+.pix::before { left: 50%; top: 100%; width: 120%; translate: -50% -42%; background: radial-gradient(circle at 50% 30%, #6B43D8 0%, #4C259E 40%, #2C1D47 72%); }
+.pix-msg { border: 0; }
+.pix-status { border: 0; background: #2C1D47; color: #E3D9F6; }
+.pix-status span:last-child { color: #E3D9F6; }
+.pix-status .dot { background: #DCCBFF; }
+.pix-link { background: #FFFFFF55; }
+.pix-paid { background: #D5FF55; color: #211339; box-shadow: 0 18px 40px -16px #D5FF5599; }
+.pix-tick { background: #211339; color: #D5FF55; }
+
+/* Pode confiar: faixa violeta de ponta a ponta (antes um painel dentro do claro). */
+.trust { background: #5C32C9; color: #FFFFFF; }
+.trust::before { right: -14vw; top: -24vw; width: 64vw; background: radial-gradient(circle at 40% 60%, #7650E0 0%, #6A41D6 45%, #5C32C9 72%); }
+.trust > .wrap { position: relative; display: flex; flex-direction: column; gap: 56px; }
+.trust .h3s { color: #FFFFFF; }
+.trust .eyebrow, .trust .lead, .trust .feats p { color: #FFFFFF; }
+.trust .feats li { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 24px; background: #4C259E; }
+.trust .oi { background: #D5FF55; color: #211339; }
+.trust a:focus-visible { outline-color: #FFFFFF; }
+
+/* Feito para equipe: o mesmo disco, em lilás, atrás da tela. */
+.team-shot::before { left: 50%; top: 46%; width: min(100%, 480px); translate: -50% -50%; background: radial-gradient(circle at 38% 34%, #CDBDF0 0%, #DCCBFF 40%, #F0E9FF 72%); }
+.team-shot .stage-phone { box-shadow: 0 30px 60px -28px #4C259E; }
+
+/* Planos: o convite escuro com o disco à direita. */
+#planos .pilot-close { overflow: hidden; }
+#planos .pilot-close > * { position: relative; }
+#planos .pilot-close::before { right: -80px; top: 50%; width: 420px; translate: 0 -50%; background: radial-gradient(circle at 40% 40%, #5C32C9 0%, #4C259E 40%, #2C1D47 72%); }
+
+/* Piloto: o disco nasce do canto de baixo; «Vamos começar?» em lima. */
+.pilot::before { left: -18vw; bottom: -34vw; width: 70vw; background: radial-gradient(circle at 60% 30%, #5C32C9 0%, #3D2278 38%, #2C1D47 70%); }
+.pilot > .wrap { position: relative; }
+.pilot .h2 em { font-style: normal; color: #D5FF55; }
+
+/* Rodapé lilás fecha a última folha clara. */
+.footer { background: #F0E9FF; border-top: 0; }
+.footer-legal { border-top-color: #DFD5EF; }
+.footer-legal, .footer-legal a { color: #544364; }

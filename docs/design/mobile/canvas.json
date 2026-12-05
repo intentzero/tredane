@@ -701,9 +701,45 @@
       "is_interactive": false,
       "radius": 32
     },
+    "ConversasTriagem.dc.html": {
+      "x": 0,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-85 Conversas: triagem e espera em âmbar após 15 min (DEC-231; resto Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversaContexto.dc.html": {
+      "x": 470,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-86 Conversa: faixa de contexto e Remarcar por ela (DEC-231; resto Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AgendaLinhaDoDia.dc.html": {
+      "x": 940,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-87 Agenda: livres só com uma profissional e linha agora (DEC-231; resto Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ClinicaProgresso.dc.html": {
+      "x": 1410,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-88 Clínica: progresso da configuração (Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
     "RecebimentoEscolherProvedor.dc.html": {
       "x": 100,
-      "y": 20184,
+      "y": 21228,
       "w": 390,
       "h": 844,
       "title": "M-89 Recebimento: escolher Woovi ou Mercado Pago (Proposto, DEC-233)",
@@ -712,7 +748,7 @@
     },
     "RecebimentoMercadoPago.dc.html": {
       "x": 570,
-      "y": 20184,
+      "y": 21228,
       "w": 390,
       "h": 844,
       "title": "M-90 Recebimento: conta Mercado Pago conectada (Proposto, DEC-233)",
@@ -721,7 +757,7 @@
     },
     "RecebimentoTrocarProvedor.dc.html": {
       "x": 1040,
-      "y": 20184,
+      "y": 21228,
       "w": 390,
       "h": 844,
       "title": "M-91 Recebimento: trocar de provedor (Proposto, DEC-233)",
@@ -730,7 +766,7 @@
     },
     "ClinicaSemana.dc.html": {
       "x": 100,
-      "y": 21448,
+      "y": 22592,
       "w": 390,
       "h": 844,
       "title": "M-44 Clínica: resumo da semana (interativo, Proposto)",
@@ -739,7 +775,7 @@
     },
     "HorarioSemana.dc.html": {
       "x": 570,
-      "y": 21448,
+      "y": 22592,
       "w": 390,
       "h": 844,
       "title": "M-44 Horário da semana (interativo, Proposto)",
@@ -748,7 +784,7 @@
     },
     "PessoaAbas.dc.html": {
       "x": 1040,
-      "y": 21448,
+      "y": 22592,
       "w": 390,
       "h": 844,
       "title": "M-44 Pessoa com abas (interativo, Proposto)",
@@ -833,6 +869,10 @@
     "ServicoOpcoesAgrupadas.dc.html",
     "ServicoEditarOpcao.dc.html",
     "AssistenteProtecoes.dc.html",
+    "ConversasTriagem.dc.html",
+    "ConversaContexto.dc.html",
+    "AgendaLinhaDoDia.dc.html",
+    "ClinicaProgresso.dc.html",
     "RecebimentoEscolherProvedor.dc.html",
     "RecebimentoMercadoPago.dc.html",
     "RecebimentoTrocarProvedor.dc.html",
@@ -931,14 +971,21 @@
     },
     "row13": {
       "x": 0,
-      "y": 19884,
+      "y": 19684,
+      "text": "Melhorias de UI/UX do painel (05/12/2026; DEC-231 Confirmado, resto Proposto)",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "row14": {
+      "x": 0,
+      "y": 21128,
       "text": "Recebimento: escolha do provedor Pix (Proposto, DEC-233)",
       "kind": "title1",
       "maxW": 1430
     },
-    "row14": {
+    "row15": {
       "x": 0,
-      "y": 21148,
+      "y": 22492,
       "text": "Clínica: redesenho integrado M-44 (Proposto)",
       "kind": "title1",
       "maxW": 1430

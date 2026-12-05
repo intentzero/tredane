@@ -2,10 +2,10 @@
 title: Saber qual conversa atender primeiro
 description: Como a lista de conversas se organiza por urgência e o que significam os números e filtros.
 papel: [equipe, responsavel]
-telas: [TEL-01, M-66]
+telas: [TEL-01, M-66, M-85]
 jornadas: [JRN-02]
 estado: confirmado
-revisado: 2026-11-19
+revisado: 2026-12-05
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -22,7 +22,9 @@ A lista agrupa as conversas pela urgência:
 2. **Esperando sua resposta** — a cliente falou por último; a linha mostra há quanto tempo ela espera.
 3. **Em dia** — nada a fazer agora.
 
-Conversas em negrito com um número têm mensagens da cliente que ninguém leu e ainda ficaram sem resposta. Uma etiqueta só aparece quando a conversa pede ação.
+O tempo de espera («espera há 12 min») fica em destaque só quando a cliente já esperou **15 minutos com a clínica aberta**. Antes disso, ou fora do horário de atendimento, aparece em cor normal: uma mensagem que chegou de madrugada só começa a contar quando a clínica abre.
+
+Conversas em negrito com um número têm mensagens da cliente que ninguém leu e ainda ficaram sem resposta. Uma etiqueta só aparece quando a conversa pede ação. Quando a assistente está atendendo sozinha, a linha mostra <span class="ui">IA atendendo</span>.
 
 ## Filtros e busca
 
