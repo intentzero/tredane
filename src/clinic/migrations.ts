@@ -411,6 +411,11 @@ import {
   MIGRATION_NAME as M82_NAME,
   STATEMENTS as M82_STATEMENTS,
 } from './migrations/0082_appointment_presence'
+import {
+  MIGRATION_ID as M83_ID,
+  MIGRATION_NAME as M83_NAME,
+  STATEMENTS as M83_STATEMENTS,
+} from './migrations/0083_active_catalog_subject_alternatives'
 import type { Clock } from '../db/clock'
 
 export type ClinicMigration = {
@@ -503,6 +508,7 @@ export const CLINIC_MIGRATIONS: readonly ClinicMigration[] = [
   { id: M80_ID, name: M80_NAME, statements: M80_STATEMENTS },
   { id: M81_ID, name: M81_NAME, statements: M81_STATEMENTS },
   { id: M82_ID, name: M82_NAME, statements: M82_STATEMENTS },
+  { id: M83_ID, name: M83_NAME, statements: M83_STATEMENTS },
 ]
 
 export type MigrationResult = {
