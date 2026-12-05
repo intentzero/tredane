@@ -150,6 +150,78 @@
       "w": 1440,
       "h": 760,
       "title": "TEL-03 Acompanhamento: quadro com elevação (M-83)"
+    },
+    "ClientesLista.dc.html": {
+      "x": 0,
+      "y": 12264,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-12 Clientes: lista · Confirmado"
+    },
+    "ClientesFicha.dc.html": {
+      "x": 1520,
+      "y": 12264,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-12 Clientes: ficha · Confirmado"
+    },
+    "ConversasControlesMenu.dc.html": {
+      "x": 0,
+      "y": 13564,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-01 menu ⋮ · Confirmado (TR-488)"
+    },
+    "ConversasControlesContato.dc.html": {
+      "x": 1520,
+      "y": 13564,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-01 painel Contato · Confirmado"
+    },
+    "ClinicaVisaoGeral.dc.html": {
+      "x": 0,
+      "y": 14864,
+      "w": 1280,
+      "h": 820,
+      "title": "TEL-09 Clínica: visão geral · Proposto"
+    },
+    "Horarios.dc.html": {
+      "x": 1360,
+      "y": 14864,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-09 Horário da clínica (M-17) · Proposto, implementado",
+      "is_interactive": true
+    },
+    "ClinicaEspaco.dc.html": {
+      "x": 2880,
+      "y": 14864,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-09 espaço de trabalho único (M-44) · Proposto",
+      "is_interactive": true
+    },
+    "ClinicaCalendario.dc.html": {
+      "x": 4400,
+      "y": 14864,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-09 calendário de folgas (M-44) · Proposto"
+    },
+    "SuporteVistaLeitura.dc.html": {
+      "x": 0,
+      "y": 16164,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-10 vista só de leitura · Proposto"
+    },
+    "SuporteVistaEstados.dc.html": {
+      "x": 1520,
+      "y": 16164,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-10 estados da vista · Proposto"
     }
   },
   "order": [
@@ -170,7 +242,17 @@
     "ClinicaServicosTabela.dc.html",
     "AgendaBarraCabecalho.dc.html",
     "ServicosPalavras.dc.html",
-    "AcompanhamentoQuadro.dc.html"
+    "AcompanhamentoQuadro.dc.html",
+    "ClientesLista.dc.html",
+    "ClientesFicha.dc.html",
+    "ConversasControlesMenu.dc.html",
+    "ConversasControlesContato.dc.html",
+    "ClinicaVisaoGeral.dc.html",
+    "Horarios.dc.html",
+    "ClinicaEspaco.dc.html",
+    "ClinicaCalendario.dc.html",
+    "SuporteVistaLeitura.dc.html",
+    "SuporteVistaEstados.dc.html"
   ],
   "notes": {
     "row1": {
@@ -207,6 +289,34 @@
       "text": "Conversa focada: menos carga cognitiva (Confirmado DEC-161, 11/11/2026)",
       "kind": "title1",
       "maxW": 2280
+    },
+    "row6": {
+      "x": 0,
+      "y": 12164,
+      "text": "Clientes (TEL-12, Confirmado)",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "row7": {
+      "x": 0,
+      "y": 13464,
+      "text": "Conversas: controles da conversa (Confirmado 31/10/2026)",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "row8": {
+      "x": 0,
+      "y": 14764,
+      "text": "Clínica no desktop (Proposto)",
+      "kind": "title1",
+      "maxW": 5840
+    },
+    "row9": {
+      "x": 0,
+      "y": 16064,
+      "text": "Sessão de suporte (TEL-10, Proposto)",
+      "kind": "title1",
+      "maxW": 2960
     }
   },
   "designSystems": []
