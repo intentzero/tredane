@@ -1,6 +1,6 @@
 # Design do painel — mocks e guia de implementação
 
-**Estado:** design system **Confirmado**, com a paleta **violeta e lima** (tokens v0.12.0) aprovada por Paulo em 23/11/2026, que substitui a Coral & Menta de 16/11/2026 ([revisão visual](../product/decisions.md#revisão-visual-do-painel--coral--menta-16112026)). A escala compacta da v0.4.0 ([DEC-081](../product/decisions.md)) e os tamanhos de toque da v0.8.0 ([DEC-168](../product/decisions.md)) continuam; ver [CHANGELOG.md](CHANGELOG.md). Origem: [DEC-041](../product/decisions.md), identidade [DEC-050](../product/decisions.md), Roboto [DEC-073](../product/decisions.md); biblioteca-base React Aria Components ([DEC-048](../product/decisions.md), [ADR-0013](../adr/0013-design-system-components.md)). Os estados funcionais dos mocks seguem a respectiva decisão, indicada em [screens.md](screens.md). Esta pasta registra os mocks de UI/UX do painel; eles ilustram a [especificação de UI/UX](../product/ux-ui.md), sem a substituir.
+**Estado:** design system **Confirmado**, com a paleta **violeta e lima** (tokens v0.12.0) aprovada por Paulo em 23/11/2026; a v0.13.0 ([DEC-238](../product/decisions.md), 05/12/2026) acrescenta a tipografia por papel e os tokens de movimento, que substitui a Coral & Menta de 16/11/2026 ([revisão visual](../product/decisions.md#revisão-visual-do-painel--coral--menta-16112026)). A escala compacta da v0.4.0 ([DEC-081](../product/decisions.md)) e os tamanhos de toque da v0.8.0 ([DEC-168](../product/decisions.md)) continuam; ver [CHANGELOG.md](CHANGELOG.md). Origem: [DEC-041](../product/decisions.md), identidade [DEC-050](../product/decisions.md), Roboto [DEC-073](../product/decisions.md); biblioteca-base React Aria Components ([DEC-048](../product/decisions.md), [ADR-0013](../adr/0013-design-system-components.md)). Os estados funcionais dos mocks seguem a respectiva decisão, indicada em [screens.md](screens.md). Esta pasta registra os mocks de UI/UX do painel; eles ilustram a [especificação de UI/UX](../product/ux-ui.md), sem a substituir.
 
 ## Ordem de autoridade
 
@@ -19,7 +19,7 @@ Os mocks mostram **um** estado por tela e dados fictícios. Estados de carregame
 | --- | --- |
 | [screens.md](screens.md) | Índice das telas: ID (M-01 a M-39), arquivo, tela da spec, jornadas, requisitos, cenários de aceite, o que cada mock mostra e para onde navega; estados que faltam em cada tela |
 | [components.md](components.md) | Componentes recorrentes (cabeçalho, barra inferior, chips, balão, estado de envio, bloco de IA, folha inferior, formulário etc.) e regras gerais de implementação |
-| [tokens.json](tokens.json) · `tokens.css` | Tokens v0.12.0 (fonte única, em JSON) e variáveis CSS geradas a partir dele |
+| [tokens.json](tokens.json) · `tokens.css` | Tokens v0.13.0 (fonte única, em JSON) e variáveis CSS geradas a partir dele |
 | [catalog/index.html](catalog/index.html) | Catálogo: tokens e componentes com todos os estados (abra no navegador) |
 | [icons.md](icons.md) | Inventário de ícones e proposta de biblioteca |
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de tokens e mocks, com a regra de conversão da consolidação 0.1 → 0.2 |
@@ -83,6 +83,7 @@ Registradas para que ninguém as copie como se fossem intencionais. Corrija na i
 | M-71 a M-74 / `desktop/ClinicaServicosTabela` vs painel | O painel ainda mostra «O caminho» com a clínica em uso, telas internas sem título, serviços em 3 linhas, Horário «Sem horário» e o Assistente com a previsão no topo | **Confirmado** (DEC-163, Paulo 11/11/2026): implementar como nos mocks, depois de fechar os quatro pontos Em aberto da decisão. M-60 a M-62 seguem Proposto no que a DEC-163 não cobre. Previews PNG por gerar |
 | M-85 a M-88 / painel | Triagem em cartões, faixa de contexto, «Precisa de alguém» em faixa, linha «agora» e progresso da Clínica divergem de M-65, M-66, M-71, M-75 e M-76 | **Confirmado** só o que a [DEC-231](../product/decisions.md) diz (espera em âmbar após 15 min, «Remarcar por ela», livres com uma profissional, grupo «Em dia»); o resto é **Proposto** e não substitui os mocks Confirmados até revisão |
 | M-92 e `desktop/AgendaDiaLivres` / Agenda | Faixas recolhíveis por profissional no lugar dos chips do M-76; livres na grade do desktop; «Precisa de você» na coluna lateral | **Confirmado** pela [DEC-235](../product/decisions.md) (05/12/2026): os chips do M-76 ficam como estado recolhido das faixas; sem seleção múltipla. Implementado, menos «aguarda Pix» |
+| Tamanhos de fonte dos mocks | Os mocks usam 11, 18 e 22 px, da escala anterior à v0.13.0 | Usar `caption` (12), `headline` (20) e `display` (24) com a entrelinha do papel ([DEC-238](../product/decisions.md)); o balão da conversa usa `message` (15) |
 | Hora e data | Fixas (sexta, 30 de outubro) | Sempre no fuso da clínica (DEC-008), nunca em UTC |
 
 ## Manutenção

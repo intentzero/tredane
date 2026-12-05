@@ -1,19 +1,32 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.12.0 (Proposto). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.13.0 (Proposto). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --font-size-caption: 11px;
+  --font-size-caption: 12px;
   --font-size-small: 13px;
   --font-size-body: 14px;
+  --font-size-message: 15px;
   --font-size-title: 16px;
-  --font-size-headline: 18px;
-  --font-size-display: 22px;
+  --font-size-headline: 20px;
+  --font-size-display: 24px;
   --font-size-hero: 28px;
   --font-size-button: 14px;
   --line-height-default: 1.35;
   --line-height-relaxed: 1.4;
+  --line-height-caption: 1.333;
+  --line-height-small: 1.385;
+  --line-height-body: 1.429;
+  --line-height-message: 1.4;
+  --line-height-title: 1.375;
+  --line-height-headline: 1.2;
+  --line-height-display: 1.167;
+  --line-height-hero: 1.143;
+  --letter-spacing-label: 0.06em;
+  --letter-spacing-headline: -0.01em;
+  --letter-spacing-display: -0.015em;
+  --letter-spacing-hero: -0.02em;
   --color-surface-app: #FBF9FF;
   --color-surface-card: #FFFFFF;
   --color-surface-sunken: #F0E9FF;
@@ -106,6 +119,10 @@
   --size-focus-ring-width: 2px;
   --size-focus-ring-offset: 2px;
   --size-control-default: 36px;
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 220ms;
+  --motion-duration-slow: 280ms;
+  --motion-easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* Tema escuro (Confirmado, DEC-098) */
 :root[data-theme="dark"] {

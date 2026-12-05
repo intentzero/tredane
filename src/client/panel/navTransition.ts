@@ -1,0 +1,65 @@
+/**
+ * Transições de tela do painel (DEC-238), sobre a View Transitions API.
+ * O endereço muda antes; só a atualização do React corre dentro da transição.
+ * Sem suporte do navegador, com «reduzir movimento» ou em `replace`, a troca é seca.
+ * O voltar do navegador não passa por aqui: o iOS já anima o gesto.
+ */
+import { flushSync } from 'react-dom'
+
+export type NavKind = 'forward' | 'back' | 'tab'
+
+/** Largura a partir da qual o painel tem colunas; aí só a troca de área esmaece. */
+const WIDE_QUERY = '(min-width: 768px)'
+const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
+
+function segments(pathname: string): string[] {
+  return pathname.split('/').filter(Boolean)
+}
+
+/** Tipo de movimento entre dois caminhos; `null` quando a tela é a mesma. */
+export function navKind(fromPath: string, toPath: string): NavKind | null {
+  if (fromPath === toPath) return null
+  const from = segments(fromPath)
+  const to = segments(toPath)
+  const sameArea =
+    from[0] === 'c' && to[0] === 'c' && from[1] === to[1] && from[2] !== undefined && from[2] === to[2]
+  if (!sameArea) return 'tab'
+  if (to.length > from.length) return 'forward'
+  if (to.length < from.length) return 'back'
+  return 'tab'
+}
+
+type TransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> }
+}
+
+function matches(query: string): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(query).matches
+}
+
+/** Corre `update` (o aviso ao React) dentro de uma transição, quando ela se aplica. */
+export function runNavTransition(fromPath: string, toPath: string, update: () => void): void {
+  const doc = document as TransitionDocument
+  const kind = navKind(fromPath, toPath)
+  if (
+    !kind ||
+    typeof doc.startViewTransition !== 'function' ||
+    matches(REDUCED_QUERY) ||
+    (kind !== 'tab' && matches(WIDE_QUERY))
+  ) {
+    update()
+    return
+  }
+  const root = document.documentElement
+  root.dataset.nav = kind
+  const clear = () => {
+    if (root.dataset.nav === kind) delete root.dataset.nav
+  }
+  try {
+    const transition = doc.startViewTransition(() => flushSync(update))
+    void transition.finished.then(clear, clear)
+  } catch {
+    clear()
+    update()
+  }
+}

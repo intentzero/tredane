@@ -10,6 +10,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 t = json.load(open(os.path.join(ROOT, 'tokens.json')))
 colors = {v.upper() for g in t['color'].values() for v in g.values()}
 sizes = set(t['font']['size'].values())
+# Escala anterior à v0.13.0 (DEC-238): os mocks não foram redesenhados; 11, 18 e 22 valem como caption, headline e display.
+sizes |= {11, 18, 22}
 radii = {v for v in t['radius'].values()}
 ok_radius_exceptions = {3, 4}
 # Paleta das pessoas na agenda e no horário (#223, Confirmado por Paulo em 29/10/2026): ponto, fundo e texto.
