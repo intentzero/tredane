@@ -3,6 +3,7 @@
  * A visita é um bloco: soma das durações + o intervalo do serviço uma vez.
  */
 import { durationMinutesFromText } from '../catalog/duration'
+import { editDistanceAtMostOne, findTermHits, foldText, textCitesTerm } from '../catalog/lexicon'
 import { allowsMultipleVariants } from '../catalog/variant-selection'
 import { parseTimes } from '../ai/nlu/temporal'
 import type { Clock } from '../../db/clock'
@@ -620,8 +621,16 @@ export function variantChoiceLabel(
   return twin.length > 1 ? `${base}, ${centsLabel(zone.priceCents)})` : `${base})`
 }
 
-function foldZoneName(s: string): string {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const foldZoneName = foldText
+
+/** Risca do texto dobrado os trechos que o termo casou (o resto segue para as outras zonas). */
+function maskTerm(rest: string, term: string): { rest: string; hit: boolean } {
+  // Zonas: só palavras exactas (plural leve). O erro de escrita vai pelo caminho aproximado, que confirma.
+  const hits = findTermHits(rest, term, { typos: false, stem: false })
+  if (hits.length === 0) return { rest, hit: false }
+  const chars = rest.split('')
+  for (const h of hits) for (let i = h.start; i < h.end; i++) chars[i] = ' '
+  return { rest: chars.join(''), hit: true }
 }
 
 function escapeRegExp(s: string): string {
@@ -702,11 +711,10 @@ export function zonesNamedInText(
     const name = foldZoneName(zone.name.trim())
     const sameName = matched.has(name)
     if (!sameName) {
-      const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(name)}(?![a-z0-9])`, 'g')
-      if (!re.test(rest)) continue
-      re.lastIndex = 0
+      const masked = maskTerm(rest, name)
+      if (!masked.hit) continue
       matched.add(name)
-      rest = rest.replace(re, ' ')
+      rest = masked.rest
     }
     accept(zone)
   }
@@ -725,7 +733,7 @@ export function zonesNamedInText(
     for (const syn of zone.synonyms ?? []) {
       const s = foldZoneName(syn.trim())
       if (s.length < 2) continue
-      rest = rest.replace(new RegExp(`(?<![a-z0-9])${escapeRegExp(s)}(?![a-z0-9])`, 'g'), ' ')
+      rest = maskTerm(rest, s).rest
     }
     accept(zone)
   }
@@ -744,8 +752,7 @@ export function zonesNamedInText(
     if (names.size !== 1) continue
     const name = [...names][0]!
     if (matched.has(name)) continue
-    const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(word)}(?![a-z0-9])`)
-    if (!re.test(folded)) continue
+    if (!textCitesTerm(folded, word, { typos: false, stem: false })) continue
     matched.add(name)
     for (const zone of candidates) {
       if (foldZoneName(zone.name.trim()) !== name) continue
@@ -941,39 +948,7 @@ function maskClockSpans(folded: string): string {
   return chars.join('')
 }
 
-/**
- * Typos a 1 edição do sufixo «feira» («feora», «feria», «fiera» por transposição).
- * Não é fuzzy de zona — só evita option-miss em fragmentos de «terça-feira».
- */
-function editDistanceAtMostOne(a: string, b: string): boolean {
-  if (Math.abs(a.length - b.length) > 1) return false
-  let i = 0
-  let j = 0
-  let edits = 0
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      i += 1
-      j += 1
-      continue
-    }
-    edits += 1
-    if (edits > 1) return false
-    if (a.length === b.length) {
-      // Transposição adjacente conta como 1 edição («fiera» ← «feira», P1 rsamp_fa7f138).
-      if (a[i + 1] === b[j] && a[i] === b[j + 1]) {
-        i += 2
-        j += 2
-        continue
-      }
-      i += 1
-      j += 1
-    } else if (a.length > b.length) i += 1
-    else j += 1
-  }
-  if (i < a.length || j < b.length) edits += 1
-  return edits <= 1
-}
-
+/** Typos a 1 edição do sufixo «feira» («feora», «feria», «fiera») — léxico único. */
 function isMentionStopToken(word: string): boolean {
   if (ZONE_MENTION_STOP.has(word)) return true
   // «feira» já está na stop-list; typos comuns (staging «feora») também.
