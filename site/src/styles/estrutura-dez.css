@@ -90,3 +90,7 @@
 .pilot .pilot-box { padding: 28px; border-radius: 24px; background: #2C1D47; }
 .pilot .pilot-box h3 { color: #FFFFFF; }
 .pilot .pilot-box ul { color: #E3D9F6; }
+
+/* Cena do Pix: o estado «Aguardando» não esmaece mais (a 55% de opacidade o texto caía para 4,1:1 e 2,85:1, axe 05/12/2026).
+   O pago, que aparece logo abaixo, já mostra a mudança. */
+.scene-pix.play .pix-status { animation: none; }
