@@ -1,9 +1,10 @@
 # Histórico do design
 
-## 05/12/2026 — M-93, M-94 e `desktop/Inicio`: Início, painel do dia (**Proposto**)
+## 05/12/2026 — M-93, M-94 e `desktop/Inicio`: Início, painel do dia (tela inicial **Confirmada**, DEC-238; mocks **Proposto**)
 
 - Novos `mobile/Inicio` (M-93, 390×1352), `mobile/InicioTudoEmDia` (M-94) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
-- Nova TEL-14 em `ux-ui.md`, **Proposto**. **Em aberto:** entrada na navegação (a Clínica sai da barra no celular), visão da Atendente e da profissional, e quais contagens o backend já tem. Não implementado.
+- DEC-238 (Paulo, 05/12/2026): o Início é a tela inicial do painel.
+- Nova TEL-14 em `ux-ui.md`. **Em aberto:** lugar na navegação (a Clínica sai da barra no celular), visão da Atendente e da profissional, e quais contagens o backend já tem. Não implementado.
 
 ## 05/12/2026 — M-09 `Entrar`: e-mail e código redesenhados (**Confirmado**, DEC-237)
 

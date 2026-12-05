@@ -47,7 +47,7 @@ TEL-09 Clínica (só responsável): Serviços · Profissionais e salas · Horár
 │     └── abre a conversa vinculada em TEL-01
 ├── TEL-04 Agenda (dia por profissional / por sala)
 │     └── TEL-06 Detalhe do compromisso (cancelar, reagendar)
-├── TEL-14 Início (painel do dia; **Proposto**, entrada na navegação **Em aberto**)
+├── TEL-14 Início (painel do dia; tela inicial **Confirmada**, DEC-238; conteúdo **Proposto**, lugar na navegação **Em aberto**)
 └── TEL-12 Clientes (lista + ficha operacional; **Confirmado** Opção C, Paulo 31/10/2026) — mesma ficha canónica que o painel Contato de TEL-01; ver [clientes-vista.md](clientes-vista.md)
 TEL-07 Estados globais: conexão, sincronização, acesso revogado, erro de carregamento
 ```
@@ -352,7 +352,7 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 
 ### TEL-14 — Início (painel do dia)
 
-**Estado:** **Proposto** (05/12/2026; mocks M-93, M-94 e `desktop/Inicio`). Não há decisão nem requisito próprio: a tela só reúne o que já existe em Conversas, Agenda e Acompanhar, e nada aqui é comportamento obrigatório até Paulo decidir.
+**Estado:** **Confirmado** que o Início é a tela inicial do painel, onde se chega depois de entrar e de escolher ou trocar a clínica ([DEC-238](decisions.md), Paulo 05/12/2026). O conteúdo abaixo e os mocks M-93, M-94 e `desktop/Inicio` continuam **Proposto**: a tela só reúne o que já existe em Conversas, Agenda e Acompanhar.
 
 - **Objetivo.** Ao abrir o painel, o Responsável vê primeiro o que espera por uma pessoa, depois o dia na agenda e, por último, o que a assistente fez e como está a semana.
 - **Precisa de você.** Uma linha por tipo de pendência, cada uma com a contagem, quem e o prazo, e abre o lugar onde se resolve: conversas sem responsável (espera em âmbar a partir de 15 min, DEC-231), conversas à espera da resposta de quem está logada, sinal a aguardar Pix com o vencimento (DEC-236) e presença sem resposta com o prazo (DEC-234). O Início não tem ações próprias sobre conversa, horário ou Pix.
@@ -362,7 +362,7 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 - **Esta semana.** Contagem por etapa do Acompanhar (Novo, Em atendimento, Proposto, Agendado) e, no desktop, sinais recebidos e faltas.
 - **A clínica (só desktop, só Responsável).** Estado do WhatsApp, do sinal por Pix e da confirmação de presença, cada um com ligação à tela de TEL-09.
 - **Tempo real:** as contagens seguiriam os mesmos eventos das listas de origem e seriam reconciliadas com a API na reconexão, como em §6.2. **Em aberto:** quais eventos alimentam cada bloco.
-- **Em aberto (decisão de Paulo, bloqueia a implementação):** (1) se o Início passa a ser a tela inicial e entra na navegação, e onde fica a Clínica no celular (seis abas não cabem em 360 px; os mocks põem-na num ícone do cabeçalho, contra a Opção C Confirmada de 31/10/2026); (2) o que veem a Atendente e a profissional, que só vê a agenda (DEC-204) — os mocks mostram só o Responsável; (3) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir; (4) estados de carregamento, erro e sem permissão, por desenhar.
+- **Em aberto (decisão de Paulo, bloqueia a implementação):** (1) como se volta ao Início e onde fica a Clínica no celular (seis abas não cabem em 360 px; os mocks põem-na num ícone do cabeçalho, contra a Opção C Confirmada de 31/10/2026); (2) o que veem a Atendente e a profissional, que só vê a agenda (DEC-204) — os mocks mostram só o Responsável; (3) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir; (4) estados de carregamento, erro e sem permissão, por desenhar.
 
 ### Página web da cliente (DEC-196 a DEC-199, DEC-218, DEC-232; mocks `C-01` a `C-21`, Proposto)
 
@@ -490,7 +490,7 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 | TEL-10 Suporte do Tredane | JRN-08 | REQ-060 a REQ-066 | AC-27 a AC-35 |
 | TEL-09 Clínica (configuração) | JRN-08 | REQ-002, REQ-003, REQ-004, REQ-051, REQ-052, REQ-071 | AC-03, AC-14, AC-38, AC-39, AC-40 |
 
-Artboards do canvas mobile: M-85 e M-86 → TEL-01; M-93 e M-94 → TEL-14 (Proposto); M-87 e M-92 → TEL-04; M-88 → TEL-09; M-01 e M-02 → TEL-01; M-03 → TEL-01 (detalhes); M-04 e M-35 a M-38 → TEL-05; M-33 e M-89 a M-91 → TEL-11; M-05 → TEL-03 e TEL-02 (folha inferior); M-06 e M-13 → TEL-04; M-07 e M-08 → TEL-07; M-09 e M-10 → TEL-08; M-11 e M-12 → TEL-01 (janela de 24 h e modelos); M-14 → avisos e instalação (PWA); M-30 → IA em casos especiais (§6.3); M-40 a M-42 e M-55 → TEL-01 (ações da conversa e bloqueio de contato; bloqueio Decidido em 28/10/2026; M-55 Confirmado Opção A base — sem Resumo/Reservar bloco; **Confirmado Paulo 10/11/2026 TR-488** Bloquear/Excluir no ⋮ após Encerrar); M-43 → §6.3 (rascunho em cartão, Proposto); M-31 a M-34 → TEL-11; M-27 a M-29 → TEL-10; M-15 a M-26 → TEL-09 (M-20 a M-22: cadastro de profissionais, salas e equipamentos; M-19 e M-23 a M-26: WhatsApp); M-64 → TEL-09 serviço com teclado aberto (Confirmado Paulo 09/11/2026 Opção A: rodapé some). M-66 a M-68 e M-70 → TEL-01 (DEC-162); M-69 → TEL-05 em folha sobre a conversa (DEC-162). M-71 a M-74 → TEL-09 (DEC-163). As telas M-01 a M-14 mostram a visão do Atendente; o Responsável vê as mesmas telas com a aba Clínica na barra inferior (M-15 a M-19).
+Artboards do canvas mobile: M-85 e M-86 → TEL-01; M-93 e M-94 → TEL-14 (tela inicial Confirmada, DEC-238; mocks Proposto); M-87 e M-92 → TEL-04; M-88 → TEL-09; M-01 e M-02 → TEL-01; M-03 → TEL-01 (detalhes); M-04 e M-35 a M-38 → TEL-05; M-33 e M-89 a M-91 → TEL-11; M-05 → TEL-03 e TEL-02 (folha inferior); M-06 e M-13 → TEL-04; M-07 e M-08 → TEL-07; M-09 e M-10 → TEL-08; M-11 e M-12 → TEL-01 (janela de 24 h e modelos); M-14 → avisos e instalação (PWA); M-30 → IA em casos especiais (§6.3); M-40 a M-42 e M-55 → TEL-01 (ações da conversa e bloqueio de contato; bloqueio Decidido em 28/10/2026; M-55 Confirmado Opção A base — sem Resumo/Reservar bloco; **Confirmado Paulo 10/11/2026 TR-488** Bloquear/Excluir no ⋮ após Encerrar); M-43 → §6.3 (rascunho em cartão, Proposto); M-31 a M-34 → TEL-11; M-27 a M-29 → TEL-10; M-15 a M-26 → TEL-09 (M-20 a M-22: cadastro de profissionais, salas e equipamentos; M-19 e M-23 a M-26: WhatsApp); M-64 → TEL-09 serviço com teclado aberto (Confirmado Paulo 09/11/2026 Opção A: rodapé some). M-66 a M-68 e M-70 → TEL-01 (DEC-162); M-69 → TEL-05 em folha sobre a conversa (DEC-162). M-71 a M-74 → TEL-09 (DEC-163). As telas M-01 a M-14 mostram a visão do Atendente; o Responsável vê as mesmas telas com a aba Clínica na barra inferior (M-15 a M-19).
 
 ## 10. Critérios de aceite de UX
 
