@@ -19,6 +19,11 @@ export type ActiveCatalogSubjectSource =
 
 export type ActiveCatalogSubject = {
   serviceId: string
+  /**
+   * Outros serviços citados juntos com `serviceId` («depilação a laser» → «— axilas» e
+   * «— pernas inteiras»). Vazio = um só serviço. O preço seguinte responde por todos.
+   */
+  alternativeServiceIds: string[]
   variantIds: string[]
   audienceLine: ScheduleAudienceLine | null
   source: ActiveCatalogSubjectSource
@@ -28,6 +33,7 @@ export type ActiveCatalogSubject = {
 
 export type ActiveCatalogSubjectPatch = {
   serviceId: string
+  alternativeServiceIds?: string[]
   variantIds?: string[]
   audienceLine?: ScheduleAudienceLine | null
   source: ActiveCatalogSubjectSource
@@ -36,6 +42,7 @@ export type ActiveCatalogSubjectPatch = {
 
 type SubjectSql = {
   service_id: string
+  alternative_service_ids: string | null
   variant_ids: string | null
   audience_line: string | null
   source: string
@@ -76,6 +83,7 @@ function rowToSubject(row: SubjectSql): ActiveCatalogSubject | null {
   if (!source || !row.service_id.trim()) return null
   return {
     serviceId: row.service_id,
+    alternativeServiceIds: asVariantIds(row.alternative_service_ids),
     variantIds: asVariantIds(row.variant_ids),
     audienceLine: asAudienceLine(row.audience_line),
     source,
@@ -102,18 +110,25 @@ export function getActiveCatalogSubject(
   },
 ): ActiveCatalogSubject | null {
   const row = db.get<SubjectSql>(
-    `SELECT service_id, variant_ids, audience_line, source, catalog_version, updated_at
+    `SELECT service_id, alternative_service_ids, variant_ids, audience_line, source, catalog_version, updated_at
      FROM active_catalog_subjects
      WHERE tenant_id = ? AND conversation_id = ?`,
     tenantId,
     conversationId,
   )
   if (!row) return null
-  const subject = rowToSubject(row)
-  if (!subject) {
+  const parsed = rowToSubject(row)
+  if (!parsed) {
     clearActiveCatalogSubject(db, tenantId, conversationId)
     return null
   }
+  // Alternativas que saíram do catálogo caem em silêncio (o principal decide a validade).
+  const subject: ActiveCatalogSubject = opts?.catalog
+    ? {
+        ...parsed,
+        alternativeServiceIds: parsed.alternativeServiceIds.filter((id) => opts.catalog!.serviceIds.has(id)),
+      }
+    : parsed
   if (opts?.nowMs != null && opts.nowMs - subject.updatedAt > ACTIVE_CATALOG_SUBJECT_TTL_MS) {
     clearActiveCatalogSubject(db, tenantId, conversationId)
     return null
@@ -136,6 +151,7 @@ export function getActiveCatalogSubject(
         conversationId,
         {
           serviceId: subject.serviceId,
+          alternativeServiceIds: subject.alternativeServiceIds,
           variantIds: okVariants,
           audienceLine: subject.audienceLine,
           source: subject.source,
@@ -157,6 +173,7 @@ export function getActiveCatalogSubject(
         conversationId,
         {
           serviceId: subject.serviceId,
+          alternativeServiceIds: subject.alternativeServiceIds,
           variantIds: subject.variantIds,
           audienceLine: subject.audienceLine,
           source: subject.source,
@@ -191,16 +208,20 @@ export function setActiveCatalogSubject(
     throw new Error('active_catalog_subject: serviceId obrigatório')
   }
   const variantIds = patch.variantIds ?? []
+  const alternativeServiceIds = [...new Set(patch.alternativeServiceIds ?? [])].filter(
+    (id) => id.trim() !== '' && id !== serviceId,
+  )
   const audienceLine =
     patch.audienceLine === undefined ? null : patch.audienceLine
   const catalogVersion = patch.catalogVersion ?? ''
   db.run(
     `INSERT INTO active_catalog_subjects (
-       tenant_id, conversation_id, service_id, variant_ids, audience_line,
+       tenant_id, conversation_id, service_id, alternative_service_ids, variant_ids, audience_line,
        source, catalog_version, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(tenant_id, conversation_id) DO UPDATE SET
        service_id = excluded.service_id,
+       alternative_service_ids = excluded.alternative_service_ids,
        variant_ids = excluded.variant_ids,
        audience_line = excluded.audience_line,
        source = excluded.source,
@@ -209,6 +230,7 @@ export function setActiveCatalogSubject(
     tenantId,
     conversationId,
     serviceId,
+    alternativeServiceIds.length > 0 ? JSON.stringify(alternativeServiceIds) : null,
     variantIds.length > 0 ? JSON.stringify(variantIds) : null,
     audienceLine,
     patch.source,
@@ -217,6 +239,7 @@ export function setActiveCatalogSubject(
   )
   return {
     serviceId,
+    alternativeServiceIds,
     variantIds,
     audienceLine,
     source: patch.source,

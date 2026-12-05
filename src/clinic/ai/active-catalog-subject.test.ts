@@ -56,6 +56,41 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
     }
   })
 
+  it('guarda serviços em alternativa e larga os que saem do catálogo (migração 0083)', () => {
+    const clock = createControllableClock(NOW)
+    const boot = bootClinicDb({ clock })
+    try {
+      const contact = upsertContact(
+        boot.db,
+        { tenantId: 'clinic-demo-a', waId: '551100000003', displayName: 'C' },
+        clock,
+      )
+      const cnv = createConversation(boot.db, { tenantId: 'clinic-demo-a', contactId: contact.id }, clock)
+      setActiveCatalogSubject(
+        boot.db,
+        'clinic-demo-a',
+        cnv.id,
+        { serviceId: 'svc_ax', alternativeServiceIds: ['svc_pe', 'svc_ax', 'svc_old'], source: 'faq_offer' },
+        clock,
+      )
+      // Repetido e o próprio principal saem ao gravar.
+      expect(getActiveCatalogSubject(boot.db, 'clinic-demo-a', cnv.id)?.alternativeServiceIds).toEqual([
+        'svc_pe',
+        'svc_old',
+      ])
+      const read = getActiveCatalogSubject(boot.db, 'clinic-demo-a', cnv.id, {
+        catalog: { version: '', serviceIds: new Set(['svc_ax', 'svc_pe']), variantIds: new Set() },
+      })
+      expect(read?.serviceId).toBe('svc_ax')
+      expect(read?.alternativeServiceIds).toEqual(['svc_pe'])
+      // Sem alternativas, como antes.
+      setActiveCatalogSubject(boot.db, 'clinic-demo-a', cnv.id, { serviceId: 'svc_ax', source: 'price' }, clock)
+      expect(getActiveCatalogSubject(boot.db, 'clinic-demo-a', cnv.id)?.alternativeServiceIds).toEqual([])
+    } finally {
+      boot.close()
+    }
+  })
+
   it('expira após TTL 24 h', () => {
     const clock = createControllableClock(NOW)
     const boot = bootClinicDb({ clock })
