@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type {
+  AgendaAppointmentItem,
+  ClinicConfigSnapshot,
+  HomeSummary,
+  InboxListResponse,
+  PanelApi,
+} from '../../api'
+import { homeRoute, panelHref, resolvePanelRoute } from '../../routes'
+import { InicioContent } from './InicioScreen'
+
+vi.mock('../../realtime/InboxRealtime', async (orig) => {
+  const mod = await orig<typeof import('../../realtime/InboxRealtime')>()
+  return { ...mod, useInboxRealtime: () => 'live' }
+})
+
+afterEach(() => cleanup())
+
+// Quinta, 10/12/2026, 14:20 em São Paulo (UTC−3).
+const NOW = Date.UTC(2026, 11, 10, 17, 20)
+const MIN = 60_000
+
+function summary(over: Partial<HomeSummary> = {}): HomeSummary {
+  return {
+    timezone: 'America/Sao_Paulo',
+    today: '2026-12-10',
+    weekStart: '2026-12-07',
+    needsYou: { pendingPix: 1, presenceAwaiting: 1 },
+    assistantToday: { conversationsAnswered: 14, webBookings: 4 },
+    week: { signalsPaidCount: 7, signalsPaidCents: 35000, noShows: 2 },
+    clinic: { whatsapp: 'connected', pix: 'connected', presenceAskEnabled: false },
+    ...over,
+  }
+}
+
+function inbox(unassigned = 2, mine = 3): InboxListResponse {
+  const conv = (id: string, name: string, at: number) => ({
+    id,
+    tenantId: 't',
+    contactId: `ct_${id}`,
+    status: 'new' as const,
+    assigneeClerkUserId: null,
+    assigneeDisplayName: null,
+    assignmentVersion: 1,
+    lastMessageAt: at,
+    lastMessagePreview: 'Oi',
+    lastMessageDirection: 'inbound' as const,
+    unreadCount: 1,
+    createdAt: at,
+    updatedAt: at,
+    contact: { id: `ct_${id}`, waId: '5511900000000', displayName: name, createdAt: at },
+  })
+  return {
+    conversations:
+      unassigned > 0
+        ? [conv('c1', 'João Pedro', NOW - 42 * MIN), conv('c2', 'Maria Conceição', NOW - 10 * MIN)]
+        : [],
+    nextBefore: null,
+    counts: { all: unassigned + mine, new: unassigned, mine, unassigned, closed: 0 },
+  }
+}
+
+function appt(over: Partial<AgendaAppointmentItem>): AgendaAppointmentItem {
+  return {
+    id: 'apt_1',
+    serviceId: 'svc',
+    serviceName: 'Limpeza de pele profunda',
+    professionalId: 'pro',
+    professionalName: 'Gi',
+    roomResourceId: 'r1',
+    roomResourceName: 'Sala 1',
+    startsAt: NOW + 40 * MIN,
+    endsAt: NOW + 100 * MIN,
+    occupiesUntil: NOW + 100 * MIN,
+    status: 'confirmed',
+    contactLabel: 'Luíza Fernandes',
+    contactId: null,
+    conversationId: null,
+    opportunityId: null,
+    version: 1,
+    changeReason: null,
+    ...over,
+  } as AgendaAppointmentItem
+}
+
+function config(missing: string[] = []): ClinicConfigSnapshot {
+  return {
+    settings: { tenantId: 't', timezone: 'America/Sao_Paulo', aiAssistEnabled: true, updatedAt: 1 },
+    services: [],
+    readiness: {
+      missing,
+      counts: { servicesActive: 3, professionalsActive: 2, roomsActive: 2 },
+    },
+  } as unknown as ClinicConfigSnapshot
+}
+
+function makeApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
+  return {
+    getHomeSummary: vi.fn(async () => summary()),
+    listInboxConversations: vi.fn(async () => inbox()),
+    queryAgenda: vi.fn(async () => ({
+      appointments: [
+        appt({ id: 'a0', startsAt: NOW - 80 * MIN, endsAt: NOW - 20 * MIN, attendance: 'arrived' }),
+        appt({ id: 'a1' }),
+        appt({
+          id: 'a2',
+          startsAt: NOW + 100 * MIN,
+          endsAt: NOW + 160 * MIN,
+          contactLabel: 'João Pedro Almeida',
+          presence: { state: 'confirmed' } as AgendaAppointmentItem['presence'],
+        }),
+      ],
+    })),
+    listPipelineOpportunities: vi.fn(async () => ({
+      opportunities: [],
+      counts: [
+        { stage: 'novo_contato', label: 'Novo', count: 9 },
+        { stage: 'em_atendimento', label: 'Em atendimento', count: 6 },
+        { stage: 'horario_proposto', label: 'Proposto', count: 4 },
+        { stage: 'agendado', label: 'Agendado', count: 11 },
+      ],
+    })),
+    getClinicConfig: vi.fn(async () => config()),
+    ...over,
+  } as unknown as PanelApi
+}
+
+function renderInicio(api: PanelApi, isOwner = true) {
+  return render(
+    <InicioContent api={api} tenantId="t" generation={1} isOwner={isOwner} now={NOW} />,
+  )
+}
+
+describe('Início (TEL-14 / DEC-238)', () => {
+  it('mostra o que precisa de você, a agenda de hoje, a assistente e a semana', async () => {
+    renderInicio(makeApi())
+    expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
+    expect(screen.getByText('7')).toBeTruthy()
+    expect(screen.getByText('2 conversas sem responsável')).toBeTruthy()
+    expect(screen.getByText('João Pedro e Maria Conceição')).toBeTruthy()
+    expect(screen.getByText('A mais antiga espera há 42 min.')).toBeTruthy()
+    expect(screen.getByText('3 esperam a sua resposta')).toBeTruthy()
+    expect(screen.getByText('1 sinal aguarda o Pix')).toBeTruthy()
+    expect(screen.getByText('1 presença sem resposta')).toBeTruthy()
+
+    expect(screen.getByText('Boa tarde')).toBeTruthy()
+    expect(screen.getByText('Quinta, 10 de dezembro · 14:20')).toBeTruthy()
+
+    expect(
+      await screen.findByText('3 marcações · 1 já atendida · a próxima às 15:00'),
+    ).toBeTruthy()
+    expect(screen.getByText('Luíza Fernandes')).toBeTruthy()
+    expect(screen.getByText('em 40 min')).toBeTruthy()
+    expect(screen.getByText('Confirmou')).toBeTruthy()
+
+    expect(screen.getByText('conversas respondidas')).toBeTruthy()
+    expect(screen.getByText('14')).toBeTruthy()
+    expect(screen.getByText('Ligada')).toBeTruthy()
+    expect(
+      await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
+    ).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Novo 9, Em atendimento 6, Proposto 4, Agendado 11' })).toBeTruthy()
+
+    // A clínica (desktop) e o ícone do cabeçalho são da responsável.
+    expect(screen.getByRole('heading', { name: 'A clínica' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
+  })
+
+  it('sem nada à espera mostra «Tudo em dia»', async () => {
+    renderInicio(
+      makeApi({
+        listInboxConversations: vi.fn(async () => inbox(0, 0)),
+        getHomeSummary: vi.fn(async () =>
+          summary({ needsYou: { pendingPix: 0, presenceAwaiting: 0 } }),
+        ),
+      }),
+    )
+    expect(await screen.findByText('Tudo em dia')).toBeTruthy()
+    expect(screen.getByText('Nenhuma conversa espera por você.')).toBeTruthy()
+  })
+
+  it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
+    renderInicio(makeApi({ getClinicConfig: vi.fn(async () => config(['whatsapp'])) }), false)
+    expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'A clínica' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Configurar a clínica' })).toBeNull()
+    // A configuração por acabar não substitui o bloco para a atendente.
+    expect(screen.queryByText('Quase pronta para atender')).toBeNull()
+  })
+
+  it('com a clínica a configurar a responsável vê o progresso no lugar de «Precisa de você» (M-97)', async () => {
+    renderInicio(
+      makeApi({
+        getClinicConfig: vi.fn(async () => config(['whatsapp'])),
+        getHomeSummary: vi.fn(async () =>
+          summary({ clinic: { whatsapp: 'disconnected', pix: 'disconnected', presenceAskEnabled: false } }),
+        ),
+      }),
+    )
+    expect(await screen.findByText('Quase pronta para atender')).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('4')
+    expect(screen.getByRole('link', { name: 'Conectar WhatsApp' })).toBeTruthy()
+    expect(screen.queryByText('coisas precisam de você')).toBeNull()
+    // Sem WhatsApp conectado, Assistente e Esta semana ficam escondidos.
+    await waitFor(() => expect(screen.queryByText('Assistente hoje')).toBeNull())
+    expect(screen.queryByText('Esta semana')).toBeNull()
+  })
+
+  it('a agenda falha sozinha e volta com «Tentar de novo» (M-96)', async () => {
+    const queryAgenda = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('falhou'))
+      .mockResolvedValue({ appointments: [] })
+    renderInicio(makeApi({ queryAgenda }))
+    expect(await screen.findByText('Não foi possível carregar a agenda de hoje.')).toBeTruthy()
+    expect(screen.getByText('coisas precisam de você')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByText('Nenhuma marcação hoje.')).toBeTruthy()
+  })
+})
+
+describe('rota do Início (DEC-238)', () => {
+  it('abre em /c/:clínica/inicio e é a tela inicial, menos para a profissional', () => {
+    expect(resolvePanelRoute('/c/t/inicio')).toEqual({ kind: 'area', area: 'inicio', tenantId: 't' })
+    expect(panelHref(homeRoute('t', 'owner'))).toBe('/c/t/inicio')
+    expect(panelHref(homeRoute('t', 'attendant'))).toBe('/c/t/inicio')
+    expect(panelHref(homeRoute('t', 'professional'))).toBe('/c/t/agenda')
+  })
+})

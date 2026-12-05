@@ -90,6 +90,7 @@ import type { WorkerBindings } from './bindings'
 import type { ClinicConfigGateway } from '../clinic-config'
 import type { InboxGateway } from '../inbox'
 import type { PipelineGateway } from '../pipeline'
+import { createHomeRoutes, type HomeGateway } from '../home'
 
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 export type { WorkerBindings } from './bindings'
@@ -137,6 +138,11 @@ export type CreateAppOptions = {
     env: WorkerBindings,
     tenantId: string,
   ) => PipelineGateway | Promise<PipelineGateway>
+  /** Gateway do Início (TEL-14 / DEC-238). */
+  homeGatewayFactory?: (
+    env: WorkerBindings,
+    tenantId: string,
+  ) => HomeGateway | Promise<HomeGateway>
   /** Serviço WhatsApp (#31) — testes injectam AdminDb + sync em memória. */
   whatsappServiceFactory?: WhatsappRouteOptions['serviceFactory']
   /** Testes: SQLite da clínica em memória (lastInboundAt / templates no GET). */
@@ -266,6 +272,7 @@ export function createApp(opts: CreateAppOptions = {}) {
     gatewayFactory: opts.pipelineGatewayFactory,
   }
   app.route('/', createPipelineRoutes(pipelineOpts))
+  app.route('/', createHomeRoutes({ gatewayFactory: opts.homeGatewayFactory }))
 
   const whatsappOpts: WhatsappRouteOptions = {
     syncAdminDbFactory: opts.syncAdminDbFactory,

@@ -120,6 +120,11 @@ export function PanelShell({
   const isOwner = ctx.role === 'owner'
   const isProfessional = ctx.role === 'professional'
 
+  // DEC-238: a profissional não tem Início; o endereço leva-a à Agenda, sem erro.
+  if (isProfessional && area === 'inicio') {
+    return <RedirectToAgenda tenantId={ctx.tenantId} />
+  }
+
   if (isProfessional && area !== 'agenda') {
     return (
       <div className="panel-app" lang="pt-BR">
@@ -144,17 +149,9 @@ export function PanelShell({
         <ForbiddenState
           title="Você não tem acesso a esta área"
           description="A configuração da clínica é só para o responsável. Nenhum dado foi carregado."
-          actionLabel="Ir para Conversas"
+          actionLabel="Ir para o Início"
           onAction={() =>
-            navigatePanel(
-              {
-                kind: 'area',
-                area: 'conversas',
-                tenantId: ctx.tenantId,
-                section: 'lista',
-              },
-              true,
-            )
+            navigatePanel({ kind: 'area', area: 'inicio', tenantId: ctx.tenantId }, true)
           }
         />
       </div>
@@ -235,4 +232,11 @@ export function PanelShell({
       ) : null}
     </div>
   )
+}
+
+function RedirectToAgenda({ tenantId }: { tenantId: string }) {
+  useEffect(() => {
+    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'dia' }, true)
+  }, [tenantId])
+  return <LoadingState label="Abrindo a Agenda…" />
 }

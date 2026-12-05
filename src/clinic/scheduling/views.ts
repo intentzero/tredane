@@ -63,7 +63,7 @@ function addCivilDays(date: string, days: number): string {
 }
 
 /** Segunda-feira civil da semana que contém `date` (DEC-040). */
-function weekStartCivil(timezone: string, date: string): string {
+export function weekStartCivil(timezone: string, date: string): string {
   const { dayStartsAt } = clinicDayBounds(timezone, date)
   const dow = clinicDayOfWeek(timezone, dayStartsAt) // 1=seg … 7=dom
   const offset = 1 - dow

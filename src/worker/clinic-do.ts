@@ -53,6 +53,7 @@ import {
   clinicConfig,
   clinicInbox,
   clinicPipeline,
+  clinicHome,
   clinicPix,
   clinicProposals,
   clinicRetention,
@@ -3184,6 +3185,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(caller)
     bindOrAssertTenant(this.#db, caller, this.#clock)
     return clinicRetention.getClinicPurgeState(this.#db)
+  }
+
+  /** Resumo do Início (TEL-14 / DEC-238). */
+  async getHomeSummary(caller: ClinicCaller) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicHome.homeSummaryOp(this.#db, caller, this.#clock)
   }
 
   async listPipelineOpportunities(caller: ClinicCaller, input: ListOpportunitiesInput) {

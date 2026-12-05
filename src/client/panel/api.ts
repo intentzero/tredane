@@ -1155,6 +1155,14 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AvailabilityCheckResponse
     },
 
+    /** Resumo do Início (TEL-14 / DEC-238). */
+    async getHomeSummary(tenantId: string, opts?: FetchOpts): Promise<HomeSummary> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/home`, {}, opts)
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as HomeSummary
+    },
+
     async queryAgenda(
       tenantId: string,
       query: {
@@ -3470,6 +3478,21 @@ export type AgendaProfessionalAvailability = {
   professionalId: string
   professionalName: string
   days: AgendaDayAvailability[]
+}
+
+/** Resumo do Início (TEL-14 / DEC-238); espelha `src/clinic/home/summary.ts`. */
+export type HomeSummary = {
+  timezone: string
+  today: string
+  weekStart: string
+  needsYou: { pendingPix: number; presenceAwaiting: number }
+  assistantToday: { conversationsAnswered: number; webBookings: number }
+  week: { signalsPaidCount: number; signalsPaidCents: number; noShows: number }
+  clinic: {
+    whatsapp: 'disconnected' | 'connected' | 'interrupted'
+    pix: 'disconnected' | 'connected' | 'revoked'
+    presenceAskEnabled: boolean
+  }
 }
 
 export type AgendaViewResponse = {

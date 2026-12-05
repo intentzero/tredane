@@ -70,7 +70,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     )
   })
 
-  it('de Clínica para uma clínica onde é atendente, abre Conversas (a configuração é só do responsável)', async () => {
+  it('de Clínica para uma clínica onde é atendente, abre o Início (a configuração é só do responsável; DEC-238)', async () => {
     const user = userEvent.setup()
     render(
       <ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="clinica" tenants={tenants} />,
@@ -79,7 +79,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     await user.click(await screen.findByRole('menuitemradio', { name: /Espaço Vita/ }))
     await waitFor(() =>
       expect(navigatePanel).toHaveBeenCalledWith(
-        expect.objectContaining({ area: 'conversas', tenantId: 'clinic-b' }),
+        expect.objectContaining({ area: 'inicio', tenantId: 'clinic-b' }),
       ),
     )
   })

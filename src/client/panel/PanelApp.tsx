@@ -16,6 +16,7 @@ import { AcompanhamentoArea } from './screens/acompanhamento/AcompanhamentoArea'
 import { AgendaArea } from './screens/agenda/AgendaArea'
 import { ClientesArea } from './screens/clientes/ClientesArea'
 import { AvisosScreen } from './screens/AvisosScreen'
+import { InicioScreen } from './screens/inicio/InicioScreen'
 import { PanelShell } from './shell/PanelShell'
 import { SupportView } from './support/SupportView'
 import { ErrorState, LoadingState } from './states/StatusScreens'
@@ -189,7 +190,9 @@ function PanelRouter() {
           : null
       }
     >
-      {route.area === 'clinica' ? (
+      {route.area === 'inicio' ? (
+        <InicioScreen tenantId={route.tenantId} />
+      ) : route.area === 'clinica' ? (
         <ClinicArea
           tenantId={route.tenantId}
           section={route.section}

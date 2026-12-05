@@ -1,11 +1,15 @@
-import { Calendar, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import { Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
 import type { PanelArea } from '../routes'
 import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
 import { ShellActions } from './ShellActions'
 
-/** Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada. */
-const BASE_AREAS: PanelArea[] = ['conversas', 'acompanhamento', 'agenda', 'clientes']
+/**
+ * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
+ * DEC-238 põe o Início em primeiro. No celular (< 768 px) a Clínica sai da barra e vira o
+ * ícone no cabeçalho do Início; o menu lateral mantém a Clínica.
+ */
+const BASE_AREAS: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes']
 
 type Props = {
   tenantId: string
@@ -17,6 +21,8 @@ type Props = {
 
 function areaIcon(area: PanelArea) {
   switch (area) {
+    case 'inicio':
+      return House
     case 'conversas':
       return MessageCircle
     case 'acompanhamento':
@@ -37,9 +43,12 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
       ? [...BASE_AREAS, 'clinica']
       : BASE_AREAS
 
+  // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-238).
+  const phoneColumns = areas.filter((a) => a !== 'clinica').length
+
   return (
     <nav
-      className={`panel-nav panel-nav-${areas.length}`}
+      className={`panel-nav panel-nav-${phoneColumns}`}
       aria-label="Áreas"
     >
       <span className="panel-nav-brand" aria-hidden="true">
@@ -53,6 +62,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
           <a
             key={area}
             href={panelHref(route)}
+            className={area === 'clinica' ? 'panel-nav-rail-only' : undefined}
             aria-current={current ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault()

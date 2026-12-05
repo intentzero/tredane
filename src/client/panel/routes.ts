@@ -13,6 +13,7 @@ function agendaDateQuery(search: string | undefined): string | undefined {
 }
 
 export type PanelArea =
+  | 'inicio'
   | 'conversas'
   | 'acompanhamento'
   | 'agenda'
@@ -60,6 +61,8 @@ export type PanelRoute =
   | { kind: 'clinicas' }
   /** Aceite de convite (S3). Token fica na query/sessão — nunca no objeto da rota. */
   | { kind: 'invite-accept' }
+  /** Início (TEL-14 / DEC-238): tela inicial da responsável e da atendente. */
+  | { kind: 'area'; area: 'inicio'; tenantId: string }
   | {
       kind: 'area'
       area: 'conversas'
@@ -116,6 +119,7 @@ export type PanelRoute =
     }
 
 const AREA_PATH: Record<PanelArea, string> = {
+  inicio: 'inicio',
   conversas: 'conversas',
   acompanhamento: 'acompanhamento',
   agenda: 'agenda',
@@ -125,6 +129,7 @@ const AREA_PATH: Record<PanelArea, string> = {
 }
 
 const PATH_AREA: Record<string, PanelArea> = {
+  inicio: 'inicio',
   conversas: 'conversas',
   acompanhamento: 'acompanhamento',
   agenda: 'agenda',
@@ -227,8 +232,8 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
   const areaSeg = match[2] ?? ''
   const area = PATH_AREA[areaSeg]
   if (!tenantId || !area) return null
-  if (area === 'avisos') {
-    return { kind: 'area', area: 'avisos', tenantId }
+  if (area === 'avisos' || area === 'inicio') {
+    return { kind: 'area', area, tenantId }
   }
   if (area === 'clinica') {
     const { section, entityId } = parseClinicaRest(match[3])
@@ -330,7 +335,7 @@ export function panelHref(route: PanelRoute): string {
       return '/invite/accept'
     case 'area': {
       const base = `/c/${encodeURIComponent(route.tenantId)}/${AREA_PATH[route.area]}`
-      if (route.area === 'avisos') return base
+      if (route.area === 'avisos' || route.area === 'inicio') return base
       if (route.area === 'conversas') {
         if (route.section === 'lista') return base
         if (route.section === 'contato' && route.contactId && !route.conversationId) {
@@ -427,6 +432,8 @@ export function panelHref(route: PanelRoute): string {
 
 export function areaTitle(area: PanelArea): string {
   switch (area) {
+    case 'inicio':
+      return 'Início'
     case 'conversas':
       return 'Conversas'
     case 'acompanhamento':
@@ -457,8 +464,8 @@ export function areaRoute(tenantId: string, area: PanelArea): PanelRoute {
   if (area === 'clinica') {
     return { kind: 'area', area: 'clinica', tenantId, section: 'hub' }
   }
-  if (area === 'avisos') {
-    return { kind: 'area', area: 'avisos', tenantId }
+  if (area === 'avisos' || area === 'inicio') {
+    return { kind: 'area', area, tenantId }
   }
   if (area === 'conversas') {
     return { kind: 'area', area: 'conversas', tenantId, section: 'lista' }
@@ -470,6 +477,17 @@ export function areaRoute(tenantId: string, area: PanelArea): PanelRoute {
     return { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
   }
   return { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
+}
+
+/**
+ * Tela inicial depois de entrar ou de escolher a clínica (DEC-238): o Início
+ * para a responsável e a atendente; a profissional abre na Agenda (DEC-204).
+ */
+export function homeRoute(tenantId: string, role: string | null | undefined): PanelRoute {
+  if (role === 'professional') {
+    return { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
+  }
+  return { kind: 'area', area: 'inicio', tenantId }
 }
 
 /** Raiz do painel: o antigo placeholder F0 foi removido; `/` envia para o login. */

@@ -392,6 +392,12 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 
 Os quatro números com «falta a consulta» pedem um endpoint de resumo do Início no Clinic DO, por clínica e no fuso dela, com a mesma autorização de Conversas e Agenda.
 
+**Implementação (05/12/2026, PR #1083; conteúdo continua Proposto):**
+
+- **Servidor.** `GET /api/tenants/:id/home` (`src/home/routes.ts`, op `src/clinic/home/summary.ts`), com `clinic.inbox.read`: Responsável e Atendente leem, a profissional e outra clínica recebem 403. Devolve os sinais à espera do Pix (ainda no prazo), as presenças perguntadas e sem resposta de marcações futuras, as conversas com mensagem da assistente desde a meia-noite, as marcações pela página desde a meia-noite, os sinais pagos e as faltas da semana (segunda a domingo, fuso da clínica) e o estado do WhatsApp, do Pix e da confirmação de presença. **Proposto:** reembolsados não entram nos sinais recebidos (contam só `status = 'paid'`).
+- **Painel.** Rota `/c/:clínica/inicio`; tela inicial depois de entrar, de aceitar convite e de escolher a clínica; primeira aba; Clínica escondida da barra abaixo de 768 px e ícone no cabeçalho do Início para a Responsável; a profissional que abre o Início vai para a Agenda. Cada bloco usa a sua rota (`/home`, Conversas, Agenda do dia, Acompanhar, configuração), falha sozinho com «Tentar de novo» e recarrega sem piscar a cada evento em tempo real; «Reconectando…» aparece enquanto o WebSocket volta.
+- **Ainda não feito:** a saudação não tem o nome de quem está logada (o contexto da clínica não o traz); as linhas de sinal e de presença dizem só a contagem, sem quem nem prazo; «Hoje na agenda» não mostra o próximo livre (só **+ Marcar**); «Tudo em dia» não diz quantas conversas a assistente atende agora. Na reconexão e ao voltar à aba, o sinal de resync do §6.2 relê todos os blocos.
+
 ### Página web da cliente (DEC-196 a DEC-199, DEC-218, DEC-232; mocks `C-01` a `C-21`, Proposto)
 
 - **Para quem e como chega:** a cliente final, por um link pessoal enviado no chat (botão «Abrir agenda»). Não há login, cadastro nem senha. A troca do link por uma sessão de 30 min acontece na primeira abertura; recarregar não perde a sessão. Link já usado ou expirado mostra uma tela única (C-09) e o botão de pedir outro no WhatsApp.

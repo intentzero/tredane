@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import { createControllableClock } from '../../db/clock'
+import { AI_ACTOR_ID } from '../ai-actor'
+import { workerCaller } from '../envelopes'
+import { newId } from '../ids'
+import { ingestContactMessage } from '../operations'
+import { clinicDayBounds } from '../scheduling/timezone'
+import { bootClinicDb } from '../test-db'
+import { homeSummaryOp, WEB_BOOKED_AUDIT_ACTION } from './summary'
+
+const TZ = 'America/Sao_Paulo'
+const H = 3_600_000
+
+/** TEL-14 / DEC-238: cada número do Início vem de um registo identificável. */
+describe('resumo do Início', () => {
+  it('conta só o que é de hoje e da semana corrente no fuso da clínica', () => {
+    // Sexta, 11/12/2026, 10:00 em São Paulo; a semana começa na segunda 07/12.
+    const friday = clinicDayBounds(TZ, '2026-12-11').dayStartsAt
+    const clock = createControllableClock(friday + 10 * H)
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const tenantId = 'clinic-demo-home-a'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      const now = clock.nowMs()
+      const monday = clinicDayBounds(TZ, '2026-12-07').dayStartsAt
+      const lastSunday = clinicDayBounds(TZ, '2026-12-06').dayStartsAt
+
+      const empty = homeSummaryOp(db, caller, clock)
+      expect(empty.today).toBe('2026-12-11')
+      expect(empty.weekStart).toBe('2026-12-07')
+      expect(empty.needsYou).toEqual({ pendingPix: 0, presenceAwaiting: 0 })
+      expect(empty.clinic).toEqual({
+        whatsapp: 'disconnected',
+        pix: 'disconnected',
+        presenceAskEnabled: false,
+      })
+
+      const ingest = (key: string, waId: string) =>
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: key, waId, displayName: 'Cliente Fictícia', body: 'Oi' },
+          clock,
+        )
+      ingest('wa:evt:home-1', '5511999990101')
+      ingest('wa:evt:home-2', '5511999990102')
+      const convs = db.all<{ id: string }>(
+        `SELECT id FROM conversations WHERE tenant_id = ? ORDER BY id`,
+        tenantId,
+      )
+      expect(convs).toHaveLength(2)
+
+      const aiMsg = (conversationId: string, at: number, author = AI_ACTOR_ID) =>
+        db.run(
+          `INSERT INTO messages (id, tenant_id, conversation_id, direction, body,
+             delivery_state, author_clerk_user_id, created_at)
+           VALUES (?, ?, ?, 'outbound', 'Olá', 'accepted', ?, ?)`,
+          newId('msg'),
+          tenantId,
+          conversationId,
+          author,
+          at,
+        )
+      aiMsg(convs[0]!.id, now - H)
+      aiMsg(convs[0]!.id, now - 2 * H) // mesma conversa conta uma vez
+      aiMsg(convs[1]!.id, now - 12 * H) // ontem: não conta
+      aiMsg(convs[1]!.id, now - H, 'user_synth_owner_a') // pessoa da equipe: não conta
+
+      const audit = (action: string, at: number) =>
+        db.run(
+          `INSERT INTO operational_audit (id, tenant_id, actor, action, object_type, object_id, occurred_at)
+           VALUES (?, ?, 'contact:web', ?, 'appointment', ?, ?)`,
+          newId('aud'),
+          tenantId,
+          action,
+          newId('apt'),
+          at,
+        )
+      audit(WEB_BOOKED_AUDIT_ACTION, now - H)
+      audit(WEB_BOOKED_AUDIT_ACTION, now - 20 * H) // ontem
+      audit('appointment.ai_booked', now - H)
+
+      const charge = (
+        status: string,
+        cents: number,
+        fields: { paidAt?: number; expiresAt?: number },
+      ) =>
+        db.run(
+          `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference,
+             amount_cents, status, expires_at, paid_at, created_at, updated_at)
+           VALUES (?, ?, 'acc', 'woovi', ?, ?, ?, ?, ?, ?, ?)`,
+          newId('pix'),
+          tenantId,
+          newId('ref'),
+          cents,
+          status,
+          fields.expiresAt ?? null,
+          fields.paidAt ?? null,
+          now,
+          now,
+        )
+      charge('awaiting_payment', 5000, { expiresAt: now + H })
+      charge('awaiting_payment', 5000, { expiresAt: now - H }) // vencido
+      charge('paid', 5000, { paidAt: monday + 9 * H })
+      charge('paid', 7000, { paidAt: now - H })
+      charge('paid', 9000, { paidAt: lastSunday + 9 * H }) // semana passada
+      charge('refunded', 5000, { paidAt: now - H })
+
+      const appt = (startsAt: number, extra: { attendance?: string; presence?: string }) =>
+        db.run(
+          `INSERT INTO appointments (id, tenant_id, service_id, professional_id,
+             starts_at, ends_at, status, created_at, attendance, presence_state)
+           VALUES (?, ?, 'svc', 'pro', ?, ?, 'confirmed', ?, ?, ?)`,
+          newId('apt'),
+          tenantId,
+          startsAt,
+          startsAt + H,
+          now,
+          extra.attendance ?? null,
+          extra.presence ?? null,
+        )
+      appt(monday + 10 * H, { attendance: 'no_show' })
+      appt(lastSunday + 10 * H, { attendance: 'no_show' }) // semana passada
+      appt(monday + 11 * H, { attendance: 'arrived' })
+      appt(now + 24 * H, { presence: 'asked' })
+      appt(now - H, { presence: 'asked' }) // já começou
+      appt(now + 48 * H, { presence: 'confirmed' })
+
+      const s = homeSummaryOp(db, caller, clock)
+      expect(s.needsYou).toEqual({ pendingPix: 1, presenceAwaiting: 1 })
+      expect(s.assistantToday).toEqual({ conversationsAnswered: 1, webBookings: 1 })
+      expect(s.week).toEqual({ signalsPaidCount: 2, signalsPaidCents: 12000, noShows: 1 })
+    } finally {
+      close()
+    }
+  })
+})

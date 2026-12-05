@@ -8,8 +8,9 @@ const navigatePanel = vi.fn()
 const selectTenant = vi.fn(async () => true)
 const reloadTenants = vi.fn()
 
-vi.mock('../routes', () => ({
-  navigatePanel: (...args: unknown[]) => navigatePanel(...args),
+vi.mock('../routes', async (orig) => ({
+  ...(await orig<typeof import('../routes')>()),
+  navigatePanel: (...a: unknown[]) => navigatePanel(...a),
 }))
 
 vi.mock('../auth/ClerkBridge', () => ({
@@ -89,7 +90,7 @@ describe('AcceptInviteScreen — S3', () => {
       expect(mockApi.acceptInvitation).toHaveBeenCalledTimes(1)
       expect(selectTenant).toHaveBeenCalledWith('clinic-demo-a')
       expect(navigatePanel).toHaveBeenCalledWith(
-        { kind: 'area', area: 'conversas', tenantId: 'clinic-demo-a', section: 'lista' },
+        { kind: 'area', area: 'inicio', tenantId: 'clinic-demo-a' },
         true,
       )
     })
