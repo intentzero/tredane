@@ -43,7 +43,7 @@ const apt = (id: string, pro: string, name: string, h: number) => ({
   changeReason: null,
 })
 
-function mockApi(): PanelApi {
+function mockApi(onlyGi = false): PanelApi {
   return {
     queryAgenda: vi.fn(async () => ({
       tenantId: 't',
@@ -53,17 +53,19 @@ function mockApi(): PanelApi {
       rangeStartsAt: Date.UTC(2026, 9, 28, 3),
       rangeEndsAt: Date.UTC(2026, 9, 29, 3),
       asOf: FIXED_NOW,
-      appointments: [apt('a1', 'p_gi', 'Gi', 10), apt('a2', 'p_paulo', 'Paulo', 14)],
+      appointments: onlyGi
+        ? [apt('a1', 'p_gi', 'Gi', 10)]
+        : [apt('a1', 'p_gi', 'Gi', 10), apt('a2', 'p_paulo', 'Paulo', 14)],
       holds: [],
       availability: [
         { professionalId: 'p_gi', professionalName: 'Gi', days: [day([[11, 13]])] },
-        { professionalId: 'p_paulo', professionalName: 'Paulo', days: [day([[15, 16]])] },
+        ...(onlyGi ? [] : [{ professionalId: 'p_paulo', professionalName: 'Paulo', days: [day([[15, 16]])] }]),
       ],
     })),
     getClinicConfig: vi.fn(async () => ({
       resources: [
         { id: 'p_gi', kind: 'professional', name: 'Gi', active: true },
-        { id: 'p_paulo', kind: 'professional', name: 'Paulo', active: true },
+        { id: 'p_paulo', kind: 'professional', name: 'Paulo', active: !onlyGi },
       ],
     })),
   } as unknown as PanelApi
@@ -108,5 +110,11 @@ describe('Agenda celular — livres com uma profissional (DEC-230)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Gi, 1 horário/ }))
     fireEvent.click(screen.getByRole('button', { name: /^Paulo, 1 horário/ }))
     expect(screen.queryByRole('button', { name: /^Livre / })).toBeNull()
+  })
+
+  it('numa clínica com uma só profissional ativa, «Todas» já mostra os livres dela', async () => {
+    render(<AgendaDayWeek tenantId="t" api={mockApi(true)} generation={1} view="day" />)
+    await screen.findByRole('button', { name: 'Livre 11:00–13:00, 2 h, Gi. Marcar nesse horário' })
+    expect(screen.queryByRole('button', { name: /^Gi, 1 horário/ })).toBeNull()
   })
 })

@@ -369,8 +369,11 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
-  // DEC-230 (3): no celular, os livres aparecem só com uma profissional escolhida.
-  const singlePro = narrow && !readOnly && selected.length === 1 ? selected : null
+  // DEC-230 (3): no celular, os livres aparecem só com uma profissional escolhida;
+  // numa clínica com uma só profissional ativa, «Todas» já é essa profissional.
+  const onlyPro = professionals.length === 1 ? [professionals[0]!.id] : null
+  const singlePro =
+    narrow && !readOnly ? (selected.length === 1 ? selected : selected.length === 0 ? onlyPro : null) : null
   const entries = buildDayEntries(
     (byDay.get(date) ?? []).filter(passesFilters),
     roomCapacity,
