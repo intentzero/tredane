@@ -104,10 +104,14 @@ describe('Agenda celular — livres com uma profissional (DEC-231)', () => {
     )
   })
 
-  it('com duas profissionais escolhidas, volta a mostrar só marcações', async () => {
+  it('DEC-233 (4): uma profissional de cada vez — tocar outra troca, tocar a mesma volta a Todas', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByRole('list', { name: 'Horários do dia' })
     fireEvent.click(screen.getByRole('button', { name: /^Gi, 1 horário/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Paulo, 1 horário/ }))
+    expect(screen.queryByRole('button', { name: /^Livre 11:00/ })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Livre 15:00–16:00, 1 h, Paulo. Marcar nesse horário' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Gi, 1 horário/ }).getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(screen.getByRole('button', { name: /^Paulo, 1 horário/ }))
     expect(screen.queryByRole('button', { name: /^Livre / })).toBeNull()
   })

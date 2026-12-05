@@ -1,4 +1,6 @@
-import type { ScheduleHold } from '../../api'
+import type { AgendaAppointmentItem, ScheduleHold } from '../../api'
+import { durationLabel } from './AgendaDayList'
+import { formatSlotTime } from './format'
 import { AgendaDayList, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
 import { initialsOf, shortName } from './dayList'
@@ -19,6 +21,9 @@ type Props = {
   monthMarks: ReadonlyMap<string, number>
   onViewMonth: (month: string) => void
   holds: ScheduleHold[]
+  /** DEC-233 (3): horários de hoje já começados com presença por marcar. */
+  needsYou?: AgendaAppointmentItem[]
+  onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show') => void
   onPickDate: (iso: string) => void
   onTogglePro: (id: string) => void
   onToggleRoom: (id: string) => void
@@ -29,7 +34,7 @@ type Props = {
 
 /**
  * Coluna de contexto da Agenda no desktop (≥ 1280 px, DEC-068; Agendar no cabeçalho, DEC-170): mês pequeno,
- * filtros por profissional e sala (e as horas a definir). A grade fica na área de trabalho ao lado.
+ * filtros por profissional e sala, «Precisa de você» (DEC-233) e as horas a definir. A grade fica na área de trabalho ao lado.
  */
 export function AgendaContext({
   date,
@@ -44,6 +49,8 @@ export function AgendaContext({
   monthMarks,
   onViewMonth,
   holds,
+  needsYou = [],
+  onSetAttendance,
   onPickDate,
   onTogglePro,
   onToggleRoom,
@@ -118,6 +125,45 @@ export function AgendaContext({
         <button type="button" className="agenda-context-clear" onClick={onClearFilters}>
           Limpar filtros
         </button>
+      ) : null}
+
+      {needsYou.length > 0 && onSetAttendance ? (
+        <section className="agenda-context-block agenda-needs" aria-labelledby="agenda-ctx-needs">
+          <h2 id="agenda-ctx-needs" className="panel-legend">
+            Precisa de você · {needsYou.length}
+          </h2>
+          <ul className="agenda-needs-list">
+            {needsYou.map((a) => (
+              <li key={a.id} className="agenda-needs-item">
+                <button type="button" className="agenda-needs-who" onClick={() => onOpen(a.id)}>
+                  <strong>{a.contactLabel || 'Sem nome'}</strong> · presença por marcar
+                </button>
+                <span className="agenda-needs-meta">
+                  {formatSlotTime(a.startsAt, timezone)} com {shortName(a.professionalName)} · começou há{' '}
+                  {durationLabel(Math.max(0, now - a.startsAt))}
+                </span>
+                <span className="agenda-needs-actions">
+                  <button
+                    type="button"
+                    className="agenda-needs-yes"
+                    aria-label={`Chegou: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
+                    onClick={() => onSetAttendance(a.id, 'arrived')}
+                  >
+                    Chegou
+                  </button>
+                  <button
+                    type="button"
+                    className="agenda-needs-no"
+                    aria-label={`Não veio: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
+                    onClick={() => onSetAttendance(a.id, 'no_show')}
+                  >
+                    Não veio
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {/* A lista do dia saiu daqui (repetia a grade); ficam só as horas a definir, que a grade não mostra. */}

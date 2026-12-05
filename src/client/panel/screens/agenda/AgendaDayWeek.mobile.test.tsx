@@ -89,7 +89,7 @@ describe('Agenda — dia no celular', () => {
     expect(within(room).getByText('1 lugar livre')).toBeTruthy()
   })
 
-  it('filtro por quem atende: seleção múltipla, resumo e «Ver todos»', async () => {
+  it('filtro por quem atende: uma de cada vez (DEC-233), resumo e «Ver todos»', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
     expect(screen.getByRole('status', { name: '' }).textContent).toMatch(/Todos os 3 profissionais/)
@@ -98,7 +98,8 @@ describe('Agenda — dia no celular', () => {
     expect(screen.getByText('Laura Pires')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Lívia, 1 horário/ }))
     expect(screen.getByText('Marina Alves')).toBeTruthy()
-    expect(document.body.textContent).toMatch(/Paula e Lívia/)
+    expect(screen.queryByText('Laura Pires')).toBeNull()
+    expect(document.body.textContent).toMatch(/Lívia · 1 horário/)
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos' }))
     expect(await screen.findByText('Carla Mendes')).toBeTruthy()
   })
