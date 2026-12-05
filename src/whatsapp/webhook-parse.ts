@@ -276,7 +276,7 @@ export function parseWhatsappWebhookPayload(rawJson: unknown): ParseWebhookResul
             providerTimestamp,
           })
         } else if (messageType === 'button') {
-          // Botão de resposta rápida de um modelo aprovado (DEC-231): a Cloud API envia
+          // Botão de resposta rápida de um modelo aprovado (DEC-233): a Cloud API envia
           // `type: "button"` com o texto e o payload do botão, não `interactive.button_reply`.
           const button = asRecord(m.button)
           const buttonText = button ? asString(button.text) : null

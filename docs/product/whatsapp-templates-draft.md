@@ -81,7 +81,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Estado:** Em aberto · **Aprovação Meta:** Pendente (categoria e aceitação de botão URL dinâmico por confirmar) · **Gate:** GATE-10. Sem aprovação, a janela fechada continua a ser handoff, sem template inventado (DEC-040(d)). Domínio da página em aberto.
 
-## TMPL-06 — Confirmação de presença (DEC-231 / REQ-121) — **Em aberto**
+## TMPL-06 — Confirmação de presença (DEC-233 / REQ-121) — **Em aberto**
 
 **Objetivo:** com a janela de 24 h fechada, perguntar se a cliente vem ao horário marcado. Dentro da janela usa-se `interactive` com dois botões de resposta, sem template.
 
@@ -93,7 +93,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 ## Fora deste recorte
 
-- Lembrete automático de consulta sem pergunta (**posterior**, Q-UX-06). A confirmação de presença (TMPL-06, DEC-231) é a exceção Confirmada.
+- Lembrete automático de consulta sem pergunta (**posterior**, Q-UX-06). A confirmação de presença (TMPL-06, DEC-233) é a exceção Confirmada.
 - Modelos de marketing em massa (**Fora do MVP**).
 - Envio autónomo pela IA (**Fora do MVP**; DEC-006/040).
 

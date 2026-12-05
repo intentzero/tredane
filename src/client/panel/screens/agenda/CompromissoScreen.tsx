@@ -98,7 +98,7 @@ export function CompromissoScreen({
     void load()
   }, [load])
 
-  // DEC-231: a resposta da cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
+  // DEC-233: a resposta da cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
   // tem WebSocket (a grade consulta a cada 15 s); a presença segue o mesmo ritmo.
   useEffect(() => {
     const id = setInterval(() => {

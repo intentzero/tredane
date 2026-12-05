@@ -1228,7 +1228,7 @@ export function createPanelApi(getToken: TokenGetter) {
       }
     },
 
-    /** DEC-231: a equipe regista a confirmação por outro meio ou pergunta de novo. */
+    /** DEC-233: a equipe regista a confirmação por outro meio ou pergunta de novo. */
     async setAppointmentPresence(
       tenantId: string,
       appointmentId: string,
@@ -1249,7 +1249,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { appointmentId: string; presence: AppointmentPresence | null }
     },
 
-    /** DEC-231: configuração da confirmação de presença (só responsável). */
+    /** DEC-233: configuração da confirmação de presença (só responsável). */
     async getClinicPresence(tenantId: string, opts?: FetchOpts): Promise<ClinicPresenceSettings> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/config/presence`,
@@ -3416,11 +3416,11 @@ export type AgendaAppointmentItem = {
   bookedByAi?: boolean
   /** DEC-205: chegou / não veio. */
   attendance?: 'arrived' | 'no_show' | null
-  /** DEC-231: confirmação de presença pelo WhatsApp. */
+  /** DEC-233: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null
 }
 
-/** DEC-231 / REQ-121: estado da confirmação de presença de um compromisso. */
+/** DEC-233 / REQ-121: estado da confirmação de presença de um compromisso. */
 export type AppointmentPresence = {
   state: 'scheduled' | 'asked' | 'confirmed' | 'no_reply' | 'undelivered' | 'skipped'
   skipReason:
@@ -3543,7 +3543,7 @@ export type AppointmentDetailResponse = {
   cancelledBy: string | null
   cancelledAt: number | null
   createdAt: number
-  /** DEC-231: confirmação de presença pelo WhatsApp. */
+  /** DEC-233: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null
   events: Array<{
     id: string

@@ -89,7 +89,7 @@ export type SchedulingGateway = {
     version: number
     professionalId: string
   }>
-  /** DEC-231: configuração e ações da confirmação de presença. */
+  /** DEC-233: configuração e ações da confirmação de presença. */
   getPresenceSettings(caller: ClinicCaller): Promise<PresenceSettings>
   updatePresenceSettings(
     caller: ClinicCaller,

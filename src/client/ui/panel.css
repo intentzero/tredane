@@ -14401,7 +14401,7 @@ button.panel-auth-inline-link {
   }
 }
 
-/* DEC-231 / REQ-121 — confirmação de presença na agenda (TEL-04) e no compromisso (TEL-06). */
+/* DEC-233 / REQ-121 — confirmação de presença na agenda (TEL-04) e no compromisso (TEL-06). */
 .presence-mark {
   display: flex;
   flex-wrap: wrap;

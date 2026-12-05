@@ -1,5 +1,5 @@
 /**
- * DEC-231 — botão de resposta rápida de um modelo aprovado chega como `type: "button"`.
+ * DEC-233 — botão de resposta rápida de um modelo aprovado chega como `type: "button"`.
  */
 import { describe, expect, it } from 'vitest'
 import { parseWhatsappWebhookPayload } from './webhook-parse'

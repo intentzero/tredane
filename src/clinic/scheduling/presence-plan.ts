@@ -1,5 +1,5 @@
 /**
- * DEC-231 / REQ-121 — confirmação de presença: regra de envio e vista para a agenda.
+ * DEC-233 / REQ-121 — confirmação de presença: regra de envio e vista para a agenda.
  *
  * Regra (toda em instantes UTC; a janela 8h–20h usa o fuso da clínica):
  *   prazo   = início − prazo de cancelar (janela de crédito do sinal; sem sinal, 24 h)
