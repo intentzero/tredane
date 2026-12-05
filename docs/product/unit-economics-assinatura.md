@@ -10,13 +10,13 @@ O modelo editável está em [unit-economics-assinatura.canvas.tsx](unit-economic
 
 | Plano | Mensal | No anual | Cabe | Sobra no piloto | Sobra em regime |
 | --- | ---: | ---: | --- | ---: | ---: |
-| Estúdio | R$ 149 | R$ 124 | 1 profissional, 1 login | cerca de 11% | cerca de 62% |
-| Clínica | R$ 247 | R$ 206 | até 4 profissionais, 3 logins | cerca de 20% | cerca de 67% |
+| Estúdio | R$ 149 | R$ 124 | 1 profissional | cerca de 11% | cerca de 62% |
+| Clínica | R$ 247 | R$ 206 | até 4 profissionais | cerca de 20% | cerca de 67% |
 | Casa | R$ 397 | R$ 331 | até 10 profissionais | cerca de 20% | cerca de 68% |
 
 Colunas Mensal / No anual / Cabe: **Confirmadas**. Colunas de sobra: **Propostas** (modelo).
 
-**O que conta como login (DEC-204, Paulo, 19/11/2026):** a célula «3 logins» do plano Clínica permanece como publicada. Login passa a ser cada profissional mais cada atendente que não executa serviços; a mesma pessoa nas duas funções usa um login. Esta nota não altera o preço.
+**Login não é dimensão de cobrança (DEC-230, Paulo, 05/12/2026):** os planos contam só profissionais com coluna na agenda; toda a equipe acessa o painel em qualquer plano. **Revê** a coluna «Cabe» de 19/11/2026 («1 profissional, 1 login» e «até 4 profissionais, 3 logins») e a nota anterior sobre o que contava como login (DEC-204). Os preços não mudam. **Em aberto:** as premissas de custo lidas não têm custo por login; confirmar na próxima revisão do modelo, e decidir um teto de acessos só no Estúdio se o suporte pesar.
 
 Anexo V a 15,5%, remessa de SaaS técnico, hora interna a R$ 80. O piloto do estúdio conta 1 h e 3 h de onboarding diluídas; o da clínica, 1,5 h e 4 h; o da casa, 2,5 h e 6 h. Em regime essas horas caem para 0,3 h, 0,4 h e 0,6 h. Abaixo de R$ 149 o estúdio não paga a hora do piloto: a R$ 97 a sobra do mês de entrada fica negativa.
 
