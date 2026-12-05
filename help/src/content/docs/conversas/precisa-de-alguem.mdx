@@ -5,14 +5,19 @@ papel: [equipe, responsavel]
 telas: [TEL-01, M-30]
 jornadas: [JRN-02]
 estado: confirmado
-revisado: 2026-11-19
+revisado: 2026-12-05
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
 
 ## O que é
 
-Quando a IA não deve continuar sozinha, ela pausa e marca a conversa como **Precisa de alguém**. Isso acontece, por exemplo, quando a cliente pede uma pessoa, faz uma pergunta sobre saúde, ou envia algo fora do assunto da clínica. A cliente recebe uma frase fixa de que a equipe vai continuar.
+Quando a IA não deve continuar sozinha, ela pausa e marca a conversa como **Precisa de alguém**. Isso acontece, por exemplo, quando a cliente toca em «Falar com a equipe», faz uma pergunta sobre saúde, ou envia algo fora do assunto da clínica. A cliente recebe uma frase fixa de que a equipe vai continuar.
+
+**Não** chamam a equipe:
+
+- **Áudio, imagem ou documento** sem texto. A IA responde que ainda não consegue ouvir ou ver e oferece o botão «Falar com a equipe».
+- **Pedidos fora do expediente.** A IA diz quando a clínica abre e continua atendendo.
 
 ## Como você é avisado
 
@@ -28,7 +33,7 @@ Quando a IA não deve continuar sozinha, ela pausa e marca a conversa como **Pre
 
 1. Toque em <span class="ui">Ver lista</span> na faixa, ou abra a conversa marcada.
 2. Toque em <span class="ui">Assumir conversa</span>.
-3. Responda a cliente. Se a janela de 24 h estiver fechada, veja [mensagem fora da janela](/conversas/fora-da-janela-de-24h/).
+3. Responda a cliente.
 
 </Steps>
 
@@ -36,4 +41,7 @@ Quando a IA não deve continuar sozinha, ela pausa e marca a conversa como **Pre
 Se ninguém assumir em **30 minutos**, a IA volta a atender e avisa a cliente: «A equipe não conseguiu assumir agora. Continuo te atendendo por aqui.»
 </Aside>
 
-Fora do expediente, quando a cliente só pede para falar com a equipe, a IA responde com o horário em que a equipe volta e continua atendendo, sem pausar.
+## Quando o aviso some sozinho
+
+- Se a cliente **marcar, remarcar ou cancelar pela página da agenda**, o aviso fecha e a IA volta a atender.
+- Se ninguém assumir em 30 minutos, a IA volta, como explicado acima.
