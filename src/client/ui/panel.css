@@ -14754,3 +14754,36 @@ button.panel-auth-inline-link {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
+
+/* DEC-234: Pix pendente — nota no livre (não reserva) e item em «Precisa de você». */
+.agenda-free-pix {
+  display: block;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agenda-needs-who--static {
+  cursor: default;
+}
+
+.agenda-needs-open {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-divider);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.agenda-needs-open:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}

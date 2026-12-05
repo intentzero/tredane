@@ -1,4 +1,4 @@
-import type { AgendaAppointmentItem, ScheduleHold } from '../../api'
+import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../../api'
 import { durationLabel } from './AgendaDayList'
 import { formatSlotTime } from './format'
 import { AgendaDayList, type AgendaProfessional } from './AgendaDayList'
@@ -24,6 +24,9 @@ type Props = {
   /** DEC-233 (3): horários de hoje já começados com presença por marcar. */
   needsYou?: AgendaAppointmentItem[]
   onSetAttendance?: (id: string, attendance: 'arrived' | 'no_show') => void
+  /** DEC-234: Pix de sinal por pagar com horário no dia; não reserva. */
+  pendingPix?: AgendaPendingPix[]
+  onOpenConversation?: (conversationId: string) => void
   onPickDate: (iso: string) => void
   onTogglePro: (id: string) => void
   onToggleRoom: (id: string) => void
@@ -51,6 +54,8 @@ export function AgendaContext({
   holds,
   needsYou = [],
   onSetAttendance,
+  pendingPix = [],
+  onOpenConversation,
   onPickDate,
   onTogglePro,
   onToggleRoom,
@@ -59,6 +64,9 @@ export function AgendaContext({
   onOpenHold,
 }: Props) {
   const filtering = selectedPros.length > 0 || selectedRooms.length > 0
+  const attendance = onSetAttendance ? needsYou : []
+  const needsCount = attendance.length + pendingPix.length
+  const proName = (id: string) => shortName(professionals.find((p) => p.id === id)?.name ?? '')
   return (
     <aside className="agenda-context" aria-label="Contexto da agenda">
       <AgendaMiniMonth
@@ -127,13 +135,41 @@ export function AgendaContext({
         </button>
       ) : null}
 
-      {needsYou.length > 0 && onSetAttendance ? (
+      {needsCount > 0 ? (
         <section className="agenda-context-block agenda-needs" aria-labelledby="agenda-ctx-needs">
           <h2 id="agenda-ctx-needs" className="panel-legend">
-            Precisa de você · {needsYou.length}
+            Precisa de você · {needsCount}
           </h2>
           <ul className="agenda-needs-list">
-            {needsYou.map((a) => (
+            {pendingPix.map((p) => {
+              const at = formatSlotTime(p.startsAt, timezone)
+              const pro = proName(p.professionalId)
+              return (
+                <li key={p.id} className="agenda-needs-item agenda-needs-item--pix">
+                  <span className="agenda-needs-who agenda-needs-who--static">
+                    <strong>{p.contactLabel}</strong> · aguarda Pix
+                  </span>
+                  <span className="agenda-needs-meta">
+                    {at}
+                    {pro ? ` com ${pro}` : ''}
+                    {p.expiresAt != null ? ` · vence às ${formatSlotTime(p.expiresAt, timezone)}` : ''}
+                  </span>
+                  {p.conversationId && onOpenConversation ? (
+                    <span className="agenda-needs-actions">
+                      <button
+                        type="button"
+                        className="agenda-needs-open"
+                        aria-label={`Abrir conversa: ${p.contactLabel}, Pix pendente às ${at}`}
+                        onClick={() => onOpenConversation(p.conversationId!)}
+                      >
+                        Abrir conversa
+                      </button>
+                    </span>
+                  ) : null}
+                </li>
+              )
+            })}
+            {attendance.map((a) => (
               <li key={a.id} className="agenda-needs-item">
                 <button type="button" className="agenda-needs-who" onClick={() => onOpen(a.id)}>
                   <strong>{a.contactLabel || 'Sem nome'}</strong> · presença por marcar
@@ -147,7 +183,7 @@ export function AgendaContext({
                     type="button"
                     className="agenda-needs-yes"
                     aria-label={`Chegou: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
-                    onClick={() => onSetAttendance(a.id, 'arrived')}
+                    onClick={() => onSetAttendance?.(a.id, 'arrived')}
                   >
                     Chegou
                   </button>
@@ -155,7 +191,7 @@ export function AgendaContext({
                     type="button"
                     className="agenda-needs-no"
                     aria-label={`Não veio: ${a.contactLabel || 'Sem nome'}, ${formatSlotTime(a.startsAt, timezone)}`}
-                    onClick={() => onSetAttendance(a.id, 'no_show')}
+                    onClick={() => onSetAttendance?.(a.id, 'no_show')}
                   >
                     Não veio
                   </button>

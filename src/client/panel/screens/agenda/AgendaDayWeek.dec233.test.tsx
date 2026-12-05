@@ -44,7 +44,20 @@ const apt = (id: string, pro: string, name: string, h: number, extra: Record<str
   ...extra,
 })
 
-function mockApi() {
+const PENDING_PIX = [
+  {
+    id: 'chg_1',
+    contactLabel: 'Bruna Teste',
+    conversationId: 'conv_9',
+    professionalId: 'p_gi',
+    roomResourceId: null,
+    startsAt: at(11, 30),
+    endsAt: at(12, 30),
+    expiresAt: at(10),
+  },
+]
+
+function mockApi(pendingPix: unknown[] = []) {
   const setAppointmentAttendance = vi.fn(async () => ({ attendance: 'arrived', version: 2 }))
   const api = {
     queryAgenda: vi.fn(async () => ({
@@ -57,6 +70,7 @@ function mockApi() {
       asOf: FIXED_NOW,
       appointments: [apt('a1', 'p_gi', 'Gi', 9), apt('a2', 'p_paulo', 'Paulo', 14)],
       holds: [],
+      pendingPix,
       availability: [
         { professionalId: 'p_gi', professionalName: 'Gi', days: [day([[11, 13]])] },
         { professionalId: 'p_paulo', professionalName: 'Paulo', days: [day([[9, 14]])] },
@@ -158,5 +172,46 @@ describe('DEC-233 (2) e (3) — desktop', () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi().api} generation={1} view="day" />)
     const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
     expect(within(context).queryByRole('heading', { name: /Precisa de você/ })).toBeNull()
+  })
+})
+
+describe('DEC-234 — Pix pendente na Agenda', () => {
+  it('desktop: «Precisa de você» lista o Pix pendente e abre a conversa; o livre mostra a nota', async () => {
+    stubWidth('desktop')
+    render(<AgendaDayWeek tenantId="t" api={mockApi(PENDING_PIX).api} generation={1} view="day" />)
+    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    expect(within(context).getByRole('heading', { name: 'Precisa de você · 1' })).toBeTruthy()
+    expect(within(context).getByText('aguarda Pix', { exact: false })).toBeTruthy()
+    expect(within(context).getByText('11:30 com Gi · vence às 10:00')).toBeTruthy()
+    fireEvent.click(within(context).getByRole('button', { name: 'Abrir conversa: Bruna Teste, Pix pendente às 11:30' }))
+    expect(navigatePanel).toHaveBeenCalledWith(
+      expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'conv_9' }),
+    )
+    const grid = screen.getByRole('list', { name: 'Horários do dia' })
+    // O livre continua livre e com «+ Marcar» (DEC-047): só ganha a nota.
+    expect(
+      within(grid).getByRole('listitem', {
+        name: 'Livre 11:00–13:00, 2 h, Gi, Pix pendente às 11:30. Marcar nesse horário',
+      }),
+    ).toBeTruthy()
+    expect(
+      within(grid).getByRole('listitem', { name: 'Livre 09:00–14:00, 5 h, Paulo. Marcar nesse horário' }),
+    ).toBeTruthy()
+  })
+
+  it('celular: o livre da profissional escolhida mostra «Pix pendente às HH:MM»', async () => {
+    stubWidth('phone')
+    render(<AgendaDayWeek tenantId="t" api={mockApi(PENDING_PIX).api} generation={1} view="day" />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Gi, 1 horário/ }))
+    expect(
+      screen.getByRole('button', { name: 'Livre 11:00–13:00, 2 h, Gi, Pix pendente às 11:30. Marcar nesse horário' }),
+    ).toBeTruthy()
+  })
+
+  it('só leitura não mostra o Pix pendente', async () => {
+    stubWidth('desktop')
+    render(<AgendaDayWeek tenantId="t" api={mockApi(PENDING_PIX).api} generation={1} view="day" readOnly />)
+    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    expect(within(context).queryByText(/aguarda Pix/)).toBeNull()
   })
 })

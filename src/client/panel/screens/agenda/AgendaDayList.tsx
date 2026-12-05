@@ -180,6 +180,7 @@ export function AgendaDayList({
             if (e.kind === 'free') {
               const span = `${formatSlotTime(e.startsAt, timezone)}–${formatSlotTime(e.endsAt, timezone)}`
               const dur = durationLabel(e.endsAt - e.startsAt)
+              const pix = e.pendingPixAt != null ? `Pix pendente às ${formatSlotTime(e.pendingPixAt, timezone)}` : null
               return (
                 <li key={e.key} className="agenda-row">
                   <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
@@ -187,17 +188,19 @@ export function AgendaDayList({
                     <button
                       type="button"
                       className="agenda-free"
-                      aria-label={`Livre ${span}, ${dur}, ${e.professionalName}. Marcar nesse horário`}
+                      aria-label={`Livre ${span}, ${dur}, ${e.professionalName}${pix ? `, ${pix}` : ''}. Marcar nesse horário`}
                       onClick={() => onScheduleAt(e.startsAt, e.professionalId)}
                     >
                       <span>
                         Livre {span} · {dur}
+                        {pix ? <span className="agenda-free-pix">{pix}</span> : null}
                       </span>
                       <strong>+ Marcar</strong>
                     </button>
                   ) : (
                     <span className="agenda-free agenda-free--static">
                       Livre {span} · {dur}
+                      {pix ? <span className="agenda-free-pix">{pix}</span> : null}
                     </span>
                   )}
                 </li>

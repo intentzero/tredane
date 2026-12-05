@@ -622,3 +622,56 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     expect('listInboxContacts' in api).toBe(false)
   })
 })
+
+describe('DEC-234 — Pix pendente no horário escolhido', () => {
+  function withPendingPix(conversationId = 'conv_outra') {
+    const api = makeApi() as ReturnType<typeof makeApi> & { queryAgenda: ReturnType<typeof vi.fn> }
+    api.queryAgenda = vi.fn(async (_t: string, q: { date: string }) => ({
+      appointments: [],
+      pendingPix: [
+        {
+          id: 'chg_1',
+          contactLabel: 'Bruna Teste',
+          conversationId,
+          professionalId: 'pro_ana',
+          roomResourceId: null,
+          startsAt: at(q.date, 14, 30),
+          endsAt: at(q.date, 15, 30),
+          expiresAt: at(q.date, 11),
+        },
+      ],
+    }))
+    return api
+  }
+
+  it('avisa e só libera o Revisar depois de «Marcar mesmo assim»; nada é reservado', async () => {
+    const api = withPendingPix()
+    renderScreen(api)
+    await pickTime('14:15')
+    const warn = await screen.findByRole('alert')
+    expect(warn.textContent).toContain(
+      'Bruna Teste tem um Pix pendente às 14:30 com Dra. Ana (vence às 11:00). Se pagar depois, fica paga sem horário.',
+    )
+    expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(within(warn).getByRole('button', { name: 'Marcar mesmo assim' }))
+    expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Marcar mesmo assim' })).toBeNull()
+    expect(api.createPixCharge).not.toHaveBeenCalled()
+  })
+
+  it('«Escolher outro» limpa o horário; horário sem sobreposição não avisa', async () => {
+    renderScreen(withPendingPix())
+    await pickTime('14:15')
+    fireEvent.click(await screen.findByRole('button', { name: 'Escolher outro' }))
+    expect(screen.getByRole('button', { name: '14:15' }).getAttribute('aria-pressed')).toBe('false')
+    await pickTime('09:00')
+    expect(screen.queryByText(/Pix pendente/)).toBeNull()
+  })
+
+  it('o Pix da própria conversa não avisa', async () => {
+    renderScreen(withPendingPix('conv_1'))
+    await pickTime('14:15')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(false))
+    expect(screen.queryByText(/Pix pendente/)).toBeNull()
+  })
+})

@@ -399,7 +399,7 @@ export function AgendaDayWeek({
     (byDay.get(date) ?? []).filter(passesFilters),
     roomCapacity,
     date === today ? now : null,
-    singlePro ? freeSlotsOfDay(data?.availability, date, singlePro) : [],
+    singlePro ? freeSlotsOfDay(data?.availability, date, singlePro, data?.pendingPix) : [],
   )
   const holds: ScheduleHold[] = (data?.holds ?? []).filter(
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
@@ -622,7 +622,7 @@ export function AgendaDayWeek({
             now={now}
             onOpen={(id) => openAppointment(id)}
             free={
-              readOnly || selectedRooms.length > 0 ? [] : freeSlotsOfDay(data?.availability, date, selected)
+              readOnly || selectedRooms.length > 0 ? [] : freeSlotsOfDay(data?.availability, date, selected, data?.pendingPix)
             }
             onScheduleAt={readOnly ? undefined : goScheduleAt}
             highlightProfessionalId={highlightProfessionalId}
@@ -814,6 +814,18 @@ export function AgendaDayWeek({
             : []
         }
         onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+        pendingPix={
+          readOnly
+            ? []
+            : (data?.pendingPix ?? []).filter(
+                (p) =>
+                  civilDayOf(p.startsAt, timezone) === date
+                  && (selected.length === 0 || selected.includes(p.professionalId)),
+              )
+        }
+        onOpenConversation={(conversationId) =>
+          navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId })
+        }
         onPickDate={setDate}
         onTogglePro={(id) => toggle(setSelected, id)}
         onToggleRoom={(id) => toggle(setSelectedRooms, id)}
@@ -992,6 +1004,8 @@ function DayGrid({
       {freePlaced.map(({ slot, col, top, height }) => {
         const span = `${formatSlotTime(slot.startsAt, timezone)}–${formatSlotTime(slot.endsAt, timezone)}`
         const dur = durationLabel(slot.endsAt - slot.startsAt)
+        const pix =
+          slot.pendingPixAt != null ? `Pix pendente às ${formatSlotTime(slot.pendingPixAt, timezone)}` : null
         const style = {
           top: top + 1,
           height: height - 2,
@@ -1006,11 +1020,12 @@ function DayGrid({
             role="listitem"
             className={cls}
             style={style}
-            aria-label={`Livre ${span}, ${dur}, ${slot.professionalName}. Marcar nesse horário`}
+            aria-label={`Livre ${span}, ${dur}, ${slot.professionalName}${pix ? `, ${pix}` : ''}. Marcar nesse horário`}
             onClick={() => onScheduleAt(slot.startsAt, slot.professionalId)}
           >
             <span className="agenda-grid-free-label">
               Livre {span} · {dur}
+              {pix ? <span className="agenda-free-pix">{pix}</span> : null}
             </span>
             <strong>+ Marcar</strong>
           </button>

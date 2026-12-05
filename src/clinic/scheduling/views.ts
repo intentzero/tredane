@@ -14,7 +14,12 @@ import { ValidationError } from '../errors'
 import { assertClinicSchemaReady } from '../migrations'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
-import type { AgendaViewInput, AgendaViewResult, AppointmentListItem } from './booking-types'
+import type {
+  AgendaPendingPix,
+  AgendaViewInput,
+  AgendaViewResult,
+  AppointmentListItem,
+} from './booking-types'
 import { buildAgendaAvailability } from './agenda-availability'
 import { HOLD_SELECT, mapHold, type HoldSql, type ScheduleHoldView } from './hold-rows'
 import {
@@ -195,6 +200,14 @@ export function queryAgendaViewOp(
     asOf: clock.nowMs(),
     appointments,
     holds: listAgendaHolds(db, meta.tenantId, rangeStartsAt, rangeEndsAt, input.professionalId ?? null),
+    pendingPix: listAgendaPendingPix(
+      db,
+      meta.tenantId,
+      rangeStartsAt,
+      rangeEndsAt,
+      input.professionalId ?? null,
+      clock.nowMs(),
+    ),
     availability:
       input.view === 'month'
         ? []
@@ -229,4 +242,57 @@ function listAgendaHolds(
   return rows
     .map(mapHold)
     .filter((h) => !professionalId || professionalId === 'any' || h.professionalId === professionalId)
+}
+
+type PendingPixSql = {
+  id: string
+  contact_label: string | null
+  conversation_id: string | null
+  professional_id: string
+  room_resource_id: string | null
+  starts_at: number
+  ends_at: number | null
+  expires_at: number | null
+}
+
+/**
+ * DEC-234: cobranças de sinal por pagar com horário no intervalo, para a Agenda
+ * avisar («aguarda Pix», «Pix pendente às HH:MM» no livre e no Agendar). O horário
+ * continua livre (DEC-047): isto não entra no cálculo de livres nem de conflito.
+ */
+function listAgendaPendingPix(
+  db: ClinicDb,
+  tenantId: string,
+  rangeStartsAt: number,
+  rangeEndsAt: number,
+  professionalId: string | null,
+  nowMs: number,
+): AgendaPendingPix[] {
+  const rows = db.all<PendingPixSql>(
+    `SELECT p.id, c.display_name AS contact_label, p.conversation_id, p.professional_id,
+            p.room_resource_id, p.starts_at, p.ends_at, p.expires_at
+       FROM pix_charges p
+       LEFT JOIN contacts c ON c.tenant_id = p.tenant_id AND c.id = p.contact_id
+      WHERE p.tenant_id = ? AND p.status = 'awaiting_payment'
+        AND (p.expires_at IS NULL OR p.expires_at > ?)
+        AND p.starts_at IS NOT NULL AND p.professional_id IS NOT NULL
+        AND p.starts_at < ? AND COALESCE(p.ends_at, p.starts_at) >= ?
+      ORDER BY p.starts_at, p.id`,
+    tenantId,
+    nowMs,
+    rangeEndsAt,
+    rangeStartsAt,
+  )
+  return rows
+    .filter((r) => !professionalId || professionalId === 'any' || r.professional_id === professionalId)
+    .map((r) => ({
+      id: r.id,
+      contactLabel: r.contact_label?.trim() || 'Cliente',
+      conversationId: r.conversation_id,
+      professionalId: r.professional_id,
+      roomResourceId: r.room_resource_id,
+      startsAt: r.starts_at,
+      endsAt: r.ends_at ?? r.starts_at,
+      expiresAt: r.expires_at,
+    }))
 }

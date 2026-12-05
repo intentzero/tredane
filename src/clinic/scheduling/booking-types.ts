@@ -180,6 +180,23 @@ export type AgendaViewResult = {
   holds: ScheduleHoldView[]
   /** Expediente, livres e bloqueios por profissional (sem decidir conflito). */
   availability: AgendaProfessionalAvailability[]
+  /**
+   * DEC-234: Pix de sinal por pagar com horário no intervalo. Não reserva nada
+   * (DEC-047); só avisa. Sem valor.
+   */
+  pendingPix: AgendaPendingPix[]
+}
+
+export type AgendaPendingPix = {
+  id: string
+  contactLabel: string
+  conversationId: string | null
+  professionalId: string
+  roomResourceId: string | null
+  startsAt: number
+  endsAt: number
+  /** Quando a cobrança vence (UTC ms); null sem prazo. */
+  expiresAt: number | null
 }
 
 export type SlotConflictDetails = {

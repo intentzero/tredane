@@ -6,7 +6,7 @@ telas: [TEL-05]
 jornadas: [JRN-03, JRN-21]
 estado: proposto
 draft: true
-revisado: 2026-11-19
+revisado: 2026-12-05
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
@@ -24,5 +24,7 @@ No chat, a IA não marca, remarca nem cancela: ela informa e envia o botão <spa
 3. Escolha <span class="ui">Enviar link de agenda</span> (a cliente escolhe e confirma lá; nada fica marcado antes) ou <span class="ui">Marcar já</span> (a equipe marca agora e o horário fica ocupado).
 
 </Steps>
+
+Se o horário escolhido coincidir com um Pix de sinal que outra cliente ainda não pagou, o Agendar avisa: se ela pagar depois, fica paga sem horário. Toque em <span class="ui">Marcar mesmo assim</span> para seguir ou em <span class="ui">Escolher outro</span>. O Pix pendente não reserva o horário.
 
 Sem conversa vinculada não dá para enviar o link pelo WhatsApp. Com a janela de 24 h fechada, retome o contato primeiro.
