@@ -12,7 +12,6 @@ import {
   type PixChargeDetail,
 } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
-import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, formatLongDate, formatSlotTime } from './format'
@@ -99,22 +98,20 @@ export function CompromissoScreen({
     void load()
   }, [load])
 
-  // DEC-231: a resposta da cliente chega pelo WhatsApp com o compromisso aberto.
-  useInboxRealtime((signals) => {
-    const mine = signals.some(
-      (sig) =>
-        sig.kind === 'event' &&
-        sig.event.eventType === 'appointment.presence_updated' &&
-        (sig.event.entity.id === appointmentId || sig.event.payload.appointmentId === appointmentId),
-    )
-    if (!mine) return
-    void api
-      .getAppointment(tenantId, appointmentId, { generation, expectGeneration: () => generation })
-      .then((d) => setDetail((cur) => (cur ? { ...cur, presence: d.presence } : d)))
-      .catch(() => {
-        /* a próxima leitura completa corrige */
-      })
-  })
+  // DEC-231: a resposta da cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
+  // tem WebSocket (a grade consulta a cada 15 s); a presença segue o mesmo ritmo.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      void api
+        .getAppointment(tenantId, appointmentId, { generation, expectGeneration: () => generation })
+        .then((d) => setDetail((cur) => (cur ? { ...cur, presence: d.presence } : cur)))
+        .catch(() => {
+          /* a próxima leitura corrige */
+        })
+    }, 15_000)
+    return () => clearInterval(id)
+  }, [api, tenantId, appointmentId, generation])
 
   if (!detail && !error) return <LoadingState label="Carregando compromisso…" />
   if (error && !detail) {
