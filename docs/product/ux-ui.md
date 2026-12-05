@@ -361,9 +361,10 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 - **Assistente hoje.** Conversas respondidas pela IA, marcações feitas na página web da cliente (DEC-202) e conversas passadas à equipe. Só contagens; nenhum conteúdo de conversa.
 - **Esta semana.** Contagem por etapa do Acompanhar (Novo, Em atendimento, Proposto, Agendado) e, no desktop, sinais recebidos e faltas.
 - **Navegação (Confirmado, DEC-238).** O Início é a primeira aba da barra inferior e o primeiro item do rail. No celular a Clínica sai da barra para um ícone no cabeçalho do Início, só para o Responsável; no desktop continua no rail.
+- **Atendente (Confirmado, DEC-238).** Vê o mesmo Início, menos o cartão **A clínica** e o ícone da Clínica; «Esperam a sua resposta» conta as conversas dela.
 - **A clínica (só desktop, só Responsável).** Estado do WhatsApp, do sinal por Pix e da confirmação de presença, cada um com ligação à tela de TEL-09.
 - **Tempo real:** as contagens seguiriam os mesmos eventos das listas de origem e seriam reconciliadas com a API na reconexão, como em §6.2. **Em aberto:** quais eventos alimentam cada bloco.
-- **Em aberto (decisão de Paulo; (1) bloqueia a implementação):** (1) o que veem a Atendente e a profissional, que só vê a agenda (DEC-204) — os mocks mostram só o Responsável; (2) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir; (3) estados de carregamento, erro e sem permissão, por desenhar.
+- **Em aberto:** (1) o que vê a profissional, que só vê a agenda (DEC-204); até decisão continua a abrir na Agenda; (2) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir — bloqueia a implementação; (3) estados de carregamento, erro e sem permissão, por desenhar.
 
 ### Página web da cliente (DEC-196 a DEC-199, DEC-218, DEC-232; mocks `C-01` a `C-21`, Proposto)
 
