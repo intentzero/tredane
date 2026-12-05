@@ -1,5 +1,5 @@
 /**
- * DEC-233 / REQ-121 — confirmação de presença por WhatsApp.
+ * DEC-234 / REQ-121 — confirmação de presença por WhatsApp.
  *
  * A pergunta sai sozinha na hora calculada por `planPresenceAsk`. «Confirmo presença» só regista
  * a resposta: não marca, não remarca e não cancela (DEC-202 mantém-se). «Remarcar ou cancelar»

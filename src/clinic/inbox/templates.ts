@@ -71,7 +71,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly Omit<
   },
   {
     /**
-     * DEC-233: confirmação de presença fora da janela de 24 h. Na Meta o modelo leva dois
+     * DEC-234: confirmação de presença fora da janela de 24 h. Na Meta o modelo leva dois
      * botões de resposta rápida: «Confirmo presença» e «Remarcar ou cancelar» (GATE-10).
      */
     name: 'tredane_confirmacao_presenca',

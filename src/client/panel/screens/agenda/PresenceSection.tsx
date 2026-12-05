@@ -51,7 +51,7 @@ function steps(p: AppointmentPresence, timezone: string, now: number): Step[] {
   return out
 }
 
-/** TEL-06 — secção «Presença» do compromisso (DEC-233 / REQ-121). */
+/** TEL-06 — secção «Presença» do compromisso (DEC-234 / REQ-121). */
 export function PresenceSection({
   tenantId,
   appointmentId,

@@ -1,5 +1,5 @@
 /**
- * DEC-233 / REQ-121 — confirmação de presença: textos e marca na agenda (TEL-04) e no
+ * DEC-234 / REQ-121 — confirmação de presença: textos e marca na agenda (TEL-04) e no
  * compromisso (TEL-06). O estado vem do servidor; aqui só se escolhe o que mostrar.
  */
 import { AlertTriangle, Check, Clock, Send } from 'lucide-react'

@@ -59,7 +59,7 @@ function AptCard({
   // (o nome continua para leitor de tela), a sala no fim da segunda linha.
   const tone = toneOf(professionals, item.professionalId)
   const attendanceLabel = item.attendance === 'arrived' ? 'Chegou' : item.attendance === 'no_show' ? 'Não veio' : null
-  // DEC-233: a presença pedida pelo WhatsApp sai de cena quando a chegada já foi marcada.
+  // DEC-234: a presença pedida pelo WhatsApp sai de cena quando a chegada já foi marcada.
   const presence =
     item.status === 'confirmed' && item.attendance == null
       ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })

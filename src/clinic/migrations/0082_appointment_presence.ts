@@ -1,5 +1,5 @@
 /**
- * DEC-233 / REQ-121 — confirmação de presença por WhatsApp.
+ * DEC-234 / REQ-121 — confirmação de presença por WhatsApp.
  * - clinic_settings: ligado/desligado (nasce desligado) e tempo para responder.
  * - appointments: estado da pergunta, hora planeada de envio e prazo de cancelar.
  * `presence_for_starts_at` guarda o início para o qual o plano foi calculado;

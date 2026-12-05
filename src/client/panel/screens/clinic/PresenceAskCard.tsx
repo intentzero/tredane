@@ -14,7 +14,7 @@ function hoursLabel(minutes: number): string {
 }
 
 /**
- * DEC-233 / REQ-121: «Perguntar presença pelo WhatsApp». Só a responsável liga e escolhe quanto
+ * DEC-234 / REQ-121: «Perguntar presença pelo WhatsApp». Só a responsável liga e escolhe quanto
  * tempo a cliente tem para responder; o prazo de cancelar vem do sinal (ou 24 h).
  */
 export function PresenceAskCard({

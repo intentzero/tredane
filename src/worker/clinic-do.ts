@@ -1604,7 +1604,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
       return { handled: true, action: 'web_link' as const }
     }
-    // DEC-233: confirmação de presença. «Confirmo presença» só regista a resposta;
+    // DEC-234: confirmação de presença. «Confirmo presença» só regista a resposta;
     // «Remarcar ou cancelar» (ou um horário que já não existe) recebe o link da página.
     const presenceTap = handlePresenceButtonClick(
       this.#db,
@@ -1864,7 +1864,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const needsPersonIds = new Set<string>()
     /** Terminar / Devolver à IA / timeout_resume — cancelar alarme DEC-155 órfão. */
     let handoffTimeoutCleared = false
-    /** DEC-233: marcar, remarcar ou cancelar muda o plano da confirmação de presença. */
+    /** DEC-234: marcar, remarcar ou cancelar muda o plano da confirmação de presença. */
     let appointmentChanged = false
     const appointmentConfirmed: Array<{
       appointmentId: string
@@ -1956,7 +1956,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return { eventSeq, fanout: fanoutResult }
   }
 
-  /** DEC-233: avisa a agenda de que a presença de um compromisso mudou. */
+  /** DEC-234: avisa a agenda de que a presença de um compromisso mudou. */
   async #emitPresenceUpdated(caller: ClinicCaller, appointmentIds: readonly string[]): Promise<void> {
     for (const appointmentId of appointmentIds) {
       await this.#fanoutConfigEvent(caller, 'appointment.presence_updated', 'appointment', appointmentId, {
@@ -1966,7 +1966,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   }
 
   /**
-   * DEC-233: refaz os planos de presença e garante que o alarme acorda na próxima hora de
+   * DEC-234: refaz os planos de presença e garante que o alarme acorda na próxima hora de
    * envio ou no próximo prazo. Best-effort: nunca falha a operação que o chamou.
    */
   async #syncPresence(caller: ClinicCaller): Promise<void> {
@@ -1978,7 +1978,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       const next = nextPresenceWakeAt(this.#db, caller.tenantId, this.#clock.nowMs())
       if (next != null) await this.#scheduleAlarmNoLaterThan(next + 500)
     } catch {
-      /* best-effort DEC-233 */
+      /* best-effort DEC-234 */
     }
   }
 
@@ -2000,7 +2000,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return settings
   }
 
-  /** DEC-233: a equipe regista que a cliente confirmou por outro meio, ou pergunta de novo. */
+  /** DEC-234: a equipe regista que a cliente confirmou por outro meio, ou pergunta de novo. */
   async setClinicAppointmentPresence(caller: ClinicCaller, input: TeamPresenceInput) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -5046,7 +5046,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       timer.addPhase('alarm_appointment_sweep', this.#clock.nowMs() - phase)
       phase = this.#clock.nowMs()
       try {
-        // DEC-233: perguntas de presença vencidas e prazos sem resposta.
+        // DEC-234: perguntas de presença vencidas e prazos sem resposta.
         const presence = sweepPresence(this.#db, meta.tenantId, this.#clock, {
           clinicName: await this.#clinicName(meta.tenantId),
         })
@@ -5055,7 +5055,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         const nextPresence = nextPresenceWakeAt(this.#db, meta.tenantId, this.#clock.nowMs())
         if (nextPresence != null) await this.#scheduleAlarmNoLaterThan(nextPresence + 500)
       } catch {
-        /* best-effort DEC-233 */
+        /* best-effort DEC-234 */
       }
       timer.addPhase('alarm_presence', this.#clock.nowMs() - phase)
       phase = this.#clock.nowMs()

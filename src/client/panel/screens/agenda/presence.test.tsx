@@ -54,7 +54,7 @@ function apt(id: string, p: AppointmentPresence | null, over: Partial<AgendaAppo
 
 afterEach(cleanup)
 
-describe('presenceMark (DEC-233)', () => {
+describe('presenceMark (DEC-234)', () => {
   const opts = { startsAt: NOW + 30 * H, timezone: TZ, now: NOW }
 
   it('sem presença ou com a função desligada não mostra nada', () => {

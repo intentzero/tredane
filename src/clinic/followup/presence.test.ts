@@ -1,5 +1,5 @@
 /**
- * DEC-233 / REQ-121 — confirmação de presença por WhatsApp.
+ * DEC-234 / REQ-121 — confirmação de presença por WhatsApp.
  */
 import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../../db/clock'
@@ -131,7 +131,7 @@ function boot(nowMs: number) {
   return { clock, db, close, owner, conversationId, book, state, lastOutbound }
 }
 
-describe('confirmação de presença (DEC-233)', () => {
+describe('confirmação de presença (DEC-234)', () => {
   it('parseia os botões da mensagem e os do modelo aprovado', () => {
     expect(parsePresenceButtonId(presenceButtonId('apt_1', 'yes'))).toEqual({
       appointmentId: 'apt_1',

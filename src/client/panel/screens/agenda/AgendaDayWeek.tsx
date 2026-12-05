@@ -1006,7 +1006,7 @@ function DayGrid({
   )
 }
 
-/** DEC-233: marca de presença na lista da semana. */
+/** DEC-234: marca de presença na lista da semana. */
 function WeekPresence({ apt, timezone }: { apt: AgendaAppointmentItem; timezone: string }) {
   if (apt.status !== 'confirmed' || apt.attendance != null) return null
   const mark = presenceMark(apt.presence, { startsAt: apt.startsAt, timezone, now: Date.now() })

@@ -90,7 +90,7 @@ export type AppointmentDetail = AppointmentRow & {
   /** Cópia das zonas no momento da marcação (DEC-078). */
   zones: ZoneSnapshot[]
   events: AppointmentEventView[]
-  /** DEC-233: confirmação de presença; null = plano ainda não calculado. */
+  /** DEC-234: confirmação de presença; null = plano ainda não calculado. */
   presence?: import('./presence-plan').PresenceView | null
 }
 
@@ -128,7 +128,7 @@ export type AppointmentListItem = {
   bookedByAi: boolean
   /** DEC-205: chegou / não veio; null = ainda sem registo. */
   attendance?: 'arrived' | 'no_show' | null
-  /** DEC-233: confirmação de presença; null = plano ainda não calculado. */
+  /** DEC-234: confirmação de presença; null = plano ainda não calculado. */
   presence?: import('./presence-plan').PresenceView | null
 }
 

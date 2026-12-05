@@ -1,6 +1,6 @@
 # Confirmação de presença pelo WhatsApp — 05/12/2026
 
-**Confirmado** por Paulo em 05/12/2026 («Sim, implementa»), sobre a [proposta em canvas](https://claude.ai/artifact/Vj7PsgDyPnsesEr6ki6S6f) (privado). Decisão: [DEC-233](../../product/decisions.md); requisito REQ-121; aceite AC-102.
+**Confirmado** por Paulo em 05/12/2026 («Sim, implementa»), sobre a [proposta em canvas](https://claude.ai/artifact/Vj7PsgDyPnsesEr6ki6S6f) (privado). Decisão: [DEC-234](../../product/decisions.md); requisito REQ-121; aceite AC-102.
 
 Fontes do canvas (abrem no canvas; não há preview PNG neste diretório):
 

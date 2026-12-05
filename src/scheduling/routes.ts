@@ -287,7 +287,7 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
   })
 
   /**
-   * DEC-233: a equipe regista que a cliente confirmou por outro meio (`confirm`) ou pergunta
+   * DEC-234: a equipe regista que a cliente confirmou por outro meio (`confirm`) ou pergunta
    * de novo (`reask`). Não marca, não remarca e não cancela.
    */
   app.post(
@@ -313,7 +313,7 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
     },
   )
 
-  /** DEC-233: configuração da confirmação de presença. Só a responsável (DEC-042). */
+  /** DEC-234: configuração da confirmação de presença. Só a responsável (DEC-042). */
   app.get('/api/tenants/:tenantId/config/presence', ...tenant, async (c) => {
     try {
       const ctx = c.get('tenantContext')!
