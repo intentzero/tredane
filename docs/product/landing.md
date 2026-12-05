@@ -262,6 +262,16 @@ Lima continua só sobre escuro, em mais lugares: ícones de «Pode confiar», pa
 - **Em aberto:** (1) a frase do Paulo no Piloto não entrou: falta o texto dele. (2) As capturas da abertura ainda mostram a proposta confirmada no chat e «marcada pela IA»; trocar quando houver capturas do aplicativo real. (3) Continuam os limites de «O produto em cena»: página da cliente **Proposto** e só em staging; cancelamento com sinal pago pela equipe (REQ-114).
 - **Medições (05/12/2026, build local):** axe com 0 violações a 390 e 1440; Lighthouse 100 em desempenho, acessibilidade, boas práticas e SEO no celular e no computador (CLS 0). Não publicado em staging nem em produção.
 
+## Correções depois da publicação (05/12/2026)
+
+**Confirmado** (Paulo Santos, 05/12/2026, America/Sao_Paulo: «merge the PR and deploy to prodution», depois «fix», sobre os pontos em aberto listados na entrega). Publicado em produção no mesmo dia.
+
+- **Página da cliente em produção:** a nota de que «só está ligada em staging» estava errada. Desde a decisão de 18/11/2026 («tira a flag», [runbook](../implementation/runbooks/pagina-web-cliente.md)) a página faz parte do aplicativo em qualquer ambiente; em 05/12/2026 `app.tredane.com/c/…` responde 200 e `/api/c/state` sem sessão responde 401, como em staging. O ADR-0018 e os mocks C-01 a C-13 continuam **Proposto** como documentos de desenho; a landing descreve uma funcionalidade que está no ar.
+- **Cancelamento com sinal pago:** a nota no fim de «O que a cliente resolve sozinha» passa a dizer «Com sinal pago, o cancelamento passa pela equipe» (REQ-114: até o backend aplicar a janela de crédito, a página mostra «Pedir à equipe»).
+- **Capturas da abertura e imagem de partilha** (`site/capturas/`, geradas de novo com `gerar.sh`): a conversa mostra a resposta com o botão «Abrir agenda» e o recibo «Agendado: sexta 06/11 às 10:00 … Marcado pela página. Não foi você? Fale com a equipe.» (a frase de `WEB_RECEIPT_SENTENCE`); sai a proposta confirmada no chat. Na agenda e na lista de conversas sai «Marcado pela IA»: o painel só usa essa etiqueta quando quem confirma é a IA (`system:ai-autobook`), não nas marcações da página. Pelo mesmo motivo, os recortes de «Feito para equipe» deixam de dizer «Pela cliente» (na lista fica «Agendado»). As capturas continuam desenhos em HTML com dados fictícios.
+- **Em aberto:** a frase do Paulo no Piloto; falta o texto dele.
+- **Medições (build local):** axe com 0 violações a 390 e 1440; Lighthouse 100 nas quatro categorias, celular e computador.
+
 ## Critérios de aceite
 
 - **LP-AC-01:** em 360px e 390px de largura não há rolagem horizontal; no computador, o conteúdo fica limitado a 1120px.

@@ -49,8 +49,8 @@ const plans = [
 ]
 // Telas do aplicativo: a conversa e a agenda na abertura. «Feito para equipe» usa recortes desenhados (05/12/2026).
 const shots = [
- { src: shotConversa, alt: 'Tela da conversa com Lívia Moraes: pergunta de preço, resposta automática com valor e duração, pedido de sexta de manhã e proposta de sexta 06/11 às 10:00 confirmada pela cliente.' },
- { src: shotAgenda, alt: 'Tela da agenda de sexta, 6 de novembro: Lívia Moraes às 10:00 na Sala 1, marcada pela IA; intervalo de preparo; Sala 2 bloqueada para manutenção do aparelho; horário livre às 11:00.' },
+ { src: shotConversa, alt: 'Tela da conversa com Lívia Moraes: pergunta de preço às 21:47, resposta automática com valor, duração e o botão Abrir agenda; às 21:49, o recibo «Agendado: sexta 06/11 às 10:00», marcado pela página.' },
+ { src: shotAgenda, alt: 'Tela da agenda de sexta, 6 de novembro: Lívia Moraes às 10:00 na Sala 1; intervalo de preparo; Sala 2 bloqueada para manutenção do aparelho; horário livre às 11:00.' },
 ]
 const [shotChatAlt, shotAgendaAlt] = shots.map((s) => s.alt)
 // Garantias de atendimento, agora em três (DEC-061, DEC-083, DEC-104, DEC-107 a DEC-115).
@@ -300,7 +300,7 @@ const faq = [
 <p>Preço, duração, horário de funcionamento e localização, com o que você cadastrou.</p>
 </li>
 </ul>
-<p class="fine">Marcar, remarcar e cancelar acontecem na página aberta pelo link do WhatsApp. Saúde e pedido de falar com alguém vão para a equipe. Nomes, datas e valores fictícios.</p>
+<p class="fine">Marcar, remarcar e cancelar acontecem na página aberta pelo link do WhatsApp. Com sinal pago, o cancelamento passa pela equipe. Saúde e pedido de falar com alguém vão para a equipe. Nomes, datas e valores fictícios.</p>
 </div>
 </section>
 
@@ -316,17 +316,17 @@ const faq = [
 <ul class="plain bento">
 <li class="reveal">
 <h3>Quem precisa de alguém sobe para o topo.</h3>
-<div class="frag" role="img" aria-label="Recorte da lista de conversas: Júlia Santos no topo com a etiqueta «Precisa de alguém»; Lívia Moraes agendada para sexta às 10:00, marcada pela cliente; Bianca Lima com a atendente Ana.">
+<div class="frag" role="img" aria-label="Recorte da lista de conversas: Júlia Santos no topo com a etiqueta «Precisa de alguém»; Lívia Moraes agendada para sexta às 10:00; Bianca Lima com a atendente Ana.">
 <p class="cv is-urgent"><i>JS</i><span><b>Júlia Santos</b><small>Posso fazer grávida?</small></span><em>Precisa de alguém</em></p>
-<p class="cv"><i style="background: #211339; color: #FFFFFF;">LM</i><span><b>Lívia Moraes</b><small>Agendado: sex 06/11 às 10:00</small></span><em style="background: #E4D8FF; color: #211339;">Pela cliente</em></p>
+<p class="cv"><i style="background: #211339; color: #FFFFFF;">LM</i><span><b>Lívia Moraes</b><small>Agendado: sex 06/11 às 10:00</small></span><em style="background: #E4D8FF; color: #211339;">Agendado</em></p>
 <p class="cv"><i style="background: #DCCBFF; color: #211339;">BL</i><span><b>Bianca Lima</b><small>Combinado, te espero amanhã.</small></span><em style="background: #F0E9FF; color: #4C259E;">Com Ana</em></p>
 </div>
 </li>
 <li class="reveal">
 <h3>Só oferece horário que cabe de verdade.</h3>
-<div class="frag ag" role="img" aria-label="Recorte da agenda de sexta: às 10:00, depilação de Lívia com Paula na Sala 1, marcada pela cliente; preparo da sala até 11:00; Sala 2 bloqueada para manutenção; horários livres às 11:00.">
+<div class="frag ag" role="img" aria-label="Recorte da agenda de sexta: às 10:00, depilação de Lívia com Paula na Sala 1; preparo da sala até 11:00; Sala 2 bloqueada para manutenção; horários livres às 11:00.">
 <span style="background: none; padding: 0;"></span><b>Sala 1</b><b>Sala 2</b>
-<small>10:00</small><span class="is-booked"><b>Depilação a laser</b>Lívia · Paula<em>Pela cliente</em></span><span class="is-blocked"><b>Bloqueado</b>Manutenção</span>
+<small>10:00</small><span class="is-booked"><b>Depilação a laser</b>Lívia · Paula</span><span class="is-blocked"><b>Bloqueado</b>Manutenção</span>
 <small>10:40</small><span>Preparo da sala</span><span style="background: none; padding: 0;"></span>
 <small>11:00</small><span class="is-free">Livre</span><span class="is-free">Livre</span>
 </div>
