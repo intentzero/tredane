@@ -32,7 +32,7 @@ function chargeInput(extra: Record<string, unknown> = {}) {
   }
 }
 
-describe('MercadoPagoPixAdapter + fixture (DEC-231)', () => {
+describe('MercadoPagoPixAdapter + fixture (DEC-233)', () => {
   it('verifica credencial, cria, consulta e cancela cobrança', async () => {
     const { adapter, sandbox } = setup()
 

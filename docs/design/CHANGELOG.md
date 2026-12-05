@@ -1,8 +1,8 @@
 # Histórico do design
 
-## 05/12/2026 — Recebimento: escolha do provedor Pix (**Proposto**, DEC-231)
+## 05/12/2026 — Recebimento: escolha do provedor Pix (**Proposto**, DEC-233)
 
-- Novos M-85 `RecebimentoEscolherProvedor` (Woovi ou Mercado Pago, com o e-mail da clínica), M-86 `RecebimentoMercadoPago` (conta conectada, prazo só 30 min) e M-87 `RecebimentoTrocarProvedor` (o que muda ao trocar), com previews. Só tokens existentes; `check_mocks.py` verde. O M-33 não foi redesenhado: ganha **Trocar de provedor** na implementação.
+- Novos M-89 `RecebimentoEscolherProvedor` (Woovi ou Mercado Pago, com o e-mail da clínica), M-90 `RecebimentoMercadoPago` (conta conectada, prazo só 30 min) e M-91 `RecebimentoTrocarProvedor` (o que muda ao trocar), com previews. Só tokens existentes; `check_mocks.py` verde. O M-33 não foi redesenhado: ganha **Trocar de provedor** na implementação.
 
 ## 27/11/2026 — Mocks de marketing «Lia» (**Proposto**, Paulo)
 

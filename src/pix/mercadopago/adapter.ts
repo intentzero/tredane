@@ -1,5 +1,5 @@
 /**
- * Adaptador Mercado Pago (DEC-231 / ADR-0014) — Payments API com `payment_method_id: pix`.
+ * Adaptador Mercado Pago (DEC-233 / ADR-0014) — Payments API com `payment_method_id: pix`.
  * HTTP `fetch` apenas, sem SDK. A credencial é o access token OAuth da clínica
  * (nunca o do Tredane); obter e renovar esse token fica fora deste adaptador.
  *
@@ -47,7 +47,7 @@ export type MercadoPagoPixAdapterOptions = {
   webhookSecret: string
   /**
    * E-mail enviado em `payer.email`, que a API pede em pagamentos Pix.
-   * É um e-mail fixo da clínica, guardado na conexão — nunca o da cliente (DEC-231).
+   * É um e-mail fixo da clínica, guardado na conexão — nunca o da cliente (DEC-233).
    */
   payerEmail: string
   /** URL pública que recebe os avisos deste pagamento. */

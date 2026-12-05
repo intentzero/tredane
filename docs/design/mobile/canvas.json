@@ -706,7 +706,7 @@
       "y": 20184,
       "w": 390,
       "h": 844,
-      "title": "M-85 Recebimento: escolher Woovi ou Mercado Pago (Proposto, DEC-231)",
+      "title": "M-89 Recebimento: escolher Woovi ou Mercado Pago (Proposto, DEC-233)",
       "is_interactive": false,
       "radius": 32
     },
@@ -715,7 +715,7 @@
       "y": 20184,
       "w": 390,
       "h": 844,
-      "title": "M-86 Recebimento: conta Mercado Pago conectada (Proposto, DEC-231)",
+      "title": "M-90 Recebimento: conta Mercado Pago conectada (Proposto, DEC-233)",
       "is_interactive": false,
       "radius": 32
     },
@@ -724,7 +724,7 @@
       "y": 20184,
       "w": 390,
       "h": 844,
-      "title": "M-87 Recebimento: trocar de provedor (Proposto, DEC-231)",
+      "title": "M-91 Recebimento: trocar de provedor (Proposto, DEC-233)",
       "is_interactive": false,
       "radius": 32
     },
@@ -932,7 +932,7 @@
     "row13": {
       "x": 0,
       "y": 19884,
-      "text": "Recebimento: escolha do provedor Pix (Proposto, DEC-231)",
+      "text": "Recebimento: escolha do provedor Pix (Proposto, DEC-233)",
       "kind": "title1",
       "maxW": 1430
     },
