@@ -26,7 +26,14 @@ import { Badge } from '../../states/Badge'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { applyAppBadge } from '../../badge'
 import { AI_DRAFTING_SR_LABEL, draftingFlagFromAiDraftState } from './aiDrafting'
-import { groupByUrgency, isWaitingOnTeam, urgencyGroupLabel, waitingLabel } from './urgency'
+import {
+  groupByUrgency,
+  isAiAttending,
+  isWaitOverdue,
+  isWaitingOnTeam,
+  urgencyGroupLabel,
+  waitingLabel,
+} from './urgency'
 import { InboxEmptyStart } from './InboxEmptyStart'
 
 // DEC-161: «Precisam de alguém» logo a seguir a «Todas» (a ação mais urgente fica à vista).
@@ -114,6 +121,12 @@ export function InboxList({
   const [counts, setCounts] = useState<InboxCounts | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  /** DEC-231 (1): relógio de 1 min — «espera há N» avança e o âmbar acende sem refetch. */
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
   /** Overlay WS: true/false por conversa até o próximo refetch reconciliar. */
   const [draftingById, setDraftingById] = useState<Record<string, boolean>>({})
   /** DEC-155: reforço aos 5 min — destaque até Assumir / refetch. */
@@ -217,6 +230,8 @@ export function InboxList({
     const drafting = draftingById[c.id] === true
     const escalated = escalatedById[c.id] === true
     const waiting = isWaitingOnTeam(c)
+    // DEC-231 (1): âmbar só depois de 15 min de horário aberto; antes, neutro.
+    const overdue = isWaitOverdue(c, now)
     // DEC-160: círculo só dual-unread (humano + IA); prévia «IA: …» limpa o badge.
     const attentionUnread = dualUnreadCount(c)
     return (
@@ -241,9 +256,9 @@ export function InboxList({
           <span className="inbox-row-main">
             <span className="inbox-row-top">
               <span className="inbox-row-name">{label}</span>
-              <span className={`inbox-row-time${waiting ? ' inbox-row-time--waiting' : ''}`}>
+              <span className={`inbox-row-time${overdue ? ' inbox-row-time--waiting' : ''}`}>
                 {waiting && c.lastMessageAt != null
-                  ? waitingLabel(c.lastMessageAt)
+                  ? waitingLabel(c.lastMessageAt, now)
                   : relativeTime(c.lastMessageAt)}
               </span>
             </span>
@@ -262,7 +277,9 @@ export function InboxList({
               ) : null}
               {c.needsPerson ? <Badge tone="wait">Precisa de alguém</Badge> : null}
               {drafting ? <InboxAiDraftingIndicator /> : null}
-              {c.assigneeClerkUserId ? (
+              {isAiAttending(c) ? (
+                <Badge tone="ai">IA atendendo</Badge>
+              ) : c.assigneeClerkUserId ? (
                 <span className="inbox-row-assignee">
                   {assigneeLine(c, viewerClerkUserId)}
                 </span>

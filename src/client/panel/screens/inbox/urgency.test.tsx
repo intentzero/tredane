@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { InboxConversation } from '../../api'
-import { groupByUrgency, isWaitingOnTeam, urgencyGroup, waitingLabel } from './urgency'
+import { groupByUrgency, isAiAttending, isWaitOverdue, isWaitingOnTeam, urgencyGroup, waitingLabel } from './urgency'
 
 function conv(over: Partial<InboxConversation>): InboxConversation {
   return {
@@ -65,5 +65,38 @@ describe('espera', () => {
     expect(waitingLabel(now - 12 * 60_000, now)).toBe('espera há 12 min')
     expect(waitingLabel(now - 5 * 3_600_000, now)).toBe('espera há 5 h')
     expect(waitingLabel(now - 15 * 86_400_000 + 1, now - 0)).toBe('espera há 14 d')
+  })
+})
+
+describe('isWaitOverdue (DEC-231)', () => {
+  const now = 10_000_000
+  it('cliente falou por último e o servidor marcou o instante: âmbar só depois dele', () => {
+    const c = conv({ lastMessageDirection: 'inbound', lastMessageAt: now - 60 * 60_000, waitAlertAt: now + 1 })
+    expect(isWaitOverdue(c, now)).toBe(false)
+    expect(isWaitOverdue(c, now + 1)).toBe(true)
+  })
+  it('fora do horário (waitAlertAt null) fica neutro, por mais que espere', () => {
+    expect(isWaitOverdue(conv({ lastMessageDirection: 'inbound', lastMessageAt: 0, waitAlertAt: null }), now)).toBe(false)
+  })
+  it('resposta antiga sem o campo: 15 min corridos', () => {
+    const base = conv({ lastMessageDirection: 'inbound', lastMessageAt: now - 14 * 60_000 })
+    expect(isWaitOverdue(base, now)).toBe(false)
+    expect(isWaitOverdue(base, now + 60_000)).toBe(true)
+  })
+  it('equipe respondeu por último: nunca âmbar', () => {
+    expect(isWaitOverdue(conv({ lastMessageDirection: 'outbound', waitAlertAt: 0 }), now)).toBe(false)
+  })
+})
+
+describe('isAiAttending (DEC-231)', () => {
+  it('IA responsável e sem pausa', () => {
+    expect(isAiAttending(conv({ assigneeClerkUserId: 'system:ai-autodraft' }))).toBe(true)
+  })
+  it('pausada à espera de alguém ou encerrada: não', () => {
+    expect(isAiAttending(conv({ assigneeClerkUserId: 'system:ai-autodraft', needsPerson: true }))).toBe(false)
+    expect(isAiAttending(conv({ assigneeClerkUserId: 'system:ai-autodraft', status: 'closed' }))).toBe(false)
+  })
+  it('pessoa da equipe: não', () => {
+    expect(isAiAttending(conv({}))).toBe(false)
   })
 })

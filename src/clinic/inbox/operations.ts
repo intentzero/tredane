@@ -101,6 +101,7 @@ import {
   type ReviewFlagReason,
   type ReviewFlagSource,
 } from './review-flag'
+import { makeWaitAlertCalculator } from './wait-alert'
 
 export type InboxMutationResult<T> = {
   value: T
@@ -125,7 +126,13 @@ export function listConversationsOp(
   const meta = bindOrAssertTenant(db, caller, clock)
   const listed = listConversations(db, meta.tenantId, input)
   const counts = countInboxFilters(db, meta.tenantId, input.viewerClerkUserId)
-  return { ...listed, counts }
+  const waitAlertAt = makeWaitAlertCalculator(db, meta.tenantId, clock)
+  const items = listed.items.map((it) =>
+    it.status !== 'closed' && it.lastMessageDirection === 'inbound' && it.lastMessageAt != null
+      ? { ...it, waitAlertAt: waitAlertAt(it.lastMessageAt) }
+      : it,
+  )
+  return { ...listed, items, counts }
 }
 
 export function getConversationDetailOp(

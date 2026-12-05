@@ -20,7 +20,7 @@ import { useVisiblePolling } from '../../ui/useVisiblePolling'
 import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
-import { AgendaDayList } from './AgendaDayList'
+import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { CompromissoScreen } from './CompromissoScreen'
 import { SelfBlockSheet } from './SelfBlockSheet'
@@ -351,15 +351,34 @@ export function AgendaDayWeek({
     if (readOnly) return
     navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date })
   }
+  /** DEC-231 (3): «+ Marcar» num livre abre o Agendar com profissional e início. */
+  const goScheduleAt = (startsAt: number, professionalId: string) => {
+    if (readOnly) return
+    navigatePanel({
+      kind: 'area',
+      area: 'agenda',
+      tenantId,
+      section: 'agendar',
+      date,
+      time: formatSlotTime(startsAt, timezone),
+      professionalId,
+    })
+  }
 
   const dayLabel = formatDayLabel(date, timezone)
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
+  // DEC-231 (3): no celular, os livres aparecem só com uma profissional escolhida;
+  // numa clínica com uma só profissional ativa, «Todas» já é essa profissional.
+  const onlyPro = professionals.length === 1 ? [professionals[0]!.id] : null
+  const singlePro =
+    narrow && !readOnly ? (selected.length === 1 ? selected : selected.length === 0 ? onlyPro : null) : null
   const entries = buildDayEntries(
     (byDay.get(date) ?? []).filter(passesFilters),
     roomCapacity,
     date === today ? now : null,
+    singlePro ? freeSlotsOfDay(data?.availability, date, singlePro) : [],
   )
   const holds: ScheduleHold[] = (data?.holds ?? []).filter(
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
@@ -369,9 +388,11 @@ export function AgendaDayWeek({
   const summary = (() => {
     if (view !== 'day') return null
     const names = professionals.filter((p) => selected.includes(p.id)).map((p) => shortName(p.name))
-    const n = entries.filter((e) => e.kind !== 'now').length
+    const n = entries.filter((e) => e.kind !== 'now' && e.kind !== 'free').length
+    const freeMs = entries.reduce((sum, e) => (e.kind === 'free' ? sum + (e.endsAt - e.startsAt) : sum), 0)
     const base = names.length > 0 ? names.join(' e ') : `Todos os ${professionals.length} profissionais`
-    return `${base} · ${dayCount === 0 ? 'nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`}`
+    const freePart = freeMs > 0 ? ` · ${durationLabel(freeMs)} livres` : ''
+    return `${base} · ${dayCount === 0 ? 'nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`}${freePart}`
   })()
 
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
@@ -566,6 +587,7 @@ export function AgendaDayWeek({
             now={now}
             onOpen={(id) => openAppointment(id)}
             onSchedule={readOnly ? undefined : goSchedule}
+            onScheduleAt={readOnly ? undefined : goScheduleAt}
             onOpenHold={(h) => {
               if (readOnly || !h.conversationId) return
               navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })

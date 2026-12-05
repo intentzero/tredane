@@ -29,6 +29,12 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    // Scripts CommonJS de Node junto dos mocks (ex.: marketing/*/tools/render-static.cjs).
+    files: ['docs/design/**/tools/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     // expand_dc.mjs roda DOM (DOMParser/document) via jsdom ou navegador.
     files: ['docs/design/tools/expand_dc.mjs'],
     languageOptions: { globals: { ...globals.browser } },
