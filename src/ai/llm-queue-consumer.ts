@@ -48,6 +48,8 @@ export type LlmClinicStub = {
     status: string
     resumeAutodraft?: boolean
     conversationId?: string | null
+    /** Código da recusa ou da falha (enumeração do validador; nunca o texto da mensagem). */
+    reason?: string
   }>
   failLlmJob: (
     caller: ReturnType<typeof queueCaller>,
@@ -283,6 +285,12 @@ export async function processLlmJob(
         jobId: msg.jobId,
         purpose: 'redact',
         applyStatus: applied.status,
+        // Sem isto, uma saída recusada e uma falha do provedor dão a mesma frase DEC-107 e o
+        // mesmo log. Só códigos: nem a pergunta nem a resposta entram aqui.
+        providerOk: result.ok,
+        providerCode: result.ok ? null : (result.code ?? null),
+        intentLabel: result.intent?.label ?? null,
+        reason: applied.reason ?? null,
       },
     })
     return 'ack'
