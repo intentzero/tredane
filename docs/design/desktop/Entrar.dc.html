@@ -12,22 +12,33 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#0E5A5C}a:hover{color:#0A4547}
+a{color:#4C259E}a:hover{color:#211339}
 button,input{font:inherit}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
+@keyframes orbA{to{transform:translate(14%,18%) scale(1.15)}}
+@keyframes orbB{to{transform:translate(-18%,12%) scale(.9)}}
+@keyframes orbC{to{transform:translate(12%,-16%) scale(1.2)}}
+@keyframes orbD{to{transform:translate(-10%,-20%) scale(1.1)}}
+@keyframes dots{to{transform:translate(28px,28px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </helmet>
 <!--
-  Entrar desktop — mesma composição do M-09 (Proposta 31/10/2026).
-  Viewport do pipeline de previews: 1440×900. Coluna de autenticação
-  centrada (~400 px). Sem cards no hero; marca horizontal (DEC-070).
+  Entrar desktop — mesma composição e textos do M-09 (DEC-237, Paulo 05/12/2026).
+  Revisão de 05/12/2026 (Paulo, «Yes, implement» e «atualiza os mocks»): paleta v0.12
+  (violeta e lima), fundo animado (`AuthAtmosphere`), cartão translúcido de 400 px,
+  «Passo 1 de 2», «Enviar código». Estados do código e do erro: ver M-09 (tweak `inicio`).
+  Viewport do pipeline de previews: 1440×900.
 -->
-<div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F4EF; color: #142625; font-family: Roboto, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; align-items: center; justify-content: center; padding: 40px">
+<div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; align-items: center; justify-content: center; padding: 40px">
 
-<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background:
-  radial-gradient(80% 70% at 50% 35%, #E7F1F1 0%, rgba(231,241,241,0) 58%),
-  radial-gradient(70% 45% at 50% 100%, #EEEDE7 0%, rgba(238,237,231,0) 50%),
-  #F5F4EF"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none">
+<div style="position: absolute; width: 893px; height: 893px; left: -173px; top: -252px; border-radius: 999px; background: radial-gradient(closest-side, rgba(92,50,201,.30), rgba(92,50,201,0)); animation: orbA 24s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 749px; height: 749px; right: -230px; top: 54px; border-radius: 999px; background: radial-gradient(closest-side, rgba(185,162,240,.55), rgba(185,162,240,0)); animation: orbB 30s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 835px; height: 835px; left: 202px; bottom: -360px; border-radius: 999px; background: radial-gradient(closest-side, rgba(213,255,85,.40), rgba(213,255,85,0)); animation: orbC 27s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 634px; height: 634px; right: 58px; bottom: -270px; border-radius: 999px; background: radial-gradient(closest-side, rgba(0,127,120,.16), rgba(0,127,120,0)); animation: orbD 34s ease-in-out infinite alternate"></div>
+<div style="position: absolute; inset: -28px 0 0 -28px; background-image: radial-gradient(rgba(92,50,201,.18) 1px, transparent 1.5px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 70%); animation: dots 40s linear infinite"></div>
+</div>
 
 <div style="position: relative; width: 400px; max-width: 100%; display: flex; flex-direction: column; gap: 32px">
 
@@ -35,17 +46,20 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0E5A
 <img src="../brand/svg/tredane-horizontal-cor.svg" alt="Tredane" height="56" style="height: 56px; width: auto; display: block">
 </div>
 
-<div style="display: flex; flex-direction: column; gap: 20px">
+<form novalidate style="box-sizing: border-box; padding: 32px; border: 1px solid #DFD5EF; border-radius: 16px; background: rgba(255,255,255,.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(33,19,57,.12), 0 2px 6px rgba(33,19,57,.06); display: flex; flex-direction: column; gap: 20px">
 <div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #4C259E">Passo 1 de 2</p>
 <h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Entrar</h1>
-<p style="margin: 0; color: #424B4A">Use o e-mail do seu convite. Enviaremos um código de 6 dígitos.</p>
+<p style="margin: 0; color: #544364">Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.</p>
 </div>
-<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; color: #424B4A; text-align: left">E-mail
-<input type="email" autocomplete="email" placeholder="nome@clinica.com.br" style="height: 36px; box-sizing: border-box; padding: 0 16px; border: 1px solid #7A8584; border-radius: 8px; font-size: 14px; line-height: 20px; color: #142625; background: #FFFFFF"></label>
-<button type="button" style="height: 36px; border: 0; border-radius: 8px; background: #0E5A5C; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">Continuar</button>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="entrar-email-d" style="font-size: 13px; line-height: 18px; color: #544364">E-mail</label>
+<input id="entrar-email-d" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nome@clinica.com.br" style="height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 6px; font-size: 14px; line-height: 20px; color: #211339; background: #FFFFFF">
 </div>
+<button type="button" style="height: 36px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">Enviar código</button>
+</form>
 
-<p style="margin: 0; font-size: 13px; line-height: 18px; color: #566160; text-align: center">Sem convite? Peça ao responsável da sua clínica.</p>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #6A5A7A; text-align: center">Sem convite? Peça ao responsável da sua clínica.</p>
 </div>
 </div>
 </x-dc>

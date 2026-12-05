@@ -98,8 +98,7 @@ svg { flex: none; }
 .hero .h1 em { display: block; margin-top: .12em; font-style: normal; color: var(--apricot); }
 .hero .lead { font-size: clamp(17px, 1.6vw, 19px); max-width: 520px; color: var(--night-soft); }
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--night-2); font-size: 14px; color: var(--night-light); }
-.chip-short { display: none; }
-@media (max-width: 520px) { .chip-long { display: none; } .chip-short { display: inline; } .chip { font-size: 13px; } }
+@media (max-width: 520px) { .chip { font-size: 13px; } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--apricot); flex: none; }
 .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .hero-link { display: inline-flex; align-items: center; min-height: 48px; color: #FFFFFF; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--ink-2); }

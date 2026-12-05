@@ -97,6 +97,12 @@ DEC-211: a localização é só o link da localização Google / Maps; o ato `in
 1. `Estamos aqui — abra o mapa para ver o caminho.`
 2. `Para chegar, abra o mapa e veja o caminho.`
 
+### informar_local_sem_cadastro
+
+DEC-211 (**Confirmado**): sem link da localização no cadastro, a equipe confirma. Texto já usado no código; até 05/12/2026 saía por engano pelo ato `esclarecer`, que o substituía por «Pode me dizer de outro jeito, ou prefere falar com a equipe?».
+
+1. `Não tenho a localização cadastrada; a equipe confirma.`
+
 ### informar_quem_faz
 
 1. `Quem atende: {pessoas}.`

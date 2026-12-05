@@ -4,9 +4,10 @@ import { ListBox, ListBoxItem } from 'react-aria-components'
 import { SignOutButton } from '../auth/ClerkBridge'
 import { isPickingClinic, readLastTenantId } from '../auth/session'
 import { navigatePanel } from '../routes'
-import { ErrorState, LoadingState } from '../states/StatusScreens'
+import { ErrorState } from '../states/StatusScreens'
 import { useTenant } from '../tenant/TenantContext'
 import { BrandHorizontal, BrandStacked } from '../ui/Brand'
+import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 
 function roleLabel(role: 'owner' | 'attendant' | 'professional'): string {
   if (role === 'owner') return 'Responsável'
@@ -65,13 +66,13 @@ export function ClinicSelector() {
   }, [resumeTenantId, resumeName, active.phase, selectTenant])
 
   if (resumeTenantId && (active.phase === 'none' || active.phase === 'switching')) {
-    return <LoadingState label={`Abrindo ${resumeName ?? 'clínica'}…`} />
+    return <AppLoading label={`Abrindo ${resumeName ?? 'clínica'}…`} />
   }
   if (listState.phase === 'loading' || listState.phase === 'idle') {
-    return <LoadingState label="Carregando clínicas…" />
+    return <AppLoading label="Carregando clínicas…" />
   }
   if (listState.phase === 'unauthenticated') {
-    return <LoadingState label="A redirecionar…" />
+    return <AppLoading label="A redirecionar…" />
   }
   if (listState.phase === 'error') {
     return (
@@ -86,7 +87,7 @@ export function ClinicSelector() {
   if (listState.phase === 'empty') {
     return (
       <div className="panel-auth" lang="pt-BR">
-        <div className="panel-auth-atmosphere" aria-hidden="true" />
+        <AuthAtmosphere />
         <div className="panel-auth-stack">
           <div className="panel-auth-hero">
             <div className="panel-auth-brand">
@@ -112,12 +113,12 @@ export function ClinicSelector() {
 
   if (tenants.length === 1 && (active.phase === 'none' || active.phase === 'switching')) {
     const only = tenants[0]
-    return <LoadingState label={`Abrindo ${only?.name ?? 'clínica'}…`} />
+    return <AppLoading label={`Abrindo ${only?.name ?? 'clínica'}…`} />
   }
 
   if (active.phase === 'switching') {
     return (
-      <LoadingState
+      <AppLoading
         label={`Abrindo ${active.nameHint ?? 'clínica'}…`}
       />
     )

@@ -27,6 +27,7 @@ export type DialogueActId =
   | 'informar_duracao'
   | 'informar_expediente'
   | 'informar_local_link'
+  | 'informar_local_sem_cadastro'
   | 'informar_quem_faz'
   | 'informar_explicacao'
   | 'esclarecer'
@@ -104,6 +105,10 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Estamos aqui — abra o mapa para ver o caminho.',
     'Para chegar, abra o mapa e veja o caminho.',
   ],
+  // DEC-211: sem link da localização no cadastro, a equipe confirma. Ato próprio: antes usava
+  // `esclarecer`, cujas variantes («Pode me dizer de outro jeito…») tapavam esta frase (staging
+  // 05/12/2026: «Onde fica a clínica?» recebia um pedido para reformular).
+  informar_local_sem_cadastro: ['Não tenho a localização cadastrada; a equipe confirma.'],
   informar_quem_faz: [
     'Quem atende: {pessoas}.',
     'Esse atendimento é feito por {pessoas}.',

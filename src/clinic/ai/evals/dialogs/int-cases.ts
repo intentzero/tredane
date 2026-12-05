@@ -31,6 +31,7 @@
  * | INT-19b| Confirmado| Preço sem serviço → «Qual serviço?» → «Depilação» lista faixa de R$ (sem modelo) |
  * | INT-20 | Confirmado| «Quanto custa a limpeza de pele?» (início do nome) → R$ de «Limpeza de pele profunda», sem modelo |
  * | INT-20b| Confirmado| «Qual serviço?» → «limpeza de pele» → R$ de «Limpeza de pele profunda», sem modelo |
+ * | INT-08c| Confirmado| Onde fica sem link no cadastro → «a equipe confirma» (DEC-211), sem «de outro jeito» |
  * | INT-21 | Confirmado| «Fazem depilação a laser?» → «e quanto custa?» → R$ de cada serviço de laser (DEC-223, alternativas) |
  * | INT-21b| Confirmado| «Quanto custa a depilação a laser?» → R$ de cada serviço de laser, sem modelo |
  * | INT-21c| Confirmado| «Quanto custa a depilação?» com laser no cadastro → só a Depilação |
@@ -339,6 +340,21 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       ],
       turnDecided: [{ modelCalled: false }],
       assert: (s) => assertLocationMapOffer(s, 'INT-08'),
+    },
+  },
+  {
+    id: 'INT-08c',
+    title: 'Onde fica sem link no cadastro → «a equipe confirma», sem pedir para reformular (DEC-211, staging 05/12/2026)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      setClinicAiProfile(s.db, s.tenantId, { googleBusinessUrl: '' }, s.clock)
+    },
+    turns: [{ role: 'client', text: 'Onde fica a clínica?' }],
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho a localização cadastrada; a equipe confirma.'],
+      outboundExcludes: [/de outro jeito/i, /reformular/i, /Não consegui entender/i, /https?:\/\//i],
+      turnDecided: [{ modelCalled: false }],
     },
   },
   {

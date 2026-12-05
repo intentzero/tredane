@@ -124,9 +124,12 @@ describe('HTTP — conta Pix (#37)', () => {
       const snap = (await get.json()) as {
         account: { canCreateCharge: boolean }
         signalSettings: { deadlineSeconds: number }
+        pendingCharges: { count: number; lastExpiresAt: number | null }
       }
       expect(snap.account.canCreateCharge).toBe(true)
       expect(snap.signalSettings.deadlineSeconds).toBe(1800)
+      // DEC-236 (3): só contagem e prazo, para o aviso ao desconectar.
+      expect(snap.pendingCharges).toEqual({ count: 0, lastExpiresAt: null })
     } finally {
       close()
     }

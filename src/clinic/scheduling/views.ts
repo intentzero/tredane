@@ -249,6 +249,8 @@ function listAgendaHolds(
 type PendingPixSql = {
   id: string
   contact_label: string | null
+  /** 1 se o contato ainda existe (excluído = linha apagada ou contact_id NULL). */
+  contact_exists: number
   conversation_id: string | null
   professional_id: string
   room_resource_id: string | null
@@ -271,10 +273,12 @@ function listAgendaPendingPix(
   nowMs: number,
 ): AgendaPendingPix[] {
   const rows = db.all<PendingPixSql>(
-    `SELECT p.id, c.display_name AS contact_label, p.conversation_id, p.professional_id,
+    `SELECT p.id, c.display_name AS contact_label, (c.id IS NOT NULL) AS contact_exists,
+            cv.id AS conversation_id, p.professional_id,
             p.room_resource_id, p.starts_at, p.ends_at, p.expires_at
        FROM pix_charges p
        LEFT JOIN contacts c ON c.tenant_id = p.tenant_id AND c.id = p.contact_id
+       LEFT JOIN conversations cv ON cv.tenant_id = p.tenant_id AND cv.id = p.conversation_id
       WHERE p.tenant_id = ? AND p.status = 'awaiting_payment'
         AND (p.expires_at IS NULL OR p.expires_at > ?)
         AND p.starts_at IS NOT NULL AND p.professional_id IS NOT NULL
@@ -289,7 +293,8 @@ function listAgendaPendingPix(
     .filter((r) => !professionalId || professionalId === 'any' || r.professional_id === professionalId)
     .map((r) => ({
       id: r.id,
-      contactLabel: r.contact_label?.trim() || 'Cliente',
+      // DEC-236 (4): cliente excluída fica na lista, sem nome nem «Abrir conversa».
+      contactLabel: r.contact_exists ? r.contact_label?.trim() || 'Cliente' : 'Cliente excluída',
       conversationId: r.conversation_id,
       professionalId: r.professional_id,
       roomResourceId: r.room_resource_id,

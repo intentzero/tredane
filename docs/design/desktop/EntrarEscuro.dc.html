@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar — desktop, tema escuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#CBB8FF}a:hover{color:#F1ECFA}
+button,input{font:inherit}
+input::placeholder{color:#B7AACB}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A48EF7;outline-offset:2px}
+@keyframes orbA{to{transform:translate(14%,18%) scale(1.15)}}
+@keyframes orbB{to{transform:translate(-18%,12%) scale(.9)}}
+@keyframes orbC{to{transform:translate(12%,-16%) scale(1.2)}}
+@keyframes orbD{to{transform:translate(-10%,-20%) scale(1.1)}}
+@keyframes dots{to{transform:translate(28px,28px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<!--
+  Entrar desktop no tema escuro — Confirmado (Paulo, 05/12/2026, «faz o mock escuro do
+  desktop»). Mesmo ecrã de `desktop/Entrar` com os valores de `colorDark` (DEC-098) e o
+  fundo com valores próprios no escuro, como em `.panel-auth-atmosphere` (panel.css):
+  violeta primary.fill 42 %, primary.border 34 %, lima accent.fill 13 %, ai.border 26 %,
+  pontos em primary.base 26 %. Estados do código e do erro: ver M-09 e M-93.
+  Viewport do pipeline de previews: 1440×900.
+-->
+<div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: #120C1E; color: #F1ECFA; font-family: Roboto, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; align-items: center; justify-content: center; padding: 40px">
+
+<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none">
+<div style="position: absolute; width: 893px; height: 893px; left: -173px; top: -252px; border-radius: 999px; background: radial-gradient(closest-side, rgba(118,80,224,.42), rgba(118,80,224,0)); animation: orbA 24s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 749px; height: 749px; right: -230px; top: 54px; border-radius: 999px; background: radial-gradient(closest-side, rgba(107,79,196,.34), rgba(107,79,196,0)); animation: orbB 30s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 835px; height: 835px; left: 202px; bottom: -380px; border-radius: 999px; background: radial-gradient(closest-side, rgba(213,255,85,.13), rgba(213,255,85,0)); animation: orbC 27s ease-in-out infinite alternate"></div>
+<div style="position: absolute; width: 634px; height: 634px; right: 58px; bottom: -270px; border-radius: 999px; background: radial-gradient(closest-side, rgba(62,140,124,.26), rgba(62,140,124,0)); animation: orbD 34s ease-in-out infinite alternate"></div>
+<div style="position: absolute; inset: -28px 0 0 -28px; background-image: radial-gradient(rgba(164,142,247,.26) 1px, transparent 1.5px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 70%); animation: dots 40s linear infinite"></div>
+</div>
+
+<div style="position: relative; width: 400px; max-width: 100%; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; justify-content: center">
+<img src="../brand/svg/tredane-horizontal-escuro.svg" alt="Tredane" height="56" style="height: 56px; width: auto; display: block">
+</div>
+
+<form novalidate style="box-sizing: border-box; padding: 32px; border: 1px solid #3A2F52; border-radius: 16px; background: rgba(27,20,48,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
+<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #CBB8FF">Passo 1 de 2</p>
+<h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Entrar</h1>
+<p style="margin: 0; color: #D6CCE8">Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="entrar-email-de" style="font-size: 13px; line-height: 18px; color: #D6CCE8">E-mail</label>
+<input id="entrar-email-de" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nome@clinica.com.br" style="height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid #8D7FA8; border-radius: 6px; font-size: 14px; line-height: 20px; color: #F1ECFA; background: #1B1430">
+</div>
+<button type="button" style="height: 36px; border: 0; border-radius: 8px; background: #7650E0; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">Enviar código</button>
+</form>
+
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #B7AACB; text-align: center">Sem convite? Peça ao responsável da sua clínica.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
