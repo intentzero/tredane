@@ -703,7 +703,7 @@
     },
     "RecebimentoEscolherProvedor.dc.html": {
       "x": 100,
-      "y": 19784,
+      "y": 20184,
       "w": 390,
       "h": 844,
       "title": "M-85 Recebimento: escolher Woovi ou Mercado Pago (Proposto, DEC-231)",
@@ -712,7 +712,7 @@
     },
     "RecebimentoMercadoPago.dc.html": {
       "x": 570,
-      "y": 19784,
+      "y": 20184,
       "w": 390,
       "h": 844,
       "title": "M-86 Recebimento: conta Mercado Pago conectada (Proposto, DEC-231)",
@@ -721,11 +721,38 @@
     },
     "RecebimentoTrocarProvedor.dc.html": {
       "x": 1040,
-      "y": 19784,
+      "y": 20184,
       "w": 390,
       "h": 844,
       "title": "M-87 Recebimento: trocar de provedor (Proposto, DEC-231)",
       "is_interactive": false,
+      "radius": 32
+    },
+    "ClinicaSemana.dc.html": {
+      "x": 100,
+      "y": 21448,
+      "w": 390,
+      "h": 844,
+      "title": "M-44 Clínica: resumo da semana (interativo, Proposto)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "HorarioSemana.dc.html": {
+      "x": 570,
+      "y": 21448,
+      "w": 390,
+      "h": 844,
+      "title": "M-44 Horário da semana (interativo, Proposto)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "PessoaAbas.dc.html": {
+      "x": 1040,
+      "y": 21448,
+      "w": 390,
+      "h": 844,
+      "title": "M-44 Pessoa com abas (interativo, Proposto)",
+      "is_interactive": true,
       "radius": 32
     }
   },
@@ -808,7 +835,14 @@
     "AssistenteProtecoes.dc.html",
     "RecebimentoEscolherProvedor.dc.html",
     "RecebimentoMercadoPago.dc.html",
-    "RecebimentoTrocarProvedor.dc.html"
+    "RecebimentoTrocarProvedor.dc.html",
+    "ConversasListaProposta.dc.html",
+    "HorarioEditarDia.dc.html",
+    "HorarioNovaFolga.dc.html",
+    "HorarioNovaFolgaQuem.dc.html",
+    "ClinicaSemana.dc.html",
+    "HorarioSemana.dc.html",
+    "PessoaAbas.dc.html"
   ],
   "notes": {
     "row1": {
@@ -894,6 +928,20 @@
       "text": "Clínica: menos carga cognitiva (Proposto, 31/10/2026)",
       "kind": "title1",
       "maxW": 1330
+    },
+    "row13": {
+      "x": 0,
+      "y": 19884,
+      "text": "Recebimento: escolha do provedor Pix (Proposto, DEC-231)",
+      "kind": "title1",
+      "maxW": 1430
+    },
+    "row14": {
+      "x": 0,
+      "y": 21148,
+      "text": "Clínica: redesenho integrado M-44 (Proposto)",
+      "kind": "title1",
+      "maxW": 1430
     }
   },
   "designSystems": []
