@@ -211,3 +211,38 @@ describe('RecebimentoScreen — cartão unificado (DEC-180 / DEC-182)', () => {
     expect(body).not.toHaveProperty('creditWindowMinutes')
   })
 })
+
+describe('RecebimentoScreen — desconectar com Pix por pagar (DEC-236 (3))', () => {
+  const disconnected = { ...snapshot().account, status: 'disconnected', canCreateCharge: false }
+
+  it('com Pix por pagar, avisa antes e só desconecta depois de confirmar', async () => {
+    const user = userEvent.setup()
+    const snap = { ...snapshot(), pendingCharges: { count: 2, lastExpiresAt: Date.UTC(2026, 11, 5, 20, 26) } }
+    const a = api(snap)
+    ;(a.disconnectPix as ReturnType<typeof vi.fn>).mockResolvedValue({ account: disconnected, chargesPreserved: 2 })
+    render(<RecebimentoScreen tenantId="t" api={a} generation={1} />)
+    await user.click(await screen.findByRole('button', { name: 'Desconectar conta' }))
+    const warn = await screen.findByRole('alert')
+    expect(within(warn).getByText('2 Pix por pagar')).toBeTruthy()
+    expect(within(warn).getByText(/Continuam válidos até vencer \(o último às \d\d:\d\d\)\. Se a cliente pagar/)).toBeTruthy()
+    expect(a.disconnectPix).not.toHaveBeenCalled()
+
+    await user.click(within(warn).getByRole('button', { name: 'Voltar' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(a.disconnectPix).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Desconectar conta' }))
+    await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Desconectar mesmo assim' }))
+    await waitFor(() => expect(a.disconnectPix).toHaveBeenCalledTimes(1))
+  })
+
+  it('sem Pix por pagar, desconecta sem passo extra', async () => {
+    const user = userEvent.setup()
+    const a = api({ ...snapshot(), pendingCharges: { count: 0, lastExpiresAt: null } })
+    ;(a.disconnectPix as ReturnType<typeof vi.fn>).mockResolvedValue({ account: disconnected, chargesPreserved: 0 })
+    render(<RecebimentoScreen tenantId="t" api={a} generation={1} />)
+    await user.click(await screen.findByRole('button', { name: 'Desconectar conta' }))
+    await waitFor(() => expect(a.disconnectPix).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(/Pix por pagar/)).toBeNull()
+  })
+})

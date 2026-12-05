@@ -435,8 +435,9 @@ describe('HTTP — Agenda com Pix pendente (DEC-236)', () => {
       expect(body.pendingPix).toEqual([
         {
           id: 'chg_http',
-          contactLabel: 'Cliente',
-          conversationId: 'cv_ficticia',
+          // Sem contato nem conversa na base: trata-se como cliente excluída (DEC-236 (4)).
+          contactLabel: 'Cliente excluída',
+          conversationId: null,
           professionalId: seeded.proId,
           roomResourceId: seeded.roomId,
           startsAt,
