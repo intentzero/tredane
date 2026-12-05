@@ -362,9 +362,10 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 - **Esta semana.** Contagem por etapa do Acompanhar (Novo, Em atendimento, Proposto, Agendado) e, no desktop, sinais recebidos e faltas.
 - **Navegação (Confirmado, DEC-238).** O Início é a primeira aba da barra inferior e o primeiro item do rail. No celular a Clínica sai da barra para um ícone no cabeçalho do Início, só para o Responsável; no desktop continua no rail.
 - **Atendente (Confirmado, DEC-238).** Vê o mesmo Início, menos o cartão **A clínica** e o ícone da Clínica; «Esperam a sua resposta» conta as conversas dela.
+- **Profissional (Confirmado, DEC-238).** Não tem Início: ao entrar continua a abrir na Agenda, a única área que vê (DEC-204).
 - **A clínica (só desktop, só Responsável).** Estado do WhatsApp, do sinal por Pix e da confirmação de presença, cada um com ligação à tela de TEL-09.
 - **Tempo real:** as contagens seguiriam os mesmos eventos das listas de origem e seriam reconciliadas com a API na reconexão, como em §6.2. **Em aberto:** quais eventos alimentam cada bloco.
-- **Em aberto:** (1) o que vê a profissional, que só vê a agenda (DEC-204); até decisão continua a abrir na Agenda; (2) estados de carregamento, erro e sem permissão, por desenhar.
+- **Em aberto:** estados de carregamento, erro e sem permissão, por desenhar.
 
 **Origem de cada número (leitura do código em 05/12/2026; nenhuma consulta foi executada):**
 
