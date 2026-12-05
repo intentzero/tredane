@@ -364,7 +364,26 @@ Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens
 - **Atendente (Confirmado, DEC-238).** Vê o mesmo Início, menos o cartão **A clínica** e o ícone da Clínica; «Esperam a sua resposta» conta as conversas dela.
 - **A clínica (só desktop, só Responsável).** Estado do WhatsApp, do sinal por Pix e da confirmação de presença, cada um com ligação à tela de TEL-09.
 - **Tempo real:** as contagens seguiriam os mesmos eventos das listas de origem e seriam reconciliadas com a API na reconexão, como em §6.2. **Em aberto:** quais eventos alimentam cada bloco.
-- **Em aberto:** (1) o que vê a profissional, que só vê a agenda (DEC-204); até decisão continua a abrir na Agenda; (2) quais números o backend já conta: «conversas respondidas», «passadas à equipe», «marcações pela página», «faltas» e «o que mais perguntaram» não foram verificados e podem não existir — bloqueia a implementação; (3) estados de carregamento, erro e sem permissão, por desenhar.
+- **Em aberto:** (1) o que vê a profissional, que só vê a agenda (DEC-204); até decisão continua a abrir na Agenda; (2) «passadas à equipe» e «o que mais perguntaram» não têm registro no backend (ver a tabela abaixo): criar o registro, trocar a contagem ou tirá-la do Início — bloqueia só esses dois números; (3) estados de carregamento, erro e sem permissão, por desenhar.
+
+**Origem de cada número (leitura do código em 05/12/2026; nenhuma consulta foi executada):**
+
+| Número do Início | Situação | Origem |
+| --- | --- | --- |
+| Conversas sem responsável · esperam a sua resposta | Já chega ao painel | `InboxCounts` de Conversas: `unassigned`, `mine` e `needsPerson`. Contam conversas não lidas e sem resposta (DEC-159), não todas as abertas. A espera mais antiga sai de `waitAlertAt` e da última mensagem da cliente na lista (DEC-231) |
+| Sinal a aguardar Pix | Já chega ao painel | `pendingPix` da API da Agenda (DEC-236) |
+| Presença sem resposta | Já chega ao painel | `presence` de cada compromisso na API da Agenda (`presence_state` `asked` com o prazo; DEC-234) |
+| Hoje na agenda e próximo livre | Já chega ao painel | API da Agenda do dia (DEC-235), com `attendance` e `presence` |
+| Esta semana por etapa | Já chega ao painel | Quadro do Acompanhar (`opportunities.stage`) |
+| A clínica: WhatsApp, sinal por Pix, presença | Já existe nas telas da Clínica | `whatsapp_channel`, `pix_account.status`, `clinic_settings.presence_ask_enabled` |
+| Conversas respondidas pela assistente | Dado existe; falta a consulta | Mensagens enviadas com autor `system:ai-autodraft`, contadas por conversa e por dia no fuso da clínica |
+| Marcações pela página | Dado existe; falta a consulta | `operational_audit` com `appointment.client_web_booked` (actor `contact:web`). Com sinal, quem confirma o horário é o webhook do Pix, por isso `appointments.confirmed_by` sozinho não basta |
+| Sinais recebidos na semana | Dado existe; falta a consulta | `pix_charges` com `status = 'paid'` e `paid_at` na semana; falta decidir se reembolsados saem da soma |
+| Faltas na semana | Dado existe; falta a consulta | `appointments.attendance = 'no_show'` (DEC-205); só conta o que a equipe marcou |
+| Passadas à equipe | **Sem registro** | Só há o estado atual (`ai_reply_paused_at`, `pending_communications` `alter_awaiting_team`) e contadores dentro de uma sessão de marcação. O evento `conversation.ai_pause` da outbox é transporte, não histórico. Precisa de um registro durável por passagem |
+| O que mais perguntaram | **Sem registro** | Nada agrega as perguntas. `unmatched_terms` guarda só termos que o léxico não reconheceu, não as perguntas respondidas |
+
+Os quatro números com «falta a consulta» pedem um endpoint de resumo do Início no Clinic DO, por clínica e no fuso dela, com a mesma autorização de Conversas e Agenda.
 
 ### Página web da cliente (DEC-196 a DEC-199, DEC-218, DEC-232; mocks `C-01` a `C-21`, Proposto)
 
