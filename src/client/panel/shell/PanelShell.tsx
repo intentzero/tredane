@@ -6,7 +6,6 @@ import {
   AccessEndedState,
   ErrorState,
   ForbiddenState,
-  LoadingState,
 } from '../states/StatusScreens'
 import { useTenant } from '../tenant/TenantContext'
 import { NeedsPersonAlerts } from '../screens/inbox/NeedsPersonAlerts'
@@ -18,6 +17,7 @@ import { ShellIdentity } from './ShellIdentity'
 import { ShellSlotProvider } from './ShellSlot'
 import { OfflineStrip } from '../states/OfflineStrip'
 import { BrandMark } from '../ui/Brand'
+import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
 
 type Props = {
@@ -71,7 +71,7 @@ export function PanelShell({
   if (active.phase === 'none' || active.phase === 'switching' || tenantMismatch) {
     const hint = active.phase === 'switching' ? active.nameHint : undefined
     return (
-      <LoadingState
+      <AppLoading
         label={
           tenantMismatch
             ? 'Atualizando a clínica…'
