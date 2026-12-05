@@ -779,7 +779,7 @@ function Done({
       )}
       <p className="cw-body">{c.body}</p>
       {outcome === 'pix_signal' && (
-        // DEC-231 (C-18): o andamento até ficar reservado. A hora-limite do Pix ainda não chega à página (Em aberto).
+        // DEC-232 (C-18): o andamento até ficar reservado. A hora-limite do Pix ainda não chega à página (Em aberto).
         <ol className="cw-track" aria-label="Andamento">
           <li className="is-done"><strong>Horário escolhido</strong></li>
           <li className="is-now"><strong>Pagar o sinal</strong><span>Pix no seu WhatsApp</span></li>

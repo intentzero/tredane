@@ -68,7 +68,7 @@ export function TimeStep({
   /** null = Sem preferência. */
   preferredProfessionalId?: string | null
   onPreferredProfessionalChange?: (id: string | null) => void
-  /** DEC-231 (remarcar num passo): definido (mesmo null) = as horas são escolhas marcáveis. */
+  /** DEC-232 (remarcar num passo): definido (mesmo null) = as horas são escolhas marcáveis. */
   selectedSlotId?: string | null
   /** Bloco antes de «Quem prefere?» (p. ex. hora atual e nova ao remarcar). */
   lead?: ReactNode

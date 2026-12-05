@@ -1,7 +1,7 @@
 /**
- * DEC-231 «Pôr no calendário»: evento `.ics` gerado na própria página, sem pedido ao servidor.
+ * DEC-232 «Pôr no calendário»: evento `.ics` gerado na própria página, sem pedido ao servidor.
  * Só leva o que a cliente já vê: serviço, data e hora, profissional, nome da clínica e o link
- * de «Como chegar». Nenhum dado da cliente. Sem lembrete (ponto Em aberto da DEC-231).
+ * de «Como chegar». Nenhum dado da cliente. Sem lembrete (ponto Em aberto da DEC-232).
  */
 import type { ClientWebAppointment } from './api'
 

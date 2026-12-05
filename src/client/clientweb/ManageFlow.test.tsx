@@ -120,7 +120,7 @@ async function home() {
   return user
 }
 
-describe('remarcar pela página (C-07; DEC-231 num passo)', () => {
+describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
   it('pede as horas da marcação, escolhe, confirma e mostra o recibo', async () => {
     const calls = mockApi()
     const user = await home()
@@ -212,7 +212,7 @@ describe('cancelar pela página (C-08)', () => {
     expect(calls.some((c) => c.url.endsWith('/api/c/cancel'))).toBe(false)
   })
 
-  it('com sinal pago nunca chama cancelar: pede à equipe (DEC-231)', async () => {
+  it('com sinal pago nunca chama cancelar: pede à equipe (DEC-232)', async () => {
     const calls = mockApi({ signal: true })
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
@@ -315,7 +315,7 @@ describe('link de remarcar e cancelar abre direto na marcação (Fase 5)', () =>
   })
 })
 
-describe('Detalhes da marcação (DEC-231, C-21)', () => {
+describe('Detalhes da marcação (DEC-232, C-21)', () => {
   it('mostra serviço, profissional, duração, preço e sinal pago, e leva a remarcar ou pedir cancelamento', async () => {
     mockApi({ signal: true })
     const user = await home()

@@ -486,7 +486,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     }
   })
 
-  it('«Falta só o sinal» (DEC-231): mostra o horário escolhido e o andamento até ficar reservado', async () => {
+  it('«Falta só o sinal» (DEC-232): mostra o horário escolhido e o andamento até ficar reservado', async () => {
     mockApi({ book: { status: 'pix_signal' } })
     const user = await openBooking()
     await user.click(await screen.findByRole('button', { name: 'Feminino' }))

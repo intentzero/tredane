@@ -4,7 +4,7 @@ import { buildAppointmentIcs, downloadAppointmentIcs } from './calendar'
 import { DirectionsLink } from './DirectionsLink'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 
-/** «Pôr no calendário» (DEC-231): descarrega o evento da marcação. */
+/** «Pôr no calendário» (DEC-232): descarrega o evento da marcação. */
 export function CalendarButton({
   appointment,
   clinicName,
@@ -27,7 +27,7 @@ export function CalendarButton({
 }
 
 /**
- * Detalhes da marcação (DEC-231, C-21): o que a cliente marcou, por quanto e onde.
+ * Detalhes da marcação (DEC-232, C-21): o que a cliente marcou, por quanto e onde.
  * O valor do sinal e o que falta pagar não chegam à página; só se diz que o sinal está pago.
  */
 export function AppointmentDetails({

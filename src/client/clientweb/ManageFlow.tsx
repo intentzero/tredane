@@ -52,7 +52,7 @@ function ResultScreen({ title, body, tone, onExit }: { title: string; body: stri
 }
 
 /**
- * Remarcar (C-07; DEC-231, C-19): mesmo serviço e zonas, outra hora; sem sinal novo. DEC-218: reabre com a
+ * Remarcar (C-07; DEC-232, C-19): mesmo serviço e zonas, outra hora; sem sinal novo. DEC-218: reabre com a
  * profissional anterior. Num só passo: tocar numa hora marca-a, e o botão diz a hora nova por extenso.
  */
 export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, catalog }: Common & { catalog: Catalog }) {
@@ -192,7 +192,7 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
 }
 
 /**
- * Cancelar (C-08): sem sinal cancela. Com sinal pago pede à equipe (DEC-231, C-20): oferece primeiro remarcar,
+ * Cancelar (C-08): sem sinal cancela. Com sinal pago pede à equipe (DEC-232, C-20): oferece primeiro remarcar,
  * que mantém o sinal, e explica o que acontece; nunca afirma perda nem devolução do sinal.
  */
 export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onReschedule }: Common & { onReschedule?: () => void }) {

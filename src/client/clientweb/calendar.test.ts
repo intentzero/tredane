@@ -9,7 +9,7 @@ const APT = {
   professionalName: 'Gi',
 }
 
-describe('«Pôr no calendário» (DEC-231)', () => {
+describe('«Pôr no calendário» (DEC-232)', () => {
   it('gera um evento com serviço, hora em UTC, profissional, clínica e link de Como chegar', () => {
     const ics = buildAppointmentIcs(APT, 'Clínica Aurora', 'https://maps.app.goo.gl/clinica-teste', Date.UTC(2026, 10, 20, 12, 0))
     const lines = ics.split('\r\n')
