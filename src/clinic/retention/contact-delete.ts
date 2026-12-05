@@ -15,6 +15,7 @@ import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { ANONYMIZED_CONTACT_LABEL, type DeleteContactResult } from './types'
 import { findContactTombstoneByWaId, insertContactTombstone } from './tombstones'
+import { deleteConversationState } from './conversation-state'
 
 export type DeleteContactOpResult = {
   value: DeleteContactResult
@@ -97,28 +98,10 @@ export function deleteContactOp(
     const attachmentIds = listAttachmentIdsForMessages(db, meta.tenantId, messageIds)
     const now = clock.nowMs()
 
-    // IA ligada às conversas (sugestões, idempotência e jobs de rascunho — S8 / #179).
+    // IA, sessões e assunto de catálogo ligados às conversas (S8 / #179, DEC-078, DEC-223):
+    // lista partilhada com o lab_reset; o teste do esquema obriga a tratar FKs novas.
     for (const conversationId of conversationIds) {
-      db.run(
-        `DELETE FROM ai_suggestions WHERE tenant_id = ? AND conversation_id = ?`,
-        meta.tenantId,
-        conversationId,
-      )
-      db.run(
-        `DELETE FROM ai_commands WHERE tenant_id = ? AND conversation_id = ?`,
-        meta.tenantId,
-        conversationId,
-      )
-      db.run(
-        `DELETE FROM ai_autodraft_jobs WHERE tenant_id = ? AND conversation_id = ?`,
-        meta.tenantId,
-        conversationId,
-      )
-      db.run(
-        `DELETE FROM llm_jobs WHERE tenant_id = ? AND conversation_id = ?`,
-        meta.tenantId,
-        conversationId,
-      )
+      deleteConversationState(db, meta.tenantId, conversationId)
     }
 
     // S4 H7 + S3 propostas: remover pendentes e autorização do contacto.
@@ -221,21 +204,6 @@ export function deleteContactOp(
     )
     // Também anonimizar por rótulo legado se contact_id já era null mas label tinha nome.
     // (não aplicamos fuzzy — só o vínculo contact_id.)
-
-    // Sessão de agendamento (DEC-078 / migração 44) tem FK para conversations —
-    // sem isto a TX falha com FOREIGN KEY e nada é apagado (inbox/pipeline/agenda intactos).
-    for (const conversationId of conversationIds) {
-      db.run(
-        `DELETE FROM booking_sessions WHERE tenant_id = ? AND conversation_id = ?`,
-        meta.tenantId,
-        conversationId,
-      )
-      db.run(
-        `DELETE FROM schedule_sessions WHERE tenant_id = ? AND conversation_id = ?`,
-        meta.tenantId,
-        conversationId,
-      )
-    }
 
     for (const conversationId of conversationIds) {
       db.run(
