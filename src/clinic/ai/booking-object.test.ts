@@ -181,6 +181,20 @@ describe('booking-object', () => {
     ).toBe('inexistente')
   })
 
+  it('staging 05/12/2026: pedido de preço no plural não é pedido inexistente', () => {
+    // «Oi, quero saber os preços» respondia «Não entendi bem «precos»» antes da lista.
+    // O léxico de preço é o canónico (CATALOG_PRICE_ASK), com plural, tabela e orçamento.
+    for (const text of [
+      'Oi, quero saber os preços',
+      'quero saber os valores',
+      'queria a tabela de preços',
+      'quero um orçamento',
+    ]) {
+      const booking = resolveBookingObject({ text, services: EVAL_BOOKING_CATALOG })
+      expect(booking.handoffReason, text).not.toBe('inexistente')
+    }
+  })
+
   it('rsamp_62934e: «pode me atender esta tarde» continua intenção de disponibilidade', () => {
     // TRE-77 / DEC-202: o outbound (expediente + Abrir agenda) fica no L1 GU-27 / route-intent;
     // aqui só a detecção de intenção.

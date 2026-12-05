@@ -78,6 +78,8 @@ import {
 const WHO = /\b(quem faz|quem atende|qual sala|em qual sala)\b/i
 /** Alias estável — ver `CATALOG_PRICE_ASK` (singular «valor», tabela, sinónimos). */
 const PRICE = CATALOG_PRICE_ASK
+/** Subconjunto de `PRICE` que nomeia o preço (sem «quanto»): basta para perguntar o serviço. */
+const GENERIC_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
 /** `\b` antes de «às» falha no JS (à não é word-char); usar fronteira ASCII. */
 const CLOCK =
   /(?:^|[^a-z0-9])(?:[aà]s\s+\d{1,2}(?:h(?:rs|s)?(?:\d{2})?)?|\d{1,2}[:h]\d{2}|\d{3,4})\b/i
@@ -806,6 +808,25 @@ export function catalogReply(
   }
   if (!asksPrice && !pendingPriceEarly && !openPeriod && !lineOnly && !picksWholeCatalog) {
     return null
+  }
+  // «Quero saber os preços» sem serviço nomeado, sem assunto nem sessão: pergunta qual, com a
+  // lista real (acto aprovado `perguntar_servico`), sem modelo e sem eco DEC-151 (staging
+  // 05/12/2026). O `svc` de recurso é só o 1.º serviço do catálogo e não responde a isto.
+  // Só com substantivo de preço — «quanto» sozinho pode ser hora, tempo ou quantidade.
+  if (
+    !inPlay &&
+    namedService.length === 0 &&
+    asksPrice &&
+    !pendingPriceEarly &&
+    !picksWholeCatalog &&
+    GENERIC_PRICE_NOUN.test(source)
+  ) {
+    const lista = catalogServiceList(services)
+    if (lista) {
+      return sayAct('perguntar_servico', cnv, { lista }, `Qual serviço você quer? Temos ${lista}.`, {
+        requireInTemplate: ['{lista}'],
+      })
+    }
   }
   if (!svc) return null
 

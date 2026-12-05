@@ -9,7 +9,7 @@ import type { BookingFramePending } from '../schedule-session'
 import { citesServiceName } from '../schedule-choice'
 import { classifySensitive } from './sensitive'
 import { extractDates, extractTimes, parseTemporal, norm } from './temporal'
-import { SCHEDULING_AVAILABILITY_CUE } from '../booking-intent-text'
+import { CATALOG_PRICE_ASK, SCHEDULING_AVAILABILITY_CUE } from '../booking-intent-text'
 import { isLocationAsk } from '../location-map-offer'
 import { isOpeningDayAsk } from '../opening-day-ask'
 import { isOpeningHoursFaqAsk } from '../opening-hours-reply'
@@ -72,7 +72,8 @@ export type TurnInterpretation = {
   needsExtractor: boolean
 }
 
-const PRICE = /\b(pre[cç]o|custa|valor|quanto|qnto|qto)\b/i
+// Léxico único de pedido de preço (DEC-221/222): plural, «tabela» e «orçamento».
+const PRICE = CATALOG_PRICE_ASK
 const HOURS =
   /\b(hor[aá]rio de funcionamento|que horas|abrem|funcionam|atendem)\b/i
 const EXPLAIN = /\b(como funciona|o que [eé]|explica|procedimento)\b/i

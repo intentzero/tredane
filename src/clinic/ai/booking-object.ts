@@ -8,7 +8,7 @@ import type { ServiceAudience } from '../catalog/audience'
 import { allowsMultipleVariants } from '../catalog/variant-selection'
 import type { ServiceRow, ServiceZoneRow, VariantAudience } from '../config/types'
 import { variantChoiceLabel } from '../config/zones'
-import { hasSchedulingAvailabilityIntent } from './booking-intent-text'
+import { CATALOG_PRICE_ASK, hasSchedulingAvailabilityIntent } from './booking-intent-text'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import { SERVICE_PICK_BODY, SERVICE_PICK_LIST_MIN } from './catalog-list'
 import { FAMILY_VOCATIVE_RE, THIRD_PARTY_RE } from './nlu/sensitive'
@@ -84,7 +84,8 @@ const LAST_TIME = /\b(igual\s+(a|à)\s+ultima\s+vez|como\s+da\s+outra\s+vez|o\s+
 
 const DEICTIC = /\b(esse|essa|desse|dessa|aquele|aquela|o\s+mesmo|a\s+mesma)\b/i
 
-const PRICE = /\b(pre[cç]o|custa|valor|quanto|qnto|qto)\b/i
+// Léxico único de pedido de preço (DEC-221/222): plural, «tabela» e «orçamento».
+const PRICE = CATALOG_PRICE_ASK
 
 function aestheticEvaluationService(services: readonly ServiceRow[]): ServiceRow | null {
   return (
