@@ -750,7 +750,7 @@ function Done({
     },
     pix_signal: {
       title: 'Falta só o sinal',
-      body: 'Enviamos o Pix no seu WhatsApp. O horário fica reservado depois do pagamento.',
+      body: 'Enviamos o Pix do sinal no seu WhatsApp. O horário só fica reservado depois do pagamento.',
       tone: 'ok',
     },
     paused: {
@@ -771,13 +771,21 @@ function Done({
         {c.tone === 'ok' ? '✓' : '!'}
       </span>
       <h1 className="cw-title">{c.title}</h1>
-      {label && slot && outcome === 'booked' && (
+      {label && slot && (outcome === 'booked' || outcome === 'pix_signal') && (
         <p className="cw-row-title">
           {label.weekday} {label.dayMonth}, {slot.time}
           {professionalName ? ` · com ${professionalName}` : ''}
         </p>
       )}
       <p className="cw-body">{c.body}</p>
+      {outcome === 'pix_signal' && (
+        // DEC-232 (C-18): o andamento até ficar reservado. A hora-limite do Pix ainda não chega à página (Em aberto).
+        <ol className="cw-track" aria-label="Andamento">
+          <li className="is-done"><strong>Horário escolhido</strong></li>
+          <li className="is-now"><strong>Pagar o sinal</strong><span>Pix no seu WhatsApp</span></li>
+          <li><strong>Horário reservado</strong><span>A confirmação chega no WhatsApp</span></li>
+        </ol>
+      )}
       {outcome === 'booked' && <DirectionsLink url={locationUrl} />}
       <button type="button" className="cw-btn cw-btn-primary" onClick={onExit}>
         Ver minhas marcações
