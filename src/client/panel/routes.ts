@@ -203,7 +203,7 @@ function parseConversasRest(rest: string | undefined): {
 
 export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | null {
   const path = pathname.replace(/\/+$/, '') || '/'
-  // Prefixo: Clerk SignIn usa /entrar/factor-one etc.
+  // Prefixo: links antigos do Clerk SignIn (/entrar/factor-one etc.) caem no formulário próprio.
   if (path === '/entrar' || path.startsWith('/entrar/')) return { kind: 'entrar' }
   // Prefixo: Clerk SignUp usa /cadastro/verify-email-address etc.
   if (path === '/cadastro' || path.startsWith('/cadastro/')) return { kind: 'cadastro' }

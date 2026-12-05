@@ -1336,6 +1336,26 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
+/* «Código confirmado» enquanto a clínica abre (M-09, DEC-237). */
+.panel-auth-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.panel-auth-done-mark {
+  width: calc(var(--size-avatar-md) + var(--space-6));
+  height: calc(var(--size-avatar-md) + var(--space-6));
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .panel-auth-resend {
   align-self: center;
   display: flex;

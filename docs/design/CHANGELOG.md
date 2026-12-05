@@ -4,7 +4,7 @@
 
 - `mobile/Entrar` refeito a partir do canvas «Entrar e código — Tredane»: «Enviar código», lead «sem senha», campo de 44 px e primário de 48 px, e-mail inteiro com «Trocar», seis casas 3 + 3 sobre um único campo, um só lugar para ajuda, erro e reenvio, contagem do reenvio e «Código confirmado». O tweak `inicio` mostra os sete estados; no protótipo `000000` é código incorreto e `999999` é expirado. Só valores de `tokens.json` (`check_mocks.py` verde). Preview `mobile/previews/M-09-Entrar.png` (passo de e-mail).
 - `tools/expand_dc.mjs` passa a resolver `../brand/…` nos mocks expandidos: o preview do M-09 saía sem o logotipo. Os outros previews não foram regenerados.
-- Implementado no painel no mesmo dia (`OtpField`, `clerkLocalization`, `panel.css`). `desktop/Entrar` não mudou.
+- Implementado no painel no mesmo dia: o `/entrar` passa a formulário próprio sobre o Clerk (`ClerkLogin` + `useSignIn`, sem `<SignIn />`), com `OtpField` também no cadastro e no login sintético. `desktop/Entrar` não mudou.
 
 ## 05/12/2026 — M-92 e `desktop/AgendaDiaLivres`: melhorias da Agenda (**Confirmado**, DEC-235)
 
