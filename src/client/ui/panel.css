@@ -960,21 +960,245 @@
   background: var(--color-surface-app);
 }
 
+/*
+ * Fundo animado (`AuthAtmosphere`): quatro manchas da marca que derivam devagar sobre
+ * uma trama de pontos. Só `transform` anima (compositor), sem repintar a tela.
+ */
 .panel-auth-atmosphere {
+  --auth-orb-violet: color-mix(in srgb, var(--color-primary-base) 30%, transparent);
+  --auth-orb-lavender: color-mix(in srgb, var(--color-primary-border) 55%, transparent);
+  --auth-orb-lime: color-mix(in srgb, var(--color-accent-fill) 40%, transparent);
+  --auth-orb-teal: color-mix(in srgb, var(--color-ai-border) 16%, transparent);
+  --auth-dot: color-mix(in srgb, var(--color-primary-base) 18%, transparent);
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(
-      120% 70% at 50% 28%,
-      var(--color-primary-tint) 0%,
-      transparent 62%
-    ),
-    radial-gradient(
-      90% 50% at 50% 100%,
-      var(--color-surface-sunken) 0%,
-      transparent 55%
-    );
+}
+
+.panel-auth-orb {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  will-change: transform;
+  animation: panel-auth-drift-a 24s ease-in-out infinite alternate;
+}
+
+.panel-auth-orb--violet {
+  width: max(62vw, 420px);
+  left: -12%;
+  top: -28%;
+  background: radial-gradient(
+    closest-side,
+    var(--auth-orb-violet),
+    transparent
+  );
+}
+
+.panel-auth-orb--lavender {
+  width: max(52vw, 380px);
+  right: -16%;
+  top: 6%;
+  background: radial-gradient(
+    closest-side,
+    var(--auth-orb-lavender),
+    transparent
+  );
+  animation-name: panel-auth-drift-b;
+  animation-duration: 30s;
+}
+
+.panel-auth-orb--lime {
+  width: max(58vw, 400px);
+  left: 14%;
+  bottom: -40%;
+  background: radial-gradient(
+    closest-side,
+    var(--auth-orb-lime),
+    transparent
+  );
+  animation-name: panel-auth-drift-c;
+  animation-duration: 27s;
+}
+
+.panel-auth-orb--teal {
+  width: max(44vw, 320px);
+  right: 4%;
+  bottom: -30%;
+  background: radial-gradient(
+    closest-side,
+    var(--auth-orb-teal),
+    transparent
+  );
+  animation-name: panel-auth-drift-d;
+  animation-duration: 34s;
+}
+
+.panel-auth-dots {
+  position: absolute;
+  inset: -28px 0 0 -28px;
+  background-image: radial-gradient(
+    var(--auth-dot) 1px,
+    transparent 1.5px
+  );
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 70%);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 70%);
+  will-change: transform;
+  animation: panel-auth-dots 40s linear infinite;
+}
+
+@keyframes panel-auth-drift-a {
+  to {
+    transform: translate(14%, 18%) scale(1.15);
+  }
+}
+
+@keyframes panel-auth-drift-b {
+  to {
+    transform: translate(-18%, 12%) scale(0.9);
+  }
+}
+
+@keyframes panel-auth-drift-c {
+  to {
+    transform: translate(12%, -16%) scale(1.2);
+  }
+}
+
+@keyframes panel-auth-drift-d {
+  to {
+    transform: translate(-10%, -20%) scale(1.1);
+  }
+}
+
+@keyframes panel-auth-dots {
+  to {
+    transform: translate(28px, 28px);
+  }
+}
+
+/* Tema escuro: violetas mais fortes (brilham sobre surface.app), lima só como reflexo,
+   pontos em lavanda. Desenho no canvas «fundo animado no tema escuro» (05/12/2026). */
+:root[data-theme='dark'] .panel-auth-atmosphere {
+  --auth-orb-violet: color-mix(in srgb, var(--color-primary-fill) 42%, transparent);
+  --auth-orb-lavender: color-mix(in srgb, var(--color-primary-border) 34%, transparent);
+  --auth-orb-lime: color-mix(in srgb, var(--color-accent-fill) 13%, transparent);
+  --auth-orb-teal: color-mix(in srgb, var(--color-ai-border) 26%, transparent);
+  --auth-dot: color-mix(in srgb, var(--color-primary-base) 26%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-auth-atmosphere {
+    --auth-orb-violet: color-mix(in srgb, var(--color-primary-fill) 42%, transparent);
+    --auth-orb-lavender: color-mix(in srgb, var(--color-primary-border) 34%, transparent);
+    --auth-orb-lime: color-mix(in srgb, var(--color-accent-fill) 13%, transparent);
+    --auth-orb-teal: color-mix(in srgb, var(--color-ai-border) 26%, transparent);
+    --auth-dot: color-mix(in srgb, var(--color-primary-base) 26%, transparent);
+  }
+}
+
+/* Cartão translúcido sobre o fundo animado (entrar, código, cadastro). */
+.panel-auth-card {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-6);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: calc(var(--radius-xl) + var(--space-1));
+  background: color-mix(in srgb, var(--color-surface-card) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 60px color-mix(in srgb, var(--color-text-primary) 12%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  animation: panel-auth-in 0.35s ease-out both;
+  /* As casas do código medem-se pela largura útil do cartão (ver `.panel-otp-field`). */
+  container-type: inline-size;
+}
+
+/* Seis casas + cinco intervalos + folga do meio (6 × var(--space-2)) cabem no cartão a 360 px. */
+.panel-auth-card .panel-otp-field {
+  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch), calc((100cqi - 48px) / 6));
+}
+
+@keyframes panel-auth-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.panel-auth-copy .panel-auth-step {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+/* Abertura em tela cheia (`AppLoading`): marca no lugar da entrada, barra e frase. */
+.panel-auth-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.panel-auth-progress {
+  width: 176px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-divider);
+  overflow: hidden;
+}
+
+.panel-auth-progress-bar {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary-base);
+  animation: panel-auth-progress 1.3s ease-in-out infinite;
+}
+
+@keyframes panel-auth-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(270%);
+  }
+}
+
+.panel-auth-loading-label {
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.panel-auth-brand--breathe {
+  animation: panel-auth-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes panel-auth-breathe {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-auth-orb,
+  .panel-auth-dots,
+  .panel-auth-card,
+  .panel-auth-brand--breathe {
+    animation: none;
+  }
+
+  /* A barra fica parada a meio: continua a dizer «a carregar» sem se mexer. */
+  .panel-auth-progress-bar {
+    animation: none;
+    transform: translateX(75%);
+  }
 }
 
 .panel-auth-stack {
@@ -1182,18 +1406,8 @@ button.panel-auth-inline-link {
     color: var(--color-text-secondary);
   }
 
-  .panel-auth-atmosphere {
-    background:
-      radial-gradient(
-        88% 46% at 50% 42%,
-        var(--color-primary-tint) 0%,
-        transparent 68%
-      ),
-      radial-gradient(
-        70% 36% at 50% 100%,
-        var(--color-surface-sunken) 0%,
-        transparent 62%
-      );
+  .panel-auth-dots {
+    background-size: 24px 24px;
   }
 }
 
@@ -1204,6 +1418,15 @@ button.panel-auth-inline-link {
 
   .panel-auth-brand .brand-horizontal {
     height: 56px;
+  }
+
+  .panel-auth-card {
+    padding: var(--space-8);
+  }
+
+  /* No desktop há largura: casas do código maiores, como no cartão do mock. */
+  .panel-auth-card .panel-otp-field {
+    --panel-otp-digit: min(48px, calc((100cqi - 48px) / 6));
   }
 }
 
@@ -1256,7 +1479,9 @@ button.panel-auth-inline-link {
 
 .panel-otp-cell[data-active] {
   border-color: var(--color-primary-base);
-  box-shadow: 0 0 0 var(--size-focus-ring-width) var(--color-primary-tint);
+  box-shadow:
+    inset 0 0 0 var(--size-border-width) var(--color-primary-base),
+    0 0 0 4px color-mix(in srgb, var(--color-primary-base) 16%, transparent);
 }
 
 .panel-otp-field[data-invalid] .panel-otp-cell:not([data-active]) {
@@ -9704,6 +9929,29 @@ button.panel-auth-inline-link {
   color: #1e4c86;
 }
 
+/* Tema escuro (DEC-098): as mesmas duas cores em tinta clara sobre fundo escuro. */
+:root[data-theme='dark'] .vc-pill[data-audience='feminino'] {
+  background: #3a1a2a;
+  color: #f2a7c3;
+}
+
+:root[data-theme='dark'] .vc-pill[data-audience='masculino'] {
+  background: #1b2b4a;
+  color: #9db9f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .vc-pill[data-audience='feminino'] {
+    background: #3a1a2a;
+    color: #f2a7c3;
+  }
+
+  :root:not([data-theme='light']) .vc-pill[data-audience='masculino'] {
+    background: #1b2b4a;
+    color: #9db9f0;
+  }
+}
+
 .vc-edit {
   display: flex;
   flex-direction: column;
@@ -10273,8 +10521,6 @@ button.panel-auth-inline-link {
    Fundo com textura própria, bolhas sem borda com sombra fina e cauda na primeira de cada
    grupo, hora em linha no fim do texto, compositor em barra flutuante sobre o fundo. */
 .inbox-thread {
-  --chat-wall: #efeae2;
-  --chat-doodles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168' viewBox='0 0 168 168'%3E%3Cg fill='none' stroke='%234A4130' stroke-opacity='.085' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 10c1.2 7.5 5 11.3 12.5 12.5C31 23.7 27.2 27.5 26 35c-1.2-7.5-5-11.3-12.5-12.5C21 21.3 24.8 17.5 26 10z'/%3E%3Cpath d='M84 46c0-15 10-24 27-24 0 17-9 27-24 27zM84 46l15-13'/%3E%3Cpath d='M144 102c-8-6-14-10.5-14-16.5a6.5 6.5 0 0 1 14-3 6.5 6.5 0 0 1 14 3c0 6-6 10.5-14 16.5z'/%3E%3Crect x='14' y='80' width='28' height='25' rx='4'/%3E%3Cpath d='M14 89h28M21 76v7M35 76v7M22 97h4'/%3E%3Cpath d='M78 104c6.5 8.5 9.5 13.5 9.5 18a9.5 9.5 0 0 1-19 0c0-4.5 3-9.5 9.5-18z'/%3E%3Ccircle cx='124' cy='146' r='3.5'/%3E%3Ccircle cx='124' cy='137' r='5'/%3E%3Ccircle cx='132.5' cy='146' r='5'/%3E%3Ccircle cx='124' cy='155' r='5'/%3E%3Ccircle cx='115.5' cy='146' r='5'/%3E%3Ccircle cx='62' cy='70' r='3'/%3E%3Ccircle cx='150' cy='30' r='2'/%3E%3Ccircle cx='34' cy='140' r='2'/%3E%3Cpath d='M126 50l6 6M132 50l-6 6M40 150c4-6 10-6 14 0s10 6 14 0M100 74h18v10a9 9 0 0 1-18 0zM118 77h3a3 3 0 0 1 0 6h-3'/%3E%3C/g%3E%3C/svg%3E");
   --chat-in: var(--color-surface-card);
   --chat-out: var(--color-primary-tint);
   --chat-tick: #2a7fbf;
@@ -10284,8 +10530,6 @@ button.panel-auth-inline-link {
 }
 
 :root[data-theme='dark'] .inbox-thread {
-  --chat-wall: #0b1413;
-  --chat-doodles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168' viewBox='0 0 168 168'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='.05' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 10c1.2 7.5 5 11.3 12.5 12.5C31 23.7 27.2 27.5 26 35c-1.2-7.5-5-11.3-12.5-12.5C21 21.3 24.8 17.5 26 10z'/%3E%3Cpath d='M84 46c0-15 10-24 27-24 0 17-9 27-24 27zM84 46l15-13'/%3E%3Cpath d='M144 102c-8-6-14-10.5-14-16.5a6.5 6.5 0 0 1 14-3 6.5 6.5 0 0 1 14 3c0 6-6 10.5-14 16.5z'/%3E%3Crect x='14' y='80' width='28' height='25' rx='4'/%3E%3Cpath d='M14 89h28M21 76v7M35 76v7M22 97h4'/%3E%3Cpath d='M78 104c6.5 8.5 9.5 13.5 9.5 18a9.5 9.5 0 0 1-19 0c0-4.5 3-9.5 9.5-18z'/%3E%3Ccircle cx='124' cy='146' r='3.5'/%3E%3Ccircle cx='124' cy='137' r='5'/%3E%3Ccircle cx='132.5' cy='146' r='5'/%3E%3Ccircle cx='124' cy='155' r='5'/%3E%3Ccircle cx='115.5' cy='146' r='5'/%3E%3Ccircle cx='62' cy='70' r='3'/%3E%3Ccircle cx='150' cy='30' r='2'/%3E%3Ccircle cx='34' cy='140' r='2'/%3E%3Cpath d='M126 50l6 6M132 50l-6 6M40 150c4-6 10-6 14 0s10 6 14 0M100 74h18v10a9 9 0 0 1-18 0zM118 77h3a3 3 0 0 1 0 6h-3'/%3E%3C/g%3E%3C/svg%3E");
   --chat-out: var(--color-primary-tint);
   --chat-tick: #6cc4f0;
   --chat-shadow: rgba(0, 0, 0, 0.4);
@@ -10293,8 +10537,6 @@ button.panel-auth-inline-link {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .inbox-thread {
-    --chat-wall: #0b1413;
-    --chat-doodles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168' viewBox='0 0 168 168'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='.05' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 10c1.2 7.5 5 11.3 12.5 12.5C31 23.7 27.2 27.5 26 35c-1.2-7.5-5-11.3-12.5-12.5C21 21.3 24.8 17.5 26 10z'/%3E%3Cpath d='M84 46c0-15 10-24 27-24 0 17-9 27-24 27zM84 46l15-13'/%3E%3Cpath d='M144 102c-8-6-14-10.5-14-16.5a6.5 6.5 0 0 1 14-3 6.5 6.5 0 0 1 14 3c0 6-6 10.5-14 16.5z'/%3E%3Crect x='14' y='80' width='28' height='25' rx='4'/%3E%3Cpath d='M14 89h28M21 76v7M35 76v7M22 97h4'/%3E%3Cpath d='M78 104c6.5 8.5 9.5 13.5 9.5 18a9.5 9.5 0 0 1-19 0c0-4.5 3-9.5 9.5-18z'/%3E%3Ccircle cx='124' cy='146' r='3.5'/%3E%3Ccircle cx='124' cy='137' r='5'/%3E%3Ccircle cx='132.5' cy='146' r='5'/%3E%3Ccircle cx='124' cy='155' r='5'/%3E%3Ccircle cx='115.5' cy='146' r='5'/%3E%3Ccircle cx='62' cy='70' r='3'/%3E%3Ccircle cx='150' cy='30' r='2'/%3E%3Ccircle cx='34' cy='140' r='2'/%3E%3Cpath d='M126 50l6 6M132 50l-6 6M40 150c4-6 10-6 14 0s10 6 14 0M100 74h18v10a9 9 0 0 1-18 0zM118 77h3a3 3 0 0 1 0 6h-3'/%3E%3C/g%3E%3C/svg%3E");
     --chat-out: var(--color-primary-tint);
     --chat-tick: #6cc4f0;
     --chat-shadow: rgba(0, 0, 0, 0.4);
