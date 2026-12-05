@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda — linha do dia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:12px 16px 10px">
+<div style="display:flex;align-items:center;gap:8px">
+<div style="flex:1">
+<h1 style="margin:0;font-size: 18px;font-weight:600">Quinta, 12 nov</h1>
+<div style="font-size: 13px;color:#544364">Gi · 3 marcações · 7 h 20 livres <span role="img" aria-label="Ao vivo" style="display:inline-block;width:8px;height:8px;border-radius: 999px;background:#1F7A4D;margin-left:4px"></span></div>
+</div>
+<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius: 8px;padding:3px">
+<button aria-pressed="true" style="height:32px;padding:0 12px;border:0;border-radius: 6px;background:#FFFFFF;font-size: 13px;font-weight:600;color:#211339">Dia</button>
+<button aria-pressed="false" style="height:32px;padding:0 12px;border:0;border-radius: 6px;background:none;font-size: 13px;color:#544364">Semana</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:10px;text-align:center">
+<button style="border:0;background:none;padding:4px 0;color:#544364;font-size: 11px">seg<div style="font-size: 14px;color:#211339;margin-top:2px">9</div></button>
+<button style="border:0;background:none;padding:4px 0;color:#544364;font-size: 11px">ter<div style="font-size: 14px;color:#211339;margin-top:2px">10</div></button>
+<button style="border:0;background:none;padding:4px 0;color:#544364;font-size: 11px">qua<div style="font-size: 14px;color:#211339;margin-top:2px">11</div></button>
+<button aria-current="date" style="border:0;background:#5C32C9;border-radius: 12px;padding:4px 0;color:#FFFFFF;font-size: 11px">qui<div style="font-size: 14px;font-weight:600;margin-top:2px">12</div></button>
+<button style="border:0;background:none;padding:4px 0;color:#544364;font-size: 11px">sex<div style="font-size: 14px;color:#211339;margin-top:2px">13</div></button>
+<button style="border:0;background:none;padding:4px 0;color:#544364;font-size: 11px">sáb<div style="font-size: 14px;color:#211339;margin-top:2px">14</div></button>
+<button style="border:0;background:none;padding:4px 0;color:#6A5A7A;font-size: 11px">dom<div style="font-size: 14px;color:#6A5A7A;margin-top:2px">—</div></button>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button style="height:32px;padding:0 12px;border:1px solid #DFD5EF;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px">Todas · 4</button>
+<button aria-pressed="true" style="height:32px;padding:0 12px;border:0;border-radius: 999px;background:#211339;color:#FFFFFF;font-size: 13px;font-weight:500">Gi · 3</button>
+<button style="height:32px;padding:0 12px;border:1px solid #DFD5EF;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px">Paulo · 1</button>
+<button style="height:32px;padding:0 12px;border:1px solid #DFD5EF;border-radius: 999px;background:#FFFFFF;color:#211339;font-size: 13px">Samuel · 0</button>
+</div>
+</header>
+
+<div style="flex:1;overflow:hidden;padding:12px 16px 0;display:flex;flex-direction:column;gap:8px">
+
+<div style="display:flex;gap:10px"><div style="width:44px;font-size: 13px;color:#544364;padding-top:10px">09:00</div>
+<div style="flex:1;border:1px solid #C6EBD3;background:#E3F5E8;border-radius: 12px;padding:8px 12px"><div style="display:flex;justify-content:space-between"><strong style="font-size: 14px;font-weight:600">Marina Alves</strong><span style="font-size: 11px;color:#1B6F45;font-weight:600">Concluído</span></div><div style="font-size: 13px;color:#544364">Depilação · até 10:00 · Sala 1 · Gi</div></div></div>
+
+<div style="display:flex;gap:10px"><div style="width:44px;font-size: 13px;color:#544364;padding-top:10px">10:00</div>
+<div style="flex:1;border:1px solid #DFD5EF;background:#FFFFFF;border-radius: 12px;padding:8px 12px;border-left:4px solid #5C32C9"><div style="display:flex;justify-content:space-between"><strong style="font-size: 14px;font-weight:600">Carla Mendes</strong><span style="font-size: 11px;color:#4C259E;font-weight:600">Agora</span></div><div style="font-size: 13px;color:#544364">Limpeza de pele · até 11:00 · Sala 2 · Gi</div></div></div>
+
+<div style="display:flex;align-items:center;gap:6px;margin-left:54px"><span style="width:8px;height:8px;border-radius:50%;background:#B42318"></span><span style="flex:1;height:2px;background:#B42318"></span><span style="font-size: 11px;font-weight:600;color:#B42318">10:24</span></div>
+
+<div style="display:flex;gap:10px"><div style="width:44px;font-size: 13px;color:#6A5A7A;padding-top:12px">11:00</div>
+<button style="flex:1;text-align:left;border:1px dashed #8E7FA8;background:none;border-radius: 12px;padding:12px;font-size: 13px;color:#544364;min-height:48px;display:flex;justify-content:space-between;align-items:center">Livre 11:00–13:00 · 2 h<span style="color:#5C32C9;font-weight:600">+ Marcar</span></button></div>
+
+<div style="display:flex;gap:10px"><div style="width:44px;font-size: 13px;color:#544364;padding-top:10px">13:00</div>
+<div style="flex:1;border:1px solid #DFD5EF;background:#FFFFFF;border-radius: 12px;padding:8px 12px"><div style="display:flex;justify-content:space-between"><strong style="font-size: 14px;font-weight:600">Juliana Prado</strong><span style="font-size: 11px;color:#6E4200;background:#FCEBCB;border-radius: 999px;padding:1px 8px;font-weight:600">Aguarda Pix</span></div><div style="font-size: 13px;color:#544364">Depilação · até 13:40 · Sala 1 · Gi</div></div></div>
+
+<div style="display:flex;gap:10px"><div style="width:44px;font-size: 13px;color:#6A5A7A;padding-top:12px">13:40</div>
+<button style="flex:1;text-align:left;border:1px dashed #8E7FA8;background:none;border-radius: 12px;padding:12px;font-size: 13px;color:#544364;min-height:48px;display:flex;justify-content:space-between;align-items:center">Livre 13:40–19:00 · 5 h 20<span style="color:#5C32C9;font-weight:600">+ Marcar</span></button></div>
+
+<p style="margin:4px 0 0 54px;font-size: 13px;color:#6A5A7A;line-height:1.4">Os horários livres só aparecem com uma profissional escolhida. Em «Todas» ficam só as marcações.</p>
+</div>
+
+<div style="padding:10px 16px;background:#FBF9FF">
+<button style="width:100%;height:48px;border:2px solid #211339;border-radius: 12px;background:#D5FF55;color:#211339;font-size: 14px;font-weight:600">+ Marcar com Gi</button>
+</div>
+
+<nav aria-label="Principal" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #DFD5EF;padding:6px 0 10px">
+<a href="ConversasTriagem.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#544364;font-size: 11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Conversas</a>
+<a href="ConversasTriagem.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#544364;font-size: 11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg>Acompanhar</a>
+<a href="AgendaLinhaDoDia.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#5C32C9;font-weight:600;font-size: 11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Agenda</a>
+<a href="ConversasTriagem.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#544364;font-size: 11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg>Clientes</a>
+<a href="ClinicaProgresso.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#544364;font-size: 11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>Clínica</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

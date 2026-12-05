@@ -700,6 +700,42 @@
       "title": "M-84 Assistente: Proteções (Confirmado DEC-217)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ConversasTriagem.dc.html": {
+      "x": 0,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-85 Conversas: triagem e espera em âmbar após 15 min (DEC-230; resto Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversaContexto.dc.html": {
+      "x": 470,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-86 Conversa: faixa de contexto e Remarcar por ela (DEC-230; resto Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AgendaLinhaDoDia.dc.html": {
+      "x": 940,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-87 Agenda: livres só com uma profissional e linha agora (DEC-230; resto Proposto)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ClinicaProgresso.dc.html": {
+      "x": 1410,
+      "y": 19984,
+      "w": 390,
+      "h": 844,
+      "title": "M-88 Clínica: progresso da configuração (Proposto)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -778,7 +814,11 @@
     "ServicoTopo.dc.html",
     "ServicoOpcoesAgrupadas.dc.html",
     "ServicoEditarOpcao.dc.html",
-    "AssistenteProtecoes.dc.html"
+    "AssistenteProtecoes.dc.html",
+    "ConversasTriagem.dc.html",
+    "ConversaContexto.dc.html",
+    "AgendaLinhaDoDia.dc.html",
+    "ClinicaProgresso.dc.html"
   ],
   "notes": {
     "row1": {
@@ -864,6 +904,13 @@
       "text": "Clínica: menos carga cognitiva (Proposto, 31/10/2026)",
       "kind": "title1",
       "maxW": 1330
+    },
+    "row13": {
+      "x": 0,
+      "y": 19684,
+      "text": "Melhorias de UI/UX do painel (05/12/2026; DEC-230 Confirmado, resto Proposto)",
+      "kind": "title1",
+      "maxW": 1800
     }
   },
   "designSystems": []
