@@ -377,6 +377,7 @@ Os requisitos abaixo estão categorizados como **MVP candidato** (ou **MVP inter
 | REQ-118 | MVP | Login da profissional: vê o dia inteiro da agenda, com o primeiro nome da cliente (DEC-204). |
 | REQ-119 | MVP | Marcar chegada / não veio no compromisso (DEC-205). |
 | REQ-120 | MVP | Profissional bloqueia o próprio horário (DEC-206). |
+| REQ-121 | MVP (desligado por defeito) | Confirmação de presença pelo WhatsApp (DEC-234): com a função ligada pela responsável, cada compromisso futuro confirmado com conversa recebe uma pergunta com «Confirmo presença» e «Remarcar ou cancelar», enviada em max(prazo de cancelar − tempo para responder, marcação + 24 h), entre 8h e 20h; não se pergunta se sobrarem menos de 4 h até ao prazo. A resposta só é registada; sem resposta, o horário mantém-se e a agenda mostra «Sem resposta». Estado visível em TEL-04 e TEL-06; a equipe regista confirmação por outro meio ou pergunta de novo. Dados no SQLite da clínica; evento em tempo real `appointment.presence_updated` só para membros da clínica. Aceite: AC-102. |
 | REQ-104–110 | MVP interno | Interface da Platform Admin (DEC-192): acesso, clínicas, estado, suporte, saúde, visão geral e qualidade da IA. Detalhe e aceite em [platform-admin.md](platform-admin.md#5-requisitos). |
 | REQ-070 | MVP | Suporte e piloto dependem de diagnóstico de falhas sem expor dados pessoais. |
 | REQ-071 | MVP | Retenção e exclusão de dados pessoais são condição para usar dados reais (DEC-011). Mensagem nova após exclusão abre contacto limpo (DEC-099). |

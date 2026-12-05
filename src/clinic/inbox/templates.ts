@@ -69,6 +69,21 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly Omit<
     pricingCategory: 'utility',
     pricingNote: 'Consultar tabela vigente Meta (categoria utility) — sem preço fixo no Tredane.',
   },
+  {
+    /**
+     * DEC-234: confirmação de presença fora da janela de 24 h. Na Meta o modelo leva dois
+     * botões de resposta rápida: «Confirmo presença» e «Remarcar ou cancelar» (GATE-10).
+     */
+    name: 'tredane_confirmacao_presenca',
+    language: 'pt_BR',
+    status: 'approved',
+    category: 'UTILITY',
+    bodyPreview:
+      'Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está chegando. Serviço: {{servico}}. Quando: {{data_hora}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{prazo}}.',
+    paramKeys: ['nome_contato', 'nome_clinica', 'servico', 'data_hora', 'prazo'],
+    pricingCategory: 'utility',
+    pricingNote: 'Consultar tabela vigente Meta (categoria utility) — sem preço fixo no Tredane.',
+  },
 ]
 
 type TplSql = {

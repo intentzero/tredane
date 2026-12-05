@@ -81,9 +81,19 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Estado:** Em aberto · **Aprovação Meta:** Pendente (categoria e aceitação de botão URL dinâmico por confirmar) · **Gate:** GATE-10. Sem aprovação, a janela fechada continua a ser handoff, sem template inventado (DEC-040(d)). Domínio da página em aberto.
 
+## TMPL-06 — Confirmação de presença (DEC-234 / REQ-121) — **Em aberto**
+
+**Objetivo:** com a janela de 24 h fechada, perguntar se a cliente vem ao horário marcado. Dentro da janela usa-se `interactive` com dois botões de resposta, sem template.
+
+**Nome no catálogo:** `tredane_confirmacao_presenca` (pt_BR, UTILITY).
+
+**Texto proposto:** «Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está chegando. Serviço: {{servico}}. Quando: {{data_hora}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{prazo}}.» Dois botões de resposta rápida: «Confirmo presença» e «Remarcar ou cancelar». O texto dos botões na Meta tem de ser exatamente este: a resposta é reconhecida pelo texto do botão.
+
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético o modelo consta como aprovado; em produção, sem aprovação real, o envio fora da janela falha e a agenda mostra «Não foi entregue». A função fica desligada por defeito em cada clínica.
+
 ## Fora deste recorte
 
-- Lembrete automático de consulta (**posterior**, Q-UX-06).
+- Lembrete automático de consulta sem pergunta (**posterior**, Q-UX-06). A confirmação de presença (TMPL-06, DEC-234) é a exceção Confirmada.
 - Modelos de marketing em massa (**Fora do MVP**).
 - Envio autónomo pela IA (**Fora do MVP**; DEC-006/040).
 

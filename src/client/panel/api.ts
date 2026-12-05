@@ -1228,6 +1228,58 @@ export function createPanelApi(getToken: TokenGetter) {
       }
     },
 
+    /** DEC-234: a equipe regista a confirmação por outro meio ou pergunta de novo. */
+    async setAppointmentPresence(
+      tenantId: string,
+      appointmentId: string,
+      action: 'confirm' | 'reask',
+      opts?: FetchOpts,
+    ): Promise<{ appointmentId: string; presence: AppointmentPresence | null }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/appointments/${encodeURIComponent(appointmentId)}/presence`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action }),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { appointmentId: string; presence: AppointmentPresence | null }
+    },
+
+    /** DEC-234: configuração da confirmação de presença (só responsável). */
+    async getClinicPresence(tenantId: string, opts?: FetchOpts): Promise<ClinicPresenceSettings> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/config/presence`,
+        { method: 'GET' },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as ClinicPresenceSettings
+    },
+
+    async patchClinicPresence(
+      tenantId: string,
+      body: { enabled?: boolean; responseMinutes?: number },
+      opts?: FetchOpts,
+    ): Promise<ClinicPresenceSettings> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/config/presence`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as ClinicPresenceSettings
+    },
+
     async listAppointmentReasons(
       tenantId: string,
       opts?: FetchOpts,
@@ -3366,6 +3418,38 @@ export type AgendaAppointmentItem = {
   bookedByAi?: boolean
   /** DEC-205: chegou / não veio. */
   attendance?: 'arrived' | 'no_show' | null
+  /** DEC-234: confirmação de presença pelo WhatsApp. */
+  presence?: AppointmentPresence | null
+}
+
+/** DEC-234 / REQ-121: estado da confirmação de presença de um compromisso. */
+export type AppointmentPresence = {
+  state: 'scheduled' | 'asked' | 'confirmed' | 'no_reply' | 'undelivered' | 'skipped'
+  skipReason:
+    | 'recent'
+    | 'disabled'
+    | 'no_conversation'
+    | 'blocked'
+    | 'late'
+    | 'no_template'
+    | 'send_failed'
+    | null
+  bookedAt: number | null
+  askAt: number | null
+  deadlineAt: number | null
+  askedAt: number | null
+  answeredAt: number | null
+  confirmedBy: 'client' | 'team' | null
+  delivery: 'sent' | 'delivered' | 'read' | 'failed' | null
+}
+
+export type ClinicPresenceSettings = {
+  enabled: boolean
+  /** Tempo que a cliente tem para responder antes do prazo de cancelar (720, 1440 ou 2880). */
+  responseMinutes: number
+  /** Prazo de cancelar em vigor (janela do sinal; sem sinal, 24 h). */
+  cancelWindowMinutes: number
+  cancelWindowSource: 'signal' | 'default'
 }
 
 export type AgendaInterval = { startsAt: number; endsAt: number }
@@ -3461,6 +3545,8 @@ export type AppointmentDetailResponse = {
   cancelledBy: string | null
   cancelledAt: number | null
   createdAt: number
+  /** DEC-234: confirmação de presença pelo WhatsApp. */
+  presence?: AppointmentPresence | null
   events: Array<{
     id: string
     operation: 'confirmed' | 'cancelled' | 'rescheduled'

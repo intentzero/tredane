@@ -16,6 +16,7 @@ import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, formatLongDate, formatSlotTime } from './format'
 import { friendlyError } from '../../copy/errors'
+import { PresenceSection } from './PresenceSection'
 
 type Props = {
   tenantId: string
@@ -96,6 +97,21 @@ export function CompromissoScreen({
   useEffect(() => {
     void load()
   }, [load])
+
+  // DEC-234: a resposta da cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
+  // tem WebSocket (a grade consulta a cada 15 s); a presença segue o mesmo ritmo.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      void api
+        .getAppointment(tenantId, appointmentId, { generation, expectGeneration: () => generation })
+        .then((d) => setDetail((cur) => (cur ? { ...cur, presence: d.presence } : cur)))
+        .catch(() => {
+          /* a próxima leitura corrige */
+        })
+    }, 15_000)
+    return () => clearInterval(id)
+  }, [api, tenantId, appointmentId, generation])
 
   if (!detail && !error) return <LoadingState label="Carregando compromisso…" />
   if (error && !detail) {
@@ -363,6 +379,24 @@ export function CompromissoScreen({
             </div>
           ) : null}
         </dl>
+
+        {mode === 'view' ? (
+          <PresenceSection
+            tenantId={tenantId}
+            appointmentId={appointmentId}
+            api={api}
+            generation={generation}
+            presence={detail.presence}
+            startsAt={detail.startsAt}
+            hasConversation={detail.conversationId != null}
+            timezone={timezone}
+            canAct={canChange}
+            onChanged={(presence) => {
+              setDetail((d) => (d ? { ...d, presence } : d))
+              onChanged?.()
+            }}
+          />
+        ) : null}
 
         {paidSignal ? (
           <div className="inbox-notice" role="status" style={{ margin: '0 16px' }}>

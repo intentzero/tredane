@@ -202,6 +202,18 @@ import {
 import { handleReviewFlagAckButtonClick } from '../clinic/followup/review-ack'
 import { nextOpenAppointmentEndAt, sweepEndedAppointments } from '../clinic/pipeline/appointment-stage'
 import {
+  PRESENCE_CHANGE_BODY,
+  getPresenceSettingsOp,
+  handlePresenceButtonClick,
+  nextPresenceWakeAt,
+  setPresenceByTeamOp,
+  sweepPresence,
+  syncPresencePlans,
+  updatePresenceSettingsOp,
+  type TeamPresenceInput,
+  type UpdatePresenceSettingsInput,
+} from '../clinic/followup/presence'
+import {
   handlePostBookingButtonClick,
   handlePriceFollowupButtonClick,
   parsePostBookingButtonId,
@@ -1592,6 +1604,41 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
       return { handled: true, action: 'web_link' as const }
     }
+    // DEC-234: confirmação de presença. «Confirmo presença» só regista a resposta;
+    // «Remarcar ou cancelar» (ou um horário que já não existe) recebe o link da página.
+    const presenceTap = handlePresenceButtonClick(
+      this.#db,
+      {
+        tenantId: caller.tenantId,
+        conversationId,
+        buttonId: input.buttonId,
+        providerEventKey: input.providerEventKey,
+      },
+      this.#clock,
+    )
+    if (presenceTap.handled) {
+      const outbox = [...presenceTap.outbox]
+      if (presenceTap.action === 'change') {
+        outbox.push(
+          ...(await this.#offerWebLinkInChat(
+            caller,
+            conversationId,
+            'home',
+            input.providerEventKey,
+            null,
+            { body: PRESENCE_CHANGE_BODY },
+          )),
+        )
+      }
+      if (outbox.length > 0) {
+        await this.#fanoutOutboxes(caller, outbox, true)
+        await this.#drain(caller)
+      }
+      if (presenceTap.action === 'confirmed' && presenceTap.appointmentId) {
+        await this.#emitPresenceUpdated(caller, [presenceTap.appointmentId])
+      }
+      return { handled: true, action: presenceTap.action }
+    }
     // Follow-ups que não dependem do funil: ack de revisão, idle, pós-preço e pós-agendamento.
     // «Continuar», «Abrir agenda» (pós-agendamento) e «Marcar outro» (pós-preço) → link; «Terminar» mantém-se.
     const followups = [
@@ -1817,6 +1864,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const needsPersonIds = new Set<string>()
     /** Terminar / Devolver à IA / timeout_resume — cancelar alarme DEC-155 órfão. */
     let handoffTimeoutCleared = false
+    /** DEC-234: marcar, remarcar ou cancelar muda o plano da confirmação de presença. */
+    let appointmentChanged = false
     const appointmentConfirmed: Array<{
       appointmentId: string
       conversationId: string | null
@@ -1845,6 +1894,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       }
       if (ob.type === 'conversation.ai_pause' && payload.aiReplyPaused === false) {
         handoffTimeoutCleared = true
+      }
+      if (ob.type.startsWith('appointment.') && ob.type !== 'appointment.presence_updated') {
+        appointmentChanged = true
       }
       // DEC-173: push quando o compromisso fica confirmado.
       if (ob.type === 'appointment.confirmed' && typeof payload.appointmentId === 'string') {
@@ -1889,6 +1941,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     for (const apt of appointmentConfirmed) {
       await this.#maybePushAppointmentConfirmed(caller.tenantId, apt)
     }
+    if (appointmentChanged) await this.#syncPresence(caller)
     // DEC-156: escalada aos 5 min — agendar o wake em `alert_after_at`
     // (não esperar só o timeout de 30 min / DEC-155).
     if (needsPersonIds.size > 0) {
@@ -1901,6 +1954,67 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
     }
     return { eventSeq, fanout: fanoutResult }
+  }
+
+  /** DEC-234: avisa a agenda de que a presença de um compromisso mudou. */
+  async #emitPresenceUpdated(caller: ClinicCaller, appointmentIds: readonly string[]): Promise<void> {
+    for (const appointmentId of appointmentIds) {
+      await this.#fanoutConfigEvent(caller, 'appointment.presence_updated', 'appointment', appointmentId, {
+        appointmentId,
+      })
+    }
+  }
+
+  /**
+   * DEC-234: refaz os planos de presença e garante que o alarme acorda na próxima hora de
+   * envio ou no próximo prazo. Best-effort: nunca falha a operação que o chamou.
+   */
+  async #syncPresence(caller: ClinicCaller): Promise<void> {
+    try {
+      // Na demo o plano é calculado (agenda e laboratório mostram o estado), mas o alarme
+      // nunca é armado (#scheduleAlarmNoLaterThan): a pergunta só sai por «Perguntar de novo».
+      const changed = syncPresencePlans(this.#db, caller.tenantId, this.#clock)
+      await this.#emitPresenceUpdated(caller, changed)
+      const next = nextPresenceWakeAt(this.#db, caller.tenantId, this.#clock.nowMs())
+      if (next != null) await this.#scheduleAlarmNoLaterThan(next + 500)
+    } catch {
+      /* best-effort DEC-234 */
+    }
+  }
+
+  async getClinicPresenceSettings(caller: ClinicCaller) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return getPresenceSettingsOp(this.#db, caller, this.#clock)
+  }
+
+  async updateClinicPresenceSettings(caller: ClinicCaller, input: UpdatePresenceSettingsInput) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const settings = updatePresenceSettingsOp(this.#db, caller, input, this.#clock)
+    await this.#fanoutConfigEvent(caller, 'config.presence_updated', 'clinic_settings', '1', {
+      enabled: settings.enabled,
+      responseMinutes: settings.responseMinutes,
+    })
+    await this.#syncPresence(caller)
+    return settings
+  }
+
+  /** DEC-234: a equipe regista que a cliente confirmou por outro meio, ou pergunta de novo. */
+  async setClinicAppointmentPresence(caller: ClinicCaller, input: TeamPresenceInput) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = setPresenceByTeamOp(this.#db, caller, input, this.#clock, {
+      clinicName: await this.#clinicName(caller.tenantId),
+    })
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
+    await this.#emitPresenceUpdated(caller, [result.appointmentId])
+    const next = nextPresenceWakeAt(this.#db, caller.tenantId, this.#clock.nowMs())
+    if (next != null) await this.#scheduleAlarmNoLaterThan(next + 500)
+    return { appointmentId: result.appointmentId, presence: result.presence }
   }
 
   /**
@@ -2578,6 +2692,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     if (alert != null) times.push(alert + 500)
     const apt = nextOpenAppointmentEndAt(this.#db, tenantId, this.#clock.nowMs())
     if (apt != null) times.push(apt + 500)
+    const presence = nextPresenceWakeAt(this.#db, tenantId, this.#clock.nowMs())
+    if (presence != null) times.push(presence + 500)
     const draft = clinicAi.nextAutoDraftDueAt(this.#db, tenantId)
     if (draft != null) times.push(draft)
     try {
@@ -4928,6 +5044,20 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         /* best-effort DEC-094 */
       }
       timer.addPhase('alarm_appointment_sweep', this.#clock.nowMs() - phase)
+      phase = this.#clock.nowMs()
+      try {
+        // DEC-234: perguntas de presença vencidas e prazos sem resposta.
+        const presence = sweepPresence(this.#db, meta.tenantId, this.#clock, {
+          clinicName: await this.#clinicName(meta.tenantId),
+        })
+        if (presence.outbox.length > 0) await this.#fanoutOutboxes(caller, presence.outbox, true)
+        await this.#emitPresenceUpdated(caller, presence.changed)
+        const nextPresence = nextPresenceWakeAt(this.#db, meta.tenantId, this.#clock.nowMs())
+        if (nextPresence != null) await this.#scheduleAlarmNoLaterThan(nextPresence + 500)
+      } catch {
+        /* best-effort DEC-234 */
+      }
+      timer.addPhase('alarm_presence', this.#clock.nowMs() - phase)
       phase = this.#clock.nowMs()
       const nextSweep = await this.#sweepStuckOutbound(caller)
       timer.addPhase('alarm_stuck_outbound', this.#clock.nowMs() - phase)
