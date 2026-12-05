@@ -21,7 +21,7 @@ button,input{font-family:inherit}
   <section role="dialog" aria-modal="true" aria-labelledby="folga-h" style="position: absolute; left: 0; right: 0; bottom: 0; top: 40px; background: #FFFFFF; border-radius: 20px 20px 0 0; display: flex; flex-direction: column">
     <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 4px; background: #CFC4E2; margin: 8px auto 0"></div>
     <header style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 4px 20px">
-      <h2 id="folga-h" style="margin: 0; flex: 1; font-size: 16px; font-weight: 600">Folga ou fechamento</h2>
+      <h2 id="folga-h" style="margin: 0; flex: 1; font-size: 16px; line-height: 22px; font-weight: 600">Folga ou fechamento</h2>
       <a href="HorarioNovaFolga.dc.html" aria-label="Fechar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #544364">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
       </a>
@@ -29,11 +29,11 @@ button,input{font-family:inherit}
 
     <div style="flex: 1; padding: 8px 20px 20px; position: relative">
       <div style="display: flex; flex-direction: column; gap: 6px">
-        <span id="quem-l" style="font-size: 13px; font-weight: 600; color: #544364">Quem fica fora</span>
+        <span id="quem-l" style="font-size: 13px; line-height: 18px; font-weight: 600; color: #544364">Quem fica fora</span>
         <div style="min-height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 2px solid #5C32C9; border-radius: 8px; background: #FFFFFF">
           <span style="flex: 1; display: flex; flex-wrap: wrap; gap: 6px">
-            <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: #E6F2EA; color: #24603D; font-size: 13px; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #2F7D4F"></span>Lívia</span>
-            <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: #FBEDE3; color: #8A3410; font-size: 13px; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #C2410C"></span>Tiago</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: #E6F2EA; color: #24603D; font-size: 13px; line-height: 18px; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #2F7D4F"></span>Lívia</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: #FBEDE3; color: #8A3410; font-size: 13px; line-height: 18px; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #C2410C"></span>Tiago</span>
           </span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C32C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
         </div>
@@ -49,14 +49,14 @@ button,input{font-family:inherit}
             </span>
             <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: {{o.dot}}; flex: none"></span>
             <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
-              <span style="font-size: 14px; font-weight: 600">{{o.label}}</span>
-              <span style="font-size: 11px; color: #6A5A7A">{{o.hint}}</span>
+              <span style="font-size: 14px; line-height: 20px; font-weight: 600">{{o.label}}</span>
+              <span style="font-size: 12px; line-height: 16px; color: #6A5A7A">{{o.hint}}</span>
             </span>
           </div>
         </sc-for>
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-top: 1px solid #DFD5EF; background: #FBF9FF">
-          <span style="font-size: 13px; color: #544364">2 selecionadas</span>
-          <a href="HorarioNovaFolga.dc.html" style="height: 44px; padding: 0 20px; border-radius: 6px; background: #5C32C9; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Concluir</a>
+          <span style="font-size: 13px; line-height: 18px; color: #544364">2 selecionadas</span>
+          <a href="HorarioNovaFolga.dc.html" style="height: 44px; padding: 0 20px; border-radius: 6px; background: #5C32C9; color: #FFFFFF; font-size: 13px; line-height: 18px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Concluir</a>
         </div>
       </div>
     </div>
