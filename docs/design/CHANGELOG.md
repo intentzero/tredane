@@ -1,10 +1,11 @@
 # Histórico do design
 
-## 05/12/2026 — M-93, M-94 e `desktop/Inicio`: Início, painel do dia (tela inicial **Confirmada**, DEC-238; mocks **Proposto**)
+## 05/12/2026 — M-93 a M-96 e `desktop/Inicio`: Início, painel do dia (tela inicial **Confirmada**, DEC-238; mocks **Proposto**)
 
 - Novos `mobile/Inicio` (M-93, 390×1352), `mobile/InicioTudoEmDia` (M-94) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
 - DEC-238 (Paulo, 05/12/2026): o Início é a tela inicial do painel e a primeira aba; no celular a Clínica passa a um ícone no cabeçalho do Início. A Atendente vê o mesmo Início, sem «A clínica».
-- Nova TEL-14 em `ux-ui.md`, com a origem de cada número: seis já chegam ao painel, quatro pedem uma consulta nova e dois («passadas à equipe», «o que mais perguntaram») não têm registro e saíram dos mocks (DEC-238). A profissional não tem Início e continua a abrir na Agenda (DEC-238). **Em aberto:** estados de carregamento, erro e sem permissão. Não implementado.
+- Nova TEL-14 em `ux-ui.md`, com a origem de cada número: seis já chegam ao painel, quatro pedem uma consulta nova e dois («passadas à equipe», «o que mais perguntaram») não têm registro e saíram dos mocks (DEC-238). A profissional não tem Início e continua a abrir na Agenda (DEC-238). Não implementado.
+- Novos `mobile/InicioCarregando` (M-95) e `mobile/InicioErro` (M-96): esqueletos, erro por bloco com **Tentar de novo** e faixa «Reconectando…»; sem permissão e acesso revogado ficam descritos na TEL-14 (M-08). **Em aberto:** progresso da clínica a configurar no Início.
 
 ## 05/12/2026 — M-09 `Entrar`: e-mail e código redesenhados (**Confirmado**, DEC-237)
 

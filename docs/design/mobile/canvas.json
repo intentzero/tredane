@@ -815,6 +815,22 @@
       "h": 844,
       "title": "M-94 Início: tudo em dia (Proposto)",
       "radius": 32
+    },
+    "InicioCarregando.dc.html": {
+      "x": 940,
+      "y": 23736,
+      "w": 390,
+      "h": 844,
+      "title": "M-95 Início: carregando (Proposto)",
+      "radius": 32
+    },
+    "InicioErro.dc.html": {
+      "x": 1410,
+      "y": 23736,
+      "w": 390,
+      "h": 940,
+      "title": "M-96 Início: erro num bloco e reconexão (Proposto)",
+      "radius": 32
     }
   },
   "order": [
@@ -910,7 +926,9 @@
     "PessoaAbas.dc.html",
     "AgendaFaixasProfissional.dc.html",
     "Inicio.dc.html",
-    "InicioTudoEmDia.dc.html"
+    "InicioTudoEmDia.dc.html",
+    "InicioCarregando.dc.html",
+    "InicioErro.dc.html"
   ],
   "notes": {
     "row1": {
@@ -1023,7 +1041,7 @@
       "y": 23636,
       "text": "Início: painel do dia (TEL-14, Proposto)",
       "kind": "title1",
-      "maxW": 860
+      "maxW": 1800
     }
   },
   "designSystems": []
