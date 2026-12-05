@@ -277,7 +277,8 @@ Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmico
   - as seções claras, o disco lilás de «Feito para equipe» e o convite de Planos ficam parados.
 - **Rolagem.** Só `transform` e `opacity`, sem desfoque nem máscara. Em «Na prática», «Pode confiar» e Piloto o disco sai do fundo da seção e passa a uma camada própria (`.luz`), que recorta só a si mesma; a seção continua sem recortar o conteúdo, como ficou em «Rolagem mais leve». A trama usa a camada `.trama`. O movimento só corre com a seção na tela (`.is-live`; na abertura, sem `.is-away`) e para com `prefers-reduced-motion`.
 - **Conferido no navegador (servidor local, 1440, 820 e 390 px):** sem rolagem horizontal na página nem na tira, nenhum texto das caixas transborda, sem erros no console, animações ativas só na seção visível.
-- **Em aberto:** (1) axe e Lighthouse não foram repetidos (LP-AC-06); repetir antes de publicar. (2) Conferir a rolagem no aparelho onde o Paulo viu o engasgo. (3) O texto alternativo das capturas da abertura não mudou. (4) Não publicado em staging nem em produção.
+- **Em aberto:** (1) axe e Lighthouse não foram repetidos (LP-AC-06); repetir antes de publicar. (2) Conferir a rolagem no aparelho onde o Paulo viu o engasgo. (3) O texto alternativo das capturas da abertura não mudou. (4) Não publicado em produção.
+- **Publicado em staging (05/12/2026):** `staging.tredane.com`, versão do Worker `2e06417a`. Conferido no navegador a 390 e 1440 px: tira e linha do tempo como em local (1.060 e 818 px), sem rolagem horizontal, `noindex` presente, console sem erros, disco animado com a seção na tela.
 
 ## Correções depois da publicação (05/12/2026)
 
