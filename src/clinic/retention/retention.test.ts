@@ -16,6 +16,7 @@ import {
 } from './tenant-purge-local'
 import { listOperationalAudit } from '../audit'
 import { newId } from '../ids'
+import { setActiveCatalogSubject } from '../ai/active-catalog-subject'
 
 describe('retenção — exclusão de contacto', () => {
   it('owner cascade: mensagens sumidas, compromisso anonimizado, tombstone bloqueia replay', () => {
@@ -305,6 +306,41 @@ describe('retenção — exclusão de contacto', () => {
       }
       expect(reopened!.detailJson).toContain(oldContactId)
       expect(reopened!.objectId).toBe(fresh.contact!.id)
+    } finally {
+      close()
+    }
+  })
+
+  it('AC-52: conversa com assunto de catálogo (DEC-223) — exclusão não falha por FOREIGN KEY', () => {
+    // Staging 05/12/2026: «Bronzeamento» grava active_catalog_subjects (FK para conversations)
+    // e o lab_reset falhava com FOREIGN KEY; a exclusão de contacto tinha a mesma lista fixa.
+    const { db, close } = bootClinicDb()
+    try {
+      const clock = systemClock
+      const tenantId = 'clinic-demo-retention-subject'
+      const caller = workerCaller(tenantId, 'user_synth_owner_subject')
+      const ingested = ingestContactMessage(
+        db,
+        caller,
+        { providerEventKey: 'wa:evt:ret-subject-1', waId: '5511999888766', displayName: 'Ana', body: 'Bronzeamento' },
+        clock,
+      )
+      const contactId = ingested.contact!.id
+      const conversationId = ingested.conversation!.id
+      setActiveCatalogSubject(
+        db,
+        tenantId,
+        conversationId,
+        { serviceId: 'svc-bronze', variantIds: [], audienceLine: null, source: 'price' },
+        clock,
+      )
+
+      const deleted = deleteContactOp(db, caller, contactId, clock)
+      expect(deleted.value.deletedConversationCount).toBe(1)
+      expect(getContact(db, tenantId, contactId)).toBeUndefined()
+      expect(
+        db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM active_catalog_subjects WHERE tenant_id = ?`, tenantId)?.n,
+      ).toBe(0)
     } finally {
       close()
     }

@@ -6,6 +6,7 @@ import { writeOperationalAudit } from '../clinic/audit'
 import type { ClinicCaller } from '../clinic/envelopes'
 import { assertValidCaller } from '../clinic/envelopes'
 import { assertClinicSchemaReady } from '../clinic/migrations'
+import { deleteConversationState } from '../clinic/retention/conversation-state'
 import type { ClinicDb } from '../clinic/store'
 import { bindOrAssertTenant } from '../clinic/tenant'
 import type { Clock } from '../db/clock'
@@ -265,12 +266,9 @@ function purgeContact(
     (id) => !isProtectedConversationId(protection, id),
   )
 
+  // IA, sessões e assunto de catálogo: lista partilhada com a exclusão de contacto (AC-52).
   for (const conversationId of conversationIds) {
-    for (const table of ['llm_jobs', 'ai_autodraft_jobs', 'ai_suggestions', 'ai_commands'] as const) {
-      if (tableExists(db, table)) {
-        db.run(`DELETE FROM ${table} WHERE tenant_id = ? AND conversation_id = ?`, tenantId, conversationId)
-      }
-    }
+    deleteConversationState(db, tenantId, conversationId)
   }
 
   if (tableExists(db, 'pending_communications')) {
@@ -364,12 +362,6 @@ function purgeContact(
   }
 
   for (const conversationId of conversationIds) {
-    if (tableExists(db, 'booking_sessions')) {
-      db.run(`DELETE FROM booking_sessions WHERE tenant_id = ? AND conversation_id = ?`, tenantId, conversationId)
-    }
-    if (tableExists(db, 'schedule_sessions')) {
-      db.run(`DELETE FROM schedule_sessions WHERE tenant_id = ? AND conversation_id = ?`, tenantId, conversationId)
-    }
     if (tableExists(db, 'conversations')) {
       db.run(`DELETE FROM conversations WHERE tenant_id = ? AND id = ?`, tenantId, conversationId)
     }

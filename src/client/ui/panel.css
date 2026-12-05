@@ -14807,6 +14807,7 @@ button.panel-auth-inline-link {
 }
 
 /* ── DEC-235 (1): «Quem atende» em faixas no celular ── */
+/* Botões novos levam .panel-root: `.panel-root button { font: inherit }` vence uma classe só. */
 .agenda-lanes {
   display: flex;
   flex-direction: column;
@@ -14818,7 +14819,7 @@ button.panel-auth-inline-link {
   margin: 0;
 }
 
-.agenda-lanes-toggle {
+.panel-root .agenda-lanes-toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -14839,7 +14840,7 @@ button.panel-auth-inline-link {
   transform: rotate(-90deg);
 }
 
-.agenda-lanes-toggle:focus-visible,
+.panel-root .agenda-lanes-toggle:focus-visible,
 .agenda-lane:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
@@ -14959,7 +14960,7 @@ button.panel-auth-inline-link {
 }
 
 /* DEC-235: com mais de 5 profissionais, «Mais N profissionais» abre o resto. */
-.agenda-lanes-more {
+.panel-root .agenda-lanes-more {
   align-self: flex-start;
   min-height: var(--size-touch);
   margin-top: var(--space-1);
@@ -14973,13 +14974,13 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.agenda-lanes-more:focus-visible {
+.panel-root .agenda-lanes-more:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
 
 /* ── DEC-235 (2): livres na grade do desktop ── */
-.agenda-grid-free {
+.panel-root .agenda-grid-free {
   position: absolute;
   z-index: 0;
   box-sizing: border-box;
@@ -14999,7 +15000,7 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.agenda-grid-free--short {
+.panel-root .agenda-grid-free--short {
   align-items: center;
   padding-block: 0;
   font-size: var(--font-size-caption);
@@ -15012,17 +15013,17 @@ button.panel-auth-inline-link {
   text-overflow: ellipsis;
 }
 
-.agenda-grid-free strong {
+.panel-root .agenda-grid-free strong {
   flex: none;
   color: var(--color-primary-base);
   font-weight: var(--font-weight-semibold);
 }
 
-.agenda-grid-free:hover {
+.panel-root .agenda-grid-free:hover {
   background: var(--color-primary-tint);
 }
 
-.agenda-grid-free:focus-visible {
+.panel-root .agenda-grid-free:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
@@ -15048,7 +15049,7 @@ button.panel-auth-inline-link {
   border-top: var(--size-border-width) solid var(--color-line-divider);
 }
 
-.agenda-needs-who {
+.panel-root .agenda-needs-who {
   align-self: flex-start;
   padding: 0;
   border: 0;
@@ -15060,7 +15061,7 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.agenda-needs-who strong {
+.panel-root .agenda-needs-who strong {
   font-weight: var(--font-weight-semibold);
 }
 
@@ -15075,8 +15076,8 @@ button.panel-auth-inline-link {
   margin-top: var(--space-1);
 }
 
-.agenda-needs-yes,
-.agenda-needs-no {
+.panel-root .agenda-needs-yes,
+.panel-root .agenda-needs-no {
   min-height: 36px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
@@ -15086,21 +15087,21 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.agenda-needs-yes {
+.panel-root .agenda-needs-yes {
   border: 0;
   background: var(--color-primary-fill);
   color: var(--color-primary-on-fill);
 }
 
-.agenda-needs-no {
+.panel-root .agenda-needs-no {
   border: var(--size-border-width) solid var(--color-danger-ink);
   background: var(--color-surface-card);
   color: var(--color-danger-ink);
 }
 
-.agenda-needs-who:focus-visible,
-.agenda-needs-yes:focus-visible,
-.agenda-needs-no:focus-visible {
+.panel-root .agenda-needs-who:focus-visible,
+.panel-root .agenda-needs-yes:focus-visible,
+.panel-root .agenda-needs-no:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
@@ -15120,7 +15121,7 @@ button.panel-auth-inline-link {
   cursor: default;
 }
 
-.agenda-needs-open {
+.panel-root .agenda-needs-open {
   min-height: 36px;
   padding: 0 var(--space-3);
   border: var(--size-border-width) solid var(--color-line-divider);
@@ -15133,7 +15134,7 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.agenda-needs-open:focus-visible {
+.panel-root .agenda-needs-open:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
