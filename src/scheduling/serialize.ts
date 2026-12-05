@@ -169,6 +169,19 @@ export function serializeAgendaView(
       }
     }),
     availability: result.availability,
+    // DEC-236: Pix por pagar com horário (só aviso). A vista da profissional não os mostra.
+    pendingPix: professionalView
+      ? []
+      : result.pendingPix.map((p) => ({
+          id: p.id,
+          contactLabel: p.contactLabel,
+          conversationId: p.conversationId,
+          professionalId: p.professionalId,
+          roomResourceId: p.roomResourceId,
+          startsAt: p.startsAt,
+          endsAt: p.endsAt,
+          expiresAt: p.expiresAt,
+        })),
   }
 }
 

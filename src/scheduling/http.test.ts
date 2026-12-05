@@ -403,3 +403,49 @@ describe('HTTP — reserva por bloco', () => {
     }
   })
 })
+
+describe('HTTP — Agenda com Pix pendente (DEC-236)', () => {
+  it('GET /agenda devolve pendingPix ao painel (o serializador não o pode largar)', async () => {
+    const { app, close, auth, getBoot } = testSchedulingApp()
+    try {
+      const seeded = await seedReadyClinic(app, auth)
+      const startsAt = zonedCivilToUtc(TZ, 2024, 1, 8, 10, 0)
+      const { db, clock } = getBoot('clinic-demo-a')
+      const now = clock.nowMs()
+      db.run(
+        `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, amount_cents,
+           status, expires_at, contact_id, conversation_id, professional_id, room_resource_id,
+           starts_at, ends_at, created_at, updated_at)
+         VALUES ('chg_http', 'clinic-demo-a', 'acc_ficticia', 'fake', 'ext_chg_http', 5000,
+           'awaiting_payment', ?, 'ct_ficticio', 'cv_ficticia', ?, ?, ?, ?, ?, ?)`,
+        now + 30 * 60_000,
+        seeded.proId,
+        seeded.roomId,
+        startsAt,
+        startsAt + 3_600_000,
+        now,
+        now,
+      )
+      const res = await app.request(
+        `http://localhost/api/tenants/clinic-demo-a/agenda?date=${MONDAY}&view=day`,
+        auth('user_synth_attendant_a'),
+      )
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as { pendingPix?: Array<Record<string, unknown>> }
+      expect(body.pendingPix).toEqual([
+        {
+          id: 'chg_http',
+          contactLabel: 'Cliente',
+          conversationId: 'cv_ficticia',
+          professionalId: seeded.proId,
+          roomResourceId: seeded.roomId,
+          startsAt,
+          endsAt: startsAt + 3_600_000,
+          expiresAt: now + 30 * 60_000,
+        },
+      ])
+    } finally {
+      close()
+    }
+  })
+})
