@@ -89,6 +89,18 @@ export function TimeStep({
   const stableLoadDays = useCallback((from: string, to: string) => loadDaysRef.current(from, to), [])
   const seenDeps = useRef(depsKey)
 
+  // Remarcar num passo: ao escolher, o rodapé cresce (botão «Remarcar para…») e podia tapar a hora
+  // escolhida. Traz o botão para a vista acima do rodapé fixo.
+  useEffect(() => {
+    if (!selectedSlotId) return
+    const chosen = document.querySelector<HTMLElement>('.cw-time.is-on')
+    if (!chosen || typeof chosen.scrollIntoView !== 'function') return
+    const bar = document.querySelector<HTMLElement>('.cw-bar')
+    chosen.style.scrollMarginBottom = `${(bar?.offsetHeight ?? 0) + 12}px`
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    chosen.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }, [selectedSlotId])
+
   // O pedido mudou (outro serviço, zonas, preferência): recomeça pela primeira conveniência com vaga.
   useEffect(() => {
     if (seenDeps.current === depsKey) return
