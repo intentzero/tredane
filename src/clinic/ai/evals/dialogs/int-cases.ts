@@ -27,6 +27,7 @@
  * | INT-15 | Confirmado| «Fazem depilação íntima?» → client_explanation + Abrir agenda home, sem LLM (TRE-112) |
  * | INT-16 | Confirmado| faq_catalog ambíguo («depilação e massagem») → «De qual serviço?», sem LLM (TRE-113) |
  * | INT-17 | Confirmado| FAQ oferta → «Qual o valor?» usa ActiveCatalogSubject (DEC-223 / TRE-121) |
+ * | INT-18 | Confirmado| «Quero saber os preços» (plural, sem serviço) → pergunta o serviço, sem «Não entendi bem» (DEC-221/222) |
  */
 import { listServices, replaceServiceZonesOp, upsertServiceOp } from '../../../config'
 import { createResourceBlock } from '../../../config/blocks'
@@ -854,6 +855,25 @@ export const INT_DIALOG_CASES: DialogCase[] = [
         { modelCalled: false, route: 'catalog' },
         { modelCalled: false, route: 'catalog' },
       ],
+    },
+  },
+  {
+    id: 'INT-18',
+    title:
+      '«Oi, quero saber os preços» → pergunta o serviço sem eco «Não entendi bem» (staging 05/12/2026)',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Oi, quero saber os preços' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/serviço/i],
+          excludes: [/Não entendi/i, /«pre[cç]os»/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false, route: 'catalog' }],
     },
   },
   {
