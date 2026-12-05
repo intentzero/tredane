@@ -1,0 +1,92 @@
+/* Estrutura de 05/12/2026 (ver docs/product/landing.md, «Estrutura enxuta e planos em seção própria»).
+   Carregada depois de violeta-lima.css. Planos ganham seção; «Como ajuda» entra em «Na prática»;
+   o piloto fica só com o piloto; saem os motivos de fundo (seda, anéis, flor, halos). */
+
+/* Entrada ao rolar: só desliza, nunca esconde. Pular pelo menu não cai numa seção vazia. */
+.js-ready .reveal { opacity: 1; }
+
+/* Abertura: texto, telas e provas numa grade; no celular as telas sobem para a primeira tela. */
+.hero { padding-bottom: 24px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "stage" "proof"; gap: 32px; }
+@media (min-width: 980px) {
+  .hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "copy stage" "proof stage"; gap: 32px 56px; align-items: center; }
+  .hero-proof { align-self: start; }
+}
+.hero-copy { grid-area: copy; gap: 22px; }
+.hero-stage { grid-area: stage; width: 100%; max-width: 540px; padding-bottom: 0; }
+.hero-proof { grid-area: proof; }
+.hero .h1 { font-size: clamp(38px, 4.6vw, 64px); }
+.hero-stage .front { width: 62%; max-width: 330px; }
+.hero-stage .back { width: 46%; max-width: 250px; margin: 15% 0 0 -8%; opacity: .94; }
+.hero-toast { right: 0; top: 4%; }
+.cta-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.cta-sub .cta-note { flex-basis: auto; margin: 0; display: flex; text-align: left; }
+.hero-link-sm { display: none; white-space: nowrap; }
+.proof { flex-direction: column; gap: 10px; margin-top: 0; padding-top: 24px; color: #FFFFFF; }
+.proof svg { color: #D5FF55; }
+.hero .fine { padding-block: 14px 0; }
+@media (max-width: 640px) {
+  .hero .h1 { font-size: 34px; line-height: 1.04; }
+  .hero .lead { font-size: 16px; }
+  .hero-link-lg { display: none; }
+  .hero-link-sm { display: inline-flex; min-height: 44px; }
+  .cta-sub .cta-note { display: block; font-size: 13px; }
+  .cta-sub .cta-note svg { display: none; }
+  .hero-grid { gap: 24px; }
+  .hero-stage .front { width: min(232px, 62%); }
+  .hero-stage .back { width: min(150px, 42%); margin: 56px 0 0 -32px; }
+}
+
+/* Na prática: os dois outros ganhos da antiga «Como ajuda», em linha, debaixo da história. */
+.benefits { display: grid; gap: 28px 64px; grid-template-columns: minmax(0, 1fr); padding-top: 40px; border-top: 1px solid #CDBDF0; }
+@media (min-width: 760px) { .benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.benefits li { display: flex; gap: 16px; align-items: flex-start; }
+.benefits .oi { flex: none; background: #FFFFFF; color: #4C259E; }
+.benefits h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+.benefits p { font-size: 16px; color: #544364; }
+
+/* Sinal Pix: sem halo; o cartão lilás separa a cena do fundo. */
+.pix-stage::before { display: none; }
+.pix { background: #F0E9FF; }
+
+/* Feito para equipe: fatos em lista, sem cartões nem disco atrás da tela. */
+#equipe .facts { gap: 20px 32px; padding-top: 28px; border-top: 1px solid #DFD5EF; }
+#equipe .facts li { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; }
+.stage-phone.light { max-width: 300px; }
+
+/* Planos: seção própria, três cartões; no celular uma linha por plano. */
+.plans { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.plan { display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 24px; border-color: #DFD5EF; }
+.plan h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.plan-price { margin-top: 8px; font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+.plan-price span { margin-left: 4px; font-size: 16px; font-weight: 400; letter-spacing: 0; color: #544364; }
+.plan-annual { font-size: 15px; font-weight: 500; color: #4C259E; }
+.plan-fits { margin-top: 8px; padding-top: 20px; border-top: 1px solid #DFD5EF; font-size: 16px; color: #544364; }
+@media (max-width: 759px) {
+  .plan { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name price" "fits annual"; align-items: center; gap: 4px 16px; padding: 18px 20px; }
+  .plan h3 { grid-area: name; font-size: 18px; }
+  .plan-price { grid-area: price; margin: 0; font-size: 26px; text-align: right; }
+  .plan-annual { grid-area: annual; font-size: 13px; text-align: right; }
+  .plan-fits { grid-area: fits; margin: 0; padding: 0; border: 0; font-size: 14px; }
+}
+#planos .pilot-close { background: #211339; }
+#planos .pilot-close a:focus-visible { outline-color: #FFFFFF; }
+
+/* Piloto: faixa escura de ponta a ponta; à esquerda o convite e a pessoa, à direita o que se troca. */
+.pilot { background: #211339; color: #FFFFFF; }
+.pilot .h2 { color: #FFFFFF; }
+.pilot .eyebrow { color: #DCCBFF; }
+.pilot .lead { color: #E3D9F6; }
+.pilot a:focus-visible { outline-color: #FFFFFF; }
+.pilot-grid { align-items: start; }
+.pilot-copy { gap: 24px; }
+.pilot .pilot-mail { display: inline-flex; align-items: center; min-height: 48px; color: #FFFFFF; font-weight: 500; text-underline-offset: 4px; }
+.pilot .pilot-person { margin: 8px 0 0; padding: 0; gap: 14px; max-width: none; background: none; }
+.pilot .pilot-photo { width: 56px; height: 56px; }
+.pilot .pilot-person p { color: #E3D9F6; }
+.pilot .pilot-person strong { color: #FFFFFF; }
+.pilot .pilot-lists { display: flex; flex-direction: column; gap: 16px; }
+.pilot .pilot-box { padding: 28px; border-radius: 24px; background: #2C1D47; }
+.pilot .pilot-box h3 { color: #FFFFFF; }
+.pilot .pilot-box ul { color: #E3D9F6; }

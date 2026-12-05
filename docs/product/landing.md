@@ -209,6 +209,20 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 Na página (`site/src/pages/index.astro`): o bloco do piloto mostra a foto, o nome e a frase do cartão acima; os CTAs de WhatsApp usam o número; a tabela de planos e a FAQ «Quanto custa?» usam estes valores. Os mocks em `docs/design/landing` podem ficar atrás; a fonte activa é `site/` e este documento. E-mail comercial continua **Em aberto** (só aparece se `PUBLIC_CONTACT_EMAIL` for real).
 
+## Estrutura enxuta e planos em seção própria (05/12/2026)
+
+**Confirmado** (Paulo, 05/12/2026, America/Sao_Paulo, «implement the canvas proposal in site/»), sobre a revisão de UI/UX no [canvas privado](https://claude.ai/artifact/TXyvfZEBe5euEm3Dv42BSD). A paleta violeta e lima, a fonte, o logo, o contato só por WhatsApp e os títulos e botões Confirmados **não mudam**. Implementado em `site/src/pages/index.astro` e `site/src/styles/estrutura-dez.css` (carregada depois de `violeta-lima.css`).
+
+- **Problema medido no site anterior:** 7.404 px no computador (1440) e 11.731 px no celular (375); os planos começavam por volta de 8.700 px no celular, dentro do bloco do piloto (2.284 px), sem link no menu; a mesma conversa da Lívia aparecia três vezes (abertura, «Como ajuda» e «Na prática»); no celular, as telas do aplicativo começavam a 700 px.
+- **Ordem nova (8 seções → 8, uma trocada):** Abertura; Na prática (com os dois ganhos de «Como ajuda» em linha: «Cresce sem virar bagunça.» e «Sua equipe cuidando de gente.»); Sinal Pix; Pode confiar; Feito para equipe; **Planos** (nova); Piloto; Perguntas. Sai a seção «Como ajuda» e o cartão com a mini conversa (repetia a história).
+- **Menu:** Como funciona, Sinal Pix, Planos, Perguntas (antes: Como ajuda, Na prática, Sinal Pix, Confiança).
+- **Abertura:** as três provas sobem para baixo do botão, com ícone; no computador a conversa fica maior (até 330 px) à frente da agenda. No celular o título passa a 34 px e um link «Ver planos» entra ao lado da nota do botão (no lugar de «Ver na prática»), para a conversa aparecer na primeira tela.
+- **Planos:** três cartões (preço mensal grande, anual, profissionais), uma linha por plano no celular, e a faixa «Algum plano cabe na sua clínica?» com o botão do WhatsApp. Frase nova: «Toda a equipe acessa, em qualquer plano.» (DEC-230).
+- **Piloto:** faixa escura de ponta a ponta só com o piloto (convite, botão, Paulo e as duas listas). Saem a tabela de planos e «Estado atual: em piloto.», que repetia o sobretítulo.
+- **Perguntas:** «Quanto custa?» passa a segunda. Respostas sem mudança.
+- **Visual:** saem as linhas de seda, os anéis, a flor de oito pétalas, as luzes e o halo do Pix (**revê** os motivos de fundo de 13/11/2026); os fatos de «Feito para equipe» ficam em lista, sem cartões. A entrada ao rolar só desliza e não esconde mais o conteúdo (revê «Header fixo e animações», 05/11/2026), para um salto pelo menu não cair numa seção vazia; as cenas de «Na prática» e do Pix continuam.
+- **Medido em 05/12/2026:** `astro check` sem erros; 6.617 px no computador e 10.014 px no celular; planos a 6.727 px no celular; sem rolagem horizontal em 360, 375 e 1440 px; revisão visual em 1440 e 375 px. Cores de texto reaproveitam pares já medidos da direção violeta e lima. **Em aberto:** axe e Lighthouse não foram rodados nesta rodada; o mock em `docs/design/landing` segue desatualizado.
+
 ## Critérios de aceite
 
 - **LP-AC-01:** em 360px e 390px de largura não há rolagem horizontal; no computador, o conteúdo fica limitado a 1120px.
