@@ -5,7 +5,6 @@ import {
   writePendingOAuthAuthorize,
 } from './session'
 
-const signInProps: Array<Record<string, unknown>> = []
 let clerkLoaded = true
 let clerkSignedIn = false
 let fetchStatus: 'idle' | 'fetching' = 'idle'
@@ -27,6 +26,25 @@ const finalizeMock = vi.fn(async (params?: { navigate?: (args: { decorateUrl: (u
 })
 const resetMock = vi.fn(async () => ({ error: null }))
 
+type MockError = { code: string; message: string } | null
+let signInStatus: string = 'needs_first_factor'
+const signInSendCodeMock = vi.fn<
+  (params?: { emailAddress?: string }) => Promise<{ error: MockError }>
+>(async () => ({ error: null }))
+const signInVerifyCodeMock = vi.fn<(params: { code: string }) => Promise<{ error: MockError }>>(
+  async () => {
+    signInStatus = 'complete'
+    return { error: null }
+  },
+)
+const signInFinalizeMock = vi.fn(
+  async (params?: { navigate?: (args: { decorateUrl: (u: string) => string }) => void }) => {
+    params?.navigate?.({ decorateUrl: (u: string) => u })
+    return { error: null as MockError }
+  },
+)
+const signInResetMock = vi.fn(async () => ({ error: null }))
+
 const navigatePanel = vi.fn()
 
 vi.mock('../routes', () => ({
@@ -34,10 +52,18 @@ vi.mock('../routes', () => ({
 }))
 
 vi.mock('@clerk/react', () => ({
-  SignIn: (props: Record<string, unknown>) => {
-    signInProps.push(props)
-    return <div data-testid="clerk-sign-in" />
-  },
+  useSignIn: () => ({
+    fetchStatus,
+    errors: { fields: {}, raw: null, global: null },
+    signIn: {
+      get status() {
+        return signInStatus
+      },
+      emailCode: { sendCode: signInSendCodeMock, verifyCode: signInVerifyCodeMock },
+      finalize: signInFinalizeMock,
+      reset: signInResetMock,
+    },
+  }),
   useAuth: () => ({ isLoaded: clerkLoaded, isSignedIn: clerkSignedIn }),
   useSignUp: () => ({
     fetchStatus,
@@ -80,7 +106,16 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
   beforeEach(() => {
     sessionStorage.clear()
     window.history.replaceState(null, '', '/entrar')
-    signInProps.length = 0
+    signInStatus = 'needs_first_factor'
+    signInSendCodeMock.mockClear()
+    signInVerifyCodeMock.mockClear()
+    signInFinalizeMock.mockClear()
+    signInResetMock.mockClear()
+    signInSendCodeMock.mockResolvedValue({ error: null })
+    signInVerifyCodeMock.mockImplementation(async () => {
+      signInStatus = 'complete'
+      return { error: null }
+    })
     clerkLoaded = true
     clerkSignedIn = false
     fetchStatus = 'idle'
@@ -112,42 +147,184 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     cleanup()
   })
 
-  it('sem convite: SignIn sem signUpUrl (não anuncia cadastro aberto)', async () => {
+  /** Passo de e-mail → passo do código, com o e-mail dado. */
+  async function goToCode(email = 'ana@exemplo.com.br') {
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => expect(screen.getByTestId('signin-code-form')).toBeTruthy())
+  }
+
+  it('Entrar: formulário próprio, sem senha, e nota «Sem convite?» (não anuncia cadastro)', async () => {
     const { ClerkLogin } = await import('./ClerkLogin')
     render(<ClerkLogin />)
-    expect(screen.getByTestId('clerk-sign-in')).toBeTruthy()
-    expect(signInProps[0]?.signUpUrl).toBeUndefined()
-    expect(signInProps[0]?.forceRedirectUrl).toBe('/clinicas')
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeTruthy()
+    expect(screen.getByText(/sem senha/)).toBeTruthy()
+    expect(screen.getByText('Sem convite?')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Criar conta' })).toBeNull()
+    expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 
-  it('com convite: SignIn aponta signUpUrl para /cadastro e volta ao aceite', async () => {
+  it('Entrar: e-mail incompleto não chama o Clerk e explica o que falta', async () => {
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@clinica' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    expect(screen.getByTestId('signin-error').textContent).toMatch(/Falta um pedaço do e-mail/)
+    expect(signInSendCodeMock).not.toHaveBeenCalled()
+  })
+
+  it('Entrar: e-mail → código mostra o e-mail inteiro, «Trocar» e a contagem do reenvio', async () => {
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await goToCode('  ana@exemplo.com.br ')
+    expect(signInSendCodeMock).toHaveBeenCalledWith({ emailAddress: 'ana@exemplo.com.br' })
+    expect(screen.getByRole('heading', { name: 'Confira seu e-mail' })).toBeTruthy()
+    expect(screen.getByText('ana@exemplo.com.br')).toBeTruthy()
+    expect(screen.getByTestId('signin-resend-wait').textContent).toMatch(/Reenviar código em 0:30/)
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar e-mail' }))
+    expect(screen.getByTestId('signin-email-form')).toBeTruthy()
+    expect(signInResetMock).toHaveBeenCalled()
+  })
+
+  it('Entrar: 6.º dígito confere sozinho; só navega a /clinicas depois de isSignedIn', async () => {
+    const { ClerkLogin } = await import('./ClerkLogin')
+    const { rerender } = render(<ClerkLogin />)
+    await goToCode()
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
+      target: { value: '123 456' },
+    })
+    await waitFor(() => {
+      expect(signInVerifyCodeMock).toHaveBeenCalledWith({ code: '123456' })
+      expect(signInFinalizeMock).toHaveBeenCalled()
+      expect(screen.getByTestId('signin-done')).toBeTruthy()
+    })
+    expect(signInVerifyCodeMock).toHaveBeenCalledTimes(1)
+    // finalize.navigate corre antes da sessão — ainda não pode navegar.
+    expect(navigatePanel).not.toHaveBeenCalled()
+
+    clerkSignedIn = true
+    rerender(<ClerkLogin />)
+    await waitFor(() => {
+      expect(navigatePanel).toHaveBeenCalledWith({ kind: 'clinicas' }, true)
+    })
+  })
+
+  it('Entrar com convite: «Criar conta» → /cadastro e volta ao aceite', async () => {
     writePendingInviteToken('tok_teste_nao_logar')
+    writePendingOAuthAuthorize('/authorize?client_id=lab1')
     const { ClerkLogin } = await import('./ClerkLogin')
-    render(<ClerkLogin />)
-    expect(signInProps[0]?.signUpUrl).toBe('/cadastro')
-    expect(signInProps[0]?.forceRedirectUrl).toBe('/invite/accept')
+    const { rerender } = render(<ClerkLogin />)
+    expect(screen.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe(
+      '/cadastro',
+    )
+    await goToCode()
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
+      target: { value: '123456' },
+    })
+    await waitFor(() => expect(signInFinalizeMock).toHaveBeenCalled())
+    clerkSignedIn = true
+    rerender(<ClerkLogin />)
+    // Convite tem prioridade sobre o return_to do OAuth MCP.
+    await waitFor(() => {
+      expect(navigatePanel).toHaveBeenCalledWith({ kind: 'invite-accept' }, true)
+    })
   })
 
-  it('OAuth MCP: return_to=/authorize define forceRedirect (não /clinicas)', async () => {
+  it('OAuth MCP: return_to=/authorize volta ao consentimento (não /clinicas)', async () => {
     window.history.replaceState(
       null,
       '',
       '/entrar?return_to=%2Fauthorize%3Fclient_id%3Dlab1%26scope%3Dlab%3Aconverse',
     )
-    const { ClerkLogin } = await import('./ClerkLogin')
-    render(<ClerkLogin />)
-    expect(signInProps[0]?.forceRedirectUrl).toBe(
-      '/authorize?client_id=lab1&scope=lab:converse',
-    )
-    expect(signInProps[0]?.signUpUrl).toBeUndefined()
+    const assign = vi.fn()
+    const original = window.location
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...original, pathname: original.pathname, search: original.search, assign },
+    })
+    try {
+      const { ClerkLogin } = await import('./ClerkLogin')
+      const { rerender } = render(<ClerkLogin />)
+      await goToCode()
+      fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
+        target: { value: '123456' },
+      })
+      await waitFor(() => expect(signInFinalizeMock).toHaveBeenCalled())
+      clerkSignedIn = true
+      rerender(<ClerkLogin />)
+      await waitFor(() => {
+        expect(assign).toHaveBeenCalledWith('/authorize?client_id=lab1&scope=lab:converse')
+      })
+      expect(navigatePanel).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: original })
+    }
   })
 
-  it('OAuth MCP: convite tem prioridade sobre return_to', async () => {
-    writePendingInviteToken('tok_teste_nao_logar')
-    writePendingOAuthAuthorize('/authorize?client_id=lab1')
+  it('Entrar: código incorreto limpa as casas e mostra a frase; expirado troca o botão', async () => {
     const { ClerkLogin } = await import('./ClerkLogin')
     render(<ClerkLogin />)
-    expect(signInProps[0]?.forceRedirectUrl).toBe('/invite/accept')
+    await goToCode()
+    signInVerifyCodeMock.mockResolvedValueOnce({
+      error: { code: 'form_code_incorrect', message: 'Incorrect code' },
+    })
+    const input = screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '000000' } })
+    await waitFor(() => {
+      expect(screen.getByTestId('signin-error').textContent).toMatch(/Código incorreto/)
+    })
+    expect(input.value).toBe('')
+    expect(signInFinalizeMock).not.toHaveBeenCalled()
+
+    signInVerifyCodeMock.mockResolvedValueOnce({
+      error: { code: 'verification_expired', message: 'Expired' },
+    })
+    fireEvent.change(input, { target: { value: '999999' } })
+    await waitFor(() => {
+      expect(screen.getByTestId('signin-error').textContent).toMatch(/Este código expirou/)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar novo código' }))
+    await waitFor(() => {
+      expect(signInSendCodeMock).toHaveBeenCalledTimes(2)
+      expect(screen.getByText(/Enviamos um novo código/)).toBeTruthy()
+    })
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+  })
+
+  it('Entrar: sem sessão completa (ex. segundo fator) não finaliza em silêncio', async () => {
+    signInVerifyCodeMock.mockImplementation(async () => {
+      signInStatus = 'needs_second_factor'
+      return { error: null }
+    })
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await goToCode()
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
+      target: { value: '123456' },
+    })
+    await waitFor(() => {
+      expect(screen.getByTestId('signin-error').textContent).toMatch(/Não foi possível concluir/)
+    })
+    expect(signInFinalizeMock).not.toHaveBeenCalled()
+  })
+
+  it('formatSignInError: e-mail desconhecido não revela se há conta (TEL-08)', async () => {
+    const { formatSignInError } = await import('./ClerkLogin')
+    const msg = formatSignInError({ code: 'form_identifier_not_found' })
+    expect(msg).not.toMatch(/usuário|conta/i)
+    expect(msg).toMatch(/Confira se é o do convite/)
+    expect(formatSignInError({ code: 'too_many_requests' })).toMatch(/Muitas tentativas/)
+    expect(formatSignInError({ code: 'algo_novo', message: 'raw_code' })).toMatch(
+      /Não foi possível entrar agora/,
+    )
+  })
+
+  it('Entrar: espera o Clerk carregar antes do formulário', async () => {
+    clerkLoaded = false
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    expect(screen.queryByTestId('signin-email-form')).toBeNull()
+    expect(screen.getByText('Preparando a entrada…')).toBeTruthy()
   })
 
   it('SignUp mostra formulário Criar conta com nome e e-mail (Legal Layer transparente)', async () => {
@@ -162,7 +339,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     expect(screen.queryByTestId('clerk-sign-up')).toBeNull()
   })
 
-  it('aparência flush/transparente no SignIn (cadastro transparente no SignUp é form próprio)', async () => {
+  it('aparência Clerk (Dados pessoais) e formulários próprios em Entrar e Criar conta', async () => {
     const {
       clerkAppearance,
       clerkAuthAppearance,
@@ -191,7 +368,6 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     const { ClerkSignUp } = await import('./ClerkSignUp')
     render(<ClerkLogin />)
     render(<ClerkSignUp />)
-    expect(signInProps[0]?.appearance).toBe(clerkAuthAppearance)
     expect(screen.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe(
       '/cadastro',
     )

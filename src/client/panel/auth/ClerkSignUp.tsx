@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { BrandHorizontal } from '../ui/Brand'
 import { navigatePanel, type PanelRoute } from '../routes'
+import { OtpField } from './OtpField'
 import { readPendingInviteToken } from './session'
 
 type Step = 'email' | 'code'
@@ -52,6 +53,8 @@ export function ClerkSignUp() {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  /** «Enviamos um novo código» depois de um reenvio aceite; some ao digitar. */
+  const [resent, setResent] = useState(false)
   /** Destino pós-finalize; só aplica depois da sessão Clerk estar ativa. */
   const [pendingRoute, setPendingRoute] = useState<PanelRoute | null>(null)
 
@@ -101,6 +104,7 @@ export function ClerkSignUp() {
     }
     setStep('code')
     setCode('')
+    setResent(false)
   }
 
   async function continueFromCode() {
@@ -151,10 +155,14 @@ export function ClerkSignUp() {
   async function resendCode() {
     if (busy) return
     setLocalError(null)
+    setResent(false)
     const sent = await signUp.verifications.sendEmailCode()
     if (sent.error) {
       setLocalError(formatClerkError(sent.error as ClerkLikeError, hasInvite))
+      return
     }
+    setCode('')
+    setResent(true)
   }
 
   if (!isLoaded) {
@@ -258,33 +266,53 @@ export function ClerkSignUp() {
             }}
           >
             <div className="panel-auth-copy">
-              <h1 className="panel-auth-title">Digite o código</h1>
-              <p>
-                Enviamos um código de 6 dígitos para <strong>{email}</strong>.
+              <h1 className="panel-auth-title">Confira seu e-mail</h1>
+              <p>Enviamos um código de 6 dígitos para</p>
+              <p className="panel-auth-sent-to">
+                <strong>{email}</strong>
+                <Button
+                  className="panel-link-btn"
+                  isDisabled={busy}
+                  aria-label="Trocar e-mail"
+                  onPress={() => {
+                    setStep('email')
+                    setCode('')
+                    setLocalError(null)
+                    setResent(false)
+                    void signUp.reset()
+                  }}
+                >
+                  Trocar
+                </Button>
               </p>
             </div>
-            <TextField
-              className="panel-field"
+            <OtpField
               value={code}
-              onChange={setCode}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              isRequired
+              onChange={(next) => {
+                setCode(next)
+                setLocalError(null)
+                setResent(false)
+              }}
               isDisabled={busy}
-            >
-              <Label>Código de 6 dígitos</Label>
-              <Input
-                className="panel-control panel-otp"
-                placeholder="000000"
-                aria-label="Código de 6 dígitos"
-              />
-            </TextField>
-            {displayError ? (
-              <p className="panel-auth-error" role="alert" data-testid="signup-error">
-                {displayError}
-              </p>
-            ) : null}
+              isInvalid={Boolean(displayError)}
+              describedBy="signup-code-msg"
+              autoFocus
+            />
+            <div id="signup-code-msg" className="panel-auth-msg" aria-live="polite">
+              {displayError ? (
+                <p className="panel-auth-error" role="alert" data-testid="signup-error">
+                  {displayError}
+                </p>
+              ) : resent ? (
+                <p className="panel-auth-ok">
+                  Enviamos um novo código. O anterior deixou de valer.
+                </p>
+              ) : (
+                <p className="panel-auth-hint">
+                  Dá para colar o código. Ele vale por poucos minutos.
+                </p>
+              )}
+            </div>
             <Button
               type="submit"
               className="panel-btn-primary"
@@ -292,27 +320,18 @@ export function ClerkSignUp() {
             >
               Criar conta
             </Button>
-            <Button
-              className="panel-link-btn"
-              isDisabled={busy}
-              onPress={() => {
-                void resendCode()
-              }}
-            >
-              Reenviar código
-            </Button>
-            <Button
-              className="panel-link-btn"
-              isDisabled={busy}
-              onPress={() => {
-                setStep('email')
-                setCode('')
-                setLocalError(null)
-                void signUp.reset()
-              }}
-            >
-              Usar outro e-mail
-            </Button>
+            <p className="panel-auth-resend">
+              Não chegou? Veja a caixa de spam.
+              <Button
+                className="panel-link-btn"
+                isDisabled={busy}
+                onPress={() => {
+                  void resendCode()
+                }}
+              >
+                Reenviar código
+              </Button>
+            </p>
           </form>
         ) : null}
 

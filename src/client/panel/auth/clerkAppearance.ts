@@ -1,4 +1,9 @@
 /**
+ * Aparência Clerk (UserProfile). Desde a DEC-237 o `/entrar` é formulário próprio
+ * (`ClerkLogin` + `useSignIn`) e já não monta o `<SignIn />`: `clerkAuthAppearance`
+ * fica só como referência do perfil flush e não é usado por nenhum ecrã.
+ * As notas abaixo sobre o SignIn descrevem o que existia.
+ *
  * Aparência Clerk (SignIn / UserProfile; OTP no SignIn).
  * Cores/fonte alinhadas aos tokens do painel (DEC-041 / DEC-050 / DEC-073).
  *
@@ -50,6 +55,7 @@ const clerkSharedElements = {
   headerTitle: 'panel-clerk-title',
   headerSubtitle: 'panel-clerk-subtitle',
   formButtonPrimary: 'panel-clerk-primary',
+  formFieldInput: 'panel-clerk-input',
   footerAction: 'panel-clerk-footer',
   logoBox: 'panel-clerk-logo',
   otpCodeFieldInputs: 'panel-clerk-otp-inputs',

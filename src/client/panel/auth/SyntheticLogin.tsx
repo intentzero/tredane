@@ -11,6 +11,7 @@ import { navigatePanel } from '../routes'
 import { readPendingInviteToken, SYNTH_PERSONAS } from './session'
 import { useAuthSession } from './AuthContext'
 import { BrandHorizontal } from '../ui/Brand'
+import { OtpField } from './OtpField'
 
 /**
  * Login local quando AUTH_MODE=synthetic.
@@ -65,8 +66,11 @@ export function SyntheticLogin() {
             <div className="panel-auth-copy">
               <h1 className="panel-auth-title">Entrar</h1>
               <p>
-                Use o e-mail do seu convite. Em desenvolvimento local (
-                <code>AUTH_MODE=synthetic</code>) o código não é verificado pela Meta/Clerk.
+                Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.
+              </p>
+              <p className="panel-auth-hint">
+                Desenvolvimento local (<code>AUTH_MODE=synthetic</code>): nenhum e-mail é
+                enviado.
               </p>
             </div>
             <TextField
@@ -75,13 +79,19 @@ export function SyntheticLogin() {
               onChange={setEmail}
               type="email"
               isRequired
-              autoComplete="email"
+              autoComplete="username"
             >
               <Label>E-mail</Label>
-              <Input className="panel-control" placeholder="nome@clinica.com.br" />
+              <Input
+                className="panel-control"
+                placeholder="nome@clinica.com.br"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="send"
+              />
             </TextField>
             <Button type="submit" className="panel-btn-primary">
-              Continuar
+              Enviar código
             </Button>
           </form>
         ) : null}
@@ -95,35 +105,36 @@ export function SyntheticLogin() {
             }}
           >
             <div className="panel-auth-copy">
-              <h1 className="panel-auth-title">Digite o código</h1>
-              <p>
-                Em produção o Clerk envia um código de 6 dígitos. Aqui qualquer código com 4+
-                dígitos avança para escolher uma persona sintética.
+              <h1 className="panel-auth-title">Confira seu e-mail</h1>
+              <p>Enviamos um código de 6 dígitos para</p>
+              <p className="panel-auth-sent-to">
+                <strong>{email.trim()}</strong>
+                <Button
+                  className="panel-link-btn"
+                  aria-label="Trocar e-mail"
+                  onPress={() => {
+                    setStep('email')
+                    setCode('')
+                  }}
+                >
+                  Trocar
+                </Button>
               </p>
             </div>
-            <TextField
-              className="panel-field"
+            <OtpField
               value={code}
               onChange={setCode}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              isRequired
-            >
-              <Label>Código de 6 dígitos</Label>
-              <Input className="panel-control panel-otp" placeholder="000000" />
-            </TextField>
+              describedBy="synthetic-code-msg"
+              autoFocus
+            />
+            <div id="synthetic-code-msg" className="panel-auth-msg">
+              <p className="panel-auth-hint">
+                Desenvolvimento local: qualquer código com 4 ou mais dígitos avança para as
+                personas sintéticas.
+              </p>
+            </div>
             <Button type="submit" className="panel-btn-primary">
               Entrar
-            </Button>
-            <Button
-              className="panel-link-btn"
-              onPress={() => {
-                setStep('email')
-                setCode('')
-              }}
-            >
-              Usar outro e-mail
             </Button>
           </form>
         ) : null}

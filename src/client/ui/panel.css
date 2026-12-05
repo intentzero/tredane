@@ -1207,11 +1207,161 @@ button.panel-auth-inline-link {
   }
 }
 
-.panel-otp {
-  height: 60px;
+/*
+ * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
+ * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
+ * Largura da casa: controlLg no desktop (DEC-081) e no máximo o alvo de toque
+ * (DEC-168): 6 casas + intervalos + folga do meio cabem em 360 px.
+ */
+.panel-otp-field {
+  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel-otp-label {
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+
+.panel-otp-cells {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.panel-otp-cell {
+  flex: none;
+  width: var(--panel-otp-digit);
+  height: calc(var(--panel-otp-digit) + var(--space-3));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
   font-size: var(--font-size-display);
-  letter-spacing: 0.4em;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+/* Lê-se em dois grupos de três, como o código chega no e-mail. */
+.panel-otp-cell:nth-child(4) {
+  margin-inline-start: var(--space-2);
+}
+
+.panel-otp-cell[data-active] {
+  border-color: var(--color-primary-base);
+  box-shadow: 0 0 0 var(--size-focus-ring-width) var(--color-primary-tint);
+}
+
+.panel-otp-field[data-invalid] .panel-otp-cell:not([data-active]) {
+  border-color: var(--color-danger-ink);
+  background: var(--color-danger-tint);
+}
+
+.panel-otp-field[data-disabled] .panel-otp-cell {
+  border-color: var(--color-line-disabled);
+  color: var(--color-text-muted);
+}
+
+.panel-otp-caret {
+  width: var(--size-focus-ring-width);
+  height: 1em;
+  background: var(--color-primary-base);
+}
+
+.panel-otp-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  /* 16 px: o iOS não amplia a tela ao focar. */
+  font-size: var(--font-size-title);
+  cursor: text;
+}
+
+/* «Enviamos um código para» + e-mail + Trocar, numa linha que quebra. */
+.panel-auth-sent-to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-1);
+  max-width: 100%;
+}
+
+.panel-auth-copy .panel-auth-sent-to {
+  color: var(--color-text-primary);
+}
+
+.panel-auth-sent-to strong {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Um só lugar para ajuda, erro e «novo código enviado»: o botão não salta. */
+.panel-auth-msg {
+  min-height: calc(2 * var(--font-size-small) * var(--line-height-relaxed));
+  display: flex;
+  justify-content: center;
+  margin-top: calc(var(--space-3) * -1);
+}
+
+.panel-auth-msg p,
+.panel-auth-copy .panel-auth-hint,
+.panel-auth-resend {
+  margin: 0;
+  max-width: 22rem;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-relaxed);
   text-align: center;
+}
+
+.panel-auth-hint,
+.panel-auth-copy .panel-auth-hint,
+.panel-auth-resend {
+  color: var(--color-text-muted);
+}
+
+.panel-auth-ok {
+  color: var(--color-success-ink);
+}
+
+/* «Código confirmado» enquanto a clínica abre (M-09, DEC-237). */
+.panel-auth-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.panel-auth-done-mark {
+  width: calc(var(--size-avatar-md) + var(--space-6));
+  height: calc(var(--size-avatar-md) + var(--space-6));
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel-auth-resend {
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
 }
 
 .panel-link-btn {
@@ -1348,8 +1498,14 @@ button.panel-auth-inline-link {
   display: none !important;
 }
 
+/* Primário do /entrar na altura do primário do painel: 36 px, 48 px no toque (DEC-168). */
 .panel-clerk-primary {
   background: var(--color-primary-fill) !important;
+  min-height: var(--size-control-lg);
+}
+
+/* Campo de e-mail na altura dos campos do painel: 36 px, 44 px no toque (DEC-168). */
+.panel-auth .panel-clerk-input {
   min-height: var(--size-control-default);
 }
 
@@ -1412,8 +1568,9 @@ button.panel-auth-inline-link {
   width: var(--panel-otp-digit) !important;
   min-width: var(--panel-otp-digit) !important;
   max-width: var(--panel-otp-digit) !important;
-  height: var(--panel-otp-digit) !important;
-  min-height: var(--panel-otp-digit) !important;
+  /* Casa mais alta que larga, igual a `.panel-otp-cell` (M-09). */
+  height: calc(var(--panel-otp-digit) + var(--space-3)) !important;
+  min-height: calc(var(--panel-otp-digit) + var(--space-3)) !important;
   padding: 0 !important;
   box-sizing: border-box;
   border: var(--size-border-width) solid var(--color-line-control) !important;

@@ -1,6 +1,7 @@
 // Expande <sc-for>, <sc-if> e {{…}} dos mocks interativos (.dc.html) usando o renderVals do próprio
 // componente, e sobrescreve o HTML estático em .tmp-html. Chamado por render_previews.py depois da
 // conversão simples; só toca nos mocks que têm <sc-for> (os demais já saem certos da conversão).
+// A marca em ../brand/… vira file:// absoluto, como na conversão simples (senão o M-09 sai sem logotipo).
 import { chromium } from 'playwright';
 import fs from 'fs';
 
@@ -75,7 +76,7 @@ for (const dir of ['mobile', 'desktop']) {
     fs.mkdirSync(`.tmp-html/${dir}`, { recursive: true });
     fs.writeFileSync(
       `.tmp-html/${dir}/${f.replace('.dc.html', '.html')}`,
-      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${out.title}</title><style>${out.style}</style></head><body>${out.html}</body></html>`,
+      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${out.title}</title><style>${out.style}</style></head><body>${out.html.replaceAll('src="../brand/', `src="file://${process.cwd()}/brand/`)}</body></html>`,
     );
     n++;
   }
