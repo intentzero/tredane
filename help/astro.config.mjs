@@ -15,8 +15,9 @@ export default defineConfig({
       defaultLocale: 'root',
       locales: { root: { label: 'Português', lang: 'pt-BR' } },
       logo: {
-        light: './src/assets/logo-claro.svg',
-        dark: './src/assets/logo-escuro.svg',
+        // Direto da marca, para o manual nunca ficar com o logo antigo.
+        light: '../docs/design/brand/svg/tredane-horizontal-cor.svg',
+        dark: '../docs/design/brand/svg/tredane-horizontal-escuro.svg',
         alt: 'Tredane',
       },
       favicon: '/favicon.svg',

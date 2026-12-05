@@ -30,6 +30,8 @@ Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço pa
 
 ## Manutenção
 
+**Revisão de 05/12/2026:** artigos alinhados às DEC-204, DEC-208, DEC-209, DEC-217, DEC-224, DEC-225 e DEC-226 (fim dos modelos de mensagem no painel, IA que volta sozinha, mídia e fora do expediente sem chamar a equipe, convite antes da ficha de profissional). O logotipo passa a vir direto de `docs/design/brand/`; o favicon continua copiado em `help/public/` e deve ser recopiado quando a marca mudar.
+
 Quem altera uma tela do painel atualiza os artigos cujo `telas:` a inclui (`grep -r "TEL-01" help/src/content/docs`).
 
 ## Critérios de aceite

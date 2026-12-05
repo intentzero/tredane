@@ -1,10 +1,10 @@
 ---
 title: Devolver a conversa para a IA
 description: Como religar o atendimento automático depois de assumir uma conversa.
-papel: [responsavel]
+papel: [equipe, responsavel]
 telas: [TEL-01]
 estado: confirmado
-revisado: 2026-11-19
+revisado: 2026-12-05
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
@@ -21,8 +21,16 @@ Quando você já resolveu o que precisava e quer que a IA volte a responder dúv
 </Steps>
 
 <Aside type="note">
-**Assumir** não religa a IA; só <span class="ui">Devolver à IA</span> faz isso. Se a cliente tocar em **Terminar** em um aviso da própria conversa, a IA também volta a atender.
+**Assumir** não religa a IA; só <span class="ui">Devolver à IA</span> faz isso.
 </Aside>
+
+## Quando a IA volta sozinha
+
+Você não precisa devolver nestes casos:
+
+- **30 minutos sem atividade:** a conversa fecha com uma frase fixa e a IA retoma, mesmo que alguém tenha assumido.
+- **A cliente toca em Terminar** em um aviso da conversa.
+- **A cliente marca, remarca ou cancela pela página da agenda.**
 
 ## O que pode dar errado
 
