@@ -190,6 +190,22 @@ function replyCatalogPriceOverview(
   return replyVariantPriceTable(service, zones, conversationId)
 }
 
+/** «Nome: R$ 150,00, 30 min.» — serviço com variantes dá a faixa das variantes activas. */
+function servicePriceLine(service: ServiceRow): string {
+  const zones = service.zones.filter((zone) => zone.active)
+  if (zones.length > 0) {
+    const prices = zones.map((zone) => zone.priceCents).filter((cents): cents is number => cents != null)
+    if (prices.length === 0) return `${service.name}: valor a confirmar com a equipe.`
+    const min = Math.min(...prices)
+    const max = Math.max(...prices)
+    return min === max
+      ? `${service.name}: ${formatBRL(min)}.`
+      : `${service.name}: de ${formatBRL(min)} a ${formatBRL(max)}, conforme a opção.`
+  }
+  if (service.priceCents == null) return `${service.name}: valor a confirmar com a equipe.`
+  return `${service.name}: ${formatBRL(service.priceCents)}, ${service.durationMinutes} min.`
+}
+
 function proNames(db: ClinicDb, tenantId: string, service: ServiceRow, clock: Clock): string[] {
   const resources = listResources(db, tenantId, clock)
   return service.professionalIds
@@ -517,6 +533,7 @@ export function catalogReply(
     conversationId: string,
     patch: {
       serviceId: string
+      alternativeServiceIds?: string[]
       variantIds?: string[]
       audienceLine?: ScheduleAudienceLine | null
       source: ActiveCatalogSubjectSource
@@ -620,6 +637,7 @@ export function catalogReply(
         } else if (faq.subject) {
           rememberSubject(opts.conversationId, {
             serviceId: faq.subject.serviceId,
+            alternativeServiceIds: faq.subject.alternativeServiceIds,
             variantIds: faq.subject.variantIds,
             audienceLine: faq.subject.audienceLine,
             source: faqMode === 'offer' ? 'faq_offer' : 'faq_clarification',
@@ -779,6 +797,33 @@ export function catalogReply(
 
   // Preço pedido no turno anterior e serviço nomeado agora («Qual serviço?» → «Bronzeamento»).
   const priceAsked = asksPrice || (pendingPriceEarly && namedService.length > 0)
+  // Vários serviços em jogo: nomeados neste turno («quanto custa a depilação a laser?») ou, sem
+  // nome no turno, o sujeito com alternativas («Vocês fazem depilação a laser?» → «e quanto
+  // custa?», staging 05/12/2026). Responde o preço de cada um; antes saía o do primeiro ou o de
+  // «Depilação».
+  const priceGroup: ServiceRow[] =
+    namedService.length > 1
+      ? namedService
+      : namedService.length === 0 && activeHeld && inPlay === activeHeld
+        ? [
+            activeHeld,
+            ...(activeSubject?.alternativeServiceIds ?? [])
+              .map((id) => services.find((service) => service.id === id))
+              .filter((service): service is ServiceRow => service != null),
+          ]
+        : []
+  if (priceAsked && priceGroup.length > 1) {
+    if (opts.conversationId) {
+      rememberSubject(opts.conversationId, {
+        serviceId: priceGroup[0]!.id,
+        alternativeServiceIds: priceGroup.slice(1).map((service) => service.id),
+        variantIds: [],
+        audienceLine: null,
+        source: 'price',
+      })
+    }
+    return `Os valores são:\n${priceGroup.map(servicePriceLine).join('\n')}`
+  }
   // E-01 / E-07 / C-12: preço ou duração de serviço sem variantes — antes do early-return.
   if ((priceAsked || asksDuration) && svc) {
     const activeZones = svc.zones.filter((zone) => zone.active)

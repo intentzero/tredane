@@ -50,6 +50,25 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
     expect(ids('vocês são uma clínica estética?')).toEqual([])
   })
 
+  it('staging 05/12/2026: o nome mais longo citado ganha ao nome curto que é o seu início', () => {
+    const demo: RouteServiceHint[] = [
+      { id: 'dep', name: 'Depilação', active: true, zones: [{ name: 'Axila', active: true }] },
+      { id: 'lasax', name: 'Depilação a laser — axilas', active: true, zones: [] },
+      { id: 'laspe', name: 'Depilação a laser — pernas inteiras', active: true, zones: [] },
+      { id: 'lim', name: 'Limpeza de pele', active: true, zones: [] },
+      { id: 'limp', name: 'Limpeza de pele profunda', active: true, zones: [] },
+    ]
+    const ids = (text: string) => servicesNamedInText(demo, text).map((s) => s.id)
+    expect(ids('Vocês fazem depilação a laser?')).toEqual(['lasax', 'laspe'])
+    expect(ids('depilação a laser nas axilas')).toEqual(['lasax'])
+    expect(ids('quanto custa a depilação?')).toEqual(['dep'])
+    // «a» sozinho não é o início do nome do laser.
+    expect(ids('quero depilação a tarde')).toEqual(['dep'])
+    // O nome curto citado inteiro, sem mais palavras do longo, continua a ganhar.
+    expect(ids('limpeza de pele')).toEqual(['lim'])
+    expect(ids('limpeza de pele profunda')).toEqual(['limp'])
+  })
+
   it('pedido de marcar sem serviço único abre sem serviço', () => {
     expect(route('quero marcar')).toEqual({ purpose: 'agendar', serviceId: null, noUpcoming: false })
     expect(route('tem vaga amanhã?')).toMatchObject({ purpose: 'agendar', serviceId: null })

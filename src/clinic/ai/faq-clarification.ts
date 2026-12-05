@@ -33,6 +33,13 @@ export const FAQ_MISSING_DETAIL_BODY =
 /** Etiqueta `faq_catalog` com vários serviços nomeados — frase fixa (TRE-113). */
 export const FAQ_WHICH_SERVICE_BODY = 'De qual serviço?'
 
+/** Pergunta de oferta que cita vários serviços do cadastro. */
+export function faqOfferManyBody(names: readonly string[]): string {
+  const list =
+    names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
+  return `Sim, temos ${list}.`
+}
+
 export const FAQ_CONTINUE_BUTTON_ID = 'fu:faq:continue'
 export const FAQ_CONTINUE_BUTTON_TITLE = 'Continuar'
 
@@ -390,6 +397,8 @@ export type FaqCatalogAnswer =
 /** Sujeito resolvido pelo FAQ para DEC-223 (informativo; não é booking). */
 export type FaqCatalogResolvedSubject = {
   serviceId: string
+  /** Outros serviços citados junto (pergunta de oferta com vários serviços). */
+  alternativeServiceIds?: string[]
   variantIds: string[]
   audienceLine: ScheduleAudienceLine | null
 }
@@ -427,6 +436,21 @@ export function handleFaqCatalog(input: {
   const force = input.force === true
   const distinctNamed = [...new Map(input.namedServices.map((s) => [s.id, s])).values()]
   if (distinctNamed.length > 1) {
+    // «Vocês fazem depilação a laser?» com «— axilas» e «— pernas inteiras» no cadastro: a
+    // resposta é sim, com os nomes; os dois ficam como sujeito para o preço seguinte (DEC-223).
+    if (input.mode === 'offer') {
+      const [first, ...rest] = distinctNamed
+      return {
+        handled: true,
+        replyText: faqOfferManyBody(distinctNamed.map((service) => service.name)),
+        subject: {
+          serviceId: first!.id,
+          alternativeServiceIds: rest.map((service) => service.id),
+          variantIds: [],
+          audienceLine: null,
+        },
+      }
+    }
     return { handled: true, replyText: FAQ_WHICH_SERVICE_BODY, clearSubject: true }
   }
   const svc =

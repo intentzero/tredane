@@ -152,14 +152,21 @@ export function textCitesTerm(text: string, term: string): boolean {
 
 /**
  * «limpeza de pele» cita «Limpeza de pele profunda»: o texto traz o início do nome (pelo menos
- * duas palavras e metade do nome). Só vale quando um único serviço bate (ver chamador).
+ * duas palavras com conteúdo e metade do nome). Devolve quantas palavras do nome foram citadas
+ * (0 = nenhuma). «depilação a» não cita «Depilação a laser — axilas»: só uma palavra com conteúdo.
  */
-function textCitesNamePrefix(text: string, name: string): boolean {
+function citedNamePrefixLength(text: string, name: string): number {
   const words = tokens(name)
   for (let n = words.length - 1; n >= 2 && n * 2 >= words.length; n--) {
-    if (textCitesTerm(text, words.slice(0, n).join(' '))) return true
+    const prefix = words.slice(0, n)
+    if (prefix.filter((w) => w.length >= 3).length < 2) continue
+    if (textCitesTerm(text, prefix.join(' '))) return n
   }
-  return false
+  return 0
+}
+
+function startsWithWords(longer: string[], shorter: string[]): boolean {
+  return shorter.length < longer.length && shorter.every((w, i) => longer[i] === w)
 }
 
 /**
@@ -187,6 +194,12 @@ export function servicesCitedInText(services: readonly RouteServiceHint[], text:
  *
  * Ordem: nome inteiro, sinónimo ou erro de uma letra; senão o início do nome («limpeza de pele»),
  * só quando um único serviço bate.
+ *
+ * O nome mais longo citado ganha: «depilação a laser» cita «Depilação» inteiro, mas também três
+ * palavras de «Depilação a laser — axilas» e «— pernas inteiras»; ficam esses dois, não
+ * «Depilação» (staging 05/12/2026: «e quanto custa?» depois do laser dava a faixa da depilação
+ * comum). Um nome curto citado só pelas suas palavras («limpeza de pele» com «Limpeza de pele» e
+ * «Limpeza de pele profunda» no catálogo) continua a ganhar.
  */
 export function servicesNamedInText<T extends RouteServiceHint>(services: readonly T[], text: string): T[] {
   const active = services.filter((s) => s.active)
@@ -195,9 +208,32 @@ export function servicesNamedInText<T extends RouteServiceHint>(services: readon
     const hit = serviceNameHit(text, s.name, s.synonyms)
     return hit === 'exact' || hit === 'fuzzy'
   })
-  if (byService.length > 0) return dropContainedNames(byService)
-  const byPrefix = active.filter((s) => textCitesNamePrefix(text, s.name))
-  return byPrefix.length === 1 ? byPrefix : []
+  const prefixHits = active
+    .map((s) => ({ service: s, cited: citedNamePrefixLength(text, s.name) }))
+    .filter((hit) => hit.cited > 0)
+  if (byService.length > 0) {
+    // Serviço curto cujo nome é o início de outro de que o texto cita mais palavras.
+    const longerThan = (short: T) =>
+      prefixHits.filter(
+        (hit) =>
+          hit.service.id !== short.id &&
+          !byService.includes(hit.service) &&
+          hit.cited > tokens(short.name).length &&
+          startsWithWords(tokens(hit.service.name), tokens(short.name)),
+      )
+    const kept: T[] = []
+    for (const service of byService) {
+      // Um nome mais longo já citado por inteiro («— axilas») decide; o curto sai em dropContainedNames.
+      const fullLonger = byService.some(
+        (other) => other.id !== service.id && startsWithWords(tokens(other.name), tokens(service.name)),
+      )
+      const longer = fullLonger ? [] : longerThan(service)
+      if (longer.length === 0) kept.push(service)
+      else for (const hit of longer) if (!kept.includes(hit.service)) kept.push(hit.service)
+    }
+    return dropContainedNames(kept)
+  }
+  return prefixHits.length === 1 ? [prefixHits[0]!.service] : []
 }
 
 /** «Massagem» e «Massagem relaxante» citados juntos: ganha o nome mais longo (o nome curto está contido). */

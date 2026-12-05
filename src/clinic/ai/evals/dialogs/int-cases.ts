@@ -32,6 +32,9 @@
  * | INT-20 | Confirmado| «Quanto custa a limpeza de pele?» (início do nome) → R$ de «Limpeza de pele profunda», sem modelo |
  * | INT-20b| Confirmado| «Qual serviço?» → «limpeza de pele» → R$ de «Limpeza de pele profunda», sem modelo |
  * | INT-08c| Confirmado| Onde fica sem link no cadastro → «a equipe confirma» (DEC-211), sem «de outro jeito» |
+ * | INT-21 | Confirmado| «Fazem depilação a laser?» → «e quanto custa?» → R$ de cada serviço de laser (DEC-223, alternativas) |
+ * | INT-21b| Confirmado| «Quanto custa a depilação a laser?» → R$ de cada serviço de laser, sem modelo |
+ * | INT-21c| Confirmado| «Quanto custa a depilação?» com laser no cadastro → só a Depilação |
  * | INT-18 | Confirmado| «Quero saber os preços» (plural, sem serviço) → pergunta o serviço, sem «Não entendi bem» (DEC-221/222) |
  */
 import { listServices, replaceServiceZonesOp, upsertServiceOp } from '../../../config'
@@ -59,6 +62,34 @@ function deactivateLimpezaAlias(s: DialogScenario): void {
     `UPDATE services SET active = 0 WHERE tenant_id = ? AND name = 'Limpeza de pele'`,
     s.tenantId,
   )
+}
+
+/**
+ * INT-21: como a demo de staging, «Depilação» (zonas) ao lado de dois serviços cujo nome começa por
+ * «Depilação a laser».
+ */
+function addLaserServices(s: DialogScenario): void {
+  const depilacao = listServices(s.db, s.tenantId).find((row) => row.name === 'Depilação')
+  if (!depilacao) throw new Error('INT-21: serviço Depilação ausente no cenário')
+  for (const [name, minutes, priceCents] of [
+    ['Depilação a laser — axilas', 30, 15_000],
+    ['Depilação a laser — pernas inteiras', 45, 48_000],
+  ] as const) {
+    upsertServiceOp(
+      s.db,
+      s.caller,
+      {
+        name,
+        durationMinutes: minutes,
+        bufferMinutes: 0,
+        priceCents,
+        professionalIds: depilacao.professionalIds,
+        roomRequirement: depilacao.roomRequirement,
+        clientExplanation: 'Laser de diodo.',
+      },
+      s.clock,
+    )
+  }
 }
 
 /** INT-08 / INT-08b: 1.ª bolha sem URL + só cta_url «Abrir mapa» (um toque; Meta). */
@@ -985,6 +1016,61 @@ export const INT_DIALOG_CASES: DialogCase[] = [
         { turn: 1, matches: [/R\$\s*180,00/], excludes: [/Não consegui entender/i, /Não entendi/i] },
       ],
       turnDecided: [{ modelCalled: false, route: 'catalog' }, { modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-21',
+    title: '«Vocês fazem depilação a laser?» → «e quanto custa?» → preços do laser, não a faixa da Depilação (staging 05/12/2026)',
+    turnosIdeais: 2,
+    prepare: addLaserServices,
+    turns: [
+      { role: 'client', text: 'Vocês fazem depilação a laser?' },
+      { role: 'client', text: 'e quanto custa?' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/laser/i], excludes: [/Não consegui entender/i, /Não entendi/i] },
+        {
+          turn: 1,
+          matches: [/R\$\s*150,00/, /R\$\s*480,00/],
+          excludes: [/Os valores de depilação/i, /Não consegui entender/i, /Não entendi/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false }, { modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-21b',
+    title: '«Quanto custa a depilação a laser?» → preço de cada serviço de laser, sem modelo',
+    turnosIdeais: 1,
+    prepare: addLaserServices,
+    turns: [{ role: 'client', text: 'Quanto custa a depilação a laser?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/R\$\s*150,00/, /R\$\s*480,00/],
+          excludes: [/Os valores de depilação/i, /Qual serviço/i, /Não consegui entender/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-21c',
+    title: '«Quanto custa a depilação?» com laser no cadastro → só a faixa da Depilação',
+    turnosIdeais: 1,
+    prepare: addLaserServices,
+    turns: [{ role: 'client', text: 'Quanto custa a depilação?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/R\$/], excludes: [/R\$\s*480,00/, /laser/i, /Não consegui entender/i] }],
+      turnDecided: [{ modelCalled: false }],
     },
   },
   {
