@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 05/12/2026 — Recebimento: escolha do provedor Pix (**Proposto**, DEC-231)
+
+- Novos M-85 `RecebimentoEscolherProvedor` (Woovi ou Mercado Pago, com o e-mail da clínica), M-86 `RecebimentoMercadoPago` (conta conectada, prazo só 30 min) e M-87 `RecebimentoTrocarProvedor` (o que muda ao trocar), com previews. Só tokens existentes; `check_mocks.py` verde. O M-33 não foi redesenhado: ganha **Trocar de provedor** na implementação.
+
 ## 27/11/2026 — Mocks de marketing «Lia» (**Proposto**, Paulo)
 
 - Novo `marketing/lia-agendamento/`: nove ecrãs (bloqueio com notificações, notificação expandida, agenda celular e desktop, conversas celular e desktop, conversa celular e desktop, WhatsApp) em PNG, HTML estático e fonte do canvas. Dados fictícios (Maison Lótus). Não altera tokens nem telas do produto.

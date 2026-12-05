@@ -79,7 +79,7 @@ REQ-076 a REQ-082; AC-44 a AC-51 ([requisitos](requirements.md), [aceite](accept
 | --- | --- | --- |
 | Mercado Pago em sandbox real: o aviso de pagamento criado com o token da clínica chega à aplicação do Tredane? O prazo de exatamente 30 min é aceite? | Engenharia | Ligar o Mercado Pago (DEC-231); não bloqueia a Woovi |
 | E-mail do pagador no Mercado Pago: validar em sandbox que o e-mail fixo da clínica (DEC-231) é aceite em todas as cobranças, inclusive quando é o da própria conta que recebe | Engenharia | Criar cobrança no Mercado Pago |
-| Escolha do provedor em Recebimento (M-33): desenho e mock | Responsável pelo produto | Tela de conexão do Mercado Pago |
+| Escolha do provedor em Recebimento: rever os mocks M-85 a M-87 (Proposto) | Responsável pelo produto | Implementar a tela de conexão do Mercado Pago |
 | DPA, papel do Tredane e taxas contratuais finais com Woovi **e com Mercado Pago** | Jurídico + produto; revalidar notas públicas de taxa antes do piloto ([ADR-0014](../adr/0014-pix-provider.md)) | Dinheiro real / `PIX_MODE=live`; **não** bloqueia `WooviPixAdapter` + fixture sandbox nem `SimulatedPixAdapter` |
 | Texto do modelo de WhatsApp com a cobrança e aprovação na Meta | Responsável pelo produto | Envio fora da janela de 24 h; rascunho TMPL-03 em [whatsapp-templates-draft.md](whatsapp-templates-draft.md); GATE-10 |
 | Requisitos fiscais e contratuais do sinal (recibo, nota) e revisão jurídica | Advogado | Uso com clientes reais; GATE-11 em [pilot-gates.md](pilot-gates.md) |

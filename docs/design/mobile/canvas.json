@@ -700,6 +700,33 @@
       "title": "M-84 Assistente: Proteções (Confirmado DEC-217)",
       "is_interactive": false,
       "radius": 32
+    },
+    "RecebimentoEscolherProvedor.dc.html": {
+      "x": 100,
+      "y": 19784,
+      "w": 390,
+      "h": 844,
+      "title": "M-85 Recebimento: escolher Woovi ou Mercado Pago (Proposto, DEC-231)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "RecebimentoMercadoPago.dc.html": {
+      "x": 570,
+      "y": 19784,
+      "w": 390,
+      "h": 844,
+      "title": "M-86 Recebimento: conta Mercado Pago conectada (Proposto, DEC-231)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "RecebimentoTrocarProvedor.dc.html": {
+      "x": 1040,
+      "y": 19784,
+      "w": 390,
+      "h": 844,
+      "title": "M-87 Recebimento: trocar de provedor (Proposto, DEC-231)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -778,7 +805,10 @@
     "ServicoTopo.dc.html",
     "ServicoOpcoesAgrupadas.dc.html",
     "ServicoEditarOpcao.dc.html",
-    "AssistenteProtecoes.dc.html"
+    "AssistenteProtecoes.dc.html",
+    "RecebimentoEscolherProvedor.dc.html",
+    "RecebimentoMercadoPago.dc.html",
+    "RecebimentoTrocarProvedor.dc.html"
   ],
   "notes": {
     "row1": {
