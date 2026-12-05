@@ -4,6 +4,7 @@ import { exchangeLink, fetchCatalog, fetchState, type Catalog, type ClientWebApp
 import { CancelFlow, RescheduleFlow } from './ManageFlow'
 import { BookFlow } from './BookFlow'
 import { DirectionsLink } from './DirectionsLink'
+import { AppointmentDetails, CalendarButton } from './Details'
 import { clientWebTokenFromPath } from './routes'
 import { formatPrice } from './booking-model'
 import { clinicInitials, formatAppointmentWhen, formatDurationMinutes } from './format'
@@ -31,6 +32,7 @@ type View =
     }
   | { kind: 'reschedule'; state: ClientWebState; appointment: ClientWebAppointment; catalog: Catalog }
   | { kind: 'cancel'; state: ClientWebState; appointment: ClientWebAppointment }
+  | { kind: 'details'; state: ClientWebState; appointment: ClientWebAppointment }
   | { kind: 'unavailable' }
   | { kind: 'error' }
 
@@ -44,6 +46,16 @@ export function ClientWebApp() {
     if (state.kind === 'error') return setView({ kind: 'error' })
     setView({ kind: 'ready', state: state.state })
   }, [])
+
+  const openReschedule = useCallback(
+    async (state: ClientWebState, appointment: ClientWebAppointment) => {
+      const catalog = await fetchCatalog()
+      if (catalog === 'unauthorized') return sessionLost()
+      if (catalog === 'error') return setView({ kind: 'error' })
+      setView({ kind: 'reschedule', state, appointment, catalog })
+    },
+    [sessionLost],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -138,12 +150,19 @@ export function ClientWebApp() {
             })
           }
           onCancel={(appointment) => setView({ kind: 'cancel', state: view.state, appointment })}
-          onReschedule={async (appointment) => {
-            const catalog = await fetchCatalog()
-            if (catalog === 'unauthorized') return sessionLost()
-            if (catalog === 'error') return setView({ kind: 'error' })
-            setView({ kind: 'reschedule', state: view.state, appointment, catalog })
-          }}
+          onReschedule={(appointment) => void openReschedule(view.state, appointment)}
+          onDetails={(appointment) => setView({ kind: 'details', state: view.state, appointment })}
+        />
+      )}
+      {view.kind === 'details' && (
+        <AppointmentDetails
+          appointment={view.appointment}
+          clinicName={view.state.clinicName}
+          timezone={view.state.timezone}
+          locationUrl={view.state.locationUrl}
+          onBack={() => setView({ kind: 'ready', state: view.state })}
+          onReschedule={() => void openReschedule(view.state, view.appointment)}
+          onCancel={() => setView({ kind: 'cancel', state: view.state, appointment: view.appointment })}
         />
       )}
       {view.kind === 'reschedule' && (
@@ -156,7 +175,13 @@ export function ClientWebApp() {
         />
       )}
       {view.kind === 'cancel' && (
-        <CancelFlow appointment={view.appointment} timezone={view.state.timezone} onExit={() => void refresh()} onSessionLost={sessionLost} />
+        <CancelFlow
+          appointment={view.appointment}
+          timezone={view.state.timezone}
+          onExit={() => void refresh()}
+          onSessionLost={sessionLost}
+          onReschedule={() => void openReschedule(view.state, view.appointment)}
+        />
       )}
       {view.kind === 'booking' && (
         <BookFlow
@@ -209,11 +234,13 @@ function Home({
   onBook,
   onReschedule,
   onCancel,
+  onDetails,
 }: {
   state: ClientWebState
   onBook: () => void
   onReschedule: (a: ClientWebAppointment) => void
   onCancel: (a: ClientWebAppointment) => void
+  onDetails: (a: ClientWebAppointment) => void
 }) {
   const hasAppointments = state.appointments.length > 0
   return (
@@ -236,7 +263,10 @@ function Home({
                   {formatAppointmentWhen(a.startsAt, state.timezone)} · {formatDurationMinutes(a.startsAt, a.endsAt)}
                 </span>
                 <AppointmentDetail a={a} />
-                <DirectionsLink url={state.locationUrl} />
+                <div className="cw-card-actions">
+                  <DirectionsLink url={state.locationUrl} />
+                  <CalendarButton appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} />
+                </div>
                 <div className="cw-card-actions">
                   <button type="button" className="cw-btn cw-btn-secondary" aria-label={`Remarcar ${a.serviceName}`} onClick={() => onReschedule(a)}>
                     Remarcar
@@ -245,6 +275,9 @@ function Home({
                     {a.hasPaidSignal ? 'Pedir cancelamento' : 'Cancelar'}
                   </button>
                 </div>
+                <button type="button" className="cw-btn cw-btn-text cw-card-more" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
+                  Detalhes
+                </button>
               </li>
             ))}
           </ul>

@@ -261,6 +261,8 @@ export function ConversasThreeCol({
   // DEC-074: o Agendar ocupa o lugar do contato; ao fechar, o contato volta ao que a pessoa lembrou.
   // DEC-162: Contato focado pode pedir o Agendar ao voltar à conversa (consumeAgendarOpen).
   const [agendarOpen, setAgendarOpen] = useState(() => consumeAgendarOpen())
+  /** DEC-231 (2): compromisso a remarcar quando o painel abre por «Remarcar por ela». */
+  const [rescheduleId, setRescheduleId] = useState<string | null>(null)
   const panelOpen = hasThread && !agendarOpen && (pref ? pref === 'open' : roomy)
   // O conteúdo só é buscado na primeira abertura; depois fica montado (escondido).
   const [everOpened, setEverOpened] = useState(false)
@@ -282,6 +284,7 @@ export function ConversasThreeCol({
   }, [conversationId])
 
   const toggleAgendar = () => {
+    setRescheduleId(null)
     if (agendarOpen) {
       setAgendarOpen(false)
     } else {
@@ -378,6 +381,11 @@ export function ConversasThreeCol({
               open: agendarOpen,
               controlsId: 'conversas-agendar-panel',
               onToggle: toggleAgendar,
+              onReschedule: (id) => {
+                if (!agendarOpen) agendarReturnFocus.current = document.activeElement as HTMLElement | null
+                setRescheduleId(id)
+                setAgendarOpen(true)
+              },
             }}
           />
         ) : null}
@@ -420,6 +428,7 @@ export function ConversasThreeCol({
           api={api}
           generation={generation}
           onClose={() => setAgendarOpen(false)}
+          rescheduleAppointmentId={rescheduleId}
         />
       ) : null}
     </div>
@@ -449,6 +458,8 @@ function MobileThread({
 }) {
   // DEC-162: Contato focado no celular pede a folha Agendar ao voltar à conversa.
   const [agendarOpen, setAgendarOpen] = useState(() => consumeAgendarOpen())
+  /** DEC-231 (2): compromisso a remarcar quando a folha abre por «Remarcar por ela». */
+  const [rescheduleId, setRescheduleId] = useState<string | null>(null)
   const sheetRef = useRef<HTMLElement | null>(null)
   const agendarConversationId = useRef(conversationId)
   // iOS: a folha usa 100dvh; com teclado sobe e encolhe ao visualViewport (mantém o vão space-8).
@@ -483,7 +494,14 @@ function MobileThread({
         agendarPanel={{
           open: agendarOpen,
           controlsId: 'conversas-agendar-sheet',
-          onToggle: () => setAgendarOpen((o) => !o),
+          onToggle: () => {
+            setRescheduleId(null)
+            setAgendarOpen((o) => !o)
+          },
+          onReschedule: (id) => {
+            setRescheduleId(id)
+            setAgendarOpen(true)
+          },
         }}
       />
       <ModalOverlay
@@ -502,6 +520,7 @@ function MobileThread({
               generation={generation}
               onClose={() => setAgendarOpen(false)}
               variant="sheet"
+              rescheduleAppointmentId={rescheduleId}
             />
           </Dialog>
         </Modal>
@@ -519,6 +538,7 @@ function ConversasAgendarPanel({
   generation,
   onClose,
   variant = 'aside',
+  rescheduleAppointmentId,
 }: {
   asideRef: React.MutableRefObject<HTMLElement | null>
   tenantId: string
@@ -528,6 +548,8 @@ function ConversasAgendarPanel({
   onClose: () => void
   /** `sheet`: folha no celular, com a última mensagem da cliente citada (DEC-162). */
   variant?: 'aside' | 'sheet'
+  /** DEC-231 (2): aberto por «Remarcar por ela». */
+  rescheduleAppointmentId?: string | null
 }) {
   const [contactId, setContactId] = useState<string | null>(null)
   const [quote, setQuote] = useState<{ body: string; at: number } | null>(null)
@@ -572,7 +594,14 @@ function ConversasAgendarPanel({
           tenantId={tenantId}
           api={api}
           generation={generation}
-          embedded={{ conversationId, contactId, onClose, quote: quote?.body ?? null }}
+          key={rescheduleAppointmentId ?? 'new'}
+          embedded={{
+            conversationId,
+            contactId,
+            onClose,
+            quote: quote?.body ?? null,
+            rescheduleAppointmentId: rescheduleAppointmentId ?? undefined,
+          }}
         />
       )}
     </aside>

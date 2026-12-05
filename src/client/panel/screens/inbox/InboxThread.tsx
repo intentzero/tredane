@@ -1,6 +1,7 @@
 import {
   Ban,
   CalendarCheck,
+  CalendarClock,
   CalendarPlus,
   Check,
   CheckCheck,
@@ -30,6 +31,7 @@ import {
   TextField,
 } from "react-aria-components";
 import type {
+  ContactAppointmentItem,
   InboxConversationDetail,
   InboxMessage,
   PanelApi,
@@ -38,6 +40,7 @@ import type {
 } from "../../api";
 import { PanelApiError } from "../../api";
 import { useClinicTimezone } from "../../clinicTimezone";
+import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
 import { BlockContactDialog } from "./BlockContactDialog";
 import { DeleteContactDialog } from "./DeleteContactDialog";
 import {
@@ -87,7 +90,13 @@ type Props = {
   /** Desktop: o contato é um painel que desliza por cima (abre e fecha por este controlo). */
   contactPanel?: { open: boolean; controlsId: string; onToggle: () => void };
   /** Desktop (DEC-074): «Agendar» abre um painel ao lado da conversa em vez de trocar de área. */
-  agendarPanel?: { open: boolean; controlsId: string; onToggle: () => void };
+  agendarPanel?: {
+    open: boolean;
+    controlsId: string;
+    onToggle: () => void;
+    /** DEC-231 (2): «Remarcar por ela» abre a mesma folha em modo remarcar. */
+    onReschedule?: (appointmentId: string) => void;
+  };
 };
 
 function deleteContactErrorMessage(err: unknown): string {
@@ -395,7 +404,7 @@ export function InboxThread({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const narrow = useMediaQuery("(max-width: 767.98px)");
   // Datas e horas no fuso da clínica (Agenda → Horários).
-  useClinicTimezone(api, tenantId, generation);
+  const timezone = useClinicTimezone(api, tenantId, generation);
   const [pixCharges, setPixCharges] = useState<PixChargeDetail[]>([]);
   const [pixSheetId, setPixSheetId] = useState<string | null>(null);
   const [pixAlerts, setPixAlerts] = useState<PixPaymentAlert[]>([]);
@@ -494,6 +503,40 @@ export function InboxThread({
     setOutbox([]);
     void load();
   }, [tenantId, conversationId, generation]);
+
+  // DEC-231 (2): próximo compromisso confirmado do contato, para «Remarcar por ela».
+  const [nextAppointment, setNextAppointment] = useState<ContactAppointmentItem | null>(null);
+  const nextApptContactId = detail?.contactId ?? null;
+  const nextApptRefresh = detail?.updatedAt ?? null;
+  useEffect(() => {
+    if (!nextApptContactId) {
+      setNextAppointment(null);
+      return;
+    }
+    let cancelled = false;
+    void Promise.resolve()
+      .then(() =>
+        api.getInboxContact(tenantId, nextApptContactId, {
+          generation,
+          expectGeneration: () => generation,
+        }),
+      )
+      .then((res) => {
+        if (cancelled) return;
+        const now = Date.now();
+        const next =
+          (res.appointments?.upcoming ?? [])
+            .filter((a) => a.status === "confirmed" && a.startsAt > now)
+            .sort((a, b) => a.startsAt - b.startsAt)[0] ?? null;
+        setNextAppointment(next);
+      })
+      .catch(() => {
+        if (!cancelled) setNextAppointment(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh]);
 
   // Como no WhatsApp: ao abrir, vai para a primeira não lida (com a faixa) ou
   // para o fim; mensagem nova rola até ela se a pessoa já estava no fim ou se
@@ -1785,6 +1828,30 @@ export function InboxThread({
           <div className="inbox-dock">
             {handoffStrip}
             <div className="inbox-dock-pills">
+              {/* DEC-231 (2): a equipe remarca pela cliente; o chat continua sem remarcar (DEC-202). */}
+              {nextAppointment ? (
+                <Button
+                  className="inbox-reschedule-chip"
+                  isDisabled={busy}
+                  aria-label={`Remarcar por ela: ${nextAppointment.serviceName}, ${formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)}, ${formatSlotTime(nextAppointment.startsAt, timezone)}`}
+                  onPress={() =>
+                    agendarPanel?.onReschedule
+                      ? agendarPanel.onReschedule(nextAppointment.id)
+                      : navigatePanel({
+                          kind: "area",
+                          area: "agenda",
+                          tenantId,
+                          section: "agendar",
+                          rescheduleAppointmentId: nextAppointment.id,
+                          conversationId,
+                          contactId: detail.contactId,
+                        })
+                  }
+                >
+                  <CalendarClock aria-hidden size={14} strokeWidth={2} />
+                  Remarcar por ela
+                </Button>
+              ) : null}
               {!windowOpen ? (
                 <p
                   className="inbox-window-banner inbox-window-banner--soon"

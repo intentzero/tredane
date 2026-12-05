@@ -56,6 +56,7 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
     reviewFlaggedSource:
       'reviewFlaggedSource' in c ? (c.reviewFlaggedSource ?? null) : null,
     reviewFlagReason: 'reviewFlagReason' in c ? (c.reviewFlagReason ?? null) : null,
+    waitAlertAt: 'waitAlertAt' in c ? (c.waitAlertAt ?? null) : null,
   }
   if ('contact' in c) {
     return { ...base, contact: serializeContact(c.contact) }

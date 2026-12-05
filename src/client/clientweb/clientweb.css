@@ -344,3 +344,31 @@
 .cw-flush .cw-times-pick .cw-time { min-height: 60px; }
 .cw-parts { gap: 10px; margin-bottom: 16px; }
 .cw-flush > .cw-muted:last-child, .cw-flush > p.cw-muted { margin-top: 28px; }
+
+/* DEC-232 — remarcar num passo (C-19): hora atual e nova lado a lado; hora escolhida marcada. */
+.cw-time.is-on { background: var(--color-primary-tint); border: 2px solid var(--color-primary-base); color: var(--color-primary-ink); }
+.cw-fromto { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--color-surface-card); border: 1px solid var(--color-line-border); border-radius: 12px; }
+.cw-fromto-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cw-fromto-old { color: var(--color-text-secondary); text-decoration: line-through; }
+.cw-fromto-new { font-weight: var(--font-weight-semibold); }
+.cw-fromto-new-label { color: var(--color-primary-base); }
+.cw-fromto-arrow { flex: none; color: var(--color-primary-base); }
+
+/* DEC-232 — pedir cancelamento com sinal (C-20): oferta de remarcar e o que acontece a seguir. */
+.cw-offer { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--color-primary-tint); border: 1px solid var(--color-primary-border); border-radius: 12px; }
+.cw-offer-title, .cw-steps-title { margin: 0; font-size: var(--font-size-title); font-weight: var(--font-weight-semibold); }
+.cw-offer-body { margin: 0; color: var(--color-text-secondary); }
+.cw-steps { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--color-warning-tint); border: 1px solid var(--color-warning-border); border-radius: 12px; color: var(--color-warning-ink); }
+.cw-steps-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.cw-steps-list li { display: flex; flex-direction: column; font-size: var(--font-size-small); }
+
+/* DEC-232 — «Falta só o sinal» (C-18): andamento até ficar reservado. */
+.cw-track { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; text-align: left; align-self: stretch; }
+.cw-track li { display: flex; flex-direction: column; padding-left: 28px; position: relative; color: var(--color-text-secondary); font-size: var(--font-size-small); }
+.cw-track li strong { color: var(--color-text-primary); font-size: var(--font-size-body); }
+.cw-track li::before { content: ''; position: absolute; left: 0; top: 1px; width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--color-line-control); box-sizing: border-box; }
+.cw-track li.is-done::before { background: var(--color-success-ink); border-color: var(--color-success-ink); }
+.cw-track li.is-now::before { background: var(--color-primary-base); border-color: var(--color-primary-base); }
+
+/* DEC-232 — Detalhes e «Pôr no calendário» no cartão. */
+.cw-card-more { align-self: flex-start; padding: 0 4px; }

@@ -27,7 +27,7 @@ Os mocks mostram **um** estado por tela e dados fictícios. Estados de carregame
 | `mobile/previews/M-xx-*.png` | Imagem de cada mock, 390×844, para ver sem rodar nada |
 | `mobile/canvas.json` | Posição e título de cada tela no canvas do editor de design |
 | `desktop/` | Telas largas: exploração antiga (Conversas/`Main`, Pipeline, Agenda, Estados) e propostas recentes (`Entrar`, `ConversasDesktopProposta` · empty/thread). Ver [aviso](#desktop) |
-| `cliente/` | **Página web da cliente** (DEC-196 a DEC-199, **Proposto**), mobile first 390×844: `C-01` a `C-12` em `.html` estático, com `previews/` e [README](cliente/README.md). Fora do painel e sem Clerk. |
+| `cliente/` | **Página web da cliente** (DEC-196 a DEC-199, **Proposto**), mobile first 390×844: `C-01` a `C-21` em `.html` estático (C-14 a C-21: melhorias de 05/12/2026, DEC-232), com `previews/` e [README](cliente/README.md). Fora do painel e sem Clerk. |
 | `marketing/` | **Material de go to market** (não é especificação): mocks de história para anúncios, com dados fictícios. Hoje: [lia-agendamento](marketing/lia-agendamento/README.md), nove ecrãs em PNG com HTML e fonte editável |
 | `admin/` | **Platform Admin** (DEC-192), mocks **Confirmados** 16/11/2026, desktop primeiro 1440×900: `PA-01` a `PA-11` (Confirmados; PA-08 a PA-11 são as abas do detalhe) em `.dc.html`, `previews/` e `canvas.json`. Índice em [screens.md](screens.md#platform-admin-desktop-1440900-confirmado); spec em [platform-admin.md](../product/platform-admin.md) |
 | [brand/](brand/README.md) | Identidade visual (DEC-050): símbolo, nome, versões, ícone do app, favicon e paleta da marca |
@@ -81,6 +81,7 @@ Registradas para que ninguém as copie como se fossem intencionais. Corrija na i
 | M-65 / `desktop/ConversaFocada` | Substitui o cabeçalho de `ConversasControlesMenu` (botão Contato), a textura de `ConversaWhatsappWeb` e o «Ver contato» do ⋮ desktop | **Confirmado** (DEC-161, Paulo 11/11/2026, «Sim, confirma tudo»): implementar como no mock; M-55 continua a folha do ⋮ no celular |
 | M-66 a M-70 / `desktop/ConversasUrgenciaFicha` vs painel | O painel ainda mostra a lista sem grupos, os três blocos na conversa nova com janela fechada, Agendar na aba Agenda e o Contato com dois cabeçalhos | **Confirmado** (DEC-162, Paulo 11/11/2026): implementar como nos mocks. A ordem dos chips do M-66 não vale; fica a da DEC-161. Previews PNG por gerar |
 | M-71 a M-74 / `desktop/ClinicaServicosTabela` vs painel | O painel ainda mostra «O caminho» com a clínica em uso, telas internas sem título, serviços em 3 linhas, Horário «Sem horário» e o Assistente com a previsão no topo | **Confirmado** (DEC-163, Paulo 11/11/2026): implementar como nos mocks, depois de fechar os quatro pontos Em aberto da decisão. M-60 a M-62 seguem Proposto no que a DEC-163 não cobre. Previews PNG por gerar |
+| M-85 a M-88 / painel | Triagem em cartões, faixa de contexto, «Precisa de alguém» em faixa, linha «agora» e progresso da Clínica divergem de M-65, M-66, M-71, M-75 e M-76 | **Confirmado** só o que a [DEC-231](../product/decisions.md) diz (espera em âmbar após 15 min, «Remarcar por ela», livres com uma profissional, grupo «Em dia»); o resto é **Proposto** e não substitui os mocks Confirmados até revisão |
 | Hora e data | Fixas (sexta, 30 de outubro) | Sempre no fuso da clínica (DEC-008), nunca em UTC |
 
 ## Manutenção
