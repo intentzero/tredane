@@ -23,6 +23,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
   const { api } = useAuthSession()
   const { active, generation } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
+  const narrow = useMediaQuery('(max-width: 767.98px)')
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
   const isProfessional = active.phase === 'ready' && active.context.role === 'professional'
   const highlightProfessionalId =
@@ -53,8 +54,9 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
     )
   }
 
-  // Desktop: o compromisso abre por cima da grade (DEC-069); abaixo disso, em tela cheia.
-  if (section === 'compromisso' && appointmentId && !wide && !isProfessional) {
+  // Desktop: o compromisso abre por cima da grade (DEC-069); no celular, numa folha sobre o dia
+  // (DEC-241); no tablet, em tela cheia.
+  if (section === 'compromisso' && appointmentId && !wide && !narrow && !isProfessional) {
     return (
       <CompromissoScreen
         tenantId={tenantId}
