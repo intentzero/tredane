@@ -21,6 +21,7 @@ export type IntentLabel =
   | 'misto'
   | 'price'
   | 'team'
+  | 'ia'
   | 'faq_catalog'
   | 'faq_clinic'
   | 'nenhum'
@@ -35,6 +36,7 @@ export const INTENT_CLASSES = [
   'misto',
   'price',
   'team',
+  'ia',
   'faq_catalog',
   'faq_clinic',
   'informacao',
@@ -50,6 +52,7 @@ export const CLOSED_INTENT_LABELS = [
   'misto',
   'price',
   'team',
+  'ia',
   'faq_catalog',
   'faq_clinic',
 ] as const satisfies ReadonlyArray<Exclude<IntentLabel, 'nenhum'>>
@@ -66,8 +69,9 @@ export const CLASSIFIER_SYSTEM = [
   '- misto: pergunta informação (preço, duração, o que é) E quer marcar, na mesma mensagem.',
   '- price: pergunta só preço ou valor de um serviço/procedimento (sem pedir marcar).',
   '- team: quer falar com uma pessoa, atendente ou a equipe (não é dúvida de catálogo).',
-  '- faq_catalog: clarificação ou oferta de serviço/variante (o que inclui / como é / o que cobre / fazem X? / têm X?); também expediente, lista de serviços, política de remarcação/cancelamento ou localização da clínica.',
-  '- faq_clinic: FAQ institucional da clínica (estacionamento, pet, o que levar, pagamento no dia, visita) — não é preço, não é explicação de zona/serviço.',
+  '- ia: pergunta se está a falar com um robô, uma IA ou uma pessoa, ou quem está a responder.',
+  '- faq_catalog: clarificação ou oferta de serviço/variante (o que inclui / como é / o que cobre / dói? / fazem X? / têm X?); também expediente, lista de serviços, política de remarcação/cancelamento ou localização da clínica (endereço, como chegar, metrô, ônibus).',
+  '- faq_clinic: FAQ institucional da clínica (estacionamento, pet, o que levar, levar acompanhante ou criança, pagamento, parcelamento, convênio, visita) — não é preço, não é explicação de zona/serviço.',
   '- informacao: pergunta aberta fora do cadálogo fechado (opinião, saúde, comparação subjectiva, ou nada que o cadastro responda).',
   '- outro: agradecimento, conversa, ou nada disto.',
   'Perguntar sobre a política de cancelar ou remarcar («tem multa?», «cobram?») é faq_catalog, não cancelar nem remarcar.',
@@ -79,6 +83,8 @@ export const CLASSIFIER_SYSTEM = [
   '«Tenho agendamentos?», «ver agendamentos», «quais meus horários» também são agendar (Abrir agenda / marcações), não informacao.',
   'Na dúvida entre agendar e price/faq_catalog/faq_clinic, prefira agendar se houver pedido de vaga ou marcar.',
   'Na dúvida entre team e outra classe, só use team se o pedido de pessoa for o acto principal.',
+  '«Vocês são uma IA?», «é um robô?», «quem tá falando comigo?» são ia, não team.',
+  '«Não vou conseguir ir no meu horário», «tive um imprevisto, não posso comparecer» são remarcar.',
 ].join('\n')
 
 export const CLASSIFY_TOOL = {

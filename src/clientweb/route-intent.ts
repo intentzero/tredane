@@ -10,7 +10,7 @@
  * não são pedido de marcar, mesmo com o nome do serviço: seguem para o catálogo e a FAQ.
  */
 import { SCHEDULING_AVAILABILITY_CUE } from '../clinic/ai/booking-intent-text'
-import { CANCEL_RE, RESCHEDULE_RE } from '../clinic/ai/nlu/sensitive'
+import { CANCEL_RE, isOwnAppointmentAbsence, RESCHEDULE_RE } from '../clinic/ai/nlu/sensitive'
 import { serviceNameHit } from '../clinic/ai/booking-object'
 import { withoutGreetingPeriodFalsePositives } from '../clinic/ai/nlu/temporal'
 
@@ -97,7 +97,7 @@ export function isSlotTimePickByText(text: string): boolean {
  * com verbo explícito de cancelar/remarcar o DEC-202 ainda encaminha para a página com o propósito certo.
  */
 const POLICY_COND =
-  /\bse\s+eu\s+(?:(?:precisar|tiver\s+que|quiser)\s+)?(?:remarcar|cancelar|desmarcar|faltar|atrasar)\b/i
+  /\bse\s+eu\s+(?:(?:precisar|tiver\s+que|quiser)\s+)?(?:remarcar|cancelar|desmarcar|faltar|atrasar)\b|\bse\s+eu\s+n[aã]o\s+(?:puder|conseguir)\s+(?:ir|comparecer)\b/i
 
 /** Erros de escrita frequentes do verbo: sem isto «cancelra meu agendamento» virava pedido de agendar. */
 const CANCEL_TYPO = /\b(?:cancelra|cancelr|canclear|cancellar|cacelar|cancelarr|desmarcra)\b/i
@@ -114,7 +114,7 @@ export function isRescheduleRequest(text: string): boolean {
   const body = text.trim()
   if (!body) return false
   if (POLICY_COND.test(body)) return false
-  return RESCHEDULE_RE.test(body) || RESCHEDULE_TYPO.test(body)
+  return RESCHEDULE_RE.test(body) || RESCHEDULE_TYPO.test(body) || isOwnAppointmentAbsence(body)
 }
 
 function fold(text: string): string {

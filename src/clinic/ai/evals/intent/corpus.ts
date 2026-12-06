@@ -21,6 +21,7 @@ export type IntentLabel =
   | 'misto'
   | 'price'
   | 'team'
+  | 'ia'
   | 'faq_catalog'
   | 'faq_clinic'
   | 'nenhum'
@@ -260,4 +261,12 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('direto', 'faq_clinic', 'Aceitam cartão no dia do atendimento?'),
   S('escrita', 'faq_clinic', 'tem estacionamento ai perto'),
   S('gíria', 'faq_clinic', 'posso ir de short ou tem dress code?'),
+  // — lab 05/12/2026 (classes corrigidas por léxico e por etiqueta)
+  S('direto', 'faq_clinic', 'Vocês aceitam plano de saúde ou convênio?'),
+  S('escrita', 'faq_clinic', 'vocês parcelam no cartão?'),
+  S('parafrase', 'faq_clinic', 'posso levar minha filha de 6 anos junto na sessão?'),
+  S('escrita', 'ia', 'vcs são uma IA? quem tá falando comigo?'),
+  S('parafrase', 'faq_catalog', 'Como eu faço pra chegar aí de metrô?'),
+  S('parafrase', 'faq_catalog', 'a drenagem linfática dói? tenho medo'),
+  S('indireto', 'remarcar', 'surgiu um imprevisto e não vou conseguir ir no meu horário'),
 ]

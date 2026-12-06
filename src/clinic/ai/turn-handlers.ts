@@ -44,9 +44,15 @@ import { CATALOG_PRICE_ASK } from './booking-intent-text'
 import { catalogReply } from './catalog-reply'
 import { ownAppointmentRoute } from './classify-turn'
 import { FAQ_MISSING_DETAIL_BODY, isFaqWhichServiceBody } from './faq-clarification'
-import { notifyHumanHandoff, replyHumanTeamOffer } from './human-handoff'
+import {
+  AI_TRANSPARENCY_TEXT,
+  humanTeamOfferButtons,
+  notifyHumanHandoff,
+  replyHumanTeamOffer,
+} from './human-handoff'
 import { isLocationMapOfferReply, locationMapOfferInteractive } from './location-map-offer'
 import { buildOpeningHoursReply } from './opening-hours-reply'
+import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
 import { loadUpcomingAppointments, pickRescheduleAppointment } from './upcoming'
@@ -74,6 +80,7 @@ export type TurnHandlerOutcome =
   | 'catalog'
   | 'catalog_missing'
   | 'team'
+  | 'transparency'
   | 'handoff'
   | 'send_refused'
 
@@ -377,11 +384,15 @@ export async function handleCatalogInfo(
 ): Promise<TurnHandlerResult> {
   const { db, caller, clock, deps, tenantId, conversationId, messageId, turnText, turn } = ctx
   const wantsAgendaCta = opts.agendaCta !== false
+  // Lab 05/12/2026: uma frase do cadastro que diz «a equipe confirma» (falta o detalhe, a
+  // localização, o horário…) saía sem alerta, e ninguém confirmava. A mesma regra do redator
+  // `nao_sei` (TR-487): a promessa abre o alerta à equipe, sem pausar a IA.
+  const promisesTeam = opts.missing === true || textPromisesTeamFollowUp(catalogText)
   const cited = servicesCitedInText(turn.catalog.services as readonly RouteServiceHint[], turnText)
   const single = cited.length === 1 ? cited[0]! : null
   if (
     wantsAgendaCta &&
-    !opts.missing &&
+    !promisesTeam &&
     deps.autoBookPaused !== true &&
     deps.prepareClientWebOffer &&
     countRecentWebLinks(db, tenantId, conversationId, clock.nowMs()) <
@@ -465,6 +476,53 @@ export async function handleCatalogInfo(
     if (!(err instanceof ClinicError)) throw err
     outcome = 'send_refused'
   }
+  if (promisesTeam && outcome !== 'send_refused') {
+    promiseTeamFollowUp(
+      db,
+      tenantId,
+      {
+        conversationId,
+        detailText:
+          'A IA não tinha esse detalhe no cadastro e disse que a equipe confirma. A conversa continua aberta à IA.',
+        messageId,
+      },
+      clock,
+    )
+    if (outcome !== 'cta') outcome = 'catalog_missing'
+  }
+  return { reason: 'catalog_reply', replyOutbox, outcome }
+}
+
+/**
+ * DEC-115: «é um robô?», «vcs são uma IA?», «quem tá falando?» → frase fixa e o botão da equipe,
+ * sem pausar. Uma só implementação para o léxico (autodraft) e para a etiqueta `ia` do
+ * classificador (lab 05/12/2026: o classificador dava `team` e saía só a oferta de equipe).
+ */
+export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
+  await ctx.signalTyping?.()
+  let replyOutbox: OutboxRow[] = []
+  let outcome: TurnHandlerOutcome = 'transparency'
+  try {
+    const buttons = humanTeamOfferButtons(db, tenantId, clock)
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        body: AI_TRANSPARENCY_TEXT,
+        interactive: buttons.length > 0 ? { buttons } : undefined,
+        clientRequestId: `ai-transparency:${messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      clock,
+    )
+    replyOutbox = sent.outbox
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+    outcome = 'send_refused'
+  }
   return { reason: 'catalog_reply', replyOutbox, outcome }
 }
 
@@ -482,6 +540,7 @@ export async function handleClosedIntentLabel(
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
   if (label === 'team') return handleTeamOffer(ctx)
+  if (label === 'ia') return handleAiTransparency(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)
@@ -503,15 +562,16 @@ export async function handleClosedIntentLabel(
     return handleLinkRoute(ctx, route)
   }
 
-  // price | faq_catalog | faq_clinic — factos do cadastro; sem facto, oferta de equipe (nunca o modelo).
+  // price | faq_catalog | faq_clinic — factos do cadastro (nunca o modelo).
   const body = catalogReply(db, tenantId, turnText, clock, {
     forceFaqCatalog: label === 'faq_catalog',
     conversationId,
     turn,
   })
-  if (body) return handleCatalogInfo(ctx, body, { agendaCta: label !== 'faq_clinic' })
-  if (label === 'faq_catalog') {
-    return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true })
-  }
-  return handleTeamOffer(ctx, `ai-closed-fallback:${ctx.messageId}`)
+  const agendaCta = label !== 'faq_clinic'
+  if (body) return handleCatalogInfo(ctx, body, { agendaCta })
+  // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
+  // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a
+  // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). **Proposto** (Paulo).
+  return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta })
 }
