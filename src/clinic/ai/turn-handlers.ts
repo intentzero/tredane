@@ -40,7 +40,8 @@ import { formatBookedWhenAt } from '../scheduling/format-booked-when'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import { isCatalogInfoAsk } from './booking-intent-text'
-import { catalogReply } from './catalog-reply'
+import { catalogListReply } from './catalog-list'
+import { CATALOG_FACT_EXITS, catalogReply } from './catalog-reply'
 import { ownAppointmentRoute } from './classify-turn'
 import { FAQ_MISSING_DETAIL_BODY, isFaqWhichServiceBody } from './faq-clarification'
 import {
@@ -366,6 +367,37 @@ export function handleTeamOffer(ctx: TurnHandlerCtx, clientRequestId?: string): 
 }
 
 /**
+ * DEC-142 / DEC-202 / DEC-220: «quais serviços?» → lista em texto e «Abrir agenda» (home), sem
+ * estado nem botões de escolha. O mesmo handler para o léxico (`catalog_list`) e para a etiqueta
+ * `faq_catalog` do classificador.
+ */
+export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): Promise<TurnHandlerResult> {
+  await ctx.signalTyping?.()
+  const agendaCta = await agendaHomeCta(ctx)
+  let replyOutbox: OutboxRow[] = []
+  try {
+    const sent = sendOutboundMessageOp(
+      ctx.db,
+      ctx.caller,
+      {
+        conversationId: ctx.conversationId,
+        body: listText,
+        interactive: agendaCta ?? undefined,
+        omitHumanTeamAugment: Boolean(agendaCta),
+        clientRequestId: agendaCta ? `ai-web-home:${ctx.messageId}` : `ai-catalog-list:${ctx.messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      ctx.clock,
+    )
+    replyOutbox = sent.outbox
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { reason: 'catalog_consult', replyOutbox, outcome: agendaCta ? 'cta' : 'catalog' }
+}
+
+/**
  * Resposta de informação já calculada pelo catálogo (horário, endereço, preço, duração, FAQ).
  * P6 (Paulo, 18/11/2026): preço ou duração de um serviço único → resposta e «Abrir agenda» com
  * esse serviço. Senão, a resposta sai com o botão que a classe do corpo pede.
@@ -560,10 +592,18 @@ export async function handleClosedIntentLabel(
   }
 
   // price | faq_catalog | faq_clinic — factos do cadastro (nunca o modelo).
+  // «Quais serviços?» é a mesma classe pelo léxico e pela etiqueta: um só handler (DEC-239).
+  if (label === 'faq_catalog') {
+    const list = catalogListReply(turnText, turn.catalog.services)
+    if (list) return handleCatalogList(ctx, list)
+  }
   const body = catalogReply(db, tenantId, turnText, clock, {
     forceFaqCatalog: label === 'faq_catalog',
     conversationId,
     turn,
+    // ADR-0019 §3.4: a etiqueta já decidiu «informação»; do catálogo só serve um facto. O eco e
+    // «Qual serviço?» devolvem null antes de gravar, e sai a frase de falta de detalhe com alerta.
+    deferExit: (exit) => !CATALOG_FACT_EXITS.has(exit),
   })
   const agendaCta = label !== 'faq_clinic'
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })

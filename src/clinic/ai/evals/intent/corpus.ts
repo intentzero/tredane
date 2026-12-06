@@ -269,4 +269,9 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('parafrase', 'faq_catalog', 'Como eu faço pra chegar aí de metrô?'),
   S('parafrase', 'faq_catalog', 'a drenagem linfática dói? tenho medo'),
   S('indireto', 'remarcar', 'surgiu um imprevisto e não vou conseguir ir no meu horário'),
+  // — lab 06/12/2026 (ADR-0019 passo 1: perguntas abertas e mudança de horário sem «remarcar»)
+  S('indireto', 'remarcar', 'surgiu um imprevisto, posso trocar para a próxima semana?'),
+  S('parafrase', 'faq_clinic', 'Vocês têm estacionamento por perto ou é melhor ir de uber?'),
+  S('indireto', 'nenhum', 'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?'),
+  S('indireto', 'nenhum', 'Tenho a pele muito sensível e meio avermelhada, queria entender o que vocês costumam recomendar pra cuidar disso antes de decidir qualquer tratamento'),
 ]

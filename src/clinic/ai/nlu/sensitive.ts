@@ -291,6 +291,17 @@ export function isRescheduleText(text: string): boolean {
 }
 
 /**
+ * Qual das três regras de `isRescheduleText` reconheceu o texto (ADR-0019): o verbo explícito, a
+ * ausência à própria marcação ou a mudança de dia. Cada uma tem a sua precisão no corpus.
+ */
+export function rescheduleCue(text: string): 'verbo' | 'ausencia' | 'mudanca' | null {
+  if (RESCHEDULE_RE.test(text)) return 'verbo'
+  if (isOwnAppointmentAbsence(text)) return 'ausencia'
+  if (isOwnAppointmentChange(text)) return 'mudanca'
+  return null
+}
+
+/**
  * Terceiro real — alinhado a booking-object (não «para a minha pele», CF-03).
  */
 export const THIRD_PARTY_RE =

@@ -86,6 +86,18 @@ EVAL_STRICT=1 npm run eval:scorecard   # falha também em regressão informativa
 
 Sem estas variáveis, `npm run test:dialogs` e o CI comportam-se como antes.
 
+### 4.2 Corpus da ordem completa do turno (ADR-0019, DEC-243/DEC-244)
+
+Um caso L1 prova a frase que falhou; não prova a classe. `src/clinic/ai/evals/intent/turn.eval.test.ts` corre o corpus de intenção (mais as frases que pausam, `turn-corpus.ts`) pela ordem real do turno e imprime, por camada, quantas amostras o léxico decide bem, decide mal ou deixa para o modelo. Base de 06/12/2026 e leitura no [ADR-0019 §5.1](../adr/0019-roteamento-por-precisao.md).
+
+```bash
+npx vitest run src/clinic/ai/evals/intent/turn.eval.test.ts
+```
+
+Quem corrige um defeito de encaminhamento acrescenta a frase **e paráfrases** ao corpus e mostra o antes e o depois deste relatório (DEC-244). Hoje mede; passa a gate para as regras que decidem sozinhas no passo 3 do ADR-0019.
+
+Desde o passo 2 o relatório lista também a precisão de cada **ponto de decisão** (`AutoDraftOutcome.decisionPoint`) e as pistas que cederam o turno ao classificador. O tipo de cada ponto vive em `src/clinic/ai/decision-points.ts`; um ponto abaixo de 100 % aparece com ✗ e tem de passar a pista ([ADR-0019 §5.2](../adr/0019-roteamento-por-precisao.md)).
+
 ## 5. KPIs
 
 Os KPIs organizam-se em quatro camadas. Só a camada **Gate** bloqueia (DEC-108). As outras **assinalam**. Os alvos numéricos ficam **Em aberto** até haver linha de base, como já previa o plano §4.4.

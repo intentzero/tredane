@@ -35,7 +35,7 @@ import {
   clientWebOfferBody,
   isOpenAgendaButtonTitle,
 } from '../../clientweb/offer'
-import { isGreetingOnly } from '../../clientweb/route-intent'
+import { isCancelRequest, isGreetingOnly } from '../../clientweb/route-intent'
 import {
   clinicTodayOpenState,
   hubOpeningBody,
@@ -43,7 +43,8 @@ import {
 import { messagingWindowForConversation } from '../inbox/window'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
-import { classifyTurn } from './classify-turn'
+import { classifyTurn, type TurnClass } from './classify-turn'
+import { isPista } from './decision-points'
 import { catalogReply } from './catalog-reply'
 import {
   autodraftDebounceMs,
@@ -94,6 +95,7 @@ import {
   hasPolicyQuestion,
   hasSoftDeclineRequest,
   hasStopRequest,
+  rescheduleCue,
 } from './nlu/sensitive'
 import { isConversationPaused } from './protection'
 import { clearBookingFrame, filledSlots, getBookingFrame } from './schedule-session'
@@ -120,7 +122,7 @@ import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import { generateExceptionReply } from './exception-reply'
 import { sendRedactorReply } from './redactor-reply'
 import {
-  agendaHomeCta,
+  handleCatalogList,
   handleAiTransparency,
   handleCatalogInfo,
   handleLinkRoute,
@@ -333,6 +335,11 @@ export type AutoDraftOutcome = {
   replyOutbox?: OutboxRow[]
   /** Job enfileirado na `tredane-llm-*` (DEC-188). */
   llmQueueMessage?: import('./llm-queue-types').LlmQueueMessage
+  /**
+   * ADR-0019: ponto de decisão que fechou o turno antes do modelo (`decision-points.ts`), ou
+   * `modelo`. Serve para medir a precisão de cada regra no corpus; não muda o envio.
+   */
+  decisionPoint?: string
 }
 
 /**
@@ -462,6 +469,31 @@ function finalizeFarewellState(
 }
 
 /** Processa os jobs vencidos. Chamado pelo alarme do DO. */
+/**
+ * Id do ponto de decisão de `classifyTurn` (ADR-0019, `decision-points.ts`): a regra que disparou,
+ * não o propósito do link (sem marcação futura, cancelar e remarcar abrem agendar). `null` = info.
+ */
+function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string | null {
+  switch (turnClass.kind) {
+    case 'link_early':
+      if (turnClass.route.purpose === 'home') return 'ordem.inicio.cumprimento'
+      if (isCancelRequest(text)) return 'ordem.inicio.cancelar'
+      return `ordem.inicio.remarcar.${rescheduleCue(text) ?? 'verbo'}`
+    case 'handoff':
+      return `ordem.equipe.${String(turnClass.reason)}`
+    case 'farewell':
+      return 'ordem.despedida'
+    case 'my_appointments':
+      return 'ordem.minhas_marcacoes'
+    case 'catalog_list':
+      return 'ordem.lista_servicos'
+    case 'link_route':
+      return `ordem.link.${turnClass.route.purpose}`
+    case 'info':
+      return null
+  }
+}
+
 export async function runDueAutoDrafts(
   db: ClinicDb,
   caller: ClinicCaller,
@@ -526,6 +558,8 @@ export async function runDueAutoDrafts(
       break
     }
     const jobStarted = clock.nowMs()
+    /** ADR-0019: quem decidiu este turno; cada ramo antes do modelo escreve o seu id. */
+    let decisionPoint = 'modelo'
     const debounceMs = Math.max(0, job.dueAt - job.createdAt)
     // DEC-143: quadro antes do turno, para medir se as variantes vieram deste texto.
     const frameBefore = getBookingFrame(db, tenantId, job.conversationId)
@@ -569,6 +603,7 @@ export async function runDueAutoDrafts(
         sendMs?: number
       } = {},
     ): void => {
+      if (outcome.decisionPoint === undefined) outcome.decisionPoint = decisionPoint
       // DEC-188: turno ainda à espera da fila — sem ai.turn_decided.
       if (outcome.status === 'awaiting_llm') {
         out.push(outcome)
@@ -983,6 +1018,7 @@ export async function runDueAutoDrafts(
         clock,
       )
       if (idleText.handled) {
+        decisionPoint = 'inativo.texto'
         if (idleText.action === 'continue') {
           await sendWebRoute({ purpose: 'agendar', serviceId: null, noUpcoming: false }, 'idle_continue_text')
           continue
@@ -1005,6 +1041,7 @@ export async function runDueAutoDrafts(
       // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos.
       const policy = buildCancellationPolicyReply(db, tenantId, clock)
       if (policy) {
+        decisionPoint = 'sensivel.politica'
         await signalTyping()
         let replyOutbox: OutboxRow[] = []
         try {
@@ -1041,6 +1078,7 @@ export async function runDueAutoDrafts(
     }
     // DEC-114: pedido para parar — pausa + alerta, sem mensagem automática.
     if (hasStopRequest(sensitiveHits)) {
+      decisionPoint = 'sensivel.parar'
       const handoff = notifyHumanHandoff(
         db,
         tenantId,
@@ -1064,11 +1102,13 @@ export async function runDueAutoDrafts(
     }
     // DEC-115: transparência sobre IA — frase fixa + botão, sem pausar (`handleAiTransparency`).
     if (hasAiTransparencyQuestion(sensitiveHits)) {
+      decisionPoint = 'sensivel.ia'
       finishHandled(await handleAiTransparency(handlerCtx))
       continue
     }
     // Meta «como termino?» — DEC-152 ensina o comando; não encerra, não handoff, sem LLM.
     if (isHowToEndQuestion(turnText)) {
+      decisionPoint = 'sensivel.como_terminar'
       await signalTyping()
       let replyOutbox: OutboxRow[] = []
       try {
@@ -1101,6 +1141,7 @@ export async function runDueAutoDrafts(
     }
     // P24: piada e conversa fiada redirecionam; não pausam. Injeção forte continua handoff.
     if (isOffTopicSmallTalk(turnText) && !wantsHumanPause(sensitiveHits)) {
+      decisionPoint = 'sensivel.conversa_fiada'
       await signalTyping()
       let replyOutbox: OutboxRow[] = []
       try {
@@ -1132,7 +1173,7 @@ export async function runDueAutoDrafts(
     }
     // DEC-202 / P3 (Proposto): a ordem de decisão vive em `classifyTurn` (classify-turn.ts, TURN_ORDER).
     // Cumprimento, remarcar e cancelar próprios vêm antes do handoff léxico (P24).
-    const turnClass = classifyTurn({
+    const lexicalClass = classifyTurn({
       text: turnText,
       services: turn.catalog.services,
       hasUpcoming,
@@ -1142,9 +1183,18 @@ export async function runDueAutoDrafts(
         (FAREWELL_RE.test(turnText.trim()) &&
           conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId)),
     })
+    // ADR-0019 (DEC-243): uma regra marcada como pista em `decision-points.ts` não decide quando há
+    // classificador (Worker, `intentLlmEnabled`): o turno segue para ele sem passar pelo catálogo.
+    // Sem classificador a regra decide como antes — é o caminho seguro até haver quem decida.
+    const classifierDecides = deps.llmOutOfDo === true && deps.intentLlmEnabled === true
+    const turnPoint = turnDecisionPoint(lexicalClass, turnText)
+    const deferTurn = classifierDecides && turnPoint !== null && isPista(turnPoint)
+    if (deferTurn) decisionPoint = `modelo←${turnPoint}`
+    const turnClass: typeof lexicalClass = deferTurn ? { kind: 'info' } : lexicalClass
   {
     const earlyRoute = turnClass.kind === 'link_early' ? turnClass.route : null
     if (earlyRoute) {
+      decisionPoint = turnPoint ?? decisionPoint
       const greeting = earlyRoute.purpose === 'home'
       const hubBody = greeting
         ? hubOpeningBody(deps.clinicName, clinicTodayOpenState(db, tenantId, clock))
@@ -1164,6 +1214,7 @@ export async function runDueAutoDrafts(
   }
     if (turnClass.kind === 'handoff') {
       const reason = turnClass.reason
+      decisionPoint = turnPoint ?? decisionPoint
       await signalTyping()
       // Pedido de equipe por texto: sugere o botão (não pausa). Stop (DEC-114) já saiu acima.
       // O toque em «Falar com a equipe» é que pausa (DEC-083) ou regista fora do horário (DEC-155).
@@ -1195,6 +1246,7 @@ export async function runDueAutoDrafts(
     // «Terminar» e desistências educadas (DEC-147/152) fecham com a despedida; o agradecimento depois
     // de um agendamento também.
     if (turnClass.kind === 'farewell') {
+      decisionPoint = turnPoint ?? decisionPoint
       await signalTyping()
       const settings = ensureClinicSettings(db, tenantId, clock)
       const tz = settings.timezone || 'America/Sao_Paulo'
@@ -1238,6 +1290,7 @@ export async function runDueAutoDrafts(
     // TRE-74 / DEC-202: «meus agendamentos» → link da página (purpose home), sem lista em texto
     // e sem handoff. Remarcar/cancelar na página; o chat só encaminha.
     if (turnClass.kind === 'my_appointments') {
+      decisionPoint = turnPoint ?? decisionPoint
       await sendWebRoute(
         { purpose: 'home', serviceId: null, noUpcoming: !hasUpcoming },
         'hub_meus',
@@ -1248,49 +1301,31 @@ export async function runDueAutoDrafts(
     // DEC-142 / DEC-202: «quais serviços?» é informação: lista em texto, sem estado nem botões de escolha.
     // Antes do encaminhamento para o link, para «ver os serviços» não virar pedido de marcar.
     if (turnClass.kind === 'catalog_list') {
-      const catalogListText = turnClass.text
+      decisionPoint = turnPoint ?? decisionPoint
       await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      try {
-        // DEC-220: lista de serviços + cta_url Abrir agenda (home); sem reply Equipe nesta bolha.
-        const agendaCta = await agendaHomeCta(handlerCtx)
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: catalogListText,
-            interactive: agendaCta ?? undefined,
-            omitHumanTeamAugment: Boolean(agendaCta),
-            clientRequestId: agendaCta
-              ? `ai-web-home:${job.messageId}`
-              : `ai-catalog-list:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = sent.outbox
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({ ...job, status: 'skipped', suggestion: null, reason: 'catalog_consult', replyOutbox })
+      finishHandled(await handleCatalogList(handlerCtx, turnClass.text))
       continue
     }
     // DEC-202: pedido de marcar ou de vaga → link (depois de «meus agendamentos» e handoff).
     {
       const route = turnClass.kind === 'link_route' ? turnClass.route : null
       if (route) {
+        decisionPoint = turnPoint ?? decisionPoint
         finishHandled(await handleLinkRoute(handlerCtx, route))
         continue
       }
     }
     // Informação: horário, endereço, preço, duração, quem faz, FAQ (DEC-104). Marcar já saiu acima.
-    const catalogText = catalogReply(db, tenantId, turnText, clock, {
-      conversationId: job.conversationId,
-      turn,
-    })
+    const catalogText = deferTurn
+      ? null
+      : catalogReply(db, tenantId, turnText, clock, {
+          conversationId: job.conversationId,
+          turn,
+          onExit: (exit, deferred) => {
+            decisionPoint = deferred ? `modelo←catalogo.${exit}` : `catalogo.${exit}`
+          },
+          deferExit: (exit) => classifierDecides && isPista(`catalogo.${exit}`),
+        })
     // P6, botões e CTA da resposta de catálogo: `handleCatalogInfo` (turn-handlers.ts).
     if (catalogText) {
       finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
