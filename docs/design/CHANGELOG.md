@@ -1,5 +1,16 @@
 # Histórico do design
 
+## 05/12/2026 — M-96 a M-100 e `desktop/Inicio`: Início, painel do dia (tela inicial e mocks **Confirmados**, DEC-240)
+
+- **Mocks Confirmados (Paulo, 05/12/2026 — «Confirm the three Proposto points»):** o conteúdo de M-96 a M-100 e `desktop/Inicio`; sem WhatsApp, «Assistente hoje» e «Esta semana» escondidos e a agenda vazia com «A agenda já aceita marcações feitas pela equipe.»; a Atendente vê o Início normal com a clínica a configurar.
+- **Tempo real da configuração Confirmado (Paulo, 05/12/2026 — «Confirm events for clinic settings»):** o Início relê com os eventos `config.*`, `whatsapp.channel_updated` e `pix.*`; sem alteração nos mocks.
+- **Renumeração:** estes mocks eram M-93 a M-97 e a decisão era DEC-238 no PR #1083; passaram a M-96 a M-100 e DEC-239 porque `main` já usava M-93 a M-95 (tema escuro e carregando, TEL-08) e a DEC-238 (tipografia por papel), e em 06/12/2026 a DEC-240 porque a DEC-239 ficou com «o modelo só conversa» (PR #1088); todas entraram antes em `main`.
+- Novos `mobile/Inicio` (M-96, 390×1352), `mobile/InicioTudoEmDia` (M-97) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
+- DEC-240 (Paulo, 05/12/2026): o Início é a tela inicial do painel e a primeira aba; no celular a Clínica passa a um ícone no cabeçalho do Início. A Atendente vê o mesmo Início, sem «A clínica».
+- Nova TEL-14 em `ux-ui.md`, com a origem de cada número: seis já chegam ao painel, quatro pedem uma consulta nova e dois («passadas à equipe», «o que mais perguntaram») não têm registro e saíram dos mocks (DEC-240). A profissional não tem Início e continua a abrir na Agenda (DEC-240). Não implementado.
+- Novos `mobile/InicioCarregando` (M-98) e `mobile/InicioErro` (M-99): esqueletos, erro por bloco com **Tentar de novo** e faixa «Reconectando…»; sem permissão e acesso revogado ficam descritos na TEL-14 (M-08). 
+- Novo `mobile/InicioClinicaAConfigurar` (M-100): com a clínica a configurar, o cartão de progresso do M-88 fica no lugar de «Precisa de você» (DEC-240, Paulo, 05/12/2026).
+
 ## 05/12/2026 — Tokens v0.13.0: tipografia por papel e movimento (**Confirmado**, DEC-238)
 
 - `font.size`: `caption` 11 → 12, `headline` 18 → 20, `display` 22 → 24; novo `message` (15) para o balão da conversa. `font.lineHeight` ganha um valor por papel e `font.letterSpacing` os valores `label`, `headline`, `display` e `hero`. `motion` ganha `durationFastMs` (120), `durationBaseMs` (220), `durationSlowMs` (280) e `easingStandard`. `build_tokens.py` passa a gerar `--line-height-<papel>`, `--letter-spacing-*` e `--motion-*`.

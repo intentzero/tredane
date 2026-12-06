@@ -18,6 +18,7 @@ export {
 export * as clinicConfig from './config'
 export * as clinicInbox from './inbox'
 export * as clinicPipeline from './pipeline'
+export * as clinicHome from './home'
 export * as clinicWhatsapp from './whatsapp'
 export * as clinicAttachments from './attachments'
 export * as clinicScheduling from './scheduling'

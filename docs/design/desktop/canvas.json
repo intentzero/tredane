@@ -230,6 +230,14 @@
       "h": 900,
       "title": "TEL-04 desktop: dia com livres na grade e resumo (Proposto)",
       "expand": "fill"
+    },
+    "Inicio.dc.html": {
+      "x": 0,
+      "y": 17364,
+      "w": 1440,
+      "h": 980,
+      "title": "TEL-14 desktop: Início (Proposto)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -261,7 +269,8 @@
     "ClinicaCalendario.dc.html",
     "SuporteVistaLeitura.dc.html",
     "SuporteVistaEstados.dc.html",
-    "AgendaDiaLivres.dc.html"
+    "AgendaDiaLivres.dc.html",
+    "Inicio.dc.html"
   ],
   "notes": {
     "row1": {
@@ -326,6 +335,13 @@
       "text": "Sessão de suporte (TEL-10, Proposto)",
       "kind": "title1",
       "maxW": 2960
+    },
+    "row10": {
+      "x": 0,
+      "y": 17264,
+      "text": "Início (TEL-14, Proposto)",
+      "kind": "title1",
+      "maxW": 1440
     }
   },
   "designSystems": []

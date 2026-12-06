@@ -1,0 +1,55 @@
+---
+title: O Início, a primeira tela do painel
+description: O que o Início mostra ao abrir o painel e para onde leva cada linha.
+papel: [responsavel, equipe]
+telas: [TEL-14, M-96, M-97, M-98, M-99, M-100]
+jornadas: []
+estado: confirmado
+draft: true
+revisado: 2026-12-05
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+O Início está Confirmado (DEC-240), mas ainda não está em produção (PR #1083). Este artigo só vai ao ar quando ele estiver.
+</Aside>
+
+Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. O Início não tem ações próprias: cada linha abre o lugar onde a coisa se resolve.
+
+Quem atende como profissional não tem Início: o painel continua a abrir na Agenda.
+
+## Precisa de você
+
+Uma linha por tipo de pendência, com quantas são, quem e o prazo:
+
+- **Conversas sem responsável:** a espera fica em âmbar a partir de 15 minutos. Abre Conversas.
+- **Esperam a sua resposta:** conversas atribuídas a você que ainda não respondeu.
+- **Sinal aguarda o Pix:** a cliente, o valor, o horário e quando o Pix vence. Abre a Agenda.
+- **Presença sem resposta:** a cliente, o horário e o prazo da confirmação. Abre a Agenda.
+
+Sem nada pendente, o cartão diz <span class="ui">Tudo em dia</span> e quantas conversas a assistente atende naquele momento.
+
+## Hoje na agenda
+
+O total do dia e as próximas marcações, cada uma com o estado (<span class="ui">em 40 min</span>, <span class="ui">Confirmou</span>, <span class="ui">Sem resposta</span>). Quando há um horário livre de pelo menos 30 minutos, aparece o próximo livre com <span class="ui">+ Marcar</span>, que abre o Agendar já com o profissional e a hora. <span class="ui">Ver agenda</span> abre o dia inteiro.
+
+## Assistente hoje e Esta semana
+
+- **Assistente hoje:** quantas conversas a assistente respondeu hoje e quantas marcações a cliente fez pela página. Só contagens, nunca o conteúdo das conversas.
+- **Esta semana:** quantas clientes estão em cada etapa do Acompanhar. No computador, também os sinais recebidos (sem os reembolsados) e as faltas que a equipe marcou.
+
+Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, inclusive quando a responsável liga o WhatsApp, o Pix ou a assistente noutro aparelho. Se a conexão cair, aparece <span class="ui">Reconectando…</span>; ao voltar, o Início relê tudo.
+
+## Para a responsável
+
+- No celular, a <span class="ui">Clínica</span> fica no ícone do cabeçalho do Início; no computador, continua no menu lateral.
+- Enquanto falta um passo da configuração, o Início mostra esse passo no lugar de «Precisa de você», com o botão para resolvê-lo (por exemplo <span class="ui">Conectar WhatsApp</span>). Veja o [checklist da responsável](/comecar/checklist-da-responsavel/).
+- Sem o WhatsApp conectado, o Início não mostra <span class="ui">Assistente hoje</span> nem <span class="ui">Esta semana</span>, e a agenda vazia lembra que a equipe já pode marcar.
+- A equipe não vê o passo da configuração: só a responsável configura a clínica.
+- No computador, o cartão <span class="ui">A clínica</span> mostra se o WhatsApp, o sinal por Pix e a confirmação de presença estão ligados.
+
+## O que pode dar errado
+
+- **Um bloco diz que não carregou:** toque em <span class="ui">Tentar de novo</span> nesse bloco. Os outros continuam a funcionar.
+- **«Sem conexão em tempo real.»:** toque em <span class="ui">Atualizar agora</span> para reler os números.

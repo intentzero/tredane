@@ -11,7 +11,10 @@ const tenants = [
 ]
 
 vi.mock('../auth/ClerkBridge', () => ({ SignOutButton: () => null }))
-vi.mock('../routes', () => ({ navigatePanel: (...a: unknown[]) => navigatePanel(...a) }))
+vi.mock('../routes', async (orig) => ({
+  ...(await orig<typeof import('../routes')>()),
+  navigatePanel: (...a: unknown[]) => navigatePanel(...a),
+}))
 vi.mock('../tenant/TenantContext', () => ({
   useTenant: () => ({
     listState: { phase: 'ready', tenants },
@@ -35,7 +38,7 @@ describe('ClinicSelector — retomar a última clínica', () => {
     await waitFor(() => expect(selectTenant).toHaveBeenCalledWith('clinic-b', 'Clínica B'))
     await waitFor(() =>
       expect(navigatePanel).toHaveBeenCalledWith(
-        { kind: 'area', area: 'conversas', tenantId: 'clinic-b', section: 'lista' },
+        { kind: 'area', area: 'inicio', tenantId: 'clinic-b' },
         true,
       ),
     )
