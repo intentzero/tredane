@@ -692,11 +692,12 @@ export function catalogReply(
         service.priceCents != null ? formatBRL(service.priceCents) : 'valor a confirmar com a equipe'
       return `${service.name}: ${preço}, ${service.durationMinutes} min.`
     })
+    // DEC-202: só informa; o caminho para marcar é o botão «Abrir agenda».
     const fb =
-      lines.length === 1
-        ? `Sim, temos ${lines[0]}. Quer que eu veja horários?`
-        : `Temos estes serviços:\n${lines.join('\n')}\nQuer que eu veja horários?`
-    return sayAct('informar_preco', cnv, { preço: lines.join('; '), duração: '' }, fb)
+      lines.length === 1 ? `Sim, temos ${lines[0]}` : `Temos estes serviços:\n${lines.join('\n')}`
+    return sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
+      requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
+    })
   }
 
   // Preço e duração (DEC-222): o turno reduz-se a pedido × sujeito e a tabela

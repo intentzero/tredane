@@ -9,7 +9,7 @@ import type { ClinicDb } from '../store'
 export const CONSECUTIVE_MISUNDERSTANDING_THRESHOLD = 2
 
 export const MISUNDERSTANDING_ESCALATION_TEXT =
-  'Percebi que ainda não ficou claro por aqui. Deixei seu pedido para a equipe e, se quiser, sigo te ajudando com horários.'
+  'Percebi que ainda não ficou claro por aqui. Deixei seu pedido para a equipe e, se quiser, sigo te ajudando por aqui.'
 
 const MISUNDERSTANDING_BODY_RES = [
   /n[aã]o\s+consegui\s+entender\s+bem/i,

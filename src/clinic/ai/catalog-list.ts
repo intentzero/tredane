@@ -67,5 +67,6 @@ export function catalogListReply(text: string, services: readonly ServiceRow[]):
     if (line) return `Não tenho serviços no ${line}.`
     return 'Ainda não tenho serviços cadastrados; a equipe confirma.'
   }
-  return `Temos:\n${names.join('\n')}\nPara agendar, é só pedir aqui.`
+  // DEC-202: o chat não marca; a lista sai com o botão «Abrir agenda» (DEC-220).
+  return `Temos:\n${names.join('\n')}`
 }

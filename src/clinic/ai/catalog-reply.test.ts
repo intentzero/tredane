@@ -176,7 +176,8 @@ describe('catalogReply', () => {
     const reply = catalogReply(boot.db, tenantId, 'Quanto custa a limpeza de pele?', clock)
     expect(reply).toMatch(/R\$\s*180,00/)
     expect(reply).toMatch(/60 min/)
-    expect(reply).toMatch(/horários/i)
+    // DEC-202 / INV-12: sem «Quer que eu veja horários?»; o botão «Abrir agenda» é que leva à página.
+    expect(reply).not.toMatch(/horários/i)
     boot.close()
   })
 })

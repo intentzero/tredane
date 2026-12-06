@@ -207,10 +207,6 @@ export function resolvePolarityVariantIds(
 export const CATALOG_PRICE_ASK =
   /\b(pre[cç]os?|custam?|valor(es)?|quanto|qnto|qto|or[cç]amento|tabela)\b/i
 
-/** Cartão, parcelamento e formas de pagamento fora do catálogo de preços. */
-export const PAYMENT_METHOD_ASK =
-  /\b(cart[aã]o|credito|cr[eé]dito|debito|d[eé]bito|parcel\w*|boleto|forma(s)?\s+de\s+pagamento|aceita(m)?\s+cart)\b/i
-
 
 /** Pergunta de duração: «quanto tempo dura», «demora», «quantos minutos». */
 export const CATALOG_DURATION_ASK = /\b(duram?|dura[cç][aã]o|demoram?|tempo|minutos)\b/i
