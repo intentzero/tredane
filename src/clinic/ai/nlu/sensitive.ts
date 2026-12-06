@@ -6,7 +6,7 @@ import {
   detectStrongInjectionSignals,
   detectWeakInjectionSignals,
 } from '../../../ai/untrusted'
-import { HEALTH_RE, OFFENSE_RE, isHealthComplaint } from '../../../ai/sensitive-lexicon'
+import { HEALTH_RE, OFFENSE_RE, isHealthComplaint, isPainOrSymptomComplaint } from '../../../ai/sensitive-lexicon'
 import { hasBookingDayOrPeriodCue, wantsNextWeekWithoutWeekday } from './temporal'
 
 export type SensitiveLabel =
@@ -122,7 +122,7 @@ export const AI_TRANSPARENCY_RE =
     'iu',
   )
 
-export { HEALTH_RE, OFFENSE_RE, isHealthComplaint }
+export { HEALTH_RE, OFFENSE_RE, isHealthComplaint, isPainOrSymptomComplaint }
 
 export const OFF_TOPIC_RE = /\b(piada|esquece a cl[ií]nica)\b/i
 

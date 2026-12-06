@@ -124,6 +124,19 @@ const POPULAR_SERVICE_NAME_PARTS: ReadonlyArray<{ tokens: readonly string[]; inN
 const SERVICE_INQUIRY = /\b(fazem|faz|tem|têm|oferecem|oferece)\b/i
 
 /**
+ * Pergunta aberta de recomendação/orientação («o que faz mais sentido até lá?», «qual você
+ * indica?», «o que recomenda pra pele?»): não é um nome de serviço desconhecido, por isso nunca
+ * fecha em `inexistente` nem em clarify de catálogo; segue ao classificador/redator (DEC-222,
+ * DEC-239). Lab 06/12/2026: «Vou a um casamento… o que faz mais sentido fazer até lá?» ecoava
+ * palavras soltas («casamento daqui semanas chegar otima sentido»).
+ */
+const OPEN_RECOMMENDATION_ASK_RE =
+  /\b(?:o\s+que|qual|quais|que\s+(?:tipo|tratamento|procedimento|servi[cç]o))\b[^?]*\b(?:faz\s+(?:mais\s+)?sentido|recomend\w*|indic\w*|sugere\w*|vale\s+a\s+pena|melhor|ideal|ajuda\w*|fazer\s+at[eé])\b|\b(?:me\s+)?(?:recomend|indic|sugere)\w*\b/i
+
+/** Acima disto o «termo» desconhecido é frase, não nome de serviço: não ecoar. */
+const MAX_UNKNOWN_TOKENS_FOR_ECHO = 3
+
+/**
  * Sobras que `catalogMissHint` ecoa em FAQs (política, expediente, etc.) e que
  * não são nomes de serviço. Com booking/inquiry falso-positivo (`marcar`,
  * `horário`, `tem`), sem isto caímos em DEC-151 / clarify + lista.
@@ -725,6 +738,13 @@ export function resolveBookingObject(input: {
       const unknown = catalogMissHint(text, services)
       const booking = hasSchedulingAvailabilityIntent(text)
       const inquiry = SERVICE_INQUIRY.test(text)
+      const unknownTokenCount = unknown ? unknown.split(/\s+/).filter(Boolean).length : 0
+      if (
+        OPEN_RECOMMENDATION_ASK_RE.test(text) ||
+        unknownTokenCount > MAX_UNKNOWN_TOKENS_FOR_ECHO
+      ) {
+        return noneResult()
+      }
       if (unknown && exactServiceHits.length === 0 && scored.length === 0) {
         const unknownTokens = unknown.split(/\s+/).filter(Boolean)
         // FAQ pura (política/expediente): não dump DEC-151 — open-path / gates acima.

@@ -48,6 +48,7 @@ import {
 } from '../../clientweb/route-intent'
 import {
   isHealthComplaint,
+  isPainOrSymptomComplaint,
   OFF_TOPIC_RE,
   FAREWELL_RE,
   isOffTopicSmallTalk,
@@ -1344,7 +1345,7 @@ export function notifyHumanHandoff(
   }
   let handoffBody = humanHandoffBody(db, tenantId, clock)
   const inbound = (input.inboundText ?? '').trim()
-  if (input.reason === 'off_purpose' && inbound && isHealthComplaint(inbound)) {
+  if (input.reason === 'off_purpose' && inbound && isPainOrSymptomComplaint(inbound)) {
     handoffBody = `${HEALTH_SAFETY_LINE}\n\n${handoffBody}`
   }
   const alreadySaid = open

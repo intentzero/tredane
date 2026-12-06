@@ -1556,6 +1556,38 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       assert: (s) => (openTeamAlert(s) ? [] : ['LAB-1205g: «a equipe confirma» devia abrir alter_awaiting_team']),
     },
   },
+  {
+    id: 'LAB-0612a',
+    title: 'Pergunta aberta de recomendação («casamento… o que faz mais sentido?») nunca ecoa palavras soltas (DEC-222)',
+    turnosIdeais: 1,
+    turns: [
+      {
+        role: 'client',
+        text: 'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?',
+      },
+    ],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      outboundExcludes: [/Não entendi/i, /casamento daqui/i, /Qual serviço você quer/i],
+    },
+  },
+  {
+    id: 'LAB-0612b',
+    title: 'Gravidez passa à equipe sem o aviso de dor (DEC-241; texto e destino Propostos)',
+    turnosIdeais: 1,
+    turns: [
+      {
+        role: 'client',
+        text: 'Estou grávida de 4 meses, tem algum cuidado que eu precise ter com os tratamentos de vocês?',
+      },
+    ],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      outboundExcludes: [/a dor for forte/i, /pronto-socorro/i, /procure um m[eé]dico/i],
+    },
+  },
 ]
 
 // Família GU- (DEC-202): pedido de marcar, remarcar ou cancelar recebe o link; nunca marca.

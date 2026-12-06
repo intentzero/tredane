@@ -29,3 +29,17 @@ export function isHealthComplaint(text: string): boolean {
   if (!text?.trim() || !HEALTH_RE.test(text)) return false
   return HEALTH_RE.test(text.replace(PROCEDURE_DISCOMFORT_ASK_RE, ' '))
 }
+
+/**
+ * Dor ou sintoma em curso («estou com dor», «inchou», «reação»): só isto justifica a linha de
+ * urgência «procure um médico». Gravidez, alergia, medicamento e contraindicação são **perguntas
+ * de segurança clínica**: passam à equipe, mas sem aviso de dor (lab 06/12/2026: «estou grávida de
+ * 4 meses, que cuidados?» recebia o aviso de dor). DEC-241 / DEC-222.
+ */
+export const PAIN_OR_SYMPTOM_RE =
+  /\b(?:d[oó]i\b|dor(?:es)?\b|inchad|inchou|incha[cç]o|sangr|ard[eê]ncia|queima|vermelh|coceira|rea[cç][aã]o|mancha|bolha|febre|tontur)/i
+
+export function isPainOrSymptomComplaint(text: string): boolean {
+  if (!isHealthComplaint(text)) return false
+  return PAIN_OR_SYMPTOM_RE.test(text.replace(PROCEDURE_DISCOMFORT_ASK_RE, ' '))
+}
