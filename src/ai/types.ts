@@ -224,6 +224,8 @@ export type AiGenerateFailure = {
     | 'budget_exceeded'
   message: string
   retryable: boolean
+  /** Estado HTTP do AI Gateway quando houve resposta; ausente em rede ou timeout. */
+  httpStatus?: number
   latencyMs: number
   provider: string
   model: string

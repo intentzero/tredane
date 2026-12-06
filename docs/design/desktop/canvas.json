@@ -238,6 +238,14 @@
       "h": 1080,
       "title": "TEL-04 desktop: semana em grade com cabeçalho por dia (Confirmado, DEC-241)",
       "expand": "fill"
+    },
+    "Inicio.dc.html": {
+      "x": 0,
+      "y": 17364,
+      "w": 1440,
+      "h": 980,
+      "title": "TEL-14 desktop: Início (Proposto)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -270,7 +278,8 @@
     "SuporteVistaLeitura.dc.html",
     "SuporteVistaEstados.dc.html",
     "AgendaDiaLivres.dc.html",
-    "AgendaSemanaGrade.dc.html"
+    "AgendaSemanaGrade.dc.html",
+    "Inicio.dc.html"
   ],
   "notes": {
     "row1": {
@@ -335,6 +344,13 @@
       "text": "Sessão de suporte (TEL-10, Proposto)",
       "kind": "title1",
       "maxW": 2960
+    },
+    "row10": {
+      "x": 0,
+      "y": 17264,
+      "text": "Início (TEL-14, Proposto)",
+      "kind": "title1",
+      "maxW": 1440
     }
   },
   "designSystems": []

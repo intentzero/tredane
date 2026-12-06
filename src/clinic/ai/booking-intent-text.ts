@@ -6,6 +6,7 @@
  * Exclusão contígua: «sem orelha», «sem a orelha», «tirar orelha» (staging 08/11/2026).
  * compare / mention_only ficam diferidos.
  */
+import { findTermHits, foldText } from '../catalog/lexicon'
 import type { ServiceZoneRow } from '../config/types'
 
 /** Polaridade de pedido («não quero X»). */
@@ -32,27 +33,15 @@ export type VariantPolarity = {
   hasNegation: boolean
 }
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
+const fold = foldText
 
 /** Índices no texto dobrado onde o nome da zona casa (palavra). */
 function findZoneSpans(
   folded: string,
   zone: ServiceZoneRow,
 ): Array<{ start: number; end: number }> {
-  const name = fold(zone.name.trim())
-  if (name.length < 2) return []
-  const re = new RegExp(
-    `(?<![a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`,
-    'g',
-  )
-  const spans: Array<{ start: number; end: number }> = []
-  let m: RegExpExecArray | null
-  while ((m = re.exec(folded)) != null) {
-    spans.push({ start: m.index, end: m.index + m[0]!.length })
-  }
-  return spans
+  // Léxico único, com a regra das zonas: palavras exactas, sem plural nem erro de escrita.
+  return findTermHits(folded, zone.name, { typos: false, stem: false }).map(({ start, end }) => ({ start, end }))
 }
 
 /**
@@ -223,12 +212,34 @@ export const PAYMENT_METHOD_ASK =
   /\b(cart[aã]o|credito|cr[eé]dito|debito|d[eé]bito|parcel\w*|boleto|forma(s)?\s+de\s+pagamento|aceita(m)?\s+cart)\b/i
 
 
+/** Pergunta de duração: «quanto tempo dura», «demora», «quantos minutos». */
+export const CATALOG_DURATION_ASK = /\b(duram?|dura[cç][aã]o|demoram?|tempo|minutos)\b/i
+
+/** Substantivos de preço (sem «quanto»). */
+const CATALOG_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
+
+export type CatalogInfoAsk = { price: boolean; duration: boolean }
+
+/**
+ * Uma só leitura de «preço» e «duração» para todo o catálogo (DEC-221/222). «Quanto» sozinho é
+ * preço; com pista de duração («quanto tempo dura») é só duração — antes «Quanto tempo dura a
+ * depilação?» respondia a faixa de preços (matriz de catálogo, 05/12/2026).
+ */
+export function catalogInfoAsk(text: string): CatalogInfoAsk {
+  const duration = CATALOG_DURATION_ASK.test(text)
+  const price = CATALOG_PRICE_NOUN.test(text) || (!duration && CATALOG_PRICE_ASK.test(text))
+  return { price, duration }
+}
+
+/** A cliente pergunta o preço (não só a duração). */
+export function asksCatalogPrice(text: string): boolean {
+  return catalogInfoAsk(text).price
+}
+
 /** Pedido de preço/duração — não deve seleccionar variante (D4). */
 export function isCatalogInfoAsk(text: string): boolean {
-  return (
-    CATALOG_PRICE_ASK.test(text) ||
-    /\b(dura|dura[cç][aã]o|tempo|minutos)\b/i.test(text)
-  )
+  const ask = catalogInfoAsk(text)
+  return ask.price || ask.duration
 }
 
 /** Cliente ainda não quer escolher horário (baseline P21, 16/11/2026). */

@@ -848,6 +848,46 @@
       "h": 844,
       "title": "M-103 Agenda da semana: passado em linhas e barras do expediente (Confirmado, DEC-241)",
       "radius": 32
+    },
+    "Inicio.dc.html": {
+      "x": 0,
+      "y": 23736,
+      "w": 390,
+      "h": 1352,
+      "title": "M-96 Início: painel do dia (Confirmado)",
+      "radius": 32
+    },
+    "InicioTudoEmDia.dc.html": {
+      "x": 470,
+      "y": 23736,
+      "w": 390,
+      "h": 844,
+      "title": "M-97 Início: tudo em dia (Confirmado)",
+      "radius": 32
+    },
+    "InicioCarregando.dc.html": {
+      "x": 940,
+      "y": 23736,
+      "w": 390,
+      "h": 844,
+      "title": "M-98 Início: carregando (Confirmado)",
+      "radius": 32
+    },
+    "InicioErro.dc.html": {
+      "x": 1410,
+      "y": 23736,
+      "w": 390,
+      "h": 940,
+      "title": "M-99 Início: erro num bloco e reconexão (Confirmado)",
+      "radius": 32
+    },
+    "InicioClinicaAConfigurar.dc.html": {
+      "x": 1880,
+      "y": 23736,
+      "w": 390,
+      "h": 844,
+      "title": "M-100 Início: clínica a configurar (Confirmado)",
+      "radius": 32
     }
   },
   "order": [
@@ -947,7 +987,12 @@
     "Carregando.dc.html",
     "AgendaDiaPrecisaDeVoce.dc.html",
     "AgendaHorarioFolha.dc.html",
-    "AgendaSemanaLinhas.dc.html"
+    "AgendaSemanaLinhas.dc.html",
+    "Inicio.dc.html",
+    "InicioTudoEmDia.dc.html",
+    "InicioCarregando.dc.html",
+    "InicioErro.dc.html",
+    "InicioClinicaAConfigurar.dc.html"
   ],
   "notes": {
     "row1": {
@@ -1054,6 +1099,13 @@
       "text": "Clínica: redesenho integrado M-44 (Proposto)",
       "kind": "title1",
       "maxW": 1430
+    },
+    "row16": {
+      "x": 0,
+      "y": 23636,
+      "text": "Início: painel do dia (TEL-14, Proposto)",
+      "kind": "title1",
+      "maxW": 2270
     }
   },
   "designSystems": []

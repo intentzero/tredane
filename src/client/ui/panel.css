@@ -511,6 +511,13 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* DEC-240: no celular a Clínica sai da barra e fica no cabeçalho do Início. */
+@media (max-width: 767.98px) {
+  .panel-nav a.panel-nav-rail-only {
+    display: none;
+  }
+}
+
 /* Conversa aberta no celular: tela cheia, sem barra inferior (ux-ui.md). */
 @media (max-width: 767.98px) {
   .panel-app--immersive .panel-nav {
@@ -16741,5 +16748,552 @@ button.panel-auth-inline-link {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* ——— Início (TEL-14 / DEC-240; M-96 a M-100, desktop/Inicio) ——— */
+.inicio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.inicio-hello p {
+  margin: 0;
+}
+
+.inicio-greeting {
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  letter-spacing: var(--letter-spacing-headline);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.inicio-date {
+  margin-top: 2px;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-grid,
+.inicio-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.inicio-card {
+  background: var(--color-surface-card);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-card-head,
+.inicio-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.inicio-card-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.inicio-card-sub {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-link {
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+
+/* Precisa de você: cartão escuro da marca. */
+/* Tokens do rail: escuros nos dois temas, texto sempre claro. */
+.inicio-card--needs,
+.inicio-card--done {
+  background: var(--color-nav-base);
+  border-color: var(--color-nav-active);
+  color: var(--color-nav-icon-active);
+}
+
+.inicio-card--needs .inicio-card-title,
+.inicio-card--done .inicio-card-title {
+  color: var(--color-nav-icon-active);
+}
+
+.inicio-card--needs .inicio-card-sub,
+.inicio-card--done .inicio-card-sub {
+  color: var(--color-nav-icon);
+}
+
+.inicio-card--done {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.inicio-done-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-on-fill);
+}
+
+.inicio-needs-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.inicio-needs-count {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  color: var(--color-accent-fill);
+}
+
+.inicio-needs-list {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-needs-row {
+  min-height: var(--size-row-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-needs-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-needs-text strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-needs-text span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+  /* Quem, valor e horário são o que se procura: quebra a linha, não corta (M-96). */
+  overflow-wrap: anywhere;
+}
+
+.inicio-needs-trail {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+  white-space: nowrap;
+}
+
+/* M-100: configuração por acabar no lugar de «Precisa de você». */
+.inicio-setup-count {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+}
+
+.inicio-setup-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.inicio-setup-bar span {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.inicio-setup-bar span.is-done {
+  background: var(--color-primary-base);
+}
+
+.inicio-setup-cta,
+.inicio-marcar,
+.inicio-retry {
+  align-self: flex-start;
+  width: auto;
+  padding-inline: var(--space-5);
+  text-decoration: none;
+}
+
+/* Hoje na agenda. */
+.inicio-agenda-list {
+  list-style: none;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0;
+}
+
+.inicio-agenda-row {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-line-border);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-agenda-time {
+  flex: none;
+  width: 44px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-agenda-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-agenda-text strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-agenda-text span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-tag {
+  align-self: flex-start;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.inicio-tag--ok {
+  color: var(--color-success-ink);
+  background: var(--color-success-tint);
+}
+
+.inicio-tag--soon {
+  color: var(--color-primary-ink);
+  background: var(--color-primary-tint);
+}
+
+.inicio-tag--wait {
+  color: var(--color-warning-ink);
+  background: var(--color-warning-tint);
+}
+
+.inicio-tag--bad {
+  color: var(--color-danger-ink);
+  background: var(--color-danger-tint);
+}
+
+/* O próximo livre do dia, entre as marcações (M-96). */
+.inicio-free-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-line-border);
+  background: var(--color-surface-sunken);
+}
+
+.inicio-free-row .inicio-agenda-time {
+  color: var(--color-text-secondary);
+}
+
+.inicio-free-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+/* Assistente hoje. */
+.inicio-card--ai {
+  background: var(--color-ai-tint);
+  border-color: var(--color-ai-border);
+}
+
+.inicio-ai-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-ai-ink);
+}
+
+.inicio-ai-state {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ai-ink);
+}
+
+.inicio-stats {
+  margin: var(--space-1) 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.inicio-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.inicio-stats dt {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-primary);
+}
+
+.inicio-stats dd {
+  margin: 0;
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  letter-spacing: var(--letter-spacing-headline);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ai-ink);
+}
+
+/* Esta semana: etapas abertas do Acompanhamento. */
+.inicio-stage-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.inicio-stage {
+  min-width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-stage--novo { background: var(--color-stage-novo-tint); color: var(--color-stage-novo-ink); }
+.inicio-stage--atendimento { background: var(--color-stage-atendimento-tint); color: var(--color-stage-atendimento-ink); }
+.inicio-stage--proposto { background: var(--color-stage-proposto-tint); color: var(--color-stage-proposto-ink); }
+.inicio-stage--agendado { background: var(--color-stage-agendado-tint); color: var(--color-stage-agendado-ink); }
+
+.inicio-stage-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.inicio-stage-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inicio-stage-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* A clínica: só no desktop e só para a responsável (DEC-240). */
+.inicio-card--clinic {
+  display: none;
+}
+
+.inicio-clinic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.inicio-clinic-list li {
+  min-height: var(--size-row-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.inicio-clinic-value {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+  text-decoration: none;
+}
+
+.inicio-clinic-value.is-ok {
+  color: var(--color-success-ink);
+}
+
+/* Erro num bloco (M-99) e reconexão (§6.2). */
+.inicio-block-error {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-tint);
+  border: var(--size-border-width) solid var(--color-danger-border);
+}
+
+.inicio-block-error p {
+  margin: 0;
+}
+
+.inicio-block-error-title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-danger-ink);
+}
+
+.inicio-block-error-hint {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-card--needs .inicio-block-error-hint {
+  color: var(--color-text-secondary);
+}
+
+.inicio-reconnecting {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+/* Carregando (M-98). */
+.inicio-skel {
+  display: block;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.inicio-skel--title {
+  width: 60%;
+  height: 26px;
+  margin-bottom: var(--space-2);
+}
+
+.inicio-skel--line {
+  width: 45%;
+  height: 14px;
+}
+
+.inicio-skel--card {
+  height: 150px;
+}
+
+.inicio-skel--tall {
+  height: 220px;
+}
+
+.inicio-skel--inner {
+  height: 64px;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-skel {
+    animation: inicio-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes inicio-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* Ícone da Clínica no cabeçalho: só no celular; no menu lateral a Clínica já está. */
+.inicio-clinic-link {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-primary);
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 768px) {
+  .inicio-clinic-link {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .inicio {
+    padding: var(--space-5) var(--space-6) var(--space-8);
+  }
+
+  .inicio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    align-items: start;
+  }
+
+  .inicio-card--clinic {
+    display: flex;
   }
 }

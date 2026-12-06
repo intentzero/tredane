@@ -83,6 +83,13 @@ Placeholders: `{nome}`, `{serviço}`, `{tipo}`, `{assunto}`, `{quando}`, `{lista
 1. `{duração} min.`
 2. `A sessão dura {duração} min.`
 
+### informar_duracao_faixa
+
+**Proposto** (matriz de catálogo, 05/12/2026; falta a revisão do texto pela owner): pergunta de duração sobre um serviço com zonas ou tipos, sem opção escolhida («Quanto tempo dura a depilação?»). Responde a faixa de duração do cadastro; antes saía a faixa de preços, porque «quanto» contava como preço. Com uma só duração, usa `informar_duracao`.
+
+1. `{serviço} leva de {mínimo} a {máximo} min, conforme a opção.`
+2. `A sessão de {serviço} dura de {mínimo} a {máximo} min, conforme a opção.`
+
 ### informar_expediente
 
 1. `Funcionamos assim:\n{lista}`

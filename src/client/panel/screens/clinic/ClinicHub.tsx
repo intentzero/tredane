@@ -8,6 +8,7 @@ import { Banner } from '../../states/Banner'
 import { CLINIC_SCOPE_ID, toWeekDraft, windowsOf } from './clinicHours'
 import { NavRow } from './NavRow'
 import { pendingCounts } from './resourceRows'
+import { clinicSetupSteps } from './setupSteps'
 
 type Props = {
   tenantId: string
@@ -41,45 +42,10 @@ export function ClinicHub({
   const goEntity = (section: ClinicaSection, entityId?: string) => () =>
     navigatePanel({ kind: 'area', area: 'clinica', tenantId, section, entityId })
 
-  // Passos na ordem em que dependem uns dos outros: o horário vale para as
-  // profissionais; as profissionais e as salas valem para os serviços.
-  const steps = [
-    {
-      label: 'Horário da clínica',
-      ok: hoursOk,
-      why: 'Dias e horas de atendimento, feriados e fechamentos',
-      cta: 'Definir horário',
-      go: go('horarios'),
-    },
-    {
-      label: 'Salas',
-      ok: !roomsMissing,
-      why: 'Só se algum serviço precisar; pode pular',
-      cta: 'Cadastrar sala',
-      go: goEntity('sala', 'novo'),
-    },
-    {
-      label: 'Profissionais',
-      ok: prosOk,
-      why: 'Cadastre cada profissional e os dias em que trabalha',
-      cta: 'Adicionar profissional',
-      go: goEntity('profissional', 'novo'),
-    },
-    {
-      label: 'Serviços',
-      ok: servicesOk,
-      why: 'Depois das profissionais: escolhe quem faz e onde',
-      cta: 'Adicionar serviço',
-      go: goEntity('servico', 'novo'),
-    },
-    {
-      label: 'WhatsApp',
-      ok: whatsappOk,
-      why: 'Não depende dos outros; pode conectar já',
-      cta: 'Conectar WhatsApp',
-      go: go('whatsapp'),
-    },
-  ]
+  const steps = clinicSetupSteps(readiness).map((step) => ({
+    ...step,
+    go: goEntity(step.section, step.entityId),
+  }))
   const done = steps.filter((s) => s.ok).length
   const stepsLeft = steps.length - done
   const nextIndex = steps.findIndex((s) => !s.ok)

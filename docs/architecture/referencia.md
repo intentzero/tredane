@@ -21,6 +21,8 @@
 
 0. **Confirmado** (**DEC-202**, Paulo, 17/11/2026): o chat não marca, não remarca e não cancela. Marcar, remarcar e cancelar são só na página web da cliente ([ADR-0018](../adr/0018-pagina-web-cliente.md)), sempre ligada; o chat informa e envia o link «Abrir agenda» com uma frase fixa (`src/clientweb/route-intent.ts`, `src/clinic/ai/autodraft.ts`). O funil conversacional (listas M5, eco, proposta com Confirmar no chat, `tryAiAutoBook`), o Flow, o extrator e a sombra do interpretador foram removidos. **As regras 4, 5a, 6 e 8 abaixo descrevem o que existia e ficam substituídas pela regra 0**; a 5 mantém-se só para a informação (o redator de exceção com validador).
 
+0a. **Confirmado** (**DEC-239**, Paulo, 05/12/2026): o modelo só conversa; toda decisão é do código. (i) A saída do redator é `{mensagem, notas, tipo}` com `tipo` fechado; só o `tipo` chega a um efeito e quem age é `src/clinic/ai/redactor-reply.ts`. Regex sobre a prosa do modelo só pode **recusar** (frase DEC-107), nunca disparar alerta, botão ou estado. O redator não recebe links. (ii) No classificador (DEC-221) a rota sai da etiqueta fechada, não da confiança que o modelo declara. (iii) Cada classe de turno tem um só handler em `src/clinic/ai/turn-handlers.ts`; o léxico (`autodraft.ts`) e o classificador (`llm-apply.ts`) entregam a etiqueta e mais nada.
+
 1. **Confirmado** (DEC-038, [ADR-0012](../adr/0012-clinic-durable-object-sqlite.md)): um Durable Object por clínica, com SQLite nativo para o operacional. O D1 central é administrativo. O SQLite do DO não é um D1. Um DO por clínica não isola D1, R2, Queues nem Workflows.
 2. **Confirmado** (DEC-017, [ADR-0006](../adr/0006-clerk-platform-admin.md)): Clerk sem Organizations. `privateMetadata.superadmin` só é autoritativo no backend. Membership e role vivem no D1. A clínica activa é explícita. Cada contexto revalida e não reaproveita cache nem WebSocket de outro tenant.
 3. **Confirmado** (DEC-038, ADR-0012, [ADR-0015](../adr/0015-estado-persistente-da-conversa.md)): o painel recebe tempo real por WebSocket do DO da clínica. A fonte de verdade operacional é o SQLite desse DO. Memória e WebSocket não a substituem.
@@ -92,6 +94,8 @@
 
 **Confirmado** (DEC-142): pedido de listar o catálogo («quais serviços você tem?», «quero outro serviço» e equivalentes) é frase do backend. Sem audiência nesta conversa, lista interativa com as linhas Feminino e Masculino — não é o CTA do Flow nem botão de resposta. Com audiência, texto com os nomes ativos dessa audiência ou qualquer. Não marca.
 
+**Confirmado** (DEC-221/222; Paulo 05/12/2026: «soluções sistemáticas, nem que impliquem revisões arquiteturais»): o reconhecimento de nomes do catálogo (serviço, variante/zona, sinónimo) passa por um só módulo, [`src/clinic/catalog/lexicon.ts`](../../src/clinic/catalog/lexicon.ts): sem acentos, plural leve e erro de uma edição (troca de vizinhas incluída) em palavras longas. Não escrevas um `fold`, uma regex de palavra inteira nem uma distância de edição noutro módulo; usa `textCitesTerm`, `findTermHits` ou `textHasEveryWord`. As zonas comparam sem plural nem erro de escrita: esses vão pelo caminho aproximado, que confirma com a cliente (DEC-137). O serviço nomeado é um só reconhecedor, `servicesNamedInText` (link e preço usam o mesmo).
+
 **Confirmado** (DEC-061): o único commit do horário é o botão Confirmar de uma proposta versionada e ainda válida. Qualquer mudança material pede nova versão; a anterior deixa de valer.
 
 ## Quatro leituras de 06/11/2026
@@ -113,7 +117,8 @@ Em `main` @ `0e75888`, `docs/product/decisions.md` ainda não traz estas notas. 
 2. Acrescenta um diálogo L1 por comportamento novo ou corrigido, com o ID da família (`A-`, `FL-`, `CC-`…) e sem renumerar os existentes. Testes unitários não substituem o diálogo: a interação entre rotas só se vê no L1.
 3. Não relaxa uma invariante para um caso passar. Uma invariante que o caminho novo desmente corrige-se à parte e com razão escrita (lição G-08 da metodologia).
 4. Um defeito conhecido que ainda não se corrige entra como `knownFailure` (o caso tem de falhar até haver correção) e como achado CF no [plano de testes](../implementation/plano-testes-conversacional.md). Copy nova à cliente exige aprovação (DEC-104).
-5. `npm run eval:baseline` só depois do merge e com a árvore limpa; recusa corridas parciais ou com falhas.
+5. A matriz de catálogo (`src/clinic/ai/evals/catalog-matrix/`) gera um caso por serviço × forma de o nomear (nome, minúsculas, início do nome, erro de uma letra) × intenção (preço, preço depois de «Qual serviço?», «fazem?», «fazem?» → preço, marcar, duração, «o que é?») sobre a fotografia do catálogo da demo de staging. Uma classe ainda aberta entra em `KNOWN_FAILURES`; um serviço novo na demo entra na fotografia.
+6. `npm run eval:baseline` só depois do merge e com a árvore limpa; recusa corridas parciais ou com falhas.
 
 ## O que continua proposto
 

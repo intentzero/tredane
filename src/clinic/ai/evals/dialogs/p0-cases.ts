@@ -39,6 +39,7 @@ import {
 import {
   type DialogCase,
 } from './runner'
+import type { DialogScenario } from './scenario'
 
 import { zonedCivilToUtc } from '../../../scheduling'
 import { GU_DIALOG_CASES, GU_TZ as TZ, seedFutureAppointment } from './gu-cases'
@@ -60,14 +61,37 @@ class TimeoutAdapter extends SimulatedAiAdapter {
 
 /** Redator de exceção que devolve sempre o mesmo texto. */
 class FixedExceptionAdapter extends SimulatedAiAdapter {
-  constructor(private readonly mensagem: string) {
+  /** `tipo` omitido = o modelo não o declarou (o guard assume `resposta`). */
+  constructor(
+    private readonly mensagem: string,
+    private readonly tipo?: 'resposta' | 'nao_sei' | 'localizacao',
+  ) {
     super()
   }
   override async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
     const r = await super.generate(input)
     if (!r.ok || input.profile !== 'exception') return r
-    return { ...r, text: JSON.stringify({ mensagem: this.mensagem, notas: '' }) }
+    return {
+      ...r,
+      text: JSON.stringify({
+        mensagem: this.mensagem,
+        notas: '',
+        ...(this.tipo ? { tipo: this.tipo } : {}),
+      }),
+    }
   }
+}
+
+/** Alerta `alter_awaiting_team` ainda aberto na conversa do cenário. */
+function openTeamAlert(s: DialogScenario): boolean {
+  return Boolean(
+    s.db.get<{ id: string }>(
+      `SELECT id FROM pending_communications
+       WHERE tenant_id = ? AND conversation_id = ? AND kind = 'alter_awaiting_team' AND status != 'resolved'`,
+      s.tenantId,
+      s.conversationId,
+    ),
+  )
 }
 
 class FixedJsonAdapter extends SimulatedAiAdapter {
@@ -1251,14 +1275,95 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-35',
-    title: 'Redator de exceção continua a poder remeter para a equipe (sem regressão)',
+    title: 'Redator de exceção remete para a equipe com `tipo: nao_sei` — mensagem sai e abre o alerta, sem pausar (DEC-239)',
     turnosIdeais: 1,
-    adapter: new FixedExceptionAdapter('A equipe confirma os detalhes na segunda-feira, a partir das 09:00.'),
+    adapter: new FixedExceptionAdapter(
+      'A equipe confirma os detalhes na segunda-feira, a partir das 09:00.',
+      'nao_sei',
+    ),
     turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
     expect: {
       proposal: false,
       noAppointment: true,
+      notPaused: true,
       turns: [{ turn: 0, matches: [/equipe confirma os detalhes/i] }],
+      assert: (s) => (openTeamAlert(s) ? [] : ['CC-35: `nao_sei` devia abrir alter_awaiting_team']),
+    },
+  },
+  {
+    id: 'CC-36',
+    title: 'Promessa de equipe sem `tipo: nao_sei` é recusada — frase DEC-107 e alerta (DEC-239)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter(
+      'A equipe confirma os detalhes na segunda-feira, a partir das 09:00.',
+    ),
+    turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/equipe confirma os detalhes/i],
+      turns: [{ turn: 0, matches: [/outro jeito|falar com a equipe|n[aã]o consegui/i] }],
+      assert: (s) => (openTeamAlert(s) ? [] : ['CC-36: a frase DEC-107 devia abrir alter_awaiting_team']),
+    },
+  },
+  {
+    id: 'CC-37',
+    title: 'Redator responde com `tipo: resposta` — mensagem sai e não abre alerta (DEC-239)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter(
+      'Temos pacotes para ocasiões especiais durante o ano todo.',
+      'resposta',
+    ),
+    turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/pacotes para ocasiões especiais/i] }],
+      assert: (s) => (openTeamAlert(s) ? ['CC-37: `resposta` não devia abrir alter_awaiting_team'] : []),
+    },
+  },
+  {
+    id: 'CC-38',
+    title: 'Redator com `tipo: localizacao` — sai o corpo fixo e o botão do mapa; a prosa do modelo não sai (DEC-239)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Ficamos pertinho do metrô, é fácil de achar!', 'localizacao'),
+    turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundIncludes: ['mapa'],
+      outboundExcludes: [/metr[oô]/i, /https?:\/\//i],
+      assert: (s) => {
+        const errs: string[] = []
+        const cta = s.db.get<{ interactive_json: string | null }>(
+          `SELECT interactive_json FROM outbound_messages
+           WHERE tenant_id = ? AND interactive_json LIKE '%Abrir mapa%'`,
+          s.tenantId,
+        )
+        if (!cta) errs.push('CC-38: faltou o botão «Abrir mapa»')
+        if (openTeamAlert(s)) errs.push('CC-38: mapa cadastrado não devia abrir alter_awaiting_team')
+        return errs
+      },
+    },
+  },
+  {
+    id: 'CC-39',
+    title: 'Redator escreve um link — recusado, sai a frase DEC-107 (DEC-239)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter(
+      'Veja os pacotes em https://pacotes.example.com/noivas',
+      'resposta',
+    ),
+    turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/https?:\/\//i, /example\.com/i],
+      turns: [{ turn: 0, matches: [/outro jeito|falar com a equipe|n[aã]o consegui/i] }],
     },
   },
   {
