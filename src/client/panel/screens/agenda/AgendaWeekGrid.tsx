@@ -40,7 +40,7 @@ function hhmm(min: number): string {
 type Band = { top: number; height: number; label: string }
 
 /**
- * DEC-239 — semana em grade (tablet e desktop; revê `desktop/AgendaSemana`): uma coluna por dia,
+ * DEC-241 — semana em grade (tablet e desktop; revê `desktop/AgendaSemana`): uma coluna por dia,
  * blocos na cor da profissional, cabeçalho do dia com marcações, tempo livre e ocupação,
  * fora do expediente e bloqueio da clínica em hachura com rótulo, passado esbatido e
  * dia fechado numa coluna estreita. O cliente só desenha o que a API devolve.

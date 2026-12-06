@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import { NeedsYouList, needsSummary, needsTitle } from './NeedsYouList'
 
 /**
- * DEC-239: «Precisa de você» no celular. Uma linha («2 precisam de você · 1 presença · 1 Pix»)
+ * DEC-241: «Precisa de você» no celular. Uma linha («2 precisam de você · 1 presença · 1 Pix»)
  * que abre a mesma lista da coluna do desktop. Sem itens, não aparece.
  */
 export function AgendaNeedsStrip(props: ComponentProps<typeof NeedsYouList>) {

@@ -126,7 +126,7 @@ export function AgendaDayWeek({
   const [detail, setDetail] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(() => Date.now())
-  // DEC-239: ao rolar a lista, o Agendar do celular encolhe para não tapar o cartão.
+  // DEC-241: ao rolar a lista, o Agendar do celular encolhe para não tapar o cartão.
   const [fabCompact, setFabCompact] = useState(false)
   const narrow = useMediaQuery('(max-width: 767.98px)')
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
@@ -159,7 +159,7 @@ export function AgendaDayWeek({
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const panelOpen = wide && openId != null
-  // DEC-239: no celular o horário abre numa folha por cima do dia.
+  // DEC-241: no celular o horário abre numa folha por cima do dia.
   const sheetOpen = narrow && !readOnly && openId != null
   useOutsideClose(panelRef, () => closePanel(), panelOpen)
 
@@ -395,7 +395,7 @@ export function AgendaDayWeek({
   }
 
   const dayLabel = formatDayLabel(date, timezone)
-  /** DEC-239: bloqueios, Pix pendente e fim do expediente na lista do dia (celular). */
+  /** DEC-241: bloqueios, Pix pendente e fim do expediente na lista do dia (celular). */
   function dayExtras() {
     const pros = (data?.availability ?? []).filter(
       (p) => selected.length === 0 || selected.includes(p.professionalId),
@@ -445,7 +445,7 @@ export function AgendaDayWeek({
       : [],
   )
   const dayCount = byDay.get(date)?.length ?? 0
-  // DEC-235 (3) / DEC-236 / DEC-239: «Precisa de você» — coluna no desktop, faixa no celular.
+  // DEC-235 (3) / DEC-236 / DEC-241: «Precisa de você» — coluna no desktop, faixa no celular.
   const needsAttendance =
     canMarkAttendance && !readOnly
       ? (byDay.get(today) ?? []).filter((a) => attendancePending(a, now)).sort((a, b) => a.startsAt - b.startsAt)
@@ -821,7 +821,7 @@ export function AgendaDayWeek({
 
   if (!wide) return work
 
-  // DEC-239: na semana, os três dias com mais tempo livre daqui para a frente.
+  // DEC-241: na semana, os três dias com mais tempo livre daqui para a frente.
   const freeDays =
     view === 'week'
       ? weekDays

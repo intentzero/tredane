@@ -829,7 +829,7 @@
       "y": 20948,
       "w": 390,
       "h": 844,
-      "title": "M-96 Agenda do dia: «Precisa de você», próxima e fim do expediente (Confirmado, DEC-239)",
+      "title": "M-101 Agenda do dia: «Precisa de você», próxima e fim do expediente (Confirmado, DEC-241)",
       "radius": 32,
       "is_interactive": true
     },
@@ -838,7 +838,7 @@
       "y": 20948,
       "w": 390,
       "h": 844,
-      "title": "M-97 Agenda: horário em folha sobre o dia (Confirmado, DEC-239)",
+      "title": "M-102 Agenda: horário em folha sobre o dia (Confirmado, DEC-241)",
       "radius": 32
     },
     "AgendaSemanaLinhas.dc.html": {
@@ -846,7 +846,7 @@
       "y": 20948,
       "w": 390,
       "h": 844,
-      "title": "M-98 Agenda da semana: passado em linhas e barras do expediente (Confirmado, DEC-239)",
+      "title": "M-103 Agenda da semana: passado em linhas e barras do expediente (Confirmado, DEC-241)",
       "radius": 32
     }
   },

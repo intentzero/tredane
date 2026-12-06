@@ -146,7 +146,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('DEC-239 — dia no celular', () => {
+describe('DEC-241 — dia no celular', () => {
   it('«Precisa de você» numa linha: presença e Pix; abre a lista e marca «Chegou»', async () => {
     const api = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
@@ -220,7 +220,7 @@ describe('DEC-239 — dia no celular', () => {
   })
 })
 
-describe('DEC-239 — semana no celular', () => {
+describe('DEC-241 — semana no celular', () => {
   it('passado numa linha com o resultado, hoje aberto com as barras, dias seguintes com horas livres e «Marcar»', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" canMarkAttendance />)
     const past = await screen.findByRole('list', { name: 'Dias que já passaram' })
@@ -255,7 +255,7 @@ describe('DEC-239 — semana no celular', () => {
   })
 })
 
-describe('DEC-239 — semana em grade (tablet e desktop)', () => {
+describe('DEC-241 — semana em grade (tablet e desktop)', () => {
   beforeEach(() => stubWidth('tablet'))
 
   it('uma coluna por dia: cabeçalho com horários e horas livres, etiqueta numa linha, dia fechado estreito', async () => {
@@ -285,7 +285,7 @@ describe('DEC-239 — semana em grade (tablet e desktop)', () => {
   })
 })
 
-describe('DEC-239 — peças puras', () => {
+describe('DEC-241 — peças puras', () => {
   it('régua da barra: 12 e 16 ficam na posição real da faixa 08–19', () => {
     const ticks = laneTicks({ startHour: 8, endHour: 19 })
     expect(ticks.map((t) => t.hour)).toEqual([8, 12, 16, 19])

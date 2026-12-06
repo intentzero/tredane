@@ -35,16 +35,16 @@ export type DayEntry =
       /** DEC-236: Pix pendente que cai neste livre (nota, sem reservar). */
       pendingPixAt?: number
     }
-  /** DEC-239: bloqueio (folga, feriado…) dentro do dia, com rótulo. */
+  /** DEC-241: bloqueio (folga, feriado…) dentro do dia, com rótulo. */
   | { kind: 'block'; key: string; startsAt: number; endsAt: number; reason: string; scope: 'professional' | 'clinic' }
-  /** DEC-239: Pix de sinal por pagar com horário neste dia; o horário não está reservado (DEC-047). */
+  /** DEC-241: Pix de sinal por pagar com horário neste dia; o horário não está reservado (DEC-047). */
   | { kind: 'pix'; key: string; startsAt: number; pix: AgendaPendingPix }
-  /** DEC-239: fim do expediente do dia. */
+  /** DEC-241: fim do expediente do dia. */
   | { kind: 'end'; key: string; startsAt: number }
 
 export type DayBlock = { id: string; startsAt: number; endsAt: number; reason: string; scope: 'professional' | 'clinic' }
 
-/** DEC-239: o que a lista do dia mostra além de marcações e livres. */
+/** DEC-241: o que a lista do dia mostra além de marcações e livres. */
 export type DayExtras = {
   blocks?: readonly DayBlock[]
   pendingPix?: readonly AgendaPendingPix[]
@@ -121,7 +121,7 @@ export function buildDayEntries(
   // DEC-231 (3): livres só entre marcações reais — dia vazio continua sem cartões «Livre».
   if (entries.length > 0) {
     for (const f of free) entries.push({ kind: 'free', ...f, key: `free:${f.key}` })
-    // DEC-239: bloqueios, Pix pendente e fim do expediente só num dia que já tem marcações.
+    // DEC-241: bloqueios, Pix pendente e fim do expediente só num dia que já tem marcações.
     const seen = new Set<string>()
     for (const b of extras.blocks ?? []) {
       if (seen.has(b.id)) continue
