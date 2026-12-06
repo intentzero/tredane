@@ -100,6 +100,8 @@
 
 **Confirmado** (mesma decisão): quando a resposta é uma pergunta («Qual serviço?», «Feminina ou masculina?», «Qual tipo?»), o backend grava em `catalog_pending_asks` (migração 0084, [`catalog-pending-ask.ts`](../../src/clinic/ai/catalog-pending-ask.ts)) o pedido, o que espera de volta e a frase exacta enviada. A pergunta vale enquanto for a última mensagem enviada (no máximo 2 h) e só quando o turno lhe responde (nomeia um serviço, a linha ou uma opção). Não deduzas a pergunta pendente por regex sobre o texto enviado.
 
+**Confirmado** (DEC-202; guarda de 06/12/2026): nenhuma frase do backend nem texto do modelo convida a ver horários ou a marcar no chat. O validador único ([`outbound-validate.ts`](../../src/clinic/ai/outbound-validate.ts), `CHAT_BOOKING_OFFER_RE`) recusa essas formas e o INV-12 bloqueia-as no L1 e na matriz. Não tires o convite depois de o escrever: não o escrevas no ato nem no prompt.
+
 **Confirmado** (DEC-061): o único commit do horário é o botão Confirmar de uma proposta versionada e ainda válida. Qualquer mudança material pede nova versão; a anterior deixa de valer.
 
 ## Quatro leituras de 06/11/2026

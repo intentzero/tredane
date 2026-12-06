@@ -70,9 +70,18 @@ Placeholders: `{nome}`, `{serviço}`, `{tipo}`, `{assunto}`, `{quando}`, `{lista
 
 ### informar_preco
 
-1. `{preço}, {duração} min. Quer que eu veja horários?`
-2. `Fica {preço} e dura {duração} min. Quer ver horários?`
-3. `O valor é {preço} ({duração} min). Posso te mostrar horários?`
+Sem o convite a ver horários (DEC-202, **Confirmado**: «sem a pergunta «Quer ver horários?»»; quem leva à página é o botão «Abrir agenda» junto da resposta). INV-12 recusa o convite em qualquer ato.
+
+1. `{preço}, {duração} min.`
+2. `Fica {preço} e dura {duração} min.`
+3. `O valor é {preço} ({duração} min).`
+
+### informar_servicos_disponiveis
+
+**Proposto** (06/12/2026; falta a revisão do texto pela owner): «Vocês têm massagem?». Antes saía pelo ato `informar_preco` com «Quer que eu veja horários?», contra a DEC-202. A primeira redação serve a um serviço; a segunda, a vários.
+
+1. `Sim, temos {lista}`
+2. `Temos estes serviços:\n{lista}`
 
 ### informar_preco_sem_cadastro
 
@@ -236,8 +245,10 @@ Quando o dia pedido não tem bloco contínuo para a soma das zonas, mas ainda ca
 
 ### sem_vaga_sem_alternativa
 
-1. *(atual)* `Nesse horário das {hora} já não tenho vaga. Quer que eu veja outro horário?`
-2. *(novo)* `Às {hora} já está ocupado e não tenho outra opção nesse dia. Quer que eu veja outro dia?`
+Sem «Quer que eu veja outro horário/dia?» (DEC-202 / INV-12, 06/12/2026).
+
+1. *(atual)* `Nesse horário das {hora} já não tenho vaga.`
+2. *(novo)* `Às {hora} já está ocupado e não tenho outra opção nesse dia.`
 
 ### informar_preco_variante
 

@@ -17,7 +17,6 @@ import {
   countRecentWebLinks,
   isWebScheduleIntentExemptFromLinkLimit,
   openAgendaReplyButton,
-  stripScheduleOffer,
 } from '../../clientweb/offer'
 import {
   isSlotTimePickByText,
@@ -336,8 +335,6 @@ export async function handleLinkRoute(
       })
     }
     if (answer) {
-      // O link já convida a escolher o horário: tira a pergunta «Quer ver horários?» do preço.
-      answer = stripScheduleOffer(answer)
       const combined = `${answer}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName })}`
       if (combined.length <= 1000) bodyOverride = combined
     }
@@ -398,7 +395,7 @@ export async function handleCatalogInfo(
     countRecentWebLinks(db, tenantId, conversationId, clock.nowMs()) <
       CLIENT_WEB_LINKS_PER_CONVERSATION
   ) {
-    const answer = stripScheduleOffer(catalogText)
+    const answer = catalogText.trim()
     // TRE-94: tabela/faixa de preço também junta Abrir agenda (vários R$).
     const isServiceFact =
       /R\$\s*\d|\b\d+\s*min\b/i.test(answer) &&

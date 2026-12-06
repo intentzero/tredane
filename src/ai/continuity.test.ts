@@ -122,6 +122,6 @@ describe('continuidade conversacional dos rascunhos', () => {
     expect(user).toMatch(/sem re-cumprimentar/)
     // Exemplo mid-thread sem cumprimento de abertura na mensagem sugerida
     expect(system).toContain('[clínica] Oi, Ana!')
-    expect(system).toMatch(/"mensagem": "Tem sim!/)
+    expect(system).toMatch(/"mensagem": "Os horários livres aparecem na agenda/)
   })
 })

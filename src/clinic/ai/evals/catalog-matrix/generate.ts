@@ -11,6 +11,7 @@
  * - com o serviço nomeado, nunca «Qual serviço?» de volta;
  * - sem chamar o modelo (DEC-104: catálogo é frase do backend).
  */
+import { CHAT_BOOKING_OFFER_RE } from '../../outbound-validate'
 import { formatBRL } from '../../../../ai/prompt'
 import { replaceServiceZonesOp, upsertServiceOp } from '../../../config'
 import type { DialogCase, DialogTurn, TurnExpect } from '../dialogs/runner'
@@ -40,7 +41,8 @@ export type MatrixCase = DialogCase & {
   matrix: { service: string; form: NameForm; said: string; intent: MatrixIntent }
 }
 
-const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i]
+// INV-12 (DEC-202): nenhuma resposta de catálogo convida a ver horários ou marcar no chat.
+const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i, CHAT_BOOKING_OFFER_RE]
 const NOT_ASKED_AGAIN = /Qual serviço/i
 
 function fold(text: string): string {

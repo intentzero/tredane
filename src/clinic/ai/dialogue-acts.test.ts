@@ -45,6 +45,7 @@ describe('#414 dialogue acts', () => {
       ['oferecer_horarios', { assunto: 'Limpeza de pele', quando: 'amanhã ', lista: '09:00, 10:00, 14:00' }],
       ['sem_vaga_alternativas', { hora: '16:00', lista: '15:00, 14:30 ou amanhã às 10:00' }],
       ['informar_preco', { preço: 'R$ 180,00', duração: '60' }],
+      ['informar_servicos_disponiveis', { lista: 'Massagem: R$ 150,00, 60 min.' }],
       ['informar_preco_sem_cadastro', {}],
       ['informar_duracao', { duração: '60' }],
       ['informar_duracao_faixa', { serviço: 'Depilação', mínimo: '15', máximo: '35' }],

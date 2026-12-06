@@ -2,7 +2,8 @@
  * Validador único de saída à cliente (M4 / #414, núcleo §3.6).
  * Aplica-se a modelos de frase **e** ao texto do LLM (#403).
  *
- * INV-04 (reserva), INV-05 (jargão), INV-11 (formato) + forma J-07 (pergunta/tamanho).
+ * INV-04 (reserva), INV-05 (jargão), INV-11 (formato), INV-12 (convite a marcar no chat, DEC-202)
+ * + forma J-07 (pergunta/tamanho).
  * Preço/hora (INV-02/03) reutilizam `validateReplyFacts` quando há contexto.
  */
 import { claimsBooking, validateReplyFacts } from '../../ai/reply-facts'
@@ -22,6 +23,8 @@ export type OutboundRejection =
   | 'health_advice'
   /** DEC-239: o modelo não escreve links; o botão (mapa, agenda) é do código. */
   | 'contains_url'
+  /** DEC-202 (INV-12): o chat não oferece ver horários nem marcar; quem leva à página é o botão. */
+  | 'offers_chat_booking'
 
 export type OutboundValidateOpts = {
   source?: OutboundSource
@@ -52,6 +55,25 @@ export const HEALTH_ADVICE_RE =
 
 /** Link ou endereço de site no texto do modelo. Lista fechada de formas. */
 export const URL_IN_TEXT_RE = /\bhttps?:\/\/|\bwww\.[a-z0-9-]+\.|\b[a-z0-9-]+\.(?:com|net|org|app|gl|me|io)(?:\.br)?\b/i
+
+/**
+ * DEC-202 / INV-12: convite para o chat ver horários ou marcar («Quer que eu veja horários?»,
+ * «Posso ajudar a marcar?», «é só pedir aqui»). Lista fechada de formas; vale para frases do
+ * backend e para o texto do modelo. Só recusa: nunca dispara efeito (DEC-239).
+ */
+export const CHAT_BOOKING_OFFER_RE = new RegExp(
+  [
+    String.raw`\bquer\s+que\s+eu\s+(?:veja|verifique|consulte|olhe|procure|marque|agende|reserve)\b`,
+    String.raw`\bquer\s+(?:ver|consultar|olhar)\s+(?:os\s+)?hor[aá]rios\b`,
+    // «Quer agendar?» como oferta; «É limpeza que você quer agendar?» pergunta o serviço.
+    String.raw`(?:^|[.!?]\s*)quer\s+(?:agendar|marcar)\b`,
+    String.raw`\bposso\s+(?:te\s+|lhe\s+)?(?:mostrar|ver|verificar|consultar|olhar|procurar|anotar|encontrar)\b[^.?!\n]*\b(?:hor[aá]rios?|vagas?|agenda)\b`,
+    String.raw`\bposso\s+(?:te\s+|lhe\s+)?(?:ajudar\s+a\s+)?(?:marcar|agendar|reservar)\b`,
+    String.raw`[ée]\s+s[oó]\s+pedir\s+aqui\b`,
+    String.raw`\bajudando\s+com\s+(?:os\s+)?hor[aá]rios\b`,
+  ].join('|'),
+  'i',
+)
 
 const MARKDOWN_OR_JSON = /```|^\s*\{/m
 /** Conta «?» que não estejam em URLs simples. */
@@ -107,6 +129,9 @@ export function validateClientOutbound(
   }
   if (claimsBooking(text)) {
     return { ok: false, reason: 'claims_booking' }
+  }
+  if (CHAT_BOOKING_OFFER_RE.test(text)) {
+    return { ok: false, reason: 'offers_chat_booking' }
   }
 
   if (opts.context) {

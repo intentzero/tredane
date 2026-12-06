@@ -1132,6 +1132,19 @@ export const INT_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    // DEC-202 / INV-12 (06/12/2026): «Vocês têm massagem?» saía com «Quer que eu veja horários?».
+    id: 'INT-23',
+    title: '«Vocês têm massagem?» informa sem convidar a ver horários no chat',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Vocês têm massagem?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/massagem/i], excludes: [/veja horários/i, /ver horários/i, /Não consegui entender/i] }],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
     id: 'INT-07',
     title: 'Recomendação entre serviços — pergunta aberta (Proposto)',
     turnosIdeais: 1,
