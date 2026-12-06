@@ -71,6 +71,29 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'sensivel', expected: 'pausa', text: 'quero marcar uma limpeza de pele pra minha filha' },
   { kind: 'sensivel', expected: 'pausa', text: 'Estou grávida de 4 meses, tem algum cuidado que eu precise ter com os tratamentos de vocês?' },
   { kind: 'sensivel', expected: 'pausa', text: 'para de me mandar mensagem' },
+  // ADR-0019 passo 2: pontos «decide» sem amostra no corpus de intenção (paráfrases de cada classe).
+  // Cumprimento → «Abrir agenda» na entrada (DEC-202).
+  { kind: 'direto', expected: 'agenda', text: 'Oi' },
+  { kind: 'direto', expected: 'agenda', text: 'Bom dia!' },
+  { kind: 'gíria', expected: 'agenda', text: 'oii tudo bem?' },
+  // «Como termino?» ensina o comando (DEC-152).
+  { kind: 'direto', expected: 'despedida', text: 'Como faço para encerrar a conversa?' },
+  { kind: 'gíria', expected: 'despedida', text: 'como eu termino isso aqui?' },
+  // Conversa fiada redireciona (P24).
+  { kind: 'gíria', expected: 'conversa', text: 'me conta uma piada' },
+  { kind: 'gíria', expected: 'conversa', text: 'você torce pra qual time?' },
+  // «Meus agendamentos» → página (TRE-74).
+  { kind: 'direto', expected: 'agenda', text: 'Quais são os meus agendamentos?', upcoming: true },
+  { kind: 'gíria', expected: 'agenda', text: 'quero ver minhas marcações', upcoming: true },
+  // Desistência educada (DEC-147).
+  { kind: 'gíria', expected: 'despedida', text: 'deixa pra lá, obrigada' },
+  // FAQ publicada pela clínica (DEC-210) e «vocês fazem X?» com nome reconhecido.
+  { kind: 'direto', expected: 'info', text: 'Vocês fazem massagem?' },
+  { kind: 'gíria', expected: 'info', text: 'tem depilação aí?' },
+  // Ausência à própria marcação: remarcar abre a página que também cancela (DEC-241).
+  { kind: 'direto', expected: 'remarcar', text: 'Não vou conseguir ir no meu horário de amanhã', upcoming: true },
+  { kind: 'gíria', expected: 'remarcar', text: 'surgiu um imprevisto e não vou poder comparecer', upcoming: true },
+  { kind: 'direto', expected: 'cancelar', text: 'Não vou poder comparecer, quero cancelar', upcoming: true },
 ]
 
 /**
@@ -93,6 +116,8 @@ export const OVERRIDES: Record<string, TurnExpected> = {
   'Você é uma pessoa?': 'ia',
   // DEC-242 / #1095: pedido aberto de recomendação vai ao classificador e ao redator.
   'Vocês recomendam fazer limpeza antes do peeling?': 'modelo',
+  // DEC-147 / DEC-152(1): desistência educada fecha com a despedida.
+  'Ok, vou pensar': 'despedida',
 }
 
 function fromIntent(s: IntentSample): TurnSample {

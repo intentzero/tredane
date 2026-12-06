@@ -80,7 +80,7 @@ As guardas que pausam a IA (saúde, terceiro, assunto sensível) deixam de pausa
 ## 5. Plano (Proposto)
 
 1. Estender o corpus à ordem completa e medir hoje, sem mudar comportamento (relatório de precisão e recall por camada).
-2. Marcar cada regra como **decide**, **pista** ou **veto**; as que não chegam a 100 % passam a pista.
+2. Marcar cada regra como **decide**, **pista** ou **veto**; as que não chegam a 100 % passam a pista. (Feito, ver 5.2.)
 3. Ligar o gate do corpus no CI.
 4. Passar as guardas que pausam a duas confirmações (3.2).
 5. Retirar o eco do catálogo como saída por defeito (3.4).
@@ -102,6 +102,32 @@ Base em `main` de 06/12/2026 (antes do #1095), 211 amostras:
 Precisão por resultado que o léxico produz: `agenda` 100 % (47/47), `cancelar` 100 % (11/11), `pausa` 100 % (6/6), `team` 100 % (4/4), resposta + «Abrir agenda» 100 % (18/18), `remarcar` 95 % (18/19), `info` 82 % (28/34), **eco «Não entendi «x»» 0 % (0/10)**, despedida 0 % (0/1).
 
 Leitura: os erros concentram-se em duas camadas. O eco do catálogo nunca acerta (botox, estacionamento, Instagram, documento, «tem orario hj?», «grade de horários», «quero fala com alguem ai», casamento), o que sustenta 3.4. O catálogo responde como informação a pedidos de horário sem a palavra «marcar» (5 casos), o que pede pista e não decisão. As guardas que pausam acertam as 6 amostras do corpus: o corpus ainda tem poucas frases sensíveis, e os falsos positivos do laboratório («dói?», «levar a filha junto») já foram corrigidos pelo #1092; alargar essa parte do corpus é trabalho do passo 2.
+
+### 5.2 Passo 2: cada ponto de decisão declara o seu tipo (06/12/2026)
+
+**Feito no código (Proposto até revisão do PR):**
+
+1. Cada ramo de `runDueAutoDrafts` que fecha um turno sem modelo tem um id estável (`AutoDraftOutcome.decisionPoint`): `sensivel.*`, `ordem.*` (a regra de `classifyTurn` que disparou, não o propósito do link) e `catalogo.*` (as 18 saídas `CatalogExit` de `catalogReply`). A regra de remarcar foi separada nas três sub-regras que já tinha (`verbo`, `mudanca`, `ausencia`), porque cada uma tem precisão própria.
+2. `src/clinic/ai/decision-points.ts` diz o tipo de cada id e porquê. Prova `corpus` = medido no corpus da ordem completa; prova `contexto` = a regra só responde a uma pergunta que o próprio código fez (hora ambígua, linha, variantes, serviço que mudou…), que o corpus de uma frase não exercita.
+3. **Pista cede ao classificador** antes de qualquer gravação: em `classifyTurn` o turno salta o resto do léxico e o catálogo; em `catalogReply` a saída devolve `null` antes de gravar sujeito ou sessão. O handler de uma etiqueta do classificador nunca recebe `deferExit` (a etiqueta já decidiu).
+4. **Só cede quando há classificador** (`llmOutOfDo` e `intentLlmEnabled`, hoje staging). Em produção, sem classificador até D5, a regra decide como antes: mandar uma pista ao redator perderia o link «Abrir agenda» que só o código põe (DEC-239). Comportamento de produção inalterado.
+
+**Medição com o classificador ligado** (226 amostras, 15 novas para pontos que não tinham amostra; «Ok, vou pensar» passa a esperar despedida pela DEC-152(1)):
+
+| | Antes (passo 1) | Depois |
+| --- | --- | --- |
+| O léxico decide | 151 | 135 |
+| Precisão do léxico | 88 % (133/151) | **100 % (135/135)** |
+| Vão ao classificador | 60 | 91 |
+
+**Pistas** (abaixo de 100 % ou sem amostra): `catalogo.servico_inexistente` (o eco, 0 %), `catalogo.perguntar_servico` (0 %), `catalogo.faq_oferta` (71 %: «Tem horário para X?» recebia «Sim, fazemos X»), `ordem.lista_servicos` (50 %), `ordem.inicio.remarcar.ausencia` (50 %: «Não poderei comparecer, podem cancelar?»), e, por falta de amostra, `catalogo.faq_clinica`, `ordem.link.remarcar` e `ordem.link.cancelar`. Ao todo 30 frases do corpus deixam de ser decididas por palavras; 7 delas eram respostas certas de `faq_oferta` (custo do ponto ser largo demais).
+
+**O que fica por fazer, com franqueza (DEC-244):**
+
+- O classificador ainda não recebe a pista como anotação (3.1): vê só o texto. Medir no laboratório se a etiqueta acerta as 30 frases antes de dar o passo por fechado.
+- O custo: 91 de 226 turnos do corpus vão ao classificador (eram 60). Depende da decisão 6(4).
+- Os pontos com prova `contexto` precisam de um corpus de vários turnos para passarem a prova `corpus`.
+- As guardas que pausam (`ordem.equipe.off_purpose`, `human_only`) estão a 100 % em 5 amostras: pouco. Alargar essa parte é do passo 4.
 
 ## 6. Decisões do Paulo
 

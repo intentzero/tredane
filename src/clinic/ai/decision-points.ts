@@ -1,0 +1,123 @@
+/**
+ * Registo dos pontos de decisão antes do modelo (ADR-0019 passo 2, DEC-243).
+ *
+ * Cada ramo de `runDueAutoDrafts` que fecha um turno sem modelo tem um id estável
+ * (`AutoDraftOutcome.decisionPoint`). Aqui cada id declara o seu tipo:
+ *
+ * - **decide**: a regra fecha o turno sozinha. Só com prova: precisão de 100 % no corpus da ordem
+ *   completa (`evals/intent/turn.eval.test.ts`), ou `contexto` quando a regra só responde a uma
+ *   pergunta que o próprio código fez (o corpus de uma frase não a exercita).
+ * - **pista**: a regra reconheceu algo, mas não decide; com o classificador ligado, o turno segue
+ *   para ele (DEC-221) antes de qualquer gravação. Sem classificador (produção até D5), a regra
+ *   mantém o comportamento de hoje: é o caminho seguro até haver quem decida.
+ * - **veto**: só recusa (DEC-239); nenhum ponto deste registo é veto por agora.
+ *
+ * Um ponto que o corpus mede abaixo de 100 % tem de ser pista: o relatório do corpus marca-o com ✗
+ * (o gate no CI que o faz falhar é o passo 3). O teste já falha se o código produzir um id fora deste
+ * registo.
+ * Não acrescentar regex para fazer um ponto voltar a 100 % numa frase (DEC-244): acrescentar
+ * amostras com paráfrases e deixar o ponto como pista até a classe estar provada.
+ */
+
+export type DecisionKind = 'decide' | 'pista' | 'veto'
+
+/** Como a regra prova o seu tipo. */
+export type DecisionProof =
+  /** Medida no corpus da ordem completa. */
+  | 'corpus'
+  /** Só responde a uma pergunta pendente do próprio código; precisa de corpus de vários turnos. */
+  | 'contexto'
+
+export type DecisionPointSpec = {
+  kind: DecisionKind
+  proof: DecisionProof
+  /** Porquê, com a decisão ou a medição que o sustenta. */
+  why: string
+}
+
+export const DECISION_POINTS = {
+  // — Antes da ordem: texto livre depois do lembrete de inatividade (DEC-087).
+  'inativo.texto': { kind: 'decide', proof: 'contexto', why: 'Responde ao lembrete «Prosseguir | Terminar» (DEC-087).' },
+
+  // — Guardas sensíveis (`classifySensitive`). As que pausam passam a duas confirmações no passo 4.
+  'sensivel.politica': { kind: 'decide', proof: 'corpus', why: 'Pergunta condicional sobre cancelar ou faltar → política (CF-04, DEC-210).' },
+  'sensivel.parar': { kind: 'decide', proof: 'corpus', why: 'Pedido para parar (DEC-114).' },
+  'sensivel.ia': { kind: 'decide', proof: 'corpus', why: 'Pergunta de transparência (DEC-115).' },
+  'sensivel.como_terminar': { kind: 'decide', proof: 'corpus', why: '«Como termino?» ensina o comando (DEC-152).' },
+  'sensivel.conversa_fiada': { kind: 'decide', proof: 'corpus', why: 'Conversa fiada redireciona sem pausar (P24).' },
+
+  // — `classifyTurn` (TURN_ORDER).
+  'ordem.inicio.cumprimento': { kind: 'decide', proof: 'corpus', why: 'Só cumprimento → «Abrir agenda» na entrada (DEC-202).' },
+  'ordem.inicio.cancelar': { kind: 'decide', proof: 'corpus', why: 'Verbo de cancelar sobre a marcação própria (DEC-202).' },
+  'ordem.inicio.remarcar.verbo': { kind: 'decide', proof: 'corpus', why: 'Verbo de remarcar (DEC-202).' },
+  'ordem.inicio.remarcar.mudanca': { kind: 'decide', proof: 'corpus', why: 'Mudar o dia da marcação própria (DEC-241).' },
+  'ordem.inicio.remarcar.ausencia': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Não vou conseguir ir» decide remarcar, mas a mesma frase pode pedir cancelar («Não poderei comparecer, podem cancelar?»): 50 % no corpus de 06/12/2026.',
+  },
+  'ordem.equipe.customer_requested': { kind: 'decide', proof: 'corpus', why: 'Pedido de pessoa → oferta «Falar com a equipe» sem pausar (DEC-219).' },
+  'ordem.equipe.human_only': { kind: 'decide', proof: 'corpus', why: 'Assunto só humano: pausa (DEC-083). Passa a duas confirmações no passo 4.' },
+  'ordem.equipe.off_purpose': { kind: 'decide', proof: 'corpus', why: 'Saúde, terceiro ou fora do propósito: pausa (DEC-083, DEC-241). Passa a duas confirmações no passo 4.' },
+  'ordem.despedida': { kind: 'decide', proof: 'corpus', why: 'Desistência educada e «Terminar» (DEC-147, DEC-152).' },
+  'ordem.minhas_marcacoes': { kind: 'decide', proof: 'corpus', why: '«Meus agendamentos» → página (TRE-74, DEC-202).' },
+  'ordem.lista_servicos': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
+  },
+  'ordem.link.agendar': { kind: 'decide', proof: 'corpus', why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202).' },
+  'ordem.link.remarcar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Remarcar que escapou a `ordem.inicio.*`: sem amostra no corpus de 06/12/2026, logo sem prova (o classificador tem a etiqueta).',
+  },
+  'ordem.link.cancelar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Cancelar que escapou a `ordem.inicio.*`: sem amostra no corpus de 06/12/2026, logo sem prova (o classificador tem a etiqueta).',
+  },
+
+  // — `catalogReply` (saídas `CatalogExit`).
+  'catalogo.local': { kind: 'decide', proof: 'corpus', why: 'Morada e mapa do cadastro (DEC-211).' },
+  'catalogo.expediente': { kind: 'decide', proof: 'corpus', why: 'Horário de funcionamento do cadastro.' },
+  'catalogo.faq_clinica': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'FAQ publicada pela clínica (DEC-210), casada por palavras: sem amostra no corpus (a clínica de teste não publica FAQ), logo sem prova. A etiqueta `faq_clinic` responde o mesmo.',
+  },
+  'catalogo.quem_faz': { kind: 'decide', proof: 'corpus', why: 'Profissionais do serviço (DEC-090).' },
+  'catalogo.faq_oferta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Tem horário para X?» é pedido de agenda e recebia «Sim, fazemos X»: 71 % no corpus de 06/12/2026.',
+  },
+  'catalogo.faq_clarificacao': { kind: 'decide', proof: 'corpus', why: 'Pergunta sobre o serviço com nome reconhecido.' },
+  'catalogo.hora_ambigua': { kind: 'decide', proof: 'contexto', why: 'Desfaz «às 2» quando há horário em aberto.' },
+  'catalogo.recusa_mistura': { kind: 'decide', proof: 'contexto', why: 'Variantes de géneros incompatíveis na mesma visita (DEC-079).' },
+  'catalogo.terceiro': { kind: 'decide', proof: 'contexto', why: 'Marcação para outra pessoa no meio da escolha do serviço (DEC-083).' },
+  'catalogo.varios_servicos': { kind: 'decide', proof: 'contexto', why: 'Vários serviços numa visita (fora deste recorte).' },
+  'catalogo.servico_inexistente': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Não entendi «x»» era a saída por defeito para texto não reconhecido: 0 % no corpus de 06/12/2026 (ADR-0019 §3.4).',
+  },
+  'catalogo.historico_indisponivel': { kind: 'decide', proof: 'contexto', why: 'Pedido de repetir um serviço que já não existe.' },
+  'catalogo.catalogo_mudou': { kind: 'decide', proof: 'contexto', why: 'O serviço da conversa mudou no cadastro.' },
+  'catalogo.perguntar_servico': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Pergunta «Qual serviço?» a pedidos de agenda e a perguntas abertas: 0 % no corpus de 06/12/2026.',
+  },
+  'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
+  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
+  'catalogo.perguntar_linha': { kind: 'decide', proof: 'contexto', why: 'Feminino ou masculino quando o serviço tem as duas linhas (DEC-142).' },
+  'catalogo.perguntar_variantes': { kind: 'decide', proof: 'contexto', why: 'Qual variante, quando o preço depende dela (DEC-079).' },
+} as const satisfies Record<string, DecisionPointSpec>
+
+export type DecisionPointId = keyof typeof DECISION_POINTS
+
+/** A regra é só pista? Pontos fora do registo não são pista (o teste do corpus exige que estejam nele). */
+export function isPista(id: string): boolean {
+  return (DECISION_POINTS as Record<string, DecisionPointSpec>)[id]?.kind === 'pista'
+}

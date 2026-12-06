@@ -18,9 +18,20 @@ import { GU_TZ, seedFutureAppointment } from '../dialogs/gu-cases'
 import { bootDialogScenario } from '../dialogs/scenario'
 import { INTENT_CORPUS } from './corpus'
 import { OVERRIDES, TURN_CORPUS, type TurnOutcome, type TurnSample } from './turn-corpus'
+import { DECISION_POINTS, type DecisionPointSpec } from '../../decision-points'
+
+const REGISTRY = DECISION_POINTS as Record<string, DecisionPointSpec>
+/** `modelo←<id>`: a regra reconheceu, mas é pista e cedeu ao classificador. */
+const DEFERRED_PREFIX = 'modelo←'
 
 /** `info_agenda`: resposta do cadastro e «Abrir agenda» na mesma bolha (P6, turno misto). */
-type Measured = { sample: TurnSample; outcome: TurnOutcome | 'info_agenda' | `outro:${string}`; reply: string }
+type Measured = {
+  sample: TurnSample
+  outcome: TurnOutcome | 'info_agenda' | `outro:${string}`
+  reply: string
+  /** Ponto de decisão que fechou o turno (ADR-0019 passo 2), ou `modelo`. */
+  point: string
+}
 
 /** O resultado cumpre o esperado? `info_agenda` serve a quem pediu informação e a quem pediu agenda. */
 function isRight(r: Measured): boolean {
@@ -38,6 +49,8 @@ function outcomeOf(status: string, reason: string | undefined, reply: string): M
     case 'web_agendar_link':
       return SERVICE_FACT_RE.test(reply) ? 'info_agenda' : 'agenda'
     case 'web_home_link':
+    case 'hub_opening':
+    case 'hub_meus':
       return 'agenda'
     case 'web_remarcar_link':
       return 'remarcar'
@@ -88,10 +101,17 @@ async function measure(sample: TurnSample): Promise<Measured> {
       clinicName: 'Clínica Teste Paulo',
       // Sem fila: o turno que chega ao modelo fica `awaiting_llm` e não chama o adaptador.
       llmOutOfDo: true,
+      // Classificador ligado (staging): as pistas de `decision-points.ts` cedem-lhe o turno.
+      intentLlmEnabled: true,
     })
     const reply = s.outboundBodies().slice(before).join('\n')
     const first = out[0]
-    return { sample, outcome: first ? outcomeOf(first.status, first.reason, reply) : 'outro:sem_resultado', reply }
+    return {
+      sample,
+      outcome: first ? outcomeOf(first.status, first.reason, reply) : 'outro:sem_resultado',
+      reply,
+      point: first?.decisionPoint ?? 'sem_ponto',
+    }
   } finally {
     s.close()
   }
@@ -125,12 +145,37 @@ function report(rows: Measured[]): string {
     const ok = g.filter(isRight).length
     lines.push(`  ${String(o).padEnd(10)} ${pct(ok, g.length).padStart(6)}  (${ok}/${g.length})`)
   }
+  lines.push('', 'Precisão por ponto que decide (certas / decididas; ✗ = abaixo de 100 %, devia ser pista):')
+  const points = [...new Set(lexical.map((r) => r.point))].sort()
+  for (const p of points) {
+    const g = lexical.filter((r) => r.point === p)
+    const ok = g.filter(isRight).length
+    lines.push(`  ${ok === g.length ? ' ' : '✗'} ${p.padEnd(34)} ${pct(ok, g.length).padStart(6)}  (${ok}/${g.length})`)
+  }
+  const deferred = rows.filter((r) => r.point.startsWith(DEFERRED_PREFIX))
+  if (deferred.length > 0) {
+    lines.push('', 'Pistas que cederam o turno ao classificador (esperado na amostra):')
+    const byPoint = new Map<string, Measured[]>()
+    for (const r of deferred) {
+      const k = r.point.slice(DEFERRED_PREFIX.length)
+      byPoint.set(k, [...(byPoint.get(k) ?? []), r])
+    }
+    for (const [k, g] of [...byPoint.entries()].sort()) {
+      const tally = new Map<string, number>()
+      for (const r of g) tally.set(r.sample.expected, (tally.get(r.sample.expected) ?? 0) + 1)
+      lines.push(`    ${k.padEnd(34)} ${g.length}  (${[...tally.entries()].map(([e, n]) => `${e} ${n}`).join(', ')})`)
+    }
+  }
+  const untested = Object.entries(REGISTRY)
+    .filter(([id, spec]) => spec.kind === 'decide' && spec.proof === 'corpus' && !points.includes(id))
+    .map(([id]) => id)
+  if (untested.length > 0) lines.push('', `Pontos «decide» por corpus sem amostra decidida: ${untested.join(', ')}`)
   const wrong = lexical.filter((r) => !isRight(r))
   if (wrong.length > 0) {
     lines.push('', 'Decisões erradas do léxico (esperado → obtido):')
     const byPair = new Map<string, Measured[]>()
     for (const r of wrong) {
-      const k = `${r.sample.expected} → ${r.outcome}`
+      const k = `${r.sample.expected} → ${r.outcome} [${r.point}]`
       byPair.set(k, [...(byPair.get(k) ?? []), r])
     }
     for (const [k, g] of [...byPair.entries()].sort((a, b) => b[1].length - a[1].length)) {
@@ -156,5 +201,10 @@ describe('corpus da ordem completa do turno (medição, ADR-0019 passo 1)', () =
     console.log(report(rows))
     // Integridade: todo turno tem um resultado conhecido.
     expect(rows.filter((r) => r.outcome.startsWith('outro:')).map((r) => `${r.outcome} «${r.sample.text}»`)).toEqual([])
+    // Integridade: todo ponto de decisão que o código produz está no registo (ADR-0019 passo 2).
+    const ids = rows
+      .map((r) => (r.point.startsWith(DEFERRED_PREFIX) ? r.point.slice(DEFERRED_PREFIX.length) : r.point))
+      .filter((p) => p !== 'modelo')
+    expect([...new Set(ids)].filter((p) => !(p in REGISTRY))).toEqual([])
   }, 600_000)
 })

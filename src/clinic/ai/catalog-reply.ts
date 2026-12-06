@@ -303,6 +303,31 @@ function rememberZonesWhenKnown(
   return true
 }
 
+/**
+ * Saídas de `catalogReply` (ADR-0019, DEC-243): cada resposta do catálogo tem um ponto de decisão
+ * estável, para medir a sua precisão no corpus e para o registo `decision-points.ts` dizer se a
+ * regra decide sozinha ou é só pista para o classificador.
+ */
+export type CatalogExit =
+  | 'local'
+  | 'expediente'
+  | 'faq_clinica'
+  | 'quem_faz'
+  | 'faq_oferta'
+  | 'faq_clarificacao'
+  | 'hora_ambigua'
+  | 'recusa_mistura'
+  | 'terceiro'
+  | 'varios_servicos'
+  | 'servico_inexistente'
+  | 'historico_indisponivel'
+  | 'catalogo_mudou'
+  | 'perguntar_servico'
+  | 'servicos_disponiveis'
+  | 'preco_duracao'
+  | 'perguntar_linha'
+  | 'perguntar_variantes'
+
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
   db: ClinicDb,
@@ -334,10 +359,29 @@ export function catalogReply(
      * Cues do léxico continuam aopcionais para etiquetar no caminho vivo.
      */
     forceFaqCatalog?: boolean
+    /** ADR-0019: chamado com a saída que respondeu, ou que cedeu ao modelo por ser pista. */
+    onExit?: (exit: CatalogExit, deferred: boolean) => void
+    /**
+     * ADR-0019: `true` → esta saída é pista, não decisão: devolve null **antes** de qualquer
+     * gravação, para o turno seguir ao classificador. Só o caminho do léxico passa isto; o
+     * handler de uma etiqueta do classificador nunca (a etiqueta já decidiu).
+     */
+    deferExit?: (exit: CatalogExit) => boolean
   } = {},
 ): string | null {
   const body = text.trim()
   if (!body) return null
+  /** A saída cede ao modelo? Chamar antes de gravar estado. */
+  const defers = (id: CatalogExit): boolean => {
+    if (opts.deferExit?.(id) !== true) return false
+    opts.onExit?.(id, true)
+    return true
+  }
+  /** Regista a saída que respondeu. */
+  const exit = (id: CatalogExit, reply: string | null): string | null => {
+    if (reply) opts.onExit?.(id, false)
+    return reply
+  }
   const deferred = opts.deferredFrame
   const catalogVersion = opts.turn?.catalog.version
   const saveSession = (conversationId: string, patch: ScheduleSessionPatch) => {
@@ -358,28 +402,25 @@ export function catalogReply(
     !isCatalogInfoAsk(body) &&
     !CLOCK.test(body)
   ) {
+    if (defers('local')) return null
     const settings = ensureClinicSettings(db, tenantId, clock)
     const link = settings.googleBusinessUrl.trim()
     // DEC-211: sem link cadastrado, a equipe confirma.
     if (!link) {
-      return sayAct(
-        'informar_local_sem_cadastro',
-        cnv,
-        {},
-        'Não tenho a localização cadastrada; a equipe confirma.',
+      return exit(
+        'local',
+        sayAct('informar_local_sem_cadastro', cnv, {}, 'Não tenho a localização cadastrada; a equipe confirma.'),
       )
     }
     // DEC-211: corpo sem URL; o envio anexa cta_url «Abrir mapa» (um toque).
-    return sayAct(
-      'informar_local_link',
-      cnv,
-      { link },
-      'Estamos aqui — abra o mapa para ver o caminho.',
+    return exit(
+      'local',
+      sayAct('informar_local_link', cnv, { link }, 'Estamos aqui — abra o mapa para ver o caminho.'),
     )
   }
   if (!isCatalogInfoAsk(body)) {
     const hoursReply = buildOpeningHoursReply(db, tenantId, clock, body, cnv)
-    if (hoursReply) return hoursReply
+    if (hoursReply) return defers('expediente') ? null : exit('expediente', hoursReply)
   }
 
   const bookingIntentCold = hasSchedulingAvailabilityIntent(body) && !isCatalogInfoAsk(body)
@@ -394,12 +435,13 @@ export function catalogReply(
   ) {
     const knowledge = answerClinicKnowledge(db, tenantId, body)
     if (knowledge) {
+      if (defers('faq_clinica')) return null
       // DEC-210: a entrada do sinal responde com o texto completo (sinal + regras gerais).
       if (knowledge.entry.sourceKey === KNOWLEDGE_SIGNAL_SOURCE_KEY) {
         const full = buildCancellationPolicyReply(db, tenantId, clock)
-        if (full) return full
+        if (full) return exit('faq_clinica', full)
       }
-      return knowledge.replyText
+      return exit('faq_clinica', knowledge.replyText)
     }
   }
 
@@ -448,6 +490,7 @@ export function catalogReply(
   const targets = poolFor(services, body)
   const who = WHO.test(body)
   if (who) {
+    if (defers('quem_faz')) return null
     // DEC-090: a sala é organização interna — nunca nomear sala ao cliente.
     const people = [
       ...new Set(
@@ -473,7 +516,7 @@ export function catalogReply(
             return `${s.name}: ${names.length > 0 ? names.join(', ') : 'a equipe confirma quem atende'}.`
           }).join('\n')
         : 'A equipe confirma quem atende.'
-    return sayAct('informar_quem_faz', cnv, { pessoas }, fallback)
+    return exit('quem_faz', sayAct('informar_quem_faz', cnv, { pessoas }, fallback))
   }
 
   const namedService = namedServices(services, source)
@@ -562,7 +605,8 @@ export function catalogReply(
       mode: faqMode,
       force: forceFaq,
     })
-    if (faq.handled) {
+    const faqExit: CatalogExit = faqMode === 'offer' ? 'faq_oferta' : 'faq_clarificacao'
+    if (faq.handled && !(!forceFaq && defers(faqExit))) {
       if (opts.conversationId) {
         if (faq.clearSubject) {
           clearActiveCatalogSubject(db, tenantId, opts.conversationId)
@@ -576,12 +620,13 @@ export function catalogReply(
           })
         }
       }
-      return faq.replyText
+      return exit(faqExit, faq.replyText)
     }
+    if (faq.handled) return null
   }
 
   const afternoon = ambiguousAfternoonHour(body, cnv)
-  if (afternoon) return afternoon
+  if (afternoon) return defers('hora_ambigua') ? null : exit('hora_ambigua', afternoon)
 
   const asksPrice = askIncludesPrice(textAsk)
   const openPeriod = hasPeriod(source) && !CLOCK.test(source)
@@ -609,7 +654,7 @@ export function catalogReply(
   }
 
   const mixedVisit = mixedAudienceRefusal(services, source, cnv, session, heldLineNow)
-  if (mixedVisit) return mixedVisit
+  if (mixedVisit) return defers('recusa_mistura') ? null : exit('recusa_mistura', mixedVisit)
 
   // Handoffs e ambiguidade de serviço — sem roubar o funil de linha/zonas/dia.
   const bookingMatch = resolveBookingObject({
@@ -628,11 +673,13 @@ export function catalogReply(
   if (bookingMatch.kind === 'handoff') {
     if (bookingMatch.handoffReason === 'terceiro') {
       // Allowlist (#448 / leva 3): decisão DEC-083 vs frase própria — fora do catálogo.
-      return 'Para agendar para outra pessoa, a equipe precisa continuar este atendimento.'
+      if (defers('terceiro')) return null
+      return exit('terceiro', 'Para agendar para outra pessoa, a equipe precisa continuar este atendimento.')
     }
     if (bookingMatch.handoffReason === 'multiplos_servicos') {
       const fb = 'Neste momento marcamos um serviço de cada vez. Qual você quer primeiro?'
-      return sayAct('varios_servicos', cnv, {}, fb)
+      if (defers('varios_servicos')) return null
+      return exit('varios_servicos', sayAct('varios_servicos', cnv, {}, fb))
     }
     // Hora / «sim» / período: deixa o autobook seguir; não declarar «inexistente».
     if (
@@ -642,20 +689,25 @@ export function catalogReply(
       !SHORT_CONFIRM.test(body.trim())
     ) {
       // Prática 10 / #512: dizer o que faltou + opções reais; sem link Google.
+      if (defers('servico_inexistente')) return null
       const pedido = catalogMissHint(source, services)
       // DEC-141: o termo (só ele) vira sugestão de sinónimo para a owner.
       recordUnmatchedTerm(db, tenantId, pedido, clock)
-      return serviceNotFoundReply(cnv, {
-        pedido,
-        lista: catalogServiceList(services),
-      })
+      return exit(
+        'servico_inexistente',
+        serviceNotFoundReply(cnv, {
+          pedido,
+          lista: catalogServiceList(services),
+        }),
+      )
     }
     if (bookingMatch.handoffReason === 'historico_indisponivel') {
       const fb = 'Não tenho o detalhe da sua visita anterior aqui. Qual serviço você quer agora?'
-      return sayAct('historico_indisponivel', cnv, {}, fb)
+      if (defers('historico_indisponivel')) return null
+      return exit('historico_indisponivel', sayAct('historico_indisponivel', cnv, {}, fb))
     }
     if (bookingMatch.handoffReason === 'catalogo_vazio') {
-      return serviceChangedReply(cnv)
+      return defers('catalogo_mudou') ? null : exit('catalogo_mudou', serviceChangedReply(cnv))
     }
   }
   // Clarify de serviço só com intenção de marcar/agendar — «oi» / «fazem pacote…» ficam no extrator.
@@ -676,10 +728,11 @@ export function catalogReply(
   ) {
     // DEC-190: extrator preenche service antes do eco de clarify.
     if (opts.preferExtractService) return null
+    if (defers('perguntar_servico')) return null
     if (opts.conversationId && bookingMatch.serviceId) {
       saveSession(opts.conversationId, { serviceId: bookingMatch.serviceId })
     }
-    return bookingMatch.question
+    return exit('perguntar_servico', bookingMatch.question)
   }
 
   const availabilityServices = servicesForAvailabilityAsk(services, source)
@@ -687,6 +740,7 @@ export function catalogReply(
     /\b(?:voc[eê]s\s+t[eê]m|vcs\s+t[eê]m|(?:t[eê]m|fazem)\s+(?:massagem|drenagem|depila|botox))\b/i.test(source) &&
     availabilityServices.length > 0
   if (serviceAvailabilityAsk && !ask) {
+    if (defers('servicos_disponiveis')) return null
     const lines = availabilityServices.map((service) => {
       const preço =
         service.priceCents != null ? formatBRL(service.priceCents) : 'valor a confirmar com a equipe'
@@ -695,16 +749,20 @@ export function catalogReply(
     // DEC-202: só informa; o caminho para marcar é o botão «Abrir agenda».
     const fb =
       lines.length === 1 ? `Sim, temos ${lines[0]}` : `Temos estes serviços:\n${lines.join('\n')}`
-    return sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
-      requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
-    })
+    return exit(
+      'servicos_disponiveis',
+      sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
+        requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
+      }),
+    )
   }
 
   // Preço e duração (DEC-222): o turno reduz-se a pedido × sujeito e a tabela
   // (`catalog-info-table.ts`) responde. Aqui só se grava o estado que a resposta implica.
   const respond = (subject: CatalogInfoSubject): string | null => {
+    if (defers('preco_duracao')) return null
     const answer = answerCatalogInfo(ask!, subject, cnv)
-    if (!opts.conversationId || !answer.text) return answer.text
+    if (!opts.conversationId || !answer.text) return exit('preco_duracao', answer.text)
     if (answer.pending) {
       setCatalogPendingAsk(
         db,
@@ -730,7 +788,7 @@ export function catalogReply(
         source: 'price',
       })
     }
-    return answer.text
+    return exit('preco_duracao', answer.text)
   }
   if (ask) {
     // Vários serviços em jogo: nomeados neste turno («quanto custa a depilação a laser?») ou, sem
@@ -846,7 +904,7 @@ export function catalogReply(
   const priceFollowsSubject = subjectNamesVariant && ask != null
   if (active.length > 0 && mixed && !line && !priceFollowsSubject) {
     if (ask) return respond({ kind: 'variants_need_line', service: svc, zones: active })
-    return audienceLineQuestion(svc.name, cnv)
+    return defers('perguntar_linha') ? null : exit('perguntar_linha', audienceLineQuestion(svc.name, cnv))
   }
 
   const scoped = mixed ? zonesForAudienceLine(active, line) : active
@@ -955,9 +1013,13 @@ export function catalogReply(
   }
   if (active.length > 0 && named.length === 0 && openPeriod) {
     const pool = scoped.length > 0 ? scoped : active
-    return variantListQuestion(svc.name, variantKindForAsk(svc), pool, cnv, {
-      selectionMode: svc.variantSelection,
-    })
+    if (defers('perguntar_variantes')) return null
+    return exit(
+      'perguntar_variantes',
+      variantListQuestion(svc.name, variantKindForAsk(svc), pool, cnv, {
+        selectionMode: svc.variantSelection,
+      }),
+    )
   }
 
   return null
