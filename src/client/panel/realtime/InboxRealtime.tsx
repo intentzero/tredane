@@ -64,6 +64,19 @@ export function isAcompanhamentoEvent(event: RealtimeServerEvent): boolean {
   )
 }
 
+/**
+ * Eventos da configuração da clínica (DEC-239): definições, serviços, profissionais, horários,
+ * canal WhatsApp e conta Pix. O Início relê com eles o progresso da configuração e o estado de
+ * «A clínica», sem esperar por outro evento.
+ */
+export function isClinicConfigEvent(event: RealtimeServerEvent): boolean {
+  return (
+    event.eventType.startsWith('config.')
+    || event.eventType.startsWith('pix.')
+    || event.eventType === 'whatsapp.channel_updated'
+  )
+}
+
 /** Eventos que mudam a grade de horários do Agendar (DEC-057). */
 export function isScheduleEvent(event: RealtimeServerEvent): boolean {
   return (

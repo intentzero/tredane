@@ -25,6 +25,7 @@ import { useClinicTimezone } from '../../clinicTimezone'
 import {
   InboxRealtimeProvider,
   isAcompanhamentoEvent,
+  isClinicConfigEvent,
   isInboxEvent,
   isScheduleEvent,
   useInboxRealtime,
@@ -95,9 +96,14 @@ function go(route: PanelRoute) {
   }
 }
 
-/** O Início ouve conversas, agenda e Acompanhar (§6.2). */
+/** O Início ouve conversas, agenda, Acompanhar e a configuração da clínica (§6.2, DEC-239). */
 function isHomeEvent(event: RealtimeServerEvent): boolean {
-  return isInboxEvent(event) || isScheduleEvent(event) || isAcompanhamentoEvent(event)
+  return (
+    isInboxEvent(event)
+    || isScheduleEvent(event)
+    || isAcompanhamentoEvent(event)
+    || isClinicConfigEvent(event)
+  )
 }
 
 /** Só montar dentro de ClerkProvider (AUTH_MODE=clerk). */

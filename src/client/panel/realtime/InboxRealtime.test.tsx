@@ -7,6 +7,7 @@ import {
   eventDeletesConversation,
   InboxRealtimeProvider,
   isAcompanhamentoEvent,
+  isClinicConfigEvent,
   isInboxEvent,
   isScheduleEvent,
   isTeamEvent,
@@ -108,6 +109,31 @@ describe('helpers contact.deleted / agenda', () => {
         payload: { contactId: 'ct_1' },
       }),
     ).toBe(true)
+  })
+
+  it('isClinicConfigEvent cobre configuração, WhatsApp e Pix, e ignora o resto (DEC-239)', () => {
+    const ev = (eventType: string) => ({
+      type: 'event' as const,
+      seq: 1,
+      eventId: 'e',
+      eventType,
+      entity: { type: 'clinic_settings', id: '1' },
+      occurredAt: 1,
+      payload: {},
+    })
+    for (const t of [
+      'config.settings_updated',
+      'config.presence_updated',
+      'config.weekly_updated',
+      'whatsapp.channel_updated',
+      'pix.account_connected',
+      'pix.signal_settings_updated',
+    ]) {
+      expect(isClinicConfigEvent(ev(t)), t).toBe(true)
+    }
+    for (const t of ['message.created', 'appointment.confirmed', 'invitation.accepted']) {
+      expect(isClinicConfigEvent(ev(t)), t).toBe(false)
+    }
   })
 
   it('isTeamEvent reconhece invitation.accepted e ignora inbox', () => {

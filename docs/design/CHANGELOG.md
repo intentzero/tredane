@@ -3,6 +3,7 @@
 ## 05/12/2026 — M-96 a M-100 e `desktop/Inicio`: Início, painel do dia (tela inicial e mocks **Confirmados**, DEC-239)
 
 - **Mocks Confirmados (Paulo, 05/12/2026 — «Confirm the three Proposto points»):** o conteúdo de M-96 a M-100 e `desktop/Inicio`; sem WhatsApp, «Assistente hoje» e «Esta semana» escondidos e a agenda vazia com «A agenda já aceita marcações feitas pela equipe.»; a Atendente vê o Início normal com a clínica a configurar.
+- **Tempo real da configuração Confirmado (Paulo, 05/12/2026 — «Confirm events for clinic settings»):** o Início relê com os eventos `config.*`, `whatsapp.channel_updated` e `pix.*`; sem alteração nos mocks.
 - **Renumeração:** estes mocks eram M-93 a M-97 e a decisão era DEC-238 no PR #1083; passaram a M-96 a M-100 e DEC-239 porque `main` já usava M-93 a M-95 (tema escuro e carregando, TEL-08) e a DEC-238 (tipografia por papel), que entraram antes.
 - Novos `mobile/Inicio` (M-96, 390×1352), `mobile/InicioTudoEmDia` (M-97) e `desktop/Inicio`, vindos do canvas «Tredane — Início (dashboard)»: «Precisa de você», Hoje na agenda, Assistente hoje e Esta semana. Só valores de `tokens.json` (`check_mocks.py` verde).
 - DEC-239 (Paulo, 05/12/2026): o Início é a tela inicial do painel e a primeira aba; no celular a Clínica passa a um ícone no cabeçalho do Início. A Atendente vê o mesmo Início, sem «A clínica».
