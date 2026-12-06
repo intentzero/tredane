@@ -11,7 +11,7 @@ import { variantChoiceLabel } from '../config/zones'
 import { hasSchedulingAvailabilityIntent, isCatalogInfoAsk } from './booking-intent-text'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import { SERVICE_PICK_BODY, SERVICE_PICK_LIST_MIN } from './catalog-list'
-import { FAMILY_VOCATIVE_RE, THIRD_PARTY_RE } from './nlu/sensitive'
+import { isThirdPartyBooking } from './nlu/sensitive'
 import { CATALOG_MISS_STOP } from '../config/option-match-stop'
 import { textCitesSynonym } from '../config/synonyms'
 import { claimsWholeCatalog } from './schedule-choice'
@@ -79,7 +79,6 @@ export type BookingSessionHint = {
   variantIds: string[] | null
 }
 
-const THIRD_PARTY = THIRD_PARTY_RE
 
 const LAST_TIME = /\b(igual\s+(a|à)\s+ultima\s+vez|como\s+da\s+outra\s+vez|o\s+mesmo\s+de\s+sempre)\b/i
 
@@ -555,7 +554,7 @@ export function resolveBookingObject(input: {
     return noneResult()
   }
 
-  if (THIRD_PARTY.test(fold(text)) && !FAMILY_VOCATIVE_RE.test(text)) return handoff('terceiro')
+  if (isThirdPartyBooking(text)) return handoff('terceiro')
   if (LAST_TIME.test(fold(text))) return handoff('historico_indisponivel')
   if (input.catalogDrift) return handoff('catalogo_vazio')
 

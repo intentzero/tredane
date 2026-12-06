@@ -51,7 +51,6 @@ import {
   shouldEnqueueTypingDuringDebounce,
 } from './debounce'
 import {
-  AI_TRANSPARENCY_TEXT,
   OFF_TOPIC_SMALL_TALK_TEXT,
   handoffReason,
   humanTeamOfferButtons,
@@ -122,6 +121,7 @@ import { generateExceptionReply } from './exception-reply'
 import { sendRedactorReply } from './redactor-reply'
 import {
   agendaHomeCta,
+  handleAiTransparency,
   handleCatalogInfo,
   handleLinkRoute,
   handleTeamOffer,
@@ -1062,39 +1062,9 @@ export async function runDueAutoDrafts(
       })
       continue
     }
-    // DEC-115: transparência sobre IA — frase fixa + botão, sem pausar.
+    // DEC-115: transparência sobre IA — frase fixa + botão, sem pausar (`handleAiTransparency`).
     if (hasAiTransparencyQuestion(sensitiveHits)) {
-      await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      try {
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: AI_TRANSPARENCY_TEXT,
-            interactive: (() => {
-              const buttons = humanTeamOfferButtons(db, tenantId, clock)
-              return buttons.length > 0 ? { buttons } : undefined
-            })(),
-            clientRequestId: `ai-transparency:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = sent.outbox
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({
-        ...job,
-        status: 'skipped',
-        suggestion: null,
-        reason: 'catalog_reply',
-        replyOutbox,
-      })
+      finishHandled(await handleAiTransparency(handlerCtx))
       continue
     }
     // Meta «como termino?» — DEC-152 ensina o comando; não encerra, não handoff, sem LLM.

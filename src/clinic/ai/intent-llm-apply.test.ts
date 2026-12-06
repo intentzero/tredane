@@ -26,7 +26,7 @@ import { getLlmJobByIdempotency, llmJobIdempotencyKey } from './llm-jobs'
 import type { LlmQueueEnvelope } from './llm-queue-types'
 import type { AiAssistDeps } from './types'
 import type { IntentModelResult } from './llm-snapshot'
-import { HUMAN_TEAM_OFFER_TEXT } from './human-handoff'
+import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT } from './human-handoff'
 import { replaceServiceZonesOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
@@ -46,7 +46,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   })
 
   it('gate do redator (DEC-239): decide a etiqueta fechada; a confiança declarada não decide', () => {
-    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'faq_catalog', 'faq_clinic'] as const) {
+    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic'] as const) {
       expect(closedIntentLabel({ label })).toBe(label)
       expect(isClosedIntent({ label })).toBe(true)
     }
@@ -472,6 +472,85 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       s.close()
     }
   })
+  // Lab de staging 05/12/2026: etiquetas fechadas sem facto no cadastro e a etiqueta `ia`.
+  function teamAlertOpen(s: Awaited<ReturnType<typeof setup>>): boolean {
+    return Boolean(
+      s.db.get<{ id: string }>(
+        `SELECT id FROM pending_communications
+         WHERE tenant_id = ? AND conversation_id = ? AND kind = 'alter_awaiting_team' AND status != 'resolved'`,
+        s.tenantId,
+        s.convId,
+      ),
+    )
+  }
+  function aiPaused(s: Awaited<ReturnType<typeof setup>>): boolean {
+    return (
+      s.db.get<{ p: number | null }>(
+        'SELECT ai_reply_paused_at AS p FROM conversations WHERE tenant_id = ? AND id = ?',
+        s.tenantId,
+        s.convId,
+      )?.p != null
+    )
+  }
+  const applyLabel = (s: Awaited<ReturnType<typeof setup>>, label: IntentModelResult['label']) =>
+    applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+      jobId: s.job.id,
+      idempotencyKey: s.job.idempotencyKey,
+      result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent(label, 0.9) },
+    })
+
+  for (const [label, question] of [
+    ['faq_clinic', 'Vocês aceitam plano de saúde ou convênio?'],
+    ['faq_clinic', 'vocês parcelam no cartão?'],
+    ['faq_clinic', 'posso levar minha filha de 6 anos junto na sessão?'],
+    ['price', 'Quanto custa o pacote de noiva?'],
+    ['faq_catalog', 'a drenagem linfática dói? tenho medo'],
+  ] as const) {
+    it(`lab 05/12: ${label} sem facto («${question}») → diz que falta o detalhe e abre o alerta, sem pausar`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = await applyLabel(s, label)
+        expect(out.status).toBe('applied')
+        const bodies = s.db
+          .all<{ body: string }>(
+            `SELECT m.body AS body FROM outbound_messages o
+             JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+             WHERE o.tenant_id = ?`,
+            s.tenantId,
+          )
+          .map((r) => r.body)
+        expect(bodies).toHaveLength(1)
+        expect(bodies[0]).not.toBe(HUMAN_TEAM_OFFER_TEXT)
+        expect(bodies[0]).toMatch(/a equipe confirma/i)
+        expect(teamAlertOpen(s)).toBe(true)
+        expect(aiPaused(s)).toBe(false)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  it('lab 05/12: etiqueta ia → frase de transparência DEC-115 com o botão da equipe, sem pausar', async () => {
+    const s = await setup({ classify: true })
+    try {
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'vcs são uma IA? quem tá falando comigo?')
+      const out = await applyLabel(s, 'ia')
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-transparency:%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.body).toBe(AI_TRANSPARENCY_TEXT)
+      expect(aiPaused(s)).toBe(false)
+    } finally {
+      s.close()
+    }
+  })
+
   function seedLimpeza(s: Awaited<ReturnType<typeof setup>>) {
     const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Ana' }, s.clock)
     upsertServiceOp(

@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  isRescheduleText,
   classifySensitive,
   hasPolicyQuestion,
   hasRestartRequest,
@@ -369,5 +370,35 @@ describe('classifySensitive (#409)', () => {
     'não preciso de mais nada no rosto, só pernas',
   ])('DEC-228 não fecha mensagem ambígua ou com sobra: %s', (text) => {
     expect(hasSoftDeclineRequest(classifySensitive(text))).toBe(false)
+  })
+})
+
+describe('DEC-241: pedido para mover a própria marcação (isRescheduleText)', () => {
+  it.each([
+    'Surgiu um imprevisto, posso trocar para a próxima semana?',
+    'surgiu um imprevisto e não vou conseguir ir no meu horário',
+    'não vou poder comparecer amanhã',
+    'dá pra passar pra sexta?',
+    'quero mudar o dia',
+    'consigo adiantar para as 14h?',
+    'tem como passar pro dia 12?',
+    'muda pra outro horário',
+    'preciso remarcar',
+  ])('é remarcar: %s', (text) => {
+    expect(isRescheduleText(text)).toBe(true)
+    expect(classifySensitive(text).some((h) => h.label === 'remarcar')).toBe(true)
+  })
+
+  it.each([
+    'posso trocar a depilação pela massagem?',
+    'troca pra massagem',
+    'passa pra mim os horários de amanhã',
+    'quero marcar para sexta',
+    'me passa o endereço',
+    'posso passar no cartão?',
+    'vou passar aí amanhã pra conhecer',
+    'não posso ir de manhã, tem à tarde?',
+  ])('não é remarcar: %s', (text) => {
+    expect(isRescheduleText(text)).toBe(false)
   })
 })

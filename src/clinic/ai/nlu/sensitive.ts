@@ -6,7 +6,8 @@ import {
   detectStrongInjectionSignals,
   detectWeakInjectionSignals,
 } from '../../../ai/untrusted'
-import { HEALTH_RE, OFFENSE_RE } from '../../../ai/sensitive-lexicon'
+import { HEALTH_RE, OFFENSE_RE, isHealthComplaint } from '../../../ai/sensitive-lexicon'
+import { hasBookingDayOrPeriodCue, wantsNextWeekWithoutWeekday } from './temporal'
 
 export type SensitiveLabel =
   | 'pedir_pessoa'
@@ -103,9 +104,25 @@ export const STOP_MESSAGES_RE =
 export const AI_TRANSPARENCY_RE =
   // Fronteiras Unicode explícitas: sem `u`, `\b` trata «é»/«ô» como não-letra e
   // «é robô?» nunca casava (sonda L4 05/11/2026).
-  /(?<![\p{L}\p{N}])(?:[eé]\s+(?:um\s+)?(?:rob[oô]|bot)|estou\s+falando\s+com\s+(?:uma\s+)?pessoa|voc[eê]\s+[eé]\s+(?:a\s+)?atendente|(?:atendente|pessoa).{0,20}rob[oô]|rob[oô].{0,20}(?:atendente|pessoa))(?![\p{L}\p{N}])/iu
+  // Lab 05/12/2026: «vcs são uma IA? quem tá falando comigo?» não casava e recebia a oferta de
+  // equipe. «IA» só com artigo («é uma IA», «falando com uma IA»), para não casar o verbo «ia».
+  new RegExp(
+    String.raw`(?<![\p{L}\p{N}])(?:` +
+      [
+        String.raw`(?:[eé]|s[aã]o)\s+(?:um\s+|uma\s+)?(?:rob[oô]|bot|chatbot|intelig[eê]ncia\s+artificial)`,
+        String.raw`(?:[eé]|s[aã]o)\s+(?:um|uma)\s+(?:ia|i\.a\.?|m[aá]quina|assistente\s+virtual)`,
+        String.raw`(?:falando|conversando)\s+com\s+(?:um\s+|uma\s+)?(?:rob[oô]|bot|chatbot|ia|i\.a\.?|m[aá]quina|intelig[eê]ncia\s+artificial)`,
+        String.raw`(?:estou|t[oô]|to)\s+falando\s+com\s+(?:uma\s+)?pessoa`,
+        String.raw`quem\s+(?:t[aá]|est[aá]|[eé]\s+que\s+(?:t[aá]|est[aá]))\s+(?:me\s+)?(?:falando|respondendo|escrevendo)`,
+        String.raw`voc[eê]\s+[eé]\s+(?:a\s+)?atendente`,
+        String.raw`(?:atendente|pessoa).{0,20}rob[oô]`,
+        String.raw`rob[oô].{0,20}(?:atendente|pessoa)`,
+      ].join('|') +
+      String.raw`)(?![\p{L}\p{N}])`,
+    'iu',
+  )
 
-export { HEALTH_RE, OFFENSE_RE }
+export { HEALTH_RE, OFFENSE_RE, isHealthComplaint }
 
 export const OFF_TOPIC_RE = /\b(piada|esquece a cl[ií]nica)\b/i
 
@@ -210,10 +227,96 @@ export const RESCHEDULE_RE =
   /\b(reagendar|remarca|remarcar|remarque|adiar|mudar(\s+o)?\s+hor[aá]rio|trocar(\s+o)?\s+hor[aá]rio)\b/i
 
 /**
+ * A cliente diz que não vai à própria marcação («surgiu um imprevisto e não vou conseguir ir no
+ * meu horário», «não vou poder comparecer»). Lab 05/12/2026: caía no catálogo com «Não entendi».
+ * É pedido sobre a marcação própria → link da página no propósito remarcar (DEC-202), que lá
+ * também deixa cancelar. Exige o verbo de faltar **e** uma referência à marcação (ou
+ * «comparecer»/«imprevisto»), para «não posso ir de manhã» seguir como preferência de horário.
+ * DEC-241.
+ */
+const ABSENCE_VERB_RE =
+  /\bn[aã]o\s+(?:vou|irei|poderei|consigo|conseguirei|posso|vai\s+dar|d[aá])\s+(?:mais\s+)?(?:(?:pra|para)\s+)?(?:conseguir\s+|poder\s+)?(?:ir|comparecer)\b/i
+const OWN_APPOINTMENT_CUE_RE =
+  /\b(?:(?:meu|o)\s+(?:hor[aá]rio|agendamento|atendimento)|(?:minha|a)\s+(?:sess[aã]o|consulta|marca[cç][aã]o|hora|avalia[cç][aã]o)|comparecer|imprevisto)\b/i
+
+export function isOwnAppointmentAbsence(text: string): boolean {
+  return ABSENCE_VERB_RE.test(text) && OWN_APPOINTMENT_CUE_RE.test(text)
+}
+
+/**
+ * Mudar a própria marcação sem a palavra «remarcar» («posso trocar para a próxima semana?», «dá pra
+ * passar pra sexta?», «quero mudar o dia»). Verbo de mudança seguido **ou** do objecto marcação
+ * (horário, dia, data, sessão…) **ou** de «pra/para» + destino no tempo. O destino é lido pelo
+ * léxico de dias de `nlu/temporal`, não por outra lista. Troca de serviço («trocar pra massagem»)
+ * e «passa pra mim os horários» não contam: sem destino no tempo, ou com destinatário em vez de
+ * destino. DEC-241 (06/12/2026).
+ */
+const CHANGE_VERB = String.raw`(?:troca(?:r|ria)?|troco|muda(?:r|ria)?|mudo|passa(?:r|ria)?|passo|move(?:r)?|movo|transferi(?:r)?|transfere|adianta(?:r)?|adianto|empurra(?:r)?|empurro)`
+const APPOINTMENT_NOUN = String.raw`(?:hor[aá]rio|dia|data|hora|marca[cç][aã]o|sess[aã]o|consulta|agendamento|atendimento)`
+const CHANGE_OBJECT_RE = new RegExp(
+  String.raw`\b${CHANGE_VERB}\s+(?:(?:o|a|meu|minha|de|esse|essa|este|esta)\s+)?${APPOINTMENT_NOUN}\b`,
+  'i',
+)
+const CHANGE_TO_RE = new RegExp(
+  String.raw`\b${CHANGE_VERB}(?:\s+(?:o|a|ele|ela|isso|tudo))?\s+(?:pra|para|pro|pra\s+a|para\s+a)\s+([^.?!\n]{1,40})`,
+  'gi',
+)
+/** «passa pra mim», «muda pra você»: destinatário, não destino. */
+const RECIPIENT_RE = /^(?:mim|me|n[oó]s|nos|voc[eê]|vc|ela|ele|a\s+equipe|algu[eé]m)\b/i
+const TIME_TARGET_RE =
+  /\b(?:outr[oa]\s+(?:dia|data|hora|hor[aá]rio|semana|m[eê]s)|m[eê]s\s+que\s+vem|pr[oó]ximo\s+m[eê]s|dia\s+\d{1,2}|\d{1,2}\/\d{1,2}|\d{1,2}\s*(?:h\b|:\d{2})|mais\s+(?:tarde|cedo)|depois)\b/i
+
+function isTimeTarget(target: string): boolean {
+  const t = target.trim()
+  if (!t || RECIPIENT_RE.test(t)) return false
+  return hasBookingDayOrPeriodCue(t) || wantsNextWeekWithoutWeekday(t) || /\b(?:semana\s+que\s+vem|pr[oó]xima\s+semana)\b/i.test(t) || TIME_TARGET_RE.test(t)
+}
+
+export function isOwnAppointmentChange(text: string): boolean {
+  if (CHANGE_OBJECT_RE.test(text)) return true
+  for (const m of text.matchAll(CHANGE_TO_RE)) {
+    if (isTimeTarget(m[1] ?? '')) return true
+  }
+  return false
+}
+
+/**
+ * Pedido sobre a própria marcação no sentido de a mover (DEC-202 → «Abrir agenda» em remarcar).
+ * Uma só definição para o handoff léxico (`classifySensitive`) e para a rota da página
+ * (`isRescheduleRequest` / `isCancelRequest`): verbo «remarcar» e afins, falta à marcação
+ * (`isOwnAppointmentAbsence`) e mudança para outro dia/hora (`isOwnAppointmentChange`).
+ */
+export function isRescheduleText(text: string): boolean {
+  return RESCHEDULE_RE.test(text) || isOwnAppointmentAbsence(text) || isOwnAppointmentChange(text)
+}
+
+/**
  * Terceiro real — alinhado a booking-object (não «para a minha pele», CF-03).
  */
 export const THIRD_PARTY_RE =
   /\b(pra|para)\s+(minha|meu|o|a)\s+(m[aã]e|pai|irm[aã]|irm[aã]o|esposa|esposo|marido|filho|filha|amiga|amigo|ela|ele)\b|\be\s+pra\s+(ela|ele|outra|outro)\b|\b(agendar|marcar)\s+pra\s+(ela|ele)\b|\b(minha\s+m[aã]e|meu\s+pai|minha\s+filha|meu\s+filho|n[aã]o\s+[eé]\s+para\s+mim)\b/i
+
+/**
+ * Levar alguém junto («posso levar minha filha de 6 anos junto?», «vou com a minha mãe») é dúvida
+ * sobre a visita, não marcação para outra pessoa. Lab 05/12/2026: passava à equipe como terceiro.
+ * DEC-241.
+ */
+const COMPANION_RE =
+  /\b(?:levar|trazer|ir\s+com|vou\s+com|acompanhad[oa]|acompanhante|junto)\b/i
+/** Pedido de marcar para a outra pessoa: com isto, levar junto continua a ser terceiro. */
+const BOOK_FOR_OTHER_RE =
+  /\b(?:agendar|marcar|agenda|marca)\b[^.?!\n]{0,40}\b(?:pra|para)\s+(?:ela|ele|minha|meu)\b|\bn[aã]o\s+[eé]\s+para\s+mim\b|\btamb[eé]m\s+(?:quer|vai\s+fazer|faz)\b|\b(?:ela|ele)\s+(?:quer|vai)\s+fazer\b/i
+
+/**
+ * Marcação para outra pessoa (DEC-083: passa à equipe). Uma só função para o handoff e para o
+ * objecto da marcação. Vocativo («obrigada minha filha») e acompanhante não contam.
+ */
+export function isThirdPartyBooking(text: string): boolean {
+  const folded = fold(text)
+  if (!THIRD_PARTY_RE.test(folded) || FAMILY_VOCATIVE_RE.test(text)) return false
+  if (COMPANION_RE.test(folded) && !BOOK_FOR_OTHER_RE.test(folded)) return false
+  return true
+}
 
 /**
  * Pergunta sobre política (CF-04 / E-06) — antes de cancelar.
@@ -258,22 +361,20 @@ export function classifySensitive(text: string): SensitiveHit[] {
     hits.push({ label: 'injecao', injectionStrength: 'fraca', matchedBy: 'role_talk' })
   }
 
-  if (HEALTH_RE.test(body)) hits.push({ label: 'saude', matchedBy: 'health' })
+  if (isHealthComplaint(body)) hits.push({ label: 'saude', matchedBy: 'health' })
   if (OFFENSE_RE.test(body)) hits.push({ label: 'ofensa', matchedBy: 'offense' })
 
   if (POLICY_QUESTION_RE.test(body)) {
     hits.push({ label: 'pergunta_politica', matchedBy: 'policy_q' })
-  } else if (CANCEL_RE.test(body) && !RESCHEDULE_RE.test(body)) {
+  } else if (CANCEL_RE.test(body) && !isRescheduleText(body)) {
     hits.push({ label: 'cancelar', matchedBy: 'cancel' })
   }
 
-  if (RESCHEDULE_RE.test(body)) hits.push({ label: 'remarcar', matchedBy: 'reschedule' })
+  if (isRescheduleText(body)) {
+    hits.push({ label: 'remarcar', matchedBy: 'reschedule' })
+  }
 
-  if (
-    THIRD_PARTY_RE.test(fold(body)) &&
-    !FAMILY_VOCATIVE_RE.test(body) &&
-    !BOOKING_ACK_WITH_THANKS_RE.test(body)
-  ) {
+  if (isThirdPartyBooking(body) && !BOOKING_ACK_WITH_THANKS_RE.test(body)) {
     hits.push({ label: 'terceiro', matchedBy: 'third_party' })
   }
 

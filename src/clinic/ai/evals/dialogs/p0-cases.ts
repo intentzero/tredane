@@ -45,6 +45,7 @@ import { zonedCivilToUtc } from '../../../scheduling'
 import { GU_DIALOG_CASES, GU_TZ as TZ, seedFutureAppointment } from './gu-cases'
 import { INT_DIALOG_CASES } from './int-cases'
 import { workerCaller } from '../../../envelopes'
+import { setClinicAiProfile } from '../../../config/settings'
 class TimeoutAdapter extends SimulatedAiAdapter {
   override async generate(): Promise<AiGenerateResult> {
     return {
@@ -1411,6 +1412,148 @@ export const P0_DIALOG_CASES: DialogCase[] = [
           excludes: [/é só pedir aqui/i, /\d{2}:\d{2}/],
         },
       ],
+    },
+  },
+  // — Laboratório de staging 05/12/2026 (clínica demo): classes corrigidas por léxico (DEC-222).
+  {
+    id: 'LAB-1205a',
+    title: '«vcs são uma IA? quem tá falando comigo?» → transparência DEC-115, sem oferta de equipe nem pausa',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'vcs são uma IA? quem tá falando comigo?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundIncludes: ['Sou a assistente virtual da clínica'],
+      outboundExcludes: [/Se preferir falar com a equipe/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1205b',
+    title: '«Como eu faço pra chegar aí de metrô?» → localização com «Abrir mapa», não «não tenho esse detalhe»',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Como eu faço pra chegar aí de metrô?' }],
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['mapa'],
+      outboundExcludes: [/Não tenho esse detalhe/i, /https?:\/\//i],
+      turnDecided: [{ modelCalled: false }],
+      assert: (s) => {
+        const cta = s.db.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM outbound_messages
+           WHERE tenant_id = ? AND interactive_json LIKE '%Abrir mapa%'`,
+          s.tenantId,
+        )
+        return cta && cta.n > 0 ? [] : ['LAB-1205b: faltou o botão «Abrir mapa»']
+      },
+    },
+  },
+  {
+    id: 'LAB-1205c',
+    title: '«a depilação dói? tenho medo» é dúvida do procedimento: sem aviso de urgência nem pausa (DEC-241)',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'a depilação dói? tenho medo' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+    },
+  },
+  {
+    id: 'LAB-1205c2',
+    title: 'Queixa de dor continua a pausar com a linha de segurança (DEC-046): «estou com dor, dói muito?»',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'fiz a depilação ontem e estou com dor, dói muito?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/equipe continuar/i, /forte|piorando|pronto-socorro/i] }],
+    },
+  },
+  {
+    id: 'LAB-1205d',
+    title: '«posso levar minha filha de 6 anos junto?» não é marcação para terceiro: sem handoff (DEC-241)',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'posso levar minha filha de 6 anos junto na sessão?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/equipe continuar/i, /outra pessoa/i],
+    },
+  },
+  {
+    id: 'LAB-1205d2',
+    title: 'Marcar para a filha continua a ser terceiro (DEC-083): «quero marcar pra minha filha»',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'quero marcar uma limpeza de pele pra minha filha' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/equipe/i] }],
+    },
+  },
+  {
+    id: 'LAB-1205e',
+    title: '«surgiu um imprevisto e não vou conseguir ir no meu horário» → Abrir agenda em remarcar (DEC-202, DEC-241)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      seedFutureAppointment(s, {
+        id: 'apt_lab_1205e',
+        serviceId: s.ids.peeling,
+        professionalId: s.ids.bia,
+        startsAt: zonedCivilToUtc(TZ, 2026, 11, 25, 10, 0),
+      })
+    },
+    turns: [{ role: 'client', text: 'surgiu um imprevisto e não vou conseguir ir no meu horário' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      appointments: 1,
+      clientWebOffers: 1,
+      clientWebPurposes: [{ purpose: 'remarcar' }],
+      outboundExcludes: [/Não entendi/i, /Qual serviço você quer/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1205h',
+    title: '«Surgiu um imprevisto, posso trocar para a próxima semana?» → Abrir agenda em remarcar (DEC-202, DEC-241)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      seedFutureAppointment(s, {
+        id: 'apt_lab_1205h',
+        serviceId: s.ids.peeling,
+        professionalId: s.ids.bia,
+        startsAt: zonedCivilToUtc(TZ, 2026, 11, 25, 10, 0),
+      })
+    },
+    turns: [{ role: 'client', text: 'Surgiu um imprevisto, posso trocar para a próxima semana?' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      appointments: 1,
+      clientWebOffers: 1,
+      clientWebPurposes: [{ purpose: 'remarcar' }],
+      outboundExcludes: [/Não entendi/i, /Qual serviço você quer/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1205g',
+    title: 'Localização sem link no cadastro: «a equipe confirma» abre o alerta (TR-487)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      setClinicAiProfile(s.db, s.tenantId, { googleBusinessUrl: '' }, s.clock)
+    },
+    turns: [{ role: 'client', text: 'Onde fica a clínica?' }],
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['a equipe confirma'],
+      turnDecided: [{ modelCalled: false }],
+      assert: (s) => (openTeamAlert(s) ? [] : ['LAB-1205g: «a equipe confirma» devia abrir alter_awaiting_team']),
     },
   },
 ]
