@@ -22,6 +22,7 @@ export const CONVERSATION_STATE_TABLES = [
   'booking_sessions',
   'schedule_sessions',
   'active_catalog_subjects',
+  'catalog_pending_asks',
 ] as const
 
 /**
