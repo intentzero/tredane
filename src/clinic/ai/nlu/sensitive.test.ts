@@ -373,7 +373,7 @@ describe('classifySensitive (#409)', () => {
   })
 })
 
-describe('DEC-240: pedido para mover a própria marcação (isRescheduleText)', () => {
+describe('DEC-241: pedido para mover a própria marcação (isRescheduleText)', () => {
   it.each([
     'Surgiu um imprevisto, posso trocar para a próxima semana?',
     'surgiu um imprevisto e não vou conseguir ir no meu horário',

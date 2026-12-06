@@ -15,7 +15,7 @@ export const OFFENSE_RE =
  * Pergunta sobre o desconforto do procedimento («a drenagem dói?», «é dolorido?», «machuca?»):
  * dúvida de catálogo, não queixa de saúde (lab 05/12/2026: «a drenagem linfática dói? tenho
  * medo» pausava a IA com o aviso de urgência). Só a forma interrogativa; «estou com dor» continua
- * a ser queixa. DEC-240.
+ * a ser queixa. DEC-241.
  */
 export const PROCEDURE_DISCOMFORT_ASK_RE =
   /(?<![\p{L}\p{N}])(?:(?:vai\s+)?d[oó](?:i|em|er)|[eé]\s+dolorid[oa]|machuca|incomoda|(?:a\s+gente\s+|eu\s+vou\s+|vou\s+)?sent(?:e|ir)\s+(?:muita\s+)?dor|tem\s+dor)(?:\s+(?:muito|bastante|nada|um\s+pouco|demais))?\s*\?/giu

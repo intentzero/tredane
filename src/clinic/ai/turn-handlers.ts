@@ -40,7 +40,7 @@ import type { OutboxRow } from '../outbox'
 import { formatBookedWhenAt } from '../scheduling/format-booked-when'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
-import { CATALOG_PRICE_ASK } from './booking-intent-text'
+import { isCatalogInfoAsk } from './booking-intent-text'
 import { catalogReply } from './catalog-reply'
 import { ownAppointmentRoute } from './classify-turn'
 import { FAQ_MISSING_DETAIL_BODY, isFaqWhichServiceBody } from './faq-clarification'
@@ -403,7 +403,7 @@ export async function handleCatalogInfo(
     const isServiceFact =
       /R\$\s*\d|\b\d+\s*min\b/i.test(answer) &&
       !answer.includes('?') &&
-      ((answer.match(/R\$/g) ?? []).length <= 1 || CATALOG_PRICE_ASK.test(turnText))
+      ((answer.match(/R\$/g) ?? []).length <= 1 || isCatalogInfoAsk(turnText))
     if (single && isServiceFact) {
       const today = clinicCivilDateFromUtc(timezoneOf(ctx), clock.nowMs())
       const linkFields = clientWebLinkFieldsFromText(
@@ -572,6 +572,6 @@ export async function handleClosedIntentLabel(
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
   // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a
-  // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). DEC-240.
+  // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). DEC-241.
   return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta })
 }

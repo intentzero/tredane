@@ -168,7 +168,7 @@ describe('panel shell (#22)', () => {
     window.history.replaceState(null, '', '/entrar')
   })
 
-  it('login synthetic → seletor multi-clínica → nav owner com Clínica e título Acompanhamento', async () => {
+  it('login synthetic → seletor multi-clínica → Início → nav owner com Clínica e título Acompanhamento', async () => {
     const user = userEvent.setup()
     mockApis({
       tenants: [
@@ -207,8 +207,10 @@ describe('panel shell (#22)', () => {
     expect(await screen.findByRole('heading', { name: 'Escolha a clínica' })).toBeTruthy()
     await user.click(screen.getByText('Clínica Aurora (fictícia)'))
 
-    expect(await screen.findByRole('heading', { name: 'Conversas' })).toBeTruthy()
+    // DEC-240: depois de escolher a clínica o painel abre no Início, primeira aba.
+    expect(await screen.findByRole('heading', { name: 'Início' })).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'Áreas' })
+    expect(within(nav).getAllByRole('link')[0]!.textContent).toBe('Início')
     expect(within(nav).getByText('Acompanhar')).toBeTruthy()
     expect(within(nav).getByText('Clientes')).toBeTruthy()
     expect(within(nav).getByText('Clínica')).toBeTruthy()

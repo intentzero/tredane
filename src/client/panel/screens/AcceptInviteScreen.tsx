@@ -13,7 +13,7 @@ import {
 import { SignOutButton } from '../auth/ClerkBridge'
 import { PanelApiError } from '../api'
 import { errorCode, errorDetail, friendlyError } from '../copy/errors'
-import { navigatePanel } from '../routes'
+import { homeRoute, navigatePanel } from '../routes'
 import { ErrorState } from '../states/StatusScreens'
 import { useTenant } from '../tenant/TenantContext'
 import { BrandHorizontal } from '../ui/Brand'
@@ -90,10 +90,7 @@ export function AcceptInviteScreen() {
         if (cancelled) return
         setPhase({ kind: 'done' })
         if (ok) {
-          navigatePanel(
-            { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
-            true,
-          )
+          navigatePanel(homeRoute(tenantId, result.membership.role), true)
         } else {
           navigatePanel({ kind: 'clinicas' }, true)
         }

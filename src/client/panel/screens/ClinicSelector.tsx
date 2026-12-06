@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { ListBox, ListBoxItem } from 'react-aria-components'
 import { SignOutButton } from '../auth/ClerkBridge'
 import { isPickingClinic, readLastTenantId } from '../auth/session'
-import { navigatePanel } from '../routes'
+import { homeRoute, navigatePanel } from '../routes'
 import { ErrorState } from '../states/StatusScreens'
 import { useTenant } from '../tenant/TenantContext'
 import { BrandHorizontal, BrandStacked } from '../ui/Brand'
@@ -13,13 +13,6 @@ function roleLabel(role: 'owner' | 'attendant' | 'professional'): string {
   if (role === 'owner') return 'Responsável'
   if (role === 'professional') return 'Profissional'
   return 'Atendente'
-}
-
-function homeRoute(tenantId: string, role: 'owner' | 'attendant' | 'professional') {
-  if (role === 'professional') {
-    return { kind: 'area' as const, area: 'agenda' as const, tenantId, section: 'dia' as const }
-  }
-  return { kind: 'area' as const, area: 'conversas' as const, tenantId, section: 'lista' as const }
 }
 
 /**
