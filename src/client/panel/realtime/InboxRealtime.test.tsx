@@ -126,6 +126,7 @@ describe('helpers contact.deleted / agenda', () => {
       'config.presence_updated',
       'config.weekly_updated',
       'whatsapp.channel_updated',
+      'whatsapp.interrupted',
       'pix.account_connected',
       'pix.signal_settings_updated',
     ]) {

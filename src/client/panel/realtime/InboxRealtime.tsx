@@ -74,6 +74,8 @@ export function isClinicConfigEvent(event: RealtimeServerEvent): boolean {
     event.eventType.startsWith('config.')
     || event.eventType.startsWith('pix.')
     || event.eventType === 'whatsapp.channel_updated'
+    // Interrupção avisada pela Meta (webhook): o DO emite este tipo, não channel_updated.
+    || event.eventType === 'whatsapp.interrupted'
   )
 }
 
