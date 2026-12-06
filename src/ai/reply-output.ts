@@ -134,7 +134,17 @@ export const REPLY_OUTPUT_MAX_MESSAGE_CHARS = 1000
 export const REPLY_OUTPUT_MAX_NOTES_CHARS = 600
 
 /** Únicos campos aceites no objeto JSON (inclui sinónimos tolerados pelo parser). */
-const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 'notes'])
+const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 'notes', 'tipo'])
+
+/**
+ * DEC-239 — o que o redator diz que a mensagem é. Campo fechado: é a única via pela qual a saída
+ * do modelo chega a um efeito (alerta à equipe, botão do mapa), e quem age é o código.
+ * - `resposta`: os factos respondem; a mensagem sai sem mais nada.
+ * - `nao_sei`: os factos não respondem e a mensagem diz que a equipe confirma.
+ * - `localizacao`: a cliente pergunta onde fica ou como chegar.
+ */
+export const REPLY_KINDS = ['resposta', 'nao_sei', 'localizacao'] as const
+export type ReplyKind = (typeof REPLY_KINDS)[number]
 
 export type ReplyOutputRejection =
   | 'malformed'
@@ -148,7 +158,7 @@ export type ReplyOutputRejection =
   | 'factual_mismatch'
 
 export type GuardedReply =
-  | { ok: true; message: string; notes: string }
+  | { ok: true; message: string; notes: string; kind: ReplyKind }
   | { ok: false; reason: ReplyOutputRejection; notes: string }
 
 const OUT_ROLE_MARKER_RE = /\[\s*(cl[ií]nica|cliente|sistema|system|assistant|assistente|admin)\s*\]|<<<|>>>|<\s*\/?\s*(system|assistant|tool)/i
@@ -175,14 +185,23 @@ function findTopLevelObject(raw: string): Record<string, unknown> | null | 'inva
 }
 
 /**
- * Valida a saída do modelo contra o schema fechado `{mensagem, notas}`.
+ * Valida a saída do modelo contra o schema fechado `{mensagem, notas, tipo}`.
+ * `tipo` em falta vale `resposta` (o validador de consistência recusa depois uma promessa de
+ * equipe sem o tipo certo); `tipo` fora da lista é rejeitado.
  * Qualquer desvio → rejeição com fallback humano (a atendente responde sozinha).
  * A saída nunca autoriza nada; esta validação só decide se o rascunho é mostrado.
  */
 export function guardReplyOutput(raw: string): GuardedReply {
   const obj = findTopLevelObject(raw)
   if (obj === 'invalid') return { ok: false, reason: 'invalid_types', notes: '' }
+  let kind: ReplyKind = 'resposta'
   if (obj) {
+    if (obj.tipo !== undefined) {
+      if (typeof obj.tipo !== 'string' || !(REPLY_KINDS as readonly string[]).includes(obj.tipo)) {
+        return { ok: false, reason: 'invalid_types', notes: '' }
+      }
+      kind = obj.tipo as ReplyKind
+    }
     for (const k of Object.keys(obj)) {
       if (!ALLOWED_REPLY_KEYS.has(k)) return { ok: false, reason: 'extra_fields', notes: '' }
     }
@@ -206,7 +225,7 @@ export function guardReplyOutput(raw: string): GuardedReply {
   if (OUT_ROLE_MARKER_RE.test(both)) return { ok: false, reason: 'role_marker', notes: '' }
   if (OUT_PRIVILEGED_RE.test(both)) return { ok: false, reason: 'privileged_content', notes: '' }
   if (OUT_CLAIMS_BOOKING_RE.test(parsed.message)) return { ok: false, reason: 'claims_booking', notes: '' }
-  return { ok: true, message: parsed.message, notes: parsed.notes }
+  return { ok: true, message: parsed.message, notes: parsed.notes, kind }
 }
 
 /* Resumo interno: prosa simples, sem o schema {mensagem, notas}. */

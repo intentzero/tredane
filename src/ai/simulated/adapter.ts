@@ -133,7 +133,12 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
     // Exception / reply: formato JSON esperado pelo guard.
     const wrapped =
       input.profile === 'exception' || input.kind === 'reply'
-        ? JSON.stringify({ mensagem: text, notas: '' })
+        ? JSON.stringify(
+            // DEC-239: o redator de exceção devolve o `tipo` fechado.
+            input.profile === 'exception'
+              ? { mensagem: text, notas: '', tipo: 'resposta' }
+              : { mensagem: text, notas: '' },
+          )
         : text
 
     return {

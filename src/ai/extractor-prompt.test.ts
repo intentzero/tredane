@@ -62,7 +62,10 @@ describe('exception-prompt (DEC-118/120)', () => {
     const user = buildExceptionUserContent({ context: ctx, question: 'Fazem pacote para noivas?' })
     expect(EXCEPTION_STABLE_SYSTEM).toMatch(/JSON/)
     expect(user).toContain('Clínica Fictícia')
-    expect(user).toContain('https://maps.example/x')
+    // DEC-239: o modelo sabe que há mapa, mas não recebe o link (o botão é do código).
+    expect(user).not.toContain('https://maps.example/x')
+    expect(user).toContain('Localização no mapa: cadastrada')
+    expect(EXCEPTION_STABLE_SYSTEM).toMatch(/"tipo"/)
     expect(user).not.toMatch(/freeSlots|upcomingAppointments/)
   })
 })

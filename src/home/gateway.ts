@@ -2,7 +2,7 @@ import type { Clock } from '../db/clock'
 import { clinicHome, type ClinicCaller, type ClinicDb } from '../clinic'
 import type { HomeSummary } from '../clinic/home'
 
-/** Resumo do Início (TEL-14 / DEC-239). */
+/** Resumo do Início (TEL-14 / DEC-240). */
 export type HomeGateway = {
   summary(caller: ClinicCaller): Promise<HomeSummary>
 }

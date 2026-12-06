@@ -511,7 +511,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* DEC-239: no celular a Clínica sai da barra e fica no cabeçalho do Início. */
+/* DEC-240: no celular a Clínica sai da barra e fica no cabeçalho do Início. */
 @media (max-width: 767.98px) {
   .panel-nav a.panel-nav-rail-only {
     display: none;
@@ -15859,7 +15859,7 @@ button.panel-auth-inline-link {
   }
 }
 
-/* ——— Início (TEL-14 / DEC-239; M-96 a M-100, desktop/Inicio) ——— */
+/* ——— Início (TEL-14 / DEC-240; M-96 a M-100, desktop/Inicio) ——— */
 .inicio {
   display: flex;
   flex-direction: column;
@@ -16258,7 +16258,7 @@ button.panel-auth-inline-link {
   border-radius: 3px;
 }
 
-/* A clínica: só no desktop e só para a responsável (DEC-239). */
+/* A clínica: só no desktop e só para a responsável (DEC-240). */
 .inicio-card--clinic {
   display: none;
 }

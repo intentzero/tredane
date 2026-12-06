@@ -11,7 +11,7 @@ import { homeSummaryOp, WEB_BOOKED_AUDIT_ACTION } from './summary'
 const TZ = 'America/Sao_Paulo'
 const H = 3_600_000
 
-/** TEL-14 / DEC-239: cada número do Início vem de um registo identificável. */
+/** TEL-14 / DEC-240: cada número do Início vem de um registo identificável. */
 describe('resumo do Início', () => {
   it('conta só o que é de hoje e da semana corrente no fuso da clínica', () => {
     // Sexta, 11/12/2026, 10:00 em São Paulo; a semana começa na segunda 07/12.

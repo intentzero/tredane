@@ -35,8 +35,7 @@ import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
 import { llmOutOfDoEnabled } from '../clinic/ai/llm-out-of-do'
 import {
   claimLlmJobForTenant,
-  applyClosedHandlerOp,
-  applyIntentLinkOp,
+  applyClosedIntentOp,
   applyLlmResultOp,
   failLlmJobOp,
   type ApplyLlmResultInput,
@@ -262,8 +261,7 @@ import {
 import { newId } from '../clinic/ids'
 import type { WorkerBindings } from './bindings'
 import {
-  closedCatalogOrTeamLabel,
-  intentLinkPurpose,
+  closedIntentLabel,
   isIntentLlmEnabled,
   isIntentLlmShadowEnabled,
 } from '../ai/intent-classifier'
@@ -2563,11 +2561,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const deps = this.#aiAssistDeps(
       clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId)),
     )
-    const outcome = intentLinkPurpose(input.result.intent)
-      ? await applyIntentLinkOp(this.#db, caller, this.#clock, deps, input)
-      : closedCatalogOrTeamLabel(input.result.intent)
-        ? await applyClosedHandlerOp(this.#db, caller, this.#clock, deps, input)
-        : await applyLlmResultOp(this.#db, caller, this.#clock, deps, input)
+    // DEC-239: etiqueta fechada → handler do código; aberta → redator validado.
+    const outcome = closedIntentLabel(input.result.intent)
+      ? await applyClosedIntentOp(this.#db, caller, this.#clock, deps, input)
+      : await applyLlmResultOp(this.#db, caller, this.#clock, deps, input)
     if (outcome.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outcome.outbox, true)
       await this.#drain(caller)
@@ -3187,7 +3184,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicRetention.getClinicPurgeState(this.#db)
   }
 
-  /** Resumo do Início (TEL-14 / DEC-239). */
+  /** Resumo do Início (TEL-14 / DEC-240). */
   async getHomeSummary(caller: ClinicCaller) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)

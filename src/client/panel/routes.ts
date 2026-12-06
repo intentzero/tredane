@@ -61,7 +61,7 @@ export type PanelRoute =
   | { kind: 'clinicas' }
   /** Aceite de convite (S3). Token fica na query/sessão — nunca no objeto da rota. */
   | { kind: 'invite-accept' }
-  /** Início (TEL-14 / DEC-239): tela inicial da responsável e da atendente. */
+  /** Início (TEL-14 / DEC-240): tela inicial da responsável e da atendente. */
   | { kind: 'area'; area: 'inicio'; tenantId: string }
   | {
       kind: 'area'
@@ -480,7 +480,7 @@ export function areaRoute(tenantId: string, area: PanelArea): PanelRoute {
 }
 
 /**
- * Tela inicial depois de entrar ou de escolher a clínica (DEC-239): o Início
+ * Tela inicial depois de entrar ou de escolher a clínica (DEC-240): o Início
  * para a responsável e a atendente; a profissional abre na Agenda (DEC-204).
  */
 export function homeRoute(tenantId: string, role: string | null | undefined): PanelRoute {

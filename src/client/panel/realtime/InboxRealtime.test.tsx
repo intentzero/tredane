@@ -111,7 +111,7 @@ describe('helpers contact.deleted / agenda', () => {
     ).toBe(true)
   })
 
-  it('isClinicConfigEvent cobre configuração, WhatsApp e Pix, e ignora o resto (DEC-239)', () => {
+  it('isClinicConfigEvent cobre configuração, WhatsApp e Pix, e ignora o resto (DEC-240)', () => {
     const ev = (eventType: string) => ({
       type: 'event' as const,
       seq: 1,

@@ -6,7 +6,7 @@ import { ShellActions } from './ShellActions'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
- * DEC-239 põe o Início em primeiro. No celular (< 768 px) a Clínica sai da barra e vira o
+ * DEC-240 põe o Início em primeiro. No celular (< 768 px) a Clínica sai da barra e vira o
  * ícone no cabeçalho do Início; o menu lateral mantém a Clínica.
  */
 const BASE_AREAS: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes']
@@ -43,7 +43,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
       ? [...BASE_AREAS, 'clinica']
       : BASE_AREAS
 
-  // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-239).
+  // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length
 
   return (

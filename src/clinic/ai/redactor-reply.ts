@@ -1,0 +1,130 @@
+/**
+ * Saída do redator de exceção: decisão e envio (DEC-104, DEC-107, DEC-239).
+ *
+ * O redator só escreve. O que acontece com o que ele escreveu é decidido aqui, a partir de duas
+ * coisas que o código controla: o validador (a mensagem serve ou não serve) e o campo fechado
+ * `tipo`. Nenhum efeito depende de ler a prosa do modelo:
+ * - `resposta`: a mensagem sai com «Abrir agenda»;
+ * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
+ * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
+ *
+ * A leitura de prosa que resta é só recusa: uma mensagem que promete a equipe sem `nao_sei`, ou
+ * que traz um link, é rejeitada e sai a frase DEC-107 com o alerta.
+ */
+import {
+  applyDraftContinuity,
+  guardReplyOutput,
+  REPLY_OUTPUT_MAX_MESSAGE_CHARS,
+  type AiAgendaFacts,
+  type AiContextPayload,
+  type ReplyKind,
+} from '../../ai'
+import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
+import type { Clock } from '../../db/clock'
+import { ensureClinicSettings } from '../config/settings'
+import type { ClinicCaller } from '../envelopes'
+import { sendOutboundMessageOp } from '../inbox/operations'
+import type { OutboxRow } from '../outbox'
+import type { ClinicDb } from '../store'
+import { humanTeamOfferButtons } from './human-handoff'
+import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
+import { validateClientOutbound } from './outbound-validate'
+import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
+import { agendaHomeCta } from './turn-handlers'
+import type { AiAssistDeps } from './types'
+
+export type RedactorDecision =
+  | { ok: true; text: string; notes: string; kind: ReplyKind }
+  | { ok: false; rejection: string }
+
+/** Motivo de recusa: promessa de equipe numa mensagem que não se declarou `nao_sei`. */
+export const TEAM_PROMISE_WITHOUT_KIND = 'team_promise_without_kind'
+
+/**
+ * Valida a saída crua do modelo. Uma só função para o redator no DO e para o da fila, para as
+ * duas vias recusarem o mesmo.
+ */
+export function decideRedactorOutput(
+  raw: string,
+  opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null },
+): RedactorDecision {
+  const guarded = guardReplyOutput(raw)
+  if (!guarded.ok) return { ok: false, rejection: guarded.reason }
+  const out = validateClientOutbound(guarded.message, {
+    source: 'llm',
+    context: opts.context,
+    agendaFacts: opts.agendaFacts,
+    requireSingleQuestion: false,
+    maxChars: REPLY_OUTPUT_MAX_MESSAGE_CHARS,
+  })
+  if (!out.ok) return { ok: false, rejection: out.detail ?? out.reason }
+  if (guarded.kind !== 'nao_sei' && textPromisesTeamFollowUp(guarded.message)) {
+    return { ok: false, rejection: TEAM_PROMISE_WITHOUT_KIND }
+  }
+  return {
+    ok: true,
+    text: applyDraftContinuity(guarded.message, opts.context.messages ?? []),
+    notes: guarded.notes,
+    kind: guarded.kind,
+  }
+}
+
+/** Envia a mensagem aceite do redator e executa o efeito que o `tipo` pede. */
+export async function sendRedactorReply(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  deps: AiAssistDeps,
+  input: {
+    conversationId: string
+    messageId: string
+    suggestionId: string
+    text: string
+    kind: ReplyKind
+  },
+): Promise<{ outbox: OutboxRow[]; body: string }> {
+  const tenantId = caller.tenantId
+  const mapsUrl =
+    input.kind === 'localizacao'
+      ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
+      : ''
+  const body = mapsUrl ? locationMapOfferBody(input.conversationId, mapsUrl) : input.text
+  const mapInteractive = mapsUrl ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock) : null
+  // Preferência 21/11 (DEC-220): redator → cta_url Abrir agenda (home) quando possível; senão só
+  // Equipe (nunca reply Abrir agenda + Equipe). O mapa tem cta próprio.
+  const agendaCta = mapInteractive
+    ? null
+    : await agendaHomeCta({ deps, tenantId, conversationId: input.conversationId })
+  const buttons = mapInteractive || agendaCta ? [] : humanTeamOfferButtons(db, tenantId, clock)
+  const sent = sendOutboundMessageOp(
+    db,
+    caller,
+    {
+      conversationId: input.conversationId,
+      body,
+      interactive: mapInteractive ?? agendaCta ?? (buttons.length > 0 ? { buttons } : null),
+      omitHumanTeamAugment: Boolean(agendaCta || mapInteractive?.ctaUrl),
+      clientRequestId: agendaCta
+        ? `ai-web-home:${input.messageId}`
+        : `ai-reply:${input.suggestionId}`,
+      authorClerkUserId: AI_ACTOR_ID,
+      authorDisplayName: AI_ACTOR_NAME,
+      aiSuggestionId: input.suggestionId,
+    },
+    clock,
+  )
+  const defersToTeam = input.kind === 'nao_sei' || (input.kind === 'localizacao' && !mapsUrl)
+  if (defersToTeam) {
+    promiseTeamFollowUp(
+      db,
+      tenantId,
+      {
+        conversationId: input.conversationId,
+        detailText: 'A IA não tinha a resposta e disse que a equipe confirma. A conversa continua aberta à IA.',
+        messageId: input.messageId,
+      },
+      clock,
+    )
+  }
+  return { outbox: sent.outbox, body }
+}

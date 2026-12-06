@@ -36,6 +36,10 @@
  * | INT-21b| Confirmado| «Quanto custa a depilação a laser?» → R$ de cada serviço de laser, sem modelo |
  * | INT-21c| Confirmado| «Quanto custa a depilação?» com laser no cadastro → só a Depilação |
  * | INT-18 | Confirmado| «Quero saber os preços» (plural, sem serviço) → pergunta o serviço, sem «Não entendi bem» (DEC-221/222) |
+ * | INT-19c| Confirmado| Preço sem serviço → «Qual serviço?» → «Massagem» (tipos, sem linha) lista R$, sem modelo |
+ * | INT-22 | Proposto  | «Quanto tempo dura a depilação?» (zonas F/M) → faixa de minutos, sem R$ nem modelo |
+ * | INT-22b| Proposto  | «Quanto tempo dura a massagem?» (tipos) → minutos, sem R$ nem modelo |
+ * | INT-22c| Confirmado| «Quanto custa a depilação?» continua a dar R$ (o «quanto» sem pista de duração é preço) |
  */
 import { listServices, replaceServiceZonesOp, upsertServiceOp } from '../../../config'
 import { createResourceBlock } from '../../../config/blocks'
@@ -1070,6 +1074,60 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       notPaused: true,
       noAppointment: true,
       turns: [{ turn: 0, matches: [/R\$/], excludes: [/R\$\s*480,00/, /laser/i, /Não consegui entender/i] }],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-19c',
+    title: 'Preço sem serviço → «Qual serviço?» → «Massagem» lista os R$ dos tipos, sem modelo',
+    turnosIdeais: 2,
+    turns: [
+      { role: 'client', text: 'quero saber os preços' },
+      { role: 'client', text: 'Massagem' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/Qual serviço/i] },
+        { turn: 1, matches: [/R\$/], excludes: [/Qual serviço/i, /Não consegui entender/i, /Não entendi/i] },
+      ],
+      turnDecided: [{ modelCalled: false }, { modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-22',
+    title: '«Quanto tempo dura a depilação?» (zonas F/M) → faixa de minutos, sem R$',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Quanto tempo dura a depilação?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/\d+\s*min/], excludes: [/R\$/, /feminina ou masculina/i, /Não consegui entender/i] }],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-22b',
+    title: '«Quanto tempo dura a massagem?» (tipos) → minutos, sem R$',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Quanto tempo dura a massagem?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/\d+\s*min/], excludes: [/R\$/, /Quais tipo/i, /Não consegui entender/i] }],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-22c',
+    title: '«Quanto custa a depilação?» continua preço (sem pista de duração)',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Quanto custa a depilação?' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/R\$/], excludes: [/Não consegui entender/i] }],
       turnDecided: [{ modelCalled: false }],
     },
   },

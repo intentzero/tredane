@@ -47,7 +47,7 @@ function testHomeApp() {
   }
 }
 
-describe('HTTP — Início (TEL-14 / DEC-239)', () => {
+describe('HTTP — Início (TEL-14 / DEC-240)', () => {
   it('owner e atendente leem o resumo; outra clínica recebe 403', async () => {
     const { close, get } = testHomeApp()
     try {

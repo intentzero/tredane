@@ -1155,7 +1155,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AvailabilityCheckResponse
     },
 
-    /** Resumo do Início (TEL-14 / DEC-239). */
+    /** Resumo do Início (TEL-14 / DEC-240). */
     async getHomeSummary(tenantId: string, opts?: FetchOpts): Promise<HomeSummary> {
       const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/home`, {}, opts)
       assertGeneration(opts)
@@ -3482,7 +3482,7 @@ export type AgendaProfessionalAvailability = {
   days: AgendaDayAvailability[]
 }
 
-/** Resumo do Início (TEL-14 / DEC-239); espelha `src/clinic/home/summary.ts`. */
+/** Resumo do Início (TEL-14 / DEC-240); espelha `src/clinic/home/summary.ts`. */
 export type HomeSummary = {
   timezone: string
   today: string

@@ -1,5 +1,5 @@
 /**
- * Início (TEL-14 / DEC-239; mocks M-96 a M-100 e desktop/Inicio).
+ * Início (TEL-14 / DEC-240; mocks M-96 a M-100 e desktop/Inicio).
  *
  * Tela inicial da responsável e da atendente. Cada bloco carrega e falha
  * sozinho (M-99): o resumo do servidor (`/home`), a caixa de entrada, a agenda
@@ -96,7 +96,7 @@ function go(route: PanelRoute) {
   }
 }
 
-/** O Início ouve conversas, agenda, Acompanhar e a configuração da clínica (§6.2, DEC-239). */
+/** O Início ouve conversas, agenda, Acompanhar e a configuração da clínica (§6.2, DEC-240). */
 function isHomeEvent(event: RealtimeServerEvent): boolean {
   return (
     isInboxEvent(event)
@@ -305,7 +305,7 @@ export function InicioContent({
   )
 }
 
-/** DEC-239: no celular a Clínica fica como ícone no cabeçalho do Início, só para a responsável. */
+/** DEC-240: no celular a Clínica fica como ícone no cabeçalho do Início, só para a responsável. */
 function ClinicHeaderLink({ tenantId, isOwner }: { tenantId: string; isOwner: boolean }) {
   if (!isOwner) return null
   const route: PanelRoute = { kind: 'area', area: 'clinica', tenantId, section: 'hub' }
@@ -563,7 +563,7 @@ function AgendaCard({
   timezone: string
   now: number
   state: Block<AgendaViewResponse>
-  /** Sem WhatsApp, a agenda vazia lembra que a equipe já pode marcar (M-100, DEC-239). */
+  /** Sem WhatsApp, a agenda vazia lembra que a equipe já pode marcar (M-100, DEC-240). */
   whatsappConnected: boolean
   onRetry: () => void
 }) {
@@ -817,7 +817,7 @@ function WeekCard({
   )
 }
 
-/** Só no desktop e só para a responsável (DEC-239). */
+/** Só no desktop e só para a responsável (DEC-240). */
 function ClinicStatusCard({ tenantId, clinic }: { tenantId: string; clinic: HomeSummary['clinic'] }) {
   const rows: Array<{ label: string; value: string; ok: boolean; route?: PanelRoute }> = [
     {

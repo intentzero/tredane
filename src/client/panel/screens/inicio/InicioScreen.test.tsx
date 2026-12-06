@@ -174,7 +174,7 @@ function renderInicio(api: PanelApi, isOwner = true) {
   )
 }
 
-describe('Início (TEL-14 / DEC-239)', () => {
+describe('Início (TEL-14 / DEC-240)', () => {
   it('mostra o que precisa de você, a agenda de hoje, a assistente e a semana', async () => {
     renderInicio(makeApi())
     expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
@@ -278,7 +278,7 @@ describe('Início (TEL-14 / DEC-239)', () => {
   })
 })
 
-describe('rota do Início (DEC-239)', () => {
+describe('rota do Início (DEC-240)', () => {
   it('abre em /c/:clínica/inicio e é a tela inicial, menos para a profissional', () => {
     expect(resolvePanelRoute('/c/t/inicio')).toEqual({ kind: 'area', area: 'inicio', tenantId: 't' })
     expect(panelHref(homeRoute('t', 'owner'))).toBe('/c/t/inicio')

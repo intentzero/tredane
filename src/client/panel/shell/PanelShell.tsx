@@ -120,7 +120,7 @@ export function PanelShell({
   const isOwner = ctx.role === 'owner'
   const isProfessional = ctx.role === 'professional'
 
-  // DEC-239: a profissional não tem Início; o endereço leva-a à Agenda, sem erro.
+  // DEC-240: a profissional não tem Início; o endereço leva-a à Agenda, sem erro.
   if (isProfessional && area === 'inicio') {
     return <RedirectToAgenda tenantId={ctx.tenantId} />
   }

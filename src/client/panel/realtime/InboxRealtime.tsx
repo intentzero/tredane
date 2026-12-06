@@ -65,7 +65,7 @@ export function isAcompanhamentoEvent(event: RealtimeServerEvent): boolean {
 }
 
 /**
- * Eventos da configuração da clínica (DEC-239): definições, serviços, profissionais, horários,
+ * Eventos da configuração da clínica (DEC-240): definições, serviços, profissionais, horários,
  * canal WhatsApp e conta Pix. O Início relê com eles o progresso da configuração e o estado de
  * «A clínica», sem esperar por outro evento.
  */

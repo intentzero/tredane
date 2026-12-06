@@ -65,7 +65,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants }: Props) {
   const choose = (target: TenantSummary) => {
     if (target.tenantId === tenantId) return
     // A área «clinica» é só do responsável: na outra clínica pode não ser.
-    // A profissional só tem a Agenda (DEC-204); quem não é responsável vai ao Início (DEC-239).
+    // A profissional só tem a Agenda (DEC-204); quem não é responsável vai ao Início (DEC-240).
     if (target.role === 'professional') {
       navigatePanel(homeRoute(target.tenantId, target.role))
       return

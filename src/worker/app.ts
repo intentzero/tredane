@@ -138,7 +138,7 @@ export type CreateAppOptions = {
     env: WorkerBindings,
     tenantId: string,
   ) => PipelineGateway | Promise<PipelineGateway>
-  /** Gateway do Início (TEL-14 / DEC-239). */
+  /** Gateway do Início (TEL-14 / DEC-240). */
   homeGatewayFactory?: (
     env: WorkerBindings,
     tenantId: string,

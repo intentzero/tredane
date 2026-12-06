@@ -77,17 +77,23 @@ export function classifyTurn<R = string>(input: ClassifyTurnInput<R>): TurnClass
   return { kind: 'info' }
 }
 
+/**
+ * Remarcar ou cancelar a própria marcação (DEC-202): com marcação futura, o link abre nesse
+ * propósito; sem ela, abre em agendar com a frase própria. Usado pelo léxico e pela etiqueta do
+ * classificador (DEC-221), para as duas vias darem a mesma rota.
+ */
+export function ownAppointmentRoute(
+  purpose: 'remarcar' | 'cancelar',
+  hasUpcoming: boolean,
+): EarlyRoute {
+  return hasUpcoming
+    ? { purpose, serviceId: null, noUpcoming: false }
+    : { purpose: 'agendar', serviceId: null, noUpcoming: true }
+}
+
 function earlyRoute(text: string, hasUpcoming: boolean): EarlyRoute | null {
   if (isGreetingOnly(text)) return { purpose: 'home', serviceId: null, noUpcoming: false }
-  if (isCancelRequest(text)) {
-    return hasUpcoming
-      ? { purpose: 'cancelar', serviceId: null, noUpcoming: false }
-      : { purpose: 'agendar', serviceId: null, noUpcoming: true }
-  }
-  if (isRescheduleRequest(text)) {
-    return hasUpcoming
-      ? { purpose: 'remarcar', serviceId: null, noUpcoming: false }
-      : { purpose: 'agendar', serviceId: null, noUpcoming: true }
-  }
+  if (isCancelRequest(text)) return ownAppointmentRoute('cancelar', hasUpcoming)
+  if (isRescheduleRequest(text)) return ownAppointmentRoute('remarcar', hasUpcoming)
   return null
 }

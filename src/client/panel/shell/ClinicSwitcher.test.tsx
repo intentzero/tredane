@@ -70,7 +70,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     )
   })
 
-  it('de Clínica para uma clínica onde é atendente, abre o Início (a configuração é só do responsável; DEC-239)', async () => {
+  it('de Clínica para uma clínica onde é atendente, abre o Início (a configuração é só do responsável; DEC-240)', async () => {
     const user = userEvent.setup()
     render(
       <ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="clinica" tenants={tenants} />,
