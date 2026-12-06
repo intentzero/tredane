@@ -25,6 +25,7 @@ export type DialogueActId =
   | 'informar_preco'
   | 'informar_preco_sem_cadastro'
   | 'informar_duracao'
+  | 'informar_duracao_faixa'
   | 'informar_expediente'
   | 'informar_local_link'
   | 'informar_local_sem_cadastro'
@@ -95,6 +96,11 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
   ],
   informar_preco_sem_cadastro: ['A equipe confirma o valor.'],
   informar_duracao: ['{duração} min.', 'A sessão dura {duração} min.'],
+  // Duração de serviço com zonas/tipos sem opção escolhida (matriz de catálogo, 05/12/2026).
+  informar_duracao_faixa: [
+    '{serviço} leva de {mínimo} a {máximo} min, conforme a opção.',
+    'A sessão de {serviço} dura de {mínimo} a {máximo} min, conforme a opção.',
+  ],
   informar_expediente: [
     'Funcionamos assim:\n{lista}',
     'Nosso horário:\n{lista}',
@@ -211,7 +217,7 @@ export function dialogueActIndex(conversationId: string, act: DialogueActId, n: 
 export function serviceNameInProse(name: string, sentenceStart = false): string {
   const lower = name.trim().toLocaleLowerCase('pt-BR')
   if (!sentenceStart || lower.length === 0) return lower
-  return lower.replace(/^(\P{L}*)(\p{L})/u, (_m, lead: string, c: string) => lead + c.toLocaleUpperCase('pt-BR'))
+  return lower.replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (_m, lead: string, c: string) => lead + c.toLocaleUpperCase('pt-BR'))
 }
 
 function placeholderStartsSentence(template: string, offset: number): boolean {
@@ -266,7 +272,8 @@ function usableTemplates(act: DialogueActId, vars: DialogueVars): string[] {
 function finish(template: string, vars: DialogueVars): string {
   const text = fill(template, vars).replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').trim()
   // Início de frase em maiúscula, mesmo quando abre por uma variável («de manhã não tenho…»).
-  return text.replace(/^(\P{L}*)(\p{L})/u, (_m, lead: string, c: string) => lead + c.toLocaleUpperCase('pt-BR'))
+  // Frase que abre por número fica como está: «60 min.», não «60 Min.» (matriz, 05/12/2026).
+  return text.replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (_m, lead: string, c: string) => lead + c.toLocaleUpperCase('pt-BR'))
 }
 
 /** Filtra redações por substring do template (ex.: «próximo com vaga» só no rollover). */
