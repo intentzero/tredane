@@ -53,33 +53,17 @@ export function isLocationMapOfferReply(body: string): boolean {
   return LOCATION_MAP_OFFER_BODIES.some((b) => b.toLocaleLowerCase('pt-BR') === t)
 }
 
-/** True quando o texto ainda cola o link cadastrado (caminho LLM / legado). */
-export function bodyContainsClinicMapsUrl(body: string, mapsUrl: string): boolean {
-  const link = mapsUrl.trim()
-  if (!link) return false
-  return body.includes(link)
-}
-
 /**
- * Se o redator colou o URL da clínica, troca pelo corpo opção B (sem URL).
- * Devolve `useMapButtons` para anexar a oferta de mapa (`cta_url` ou replies).
+ * Corpo fixo da oferta de mapa (opção B, sem URL no texto). DEC-239: o redator nunca recebe nem
+ * escreve o link; quando diz `tipo: localizacao`, o código envia este corpo e o botão.
  */
-export function rewriteRawMapsUrlOutbound(
-  body: string,
-  conversationId: string,
-  mapsUrl: string,
-): { body: string; useMapButtons: boolean } {
-  if (!bodyContainsClinicMapsUrl(body, mapsUrl)) {
-    return { body, useMapButtons: false }
-  }
-  const link = mapsUrl.trim()
-  const next = sayAct(
+export function locationMapOfferBody(conversationId: string, mapsUrl: string): string {
+  return sayAct(
     'informar_local_link',
     conversationId,
-    { link },
+    { link: mapsUrl.trim() },
     LOCATION_MAP_OFFER_BODIES[0],
   )
-  return { body: next, useMapButtons: true }
 }
 
 /**

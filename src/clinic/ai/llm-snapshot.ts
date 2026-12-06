@@ -55,6 +55,8 @@ export type RedactModelResult = {
   outputTokens: number | null
   latencyMs: number | null
   code?: string
+  /** Estado HTTP do provedor quando a chamada falhou com resposta (só diagnóstico). */
+  httpStatus?: number
   /** Só presente quando `snapshot.classify`; registada no resultado do job (origem = LLM). */
   intent?: IntentModelResult | null
 }

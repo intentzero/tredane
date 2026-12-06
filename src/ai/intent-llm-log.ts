@@ -25,13 +25,13 @@ export type IntentLlmOutcome =
   | 'team'
   /** Fechado sem copy → handoff / teto / pausa. */
   | 'handoff'
-  /** Classificador abriu / baixa confiança / falhou → redator. */
+  /** Classificador abriu ou falhou → redator. */
   | 'redactor'
   /** Redator + validador → frase DEC-107. */
   | 'fallback'
-  /** Sombra: fechado ≥ limiar, mas o redator seguirá (não desvia UX). */
+  /** Sombra: etiqueta fechada, mas o redator seguirá (não desvia UX). */
   | 'shadow_would_close'
-  /** Sombra: aberto / baixa confiança / parse nulo. */
+  /** Sombra: aberto ou parse nulo. */
   | 'shadow_open'
   /** Envio recusado após handler. */
   | 'send_refused'

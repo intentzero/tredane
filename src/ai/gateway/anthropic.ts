@@ -163,6 +163,7 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
           ok: false,
           code: 'provider_error',
           message: `AI Gateway HTTP ${res.status}`,
+          httpStatus: res.status,
           retryable: res.status >= 500,
           latencyMs,
           provider: this.providerId,

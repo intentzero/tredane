@@ -6,8 +6,8 @@
 
 - Léxico primeiro; classificador só se o léxico não fechou.
 - Etiquetas fechadas: `agendar` / `misto` / `remarcar` / `cancelar` / `price` / `team` / `faq_catalog` / `faq_clinic`.
-- Gate do redator: `isClosedIntent` com limiar único **0,7** (`INTENT_MIN_CONFIDENCE`; hook `minConfidenceFor` para D2).
-- Handlers determinísticos: link agenda, `catalogReply`, oferta de equipe, FAQ DEC-185 modo A (`faq_clinic` sem Abrir agenda por defeito).
+- Gate do redator (**DEC-239**, Confirmado 05/12/2026): decide a **etiqueta fechada** (`closedIntentLabel`); a confiança declarada pelo modelo já não decide. `confianca` continua pedida e registada, só para medição. O limiar 0,7 e o hook `minConfidenceFor` foram removidos.
+- Handlers determinísticos: os **mesmos** do léxico (`src/clinic/ai/turn-handlers.ts`, DEC-239) — link agenda com serviço/dia lidos no texto, turno misto, `catalogReply`, oferta de equipe, FAQ DEC-185 modo A (`faq_clinic` sem Abrir agenda por defeito; **Em aberto** na DEC-239, porque o léxico envia a mesma FAQ com Abrir agenda).
 - Telemetria `ai.intent_llm` com **label**, **confidence**, **origin**, **mode**, **handler** / **linkPurpose**, **outcome** (`cta` / `catalog` / `catalog_missing` / `team` / `redactor` / `fallback` / `handoff` / sombra). Persistência da etiqueta no resultado do job LLM (`intent` em `llm_jobs`).
 - Corpus + testes de apply; L1 léxico INT-10 / INT-13 / INT-14 / INT-15 (#1020); INT-16 quando #1021.
 - Agregação offline: `npm run report:intent-llm -- eventos.ndjson` (`scripts/intent-llm-report.mjs`).
@@ -24,7 +24,7 @@
 
 Contrato das flags (`1` / `true` / `on`):
 
-- `INTENT_LLM_ENABLED` — classifica **e** desvia fechados ≥ limiar para o handler.
+- `INTENT_LLM_ENABLED` — classifica **e** desvia as etiquetas fechadas para o handler (sem limiar de confiança, DEC-239).
 - `INTENT_LLM_SHADOW` — classifica e loga; **não** desvia. Se ambas ligadas, o live prevalece (sombra só-só quando enabled está off).
 
 Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
@@ -35,7 +35,7 @@ Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
 | --- | --- | --- | --- |
 | 1 | Amostra real rotulada (staging / Review MCP / lab) com recall combinado ≥ 95 %, informação→agenda ≤ 5 %, zero regressões de segurança | **Em aberto** | Paulo + engenharia |
 | 2 | Corrida live do corpus: `EVAL_INTENT_LLM=live npm run eval:intent` (ou workflow `eval-intent.yml`) e relatório no PR / notas | **Em aberto** | Engenharia |
-| 3 | D2 — limiar: manter 0,7 ou afinar por etiqueta em `minConfidenceFor` com evidência | **Proposto** (hoje 0,7 único) | Paulo após medição |
+| 3 | D2 — limiar de confiança | **Substituído** pela DEC-239 (05/12/2026): a etiqueta decide, a confiança só se regista. A amostra do item 1 passa a medir o erro da etiqueta sem filtro de confiança | — |
 | 4 | D3 — confirmar formalmente `faq_clinic` irmã (opção B já no código) vs despacho só em `faq_catalog` | **Proposto** | Paulo |
 | 5 | D1 — modelo (Haiku actual vs mais barato): custo por turno em staging | **Em aberto** | Paulo + engenharia |
 | 6 | Confirmação explícita DEC (igual DEC-202 para o classificador de agenda) | **Em aberto** | Paulo |
@@ -46,7 +46,7 @@ Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
 | Peça | PR | Papel |
 | --- | --- | --- |
 | Cue clarificação no léxico | #1016 | `answerFaqFromCatalog` no caminho A |
-| Etiqueta + apply fechado | #1017 | classificador → `applyClosedHandlerOp` |
+| Etiqueta + apply fechado | #1017 | classificador → `applyClosedIntentOp` → `handleClosedIntentLabel` (DEC-239; antes `applyClosedHandlerOp`) |
 | Cue oferta «fazem X?» | #1020 (merged) | léxico antes de rememberZones / LLM |
 | Handler sem cues (`forceFaqCatalog`) | #1021 (aberto) | paráfrases etiquetadas sem regex |
 
@@ -60,7 +60,6 @@ Este recorte (telemetria + sombra + corpus) **não** duplica #1021; com ele merg
 - Patches pontuais de léxico (passo 6 do plano) — só padrões de alto valor.
 - Classe `misto` vs duas etiquetas + junção (D4).
 - Busca semântica na deteção de intenção (D7: fora).
-- Overrides `minConfidenceFor` por etiqueta (D2) até amostra.
 
 ## Como ligar (quando D5 Confirmado)
 
