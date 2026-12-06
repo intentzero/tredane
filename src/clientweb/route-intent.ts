@@ -10,7 +10,7 @@
  * não são pedido de marcar, mesmo com o nome do serviço: seguem para o catálogo e a FAQ.
  */
 import { SCHEDULING_AVAILABILITY_CUE } from '../clinic/ai/booking-intent-text'
-import { CANCEL_RE, isOwnAppointmentAbsence, RESCHEDULE_RE } from '../clinic/ai/nlu/sensitive'
+import { CANCEL_RE, isRescheduleText } from '../clinic/ai/nlu/sensitive'
 import { serviceNameHit } from '../clinic/ai/booking-object'
 import { withoutGreetingPeriodFalsePositives } from '../clinic/ai/nlu/temporal'
 
@@ -107,14 +107,14 @@ export function isCancelRequest(text: string): boolean {
   const body = text.trim()
   if (!body) return false
   if (POLICY_COND.test(body)) return false
-  return (CANCEL_RE.test(body) || CANCEL_TYPO.test(body)) && !RESCHEDULE_RE.test(body) && !RESCHEDULE_TYPO.test(body)
+  return (CANCEL_RE.test(body) || CANCEL_TYPO.test(body)) && !isRescheduleText(body) && !RESCHEDULE_TYPO.test(body)
 }
 
 export function isRescheduleRequest(text: string): boolean {
   const body = text.trim()
   if (!body) return false
   if (POLICY_COND.test(body)) return false
-  return RESCHEDULE_RE.test(body) || RESCHEDULE_TYPO.test(body) || isOwnAppointmentAbsence(body)
+  return isRescheduleText(body) || RESCHEDULE_TYPO.test(body)
 }
 
 function fold(text: string): string {

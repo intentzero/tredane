@@ -1519,6 +1519,29 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    id: 'LAB-1205h',
+    title: '«Surgiu um imprevisto, posso trocar para a próxima semana?» → Abrir agenda em remarcar (DEC-202, DEC-240)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      seedFutureAppointment(s, {
+        id: 'apt_lab_1205h',
+        serviceId: s.ids.peeling,
+        professionalId: s.ids.bia,
+        startsAt: zonedCivilToUtc(TZ, 2026, 11, 25, 10, 0),
+      })
+    },
+    turns: [{ role: 'client', text: 'Surgiu um imprevisto, posso trocar para a próxima semana?' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      appointments: 1,
+      clientWebOffers: 1,
+      clientWebPurposes: [{ purpose: 'remarcar' }],
+      outboundExcludes: [/Não entendi/i, /Qual serviço você quer/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
     id: 'LAB-1205g',
     title: 'Localização sem link no cadastro: «a equipe confirma» abre o alerta (TR-487)',
     turnosIdeais: 1,

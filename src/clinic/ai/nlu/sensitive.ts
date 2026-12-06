@@ -7,6 +7,7 @@ import {
   detectWeakInjectionSignals,
 } from '../../../ai/untrusted'
 import { HEALTH_RE, OFFENSE_RE, isHealthComplaint } from '../../../ai/sensitive-lexicon'
+import { hasBookingDayOrPeriodCue, wantsNextWeekWithoutWeekday } from './temporal'
 
 export type SensitiveLabel =
   | 'pedir_pessoa'
@@ -243,6 +244,53 @@ export function isOwnAppointmentAbsence(text: string): boolean {
 }
 
 /**
+ * Mudar a própria marcação sem a palavra «remarcar» («posso trocar para a próxima semana?», «dá pra
+ * passar pra sexta?», «quero mudar o dia»). Verbo de mudança seguido **ou** do objecto marcação
+ * (horário, dia, data, sessão…) **ou** de «pra/para» + destino no tempo. O destino é lido pelo
+ * léxico de dias de `nlu/temporal`, não por outra lista. Troca de serviço («trocar pra massagem»)
+ * e «passa pra mim os horários» não contam: sem destino no tempo, ou com destinatário em vez de
+ * destino. DEC-240 (06/12/2026).
+ */
+const CHANGE_VERB = String.raw`(?:troca(?:r|ria)?|troco|muda(?:r|ria)?|mudo|passa(?:r|ria)?|passo|move(?:r)?|movo|transferi(?:r)?|transfere|adianta(?:r)?|adianto|empurra(?:r)?|empurro)`
+const APPOINTMENT_NOUN = String.raw`(?:hor[aá]rio|dia|data|hora|marca[cç][aã]o|sess[aã]o|consulta|agendamento|atendimento)`
+const CHANGE_OBJECT_RE = new RegExp(
+  String.raw`\b${CHANGE_VERB}\s+(?:(?:o|a|meu|minha|de|esse|essa|este|esta)\s+)?${APPOINTMENT_NOUN}\b`,
+  'i',
+)
+const CHANGE_TO_RE = new RegExp(
+  String.raw`\b${CHANGE_VERB}(?:\s+(?:o|a|ele|ela|isso|tudo))?\s+(?:pra|para|pro|pra\s+a|para\s+a)\s+([^.?!\n]{1,40})`,
+  'gi',
+)
+/** «passa pra mim», «muda pra você»: destinatário, não destino. */
+const RECIPIENT_RE = /^(?:mim|me|n[oó]s|nos|voc[eê]|vc|ela|ele|a\s+equipe|algu[eé]m)\b/i
+const TIME_TARGET_RE =
+  /\b(?:outr[oa]\s+(?:dia|data|hora|hor[aá]rio|semana|m[eê]s)|m[eê]s\s+que\s+vem|pr[oó]ximo\s+m[eê]s|dia\s+\d{1,2}|\d{1,2}\/\d{1,2}|\d{1,2}\s*(?:h\b|:\d{2})|mais\s+(?:tarde|cedo)|depois)\b/i
+
+function isTimeTarget(target: string): boolean {
+  const t = target.trim()
+  if (!t || RECIPIENT_RE.test(t)) return false
+  return hasBookingDayOrPeriodCue(t) || wantsNextWeekWithoutWeekday(t) || /\b(?:semana\s+que\s+vem|pr[oó]xima\s+semana)\b/i.test(t) || TIME_TARGET_RE.test(t)
+}
+
+export function isOwnAppointmentChange(text: string): boolean {
+  if (CHANGE_OBJECT_RE.test(text)) return true
+  for (const m of text.matchAll(CHANGE_TO_RE)) {
+    if (isTimeTarget(m[1] ?? '')) return true
+  }
+  return false
+}
+
+/**
+ * Pedido sobre a própria marcação no sentido de a mover (DEC-202 → «Abrir agenda» em remarcar).
+ * Uma só definição para o handoff léxico (`classifySensitive`) e para a rota da página
+ * (`isRescheduleRequest` / `isCancelRequest`): verbo «remarcar» e afins, falta à marcação
+ * (`isOwnAppointmentAbsence`) e mudança para outro dia/hora (`isOwnAppointmentChange`).
+ */
+export function isRescheduleText(text: string): boolean {
+  return RESCHEDULE_RE.test(text) || isOwnAppointmentAbsence(text) || isOwnAppointmentChange(text)
+}
+
+/**
  * Terceiro real — alinhado a booking-object (não «para a minha pele», CF-03).
  */
 export const THIRD_PARTY_RE =
@@ -318,11 +366,11 @@ export function classifySensitive(text: string): SensitiveHit[] {
 
   if (POLICY_QUESTION_RE.test(body)) {
     hits.push({ label: 'pergunta_politica', matchedBy: 'policy_q' })
-  } else if (CANCEL_RE.test(body) && !RESCHEDULE_RE.test(body)) {
+  } else if (CANCEL_RE.test(body) && !isRescheduleText(body)) {
     hits.push({ label: 'cancelar', matchedBy: 'cancel' })
   }
 
-  if (RESCHEDULE_RE.test(body) || isOwnAppointmentAbsence(body)) {
+  if (isRescheduleText(body)) {
     hits.push({ label: 'remarcar', matchedBy: 'reschedule' })
   }
 
