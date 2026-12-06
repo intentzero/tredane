@@ -16663,6 +16663,8 @@ button.panel-auth-inline-link {
 .panel-root .agenda-freeday:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
+}
+
 /* ——— Transições de tela (DEC-238) ———
  * `data-nav` é posto no <html> por navTransition.ts só enquanto a transição corre.
  * Trocar de aba esmaece e sobe; entrar desliza da direita; voltar faz o caminho inverso.
