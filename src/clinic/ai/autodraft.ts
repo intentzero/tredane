@@ -122,7 +122,7 @@ import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import { generateExceptionReply } from './exception-reply'
 import { sendRedactorReply } from './redactor-reply'
 import {
-  agendaHomeCta,
+  handleCatalogList,
   handleAiTransparency,
   handleCatalogInfo,
   handleLinkRoute,
@@ -1301,35 +1301,9 @@ export async function runDueAutoDrafts(
     // DEC-142 / DEC-202: «quais serviços?» é informação: lista em texto, sem estado nem botões de escolha.
     // Antes do encaminhamento para o link, para «ver os serviços» não virar pedido de marcar.
     if (turnClass.kind === 'catalog_list') {
-      const catalogListText = turnClass.text
       decisionPoint = turnPoint ?? decisionPoint
       await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      try {
-        // DEC-220: lista de serviços + cta_url Abrir agenda (home); sem reply Equipe nesta bolha.
-        const agendaCta = await agendaHomeCta(handlerCtx)
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: catalogListText,
-            interactive: agendaCta ?? undefined,
-            omitHumanTeamAugment: Boolean(agendaCta),
-            clientRequestId: agendaCta
-              ? `ai-web-home:${job.messageId}`
-              : `ai-catalog-list:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = sent.outbox
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({ ...job, status: 'skipped', suggestion: null, reason: 'catalog_consult', replyOutbox })
+      finishHandled(await handleCatalogList(handlerCtx, turnClass.text))
       continue
     }
     // DEC-202: pedido de marcar ou de vaga → link (depois de «meus agendamentos» e handoff).

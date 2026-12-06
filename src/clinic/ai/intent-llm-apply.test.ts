@@ -505,10 +505,24 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['faq_clinic', 'posso levar minha filha de 6 anos junto na sessão?'],
     ['price', 'Quanto custa o pacote de noiva?'],
     ['faq_catalog', 'a drenagem linfática dói? tenho medo'],
+    // Lab 06/12 (ADR-0019 passo 2): texto que o catálogo não reconhece, com etiqueta de informação,
+    // devolvia o eco «Não entendi «x»» e a lista de serviços. Frases do lab e paráfrases.
+    ['faq_clinic', 'Tem estacionamento?'],
+    ['faq_clinic', 'tem lugar pra estacionar perto?'],
+    ['faq_clinic', 'Vocês têm Instagram?'],
+    ['faq_clinic', 'qual o perfil de vocês no insta?'],
+    ['faq_clinic', 'Preciso levar algum documento?'],
+    ['faq_clinic', 'O que eu preciso levar no dia?'],
+    ['faq_catalog', 'precisa levar alguma coisa pra sessão?'],
+    ['price', 'vocês cobram estacionamento?'],
   ] as const) {
     it(`lab 05/12: ${label} sem facto («${question}») → diz que falta o detalhe e abre o alerta, sem pausar`, async () => {
       const s = await setup({ classify: true })
       try {
+        // Com catálogo: sem serviços o catálogo nunca devolvia o eco, e o teste não o provava.
+        // Exceção Em aberto (ADR-0019 §5.2): preço de algo fora do cadastro com catálogo responde
+        // «Qual serviço? Temos…» (tabela preço × sujeito, linha `none`); não muda neste passo.
+        if (question !== 'Quanto custa o pacote de noiva?') seedLimpeza(s)
         patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
         const out = await applyLabel(s, label)
         expect(out.status).toBe('applied')
@@ -523,8 +537,34 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         expect(bodies).toHaveLength(1)
         expect(bodies[0]).not.toBe(HUMAN_TEAM_OFFER_TEXT)
         expect(bodies[0]).toMatch(/a equipe confirma/i)
+        expect(bodies[0]).not.toMatch(/Não entendi|Qual serviço/i)
         expect(teamAlertOpen(s)).toBe(true)
         expect(aiPaused(s)).toBe(false)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  for (const question of ['Quais serviços vocês têm?', 'quais tratamentos vocês fazem?', 'quero ver os procedimentos']) {
+    it(`lab 06/12: faq_catalog «${question}» → a lista de serviços, o mesmo handler do léxico (DEC-239)`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedLimpeza(s)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = await applyLabel(s, 'faq_catalog')
+        expect(out.status).toBe('applied')
+        const bodies = s.db
+          .all<{ body: string }>(
+            `SELECT m.body AS body FROM outbound_messages o
+             JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+             WHERE o.tenant_id = ?`,
+            s.tenantId,
+          )
+          .map((r) => r.body)
+        expect(bodies).toHaveLength(1)
+        expect(bodies[0]).toMatch(/^Temos/)
+        expect(bodies[0]).not.toMatch(/Não tenho esse detalhe/)
       } finally {
         s.close()
       }

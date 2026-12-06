@@ -122,9 +122,26 @@ Leitura: os erros concentram-se em duas camadas. O eco do catálogo nunca acerta
 
 **Pistas** (abaixo de 100 % ou sem amostra): `catalogo.servico_inexistente` (o eco, 0 %), `catalogo.perguntar_servico` (0 %), `catalogo.faq_oferta` (71 %: «Tem horário para X?» recebia «Sim, fazemos X»), `ordem.lista_servicos` (50 %), `ordem.inicio.remarcar.ausencia` (50 %: «Não poderei comparecer, podem cancelar?»), e, por falta de amostra, `catalogo.faq_clinica`, `ordem.link.remarcar` e `ordem.link.cancelar`. Ao todo 30 frases do corpus deixam de ser decididas por palavras; 7 delas eram respostas certas de `faq_oferta` (custo do ponto ser largo demais).
 
+**Laboratório de staging (06/12/2026, commit `06b50cb8`, 25 das 30 frases, uma cliente nova por frase):**
+
+| Frases | Antes | Depois |
+| --- | --- | --- |
+| «Quando vocês têm um horário para limpeza de pele?», «Tem algum horário vago para depilação nesta semana?», «Gostaria de aggendar peeling», «Preciso de um horário para a semana que vem», «tem orario hj?», «Quero ver a grade de horários», «Quero me cuidar essa semana, o que vocês têm de horário?» | informação, «Qual serviço?» ou eco | «Abrir agenda» (certo, 7/7) |
+| «quero fala com alguem ai» | eco | oferta «Falar com a equipe» (certo) |
+| «Vocês fazem botox?» | eco | «Não tenho esse detalhe» + alerta (certo) |
+| Casamento; «Vocês recomendam…?» | eco / «Qual serviço?» | redator, a equipe confirma (certo) |
+| 7 perguntas «vocês fazem / têm X?» | informação | informação (certo; custa uma chamada ao classificador) |
+| «Tem estacionamento?» (2), «Vocês têm Instagram?», «Preciso levar algum documento?», «O que eu preciso levar no dia?» | eco | **eco** (errado) |
+| «Quais serviços vocês têm?» | lista | **«Não tenho esse detalhe»** (regressão) |
+| «Quem é a profissional que faz massagem?» | — | redator «não tenho essa informação» (a medir: a demo tem a profissional cadastrada?) |
+
+As duas falhas eram da mesma classe, e a camada estava no handler, não no léxico: a etiqueta de informação do classificador chamava `catalogReply` inteiro, que devolvia o eco e «Qual serviço?»; e a lista de serviços só existia no caminho do léxico. **Correção da classe** (DEC-239, um handler por classe): com etiqueta de informação, `catalogReply` só aceita saídas que são facto do cadastro (`CATALOG_FACT_EXITS`); a lista passou a `handleCatalogList`, usado pelo léxico e pela etiqueta `faq_catalog`. Testes em `intent-llm-apply.test.ts` com as frases do laboratório e paráfrases, **com catálogo semeado** (sem serviços o eco nunca saía, e os testes antigos não o provavam: sem a correção falham 4).
+
+**Em aberto:** preço de algo fora do cadastro («Quanto custa o pacote de noiva?») com catálogo responde «Qual serviço? Temos…» (linha `none` da tabela preço × sujeito, #1093); já era assim antes deste passo. As 5 frases de ausência precisam de uma marcação no laboratório e não foram corridas.
+
 **O que fica por fazer, com franqueza (DEC-244):**
 
-- O classificador ainda não recebe a pista como anotação (3.1): vê só o texto. Medir no laboratório se a etiqueta acerta as 30 frases antes de dar o passo por fechado.
+- O classificador ainda não recebe a pista como anotação (3.1): vê só o texto.
 - O custo: 91 de 226 turnos do corpus vão ao classificador (eram 60). Depende da decisão 6(4).
 - Os pontos com prova `contexto` precisam de um corpus de vários turnos para passarem a prova `corpus`.
 - As guardas que pausam (`ordem.equipe.off_purpose`, `human_only`) estão a 100 % em 5 amostras: pouco. Alargar essa parte é do passo 4.

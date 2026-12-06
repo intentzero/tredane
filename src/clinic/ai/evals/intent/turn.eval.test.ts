@@ -164,6 +164,7 @@ function report(rows: Measured[]): string {
       const tally = new Map<string, number>()
       for (const r of g) tally.set(r.sample.expected, (tally.get(r.sample.expected) ?? 0) + 1)
       lines.push(`    ${k.padEnd(34)} ${g.length}  (${[...tally.entries()].map(([e, n]) => `${e} ${n}`).join(', ')})`)
+      for (const r of g) lines.push(`      ${r.sample.expected.padEnd(9)} «${r.sample.text}»${r.sample.upcoming ? ' (com marcação)' : ''}`)
     }
   }
   const untested = Object.entries(REGISTRY)

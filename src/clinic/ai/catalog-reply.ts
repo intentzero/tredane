@@ -328,6 +328,27 @@ export type CatalogExit =
   | 'perguntar_linha'
   | 'perguntar_variantes'
 
+/**
+ * Saídas que respondem com um facto do cadastro, ou esclarecem um serviço já reconhecido (linha,
+ * variante, serviço que mudou). Uma etiqueta de informação do classificador só aceita estas
+ * (ADR-0019 §3.4, DEC-239): o eco «Não entendi», «Qual serviço?» e as saídas da escolha de horário
+ * não são resposta a uma pergunta de informação.
+ */
+export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>([
+  'local',
+  'expediente',
+  'faq_clinica',
+  'quem_faz',
+  'faq_oferta',
+  'faq_clarificacao',
+  'servicos_disponiveis',
+  'preco_duracao',
+  'perguntar_linha',
+  'perguntar_variantes',
+  'historico_indisponivel',
+  'catalogo_mudou',
+])
+
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
   db: ClinicDb,
