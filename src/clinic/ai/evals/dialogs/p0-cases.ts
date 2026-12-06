@@ -1451,7 +1451,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'LAB-1205c',
-    title: '«a depilação dói? tenho medo» é dúvida do procedimento: sem aviso de urgência nem pausa (Proposto)',
+    title: '«a depilação dói? tenho medo» é dúvida do procedimento: sem aviso de urgência nem pausa (DEC-240)',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'a depilação dói? tenho medo' }],
     expect: {
@@ -1474,7 +1474,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'LAB-1205d',
-    title: '«posso levar minha filha de 6 anos junto?» não é marcação para terceiro: sem handoff (Proposto)',
+    title: '«posso levar minha filha de 6 anos junto?» não é marcação para terceiro: sem handoff (DEC-240)',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'posso levar minha filha de 6 anos junto na sessão?' }],
     expect: {
@@ -1497,7 +1497,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'LAB-1205e',
-    title: '«surgiu um imprevisto e não vou conseguir ir no meu horário» → Abrir agenda em remarcar (DEC-202; Proposto)',
+    title: '«surgiu um imprevisto e não vou conseguir ir no meu horário» → Abrir agenda em remarcar (DEC-202, DEC-240)',
     turnosIdeais: 1,
     prepare: (s) => {
       seedFutureAppointment(s, {

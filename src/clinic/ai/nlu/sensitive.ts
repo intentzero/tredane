@@ -231,7 +231,7 @@ export const RESCHEDULE_RE =
  * É pedido sobre a marcação própria → link da página no propósito remarcar (DEC-202), que lá
  * também deixa cancelar. Exige o verbo de faltar **e** uma referência à marcação (ou
  * «comparecer»/«imprevisto»), para «não posso ir de manhã» seguir como preferência de horário.
- * **Proposto** (propósito remarcar; Paulo a validar).
+ * DEC-240.
  */
 const ABSENCE_VERB_RE =
   /\bn[aã]o\s+(?:vou|irei|poderei|consigo|conseguirei|posso|vai\s+dar|d[aá])\s+(?:mais\s+)?(?:(?:pra|para)\s+)?(?:conseguir\s+|poder\s+)?(?:ir|comparecer)\b/i
@@ -251,7 +251,7 @@ export const THIRD_PARTY_RE =
 /**
  * Levar alguém junto («posso levar minha filha de 6 anos junto?», «vou com a minha mãe») é dúvida
  * sobre a visita, não marcação para outra pessoa. Lab 05/12/2026: passava à equipe como terceiro.
- * **Proposto** (Paulo a validar).
+ * DEC-240.
  */
 const COMPANION_RE =
   /\b(?:levar|trazer|ir\s+com|vou\s+com|acompanhad[oa]|acompanhante|junto)\b/i

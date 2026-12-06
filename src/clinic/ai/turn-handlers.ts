@@ -572,6 +572,6 @@ export async function handleClosedIntentLabel(
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
   // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a
-  // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). **Proposto** (Paulo).
+  // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). DEC-240.
   return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta })
 }
