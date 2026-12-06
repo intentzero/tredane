@@ -1,6 +1,6 @@
 # ADR-0019 — Roteamento do turno por precisão: o léxico só decide o que é certo
 
-- **Estado:** **Proposto** (DEC-243). Escrito a pedido do Paulo a 06/12/2026, depois da pergunta «estamos a resolver sistematicamente ou remediando estes casos?». Nada aqui é comportamento até o Paulo confirmar.
+- **Estado:** a **opção (b) e o plano da secção 5 estão Confirmados** (Paulo, 06/12/2026, «Aprovo, começa»; DEC-243). Os pontos 2 a 4 da secção 6 continuam **Em aberto**; os valores e o desenho de detalhe ficam **Propostos** até cada passo ser revisto. Escrito a pedido do Paulo a 06/12/2026, depois da pergunta «estamos a resolver sistematicamente ou remediando estes casos?».
 - **Origem:** laboratório de staging de 05 e 06/12/2026 (clínica demo) e leitura do código dos PR [#1092](https://github.com/intentzero/tredane/pull/1092) e [#1095](https://github.com/intentzero/tredane/pull/1095).
 - **Relacionados:** DEC-104, DEC-202, DEC-221, DEC-222, DEC-239, DEC-241, DEC-242, DEC-244; [metodologia de avaliação](../implementation/metodologia-avaliacao-conversacional.md); [referência de arquitetura](../architecture/referencia.md).
 - **Escopo:** a ordem de decisão de um turno de texto da cliente antes do redator. **Não** muda o que cada classe responde (frases, botões, página web), nem a DEC-202, nem a DEC-239.
@@ -28,7 +28,7 @@ A DEC-221 pedia «léxico → etiqueta → handler» com o léxico para o que é
 | Opção | Resumo | Estado |
 | --- | --- | --- |
 | (a) Continuar a afinar regex por frase | Cada defeito → regex nova ou mais estreita + caso L1. | **Descartada pelo agente:** é o padrão atual e o que a DEC-222 e a DEC-244 proíbem |
-| **(b) Precisão primeiro** | O léxico só decide sozinho o que um corpus prova que acerta; o resto vai ao classificador com o que o léxico encontrou como pista. | **Proposto** (recomendada) |
+| **(b) Precisão primeiro** | O léxico só decide sozinho o que um corpus prova que acerta; o resto vai ao classificador com o que o léxico encontrou como pista. | **Confirmado** (Paulo, 06/12/2026) |
 | (c) Classificador para tudo | Todo turno vai ao modelo; o léxico desaparece. | **Descartada pelo agente:** mais custo e latência em «Oi», «Terminar», preço com nome; perde o caminho sem modelo quando o AI Gateway falha (visto a 05/12, HTTP 401) |
 
 ## 3. Desenho (Proposto)
@@ -87,9 +87,9 @@ As guardas que pausam a IA (saúde, terceiro, assunto sensível) deixam de pausa
 
 Cada passo é um PR com scorecard e laboratório.
 
-## 6. Em aberto (decide o Paulo)
+## 6. Decisões do Paulo
 
-1. Aprovar a opção (b) e o plano.
+1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
 2. Etiqueta fechada `saude` no classificador, ou reutilizar `team` com a pista.
 3. Lista inicial de **risco evidente** que pausa sem modelo (3.2(1)).
 4. Teto aceitável de custo e latência a mais por turno ambíguo.

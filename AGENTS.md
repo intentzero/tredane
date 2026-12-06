@@ -32,7 +32,7 @@ Vale para qualquer defeito (conversa, código, documentação) e para quem prop�
 - **Remédio temporário** só com pedido explícito do Paulo, com prazo e decisão de remoção registados.
 - **Ao entregar, dizer com franqueza** que parte da correção é da classe e que parte é remédio.
 
-Exemplo: as guardas por palavras que decidem o turno antes do classificador produziram, em 05–06/12/2026, vários defeitos da mesma classe (DEC-241, DEC-242); a proposta é o [ADR-0019](docs/adr/0019-roteamento-por-precisao.md) (DEC-243, **Proposto**), não mais uma regex por frase.
+Exemplo: as guardas por palavras que decidem o turno antes do classificador produziram, em 05–06/12/2026, vários defeitos da mesma classe (DEC-241, DEC-242); a proposta é o [ADR-0019](docs/adr/0019-roteamento-por-precisao.md) (DEC-243, direção **Confirmada** a 06/12/2026), não mais uma regex por frase.
 
 ## Estado das afirmações
 
