@@ -13,19 +13,11 @@ import { STAGING_DEMO_CATALOG } from './staging-demo-catalog'
 const CASES = generateCatalogMatrix(STAGING_DEMO_CATALOG, 'CM')
 
 /**
- * Classes de defeito ainda abertas (05/12/2026). Cada caso aqui TEM de falhar: quando a classe for
- * corrigida, o teste falha até se tirar a entrada (como `knownFailure` no L1).
+ * Classes de defeito ainda abertas. Cada caso aqui TEM de falhar: quando a classe for corrigida,
+ * o teste falha até se tirar a entrada (como `knownFailure` no L1). Vazio desde 05/12/2026
+ * (duração com zonas; preço pendente → serviço com tipos).
  */
-const DURATION_ZONED = 'duração de serviço com zonas responde o preço'
-const PENDING_NAME_IS_VARIANT = '«Qual serviço?» → serviço cujo nome é também variante chama o modelo'
-const KNOWN_FAILURES: Record<string, string> = {
-  'CM·duracao·nome·depilacao': DURATION_ZONED,
-  'CM·duracao·minusculas·depilacao': DURATION_ZONED,
-  'CM·duracao·erro_letra·depilacao': DURATION_ZONED,
-  'CM·preco_pendente·nome·massagem': PENDING_NAME_IS_VARIANT,
-  'CM·preco_pendente·minusculas·massagem': PENDING_NAME_IS_VARIANT,
-  'CM·preco_pendente·erro_letra·massagem': PENDING_NAME_IS_VARIANT,
-}
+const KNOWN_FAILURES: Record<string, string> = {}
 
 type Failure = { c: MatrixCase; why: string }
 const failures: Failure[] = []

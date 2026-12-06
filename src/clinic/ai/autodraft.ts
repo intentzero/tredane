@@ -60,7 +60,7 @@ import type { ClinicDb } from '../store'
 import { classifyTurn } from './classify-turn'
 import { catalogReply } from './catalog-reply'
 import { isFaqWhichServiceBody } from './faq-clarification'
-import { CATALOG_PRICE_ASK } from './booking-intent-text'
+import { isCatalogInfoAsk } from './booking-intent-text'
 import { buildOpeningHoursReply } from './opening-hours-reply'
 import { priceFollowupInteractiveButtons } from '../followup/post-booking'
 import {
@@ -1677,7 +1677,7 @@ export async function runDueAutoDrafts(
       const isServiceFact =
         /R\$\s*\d|\b\d+\s*min\b/i.test(answer) &&
         !answer.includes('?') &&
-        ((answer.match(/R\$/g) ?? []).length <= 1 || CATALOG_PRICE_ASK.test(turnText))
+        ((answer.match(/R\$/g) ?? []).length <= 1 || isCatalogInfoAsk(turnText))
       if (single && isServiceFact) {
         const today = clinicCivilDateFromUtc(turn.settings.timezone || 'America/Sao_Paulo', clock.nowMs())
         const linkFields = clientWebLinkFieldsFromText(turnText, single.id, turn.catalog.services, today)

@@ -212,12 +212,34 @@ export const PAYMENT_METHOD_ASK =
   /\b(cart[aã]o|credito|cr[eé]dito|debito|d[eé]bito|parcel\w*|boleto|forma(s)?\s+de\s+pagamento|aceita(m)?\s+cart)\b/i
 
 
+/** Pergunta de duração: «quanto tempo dura», «demora», «quantos minutos». */
+export const CATALOG_DURATION_ASK = /\b(duram?|dura[cç][aã]o|demoram?|tempo|minutos)\b/i
+
+/** Substantivos de preço (sem «quanto»). */
+const CATALOG_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
+
+export type CatalogInfoAsk = { price: boolean; duration: boolean }
+
+/**
+ * Uma só leitura de «preço» e «duração» para todo o catálogo (DEC-221/222). «Quanto» sozinho é
+ * preço; com pista de duração («quanto tempo dura») é só duração — antes «Quanto tempo dura a
+ * depilação?» respondia a faixa de preços (matriz de catálogo, 05/12/2026).
+ */
+export function catalogInfoAsk(text: string): CatalogInfoAsk {
+  const duration = CATALOG_DURATION_ASK.test(text)
+  const price = CATALOG_PRICE_NOUN.test(text) || (!duration && CATALOG_PRICE_ASK.test(text))
+  return { price, duration }
+}
+
+/** A cliente pergunta o preço (não só a duração). */
+export function asksCatalogPrice(text: string): boolean {
+  return catalogInfoAsk(text).price
+}
+
 /** Pedido de preço/duração — não deve seleccionar variante (D4). */
 export function isCatalogInfoAsk(text: string): boolean {
-  return (
-    CATALOG_PRICE_ASK.test(text) ||
-    /\b(dura|dura[cç][aã]o|tempo|minutos)\b/i.test(text)
-  )
+  const ask = catalogInfoAsk(text)
+  return ask.price || ask.duration
 }
 
 /** Cliente ainda não quer escolher horário (baseline P21, 16/11/2026). */

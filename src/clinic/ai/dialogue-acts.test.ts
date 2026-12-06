@@ -47,6 +47,7 @@ describe('#414 dialogue acts', () => {
       ['informar_preco', { preço: 'R$ 180,00', duração: '60' }],
       ['informar_preco_sem_cadastro', {}],
       ['informar_duracao', { duração: '60' }],
+      ['informar_duracao_faixa', { serviço: 'Depilação', mínimo: '15', máximo: '35' }],
       ['informar_expediente', { lista: 'Seg–Sex 09:00–18:00' }],
       ['informar_local_link', { link: 'https://maps.example.invalid/clinica' }],
       ['informar_local_sem_cadastro', {}],
@@ -163,6 +164,8 @@ describe('#414 dialogue acts', () => {
     // «fazem» não concorda com uma só pessoa («Ana fazem»).
     expect(DIALOGUE_ACTS.informar_quem_faz.some((t) => /\bfazem\b/.test(t))).toBe(false)
     for (const t of renderEveryVariant('informar_quem_faz', { pessoas: 'Ana' })) expect(t).not.toMatch(/Ana fazem/)
+    // Frase que abre por número não ganha maiúscula a meio («60 Min.»).
+    for (const t of renderEveryVariant('informar_duracao', { duração: '60' })) expect(t).not.toMatch(/\bMin\b/)
     // Sem imperativo seco nas perguntas das variantes.
     for (const t of DIALOGUE_ACTS.perguntar_variantes) expect(t).not.toMatch(/^Me diga/)
   })

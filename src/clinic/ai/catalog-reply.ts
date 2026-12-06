@@ -27,7 +27,8 @@ import {
   serviceNotFoundReply,
 } from './client-copy'
 import {
-  CATALOG_PRICE_ASK,
+  CATALOG_DURATION_ASK,
+  asksCatalogPrice,
   hasSchedulingAvailabilityIntent,
   isCatalogInfoAsk,
   isShortBookingAffirm,
@@ -76,9 +77,7 @@ import {
 } from './faq-clarification'
 
 const WHO = /\b(quem faz|quem atende|qual sala|em qual sala)\b/i
-/** Alias estável — ver `CATALOG_PRICE_ASK` (singular «valor», tabela, sinónimos). */
-const PRICE = CATALOG_PRICE_ASK
-/** Subconjunto de `PRICE` que nomeia o preço (sem «quanto»): basta para perguntar o serviço. */
+/** Subconjunto de `asksCatalogPrice` que nomeia o preço (sem «quanto»): basta para perguntar o serviço. */
 const GENERIC_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
 /** `\b` antes de «às» falha no JS (à não é word-char); usar fronteira ASCII. */
 const CLOCK =
@@ -101,7 +100,7 @@ export function pendingPriceClarification(
   inboundNewestFirst: readonly string[],
   outboundNewestFirst: readonly string[],
 ): boolean {
-  const priorPrice = inboundNewestFirst.slice(1).some((body) => PRICE.test(body))
+  const priorPrice = inboundNewestFirst.slice(1).some((body) => asksCatalogPrice(body))
   if (!priorPrice) return false
   const lastOut = outboundNewestFirst[0]
   if (!lastOut) return true
@@ -173,6 +172,33 @@ function replyVariantPriceRange(
     conversationId,
     { serviço: service.name, mínimo, máximo },
     fb,
+  )
+}
+
+/**
+ * Duração de serviço com zonas/tipos, sem opção escolhida: faixa das durações do cadastro
+ * («Quanto tempo dura a depilação?»). Uma só duração → `informar_duracao`.
+ */
+function replyVariantDurationRange(
+  service: ServiceRow,
+  zones: readonly { name: string; durationMinutes: number }[],
+  conversationId: string,
+): string | null {
+  const minutes = zones.filter((zone) => zone.name.trim().length > 0).map((zone) => zone.durationMinutes)
+  if (minutes.length === 0) return null
+  const min = Math.min(...minutes)
+  const max = Math.max(...minutes)
+  if (min === max) {
+    const duração = String(min)
+    return sayAct('informar_duracao', conversationId, { duração }, `${duração} min.`)
+  }
+  const mínimo = String(min)
+  const máximo = String(max)
+  return sayAct(
+    'informar_duracao_faixa',
+    conversationId,
+    { serviço: service.name, mínimo, máximo },
+    `${service.name} leva de ${mínimo} a ${máximo} min, conforme a opção.`,
   )
 }
 
@@ -338,7 +364,7 @@ function rememberZonesWhenKnown(
   turn?: { messages: Array<{ direction: string; body: string }> },
   deferredFrame?: import('./deferred-booking-frame').DeferredBookingFrame,
 ): boolean {
-  if (PRICE.test(source) || hasPeriod(source) || CLOCK.test(source)) return false
+  if (isCatalogInfoAsk(source) || hasPeriod(source) || CLOCK.test(source)) return false
   const held = session ? services.find((service) => service.id === session.serviceId) : undefined
   const svc = held ?? serviceFromNamedZones(services, source)
   if (!svc) return false
@@ -465,7 +491,7 @@ export function catalogReply(
   if (
     isLocationAsk(body) &&
     !isOpeningDayAsk(body) &&
-    !PRICE.test(body) &&
+    !isCatalogInfoAsk(body) &&
     !CLOCK.test(body)
   ) {
     const settings = ensureClinicSettings(db, tenantId, clock)
@@ -487,7 +513,7 @@ export function catalogReply(
       'Estamos aqui — abra o mapa para ver o caminho.',
     )
   }
-  if (!PRICE.test(body)) {
+  if (!isCatalogInfoAsk(body)) {
     const hoursReply = buildOpeningHoursReply(db, tenantId, clock, body, cnv)
     if (hoursReply) return hoursReply
   }
@@ -678,7 +704,8 @@ export function catalogReply(
     inboundForPendingPrice,
     outboundForPendingPrice,
   )
-  const asksPrice = PRICE.test(source)
+  const asksPrice = asksCatalogPrice(source)
+  const asksDuration = CATALOG_DURATION_ASK.test(source)
   const openPeriod = hasPeriod(source) && !CLOCK.test(source)
   const lineOnly = explicit != null && !asksPrice && !hasPeriod(source) && !CLOCK.test(source)
   // Zonas já ditas, sem dia nem preço: grava a escolha e cede ao autodraft /
@@ -777,7 +804,6 @@ export function catalogReply(
     return bookingMatch.question
   }
 
-  const asksDuration = /\b(dura|dura[cç][aã]o|tempo|minutos)\b/i.test(source)
   const availabilityServices = servicesForAvailabilityAsk(services, source)
   const serviceAvailabilityAsk =
     /\b(?:voc[eê]s\s+t[eê]m|vcs\s+t[eê]m|(?:t[eê]m|fazem)\s+(?:massagem|drenagem|depila|botox))\b/i.test(source) &&
@@ -860,7 +886,7 @@ export function catalogReply(
     // Lista genérica não elege um serviço (DEC-223 invalidate).
     clearActiveCatalogSubject(db, tenantId, opts.conversationId)
   }
-  if (!asksPrice && !pendingPriceEarly && !openPeriod && !lineOnly && !picksWholeCatalog) {
+  if (!asksPrice && !asksDuration && !pendingPriceEarly && !openPeriod && !lineOnly && !picksWholeCatalog) {
     return null
   }
   // «Quero saber os preços» sem serviço nomeado, sem assunto nem sessão: pergunta qual, com a
@@ -978,6 +1004,10 @@ export function catalogReply(
       const overview = replyCatalogPriceOverview(svc, active, cnv, 'range')
       if (overview) return overview
     }
+    if (asksDuration) {
+      const durations = replyVariantDurationRange(svc, active, cnv)
+      if (durations) return durations
+    }
     return audienceLineQuestion(svc.name, cnv)
   }
 
@@ -1052,6 +1082,20 @@ export function catalogReply(
     }
   }
 
+  // Duração sem opção nomeada: faixa das opções da linha (ou todas). Sem preço pedido.
+  if (active.length > 0 && named.length === 0 && asksDuration && !asksPrice && !pendingPriceEarly) {
+    if (opts.conversationId && inPlay) {
+      rememberSubject(opts.conversationId, {
+        serviceId: inPlay.id,
+        variantIds: [],
+        audienceLine: line,
+        source: 'price',
+      })
+    }
+    const durations = replyVariantDurationRange(svc, scoped.length > 0 ? scoped : active, cnv)
+    if (durations) return durations
+  }
+
   // Zonas já ditas neste funil (sessão do serviço + mensagens desde o início do funil).
   if (
     active.length > 0 &&
@@ -1066,7 +1110,9 @@ export function catalogReply(
   }
 
   // FAQ de preço sem zona/tipo: lista com R$ (`uma`) ou faixa (zonas). Sem handoff.
-  if (active.length > 0 && named.length === 0 && asksPrice && opts.conversationId) {
+  // Inclui o preço pedido no turno anterior («Qual serviço?» → «Massagem»): antes só o preço
+  // dito neste turno contava e o serviço com tipos caía no modelo (matriz, 05/12/2026).
+  if (active.length > 0 && named.length === 0 && (asksPrice || pendingPriceEarly) && opts.conversationId) {
     const pool = scoped.length > 0 ? scoped : active
     const overview = replyCatalogPriceOverview(svc, pool, cnv)
     if (overview) return overview
@@ -1102,7 +1148,7 @@ export function catalogReply(
 
   // `pendingPrice` / `pendingPriceEarly`: a cliente respondeu ao pedido de tipo
   // sem repetir «valor» — ainda assim devolve o preço cadastrado (Massagem).
-  if ((asksPrice || pendingPrice || pendingPriceEarly) && named.length === 1) {
+  if ((asksPrice || asksDuration || pendingPrice || pendingPriceEarly) && named.length === 1) {
     const z = named[0]!
     if (opts.conversationId && inPlay) {
       rememberSubject(opts.conversationId, {
@@ -1123,7 +1169,7 @@ export function catalogReply(
     )
   }
 
-  if ((asksPrice || pendingPrice || pendingPriceEarly) && named.length >= 2) {
+  if ((asksPrice || asksDuration || pendingPrice || pendingPriceEarly) && named.length >= 2) {
     if (textNamesMixAudiences(source, named)) {
       return mixedAudienceReply(cnv)
     }

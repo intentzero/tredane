@@ -8,7 +8,7 @@ import type { ServiceAudience } from '../catalog/audience'
 import { allowsMultipleVariants } from '../catalog/variant-selection'
 import type { ServiceRow, ServiceZoneRow, VariantAudience } from '../config/types'
 import { variantChoiceLabel } from '../config/zones'
-import { CATALOG_PRICE_ASK, hasSchedulingAvailabilityIntent } from './booking-intent-text'
+import { hasSchedulingAvailabilityIntent, isCatalogInfoAsk } from './booking-intent-text'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import { SERVICE_PICK_BODY, SERVICE_PICK_LIST_MIN } from './catalog-list'
 import { FAMILY_VOCATIVE_RE, THIRD_PARTY_RE } from './nlu/sensitive'
@@ -84,9 +84,6 @@ const THIRD_PARTY = THIRD_PARTY_RE
 const LAST_TIME = /\b(igual\s+(a|à)\s+ultima\s+vez|como\s+da\s+outra\s+vez|o\s+mesmo\s+de\s+sempre)\b/i
 
 const DEICTIC = /\b(esse|essa|desse|dessa|aquele|aquela|o\s+mesmo|a\s+mesma)\b/i
-
-// Léxico único de pedido de preço (DEC-221/222): plural, «tabela» e «orçamento».
-const PRICE = CATALOG_PRICE_ASK
 
 function aestheticEvaluationService(services: readonly ServiceRow[]): ServiceRow | null {
   return (
@@ -565,7 +562,7 @@ export function resolveBookingObject(input: {
   const options = listBookableOptions(services)
   const duration = durationMinutesFromText(text)
   const line = audienceFromText(text)
-  const wantsPrice = PRICE.test(text)
+  const wantsPrice = isCatalogInfoAsk(text)
 
   // Vários serviços nomeados de forma exacta → handoff (sem booking composto).
   // Um nome contido noutro («Massagem» em «Massagem relaxante») não é um segundo
