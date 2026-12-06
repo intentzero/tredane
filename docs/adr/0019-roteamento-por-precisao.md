@@ -87,6 +87,22 @@ As guardas que pausam a IA (saúde, terceiro, assunto sensível) deixam de pausa
 
 Cada passo é um PR com scorecard e laboratório.
 
+### 5.1 Medição de base (passo 1, 06/12/2026)
+
+`src/clinic/ai/evals/intent/turn.eval.test.ts` corre cada amostra de `turn-corpus.ts` (o corpus de intenção mais as frases que pausam) na ordem real de `runDueAutoDrafts`, com o modelo fora do DO e sem fila: o turno que nenhuma camada decide fica `awaiting_llm` e conta como `modelo`. **Não é gate** (isso é o passo 3). No corpus de intenção, `nenhum` queria dizer «sem link»; na ordem completa, pergunta de informação espera `info` (DEC-104, DEC-202(2), DEC-241(1)), com três exceções documentadas em `OVERRIDES`.
+
+Base em `main` de 06/12/2026 (antes do #1095), 211 amostras:
+
+| | |
+| --- | --- |
+| O léxico decide | 151 (72 %) |
+| Certas / erradas | 133 / 18 (**precisão 88 %**) |
+| Vão ao modelo | 60 |
+
+Precisão por resultado que o léxico produz: `agenda` 100 % (47/47), `cancelar` 100 % (11/11), `pausa` 100 % (6/6), `team` 100 % (4/4), resposta + «Abrir agenda» 100 % (18/18), `remarcar` 95 % (18/19), `info` 82 % (28/34), **eco «Não entendi «x»» 0 % (0/10)**, despedida 0 % (0/1).
+
+Leitura: os erros concentram-se em duas camadas. O eco do catálogo nunca acerta (botox, estacionamento, Instagram, documento, «tem orario hj?», «grade de horários», «quero fala com alguem ai», casamento), o que sustenta 3.4. O catálogo responde como informação a pedidos de horário sem a palavra «marcar» (5 casos), o que pede pista e não decisão. As guardas que pausam acertam as 6 amostras do corpus: o corpus ainda tem poucas frases sensíveis, e os falsos positivos do laboratório («dói?», «levar a filha junto») já foram corrigidos pelo #1092; alargar essa parte do corpus é trabalho do passo 2.
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
