@@ -7,10 +7,9 @@
  * lógica (zonas e resolvedor do objeto de marcação) que liam «às 10h» como 10 horas e
  * descartavam todas as variantes (CF-24, #435).
  */
+import { foldText } from './lexicon'
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
+const fold = foldText
 
 /** «às 10h», «até 15:30», «das 9h30», «pelas 14h» — hora do relógio com unidade. */
 const CLOCK_WITH_UNIT =

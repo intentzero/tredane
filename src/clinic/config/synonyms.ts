@@ -3,6 +3,7 @@
  * Só a owner grava (DEC-042 via clinic.config.write).
  * Alimentam a interpretação; respostas usam sempre o nome do catálogo.
  */
+import { textCitesTerm } from '../catalog/lexicon'
 import { ValidationError } from '../errors'
 import type { ClinicDb } from '../store'
 
@@ -202,16 +203,11 @@ export function assertSynonymsNoCollision(input: {
   return kept
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-/** O texto cita o sinónimo como palavra inteira (igual a variantNameHit). */
+/** O texto cita o sinónimo como palavras inteiras (léxico único: plural leve, erro de uma letra). */
 export function textCitesSynonym(text: string, synonym: string): boolean {
   const n = foldSynonym(synonym)
   if (n.length < SYNONYM_MIN_LENGTH) return false
-  const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(n)}(?![a-z0-9])`)
-  return re.test(foldSynonym(text))
+  return textCitesTerm(text, synonym)
 }
 
 /** True se o texto cita o nome ou algum sinónimo. */

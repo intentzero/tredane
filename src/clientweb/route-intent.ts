@@ -12,6 +12,7 @@
 import { SCHEDULING_AVAILABILITY_CUE } from '../clinic/ai/booking-intent-text'
 import { CANCEL_RE, RESCHEDULE_RE } from '../clinic/ai/nlu/sensitive'
 import { serviceNameHit } from '../clinic/ai/booking-object'
+import { foldText, termWords, textCitesTerm as lexCitesTerm } from '../clinic/catalog/lexicon'
 import { withoutGreetingPeriodFalsePositives } from '../clinic/ai/nlu/temporal'
 
 export type ClientWebRoutePurpose = 'agendar' | 'remarcar' | 'cancelar'
@@ -117,37 +118,14 @@ export function isRescheduleRequest(text: string): boolean {
   return RESCHEDULE_RE.test(body) || RESCHEDULE_TYPO.test(body)
 }
 
-function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-}
-
-/** Plural leve: «axilas» casa com «axila», «pernas» com «perna». */
-function stem(word: string): string {
-  return word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word
-}
-
+/** Palavras dobradas com plural leve (léxico único, `catalog/lexicon`). */
 function tokens(text: string): string[] {
-  return fold(text)
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map(stem)
+  return termWords(text)
 }
 
-/** O texto cita o termo como sequência de palavras inteiras (sem acentos, plural leve). */
+/** O texto cita o termo: sequência de palavras inteiras, plural leve, erro de uma letra (léxico único). */
 export function textCitesTerm(text: string, term: string): boolean {
-  const needle = tokens(term)
-  if (needle.length === 0 || needle.join('').length < 3) return false
-  const hay = tokens(text)
-  outer: for (let i = 0; i + needle.length <= hay.length; i++) {
-    for (let j = 0; j < needle.length; j++) {
-      if (hay[i + j] !== needle[j]) continue outer
-    }
-    return true
-  }
-  return false
+  return lexCitesTerm(text, term)
 }
 
 /**
@@ -285,7 +263,7 @@ export function routeToClientWeb(input: {
   const whenProbe = withoutGreetingPeriodFalsePositives(text)
   // TRE-77 / DEC-202: «pode me atender amanhã?» é pedido de vaga — Abrir agenda, sem pedir serviço.
   const availabilityAsk = SCHEDULING_AVAILABILITY_CUE.test(text) && WHEN.test(whenProbe)
-  const info = INFO.test(text) || INFO.test(fold(text))
+  const info = INFO.test(text) || INFO.test(foldText(text))
   if (info && !strong && !availabilityAsk) return null
   const cited = servicesCitedInText(input.services, text)
   const serviceId = cited.length === 1 ? cited[0]!.id : null

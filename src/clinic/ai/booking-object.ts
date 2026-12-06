@@ -8,13 +8,14 @@ import type { ServiceAudience } from '../catalog/audience'
 import { allowsMultipleVariants } from '../catalog/variant-selection'
 import type { ServiceRow, ServiceZoneRow, VariantAudience } from '../config/types'
 import { variantChoiceLabel } from '../config/zones'
-import { CATALOG_PRICE_ASK, hasSchedulingAvailabilityIntent } from './booking-intent-text'
+import { hasSchedulingAvailabilityIntent, isCatalogInfoAsk } from './booking-intent-text'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import { SERVICE_PICK_BODY, SERVICE_PICK_LIST_MIN } from './catalog-list'
 import { FAMILY_VOCATIVE_RE, THIRD_PARTY_RE } from './nlu/sensitive'
 import { CATALOG_MISS_STOP } from '../config/option-match-stop'
 import { textCitesSynonym } from '../config/synonyms'
-import { citesServiceName, claimsWholeCatalog } from './schedule-choice'
+import { claimsWholeCatalog } from './schedule-choice'
+import { foldText, textCitesTerm, textHasEveryWord } from '../catalog/lexicon'
 import {
   audienceLineQuestion,
   needsAudienceLine,
@@ -84,9 +85,6 @@ const LAST_TIME = /\b(igual\s+(a|à)\s+ultima\s+vez|como\s+da\s+outra\s+vez|o\s+
 
 const DEICTIC = /\b(esse|essa|desse|dessa|aquele|aquela|o\s+mesmo|a\s+mesma)\b/i
 
-// Léxico único de pedido de preço (DEC-221/222): plural, «tabela» e «orçamento».
-const PRICE = CATALOG_PRICE_ASK
-
 function aestheticEvaluationService(services: readonly ServiceRow[]): ServiceRow | null {
   return (
     services.find(
@@ -148,9 +146,7 @@ const FAQ_MISS_TOKENS: ReadonlySet<string> = new Set([
   'noturna',
 ])
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
+const fold = foldText
 
 /** True se o eco DEC-151 é só léxico de FAQ (sem substantivo de procedimento). */
 function isFaqMissLeftover(unknown: string): boolean {
@@ -251,15 +247,14 @@ export function serviceNameHit(
     if ((synonyms ?? []).some((syn) => textCitesSynonym(text, syn))) return 'exact'
     return null
   }
-  const folded = fold(text)
-  const tokens = new Set(folded.split(/[^a-z0-9]+/).filter(Boolean))
-  if (words.every((w) => tokens.has(w))) return 'exact'
+  // Léxico único (catalog/lexicon): plural leve; erro de uma letra conta como `fuzzy`.
+  if (textHasEveryWord(text, words, { typos: false })) return 'exact'
   // DEC-110: sinónimo popular conta como exact (interpretação; resposta usa o nome).
   if ((synonyms ?? []).some((syn) => textCitesSynonym(text, syn))) return 'exact'
-  if (citesServiceName(text, name)) return 'fuzzy'
+  if (textHasEveryWord(text, words)) return 'fuzzy'
   // Uma palavra longa do nome (≥5) aparece sozinha — hit fraco.
   const long = words.filter((w) => w.length >= 5)
-  if (long.length > 0 && long.some((w) => tokens.has(w))) return 'partial'
+  if (long.length > 0 && long.some((w) => textHasEveryWord(text, [w], { typos: false }))) return 'partial'
   return null
 }
 
@@ -325,11 +320,8 @@ function variantNameHit(
   name: string,
   synonyms?: readonly string[] | null,
 ): boolean {
-  const n = fold(name.trim())
-  if (n.length >= 2) {
-    const re = new RegExp(`(?<![a-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`)
-    if (re.test(fold(text))) return true
-  }
+  // Léxico único: palavras inteiras, plural leve, erro de uma letra nas longas.
+  if (textCitesTerm(text, name)) return true
   return (synonyms ?? []).some((syn) => textCitesSynonym(text, syn))
 }
 
@@ -570,7 +562,7 @@ export function resolveBookingObject(input: {
   const options = listBookableOptions(services)
   const duration = durationMinutesFromText(text)
   const line = audienceFromText(text)
-  const wantsPrice = PRICE.test(text)
+  const wantsPrice = isCatalogInfoAsk(text)
 
   // Vários serviços nomeados de forma exacta → handoff (sem booking composto).
   // Um nome contido noutro («Massagem» em «Massagem relaxante») não é um segundo
