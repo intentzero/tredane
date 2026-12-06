@@ -829,7 +829,7 @@
       "y": 23736,
       "w": 390,
       "h": 1352,
-      "title": "M-96 Início: painel do dia (Proposto)",
+      "title": "M-96 Início: painel do dia (Confirmado)",
       "radius": 32
     },
     "InicioTudoEmDia.dc.html": {
@@ -837,7 +837,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-97 Início: tudo em dia (Proposto)",
+      "title": "M-97 Início: tudo em dia (Confirmado)",
       "radius": 32
     },
     "InicioCarregando.dc.html": {
@@ -845,7 +845,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-98 Início: carregando (Proposto)",
+      "title": "M-98 Início: carregando (Confirmado)",
       "radius": 32
     },
     "InicioErro.dc.html": {
@@ -853,7 +853,7 @@
       "y": 23736,
       "w": 390,
       "h": 940,
-      "title": "M-99 Início: erro num bloco e reconexão (Proposto)",
+      "title": "M-99 Início: erro num bloco e reconexão (Confirmado)",
       "radius": 32
     },
     "InicioClinicaAConfigurar.dc.html": {
@@ -861,7 +861,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-100 Início: clínica a configurar (Proposto)",
+      "title": "M-100 Início: clínica a configurar (Confirmado)",
       "radius": 32
     }
   },

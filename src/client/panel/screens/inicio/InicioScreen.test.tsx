@@ -250,9 +250,13 @@ describe('Início (TEL-14 / DEC-239)', () => {
         getHomeSummary: vi.fn(async () =>
           summary({ clinic: { whatsapp: 'disconnected', pix: 'disconnected', presenceAskEnabled: false } }),
         ),
+        queryAgenda: vi.fn(async () => ({ appointments: [] })),
       }),
     )
     expect(await screen.findByText('Quase pronta para atender')).toBeTruthy()
+    expect(
+      await screen.findByText('Nenhuma marcação hoje. A agenda já aceita marcações feitas pela equipe.'),
+    ).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('4')
     expect(screen.getByRole('link', { name: 'Conectar WhatsApp' })).toBeTruthy()
     expect(screen.queryByText('coisas precisam de você')).toBeNull()

@@ -262,6 +262,7 @@ export function InicioContent({
             timezone={timezone}
             now={now}
             state={agenda.state}
+            whatsappConnected={whatsappConnected}
             onRetry={() => agenda.reload()}
           />
         </div>
@@ -548,6 +549,7 @@ function AgendaCard({
   timezone,
   now,
   state,
+  whatsappConnected,
   onRetry,
 }: {
   tenantId: string
@@ -555,6 +557,8 @@ function AgendaCard({
   timezone: string
   now: number
   state: Block<AgendaViewResponse>
+  /** Sem WhatsApp, a agenda vazia lembra que a equipe já pode marcar (M-100, DEC-239). */
+  whatsappConnected: boolean
   onRetry: () => void
 }) {
   const agendaRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
@@ -613,7 +617,9 @@ function AgendaCard({
       <>
         <p className="inicio-card-sub">
           {appts.length === 0
-            ? 'Nenhuma marcação hoje.'
+            ? whatsappConnected
+              ? 'Nenhuma marcação hoje.'
+              : 'Nenhuma marcação hoje. A agenda já aceita marcações feitas pela equipe.'
             : agendaHeadline(appts, now, timezone)}
         </p>
         {rows.length > 0 ? <ul className="inicio-agenda-list">{rows}</ul> : null}

@@ -4,7 +4,7 @@ description: O que o Início mostra ao abrir o painel e para onde leva cada linh
 papel: [responsavel, equipe]
 telas: [TEL-14, M-96, M-97, M-98, M-99, M-100]
 jornadas: []
-estado: proposto
+estado: confirmado
 draft: true
 revisado: 2026-12-05
 ---
@@ -12,7 +12,7 @@ revisado: 2026-12-05
 import { Aside } from '@astrojs/starlight/components'
 
 <Aside type="caution" title="Rascunho">
-O Início ainda não está em produção (PR #1083; conteúdo Proposto, DEC-239). Este artigo só vai ao ar quando ele estiver.
+O Início está Confirmado (DEC-239), mas ainda não está em produção (PR #1083). Este artigo só vai ao ar quando ele estiver.
 </Aside>
 
 Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. O Início não tem ações próprias: cada linha abre o lugar onde a coisa se resolve.
@@ -45,6 +45,8 @@ Os números mudam sozinhos enquanto a tela está aberta. Se a conexão cair, apa
 
 - No celular, a <span class="ui">Clínica</span> fica no ícone do cabeçalho do Início; no computador, continua no menu lateral.
 - Enquanto falta um passo da configuração, o Início mostra esse passo no lugar de «Precisa de você», com o botão para resolvê-lo (por exemplo <span class="ui">Conectar WhatsApp</span>). Veja o [checklist da responsável](/comecar/checklist-da-responsavel/).
+- Sem o WhatsApp conectado, o Início não mostra <span class="ui">Assistente hoje</span> nem <span class="ui">Esta semana</span>, e a agenda vazia lembra que a equipe já pode marcar.
+- A equipe não vê o passo da configuração: só a responsável configura a clínica.
 - No computador, o cartão <span class="ui">A clínica</span> mostra se o WhatsApp, o sinal por Pix e a confirmação de presença estão ligados.
 
 ## O que pode dar errado
