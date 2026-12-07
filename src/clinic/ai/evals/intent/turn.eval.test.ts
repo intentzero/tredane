@@ -5,9 +5,16 @@
  * do DO (`llmOutOfDo`) e sem fila: se nenhuma camada por palavras decidir, o turno fica
  * `awaiting_llm` e conta como `modelo`. Nada é enviado nem chamado fora do processo.
  *
- * **Não é gate** (passo 3 do ADR). Imprime, por resultado esperado, quantas amostras o léxico
- * decidiu bem, decidiu mal ou deixou para o modelo, e a precisão de cada resultado que o léxico
- * produz. As asserções só protegem a integridade do corpus e da medição.
+ * **É o gate do passo 3** (ADR-0019 §3.3, corre no `npm test` do `verify`). Imprime, por resultado
+ * esperado, quantas amostras o léxico decidiu bem, decidiu mal ou deixou para o modelo, e a precisão
+ * de cada ponto. E falha o PR quando:
+ *
+ * 1. uma regra que decide fecha um turno com o resultado errado (precisão abaixo de 100 %);
+ * 2. um ponto declarado pista decide sozinho em vez de ceder ao classificador (o registo mentia);
+ * 3. um ponto `decide` com prova `corpus` fica sem uma única amostra decidida (prova vazia).
+ *
+ * Quem falha aqui não acrescenta regex para a frase (DEC-244): acrescenta amostras com paráfrases e,
+ * se a classe não fecha a 100 %, passa o ponto a pista em `decision-points.ts`. Uma pista só é medida.
  */
 import { describe, expect, it } from 'vitest'
 import { enqueueAutoDraft, runDueAutoDrafts } from '../../index'
@@ -188,7 +195,7 @@ function report(rows: Measured[]): string {
   return lines.join('\n')
 }
 
-describe('corpus da ordem completa do turno (medição, ADR-0019 passo 1)', () => {
+describe('corpus da ordem completa do turno (medição e gate, ADR-0019 passos 1 e 3)', () => {
   it('o corpus é válido', () => {
     expect(TURN_CORPUS.length).toBeGreaterThanOrEqual(200)
     const keys = TURN_CORPUS.map((s) => `${s.text}|${s.upcoming}`)
@@ -208,5 +215,26 @@ describe('corpus da ordem completa do turno (medição, ADR-0019 passo 1)', () =
       .map((r) => (r.point.startsWith(DEFERRED_PREFIX) ? r.point.slice(DEFERRED_PREFIX.length) : r.point))
       .filter((p) => p !== 'modelo')
     expect([...new Set(ids)].filter((p) => !(p in REGISTRY))).toEqual([])
+
+    // Gate (ADR-0019 passo 3, §3.3(3)).
+    const lexical = rows.filter((r) => r.outcome !== 'modelo')
+    // 1. Uma regra que decide não erra amostra nenhuma (nem de outra classe).
+    expect(
+      lexical.filter((r) => !isRight(r)).map((r) => `[${r.point}] «${r.sample.text}»: esperado ${r.sample.expected}, obtido ${r.outcome}`),
+      'regra que decide errou: acrescente amostras da classe e, se não fecha a 100 %, passe o ponto a pista (DEC-244)',
+    ).toEqual([])
+    // 2. Pista cede sempre ao classificador (com ele ligado); se decidiu, o registo está errado.
+    expect(
+      lexical.filter((r) => REGISTRY[r.point]?.kind === 'pista').map((r) => `[${r.point}] «${r.sample.text}»`),
+      'ponto declarado pista decidiu sozinho com o classificador ligado',
+    ).toEqual([])
+    // 3. Todo ponto «decide» provado por corpus decidiu pelo menos uma amostra.
+    const decided = new Set(lexical.map((r) => r.point))
+    expect(
+      Object.entries(REGISTRY)
+        .filter(([id, spec]) => spec.kind === 'decide' && spec.proof === 'corpus' && !decided.has(id))
+        .map(([id]) => id),
+      'ponto «decide» com prova «corpus» sem amostra decidida: acrescente amostras ou mude a prova para «contexto»',
+    ).toEqual([])
   }, 600_000)
 })

@@ -94,7 +94,7 @@ Um caso L1 prova a frase que falhou; não prova a classe. `src/clinic/ai/evals/i
 npx vitest run src/clinic/ai/evals/intent/turn.eval.test.ts
 ```
 
-Quem corrige um defeito de encaminhamento acrescenta a frase **e paráfrases** ao corpus e mostra o antes e o depois deste relatório (DEC-244). Hoje mede; passa a gate para as regras que decidem sozinhas no passo 3 do ADR-0019.
+Quem corrige um defeito de encaminhamento acrescenta a frase **e paráfrases** ao corpus e mostra o antes e o depois deste relatório (DEC-244). É gate desde o passo 3 do ADR-0019 (`npm test`, logo no `verify`): falha o PR uma regra que decide e erra uma amostra, um ponto declarado pista que decide sozinho, ou um ponto «decide» provado por corpus sem amostra. Uma pista só é medida.
 
 Desde o passo 2 o relatório lista também a precisão de cada **ponto de decisão** (`AutoDraftOutcome.decisionPoint`) e as pistas que cederam o turno ao classificador. O tipo de cada ponto vive em `src/clinic/ai/decision-points.ts`; um ponto abaixo de 100 % aparece com ✗ e tem de passar a pista ([ADR-0019 §5.2](../adr/0019-roteamento-por-precisao.md)).
 

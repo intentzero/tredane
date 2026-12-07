@@ -81,7 +81,7 @@ As guardas que pausam a IA (saúde, terceiro, assunto sensível) deixam de pausa
 
 1. Estender o corpus à ordem completa e medir hoje, sem mudar comportamento (relatório de precisão e recall por camada).
 2. Marcar cada regra como **decide**, **pista** ou **veto**; as que não chegam a 100 % passam a pista. (Feito, ver 5.2.)
-3. Ligar o gate do corpus no CI.
+3. Ligar o gate do corpus no CI. (Feito, ver 5.3.)
 4. Passar as guardas que pausam a duas confirmações (3.2).
 5. Retirar o eco do catálogo como saída por defeito (3.4).
 
@@ -155,6 +155,25 @@ A marcação de teste foi criada pelo link do chat e limpa com `lab_reset` (uma 
 - O custo: 91 de 226 turnos do corpus vão ao classificador (eram 60). Depende da decisão 6(4).
 - Os pontos com prova `contexto` precisam de um corpus de vários turnos para passarem a prova `corpus`.
 - As guardas que pausam (`ordem.equipe.off_purpose`, `human_only`) estão a 100 % em 5 amostras: pouco. Alargar essa parte é do passo 4.
+
+### 5.3 Passo 3: o corpus é gate (07/12/2026)
+
+**Feito no código (Proposto até revisão do PR):** `src/clinic/ai/evals/intent/turn.eval.test.ts` deixa de só medir. Corre no `npm test` (logo no `verify`) e falha o PR quando:
+
+1. uma regra que **decide** fecha um turno com o resultado errado: qualquer amostra, de qualquer classe, a decisão errada fica listada com o ponto, o esperado e o obtido;
+2. um ponto declarado **pista** decide sozinho com o classificador ligado (o registo diria uma coisa e o código outra);
+3. um ponto `decide` com prova `corpus` não decidiu nenhuma amostra (prova vazia).
+
+Uma pista só é medida, como diz o §3.3(3). A mensagem de falha manda acrescentar amostras com paráfrases e, se a classe não fecha a 100 %, passar o ponto a pista; não manda afinar a regra à frase (DEC-244).
+
+**Prova de que morde:** com o ponto `catalogo.faq_oferta` (71 %) marcado `decide` por um momento, o teste falha com as duas frases de agenda que ele respondia como informação. Corpus atual: 231 amostras, o léxico decide 140, 140 certas (100 %), 91 vão ao classificador.
+
+**Com franqueza (DEC-244):** isto é a parte da classe que se prova antes do merge, e só é tão forte como o corpus. Fica por fazer:
+
+- O gate mede o léxico com o classificador **ligado** (staging). O comportamento de produção, onde as pistas ainda decidem, não tem gate de precisão; sobe com o D5.
+- Pontos com amostras escassas (`catalogo.quem_faz` 1, `sensivel.parar` 1, `sensivel.ia` 1, `ordem.minhas_marcacoes` 1) passam o gate com pouca prova. «Pelo menos uma» é o piso, não a meta; alargar é trabalho de corpus.
+- Os pontos de prova `contexto` continuam fora do gate até haver corpus de vários turnos.
+- O gate não vê o classificador: mede o que o código decide antes dele, não se ele acerta nas 91 frases que recebe.
 
 ## 6. Decisões do Paulo
 
