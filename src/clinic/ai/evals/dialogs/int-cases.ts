@@ -68,6 +68,26 @@ function deactivateLimpezaAlias(s: DialogScenario): void {
   )
 }
 
+/** Dois serviços com o mesmo início «Limpeza de pele», sem o nome curto exacto. */
+function addLimpezaSuave(s: DialogScenario): void {
+  deactivateLimpezaAlias(s)
+  const profunda = listServices(s.db, s.tenantId).find((row) => row.name === 'Limpeza de pele profunda')
+  if (!profunda) throw new Error('INT-24c: Limpeza de pele profunda ausente')
+  upsertServiceOp(
+    s.db,
+    s.caller,
+    {
+      name: 'Limpeza de pele suave',
+      durationMinutes: 45,
+      bufferMinutes: 0,
+      priceCents: 14_000,
+      professionalIds: profunda.professionalIds,
+      roomRequirement: { mode: 'none' },
+    },
+    s.clock,
+  )
+}
+
 /**
  * INT-21: como a demo de staging, «Depilação» (zonas) ao lado de dois serviços cujo nome começa por
  * «Depilação a laser».
@@ -1142,6 +1162,79 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       noAppointment: true,
       turns: [{ turn: 0, matches: [/massagem/i], excludes: [/veja horários/i, /ver horários/i, /Não consegui entender/i] }],
       turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-24',
+    title: 'Lista de serviços → «limpeza de pele» resolve «Limpeza de pele profunda» (triagem 07/12/2026)',
+    turnosIdeais: 2,
+    prepare: deactivateLimpezaAlias,
+    turns: [
+      { role: 'client', text: 'quais serviços vocês têm?' },
+      { role: 'client', text: 'limpeza de pele' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/Temos:/, /Limpeza de pele profunda/, /Microagulhamento/],
+          excludes: [/Não entendi/i],
+        },
+        {
+          turn: 1,
+          matches: [/Limpeza de pele profunda/, /Abrir agenda/],
+          excludes: [/Não entendi/i, /Qual serviço você quer/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false }, { modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-24b',
+    title: 'Lista de serviços → «Microagulhamento» (nome exacto da lista) resolve',
+    turnosIdeais: 2,
+    prepare: deactivateLimpezaAlias,
+    turns: [
+      { role: 'client', text: 'quais serviços vocês têm?' },
+      { role: 'client', text: 'Microagulhamento' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/Microagulhamento/], excludes: [/Não entendi/i] },
+        {
+          turn: 1,
+          matches: [/Microagulhamento/, /Abrir agenda/],
+          excludes: [/Não entendi/i, /Limpeza de pele profunda/],
+        },
+      ],
+      turnDecided: [{ modelCalled: false }, { modelCalled: false }],
+    },
+  },
+  {
+    id: 'INT-24c',
+    title: 'Lista de serviços → «limpeza de pele» com dois nomes longos pergunta qual, sem escolher',
+    turnosIdeais: 2,
+    prepare: addLimpezaSuave,
+    turns: [
+      { role: 'client', text: 'quais serviços vocês têm?' },
+      { role: 'client', text: 'limpeza de pele' },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      turns: [
+        { turn: 0, matches: [/Limpeza de pele profunda/, /Limpeza de pele suave/] },
+        {
+          turn: 1,
+          matches: [/Qual serviço você quer/i, /Limpeza de pele profunda/, /Limpeza de pele suave/],
+          excludes: [/Não entendi/i, /Para agendar Limpeza/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false }, { modelCalled: false }],
     },
   },
   {

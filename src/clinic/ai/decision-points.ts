@@ -123,6 +123,16 @@ export const DECISION_POINTS = {
   'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
   'catalogo.perguntar_linha': { kind: 'decide', proof: 'contexto', why: 'Feminino ou masculino quando o serviço tem as duas linhas (DEC-142).' },
   'catalogo.perguntar_variantes': { kind: 'decide', proof: 'contexto', why: 'Qual variante, quando o preço depende dela (DEC-079).' },
+  'catalogo.escolha_da_lista': {
+    kind: 'decide',
+    proof: 'contexto',
+    why: 'O turno seguinte à lista «Temos:» é só o nome, ou o início único de um nome: «Abrir agenda» com esse serviço (triagem 07/12/2026).',
+  },
+  'catalogo.desambiguar_lista': {
+    kind: 'decide',
+    proof: 'contexto',
+    why: 'O início do nome cabe em dois serviços da lista: pergunta qual, sem escolher.',
+  },
 } as const satisfies Record<string, DecisionPointSpec>
 
 export type DecisionPointId = keyof typeof DECISION_POINTS

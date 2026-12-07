@@ -214,6 +214,66 @@ export function servicesNamedInText<T extends RouteServiceHint>(services: readon
   return prefixHits.length === 1 ? [prefixHits[0]!.service] : []
 }
 
+const OFFERED_PICK_SKIP = new Set([
+  'o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'pra', 'para', 'por', 'favor', 'pf', 'pfv',
+])
+
+export type OfferedServicePick<T> =
+  | { kind: 'one'; service: T }
+  | { kind: 'many'; services: T[] }
+  | { kind: 'none' }
+
+/** A lista de serviços do chat (`catalogListReply`): «Temos:» e um nome por linha. */
+export function isCatalogServiceListBody(body: string | null | undefined): boolean {
+  if (!body) return false
+  return /^Temos:\n\S/m.test(body.trim())
+}
+
+/**
+ * Resposta que é só um nome da lista acabada de oferecer.
+ *
+ * A lista não guarda estado (DEC-202). No turno seguinte, «limpeza de pele» e
+ * «Microagulhamento» caíam no modelo («Não entendi») porque um nome sozinho não é
+ * verbo de marcar nem pergunta de preço. Aqui o nome inteiro, o sinónimo ou o início
+ * único do nome resolvem; um início partilhado por dois serviços pergunta qual,
+ * sem escolher. Uma palavra solta («estética», «limpeza») não escolhe um serviço.
+ */
+export function pickServiceFromOfferedList<T extends RouteServiceHint>(
+  services: readonly T[],
+  text: string,
+): OfferedServicePick<T> {
+  const active = services.filter((service) => service.active)
+  const trimmed = text.trim().replace(/[.!…]+$/u, '')
+  if (!trimmed || /[?]/.test(trimmed)) return { kind: 'none' }
+  if (INFO.test(trimmed) || INFO.test(foldText(trimmed)) || BOOK_STRONG.test(trimmed) || WANT.test(trimmed)) {
+    return { kind: 'none' }
+  }
+  const words = termWords(trimmed).filter((word) => !OFFERED_PICK_SKIP.has(word))
+  if (words.length === 0) return { kind: 'none' }
+  const vocab = new Set(active.flatMap((service) => termWords(service.name)))
+  if (!words.every((word) => vocab.has(word))) return { kind: 'none' }
+
+  const named = servicesNamedInText(active, trimmed)
+  if (named.length === 1) return { kind: 'one', service: named[0]! }
+  if (named.length > 1) return { kind: 'many', services: named }
+
+  const prefixes = active.filter((service) => citedNamePrefixLength(trimmed, service.name) > 0)
+  if (prefixes.length > 1) return { kind: 'many', services: prefixes }
+  if (prefixes.length === 1) return { kind: 'one', service: prefixes[0]! }
+
+  if (words.length === 1) {
+    const lead = active.filter((service) => termWords(service.name)[0] === words[0])
+    if (lead.length > 1) return { kind: 'many', services: lead }
+  }
+  return { kind: 'none' }
+}
+
+/** Pergunta já usada quando o serviço não fechou (`perguntar_servico`). */
+export function offeredServiceDisambiguation(names: readonly string[]): string {
+  const lista = [...new Set(names.map((name) => name.trim()).filter((name) => name.length > 0))].join(', ')
+  return `Qual serviço você quer? Temos ${lista}.`
+}
+
 /** «Massagem» e «Massagem relaxante» citados juntos: ganha o nome mais longo (o nome curto está contido). */
 function dropContainedNames<T extends RouteServiceHint>(found: T[]): T[] {
   const names = found.map((s) => tokens(s.name))

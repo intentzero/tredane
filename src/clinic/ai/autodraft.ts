@@ -35,7 +35,13 @@ import {
   clientWebOfferBody,
   isOpenAgendaButtonTitle,
 } from '../../clientweb/offer'
-import { isCancelRequest, isGreetingOnly } from '../../clientweb/route-intent'
+import {
+  isCancelRequest,
+  isCatalogServiceListBody,
+  isGreetingOnly,
+  offeredServiceDisambiguation,
+  pickServiceFromOfferedList,
+} from '../../clientweb/route-intent'
 import {
   clinicTodayOpenState,
   hubOpeningBody,
@@ -1369,6 +1375,35 @@ export async function runDueAutoDrafts(
     if (catalogText) {
       finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
       continue
+    }
+    // A lista «Temos:» não grava estado (DEC-202). O turno seguinte que é só um nome
+    // da lista — inteiro ou início único — resolve esse serviço. Início partilhado
+    // pergunta qual, sem adivinhar. Sem isto, «limpeza de pele» e «Microagulhamento»
+    // caíam no modelo («Não entendi») e, à segunda, no handoff (triagem 07/12/2026).
+    {
+      const lastOutbound = [...turn.messages].reverse().find((message) => message.direction === 'outbound')
+      if (isCatalogServiceListBody(lastOutbound?.body)) {
+        const pick = pickServiceFromOfferedList(turn.catalog.services, turnText)
+        if (pick.kind === 'one') {
+          decisionPoint = 'catalogo.escolha_da_lista'
+          await sendWebRoute(
+            { purpose: 'agendar', serviceId: pick.service.id, noUpcoming: false },
+            'web_agendar_link',
+          )
+          continue
+        }
+        if (pick.kind === 'many') {
+          decisionPoint = 'catalogo.desambiguar_lista'
+          finishHandled(
+            await handleCatalogInfo(
+              handlerCtx,
+              offeredServiceDisambiguation(pick.services.map((service) => service.name)),
+              { agendaCta: false },
+            ),
+          )
+          continue
+        }
+      }
     }
     if (getAiDailyUsage(db, tenantId, clock).capReached) {
       cancelAutoDraft(db, tenantId, job.conversationId)
