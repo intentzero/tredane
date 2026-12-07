@@ -137,7 +137,17 @@ Leitura: os erros concentram-se em duas camadas. O eco do catálogo nunca acerta
 
 As duas falhas eram da mesma classe, e a camada estava no handler, não no léxico: a etiqueta de informação do classificador chamava `catalogReply` inteiro, que devolvia o eco e «Qual serviço?»; e a lista de serviços só existia no caminho do léxico. **Correção da classe** (DEC-239, um handler por classe): com etiqueta de informação, `catalogReply` só aceita saídas que são facto do cadastro (`CATALOG_FACT_EXITS`); a lista passou a `handleCatalogList`, usado pelo léxico e pela etiqueta `faq_catalog`. Testes em `intent-llm-apply.test.ts` com as frases do laboratório e paráfrases, **com catálogo semeado** (sem serviços o eco nunca saía, e os testes antigos não o provavam: sem a correção falham 4).
 
-**Em aberto:** preço de algo fora do cadastro («Quanto custa o pacote de noiva?») com catálogo responde «Qual serviço? Temos…» (linha `none` da tabela preço × sujeito, #1093); já era assim antes deste passo. As 5 frases de ausência precisam de uma marcação no laboratório e não foram corridas.
+**Repetição no laboratório depois da correção (07/12/2026, commit `9a38303e`, igual em conteúdo ao `main` `1c239b6f`):**
+
+| Frases | Resultado |
+| --- | --- |
+| «Tem estacionamento?», «Vocês têm Instagram?», «Preciso levar algum documento?», «O que eu preciso levar no dia?» | «Não tenho esse detalhe no cadastro; a equipe confirma.» + alerta à equipe, sem pausar (certo, 4/4) |
+| «Quais serviços vocês têm?» | lista de serviços + «Abrir agenda» (certo; a regressão fechou) |
+| 5 frases de ausência, com uma marcação futura de teste | 3 em «Abrir agenda» de remarcar (uma citou a marcação, «segunda 07/12 às 10:00») e 2 em cancelar, incluindo «Não poderei comparecer, podem cancelar?» (certo, 5/5) |
+
+A marcação de teste foi criada pelo link do chat e limpa com `lab_reset` (uma marcação futura, uma proposta e as linhas da conversa).
+
+**Em aberto:** preço de algo fora do cadastro («Quanto custa o pacote de noiva?») com catálogo responde «Qual serviço? Temos…» (linha `none` da tabela preço × sujeito, #1093); já era assim antes deste passo. «Quem é a profissional que faz massagem?» continua a receber do redator «não tenho essa informação»: falta ver se a demo tem a profissional cadastrada antes de dizer se é defeito.
 
 **O que fica por fazer, com franqueza (DEC-244):**
 
