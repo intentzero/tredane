@@ -45,6 +45,16 @@ export const DECISION_POINTS = {
   'sensivel.ia': { kind: 'decide', proof: 'corpus', why: 'Pergunta de transparência (DEC-115).' },
   'sensivel.como_terminar': { kind: 'decide', proof: 'corpus', why: '«Como termino?» ensina o comando (DEC-152).' },
   'sensivel.conversa_fiada': { kind: 'decide', proof: 'corpus', why: 'Conversa fiada redireciona sem pausar (P24).' },
+  'sensivel.cuidado': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: 'Gravidez, doença, alergia ou medicamento como contexto de cuidado: falta o detalhe no cadastro, sem urgência e sem pausar (triagem 07/12/2026, DEC-046).',
+  },
+  'sensivel.sintoma': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: 'Sintoma com intensidade ou depois de um procedimento: linha de segurança e oferta de equipe, sem pausar (triagem 07/12/2026).',
+  },
 
   // — `classifyTurn` (TURN_ORDER).
   'ordem.inicio.cumprimento': { kind: 'decide', proof: 'corpus', why: 'Só cumprimento → «Abrir agenda» na entrada (DEC-202).' },

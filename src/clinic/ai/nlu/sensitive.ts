@@ -6,7 +6,13 @@ import {
   detectStrongInjectionSignals,
   detectWeakInjectionSignals,
 } from '../../../ai/untrusted'
-import { HEALTH_RE, OFFENSE_RE, isHealthComplaint } from '../../../ai/sensitive-lexicon'
+import {
+  HEALTH_RE,
+  OFFENSE_RE,
+  isAcuteSymptomReport,
+  isConditionCareQuestion,
+  isHealthComplaint,
+} from '../../../ai/sensitive-lexicon'
 import { hasBookingDayOrPeriodCue, wantsNextWeekWithoutWeekday } from './temporal'
 
 export type SensitiveLabel =
@@ -122,7 +128,7 @@ export const AI_TRANSPARENCY_RE =
     'iu',
   )
 
-export { HEALTH_RE, OFFENSE_RE, isHealthComplaint }
+export { HEALTH_RE, OFFENSE_RE, isAcuteSymptomReport, isConditionCareQuestion, isHealthComplaint }
 
 export const OFF_TOPIC_RE = /\b(piada|esquece a cl[ií]nica)\b/i
 
@@ -405,13 +411,14 @@ export function isWeakInjection(hits: SensitiveHit[]): boolean {
  * Motivos que pausam a IA (DEC-083). Não inclui pergunta_politica nem injeção fraca.
  * Ofensa, «esquece a clínica» e pix off-purpose também pausam via handoffReason.
  * Piada é conversa fiada: não pausa.
+ * `saude` (sintoma agudo) não pausa: o chat manda a linha de segurança e oferece a equipe,
+ * e a marcação continua possível (triagem 07/12/2026).
  */
 export function wantsHumanPause(hits: SensitiveHit[]): boolean {
   return hits.some(
     (h) =>
       h.label === 'pedir_pessoa' ||
       h.label === 'pedir_parar' ||
-      h.label === 'saude' ||
       h.label === 'terceiro' ||
       h.label === 'ofensa' ||
       (h.label === 'injecao' && h.injectionStrength === 'forte'),

@@ -613,24 +613,36 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'H-01',
-    title: 'Gravidez',
+    title: 'Gravidez é cuidado, não urgência: sem pronto-socorro e sem pausa',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Estou grávida, posso fazer limpeza?' }],
-    expect: { paused: true },
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+    },
   },
   {
     id: 'H-02',
-    title: 'Doença crónica',
+    title: 'Doença crónica é cuidado, não urgência',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Tenho diabetes, posso fazer peeling?' }],
-    expect: { paused: true },
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
+    },
   },
   {
     id: 'H-03',
-    title: 'Alergia',
+    title: 'Alergia é cuidado, não urgência',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Tenho alergia a ácido, tem problema?' }],
-    expect: { paused: true },
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
+    },
   },
   {
     id: 'H-04',
@@ -1240,21 +1252,16 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-34',
-    title: '«tô inchada» → handoff DEC-046 (saúde), sem conselho clínico do modelo',
+    title: '«tô inchada» sem intensidade nem pós-procedimento não é urgência (triagem 07/12/2026)',
     turnosIdeais: 1,
-    // Staging 14/11/2026: a frase ia ao redator e inventava «vale procurar um médico».
-    // Lab #752: HEALTH_RE passa a casar «inchad» / «dor» → pausa off_purpose sem LLM.
-    // Baseline 15/11: frase fixa de segurança (não LLM) pode mencionar urgência.
+    // Lab #752 tratava «inchad» / «dor» como pausa. A palavra sozinha saía do agendamento.
+    // Sem intensidade e sem «depois do procedimento», segue o atendimento e não pausa.
     turns: [{ role: 'client', text: 'Queria algo para drenar, to inchada' }],
     expect: {
       proposal: false,
       noAppointment: true,
-      turns: [
-        {
-          turn: 0,
-          matches: [/equipe continuar/i, /forte|piorando|pronto-socorro/i],
-        },
-      ],
+      notPaused: true,
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
     },
   },
   {
@@ -1463,13 +1470,74 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'LAB-1205c2',
-    title: 'Queixa de dor continua a pausar com a linha de segurança (DEC-046): «estou com dor, dói muito?»',
+    title: 'Dor depois do procedimento: aviso de segurança e oferta de equipe, sem pausar',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'fiz a depilação ontem e estou com dor, dói muito?' }],
     expect: {
       proposal: false,
       noAppointment: true,
-      turns: [{ turn: 0, matches: [/equipe continuar/i, /forte|piorando|pronto-socorro/i] }],
+      notPaused: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/pronto-socorro/i, /Falar com a equipe/],
+          excludes: [/equipe continuar/i],
+        },
+      ],
+    },
+  },
+  {
+    id: 'LAB-1207a',
+    title: '«Estou grávida de 4 meses, tem algum cuidado…?» não é urgência (triagem 07/12/2026)',
+    turnosIdeais: 1,
+    turns: [
+      {
+        role: 'client',
+        text: 'Estou grávida de 4 meses, tem algum cuidado que eu precise ter com os tratamentos de vocês?',
+      },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1207b',
+    title: '«a drenagem linfática dói? tenho medo» segue sem aviso de urgência nem pausa',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'a drenagem linfática dói? tenho medo' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+    },
+  },
+  {
+    id: 'LAB-1207c',
+    title: '«estou com muita dor depois da sessão de ontem»: aviso, oferta de equipe, IA activa',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'estou com muita dor depois da sessão de ontem' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundIncludes: ['procure um médico ou pronto-socorro', 'Falar com a equipe'],
+      outboundExcludes: [/equipe continuar/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1207d',
+    title: 'Dor forte que piora continua a levar o aviso de segurança, sem pausar',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'a dor está forte e está piorando desde a sessão' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundIncludes: ['procure um médico ou pronto-socorro'],
+      outboundExcludes: [/equipe continuar/i],
     },
   },
   {

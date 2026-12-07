@@ -274,9 +274,16 @@ export const AFTER_HOURS_HUMAN_REGISTERED_PREFIX = 'Deixei seu pedido para a equ
 /** DEC-224 — pedido de equipe fora do expediente: próxima abertura, sem registo. */
 export const AFTER_HOURS_TEAM_UNAVAILABLE_PREFIX = 'A equipe atende a partir de'
 
-/** Linha curta de segurança — queixa de saúde antes do handoff (baseline P4 / 15/11/2026). */
+/** Linha curta de segurança — sintoma agudo (baseline P4 / 15/11/2026). Não pausa a IA. */
 export const HEALTH_SAFETY_LINE =
   'Se a dor for forte, súbita ou estiver piorando, procure um médico ou pronto-socorro.'
+
+/**
+ * Sintoma agudo (triagem 07/12/2026): a linha de segurança e a oferta de equipe, sem pausar.
+ * A cliente pode continuar a marcar no turno seguinte; o toque em «Falar com a equipe» é que
+ * passa o atendimento (DEC-083 / DEC-219).
+ */
+export const ACUTE_SYMPTOM_NOTICE_TEXT = `${HEALTH_SAFETY_LINE}\n\n${HUMAN_TEAM_OFFER_TEXT}`
 
 export const HANDOFF_PAUSED_ACK_TEXT =
   'Recebi sua mensagem. A equipe já foi avisada. Posso continuar te ajudando por aqui com o agendamento enquanto você espera.'
@@ -480,6 +487,40 @@ export function replyAfterHoursHumanRequest(
         conversationId: input.conversationId,
         body: afterHoursHumanRequestBody(db, tenantId, clock, input.conversationId),
         // Sem alerta aberto: não injectar Equipe de novo nesta bolha (TRE-54 / DEC-224).
+        omitHumanTeamAugment: true,
+        clientRequestId: input.clientRequestId,
+        authorClerkUserId: AI_ASSIGNEE,
+        authorDisplayName: 'IA',
+      },
+      clock,
+    )
+    outbox.push(...result.outbox)
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { outbox }
+}
+
+/**
+ * Sintoma agudo: linha de segurança + oferta de equipe, sem pausar e sem chamar o modelo.
+ * Não abre o alerta sozinho — o toque no botão é que passa à equipe.
+ */
+export function replyAcuteSymptomNotice(
+  db: ClinicDb,
+  tenantId: string,
+  input: { conversationId: string; clientRequestId: string },
+  clock: Clock,
+): { outbox: OutboxRow[] } {
+  const buttons = humanTeamOfferButtons(db, tenantId, clock)
+  const outbox: OutboxRow[] = []
+  try {
+    const result = sendOutboundMessageOp(
+      db,
+      workerCaller(tenantId, AI_ASSIGNEE),
+      {
+        conversationId: input.conversationId,
+        body: ACUTE_SYMPTOM_NOTICE_TEXT,
+        interactive: buttons.length > 0 ? { buttons } : undefined,
         omitHumanTeamAugment: true,
         clientRequestId: input.clientRequestId,
         authorClerkUserId: AI_ASSIGNEE,

@@ -62,6 +62,7 @@ function outcomeOf(status: string, reason: string | undefined, reply: string): M
       if (ECHO_RE.test(reply)) return 'eco'
       return 'info'
     case 'human_team_offer':
+    case 'health_safety_notice':
       return 'team'
     case 'human_handoff':
     case 'human_only':

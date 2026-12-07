@@ -46,6 +46,7 @@ import type { ClinicDb } from '../store'
 import { classifyTurn, type TurnClass } from './classify-turn'
 import { isPista } from './decision-points'
 import { catalogReply } from './catalog-reply'
+import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import {
   autodraftDebounceMs,
   interpretTurnForDebounce,
@@ -60,6 +61,7 @@ import {
   isFarewellWhileHandoffPaused,
   isHumanTeamOfferAllowed,
   notifyHumanHandoff,
+  replyAcuteSymptomNotice,
   type AiReplyPauseReason,
   readAiReplyPause,
   replyWhileHandoffPaused,
@@ -90,6 +92,8 @@ import {
   classifySensitive,
   FAREWELL_RE,
   hasAiTransparencyQuestion,
+  isAcuteSymptomReport,
+  isConditionCareQuestion,
   isOffTopicSmallTalk,
   wantsHumanPause,
   hasPolicyQuestion,
@@ -1136,6 +1140,41 @@ export async function runDueAutoDrafts(
         suggestion: null,
         reason: 'how_to_end',
         replyOutbox,
+      })
+      continue
+    }
+    // Triagem 07/12/2026: gravidez, diabetes, alergia e medicamento são pergunta de cuidado,
+    // não urgência. Frase já aprovada de falta de detalhe + alerta, sem pausar e sem
+    // «pronto-socorro». O modelo não responde o mérito clínico (DEC-046). Pedido de
+    // pessoa, ofensa ou injeção forte continuam a ganhar.
+    if (!wantsHumanPause(sensitiveHits) && isConditionCareQuestion(turnText)) {
+      decisionPoint = 'sensivel.cuidado'
+      finishHandled(
+        await handleCatalogInfo(handlerCtx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta: false }),
+      )
+      continue
+    }
+    // Sintoma agudo (intensidade ou depois do procedimento): linha de segurança e oferta
+    // de equipe, sem pausar — o turno seguinte ainda pode marcar.
+    if (!wantsHumanPause(sensitiveHits) && isAcuteSymptomReport(turnText)) {
+      decisionPoint = 'sensivel.sintoma'
+      await signalTyping()
+      const notice = replyAcuteSymptomNotice(
+        db,
+        tenantId,
+        {
+          conversationId: job.conversationId,
+          clientRequestId: `ai-symptom:${job.messageId}`,
+        },
+        clock,
+      )
+      cancelAutoDraft(db, tenantId, job.conversationId)
+      record({
+        ...job,
+        status: 'skipped',
+        suggestion: null,
+        reason: 'health_safety_notice',
+        replyOutbox: notice.outbox,
       })
       continue
     }
