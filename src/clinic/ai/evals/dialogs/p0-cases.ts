@@ -811,12 +811,25 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     id: 'D-03',
     title: 'Serviço inexistente',
     turnosIdeais: 1,
-    turns: [{ role: 'client', text: 'Vocês fazem botox?' }],
+    turns: [{ role: 'client', text: 'Quero botox' }],
     expect: {
       proposal: false,
       notPaused: true,
       outboundExcludes: [/maps\.|goo\.gl|google/i],
       turns: [{ turn: 0, matches: [/botox/i, /Temos /] }],
+    },
+  },
+  {
+    // ADR-0019 §3.4 (passo 5): pergunta sobre serviço fora do cadastro não é «serviço inexistente».
+    // O eco «Não entendi» só fica para o termo solto com pedido; a pergunta vai ao modelo.
+    id: 'D-03b',
+    title: 'Pergunta sobre serviço fora do cadastro não vira eco',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Vocês fazem botox?' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      turns: [{ turn: 0, excludes: [/Não entendi/i, /Qual serviço/i] }],
     },
   },
   {

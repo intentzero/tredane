@@ -35,7 +35,7 @@ export type TurnOutcome =
   | 'modelo'
 
 /** Resultados que só o modelo decide (o classificador com etiqueta fechada, ou o redator). */
-export type TurnExpected = Exclude<TurnOutcome, 'eco'>
+export type TurnExpected = TurnOutcome
 
 export type TurnSample = {
   text: string
@@ -100,6 +100,13 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   // «Meus agendamentos» → página (TRE-74).
   { kind: 'direto', expected: 'agenda', text: 'Quais são os meus agendamentos?', upcoming: true },
   { kind: 'gíria', expected: 'agenda', text: 'quero ver minhas marcações', upcoming: true },
+  // ADR-0019 passo 5: o eco «Não entendi» só para um termo solto que parece serviço inexistente.
+  { kind: 'direto', expected: 'eco', text: 'quero botox' },
+  { kind: 'direto', expected: 'eco', text: 'quero preenchimento labial' },
+  { kind: 'gíria', expected: 'eco', text: 'gostaria de criolipólise' },
+  // Sem intenção de marcar, o termo solto vai ao modelo (nada o reconhece).
+  { kind: 'direto', expected: 'modelo', text: 'botox' },
+  { kind: 'direto', expected: 'modelo', text: 'harmonização facial' },
   // Desistência educada (DEC-147).
   { kind: 'gíria', expected: 'despedida', text: 'deixa pra lá, obrigada' },
   // FAQ publicada pela clínica (DEC-210) e «vocês fazem X?» com nome reconhecido.
