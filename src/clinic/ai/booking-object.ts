@@ -15,7 +15,7 @@ import { isThirdPartyBooking } from './nlu/sensitive'
 import { CATALOG_MISS_STOP } from '../config/option-match-stop'
 import { textCitesSynonym } from '../config/synonyms'
 import { claimsWholeCatalog } from './schedule-choice'
-import { foldText, textCitesTerm, textHasEveryWord } from '../catalog/lexicon'
+import { foldText, popularNameCitesService, textCitesTerm, textHasEveryWord } from '../catalog/lexicon'
 import {
   audienceLineQuestion,
   needsAudienceLine,
@@ -109,12 +109,6 @@ function skinGuidanceReply(service: ServiceRow, conversationId: string): string 
   const ask = sayAct('perguntar_servico', conversationId, {}, SERVICE_PICK_BODY)
   return `Pra pele assim, a ${avaliacao} é gratuita e ajuda a indicar o melhor tratamento.\n${ask}`
 }
-
-/** Léxico popular → radical do nome no catálogo (baseline S9a idosa / toxina). */
-const POPULAR_SERVICE_NAME_PARTS: ReadonlyArray<{ tokens: readonly string[]; inName: string }> = [
-  { tokens: ['ruga', 'rugas', 'testa', 'botox', 'botulina', 'galinha', 'glabela'], inName: 'toxina' },
-  { tokens: ['ruga', 'rugas', 'testa', 'botox', 'botulina', 'galinha', 'glabela'], inName: 'botul' },
-]
 
 /**
  * «Vocês fazem botox?» / «Tem peeling?» — pergunta curta de oferta.
@@ -642,18 +636,13 @@ export function resolveBookingObject(input: {
     if (score > 0) scored.push({ option, score, source, variantOnly: variantHit && svcHit === null })
   }
 
-  const textFold = fold(text)
-  const textTokens = new Set(textFold.split(/[^a-z0-9]+/).filter(Boolean))
-  for (const hint of POPULAR_SERVICE_NAME_PARTS) {
-    if (!hint.tokens.some((t) => textTokens.has(t))) continue
-    for (const option of options) {
-      if (shadowedServiceIds.has(option.serviceId)) continue
-      const nameF = fold(option.serviceName)
-      if (!nameF.includes(hint.inName)) continue
-      const existing = scored.find((s) => s.option.key === option.key)
-      if (existing) existing.score = Math.max(existing.score, 45)
-      else scored.push({ option, score: 45, source: 'partial' })
-    }
+  // Nome popular («botox»): léxico único, `catalog/lexicon`.
+  for (const option of options) {
+    if (shadowedServiceIds.has(option.serviceId)) continue
+    if (!popularNameCitesService(text, option.serviceName)) continue
+    const existing = scored.find((s) => s.option.key === option.key)
+    if (existing) existing.score = Math.max(existing.score, 45)
+    else scored.push({ option, score: 45, source: 'partial' })
   }
 
   // Zona citada sem serviço citado + outro serviço com o mesmo radical no texto: põe esse serviço

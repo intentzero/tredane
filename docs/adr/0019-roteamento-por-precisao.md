@@ -218,6 +218,12 @@ Uma pista só é medida, como diz o §3.3(3). A mensagem de falha manda acrescen
 - O #1095 (DEC-242) mexe no mesmo caminho (`booking-object.ts`) e continua aberto; pode haver conflito.
 - Fica por fazer do ADR: custo e latência (6(4)), pistas como anotação para o classificador (3.1), corpus de vários turnos para os pontos `contexto`.
 
+### 5.6 Laboratório do passo 5 e o nome popular (07/12/2026)
+
+Laboratório em staging (`main` `1d2f67e3`, clínica demo): «Vocês fazem botox?», «Tem estacionamento?» e «Preciso levar algum documento?» deixaram de receber o eco e responderam «Não tenho esse detalhe no cadastro; a equipe confirma.» com alerta e sem pausa. «Quero botox» saiu com «Abrir agenda», não com o eco: o catálogo demo tem «Toxina botulínica (3 regiões)» e o corpus de teste não.
+
+A investigação achou outra classe. O nome popular («botox» → toxina) vivia numa tabela dentro de `booking-object.ts` e só valia ao marcar; «Vocês fazem botox?» não reconhecia o serviço, apesar de existir. **Classe:** o reconhecimento de nome de serviço tinha duas fontes (léxico único e tabela local). **Camada:** reconhecedor do serviço nomeado (`servicesNamedInText`). **Correção da classe:** a tabela passou para o léxico único (`catalog/lexicon.ts`, `POPULAR_SERVICE_NAMES`) e `servicesNamedInText` usa-a, por isso marcar, preço, FAQ e «temos X» reconhecem o mesmo serviço. As regiões («rugas», «testa», «galinha») saíram da tabela: não identificam o procedimento e um pedido aberto vai ao classificador e ao redator. **Prova:** matriz nome popular × tipo de pergunta em `catalog-reply.test.ts` e `lexicon.test.ts`. **Limite, com franqueza:** a tabela continua a ter uma só entrada (toxina); outros nomes populares entram quando aparecerem, e a longo prazo devem vir dos sinónimos do serviço editados pela owner (DEC-141). Não medido com o redator real.
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
