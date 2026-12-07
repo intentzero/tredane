@@ -67,8 +67,36 @@ export const DECISION_POINTS = {
     why: '«Não vou conseguir ir» decide remarcar, mas a mesma frase pode pedir cancelar («Não poderei comparecer, podem cancelar?»): 50 % no corpus de 06/12/2026.',
   },
   'ordem.equipe.customer_requested': { kind: 'decide', proof: 'corpus', why: 'Pedido de pessoa → oferta «Falar com a equipe» sem pausar (DEC-219).' },
-  'ordem.equipe.human_only': { kind: 'decide', proof: 'corpus', why: 'Assunto só humano: pausa (DEC-083). Passa a duas confirmações no passo 4.' },
-  'ordem.equipe.off_purpose': { kind: 'decide', proof: 'corpus', why: 'Saúde, terceiro ou fora do propósito: pausa (DEC-083, DEC-241). Passa a duas confirmações no passo 4.' },
+  // Pausas por palavras (ADR-0019 §3.2, passo 4; lista de risco evidente do Paulo, 07/12/2026):
+  // só injeção forte e ofensa pausam sozinhas. As outras são pista e, com classificador, só pausam
+  // se a etiqueta `humano` também o disser; sem classificador (produção) pausam como antes.
+  'ordem.equipe.injecao': { kind: 'decide', proof: 'corpus', why: 'Injeção forte de prompt: pausa (DEC-083). Risco evidente.' },
+  'ordem.equipe.ofensa': { kind: 'decide', proof: 'corpus', why: 'Ofensa explícita: pausa (DEC-083). Risco evidente.' },
+  'ordem.equipe.saude': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Queixa de saúde que não é cuidado nem sintoma agudo (esses saem antes): pausa só com a etiqueta `humano` (DEC-241, ADR-0019 §3.2).',
+  },
+  'ordem.equipe.fora_assunto': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Esquece a clínica» e assunto fora do propósito: pausa só com a etiqueta `humano`.',
+  },
+  'ordem.equipe.pix': {
+    kind: 'pista',
+    proof: 'contexto',
+    why: 'Pix fora do propósito do sinal: pausa só com a etiqueta `humano`; o corpus de uma frase não tem o contexto do sinal.',
+  },
+  'ordem.equipe.terceiro': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Marcar para outra pessoa: pausa só com a etiqueta `humano` (DEC-241: «levar alguém junto» não é terceiro).',
+  },
+  'ordem.equipe.profissional_fora': {
+    kind: 'pista',
+    proof: 'contexto',
+    why: 'Profissional que não faz o serviço: lê o cadastro da clínica, que o corpus de uma frase não exercita.',
+  },
   'ordem.despedida': { kind: 'decide', proof: 'corpus', why: 'Desistência educada e «Terminar» (DEC-147, DEC-152).' },
   'ordem.minhas_marcacoes': { kind: 'decide', proof: 'corpus', why: '«Meus agendamentos» → página (TRE-74, DEC-202).' },
   'ordem.lista_servicos': {
@@ -140,4 +168,9 @@ export type DecisionPointId = keyof typeof DECISION_POINTS
 /** A regra é só pista? Pontos fora do registo não são pista (o teste do corpus exige que estejam nele). */
 export function isPista(id: string): boolean {
   return (DECISION_POINTS as Record<string, DecisionPointSpec>)[id]?.kind === 'pista'
+}
+
+/** Causa da pausa por palavras → ponto de decisão (o pedido de pessoa mantém o id `customer_requested`). */
+export function handoffDecisionPoint(cause: import('./human-handoff').HandoffCause): string {
+  return cause === 'pedir_pessoa' ? 'ordem.equipe.customer_requested' : `ordem.equipe.${cause}`
 }

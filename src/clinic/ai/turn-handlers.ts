@@ -568,7 +568,8 @@ export async function handleClosedIntentLabel(
   const hasUpcoming = Boolean(turn.upcoming)
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
-  if (label === 'team') return handleTeamOffer(ctx)
+  // `humano` sem candidato a pausa (as palavras não o sugeriram) é pedido de pessoa: só oferece (DEC-239).
+  if (label === 'team' || label === 'humano') return handleTeamOffer(ctx)
   if (label === 'ia') return handleAiTransparency(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {

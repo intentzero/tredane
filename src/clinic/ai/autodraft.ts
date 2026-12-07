@@ -50,7 +50,7 @@ import { messagingWindowForConversation } from '../inbox/window'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { classifyTurn, type TurnClass } from './classify-turn'
-import { isPista } from './decision-points'
+import { handoffDecisionPoint, isPista } from './decision-points'
 import { catalogReply } from './catalog-reply'
 import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import {
@@ -60,7 +60,10 @@ import {
 } from './debounce'
 import {
   OFF_TOPIC_SMALL_TALK_TEXT,
-  handoffReason,
+  handoffVerdict,
+  type HandoffVerdict,
+  type PauseCandidate,
+  confirmPauseCandidate,
   humanTeamOfferButtons,
   inboundWarrantsHandoffResume,
   inboundWarrantsParallelHandoffAutomation,
@@ -490,7 +493,7 @@ function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string 
       if (isCancelRequest(text)) return 'ordem.inicio.cancelar'
       return `ordem.inicio.remarcar.${rescheduleCue(text) ?? 'verbo'}`
     case 'handoff':
-      return `ordem.equipe.${String(turnClass.reason)}`
+      return handoffDecisionPoint((turnClass.reason as HandoffVerdict).cause)
     case 'farewell':
       return 'ordem.despedida'
     case 'my_appointments':
@@ -1222,7 +1225,7 @@ export async function runDueAutoDrafts(
       text: turnText,
       services: turn.catalog.services,
       hasUpcoming,
-      handoffReason: () => handoffReason(db, tenantId, turnText, clock, turn),
+      handoffReason: () => handoffVerdict(db, tenantId, turnText, clock, turn),
       isFarewell: () =>
         hasSoftDeclineRequest(sensitiveHits) ||
         (FAREWELL_RE.test(turnText.trim()) &&
@@ -1235,6 +1238,13 @@ export async function runDueAutoDrafts(
     const turnPoint = turnDecisionPoint(lexicalClass, turnText)
     const deferTurn = classifierDecides && turnPoint !== null && isPista(turnPoint)
     if (deferTurn) decisionPoint = `modelo←${turnPoint}`
+    // ADR-0019 §3.2: pausa por pista cede ao classificador, mas o candidato a pausa viaja com o
+    // turno: só a etiqueta `humano` o confirma, e qualquer falha do caminho (teto, fila, classificador)
+    // pausa, como antes (falha segura).
+    const pauseCandidate: PauseCandidate | null =
+      deferTurn && lexicalClass.kind === 'handoff'
+        ? { reason: (lexicalClass.reason as HandoffVerdict).reason, cause: (lexicalClass.reason as HandoffVerdict).cause }
+        : null
     const turnClass: typeof lexicalClass = deferTurn ? { kind: 'info' } : lexicalClass
   {
     const earlyRoute = turnClass.kind === 'link_early' ? turnClass.route : null
@@ -1258,7 +1268,7 @@ export async function runDueAutoDrafts(
     }
   }
     if (turnClass.kind === 'handoff') {
-      const reason = turnClass.reason
+      const reason = (turnClass.reason as HandoffVerdict).reason
       decisionPoint = turnPoint ?? decisionPoint
       await signalTyping()
       // Pedido de equipe por texto: sugere o botão (não pausa). Stop (DEC-114) já saiu acima.
@@ -1449,6 +1459,17 @@ export async function runDueAutoDrafts(
     if (needsOpenReply) {
       if (getAiDailyUsage(db, tenantId, clock).capReached) {
         cancelAutoDraft(db, tenantId, job.conversationId)
+        // Sem classificador neste turno (teto diário): a pausa que as palavras sugeriram mantém-se.
+        if (pauseCandidate) {
+          const paused = confirmPauseCandidate(
+            db,
+            tenantId,
+            { conversationId: job.conversationId, messageId: job.messageId, candidate: pauseCandidate, inboundText: turnText },
+            clock,
+          )
+          record({ ...job, status: 'skipped', suggestion: null, reason: 'human_handoff', replyOutbox: paused.outbox })
+          continue
+        }
         record({ ...job, status: 'cap_reached', suggestion: null })
         continue
       }
@@ -1460,6 +1481,7 @@ export async function runDueAutoDrafts(
           turn: liveTurn,
           classify: deps.intentLlmEnabled === true || deps.intentLlmShadow === true,
           classifyShadow: deps.intentLlmShadow === true && deps.intentLlmEnabled !== true,
+          ...(pauseCandidate ? { pauseCandidate } : {}),
         })
         const created = createLlmJob(
           db,
@@ -1486,6 +1508,18 @@ export async function runDueAutoDrafts(
                 error: err instanceof Error ? err.message : 'unknown',
               }),
             )
+            if (pauseCandidate) {
+              // Fila indisponível: sem classificador, a pausa por palavras mantém-se (falha segura).
+              const paused = confirmPauseCandidate(
+                db,
+                tenantId,
+                { conversationId: job.conversationId, messageId: job.messageId, candidate: pauseCandidate, inboundText: turnText },
+                clock,
+              )
+              cancelAutoDraft(db, tenantId, job.conversationId)
+              record({ ...job, status: 'skipped', suggestion: null, reason: 'human_handoff', replyOutbox: paused.outbox })
+              continue
+            }
             const fb = notifyModelFallback(
               db,
               tenantId,
