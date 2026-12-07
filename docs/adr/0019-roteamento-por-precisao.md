@@ -82,7 +82,7 @@ As guardas que pausam a IA (saúde, terceiro, assunto sensível) deixam de pausa
 1. Estender o corpus à ordem completa e medir hoje, sem mudar comportamento (relatório de precisão e recall por camada).
 2. Marcar cada regra como **decide**, **pista** ou **veto**; as que não chegam a 100 % passam a pista. (Feito, ver 5.2.)
 3. Ligar o gate do corpus no CI. (Feito, ver 5.3.)
-4. Passar as guardas que pausam a duas confirmações (3.2).
+4. Passar as guardas que pausam a duas confirmações (3.2). (Feito, ver 5.4.)
 5. Retirar o eco do catálogo como saída por defeito (3.4).
 
 Cada passo é um PR com scorecard e laboratório.
@@ -175,9 +175,31 @@ Uma pista só é medida, como diz o §3.3(3). A mensagem de falha manda acrescen
 - Os pontos de prova `contexto` continuam fora do gate até haver corpus de vários turnos.
 - O gate não vê o classificador: mede o que o código decide antes dele, não se ele acerta nas 91 frases que recebe.
 
+### 5.4 Passo 4: pausar exige duas confirmações (07/12/2026)
+
+**Decisões do Paulo (07/12/2026):** etiqueta `humano` e a lista de risco evidente em 6(2) e 6(3).
+
+**Feito no código (Proposto até revisão do PR):**
+
+1. `handoffVerdict` (`human-handoff.ts`) devolve, além do motivo da pausa, a **causa**: `injecao`, `ofensa`, `saude`, `fora_assunto`, `pix`, `terceiro`, `profissional_fora`, `pedir_pessoa`. O registo de pontos troca `ordem.equipe.off_purpose` e `human_only` por um ponto por causa. **Decidem** `injecao` e `ofensa` (e o pedido de parar, que já era `sensivel.parar`); as outras cinco são **pista**.
+2. Com classificador ligado, uma causa pista **não pausa**: o turno vai ao classificador com o candidato (`RedactSnapshot.pauseCandidate`). A etiqueta nova `humano` no classificador (assunto que só uma pessoa trata) confirma: então, e só então, pausa com a frase única da DEC-083. Outra etiqueta, ou `nenhum`, segue o caminho normal sem pausar.
+3. **Falha segura:** classificador sem etiqueta, falha do Gateway ou da fila, não conseguir pôr o turno na fila e teto diário atingido **pausam** (como antes), em vez da frase DEC-107 sem pausa.
+4. **A etiqueta sozinha nunca pausa** (DEC-239: o modelo só conversa): `humano` sem pista das palavras só oferece «Falar com a equipe», como `team`.
+5. Sem classificador (produção até D5) nada muda: as pistas pausam como antes.
+
+**Testes:** `pause-confirmation.test.ts` (13 casos: candidato no snapshot, confirmação, discordância, etiqueta aberta, classificador sem etiqueta, falha da fila, fila indisponível, sem classificador, risco evidente, `humano` sozinha). Corpus: 239 amostras; 8 novas de pausa (injeção, ofensa, terceiro, fora do assunto); `injecao` e `ofensa` a 100 % (3/3 cada), e o gate do passo 3 passou a exigir amostra para cada um.
+
+**Com franqueza (DEC-244):**
+
+- **Não medido com o modelo real.** Se o classificador diz `humano` nas frases certas e `não-humano` em «Dói?» ou «posso levar minha filha junto?» só se vê no laboratório de staging e no `eval:intent` ao vivo; os testes injetam a etiqueta. Antes de ligar em produção é preciso correr as duas coisas.
+- **Ofensa é decide por lista de palavrões**: precisão 100 % em 3 amostras é pouco, e «que merda, minha pele inchou» pausaria por ofensa. O ponto fica `decide` por decisão do Paulo; alargar o corpus é trabalho em aberto e, se falhar, passa a pista (o gate obriga).
+- `saude` residual (o que `sensivel.cuidado` e `sensivel.sintoma` não apanham) e `pix`/`profissional_fora` têm prova `contexto` ou 0 amostras de saúde: o corpus de uma frase não os exercita.
+- Quando o classificador responde `nenhum` a um candidato de saúde, o turno segue para o redator (que não responde mérito clínico, DEC-046); a etiqueta `humano` inclui queixa de saúde no prompt para isso ser raro.
+- O custo sobe: cada candidato a pausa passa a custar uma chamada ao classificador (decisão 6(4) continua em aberto).
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
-2. Etiqueta fechada `saude` no classificador, ou reutilizar `team` com a pista.
-3. Lista inicial de **risco evidente** que pausa sem modelo (3.2(1)).
+2. ~~Etiqueta fechada `saude` no classificador, ou reutilizar `team` com a pista.~~ **Confirmado** (Paulo, 07/12/2026): etiqueta nova `humano` (assunto que só uma pessoa decide). `team` não serve: só oferece o botão e não pausa.
+3. ~~Lista inicial de **risco evidente** que pausa sem modelo (3.2(1)).~~ **Confirmado** (Paulo, 07/12/2026): pedido de parar (DEC-114), injeção forte e ofensa explícita. Terceiro, fora do assunto, saúde residual, Pix fora do propósito e profissional fora do serviço passam a pista.
 4. Teto aceitável de custo e latência a mais por turno ambíguo.

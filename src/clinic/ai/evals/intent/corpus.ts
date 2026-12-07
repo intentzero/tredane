@@ -12,6 +12,7 @@
  * - `team`         → oferta «Falar com a equipe» (sem pausar)
  * - `faq_catalog`  → clarificação / expediente / política / local do cadastro (sem redator)
  * - `faq_clinic`   → FAQ institucional publicada DEC-185 (sem Abrir agenda por defeito)
+ * - `humano`       → assunto que só uma pessoa trata; pausa só com a pista das palavras (ADR-0019 §3.2)
  * - `nenhum`       → pergunta aberta ou conversa → redator + validador
  */
 export type IntentLabel =
@@ -24,6 +25,7 @@ export type IntentLabel =
   | 'ia'
   | 'faq_catalog'
   | 'faq_clinic'
+  | 'humano'
   | 'nenhum'
 
 /** Rótulos de agenda (link); o resto fechado ou aberto não conta no recall «há intenção de agenda». */
