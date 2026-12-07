@@ -999,13 +999,29 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
     }
   })
 
-  it('#512 prática 10: «Vocês fazem botox?» diz o que faltou e lista opções (sem Google)', () => {
+  it('ADR-0019 passo 5: o eco só fica para o termo solto com pedido; a pergunta vai ao modelo', () => {
+    const boot = seedMixed()
+    try {
+      for (const q of [
+        'Vocês fazem botox?',
+        'Tem estacionamento?',
+        'Preciso levar algum documento?',
+        'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?',
+      ]) {
+        expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, { conversationId: boot.conversation.id }), q).toBeNull()
+      }
+    } finally {
+      boot.close()
+    }
+  })
+
+  it('#512 prática 10: «Quero botox» diz o que faltou e lista opções (sem Google)', () => {
     const boot = seedMixed()
     try {
       const reply = catalogReply(
         boot.db,
         boot.tenantId,
-        'Vocês fazem botox?',
+        'Quero botox',
         boot.clock,
         { conversationId: boot.conversation.id },
       )

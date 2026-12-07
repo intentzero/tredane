@@ -308,6 +308,21 @@ function rememberZonesWhenKnown(
  * estável, para medir a sua precisão no corpus e para o registo `decision-points.ts` dizer se a
  * regra decide sozinha ou é só pista para o classificador.
  */
+/**
+ * Termo solto que parece o nome de um serviço (ADR-0019 §3.4(2)): até 3 palavras, sem pergunta e
+ * sem abrir com forma interrogativa ou de consulta («vocês fazem…», «tem…», «quanto…»). É a única
+ * classe em que o eco «Não entendi «x»» continua a decidir; o corpus mede-a como `decide`.
+ */
+const QUESTION_OPENER_RE =
+  /^(?:voc[eê]s?|vcs|tem|t[eê]m|fazem|faz|quanto|quando|qual|quais|onde|como|que|o\s+que|pode|podem|d[aá]|aceita|aceitam|existe|h[aá])\b/i
+export function isBareServiceTerm(text: string): boolean {
+  const body = text.trim()
+  if (!body || body.includes('?')) return false
+  const words = body.split(/\s+/).filter(Boolean)
+  if (words.length > 3) return false
+  return !QUESTION_OPENER_RE.test(body)
+}
+
 export type CatalogExit =
   | 'local'
   | 'expediente'
@@ -710,6 +725,10 @@ export function catalogReply(
       !SHORT_CONFIRM.test(body.trim())
     ) {
       // Prática 10 / #512: dizer o que faltou + opções reais; sem link Google.
+      // ADR-0019 §3.4 (passo 5): o eco só fica para um termo solto que parece nome de serviço que
+      // não existe. Pergunta, frase longa ou pedido de outra coisa não são «serviço inexistente»:
+      // vão ao classificador e, sem etiqueta fechada, ao redator.
+      if (!isBareServiceTerm(source)) return null
       if (defers('servico_inexistente')) return null
       const pedido = catalogMissHint(source, services)
       // DEC-141: o termo (só ele) vira sugestão de sinónimo para a owner.
@@ -749,6 +768,9 @@ export function catalogReply(
   ) {
     // DEC-190: extrator preenche service antes do eco de clarify.
     if (opts.preferExtractService) return null
+    // ADR-0019 §3.4 (passo 5): «Qual serviço?» sem nenhum serviço reconhecido não é facto do
+    // cadastro. Só esclarece quando a frase já aponta para um serviço (variante, «Seria X?»).
+    if (!bookingMatch.serviceId) return null
     if (defers('perguntar_servico')) return null
     if (opts.conversationId && bookingMatch.serviceId) {
       saveSession(opts.conversationId, { serviceId: bookingMatch.serviceId })

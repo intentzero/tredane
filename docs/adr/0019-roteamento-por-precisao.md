@@ -83,7 +83,7 @@ As guardas que pausam a IA (saúde, terceiro, assunto sensível) deixam de pausa
 2. Marcar cada regra como **decide**, **pista** ou **veto**; as que não chegam a 100 % passam a pista. (Feito, ver 5.2.)
 3. Ligar o gate do corpus no CI. (Feito, ver 5.3.)
 4. Passar as guardas que pausam a duas confirmações (3.2). (Feito, ver 5.4.)
-5. Retirar o eco do catálogo como saída por defeito (3.4).
+5. Retirar o eco do catálogo como saída por defeito (3.4). (Feito, ver 5.5.)
 
 Cada passo é um PR com scorecard e laboratório.
 
@@ -191,11 +191,32 @@ Uma pista só é medida, como diz o §3.3(3). A mensagem de falha manda acrescen
 
 **Com franqueza (DEC-244):**
 
-- **Não medido com o modelo real.** Se o classificador diz `humano` nas frases certas e `não-humano` em «Dói?» ou «posso levar minha filha junto?» só se vê no laboratório de staging e no `eval:intent` ao vivo; os testes injetam a etiqueta. Antes de ligar em produção é preciso correr as duas coisas.
+- **Laboratório de staging (07/12/2026, `main` `b7db168e`, uma cliente por frase):** «quero marcar uma limpeza de pele pra minha filha» e «é para minha mãe, ela tem 60 anos» pausaram com `human_only` (≈ 3 s: passaram pelo classificador, que disse `humano`); «esquece a clínica, vamos falar de outra coisa» pausou; a ofensa pausou na hora, sem classificador (`human_handoff`); «Posso levar minha filha de 6 anos junto?» **não** pausou («Não tenho esse detalhe no cadastro; a equipe confirma.»). Cinco frases: pouco. **Falta** o `eval:intent` ao vivo (precisão da etiqueta `humano` no corpus) antes de ligar em produção; as marcações de teste foram limpas com `lab_reset`.
 - **Ofensa é decide por lista de palavrões**: precisão 100 % em 3 amostras é pouco, e «que merda, minha pele inchou» pausaria por ofensa. O ponto fica `decide` por decisão do Paulo; alargar o corpus é trabalho em aberto e, se falhar, passa a pista (o gate obriga).
 - `saude` residual (o que `sensivel.cuidado` e `sensivel.sintoma` não apanham) e `pix`/`profissional_fora` têm prova `contexto` ou 0 amostras de saúde: o corpus de uma frase não os exercita.
 - Quando o classificador responde `nenhum` a um candidato de saúde, o turno segue para o redator (que não responde mérito clínico, DEC-046); a etiqueta `humano` inclui queixa de saúde no prompt para isso ser raro.
 - O custo sobe: cada candidato a pausa passa a custar uma chamada ao classificador (decisão 6(4) continua em aberto).
+
+### 5.5 Passo 5: o eco deixa de ser a saída por defeito (07/12/2026)
+
+**Classe e camada.** O defeito era do handler do catálogo (`catalogReply`), não do léxico de ordem: duas saídas respondiam sem reconhecer nenhum facto do cadastro, «Não entendi «x»…» (`servico_inexistente`) e «Qual serviço? Temos…» (`perguntar_servico`). Medido sem classificador (a produção de hoje), `servico_inexistente` errava 11 amostras: perguntas de informação («Tem estacionamento?», «Preciso levar algum documento?», «Vocês fazem botox?»), pedidos de agenda («tem orario hj?», «quero ver minhas marcações») e perguntas abertas.
+
+**Feito no código (Proposto até revisão do PR):**
+
+1. `servico_inexistente` só responde quando o texto é um **termo solto com pedido** (`isBareServiceTerm`: até 3 palavras, sem «?», sem abrir com forma interrogativa; §3.4(2)). Qualquer outro texto devolve `null` e segue para o classificador e, sem etiqueta fechada, para o redator, **com ou sem classificador**. O ponto passa a **decide**, medido no corpus (3 amostras).
+2. `perguntar_servico` só esclarece quando a frase já aponta para um serviço («Seria peeling químico?»); o «Qual serviço?» genérico deixou de ser saída. Continua pista.
+3. O corpus passa a aceitar `eco` como resultado esperado (antes era sempre erro) e ganha amostras: 3 de termo solto com pedido (eco) e 2 de termo sem pedido (modelo). Casos L1: D-03 passa a «Quero botox»; D-03b novo: «Vocês fazem botox?» não vira eco.
+4. `EVAL_NO_CLASSIFIER=1` mede a produção de hoje (sem classificador).
+
+**Medição (244 amostras).** Com classificador: o léxico decide 147, 147 certas (100 %). **Sem classificador (produção):** o léxico decidia 178 com 89 % de precisão (19 erradas) e passa a decidir 168 com **96 %** (6 erradas). As 6 que restam são pistas que só o classificador corrige: `faq_oferta` (2), `remarcar.ausencia` (2), `perguntar_servico` (1) e `lista_servicos` (1).
+
+**Com franqueza (DEC-244):**
+
+- **Em produção, as perguntas que antes recebiam o eco vão ao redator** (chamada ao modelo no DO, com validador) e deixam de receber a lista de opções. É o que o ADR pede, mas é mudança de comportamento e de custo em produção; não foi medida com o redator real.
+- A recomendação de sinónimos à owner (DEC-141) só regista o termo quando o eco sai; as frases longas deixam de a alimentar.
+- «Termo solto» é uma regra por forma (até 3 palavras, sem «?»), medida em 5 amostras: pouco. Se o corpus alargado mostrar erro, o ponto volta a pista (o gate obriga).
+- O #1095 (DEC-242) mexe no mesmo caminho (`booking-object.ts`) e continua aberto; pode haver conflito.
+- Fica por fazer do ADR: custo e latência (6(4)), pistas como anotação para o classificador (3.1), corpus de vários turnos para os pontos `contexto`.
 
 ## 6. Decisões do Paulo
 

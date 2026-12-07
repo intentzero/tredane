@@ -110,7 +110,8 @@ async function measure(sample: TurnSample): Promise<Measured> {
       // Sem fila: o turno que chega ao modelo fica `awaiting_llm` e não chama o adaptador.
       llmOutOfDo: true,
       // Classificador ligado (staging): as pistas de `decision-points.ts` cedem-lhe o turno.
-      intentLlmEnabled: true,
+      // EVAL_NO_CLASSIFIER=1 mede a produção de hoje (sem classificador): as pistas decidem sozinhas.
+      intentLlmEnabled: process.env.EVAL_NO_CLASSIFIER ? false : true,
     })
     const reply = s.outboundBodies().slice(before).join('\n')
     const first = out[0]
