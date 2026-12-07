@@ -13,7 +13,7 @@
  * - **veto**: só recusa (DEC-239); nenhum ponto deste registo é veto por agora.
  *
  * Um ponto que o corpus mede abaixo de 100 % tem de ser pista: o relatório do corpus marca-o com ✗
- * (o gate no CI que o faz falhar é o passo 3). O teste já falha se o código produzir um id fora deste
+ * (o gate do passo 3 falha o PR: `npm test` corre `turn.eval.test.ts`). O teste já falha se o código produzir um id fora deste
  * registo.
  * Não acrescentar regex para fazer um ponto voltar a 100 % numa frase (DEC-244): acrescentar
  * amostras com paráfrases e deixar o ponto como pista até a classe estar provada.
