@@ -12,7 +12,7 @@
 import { SCHEDULING_AVAILABILITY_CUE } from '../clinic/ai/booking-intent-text'
 import { CANCEL_RE, isRescheduleText } from '../clinic/ai/nlu/sensitive'
 import { serviceNameHit } from '../clinic/ai/booking-object'
-import { foldText, termWords, textCitesTerm as lexCitesTerm } from '../clinic/catalog/lexicon'
+import { foldText, popularNameCitesService, termWords, textCitesTerm as lexCitesTerm } from '../clinic/catalog/lexicon'
 import { withoutGreetingPeriodFalsePositives } from '../clinic/ai/nlu/temporal'
 
 export type ClientWebRoutePurpose = 'agendar' | 'remarcar' | 'cancelar'
@@ -183,6 +183,8 @@ export function servicesNamedInText<T extends RouteServiceHint>(services: readon
   const active = services.filter((s) => s.active)
   const byService = active.filter((s) => {
     if (textCitesTerm(text, s.name) || (s.synonyms ?? []).some((syn) => textCitesTerm(text, syn))) return true
+    // Nome popular do procedimento («botox» → «Toxina botulínica»): léxico único, `catalog/lexicon`.
+    if (popularNameCitesService(text, s.name)) return true
     const hit = serviceNameHit(text, s.name, s.synonyms)
     return hit === 'exact' || hit === 'fuzzy'
   })

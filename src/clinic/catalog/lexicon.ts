@@ -157,3 +157,34 @@ export function textHasEveryWord(text: string, words: readonly string[], opts?: 
     return hay.some((said) => sameWord(said, w, opts))
   })
 }
+
+/**
+ * Nomes populares de procedimento → radical do nome no cadastro (DEC-243, DEC-244). Antes a tabela
+ * vivia só em `booking-object`: «quero botox» reconhecia «Toxina botulínica» ao marcar e «Vocês
+ * fazem botox?» não (staging 07/12/2026). Agora é uma só, no léxico único, e o reconhecedor do
+ * serviço nomeado (`servicesNamedInText`) usa-a para marcar, preço, FAQ e «temos X».
+ *
+ * Só entram nomes do próprio produto. A região tratada («rugas», «testa») saiu: não identifica o
+ * procedimento («preenchimento na testa» virava «Sim, fazemos Toxina botulínica») e um pedido
+ * aberto como «quero tirar rugas» é para o classificador e o redator (DEC-242), não para o léxico.
+ */
+export type PopularServiceName = {
+  names: readonly string[]
+  /** Radicais (dobrados) de qualquer um dos quais basta estar no nome do serviço. */
+  inName: readonly string[]
+}
+
+export const POPULAR_SERVICE_NAMES: readonly PopularServiceName[] = [
+  { names: ['botox', 'botulina', 'botulinica'], inName: ['toxina', 'botul'] },
+]
+
+/** O texto traz um nome popular do procedimento que este serviço do cadastro representa. */
+export function popularNameCitesService(text: string, serviceName: string): boolean {
+  const words = new Set(lexTokens(text).map((t) => t.word))
+  const nameF = foldText(serviceName)
+  return POPULAR_SERVICE_NAMES.some(
+    (entry) =>
+      entry.inName.some((stem) => nameF.includes(stem)) &&
+      entry.names.some((n) => words.has(lightStem(n))),
+  )
+}

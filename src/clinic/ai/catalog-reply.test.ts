@@ -1015,6 +1015,44 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
     }
   })
 
+  it('DEC-244: o nome popular «botox» reconhece «Toxina botulínica» em toda pergunta, não só ao marcar', () => {
+    const boot = seedMixed()
+    try {
+      upsertServiceOp(
+        boot.db,
+        boot.caller,
+        {
+          name: 'Toxina botulínica (3 regiões)',
+          durationMinutes: 30,
+          bufferMinutes: 15,
+          priceCents: 120000,
+          professionalIds: [],
+          roomRequirement: { mode: 'none' },
+        },
+        boot.clock,
+      )
+      const ask = (q: string) =>
+        catalogReply(boot.db, boot.tenantId, q, boot.clock, { conversationId: boot.conversation.id })
+      // A região tratada não é nome: «preenchimento na testa» não vira toxina. Primeiro, para o
+      // sujeito ativo (DEC-223) de uma pergunta anterior não entrar na conta.
+      expect(ask('Vocês fazem preenchimento na testa?') ?? '').not.toMatch(/Toxina botulínica/)
+      // Matriz: nome popular × tipo de pergunta (oferta, preço, duração).
+      for (const q of [
+        'Vocês fazem botox?',
+        'Tem botox?',
+        'fazem botox ai?',
+        'Tem botulina?',
+      ]) {
+        expect(ask(q), q).toMatch(/Sim, (?:temos|fazemos) Toxina botulínica/)
+      }
+      for (const q of ['Quanto custa o botox?', 'qual o valor do botox']) {
+        expect(ask(q), q).toMatch(/1\.200/)
+      }
+    } finally {
+      boot.close()
+    }
+  })
+
   it('#512 prática 10: «Quero botox» diz o que faltou e lista opções (sem Google)', () => {
     const boot = seedMixed()
     try {
