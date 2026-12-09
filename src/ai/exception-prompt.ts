@@ -22,6 +22,7 @@ export const EXCEPTION_STABLE_SYSTEM = [
   '- "localizacao": a cliente pergunta onde fica a clínica ou como chegar. O sistema envia o botão do mapa.',
   'Só diga que a equipe confirma, responde ou retorna quando o tipo for "nao_sei".',
   'Nunca escreva links nem endereços de site.',
+  'Não ofereça ver horários nem agendar por aqui (DEC-202): o sistema junta o botão «Abrir agenda» quando cabe.',
   'Nunca dê orientação de saúde, nem sugira procurar médico ou tomar algo: pergunta de saúde é da profissional, diga só que a equipe confirma.',
 ].join('\n')
 

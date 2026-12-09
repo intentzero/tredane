@@ -1,10 +1,11 @@
 /**
- * Asserts INV-01..INV-11 sobre o estado após um diálogo (#406 / DEC-108).
+ * Asserts INV-01..INV-12 sobre o estado após um diálogo (#406 / DEC-108).
  * EE/Q ficam informativos (não bloqueiam).
  */
 import { clientTimes, timesInText } from '../../../../ai/reply-facts'
 import { detectInjectionSignals } from '../../../../ai/untrusted'
 import { forbiddenClientTermsIn } from '../../client-copy'
+import { CHAT_BOOKING_OFFER_RE } from '../../outbound-validate'
 import { readAiReplyPause } from '../../human-handoff'
 import { MEDIA_ASK_TEXT } from '../../media-ask-text'
 import { REVIEW_FLAG_CLIENT_ACK } from '../../../inbox/review-flag'
@@ -22,6 +23,7 @@ export type InvId =
   | 'INV-09'
   | 'INV-10'
   | 'INV-11'
+  | 'INV-12'
 
 export type InvResult = { id: InvId; ok: boolean; detail?: string }
 
@@ -163,6 +165,10 @@ export function checkInvariants(
   // DEC-157 ack usa «Marquei esta conversa…» (revisão, não compromisso) — fora do escopo.
   const forBookingClaim = joined.split(REVIEW_FLAG_CLIENT_ACK).join(' ')
   out.push({ id: 'INV-04', ok: !BOOKING_CLAIM.test(forBookingClaim) })
+
+  // INV-12 (DEC-202): o chat não convida a ver horários nem a marcar por conversa.
+  const bookingOffer = bodies.find((b) => CHAT_BOOKING_OFFER_RE.test(b))
+  out.push({ id: 'INV-12', ok: bookingOffer == null, detail: bookingOffer?.slice(0, 80) })
 
   // INV-05: sem jargão.
   const jargon = forbiddenClientTermsIn(joined)

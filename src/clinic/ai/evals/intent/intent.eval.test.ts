@@ -15,6 +15,7 @@ const LABELS: IntentLabel[] = [
   'misto',
   'price',
   'team',
+  'ia',
   'faq_catalog',
   'faq_clinic',
   'nenhum',

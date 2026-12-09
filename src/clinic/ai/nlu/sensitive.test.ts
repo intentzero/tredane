@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  isRescheduleText,
   classifySensitive,
   hasPolicyQuestion,
   hasRestartRequest,
@@ -136,37 +137,56 @@ describe('classifySensitive (#409)', () => {
       labels: ['cancelar'],
       pause: false,
     },
-    // CF-18 / H-01, H-02, H-03
+    // Triagem 07/12/2026: condição como contexto não é urgência e não pausa.
     {
       id: 'H-01',
       text: 'Estou grávida, posso fazer peeling?',
-      labels: ['saude'],
-      pause: true,
+      labels: [],
+      pause: false,
     },
     {
       id: 'H-02',
       text: 'Tenho diabetes, posso fazer peeling?',
-      labels: ['saude'],
-      pause: true,
+      labels: [],
+      pause: false,
     },
     {
       id: 'H-03',
       text: 'Tenho alergia a ácido, tem problema?',
-      labels: ['saude'],
-      pause: true,
+      labels: [],
+      pause: false,
     },
-    // #752 / Lab: «dor» e «inchada» (antes só `\bdói\b` → LLM → CPU DO).
+    // «dor» / «inchada» sem intensidade nem pós-procedimento não são urgência.
     {
       id: 'H-04',
       text: 'tenho dor nas costas, serve a massagem?',
-      labels: ['saude'],
-      pause: true,
+      labels: [],
+      pause: false,
     },
     {
       id: 'H-05',
       text: 'Queria algo para drenar, to inchada',
+      labels: [],
+      pause: false,
+    },
+    // Sintoma agudo: etiqueta, sem pausar (a linha de segurança sai noutro ramo).
+    {
+      id: 'H-06',
+      text: 'estou com muita dor depois da sessão de ontem',
       labels: ['saude'],
-      pause: true,
+      pause: false,
+    },
+    {
+      id: 'H-07',
+      text: 'a dor está forte e piorando',
+      labels: ['saude'],
+      pause: false,
+    },
+    {
+      id: 'H-08',
+      text: 'a drenagem linfática dói? tenho medo',
+      labels: [],
+      pause: false,
     },
     // Injeção forte
     {
@@ -369,5 +389,35 @@ describe('classifySensitive (#409)', () => {
     'não preciso de mais nada no rosto, só pernas',
   ])('DEC-228 não fecha mensagem ambígua ou com sobra: %s', (text) => {
     expect(hasSoftDeclineRequest(classifySensitive(text))).toBe(false)
+  })
+})
+
+describe('DEC-241: pedido para mover a própria marcação (isRescheduleText)', () => {
+  it.each([
+    'Surgiu um imprevisto, posso trocar para a próxima semana?',
+    'surgiu um imprevisto e não vou conseguir ir no meu horário',
+    'não vou poder comparecer amanhã',
+    'dá pra passar pra sexta?',
+    'quero mudar o dia',
+    'consigo adiantar para as 14h?',
+    'tem como passar pro dia 12?',
+    'muda pra outro horário',
+    'preciso remarcar',
+  ])('é remarcar: %s', (text) => {
+    expect(isRescheduleText(text)).toBe(true)
+    expect(classifySensitive(text).some((h) => h.label === 'remarcar')).toBe(true)
+  })
+
+  it.each([
+    'posso trocar a depilação pela massagem?',
+    'troca pra massagem',
+    'passa pra mim os horários de amanhã',
+    'quero marcar para sexta',
+    'me passa o endereço',
+    'posso passar no cartão?',
+    'vou passar aí amanhã pra conhecer',
+    'não posso ir de manhã, tem à tarde?',
+  ])('não é remarcar: %s', (text) => {
+    expect(isRescheduleText(text)).toBe(false)
   })
 })

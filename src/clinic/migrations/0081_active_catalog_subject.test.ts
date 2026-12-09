@@ -6,6 +6,6 @@ describe('0081_active_catalog_subject', () => {
   it('migração 81 sobe CLINIC_SCHEMA_VERSION', () => {
     expect(MIGRATION_ID).toBe(81)
     expect(MIGRATION_NAME).toBe('0081_active_catalog_subject')
-    expect(CLINIC_SCHEMA_VERSION).toBe(83)
+    expect(CLINIC_SCHEMA_VERSION).toBe(84)
   })
 })

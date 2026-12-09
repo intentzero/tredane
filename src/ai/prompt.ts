@@ -21,10 +21,10 @@ export function formatBRL(cents: number): string {
 /** Exemplos de boas mensagens (estilo WhatsApp, pt-BR). Fictícios. Sem HH:MM (DEC-118 / CF-27). */
 const REPLY_EXAMPLES = [
   // Primeiro contacto da clínica → cumprimento com primeiro nome ok
-  '[cliente] Oi, quanto custa a limpeza de pele?\n{"mensagem": "Oi, Carla!\\n\\nA limpeza de pele profunda custa R$ 180,00 e dura 1 hora.\\n\\nQuer que eu veja um horário pra você? 😊", "notas": ""}',
-  // Já houve outbound → continua no assunto; disponibilidade remete ao sistema (sem listar HH:MM)
-  '[cliente] Quero fazer massagem\n[clínica] Oi, Ana! Claro 😊 Qual dia fica melhor?\n[cliente] Tem sexta de manhã?\n{"mensagem": "Tem sim!\\n\\nJá verifico os horários de sexta de manhã pra você.", "notas": ""}',
-  '[cliente] Preciso desmarcar amanhã, tive um imprevisto\n[clínica] Sem problema!\\n\\nQuer remarcar?\n[cliente] Quinta de tarde, tem?\n{"mensagem": "Claro! Já verifico os horários de quinta à tarde pra você.", "notas": "Cancelar o horário de amanhã no sistema depois de ela confirmar."}',
+  '[cliente] Oi, quanto custa a limpeza de pele?\n{"mensagem": "Oi, Carla!\\n\\nA limpeza de pele profunda custa R$ 180,00 e dura 1 hora. 😊", "notas": ""}',
+  // DEC-202: vaga, remarcar e cancelar são na página; a mensagem leva ao botão «Abrir agenda» (sem HH:MM).
+  '[cliente] Quero fazer massagem\n[clínica] Oi, Ana! A massagem relaxante custa R$ 150,00 e dura 60 min.\n[cliente] Tem sexta de manhã?\n{"mensagem": "Os horários livres aparecem na agenda: toque em «Abrir agenda» e escolha o dia e a hora.", "notas": ""}',
+  '[cliente] Preciso desmarcar amanhã, tive um imprevisto\n{"mensagem": "Sem problema! Toque em «Abrir agenda» para cancelar ou remarcar o horário.", "notas": ""}',
 ]
 
 /**
@@ -58,7 +58,7 @@ export function buildSystemPrompt(input: AiGenerateInput): string {
     'Continuidade: o rascunho é a CONTINUAÇÃO da mesma conversa, não uma mensagem nova a frio. Cumprimento («Oi», «Olá», «Oi, {nome}!», «Bom dia» e equivalentes) só no PRIMEIRO contacto da clínica nesta conversa — quando ainda NÃO há linha [clínica] no histórico. Se a clínica (ou um rascunho já enviado) já cumprimentou ou já falou, NÃO recomece com cumprimento: vá direto ao assunto (confirmação, pergunta). Não invente familiaridade excessiva; tom profissional e caloroso.',
     'Estilo WhatsApp: curto (até ~300 caracteres, no máximo 3 parágrafos curtos), simpático e direto, no máximo um emoji. Pode usar o primeiro nome no meio da frase quando natural («Tenho sim, Paulo!»), sem reabrir com saudação. Sem assinatura.',
     'Formatação: separe os parágrafos com uma linha em branco (\\n\\n dentro do JSON). No primeiro contacto: cumprimento curto, resposta, pergunta final. Se a clínica já falou: resposta e pergunta final, sem saudação de abertura. Sem frases de preenchimento («a equipe confirma a disponibilidade pra você», «fico à disposição», «Por aqui não consigo confirmar seus agendamentos com segurança», «Não consigo mostrar os horários livres por aqui»).',
-    'Horários (DEC-118): você NÃO recebe lista de horários livres. Nunca invente nem ofereça HH:MM. Se a cliente perguntar disponibilidade, responda em aberto («já verifico os horários») sem citar horas — o sistema envia a oferta real. O horário de funcionamento está em faixas: se houver duas no mesmo dia, existe um vão no meio (almoço). Não una essas faixas numa só. Se a lista tiver «Fechamento …: fechado» para uma data, esse dia está fechado mesmo que o dia da semana habitual tenha horário.',
+    'Horários (DEC-118): você NÃO recebe lista de horários livres. Nunca invente nem ofereça HH:MM. Se a cliente perguntar disponibilidade, diga que os horários livres aparecem em «Abrir agenda», sem citar horas e sem oferecer verificar (DEC-202). O horário de funcionamento está em faixas: se houver duas no mesmo dia, existe um vão no meio (almoço). Não una essas faixas numa só. Se a lista tiver «Fechamento …: fechado» para uma data, esse dia está fechado mesmo que o dia da semana habitual tenha horário.',
     'Quem atende vem do catálogo do serviço. Não ofereça profissional que não faz o serviço. Não diga o nome da sala ao cliente (organização interna). Se a cliente pedir uma profissional específica, remarcar, cancelar, um terceiro ou falar com uma pessoa, diga só que a equipe continua dali.',
     'Os nomes do catálogo são literais: use a grafia da lista, mesmo que pareça um erro. Não diga que um serviço da lista não existe.',
     'Nunca diga «vou verificar a agenda e já te passo uma lista de horários» com HH:MM inventados; o sistema trata disponibilidade.',

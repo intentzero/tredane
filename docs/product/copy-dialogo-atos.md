@@ -70,9 +70,18 @@ Placeholders: `{nome}`, `{serviço}`, `{tipo}`, `{assunto}`, `{quando}`, `{lista
 
 ### informar_preco
 
-1. `{preço}, {duração} min. Quer que eu veja horários?`
-2. `Fica {preço} e dura {duração} min. Quer ver horários?`
-3. `O valor é {preço} ({duração} min). Posso te mostrar horários?`
+Sem o convite a ver horários (DEC-202, **Confirmado**: «sem a pergunta «Quer ver horários?»»; quem leva à página é o botão «Abrir agenda» junto da resposta). INV-12 recusa o convite em qualquer ato.
+
+1. `{preço}, {duração} min.`
+2. `Fica {preço} e dura {duração} min.`
+3. `O valor é {preço} ({duração} min).`
+
+### informar_servicos_disponiveis
+
+**Proposto** (06/12/2026; falta a revisão do texto pela owner): «Vocês têm massagem?». Antes saía pelo ato `informar_preco` com «Quer que eu veja horários?», contra a DEC-202. A primeira redação serve a um serviço; a segunda, a vários.
+
+1. `Sim, temos {lista}`
+2. `Temos estes serviços:\n{lista}`
 
 ### informar_preco_sem_cadastro
 
@@ -236,8 +245,10 @@ Quando o dia pedido não tem bloco contínuo para a soma das zonas, mas ainda ca
 
 ### sem_vaga_sem_alternativa
 
-1. *(atual)* `Nesse horário das {hora} já não tenho vaga. Quer que eu veja outro horário?`
-2. *(novo)* `Às {hora} já está ocupado e não tenho outra opção nesse dia. Quer que eu veja outro dia?`
+Sem «Quer que eu veja outro horário/dia?» (DEC-202 / INV-12, 06/12/2026).
+
+1. *(atual)* `Nesse horário das {hora} já não tenho vaga.`
+2. *(novo)* `Às {hora} já está ocupado e não tenho outra opção nesse dia.`
 
 ### informar_preco_variante
 
@@ -253,7 +264,7 @@ Substitui: `Juntas, ficam {preço} e {duração} min de atendimento.` («Juntas�
 
 ### informar_preco_tabela
 
-Tabela de preços do serviço já aberto (pesquisa legítima — Paulo, 08/11/2026): «Quanto custa?», «Qual o valor…», «valores», «preço», «tabela» a meio do ask-tipo / pergunta de zonas. `{lista}` é uma linha por variante (`Nome — R$ … (N min)`); `{pergunta}` reabre a escolha sem repetir só os nomes. Com variante já no quadro (ex. a meio da oferta de slots), usa-se `informar_preco_variante` / `informar_preco_soma` e mantém-se o quadro — não se reabre o tipo. Em modo `uma` (tipos), a FAQ a frio usa esta tabela com os R$ (TRE-94).
+Tabela de preços do serviço já aberto (pesquisa legítima — Paulo, 08/11/2026): «Quanto custa?», «Qual o valor…», «valores», «preço», «tabela» a meio do ask-tipo / pergunta de zonas. `{lista}` é uma linha por variante (`Nome — R$ … (N min)`), seguida de uma linha por combo que vale hoje para essas variantes (DEC-080 (4), ver `informar_combos`); `{pergunta}` reabre a escolha sem repetir só os nomes. Com variante já no quadro (ex. a meio da oferta de slots), usa-se `informar_preco_variante` / `informar_preco_soma` e mantém-se o quadro — não se reabre o tipo. Em modo `uma` (tipos), a FAQ a frio usa esta tabela com os R$ (TRE-94).
 
 1. `Para {serviço}:\n{lista}`
 2. `Valores de {serviço}:\n{lista}`
@@ -266,6 +277,20 @@ FAQ de preço a frio quando o serviço tem zonas F/M e a linha ainda não está 
 1. `Para {serviço}, os valores vão de {mínimo} a {máximo}, conforme a opção.`
 2. `{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.`
 3. `Os valores de {serviço} vão de {mínimo} a {máximo}.`
+
+### informar_combos
+
+Combos que valem hoje (DEC-080 (4)), juntos da resposta de preço de um serviço com opções: tabela, faixa, ou a opção nomeada que entra num combo. `{lista}` é uma linha por combo (`Combo Nome (Opção + Opção) — R$ … (N min)`; sem nome próprio, só as opções). A tabela de uma linha F/M só lista os combos dessa linha. Combo inativo, com opção fora de uso ou sem preço, ou que não sai mais barato que a soma, não aparece. Duração sozinha não fala de combos.
+
+1. *(novo)* `Também temos combos:\n{lista}`
+2. *(novo)* `Em combo:\n{lista}`
+
+### informar_preco_soma_combo
+
+Opções nomeadas que formam um combo (DEC-080 (1)): o total é o preço que o servidor cobraria, com o combo de maior desconto (`priceVisit`), e não a soma de lista.
+
+1. *(novo)* `Com o combo {combo}, ficam {preço} e {duração} min de atendimento.`
+2. *(novo)* `Essas opções formam o combo {combo}: ficam {preço} e {duração} min de atendimento.`
 
 ### recusar_mistura
 

@@ -9,6 +9,7 @@ import { buildAiContextPayload } from './context'
 import { getBookingFrame } from './schedule-session'
 import type { AiAssistDeps } from './types'
 import type { TurnContext } from './turn-context'
+import type { PauseCandidate } from './human-handoff'
 
 export type RedactSnapshot = {
   purpose: 'redact'
@@ -26,6 +27,11 @@ export type RedactSnapshot = {
    * `classify` continua true; o consumer ignora o early-return de intent fechado.
    */
   classifyShadow?: boolean
+  /**
+   * ADR-0019 §3.2: pausa que as palavras sugeriram e só a etiqueta `humano` confirma. Sem este
+   * campo o classificador nunca pausa; com ele, a falha do classificador pausa (falha segura).
+   */
+  pauseCandidate?: PauseCandidate
 }
 
 /** Etiqueta de intenção do classificador LLM; nunca escolhe serviço nem hora, nunca redige. */
@@ -37,8 +43,10 @@ export type IntentModelResult = {
     | 'misto'
     | 'price'
     | 'team'
+    | 'ia'
     | 'faq_catalog'
     | 'faq_clinic'
+    | 'humano'
     | 'nenhum'
   raw: string
   confidence: number
@@ -83,6 +91,7 @@ export async function buildRedactSnapshot(
     computedFacts?: string
     classify?: boolean
     classifyShadow?: boolean
+    pauseCandidate?: PauseCandidate
   },
 ): Promise<RedactSnapshot> {
   const contextInspection = await buildAiContextPayload(db, caller.tenantId, input.conversationId, {
@@ -103,5 +112,6 @@ export async function buildRedactSnapshot(
     ...(input.computedFacts ? { computedFacts: input.computedFacts } : {}),
     ...(input.classify ? { classify: true } : {}),
     ...(input.classifyShadow ? { classifyShadow: true } : {}),
+    ...(input.pauseCandidate ? { pauseCandidate: input.pauseCandidate } : {}),
   }
 }

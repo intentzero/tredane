@@ -23,6 +23,7 @@ export type DialogueActId =
   | 'oferecer_horarios'
   | 'sem_vaga_alternativas'
   | 'informar_preco'
+  | 'informar_servicos_disponiveis'
   | 'informar_preco_sem_cadastro'
   | 'informar_duracao'
   | 'informar_duracao_faixa'
@@ -44,6 +45,8 @@ export type DialogueActId =
   | 'informar_preco_soma'
   | 'informar_preco_tabela'
   | 'informar_preco_faixa'
+  | 'informar_combos'
+  | 'informar_preco_soma_combo'
   | 'recusar_mistura'
   | 'servico_inexistente'
   | 'varios_servicos'
@@ -90,10 +93,13 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Nesse horário das {hora} já não tenho vaga e o dia está cheio nesse período. No próximo com vaga tenho {lista}. Qual fica melhor?',
   ],
   informar_preco: [
-    '{preço}, {duração} min. Quer que eu veja horários?',
-    'Fica {preço} e dura {duração} min. Quer ver horários?',
-    'O valor é {preço} ({duração} min). Posso te mostrar horários?',
+    // DEC-202: o chat não oferece horários; o botão «Abrir agenda» junto da resposta é que leva à página.
+    '{preço}, {duração} min.',
+    'Fica {preço} e dura {duração} min.',
+    'O valor é {preço} ({duração} min).',
   ],
+  // «Vocês têm massagem?» (DEC-202: sem «Quer que eu veja horários?»).
+  informar_servicos_disponiveis: ['Sim, temos {lista}', 'Temos estes serviços:\n{lista}'],
   informar_preco_sem_cadastro: ['A equipe confirma o valor.'],
   informar_duracao: ['{duração} min.', 'A sessão dura {duração} min.'],
   // Duração de serviço com zonas/tipos sem opção escolhida (matriz de catálogo, 05/12/2026).
@@ -153,8 +159,8 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'No momento não tenho horário livre para {assunto}.',
   ],
   sem_vaga_sem_alternativa: [
-    'Nesse horário das {hora} já não tenho vaga. Quer que eu veja outro horário?',
-    'Às {hora} já está ocupado e não tenho outra opção nesse dia. Quer que eu veja outro dia?',
+    'Nesse horário das {hora} já não tenho vaga.',
+    'Às {hora} já está ocupado e não tenho outra opção nesse dia.',
   ],
   informar_preco_variante: [
     '{variante} custa {preço} e dura {duração} min.',
@@ -174,6 +180,13 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Para {serviço}, os valores vão de {mínimo} a {máximo}, conforme a opção.',
     '{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.',
     'Os valores de {serviço} vão de {mínimo} a {máximo}.',
+  ],
+  // DEC-080 (4): combos que valem hoje, junto da resposta de preço (uma linha por combo).
+  informar_combos: ['Também temos combos:\n{lista}', 'Em combo:\n{lista}'],
+  // DEC-080 (1): as opções escolhidas formam um combo; o total já leva o desconto.
+  informar_preco_soma_combo: [
+    'Com o combo {combo}, ficam {preço} e {duração} min de atendimento.',
+    'Essas opções formam o combo {combo}: ficam {preço} e {duração} min de atendimento.',
   ],
   recusar_mistura: [
     'Não dá para juntar masculino e feminino na mesma visita. Quer escolher só um dos dois?',

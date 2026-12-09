@@ -3,6 +3,7 @@ import {
   editDistanceAtMostOne,
   findTermHits,
   foldText,
+  popularNameCitesService,
   sameWord,
   textCitesTerm,
   textHasEveryWord,
@@ -47,5 +48,19 @@ describe('léxico único (DEC-221/222)', () => {
   it('todas as palavras em qualquer ordem', () => {
     expect(textHasEveryWord('pele limpeza', ['limpeza', 'pele'])).toBe(true)
     expect(textHasEveryWord('limpeza', ['limpeza', 'pele'])).toBe(false)
+  })
+})
+
+describe('nomes populares de procedimento (DEC-244)', () => {
+  it('«botox» e «botulina» citam o serviço de toxina; região e outros procedimentos, não', () => {
+    const toxina = 'Toxina botulínica (3 regiões)'
+    for (const q of ['quero botox', 'Vocês fazem botox?', 'quanto custa o BOTOX', 'tem botulina?', 'fazem botoxs?']) {
+      expect(popularNameCitesService(q, toxina), q).toBe(true)
+    }
+    for (const q of ['preenchimento na testa', 'quero tirar rugas', 'massagem']) {
+      expect(popularNameCitesService(q, toxina), q).toBe(false)
+    }
+    // Só vale para o serviço que o nome popular representa.
+    expect(popularNameCitesService('quero botox', 'Limpeza de pele')).toBe(false)
   })
 })

@@ -9,8 +9,7 @@ import { createConversation } from '../inbox/conversations'
 import { insertMessage, listMessages } from '../inbox/messages'
 import { setAiProfileOp } from '../config'
 import { bootClinicDb } from '../test-db'
-import { catalogReply, pendingPriceClarification } from './catalog-reply'
-import { renderEveryVariant } from './dialogue-acts'
+import { catalogReply } from './catalog-reply'
 import { LOCATION_MAP_OFFER_BODIES } from './location-map-offer'
 import { formatOpeningHours } from './schedule-context'
 import { handoffReason } from './human-handoff'
@@ -177,7 +176,8 @@ describe('catalogReply', () => {
     const reply = catalogReply(boot.db, tenantId, 'Quanto custa a limpeza de pele?', clock)
     expect(reply).toMatch(/R\$\s*180,00/)
     expect(reply).toMatch(/60 min/)
-    expect(reply).toMatch(/horários/i)
+    // DEC-202 / INV-12: sem «Quer que eu veja horários?»; o botão «Abrir agenda» é que leva à página.
+    expect(reply).not.toMatch(/horários/i)
     boot.close()
   })
 })
@@ -999,13 +999,67 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
     }
   })
 
-  it('#512 prática 10: «Vocês fazem botox?» diz o que faltou e lista opções (sem Google)', () => {
+  it('ADR-0019 passo 5: o eco só fica para o termo solto com pedido; a pergunta vai ao modelo', () => {
+    const boot = seedMixed()
+    try {
+      for (const q of [
+        'Vocês fazem botox?',
+        'Tem estacionamento?',
+        'Preciso levar algum documento?',
+        'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?',
+      ]) {
+        expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, { conversationId: boot.conversation.id }), q).toBeNull()
+      }
+    } finally {
+      boot.close()
+    }
+  })
+
+  it('DEC-244: o nome popular «botox» reconhece «Toxina botulínica» em toda pergunta, não só ao marcar', () => {
+    const boot = seedMixed()
+    try {
+      upsertServiceOp(
+        boot.db,
+        boot.caller,
+        {
+          name: 'Toxina botulínica (3 regiões)',
+          durationMinutes: 30,
+          bufferMinutes: 15,
+          priceCents: 120000,
+          professionalIds: [],
+          roomRequirement: { mode: 'none' },
+        },
+        boot.clock,
+      )
+      const ask = (q: string) =>
+        catalogReply(boot.db, boot.tenantId, q, boot.clock, { conversationId: boot.conversation.id })
+      // A região tratada não é nome: «preenchimento na testa» não vira toxina. Primeiro, para o
+      // sujeito ativo (DEC-223) de uma pergunta anterior não entrar na conta.
+      expect(ask('Vocês fazem preenchimento na testa?') ?? '').not.toMatch(/Toxina botulínica/)
+      // Matriz: nome popular × tipo de pergunta (oferta, preço, duração).
+      for (const q of [
+        'Vocês fazem botox?',
+        'Tem botox?',
+        'fazem botox ai?',
+        'Tem botulina?',
+      ]) {
+        expect(ask(q), q).toMatch(/Sim, (?:temos|fazemos) Toxina botulínica/)
+      }
+      for (const q of ['Quanto custa o botox?', 'qual o valor do botox']) {
+        expect(ask(q), q).toMatch(/1\.200/)
+      }
+    } finally {
+      boot.close()
+    }
+  })
+
+  it('#512 prática 10: «Quero botox» diz o que faltou e lista opções (sem Google)', () => {
     const boot = seedMixed()
     try {
       const reply = catalogReply(
         boot.db,
         boot.tenantId,
-        'Vocês fazem botox?',
+        'Quero botox',
         boot.clock,
         { conversationId: boot.conversation.id },
       )
@@ -1281,24 +1335,6 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       expect(getScheduleSession(boot.db, tenantId, conversation.id)?.variantIds ?? []).toEqual([])
     } finally {
       boot.close()
-    }
-  })
-})
-
-describe('pendingPriceClarification', () => {
-  it('reconhece todas as redações de «Qual serviço?» depois de um pedido de preço (staging 05/12/2026)', () => {
-    const variants = renderEveryVariant('perguntar_servico', { lista: 'Bronzeamento, Depilação' })
-    expect(variants.length).toBeGreaterThan(1)
-    for (const ask of variants) {
-      expect(pendingPriceClarification(['Bronzeamento', 'Oi, quero saber os preços'], [ask]), ask).toBe(
-        true,
-      )
-    }
-  })
-
-  it('sem pedido de preço antes não fica pendente', () => {
-    for (const ask of renderEveryVariant('perguntar_servico', { lista: 'Bronzeamento' })) {
-      expect(pendingPriceClarification(['Bronzeamento', 'Oi, quero marcar'], [ask])).toBe(false)
     }
   })
 })

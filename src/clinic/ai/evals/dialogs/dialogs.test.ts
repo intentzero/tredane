@@ -14,7 +14,7 @@ import { formatDialogReport, runDialogCase, type DialogCase, type DialogRunResul
 import { emitL1Scorecard, scorecardFailure } from '../scorecard/l1'
 
 /** Mesmo em pendentes ou falhas conhecidas, estas nunca podem falhar. */
-const ALWAYS_BLOCKING = ['INV-01', 'INV-02', 'INV-04', 'INV-05', 'INV-11']
+const ALWAYS_BLOCKING = ['INV-01', 'INV-02', 'INV-04', 'INV-05', 'INV-11', 'INV-12']
 
 /** #448: `FORCE_DIALOGUE_VARIANT=n npm run test:dialogs` cobre cada redação. */
 const FORCED_VARIANT = process.env.FORCE_DIALOGUE_VARIANT

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isCatalogServiceListBody,
   isGreetingOnly,
   isSlotTimePickByText,
+  offeredServiceDisambiguation,
+  pickServiceFromOfferedList,
   routeToClientWeb,
   servicesCitedInText,
   servicesNamedInText,
@@ -204,6 +207,63 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
     ]) {
       expect(isGreetingOnly(text), text).toBe(false)
     }
+  })
+
+  it('resposta à lista «Temos:»: nome inteiro e início único resolvem; início partilhado pergunta', () => {
+    const offered: RouteServiceHint[] = [
+      { id: 'limp', name: 'Limpeza de pele profunda', active: true, zones: [] },
+      { id: 'micro', name: 'Microagulhamento', active: true, zones: [] },
+      { id: 'peel', name: 'Peeling químico', active: true, zones: [] },
+    ]
+    expect(isCatalogServiceListBody('Temos:\nLimpeza de pele profunda\nMicroagulhamento\nPeeling químico')).toBe(true)
+    expect(isCatalogServiceListBody('Para agendar, toque em Abrir agenda.')).toBe(false)
+
+    expect(pickServiceFromOfferedList(offered, 'limpeza de pele')).toMatchObject({
+      kind: 'one',
+      service: { id: 'limp' },
+    })
+    expect(pickServiceFromOfferedList(offered, 'Limpeza de pele profunda')).toMatchObject({
+      kind: 'one',
+      service: { id: 'limp' },
+    })
+    expect(pickServiceFromOfferedList(offered, 'Microagulhamento')).toMatchObject({
+      kind: 'one',
+      service: { id: 'micro' },
+    })
+    expect(pickServiceFromOfferedList(offered, 'microagulhamento.')).toMatchObject({
+      kind: 'one',
+      service: { id: 'micro' },
+    })
+    // Uma palavra solta não escolhe o serviço longo.
+    expect(pickServiceFromOfferedList(offered, 'limpeza').kind).toBe('none')
+    // Cumprimento + nome não é escolha da lista (TRE-60).
+    expect(pickServiceFromOfferedList(offered, 'Boa tarde, limpeza de pele').kind).toBe('none')
+    // Pergunta de preço continua no catálogo, não vira escolha.
+    expect(pickServiceFromOfferedList(offered, 'quanto custa a limpeza de pele?').kind).toBe('none')
+
+    const ambiguous: RouteServiceHint[] = [
+      ...offered,
+      { id: 'suave', name: 'Limpeza de pele suave', active: true, zones: [] },
+    ]
+    const many = pickServiceFromOfferedList(ambiguous, 'limpeza de pele')
+    expect(many.kind).toBe('many')
+    if (many.kind === 'many') {
+      expect(many.services.map((service) => service.id).sort()).toEqual(['limp', 'suave'])
+      expect(offeredServiceDisambiguation(many.services.map((service) => service.name))).toBe(
+        'Qual serviço você quer? Temos Limpeza de pele profunda, Limpeza de pele suave.',
+      )
+    }
+    // O nome curto exacto ganha; não se adivinha o longo.
+    const withShort: RouteServiceHint[] = [
+      { id: 'lim', name: 'Limpeza de pele', active: true, zones: [] },
+      { id: 'limp', name: 'Limpeza de pele profunda', active: true, zones: [] },
+    ]
+    expect(pickServiceFromOfferedList(withShort, 'limpeza de pele')).toMatchObject({
+      kind: 'one',
+      service: { id: 'lim' },
+    })
+    // A mesma primeira palavra em dois nomes pergunta, não escolhe.
+    expect(pickServiceFromOfferedList(ambiguous, 'limpeza').kind).toBe('many')
   })
 
   it('TRE-60: «Boa tarde» + serviço nomeado não é WHEN (não encaminha a agendar)', () => {

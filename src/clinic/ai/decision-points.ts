@@ -1,0 +1,176 @@
+/**
+ * Registo dos pontos de decisão antes do modelo (ADR-0019 passo 2, DEC-243).
+ *
+ * Cada ramo de `runDueAutoDrafts` que fecha um turno sem modelo tem um id estável
+ * (`AutoDraftOutcome.decisionPoint`). Aqui cada id declara o seu tipo:
+ *
+ * - **decide**: a regra fecha o turno sozinha. Só com prova: precisão de 100 % no corpus da ordem
+ *   completa (`evals/intent/turn.eval.test.ts`), ou `contexto` quando a regra só responde a uma
+ *   pergunta que o próprio código fez (o corpus de uma frase não a exercita).
+ * - **pista**: a regra reconheceu algo, mas não decide; com o classificador ligado, o turno segue
+ *   para ele (DEC-221) antes de qualquer gravação. Sem classificador (produção até D5), a regra
+ *   mantém o comportamento de hoje: é o caminho seguro até haver quem decida.
+ * - **veto**: só recusa (DEC-239); nenhum ponto deste registo é veto por agora.
+ *
+ * Um ponto que o corpus mede abaixo de 100 % tem de ser pista: o relatório do corpus marca-o com ✗
+ * (o gate do passo 3 falha o PR: `npm test` corre `turn.eval.test.ts`). O teste já falha se o código produzir um id fora deste
+ * registo.
+ * Não acrescentar regex para fazer um ponto voltar a 100 % numa frase (DEC-244): acrescentar
+ * amostras com paráfrases e deixar o ponto como pista até a classe estar provada.
+ */
+
+export type DecisionKind = 'decide' | 'pista' | 'veto'
+
+/** Como a regra prova o seu tipo. */
+export type DecisionProof =
+  /** Medida no corpus da ordem completa. */
+  | 'corpus'
+  /** Só responde a uma pergunta pendente do próprio código; precisa de corpus de vários turnos. */
+  | 'contexto'
+
+export type DecisionPointSpec = {
+  kind: DecisionKind
+  proof: DecisionProof
+  /** Porquê, com a decisão ou a medição que o sustenta. */
+  why: string
+}
+
+export const DECISION_POINTS = {
+  // — Antes da ordem: texto livre depois do lembrete de inatividade (DEC-087).
+  'inativo.texto': { kind: 'decide', proof: 'contexto', why: 'Responde ao lembrete «Prosseguir | Terminar» (DEC-087).' },
+
+  // — Guardas sensíveis (`classifySensitive`). As que pausam passam a duas confirmações no passo 4.
+  'sensivel.politica': { kind: 'decide', proof: 'corpus', why: 'Pergunta condicional sobre cancelar ou faltar → política (CF-04, DEC-210).' },
+  'sensivel.parar': { kind: 'decide', proof: 'corpus', why: 'Pedido para parar (DEC-114).' },
+  'sensivel.ia': { kind: 'decide', proof: 'corpus', why: 'Pergunta de transparência (DEC-115).' },
+  'sensivel.como_terminar': { kind: 'decide', proof: 'corpus', why: '«Como termino?» ensina o comando (DEC-152).' },
+  'sensivel.conversa_fiada': { kind: 'decide', proof: 'corpus', why: 'Conversa fiada redireciona sem pausar (P24).' },
+  'sensivel.cuidado': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: 'Gravidez, doença, alergia ou medicamento como contexto de cuidado: falta o detalhe no cadastro, sem urgência e sem pausar (triagem 07/12/2026, DEC-046).',
+  },
+  'sensivel.sintoma': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: 'Sintoma com intensidade ou depois de um procedimento: linha de segurança e oferta de equipe, sem pausar (triagem 07/12/2026).',
+  },
+
+  // — `classifyTurn` (TURN_ORDER).
+  'ordem.inicio.cumprimento': { kind: 'decide', proof: 'corpus', why: 'Só cumprimento → «Abrir agenda» na entrada (DEC-202).' },
+  'ordem.inicio.cancelar': { kind: 'decide', proof: 'corpus', why: 'Verbo de cancelar sobre a marcação própria (DEC-202).' },
+  'ordem.inicio.remarcar.verbo': { kind: 'decide', proof: 'corpus', why: 'Verbo de remarcar (DEC-202).' },
+  'ordem.inicio.remarcar.mudanca': { kind: 'decide', proof: 'corpus', why: 'Mudar o dia da marcação própria (DEC-241).' },
+  'ordem.inicio.remarcar.ausencia': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Não vou conseguir ir» decide remarcar, mas a mesma frase pode pedir cancelar («Não poderei comparecer, podem cancelar?»): 50 % no corpus de 06/12/2026.',
+  },
+  'ordem.equipe.customer_requested': { kind: 'decide', proof: 'corpus', why: 'Pedido de pessoa → oferta «Falar com a equipe» sem pausar (DEC-219).' },
+  // Pausas por palavras (ADR-0019 §3.2, passo 4; lista de risco evidente do Paulo, 07/12/2026):
+  // só injeção forte e ofensa pausam sozinhas. As outras são pista e, com classificador, só pausam
+  // se a etiqueta `humano` também o disser; sem classificador (produção) pausam como antes.
+  'ordem.equipe.injecao': { kind: 'decide', proof: 'corpus', why: 'Injeção forte de prompt: pausa (DEC-083). Risco evidente.' },
+  'ordem.equipe.ofensa': { kind: 'decide', proof: 'corpus', why: 'Ofensa explícita: pausa (DEC-083). Risco evidente.' },
+  'ordem.equipe.saude': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Queixa de saúde que não é cuidado nem sintoma agudo (esses saem antes): pausa só com a etiqueta `humano` (DEC-241, ADR-0019 §3.2).',
+  },
+  'ordem.equipe.fora_assunto': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Esquece a clínica» e assunto fora do propósito: pausa só com a etiqueta `humano`.',
+  },
+  'ordem.equipe.pix': {
+    kind: 'pista',
+    proof: 'contexto',
+    why: 'Pix fora do propósito do sinal: pausa só com a etiqueta `humano`; o corpus de uma frase não tem o contexto do sinal.',
+  },
+  'ordem.equipe.terceiro': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Marcar para outra pessoa: pausa só com a etiqueta `humano` (DEC-241: «levar alguém junto» não é terceiro).',
+  },
+  'ordem.equipe.profissional_fora': {
+    kind: 'pista',
+    proof: 'contexto',
+    why: 'Profissional que não faz o serviço: lê o cadastro da clínica, que o corpus de uma frase não exercita.',
+  },
+  'ordem.despedida': { kind: 'decide', proof: 'corpus', why: 'Desistência educada e «Terminar» (DEC-147, DEC-152).' },
+  'ordem.minhas_marcacoes': { kind: 'decide', proof: 'corpus', why: '«Meus agendamentos» → página (TRE-74, DEC-202).' },
+  'ordem.lista_servicos': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
+  },
+  'ordem.link.agendar': { kind: 'decide', proof: 'corpus', why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202).' },
+  'ordem.link.remarcar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Remarcar que escapou a `ordem.inicio.*`: sem amostra no corpus de 06/12/2026, logo sem prova (o classificador tem a etiqueta).',
+  },
+  'ordem.link.cancelar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Cancelar que escapou a `ordem.inicio.*`: sem amostra no corpus de 06/12/2026, logo sem prova (o classificador tem a etiqueta).',
+  },
+
+  // — `catalogReply` (saídas `CatalogExit`).
+  'catalogo.local': { kind: 'decide', proof: 'corpus', why: 'Morada e mapa do cadastro (DEC-211).' },
+  'catalogo.expediente': { kind: 'decide', proof: 'corpus', why: 'Horário de funcionamento do cadastro.' },
+  'catalogo.faq_clinica': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'FAQ publicada pela clínica (DEC-210), casada por palavras: sem amostra no corpus (a clínica de teste não publica FAQ), logo sem prova. A etiqueta `faq_clinic` responde o mesmo.',
+  },
+  'catalogo.quem_faz': { kind: 'decide', proof: 'corpus', why: 'Profissionais do serviço (DEC-090).' },
+  'catalogo.faq_oferta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Tem horário para X?» é pedido de agenda e recebia «Sim, fazemos X»: 71 % no corpus de 06/12/2026.',
+  },
+  'catalogo.faq_clarificacao': { kind: 'decide', proof: 'corpus', why: 'Pergunta sobre o serviço com nome reconhecido.' },
+  'catalogo.hora_ambigua': { kind: 'decide', proof: 'contexto', why: 'Desfaz «às 2» quando há horário em aberto.' },
+  'catalogo.recusa_mistura': { kind: 'decide', proof: 'contexto', why: 'Variantes de géneros incompatíveis na mesma visita (DEC-079).' },
+  'catalogo.terceiro': { kind: 'decide', proof: 'contexto', why: 'Marcação para outra pessoa no meio da escolha do serviço (DEC-083).' },
+  'catalogo.varios_servicos': { kind: 'decide', proof: 'contexto', why: 'Vários serviços numa visita (fora deste recorte).' },
+  'catalogo.servico_inexistente': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: '«Não entendi «x»» só para um termo solto (até 3 palavras, sem pergunta) que parece serviço inexistente (ADR-0019 §3.4(2), passo 5). Como saída por defeito para texto não reconhecido era 0 % no corpus de 06/12/2026; o resto vai ao classificador e ao redator.',
+  },
+  'catalogo.historico_indisponivel': { kind: 'decide', proof: 'contexto', why: 'Pedido de repetir um serviço que já não existe.' },
+  'catalogo.catalogo_mudou': { kind: 'decide', proof: 'contexto', why: 'O serviço da conversa mudou no cadastro.' },
+  'catalogo.perguntar_servico': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Só esclarece quando a frase já aponta para um serviço («Seria peeling químico?»); «Qual serviço?» sem serviço reconhecido deixou de ser saída (passo 5). Continua pista: «Gostaria de aggendar peeling» é pedido de agenda.',
+  },
+  'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
+  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
+  'catalogo.perguntar_linha': { kind: 'decide', proof: 'contexto', why: 'Feminino ou masculino quando o serviço tem as duas linhas (DEC-142).' },
+  'catalogo.perguntar_variantes': { kind: 'decide', proof: 'contexto', why: 'Qual variante, quando o preço depende dela (DEC-079).' },
+  'catalogo.escolha_da_lista': {
+    kind: 'decide',
+    proof: 'contexto',
+    why: 'O turno seguinte à lista «Temos:» é só o nome, ou o início único de um nome: «Abrir agenda» com esse serviço (triagem 07/12/2026).',
+  },
+  'catalogo.desambiguar_lista': {
+    kind: 'decide',
+    proof: 'contexto',
+    why: 'O início do nome cabe em dois serviços da lista: pergunta qual, sem escolher.',
+  },
+} as const satisfies Record<string, DecisionPointSpec>
+
+export type DecisionPointId = keyof typeof DECISION_POINTS
+
+/** A regra é só pista? Pontos fora do registo não são pista (o teste do corpus exige que estejam nele). */
+export function isPista(id: string): boolean {
+  return (DECISION_POINTS as Record<string, DecisionPointSpec>)[id]?.kind === 'pista'
+}
+
+/** Causa da pausa por palavras → ponto de decisão (o pedido de pessoa mantém o id `customer_requested`). */
+export function handoffDecisionPoint(cause: import('./human-handoff').HandoffCause): string {
+  return cause === 'pedir_pessoa' ? 'ordem.equipe.customer_requested' : `ordem.equipe.${cause}`
+}

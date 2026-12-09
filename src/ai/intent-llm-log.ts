@@ -23,6 +23,8 @@ export type IntentLlmOutcome =
   | 'catalog_missing'
   /** Fechado → oferta «Falar com a equipe». */
   | 'team'
+  /** Fechado → frase de transparência sobre IA (DEC-115). */
+  | 'transparency'
   /** Fechado sem copy → handoff / teto / pausa. */
   | 'handoff'
   /** Classificador abriu ou falhou → redator. */

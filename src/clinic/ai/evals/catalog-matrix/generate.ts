@@ -11,6 +11,7 @@
  * - com o serviço nomeado, nunca «Qual serviço?» de volta;
  * - sem chamar o modelo (DEC-104: catálogo é frase do backend).
  */
+import { CHAT_BOOKING_OFFER_RE } from '../../outbound-validate'
 import { formatBRL } from '../../../../ai/prompt'
 import { replaceServiceZonesOp, upsertServiceOp } from '../../../config'
 import type { DialogCase, DialogTurn, TurnExpect } from '../dialogs/runner'
@@ -27,12 +28,21 @@ export type MatrixIntent =
   | 'marcar'
   | 'duracao'
   | 'explicacao'
+  /** «Vocês fazem X?» → «e quanto tempo dura?» (sujeito activo, DEC-223). */
+  | 'oferta_duracao'
+  /** Preço e duração na mesma frase. */
+  | 'preco_duracao'
+  /** Preço de uma opção nomeada («Quanto custa a depilação de axila?»); só serviços com opções. */
+  | 'preco_opcao'
+  /** Preço com a linha F/M dita («… depilação feminina?»); só serviços com as duas linhas. */
+  | 'preco_linha'
 
 export type MatrixCase = DialogCase & {
   matrix: { service: string; form: NameForm; said: string; intent: MatrixIntent }
 }
 
-const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i]
+// INV-12 (DEC-202): nenhuma resposta de catálogo convida a ver horários ou marcar no chat.
+const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i, CHAT_BOOKING_OFFER_RE]
 const NOT_ASKED_AGAIN = /Qual serviço/i
 
 function fold(text: string): string {
@@ -98,7 +108,24 @@ function priceExpect(service: MatrixService): RegExp[] {
   return [new RegExp(escapeRe(formatBRL(service.priceCents)))]
 }
 
-function turnsFor(intent: MatrixIntent, nameSaid: string): DialogTurn[] {
+function firstZone(service: MatrixService) {
+  return (service.zones ?? [])[0]
+}
+
+/** Serviço com opções de feminino e de masculino (a linha decide a lista). */
+function hasBothLines(service: MatrixService): boolean {
+  const audiences = new Set((service.zones ?? []).map((zone) => zone.audience))
+  return audiences.has('feminino') && audiences.has('masculino')
+}
+
+/** A intenção faz sentido para este serviço? */
+function appliesTo(intent: MatrixIntent, service: MatrixService): boolean {
+  if (intent === 'preco_opcao') return (service.zones ?? []).length > 0
+  if (intent === 'preco_linha') return hasBothLines(service)
+  return true
+}
+
+function turnsFor(intent: MatrixIntent, nameSaid: string, service: MatrixService): DialogTurn[] {
   switch (intent) {
     case 'preco':
       return [{ role: 'client', text: `Quanto custa ${nameSaid}?` }]
@@ -120,11 +147,22 @@ function turnsFor(intent: MatrixIntent, nameSaid: string): DialogTurn[] {
       return [{ role: 'client', text: `Quanto tempo dura ${nameSaid}?` }]
     case 'explicacao':
       return [{ role: 'client', text: `O que é ${nameSaid}?` }]
+    case 'oferta_duracao':
+      return [
+        { role: 'client', text: `Vocês fazem ${nameSaid}?` },
+        { role: 'client', text: 'e quanto tempo dura?' },
+      ]
+    case 'preco_duracao':
+      return [{ role: 'client', text: `Quanto custa e quanto tempo dura ${nameSaid}?` }]
+    case 'preco_opcao':
+      return [{ role: 'client', text: `Quanto custa ${nameSaid} ${firstZone(service)!.name.toLowerCase()}?` }]
+    case 'preco_linha':
+      return [{ role: 'client', text: `Quanto custa ${nameSaid} feminina?` }]
   }
 }
 
 function expectFor(intent: MatrixIntent, service: MatrixService): TurnExpect[] {
-  const last = intent === 'preco_pendente' || intent === 'oferta_preco' ? 1 : 0
+  const last = intent === 'preco_pendente' || intent === 'oferta_preco' || intent === 'oferta_duracao' ? 1 : 0
   const base: TurnExpect = { turn: last, excludes: [...NEVER, NOT_ASKED_AGAIN] }
   switch (intent) {
     case 'preco':
@@ -136,10 +174,21 @@ function expectFor(intent: MatrixIntent, service: MatrixService): TurnExpect[] {
       ]
     case 'oferta':
       return [base]
-    case 'duracao': {
+    case 'duracao':
+    case 'oferta_duracao': {
       const zones = service.zones ?? []
-      return [{ ...base, matches: zones.length > 0 ? [/min/] : [new RegExp(`${service.durationMinutes}\\s*min`)] }]
+      // Duração nunca responde preço (matriz 05/12/2026: «Quanto tempo dura a depilação?» dava R$).
+      const durationMatch = zones.length > 0 ? /\d+\s*min/ : new RegExp(`${service.durationMinutes}\\s*min`)
+      return [
+        ...(last === 1 ? [{ turn: 0, excludes: NEVER }] : []),
+        { ...base, matches: [durationMatch], excludes: [...(base.excludes ?? []), /R\$/] },
+      ]
     }
+    case 'preco_duracao':
+      return [{ ...base, matches: [...priceExpect(service), /\d+\s*min/] }]
+    case 'preco_opcao':
+    case 'preco_linha':
+      return [{ ...base, matches: [/R\$/] }]
     case 'explicacao':
       // Com explicação no cadastro, é ela que sai (DEC-177); sem ela, a frase de «não tenho o detalhe».
       return [
@@ -201,6 +250,10 @@ export const MATRIX_INTENTS: readonly MatrixIntent[] = [
   'marcar',
   'duracao',
   'explicacao',
+  'oferta_duracao',
+  'preco_duracao',
+  'preco_opcao',
+  'preco_linha',
 ]
 
 export function generateCatalogMatrix(catalog: readonly MatrixService[], prefix: string): MatrixCase[] {
@@ -209,7 +262,8 @@ export function generateCatalogMatrix(catalog: readonly MatrixService[], prefix:
   for (const service of catalog) {
     for (const [form, nameSaid] of nameForms(service, catalog)) {
       for (const intent of MATRIX_INTENTS) {
-        const turns = turnsFor(intent, nameSaid)
+        if (!appliesTo(intent, service)) continue
+        const turns = turnsFor(intent, nameSaid, service)
         cases.push({
           id: `${prefix}·${intent}·${form}·${fold(service.name).replace(/[^a-z0-9]+/g, '-')}`,
           title: `${intent} · «${nameSaid}» → ${service.name}`,

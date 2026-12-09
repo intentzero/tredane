@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Visão geral no celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF9FF}
+a{color:#211339}a:hover{color:#4C259E}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: Roboto, Helvetica, Arial, sans-serif; color: #211339; background: #FBF9FF; overflow: hidden">
+<header style="height: 56px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; background: #211339; color: #FFFFFF">
+<span style="width: 28px; height: 28px; border-radius: 6px; background: #D5FF55; color: #211339; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">T</span>
+<span style="flex: 1; display: flex; flex-direction: column; line-height: 1.2"><strong style="font-size: 15px">Tredane</strong><span style="font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #CBBFE0">Platform Admin</span></span>
+<span style="padding: 3px 8px; border-radius: 6px; background: #FFF7EA; color: #6E4200; font-size: 12px; font-weight: 600">Staging</span>
+<button type="button" aria-label="Ir para clínica…" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+</header>
+<div style="flex: none; display: flex; align-items: center; padding: 0 16px 10px; background: #211339; color: #FFFFFF; font-size: 13px"><span style="flex: 1">Operador Tredane</span><button type="button" style="min-height: 44px; border: 0; background: transparent; color: #FFFFFF; font: inherit; font-size: 13px; text-decoration: underline">Sair</button></div>
+
+<div style="flex: 1; overflow: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px">
+<div>
+<h1 style="margin: 0; font-size: 24px; line-height: 32px">Visão geral</h1>
+<p style="margin: 2px 0 0; font-size: 13px; color: #544364">4 coisas pedem ação · resumo de saúde das 14:20</p>
+</div>
+
+<div style="background: #FDF1F0; border: 1px solid #F1B8B2; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: 15px">Espaço Lume</b><span style="font-size: 12px; font-weight: 600; color: #B42318">Crítico</span></div>
+<div style="font-size: 13px; color: #544364; line-height: 18px">WhatsApp interrompido pela Meta · 7 envio(s) falhado(s)</div>
+<a href="#" style="height: 44px; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Ver saúde</a>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: 15px">Clínica Aurora</b><span style="font-size: 12px; font-weight: 600; color: #1F7A4D">Suporte aprovado</span></div>
+<div style="font-size: 13px; color: #544364; line-height: 18px">Suporte aprovado · por Ana Souza, 13:52</div>
+<a href="#" style="height: 44px; border-radius: 8px; background: #D5FF55; border: 1px solid #211339; color: #211339; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Entrar</a>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: 15px">Studio Vila Nova</b><span style="font-size: 12px; font-weight: 600; color: #4C259E">Sessão ativa · restam 18 min</span></div>
+<div aria-hidden="true" style="height: 4px; border-radius: 999px; background: #EDE4FF"><div style="width: 40%; height: 4px; border-radius: 999px; background: #5C32C9"></div></div>
+<a href="#" style="font-size: 14px; font-weight: 600; color: #4C259E">Abrir</a>
+</div>
+
+<a href="#" style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; box-sizing: border-box">
+<span style="flex: 1; font-size: 14px">Ver a saúde de todas as clínicas</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"></path></svg>
+</a>
+</div>
+
+<nav aria-label="Platform Admin" style="height: 64px; flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #DFD5EF; font-size: 12px">
+<a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #4C259E; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>Visão geral</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #544364; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M10 6h4M10 10h4M10 14h4"></path></svg>Clínicas</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #544364; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle></svg>Suporte</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #544364; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>Saúde</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #544364; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.5 7.5 20 9 13.6 4 10l6.1-1.2Z"></path></svg>Qualidade IA</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

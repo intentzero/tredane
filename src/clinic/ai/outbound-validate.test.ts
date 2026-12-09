@@ -50,12 +50,39 @@ const AGENDA: AiAgendaFacts = {
 describe('#414 validateClientOutbound', () => {
   it('aceita frase determinística limpa', () => {
     expect(
-      validateClientOutbound('R$ 180,00, 60 min. Quer que eu veja horários?', {
+      validateClientOutbound('R$ 180,00, 60 min.', {
         source: 'phrase',
         context: ctx(),
         agendaFacts: AGENDA,
       }),
     ).toEqual({ ok: true })
+  })
+
+  it.each([
+    'R$ 180,00, 60 min. Quer que eu veja horários?',
+    'Fica R$ 180,00. Quer ver horários?',
+    'O valor é R$ 180,00. Posso te mostrar horários?',
+    'Temos:\nMassagem\nPara agendar, é só pedir aqui.',
+    'Deixei seu pedido para a equipe e, se quiser, sigo te ajudando com horários.',
+    'A equipe explica no atendimento. Posso ajudar a marcar um horário?',
+    'Nesse horário já não tenho vaga. Quer que eu veja outro dia?',
+    'Ótimo! Quer agendar?',
+  ])('INV-12 (DEC-202): recusa convite a marcar no chat «%s»', (text) => {
+    for (const source of ['phrase', 'llm'] as const) {
+      expect(validateClientOutbound(text, { source, requireSingleQuestion: false })).toMatchObject({
+        ok: false,
+        reason: 'offers_chat_booking',
+      })
+    }
+  })
+
+  it.each([
+    'É Limpeza de pele que você quer agendar?',
+    'Para agendar Massagem, toque em «Abrir agenda» e escolha o dia e a hora.',
+    'Os horários livres aparecem na agenda: toque em «Abrir agenda».',
+    'Posso ajudar com informações dos nossos serviços. O que você precisa?',
+  ])('INV-12 deixa passar «%s»', (text) => {
+    expect(validateClientOutbound(text, { source: 'phrase', requireSingleQuestion: false }).ok).toBe(true)
   })
 
   it('rejeita jargão INV-05', () => {

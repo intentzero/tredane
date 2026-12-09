@@ -266,38 +266,142 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
   })
 
   describe('PA-01 visão geral', () => {
-    it('contadores por estado, clínicas que precisam de atenção com os sinais, e links', async () => {
+    it('fila «Precisa de ação» por gravidade, clínicas por estado com filtro e links', async () => {
       mount(seed())
       const user = userEvent.setup()
       const { container } = await open('/admin')
-      const table = await screen.findByRole('table')
-      const stat = (label: string) => screen.getByText(label, { selector: '.admin-stat span' }).previousElementSibling!.textContent
-      expect(stat('Clínicas ativas')).toBe('4')
-      expect(stat('Em configuração')).toBe('1')
-      expect(stat('Suspensas')).toBe('1')
-      const rows = within(table).getAllByRole('row').slice(1)
-      expect(rows.map((r) => r.textContent)).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('WhatsApp interrompido pela Meta'),
-          expect.stringContaining('Envios com estado incerto (5)'),
-          expect.stringContaining('4 job(s) de IA falhado(s) na última hora'),
-        ]),
-      )
-      expect(rows).toHaveLength(3)
-      expect(within(table).queryByText('Bem Estar Centro')).toBeNull()
-      expect(within(table).queryByText('Pele Nova')).toBeNull()
-      expect(screen.getByText('Nenhum pedido em aberto.')).toBeTruthy()
+      const queue = (await screen.findByRole('heading', { name: 'Precisa de ação' })).closest('section')!
+      const items = within(queue).getAllByRole('listitem')
+      // Crítico primeiro; depois a clínica sem owner; depois as em atenção, por nome. Suspensa e sem resposta ficam fora.
+      expect(items.map((i) => within(i).getAllByRole('link')[0]!.textContent)).toEqual([
+        'Espaço Lume',
+        'Clínica Jardim Sul',
+        'Clínica Aurora',
+        'Studio Vila Nova',
+      ])
+      expect(items[0]!.textContent).toContain('WhatsApp interrompido pela Meta')
+      expect(items[1]!.textContent).toContain('Clínica sem owner ativa')
+      expect(items[2]!.textContent).toContain('4 job(s) de IA falhado(s) na última hora')
+      expect(items[3]!.textContent).toContain('Envios com estado incerto (5)')
+      expect(within(queue).queryByText('Bem Estar Centro')).toBeNull()
+      expect(within(queue).queryByText('Pele Nova')).toBeNull()
+      expect(screen.getByText(/4 coisas pedem ação/)).toBeTruthy()
+
+      // Filtro por tipo: só saúde.
+      await user.click(within(queue).getByRole('button', { name: 'Saúde 3' }))
+      expect(within(queue).getAllByRole('listitem')).toHaveLength(3)
+      await user.click(within(queue).getByRole('button', { name: 'Suporte 0' }))
+      expect(within(queue).getByText('Nada deste tipo pede ação agora.')).toBeTruthy()
+
+      const states = (await screen.findByRole('heading', { name: 'Clínicas' })).closest('section')!
+      const count = (label: string) => within(states).getByText(label).nextElementSibling!.textContent
+      expect(count('Ativa')).toBe('4')
+      expect(count('Em configuração')).toBe('1')
+      expect(count('Suspensa')).toBe('1')
       expect(screen.getByText('Ainda não há atividade registada.')).toBeTruthy()
       await checkA11y(container)
-      await user.click(screen.getByRole('link', { name: 'Ver a saúde de todas as clínicas' }))
-      expect(window.location.pathname).toBe('/admin/saude')
+
+      await user.click(within(states).getByRole('link', { name: /Suspensa/ }))
+      expect(window.location.pathname).toBe('/admin/clinicas')
+      expect(window.location.search).toBe('?estado=suspended')
+      expect(await screen.findByRole('button', { name: 'Suspensas 1', pressed: true })).toBeTruthy()
     })
 
-    it('sem sinais de problema diz isso em vez de uma tabela vazia', async () => {
+    it('a ação de um item crítico leva à aba Saúde da clínica', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await user.click(await screen.findByRole('link', { name: 'Ver saúde · Espaço Lume' }))
+      expect(window.location.pathname).toBe('/admin/clinicas/lume/saude')
+    })
+
+    it('sem nada a fazer diz isso em vez de uma lista vazia', async () => {
       mount([clinic({ tenantId: 'a', name: 'Só Normal' })])
       await open('/admin')
-      expect(await screen.findByText(/Nenhuma clínica ativa com sinais de problema/)).toBeTruthy()
+      expect(await screen.findByText(/Nada pede ação agora/)).toBeTruthy()
       expect(screen.queryByRole('table')).toBeNull()
+    })
+  })
+
+  describe('saúde na lista (PA-02) e no detalhe (PA-04), revisto 09/12/2026', () => {
+    it('a lista mostra a saúde, põe quem tem problemas primeiro e filtra «Com problemas»', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      const { container } = await open('/admin/clinicas')
+      const table = await screen.findByRole('table')
+      await waitFor(() => expect(within(rowOf(table, 'Espaço Lume')).getByText('Crítico')).toBeTruthy())
+      const names = () => within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('link')[0]!.textContent)
+      expect(names().slice(0, 3)).toEqual(['Espaço Lume', 'Clínica Aurora', 'Studio Vila Nova'])
+      expect(within(rowOf(table, 'Espaço Lume')).getByText('WhatsApp interrompido pela Meta')).toBeTruthy()
+      expect(within(rowOf(table, 'Studio Vila Nova')).getByText('Atenção')).toBeTruthy()
+      expect(screen.getByText(/3 com problemas de saúde/)).toBeTruthy()
+      await checkA11y(container)
+
+      await user.click(screen.getByRole('button', { name: 'Com problemas 3' }))
+      expect(within(screen.getByRole('table')).getAllByRole('row').slice(1)).toHaveLength(3)
+      expect(window.location.search).toBe('?estado=problems')
+    })
+
+    it('a busca também encontra pelo id', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin/clinicas')
+      await user.type(await screen.findByRole('searchbox', { name: 'Buscar por nome ou id' }), 'vila')
+      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]!.textContent).toContain('Studio Vila Nova')
+    })
+
+    it('o detalhe mostra o alerta de saúde em todas as abas e um ponto na aba Saúde', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin/clinicas/lume/membros')
+      const alert = await screen.findByText(/WhatsApp interrompido pela Meta/)
+      expect(alert.closest('[role="status"]')!.textContent).toContain('Crítico')
+      expect(screen.getByText('Saúde: crítico')).toBeTruthy()
+      const tabs = screen.getByRole('navigation', { name: 'Seções da clínica' })
+      const tab = within(tabs).getByRole('link', { name: /Saúde/ })
+      expect(within(tab).getByRole('img', { name: 'com alerta' })).toBeTruthy()
+      await user.click(screen.getByRole('link', { name: 'Ver na aba Saúde' }))
+      expect(window.location.pathname).toBe('/admin/clinicas/lume/saude')
+      expect(screen.queryByRole('link', { name: 'Ver na aba Saúde' })).toBeNull()
+    })
+
+    it('clínica sem problemas não mostra alerta nem ponto', async () => {
+      mount([clinic({ tenantId: 'a', name: 'Só Normal' })])
+      await open('/admin/clinicas/a')
+      expect(await screen.findByRole('heading', { level: 1, name: 'Só Normal' })).toBeTruthy()
+      const tabs = screen.getByRole('navigation', { name: 'Seções da clínica' })
+      await waitFor(() => expect(within(tabs).getByRole('link', { name: 'Saúde' })).toBeTruthy())
+      expect(screen.queryByRole('img', { name: 'com alerta' })).toBeNull()
+      expect(screen.queryByText('Ver na aba Saúde')).toBeNull()
+    })
+  })
+
+  describe('ir para clínica (⌘K)', () => {
+    it('Ctrl+K abre a busca; Enter abre a primeira clínica encontrada', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await screen.findByRole('heading', { name: 'Precisa de ação' })
+      await user.keyboard('{Control>}k{/Control}')
+      const dialog = await screen.findByRole('dialog', { name: 'Ir para clínica' })
+      const input = within(dialog).getByRole('searchbox', { name: 'Nome ou id da clínica' })
+      await within(dialog).findByText('Espaço Lume')
+      await user.type(input, 'aurora{Enter}')
+      expect(window.location.pathname).toBe('/admin/clinicas/aurora')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ir para clínica' })).toBeNull())
+    })
+
+    it('sem resultado diz isso', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await user.click(await screen.findByRole('button', { name: /Ir para clínica/ }))
+      const dialog = await screen.findByRole('dialog', { name: 'Ir para clínica' })
+      await within(dialog).findByText('Espaço Lume')
+      await user.type(within(dialog).getByRole('searchbox'), 'zzz')
+      expect(within(dialog).getByText('Nenhuma clínica com esse nome ou id.')).toBeTruthy()
     })
   })
 

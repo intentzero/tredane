@@ -52,7 +52,9 @@ describe('DEC-090 regras de copy no prompt', () => {
     const afterExemplos = system.split('\nExemplos:\n')[1] ?? ''
     expect(afterExemplos.length).toBeGreaterThan(0)
     expect(afterExemplos).not.toMatch(/\b\d{1,2}:\d{2}\b/)
-    expect(afterExemplos).toMatch(/Já verifico os horários/)
+    // DEC-202: disponibilidade leva ao «Abrir agenda»; nenhum exemplo convida a ver horários no chat.
+    expect(afterExemplos).toMatch(/Abrir agenda/)
+    expect(afterExemplos).not.toMatch(/Já verifico os horários|Quer que eu veja/)
   })
 
   it('sistema: preço só se perguntar/final; sem buffer; sem sala; não reperguntar linha', () => {

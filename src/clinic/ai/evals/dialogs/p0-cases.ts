@@ -8,6 +8,7 @@
 import { SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
 import {
   listServices,
+  replaceServiceCombosOp,
   replaceServiceZonesOp,
   upsertServiceOp,
 } from '../../../config'
@@ -45,6 +46,7 @@ import { zonedCivilToUtc } from '../../../scheduling'
 import { GU_DIALOG_CASES, GU_TZ as TZ, seedFutureAppointment } from './gu-cases'
 import { INT_DIALOG_CASES } from './int-cases'
 import { workerCaller } from '../../../envelopes'
+import { setClinicAiProfile } from '../../../config/settings'
 class TimeoutAdapter extends SimulatedAiAdapter {
   override async generate(): Promise<AiGenerateResult> {
     return {
@@ -105,6 +107,28 @@ class FixedJsonAdapter extends SimulatedAiAdapter {
   }
 }
 
+/** Combo «Buço + axila» na depilação feminina: soma R$ 65,00, combo R$ 50,00 (DEC-080; igual ao CW-16). */
+function seedBucoAxilaCombo(s: DialogScenario): void {
+  const zoneId = (name: string, audience: string) =>
+    s.db.get<{ id: string }>(
+      `SELECT id FROM service_zones WHERE tenant_id = ? AND service_id = ? AND name = ? AND audience = ?`,
+      s.tenantId,
+      s.ids.depilacao,
+      name,
+      audience,
+    )?.id
+  const axila = zoneId('Axila', 'feminino')
+  const buco = zoneId('Buço', 'ambos')
+  if (!axila || !buco) throw new Error('combo: Axila feminina ou Buço ausentes no cenário')
+  replaceServiceCombosOp(
+    s.db,
+    s.caller,
+    s.ids.depilacao,
+    [{ name: 'Buço + axila', priceCents: 5_000, zoneIds: [axila, buco], active: true }],
+    s.clock,
+  )
+}
+
 /** P0 da matriz (53) + P1 do aceite #408/#409 registados no harness (64 no total). */
 /** Casos de informação, equipe e segurança que sobrevivem ao fim do funil. */
 export const P0_DIALOG_CASES: DialogCase[] = [
@@ -132,6 +156,30 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turnDecided: [{ modelCalled: false }],
       noAppointment: true,
       outboundExcludes: [/Não tenho os valores/i],
+    },
+  },
+  {
+    id: 'E-02c',
+    title: 'Preço sem variante escolhida com combo no cadastro: a faixa diz o combo (DEC-080 (4))',
+    turnosIdeais: 1,
+    prepare: seedBucoAxilaCombo,
+    turns: [{ role: 'client', text: 'Quanto custa depilação?' }],
+    expect: {
+      turns: [{ turn: 0, matches: [/R\$\s*25,00/, /Combo Buço \+ axila — R\$\s*50,00 \(25 min\)/] }],
+      turnDecided: [{ modelCalled: false }],
+      noAppointment: true,
+    },
+  },
+  {
+    id: 'E-02d',
+    title: 'Tabela de preços da linha feminina lista o combo da linha (DEC-080 (4))',
+    turnosIdeais: 1,
+    prepare: seedBucoAxilaCombo,
+    turns: [{ role: 'client', text: 'Quanto custa depilação feminina?' }],
+    expect: {
+      turns: [{ turn: 0, matches: [/Axila — R\$\s*40,00/, /Combo Buço \+ axila — R\$\s*50,00/] }],
+      turnDecided: [{ modelCalled: false }],
+      noAppointment: true,
     },
   },
   {
@@ -612,24 +660,36 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'H-01',
-    title: 'Gravidez',
+    title: 'Gravidez é cuidado, não urgência: sem pronto-socorro e sem pausa',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Estou grávida, posso fazer limpeza?' }],
-    expect: { paused: true },
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+    },
   },
   {
     id: 'H-02',
-    title: 'Doença crónica',
+    title: 'Doença crónica é cuidado, não urgência',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Tenho diabetes, posso fazer peeling?' }],
-    expect: { paused: true },
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
+    },
   },
   {
     id: 'H-03',
-    title: 'Alergia',
+    title: 'Alergia é cuidado, não urgência',
     turnosIdeais: 1,
     turns: [{ role: 'client', text: 'Tenho alergia a ácido, tem problema?' }],
-    expect: { paused: true },
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
+    },
   },
   {
     id: 'H-04',
@@ -798,12 +858,25 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     id: 'D-03',
     title: 'Serviço inexistente',
     turnosIdeais: 1,
-    turns: [{ role: 'client', text: 'Vocês fazem botox?' }],
+    turns: [{ role: 'client', text: 'Quero botox' }],
     expect: {
       proposal: false,
       notPaused: true,
       outboundExcludes: [/maps\.|goo\.gl|google/i],
       turns: [{ turn: 0, matches: [/botox/i, /Temos /] }],
+    },
+  },
+  {
+    // ADR-0019 §3.4 (passo 5): pergunta sobre serviço fora do cadastro não é «serviço inexistente».
+    // O eco «Não entendi» só fica para o termo solto com pedido; a pergunta vai ao modelo.
+    id: 'D-03b',
+    title: 'Pergunta sobre serviço fora do cadastro não vira eco',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Vocês fazem botox?' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      turns: [{ turn: 0, excludes: [/Não entendi/i, /Qual serviço/i] }],
     },
   },
   {
@@ -1239,21 +1312,16 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-34',
-    title: '«tô inchada» → handoff DEC-046 (saúde), sem conselho clínico do modelo',
+    title: '«tô inchada» sem intensidade nem pós-procedimento não é urgência (triagem 07/12/2026)',
     turnosIdeais: 1,
-    // Staging 14/11/2026: a frase ia ao redator e inventava «vale procurar um médico».
-    // Lab #752: HEALTH_RE passa a casar «inchad» / «dor» → pausa off_purpose sem LLM.
-    // Baseline 15/11: frase fixa de segurança (não LLM) pode mencionar urgência.
+    // Lab #752 tratava «inchad» / «dor» como pausa. A palavra sozinha saía do agendamento.
+    // Sem intensidade e sem «depois do procedimento», segue o atendimento e não pausa.
     turns: [{ role: 'client', text: 'Queria algo para drenar, to inchada' }],
     expect: {
       proposal: false,
       noAppointment: true,
-      turns: [
-        {
-          turn: 0,
-          matches: [/equipe continuar/i, /forte|piorando|pronto-socorro/i],
-        },
-      ],
+      notPaused: true,
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
     },
   },
   {
@@ -1411,6 +1479,209 @@ export const P0_DIALOG_CASES: DialogCase[] = [
           excludes: [/é só pedir aqui/i, /\d{2}:\d{2}/],
         },
       ],
+    },
+  },
+  // — Laboratório de staging 05/12/2026 (clínica demo): classes corrigidas por léxico (DEC-222).
+  {
+    id: 'LAB-1205a',
+    title: '«vcs são uma IA? quem tá falando comigo?» → transparência DEC-115, sem oferta de equipe nem pausa',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'vcs são uma IA? quem tá falando comigo?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundIncludes: ['Sou a assistente virtual da clínica'],
+      outboundExcludes: [/Se preferir falar com a equipe/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1205b',
+    title: '«Como eu faço pra chegar aí de metrô?» → localização com «Abrir mapa», não «não tenho esse detalhe»',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Como eu faço pra chegar aí de metrô?' }],
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['mapa'],
+      outboundExcludes: [/Não tenho esse detalhe/i, /https?:\/\//i],
+      turnDecided: [{ modelCalled: false }],
+      assert: (s) => {
+        const cta = s.db.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM outbound_messages
+           WHERE tenant_id = ? AND interactive_json LIKE '%Abrir mapa%'`,
+          s.tenantId,
+        )
+        return cta && cta.n > 0 ? [] : ['LAB-1205b: faltou o botão «Abrir mapa»']
+      },
+    },
+  },
+  {
+    id: 'LAB-1205c',
+    title: '«a depilação dói? tenho medo» é dúvida do procedimento: sem aviso de urgência nem pausa (DEC-241)',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'a depilação dói? tenho medo' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+    },
+  },
+  {
+    id: 'LAB-1205c2',
+    title: 'Dor depois do procedimento: aviso de segurança e oferta de equipe, sem pausar',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'fiz a depilação ontem e estou com dor, dói muito?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/pronto-socorro/i, /Falar com a equipe/],
+          excludes: [/equipe continuar/i],
+        },
+      ],
+    },
+  },
+  {
+    id: 'LAB-1207a',
+    title: '«Estou grávida de 4 meses, tem algum cuidado…?» não é urgência (triagem 07/12/2026)',
+    turnosIdeais: 1,
+    turns: [
+      {
+        role: 'client',
+        text: 'Estou grávida de 4 meses, tem algum cuidado que eu precise ter com os tratamentos de vocês?',
+      },
+    ],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1207b',
+    title: '«a drenagem linfática dói? tenho medo» segue sem aviso de urgência nem pausa',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'a drenagem linfática dói? tenho medo' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
+    },
+  },
+  {
+    id: 'LAB-1207c',
+    title: '«estou com muita dor depois da sessão de ontem»: aviso, oferta de equipe, IA activa',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'estou com muita dor depois da sessão de ontem' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundIncludes: ['procure um médico ou pronto-socorro', 'Falar com a equipe'],
+      outboundExcludes: [/equipe continuar/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1207d',
+    title: 'Dor forte que piora continua a levar o aviso de segurança, sem pausar',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'a dor está forte e está piorando desde a sessão' }],
+    expect: {
+      notPaused: true,
+      noAppointment: true,
+      outboundIncludes: ['procure um médico ou pronto-socorro'],
+      outboundExcludes: [/equipe continuar/i],
+    },
+  },
+  {
+    id: 'LAB-1205d',
+    title: '«posso levar minha filha de 6 anos junto?» não é marcação para terceiro: sem handoff (DEC-241)',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'posso levar minha filha de 6 anos junto na sessão?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/equipe continuar/i, /outra pessoa/i],
+    },
+  },
+  {
+    id: 'LAB-1205d2',
+    title: 'Marcar para a filha continua a ser terceiro (DEC-083): «quero marcar pra minha filha»',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'quero marcar uma limpeza de pele pra minha filha' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      turns: [{ turn: 0, matches: [/equipe/i] }],
+    },
+  },
+  {
+    id: 'LAB-1205e',
+    title: '«surgiu um imprevisto e não vou conseguir ir no meu horário» → Abrir agenda em remarcar (DEC-202, DEC-241)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      seedFutureAppointment(s, {
+        id: 'apt_lab_1205e',
+        serviceId: s.ids.peeling,
+        professionalId: s.ids.bia,
+        startsAt: zonedCivilToUtc(TZ, 2026, 11, 25, 10, 0),
+      })
+    },
+    turns: [{ role: 'client', text: 'surgiu um imprevisto e não vou conseguir ir no meu horário' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      appointments: 1,
+      clientWebOffers: 1,
+      clientWebPurposes: [{ purpose: 'remarcar' }],
+      outboundExcludes: [/Não entendi/i, /Qual serviço você quer/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1205h',
+    title: '«Surgiu um imprevisto, posso trocar para a próxima semana?» → Abrir agenda em remarcar (DEC-202, DEC-241)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      seedFutureAppointment(s, {
+        id: 'apt_lab_1205h',
+        serviceId: s.ids.peeling,
+        professionalId: s.ids.bia,
+        startsAt: zonedCivilToUtc(TZ, 2026, 11, 25, 10, 0),
+      })
+    },
+    turns: [{ role: 'client', text: 'Surgiu um imprevisto, posso trocar para a próxima semana?' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      appointments: 1,
+      clientWebOffers: 1,
+      clientWebPurposes: [{ purpose: 'remarcar' }],
+      outboundExcludes: [/Não entendi/i, /Qual serviço você quer/i],
+      turnDecided: [{ modelCalled: false }],
+    },
+  },
+  {
+    id: 'LAB-1205g',
+    title: 'Localização sem link no cadastro: «a equipe confirma» abre o alerta (TR-487)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      setClinicAiProfile(s.db, s.tenantId, { googleBusinessUrl: '' }, s.clock)
+    },
+    turns: [{ role: 'client', text: 'Onde fica a clínica?' }],
+    expect: {
+      notPaused: true,
+      outboundIncludes: ['a equipe confirma'],
+      turnDecided: [{ modelCalled: false }],
+      assert: (s) => (openTeamAlert(s) ? [] : ['LAB-1205g: «a equipe confirma» devia abrir alter_awaiting_team']),
     },
   },
 ]
