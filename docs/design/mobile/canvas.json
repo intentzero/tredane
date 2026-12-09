@@ -888,6 +888,24 @@
       "h": 844,
       "title": "M-100 Início: clínica a configurar (Confirmado)",
       "radius": 32
+    },
+    "AssistenteAvaliacoes.dc.html": {
+      "x": 470,
+      "y": 25208,
+      "w": 390,
+      "h": 844,
+      "title": "M-105 Assistente: Avaliações das clientes (Proposto; DEC-252)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AssistenteAvaliacoesPoucas.dc.html": {
+      "x": 940,
+      "y": 25208,
+      "w": 390,
+      "h": 844,
+      "title": "M-106 Assistente: Avaliações, poucas respostas (Proposto; DEC-252)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
