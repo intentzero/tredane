@@ -56,6 +56,7 @@ describe('#414 dialogue acts', () => {
       ['informar_quem_faz', { pessoas: 'Gi e Ana' }],
       ['informar_explicacao', { explicação: 'A limpeza remove impurezas da pele.' }],
       ['informar_oferta_explicacao', { serviço: 'Limpeza de pele', explicação: 'Remove impurezas da pele.' }],
+      ['informar_servico_inferido', { serviço: 'Limpeza de pele', explicação: 'Remove impurezas da pele.' }],
       ['esclarecer', {}],
       // Leva 2 (Proposta): funil de marcação.
       ['perguntar_variantes', { serviço: 'Depilação', tipo: 'zonas', lista: 'Axila, Pernas', hora: '10:00' }],

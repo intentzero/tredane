@@ -93,6 +93,7 @@ export const CLASSIFIER_SYSTEM = [
   '«Vocês são uma IA?», «é um robô?», «quem tá falando comigo?» são ia, não team.',
   '«Não vou conseguir ir no meu horário», «tive um imprevisto, não posso comparecer» são remarcar.',
   'Serviço (só quando vier uma lista numerada de serviços da clínica): se a mensagem fala de um procedimento que é um serviço da lista, mesmo com outro nome (nome comercial, popular ou abreviado), devolva o número desse serviço em servico. Se não há lista, se a mensagem não fala de um procedimento, ou se nenhum serviço da lista é esse mesmo procedimento, devolva nenhum. Não escolha um serviço só parecido ou da mesma área: tem de ser o mesmo procedimento.',
+  'O nome da família («depilação», «peeling», «massagem», «preenchimento», «laser») não basta. Se a mensagem diz uma técnica, aparelho ou indicação que o nome do serviço da lista não diz, ou que diz outra coisa, devolva nenhum. Exemplo: pede depilação com linha e a lista só tem depilação a laser → nenhum. Só escolha quando o que ela pede é o que o nome do serviço descreve, mesmo dito com outras palavras.',
 ].join('\n')
 
 export const CLASSIFY_TOOL = {

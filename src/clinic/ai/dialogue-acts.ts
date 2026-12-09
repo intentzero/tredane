@@ -33,6 +33,7 @@ export type DialogueActId =
   | 'informar_quem_faz'
   | 'informar_explicacao'
   | 'informar_oferta_explicacao'
+  | 'informar_servico_inferido'
   | 'esclarecer'
   | 'perguntar_servico'
   | 'confirmar_servico'
@@ -130,6 +131,13 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
   informar_oferta_explicacao: [
     'Sim, fazemos {serviço}. {explicação}',
     'Fazemos {serviço}, sim. {explicação}',
+  ],
+  // DEC-246(3) (Proposto, 09/12/2026): o serviço veio do classificador, não das palavras da cliente.
+  // Diz o que o cadastro tem, sem «sim» ao termo dela: se o classificador errou a técnica, a cliente
+  // vê o nome e corrige; o «sim» afirmaria o que ela pediu.
+  informar_servico_inferido: [
+    'Aqui temos {serviço}. {explicação}',
+    'No nosso cadastro está {serviço}. {explicação}',
   ],
   esclarecer: [
     'Pode me dizer de outro jeito, ou prefere falar com a equipe?',

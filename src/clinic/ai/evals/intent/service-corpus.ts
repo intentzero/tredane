@@ -66,6 +66,17 @@ export const SERVICE_CORPUS: readonly ServiceSample[] = [
   { catalog: 'pequeno', text: 'Vocês fazem botox?', expected: null },
   { catalog: 'pequeno', text: 'quanto custa o preenchimento labial?', expected: null },
   { catalog: 'pequeno', text: 'fazem drenagem linfática?', expected: null },
+  // Mesma família, técnica ou aparelho diferente (laboratório 09/12/2026: «peeling de diamante» →
+  // Peeling químico). O nome da família não faz ser o mesmo procedimento.
+  { catalog: 'demo', text: 'vocês fazem peeling de cristal?', expected: null },
+  { catalog: 'demo', text: 'fazem drenagem modeladora?', expected: null },
+  { catalog: 'demo', text: 'quanto custa o laser de CO2?', expected: null },
+  { catalog: 'demo', text: 'fazem preenchimento de olheiras?', expected: null },
+  { catalog: 'pequeno', text: 'quanto custa a depilação com cera?', expected: null },
+  { catalog: 'pequeno', text: 'tem massagem com pedras quentes?', expected: null },
+  // Controlo: a técnica do pedido é a do cadastro, dita de outra forma.
+  { catalog: 'pequeno', text: 'quanto custa a depilação com laser?', expected: 'Depilação a laser' },
+  { catalog: 'demo', text: 'fazem preenchimento labial com ácido hialurônico?', expected: 'Preenchimento labial' },
   // Sem procedimento nenhum.
   { catalog: 'demo', text: 'Tem estacionamento?', expected: null },
   { catalog: 'demo', text: 'quanto custa?', expected: null },

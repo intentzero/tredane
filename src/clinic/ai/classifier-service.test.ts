@@ -154,7 +154,7 @@ describe('DEC-246: o classificador escolhe o serviço numa lista fechada', () =>
       expect(index).toBeGreaterThanOrEqual(0)
       const r = await s.apply('price', index)
       expect(r.status).toBe('applied')
-      expect(s.outbound().join('\n')).toMatch(/1\.200/)
+      expect(s.outbound().join('\n')).toMatch(/(?:Aqui temos|No nosso cadastro está) toxina botulínica \(3 regiões\)\.[^\n]*1\.200/i)
       const card = listUnmatchedTermSuggestions(s.db, s.tenantId)
       expect(card.map((c) => [c.term.toLowerCase(), c.suggestedServiceId])).toContainEqual(['botox', s.toxina.id])
       // Só a owner grava: o sinónimo não foi acrescentado ao serviço.
@@ -164,12 +164,14 @@ describe('DEC-246: o classificador escolhe o serviço numa lista fechada', () =>
     }
   })
 
-  it('oferta: «Vocês fazem botox?» diz sim e o nome do cadastro antes da explicação', async () => {
+  it('oferta: «Vocês fazem botox?» diz o nome do cadastro e a explicação, sem «sim»', async () => {
     const s = await setup('Vocês fazem botox?')
     try {
       const index = choiceIndexOf(s.job!.snapshotJson, s.toxina.id)
       await s.apply('faq_catalog', index)
-      expect(s.outbound().join('\n')).toMatch(/(?:Sim, fazemos|Fazemos) toxina botulínica \(3 regiões\).*glabela/is)
+      const out = s.outbound().join('\n')
+      expect(out).toMatch(/(?:Aqui temos|No nosso cadastro está) toxina botulínica \(3 regiões\).*glabela/is)
+      expect(out).not.toMatch(/\bSim\b/)
     } finally {
       s.close()
     }

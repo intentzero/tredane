@@ -1073,10 +1073,14 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
         const opts = { subjectServiceId: boot.toxina.id }
         for (const q of OFFER) {
           const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, { ...opts, forceFaqCatalog: true })
-          expect(reply, q).toMatch(/^(?:Sim, fazemos|Fazemos) toxina botulínica \(3 regiões\)/i)
+          // Serviço inferido: diz o que o cadastro tem, sem «sim» ao termo da cliente.
+          expect(reply, q).toMatch(/^(?:Aqui temos|No nosso cadastro está) toxina botulínica \(3 regiões\)/i)
+          expect(reply, q).not.toMatch(/\bsim\b/i)
         }
         for (const q of PRICE) {
-          expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, opts), q).toMatch(/1\.200/)
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, opts)
+          expect(reply, q).toMatch(/1\.200/)
+          expect(reply, q).toMatch(/toxina botulínica/i)
         }
       } finally {
         boot.close()

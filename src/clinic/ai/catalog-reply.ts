@@ -79,6 +79,7 @@ import { isOpeningDayAsk } from './opening-day-ask'
 import { servicesNamedInText } from '../../clientweb/route-intent'
 import {
   handleFaqCatalog,
+  inferredServiceLine as inferredServiceText,
   isCatalogClarificationAsk,
   isCatalogOfferAsk,
 } from './faq-clarification'
@@ -655,6 +656,7 @@ export function catalogReply(
             : heldLineNow,
       mode: faqMode,
       force: forceFaq,
+      inferred: classifierSubject != null,
     })
     const faqExit: CatalogExit = faqMode === 'offer' ? 'faq_oferta' : 'faq_clarificacao'
     if (faq.handled && !(!forceFaq && defers(faqExit))) {
@@ -822,7 +824,13 @@ export function catalogReply(
     // comercial («botox») e o classificador, com a lista dos serviços, pode reconhecê-lo.
     const exitId: CatalogExit = subject.kind === 'none' ? 'preco_sem_servico' : 'preco_duracao'
     if (defers(exitId)) return null
-    const answer = answerCatalogInfo(ask!, subject, cnv)
+    const raw = answerCatalogInfo(ask!, subject, cnv)
+    // DEC-246(3): com o serviço escolhido pelo classificador, a resposta diz o nome do cadastro
+    // antes do valor — a cliente não o escreveu, e só o nome lhe mostra se é o que pediu.
+    const answer =
+      classifierSubject && raw.text
+        ? { ...raw, text: inferredServiceText(cnv, classifierSubject.name, raw.text) }
+        : raw
     if (!opts.conversationId || !answer.text) return exit(exitId, answer.text)
     if (answer.pending) {
       setCatalogPendingAsk(
