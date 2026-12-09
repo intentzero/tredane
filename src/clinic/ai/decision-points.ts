@@ -149,6 +149,11 @@ export const DECISION_POINTS = {
   },
   'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
   'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
+  'catalogo.preco_sem_servico': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Preço ou duração sem serviço reconhecido pelo léxico → «Qual serviço?». Pista (DEC-246): o nome pode ser popular ou comercial e o classificador, com a lista fechada dos serviços, pode reconhecê-lo; sem classificador, sai a mesma pergunta.',
+  },
   'catalogo.perguntar_linha': { kind: 'decide', proof: 'contexto', why: 'Feminino ou masculino quando o serviço tem as duas linhas (DEC-142).' },
   'catalogo.perguntar_variantes': { kind: 'decide', proof: 'contexto', why: 'Qual variante, quando o preço depende dela (DEC-079).' },
   'catalogo.escolha_da_lista': {

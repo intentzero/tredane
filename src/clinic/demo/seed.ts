@@ -78,11 +78,13 @@ type ServiceSpec = {
   pro: ProKey
   room: RoomKey
   explanation: string
+  /** Sinónimos gravados como se a owner tivesse aceite a sugestão (DEC-246(1)). */
+  synonyms?: string[]
 }
 
 const SERVICES: readonly ServiceSpec[] = [
   { key: 'avaliacao', name: 'Avaliação estética', minutes: 30, buffer: 0, priceCents: 0, pro: 'luiza', room: 'sala1', explanation: 'Conversa inicial para entender seus objetivos e indicar o melhor tratamento.' },
-  { key: 'toxina', name: 'Toxina botulínica (3 regiões)', minutes: 30, buffer: 15, priceCents: 120_000, pro: 'luiza', room: 'sala1', explanation: 'Testa, glabela e pés de galinha. Retorno em 15 dias incluso.' },
+  { key: 'toxina', name: 'Toxina botulínica (3 regiões)', minutes: 30, buffer: 15, priceCents: 120_000, pro: 'luiza', room: 'sala1', explanation: 'Testa, glabela e pés de galinha. Retorno em 15 dias incluso.', synonyms: ['botox', 'botulina'] },
   { key: 'labial', name: 'Preenchimento labial', minutes: 45, buffer: 15, priceCents: 150_000, pro: 'luiza', room: 'sala1', explanation: 'Ácido hialurônico, 1 ml. Inclui anestesia tópica.' },
   { key: 'limpeza', name: 'Limpeza de pele profunda', minutes: 60, buffer: 15, priceCents: 18_000, pro: 'conceicao', room: 'sala2', explanation: 'Higienização, esfoliação, extração e máscara calmante.' },
   { key: 'peeling', name: 'Peeling químico', minutes: 45, buffer: 15, priceCents: 35_000, pro: 'conceicao', room: 'sala2', explanation: 'Renovação da pele para manchas e textura.' },
@@ -325,6 +327,7 @@ export function seedDemoClinicOp(
               bufferMinutes: s.buffer,
               priceCents: s.priceCents,
               clientExplanation: s.explanation,
+              ...(s.synonyms ? { synonyms: s.synonyms } : {}),
               active: true,
               professionalIds: [pros.get(s.pro)!.id],
               roomRequirement: { mode: 'rooms', resourceIds: [rooms.get(s.room)!.id] },

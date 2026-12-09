@@ -61,6 +61,8 @@ type UnmatchedTermSql = {
   status: UnmatchedTermStatus
   first_seen_at: number
   last_seen_at: number
+  /** DEC-246(4): serviço que o classificador ligou ao termo (pré-seleção), ou null. */
+  suggested_service_id?: string | null
 }
 
 function words(folded: string): string[] {
@@ -87,10 +89,15 @@ function contentWords(folded: string): string[] {
 export function shouldSurfaceUnmatchedTerm(
   term: string,
   services: readonly ServiceRow[],
+  opts: { suggestedServiceId?: string | null } = {},
 ): boolean {
   const folded = foldSynonym(term)
   const content = contentWords(folded)
   if (content.length === 0) return false
+  // DEC-246(4): o classificador já ligou o termo a um serviço ativo (afinidade de B).
+  if (opts.suggestedServiceId && services.some((s) => s.active && s.id === opts.suggestedServiceId)) {
+    return true
+  }
   if (probableServiceFor(term, services) !== null) return true
   // Um só token de conteúdo ≥5: candidato a nome popular (ex. botox, sobrancelha).
   if (content.length === 1 && content[0]!.length >= 5) return true
@@ -108,6 +115,7 @@ export function recordUnmatchedTerm(
   tenantId: string,
   rawTerm: string | null | undefined,
   clock: Clock,
+  opts: { suggestedServiceId?: string | null } = {},
 ): void {
   if (!rawTerm) return
   const term = cleanTerm(rawTerm)
@@ -115,14 +123,19 @@ export function recordUnmatchedTerm(
   const folded = foldSynonym(term)
   if (listCatalogNameClaims(db, tenantId).some((c) => c.folded === folded)) return
   const services = listServices(db, tenantId)
-  if (!shouldSurfaceUnmatchedTerm(term, services)) return
+  if (!shouldSurfaceUnmatchedTerm(term, services, opts)) return
+  const suggested =
+    opts.suggestedServiceId && services.some((s) => s.active && s.id === opts.suggestedServiceId)
+      ? opts.suggestedServiceId
+      : null
   const now = clock.nowMs()
   db.run(
-    `INSERT INTO unmatched_terms (tenant_id, id, term, term_folded, hits, status, first_seen_at, last_seen_at)
-     VALUES (?, ?, ?, ?, 1, 'aberto', ?, ?)
+    `INSERT INTO unmatched_terms (tenant_id, id, term, term_folded, hits, status, first_seen_at, last_seen_at, suggested_service_id)
+     VALUES (?, ?, ?, ?, 1, 'aberto', ?, ?, ?)
      ON CONFLICT(tenant_id, term_folded) DO UPDATE SET
        hits = hits + 1,
        last_seen_at = excluded.last_seen_at,
+       suggested_service_id = COALESCE(excluded.suggested_service_id, suggested_service_id),
        status = CASE WHEN status = 'gravado' THEN 'aberto' ELSE status END`,
     tenantId,
     newId('umt'),
@@ -130,6 +143,7 @@ export function recordUnmatchedTerm(
     folded,
     now,
     now,
+    suggested,
   )
 }
 
@@ -186,7 +200,7 @@ export function listUnmatchedTermSuggestions(
   clock?: Clock,
 ): UnmatchedTermSuggestion[] {
   const rows = db.all<UnmatchedTermSql>(
-    `SELECT id, term, term_folded, hits, status, first_seen_at, last_seen_at
+    `SELECT id, term, term_folded, hits, status, first_seen_at, last_seen_at, suggested_service_id
        FROM unmatched_terms
       WHERE tenant_id = ? AND status = 'aberto'
       ORDER BY hits DESC, last_seen_at DESC, id
@@ -199,7 +213,12 @@ export function listUnmatchedTermSuggestions(
   const out: UnmatchedTermSuggestion[] = []
   for (const row of rows) {
     if (claims.has(row.term_folded)) continue
-    if (!shouldSurfaceUnmatchedTerm(row.term, services)) {
+    const stored =
+      row.suggested_service_id &&
+      services.some((service) => service.active && service.id === row.suggested_service_id)
+        ? row.suggested_service_id
+        : null
+    if (!shouldSurfaceUnmatchedTerm(row.term, services, { suggestedServiceId: stored })) {
       // A+B: auto-Descartar fillers/stopwords e atrito sem cara de nome popular.
       if (clock) {
         db.run(
@@ -220,7 +239,7 @@ export function listUnmatchedTermSuggestions(
       hits: row.hits,
       firstSeenAt: row.first_seen_at,
       lastSeenAt: row.last_seen_at,
-      suggestedServiceId: probableServiceFor(row.term, services),
+      suggestedServiceId: stored ?? probableServiceFor(row.term, services),
     })
     if (out.length >= UNMATCHED_TERM_LIST_LIMIT) break
   }
