@@ -84,6 +84,15 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 - **Fluxo:** PA-07 → período e clínica (ou todas) → métricas de conversa e relatório sombra H1 → lista de amostras marcadas para revisão (ver Q-PA-01).
 - **Requisitos:** REQ-110.
 
+### JRN-26 — Ler as avaliações das clientes
+
+- **Estado:** **Confirmado** (DEC-252, Paulo, 09/12/2026); mock PA-21 **Proposto**.
+- **Objetivo:** encontrar o que torna a página web da cliente difícil, em todas as clínicas, para melhorar a plataforma.
+- **Fluxo:** menu **Avaliações** → clínica ou todas e período (7, 30 ou 90 dias) → números, por propósito e por versão da página → comentários filtrados por resposta ou pesquisados no texto → opcional: Exportar CSV.
+- **Dados:** cópia no D1 central, sem nome nem telefone da cliente; o texto do comentário sai aos 90 dias. Não abre sessão de suporte nem lê o DO da clínica.
+- **Erros e estados:** sem respostas no filtro, «Nenhuma resposta neste período»; erro de leitura com «Tentar de novo» (PA-13).
+- **Requisitos:** REQ-123.
+
 ## 5. Requisitos
 
 | ID | Prioridade | Comportamento e aceite |
@@ -95,12 +104,13 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 | REQ-108 | MVP interno | Saúde por clínica e global, só com contagens e estados: outbox, envios incertos, jobs LLM, schema, WhatsApp real (substitui o stub de `src/platform/integration-status.ts`). **Aceite:** AC-85. |
 | REQ-109 | MVP interno | Visão geral com clínicas por estado, alertas de `evaluateOpsSignals` e suporte pendente/ativo. **Revisto (DEC-247):** tudo o que pede ação numa só fila «Precisa de ação», por gravidade (saúde crítica, suporte aprovado, sessão ativa, pedido à espera da owner, clínica ativa sem owner, saúde em atenção), com uma ação por linha. **Aceite:** AC-85. |
 | REQ-110 | MVP interno | Qualidade da IA com métricas agregadas e relatório sombra, pelas mesmas funções que o Review MCP usa, sem duplicar cálculo. **Aceite:** AC-86. |
+| REQ-123 | MVP interno | Avaliações das clientes (DEC-252): tela PA-21 só para superadmin, lida da cópia no D1 central (`GET /api/platform/client-feedback` e `.../summary`), com filtro por clínica e período, contagens por resposta, por propósito e por versão da página, e comentários paginados com filtro por resposta e pesquisa; Exportar CSV; abrir e exportar ficam na auditoria. A mesma função serve `list_client_feedback` no Review MCP. Nunca mostra nome nem telefone; o texto some aos 90 dias. **Aceite:** AC-107. |
 
 Toda rota nova fica sob `/api/platform/*` com `requireSuperadmin()` e é somente leitura, exceto as já existentes.
 
 ## 6. Telas
 
-Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/admin/) com previews 1440×900, índice em [screens.md](../design/screens.md#platform-admin-desktop-1440900-confirmado); IDs PA-xx, área TEL-13 na ux-ui. Navegação lateral fixa no desktop: Visão geral · Clínicas · Suporte · Saúde · Qualidade IA; no celular as cinco áreas ficam numa barra em baixo (PA-20). O menu mostra o ambiente fora de produção e «Ir para clínica» (⌘K / Ctrl+K), que procura por nome ou id (DEC-247).
+Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/admin/) com previews 1440×900, índice em [screens.md](../design/screens.md#platform-admin-desktop-1440900-confirmado); IDs PA-xx, área TEL-13 na ux-ui. Navegação lateral fixa no desktop: Visão geral · Clínicas · Suporte · Saúde · Qualidade IA · Avaliações (DEC-252; PA-21 **Proposto**); no celular as cinco áreas ficam numa barra em baixo (PA-20). O menu mostra o ambiente fora de produção e «Ir para clínica» (⌘K / Ctrl+K), que procura por nome ou id (DEC-247).
 
 | ID | Tela | Endpoints existentes | Lacuna de backend |
 | --- | --- | --- | --- |
@@ -112,6 +122,7 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 | PA-05 | Suporte | `GET /api/platform/support`, `GET .../tenants/:id/support`, `POST /api/platform/support-requests` | **Pedir e listar: PR #854 (#831).** **Entrar, abrir, encerrar e cancelar pedido: #853 PR 5.** Em cada linha: «Entrar» (pedido aprovado; confirma, ativa, troca o código pelo cookie e abre a Clinic App em modo só de leitura), «Cancelar pedido» (pendente ou aprovado), «Abrir» e «Encerrar» (sessão ativa). As rotas dependem do interruptor `SUPPORT_SESSIONS_ENABLED` (desligado em produção até a lista de verificação do ADR-0017) |
 | PA-06 | Saúde global | `GET /api/platform/health` (resumo gravado pelo cron, DEC-193); `GET .../tenants/:id/health`; `POST .../health/refresh` | — (implementado em #833/PR #851) |
 | PA-07, PA-12 | Qualidade IA e amostra aberta | `GET /api/platform/quality/{metrics,shadow,samples,samples/:id}` — as mesmas funções do Review MCP (DEC-159) | — (implementado em #834) |
+| PA-21 | Avaliações das clientes (DEC-252, mock **Proposto**) | — | Tabela central no D1 com cópia de cada resposta e limpeza do texto aos 90 dias por cron; `GET /api/platform/client-feedback` (+ `summary`, `export.csv`); tool `list_client_feedback` no Review MCP; evento de auditoria ao abrir e ao exportar |
 | PA-08 a PA-11 | Abas Membros, Saúde, Suporte e Auditoria do detalhe | ver 6.1 | ver 6.1 |
 
 Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão expirada; PA-04 e PA-06 também «clínica sem resposta». **Desenhados em PA-13 a PA-19 (#835, Confirmados, Paulo 17/11/2026)**: estados transversais, página não encontrada, diálogos de suspender/reativar, excluir, pedir suporte e substituir owner, e a clínica em configuração.
