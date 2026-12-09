@@ -33,6 +33,8 @@ export type PushPayloadKind =
   | 'needs_person'
   | 'needs_person_escalate'
   | 'appointment_confirmed'
+  /** «Enviar aviso de teste» do ecrã Avisos — só ao próprio aparelho (DEC-248(1)). */
+  | 'test'
 
 /** Payload mostrado ao utilizador — sem corpo de mensagem WhatsApp nem telefone. */
 export type NewConversationPushPayload = {

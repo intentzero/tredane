@@ -19,17 +19,21 @@ vi.mock('../routes', async () => {
   }
 })
 
-const getExistingPushSubscription = vi.fn()
+// DEC-248(1): o sino lê o estado reconciliado (servidor + permissão + subscrição).
+const getDevicePushState = vi.fn()
+vi.mock('../pushHealth', () => ({
+  getDevicePushState: (...a: unknown[]) => getDevicePushState(...a),
+}))
 vi.mock('../pwa', () => ({
-  getExistingPushSubscription: (...a: unknown[]) => getExistingPushSubscription(...a),
   PUSH_SUBSCRIPTION_CHANGED_EVENT: 'tredane:push-subscription-changed',
 }))
+vi.mock('../auth/AuthContext', () => ({ useAuthSession: () => ({ api: {} }) }))
 
 import { ShellActions } from './ShellActions'
 
 describe('ShellActions', () => {
   beforeEach(() => {
-    getExistingPushSubscription.mockReset().mockResolvedValue(null)
+    getDevicePushState.mockReset().mockResolvedValue('off')
   })
 
   afterEach(() => {
@@ -62,7 +66,7 @@ describe('ShellActions', () => {
   })
 
   it('mostra BellOff vermelho quando não há subscrição push', async () => {
-    getExistingPushSubscription.mockResolvedValue(null)
+    getDevicePushState.mockResolvedValue('off')
     const { container } = render(
       <ShellActions className="panel-nav-actions" tenantId="clinic-a" />,
     )
@@ -74,7 +78,7 @@ describe('ShellActions', () => {
   })
 
   it('mostra Bell verde quando há subscrição push', async () => {
-    getExistingPushSubscription.mockResolvedValue({ endpoint: 'https://push.example/x' })
+    getDevicePushState.mockResolvedValue('active')
     const { container } = render(
       <ShellActions className="panel-nav-actions" tenantId="clinic-a" />,
     )
@@ -87,15 +91,39 @@ describe('ShellActions', () => {
   })
 
   it('atualiza o sino quando a subscrição muda', async () => {
-    getExistingPushSubscription.mockResolvedValue(null)
+    getDevicePushState.mockResolvedValue('off')
     render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
     await screen.findByRole('button', { name: 'Avisos desligados — abrir Avisos' })
 
-    getExistingPushSubscription.mockResolvedValue({ endpoint: 'https://push.example/y' })
+    getDevicePushState.mockResolvedValue('active')
     window.dispatchEvent(new Event('tredane:push-subscription-changed'))
 
     expect(
       await screen.findByRole('button', { name: 'Avisos ligados — abrir Avisos' }),
     ).toBeTruthy()
+  })
+
+  it('subscrição local sem push real no servidor fica desligado, não verde', async () => {
+    getDevicePushState.mockResolvedValue('server_unavailable')
+    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
+    expect(
+      await screen.findByRole('button', { name: 'Avisos desligados — abrir Avisos' }),
+    ).toBeTruthy()
+  })
+
+  it('falha ao verificar fica indeterminado', async () => {
+    getDevicePushState.mockResolvedValue('error')
+    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
+    await waitFor(() => expect(getDevicePushState).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Avisos no celular' })).toBeTruthy()
+  })
+
+  it('mudança de subscrição força nova verificação', async () => {
+    render(<ShellActions className="panel-nav-actions" tenantId="clinic-a" />)
+    await screen.findByRole('button', { name: 'Avisos desligados — abrir Avisos' })
+    window.dispatchEvent(new Event('tredane:push-subscription-changed'))
+    await waitFor(() =>
+      expect(getDevicePushState).toHaveBeenLastCalledWith({}, 'clinic-a', { force: true }),
+    )
   })
 })

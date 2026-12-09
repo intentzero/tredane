@@ -1,11 +1,10 @@
 import { Bell, BellOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
+import { useAuthSession } from '../auth/AuthContext'
 import { AccountControl } from '../auth/ClerkBridge'
-import {
-  getExistingPushSubscription,
-  PUSH_SUBSCRIPTION_CHANGED_EVENT,
-} from '../pwa'
+import { PUSH_SUBSCRIPTION_CHANGED_EVENT } from '../pwa'
+import { getDevicePushState } from '../pushHealth'
 import { navigatePanel } from '../routes'
 
 type Props = {
@@ -16,28 +15,37 @@ type Props = {
   accountPlacement?: 'bottom end' | 'top' | 'top start' | 'top end'
 }
 
-/** null = a carregar / indeterminado; true = push activo; false = sem subscrição. */
+/** null = a carregar / indeterminado; true = push entregável; false = não chega aviso. */
 type PushActive = boolean | null
 
-function useDevicePushActive(): PushActive {
+/**
+ * DEC-248(1): o sino mostra se o aviso chega mesmo (servidor com push real,
+ * permissão, subscrição conhecida pelo servidor), não só se há subscrição local.
+ */
+function useDevicePushActive(tenantId: string): PushActive {
+  const { api } = useAuthSession()
   const [active, setActive] = useState<PushActive>(null)
 
   useEffect(() => {
+    if (!api) return
     let cancelled = false
-    const refresh = () => {
-      void getExistingPushSubscription().then((sub) => {
-        if (!cancelled) setActive(Boolean(sub))
+    const refresh = (force: boolean) => {
+      void getDevicePushState(api, tenantId, { force }).then((state) => {
+        if (cancelled) return
+        setActive(state === 'active' ? true : state === 'error' ? null : false)
       })
     }
-    refresh()
-    window.addEventListener(PUSH_SUBSCRIPTION_CHANGED_EVENT, refresh)
-    window.addEventListener('focus', refresh)
+    const onChange = () => refresh(true)
+    const onFocus = () => refresh(false)
+    refresh(false)
+    window.addEventListener(PUSH_SUBSCRIPTION_CHANGED_EVENT, onChange)
+    window.addEventListener('focus', onFocus)
     return () => {
       cancelled = true
-      window.removeEventListener(PUSH_SUBSCRIPTION_CHANGED_EVENT, refresh)
-      window.removeEventListener('focus', refresh)
+      window.removeEventListener(PUSH_SUBSCRIPTION_CHANGED_EVENT, onChange)
+      window.removeEventListener('focus', onFocus)
     }
-  }, [])
+  }, [api, tenantId])
 
   return active
 }
@@ -52,7 +60,7 @@ function useDevicePushActive(): PushActive {
  * indeterminado = Bell + text-primary. O clique continua a abrir Avisos.
  */
 export function ShellActions({ tenantId, className, accountPlacement }: Props) {
-  const pushActive = useDevicePushActive()
+  const pushActive = useDevicePushActive(tenantId)
 
   const avisosClass =
     pushActive === true
