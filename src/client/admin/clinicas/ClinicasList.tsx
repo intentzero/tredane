@@ -6,15 +6,38 @@ import {
   CHANNEL_LABEL,
   CHANNEL_TONE,
   FILTERS,
+  SITUATION_LABEL,
+  SITUATION_TONE,
   STATE_LABEL,
   STATE_TONE,
   foldText,
+  hasHealthProblem,
+  healthReasons,
   formatDate,
   tenantDisplayState,
   type StateFilter,
 } from '../format'
 import { clinicaHref, navigateAdmin } from '../routes'
 import { EmptyState } from '../../panel/states/StatusScreens'
+import { useHealthOverview } from '../saude/useHealthOverview'
+import type { ClinicHealth } from '../api'
+
+/** «Com problemas» junta crítico e atenção das clínicas ativas (PA-02 revisto, 09/12/2026). */
+type ListFilter = StateFilter | 'problems'
+
+const LIST_FILTERS: ReadonlyArray<{ id: ListFilter; label: string }> = [
+  FILTERS[0]!,
+  { id: 'problems', label: 'Com problemas' },
+  ...FILTERS.slice(1),
+]
+
+/** O filtro vem do endereço (`?estado=`) para os atalhos da visão geral e para partilhar a vista. */
+function filterFromUrl(): ListFilter {
+  const v = new URLSearchParams(window.location.search).get('estado')
+  return LIST_FILTERS.some((f) => f.id === v) ? (v as ListFilter) : 'all'
+}
+
+const SEVERITY: Record<string, number> = { critical: 0, attention: 1 }
 
 type Load = { phase: 'loading' } | { phase: 'error' } | { phase: 'ready'; rows: AdminTenantRow[] }
 
@@ -23,7 +46,18 @@ export function ClinicasList() {
   const [load, setLoad] = useState<Load>({ phase: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<StateFilter>('all')
+  const [filter, setFilterState] = useState<ListFilter>(filterFromUrl)
+  const { load: healthLoad } = useHealthOverview()
+  const health = useMemo(() => {
+    const m = new Map<string, ClinicHealth>()
+    if (healthLoad.phase === 'ready') for (const c of healthLoad.overview.clinics) m.set(c.tenantId, c)
+    return m
+  }, [healthLoad])
+  const setFilter = (f: ListFilter) => {
+    setFilterState(f)
+    const url = f === 'all' ? '/admin/clinicas' : `/admin/clinicas?estado=${f}`
+    window.history.replaceState(window.history.state, '', url)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,25 +75,37 @@ export function ClinicasList() {
 
   const rows = load.phase === 'ready' ? load.rows : []
   const counts = useMemo(() => {
-    const c: Record<StateFilter, number> = {
+    const c: Record<ListFilter, number> = {
       all: rows.length,
+      problems: 0,
       active: 0,
       onboarding: 0,
       suspended: 0,
       pending_deletion: 0,
     }
-    for (const r of rows) c[tenantDisplayState(r)] += 1
+    for (const r of rows) {
+      c[tenantDisplayState(r)] += 1
+      if (hasHealthProblem(health.get(r.id))) c.problems += 1
+    }
     return c
-  }, [rows])
+  }, [rows, health])
 
   const visible = useMemo(() => {
     const needle = foldText(query)
-    return rows.filter(
-      (r) =>
-        (filter === 'all' || tenantDisplayState(r) === filter) &&
-        (!needle || foldText(r.name).includes(needle)),
-    )
-  }, [rows, filter, query])
+    const rank = (r: AdminTenantRow) => {
+      const h = health.get(r.id)
+      return hasHealthProblem(h) ? SEVERITY[h!.situation]! : 2
+    }
+    return rows
+      .filter(
+        (r) =>
+          (filter === 'all' ||
+            (filter === 'problems' ? hasHealthProblem(health.get(r.id)) : tenantDisplayState(r) === filter)) &&
+          (!needle || foldText(r.name).includes(needle) || r.id.toLowerCase().includes(needle)),
+      )
+      // Quem tem problemas primeiro; depois por nome.
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'pt-BR'))
+  }, [rows, filter, query, health])
 
   if (load.phase === 'loading') return <AdminLoading label="Carregando as clínicas…" />
   if (load.phase === 'error') {
@@ -70,7 +116,7 @@ export function ClinicasList() {
     <>
       <PageHeader
         title="Clínicas"
-        sub={`${rows.length} ${rows.length === 1 ? 'clínica' : 'clínicas'}`}
+        sub={`${rows.length} ${rows.length === 1 ? 'clínica' : 'clínicas'}${counts.problems ? ` · ${counts.problems} com problemas de saúde` : ''}`}
         actions={
           <a
             className="admin-btn admin-btn--primary"
@@ -94,21 +140,22 @@ export function ClinicasList() {
         <>
           <div className="admin-toolbar">
             <label className="admin-search">
-              <span className="admin-visually-hidden">Buscar por nome</span>
+              <span className="admin-visually-hidden">Buscar por nome ou id</span>
               <input
                 type="search"
-                placeholder="Buscar por nome"
+                placeholder="Buscar por nome ou id"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <div className="admin-seg" role="group" aria-label="Estado">
-              {FILTERS.map((f) => (
+            <div className="admin-chips" role="group" aria-label="Estado">
+              {LIST_FILTERS.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   aria-pressed={filter === f.id}
                   onClick={() => setFilter(f.id)}
+                  className={f.id === 'problems' ? 'admin-chip--bad' : undefined}
                 >
                   {f.label} {counts[f.id]}
                 </button>
@@ -128,6 +175,7 @@ export function ClinicasList() {
                     <tr>
                       <th scope="col">Clínica</th>
                       <th scope="col">Estado</th>
+                      <th scope="col">Saúde</th>
                       <th scope="col">WhatsApp</th>
                       <th scope="col" className="admin-num">Owners</th>
                       <th scope="col" className="admin-num">Membros</th>
@@ -138,6 +186,8 @@ export function ClinicasList() {
                     {visible.map((r) => {
                       const state = tenantDisplayState(r)
                       const href = clinicaHref(r.id)
+                      const h = health.get(r.id)
+                      const reason = h && hasHealthProblem(h) ? healthReasons(h)[0] : undefined
                       return (
                         <tr key={r.id}>
                           <th scope="row">
@@ -153,6 +203,16 @@ export function ClinicasList() {
                             </a>
                           </th>
                           <td><Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill></td>
+                          <td>
+                            {h ? (
+                              <>
+                                <Pill tone={SITUATION_TONE[h.situation]}>{SITUATION_LABEL[h.situation]}</Pill>
+                                {reason ? <span className="admin-muted admin-block">{reason}</span> : null}
+                              </>
+                            ) : (
+                              <span className="admin-muted">—</span>
+                            )}
+                          </td>
                           <td>
                             <Pill tone={CHANNEL_TONE[r.whatsapp.status]}>
                               {CHANNEL_LABEL[r.whatsapp.status]}

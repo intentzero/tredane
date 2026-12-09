@@ -262,25 +262,25 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
               })),
             ).priceCents ?? 0
           const reais = (sum / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-          return `A ${s.name} (${named.map((z) => z.name).join(', ')}) fica ${reais}. Quer que eu veja horários disponíveis?`
+          return `A ${s.name} (${named.map((z) => z.name).join(', ')}) fica ${reais}.`
         }
         if (s.priceCents == null) {
-          return `Sobre ${s.name}, a equipe vai confirmar o valor certinho com você. Posso anotar o melhor horário para retorno?`
+          return `Sobre ${s.name}, a equipe vai confirmar o valor certinho com você.`
         }
         const reais = (s.priceCents / 100).toLocaleString('pt-BR', {
           style: 'currency',
           currency: 'BRL',
         })
-        return `A ${s.name} está cadastrada por ${reais}. Quer que eu veja horários disponíveis?`
+        return `A ${s.name} está cadastrada por ${reais}.`
       }
       if (s.clientExplanation && /\b(como|explica|procedimento|o\s+que)/i.test(last)) {
-        return `${s.clientExplanation} Quer agendar uma avaliação?`
+        return s.clientExplanation
       }
       if (
         (!s.clientExplanation || s.clientExplanation.trim() === '') &&
         /\b(como|explica|procedimento|o\s+que)/i.test(last)
       ) {
-        return `Sobre ${s.name}, a equipe explica os detalhes com você no atendimento. Posso ajudar a marcar um horário?`
+        return `Sobre ${s.name}, a equipe explica os detalhes com você no atendimento.`
       }
     }
 
@@ -291,8 +291,8 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
       input.context.hasClinicOutbound === true ||
       input.context.messages.some((m) => m.direction === 'outbound')
     if (alreadySpoke) {
-      return 'Posso ajudar com informações dos nossos serviços ou a encontrar um horário. O que prefere?'
+      return 'Posso ajudar com informações dos nossos serviços. O que você precisa?'
     }
-    return `Olá${input.context.contactFirstName ? ` ${input.context.contactFirstName}` : ''}! Posso ajudar com informações dos nossos serviços ou a encontrar um horário. O que prefere?`
+    return `Olá${input.context.contactFirstName ? ` ${input.context.contactFirstName}` : ''}! Posso ajudar com informações dos nossos serviços. O que você precisa?`
   }
 }

@@ -157,3 +157,4 @@ export function textHasEveryWord(text: string, words: readonly string[], opts?: 
     return hay.some((said) => sameWord(said, w, opts))
   })
 }
+

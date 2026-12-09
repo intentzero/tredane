@@ -35,6 +35,28 @@ export function resolvePushMode(env?: {
   return 'synthetic'
 }
 
+/**
+ * O servidor consegue mesmo entregar push? (DEC-248(1))
+ * `synthetic` só é aceitável fora dos ambientes publicados: em staging ou
+ * produção, sem `live` + chaves, o painel tem de dizer que os avisos não estão
+ * configurados, em vez de aceitar uma subscrição que nunca recebe nada.
+ */
+export function isPushDeliverable(env?: {
+  ENVIRONMENT?: string
+  PUSH_MODE?: string
+  VAPID_PUBLIC_KEY?: string
+  VAPID_PRIVATE_KEY?: string
+} | null): boolean {
+  const deployed = env?.ENVIRONMENT === 'staging' || env?.ENVIRONMENT === 'production'
+  let mode: PushMode
+  try {
+    mode = resolveVapidConfig(env).mode
+  } catch {
+    return false
+  }
+  return mode === 'live' || !deployed
+}
+
 export function resolveVapidConfig(env?: {
   ENVIRONMENT?: string
   PUSH_MODE?: string

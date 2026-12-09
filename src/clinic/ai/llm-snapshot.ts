@@ -9,6 +9,25 @@ import { buildAiContextPayload } from './context'
 import { getBookingFrame } from './schedule-session'
 import type { AiAssistDeps } from './types'
 import type { TurnContext } from './turn-context'
+import type { PauseCandidate } from './human-handoff'
+import { servicesCitedInText, type RouteServiceHint } from '../../clientweb/route-intent'
+
+/** DEC-246: serviço oferecido ao classificador; o id fica no job, ao modelo só vai o nome. */
+export type ServiceChoice = { id: string; name: string }
+
+/**
+ * Serviços ativos a oferecer ao classificador: só quando o léxico não reconheceu nenhum serviço
+ * nem variante no texto (o léxico ganha sempre; DEC-246(2)).
+ */
+export function serviceChoicesFor(
+  services: readonly RouteServiceHint[],
+  question: string,
+): ServiceChoice[] {
+  const active = services.filter((service) => service.active)
+  if (active.length === 0) return []
+  if (servicesCitedInText(active, question).length > 0) return []
+  return active.map((service) => ({ id: service.id, name: service.name }))
+}
 
 export type RedactSnapshot = {
   purpose: 'redact'
@@ -26,9 +45,22 @@ export type RedactSnapshot = {
    * `classify` continua true; o consumer ignora o early-return de intent fechado.
    */
   classifyShadow?: boolean
+  /**
+   * ADR-0019 §3.2: pausa que as palavras sugeriram e só a etiqueta `humano` confirma. Sem este
+   * campo o classificador nunca pausa; com ele, a falha do classificador pausa (falha segura).
+   */
+  pauseCandidate?: PauseCandidate
+  /**
+   * DEC-246(2): serviços ativos oferecidos ao classificador, na ordem enviada. O resultado traz a
+   * posição; o DO traduz para o id e volta a validar que o serviço está ativo.
+   */
+  serviceChoices?: ServiceChoice[]
 }
 
-/** Etiqueta de intenção do classificador LLM; nunca escolhe serviço nem hora, nunca redige. */
+/**
+ * Etiqueta de intenção do classificador LLM; nunca escolhe hora, nunca redige. O serviço só como
+ * posição numa lista fechada (DEC-246), validada no DO.
+ */
 export type IntentModelResult = {
   label:
     | 'agendar'
@@ -37,11 +69,15 @@ export type IntentModelResult = {
     | 'misto'
     | 'price'
     | 'team'
+    | 'ia'
     | 'faq_catalog'
     | 'faq_clinic'
+    | 'humano'
     | 'nenhum'
   raw: string
   confidence: number
+  /** DEC-246: posição em `RedactSnapshot.serviceChoices`, ou null. */
+  serviceIndex?: number | null
   model: string | null
   inputTokens: number | null
   outputTokens: number | null
@@ -83,8 +119,13 @@ export async function buildRedactSnapshot(
     computedFacts?: string
     classify?: boolean
     classifyShadow?: boolean
+    pauseCandidate?: PauseCandidate
   },
 ): Promise<RedactSnapshot> {
+  const serviceChoices =
+    input.classify && input.turn
+      ? serviceChoicesFor(input.turn.catalog.services as readonly RouteServiceHint[], input.question)
+      : []
   const contextInspection = await buildAiContextPayload(db, caller.tenantId, input.conversationId, {
     clock,
     clinicName: deps.clinicName ?? null,
@@ -103,5 +144,7 @@ export async function buildRedactSnapshot(
     ...(input.computedFacts ? { computedFacts: input.computedFacts } : {}),
     ...(input.classify ? { classify: true } : {}),
     ...(input.classifyShadow ? { classifyShadow: true } : {}),
+    ...(input.pauseCandidate ? { pauseCandidate: input.pauseCandidate } : {}),
+    ...(serviceChoices.length > 0 ? { serviceChoices } : {}),
   }
 }

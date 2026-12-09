@@ -491,7 +491,7 @@ describe('Platform Admin — suporte (#831)', () => {
   })
 
   describe('PA-01 visão geral', () => {
-    it('mostra os pedidos em aberto com estado e prazo, e aponta para o suporte', async () => {
+    it('põe os pedidos em aberto na fila «Precisa de ação» com a ação certa', async () => {
       const server = mount(seed())
       // Visão geral também lê a saúde: responde vazio.
       const real = globalThis.fetch
@@ -502,11 +502,13 @@ describe('Platform Admin — suporte (#831)', () => {
         return real(input, init)
       }))
       await open('/admin')
-      const card = await screen.findByRole('heading', { name: 'Suporte' })
+      const card = await screen.findByRole('heading', { name: 'Precisa de ação' })
       const section = card.closest('section')!
-      expect(within(section).getByText('Aguarda owner')).toBeTruthy()
-      expect(within(section).getByText('Ativa')).toBeTruthy()
-      expect(within(section).getByRole('link', { name: 'Abrir suporte' })).toBeTruthy()
+      expect(await within(section).findByText(/Pedido de suporte aguarda a owner/)).toBeTruthy()
+      expect(within(section).getByText(/Sessão de suporte ativa/)).toBeTruthy()
+      expect(within(section).getAllByRole('link', { name: /^Abrir suporte · / }).length).toBeGreaterThan(0)
+      // Sessão ativa: a ação é a mesma da tela Suporte (Abrir e Encerrar), com confirmação.
+      expect(within(section).getAllByRole('button', { name: 'Abrir · Studio Vila Nova' }).length).toBeGreaterThan(0)
       expect(server.requests.some((r) => r.url === '/api/platform/support')).toBe(true)
     })
   })

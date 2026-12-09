@@ -265,6 +265,10 @@
       "vars": {
         "ENVIRONMENT": "production",
         "AUTH_MODE": "clerk",
+        // DEC-248(1) / #1106: Web Push real. Exige secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY e
+        // VAPID_SUBJECT (wrangler secret put --env production) ANTES do deploy; sem eles o painel
+        // diz «avisos não configurados» e a fila regista queue.push_*_failed.
+        "PUSH_MODE": "live",
         // Publishable key é pública por desenho (instância Clerk de produção). Paulo, 18/11/2026.
         "CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsudHJlZGFuZS5jb20k",
         "CLERK_AUTHORIZED_PARTIES": "https://app.tredane.com",

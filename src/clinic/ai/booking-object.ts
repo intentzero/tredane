@@ -11,7 +11,7 @@ import { variantChoiceLabel } from '../config/zones'
 import { hasSchedulingAvailabilityIntent, isCatalogInfoAsk } from './booking-intent-text'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import { SERVICE_PICK_BODY, SERVICE_PICK_LIST_MIN } from './catalog-list'
-import { FAMILY_VOCATIVE_RE, THIRD_PARTY_RE } from './nlu/sensitive'
+import { isThirdPartyBooking } from './nlu/sensitive'
 import { CATALOG_MISS_STOP } from '../config/option-match-stop'
 import { textCitesSynonym } from '../config/synonyms'
 import { claimsWholeCatalog } from './schedule-choice'
@@ -79,7 +79,6 @@ export type BookingSessionHint = {
   variantIds: string[] | null
 }
 
-const THIRD_PARTY = THIRD_PARTY_RE
 
 const LAST_TIME = /\b(igual\s+(a|à)\s+ultima\s+vez|como\s+da\s+outra\s+vez|o\s+mesmo\s+de\s+sempre)\b/i
 
@@ -110,12 +109,6 @@ function skinGuidanceReply(service: ServiceRow, conversationId: string): string 
   const ask = sayAct('perguntar_servico', conversationId, {}, SERVICE_PICK_BODY)
   return `Pra pele assim, a ${avaliacao} é gratuita e ajuda a indicar o melhor tratamento.\n${ask}`
 }
-
-/** Léxico popular → radical do nome no catálogo (baseline S9a idosa / toxina). */
-const POPULAR_SERVICE_NAME_PARTS: ReadonlyArray<{ tokens: readonly string[]; inName: string }> = [
-  { tokens: ['ruga', 'rugas', 'testa', 'botox', 'botulina', 'galinha', 'glabela'], inName: 'toxina' },
-  { tokens: ['ruga', 'rugas', 'testa', 'botox', 'botulina', 'galinha', 'glabela'], inName: 'botul' },
-]
 
 /**
  * «Vocês fazem botox?» / «Tem peeling?» — pergunta curta de oferta.
@@ -555,7 +548,7 @@ export function resolveBookingObject(input: {
     return noneResult()
   }
 
-  if (THIRD_PARTY.test(fold(text)) && !FAMILY_VOCATIVE_RE.test(text)) return handoff('terceiro')
+  if (isThirdPartyBooking(text)) return handoff('terceiro')
   if (LAST_TIME.test(fold(text))) return handoff('historico_indisponivel')
   if (input.catalogDrift) return handoff('catalogo_vazio')
 
@@ -641,20 +634,6 @@ export function resolveBookingObject(input: {
       if (source === 'none') source = 'session'
     }
     if (score > 0) scored.push({ option, score, source, variantOnly: variantHit && svcHit === null })
-  }
-
-  const textFold = fold(text)
-  const textTokens = new Set(textFold.split(/[^a-z0-9]+/).filter(Boolean))
-  for (const hint of POPULAR_SERVICE_NAME_PARTS) {
-    if (!hint.tokens.some((t) => textTokens.has(t))) continue
-    for (const option of options) {
-      if (shadowedServiceIds.has(option.serviceId)) continue
-      const nameF = fold(option.serviceName)
-      if (!nameF.includes(hint.inName)) continue
-      const existing = scored.find((s) => s.option.key === option.key)
-      if (existing) existing.score = Math.max(existing.score, 45)
-      else scored.push({ option, score: 45, source: 'partial' })
-    }
   }
 
   // Zona citada sem serviço citado + outro serviço com o mesmo radical no texto: põe esse serviço

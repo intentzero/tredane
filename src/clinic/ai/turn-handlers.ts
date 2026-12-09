@@ -17,7 +17,6 @@ import {
   countRecentWebLinks,
   isWebScheduleIntentExemptFromLinkLimit,
   openAgendaReplyButton,
-  stripScheduleOffer,
 } from '../../clientweb/offer'
 import {
   isSlotTimePickByText,
@@ -41,12 +40,21 @@ import { formatBookedWhenAt } from '../scheduling/format-booked-when'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import { isCatalogInfoAsk } from './booking-intent-text'
-import { catalogReply } from './catalog-reply'
+import { catalogListReply } from './catalog-list'
+import { catalogMissHint } from './booking-object'
+import { recordUnmatchedTerm } from '../config/unmatched-terms'
+import { CATALOG_FACT_EXITS, catalogReply } from './catalog-reply'
 import { ownAppointmentRoute } from './classify-turn'
 import { FAQ_MISSING_DETAIL_BODY, isFaqWhichServiceBody } from './faq-clarification'
-import { notifyHumanHandoff, replyHumanTeamOffer } from './human-handoff'
+import {
+  AI_TRANSPARENCY_TEXT,
+  humanTeamOfferButtons,
+  notifyHumanHandoff,
+  replyHumanTeamOffer,
+} from './human-handoff'
 import { isLocationMapOfferReply, locationMapOfferInteractive } from './location-map-offer'
 import { buildOpeningHoursReply } from './opening-hours-reply'
+import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
 import { loadUpcomingAppointments, pickRescheduleAppointment } from './upcoming'
@@ -65,6 +73,11 @@ export type TurnHandlerCtx = {
   turn: TurnContext
   /** Marca lida + «a escrever»; opcional (o apply fora do DO não o tem). */
   signalTyping?: () => Promise<void>
+  /**
+   * DEC-246(3): serviço que o classificador escolheu na lista fechada, já traduzido para id e
+   * validado (ativo) no DO. Só preenche o que o léxico deixou vazio; nunca marca (DEC-202).
+   */
+  classifierServiceId?: string | null
 }
 
 /** O que saiu à cliente, para a telemetria do turno. */
@@ -74,6 +87,7 @@ export type TurnHandlerOutcome =
   | 'catalog'
   | 'catalog_missing'
   | 'team'
+  | 'transparency'
   | 'handoff'
   | 'send_refused'
 
@@ -329,8 +343,6 @@ export async function handleLinkRoute(
       })
     }
     if (answer) {
-      // O link já convida a escolher o horário: tira a pergunta «Quer ver horários?» do preço.
-      answer = stripScheduleOffer(answer)
       const combined = `${answer}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName })}`
       if (combined.length <= 1000) bodyOverride = combined
     }
@@ -362,6 +374,37 @@ export function handleTeamOffer(ctx: TurnHandlerCtx, clientRequestId?: string): 
 }
 
 /**
+ * DEC-142 / DEC-202 / DEC-220: «quais serviços?» → lista em texto e «Abrir agenda» (home), sem
+ * estado nem botões de escolha. O mesmo handler para o léxico (`catalog_list`) e para a etiqueta
+ * `faq_catalog` do classificador.
+ */
+export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): Promise<TurnHandlerResult> {
+  await ctx.signalTyping?.()
+  const agendaCta = await agendaHomeCta(ctx)
+  let replyOutbox: OutboxRow[] = []
+  try {
+    const sent = sendOutboundMessageOp(
+      ctx.db,
+      ctx.caller,
+      {
+        conversationId: ctx.conversationId,
+        body: listText,
+        interactive: agendaCta ?? undefined,
+        omitHumanTeamAugment: Boolean(agendaCta),
+        clientRequestId: agendaCta ? `ai-web-home:${ctx.messageId}` : `ai-catalog-list:${ctx.messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      ctx.clock,
+    )
+    replyOutbox = sent.outbox
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { reason: 'catalog_consult', replyOutbox, outcome: agendaCta ? 'cta' : 'catalog' }
+}
+
+/**
  * Resposta de informação já calculada pelo catálogo (horário, endereço, preço, duração, FAQ).
  * P6 (Paulo, 18/11/2026): preço ou duração de um serviço único → resposta e «Abrir agenda» com
  * esse serviço. Senão, a resposta sai com o botão que a classe do corpo pede.
@@ -377,17 +420,21 @@ export async function handleCatalogInfo(
 ): Promise<TurnHandlerResult> {
   const { db, caller, clock, deps, tenantId, conversationId, messageId, turnText, turn } = ctx
   const wantsAgendaCta = opts.agendaCta !== false
+  // Lab 05/12/2026: uma frase do cadastro que diz «a equipe confirma» (falta o detalhe, a
+  // localização, o horário…) saía sem alerta, e ninguém confirmava. A mesma regra do redator
+  // `nao_sei` (TR-487): a promessa abre o alerta à equipe, sem pausar a IA.
+  const promisesTeam = opts.missing === true || textPromisesTeamFollowUp(catalogText)
   const cited = servicesCitedInText(turn.catalog.services as readonly RouteServiceHint[], turnText)
   const single = cited.length === 1 ? cited[0]! : null
   if (
     wantsAgendaCta &&
-    !opts.missing &&
+    !promisesTeam &&
     deps.autoBookPaused !== true &&
     deps.prepareClientWebOffer &&
     countRecentWebLinks(db, tenantId, conversationId, clock.nowMs()) <
       CLIENT_WEB_LINKS_PER_CONVERSATION
   ) {
-    const answer = stripScheduleOffer(catalogText)
+    const answer = catalogText.trim()
     // TRE-94: tabela/faixa de preço também junta Abrir agenda (vários R$).
     const isServiceFact =
       /R\$\s*\d|\b\d+\s*min\b/i.test(answer) &&
@@ -465,6 +512,53 @@ export async function handleCatalogInfo(
     if (!(err instanceof ClinicError)) throw err
     outcome = 'send_refused'
   }
+  if (promisesTeam && outcome !== 'send_refused') {
+    promiseTeamFollowUp(
+      db,
+      tenantId,
+      {
+        conversationId,
+        detailText:
+          'A IA não tinha esse detalhe no cadastro e disse que a equipe confirma. A conversa continua aberta à IA.',
+        messageId,
+      },
+      clock,
+    )
+    if (outcome !== 'cta') outcome = 'catalog_missing'
+  }
+  return { reason: 'catalog_reply', replyOutbox, outcome }
+}
+
+/**
+ * DEC-115: «é um robô?», «vcs são uma IA?», «quem tá falando?» → frase fixa e o botão da equipe,
+ * sem pausar. Uma só implementação para o léxico (autodraft) e para a etiqueta `ia` do
+ * classificador (lab 05/12/2026: o classificador dava `team` e saía só a oferta de equipe).
+ */
+export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
+  await ctx.signalTyping?.()
+  let replyOutbox: OutboxRow[] = []
+  let outcome: TurnHandlerOutcome = 'transparency'
+  try {
+    const buttons = humanTeamOfferButtons(db, tenantId, clock)
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        body: AI_TRANSPARENCY_TEXT,
+        interactive: buttons.length > 0 ? { buttons } : undefined,
+        clientRequestId: `ai-transparency:${messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      clock,
+    )
+    replyOutbox = sent.outbox
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+    outcome = 'send_refused'
+  }
   return { reason: 'catalog_reply', replyOutbox, outcome }
 }
 
@@ -473,6 +567,17 @@ export async function handleCatalogInfo(
  * A etiqueta diz só a classe; serviço, dia, marcação futura e teto de links são lidos pelo código
  * no texto e na base, como no caminho do léxico.
  */
+/**
+ * DEC-246(4): o termo que a cliente usou e que o classificador ligou a um serviço sobe ao cartão
+ * «Palavras que a assistente não reconheceu» com esse serviço pré-escolhido. Só a owner grava; até
+ * lá o léxico não o conhece e o turno seguinte volta ao classificador.
+ */
+function suggestTermForService(ctx: TurnHandlerCtx, serviceId: string): void {
+  const services = ctx.turn.catalog.services
+  const term = catalogMissHint(ctx.turnText, services)
+  recordUnmatchedTerm(ctx.db, ctx.tenantId, term, ctx.clock, { suggestedServiceId: serviceId })
+}
+
 export async function handleClosedIntentLabel(
   ctx: TurnHandlerCtx,
   label: ClosedIntentLabel,
@@ -481,37 +586,62 @@ export async function handleClosedIntentLabel(
   const hasUpcoming = Boolean(turn.upcoming)
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
-  if (label === 'team') return handleTeamOffer(ctx)
+  // `humano` sem candidato a pausa (as palavras não o sugeriram) é pedido de pessoa: só oferece (DEC-239).
+  if (label === 'team' || label === 'humano') return handleTeamOffer(ctx)
+  if (label === 'ia') return handleAiTransparency(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)
     return sendWebRoute(ctx, route, `web_${route.purpose}_link`)
   }
 
+  const classifierServiceId = ctx.classifierServiceId ?? null
   if (label === 'agendar' || label === 'misto') {
     const cited = servicesCitedInText(services, turnText)
     const lexical = routeToClientWeb({ text: turnText, services, hasUpcoming })
+    // DEC-246(3): o serviço do classificador só pré-escolhe no link o que o léxico deixou vazio.
+    const fallbackServiceId = cited.length === 0 ? classifierServiceId : null
     const route: ClientWebRoute =
       lexical && lexical.purpose === 'agendar'
-        ? { ...lexical, ...(label === 'misto' ? { mixed: true } : {}) }
+        ? {
+            ...lexical,
+            serviceId: lexical.serviceId ?? fallbackServiceId,
+            ...(label === 'misto' ? { mixed: true } : {}),
+          }
         : {
             purpose: 'agendar',
-            serviceId: cited.length === 1 ? cited[0]!.id : null,
+            serviceId: cited.length === 1 ? cited[0]!.id : fallbackServiceId,
             noUpcoming: false,
             ...(label === 'misto' ? { mixed: true } : {}),
           }
+    if (fallbackServiceId && route.serviceId === fallbackServiceId) {
+      suggestTermForService(ctx, fallbackServiceId)
+    }
     return handleLinkRoute(ctx, route)
   }
 
-  // price | faq_catalog | faq_clinic — factos do cadastro; sem facto, oferta de equipe (nunca o modelo).
+  // price | faq_catalog | faq_clinic — factos do cadastro (nunca o modelo).
+  // «Quais serviços?» é a mesma classe pelo léxico e pela etiqueta: um só handler (DEC-239).
+  if (label === 'faq_catalog') {
+    const list = catalogListReply(turnText, turn.catalog.services)
+    if (list) return handleCatalogList(ctx, list)
+  }
   const body = catalogReply(db, tenantId, turnText, clock, {
     forceFaqCatalog: label === 'faq_catalog',
     conversationId,
     turn,
+    // ADR-0019 §3.4: a etiqueta já decidiu «informação»; do catálogo só serve um facto. O eco e
+    // «Qual serviço?» devolvem null antes de gravar, e sai a frase de falta de detalhe com alerta.
+    deferExit: (exit) => !CATALOG_FACT_EXITS.has(exit),
+    ...(label !== 'faq_clinic' && classifierServiceId ? { subjectServiceId: classifierServiceId } : {}),
   })
-  if (body) return handleCatalogInfo(ctx, body, { agendaCta: label !== 'faq_clinic' })
-  if (label === 'faq_catalog') {
-    return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true })
+  if (body && label !== 'faq_clinic' && classifierServiceId && servicesCitedInText(services, turnText).length === 0) {
+    suggestTermForService(ctx, classifierServiceId)
   }
-  return handleTeamOffer(ctx, `ai-closed-fallback:${ctx.messageId}`)
+  const agendaCta = label !== 'faq_clinic'
+  if (body) return handleCatalogInfo(ctx, body, { agendaCta })
+  // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
+  // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a
+  // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). DEC-241.
+  return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta })
 }

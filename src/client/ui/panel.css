@@ -10311,6 +10311,33 @@ button.panel-auth-inline-link {
   outline-offset: 1px;
 }
 
+/* DEC-246(1): nomes populares sugeridos à owner (só acrescentam quando ela toca). */
+.synonyms-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.synonyms-suggestion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) dashed var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  cursor: pointer;
+}
+
+.synonyms-suggestion[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 1px;
+}
+
 .synonyms-input {
   flex: 1;
   min-width: 6rem;

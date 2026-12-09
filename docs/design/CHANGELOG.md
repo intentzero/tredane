@@ -1,11 +1,20 @@
 # Histórico do design
 
+## 09/12/2026 — Platform Admin: PA-01, PA-02 e PA-04 revistos, PA-20 novo (**Confirmado**, DEC-247)
+
+- `admin/VisaoGeral` (PA-01): fila «Precisa de ação» por gravidade com uma ação por linha e filtros Saúde, Suporte e Configuração; clínicas por estado com barra; atividade recente com Ator e Resultado.
+- `admin/Clinicas` (PA-02): coluna Saúde com o primeiro motivo, filtro «Com problemas», quem tem problemas primeiro, busca por nome ou id.
+- `admin/ClinicaDetalhe` (PA-04): alerta de saúde comum às abas, ponto na aba Saúde, «Pedir suporte» em destaque, «Excluir» no menu «Mais ações», id copiável.
+- Novo `admin/AdminCelular` (PA-20, 390×844): barra de cima com marca, ambiente e busca; cinco áreas fixas em baixo.
+- Menu dos três: selo de ambiente (Staging, Local; nunca em produção) e «Ir para clínica» (⌘K). Só valores de `tokens.json` (`check_mocks.py` verde); previews regenerados. Origem: canvas «[Admin do Tredane — UI/UX](https://claude.ai/artifact/Gzcdy5Jkq6n37CZSBurQFE)» (privado).
+
 ## 05/12/2026 — M-101 a M-103 e `desktop/AgendaSemanaGrade`: Agenda no celular e semana (**Confirmado**, DEC-250)
 
 - Novos `mobile/AgendaDiaPrecisaDeVoce` (M-101, interativo), `mobile/AgendaHorarioFolha` (M-102), `mobile/AgendaSemanaLinhas` (M-103) e `desktop/AgendaSemanaGrade`, vindos do canvas «Agenda — melhorias de UI/UX». Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde; o âmbar da faixa passou a `warning.tint` e `warning.border`). Previews em `mobile/previews/M-101` a `M-103` e `desktop/previews/AgendaSemanaGrade.png`; os outros previews não foram regenerados.
 - A grade da semana do desktop foi revista no mesmo dia a pedido de Paulo («this seems too cramped»): hora com 72 px, etiqueta de presença numa linha e a hora de «agora» na coluna das horas.
 - M-57 `AgendaSemanaCartoes` e `desktop/AgendaSemana` ficam substituídos. Em M-102, «Trocar de sala» e o preço do canvas saíram do mock: não fazem parte da decisão.
 - Implementado no painel no mesmo dia, sem mudança na API.
+
 ## 05/12/2026 — M-96 a M-100 e `desktop/Inicio`: Início, painel do dia (tela inicial e mocks **Confirmados**, DEC-240)
 
 - **Mocks Confirmados (Paulo, 05/12/2026 — «Confirm the three Proposto points»):** o conteúdo de M-96 a M-100 e `desktop/Inicio`; sem WhatsApp, «Assistente hoje» e «Esta semana» escondidos e a agenda vazia com «A agenda já aceita marcações feitas pela equipe.»; a Atendente vê o Início normal com a clínica a configurar.

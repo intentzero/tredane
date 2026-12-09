@@ -30,8 +30,8 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-md);
-  background: var(--color-nav-logo);
-  color: var(--color-nav-icon-active);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-on-fill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -133,18 +133,200 @@
   font-size: var(--font-size-small);
 }
 
-/* Celular: a navegação passa para cima e as listas ficam em coluna. */
+/* Ambiente (staging, local): nunca aparece em produção. */
+.admin-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 0 var(--space-3) var(--space-2);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-env i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.admin-jump-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-nav-active);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-nav-icon);
+  font: inherit;
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.admin-jump-btn:hover {
+  color: var(--color-nav-icon-active);
+}
+
+.admin-jump-btn span {
+  flex: 1;
+  text-align: left;
+}
+
+.admin-jump-btn kbd {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-nav-active);
+  font: inherit;
+  font-size: var(--font-size-caption);
+}
+
+.admin-modal--top {
+  place-items: start center;
+  padding-top: 12vh;
+}
+
+.admin-jump {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-jump-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.admin-jump-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.admin-jump-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-jump-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.admin-jump-list a:hover,
+.admin-jump-list a:focus-visible {
+  background: var(--color-primary-tint);
+}
+
+.admin-jump-list a span:first-child {
+  flex: 1;
+}
+
+.admin-jump-hint {
+  margin: 0;
+}
+
+/* Celular: barra de cima com marca e busca; as cinco áreas ficam fixas em baixo. */
 @media (max-width: 767px) {
   .admin-nav {
     flex-basis: 100%;
     max-width: none;
-  }
-  .admin-nav-list {
     flex-direction: row;
     flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+  }
+  .admin-brand {
+    padding: 0;
+    flex: 1;
+  }
+  .admin-env {
+    margin: 0;
+  }
+  .admin-jump-btn {
+    margin: 0;
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .admin-jump-btn span,
+  .admin-jump-btn kbd,
+  .admin-nav-note {
+    display: none;
+  }
+  .admin-nav-list {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-surface-card);
+    border-top: 1px solid var(--color-line-border);
+  }
+  .admin-nav-list a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 0 2px;
+    border-radius: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    text-align: center;
+  }
+  .admin-nav-list a:hover {
+    color: var(--color-primary-ink);
+  }
+  .admin-nav-list a[aria-current='page'] {
+    background: transparent;
+    color: var(--color-primary-ink);
+    font-weight: var(--font-weight-semibold);
+  }
+  .admin-nav-foot {
+    flex-basis: 100%;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) 0 0;
+  }
+  .admin-nav-foot .panel-link-btn {
+    margin: 0 0 0 auto;
   }
   .admin-main {
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-4) calc(72px + env(safe-area-inset-bottom));
   }
 }
 
@@ -753,3 +935,237 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* PA-01 revisto (09/12/2026): fila «Precisa de ação» e clínicas por estado */
+.admin-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.admin-overview > .admin-queue {
+  flex: 999 1 520px;
+}
+
+.admin-overview > section:not(.admin-queue) {
+  flex: 1 1 280px;
+}
+
+.admin-queue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.admin-queue-head h2 {
+  flex: 1;
+}
+
+.admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-chips button {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.admin-chips button.admin-chip--bad {
+  color: var(--color-danger-ink);
+  border-color: var(--color-danger-border);
+}
+
+.admin-chips button[aria-pressed='true'] {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-text-on-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-queue-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.admin-queue-item--bad {
+  background: var(--color-danger-tint);
+}
+
+.admin-queue-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+}
+
+.admin-queue-item--bad .admin-queue-icon { background: var(--color-stage-perdido-tint); color: var(--color-danger-ink); }
+.admin-queue-item--ok .admin-queue-icon { background: var(--color-success-tint); color: var(--color-success-ink); }
+.admin-queue-item--info .admin-queue-icon { background: var(--color-primary-tint); color: var(--color-primary-ink); }
+.admin-queue-item--warn .admin-queue-icon { background: var(--color-warning-tint); color: var(--color-warning-ink); }
+
+.admin-queue-text {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.admin-queue-text strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-queue-text a {
+  color: inherit;
+}
+
+.admin-queue-note {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.admin-queue-foot {
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-body);
+}
+
+.admin-state-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.admin-state-bar i {
+  flex-basis: 0;
+}
+
+.admin-state-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-state-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-line-divider);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.admin-state-list li:last-child a {
+  border-bottom: 0;
+}
+
+.admin-state-list a span {
+  flex: 1;
+}
+
+.admin-state-list a b {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-state-list i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.admin-state-dot--active { background: var(--color-success-ink); }
+.admin-state-dot--onboarding { background: var(--color-primary-base); }
+.admin-state-dot--suspended { background: var(--color-warning-ink); }
+.admin-state-dot--pending_deletion { background: var(--color-danger-ink); }
+
+/* PA-04 revisto: id copiável, menu «Mais ações», ponto de alerta na aba Saúde */
+.admin-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.admin-id-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-btn--icon {
+  width: 44px;
+  padding: 0;
+}
+
+.admin-btn--accent {
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-on-fill);
+}
+
+.admin-btn--accent:hover {
+  background: var(--color-accent-hover);
+}
+
+.admin-note-text {
+  flex: 1 1 280px;
+}
+
+.admin-note > svg {
+  flex: none;
+}
+
+.admin-note a {
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-tab-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+}
+
+.admin-tab-dot--critical { background: var(--color-danger-ink); }
+.admin-tab-dot--attention { background: var(--color-warning-ink); }

@@ -2,6 +2,7 @@
  * Apply/fail de resultados LLM no Clinic DO (DEC-188).
  * Valida saída, aplica sugestão ou handler da etiqueta, DEC-107 em falha — sem chamar o Gateway.
  */
+import { qualifierNotInService } from '../catalog/service-qualifier'
 import { AI_MODEL_EXCEPTION, type AiContextPayload, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
@@ -21,6 +22,7 @@ import {
   type LlmJobRow,
 } from './llm-jobs'
 import { type RedactModelResult, type RedactSnapshot, frameVersionOf } from './llm-snapshot'
+import { confirmPauseCandidate } from './human-handoff'
 import { notifyModelFallback } from './model-fallback'
 import { decideRedactorOutput, sendRedactorReply } from './redactor-reply'
 import { insertSuggestion } from './suggestions'
@@ -62,6 +64,36 @@ function isAutodraftStillCurrent(
   // Sem job: já cancelado / concluído — apply stale.
   if (!job) return false
   return job.messageId === messageId
+}
+
+/**
+ * ADR-0019 §3.2: aplica a pausa que as palavras sugeriram (`pauseCandidate`). Chamada quando a
+ * etiqueta `humano` a confirma ou quando o caminho do classificador falhou (falha segura).
+ */
+function applyPauseCandidate(
+  db: ClinicDb,
+  tenantId: string,
+  job: LlmJobRow,
+  snapshot: RedactSnapshot,
+  clock: Clock,
+  reason: string,
+): ApplyLlmResultOutcome {
+  const candidate = snapshot.pauseCandidate
+  if (!candidate) return { status: 'failed', job, outbox: [], resumeAutodraft: false, reason: 'no_pause_candidate' }
+  cancelAutoDraft(db, tenantId, job.conversationId)
+  const paused = confirmPauseCandidate(
+    db,
+    tenantId,
+    { conversationId: job.conversationId, messageId: job.messageId, candidate, inboundText: snapshot.question },
+    clock,
+  )
+  return {
+    status: 'applied',
+    job: getLlmJob(db, tenantId, job.id),
+    outbox: paused.outbox,
+    resumeAutodraft: false,
+    reason,
+  }
 }
 
 /**
@@ -143,6 +175,12 @@ export async function applyLlmResultOp(
   }
 
   recordModelCallTowardDailyCap(db, tenantId, clock)
+
+  // Pausa por pista: o classificador não deu etiqueta (falhou ou não respondeu) → falha segura.
+  if (snapshot.pauseCandidate && snapshot.classify && !snapshot.classifyShadow && !result.intent) {
+    markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...result, pauseConfirmedBy: 'fail_safe' } }, clock)
+    return applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
+  }
 
   let suggestedText = ''
   let rejection: string | null = null
@@ -293,6 +331,12 @@ export function failLlmJobOp(
   markLlmJobFailed(db, tenantId, { jobId: job.id, errorCode: input.errorCode }, clock)
   const still = isAutodraftStillCurrent(db, tenantId, job.conversationId, job.messageId)
   let outbox: OutboxRow[] = []
+  const failedSnapshot = parseSnapshot<RedactSnapshot>(job)
+  if (still && failedSnapshot?.purpose === 'redact' && failedSnapshot.pauseCandidate) {
+    // Falha do Gateway ou da fila num turno com pausa por pista: a pausa mantém-se (falha segura).
+    const paused = applyPauseCandidate(db, tenantId, job, failedSnapshot, clock, input.errorCode)
+    return { ...paused, status: 'failed', job: getLlmJob(db, tenantId, job.id) }
+  }
   if (still) {
     cancelAutoDraft(db, tenantId, job.conversationId)
     const fb = notifyModelFallback(
@@ -317,6 +361,35 @@ export function failLlmJobOp(
  * para essa classe (`turn-handlers.ts`). Nunca redige. Pausa da owner, teto de links, marcação
  * futura e falta de facto no cadastro são as regras do handler, iguais nas duas vias.
  */
+/**
+ * DEC-246(3): traduz a posição que o classificador devolveu para o id guardado no snapshot e volta
+ * a validar contra o catálogo de agora (o serviço pode ter sido desativado entre o pedido e a
+ * resposta). Fora da lista, inativo ou sem lista → null: o turno segue como se o modelo não
+ * tivesse escolhido nada.
+ */
+export function classifierServiceIdFor(
+  snapshot: Pick<RedactSnapshot, 'serviceChoices'>,
+  intent: { serviceIndex?: number | null } | null | undefined,
+  services: ReadonlyArray<{
+    id: string
+    active: boolean
+    name: string
+    synonyms?: readonly string[] | null
+    zones?: readonly { name: string; active: boolean; synonyms?: readonly string[] | null }[] | null
+  }>,
+  question: string,
+): string | null {
+  const index = intent?.serviceIndex
+  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) return null
+  const choice = snapshot.serviceChoices?.[index]
+  if (!choice) return null
+  const service = services.find((s) => s.id === choice.id && s.active)
+  if (!service) return null
+  // DEC-246 (Paulo, 09/12/2026): mesma família com um qualificador que o serviço não tem
+  // («peeling de cristal» × Peeling químico) é recusado pelo código, diga o modelo o que disser.
+  return qualifierNotInService(question, service) ? null : service.id
+}
+
 export async function applyClosedIntentOp(
   db: ClinicDb,
   caller: ClinicCaller,
@@ -352,6 +425,31 @@ export async function applyClosedIntentOp(
   markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...input.result, intentOrigin: 'llm' } }, clock)
   cancelAutoDraft(db, tenantId, job.conversationId)
 
+  // ADR-0019 §3.2: `humano` + palavras sugeriram a pausa → pausa. `humano` sozinho nunca pausa
+  // (o modelo só conversa, DEC-239): cai na oferta «Falar com a equipe» do handler.
+  if (label === 'humano' && snapshot.pauseCandidate) {
+    const paused = applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
+    logIntentLlm({
+      tenantId,
+      conversationId: job.conversationId,
+      jobId: job.id,
+      messageId: job.messageId,
+      origin: 'llm',
+      mode: 'live',
+      label: input.result.intent?.label,
+      raw: input.result.intent?.raw,
+      confidence: input.result.intent?.confidence,
+      closed: true,
+      handler: 'humano_pausa',
+      outcome: 'handoff',
+      sent: paused.outbox.length > 0,
+      model: input.result.intent?.model,
+      inputTokens: input.result.intent?.inputTokens,
+      outputTokens: input.result.intent?.outputTokens,
+    })
+    return paused
+  }
+
   // O turno é o do snapshot: a pergunta que abriu o job, não uma releitura do histórico.
   const turn = {
     ...loadTurnContext(
@@ -362,6 +460,12 @@ export async function applyClosedIntentOp(
     ),
     turnText: snapshot.question,
   }
+  const classifierServiceId = classifierServiceIdFor(
+    snapshot,
+    input.result.intent,
+    turn.catalog.services,
+    snapshot.question,
+  )
   const handled = await handleClosedIntentLabel(
     {
       db,
@@ -374,6 +478,7 @@ export async function applyClosedIntentOp(
       contactId: conv.contact_id,
       turnText: snapshot.question,
       turn,
+      classifierServiceId,
     },
     label,
   )

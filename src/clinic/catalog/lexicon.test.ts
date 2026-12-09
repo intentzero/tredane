@@ -49,3 +49,4 @@ describe('léxico único (DEC-221/222)', () => {
     expect(textHasEveryWord('limpeza', ['limpeza', 'pele'])).toBe(false)
   })
 })
+

@@ -1,33 +1,73 @@
-import { useEffect, useState } from 'react'
+import { AlertTriangle, CheckCircle2, CircleAlert, Clock, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AdminTenantRow, AuditEvent } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader, Pill } from '../AdminUi'
 import {
-  SITUATION_LABEL,
-  SITUATION_TONE,
-  SUPPORT_LABEL,
-  SUPPORT_OPEN,
-  SUPPORT_TONE,
+  ACTION_KIND_LABEL,
+  AUDIT_OUTCOME,
+  STATE_LABEL,
   auditActionLabel,
   auditPerson,
-  healthReasons,
-  tenantDisplayState,
+  buildActionQueue,
   formatReading,
-  supportTiming,
+  tenantDisplayState,
+  type ActionItem,
+  type ActionKind,
+  type TenantDisplayState,
 } from '../format'
 import { clinicaHref, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
+import { SupportActions } from '../suporte/SupportActions'
 import { useSupport } from '../suporte/useSupport'
 import { summaryIsStale, useHealthOverview } from './useHealthOverview'
 
-/** PA-01 — contadores por estado e clínicas que precisam de atenção. Suporte e atividade chegam em #831/#832. */
+const go = (href: string) => (e: React.MouseEvent) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+  e.preventDefault()
+  navigateAdmin(href)
+}
+
+const ICON: Record<ActionItem['tone'], LucideIcon> = {
+  bad: CircleAlert,
+  ok: CheckCircle2,
+  info: Clock,
+  warn: AlertTriangle,
+}
+
+const STATES: readonly TenantDisplayState[] = ['active', 'onboarding', 'suspended', 'pending_deletion']
+
+type QueueFilter = 'all' | ActionKind
+
+/** Ação principal de cada item: um só botão, que leva ao sítio onde o problema se resolve. */
+function ItemAction({ item, onChanged }: { item: ActionItem; onChanged: (message: string) => void }) {
+  if (item.support && (item.support.state === 'approved' || item.support.state === 'active')) {
+    return <SupportActions item={item.support} onChanged={onChanged} />
+  }
+  const [href, label] =
+    item.kind === 'health'
+      ? [clinicaHref(item.tenantId, 'saude'), 'Ver saúde']
+      : item.kind === 'support'
+        ? ['/admin/suporte', 'Abrir suporte']
+        : [clinicaHref(item.tenantId), 'Abrir clínica']
+  const cls = item.tone === 'bad' ? 'admin-btn admin-btn--sm admin-btn--danger-fill' : 'admin-btn admin-btn--sm'
+  return (
+    <a className={cls} href={href} onClick={go(href)} aria-label={`${label} · ${item.tenantName}`}>
+      {label}
+    </a>
+  )
+}
+
+/** PA-01 — fila «Precisa de ação», clínicas por estado e atividade recente (revisto 09/12/2026). */
 export function VisaoGeral() {
   const api = useAdminApi()
   const { load, reload } = useHealthOverview()
-  const { load: support } = useSupport()
+  const { load: support, reload: reloadSupport } = useSupport()
   const [rows, setRows] = useState<AdminTenantRow[] | null>(null)
   const [rowsError, setRowsError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [activity, setActivity] = useState<AuditEvent[] | 'error' | null>(null)
+  const [filter, setFilter] = useState<QueueFilter>('all')
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -57,135 +97,185 @@ export function VisaoGeral() {
     return () => controller.abort()
   }, [api, attempt])
 
+  const queue = useMemo(
+    () =>
+      load.phase === 'ready' && rows
+        ? buildActionQueue(load.overview.clinics, support.phase === 'ready' ? support.items : [], rows)
+        : [],
+    [load, rows, support],
+  )
+
   if (rowsError || load.phase === 'error') {
-    return <AdminLoadError what="a visão geral" onRetry={() => {
+    return (
+      <AdminLoadError
+        what="a visão geral"
+        onRetry={() => {
           reload()
           setAttempt((n) => n + 1)
-        }} />
+        }}
+      />
+    )
   }
   if (load.phase === 'loading' || rows === null) return <AdminLoading label="Carregando a visão geral…" />
 
   const { overview } = load
-  const count = (s: string) => rows.filter((r) => tenantDisplayState(r) === s).length
-  const needAttention = overview.clinics.filter(
-    (c) => c.tenantStatus === 'active' && (c.situation === 'critical' || c.situation === 'attention'),
-  )
-  const go = (href: string) => (e: React.MouseEvent) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-    e.preventDefault()
-    navigateAdmin(href)
-  }
+  const counts = Object.fromEntries(STATES.map((s) => [s, rows.filter((r) => tenantDisplayState(r) === s).length])) as Record<
+    TenantDisplayState,
+    number
+  >
+  const kinds: ActionKind[] = ['health', 'support', 'setup']
+  const visible = filter === 'all' ? queue : queue.filter((i) => i.kind === filter)
+  const reading = overview.summaryAt ? `resumo de saúde das ${formatReading(overview.summaryAt)}` : 'ainda sem leituras de saúde'
+  const sub = `${queue.length === 0 ? 'Nada pede ação' : queue.length === 1 ? '1 coisa pede ação' : `${queue.length} coisas pedem ação`} · ${reading}`
 
   return (
     <>
       <PageHeader
         title="Visão geral"
-        sub={overview.summaryAt ? `Resumo das ${formatReading(overview.summaryAt)}` : 'Ainda sem leituras de saúde'}
-        actions={<button type="button" className="admin-btn" onClick={reload}>Recarregar</button>}
+        sub={sub}
+        actions={
+          <button
+            type="button"
+            className="admin-btn"
+            onClick={() => {
+              reload()
+              reloadSupport()
+              setAttempt((n) => n + 1)
+            }}
+          >
+            Recarregar
+          </button>
+        }
       />
       {summaryIsStale(overview) ? (
         <div className="admin-note admin-note--warn" role="status">
           <span>O resumo de saúde está desatualizado: a leitura periódica pode estar parada.</span>
         </div>
       ) : null}
-      <div className="admin-stats">
-        <a className="admin-card admin-stat" href="/admin/clinicas" onClick={go('/admin/clinicas')}><b>{count('active')}</b><span>Clínicas ativas</span></a>
-        <a className="admin-card admin-stat" href="/admin/clinicas" onClick={go('/admin/clinicas')}><b>{count('onboarding')}</b><span>Em configuração</span></a>
-        <a className="admin-card admin-stat" href="/admin/clinicas" onClick={go('/admin/clinicas')}><b>{count('suspended')}</b><span>Suspensas</span></a>
-        <a className="admin-card admin-stat" href="/admin/clinicas" onClick={go('/admin/clinicas')}><b>{count('pending_deletion')}</b><span>Exclusão pendente</span></a>
-      </div>
-      <div className="admin-grid">
-        <section className="admin-card admin-card--wide" aria-labelledby="adm-attn">
-          <h2 id="adm-attn" className="admin-card-title">Clínicas que precisam de atenção</h2>
-          {needAttention.length === 0 ? (
-            <p className="admin-muted">Nenhuma clínica ativa com sinais de problema no último resumo.</p>
-          ) : (
-            <div className="admin-table-scroll">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Clínica</th>
-                    <th scope="col">Situação</th>
-                    <th scope="col">Sinais</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {needAttention.map((c) => {
-                    const href = clinicaHref(c.tenantId, 'saude')
-                    return (
-                      <tr key={c.tenantId}>
-                        <th scope="row"><a href={href} onClick={go(href)}>{c.name}</a></th>
-                        <td><Pill tone={SITUATION_TONE[c.situation]}>{SITUATION_LABEL[c.situation]}</Pill></td>
-                        <td>{healthReasons(c).join(' · ') || '—'}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+      <div className="admin-overview">
+        <section className="admin-card admin-card--flush admin-queue" aria-labelledby="adm-queue">
+          <div className="admin-queue-head">
+            <h2 id="adm-queue" className="admin-card-title">Precisa de ação</h2>
+            <div className="admin-chips" role="group" aria-label="Filtrar a fila">
+              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+                Tudo {queue.length}
+              </button>
+              {kinds.map((k) => (
+                <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                  {ACTION_KIND_LABEL[k]} {queue.filter((i) => i.kind === k).length}
+                </button>
+              ))}
             </div>
-          )}
-          <a href="/admin/saude" onClick={go('/admin/saude')}>Ver a saúde de todas as clínicas</a>
-        </section>
-        <section className="admin-card" aria-labelledby="adm-sup">
-          <h2 id="adm-sup" className="admin-card-title">Suporte</h2>
-          {support.phase === 'ready' ? (
-            (() => {
-              const open = support.items.filter((i) => SUPPORT_OPEN.includes(i.state))
-              return open.length === 0 ? (
-                <p className="admin-muted">Nenhum pedido em aberto.</p>
-              ) : (
-                <div className="admin-rows">
-                  {open.slice(0, 3).map((i) => (
-                    <div key={i.requestId}>
-                      <span>
-                        {i.tenantName}
-                        <span className="admin-muted admin-block">{supportTiming(i)}</span>
-                      </span>
-                      <Pill tone={SUPPORT_TONE[i.state]}>{SUPPORT_LABEL[i.state]}</Pill>
+          </div>
+          {support.phase === 'error' ? (
+            <p className="admin-queue-note admin-muted">Não foi possível carregar o suporte: a fila mostra só a saúde e a configuração.</p>
+          ) : null}
+          {visible.length === 0 ? (
+            <p className="admin-queue-note admin-muted">
+              {queue.length === 0
+                ? 'Nada pede ação agora: nenhuma clínica ativa com sinais de problema, sem suporte em aberto e todas com owner.'
+                : 'Nada deste tipo pede ação agora.'}
+            </p>
+          ) : (
+            <ul className="admin-queue-list">
+              {visible.map((item) => {
+                const Icon = ICON[item.tone]
+                const href = clinicaHref(item.tenantId)
+                return (
+                  <li key={item.key} className={`admin-queue-item admin-queue-item--${item.tone}`}>
+                    <span className="admin-queue-icon" aria-hidden="true">
+                      <Icon size={20} strokeWidth={2} />
+                    </span>
+                    <div className="admin-queue-text">
+                      <strong>
+                        <a href={href} onClick={go(href)}>{item.tenantName}</a> · {item.title}
+                      </strong>
+                      {item.detail ? <span className="admin-muted">{item.detail}</span> : null}
                     </div>
-                  ))}
-                </div>
-              )
-            })()
-          ) : (
-            <p className="admin-muted">{support.phase === 'loading' ? 'Carregando…' : 'Não foi possível carregar o suporte.'}</p>
+                    <ItemAction
+                      item={item}
+                      onChanged={(message) => {
+                        setNotice(message)
+                        reloadSupport()
+                      }}
+                    />
+                  </li>
+                )
+              })}
+            </ul>
           )}
-          <a href="/admin/suporte" onClick={go('/admin/suporte')}>Abrir suporte</a>
+          {notice ? <p className="admin-queue-note admin-muted" role="status">{notice}</p> : null}
+          <a className="admin-queue-foot" href="/admin/saude" onClick={go('/admin/saude')}>
+            Ver a saúde de todas as clínicas
+          </a>
         </section>
-        <section className="admin-card" aria-labelledby="adm-act">
-          <h2 id="adm-act" className="admin-card-title">Atividade recente da plataforma</h2>
-          {activity === null ? (
-            <p className="admin-muted">Carregando…</p>
-          ) : activity === 'error' ? (
-            <p className="admin-muted">Não foi possível carregar a atividade.</p>
-          ) : activity.length === 0 ? (
-            <p className="admin-muted">Ainda não há atividade registada.</p>
-          ) : (
-            <div className="admin-table-scroll">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Quando</th>
-                    <th scope="col">Ator</th>
-                    <th scope="col">Ação</th>
-                    <th scope="col">Clínica</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activity.map((e) => (
+
+        <section className="admin-card" aria-labelledby="adm-states">
+          <h2 id="adm-states" className="admin-card-title">Clínicas</h2>
+          <span className="admin-muted">{rows.length} no total · escolha um estado para filtrar</span>
+          {rows.length > 0 ? (
+            <div className="admin-state-bar" aria-hidden="true">
+              {STATES.filter((s) => counts[s] > 0).map((s) => (
+                <i key={s} className={`admin-state-dot--${s}`} style={{ flexGrow: counts[s] }} />
+              ))}
+            </div>
+          ) : null}
+          <ul className="admin-state-list">
+            {STATES.map((s) => {
+              const href = `/admin/clinicas?estado=${s}`
+              return (
+                <li key={s}>
+                  <a href={href} onClick={go(href)}>
+                    <i className={`admin-state-dot--${s}`} aria-hidden="true" />
+                    <span>{STATE_LABEL[s]}</span>
+                    <b>{counts[s]}</b>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      </div>
+
+      <section className="admin-card" aria-labelledby="adm-act">
+        <h2 id="adm-act" className="admin-card-title">Atividade recente</h2>
+        {activity === null ? (
+          <p className="admin-muted">Carregando…</p>
+        ) : activity === 'error' ? (
+          <p className="admin-muted">Não foi possível carregar a atividade.</p>
+        ) : activity.length === 0 ? (
+          <p className="admin-muted">Ainda não há atividade registada.</p>
+        ) : (
+          <div className="admin-table-scroll">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Quando</th>
+                  <th scope="col">Clínica</th>
+                  <th scope="col">Ator</th>
+                  <th scope="col">Ação</th>
+                  <th scope="col">Resultado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activity.map((e) => {
+                  const outcome = AUDIT_OUTCOME[e.outcome] ?? { label: e.outcome, tone: 'neutral' as const }
+                  const href = e.tenantId ? clinicaHref(e.tenantId) : null
+                  return (
                     <tr key={e.id}>
                       <td className="admin-nowrap">{formatReading(e.occurredAt)}</td>
+                      <td>{href ? <a href={href} onClick={go(href)}>{e.tenantName ?? e.tenantId}</a> : '—'}</td>
                       <td>{auditPerson(e.actor)}</td>
                       <td>{auditActionLabel(e.action)}</td>
-                      <td>{e.tenantName ?? '—'}</td>
+                      <td><Pill tone={outcome.tone}>{outcome.label}</Pill></td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   )
 }

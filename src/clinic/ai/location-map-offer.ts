@@ -19,12 +19,13 @@ export const OPEN_MAP_REPLY_BUTTON_ID = 'cw:abrir-mapa'
 
 /**
  * Pedido de localização / mapa (DEC-211).
- * Inclui paráfrases («Onde atendem?», «onde é?», «onde vocês ficam?»).
+ * Inclui paráfrases («Onde atendem?», «onde é?», «onde vocês ficam?») e o caminho até à clínica
+ * («como faço pra chegar aí de metrô?», «tem metrô perto?»; lab 05/12/2026: ia ao catálogo).
  * Não casa FAQ de expediente («vocês atendem domingo?» / «até que horas atendem?»).
  * `\b` do JS falha após «é»/acentos — fronteira ASCII à esquerda + lookahead à direita.
  */
 export const LOCATION_ASK_RE =
-  /(?:^|[^a-z0-9à-ü])(?:onde\s+(?:fica|ficam|[eé]|eh|atendem)|onde\s+voc[eê]s\s+(?:ficam|atendem)|endere[cç]o|localiza[cç][aã]o|como\s+chegar|maps?|google)(?![a-z0-9])/i
+  /(?:^|[^a-z0-9à-ü])(?:onde\s+(?:fica|ficam|[eé]|eh|atendem)|onde\s+voc[eê]s\s+(?:ficam|atendem)|endere[cç]o|localiza[cç][aã]o|como\s+(?:(?:eu|que\s+eu|a\s+gente)\s+)?(?:(?:fa[cç]o|fa[cç]a|fazer|vou|devo)\s+)?(?:pra\s+|para\s+)?cheg(?:ar|o)|chegar\s+a[ií]|metr[oô]|esta[cç][aã]o|[oô]nibus|maps?|google)(?![a-z0-9])/i
 
 export function isLocationAsk(text: string): boolean {
   return LOCATION_ASK_RE.test(text.trim())

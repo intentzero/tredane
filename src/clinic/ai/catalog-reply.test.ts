@@ -9,8 +9,7 @@ import { createConversation } from '../inbox/conversations'
 import { insertMessage, listMessages } from '../inbox/messages'
 import { setAiProfileOp } from '../config'
 import { bootClinicDb } from '../test-db'
-import { catalogReply, pendingPriceClarification } from './catalog-reply'
-import { renderEveryVariant } from './dialogue-acts'
+import { catalogReply } from './catalog-reply'
 import { LOCATION_MAP_OFFER_BODIES } from './location-map-offer'
 import { formatOpeningHours } from './schedule-context'
 import { handoffReason } from './human-handoff'
@@ -177,7 +176,8 @@ describe('catalogReply', () => {
     const reply = catalogReply(boot.db, tenantId, 'Quanto custa a limpeza de pele?', clock)
     expect(reply).toMatch(/R\$\s*180,00/)
     expect(reply).toMatch(/60 min/)
-    expect(reply).toMatch(/horários/i)
+    // DEC-202 / INV-12: sem «Quer que eu veja horários?»; o botão «Abrir agenda» é que leva à página.
+    expect(reply).not.toMatch(/horários/i)
     boot.close()
   })
 })
@@ -999,13 +999,124 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
     }
   })
 
-  it('#512 prática 10: «Vocês fazem botox?» diz o que faltou e lista opções (sem Google)', () => {
+  it('ADR-0019 passo 5: o eco só fica para o termo solto com pedido; a pergunta vai ao modelo', () => {
+    const boot = seedMixed()
+    try {
+      for (const q of [
+        'Vocês fazem botox?',
+        'Tem estacionamento?',
+        'Preciso levar algum documento?',
+        'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?',
+      ]) {
+        expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, { conversationId: boot.conversation.id }), q).toBeNull()
+      }
+    } finally {
+      boot.close()
+    }
+  })
+
+  describe('DEC-246: nome de serviço que não é o do cadastro', () => {
+    function seedToxina(synonyms?: string[]) {
+      const boot = seedMixed()
+      const toxina = upsertServiceOp(
+        boot.db,
+        boot.caller,
+        {
+          name: 'Toxina botulínica (3 regiões)',
+          durationMinutes: 30,
+          bufferMinutes: 15,
+          priceCents: 120000,
+          clientExplanation: 'Testa, glabela e pés de galinha.',
+          ...(synonyms ? { synonyms } : {}),
+          professionalIds: [],
+          roomRequirement: { mode: 'none' },
+        },
+        boot.clock,
+      )
+      return { ...boot, toxina }
+    }
+    const OFFER = ['Vocês fazem botox?', 'Tem botox?', 'fazem botox ai?', 'Tem botulina?']
+    const PRICE = ['Quanto custa o botox?', 'qual o valor do botox']
+
+    it('sem sinónimo nem classificador, o código não adivinha (a tabela no código saiu)', () => {
+      const boot = seedToxina()
+      try {
+        for (const q of [...OFFER, ...PRICE]) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, {})
+          // Pode listar os serviços («Qual serviço? Temos …»), mas não responde da toxina.
+          expect(reply ?? '', q).not.toMatch(/1\.200|^(?:Sim, fazemos|Fazemos) toxina/i)
+        }
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('com o sinónimo gravado pela owner, o léxico decide em toda pergunta', () => {
+      const boot = seedToxina(['botox', 'botulina'])
+      try {
+        for (const q of OFFER) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, {})
+          expect(reply, q).toMatch(/^(?:Sim, fazemos|Fazemos) toxina botulínica \(3 regiões\)/i)
+          expect(reply, q).toMatch(/glabela/)
+        }
+        for (const q of PRICE) {
+          expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, {}), q).toMatch(/1\.200/)
+        }
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('com o serviço do classificador (já validado), responde do cadastro com o nome do cadastro', () => {
+      const boot = seedToxina()
+      try {
+        const opts = { subjectServiceId: boot.toxina.id }
+        for (const q of OFFER) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, { ...opts, forceFaqCatalog: true })
+          // Serviço inferido: diz o que o cadastro tem, sem «sim» ao termo da cliente.
+          expect(reply, q).toMatch(/^(?:Aqui temos|No nosso cadastro está) toxina botulínica \(3 regiões\)/i)
+          expect(reply, q).not.toMatch(/\bsim\b/i)
+        }
+        for (const q of PRICE) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, opts)
+          expect(reply, q).toMatch(/1\.200/)
+          expect(reply, q).toMatch(/toxina botulínica/i)
+        }
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('o léxico ganha ao classificador: serviço nomeado no texto não é trocado', () => {
+      const boot = seedToxina()
+      try {
+        const reply = catalogReply(boot.db, boot.tenantId, 'Quanto custa a depilação?', boot.clock, {
+          subjectServiceId: boot.toxina.id,
+        })
+        expect(reply ?? '').not.toMatch(/Toxina botulínica|1\.200/)
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('a região tratada não é nome: «preenchimento na testa» não vira toxina', () => {
+      const boot = seedToxina(['botox'])
+      try {
+        const reply = catalogReply(boot.db, boot.tenantId, 'Vocês fazem preenchimento na testa?', boot.clock, {})
+        expect(reply ?? '').not.toMatch(/Toxina botulínica/)
+      } finally {
+        boot.close()
+      }
+    })
+  })
+
+  it('#512 prática 10: «Quero botox» diz o que faltou e lista opções (sem Google)', () => {
     const boot = seedMixed()
     try {
       const reply = catalogReply(
         boot.db,
         boot.tenantId,
-        'Vocês fazem botox?',
+        'Quero botox',
         boot.clock,
         { conversationId: boot.conversation.id },
       )
@@ -1281,24 +1392,6 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       expect(getScheduleSession(boot.db, tenantId, conversation.id)?.variantIds ?? []).toEqual([])
     } finally {
       boot.close()
-    }
-  })
-})
-
-describe('pendingPriceClarification', () => {
-  it('reconhece todas as redações de «Qual serviço?» depois de um pedido de preço (staging 05/12/2026)', () => {
-    const variants = renderEveryVariant('perguntar_servico', { lista: 'Bronzeamento, Depilação' })
-    expect(variants.length).toBeGreaterThan(1)
-    for (const ask of variants) {
-      expect(pendingPriceClarification(['Bronzeamento', 'Oi, quero saber os preços'], [ask]), ask).toBe(
-        true,
-      )
-    }
-  })
-
-  it('sem pedido de preço antes não fica pendente', () => {
-    for (const ask of renderEveryVariant('perguntar_servico', { lista: 'Bronzeamento' })) {
-      expect(pendingPriceClarification(['Bronzeamento', 'Oi, quero marcar'], [ask])).toBe(false)
     }
   })
 })

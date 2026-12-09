@@ -287,3 +287,107 @@ export const REVIEW_DIRECTION_LABEL: Record<string, string> = {
   outbound: 'Clínica',
   system: 'Sistema',
 }
+
+/** Gravidade de um item da fila «Precisa de ação» (PA-01): ordena a fila e dá a cor. */
+export type ActionTone = 'bad' | 'ok' | 'info' | 'warn'
+export type ActionKind = 'health' | 'support' | 'setup'
+
+export type ActionItem = {
+  key: string
+  kind: ActionKind
+  tone: ActionTone
+  tenantId: string
+  tenantName: string
+  /** O que aconteceu, numa frase curta. */
+  title: string
+  detail: string
+  /** Pedido de suporte quando a ação é sobre ele (entrar, voltar à sessão). */
+  support?: SupportItem
+}
+
+export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
+  health: 'Saúde',
+  support: 'Suporte',
+  setup: 'Configuração',
+}
+
+/**
+ * Junta numa só fila o que pede ação ao operador (PA-01 revisto, 09/12/2026): clínicas ativas com saúde
+ * crítica ou em atenção, pedidos de suporte em aberto e clínicas ativas sem owner. Ordem: crítico,
+ * suporte aprovado, sessão ativa, aguarda owner, sem owner, atenção. Só metadados (DEC-018).
+ */
+export function buildActionQueue(
+  clinics: readonly ClinicHealth[],
+  support: readonly SupportItem[],
+  tenants: readonly Pick<AdminTenantRow, 'id' | 'name' | 'status' | 'ownerCount'>[],
+): ActionItem[] {
+  const ranked: Array<{ rank: number; item: ActionItem }> = []
+  for (const c of clinics) {
+    if (c.tenantStatus !== 'active') continue
+    if (c.situation !== 'critical' && c.situation !== 'attention') continue
+    const reasons = healthReasons(c)
+    const critical = c.situation === 'critical'
+    ranked.push({
+      rank: critical ? 0 : 5,
+      item: {
+        key: `health:${c.tenantId}`,
+        kind: 'health',
+        tone: critical ? 'bad' : 'warn',
+        tenantId: c.tenantId,
+        tenantName: c.name,
+        title: reasons[0] ?? SITUATION_LABEL[c.situation],
+        detail: [SITUATION_LABEL[c.situation], ...reasons.slice(1)].join(' · '),
+      },
+    })
+  }
+  const SUPPORT_RANK: Partial<Record<SupportState, number>> = { approved: 1, active: 2, awaiting_owner: 3 }
+  for (const s of support) {
+    const rank = SUPPORT_RANK[s.state]
+    if (rank === undefined) continue
+    const title =
+      s.state === 'approved' ? 'Suporte aprovado' : s.state === 'active' ? 'Sessão de suporte ativa' : 'Pedido de suporte aguarda a owner'
+    const who = supportDetail(s)
+    ranked.push({
+      rank,
+      item: {
+        key: `support:${s.requestId}`,
+        kind: 'support',
+        tone: s.state === 'approved' ? 'ok' : s.state === 'active' ? 'info' : 'warn',
+        tenantId: s.tenantId,
+        tenantName: s.tenantName,
+        title,
+        detail: [who, supportTiming(s)].filter((x) => x && x !== '—').join(' · '),
+        support: s,
+      },
+    })
+  }
+  for (const t of tenants) {
+    if (tenantDisplayState(t) !== 'onboarding') continue
+    ranked.push({
+      rank: 4,
+      item: {
+        key: `setup:${t.id}`,
+        kind: 'setup',
+        tone: 'warn',
+        tenantId: t.id,
+        tenantName: t.name,
+        title: 'Clínica sem owner ativa',
+        detail: 'Em configuração · sem owner ativa não há aprovação de suporte',
+      },
+    })
+  }
+  return ranked
+    .sort((a, b) => a.rank - b.rank || a.item.tenantName.localeCompare(b.item.tenantName, 'pt-BR'))
+    .map((r) => r.item)
+}
+
+/** Clínica com problemas de saúde (filtro «Com problemas» da lista, PA-02). */
+export const hasHealthProblem = (c: Pick<ClinicHealth, 'situation' | 'tenantStatus'> | undefined): boolean =>
+  !!c && c.tenantStatus === 'active' && (c.situation === 'critical' || c.situation === 'attention')
+
+/** Ambiente pelo endereço: o selo do menu evita confundir staging com produção. */
+export function environmentLabel(hostname: string): string | null {
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost')) return 'Local'
+  if (hostname.startsWith('staging.') || hostname.includes('.staging.') || hostname.endsWith('.workers.dev')) return 'Staging'
+  return null
+}

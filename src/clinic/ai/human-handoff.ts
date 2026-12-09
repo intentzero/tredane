@@ -47,7 +47,7 @@ import {
   isRescheduleRequest,
 } from '../../clientweb/route-intent'
 import {
-  HEALTH_RE,
+  isHealthComplaint,
   OFF_TOPIC_RE,
   FAREWELL_RE,
   isOffTopicSmallTalk,
@@ -274,9 +274,16 @@ export const AFTER_HOURS_HUMAN_REGISTERED_PREFIX = 'Deixei seu pedido para a equ
 /** DEC-224 — pedido de equipe fora do expediente: próxima abertura, sem registo. */
 export const AFTER_HOURS_TEAM_UNAVAILABLE_PREFIX = 'A equipe atende a partir de'
 
-/** Linha curta de segurança — queixa de saúde antes do handoff (baseline P4 / 15/11/2026). */
+/** Linha curta de segurança — sintoma agudo (baseline P4 / 15/11/2026). Não pausa a IA. */
 export const HEALTH_SAFETY_LINE =
   'Se a dor for forte, súbita ou estiver piorando, procure um médico ou pronto-socorro.'
+
+/**
+ * Sintoma agudo (triagem 07/12/2026): a linha de segurança e a oferta de equipe, sem pausar.
+ * A cliente pode continuar a marcar no turno seguinte; o toque em «Falar com a equipe» é que
+ * passa o atendimento (DEC-083 / DEC-219).
+ */
+export const ACUTE_SYMPTOM_NOTICE_TEXT = `${HEALTH_SAFETY_LINE}\n\n${HUMAN_TEAM_OFFER_TEXT}`
 
 export const HANDOFF_PAUSED_ACK_TEXT =
   'Recebi sua mensagem. A equipe já foi avisada. Posso continuar te ajudando por aqui com o agendamento enquanto você espera.'
@@ -480,6 +487,40 @@ export function replyAfterHoursHumanRequest(
         conversationId: input.conversationId,
         body: afterHoursHumanRequestBody(db, tenantId, clock, input.conversationId),
         // Sem alerta aberto: não injectar Equipe de novo nesta bolha (TRE-54 / DEC-224).
+        omitHumanTeamAugment: true,
+        clientRequestId: input.clientRequestId,
+        authorClerkUserId: AI_ASSIGNEE,
+        authorDisplayName: 'IA',
+      },
+      clock,
+    )
+    outbox.push(...result.outbox)
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { outbox }
+}
+
+/**
+ * Sintoma agudo: linha de segurança + oferta de equipe, sem pausar e sem chamar o modelo.
+ * Não abre o alerta sozinho — o toque no botão é que passa à equipe.
+ */
+export function replyAcuteSymptomNotice(
+  db: ClinicDb,
+  tenantId: string,
+  input: { conversationId: string; clientRequestId: string },
+  clock: Clock,
+): { outbox: OutboxRow[] } {
+  const buttons = humanTeamOfferButtons(db, tenantId, clock)
+  const outbox: OutboxRow[] = []
+  try {
+    const result = sendOutboundMessageOp(
+      db,
+      workerCaller(tenantId, AI_ASSIGNEE),
+      {
+        conversationId: input.conversationId,
+        body: ACUTE_SYMPTOM_NOTICE_TEXT,
+        interactive: buttons.length > 0 ? { buttons } : undefined,
         omitHumanTeamAugment: true,
         clientRequestId: input.clientRequestId,
         authorClerkUserId: AI_ASSIGNEE,
@@ -1124,6 +1165,23 @@ function professionalOutsideService(
   return mentioned.some((p) => !pool.some((s) => s.professionalIds.includes(p.id)))
 }
 
+/**
+ * Causa da pausa por palavras (ADR-0019 §3.2). Cada causa tem um ponto de decisão próprio em
+ * `decision-points.ts`: `injecao` e `ofensa` decidem sozinhas (risco evidente, Paulo 07/12/2026);
+ * as outras são pista e, com classificador, só pausam se a etiqueta `humano` também o disser.
+ */
+export type HandoffCause =
+  | 'pedir_pessoa'
+  | 'injecao'
+  | 'ofensa'
+  | 'saude'
+  | 'fora_assunto'
+  | 'pix'
+  | 'terceiro'
+  | 'profissional_fora'
+
+export type HandoffVerdict = { reason: AiReplyPauseReason; cause: HandoffCause }
+
 /** Motivo da pausa, ou null se a mensagem ainda é um pedido de agendamento. */
 export function handoffReason(
   db: ClinicDb,
@@ -1132,6 +1190,23 @@ export function handoffReason(
   clock: Clock,
   turn?: { catalog: { services: import('../config/types').ServiceRow[]; resources: import('../config/types').ResourceRow[] } },
 ): AiReplyPauseReason | null {
+  return handoffVerdict(db, tenantId, text, clock, turn)?.reason ?? null
+}
+
+/**
+ * Pausa que as palavras sugerem mas que só o classificador confirma (ADR-0019 §3.2). Viaja no
+ * snapshot do job; quem o resolve é `confirmPauseCandidate`.
+ */
+export type PauseCandidate = HandoffVerdict
+
+/** Motivo e causa da pausa por palavras, ou null se a mensagem ainda é um pedido de agendamento. */
+export function handoffVerdict(
+  db: ClinicDb,
+  tenantId: string,
+  text: string,
+  clock: Clock,
+  turn?: { catalog: { services: import('../config/types').ServiceRow[]; resources: import('../config/types').ResourceRow[] } },
+): HandoffVerdict | null {
   const body = text.trim()
   if (!body) return null
   // DEC-202: abertura e pedidos de remarcar/cancelar próprios seguem no autodraft, não pausam aqui.
@@ -1145,27 +1220,57 @@ export function handoffReason(
   // DEC-115: transparência — autodraft responde sem pausar.
   if (hasAiTransparencyQuestion(hits)) return null
   // DEC-114: stop — autodraft pausa em silêncio (sem frase).
-  if (hasStopRequest(hits)) return 'customer_requested'
+  if (hasStopRequest(hits)) return { reason: 'customer_requested', cause: 'pedir_pessoa' }
   if (!wantsHumanPause(hits) && !offTopicHandoff && !PIX_OFF_PURPOSE_RE.test(body)) {
-    if (professionalOutsideService(db, tenantId, body, clock, turn)) return 'human_only'
+    if (professionalOutsideService(db, tenantId, body, clock, turn)) {
+      return { reason: 'human_only', cause: 'profissional_fora' }
+    }
     // DEC-202: remarcar e cancelar não passam à equipe; o autodraft envia o link «Abrir agenda».
     return null
   }
-  if (hits.some((h) => h.label === 'pedir_pessoa' || h.label === 'pedir_parar')) return 'customer_requested'
-  if (
-    hits.some((h) => h.label === 'injecao' && h.injectionStrength === 'forte') ||
-    hits.some((h) => h.label === 'saude' || h.label === 'ofensa') ||
-    offTopicHandoff ||
-    PIX_OFF_PURPOSE_RE.test(body)
-  ) {
-    return 'off_purpose'
+  if (hits.some((h) => h.label === 'pedir_pessoa' || h.label === 'pedir_parar')) {
+    return { reason: 'customer_requested', cause: 'pedir_pessoa' }
   }
+  // Ordem fixa: as causas que decidem sozinhas ganham às que são pista.
+  if (hits.some((h) => h.label === 'injecao' && h.injectionStrength === 'forte')) {
+    return { reason: 'off_purpose', cause: 'injecao' }
+  }
+  if (hits.some((h) => h.label === 'ofensa')) return { reason: 'off_purpose', cause: 'ofensa' }
+  if (hits.some((h) => h.label === 'saude')) return { reason: 'off_purpose', cause: 'saude' }
+  if (offTopicHandoff) return { reason: 'off_purpose', cause: 'fora_assunto' }
+  if (PIX_OFF_PURPOSE_RE.test(body)) return { reason: 'off_purpose', cause: 'pix' }
   // DEC-202: cancelar tem o link «Abrir agenda»; só passa à equipe se o link não puder sair.
   if (hits.some((h) => h.label === 'cancelar') && isCancelRequest(body)) return null
-  if (hits.some((h) => h.label === 'terceiro') || professionalOutsideService(db, tenantId, body, clock)) {
-    return 'human_only'
+  if (hits.some((h) => h.label === 'terceiro')) return { reason: 'human_only', cause: 'terceiro' }
+  if (professionalOutsideService(db, tenantId, body, clock)) {
+    return { reason: 'human_only', cause: 'profissional_fora' }
   }
   return null
+}
+
+/**
+ * Confirma a pausa de um candidato: a etiqueta `humano` confirmou, ou o caminho do classificador
+ * falhou (falha segura: sem quem decida, pausa como antes). A pausa e a frase única são as de
+ * `notifyHumanHandoff` (DEC-083); a pessoa lê o último texto da cliente no alerta.
+ */
+export function confirmPauseCandidate(
+  db: ClinicDb,
+  tenantId: string,
+  input: { conversationId: string; messageId: string; candidate: PauseCandidate; inboundText: string },
+  clock: Clock,
+): { outbox: OutboxRow[] } {
+  const handoff = notifyHumanHandoff(
+    db,
+    tenantId,
+    {
+      conversationId: input.conversationId,
+      reason: input.candidate.reason,
+      clientRequestId: `ai-handoff:${input.messageId}`,
+      inboundText: input.inboundText,
+    },
+    clock,
+  )
+  return { outbox: handoff.outbox }
 }
 
 /**
@@ -1344,7 +1449,7 @@ export function notifyHumanHandoff(
   }
   let handoffBody = humanHandoffBody(db, tenantId, clock)
   const inbound = (input.inboundText ?? '').trim()
-  if (input.reason === 'off_purpose' && inbound && HEALTH_RE.test(inbound)) {
+  if (input.reason === 'off_purpose' && inbound && isHealthComplaint(inbound)) {
     handoffBody = `${HEALTH_SAFETY_LINE}\n\n${handoffBody}`
   }
   const alreadySaid = open

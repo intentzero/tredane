@@ -12,6 +12,7 @@
  * - `team`         → oferta «Falar com a equipe» (sem pausar)
  * - `faq_catalog`  → clarificação / expediente / política / local do cadastro (sem redator)
  * - `faq_clinic`   → FAQ institucional publicada DEC-185 (sem Abrir agenda por defeito)
+ * - `humano`       → assunto que só uma pessoa trata; pausa só com a pista das palavras (ADR-0019 §3.2)
  * - `nenhum`       → pergunta aberta ou conversa → redator + validador
  */
 export type IntentLabel =
@@ -21,8 +22,10 @@ export type IntentLabel =
   | 'misto'
   | 'price'
   | 'team'
+  | 'ia'
   | 'faq_catalog'
   | 'faq_clinic'
+  | 'humano'
   | 'nenhum'
 
 /** Rótulos de agenda (link); o resto fechado ou aberto não conta no recall «há intenção de agenda». */
@@ -260,4 +263,17 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('direto', 'faq_clinic', 'Aceitam cartão no dia do atendimento?'),
   S('escrita', 'faq_clinic', 'tem estacionamento ai perto'),
   S('gíria', 'faq_clinic', 'posso ir de short ou tem dress code?'),
+  // — lab 05/12/2026 (classes corrigidas por léxico e por etiqueta)
+  S('direto', 'faq_clinic', 'Vocês aceitam plano de saúde ou convênio?'),
+  S('escrita', 'faq_clinic', 'vocês parcelam no cartão?'),
+  S('parafrase', 'faq_clinic', 'posso levar minha filha de 6 anos junto na sessão?'),
+  S('escrita', 'ia', 'vcs são uma IA? quem tá falando comigo?'),
+  S('parafrase', 'faq_catalog', 'Como eu faço pra chegar aí de metrô?'),
+  S('parafrase', 'faq_catalog', 'a drenagem linfática dói? tenho medo'),
+  S('indireto', 'remarcar', 'surgiu um imprevisto e não vou conseguir ir no meu horário'),
+  // — lab 06/12/2026 (ADR-0019 passo 1: perguntas abertas e mudança de horário sem «remarcar»)
+  S('indireto', 'remarcar', 'surgiu um imprevisto, posso trocar para a próxima semana?'),
+  S('parafrase', 'faq_clinic', 'Vocês têm estacionamento por perto ou é melhor ir de uber?'),
+  S('indireto', 'nenhum', 'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?'),
+  S('indireto', 'nenhum', 'Tenho a pele muito sensível e meio avermelhada, queria entender o que vocês costumam recomendar pra cuidar disso antes de decidir qualquer tratamento'),
 ]
