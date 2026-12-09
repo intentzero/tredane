@@ -2,6 +2,7 @@
  * Apply/fail de resultados LLM no Clinic DO (DEC-188).
  * Valida saída, aplica sugestão ou handler da etiqueta, DEC-107 em falha — sem chamar o Gateway.
  */
+import { qualifierNotInService } from '../catalog/service-qualifier'
 import { AI_MODEL_EXCEPTION, type AiContextPayload, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
@@ -369,13 +370,24 @@ export function failLlmJobOp(
 export function classifierServiceIdFor(
   snapshot: Pick<RedactSnapshot, 'serviceChoices'>,
   intent: { serviceIndex?: number | null } | null | undefined,
-  services: ReadonlyArray<{ id: string; active: boolean }>,
+  services: ReadonlyArray<{
+    id: string
+    active: boolean
+    name: string
+    synonyms?: readonly string[] | null
+    zones?: readonly { name: string; active: boolean; synonyms?: readonly string[] | null }[] | null
+  }>,
+  question: string,
 ): string | null {
   const index = intent?.serviceIndex
   if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) return null
   const choice = snapshot.serviceChoices?.[index]
   if (!choice) return null
-  return services.some((service) => service.id === choice.id && service.active) ? choice.id : null
+  const service = services.find((s) => s.id === choice.id && s.active)
+  if (!service) return null
+  // DEC-246 (Paulo, 09/12/2026): mesma família com um qualificador que o serviço não tem
+  // («peeling de cristal» × Peeling químico) é recusado pelo código, diga o modelo o que disser.
+  return qualifierNotInService(question, service) ? null : service.id
 }
 
 export async function applyClosedIntentOp(
@@ -448,7 +460,12 @@ export async function applyClosedIntentOp(
     ),
     turnText: snapshot.question,
   }
-  const classifierServiceId = classifierServiceIdFor(snapshot, input.result.intent, turn.catalog.services)
+  const classifierServiceId = classifierServiceIdFor(
+    snapshot,
+    input.result.intent,
+    turn.catalog.services,
+    snapshot.question,
+  )
   const handled = await handleClosedIntentLabel(
     {
       db,

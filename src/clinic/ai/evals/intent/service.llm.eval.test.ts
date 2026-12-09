@@ -10,6 +10,7 @@ import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
 import { servicesCitedInText } from '../../../../clientweb/route-intent'
 import { costUsd } from '../l2/cost'
 import { classifyIntentWithLlm } from './llm-classifier'
+import { qualifierNotInService } from '../../../catalog/service-qualifier'
 import { SERVICE_CORPUS, catalogHints } from './service-corpus'
 
 const LIVE = (process.env.EVAL_INTENT_LLM ?? '').toLowerCase() === 'live'
@@ -41,6 +42,8 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
       let invalid = 0
       const failures = new Map<string, number>()
       let hits = 0
+      let vetoedRight = 0
+      const vetoedWrong: string[] = []
       let expectedSome = 0
       const wrong: string[] = []
       const missed: string[] = []
@@ -64,7 +67,14 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
           continue
         }
         const index = out.result.serviceIndex
-        const picked = index == null ? null : services[index]?.name ?? null
+        const modelPick = index == null ? null : services[index] ?? null
+        // Sistema real: o DO recusa a mesma família com qualificador que o serviço não tem.
+        const vetoed = modelPick != null && qualifierNotInService(sample.text, modelPick) != null
+        if (vetoed) {
+          if (modelPick.name === sample.expected) vetoedRight += 1
+          else vetoedWrong.push(`«${sample.text}» → ${modelPick.name}`)
+        }
+        const picked = vetoed ? null : (modelPick?.name ?? null)
         const tag = `«${sample.text}» [${sample.catalog}] → ${picked ?? 'nenhum'} (${out.result.label}; esperado ${sample.expected ?? 'nenhum'})`
         if (picked && picked !== sample.expected) wrong.push(tag)
         else if (!picked && sample.expected) missed.push(tag)
@@ -76,6 +86,8 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
         `  reconhecidos certos: ${hits}/${expectedSome}`,
         `  serviço errado:      ${wrong.length}  (critério DEC-246: 0)`,
         `  não reconhecidos:    ${missed.length}`,
+        `  o código recusou:    ${vetoedWrong.length} escolhas erradas do modelo, ${vetoedRight} certas (custo)`,
+        ...vetoedWrong.map((w) => `    recusado: ${w}`),
         `  saídas inválidas:    ${invalid}${failures.size ? ` (${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')})` : ''}`,
         ...(wrong.length ? ['  Errados:', ...wrong.map((w) => `    ${w}`)] : []),
         ...(missed.length ? ['  Não reconhecidos:', ...missed.map((w) => `    ${w}`)] : []),

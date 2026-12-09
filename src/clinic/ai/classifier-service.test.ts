@@ -136,14 +136,22 @@ describe('DEC-246: o classificador escolhe o serviço numa lista fechada', () =>
   it('validação no DO: posição fora da lista ou serviço desativado → nada escolhido', () => {
     const snapshot = { serviceChoices: [{ id: 's1', name: 'A' }, { id: 's2', name: 'B' }] }
     const services = [
-      { id: 's1', active: true },
-      { id: 's2', active: false },
+      { id: 's1', active: true, name: 'Toxina botulínica' },
+      { id: 's2', active: false, name: 'Peeling químico' },
     ]
-    expect(classifierServiceIdFor(snapshot, { serviceIndex: 0 }, services)).toBe('s1')
-    expect(classifierServiceIdFor(snapshot, { serviceIndex: 1 }, services)).toBeNull()
-    expect(classifierServiceIdFor(snapshot, { serviceIndex: 5 }, services)).toBeNull()
-    expect(classifierServiceIdFor(snapshot, { serviceIndex: null }, services)).toBeNull()
-    expect(classifierServiceIdFor({}, { serviceIndex: 0 }, services)).toBeNull()
+    const q = 'Vocês fazem botox?'
+    expect(classifierServiceIdFor(snapshot, { serviceIndex: 0 }, services, q)).toBe('s1')
+    expect(classifierServiceIdFor(snapshot, { serviceIndex: 1 }, services, q)).toBeNull()
+    expect(classifierServiceIdFor(snapshot, { serviceIndex: 5 }, services, q)).toBeNull()
+    expect(classifierServiceIdFor(snapshot, { serviceIndex: null }, services, q)).toBeNull()
+    expect(classifierServiceIdFor({}, { serviceIndex: 0 }, services, q)).toBeNull()
+  })
+
+  it('validação no DO: mesma família com qualificador que o serviço não tem → recusado', () => {
+    const snapshot = { serviceChoices: [{ id: 'p', name: 'Peeling químico' }] }
+    const services = [{ id: 'p', active: true, name: 'Peeling químico' }]
+    expect(classifierServiceIdFor(snapshot, { serviceIndex: 0 }, services, 'fazem peeling de cristal?')).toBeNull()
+    expect(classifierServiceIdFor(snapshot, { serviceIndex: 0 }, services, 'fazem peeling químico?')).toBe('p')
   })
 
   it('preço: «Quanto custa o botox?» responde o preço da toxina e sobe «botox» ao cartão da owner', async () => {
