@@ -111,8 +111,9 @@ export const SECRETS_INVENTORY: readonly SecretInventoryItem[] = [
     name: 'VAPID_PRIVATE_KEY',
     kind: 'secret',
     environments: ['staging', 'production'],
-    requiredForPilot: false,
-    notes: 'Web Push live; VAPID_PUBLIC_KEY em var',
+    // DEC-248(1): sem push real a owner não sabe das marcações feitas pela cliente.
+    requiredForPilot: true,
+    notes: 'Web Push live; com VAPID_PUBLIC_KEY e VAPID_SUBJECT (secrets)',
   },
   {
     name: 'ATTACHMENT_TOKEN_SECRET',

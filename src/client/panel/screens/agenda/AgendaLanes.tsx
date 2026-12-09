@@ -2,7 +2,8 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import type { AgendaProfessional } from './AgendaDayList'
 import { initialsOf, PROFESSIONAL_TONES, shortName } from './dayList'
-import type { Lane } from './lanes'
+import { laneTicks, type Lane } from './lanes'
+import { LaneTrack } from './LaneTrack'
 
 type Props = {
   professionals: AgendaProfessional[]
@@ -50,7 +51,7 @@ export function AgendaLanes({
   const expanded = !long || showAll || selectedHidden
   const shown = expanded ? professionals : professionals.slice(0, LANES_SHORT)
   const hiddenCount = professionals.length - LANES_SHORT
-  const ticks = [startHour, Math.round((startHour * 2 + endHour) / 3), Math.round((startHour + endHour * 2) / 3), endHour]
+  const ticks = laneTicks({ startHour, endHour })
   return (
     <section className="agenda-lanes" aria-labelledby="agenda-lanes-h">
       <h2 id="agenda-lanes-h" className="agenda-lanes-h">
@@ -113,31 +114,28 @@ export function AgendaLanes({
                       <span className={`agenda-mini agenda-lane-avatar agenda-tone-${tone(i)}`} aria-hidden>
                         {initialsOf(p.name)}
                       </span>
-                      <span className="agenda-lane-who" aria-hidden>
-                        <span className="agenda-lane-name">{shortName(p.name)}</span>
-                        {lane?.status ? (
-                          <span className={`agenda-lane-status${lane.freeNow ? ' agenda-lane-status--free' : ''}`}>
-                            {lane.status}
-                          </span>
-                        ) : null}
+                      <span className="agenda-lane-name" aria-hidden>
+                        {shortName(p.name)}
                       </span>
-                      <span className="agenda-lane-track" aria-hidden>
-                        {lane?.busy.map((s, k) => (
-                          <span key={k} className="agenda-lane-busy" style={{ left: `${s.left}%`, width: `${s.width}%` }} />
-                        ))}
-                        {lane?.pastPct != null && lane.pastPct > 0 ? (
-                          <span className="agenda-lane-past" style={{ width: `${lane.pastPct}%` }} />
-                        ) : null}
-                        {lane?.nowPct != null ? <span className="agenda-lane-now" style={{ left: `${lane.nowPct}%` }} /> : null}
-                      </span>
+                      <LaneTrack lane={lane} ticks={ticks} />
+                      {lane?.status ? (
+                        <span
+                          className={`agenda-lane-status${lane.freeNow ? ' agenda-lane-status--free' : ''}`}
+                          aria-hidden
+                        >
+                          {lane.status}
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 )
               })}
             </ul>
             <div className="agenda-lanes-ticks" aria-hidden>
-              {ticks.map((h, k) => (
-                <span key={k}>{String(h).padStart(2, '0')}</span>
+              {ticks.map((t) => (
+                <span key={t.hour} style={{ left: `${t.pct}%` }} data-edge={t.pct === 0 ? 'start' : t.pct === 100 ? 'end' : undefined}>
+                  {String(t.hour).padStart(2, '0')}
+                </span>
               ))}
             </div>
             {long && !selectedHidden ? (

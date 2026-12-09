@@ -2,7 +2,7 @@ import { Archive } from 'lucide-react'
 import type { OpportunityStage } from '../../api'
 import { navigatePanel } from '../../routes'
 
-/** DEC-248: janela do quadro para as etapas finais (espelha BOARD_TERMINAL_WINDOW_MS). */
+/** DEC-251: janela do quadro para as etapas finais (espelha BOARD_TERMINAL_WINDOW_MS). */
 export const TERMINAL_WINDOW_LABEL: Partial<Record<OpportunityStage, string>> = {
   concluido: 'Últimos 7 dias',
   perdido: 'Últimos 30 dias',

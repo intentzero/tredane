@@ -58,7 +58,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   const [linkSent, setLinkSent] = useState<Record<string, string>>({})
   const [sendingId, setSendingId] = useState<string | null>(null)
 
-  // DEC-202 / DEC-248: a equipe envia «Abrir agenda» a quem concluiu e ainda não voltou a marcar.
+  // DEC-202 / DEC-251: a equipe envia «Abrir agenda» a quem concluiu e ainda não voltou a marcar.
   async function sendAgenda(card: PipelineOpportunity) {
     setSendingId(card.id)
     try {

@@ -256,6 +256,25 @@ export function buildAppointmentConfirmedPayload(input: {
   }
 }
 
+/**
+ * DEC-248(1) — aviso de teste pedido no ecrã Avisos, só para o aparelho que pediu.
+ * Corpo `Avisos ligados · {clínica}`; abre o ecrã Avisos.
+ */
+export function buildTestPushPayload(input: {
+  tenantId: string
+  tenantName: string
+}): NewConversationPushPayload {
+  return {
+    kind: 'test',
+    title: 'Aviso de teste',
+    body: `Avisos ligados · ${clinicLabel(input.tenantName)}`,
+    tag: `test:${input.tenantId}`,
+    url: `/c/${encodeURIComponent(input.tenantId)}/avisos`,
+    tenantId: input.tenantId,
+    conversationId: '',
+  }
+}
+
 /** Monta o corpo do push de agendamento confirmado (testável à parte). */
 export function buildAppointmentConfirmedBody(input: {
   tenantName: string
@@ -328,6 +347,7 @@ export function assertSafePushPayload(payload: NewConversationPushPayload): void
     'needs_person',
     'needs_person_escalate',
     'appointment_confirmed',
+    'test',
   ])
   if (!allowed.has(payload.kind)) {
     throw new Error('unsupported_push_kind')
@@ -390,6 +410,10 @@ export function assertSafePushPayload(payload: NewConversationPushPayload): void
       if (!/^[^·]+ · .+/.test(body)) {
         throw new Error('push_body_unexpected')
       }
+      break
+    }
+    case 'test': {
+      if (!/^Avisos ligados · [^·]+$/.test(body)) throw new Error('push_body_unexpected')
       break
     }
     default:

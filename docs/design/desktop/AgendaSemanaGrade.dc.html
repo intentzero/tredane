@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda da semana no desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1080px;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339">
+
+<nav aria-label="Principal" style="flex:0 0 72px;background:#211339;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0">
+<a href="#conversas" aria-label="Conversas" style="width:44px;height:44px;border-radius:12px;color:#D9CEEE;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></a>
+<a href="#acompanhar" aria-label="Acompanhar" style="width:44px;height:44px;border-radius:12px;color:#D9CEEE;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg></a>
+<a href="#agenda" aria-label="Agenda" aria-current="page" style="width:44px;height:44px;border-radius:12px;background:#4C259E;color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></a>
+<a href="#clientes" aria-label="Clientes" style="width:44px;height:44px;border-radius:12px;color:#D9CEEE;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg></a>
+<a href="#clinica" aria-label="Clínica" style="width:44px;height:44px;border-radius:12px;color:#D9CEEE;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></a>
+</nav>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+
+<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<h1 style="margin:0 12px 0 0;font-size:18px;font-weight:600">Agenda</h1>
+<div role="group" aria-label="Navegação de data" style="display:flex;gap:6px">
+<button aria-label="Semana anterior" style="width:36px;height:36px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#211339;font-size:16px">‹</button>
+<button style="height:36px;padding:0 12px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#211339;font-size:14px;font-weight:500">Hoje</button>
+<button aria-label="Próxima semana" style="width:36px;height:36px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#211339;font-size:16px">›</button>
+</div>
+<div style="flex:1 1 220px;min-width:0">
+<div style="font-size:16px;font-weight:600">7 – 13 de dezembro</div>
+<div style="font-size:13px;color:#544364">20 horários · 49 h livres a partir de agora</div>
+</div>
+<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
+<button aria-pressed="false" style="height:34px;padding:0 14px;border:0;border-radius:6px;background:none;font-size:13px;color:#544364">Dia</button>
+<button aria-pressed="true" style="height:34px;padding:0 14px;border:0;border-radius:6px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
+</div>
+<button style="height:40px;padding:0 18px;border:2px solid #211339;border-radius:999px;background:#D5FF55;color:#211339;font-size:14px;font-weight:600">+ Agendar</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px;padding:24px">
+
+<div style="flex:999 1 640px;min-width:0;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;overflow-x:auto">
+<div style="min-width:780px">
+
+<div style="display:grid;grid-template-columns:56px repeat(6,minmax(0,1fr)) 44px;border-bottom:1px solid #DFD5EF">
+<div></div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="6">
+<button aria-label="{{d.aria}}" style="border:0;border-left:1px solid #DFD5EF;background:{{d.headBg}};padding:10px 10px 10px;text-align:left;display:flex;flex-direction:column;gap:6px;color:#211339;opacity:{{d.headOpacity}}">
+<span style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:#544364;text-transform:uppercase;letter-spacing:.04em">{{d.wd}}</span><span style="min-width:28px;height:28px;border-radius:999px;background:{{d.numBg}};color:{{d.numInk}};font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center">{{d.n}}</span><sc-if value="{{d.isToday}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:#4C259E">Hoje</span></sc-if></span>
+<span style="font-size:12px;color:#211339;font-weight:500">{{d.sub}}<span style="display:block;color:#544364;font-weight:400">{{d.sub2}}</span></span>
+<span aria-hidden="true" style="display:flex;height:4px;border-radius:999px;background:#F0E9FF;overflow:hidden"><sc-for list="{{d.occ}}" as="o" hint-placeholder-count="3"><span style="width:{{o.w}};background:{{o.c}}"></span></sc-for></span>
+</button>
+</sc-for>
+<div style="border-left:1px solid #DFD5EF;background:#F7F3FF;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6A5A7A">dom</div>
+</div>
+
+<div style="display:grid;grid-template-columns:56px repeat(6,minmax(0,1fr)) 44px;height:792px;background:repeating-linear-gradient(#FFFFFF 0 71px,#EFE8F8 71px 72px)">
+<div aria-hidden="true" style="position:relative;background:#FFFFFF">
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="11"><span style="position:absolute;right:8px;top:{{h.top}};font-size:11px;color:#6A5A7A">{{h.label}}</span></sc-for>
+<span style="position:absolute;right:4px;top:164px;font-size:11px;font-weight:600;color:#FFFFFF;background:#B42318;border-radius:999px;padding:1px 6px">10:24</span>
+</div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="6">
+<div style="position:relative;border-left:1px solid #DFD5EF;background:{{d.colBg}}">
+<sc-for list="{{d.hatch}}" as="x" hint-placeholder-count="0">
+<div style="position:absolute;left:0;right:0;top:{{x.top}};height:{{x.height}};background:repeating-linear-gradient(135deg,#F0E9FF 0 6px,#FBF9FF 6px 12px);font-size:12px;color:#544364;padding:8px 10px;box-sizing:border-box;overflow:hidden">{{x.label}}</div>
+</sc-for>
+<sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="3">
+<button aria-label="{{b.aria}}" style="position:absolute;top:{{b.top}};height:{{b.height}};left:{{b.left}};width:{{b.width}};box-sizing:border-box;border:0;border-left:3px solid {{b.color}};border-radius:8px;background:{{b.bg}};padding:6px 8px;text-align:left;font-size:13px;line-height:1.3;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:#211339;overflow:hidden;z-index:1;opacity:{{b.opacity}}">
+<span style="display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:100%"><strong style="font-weight:600">{{b.time}}</strong><span style="overflow:hidden;text-overflow:ellipsis">{{b.name}}</span></span>
+<sc-if value="{{b.tag}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;white-space:nowrap;color:{{b.tagInk}};background:{{b.tagBg}};border-radius:999px;padding:1px 8px">{{b.tag}}</span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{d.ghost}}" hint-placeholder-val="{{false}}">
+<button style="position:absolute;top:433px;height:70px;left:4px;right:4px;border:1px dashed #5C32C9;border-radius:8px;background:#F7F3FF;color:#4C259E;font-size:13px;font-weight:600;text-align:left;padding:6px 8px">+ Marcar 14:00<span style="display:block;font-weight:400;color:#544364">Gi e Paulo livres</span></button>
+</sc-if>
+<sc-if value="{{d.isToday}}" hint-placeholder-val="{{false}}">
+<div role="img" aria-label="Agora, 10:24" style="position:absolute;left:0;right:0;top:172px;height:2px;background:#B42318"></div>
+</sc-if>
+</div>
+</sc-for>
+<div style="border-left:1px solid #DFD5EF;background:repeating-linear-gradient(135deg,#F0E9FF 0 6px,#FBF9FF 6px 12px);display:flex;align-items:center;justify-content:center"><span style="writing-mode:vertical-rl;font-size:12px;color:#544364;background:#FBF9FF;padding:8px 2px;border-radius:4px">Fechado</span></div>
+</div>
+
+</div>
+</div>
+
+<aside style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<button aria-pressed="true" style="height:34px;padding:0 12px;border:1px solid #211339;border-radius:999px;background:#211339;color:#FFFFFF;font-size:13px;font-weight:500">Todas · 20</button>
+<button aria-pressed="false" style="height:34px;padding:0 12px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#5C32C9"></span>Gi · 10</button>
+<button aria-pressed="false" style="height:34px;padding:0 12px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#2563A8"></span>Paulo · 6</button>
+<button aria-pressed="false" style="height:34px;padding:0 12px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#C2410C"></span>Samuel · 4</button>
+</div>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Precisa de você · 2</h2>
+<div style="font-size:14px"><strong style="font-weight:600">Carla Mendes</strong> · presença por marcar<div style="font-size:13px;color:#544364;margin-top:2px">Hoje 10:00 com Gi · começou há 24 min</div></div>
+<div style="display:flex;gap:8px">
+<button style="height:36px;padding:0 14px;border:0;border-radius:999px;background:#4C259E;color:#FFFFFF;font-size:13px;font-weight:600">Chegou</button>
+<button style="height:36px;padding:0 14px;border:1px solid #B42318;border-radius:999px;background:#FFFFFF;color:#B42318;font-size:13px;font-weight:600">Não veio</button>
+</div>
+<div style="border-top:1px solid #DFD5EF;padding-top:10px;font-size:14px"><strong style="font-weight:600">Juliana Prado</strong> · aguarda Pix<div style="font-size:13px;color:#544364;margin-top:2px">Hoje 13:00 com Gi · vence às 12:30</div></div>
+<button style="align-self:flex-start;height:36px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:600">Abrir conversa</button>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px">
+<h2 style="margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Onde há mais vaga</h2>
+<button style="display:flex;align-items:center;justify-content:space-between;min-height:40px;border:0;background:none;padding:0;font-size:14px;color:#211339;text-align:left"><span><strong style="font-weight:600">Hoje</strong> · resto do dia</span><span style="color:#4C259E;font-weight:600">21 h 35</span></button>
+<button style="display:flex;align-items:center;justify-content:space-between;min-height:40px;border:0;border-top:1px solid #DFD5EF;background:none;padding:0;font-size:14px;color:#211339;text-align:left"><span><strong style="font-weight:600">sex 11</strong> · tarde inteira</span><span style="color:#4C259E;font-weight:600">18 h</span></button>
+<button style="display:flex;align-items:center;justify-content:space-between;min-height:40px;border:0;border-top:1px solid #DFD5EF;background:none;padding:0;font-size:14px;color:#211339;text-align:left"><span><strong style="font-weight:600">sáb 12</strong> · até 13:00</span><span style="color:#4C259E;font-weight:600">9 h</span></button></section>
+
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var PX = 72 / 60, DAY0 = 480;
+    var C = { g: ['#5C32C9', '#EDE4FF', 'Gi'], p: ['#2563A8', '#E1ECF8', 'Paulo'], s: ['#C2410C', '#FBE9DF', 'Samuel'] };
+    var hm = function (m) { var h = Math.floor(m / 60), r = m % 60; return (h < 10 ? '0' : '') + h + ':' + (r < 10 ? '0' : '') + r; };
+    var B = function (start, dur, who, name, o) {
+      o = o || {};
+      return {
+        top: Math.round((start - DAY0) * PX + 2) + 'px', height: Math.round(dur * PX - 4) + 'px',
+        left: '4px', width: 'calc(100% - 8px)', color: C[who][0], bg: C[who][1], time: hm(start), name: name,
+        aria: hm(start) + ', ' + name + ', com ' + C[who][2] + (o.tag ? ', ' + o.tag : ''),
+        tag: o.tag || '', tagInk: o.ink || '#4C259E', tagBg: o.tagBg || '#FFFFFF', opacity: o.past ? '0.55' : '1'
+      };
+    };
+    var P = { past: true };
+    var day = function (wd, n, sub, occ, blocks, o) {
+      o = o || {};
+      return {
+        wd: wd, n: n, sub: sub.split(' · ')[0], sub2: sub.split(' · ')[1] || '—', aria: wd + ' ' + n + ', ' + sub + '. Abrir o dia', blocks: blocks,
+        occ: occ.map(function (w, i) { return { w: w + '%', c: ['#5C32C9', '#2563A8', '#C2410C'][i] }; }),
+        isToday: !!o.today, ghost: !!o.ghost, hatch: o.hatch || [],
+        headBg: o.today ? '#F7F3FF' : '#FFFFFF', headOpacity: o.past ? '0.7' : '1',
+        numBg: o.today ? '#5C32C9' : 'transparent', numInk: o.today ? '#FFFFFF' : '#211339',
+        colBg: o.today ? 'rgba(92,50,201,.05)' : 'transparent'
+      };
+    };
+    var days = [
+      day('seg', '7', '4 horários · 4 chegaram', [6, 3, 3], [B(540, 60, 'g', 'Marina S.', P), B(630, 60, 's', 'Sofia R.', P), B(840, 60, 'p', 'Helena D.', P), B(960, 45, 'g', 'Ana C.', P)], P),
+      day('ter', '8', '5 horários · 1 não veio', [6, 5, 3], [B(540, 60, 'p', 'Renata L.', P), B(660, 60, 'g', 'Lara M.', P), B(810, 60, 's', 'Camila R.', { past: true, tag: 'Não veio', ink: '#B42318' }), B(900, 60, 'g', 'Beatriz A.', P), B(990, 45, 'p', 'Júlia T.', P)], P),
+      day('qua', '9', 'Nenhum horário', [], [], P),
+      day('qui', '10', '6 horários · 21 h 35 livres', [8, 3, 5], [
+        B(540, 60, 'g', 'Marina A.', { past: true, tag: 'Chegou', ink: '#1B6F45' }),
+        B(600, 60, 'g', 'Carla M.', { tag: 'Marcar presença', ink: '#4C259E' }),
+        B(690, 60, 'p', 'Renata L.'),
+        B(780, 40, 'g', 'Juliana P.', { tag: 'Aguarda Pix', ink: '#6E4200', tagBg: '#FCEBCB' }),
+        B(870, 60, 's', 'Bianca R.'), B(960, 45, 's', 'Lívia C.')
+      ], { today: true, hatch: [{ top: '324px', height: '36px', label: 'Bloqueado · almoço' }] }),
+      day('sex', '11', '3 horários · 18 h livres', [6, 5, 0], [B(540, 60, 'g', 'Paula N.'), B(600, 90, 'p', 'Tânia V.'), B(900, 60, 'g', 'Sara M.')], { ghost: true }),
+      day('sáb', '12', '2 horários · 9 h livres', [4, 6, 0], [B(540, 40, 'g', 'Íris B.'), B(600, 60, 'p', 'Davi L.')], { hatch: [{ top: '360px', height: '432px', label: 'Fecha às 13:00' }] })
+    ];
+    var hours = [];
+    for (var h = 8; h < 19; h++) hours.push({ label: (h < 10 ? '0' : '') + h + ':00', top: ((h - 8) * 72 + 4) + 'px' });
+    return { days: days, hours: hours };
+  }
+}
+</script>
+</body>
+</html>

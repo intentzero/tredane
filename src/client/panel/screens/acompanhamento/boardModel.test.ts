@@ -4,7 +4,7 @@ import { dayLabel, groupByDay, groupOpenCards } from './boardModel'
 
 const base = { id: 'x', updatedAt: 0, stage: 'em_atendimento' } as PipelineOpportunity
 
-describe('boardModel (DEC-248)', () => {
+describe('boardModel (DEC-251)', () => {
   it('Pix pendente e «Precisa de alguém» vão para «Precisa de você»; a IA para a assistente', () => {
     const groups = groupOpenCards([
       { ...base, id: 'ai', assigneeClerkUserId: 'system:ai-autodraft' },

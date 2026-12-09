@@ -73,7 +73,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     )
   })
 
-  it('DEC-248: Concluído diz a janela de 7 dias e quantos saíram para a ficha', async () => {
+  it('DEC-251: Concluído diz a janela de 7 dias e quantos saíram para a ficha', async () => {
     const list = vi.fn(async (_t: string, input: { stage?: string }) => ({
       opportunities:
         input.stage === 'concluido'
@@ -122,7 +122,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
   })
 })
 
-describe('AcompanhamentoBoard — visual DEC-248', () => {
+describe('AcompanhamentoBoard — visual DEC-251', () => {
   it('agrupa por quem age: «Precisa de você» com ação principal, assistente e equipe', async () => {
     const list = vi.fn(async () => ({
       opportunities: [

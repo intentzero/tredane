@@ -17,6 +17,8 @@ export type Lane = {
   professionalId: string
   /** Ocupado (compromissos e bloqueios) em % da faixa de horas. */
   busy: LaneSegment[]
+  /** Fora do expediente da profissional (folga, antes de abrir, depois de fechar) em %. */
+  off: LaneSegment[]
   /** Fim do passado em % (só hoje); null nos outros dias. */
   pastPct: number | null
   /** Posição de «agora» em % (só hoje, dentro da faixa). */
@@ -71,6 +73,21 @@ export function buildLane(
   }
   busy.sort((x, y) => x.left - y.left)
 
+  // Fora do expediente: o complemento das janelas do dia dentro da faixa de horas.
+  const off: LaneSegment[] = []
+  if (day) {
+    const open = day.openMinutes <= 0 ? [] : day.windows
+      .map((w) => segment(w.startsAt, w.endsAt, timezone, range))
+      .filter((s): s is LaneSegment => s != null)
+      .sort((x, y) => x.left - y.left)
+    let cursor = 0
+    for (const w of open) {
+      if (w.left - cursor > 0.5) off.push({ left: cursor, width: w.left - cursor })
+      cursor = Math.max(cursor, w.left + w.width)
+    }
+    if (100 - cursor > 0.5) off.push({ left: cursor, width: 100 - cursor })
+  }
+
   const nowMin = isToday ? minutesOfDay(now, timezone) : null
   const inRange = nowMin != null && nowMin >= range.startHour * 60 && nowMin <= range.endHour * 60
   const nowPct = inRange ? pct(nowMin!, range) : null
@@ -88,5 +105,24 @@ export function buildLane(
     } else status = `livre às ${formatSlotTime(free[0]!.startsAt, timezone)}`
   }
 
-  return { professionalId, busy, pastPct, nowPct, status, freeNow }
+  return { professionalId, busy, off, pastPct, nowPct, status, freeNow }
+}
+
+export type LaneTick = { hour: number; pct: number }
+
+/**
+ * Régua da barra: início, fim e as horas cheias de dentro (de 2 em 2, 4 em 4 ou 6 em 6),
+ * cada uma na sua posição real — 12 e 16 numa faixa 08–19 ficam a 36 % e 73 %, não a terços.
+ */
+export function laneTicks(range: LaneRange): LaneTick[] {
+  const span = range.endHour - range.startHour
+  const step = span <= 6 ? 2 : span <= 12 ? 4 : 6
+  const out: LaneTick[] = [{ hour: range.startHour, pct: 0 }]
+  for (let h = Math.ceil((range.startHour + 1) / step) * step; h < range.endHour; h += step) {
+    // Uma hora colada à ponta sobrepõe o rótulo da ponta.
+    if (h - range.startHour < 2 || range.endHour - h < 2) continue
+    out.push({ hour: h, pct: pct(h * 60, range) })
+  }
+  out.push({ hour: range.endHour, pct: 100 })
+  return out
 }

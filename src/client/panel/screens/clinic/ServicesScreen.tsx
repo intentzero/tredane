@@ -39,6 +39,7 @@ import { fromWeekDraft, toWeekDraft, type WeekDraft } from './clinicHours'
 import { WeekEditor } from './WeekEditor'
 import { RuleRow } from './RuleRow'
 import { SynonymsField } from './SynonymsField'
+import { suggestedPopularSynonyms } from '../../../../clinic/catalog/popular-synonyms'
 import {
   claimedElsewhere,
   firstSynonymCollision,
@@ -810,6 +811,7 @@ export function ServiceForm({
           name.trim() || 'o nome do catálogo'
         }».`}
         takenBy={serviceTakenBy}
+        suggestions={suggestedPopularSynonyms(name, synonyms)}
       />
       <ClinicCheck className="clinic-check clinic-check-card" isSelected={active} onChange={setActive}>
         Serviço ativo

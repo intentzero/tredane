@@ -203,3 +203,76 @@ describe('push HTTP (#42)', () => {
     expect(transport.mailbox).toHaveLength(1)
   })
 })
+
+describe('push HTTP — entrega real e aviso de teste (DEC-248(1))', () => {
+  it('em produção sem push live a chave não é oferecida', async () => {
+    const ctx = testPushApp()
+    try {
+      for (const env of [
+        { ENVIRONMENT: 'production', AUTH_MODE: 'synthetic', PUSH_MODE: 'synthetic' },
+        { ENVIRONMENT: 'staging', AUTH_MODE: 'synthetic' },
+        { ENVIRONMENT: 'production', AUTH_MODE: 'synthetic', PUSH_MODE: 'live' },
+      ]) {
+        const res = await ctx.app.request(
+          'http://localhost/api/push/vapid-public-key',
+          ctx.auth('user_synth_owner_a'),
+          env as never,
+        )
+        expect(res.status).toBe(200)
+        const body = (await res.json()) as { supported: boolean; publicKey: string | null }
+        expect(body.supported).toBe(false)
+        expect(body.publicKey).toBeNull()
+      }
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('aviso de teste só chega ao endpoint do próprio utilizador', async () => {
+    const ctx = testPushApp()
+    try {
+      upsertPushSubscription(ctx.boot.db, clock, {
+        tenantId: 'clinic-demo-a',
+        clerkUserId: 'user_synth_owner_a',
+        subscription: { endpoint: 'https://push.example/own', keys: { p256dh: 'AA', auth: 'BB' } },
+        notifyNewConversation: false,
+      })
+      upsertPushSubscription(ctx.boot.db, clock, {
+        tenantId: 'clinic-demo-a',
+        clerkUserId: 'user_synth_attendant_a',
+        subscription: { endpoint: 'https://push.example/other', keys: { p256dh: 'AA', auth: 'BB' } },
+      })
+      const send = (endpoint: string) =>
+        ctx.app.request(
+          'http://localhost/api/tenants/clinic-demo-a/push/test',
+          ctx.auth('user_synth_owner_a', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint }),
+          }),
+          ctx.env,
+        )
+
+      // Preferência M-14 desligada não impede o teste: o teste prova a entrega.
+      const own = await send('https://push.example/own')
+      expect(own.status).toBe(200)
+      expect(await own.json()).toMatchObject({ found: true, delivered: true })
+
+      const other = await send('https://push.example/other')
+      expect(await other.json()).toMatchObject({ found: false, delivered: false })
+
+      const missing = await ctx.app.request(
+        'http://localhost/api/tenants/clinic-demo-a/push/test',
+        ctx.auth('user_synth_owner_a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        }),
+        ctx.env,
+      )
+      expect(missing.status).toBe(400)
+    } finally {
+      ctx.close()
+    }
+  })
+})

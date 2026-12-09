@@ -432,6 +432,11 @@ export function handleFaqCatalog(input: {
   mode: 'clarification' | 'offer'
   /** Etiqueta fechada já decidida (classificador / force path). */
   force?: boolean
+  /**
+   * DEC-246(3): o único serviço nomeado veio do classificador (lista fechada), não das palavras
+   * da cliente. A resposta diz o que o cadastro tem, sem «sim» (`informar_servico_inferido`).
+   */
+  inferred?: boolean
 }): HandleFaqCatalogResult {
   const force = input.force === true
   const distinctNamed = [...new Map(input.namedServices.map((s) => [s.id, s])).values()]
@@ -476,6 +481,7 @@ export function handleFaqCatalog(input: {
     service: svc,
     zones: pool.length > 0 ? pool : active,
     mode: input.mode,
+    inferred: input.inferred === true && distinctNamed[0]?.id === svc.id,
   })
   const variantIds =
     'subjectZone' in faq && faq.subjectZone
@@ -508,6 +514,8 @@ export function answerFaqFromCatalog(input: {
    * explicação, afirma a oferta em vez da frase missing de clarificação.
    */
   mode?: 'clarification' | 'offer'
+  /** DEC-246(3): serviço escolhido pelo classificador; ver `handleFaqCatalog`. */
+  inferred?: boolean
 }): FaqCatalogAnswer {
   const mode = input.mode ?? 'clarification'
   const folded = foldFaqText(normalizeInclusionAskText(input.text))
@@ -593,12 +601,15 @@ export function answerFaqFromCatalog(input: {
       return {
         kind: 'explanation',
         subjectZone: subject,
-        replyText: sayAct(
-          'informar_explicacao',
-          input.conversationId,
-          { explicação: zoneExplanation },
-          zoneExplanation,
-        ),
+        replyText:
+          mode === 'offer'
+            ? offerWithExplanation(input.conversationId, subject.name, zoneExplanation)
+            : sayAct(
+                'informar_explicacao',
+                input.conversationId,
+                { explicação: zoneExplanation },
+                zoneExplanation,
+              ),
       }
     }
     if (mode === 'offer') {
@@ -616,15 +627,26 @@ export function answerFaqFromCatalog(input: {
   }
 
   const explanation = input.service.clientExplanation?.trim() ?? ''
+  if (input.inferred) {
+    // Sem variante nomeada pela cliente: o nome do serviço é o que liga a resposta à pergunta,
+    // em oferta ou clarificação. Nunca «sim», nunca só a explicação.
+    return {
+      kind: 'explanation',
+      replyText: inferredServiceLine(input.conversationId, input.service.name, explanation),
+    }
+  }
   if (explanation) {
     return {
       kind: 'explanation',
-      replyText: sayAct(
-        'informar_explicacao',
-        input.conversationId,
-        { explicação: explanation },
-        explanation,
-      ),
+      replyText:
+        mode === 'offer'
+          ? offerWithExplanation(input.conversationId, input.service.name, explanation)
+          : sayAct(
+              'informar_explicacao',
+              input.conversationId,
+              { explicação: explanation },
+              explanation,
+            ),
     }
   }
 
@@ -725,3 +747,27 @@ export function handleFaqContinueButtonClick(
 /** Type-only assert: handoff title stays within Meta limits. */
 void HUMAN_HANDOFF_BUTTON_TITLE
 void HUMAN_HANDOFF_BUTTON_ID
+
+/**
+ * DEC-246(3): «fazem X?» responde sempre «sim» e o nome do cadastro antes da explicação. Só a
+ * explicação («Sobre isso: Testa, glabela…») não dizia que o serviço existe nem qual é, e a cliente
+ * que perguntou por «botox» não sabia que se tratava da toxina (staging 07/12/2026).
+ */
+export function inferredServiceLine(conversationId: string, name: string, explanation: string): string {
+  const fallback = `Aqui temos ${name}. ${explanation}`.trim()
+  return sayAct(
+    'informar_servico_inferido',
+    conversationId,
+    { serviço: name, explicação: explanation },
+    fallback,
+  ).trim()
+}
+
+function offerWithExplanation(conversationId: string, name: string, explanation: string): string {
+  return sayAct(
+    'informar_oferta_explicacao',
+    conversationId,
+    { serviço: name, explicação: explanation },
+    `Sim, fazemos ${name}. ${explanation}`,
+  )
+}

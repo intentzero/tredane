@@ -234,6 +234,46 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { removed: boolean }
     },
 
+    /** Subscrições push do utilizador nesta clínica (DEC-248(1): reconciliar o aparelho). */
+    async listPushSubscriptions(
+      tenantId: string,
+      opts?: FetchOpts,
+    ): Promise<{ subscriptions: Array<{ endpoint: string }> }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/push/subscriptions`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { subscriptions: Array<{ endpoint: string }> }
+    },
+
+    /** «Enviar aviso de teste» a este aparelho (DEC-248(1)). */
+    async sendTestPush(
+      tenantId: string,
+      endpoint: string,
+      opts?: FetchOpts,
+    ): Promise<{ found: boolean; delivered: boolean; gone?: boolean; error?: string }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/push/test`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint }),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as {
+        found: boolean
+        delivered: boolean
+        gone?: boolean
+        error?: string
+      }
+    },
+
     /** Bilhete curto (uso único) para o WebSocket do inbox — o browser não envia Authorization no upgrade. */
     async getRealtimeTicket(
       tenantId: string,
@@ -2785,9 +2825,9 @@ export type PipelineOpportunity = {
   needsPerson?: boolean
   /** DEC-228 — cobrança Pix pendente; chip em Em atendimento. */
   hasPendingPix?: boolean
-  /** DEC-248 — quando entrou na etapa actual (agrupa Concluído por dia). */
+  /** DEC-251 — quando entrou na etapa actual (agrupa Concluído por dia). */
   stageEnteredAt?: number
-  /** DEC-248 — próximo horário confirmado do contato («Volta dd/mm»). */
+  /** DEC-251 — próximo horário confirmado do contato («Volta dd/mm»). */
   nextAppointmentStartsAt?: number | null
 }
 
@@ -2809,7 +2849,7 @@ export type PipelineStageCount = {
   stage: OpportunityStage
   label: string
   count: number
-  /** DEC-248: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
+  /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
   archivedCount?: number
 }
 

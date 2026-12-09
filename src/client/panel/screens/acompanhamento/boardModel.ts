@@ -3,7 +3,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
 
-/** DEC-248: quem precisa de agir primeiro em cada etapa em andamento. */
+/** DEC-251: quem precisa de agir primeiro em cada etapa em andamento. */
 export type OpenGroup = 'needs_you' | 'assistant' | 'team'
 
 export const OPEN_GROUP_LABEL: Record<OpenGroup, string> = {

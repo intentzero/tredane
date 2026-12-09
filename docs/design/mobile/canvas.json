@@ -60,7 +60,7 @@
       "y": 1244,
       "w": 390,
       "h": 844,
-      "title": "M-05 Acompanhar (DEC-248)",
+      "title": "M-05 Acompanhar (DEC-251)",
       "is_interactive": true,
       "radius": 32
     },
@@ -824,6 +824,31 @@
       "title": "M-95 Carregando (AppLoading)",
       "radius": 32
     },
+    "AgendaDiaPrecisaDeVoce.dc.html": {
+      "x": 1880,
+      "y": 20948,
+      "w": 390,
+      "h": 844,
+      "title": "M-101 Agenda do dia: «Precisa de você», próxima e fim do expediente (Confirmado, DEC-250)",
+      "radius": 32,
+      "is_interactive": true
+    },
+    "AgendaHorarioFolha.dc.html": {
+      "x": 2350,
+      "y": 20948,
+      "w": 390,
+      "h": 844,
+      "title": "M-102 Agenda: horário em folha sobre o dia (Confirmado, DEC-250)",
+      "radius": 32
+    },
+    "AgendaSemanaLinhas.dc.html": {
+      "x": 2820,
+      "y": 20948,
+      "w": 390,
+      "h": 844,
+      "title": "M-103 Agenda da semana: passado em linhas e barras do expediente (Confirmado, DEC-250)",
+      "radius": 32
+    },
     "Inicio.dc.html": {
       "x": 0,
       "y": 23736,
@@ -866,10 +891,10 @@
     },
     "PipelineConcluido.dc.html": {
       "x": 0,
-      "y": 24700,
+      "y": 25208,
       "w": 390,
       "h": 844,
-      "title": "M-101 Acompanhar · Concluído (DEC-248)",
+      "title": "M-104 Acompanhar · Concluído (DEC-251)",
       "radius": 32
     }
   },
@@ -968,6 +993,9 @@
     "EntrarEscuro.dc.html",
     "CarregandoEscuro.dc.html",
     "Carregando.dc.html",
+    "AgendaDiaPrecisaDeVoce.dc.html",
+    "AgendaHorarioFolha.dc.html",
+    "AgendaSemanaLinhas.dc.html",
     "Inicio.dc.html",
     "InicioTudoEmDia.dc.html",
     "InicioCarregando.dc.html",

@@ -295,7 +295,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
     }
   })
 
-  it('DEC-248: Concluído projecta 7 dias e Perdido 30; o resto conta como arquivo', () => {
+  it('DEC-251: Concluído projecta 7 dias e Perdido 30; o resto conta como arquivo', () => {
     const controllableClock = createControllableClock()
     const { db, clock, close } = bootClinicDb({ clock: controllableClock })
     const caller = workerCaller('clinic-demo-a', 'user_synth_owner_a')

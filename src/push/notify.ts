@@ -13,6 +13,7 @@ import {
 import {
   deletePushSubscriptionByIdAsync,
   listNewConversationSubscriptionsAsync,
+  listPushSubscriptionsForUserAsync,
 } from './subscriptions-async'
 import {
   assertSafePushPayload,
@@ -20,6 +21,7 @@ import {
   buildNeedsPersonPayload,
   buildNewConversationPayload,
   buildNewMessagePayload,
+  buildTestPushPayload,
   createPushTransport,
 } from './send'
 import type { PushPayloadKind } from './types'
@@ -362,4 +364,54 @@ async function deliverToSubs(input: {
     failed,
     records,
   }
+}
+
+/**
+ * DEC-248(1) — «Enviar aviso de teste»: só à subscrição deste aparelho
+ * (endpoint do próprio utilizador neste tenant). Ignora a preferência M-14:
+ * o teste prova a entrega, não o recorte de eventos. 404/410 remove a
+ * subscrição, como no fan-out.
+ */
+export async function sendTestPushAsync(
+  deps: NotifyNewConversationAsyncDeps,
+  input: { tenantId: string; clerkUserId: string; endpoint: string },
+): Promise<NotifyNewConversationResult & { found: boolean }> {
+  const row = await deps.db.get<{ name: string; status: string }>(
+    `SELECT name, status FROM tenants WHERE id = ?`,
+    input.tenantId,
+  )
+  if (!row || row.status !== 'active') return { ...emptyResult(), found: false }
+
+  const own = await listPushSubscriptionsForUserAsync(deps.db, input.tenantId, input.clerkUserId)
+  const sub = own.find((s) => s.endpoint === input.endpoint)
+  if (!sub) return { ...emptyResult(), found: false }
+
+  const payload = buildTestPushPayload({ tenantId: input.tenantId, tenantName: row.name })
+  assertSafePushPayload(payload)
+
+  const vapid = deps.vapid ?? resolveVapidConfig({})
+  const transport =
+    deps.transport ?? createPushTransport(vapid, { simulated: deps.simulated })
+
+  const result = await deliverToSubs({
+    subs: [sub],
+    payload,
+    vapidMode: vapid.mode,
+    transport,
+    clock: deps.clock,
+    tenantId: input.tenantId,
+    conversationId: '',
+    isAuthorized: async (clerkUserId) => {
+      const m = await deps.db.get<{ status: string }>(
+        `SELECT status FROM tenant_memberships WHERE tenant_id = ? AND clerk_user_id = ?`,
+        input.tenantId,
+        clerkUserId,
+      )
+      return m?.status === 'active'
+    },
+    removeSub: async (id) => {
+      await deletePushSubscriptionByIdAsync(deps.db, id)
+    },
+  })
+  return { ...result, found: true }
 }

@@ -146,7 +146,7 @@ function toListItem(
   const openAtt = hasOpenAttendance(db, opp.tenantId, opp.conversationId, clock)
   const needsPerson = conversationNeedsPerson(db, opp.tenantId, opp.conversationId)
   const hasPendingPix = contactHasPendingPix(db, opp.tenantId, opp.contactId, now)
-  // DEC-248 (visual): dia de entrada na etapa e próximo horário confirmado («Volta dd/mm»).
+  // DEC-251 (visual): dia de entrada na etapa e próximo horário confirmado («Volta dd/mm»).
   const entered = db.get<{ at: number | null }>(
     `SELECT MAX(created_at) AS at FROM opportunity_stage_history
      WHERE tenant_id = ? AND opportunity_id = ? AND to_stage = ?`,
@@ -209,7 +209,7 @@ function loadOpenAgendado(
 const DAY_MS = 86_400_000
 
 /**
- * DEC-248: o quadro mostra as etapas finais só numa janela recente, para a
+ * DEC-251: o quadro mostra as etapas finais só numa janela recente, para a
  * coluna não crescer sem fim. Os ciclos mais antigos continuam no histórico e
  * na ficha da cliente; só deixam de ser projectados no Acompanhar.
  */
@@ -280,7 +280,7 @@ function loadVisibleLost(
   return rows.map((row) => toListItem(db, mapOpportunity(row), clock))
 }
 
-/** Perdidos visíveis: dentro da janela (DEC-248) e os que já saíram dela. */
+/** Perdidos visíveis: dentro da janela (DEC-251) e os que já saíram dela. */
 function countVisibleLost(
   db: ClinicDb,
   tenantId: string,
@@ -301,7 +301,7 @@ function countVisibleLost(
   return { recent: row?.recent ?? 0, archived: row?.archived ?? 0 }
 }
 
-/** Concluídos: dentro da janela de 7 dias (DEC-248) e os que já saíram dela. */
+/** Concluídos: dentro da janela de 7 dias (DEC-251) e os que já saíram dela. */
 function countConcluded(
   db: ClinicDb,
   tenantId: string,
@@ -391,7 +391,7 @@ export function listOpportunities(
       where += ` AND stage = ?`
       params.push(viewInput.stage)
     }
-    // DEC-248: a coluna Concluído do quadro só projecta os últimos 7 dias.
+    // DEC-251: a coluna Concluído do quadro só projecta os últimos 7 dias.
     if (viewInput.stage === 'concluido' && viewInput.includeClosed) {
       where += ` AND ${enteredStageAtSql('opportunities')} >= ?`
       params.push(clock.nowMs() - BOARD_TERMINAL_WINDOW_MS.concluido)

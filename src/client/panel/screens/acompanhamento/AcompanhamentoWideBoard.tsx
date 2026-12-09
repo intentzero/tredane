@@ -16,7 +16,7 @@ import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
 import { shortDate, useClinicNames } from './boardModel'
 
-/** DEC-248: cartões visíveis por coluna antes de «Ver mais». */
+/** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
 const COLUMN_PREVIEW = 8
 import {
   STAGE_LABELS,
