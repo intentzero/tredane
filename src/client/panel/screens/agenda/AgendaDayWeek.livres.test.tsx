@@ -25,6 +25,8 @@ function day(date: string, open: number, busy: number, free: Array<[number, numb
 
 function mockApi(appointments: unknown[] = []): PanelApi {
   return {
+    listAgendaNovelties: vi.fn(async () => ({ count: 0, items: [] })),
+    markAgendaSeen: vi.fn(async () => ({ ok: true })),
     queryAgenda: vi.fn(async () => ({
       tenantId: 't',
       timezone: TZ,

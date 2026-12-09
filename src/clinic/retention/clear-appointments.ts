@@ -16,6 +16,7 @@ import { bindOrAssertTenant } from '../tenant'
 
 /** Filhas → pais (FKs). Todas filtradas por `tenant_id`. */
 export const APPOINTMENT_CLEAR_TABLES: readonly string[] = [
+  'agenda_seen_items',
   'appointment_commands',
   'appointment_events',
   'appointment_allocations',

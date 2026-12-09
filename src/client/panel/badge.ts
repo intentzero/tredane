@@ -22,3 +22,16 @@ export function applyAppBadge(count: number, nav?: BadgeNavigator): void {
     /* sem suporte */
   }
 }
+
+/**
+ * DEC-248(2): o ícone soma o que pede atenção — conversas (máx. de não lidas e
+ * «Precisa de alguém») e novidades da agenda deste membro. Cada parte atualiza
+ * só o seu valor; o ícone mostra a soma.
+ */
+export type AppBadgePart = 'inbox' | 'agenda'
+const parts: Record<AppBadgePart, number> = { inbox: 0, agenda: 0 }
+
+export function setAppBadgePart(part: AppBadgePart, count: number, nav?: BadgeNavigator): void {
+  parts[part] = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+  applyAppBadge(parts.inbox + parts.agenda, nav)
+}

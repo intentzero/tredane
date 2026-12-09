@@ -511,6 +511,104 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* DEC-248(2): contador de novidades da agenda sobre o ícone. */
+.panel-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.panel-nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+  font-size: var(--font-size-caption);
+  line-height: 18px;
+  font-weight: var(--font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* DEC-248(2): «Novo» nos cartões da agenda e faixa «Novidades». */
+.agenda-new-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  vertical-align: middle;
+}
+
+.agenda-novelties {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.agenda-novelties-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.agenda-novelties-title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-novelties-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.agenda-novelty {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: var(--size-border-width) solid var(--color-line-border);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.agenda-novelty-what {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-novelty-when {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
 /* DEC-240: no celular a Clínica sai da barra e fica no cabeçalho do Início. */
 @media (max-width: 767.98px) {
   .panel-nav a.panel-nav-rail-only {

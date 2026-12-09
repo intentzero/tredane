@@ -1,3 +1,4 @@
+import type * as clinicSchedulingTypes from '../clinic/scheduling'
 /**
  * Rotas de disponibilidade + agendamento atómico (#35/#36).
  * Permissão: `clinic.agenda.operate` (owner + attendant). A leitura do dia
@@ -103,6 +104,8 @@ function createDoGateway(env: WorkerBindings, tenantId: string): SchedulingGatew
       stub.getClinicAppointment(caller, appointmentId),
     queryAgenda: (caller, input) => stub.queryClinicAgenda(caller, input),
     setAttendance: (caller, input) => stub.setClinicAppointmentAttendance(caller, input),
+    listAgendaNovelties: (caller) => stub.listClinicAgendaNovelties(caller),
+    markAgendaSeen: (caller, input) => stub.markClinicAgendaSeen(caller, input),
     getPresenceSettings: (caller) => stub.getClinicPresenceSettings(caller),
     updatePresenceSettings: (caller, input) => stub.updateClinicPresenceSettings(caller, input),
     setPresence: (caller, input) => stub.setClinicAppointmentPresence(caller, input),
@@ -266,6 +269,51 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
       return c.json(
         serializeAgendaView(result, { professionalView: ctx.role === 'professional' }),
       )
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
+
+  /**
+   * DEC-248(2) / #1107 — novidades da agenda deste membro: o que a cliente
+   * marcou, remarcou ou cancelou e ele ainda não viu. Só quem opera a agenda.
+   */
+  app.get('/api/tenants/:tenantId/agenda/novidades', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.agenda.operate')
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      const result = await gw.listAgendaNovelties(
+        callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+      )
+      c.header('Cache-Control', 'no-store')
+      return c.json(result)
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
+
+  /** «Vi»: `{ all: true }` ou `{ appointmentId }`; só afeta o próprio membro. */
+  app.post('/api/tenants/:tenantId/agenda/novidades/visto', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.agenda.operate')
+      const body = await c.req
+        .json<{ all?: unknown; appointmentId?: unknown }>()
+        .catch(() => ({}) as { all?: unknown; appointmentId?: unknown })
+      let input: clinicSchedulingTypes.MarkAgendaSeenInput
+      if (body.all === true) input = { all: true }
+      else if (typeof body.appointmentId === 'string' && body.appointmentId.trim()) {
+        input = { appointmentId: body.appointmentId.trim() }
+      } else {
+        throw new ValidationError('missing_body', 'all: true ou appointmentId é obrigatório')
+      }
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      const result = await gw.markAgendaSeen(
+        callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+        input,
+      )
+      return c.json(result)
     } catch (err) {
       return schedulingErrorResponse(c, err)
     }
