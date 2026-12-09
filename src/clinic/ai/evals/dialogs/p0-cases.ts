@@ -833,6 +833,25 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    // DEC-246(3): «fazem X?» com explicação no cadastro diz «sim» e o nome do cadastro antes da
+    // explicação. Só a explicação («Sobre isso: …») não dizia qual serviço era.
+    id: 'D-03c',
+    title: 'Oferta com explicação diz sim e o nome do serviço',
+    turnosIdeais: 1,
+    turns: [{ role: 'client', text: 'Vocês fazem limpeza de pele profunda?' }],
+    expect: {
+      proposal: false,
+      notPaused: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/(?:Sim, fazemos|Fazemos) limpeza de pele profunda/i, /cadastrada para testes/],
+          excludes: [/Sobre isso/],
+        },
+      ],
+    },
+  },
+  {
     id: 'D-08',
     title: 'Serviço sem preço',
     turnosIdeais: 1,

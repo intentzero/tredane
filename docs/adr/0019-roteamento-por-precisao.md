@@ -226,6 +226,8 @@ A investigação achou outra classe. O nome popular («botox» → toxina) vivia
 
 **Correção da classe proposta:** [DEC-246](../product/decisions.md) (**Proposto**, 09/12/2026). Os nomes populares conhecidos passam a dados da owner (sinónimos sugeridos), o nome desconhecido vai ao classificador com os serviços ativos como conjunto fechado, e o código valida o id e só o usa como sujeito da resposta do cadastro. Paulo (09/12/2026): a tabela `POPULAR_SERVICE_NAMES` fica como remédio temporário (DEC-244(4)) e sai do código no PR que implementar o ponto (1) da DEC-246; até lá não ganha entradas novas.
 
+**Implementação da DEC-246 (09/12/2026, Paulo: «implementa a DEC-246»).** A tabela saiu do reconhecimento: o léxico só usa o nome e os sinónimos gravados pela owner, e a ficha do serviço sugere os nomes populares conhecidos. Sem serviço reconhecido, o turno que vai ao classificador leva a lista numerada dos serviços ativos (só nomes); o classificador devolve a posição, o DO traduz para o id guardado no job e revalida que o serviço está ativo. O id só é sujeito da resposta do cadastro e pré-escolha do «Abrir agenda». O «Qual serviço?» a um preço sem serviço reconhecido passou a pista (`catalogo.preco_sem_servico`), senão o classificador nunca via «Quanto custa o botox?». **Limites, com franqueza:** em produção, sem classificador até à D5, uma clínica com «Toxina botulínica» que não grave «botox» deixa de o reconhecer (antes a tabela fazia-o); o cartão M-63 e a sugestão na ficha são o caminho. A precisão do classificador só fica medida quando o workflow `eval-intent` correr com o modelo real.
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
