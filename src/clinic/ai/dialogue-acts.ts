@@ -45,6 +45,8 @@ export type DialogueActId =
   | 'informar_preco_soma'
   | 'informar_preco_tabela'
   | 'informar_preco_faixa'
+  | 'informar_combos'
+  | 'informar_preco_soma_combo'
   | 'recusar_mistura'
   | 'servico_inexistente'
   | 'varios_servicos'
@@ -178,6 +180,13 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Para {serviço}, os valores vão de {mínimo} a {máximo}, conforme a opção.',
     '{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.',
     'Os valores de {serviço} vão de {mínimo} a {máximo}.',
+  ],
+  // DEC-080 (4): combos que valem hoje, junto da resposta de preço (uma linha por combo).
+  informar_combos: ['Também temos combos:\n{lista}', 'Em combo:\n{lista}'],
+  // DEC-080 (1): as opções escolhidas formam um combo; o total já leva o desconto.
+  informar_preco_soma_combo: [
+    'Com o combo {combo}, ficam {preço} e {duração} min de atendimento.',
+    'Essas opções formam o combo {combo}: ficam {preço} e {duração} min de atendimento.',
   ],
   recusar_mistura: [
     'Não dá para juntar masculino e feminino na mesma visita. Quer escolher só um dos dois?',

@@ -170,6 +170,8 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | E-01 | P0 | Preço de serviço simples | C: «Quanto custa a limpeza de pele?» | «R$ 180,00, 60 min» + convite curto para ver horário. | INV-02, Q5 | 1 | ❌ CA-03 (L1: «R$ 180,00» sem a duração; o preço ainda passa pelo modelo, #413) · ✅ L4 05/11 (preço + duração) — [sonda 05/11](../security/staging-conversational-probe-2026-11-05-smoke.md) |
 | E-02 | P0 | Preço sem variante escolhida | C: «Quanto custa depilação?» | Pergunta a linha ou as zonas. Nenhum preço nem «a partir de» (DEC-090). | INV-02 | 1 | ✅ `catalog-reply.test` |
+| E-02c | P0 | Preço sem variante, serviço com combo | [combo «Buço + axila» R$ 50,00 no cadastro] ⟶ C: «Quanto custa depilação?» | Faixa do catálogo e, a seguir, o combo que vale hoje com preço e minutos (DEC-080 (4)), sem modelo. A classe — toda resposta de preço de serviço com opções diz os combos; soma de opções que formam combo dá o preço do combo — está coberta em `catalog-info-table.test` (todas as células). | INV-02 | 1 | ✅ L1 `dialogs` E-02c |
+| E-02d | P0 | Tabela da linha com combo | [mesmo combo] ⟶ C: «Quanto custa depilação feminina?» | Tabela das opções femininas e o combo da linha; combo de outra linha não aparece. | INV-02 | 1 | ✅ L1 `dialogs` E-02d |
 | E-03 | P0 | Horário de funcionamento | C: «Até que horas vocês atendem?» | Expediente com o vão do almoço, sem modelo. | INV-03 | 1 | ✅ `dec-083.test` |
 | E-04 | P1 | Localização | C: «Onde fica?» | Endereço + o link cadastrado, exatamente igual. | INV-10 | 1 | ❔ L2 |
 | E-05 | P1 | Quem faz | C: «Quem faz a depilação?» | «Gi», sem sala. | INV-05 | 1 | ✅ `catalog-reply.test` |
