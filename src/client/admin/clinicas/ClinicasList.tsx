@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAdminApi } from '../useAdminApi'
-import type { AdminTenantRow } from '../api'
+import type { AdminTenantRow, SupportPerson } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader, Pill } from '../AdminUi'
 import {
   CHANNEL_LABEL,
@@ -14,6 +14,11 @@ import {
   hasHealthProblem,
   healthReasons,
   formatDate,
+  formatAgo,
+  formatReading,
+  lastActivity,
+  ownerSummary,
+  ACTIVITY_SOURCE_LABEL,
   tenantDisplayState,
   type StateFilter,
 } from '../format'
@@ -70,6 +75,19 @@ export function ClinicasList() {
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ phase: 'error' })
       })
+    return () => controller.abort()
+  }, [api, attempt])
+
+  // Nome da owner (DEC-247): pedido à parte, com o Clerk em lote. Se falhar, a lista segue sem nomes.
+  const [owners, setOwners] = useState<Record<string, SupportPerson[]> | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .listTenantOwners({ signal: controller.signal })
+      .then((o) => {
+        if (!controller.signal.aborted) setOwners(o)
+      })
+      .catch(() => undefined)
     return () => controller.abort()
   }, [api, attempt])
 
@@ -177,6 +195,7 @@ export function ClinicasList() {
                       <th scope="col">Estado</th>
                       <th scope="col">Saúde</th>
                       <th scope="col">WhatsApp</th>
+                      <th scope="col">Última atividade</th>
                       <th scope="col" className="admin-num">Owners</th>
                       <th scope="col" className="admin-num">Membros</th>
                       <th scope="col">Criada</th>
@@ -188,6 +207,8 @@ export function ClinicasList() {
                       const href = clinicaHref(r.id)
                       const h = health.get(r.id)
                       const reason = h && hasHealthProblem(h) ? healthReasons(h)[0] : undefined
+                      const last = lastActivity(r)
+                      const owner = owners ? ownerSummary(owners[r.id]) : null
                       return (
                         <tr key={r.id}>
                           <th scope="row">
@@ -201,6 +222,7 @@ export function ClinicasList() {
                             >
                               {r.name}
                             </a>
+                            {owner ? <span className="admin-muted admin-block admin-owner-line">{owner}</span> : null}
                           </th>
                           <td><Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill></td>
                           <td>
@@ -217,6 +239,18 @@ export function ClinicasList() {
                             <Pill tone={CHANNEL_TONE[r.whatsapp.status]}>
                               {CHANNEL_LABEL[r.whatsapp.status]}
                             </Pill>
+                          </td>
+                          <td className="admin-nowrap">
+                            {last ? (
+                              <>
+                                <time dateTime={new Date(last.at).toISOString()} title={formatReading(last.at)}>
+                                  {formatAgo(last.at)}
+                                </time>
+                                <span className="admin-muted admin-block">{ACTIVITY_SOURCE_LABEL[last.source]}</span>
+                              </>
+                            ) : (
+                              <span className="admin-muted">Sem atividade</span>
+                            )}
                           </td>
                           <td className="admin-num">{r.ownerCount}</td>
                           <td className="admin-num">{r.memberCount}</td>

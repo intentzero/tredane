@@ -1,7 +1,7 @@
 /**
  * Perfil de apresentação de membros da equipe (DEC-102).
  * Resolve nome e e-mail no Worker via Clerk Backend (ou fixtures sintéticos).
- * Sem cache em D1 neste recorte — só resolução sob demanda no GET /team.
+ * Sem cache em D1 neste recorte — só resolução sob demanda, em lotes de até 100 ids (`getUserList`).
  */
 import type { ClerkClient } from '@clerk/backend'
 import { SYNTH_STAFF_FIRST_NAMES } from '../clinic/inbox/human-prefix'
@@ -44,29 +44,55 @@ function emailFromClerkUser(user: {
   return raw ? normalizeEmail(raw) : null
 }
 
-export function createClerkStaffProfileReader(client: ClerkClient): StaffProfileReader {
+/** O Clerk aceita até 100 ids por `getUserList`. */
+export const CLERK_USER_LIST_MAX = 100
+
+type ClerkUserLike = {
+  id: string
+  firstName: string | null
+  lastName: string | null
+  fullName: string | null
+  username: string | null
+  primaryEmailAddressId: string | null
+  emailAddresses: Array<{ id: string; emailAddress: string }>
+}
+
+/** Só o que o leitor usa do cliente do Clerk: facilita o teste sem o SDK. */
+export type ClerkUserListClient = {
+  users: { getUserList(params: { userId: string[]; limit: number }): Promise<{ data: ClerkUserLike[] }> }
+}
+
+/**
+ * Nome e e-mail em lote (DEC-247): uma chamada `getUserList` por até 100 ids, em vez de um
+ * `getUser` por pessoa (custo do Clerk Backend API, ADR-0006). Um lote que falha deixa os seus ids
+ * sem nome; quem o Clerk não devolve (conta apagada) também fica sem nome. A lista nunca cai.
+ */
+export function createClerkStaffProfileReader(client: ClerkClient | ClerkUserListClient): StaffProfileReader {
+  const users = (client as ClerkUserListClient).users
   return {
     async readStaffProfiles(clerkUserIds) {
       const unique = [...new Set(clerkUserIds.filter(Boolean))]
       const out = new Map<string, StaffProfile>()
       if (unique.length === 0) return out
+      for (const id of unique) out.set(id, { displayName: null, email: null })
 
-      // Clínicas MVP têm poucos membros: resolve em paralelo; falha por id não derruba a lista.
+      const batches: string[][] = []
+      for (let i = 0; i < unique.length; i += CLERK_USER_LIST_MAX) {
+        batches.push(unique.slice(i, i + CLERK_USER_LIST_MAX))
+      }
       await Promise.all(
-        unique.map(async (id) => {
+        batches.map(async (ids) => {
           try {
-            const user = await client.users.getUser(id)
-            out.set(id, {
-              displayName: displayNameFromParts(
-                user.firstName,
-                user.lastName,
-                user.fullName,
-                user.username,
-              ),
-              email: emailFromClerkUser(user),
-            })
+            const page = await users.getUserList({ userId: ids, limit: ids.length })
+            for (const user of page.data) {
+              if (!out.has(user.id)) continue
+              out.set(user.id, {
+                displayName: displayNameFromParts(user.firstName, user.lastName, user.fullName, user.username),
+                email: emailFromClerkUser(user),
+              })
+            }
           } catch {
-            out.set(id, { displayName: null, email: null })
+            // Mantém os ids deste lote sem nome.
           }
         }),
       )

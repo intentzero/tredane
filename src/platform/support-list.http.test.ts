@@ -220,6 +220,75 @@ describe('HTTP — pedidos e sessões de suporte na Platform Admin (#831)', () =
     }
   })
 
+  it('`?people=0` não chama o Clerk: só estados, para os contadores do menu (DEC-247)', async () => {
+    let calls = 0
+    const ctx = testApp({
+      async readStaffProfiles(ids) {
+        calls += 1
+        return new Map(ids.map((id) => [id, { displayName: `Nome ${id}`, email: null }]))
+      },
+    })
+    try {
+      await request(ctx)
+      calls = 0
+      const items = await list(ctx, '/api/platform/support?people=0')
+      expect(calls).toBe(0)
+      expect(items[0]).toMatchObject({ state: 'awaiting_owner', actor: { clerkUserId: SUPER, displayName: null } })
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('owners de todas as clínicas: um só pedido de nomes, agrupados por clínica (DEC-247)', async () => {
+    const asked: string[][] = []
+    const ctx = testApp({
+      async readStaffProfiles(ids) {
+        asked.push([...ids])
+        return new Map(ids.map((id) => [id, { displayName: `Nome ${id}`, email: `${id}@exemplo.test` }]))
+      },
+    })
+    try {
+      const expected = ctx.boot.db.all<{ tenant_id: string; clerk_user_id: string }>(
+        `SELECT tenant_id, clerk_user_id FROM tenant_memberships WHERE status = 'active' AND role = 'owner'`,
+      )
+      expect(expected.length).toBeGreaterThan(0)
+      const res = await ctx.call(SUPER, '/api/platform/tenant-owners')
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as {
+        owners: Record<string, Array<{ clerkUserId: string; displayName: string | null }>>
+      }
+      expect(asked).toHaveLength(1)
+      for (const r of expected) {
+        expect(body.owners[r.tenant_id]).toContainEqual(
+          expect.objectContaining({ clerkUserId: r.clerk_user_id, displayName: `Nome ${r.clerk_user_id}` }),
+        )
+      }
+      // Atendentes não entram.
+      expect(JSON.stringify(body)).not.toContain(SUBJECT)
+      expect((await ctx.call(OWNER, '/api/platform/tenant-owners')).status).toBe(403)
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('owners: se o Clerk falha, só os ids', async () => {
+    const ctx = testApp({
+      async readStaffProfiles() {
+        throw new Error('clerk_down')
+      },
+    })
+    try {
+      const body = (await (await ctx.call(SUPER, '/api/platform/tenant-owners')).json()) as {
+        owners: Record<string, Array<{ clerkUserId: string; displayName: string | null }>>
+      }
+      const all = Object.values(body.owners).flat()
+      expect(all.length).toBeGreaterThan(0)
+      expect(all.every((o) => o.displayName === null && o.clerkUserId)).toBe(true)
+    } finally {
+      ctx.close()
+    }
+  })
+
   it('nunca expõe token, handoff nem conteúdo da clínica', async () => {
     const ctx = testApp()
     try {
