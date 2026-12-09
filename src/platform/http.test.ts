@@ -321,6 +321,40 @@ describe('HTTP — Platform Admin UI (#829)', () => {
     }
   })
 
+  it('lista: última mensagem recebida e último evento da auditoria, só instantes (DEC-247)', async () => {
+    const { app, boot, close, auth } = testApp()
+    try {
+      const receipt = (id: string, kind: string, at: number) =>
+        boot.db.run(
+          `INSERT INTO whatsapp_webhook_receipts (
+            id, provider_event_key, phone_number_id, tenant_id, kind, processing_state, detail_json, created_at
+          ) VALUES (?, ?, 'pn_1', 'clinic-demo-a', ?, 'processed', '{"body":"segredo"}', ?)`,
+          id,
+          `key_${id}`,
+          kind,
+          at,
+        )
+      receipt('r1', 'message', 9_000_000_000_000)
+      receipt('r2', 'message', 9_000_000_005_000)
+      // Um recibo de estado (entrega) não é mensagem recebida.
+      receipt('r3', 'status', 9_000_000_009_000)
+      boot.db.run(
+        `INSERT INTO central_audit_events (id, occurred_at, actor_clerk_user_id, tenant_id, action, object_type, outcome)
+         VALUES ('ev_last', 9_000_000_007_000, 'user_synth_owner_a', 'clinic-demo-a', 'invitation.create', 'invitation', 'success')`,
+      )
+      const res = await app.request('http://localhost/api/platform/tenants', auth('user_synth_superadmin'))
+      const body = (await res.json()) as { tenants: Array<{ id: string; lastInboundAt: number | null; lastAuditAt: number | null }> }
+      const a = body.tenants.find((t) => t.id === 'clinic-demo-a')!
+      expect(a.lastInboundAt).toBe(9_000_000_005_000)
+      expect(a.lastAuditAt).toBe(9_000_000_007_000)
+      const other = body.tenants.find((t) => t.id !== 'clinic-demo-a')!
+      expect(other.lastInboundAt).toBeNull()
+      expect(JSON.stringify(body)).not.toContain('segredo')
+    } finally {
+      close()
+    }
+  })
+
   it('detalhe: WhatsApp interrompido aparece como erro com o código, sem telefone', async () => {
     const { app, boot, close, auth } = testApp()
     try {

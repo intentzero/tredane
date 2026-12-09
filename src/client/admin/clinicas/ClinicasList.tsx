@@ -14,6 +14,10 @@ import {
   hasHealthProblem,
   healthReasons,
   formatDate,
+  formatAgo,
+  formatReading,
+  lastActivity,
+  ACTIVITY_SOURCE_LABEL,
   tenantDisplayState,
   type StateFilter,
 } from '../format'
@@ -177,6 +181,7 @@ export function ClinicasList() {
                       <th scope="col">Estado</th>
                       <th scope="col">Saúde</th>
                       <th scope="col">WhatsApp</th>
+                      <th scope="col">Última atividade</th>
                       <th scope="col" className="admin-num">Owners</th>
                       <th scope="col" className="admin-num">Membros</th>
                       <th scope="col">Criada</th>
@@ -188,6 +193,7 @@ export function ClinicasList() {
                       const href = clinicaHref(r.id)
                       const h = health.get(r.id)
                       const reason = h && hasHealthProblem(h) ? healthReasons(h)[0] : undefined
+                      const last = lastActivity(r)
                       return (
                         <tr key={r.id}>
                           <th scope="row">
@@ -217,6 +223,18 @@ export function ClinicasList() {
                             <Pill tone={CHANNEL_TONE[r.whatsapp.status]}>
                               {CHANNEL_LABEL[r.whatsapp.status]}
                             </Pill>
+                          </td>
+                          <td className="admin-nowrap">
+                            {last ? (
+                              <>
+                                <time dateTime={new Date(last.at).toISOString()} title={formatReading(last.at)}>
+                                  {formatAgo(last.at)}
+                                </time>
+                                <span className="admin-muted admin-block">{ACTIVITY_SOURCE_LABEL[last.source]}</span>
+                              </>
+                            ) : (
+                              <span className="admin-muted">Sem atividade</span>
+                            )}
                           </td>
                           <td className="admin-num">{r.ownerCount}</td>
                           <td className="admin-num">{r.memberCount}</td>

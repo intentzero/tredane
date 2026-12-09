@@ -18,6 +18,13 @@ export type TenantOverviewRow = {
   ownerCount: number
   memberCount: number
   whatsapp: { status: IntegrationChannelStatus }
+  /**
+   * «Última atividade» da lista (DEC-247): só instantes, lidos do D1. Última mensagem recebida pelo
+   * webhook do WhatsApp (sem corpo nem telefone) e último evento da auditoria central da clínica.
+   * Nunca lê o DO: a demo sem número ligado só tem a auditoria.
+   */
+  lastInboundAt: number | null
+  lastAuditAt: number | null
 }
 
 type RawOverview = {
@@ -33,9 +40,14 @@ type RawOverview = {
   member_count: number
   wa_binding_status: string | null
   wa_signup_pending: number
+  last_inbound_at: number | null
+  last_audit_at: number | null
 }
 
-/** Uma linha por clínica; `ownerCount` e `memberCount` só contam membros ativos. */
+/**
+ * Uma linha por clínica; `ownerCount` e `memberCount` só contam membros ativos. As duas últimas
+ * subconsultas usam os índices `(tenant_id, created_at)` e `(tenant_id, occurred_at)`.
+ */
 export const TENANT_OVERVIEW_SQL = `
   SELECT t.id, t.name, t.timezone, t.status, t.created_at, t.updated_at,
          t.suspended_at, t.pending_deletion_at,
@@ -47,7 +59,12 @@ export const TENANT_OVERVIEW_SQL = `
            WHERE b.tenant_id = t.id AND b.status IN ('active', 'interrupted')
            ORDER BY b.updated_at DESC LIMIT 1) AS wa_binding_status,
          (SELECT COUNT(*) FROM whatsapp_signup_sessions s
-           WHERE s.tenant_id = t.id AND s.status = 'pending') AS wa_signup_pending
+           WHERE s.tenant_id = t.id AND s.status = 'pending') AS wa_signup_pending,
+         (SELECT r.created_at FROM whatsapp_webhook_receipts r
+           WHERE r.tenant_id = t.id AND r.kind = 'message'
+           ORDER BY r.created_at DESC LIMIT 1) AS last_inbound_at,
+         (SELECT MAX(a.occurred_at) FROM central_audit_events a
+           WHERE a.tenant_id = t.id) AS last_audit_at
   FROM tenants t
   ORDER BY t.name COLLATE NOCASE, t.id`
 
@@ -75,6 +92,8 @@ function mapOverview(r: RawOverview): TenantOverviewRow {
     ownerCount: Number(r.owner_count),
     memberCount: Number(r.member_count),
     whatsapp: { status: whatsappStatusFrom(r.wa_binding_status, Number(r.wa_signup_pending)) },
+    lastInboundAt: r.last_inbound_at === null ? null : Number(r.last_inbound_at),
+    lastAuditAt: r.last_audit_at === null ? null : Number(r.last_audit_at),
   }
 }
 

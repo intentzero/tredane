@@ -203,6 +203,8 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
           ownerCount: r.ownerCount,
           memberCount: r.memberCount,
           whatsapp: r.whatsapp,
+          lastInboundAt: r.lastInboundAt,
+          lastAuditAt: r.lastAuditAt,
         })),
       })
     } catch (err) {
@@ -607,10 +609,11 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
   const supportPayload = async (
     c: { env: WorkerBindings; get: (k: 'authServices') => AuthEnv['Variables']['authServices'] },
     items: SupportItemRow[],
+    withPeople = true,
   ) => {
     let profiles = new Map<string, { displayName: string | null; email: string | null }>()
     try {
-      const reader = c.get('authServices').staffProfiles
+      const reader = withPeople ? c.get('authServices').staffProfiles : undefined
       if (reader) profiles = await reader.readStaffProfiles(clerkIdsOf(items))
     } catch {
       profiles = new Map()
@@ -647,7 +650,8 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       requirePlatformPermission(c.get('principal'), 'platform.support.request')
       const items = await listSupportItems(healthDb(c.env), clockNow().nowMs())
       c.header('Cache-Control', 'no-store')
-      return c.json(await supportPayload(c, items))
+      // `?people=0`: só estados, sem nomes do Clerk (contadores do menu, DEC-247; ADR-0006 custo).
+      return c.json(await supportPayload(c, items, c.req.query('people') !== '0'))
     } catch (err) {
       return adminErrorResponse(c, err)
     }

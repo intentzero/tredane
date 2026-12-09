@@ -220,6 +220,25 @@ describe('HTTP — pedidos e sessões de suporte na Platform Admin (#831)', () =
     }
   })
 
+  it('`?people=0` não chama o Clerk: só estados, para os contadores do menu (DEC-247)', async () => {
+    let calls = 0
+    const ctx = testApp({
+      async readStaffProfiles(ids) {
+        calls += 1
+        return new Map(ids.map((id) => [id, { displayName: `Nome ${id}`, email: null }]))
+      },
+    })
+    try {
+      await request(ctx)
+      calls = 0
+      const items = await list(ctx, '/api/platform/support?people=0')
+      expect(calls).toBe(0)
+      expect(items[0]).toMatchObject({ state: 'awaiting_owner', actor: { clerkUserId: SUPER, displayName: null } })
+    } finally {
+      ctx.close()
+    }
+  })
+
   it('nunca expõe token, handoff nem conteúdo da clínica', async () => {
     const ctx = testApp()
     try {

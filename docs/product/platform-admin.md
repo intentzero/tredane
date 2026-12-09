@@ -104,8 +104,9 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 
 | ID | Tela | Endpoints existentes | Lacuna de backend |
 | --- | --- | --- | --- |
-| PA-01 | Visão geral | `GET /api/platform/tenants` | Resumo agregado de alertas e suporte |
-| PA-02 | Clínicas (lista) | `GET /api/platform/tenants` | Busca/filtro no servidor se a lista crescer |
+| PA-01 | Visão geral | `GET /api/platform/tenants`, `GET /api/platform/health`, `GET /api/platform/support`, `GET /api/platform/audit`, `GET /api/platform/quality/metrics?sinceHours=168` (cartão Qualidade IA, DEC-247) | — (a fila junta-se no cliente, `buildActionQueue`) |
+| Menu | Contadores em Visão geral, Suporte e Saúde (DEC-247) | os mesmos `health`, `support?people=0` (sem nomes do Clerk) e `tenants`, lidos pelo menu uma vez e relidos de minuto a minuto | — (só D1; os contadores saem de `buildActionQueue`, a mesma fila da PA-01) |
+| PA-02 | Clínicas (lista) | `GET /api/platform/tenants` (com `lastInboundAt` e `lastAuditAt`, DEC-247) | Busca/filtro no servidor se a lista crescer. Nome da owner: **Proposto**, ver a DEC-247 |
 | PA-03 | Nova clínica | `POST /api/platform/tenants` (`ownerEmail`), `POST .../invitations`, `.../resend`, `.../cancel` | — (implementado em #842) |
 | PA-04 | Detalhe da clínica (abas Resumo, Membros, Saúde, Suporte, Auditoria) | `GET/PATCH .../:id`, `suspend`, `reactivate`, `DELETE`, `members`, `owners*`, `.../health`, `.../support`, `GET .../:id/audit` | — (todas as abas implementadas: #829, #830, #833, #831, #832) |
 | PA-05 | Suporte | `GET /api/platform/support`, `GET .../tenants/:id/support`, `POST /api/platform/support-requests` | **Pedir e listar: PR #854 (#831).** **Entrar, abrir, encerrar e cancelar pedido: #853 PR 5.** Em cada linha: «Entrar» (pedido aprovado; confirma, ativa, troca o código pelo cookie e abre a Clinic App em modo só de leitura), «Cancelar pedido» (pendente ou aprovado), «Abrir» e «Encerrar» (sessão ativa). As rotas dependem do interruptor `SUPPORT_SESSIONS_ENABLED` (desligado em produção até a lista de verificação do ADR-0017) |
@@ -114,6 +115,14 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 | PA-08 a PA-11 | Abas Membros, Saúde, Suporte e Auditoria do detalhe | ver 6.1 | ver 6.1 |
 
 Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão expirada; PA-04 e PA-06 também «clínica sem resposta». **Desenhados em PA-13 a PA-19 (#835, Confirmados, Paulo 17/11/2026)**: estados transversais, página não encontrada, diálogos de suspender/reativar, excluir, pedir suporte e substituir owner, e a clínica em configuração.
+
+**Dados que faltavam na DEC-247 (09/12/2026).** Implementados, todos do D1 e sem leituras ao DO (DEC-018, Q-PA-02):
+
+- **«Última atividade» na PA-02:** `GET /api/platform/tenants` devolve `lastInboundAt` (último recibo `kind = 'message'` em `whatsapp_webhook_receipts`, índice `(tenant_id, created_at)`) e `lastAuditAt` (`MAX(occurred_at)` em `central_audit_events`, índice `(tenant_id, occurred_at)`). A lista mostra o mais recente com a origem («mensagem recebida» ou «evento na auditoria»). Só instantes: nem corpo, nem telefone. Limite: a clínica demo e o laboratório (sem número ligado) só têm a auditoria; uma clínica que só envia (sem receber) aparece pela auditoria.
+- **Contadores no menu:** Visão geral (toda a fila), Suporte e Saúde contam os itens da mesma `buildActionQueue` da PA-01, para nunca divergirem. O menu lê o resumo de saúde, o suporte com `?people=0` (sem chamadas ao Clerk) e a lista de clínicas uma vez e relê de minuto a minuto: três leituras do D1 por minuto enquanto a Platform Admin está aberta, não a cada troca de tela. Se uma falhar, o menu fica sem números.
+- **Cartão Qualidade IA na PA-01:** `GET /api/platform/quality/metrics?sinceHours=168` já lê só o D1 (`conversation_quality_episodes` e falsas confirmações), sem fan-out aos DOs; o cartão mostra conversas de marcação, horário confirmado, pediram a equipe e falsas confirmações, com «Abrir Qualidade IA». Custo: uma leitura a mais ao abrir a visão geral; a consulta percorre os episódios da janela, o que serve enquanto o volume for de piloto.
+
+**Continua Proposto — nome da owner na lista (PA-02):** o nome vem do Clerk e o leitor atual faz um `users.getUser` por pessoa. Pôr isto em `GET /api/platform/tenants` multiplicaria as chamadas ao Clerk em cada leitura da lista (visão geral, ⌘K, Qualidade IA e o menu também a leem). Opções, por decidir (Paulo): (a) rota própria só da PA-02 com `users.getUserList` em lote (uma chamada por até 100 owners), custo do Clerk Backend API a rever como pede o ADR-0006; (b) guardar no D1 o nome de apresentação da owner quando aceita o convite, com o risco de ficar desatualizado; (c) mostrar o e-mail do convite aceito, que já está no D1, mas é dado pessoal numa lista e pode divergir do Clerk.
 
 ### 6.1 Abas do detalhe da clínica (PA-04, PA-08 a PA-11)
 

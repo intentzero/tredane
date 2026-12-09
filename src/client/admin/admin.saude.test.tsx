@@ -105,7 +105,22 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
         return j(overview)
       }
       if (url.startsWith('/api/platform/audit')) return j({ events: server.audit, nextCursor: null, clinicalAccess: false })
-      if (url === '/api/platform/support') return j({ items: [], clinicalAccess: false })
+      if (url === '/api/platform/support' || url === '/api/platform/support?people=0') return j({ items: [], clinicalAccess: false })
+      if (url.startsWith('/api/platform/quality/metrics')) {
+        return j({
+          metrics: {
+            bookingRate: { episodesWithIntent: 40, confirmed: 26, rate: 0.65 },
+            falseConfirmations: { count: 1, ids: ['x'] },
+            attendantCalls: { episodesWithRequest: 6, episodesTotal: 48, rate: 0.125 },
+            abandonedConversations: { count: 3 },
+            messagesToBook: { median: 7, samples: 26, baseline: 9 },
+            misunderstandingsPerConversation: { mean: 0.4, totalTurns: 300, episodes: 48 },
+            attendance: { aiBooked: 20, fulfilled: 15, fulfillmentRate: 0.75, note: '' },
+            blindSpots: [],
+          },
+          clinicalAccess: false,
+        })
+      }
       if (url === '/api/platform/tenants') {
         return j({
           tenants: server.clinics.map((c, i) => ({
@@ -120,6 +135,8 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
             ownerCount: c.tenantId === 'jardim' ? 0 : 1,
             memberCount: i,
             whatsapp: c.whatsapp,
+            lastInboundAt: c.tenantId === 'lume' ? NOW - 12 * MIN : null,
+            lastAuditAt: c.tenantId === 'lume' || c.tenantId === 'vila' ? NOW - 3 * 24 * 60 * MIN : null,
           })),
         })
       }
@@ -315,6 +332,26 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       expect(window.location.pathname).toBe('/admin/clinicas/lume/saude')
     })
 
+    it('menu: contadores da mesma fila em Visão geral e Saúde; Qualidade IA com os números de 7 dias (DEC-247)', async () => {
+      const server = mount(seed())
+      await open('/admin')
+      const nav = await screen.findByRole('navigation', { name: 'Platform Admin' })
+      expect(await within(nav).findByRole('link', { name: 'Visão geral, 4 pedem ação' })).toBeTruthy()
+      expect(within(nav).getByRole('link', { name: 'Saúde, 3 pedem ação' })).toBeTruthy()
+      // Sem suporte em aberto, sem número; Clínicas nunca tem contador.
+      expect(within(nav).getByRole('link', { name: 'Suporte' })).toBeTruthy()
+      expect(within(nav).getByRole('link', { name: 'Clínicas' })).toBeTruthy()
+      // O menu pede o suporte sem nomes (sem Clerk).
+      expect(server.requests.some((r) => r.url === '/api/platform/support?people=0')).toBe(true)
+
+      const quality = (await screen.findByRole('heading', { name: 'Qualidade IA' })).closest('section')!
+      await waitFor(() => expect(within(quality).getByText('65 %')).toBeTruthy())
+      expect(within(quality).getByText('48')).toBeTruthy()
+      expect(within(quality).getByText('13 %')).toBeTruthy()
+      expect(within(quality).getByRole('link', { name: 'Abrir Qualidade IA' }).getAttribute('href')).toBe('/admin/qualidade-ia')
+      expect(server.requests.some((r) => r.url === '/api/platform/quality/metrics?sinceHours=168')).toBe(true)
+    })
+
     it('sem nada a fazer diz isso em vez de uma lista vazia', async () => {
       mount([clinic({ tenantId: 'a', name: 'Só Normal' })])
       await open('/admin')
@@ -340,6 +377,20 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       await user.click(screen.getByRole('button', { name: 'Com problemas 3' }))
       expect(within(screen.getByRole('table')).getAllByRole('row').slice(1)).toHaveLength(3)
       expect(window.location.search).toBe('?estado=problems')
+    })
+
+    it('«Última atividade»: o mais recente entre mensagem recebida e auditoria; «Sem atividade» sem nenhum (DEC-247)', async () => {
+      mount(seed())
+      await open('/admin/clinicas')
+      const table = await screen.findByRole('table')
+      expect(within(table).getByRole('columnheader', { name: 'Última atividade' })).toBeTruthy()
+      const lume = rowOf(table, 'Espaço Lume')
+      expect(within(lume).getByText('há 12 min')).toBeTruthy()
+      expect(within(lume).getByText('mensagem recebida')).toBeTruthy()
+      const vila = rowOf(table, 'Studio Vila Nova')
+      expect(within(vila).getByText('há 3 dias')).toBeTruthy()
+      expect(within(vila).getByText('evento na auditoria')).toBeTruthy()
+      expect(within(rowOf(table, 'Clínica Aurora')).getByText('Sem atividade')).toBeTruthy()
     })
 
     it('a busca também encontra pelo id', async () => {
