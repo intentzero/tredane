@@ -32,6 +32,9 @@ import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { SelfBlockSheet } from './SelfBlockSheet'
 import { buildDayEntries, shortName } from './dayList'
+import { AgendaWeekSummary } from './AgendaWeekSummary'
+import { itemTone, roomTone, toneClass, toneMode, type ToneMode } from './tones'
+import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
@@ -358,6 +361,9 @@ export function AgendaDayWeek({
   const rooms = (config?.resources ?? [])
     .filter((r) => r.kind === 'room' && r.active)
     .map((r) => ({ id: r.id, name: r.name }))
+  // DEC-249: com uma só profissional ativa, a cor (e no dia a coluna) é da sala.
+  const tones = toneMode(professionals, rooms)
+  const toneOfItem = (a: AgendaAppointmentItem) => itemTone(tones, professionals, rooms, a)
   const roomCapacity = new Map(
     (config?.resources ?? []).filter((r) => r.kind === 'room').map((r) => [r.id, r.capacity ?? 1] as const),
   )
@@ -418,6 +424,13 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
+  // DEC-249: a próxima marcação de hoje (vista do dia, desktop), com os filtros.
+  const nextToday =
+    view === 'day' && date === today && !readOnly
+      ? ((byDay.get(today) ?? [])
+          .filter((a) => a.startsAt > now && passesFilters(a))
+          .sort((a, b) => a.startsAt - b.startsAt)[0] ?? null)
+      : null
   // DEC-231 (3): no celular, os livres aparecem só com uma profissional escolhida;
   // numa clínica com uma só profissional ativa, «Todas» já é essa profissional.
   const onlyPro = professionals.length === 1 ? [professionals[0]!.id] : null
@@ -715,6 +728,8 @@ export function AgendaDayWeek({
             canMarkAttendance={canMarkAttendance}
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
             onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+            rooms={rooms}
+            mode={tones}
           />
         ) : narrow ? (
           <AgendaWeekCards
@@ -742,25 +757,35 @@ export function AgendaDayWeek({
             }
           />
         ) : (
-          <AgendaWeekGrid
-            weekDays={weekDays}
-            today={today}
-            timezone={timezone}
-            now={now}
-            byDay={weekItems}
-            availability={data?.availability}
-            professionals={professionals}
-            selected={selected}
-            range={weekRange}
-            onOpen={(id) => openAppointment(id)}
-            onOpenDay={openDayView}
-            onScheduleAt={
-              readOnly
-                ? undefined
-                : (day, time) =>
-                    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
-            }
-          />
+          <>
+            <AgendaWeekSummary
+              weekDays={weekDays}
+              byDay={weekItems}
+              availability={data?.availability}
+              selected={selected}
+              needs={needsAttendance.length + needsPix.length}
+            />
+            <AgendaWeekGrid
+              weekDays={weekDays}
+              today={today}
+              timezone={timezone}
+              now={now}
+              byDay={weekItems}
+              availability={data?.availability}
+              professionals={professionals}
+              selected={selected}
+              range={weekRange}
+              onOpen={(id) => openAppointment(id)}
+              onOpenDay={openDayView}
+              toneOfItem={tones === 'room' ? toneOfItem : undefined}
+              onScheduleAt={
+                readOnly
+                  ? undefined
+                  : (day, time) =>
+                      navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
+              }
+            />
+          </>
         )}
       </div>
 
@@ -863,6 +888,8 @@ export function AgendaDayWeek({
         onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
         pendingPix={needsPix}
         onOpenConversation={openConversation}
+        next={nextToday}
+        roomTone={tones === 'room' ? (id) => roomTone(rooms, id) : undefined}
         freeDays={freeDays}
         onPickDate={view === 'week' ? openDayView : setDate}
         onTogglePro={(id) => toggle(setSelected, id)}
@@ -914,8 +941,13 @@ function DayGrid({
   canMarkAttendance = false,
   attendanceForProfessionalId = null,
   onSetAttendance,
+  rooms = [],
+  mode = 'professional',
 }: {
   items: AgendaAppointmentItem[]
+  /** DEC-249: com uma só profissional, uma coluna por sala e a cor da sala. */
+  rooms?: AgendaRoom[]
+  mode?: ToneMode
   /** DEC-235 (2): livres de cada profissional a partir de agora, na coluna dela. */
   free?: FreeSlot[]
   onScheduleAt?: (startsAt: number, professionalId: string) => void
@@ -937,33 +969,45 @@ function DayGrid({
   // DEC-165 (tela 16): uma coluna por profissional, cada uma com a sua cor; dentro da
   // coluna, sobreposições continuam lado a lado. Quem aparece no dia sem estar na lista
   // (ex.: profissional inativada) ganha coluna própria no fim.
-  const columns = [...professionals]
+  // DEC-249: com uma só profissional, as colunas passam a ser as salas (a sala é partilhada,
+  // DEC-075 / DEC-082); quem não tem sala vai para «Sem sala», no fim.
+  const byRoom = mode === 'room'
+  const NO_ROOM = '__sem-sala'
+  const columns: { id: string; name: string }[] = byRoom ? [...rooms] : [...professionals]
   for (const it of items) {
-    if (!columns.some((c) => c.id === it.professionalId)) {
-      columns.push({ id: it.professionalId, name: it.professionalName })
+    const id = byRoom ? (it.roomResourceId ?? NO_ROOM) : it.professionalId
+    if (!columns.some((c) => c.id === id)) {
+      columns.push({
+        id,
+        name: byRoom ? (it.roomResourceId ? (it.roomResourceName ?? 'Sala') : 'Sem sala') : it.professionalName,
+      })
     }
   }
   const nCols = Math.max(1, columns.length)
-  const toneOf = (id: string) => {
+  const colOf = (it: AgendaAppointmentItem) => (byRoom ? (it.roomResourceId ?? NO_ROOM) : it.professionalId)
+  const toneOf = (id: string): number | null => {
+    if (byRoom) return roomTone(rooms, id)
     const i = professionals.findIndex((p) => p.id === id)
     return (i < 0 ? columns.findIndex((c) => c.id === id) : i) % 4
   }
   const placed = columns.flatMap((col, ci) =>
     layoutDay(
-      items.filter((it) => it.professionalId === col.id),
+      items.filter((it) => colOf(it) === col.id),
       timezone,
       startHour,
     ).map((p) => ({ ...p, col: ci })),
   )
   const freePlaced = free.flatMap((f) => {
-    const col = columns.findIndex((c) => c.id === f.professionalId)
+    // Por sala, o livre é da profissional e atravessa todas as colunas.
+    const col = byRoom ? 0 : columns.findIndex((c) => c.id === f.professionalId)
+    const span = byRoom ? nCols : 1
     if (col < 0) return []
     const a = minutesOfDay(f.startsAt, timezone)
     let b = minutesOfDay(f.endsAt, timezone)
     if (b <= a) b = 24 * 60
     const top = ((a - startHour * 60) / 60) * HOUR_HEIGHT
     const height = ((b - a) / 60) * HOUR_HEIGHT
-    return [{ slot: f, col, top, height }]
+    return [{ slot: f, col, span, top, height }]
   })
   const showAttendanceFor = (item: AgendaAppointmentItem) =>
     canMarkAttendance
@@ -983,8 +1027,11 @@ function DayGrid({
         {columns.map((c) => (
           <span
             key={c.id}
-            className={`agenda-grid-head agenda-card--tone-${toneOf(c.id)}${c.id === highlightProfessionalId ? ' is-self' : ''}`}
+            className={`agenda-grid-head ${toneClass(toneOf(c.id))}${c.id === highlightProfessionalId ? ' is-self' : ''}`}
           >
+            {byRoom ? (
+              <span className="agenda-grid-head-dot" />
+            ) : (
             <span className={`agenda-mini agenda-tone-${toneOf(c.id)}`}>
               {c.name
                 .split(/\s+/)
@@ -993,7 +1040,11 @@ function DayGrid({
                 .map((w) => w[0]?.toUpperCase() ?? '')
                 .join('')}
             </span>
+            )}
             {c.name}
+            {byRoom ? (
+              <span className="agenda-grid-head-count">{items.filter((it) => colOf(it) === c.id).length || '—'}</span>
+            ) : null}
           </span>
         ))}
       </div>
@@ -1014,7 +1065,7 @@ function DayGrid({
           <span className="agenda-now-dot" />
         </div>
       ) : null}
-      {freePlaced.map(({ slot, col, top, height }) => {
+      {freePlaced.map(({ slot, col, span: cols, top, height }) => {
         const span = `${formatSlotTime(slot.startsAt, timezone)}–${formatSlotTime(slot.endsAt, timezone)}`
         const dur = durationLabel(slot.endsAt - slot.startsAt)
         const pix =
@@ -1023,7 +1074,7 @@ function DayGrid({
           top: top + 1,
           height: height - 2,
           left: `calc(var(--agenda-gutter) + (100% - var(--agenda-gutter)) * ${col / nCols} + 2px)`,
-          width: `calc((100% - var(--agenda-gutter)) * ${1 / nCols} - 6px)`,
+          width: `calc((100% - var(--agenda-gutter)) * ${cols / nCols} - 6px)`,
         }
         const cls = `agenda-grid-free${height < 32 ? ' agenda-grid-free--short' : ''}`
         return onScheduleAt ? (
@@ -1070,7 +1121,7 @@ function DayGrid({
           >
             <button
               type="button"
-              className={`agenda-block agenda-card--tone-${toneOf(item.professionalId)}`}
+              className={`agenda-block ${toneClass(toneOf(colOf(item)))}${item.endsAt <= now ? ' agenda-block--past' : ''}`}
               onClick={() => onOpen(item.id)}
             >
               {/* O bloco começa pela cliente; serviço e sala na linha de baixo. */}
@@ -1083,8 +1134,9 @@ function DayGrid({
               </span>
               <span className="agenda-block-time">
                 {item.serviceName}
-                {item.roomResourceName ? ` · ${item.roomResourceName}` : ''}
+                {item.roomResourceName && !byRoom ? ` · ${item.roomResourceName}` : ''}
                 <span className="panel-sr-only">
+                  {byRoom && item.roomResourceName ? ` · ${item.roomResourceName}` : ''}
                   {' '}
                   até {formatSlotTime(item.endsAt, timezone)} · {item.professionalName}
                 </span>

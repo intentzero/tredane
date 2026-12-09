@@ -246,6 +246,14 @@
       "h": 980,
       "title": "TEL-14 desktop: Início (Proposto)",
       "expand": "fill"
+    },
+    "AgendaDiaPorSala.dc.html": {
+      "x": 6080,
+      "y": 1300,
+      "w": 1440,
+      "h": 960,
+      "title": "TEL-04 desktop: dia por sala com uma só profissional e «Próxima» (Confirmado, DEC-249)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -279,7 +287,8 @@
     "SuporteVistaEstados.dc.html",
     "AgendaDiaLivres.dc.html",
     "AgendaSemanaGrade.dc.html",
-    "Inicio.dc.html"
+    "Inicio.dc.html",
+    "AgendaDiaPorSala.dc.html"
   ],
   "notes": {
     "row1": {
