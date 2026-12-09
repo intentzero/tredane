@@ -164,6 +164,9 @@ export function textHasEveryWord(text: string, words: readonly string[], opts?: 
  * fazem botox?» não (staging 07/12/2026). Agora é uma só, no léxico único, e o reconhecedor do
  * serviço nomeado (`servicesNamedInText`) usa-a para marcar, preço, FAQ e «temos X».
  *
+ * **Remédio temporário** (DEC-244(4); Paulo, 09/12/2026): sai no PR que implementar a DEC-246(1)
+ * (sinónimos sugeridos à owner como dados); até lá não se acrescentam entradas.
+ *
  * Só entram nomes do próprio produto. A região tratada («rugas», «testa») saiu: não identifica o
  * procedimento («preenchimento na testa» virava «Sim, fazemos Toxina botulínica») e um pedido
  * aberto como «quero tirar rugas» é para o classificador e o redator (DEC-242), não para o léxico.
