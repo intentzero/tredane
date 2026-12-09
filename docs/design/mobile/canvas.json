@@ -60,7 +60,7 @@
       "y": 1244,
       "w": 390,
       "h": 844,
-      "title": "M-05 Pipeline + Mover para…",
+      "title": "M-05 Acompanhar (DEC-251)",
       "is_interactive": true,
       "radius": 32
     },
@@ -888,6 +888,14 @@
       "h": 844,
       "title": "M-100 Início: clínica a configurar (Confirmado)",
       "radius": 32
+    },
+    "PipelineConcluido.dc.html": {
+      "x": 0,
+      "y": 25208,
+      "w": 390,
+      "h": 844,
+      "title": "M-104 Acompanhar · Concluído (DEC-251)",
+      "radius": 32
     }
   },
   "order": [
@@ -992,7 +1000,8 @@
     "InicioTudoEmDia.dc.html",
     "InicioCarregando.dc.html",
     "InicioErro.dc.html",
-    "InicioClinicaAConfigurar.dc.html"
+    "InicioClinicaAConfigurar.dc.html",
+    "PipelineConcluido.dc.html"
   ],
   "notes": {
     "row1": {
