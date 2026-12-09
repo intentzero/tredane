@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 09/12/2026 — `desktop/AgendaDiaPorSala` e `desktop/AgendaSemanaGrade`: Agenda com profundidade (**Confirmado**, DEC-249)
+
+- Novo `desktop/AgendaDiaPorSala`, vindo do canvas «[Agenda semanal — mais profundidade](https://claude.ai/artifact/E1CBkQJEBbuTuwxUuaq6Ej)» (privado) e passado ao tema claro com valores de `tokens.json`: uma coluna por sala com uma só profissional, blocos na cor da sala, livres a atravessar as colunas e «Próxima».
+- `desktop/AgendaSemanaGrade`: blocos com contorno de 1 px, cantos de 12 px e elevação E1 no lugar da margem colorida; resumo da semana (Marcações, Ocupação, Livre daqui para a frente, Precisa de você) por cima da grade. Previews destes dois regenerados; os outros não mudaram.
+- Implementado no painel no mesmo dia, sem mudança na API.
+
 ## 09/12/2026 — Platform Admin: PA-01, PA-02 e PA-04 revistos, PA-20 novo (**Confirmado**, DEC-247)
 
 - `admin/VisaoGeral` (PA-01): fila «Precisa de ação» por gravidade com uma ação por linha e filtros Saúde, Suporte e Configuração; clínicas por estado com barra; atividade recente com Ator e Resultado.
