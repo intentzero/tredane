@@ -15,7 +15,7 @@ import { isThirdPartyBooking } from './nlu/sensitive'
 import { CATALOG_MISS_STOP } from '../config/option-match-stop'
 import { textCitesSynonym } from '../config/synonyms'
 import { claimsWholeCatalog } from './schedule-choice'
-import { foldText, popularNameCitesService, textCitesTerm, textHasEveryWord } from '../catalog/lexicon'
+import { foldText, textCitesTerm, textHasEveryWord } from '../catalog/lexicon'
 import {
   audienceLineQuestion,
   needsAudienceLine,
@@ -634,15 +634,6 @@ export function resolveBookingObject(input: {
       if (source === 'none') source = 'session'
     }
     if (score > 0) scored.push({ option, score, source, variantOnly: variantHit && svcHit === null })
-  }
-
-  // Nome popular («botox»): léxico único, `catalog/lexicon`.
-  for (const option of options) {
-    if (shadowedServiceIds.has(option.serviceId)) continue
-    if (!popularNameCitesService(text, option.serviceName)) continue
-    const existing = scored.find((s) => s.option.key === option.key)
-    if (existing) existing.score = Math.max(existing.score, 45)
-    else scored.push({ option, score: 45, source: 'partial' })
   }
 
   // Zona citada sem serviço citado + outro serviço com o mesmo radical no texto: põe esse serviço

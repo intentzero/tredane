@@ -340,6 +340,7 @@ export type CatalogExit =
   | 'perguntar_servico'
   | 'servicos_disponiveis'
   | 'preco_duracao'
+  | 'preco_sem_servico'
   | 'perguntar_linha'
   | 'perguntar_variantes'
 
@@ -358,6 +359,9 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
   'faq_clarificacao',
   'servicos_disponiveis',
   'preco_duracao',
+  // DEC-246: «Qual serviço?» a um pedido de preço é esclarecer a pergunta de informação; com a
+  // etiqueta `price` e sem serviço escolhido pelo classificador, continua a ser a resposta.
+  'preco_sem_servico',
   'perguntar_linha',
   'perguntar_variantes',
   'historico_indisponivel',
@@ -403,6 +407,11 @@ export function catalogReply(
      * handler de uma etiqueta do classificador nunca (a etiqueta já decidiu).
      */
     deferExit?: (exit: CatalogExit) => boolean
+    /**
+     * DEC-246(3): serviço que o classificador escolheu na lista fechada, já validado no DO. Só
+     * vale quando o léxico não reconheceu nenhum serviço; é tratado como o serviço nomeado.
+     */
+    subjectServiceId?: string | null
   } = {},
 ): string | null {
   const body = text.trim()
@@ -523,7 +532,13 @@ export function catalogReply(
     ? heldAudienceLine(getBookingFrame(db, tenantId, opts.conversationId))
     : null
   const explicit = explicitAudienceLine(source)
-  const targets = poolFor(services, body)
+  const lexicalNamed = namedServices(services, source)
+  // DEC-246(3): o léxico ganha; sem nome reconhecido, o serviço do classificador é o sujeito.
+  const classifierSubject =
+    lexicalNamed.length === 0 && opts.subjectServiceId
+      ? services.find((service) => service.id === opts.subjectServiceId && service.active)
+      : undefined
+  const targets = classifierSubject ? [classifierSubject] : poolFor(services, body)
   const who = WHO.test(body)
   if (who) {
     if (defers('quem_faz')) return null
@@ -555,7 +570,7 @@ export function catalogReply(
     return exit('quem_faz', sayAct('informar_quem_faz', cnv, { pessoas }, fallback))
   }
 
-  const namedService = namedServices(services, source)
+  const namedService = classifierSubject ? [classifierSubject] : lexicalNamed
   const namedPick =
     namedService.find((service) => service.zones.some((zone) => zone.active)) ?? namedService[0]
   const held = session ? services.find((service) => service.id === session.serviceId) : undefined
@@ -803,9 +818,12 @@ export function catalogReply(
   // Preço e duração (DEC-222): o turno reduz-se a pedido × sujeito e a tabela
   // (`catalog-info-table.ts`) responde. Aqui só se grava o estado que a resposta implica.
   const respond = (subject: CatalogInfoSubject): string | null => {
-    if (defers('preco_duracao')) return null
+    // DEC-246: sem serviço reconhecido, «Qual serviço?» é pista — o nome pode ser popular ou
+    // comercial («botox») e o classificador, com a lista dos serviços, pode reconhecê-lo.
+    const exitId: CatalogExit = subject.kind === 'none' ? 'preco_sem_servico' : 'preco_duracao'
+    if (defers(exitId)) return null
     const answer = answerCatalogInfo(ask!, subject, cnv)
-    if (!opts.conversationId || !answer.text) return exit('preco_duracao', answer.text)
+    if (!opts.conversationId || !answer.text) return exit(exitId, answer.text)
     if (answer.pending) {
       setCatalogPendingAsk(
         db,
@@ -831,7 +849,7 @@ export function catalogReply(
         source: 'price',
       })
     }
-    return exit('preco_duracao', answer.text)
+    return exit(exitId, answer.text)
   }
   if (ask) {
     // Vários serviços em jogo: nomeados neste turno («quanto custa a depilação a laser?») ou, sem

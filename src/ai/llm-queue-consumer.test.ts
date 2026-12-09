@@ -78,7 +78,7 @@ describe('processLlmJob (redator de exceção)', () => {
       idempotencyKey: 'ik_shadow',
     }
     vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
-      result: { label: 'faq_catalog', confidence: 0.95, raw: 'faq_catalog' },
+      result: { label: 'faq_catalog', confidence: 0.95, raw: 'faq_catalog', serviceIndex: null },
       inputTokens: 10,
       outputTokens: 5,
       model: 'test-model',

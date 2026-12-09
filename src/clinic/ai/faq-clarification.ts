@@ -593,12 +593,15 @@ export function answerFaqFromCatalog(input: {
       return {
         kind: 'explanation',
         subjectZone: subject,
-        replyText: sayAct(
-          'informar_explicacao',
-          input.conversationId,
-          { explicação: zoneExplanation },
-          zoneExplanation,
-        ),
+        replyText:
+          mode === 'offer'
+            ? offerWithExplanation(input.conversationId, subject.name, zoneExplanation)
+            : sayAct(
+                'informar_explicacao',
+                input.conversationId,
+                { explicação: zoneExplanation },
+                zoneExplanation,
+              ),
       }
     }
     if (mode === 'offer') {
@@ -619,12 +622,15 @@ export function answerFaqFromCatalog(input: {
   if (explanation) {
     return {
       kind: 'explanation',
-      replyText: sayAct(
-        'informar_explicacao',
-        input.conversationId,
-        { explicação: explanation },
-        explanation,
-      ),
+      replyText:
+        mode === 'offer'
+          ? offerWithExplanation(input.conversationId, input.service.name, explanation)
+          : sayAct(
+              'informar_explicacao',
+              input.conversationId,
+              { explicação: explanation },
+              explanation,
+            ),
     }
   }
 
@@ -725,3 +731,17 @@ export function handleFaqContinueButtonClick(
 /** Type-only assert: handoff title stays within Meta limits. */
 void HUMAN_HANDOFF_BUTTON_TITLE
 void HUMAN_HANDOFF_BUTTON_ID
+
+/**
+ * DEC-246(3): «fazem X?» responde sempre «sim» e o nome do cadastro antes da explicação. Só a
+ * explicação («Sobre isso: Testa, glabela…») não dizia que o serviço existe nem qual é, e a cliente
+ * que perguntou por «botox» não sabia que se tratava da toxina (staging 07/12/2026).
+ */
+function offerWithExplanation(conversationId: string, name: string, explanation: string): string {
+  return sayAct(
+    'informar_oferta_explicacao',
+    conversationId,
+    { serviço: name, explicação: explanation },
+    `Sim, fazemos ${name}. ${explanation}`,
+  )
+}

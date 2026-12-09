@@ -1015,10 +1015,10 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
     }
   })
 
-  it('DEC-244: o nome popular «botox» reconhece «Toxina botulínica» em toda pergunta, não só ao marcar', () => {
-    const boot = seedMixed()
-    try {
-      upsertServiceOp(
+  describe('DEC-246: nome de serviço que não é o do cadastro', () => {
+    function seedToxina(synonyms?: string[]) {
+      const boot = seedMixed()
+      const toxina = upsertServiceOp(
         boot.db,
         boot.caller,
         {
@@ -1026,31 +1026,84 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
           durationMinutes: 30,
           bufferMinutes: 15,
           priceCents: 120000,
+          clientExplanation: 'Testa, glabela e pés de galinha.',
+          ...(synonyms ? { synonyms } : {}),
           professionalIds: [],
           roomRequirement: { mode: 'none' },
         },
         boot.clock,
       )
-      const ask = (q: string) =>
-        catalogReply(boot.db, boot.tenantId, q, boot.clock, { conversationId: boot.conversation.id })
-      // A região tratada não é nome: «preenchimento na testa» não vira toxina. Primeiro, para o
-      // sujeito ativo (DEC-223) de uma pergunta anterior não entrar na conta.
-      expect(ask('Vocês fazem preenchimento na testa?') ?? '').not.toMatch(/Toxina botulínica/)
-      // Matriz: nome popular × tipo de pergunta (oferta, preço, duração).
-      for (const q of [
-        'Vocês fazem botox?',
-        'Tem botox?',
-        'fazem botox ai?',
-        'Tem botulina?',
-      ]) {
-        expect(ask(q), q).toMatch(/Sim, (?:temos|fazemos) Toxina botulínica/)
-      }
-      for (const q of ['Quanto custa o botox?', 'qual o valor do botox']) {
-        expect(ask(q), q).toMatch(/1\.200/)
-      }
-    } finally {
-      boot.close()
+      return { ...boot, toxina }
     }
+    const OFFER = ['Vocês fazem botox?', 'Tem botox?', 'fazem botox ai?', 'Tem botulina?']
+    const PRICE = ['Quanto custa o botox?', 'qual o valor do botox']
+
+    it('sem sinónimo nem classificador, o código não adivinha (a tabela no código saiu)', () => {
+      const boot = seedToxina()
+      try {
+        for (const q of [...OFFER, ...PRICE]) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, {})
+          // Pode listar os serviços («Qual serviço? Temos …»), mas não responde da toxina.
+          expect(reply ?? '', q).not.toMatch(/1\.200|^(?:Sim, fazemos|Fazemos) toxina/i)
+        }
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('com o sinónimo gravado pela owner, o léxico decide em toda pergunta', () => {
+      const boot = seedToxina(['botox', 'botulina'])
+      try {
+        for (const q of OFFER) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, {})
+          expect(reply, q).toMatch(/^(?:Sim, fazemos|Fazemos) toxina botulínica \(3 regiões\)/i)
+          expect(reply, q).toMatch(/glabela/)
+        }
+        for (const q of PRICE) {
+          expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, {}), q).toMatch(/1\.200/)
+        }
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('com o serviço do classificador (já validado), responde do cadastro com o nome do cadastro', () => {
+      const boot = seedToxina()
+      try {
+        const opts = { subjectServiceId: boot.toxina.id }
+        for (const q of OFFER) {
+          const reply = catalogReply(boot.db, boot.tenantId, q, boot.clock, { ...opts, forceFaqCatalog: true })
+          expect(reply, q).toMatch(/^(?:Sim, fazemos|Fazemos) toxina botulínica \(3 regiões\)/i)
+        }
+        for (const q of PRICE) {
+          expect(catalogReply(boot.db, boot.tenantId, q, boot.clock, opts), q).toMatch(/1\.200/)
+        }
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('o léxico ganha ao classificador: serviço nomeado no texto não é trocado', () => {
+      const boot = seedToxina()
+      try {
+        const reply = catalogReply(boot.db, boot.tenantId, 'Quanto custa a depilação?', boot.clock, {
+          subjectServiceId: boot.toxina.id,
+        })
+        expect(reply ?? '').not.toMatch(/Toxina botulínica|1\.200/)
+      } finally {
+        boot.close()
+      }
+    })
+
+    it('a região tratada não é nome: «preenchimento na testa» não vira toxina', () => {
+      const boot = seedToxina(['botox'])
+      try {
+        const reply = catalogReply(boot.db, boot.tenantId, 'Vocês fazem preenchimento na testa?', boot.clock, {})
+        expect(reply ?? '').not.toMatch(/Toxina botulínica/)
+      } finally {
+        boot.close()
+      }
+    })
   })
 
   it('#512 prática 10: «Quero botox» diz o que faltou e lista opções (sem Google)', () => {

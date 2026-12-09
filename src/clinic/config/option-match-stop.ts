@@ -133,6 +133,21 @@ export const CATALOG_MISS_STOP: ReadonlySet<string> = new Set([
   'proxima',
   'atender',
   'encaixar',
+  // Moldura do pedido de preço ou duração (DEC-246(4)): nunca é nome de serviço. Sem isto, o termo
+  // de «Quanto custa o botox?» subia ao cartão da owner como «quanto custa botox».
+  'quanto',
+  'quanta',
+  'custa',
+  'custam',
+  'custo',
+  'valor',
+  'valores',
+  'preco',
+  'precos',
+  'cobram',
+  'duracao',
+  'demora',
+  'tempo',
 ])
 
 /**

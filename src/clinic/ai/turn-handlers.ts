@@ -41,6 +41,8 @@ import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import { isCatalogInfoAsk } from './booking-intent-text'
 import { catalogListReply } from './catalog-list'
+import { catalogMissHint } from './booking-object'
+import { recordUnmatchedTerm } from '../config/unmatched-terms'
 import { CATALOG_FACT_EXITS, catalogReply } from './catalog-reply'
 import { ownAppointmentRoute } from './classify-turn'
 import { FAQ_MISSING_DETAIL_BODY, isFaqWhichServiceBody } from './faq-clarification'
@@ -71,6 +73,11 @@ export type TurnHandlerCtx = {
   turn: TurnContext
   /** Marca lida + «a escrever»; opcional (o apply fora do DO não o tem). */
   signalTyping?: () => Promise<void>
+  /**
+   * DEC-246(3): serviço que o classificador escolheu na lista fechada, já traduzido para id e
+   * validado (ativo) no DO. Só preenche o que o léxico deixou vazio; nunca marca (DEC-202).
+   */
+  classifierServiceId?: string | null
 }
 
 /** O que saiu à cliente, para a telemetria do turno. */
@@ -560,6 +567,17 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
  * A etiqueta diz só a classe; serviço, dia, marcação futura e teto de links são lidos pelo código
  * no texto e na base, como no caminho do léxico.
  */
+/**
+ * DEC-246(4): o termo que a cliente usou e que o classificador ligou a um serviço sobe ao cartão
+ * «Palavras que a assistente não reconheceu» com esse serviço pré-escolhido. Só a owner grava; até
+ * lá o léxico não o conhece e o turno seguinte volta ao classificador.
+ */
+function suggestTermForService(ctx: TurnHandlerCtx, serviceId: string): void {
+  const services = ctx.turn.catalog.services
+  const term = catalogMissHint(ctx.turnText, services)
+  recordUnmatchedTerm(ctx.db, ctx.tenantId, term, ctx.clock, { suggestedServiceId: serviceId })
+}
+
 export async function handleClosedIntentLabel(
   ctx: TurnHandlerCtx,
   label: ClosedIntentLabel,
@@ -577,18 +595,28 @@ export async function handleClosedIntentLabel(
     return sendWebRoute(ctx, route, `web_${route.purpose}_link`)
   }
 
+  const classifierServiceId = ctx.classifierServiceId ?? null
   if (label === 'agendar' || label === 'misto') {
     const cited = servicesCitedInText(services, turnText)
     const lexical = routeToClientWeb({ text: turnText, services, hasUpcoming })
+    // DEC-246(3): o serviço do classificador só pré-escolhe no link o que o léxico deixou vazio.
+    const fallbackServiceId = cited.length === 0 ? classifierServiceId : null
     const route: ClientWebRoute =
       lexical && lexical.purpose === 'agendar'
-        ? { ...lexical, ...(label === 'misto' ? { mixed: true } : {}) }
+        ? {
+            ...lexical,
+            serviceId: lexical.serviceId ?? fallbackServiceId,
+            ...(label === 'misto' ? { mixed: true } : {}),
+          }
         : {
             purpose: 'agendar',
-            serviceId: cited.length === 1 ? cited[0]!.id : null,
+            serviceId: cited.length === 1 ? cited[0]!.id : fallbackServiceId,
             noUpcoming: false,
             ...(label === 'misto' ? { mixed: true } : {}),
           }
+    if (fallbackServiceId && route.serviceId === fallbackServiceId) {
+      suggestTermForService(ctx, fallbackServiceId)
+    }
     return handleLinkRoute(ctx, route)
   }
 
@@ -605,7 +633,11 @@ export async function handleClosedIntentLabel(
     // ADR-0019 §3.4: a etiqueta já decidiu «informação»; do catálogo só serve um facto. O eco e
     // «Qual serviço?» devolvem null antes de gravar, e sai a frase de falta de detalhe com alerta.
     deferExit: (exit) => !CATALOG_FACT_EXITS.has(exit),
+    ...(label !== 'faq_clinic' && classifierServiceId ? { subjectServiceId: classifierServiceId } : {}),
   })
+  if (body && label !== 'faq_clinic' && classifierServiceId && servicesCitedInText(services, turnText).length === 0) {
+    suggestTermForService(ctx, classifierServiceId)
+  }
   const agendaCta = label !== 'faq_clinic'
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.

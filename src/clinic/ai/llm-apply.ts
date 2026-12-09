@@ -360,6 +360,24 @@ export function failLlmJobOp(
  * para essa classe (`turn-handlers.ts`). Nunca redige. Pausa da owner, teto de links, marcação
  * futura e falta de facto no cadastro são as regras do handler, iguais nas duas vias.
  */
+/**
+ * DEC-246(3): traduz a posição que o classificador devolveu para o id guardado no snapshot e volta
+ * a validar contra o catálogo de agora (o serviço pode ter sido desativado entre o pedido e a
+ * resposta). Fora da lista, inativo ou sem lista → null: o turno segue como se o modelo não
+ * tivesse escolhido nada.
+ */
+export function classifierServiceIdFor(
+  snapshot: Pick<RedactSnapshot, 'serviceChoices'>,
+  intent: { serviceIndex?: number | null } | null | undefined,
+  services: ReadonlyArray<{ id: string; active: boolean }>,
+): string | null {
+  const index = intent?.serviceIndex
+  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) return null
+  const choice = snapshot.serviceChoices?.[index]
+  if (!choice) return null
+  return services.some((service) => service.id === choice.id && service.active) ? choice.id : null
+}
+
 export async function applyClosedIntentOp(
   db: ClinicDb,
   caller: ClinicCaller,
@@ -430,6 +448,7 @@ export async function applyClosedIntentOp(
     ),
     turnText: snapshot.question,
   }
+  const classifierServiceId = classifierServiceIdFor(snapshot, input.result.intent, turn.catalog.services)
   const handled = await handleClosedIntentLabel(
     {
       db,
@@ -442,6 +461,7 @@ export async function applyClosedIntentOp(
       contactId: conv.contact_id,
       turnText: snapshot.question,
       turn,
+      classifierServiceId,
     },
     label,
   )

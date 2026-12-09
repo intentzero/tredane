@@ -32,6 +32,7 @@ export type DialogueActId =
   | 'informar_local_sem_cadastro'
   | 'informar_quem_faz'
   | 'informar_explicacao'
+  | 'informar_oferta_explicacao'
   | 'esclarecer'
   | 'perguntar_servico'
   | 'confirmar_servico'
@@ -125,6 +126,11 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Nesse serviço, quem atende é {pessoas}.',
   ],
   informar_explicacao: ['{explicação}', 'Sobre isso: {explicação}'],
+  // DEC-246(3) (Proposto, 09/12/2026): oferta diz «sim» e o nome do cadastro antes da explicação.
+  informar_oferta_explicacao: [
+    'Sim, fazemos {serviço}. {explicação}',
+    'Fazemos {serviço}, sim. {explicação}',
+  ],
   esclarecer: [
     'Pode me dizer de outro jeito, ou prefere falar com a equipe?',
     'Não peguei bem — prefere reformular ou chamar a equipe?',

@@ -130,6 +130,13 @@ DEC-211 (**Confirmado**): sem link da localização no cadastro, a equipe confir
 1. `{explicação}`
 2. `Sobre isso: {explicação}`
 
+### informar_oferta_explicacao
+
+**Proposto** (DEC-246(3), 09/12/2026): resposta a «fazem X?» quando o serviço ou a variante tem explicação. Diz «sim» e o nome do cadastro antes da explicação; só a explicação não dizia qual serviço era (laboratório de 07/12/2026: «Vocês fazem botox?» → «Sobre isso: Testa, glabela…»).
+
+1. `Sim, fazemos {serviço}. {explicação}`
+2. `Fazemos {serviço}, sim. {explicação}`
+
 ### acolher_adiamento
 
 1. `Sem problema. Quando quiser, é só chamar.`
