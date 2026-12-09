@@ -1,6 +1,6 @@
 # Platform Admin — especificação do dashboard interno
 
-**Estado:** recorte, topologia e ordem de trabalho **Confirmados** ([DEC-192](decisions.md), Paulo, 16/11/2026). Mocks PA-01 a PA-11 **Confirmados** (Paulo, 16/11/2026, «aprovado»). Jornadas e requisitos seguem **Propostos** até virarem issues; Q-PA-03 e Q-PA-04 decididas em 17/11/2026 (ver a tabela de perguntas). **Data:** 16 de novembro de 2026.
+**Estado:** recorte, topologia e ordem de trabalho **Confirmados** ([DEC-192](decisions.md), Paulo, 16/11/2026). Mocks PA-01 a PA-11 **Confirmados** (Paulo, 16/11/2026, «aprovado»); PA-01, PA-02 e PA-04 revistos e PA-20 (celular) acrescentado pela [DEC-247](decisions.md) (Paulo, 09/12/2026). Jornadas e requisitos seguem **Propostos** até virarem issues; Q-PA-03 e Q-PA-04 decididas em 17/11/2026 (ver a tabela de perguntas). **Data:** 16 de novembro de 2026.
 
 Este documento especifica a interface da Platform Admin (ACT-05). A capacidade e as regras de segurança já estão confirmadas em [ADR-0006](../adr/0006-clerk-platform-admin.md), [ADR-0007](../adr/0007-support-impersonation.md), [ADR-0011](../adr/0011-owner-approval-for-support.md) e DEC-018 a DEC-037; este documento não as repete, só liga cada tela a elas. A spec do painel das clínicas ([ux-ui.md](ux-ui.md)) não se aplica aqui, exceto tokens, componentes e acessibilidade.
 
@@ -93,14 +93,14 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 | REQ-106 | MVP interno | Ações de ciclo de vida pedem confirmação com motivo; excluir pede o nome digitado. A tela só mostra o novo estado depois da resposta do servidor (princípio 1 da ux-ui). **Aceite:** AC-83. |
 | REQ-107 | MVP interno | Tela de suporte lista pedidos e sessões com estado, prazo restante e owner que decidiu; entrar só aparece com aprovação válida; contador de 30 min vem do `expires_at` do servidor. **Aceite:** AC-84. |
 | REQ-108 | MVP interno | Saúde por clínica e global, só com contagens e estados: outbox, envios incertos, jobs LLM, schema, WhatsApp real (substitui o stub de `src/platform/integration-status.ts`). **Aceite:** AC-85. |
-| REQ-109 | MVP interno | Visão geral com clínicas por estado, alertas de `evaluateOpsSignals` e suporte pendente/ativo. **Aceite:** AC-85. |
+| REQ-109 | MVP interno | Visão geral com clínicas por estado, alertas de `evaluateOpsSignals` e suporte pendente/ativo. **Revisto (DEC-247):** tudo o que pede ação numa só fila «Precisa de ação», por gravidade (saúde crítica, suporte aprovado, sessão ativa, pedido à espera da owner, clínica ativa sem owner, saúde em atenção), com uma ação por linha. **Aceite:** AC-85. |
 | REQ-110 | MVP interno | Qualidade da IA com métricas agregadas e relatório sombra, pelas mesmas funções que o Review MCP usa, sem duplicar cálculo. **Aceite:** AC-86. |
 
 Toda rota nova fica sob `/api/platform/*` com `requireSuperadmin()` e é somente leitura, exceto as já existentes.
 
 ## 6. Telas
 
-Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/admin/) com previews 1440×900, índice em [screens.md](../design/screens.md#platform-admin-desktop-1440900-confirmado); IDs PA-xx, área TEL-13 na ux-ui. Navegação lateral fixa no desktop: Visão geral · Clínicas · Suporte · Saúde · Qualidade IA.
+Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/admin/) com previews 1440×900, índice em [screens.md](../design/screens.md#platform-admin-desktop-1440900-confirmado); IDs PA-xx, área TEL-13 na ux-ui. Navegação lateral fixa no desktop: Visão geral · Clínicas · Suporte · Saúde · Qualidade IA; no celular as cinco áreas ficam numa barra em baixo (PA-20). O menu mostra o ambiente fora de produção e «Ir para clínica» (⌘K / Ctrl+K), que procura por nome ou id (DEC-247).
 
 | ID | Tela | Endpoints existentes | Lacuna de backend |
 | --- | --- | --- | --- |

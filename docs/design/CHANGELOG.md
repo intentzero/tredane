@@ -1,5 +1,13 @@
 # Histórico do design
 
+## 09/12/2026 — Platform Admin: PA-01, PA-02 e PA-04 revistos, PA-20 novo (**Confirmado**, DEC-247)
+
+- `admin/VisaoGeral` (PA-01): fila «Precisa de ação» por gravidade com uma ação por linha e filtros Saúde, Suporte e Configuração; clínicas por estado com barra; atividade recente com Ator e Resultado.
+- `admin/Clinicas` (PA-02): coluna Saúde com o primeiro motivo, filtro «Com problemas», quem tem problemas primeiro, busca por nome ou id.
+- `admin/ClinicaDetalhe` (PA-04): alerta de saúde comum às abas, ponto na aba Saúde, «Pedir suporte» em destaque, «Excluir» no menu «Mais ações», id copiável.
+- Novo `admin/AdminCelular` (PA-20, 390×844): barra de cima com marca, ambiente e busca; cinco áreas fixas em baixo.
+- Menu dos três: selo de ambiente (Staging, Local; nunca em produção) e «Ir para clínica» (⌘K). Só valores de `tokens.json` (`check_mocks.py` verde); previews regenerados. Origem: canvas «[Admin do Tredane — UI/UX](https://claude.ai/artifact/Gzcdy5Jkq6n37CZSBurQFE)» (privado).
+
 ## 05/12/2026 — M-96 a M-100 e `desktop/Inicio`: Início, painel do dia (tela inicial e mocks **Confirmados**, DEC-240)
 
 - **Mocks Confirmados (Paulo, 05/12/2026 — «Confirm the three Proposto points»):** o conteúdo de M-96 a M-100 e `desktop/Inicio`; sem WhatsApp, «Assistente hoje» e «Esta semana» escondidos e a agenda vazia com «A agenda já aceita marcações feitas pela equipe.»; a Atendente vê o Início normal com a clínica a configurar.
