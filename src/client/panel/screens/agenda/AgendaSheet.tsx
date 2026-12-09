@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
 
 /**
- * DEC-241: no celular, o horário abre numa folha por cima do dia (como o painel do desktop,
+ * DEC-250: no celular, o horário abre numa folha por cima do dia (como o painel do desktop,
  * DEC-069), sem trocar de tela. O conteúdo traz o próprio título e o botão de fechar.
  */
 export function AgendaSheet({

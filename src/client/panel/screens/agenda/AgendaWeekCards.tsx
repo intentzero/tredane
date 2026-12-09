@@ -45,7 +45,7 @@ export function attendanceSummary(items: readonly AgendaAppointmentItem[]): stri
 }
 
 /**
- * DEC-241 — semana no celular (revê M-57): os dias que já passaram numa linha cada,
+ * DEC-250 — semana no celular (revê M-57): os dias que já passaram numa linha cada,
  * hoje aberto com a barra do expediente de cada profissional (a mesma do Dia, DEC-235),
  * os dias seguintes com tempo livre em horas e «+ Marcar», e o dia fechado numa linha.
  */

@@ -1,6 +1,6 @@
 # Histórico do design
 
-## 05/12/2026 — M-101 a M-103 e `desktop/AgendaSemanaGrade`: Agenda no celular e semana (**Confirmado**, DEC-241)
+## 05/12/2026 — M-101 a M-103 e `desktop/AgendaSemanaGrade`: Agenda no celular e semana (**Confirmado**, DEC-250)
 
 - Novos `mobile/AgendaDiaPrecisaDeVoce` (M-101, interativo), `mobile/AgendaHorarioFolha` (M-102), `mobile/AgendaSemanaLinhas` (M-103) e `desktop/AgendaSemanaGrade`, vindos do canvas «Agenda — melhorias de UI/UX». Só valores de `tokens.json` e da paleta das pessoas (`check_mocks.py` verde; o âmbar da faixa passou a `warning.tint` e `warning.border`). Previews em `mobile/previews/M-101` a `M-103` e `desktop/previews/AgendaSemanaGrade.png`; os outros previews não foram regenerados.
 - A grade da semana do desktop foi revista no mesmo dia a pedido de Paulo («this seems too cramped»): hora com 72 px, etiqueta de presença numa linha e a hora de «agora» na coluna das horas.
