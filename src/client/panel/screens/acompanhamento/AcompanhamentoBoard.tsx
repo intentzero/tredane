@@ -20,6 +20,7 @@ import {
   relativeTime,
 } from './format'
 import { MoveSheet } from './MoveSheet'
+import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
 import { friendlyError } from '../../copy/errors'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
@@ -147,6 +148,8 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   const list = items ?? []
   const countMap = new Map((counts ?? []).map((c) => [c.stage, c.count]))
   const stageTotal = countMap.get(stage) ?? 0
+  const archivedCount = (counts ?? []).find((c) => c.stage === stage)?.archivedCount
+  const windowLabel = TERMINAL_WINDOW_LABEL[stage]
   // Soma de cartões (DEC-187: gémeo de atendimento conta na coluna cedo).
   const totalOpen = (counts ?? [])
     .filter((c) => c.stage !== 'concluido' && c.stage !== 'perdido')
@@ -156,8 +159,9 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     <div className="acomp-root">
       <header className="panel-header-root acomp-header">
         <span className="panel-subtitle">
-          {stageTotal} nesta etapa
-          {stage !== 'concluido' && stage !== 'perdido' ? ` · ${totalOpen} em andamento` : ''}
+          {windowLabel
+            ? `${stageTotal} · ${windowLabel.toLowerCase()}`
+            : `${stageTotal} nesta etapa · ${totalOpen} em andamento`}
         </span>
         <Tabs
           selectedKey={stage}
@@ -189,12 +193,16 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
 
       <div className="panel-scroll-sm acomp-list" role="tabpanel" data-stage={stage}>
         {list.length === 0 ? (
-          <EmptyState
-            title="Ninguém nesta etapa agora"
-            description="Os contatos aparecem aqui conforme o atendimento avança."
-          />
+          <>
+            <EmptyState
+              title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
+              description="Os contatos aparecem aqui conforme o atendimento avança."
+            />
+            <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archivedCount} />
+          </>
         ) : (
-          list.map((card) => {
+          <>
+          {list.map((card) => {
             const name = contactLabel(card.contact.displayName, card.contact.waId)
             const isAttendanceTwin = card.cardKind === 'open_attendance'
             const aptCount = card.futureAppointmentCount ?? 0
@@ -293,7 +301,9 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
                 ) : null}
               </article>
             )
-          })
+          })}
+          <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archivedCount} />
+          </>
         )}
       </div>
 

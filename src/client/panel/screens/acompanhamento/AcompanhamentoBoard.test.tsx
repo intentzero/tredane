@@ -73,6 +73,32 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     )
   })
 
+  it('DEC-248: Concluído diz a janela de 7 dias e quantos saíram para a ficha', async () => {
+    const list = vi.fn(async (_t: string, input: { stage?: string }) => ({
+      opportunities:
+        input.stage === 'concluido'
+          ? [card({ id: 'opp_done', boardKey: 'opp_done', stage: 'concluido', status: 'closed' })]
+          : [],
+      counts: [
+        { stage: 'concluido', label: 'Concluído', count: 1, archivedCount: 48 },
+        { stage: 'perdido', label: 'Perdido', count: 0, archivedCount: 0 },
+      ],
+    }))
+    const api = { listPipelineOpportunities: list } as unknown as PanelApi
+    render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: /Conclu/ }))
+    expect(await screen.findByText('1 · últimos 7 dias')).toBeTruthy()
+    expect(
+      screen.getByText(/48 mais antigos saíram do quadro e continuam na ficha da cliente/),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ver em Clientes' })).toBeTruthy()
+
+    await user.click(screen.getByRole('tab', { name: /Perdido/ }))
+    expect(await screen.findByText('Ninguém nos últimos 30 dias')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver em Clientes' })).toBeNull()
+  })
+
   it('faixa de etapas usa acomp-tabs (pin / fade esquerdo)', async () => {
     const list = vi.fn(async () => ({ opportunities: [], counts: [] }))
     const api = { listPipelineOpportunities: list } as unknown as PanelApi

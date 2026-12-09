@@ -8866,6 +8866,35 @@ button.panel-auth-inline-link {
   place-items: center;
 }
 
+/* DEC-248: janela das colunas finais e rodapé do arquivo. */
+.acomp-col-window {
+  margin: calc(-1 * var(--space-2)) var(--space-3) var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-archive-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-primary-ink);
+}
+
+.acomp-col .acomp-archive-note {
+  background: var(--color-surface-card);
+}
+
+.acomp-archive-note p {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
 .acomp-col-list {
   flex: 1;
   min-height: 0;

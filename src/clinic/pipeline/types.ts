@@ -77,6 +77,8 @@ export type StageCount = {
   stage: OpportunityStage
   label: string
   count: number
+  /** DEC-248: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
+  archivedCount?: number
 }
 
 export type ListOpportunitiesInput = {

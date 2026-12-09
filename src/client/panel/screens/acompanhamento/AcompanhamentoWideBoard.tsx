@@ -13,6 +13,7 @@ import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone, initials } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
+import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
 import {
   STAGE_LABELS,
   appointmentLine,
@@ -55,6 +56,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   useClinicTimezone(api, tenantId, generation)
   const [byStage, setByStage] = useState<Partial<Record<OpportunityStage, PipelineOpportunity[]>> | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [archived, setArchived] = useState<Partial<Record<OpportunityStage, number>>>({})
   const [viewerId, setViewerId] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
@@ -83,8 +85,13 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       MAIN_STAGES.forEach((stage, i) => {
         next[stage] = results[i]?.opportunities ?? []
       })
+      const older: Partial<Record<OpportunityStage, number>> = {}
+      for (const c of results[0]?.counts ?? []) {
+        if (c.archivedCount) older[c.stage] = c.archivedCount
+      }
       captureBeforeUpdate()
       setByStage(next)
+      setArchived(older)
     } catch (err) {
       setError(friendlyError(err, 'Não conseguimos carregar. Tente de novo.'))
       // keep: true → não limpar o quadro (evita flash/skeleton em refetch ao vivo).
@@ -302,6 +309,9 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                 {STAGE_LABELS[stage]}
                 <span className="acomp-col-count">{cards.length}</span>
               </h2>
+              {TERMINAL_WINDOW_LABEL[stage] ? (
+                <p className="acomp-col-window">{TERMINAL_WINDOW_LABEL[stage]}</p>
+              ) : null}
               <div className="acomp-col-list">
                 {cards.map((card) => {
                   const name = contactLabel(card.contact.displayName, card.contact.waId)
@@ -376,6 +386,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                     </button>
                   )
                 })}
+                <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archived[stage]} />
               </div>
             </section>
           )

@@ -189,6 +189,29 @@ function loadOpenAgendado(
  * último ciclo do contacto, desde que ainda seja Perdido, não exista outro
  * ciclo aberto e não haja compromisso futuro confirmado.
  */
+const DAY_MS = 86_400_000
+
+/**
+ * DEC-248: o quadro mostra as etapas finais só numa janela recente, para a
+ * coluna não crescer sem fim. Os ciclos mais antigos continuam no histórico e
+ * na ficha da cliente; só deixam de ser projectados no Acompanhar.
+ */
+export const BOARD_TERMINAL_WINDOW_MS = {
+  concluido: 7 * DAY_MS,
+  perdido: 30 * DAY_MS,
+} as const
+
+/** Quando o ciclo entrou na etapa actual (último registo do histórico; senão updated_at). */
+function enteredStageAtSql(alias: string): string {
+  return `COALESCE((
+    SELECT MAX(h.created_at)
+    FROM opportunity_stage_history h
+    WHERE h.tenant_id = ${alias}.tenant_id
+      AND h.opportunity_id = ${alias}.id
+      AND h.to_stage = ${alias}.stage
+  ), ${alias}.updated_at)`
+}
+
 const VISIBLE_LOST_WHERE = `
   lost.tenant_id = ?
   AND lost.status = 'closed'
@@ -229,24 +252,56 @@ function loadVisibleLost(
     `SELECT lost.*
      FROM opportunities lost
      WHERE ${VISIBLE_LOST_WHERE}
+       AND ${enteredStageAtSql('lost')} >= ?
      ORDER BY lost.updated_at DESC, lost.id DESC
      LIMIT ?`,
     tenantId,
     clock.nowMs(),
+    clock.nowMs() - BOARD_TERMINAL_WINDOW_MS.perdido,
     limit,
   )
   return rows.map((row) => toListItem(db, mapOpportunity(row), clock))
 }
 
-function countVisibleLost(db: ClinicDb, tenantId: string, clock: Clock): number {
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n
+/** Perdidos visíveis: dentro da janela (DEC-248) e os que já saíram dela. */
+function countVisibleLost(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+): { recent: number; archived: number } {
+  const since = clock.nowMs() - BOARD_TERMINAL_WINDOW_MS.perdido
+  const row = db.get<{ recent: number; archived: number }>(
+    `SELECT
+       COALESCE(SUM(CASE WHEN ${enteredStageAtSql('lost')} >= ? THEN 1 ELSE 0 END), 0) AS recent,
+       COALESCE(SUM(CASE WHEN ${enteredStageAtSql('lost')} < ? THEN 1 ELSE 0 END), 0) AS archived
      FROM opportunities lost
      WHERE ${VISIBLE_LOST_WHERE}`,
+    since,
+    since,
     tenantId,
     clock.nowMs(),
   )
-  return row?.n ?? 0
+  return { recent: row?.recent ?? 0, archived: row?.archived ?? 0 }
+}
+
+/** Concluídos: dentro da janela de 7 dias (DEC-248) e os que já saíram dela. */
+function countConcluded(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+): { recent: number; archived: number } {
+  const since = clock.nowMs() - BOARD_TERMINAL_WINDOW_MS.concluido
+  const row = db.get<{ recent: number; archived: number }>(
+    `SELECT
+       COALESCE(SUM(CASE WHEN ${enteredStageAtSql('o')} >= ? THEN 1 ELSE 0 END), 0) AS recent,
+       COALESCE(SUM(CASE WHEN ${enteredStageAtSql('o')} < ? THEN 1 ELSE 0 END), 0) AS archived
+     FROM opportunities o
+     WHERE o.tenant_id = ? AND o.stage = 'concluido'`,
+    since,
+    since,
+    tenantId,
+  )
+  return { recent: row?.recent ?? 0, archived: row?.archived ?? 0 }
 }
 
 /**
@@ -319,6 +374,11 @@ export function listOpportunities(
       where += ` AND stage = ?`
       params.push(viewInput.stage)
     }
+    // DEC-248: a coluna Concluído do quadro só projecta os últimos 7 dias.
+    if (viewInput.stage === 'concluido' && viewInput.includeClosed) {
+      where += ` AND ${enteredStageAtSql('opportunities')} >= ?`
+      params.push(clock.nowMs() - BOARD_TERMINAL_WINDOW_MS.concluido)
+    }
   }
   params.push(limit)
   const rows = db.all<OppSql>(
@@ -355,18 +415,29 @@ export function countByStage(
     (map.get('em_atendimento') ?? 0) + (map.get('horario_proposto') ?? 0),
   )
   map.set('horario_proposto', 0)
-  map.set('perdido', countVisibleLost(db, tenantId, clock))
+  const lost = countVisibleLost(db, tenantId, clock)
+  const concluded = countConcluded(db, tenantId, clock)
+  map.set('perdido', lost.recent)
+  map.set('concluido', concluded.recent)
+  const archived = new Map<OpportunityStage, number>([
+    ['concluido', concluded.archived],
+    ['perdido', lost.archived],
+  ])
   // DEC-187: gémeos de atendimento entram nas contagens das colunas cedo.
   for (const cycle of loadOpenAgendado(db, tenantId, clock)) {
     if (!shouldProjectOpenAttendance(cycle)) continue
     const stage = openAttendanceBoardStage()
     map.set(stage, (map.get(stage) ?? 0) + 1)
   }
-  return OPPORTUNITY_STAGES.map((stage) => ({
-    stage,
-    label: OPPORTUNITY_STAGE_LABELS[stage],
-    count: map.get(stage) ?? 0,
-  }))
+  return OPPORTUNITY_STAGES.map((stage) => {
+    const base: StageCount = {
+      stage,
+      label: OPPORTUNITY_STAGE_LABELS[stage],
+      count: map.get(stage) ?? 0,
+    }
+    const older = archived.get(stage)
+    return older === undefined ? base : { ...base, archivedCount: older }
+  })
 }
 
 export function listStageHistory(
