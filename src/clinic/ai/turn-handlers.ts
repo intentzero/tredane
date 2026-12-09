@@ -425,7 +425,16 @@ export async function handleCatalogInfo(
   // `nao_sei` (TR-487): a promessa abre o alerta à equipe, sem pausar a IA.
   const promisesTeam = opts.missing === true || textPromisesTeamFollowUp(catalogText)
   const cited = servicesCitedInText(turn.catalog.services as readonly RouteServiceHint[], turnText)
-  const single = cited.length === 1 ? cited[0]! : null
+  // DEC-246(3): sem nome reconhecido pelo léxico, o serviço do classificador (já validado no DO)
+  // é o mesmo serviço da resposta: a frase de encaminhamento nomeia-o como faria o léxico (DEC-239,
+  // um só caminho). O link continua a abrir a home sem serviço (DEC-220).
+  const inferred =
+    cited.length === 0 && ctx.classifierServiceId
+      ? ((turn.catalog.services as readonly RouteServiceHint[]).find(
+          (service) => service.id === ctx.classifierServiceId && service.active,
+        ) ?? null)
+      : null
+  const single = cited.length === 1 ? cited[0]! : inferred
   if (
     wantsAgendaCta &&
     !promisesTeam &&
