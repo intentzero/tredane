@@ -326,6 +326,10 @@
 
 **Prioridade/estado:** MVP / **Confirmado** (DEC-206, Paulo, 19/11/2026). **Origem:** ACT-04; DEC-204. **Comportamento:** a profissional, a partir da Agenda, cria ou remove um bloqueio só na própria ficha, com os mesmos motivos da clínica. A pré-visualização mostra compromissos no intervalo sem os cancelar. Recusa bloqueio da clínica inteira ou de outra profissional. Expediente semanal continua só da responsável. **Aceite:** AC-03.
 
+### REQ-122 — Avaliação da cliente na página web
+
+**Prioridade/estado:** MVP / **Confirmado** (DEC-252, Paulo, 09/12/2026); retenção do comentário, tela da owner e interruptor **Em aberto**. **Origem:** JRN-21; DEC-202, DEC-239, DEC-244. **Comportamento:** no resultado de marcar, remarcar ou cancelar na página web, a cliente vê «Foi fácil marcar?» (ou remarcar, cancelar) com **Fácil / Mais ou menos / Difícil**; fora de «Fácil», aparece um comentário opcional. Responder é opcional. A resposta só é registada: não envia mensagem no WhatsApp, não abre alerta, não pausa a IA e não muda a conversa nem a marcação. **Regras e exceções:** no máximo uma vez a cada 30 dias por contato, contados desde a última vez que foi mostrada; não aparece se a cliente pediu para parar as automações. **Dados/tenant:** SQLite da clínica — escolha, comentário, propósito e ligação à marcação, sem nome nem telefone; o pedido da página não leva `tenant_id` nem `contact_id` (ADR-0018). **Aceite:** AC-103.
+
 ## Racional de prioridade — proposta para aprovação
 
 Os requisitos abaixo estão categorizados como **MVP candidato** (ou **MVP interno** para gestão da plataforma) porque contribuem para a primeira jornada demonstrável, para a segurança multi-tenant ou para operar a plataforma sem depender de intervenção no banco. Estas justificativas **não significam aprovação final**, nem liberam uso de dados reais. Quando parte do comportamento estiver em aberto, a aprovação da prioridade não fecha a regra de produto.
@@ -378,6 +382,7 @@ Os requisitos abaixo estão categorizados como **MVP candidato** (ou **MVP inter
 | REQ-119 | MVP | Marcar chegada / não veio no compromisso (DEC-205). |
 | REQ-120 | MVP | Profissional bloqueia o próprio horário (DEC-206). |
 | REQ-121 | MVP (desligado por defeito) | Confirmação de presença pelo WhatsApp (DEC-234): com a função ligada pela responsável, cada compromisso futuro confirmado com conversa recebe uma pergunta com «Confirmo presença» e «Remarcar ou cancelar», enviada em max(prazo de cancelar − tempo para responder, marcação + 24 h), entre 8h e 20h; não se pergunta se sobrarem menos de 4 h até ao prazo. A resposta só é registada; sem resposta, o horário mantém-se e a agenda mostra «Sem resposta». Estado visível em TEL-04 e TEL-06; a equipe regista confirmação por outro meio ou pergunta de novo. Dados no SQLite da clínica; evento em tempo real `appointment.presence_updated` só para membros da clínica. Aceite: AC-102. |
+| REQ-122 | MVP | Avaliação da cliente na página web (DEC-252): «Foi fácil marcar?» com Fácil / Mais ou menos / Difícil e comentário opcional, no resultado de marcar, remarcar ou cancelar; no máximo uma vez a cada 30 dias por contato; só registo, sem efeito na conversa. Aceite: AC-103. |
 | REQ-104–110 | MVP interno | Interface da Platform Admin (DEC-192): acesso, clínicas, estado, suporte, saúde, visão geral e qualidade da IA. Detalhe e aceite em [platform-admin.md](platform-admin.md#5-requisitos). |
 | REQ-070 | MVP | Suporte e piloto dependem de diagnóstico de falhas sem expor dados pessoais. |
 | REQ-071 | MVP | Retenção e exclusão de dados pessoais são condição para usar dados reais (DEC-011). Mensagem nova após exclusão abre contacto limpo (DEC-099). |
