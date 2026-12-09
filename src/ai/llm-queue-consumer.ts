@@ -97,12 +97,17 @@ async function callRedact(
   const shadowOnly = snapshot.classifyShadow === true
   if (snapshot.classify) {
     try {
-      const c = await classifyIntentWithLlm(adapter, snapshot.question)
+      const c = await classifyIntentWithLlm(
+        adapter,
+        snapshot.question,
+        (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
+      )
       if (c.result) {
         intent = {
           label: c.result.label,
           raw: c.result.raw,
           confidence: c.result.confidence,
+          serviceIndex: c.result.serviceIndex,
           model: c.model,
           inputTokens: c.inputTokens,
           outputTokens: c.outputTokens,

@@ -239,3 +239,18 @@ describe('push / PWA (#42)', () => {
     expect(cfg.publicKey).toBe(SYNTHETIC_VAPID_PUBLIC_KEY)
   })
 })
+
+describe('aviso de teste (DEC-248(1))', () => {
+  it('corpo fixo com a clínica e passa a guarda de payload', async () => {
+    const { buildTestPushPayload, assertSafePushPayload } = await import('./send')
+    const p = buildTestPushPayload({ tenantId: 't1', tenantName: 'Clínica Aurora' })
+    expect(p).toMatchObject({
+      kind: 'test',
+      title: 'Aviso de teste',
+      body: 'Avisos ligados · Clínica Aurora',
+      url: '/c/t1/avisos',
+    })
+    expect(() => assertSafePushPayload(p)).not.toThrow()
+    expect(() => assertSafePushPayload({ ...p, body: 'Outra coisa · X' })).toThrow()
+  })
+})
