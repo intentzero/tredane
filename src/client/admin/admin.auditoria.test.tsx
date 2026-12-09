@@ -247,12 +247,13 @@ describe('Platform Admin — auditoria (#832)', () => {
         ev(3, { action: 'platform.sem.clinica', tenantId: null, tenantName: null }),
       ])
       await open('/admin')
-      const heading = await screen.findByRole('heading', { name: 'Atividade recente da plataforma' })
+      const heading = await screen.findByRole('heading', { name: 'Atividade recente' })
       const section = heading.closest('section')!
       expect(await within(section).findByText('Criou a clínica')).toBeTruthy()
       expect(section.textContent).toContain('Clínica Jardim Sul')
       expect(section.textContent).toContain('Pediu sessão de suporte')
       expect(within(section).getAllByText('—').length).toBeGreaterThan(0)
+      expect(within(section).getAllByText('Feito').length).toBeGreaterThan(0)
       expect(server.requests.some((u) => u === '/api/platform/audit?limit=5')).toBe(true)
     })
   })
