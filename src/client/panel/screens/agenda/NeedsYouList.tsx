@@ -18,7 +18,7 @@ type Props = {
 
 /**
  * «Precisa de você» (DEC-235, DEC-236): a mesma lista na coluna do desktop e,
- * pela DEC-241, na faixa do celular.
+ * pela DEC-250, na faixa do celular.
  */
 export function NeedsYouList({
   timezone,
