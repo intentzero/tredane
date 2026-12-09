@@ -190,6 +190,8 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Segmento só «estética» (05/12/2026)
 
+> **Revista em 09/12/2026** pela [DEC-253](decisions.md): o segmento passa a «estética e saúde»; ver [a secção de 09/12/2026](#hero-em-três-passos-e-segmento-estética-e-saúde-09122026). O que segue é o registro da decisão anterior.
+
 **Confirmado** (Paulo Santos, 27/11/2026: «do not mention the hair-removal clinics specifically, this is included in small and medium aestethics clinics»; pedido de correção da landing em 05/12/2026: «fix the landing copy to say only estética»). A landing deixa de nomear a depilação como segmento. **Revê** o texto do pill de 19/11/2026 e a frase da imagem de partilha de 23/11/2026.
 
 | Onde | Antes | Agora |
@@ -201,6 +203,28 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 **Não muda:** os exemplos de serviço nas telas ilustrativas («Depilação a laser», axila e meia perna) continuam, porque são um serviço de uma clínica de estética e não o nome do segmento.
 
 **Em aberto** (Paulo, com revisão jurídica; não bloqueia a landing): a política de privacidade em `site/src/legal/privacidade.md` diz «Em clínicas de estética, depilação e similares». É texto jurídico e não foi alterado aqui. Os mocks antigos em `docs/design/landing/` e o [conceito de 23/10/2026](landing-page-concept.md) guardam a redação da época.
+
+## Hero em três passos e segmento «estética e saúde» (09/12/2026)
+
+**Confirmado** ([DEC-253](decisions.md); Paulo Santos, 09/12/2026, respostas ponto a ponto). **Revê** a secção [«Segmento só estética»](#segmento-só-estética-05122026) quanto ao pill, à `description` e à imagem de partilha. A redação final dos textos novos segue **Proposta** até Paulo a ver no site. **Por implementar:** nada disto foi alterado em `site/` nem publicado em 09/12/2026.
+
+| Onde | Antes | Agora |
+| --- | --- | --- |
+| Título do hero | «O atendimento da sua clínica no WhatsApp, do «oi» ao horário marcado.» | «Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.» |
+| Frase do hero | «Responde com o seu preço, mostra só horários livres e marca quando a cliente toca em Confirmar.» | «O Tredane é o agente de atendimento da sua clínica no WhatsApp: responde com o seu preço, mostra os horários livres e a cliente marca sozinha. A equipe entra quando precisa.» |
+| Cena do hero | Duas capturas do aplicativo e o aviso «Lívia confirmou» | Três cartões desenhados, numerados 1 a 3: «A cliente pergunta no WhatsApp», «Ela escolhe a hora e confirma», «O horário entra na sua agenda», cada um com uma legenda |
+| Ações do hero | Botão, «Ver na prática», nota do WhatsApp, «Ver planos» e três provas | Um botão, «Quero minha agenda cheia» |
+| Pill do hero | «clínicas de estética» | «Para clínicas de estética e de saúde» |
+| `description` da página e imagem de partilha | «Para clínicas de estética: …» | «Para clínicas de estética e de saúde: …» |
+| Exemplos de serviço nas telas ilustrativas | Só estética | Um exemplo de saúde por sessão ao lado dos de estética (no mock, «Fisioterapia» na agenda) |
+| Seção de confiança e perguntas frequentes | Saúde vai para a equipe, dito só numa resposta | Linha de garantia visível, na direção de «Dúvida de saúde nunca é respondida pela IA: vai para a sua equipe.» |
+| Perguntas frequentes | Sem menção | Convênio, plano de saúde e prontuário não fazem parte do produto (**Fora do MVP**) |
+
+**Segmento:** estética e clínicas de saúde que vendem sessões com preço e duração fixos, em atendimento particular (fisioterapia, nutrição, psicologia, podologia). Consultório médico e odontologia não entram.
+
+**Mock:** canvas [«Hero Tredane»](https://claude.ai/artifact/R5gV8QcBfQNMBh3BH1VScV), direção D, desktop e celular. As direções A, B e C, não escolhidas, estão no canvas [«Hero da landing Tredane»](https://claude.ai/artifact/KD1uLVML2UvzevqyQFM4yZ). A cena segue a DEC-202: o chat informa e encaminha, e quem marca é a cliente, na página.
+
+**Publicação:** Paulo decidiu publicar «e de saúde» antes do parecer jurídico. **Em aberto** (Paulo, com advogado): parecer e política de privacidade para dados de saúde, que a LGPD trata como sensíveis; clínica de saúde para validar no piloto; modelos de catálogo para saúde por sessão. Detalhe na DEC-253.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
