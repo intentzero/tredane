@@ -1,7 +1,8 @@
 /**
  * ActiveCatalogSubject — DEC-223.
  * Último serviço/variante referido na conversa para handlers fechados
- * (price, faq_catalog, pré-escolha CTA) quando o turno actual não nomeia.
+ * (price, faq_catalog) quando o turno actual não nomeia. O «Abrir agenda» não pré-escolhe o
+ * serviço (DEC-220 mantida, DEC-239(b), 09/12/2026).
  * Não autoriza marcar; não mistura com BookingFrame.
  */
 import type { Clock } from '../../db/clock'
