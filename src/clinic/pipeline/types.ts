@@ -67,6 +67,10 @@ export type OpportunityListItem = OpportunityRow & {
   needsPerson: boolean
   /** DEC-228 — cobrança Pix ainda por pagar; chip no cartão em Em atendimento. */
   hasPendingPix: boolean
+  /** DEC-251 — quando o ciclo entrou na etapa actual (histórico; senão updatedAt). */
+  stageEnteredAt: number
+  /** DEC-251 — próximo horário confirmado do contacto, se houver («Volta dd/mm»). */
+  nextAppointmentStartsAt: number | null
 }
 
 export type OpportunityDetail = OpportunityListItem & {
@@ -77,6 +81,8 @@ export type StageCount = {
   stage: OpportunityStage
   label: string
   count: number
+  /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
+  archivedCount?: number
 }
 
 export type ListOpportunitiesInput = {

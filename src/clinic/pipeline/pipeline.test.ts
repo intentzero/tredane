@@ -295,6 +295,83 @@ describe('Pipeline / Acompanhamento (#30)', () => {
     }
   })
 
+  it('DEC-251: Concluído projecta 7 dias e Perdido 30; o resto conta como arquivo', () => {
+    const controllableClock = createControllableClock()
+    const { db, clock, close } = bootClinicDb({ clock: controllableClock })
+    const caller = workerCaller('clinic-demo-a', 'user_synth_owner_a')
+    const DAY = 86_400_000
+    try {
+      const closeAs = (n: number, toStage: 'concluido' | 'perdido') => {
+        const ingested = ingestContactMessage(
+          db,
+          caller,
+          {
+            providerEventKey: `wa:window:${n}`,
+            waId: `55119870031${String(n).padStart(2, '0')}`,
+            displayName: `Cliente ${n}`,
+            body: 'Oi',
+          },
+          clock,
+        )
+        const open = findOpenOpportunityForConversation(
+          db,
+          'clinic-demo-a',
+          ingested.conversation!.id,
+        )!
+        moveOpportunityStageOp(
+          db,
+          caller,
+          {
+            opportunityId: open.id,
+            toStage,
+            actorClerkUserId: 'user_synth_owner_a',
+            actorDisplayName: 'Responsável',
+          },
+          clock,
+        )
+        return open.id
+      }
+      const oldDone = closeAs(1, 'concluido')
+      const oldLost = closeAs(2, 'perdido')
+      controllableClock.advance(8 * DAY)
+      const recentDone = closeAs(3, 'concluido')
+      // Um toque posterior (ex.: vínculo da agenda) não devolve o ciclo antigo ao quadro.
+      db.run(
+        `UPDATE opportunities SET updated_at = ? WHERE tenant_id = ? AND id = ?`,
+        clock.nowMs(),
+        'clinic-demo-a',
+        oldDone,
+      )
+
+      const done = listOpportunitiesOp(db, caller, { stage: 'concluido', includeClosed: true }, clock)
+      expect(done.items.map((i) => i.id)).toEqual([recentDone])
+      // O cartão traz o dia de entrada na etapa e o próximo horário (nenhum aqui).
+      expect(done.items[0]?.stageEnteredAt).toBe(clock.nowMs())
+      expect(done.items[0]?.nextAppointmentStartsAt).toBeNull()
+      const doneCount = done.counts.find((c) => c.stage === 'concluido')
+      expect(doneCount?.count).toBe(1)
+      expect(doneCount?.archivedCount).toBe(1)
+
+      // Perdido com 8 dias continua na janela de 30.
+      const lostRecent = listOpportunitiesOp(db, caller, { stage: 'perdido', includeClosed: true }, clock)
+      expect(lostRecent.items.map((i) => i.id)).toEqual([oldLost])
+
+      controllableClock.advance(23 * DAY)
+      const lostLater = listOpportunitiesOp(db, caller, { stage: 'perdido', includeClosed: true }, clock)
+      expect(lostLater.items).toEqual([])
+      const lostCount = lostLater.counts.find((c) => c.stage === 'perdido')
+      expect(lostCount?.count).toBe(0)
+      expect(lostCount?.archivedCount).toBe(1)
+
+      // As etapas em andamento não ganham archivedCount.
+      expect(lostLater.counts.find((c) => c.stage === 'agendado')?.archivedCount).toBeUndefined()
+      // A ficha continua a ler o ciclo arquivado.
+      expect(getOpportunityOp(db, caller, oldDone, clock).id).toBe(oldDone)
+    } finally {
+      close()
+    }
+  })
+
   it('DEC-229: Perdido projecta só o estado actual do contacto', () => {
     const controllableClock = createControllableClock()
     const { db, clock, close } = bootClinicDb({ clock: controllableClock })

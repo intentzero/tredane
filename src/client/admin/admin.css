@@ -86,6 +86,31 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* Contador do menu (DEC-247): quantos itens da fila «Precisa de ação» são desta área. */
+.admin-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.admin-nav-count {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-ink);
+  border: 1px solid var(--color-danger-border);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
 .admin-nav-foot {
   margin-top: auto;
   padding: var(--space-3);
@@ -948,8 +973,51 @@
   flex: 999 1 520px;
 }
 
-.admin-overview > section:not(.admin-queue) {
+.admin-overview > .admin-overview-side {
   flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Cartão Qualidade IA da visão geral (DEC-247): quatro números, o detalhe fica na tela própria. */
+.admin-quality-mini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.admin-quality-mini div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.admin-quality-mini dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.admin-quality-mini dd {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-quality-mini dd.admin-quality-bad {
+  color: var(--color-danger-ink);
+}
+
+.admin-card-link {
+  display: inline-block;
+  margin-top: var(--space-3);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
 }
 
 .admin-queue-head {
@@ -1169,3 +1237,10 @@
 
 .admin-tab-dot--critical { background: var(--color-danger-ink); }
 .admin-tab-dot--attention { background: var(--color-warning-ink); }
+
+/* Nome da owner sob o nome da clínica na lista (DEC-247). */
+.admin-owner-line {
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}

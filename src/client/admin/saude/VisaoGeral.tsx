@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, CircleAlert, Clock, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { AdminTenantRow, AuditEvent } from '../api'
+import type { AdminTenantRow, AuditEvent, QualityMetrics } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader, Pill } from '../AdminUi'
 import {
   ACTION_KIND_LABEL,
@@ -9,6 +9,7 @@ import {
   auditActionLabel,
   auditPerson,
   buildActionQueue,
+  formatRate,
   formatReading,
   tenantDisplayState,
   type ActionItem,
@@ -37,6 +38,47 @@ const ICON: Record<ActionItem['tone'], LucideIcon> = {
 const STATES: readonly TenantDisplayState[] = ['active', 'onboarding', 'suspended', 'pending_deletion']
 
 type QueueFilter = 'all' | ActionKind
+
+const QUALITY_HOURS = 168
+
+/** Três números da Qualidade IA na visão geral; o detalhe fica na tela própria. */
+function QualityCard({ quality }: { quality: QualityMetrics | 'error' | null }) {
+  return (
+    <section className="admin-card" aria-labelledby="adm-quality">
+      <h2 id="adm-quality" className="admin-card-title">Qualidade IA</h2>
+      <span className="admin-muted">Últimos 7 dias · todas as clínicas</span>
+      {quality === null ? (
+        <p className="admin-muted">Carregando…</p>
+      ) : quality === 'error' ? (
+        <p className="admin-muted">Não foi possível carregar as métricas.</p>
+      ) : (
+        <dl className="admin-quality-mini">
+          <div>
+            <dt>Conversas de marcação</dt>
+            <dd>{quality.attendantCalls.episodesTotal}</dd>
+          </div>
+          <div>
+            <dt>Chegaram a horário confirmado</dt>
+            <dd>{formatRate(quality.bookingRate.rate)}</dd>
+          </div>
+          <div>
+            <dt>Pediram a equipe</dt>
+            <dd>{formatRate(quality.attendantCalls.rate)}</dd>
+          </div>
+          <div>
+            <dt>Falsas confirmações</dt>
+            <dd className={quality.falseConfirmations.count > 0 ? 'admin-quality-bad' : undefined}>
+              {quality.falseConfirmations.count}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <a className="admin-card-link" href="/admin/qualidade-ia" onClick={go('/admin/qualidade-ia')}>
+        Abrir Qualidade IA
+      </a>
+    </section>
+  )
+}
 
 /** Ação principal de cada item: um só botão, que leva ao sítio onde o problema se resolve. */
 function ItemAction({ item, onChanged }: { item: ActionItem; onChanged: (message: string) => void }) {
@@ -93,6 +135,22 @@ export function VisaoGeral() {
       })
       .catch(() => {
         if (!controller.signal.aborted) setActivity('error')
+      })
+    return () => controller.abort()
+  }, [api, attempt])
+
+  // Cartão Qualidade IA (DEC-247): os mesmos números da tela Qualidade IA, 7 dias, lidos do D1
+  // (`conversation_quality_episodes`), sem fan-out aos DOs.
+  const [quality, setQuality] = useState<QualityMetrics | 'error' | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .getQualityMetrics({ sinceHours: QUALITY_HOURS }, { signal: controller.signal })
+      .then((m) => {
+        if (!controller.signal.aborted) setQuality(m)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setQuality('error')
       })
     return () => controller.abort()
   }, [api, attempt])
@@ -210,31 +268,34 @@ export function VisaoGeral() {
           </a>
         </section>
 
-        <section className="admin-card" aria-labelledby="adm-states">
-          <h2 id="adm-states" className="admin-card-title">Clínicas</h2>
-          <span className="admin-muted">{rows.length} no total · escolha um estado para filtrar</span>
-          {rows.length > 0 ? (
-            <div className="admin-state-bar" aria-hidden="true">
-              {STATES.filter((s) => counts[s] > 0).map((s) => (
-                <i key={s} className={`admin-state-dot--${s}`} style={{ flexGrow: counts[s] }} />
-              ))}
-            </div>
-          ) : null}
-          <ul className="admin-state-list">
-            {STATES.map((s) => {
-              const href = `/admin/clinicas?estado=${s}`
-              return (
-                <li key={s}>
-                  <a href={href} onClick={go(href)}>
-                    <i className={`admin-state-dot--${s}`} aria-hidden="true" />
-                    <span>{STATE_LABEL[s]}</span>
-                    <b>{counts[s]}</b>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+        <div className="admin-overview-side">
+          <section className="admin-card" aria-labelledby="adm-states">
+            <h2 id="adm-states" className="admin-card-title">Clínicas</h2>
+            <span className="admin-muted">{rows.length} no total · escolha um estado para filtrar</span>
+            {rows.length > 0 ? (
+              <div className="admin-state-bar" aria-hidden="true">
+                {STATES.filter((s) => counts[s] > 0).map((s) => (
+                  <i key={s} className={`admin-state-dot--${s}`} style={{ flexGrow: counts[s] }} />
+                ))}
+              </div>
+            ) : null}
+            <ul className="admin-state-list">
+              {STATES.map((s) => {
+                const href = `/admin/clinicas?estado=${s}`
+                return (
+                  <li key={s}>
+                    <a href={href} onClick={go(href)}>
+                      <i className={`admin-state-dot--${s}`} aria-hidden="true" />
+                      <span>{STATE_LABEL[s]}</span>
+                      <b>{counts[s]}</b>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          <QualityCard quality={quality} />
+        </div>
       </div>
 
       <section className="admin-card" aria-labelledby="adm-act">
