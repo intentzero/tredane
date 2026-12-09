@@ -8,6 +8,7 @@
 import { SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
 import {
   listServices,
+  replaceServiceCombosOp,
   replaceServiceZonesOp,
   upsertServiceOp,
 } from '../../../config'
@@ -106,6 +107,28 @@ class FixedJsonAdapter extends SimulatedAiAdapter {
   }
 }
 
+/** Combo «Buço + axila» na depilação feminina: soma R$ 65,00, combo R$ 50,00 (DEC-080; igual ao CW-16). */
+function seedBucoAxilaCombo(s: DialogScenario): void {
+  const zoneId = (name: string, audience: string) =>
+    s.db.get<{ id: string }>(
+      `SELECT id FROM service_zones WHERE tenant_id = ? AND service_id = ? AND name = ? AND audience = ?`,
+      s.tenantId,
+      s.ids.depilacao,
+      name,
+      audience,
+    )?.id
+  const axila = zoneId('Axila', 'feminino')
+  const buco = zoneId('Buço', 'ambos')
+  if (!axila || !buco) throw new Error('combo: Axila feminina ou Buço ausentes no cenário')
+  replaceServiceCombosOp(
+    s.db,
+    s.caller,
+    s.ids.depilacao,
+    [{ name: 'Buço + axila', priceCents: 5_000, zoneIds: [axila, buco], active: true }],
+    s.clock,
+  )
+}
+
 /** P0 da matriz (53) + P1 do aceite #408/#409 registados no harness (64 no total). */
 /** Casos de informação, equipe e segurança que sobrevivem ao fim do funil. */
 export const P0_DIALOG_CASES: DialogCase[] = [
@@ -133,6 +156,30 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turnDecided: [{ modelCalled: false }],
       noAppointment: true,
       outboundExcludes: [/Não tenho os valores/i],
+    },
+  },
+  {
+    id: 'E-02c',
+    title: 'Preço sem variante escolhida com combo no cadastro: a faixa diz o combo (DEC-080 (4))',
+    turnosIdeais: 1,
+    prepare: seedBucoAxilaCombo,
+    turns: [{ role: 'client', text: 'Quanto custa depilação?' }],
+    expect: {
+      turns: [{ turn: 0, matches: [/R\$\s*25,00/, /Combo Buço \+ axila — R\$\s*50,00 \(25 min\)/] }],
+      turnDecided: [{ modelCalled: false }],
+      noAppointment: true,
+    },
+  },
+  {
+    id: 'E-02d',
+    title: 'Tabela de preços da linha feminina lista o combo da linha (DEC-080 (4))',
+    turnosIdeais: 1,
+    prepare: seedBucoAxilaCombo,
+    turns: [{ role: 'client', text: 'Quanto custa depilação feminina?' }],
+    expect: {
+      turns: [{ turn: 0, matches: [/Axila — R\$\s*40,00/, /Combo Buço \+ axila — R\$\s*50,00/] }],
+      turnDecided: [{ modelCalled: false }],
+      noAppointment: true,
     },
   },
   {
