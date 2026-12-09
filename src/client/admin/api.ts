@@ -335,6 +335,10 @@ export function createAdminApi(getToken: TokenGetter) {
     async getSample(sampleId: string): Promise<SampleDetail> {
       return (await request<{ sample: SampleDetail }>(`/api/platform/quality/samples/${encodeURIComponent(sampleId)}`)).sample
     },
+    /** Owners ativas por clínica com nome do Clerk em lote (só a lista PA-02, DEC-247). */
+    async listTenantOwners(opts?: FetchOpts): Promise<Record<string, SupportPerson[]>> {
+      return (await request<{ owners: Record<string, SupportPerson[]> }>('/api/platform/tenant-owners', {}, opts)).owners
+    },
     /** `people: false` não pede nomes ao Clerk (contadores do menu, DEC-247). */
     async listSupport(opts?: FetchOpts & { people?: boolean }): Promise<SupportItem[]> {
       const path = opts?.people === false ? '/api/platform/support?people=0' : '/api/platform/support'

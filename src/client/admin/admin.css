@@ -1237,3 +1237,10 @@
 
 .admin-tab-dot--critical { background: var(--color-danger-ink); }
 .admin-tab-dot--attention { background: var(--color-warning-ink); }
+
+/* Nome da owner sob o nome da clínica na lista (DEC-247). */
+.admin-owner-line {
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}

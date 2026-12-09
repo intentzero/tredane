@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAdminApi } from '../useAdminApi'
-import type { AdminTenantRow } from '../api'
+import type { AdminTenantRow, SupportPerson } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader, Pill } from '../AdminUi'
 import {
   CHANNEL_LABEL,
@@ -17,6 +17,7 @@ import {
   formatAgo,
   formatReading,
   lastActivity,
+  ownerSummary,
   ACTIVITY_SOURCE_LABEL,
   tenantDisplayState,
   type StateFilter,
@@ -74,6 +75,19 @@ export function ClinicasList() {
       .catch(() => {
         if (!controller.signal.aborted) setLoad({ phase: 'error' })
       })
+    return () => controller.abort()
+  }, [api, attempt])
+
+  // Nome da owner (DEC-247): pedido à parte, com o Clerk em lote. Se falhar, a lista segue sem nomes.
+  const [owners, setOwners] = useState<Record<string, SupportPerson[]> | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .listTenantOwners({ signal: controller.signal })
+      .then((o) => {
+        if (!controller.signal.aborted) setOwners(o)
+      })
+      .catch(() => undefined)
     return () => controller.abort()
   }, [api, attempt])
 
@@ -194,6 +208,7 @@ export function ClinicasList() {
                       const h = health.get(r.id)
                       const reason = h && hasHealthProblem(h) ? healthReasons(h)[0] : undefined
                       const last = lastActivity(r)
+                      const owner = owners ? ownerSummary(owners[r.id]) : null
                       return (
                         <tr key={r.id}>
                           <th scope="row">
@@ -207,6 +222,7 @@ export function ClinicasList() {
                             >
                               {r.name}
                             </a>
+                            {owner ? <span className="admin-muted admin-block admin-owner-line">{owner}</span> : null}
                           </th>
                           <td><Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill></td>
                           <td>

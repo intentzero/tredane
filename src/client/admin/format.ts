@@ -433,3 +433,11 @@ export function navCounts(queue: readonly ActionItem[]): NavCounts {
     saude: queue.filter((i) => i.kind === 'health').length,
   }
 }
+
+/** Owner na lista (DEC-247): nome, senão e-mail; «+N» quando há mais de uma; `null` sem owner. */
+export function ownerSummary(owners: readonly SupportPerson[] | undefined): string | null {
+  if (!owners || owners.length === 0) return null
+  const first = owners[0]!
+  const label = first.displayName || first.email || first.clerkUserId
+  return owners.length > 1 ? `${label} +${owners.length - 1}` : label
+}

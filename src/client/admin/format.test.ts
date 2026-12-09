@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClinicHealth, SupportItem } from './api'
-import { buildActionQueue, environmentLabel, formatAgo, lastActivity, navCounts } from './format'
+import { buildActionQueue, environmentLabel, formatAgo, lastActivity, navCounts, ownerSummary } from './format'
 
 const health = (over: Partial<ClinicHealth>): ClinicHealth => ({
   tenantId: 't',
@@ -96,5 +96,16 @@ describe('lastActivity (DEC-247)', () => {
     expect(formatAgo(now - 3 * 3_600_000, now)).toBe('há 3 h')
     expect(formatAgo(now - 86_400_000, now)).toBe('há 1 dia')
     expect(formatAgo(now - 4 * 86_400_000, now)).toBe('há 4 dias')
+  })
+})
+
+describe('ownerSummary (DEC-247)', () => {
+  it('nome, senão e-mail, senão id; +N; nada sem owner', () => {
+    const p = (clerkUserId: string, displayName: string | null = null, email: string | null = null) => ({ clerkUserId, displayName, email })
+    expect(ownerSummary([p('u1', 'Ana'), p('u2', 'Bia')])).toBe('Ana +1')
+    expect(ownerSummary([p('u1', null, 'ana@exemplo.test')])).toBe('ana@exemplo.test')
+    expect(ownerSummary([p('u1')])).toBe('u1')
+    expect(ownerSummary([])).toBeNull()
+    expect(ownerSummary(undefined)).toBeNull()
   })
 })

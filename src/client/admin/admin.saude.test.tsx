@@ -106,6 +106,18 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
       }
       if (url.startsWith('/api/platform/audit')) return j({ events: server.audit, nextCursor: null, clinicalAccess: false })
       if (url === '/api/platform/support' || url === '/api/platform/support?people=0') return j({ items: [], clinicalAccess: false })
+      if (url === '/api/platform/tenant-owners') {
+        return j({
+          owners: {
+            lume: [
+              { clerkUserId: 'u_ana', displayName: 'Ana Souza', email: 'ana@exemplo.test' },
+              { clerkUserId: 'u_bia', displayName: null, email: 'bia@exemplo.test' },
+            ],
+            vila: [{ clerkUserId: 'u_caio', displayName: null, email: null }],
+          },
+          clinicalAccess: false,
+        })
+      }
       if (url.startsWith('/api/platform/quality/metrics')) {
         return j({
           metrics: {
@@ -391,6 +403,16 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       expect(within(vila).getByText('há 3 dias')).toBeTruthy()
       expect(within(vila).getByText('evento na auditoria')).toBeTruthy()
       expect(within(rowOf(table, 'Clínica Aurora')).getByText('Sem atividade')).toBeTruthy()
+    })
+
+    it('nome da owner sob a clínica: nome, senão e-mail, senão id; «+N» com mais de uma (DEC-247)', async () => {
+      mount(seed())
+      await open('/admin/clinicas')
+      const table = await screen.findByRole('table')
+      expect(await within(rowOf(table, 'Espaço Lume')).findByText('Ana Souza +1')).toBeTruthy()
+      expect(within(rowOf(table, 'Studio Vila Nova')).getByText('u_caio')).toBeTruthy()
+      // Sem owner ativa (Jardim): nada sob o nome.
+      expect(rowOf(table, 'Clínica Jardim Sul').querySelector('.admin-owner-line')).toBeNull()
     })
 
     it('a busca também encontra pelo id', async () => {
