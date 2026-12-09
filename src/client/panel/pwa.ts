@@ -28,8 +28,24 @@ export function detectInstallPlatform(): 'ios' | 'android' | 'desktop' {
   return 'desktop'
 }
 
+let swMessagesWired = false
+
+/**
+ * O SW avisa quando o navegador renovou a subscrição (`pushsubscriptionchange`):
+ * o painel relê o estado e regista a nova no servidor (DEC-248(1)).
+ */
+function wireServiceWorkerMessages(): void {
+  if (swMessagesWired || !('serviceWorker' in navigator)) return
+  swMessagesWired = true
+  navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+    const data = event.data as { type?: string } | null
+    if (data?.type === 'PUSH_SUBSCRIPTION_CHANGED') notifyPushSubscriptionChanged()
+  })
+}
+
 export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) return null
+  wireServiceWorkerMessages()
   try {
     const reg = await navigator.serviceWorker.register(SW_URL, { scope: '/' })
     return reg

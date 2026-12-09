@@ -3,6 +3,7 @@
  * Espelha o padrão EMAIL_TRANSPORT=simulated / AI_MODE=synthetic.
  */
 import type { Clock } from '../db/clock'
+import { assertSafePushPayload } from './send'
 import type {
   PushSendRecord,
   PushTransport,
@@ -51,13 +52,12 @@ export function createSimulatedPushTransport(opts?: {
         return { ok: false, gone: true, status: 410 }
       }
 
-      // Guardrail: nunca aceitar campos sensíveis no payload synthetic.
-      const raw = JSON.stringify(payload)
-      if (
-        /bodyPreview|waId|"body":\s*"[^"]{20,}/.test(raw) &&
-        payload.kind !== 'new_conversation' &&
-        payload.kind !== 'new_message'
-      ) {
+      // Guardrail: a mesma guarda do envio real (campos sensíveis e forma do
+      // corpo por kind). Antes havia aqui uma regex própria que recusava
+      // qualquer corpo com 20+ caracteres fora de `new_*`.
+      try {
+        assertSafePushPayload(payload)
+      } catch {
         return { ok: false, gone: false, status: 400, errorCode: 'payload_rejected' }
       }
 

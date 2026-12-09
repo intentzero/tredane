@@ -146,6 +146,32 @@ function updateAppBadge(count) {
   return Promise.resolve()
 }
 
+/* DEC-248(1): o navegador pode renovar ou expirar a subscrição sem a página
+ * aberta. Volta a subscrever com a mesma chave e avisa as janelas abertas; o
+ * painel regista o endpoint novo no servidor na próxima verificação (o SW não
+ * tem sessão para chamar a API). O endpoint antigo sai no próximo 404/410. */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      let sub = event.newSubscription || null
+      const old = event.oldSubscription
+      const key = old && old.options ? old.options.applicationServerKey : null
+      if (!sub && key) {
+        try {
+          sub = await self.registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: key,
+          })
+        } catch {
+          /* sem permissão ou sem rede: o painel mostra o estado */
+        }
+      }
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const client of clients) client.postMessage({ type: 'PUSH_SUBSCRIPTION_CHANGED' })
+    })(),
+  )
+})
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const target =

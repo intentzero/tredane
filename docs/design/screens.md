@@ -144,7 +144,7 @@ Cada tela abaixo aparece com **um** estado. Implemente todos:
 | M-16, M-21, M-22 | Erros de validação por campo, nome duplicado, salvando, salvo; com teclado virtual aberto no celular o rodapé sticky não cobre o campo focado (ver M-64) |
 | M-18 | Acesso de suporte ativo (com tempo restante e **Encerrar**), tentativa de remover o último responsável (recusada) |
 | M-19, M-23, M-24 | Alternam conforme o estado real da conexão; uma única rota no app |
-| M-14 | Permissão de notificação negada, navegador sem suporte a push, app já instalado |
+| M-14 | Permissão de notificação negada, navegador sem suporte a push, app já instalado; **DEC-248(1) (Proposto):** linha de estado no topo (iPhone fora da Tela de Início, sem suporte, avisos não configurados no ambiente, bloqueados, desligados, ligados) e «Enviar aviso de teste» com os avisos ligados |
 | M-89, M-90, M-91 | Woovi selecionado no M-89 (App ID e **Conectar conta**); volta da autorização com erro ou recusada pela clínica (a escolha fica, com **Tentar de novo**); e-mail inválido (botão desabilitado); autorização recusada depois pelo Mercado Pago (faixa **Reconectar a conta**, sem enviar cobranças); troca no sentido Mercado Pago → Woovi (sem linha do prazo e com App ID no lugar da autorização); M-91 sem cobranças em aberto ou com prazo já em 30 min (as linhas correspondentes somem); atendente sem acesso (DEC-042) |
 
 ## Navegação entre abas e permissões
