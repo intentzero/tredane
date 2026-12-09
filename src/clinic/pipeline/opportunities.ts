@@ -146,6 +146,21 @@ function toListItem(
   const openAtt = hasOpenAttendance(db, opp.tenantId, opp.conversationId, clock)
   const needsPerson = conversationNeedsPerson(db, opp.tenantId, opp.conversationId)
   const hasPendingPix = contactHasPendingPix(db, opp.tenantId, opp.contactId, now)
+  // DEC-248 (visual): dia de entrada na etapa e próximo horário confirmado («Volta dd/mm»).
+  const entered = db.get<{ at: number | null }>(
+    `SELECT MAX(created_at) AS at FROM opportunity_stage_history
+     WHERE tenant_id = ? AND opportunity_id = ? AND to_stage = ?`,
+    opp.tenantId,
+    opp.id,
+    opp.stage,
+  )
+  const next = db.get<{ at: number | null }>(
+    `SELECT MIN(starts_at) AS at FROM appointments
+     WHERE tenant_id = ? AND contact_id = ? AND status = 'confirmed' AND starts_at > ?`,
+    opp.tenantId,
+    opp.contactId,
+    now,
+  )
   // DEC-228: `horario_proposto` permanece no schema/histórico, mas a leitura
   // operacional projecta esses registos legados em Em atendimento.
   const viewStage: OpportunityStage =
@@ -163,6 +178,8 @@ function toListItem(
     hasOpenAttendance: openAtt,
     needsPerson,
     hasPendingPix,
+    stageEnteredAt: entered?.at ?? opp.updatedAt,
+    nextAppointmentStartsAt: next?.at ?? null,
   }
   return base
 }

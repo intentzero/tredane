@@ -2,7 +2,7 @@ import { CalendarDays, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, SearchField } from 'react-aria-components'
 import type { OpportunityStage, PanelApi, PipelineOpportunity } from '../../api'
-import { useClinicTimezone } from '../../clinicTimezone'
+import { getClinicTimezone, useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
 import { useOutsideClose } from '../../ui/useOutsideClose'
@@ -14,6 +14,10 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone, initials } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
+import { shortDate, useClinicNames } from './boardModel'
+
+/** DEC-248: cartões visíveis por coluna antes de «Ver mais». */
+const COLUMN_PREVIEW = 8
 import {
   STAGE_LABELS,
   appointmentLine,
@@ -57,6 +61,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   const [byStage, setByStage] = useState<Partial<Record<OpportunityStage, PipelineOpportunity[]>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [archived, setArchived] = useState<Partial<Record<OpportunityStage, number>>>({})
+  const [expanded, setExpanded] = useState<Partial<Record<OpportunityStage, boolean>>>({})
+  const names = useClinicNames(api, tenantId, generation)
   const [viewerId, setViewerId] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
@@ -228,6 +234,26 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
     needs_person: all.filter((c) => c.needsPerson === true).length,
   }
 
+  function columnSub(stage: OpportunityStage, cards: PipelineOpportunity[]): { text: string; tone?: 'warn' } {
+    const window = TERMINAL_WINDOW_LABEL[stage]
+    if (window) return { text: window }
+    if (stage === 'em_atendimento') {
+      const waiting = cards.filter((c) => c.needsPerson === true).length
+      if (waiting > 0) return { text: waiting === 1 ? '1 espera a equipe' : `${waiting} esperam a equipe`, tone: 'warn' }
+      return { text: cards.length > 0 ? 'Ninguém à espera da equipe' : '' }
+    }
+    if (stage === 'agendado') {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: getClinicTimezone() })
+      const n = cards.filter(
+        (c) =>
+          c.linkedAppointment?.startsAt != null &&
+          new Date(c.linkedAppointment.startsAt).toLocaleDateString('en-CA', { timeZone: getClinicTimezone() }) === today,
+      ).length
+      return { text: n > 0 ? `${n} hoje` : '' }
+    }
+    return { text: '' }
+  }
+
   return (
     <div className="acomp-wide" data-panel={openId ? 'open' : 'closed'}>
       <div className="acomp-wide-bar">
@@ -297,6 +323,9 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       <div ref={boardRef} className="acomp-wide-board" role="group" aria-label="Quadro por etapa">
           {MAIN_STAGES.map((stage) => {
           const cards = (byStage[stage] ?? []).filter(visible)
+          const shown = expanded[stage] ? cards : cards.slice(0, COLUMN_PREVIEW)
+          const hidden = cards.length - shown.length
+          const sub = columnSub(stage, cards)
           return (
             <section
               key={stage}
@@ -309,22 +338,23 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                 {STAGE_LABELS[stage]}
                 <span className="acomp-col-count">{cards.length}</span>
               </h2>
-              {TERMINAL_WINDOW_LABEL[stage] ? (
-                <p className="acomp-col-window">{TERMINAL_WINDOW_LABEL[stage]}</p>
-              ) : null}
+              <p className="acomp-col-sub" data-tone={sub.tone}>
+                {sub.text}
+              </p>
               <div className="acomp-col-list">
-                {cards.map((card) => {
+                {shown.map((card) => {
                   const name = contactLabel(card.contact.displayName, card.contact.waId)
                   const isAttendanceTwin = card.cardKind === 'open_attendance'
                   const aptCount = card.futureAppointmentCount ?? 0
                   const needsPerson = card.needsPerson === true
                   const pendingPix = card.stage === 'em_atendimento' && card.hasPendingPix === true
+                  const terminal = card.stage === 'concluido' || card.stage === 'perdido'
                   return (
                     <button
                       key={card.boardKey ?? card.id}
                       type="button"
                       data-flip-key={card.boardKey ?? card.id}
-                      className={`acomp-card${openId === card.id ? ' acomp-card--open' : ''}${needsPerson ? ' acomp-card--needs-person' : ''}`}
+                      className={`acomp-card${openId === card.id ? ' acomp-card--open' : ''}${needsPerson || pendingPix ? ' acomp-card--needs-person' : ''}`}
                       aria-label={`Abrir ${name}${needsPerson ? '. Precisa de alguém' : ''}`}
                       aria-expanded={openId === card.id}
                       aria-controls="acomp-panel"
@@ -350,6 +380,11 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : null}
                         <span className="acomp-card-time">{relativeTime(card.lastInteractionAt)}</span>
                       </span>
+                      {!isAttendanceTwin && names.service(card.linkedAppointment?.serviceId) ? (
+                        <span className="acomp-card-svc">
+                          {names.service(card.linkedAppointment?.serviceId)}
+                        </span>
+                      ) : null}
                       {isAttendanceTwin ? (
                         <span className="acomp-card-line">Atendimento em curso</span>
                       ) : card.linkedAppointment?.startsAt != null &&
@@ -359,7 +394,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           <CalendarDays aria-hidden size={13} strokeWidth={2.2} />
                           {appointmentLine(card.linkedAppointment.startsAt, false)}
                         </span>
-                      ) : (
+                      ) : card.stage === 'agendado' || card.linkedAppointment ? (
                         <span className="acomp-card-line">
                           {appointmentLine(
                             card.linkedAppointment?.startsAt,
@@ -367,7 +402,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                             card.linkedAppointment?.changeReason,
                           )}
                         </span>
-                      )}
+                      ) : null}
                       <span className="acomp-card-foot">
                         {needsPerson ? (
                           <span className="acomp-chip-needs-person">Precisa de alguém</span>
@@ -375,7 +410,11 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         {pendingPix ? (
                           <span className="acomp-chip-pix">Aguardando Pix</span>
                         ) : null}
-                        {!needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (
+                        {(card.stage === 'concluido' || card.stage === 'perdido') &&
+                        card.nextAppointmentStartsAt != null ? (
+                          <span className="acomp-m-back">Volta {shortDate(card.nextAppointmentStartsAt)}</span>
+                        ) : null}
+                        {terminal ? null : !needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (
                           <span className="acomp-chip-ai">IA</span>
                         ) : !needsPerson && !pendingPix && card.assigneeDisplayName ? (
                           <span>{card.assigneeDisplayName}</span>
@@ -386,6 +425,15 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                     </button>
                   )
                 })}
+                {hidden > 0 ? (
+                  <button
+                    type="button"
+                    className="acomp-col-more"
+                    onClick={() => setExpanded((cur) => ({ ...cur, [stage]: true }))}
+                  >
+                    Ver mais {hidden}
+                  </button>
+                ) : null}
                 <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archived[stage]} />
               </div>
             </section>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi, PipelineOpportunity } from '../../api'
@@ -119,6 +119,63 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     const api = { listPipelineOpportunities: list } as unknown as PanelApi
     render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
     expect(await screen.findByText('Aguardando Pix')).toBeTruthy()
+  })
+})
+
+describe('AcompanhamentoBoard — visual DEC-248', () => {
+  it('agrupa por quem age: «Precisa de você» com ação principal, assistente e equipe', async () => {
+    const list = vi.fn(async () => ({
+      opportunities: [
+        card({ id: 'a', boardKey: 'a', contact: { id: 'c1', waId: '1', displayName: 'Juliana Costa', createdAt: 1 }, needsPerson: true }),
+        card({ id: 'b', boardKey: 'b', contact: { id: 'c2', waId: '2', displayName: 'Mariana Souza', createdAt: 1 }, assigneeClerkUserId: 'system:ai-autodraft' }),
+        card({ id: 'c', boardKey: 'c', contact: { id: 'c3', waId: '3', displayName: 'Tatiane Prado', createdAt: 1 }, assigneeDisplayName: 'Camila', assigneeClerkUserId: 'user_x' }),
+      ],
+      counts: [{ stage: 'em_atendimento', label: 'Em atendimento', count: 3 }],
+    }))
+    const api = { listPipelineOpportunities: list } as unknown as PanelApi
+    render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
+    const needs = await screen.findByRole('region', { name: 'Precisa de você' })
+    expect(within(needs).getByText('Juliana Costa')).toBeTruthy()
+    expect(within(needs).getByRole('button', { name: 'Abrir conversa de Juliana Costa' }).textContent).toBe('Abrir conversa')
+    expect(within(screen.getByRole('region', { name: 'Com a assistente' })).getByText('Mariana Souza')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Tatiane Prado')).toBeTruthy()
+    // A faixa do topo resume as etapas.
+    expect(screen.getByRole('region', { name: 'Contatos por etapa' }).textContent).toContain('Em atendimento 3')
+  })
+
+  it('Concluído agrupa por dia, mostra «Volta» e envia a agenda a quem não voltou', async () => {
+    const now = Date.now()
+    const list = vi.fn(async (_t: string, input: { stage?: string }) => ({
+      opportunities:
+        input.stage === 'concluido'
+          ? [
+              card({
+                id: 'd1', boardKey: 'd1', stage: 'concluido', status: 'closed', stageEnteredAt: now - 60_000,
+                contact: { id: 'c1', waId: '1', displayName: 'Camila Nunes', createdAt: 1 },
+                nextAppointmentStartsAt: Date.UTC(2027, 0, 9, 15),
+              }),
+              card({
+                id: 'd2', boardKey: 'd2', stage: 'concluido', status: 'closed', stageEnteredAt: now - 86_400_000,
+                conversationId: 'cnv_paula',
+                contact: { id: 'c2', waId: '2', displayName: 'Paula Rocha', createdAt: 1 },
+              }),
+            ]
+          : [],
+      counts: [{ stage: 'concluido', label: 'Concluído', count: 2, archivedCount: 0 }],
+    }))
+    const send = vi.fn(async () => ({ status: 'sent' as const }))
+    const api = { listPipelineOpportunities: list, sendClientWebLink: send } as unknown as PanelApi
+    render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: /Conclu/ }))
+    const today = await screen.findByRole('region', { name: 'Hoje' })
+    expect(within(today).getByText('Camila Nunes')).toBeTruthy()
+    expect(within(today).getByText('Volta 09/01')).toBeTruthy()
+    expect(within(today).queryByRole('button', { name: /Enviar agenda/ })).toBeNull()
+    const yesterday = screen.getByRole('region', { name: 'Ontem' })
+    await user.click(within(yesterday).getByRole('button', { name: 'Enviar agenda para Paula Rocha' }))
+    expect(send).toHaveBeenCalledWith('t', { conversationId: 'cnv_paula', purpose: 'agendar' }, expect.anything())
+    expect(await within(yesterday).findByText('Link da agenda enviado.')).toBeTruthy()
   })
 })
 

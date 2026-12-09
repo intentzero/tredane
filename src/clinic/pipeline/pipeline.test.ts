@@ -345,6 +345,9 @@ describe('Pipeline / Acompanhamento (#30)', () => {
 
       const done = listOpportunitiesOp(db, caller, { stage: 'concluido', includeClosed: true }, clock)
       expect(done.items.map((i) => i.id)).toEqual([recentDone])
+      // O cartão traz o dia de entrada na etapa e o próximo horário (nenhum aqui).
+      expect(done.items[0]?.stageEnteredAt).toBe(clock.nowMs())
+      expect(done.items[0]?.nextAppointmentStartsAt).toBeNull()
       const doneCount = done.counts.find((c) => c.stage === 'concluido')
       expect(doneCount?.count).toBe(1)
       expect(doneCount?.archivedCount).toBe(1)

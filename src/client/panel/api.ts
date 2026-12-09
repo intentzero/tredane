@@ -2785,6 +2785,10 @@ export type PipelineOpportunity = {
   needsPerson?: boolean
   /** DEC-228 — cobrança Pix pendente; chip em Em atendimento. */
   hasPendingPix?: boolean
+  /** DEC-248 — quando entrou na etapa actual (agrupa Concluído por dia). */
+  stageEnteredAt?: number
+  /** DEC-248 — próximo horário confirmado do contato («Volta dd/mm»). */
+  nextAppointmentStartsAt?: number | null
 }
 
 export type PipelineStageHistory = {
