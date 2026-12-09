@@ -73,6 +73,8 @@ describe('#414 dialogue acts', () => {
       ['informar_preco_soma', { preço: 'R$ 160,00', duração: '45' }],
       ['informar_preco_tabela', { serviço: 'Depilação', lista: 'Axila — R$ 50,00 (15 min)\nPernas — R$ 140,00 (30 min)' }],
       ['informar_preco_faixa', { serviço: 'Depilação', mínimo: 'R$ 25,00', máximo: 'R$ 140,00' }],
+      ['informar_combos', { lista: 'Combo Verão (Axila + Buço) — R$ 55,00 (25 min)' }],
+      ['informar_preco_soma_combo', { combo: 'Verão (Axila + Buço)', preço: 'R$ 55,00', duração: '25' }],
       ['recusar_mistura', {}],
       ['servico_inexistente', {}],
       ['varios_servicos', {}],

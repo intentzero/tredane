@@ -172,14 +172,14 @@ Página pública pessoal aberta pelo link do chat (DEC-196 a DEC-199; [ADR-0018]
 
 ## Platform Admin (desktop 1440×900, Confirmado)
 
-Mocks PA-01 a PA-07 **Confirmados** (Paulo, 16/11/2026, «aprovado»); os estados em falta continuam por desenhar. Área interna só para superadmin ([spec](../product/platform-admin.md), [DEC-192](../product/decisions.md)). Desktop primeiro; no celular só precisa funcionar. Ficheiros em `admin/`, previews em `admin/previews/PA-xx-*.png`. Nenhuma tela mostra texto de conversa, contato ou agenda (DEC-018).
+Mocks PA-01 a PA-07 **Confirmados** (Paulo, 16/11/2026, «aprovado»); PA-01, PA-02 e PA-04 revistos e PA-20 novo pela [DEC-247](../product/decisions.md) (Paulo, 09/12/2026). Área interna só para superadmin ([spec](../product/platform-admin.md), [DEC-192](../product/decisions.md)). Desktop primeiro; no celular só precisa funcionar. Ficheiros em `admin/`, previews em `admin/previews/PA-xx-*.png`. Nenhuma tela mostra texto de conversa, contato ou agenda (DEC-018).
 
 | ID | Arquivo | Tela da spec | Jornadas · Requisitos · Cenários | Mostra | Navega para |
 | --- | --- | --- | --- | --- | --- |
-| PA-01 | `VisaoGeral` | TEL-13 visão geral | JRN-20, JRN-24 · REQ-104, REQ-109 · AC-81, AC-85 | Contadores por estado, alertas abertos, pedidos e sessões de suporte, atividade recente da plataforma | PA-02, PA-04, PA-05, PA-06 |
-| PA-02 | `Clinicas` | TEL-13 clínicas | JRN-21, JRN-22 · REQ-105 · AC-82 | Busca, filtro por estado, tabela com estado, WhatsApp, owner, membros e criação | PA-03, PA-04 |
+| PA-01 | `VisaoGeral` | TEL-13 visão geral (**revisto**, DEC-247) | JRN-20, JRN-24 · REQ-104, REQ-109 · AC-81, AC-85 | Fila «Precisa de ação» por gravidade (saúde, suporte, clínica sem owner) com uma ação por linha e filtros; clínicas por estado com atalhos para a lista filtrada; atividade recente com resultado; selo de ambiente e «Ir para clínica» (⌘K) no menu | PA-02, PA-04, PA-05, PA-06 |
+| PA-02 | `Clinicas` | TEL-13 clínicas (**revisto**, DEC-247) | JRN-21, JRN-22 · REQ-105 · AC-82 | Busca por nome ou id, filtros por estado e «Com problemas» (no endereço), tabela com estado, saúde e motivo, WhatsApp, owners, membros e criação; quem tem problemas primeiro | PA-03, PA-04 |
 | PA-03 | `NovaClinica` | TEL-13 nova clínica | JRN-21 · REQ-006, REQ-105 | Nome, fuso, primeira owner; erro de e-mail no campo | PA-04 |
-| PA-04 | `ClinicaDetalhe` | TEL-13 detalhe (aba Resumo) | JRN-22, JRN-24 · REQ-105, REQ-106, REQ-108 · AC-82, AC-83 | Alerta de saúde, dados, integrações, owners (adicionar, substituir, remover); ações Pedir suporte, Suspender, Excluir | PA-05, PA-06 |
+| PA-04 | `ClinicaDetalhe` | TEL-13 detalhe (aba Resumo; **revisto**, DEC-247) | JRN-22, JRN-24 · REQ-105, REQ-106, REQ-108 · AC-82, AC-83 | Alerta de saúde em todas as abas com ponto na aba Saúde, id copiável, dados, integrações, owners; ações Pedir suporte, Suspender e, no menu «Mais ações», Excluir | PA-05, PA-06 |
 | PA-05 | `Suporte` | TEL-13 suporte | JRN-23 · REQ-007, REQ-060–066, REQ-107 · AC-84 | Sessão ativa com contador de 30 min e barra, lista de pedidos (aprovado, aguarda owner, ativa, rejeitado) | Clinic App (handoff) |
 | PA-06 | `Saude` | TEL-13 saúde | JRN-24 · REQ-108 · AC-85 | Contagens por clínica: outbox, incertos, jobs de IA, schema, leitura; clínica suspensa e sem resposta | PA-04 |
 | PA-07 | `QualidadeIA` | TEL-13 qualidade IA (**Confirmado** 16/11/2026; **revisto** 16/11/2026 pela DEC-193: amostras com texto) | JRN-25 · REQ-110 · AC-86 | Métricas de conversa (8 cartões, falsa confirmação a vermelho se > 0), sombra H1 por campo (Concorda, Diverge, Só LLM, Só regra), amostras com telefone mascarado que abrem a conversa | PA-12 |
@@ -196,7 +196,7 @@ Mocks PA-01 a PA-07 **Confirmados** (Paulo, 16/11/2026, «aprovado»); os estado
 | PA-10 | `ClinicaSuporte` | TEL-13 detalhe · aba Suporte (**Confirmado**, Paulo 16/11/2026) | JRN-23 · REQ-107 · AC-84 | Histórico de pedidos e sessões da clínica com estado final, quem decidiu e duração | PA-05 |
 | PA-11 | `ClinicaAuditoria` | TEL-13 detalhe · aba Auditoria (**Confirmado**, Paulo 16/11/2026) | JRN-22, JRN-23 · REQ-105 · AC-82 | Filtros de período e tipo, eventos com ator, alvo, resultado e sessão; linha expandida com metadados | — |
 
-Estados e diálogos desenhados em PA-13 a PA-19 (#835, **Confirmados**, Paulo 17/11/2026). As abas de PA-04 estão em PA-08 a PA-11 (spec §6.1). Por desenhar: o menu da conta e a Platform Admin no celular (só tem de funcionar, DEC-192).
+Estados e diálogos desenhados em PA-13 a PA-19 (#835, **Confirmados**, Paulo 17/11/2026). As abas de PA-04 estão em PA-08 a PA-11 (spec §6.1). PA-20 `AdminCelular` (390×844, DEC-247): no celular a marca, o ambiente e a busca ficam em cima e as cinco áreas numa barra fixa em baixo. Por desenhar: o menu da conta.
 
 ## Desktop (Proposto, sem mock `M-xx`)
 
