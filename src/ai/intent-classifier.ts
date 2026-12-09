@@ -174,7 +174,14 @@ export async function classifyIntentWithLlm(
   adapter: AiProviderAdapter,
   text: string,
   choices: readonly ClassifierServiceChoice[] = [],
-): Promise<{ result: LlmClassification | null; inputTokens: number | null; outputTokens: number | null; model: string | null }> {
+): Promise<{
+  result: LlmClassification | null
+  inputTokens: number | null
+  outputTokens: number | null
+  model: string | null
+  /** Só para medição: porque não houve resultado (falha do gateway ou saída que não valida). */
+  failure?: string
+}> {
   const gen = await adapter.generate({
     kind: 'reply',
     profile: 'extract',
@@ -201,9 +208,19 @@ export async function classifyIntentWithLlm(
     toolChoice: { type: 'tool', name: CLASSIFY_TOOL_NAME },
     promptCache: true,
   })
-  if (!gen.ok) return { result: null, inputTokens: null, outputTokens: null, model: gen.model ?? null }
+  if (!gen.ok) {
+    return {
+      result: null,
+      inputTokens: null,
+      outputTokens: null,
+      model: gen.model ?? null,
+      failure: `${gen.code}${gen.httpStatus != null ? ` ${gen.httpStatus}` : ''}`,
+    }
+  }
+  const result = parseClassification(gen.text, choices.length)
   return {
-    result: parseClassification(gen.text, choices.length),
+    result,
+    ...(result ? {} : { failure: 'parse' }),
     inputTokens: gen.inputTokens,
     outputTokens: gen.outputTokens,
     model: gen.model,

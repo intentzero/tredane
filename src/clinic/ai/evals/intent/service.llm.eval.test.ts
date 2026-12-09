@@ -39,6 +39,7 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
       let spent = 0
       let asked = 0
       let invalid = 0
+      const failures = new Map<string, number>()
       let hits = 0
       let expectedSome = 0
       const wrong: string[] = []
@@ -59,6 +60,7 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
         }
         if (!out.result) {
           invalid += 1
+          failures.set(out.failure ?? '?', (failures.get(out.failure ?? '?') ?? 0) + 1)
           continue
         }
         const index = out.result.serviceIndex
@@ -74,7 +76,7 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
         `  reconhecidos certos: ${hits}/${expectedSome}`,
         `  serviço errado:      ${wrong.length}  (critério DEC-246: 0)`,
         `  não reconhecidos:    ${missed.length}`,
-        `  saídas inválidas:    ${invalid}`,
+        `  saídas inválidas:    ${invalid}${failures.size ? ` (${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')})` : ''}`,
         ...(wrong.length ? ['  Errados:', ...wrong.map((w) => `    ${w}`)] : []),
         ...(missed.length ? ['  Não reconhecidos:', ...missed.map((w) => `    ${w}`)] : []),
       ]
