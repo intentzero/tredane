@@ -16,9 +16,13 @@ export type AdminTenantRow = {
   ownerCount: number
   memberCount: number
   whatsapp: { status: ChannelStatus }
+  /** Última mensagem recebida pelo WhatsApp (D1, DEC-247); opcional enquanto o servidor anterior responde. */
+  lastInboundAt?: number | null
+  /** Último evento da auditoria central desta clínica (D1). */
+  lastAuditAt?: number | null
 }
 
-export type AdminTenant = Omit<AdminTenantRow, 'ownerCount' | 'memberCount' | 'whatsapp'>
+export type AdminTenant = Omit<AdminTenantRow, 'ownerCount' | 'memberCount' | 'whatsapp' | 'lastInboundAt' | 'lastAuditAt'>
 
 export type AdminMembership = {
   tenantId: string
@@ -331,8 +335,14 @@ export function createAdminApi(getToken: TokenGetter) {
     async getSample(sampleId: string): Promise<SampleDetail> {
       return (await request<{ sample: SampleDetail }>(`/api/platform/quality/samples/${encodeURIComponent(sampleId)}`)).sample
     },
-    async listSupport(opts?: FetchOpts): Promise<SupportItem[]> {
-      return (await request<{ items: SupportItem[] }>('/api/platform/support', {}, opts)).items
+    /** Owners ativas por clínica com nome do Clerk em lote (só a lista PA-02, DEC-247). */
+    async listTenantOwners(opts?: FetchOpts): Promise<Record<string, SupportPerson[]>> {
+      return (await request<{ owners: Record<string, SupportPerson[]> }>('/api/platform/tenant-owners', {}, opts)).owners
+    },
+    /** `people: false` não pede nomes ao Clerk (contadores do menu, DEC-247). */
+    async listSupport(opts?: FetchOpts & { people?: boolean }): Promise<SupportItem[]> {
+      const path = opts?.people === false ? '/api/platform/support?people=0' : '/api/platform/support'
+      return (await request<{ items: SupportItem[] }>(path, {}, opts)).items
     },
     async listTenantSupport(tenantId: string, opts?: FetchOpts): Promise<SupportItem[]> {
       return (await request<{ items: SupportItem[] }>(`${tenantPath(tenantId)}/support`, {}, opts)).items

@@ -391,3 +391,53 @@ export function environmentLabel(hostname: string): string | null {
   if (hostname.startsWith('staging.') || hostname.includes('.staging.') || hostname.endsWith('.workers.dev')) return 'Staging'
   return null
 }
+
+/**
+ * «Última atividade» de uma clínica na lista (DEC-247): o mais recente entre a última mensagem
+ * recebida pelo WhatsApp e o último evento da auditoria central. Só instantes do D1, nunca do DO.
+ */
+export function lastActivity(
+  t: Pick<AdminTenantRow, 'lastInboundAt' | 'lastAuditAt'>,
+): { at: number; source: 'inbound' | 'audit' } | null {
+  const inbound = t.lastInboundAt ?? null
+  const audit = t.lastAuditAt ?? null
+  if (inbound === null && audit === null) return null
+  if (audit === null || (inbound !== null && inbound >= audit)) return { at: inbound!, source: 'inbound' }
+  return { at: audit, source: 'audit' }
+}
+
+export const ACTIVITY_SOURCE_LABEL: Record<'inbound' | 'audit', string> = {
+  inbound: 'mensagem recebida',
+  audit: 'evento na auditoria',
+}
+
+/** «agora», «há 12 min», «há 3 h», «há 4 dias». */
+export function formatAgo(ms: number, nowMs = Date.now()): string {
+  const diff = Math.max(0, nowMs - ms)
+  const min = Math.floor(diff / 60_000)
+  if (min < 1) return 'agora'
+  if (min < 60) return `há ${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `há ${h} h`
+  const d = Math.floor(h / 24)
+  return d === 1 ? 'há 1 dia' : `há ${d} dias`
+}
+
+/** Contadores do menu (DEC-247): saem da mesma fila da visão geral, para nunca divergirem. */
+export type NavCounts = { 'visao-geral': number; suporte: number; saude: number }
+
+export function navCounts(queue: readonly ActionItem[]): NavCounts {
+  return {
+    'visao-geral': queue.length,
+    suporte: queue.filter((i) => i.kind === 'support').length,
+    saude: queue.filter((i) => i.kind === 'health').length,
+  }
+}
+
+/** Owner na lista (DEC-247): nome, senão e-mail; «+N» quando há mais de uma; `null` sem owner. */
+export function ownerSummary(owners: readonly SupportPerson[] | undefined): string | null {
+  if (!owners || owners.length === 0) return null
+  const first = owners[0]!
+  const label = first.displayName || first.email || first.clerkUserId
+  return owners.length > 1 ? `${label} +${owners.length - 1}` : label
+}
