@@ -97,6 +97,40 @@ export type MetaSendUncertain = {
 
 export type MetaSendResult = MetaSendSuccess | MetaSendFailed | MetaSendUncertain
 
+/**
+ * Resultado de um passo de onboarding Tech Provider (subscribed_apps, register).
+ * Só `{ success: true }` da Graph conta como sucesso; tudo o resto (HTTP de erro,
+ * corpo sem `success: true`, rede, timeout) é falha — fail closed.
+ */
+export type MetaOnboardingStepResult =
+  | { ok: true }
+  | {
+      ok: false
+      /** `meta_http_<status>[_<code>[_<subcode>]]`, `meta_timeout`, `meta_network_error`, … */
+      errorCode: string
+      metaCode: number | null
+      metaSubcode: number | null
+    }
+
+export type MetaSubscribeWabaInput = {
+  wabaId: string
+  /** Business token do Embedded Signup. Nunca em logs. */
+  accessToken: string
+  /** `APP_BASE_URL + /api/webhooks/whatsapp` deste ambiente (≤200 caracteres). */
+  overrideCallbackUri: string
+  /** META_VERIFY_TOKEN deste Worker. */
+  verifyToken: string
+}
+
+export type MetaRegisterPhoneInput = {
+  phoneNumberId: string
+  accessToken: string
+  /** PIN de verificação em duas etapas (6 dígitos), gerido pelo backend. Nunca em logs. */
+  pin: string
+}
+
+export const OVERRIDE_CALLBACK_URI_MAX = 200
+
 export type MetaAdapter = {
   mode: MetaMode
   exchangeSignupCode(input: {
@@ -106,6 +140,17 @@ export type MetaAdapter = {
     displayPhone?: string | null
     displayName?: string | null
   }): Promise<MetaTokenExchangeResult>
+  /**
+   * Passo 2 do onboarding Tech Provider: `POST /{WABA_ID}/subscribed_apps` com
+   * `override_callback_uri` + `verify_token`, para que cada ambiente (staging,
+   * produção) receba os webhooks das suas WABAs com o mesmo App ID.
+   */
+  subscribeWabaWebhooks(input: MetaSubscribeWabaInput): Promise<MetaOnboardingStepResult>
+  /**
+   * Passo 3: `POST /{PHONE_NUMBER_ID}/register` com `messaging_product=whatsapp`
+   * e o PIN de duas etapas. Número já registado com o mesmo PIN → sucesso.
+   */
+  registerPhoneNumber(input: MetaRegisterPhoneInput): Promise<MetaOnboardingStepResult>
   sendTextMessage(input: MetaSendTextInput): Promise<MetaSendResult>
   sendTemplateMessage(input: MetaSendTemplateInput): Promise<MetaSendResult>
   sendInteractiveButtonsMessage(
@@ -191,6 +236,59 @@ function syntheticSendResult(marker: string | undefined, phoneNumberId: string):
   return { outcome: 'succeeded', providerMessageId: `wamid.synth_${suffix}` }
 }
 
+/**
+ * Fixtures de onboarding: o id da WABA / do número controla o resultado.
+ * `onb_fail` → HTTP 400 genérico; `onb_timeout` → timeout; `onb_nosuccess` →
+ * 200 sem `success: true`; `onb_pin_mismatch` → 133005; `onb_rate_limited` → 133016.
+ * O sufixo `_subscribe` / `_register` limita a falha a um passo (sem sufixo: ambos).
+ */
+function syntheticOnboardingResult(
+  id: string,
+  step: 'subscribe' | 'register',
+): MetaOnboardingStepResult {
+  const m = id.toLowerCase()
+  const hit = (marker: string) =>
+    m.includes(`${marker}_${step}`) || (m.includes(marker) && !m.includes(`${marker}_subscribe`) && !m.includes(`${marker}_register`))
+  if (hit('onb_timeout')) return { ok: false, errorCode: 'meta_timeout', metaCode: null, metaSubcode: null }
+  if (hit('onb_nosuccess')) {
+    return { ok: false, errorCode: 'meta_success_missing', metaCode: null, metaSubcode: null }
+  }
+  if (hit('onb_pin_mismatch')) {
+    return { ok: false, errorCode: 'meta_http_400_133005', metaCode: 133005, metaSubcode: null }
+  }
+  if (hit('onb_rate_limited')) {
+    return { ok: false, errorCode: 'meta_http_400_133016', metaCode: 133016, metaSubcode: null }
+  }
+  if (hit('onb_fail')) return { ok: false, errorCode: 'meta_http_400_100', metaCode: 100, metaSubcode: null }
+  return { ok: true }
+}
+
+function invalidStep(errorCode: string): MetaOnboardingStepResult {
+  return { ok: false, errorCode, metaCode: null, metaSubcode: null }
+}
+
+function validateSubscribeInput(input: MetaSubscribeWabaInput): MetaOnboardingStepResult | null {
+  if (!input.accessToken || !input.wabaId.trim() || !input.verifyToken) {
+    return invalidStep('meta_subscribe_invalid')
+  }
+  const uri = input.overrideCallbackUri
+  if (!uri || uri.length > OVERRIDE_CALLBACK_URI_MAX) return invalidStep('meta_subscribe_invalid')
+  try {
+    const u = new URL(uri)
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return invalidStep('meta_subscribe_invalid')
+  } catch {
+    return invalidStep('meta_subscribe_invalid')
+  }
+  return null
+}
+
+function validateRegisterInput(input: MetaRegisterPhoneInput): MetaOnboardingStepResult | null {
+  if (!input.accessToken || !input.phoneNumberId.trim() || !/^\d{6}$/.test(input.pin)) {
+    return invalidStep('meta_register_invalid')
+  }
+  return null
+}
+
 export function createSyntheticMetaAdapter(): MetaAdapter {
   return {
     mode: 'synthetic',
@@ -221,6 +319,16 @@ export function createSyntheticMetaAdapter(): MetaAdapter {
         displayPhone: (input.displayPhone ?? `+1555${phoneNumberId.slice(-7)}`).trim(),
         displayName: input.displayName?.trim() || null,
       }
+    },
+    async subscribeWabaWebhooks(input) {
+      const invalid = validateSubscribeInput(input)
+      if (invalid) return invalid
+      return syntheticOnboardingResult(input.wabaId, 'subscribe')
+    },
+    async registerPhoneNumber(input) {
+      const invalid = validateRegisterInput(input)
+      if (invalid) return invalid
+      return syntheticOnboardingResult(input.phoneNumberId, 'register')
     },
     async markMessageRead(input) {
       // Sintético: nunca chama a Meta (inclui DEC-136 typing).
@@ -386,6 +494,65 @@ async function liveGraphSend(
   }
 }
 
+/**
+ * POST Graph de onboarding: sucesso só com HTTP 2xx **e** `{ success: true }`.
+ * Loga só números (status, code, subcode) e o passo — nunca token, PIN ou URL.
+ */
+async function liveGraphOnboardingPost(
+  url: string,
+  accessToken: string,
+  payload: Record<string, unknown>,
+  step: 'subscribe' | 'register',
+): Promise<MetaOnboardingStepResult> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 15_000)
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    })
+    if (!res.ok) {
+      const meta = await readGraphErrorCodes(res)
+      metaSendLog({
+        level: 'warn',
+        event: 'meta.onboarding_http_error',
+        detail: {
+          step,
+          httpStatus: res.status,
+          metaErrorCode: meta.code,
+          metaErrorSubcode: meta.subcode,
+        },
+      })
+      return {
+        ok: false,
+        errorCode: metaHttpErrorCode(res.status, meta),
+        metaCode: meta.code,
+        metaSubcode: meta.subcode,
+      }
+    }
+    let body: unknown
+    try {
+      body = await res.json()
+    } catch {
+      body = null
+    }
+    if (!body || typeof body !== 'object' || (body as { success?: unknown }).success !== true) {
+      return invalidStep('meta_success_missing')
+    }
+    return { ok: true }
+  } catch (err) {
+    const name = err instanceof Error ? err.name : ''
+    return invalidStep(name === 'AbortError' ? 'meta_timeout' : 'meta_network_error')
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function createLiveMetaAdapter(env: MetaEnv): MetaAdapter {
   const appId = env.META_APP_ID!
   const appSecret = env.META_APP_SECRET!
@@ -439,6 +606,29 @@ export function createLiveMetaAdapter(env: MetaEnv): MetaAdapter {
         displayPhone: (input.displayPhone ?? phoneNumberId).trim(),
         displayName: input.displayName?.trim() || null,
       }
+    },
+    async subscribeWabaWebhooks(input) {
+      const invalid = validateSubscribeInput(input)
+      if (invalid) return invalid
+      return liveGraphOnboardingPost(
+        `https://graph.facebook.com/${version}/${encodeURIComponent(input.wabaId.trim())}/subscribed_apps`,
+        input.accessToken,
+        {
+          override_callback_uri: input.overrideCallbackUri,
+          verify_token: input.verifyToken,
+        },
+        'subscribe',
+      )
+    },
+    async registerPhoneNumber(input) {
+      const invalid = validateRegisterInput(input)
+      if (invalid) return invalid
+      return liveGraphOnboardingPost(
+        `https://graph.facebook.com/${version}/${encodeURIComponent(input.phoneNumberId.trim())}/register`,
+        input.accessToken,
+        { messaging_product: 'whatsapp', pin: input.pin },
+        'register',
+      )
     },
     async markMessageRead(input) {
       const controller = new AbortController()

@@ -22,6 +22,11 @@ import { sealAccessToken } from './crypto'
 import { metaSealKeys } from '../security/sealed-secret'
 import type { ClinicChannelSync } from './service'
 import { WhatsappServiceError } from './service'
+import {
+  createD1PhonePinStore,
+  onboardPhoneNumber,
+  resolveWebhookOverride,
+} from './onboarding'
 
 const SIGNUP_TTL_MS = 10 * 60 * 1000
 
@@ -184,6 +189,9 @@ export type D1WhatsappDeps = {
     META_TOKEN_SECRET?: string
     TOKEN_ENCRYPTION_KEY?: string
     ENVIRONMENT?: string
+    /** Override do webhook no onboarding (subscribed_apps). */
+    APP_BASE_URL?: string
+    META_VERIFY_TOKEN?: string
   }
   channelSync?: ClinicChannelSync
   nowMs?: () => number
@@ -365,6 +373,25 @@ export function createD1WhatsappOps(deps: D1WhatsappDeps) {
           409,
         )
       }
+
+      // Onboarding Tech Provider (subscribed_apps + register): só activa se
+      // ambos os passos tiverem sucesso (onboarding.ts).
+      await onboardPhoneNumber(
+        {
+          meta: deps.meta,
+          pinStore: createD1PhonePinStore(deps.db),
+          sealKeys: metaSealKeys(deps.metaEnv),
+          metaMode: deps.metaMode,
+          nowMs: now,
+        },
+        {
+          tenantId: input.tenantId,
+          accessToken: exchanged.accessToken,
+          wabaId: exchanged.wabaId,
+          phoneNumberId: exchanged.phoneNumberId,
+          webhook: resolveWebhookOverride(deps.metaEnv, deps.metaMode),
+        },
+      )
 
       const cipher = await sealAccessToken(
         exchanged.accessToken,
