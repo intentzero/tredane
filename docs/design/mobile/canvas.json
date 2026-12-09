@@ -902,7 +902,7 @@
       "y": 25208,
       "w": 390,
       "h": 844,
-      "title": "M-105 Assistente: Avaliações das clientes (Proposto; DEC-252)",
+      "title": "M-105 Assistente: Avaliações das clientes (Confirmado DEC-252)",
       "is_interactive": false,
       "radius": 32
     },
@@ -911,7 +911,7 @@
       "y": 25208,
       "w": 390,
       "h": 844,
-      "title": "M-106 Assistente: Avaliações, poucas respostas (Proposto; DEC-252)",
+      "title": "M-106 Assistente: Avaliações, poucas respostas (Confirmado DEC-252)",
       "is_interactive": false,
       "radius": 32
     }

@@ -86,7 +86,7 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 
 ### JRN-26 — Ler as avaliações das clientes
 
-- **Estado:** **Confirmado** (DEC-252, Paulo, 09/12/2026); mock PA-21 **Proposto**.
+- **Estado:** **Confirmado** (DEC-252, Paulo, 09/12/2026); mock PA-21 **Confirmado** (Paulo, 09/12/2026).
 - **Objetivo:** encontrar o que torna a página web da cliente difícil, em todas as clínicas, para melhorar a plataforma.
 - **Fluxo:** menu **Avaliações** → clínica ou todas e período (7, 30 ou 90 dias) → números, por propósito e por versão da página → comentários filtrados por resposta ou pesquisados no texto → opcional: Exportar CSV.
 - **Dados:** cópia no D1 central, sem nome nem telefone da cliente; o texto do comentário sai aos 90 dias. Não abre sessão de suporte nem lê o DO da clínica.
@@ -110,7 +110,7 @@ Toda rota nova fica sob `/api/platform/*` com `requireSuperadmin()` e é somente
 
 ## 6. Telas
 
-Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/admin/) com previews 1440×900, índice em [screens.md](../design/screens.md#platform-admin-desktop-1440900-confirmado); IDs PA-xx, área TEL-13 na ux-ui. Navegação lateral fixa no desktop: Visão geral · Clínicas · Suporte · Saúde · Qualidade IA · Avaliações (DEC-252; PA-21 **Proposto**); no celular as cinco áreas ficam numa barra em baixo (PA-20). O menu mostra o ambiente fora de produção e «Ir para clínica» (⌘K / Ctrl+K), que procura por nome ou id (DEC-247).
+Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/admin/) com previews 1440×900, índice em [screens.md](../design/screens.md#platform-admin-desktop-1440900-confirmado); IDs PA-xx, área TEL-13 na ux-ui. Navegação lateral fixa no desktop: Visão geral · Clínicas · Suporte · Saúde · Qualidade IA · Avaliações (DEC-252; PA-21 **Confirmado**); no celular as cinco áreas ficam numa barra em baixo (PA-20). O menu mostra o ambiente fora de produção e «Ir para clínica» (⌘K / Ctrl+K), que procura por nome ou id (DEC-247).
 
 | ID | Tela | Endpoints existentes | Lacuna de backend |
 | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 | PA-05 | Suporte | `GET /api/platform/support`, `GET .../tenants/:id/support`, `POST /api/platform/support-requests` | **Pedir e listar: PR #854 (#831).** **Entrar, abrir, encerrar e cancelar pedido: #853 PR 5.** Em cada linha: «Entrar» (pedido aprovado; confirma, ativa, troca o código pelo cookie e abre a Clinic App em modo só de leitura), «Cancelar pedido» (pendente ou aprovado), «Abrir» e «Encerrar» (sessão ativa). As rotas dependem do interruptor `SUPPORT_SESSIONS_ENABLED` (desligado em produção até a lista de verificação do ADR-0017) |
 | PA-06 | Saúde global | `GET /api/platform/health` (resumo gravado pelo cron, DEC-193); `GET .../tenants/:id/health`; `POST .../health/refresh` | — (implementado em #833/PR #851) |
 | PA-07, PA-12 | Qualidade IA e amostra aberta | `GET /api/platform/quality/{metrics,shadow,samples,samples/:id}` — as mesmas funções do Review MCP (DEC-159) | — (implementado em #834) |
-| PA-21 | Avaliações das clientes (DEC-252, mock **Proposto**) | — | Tabela central no D1 com cópia de cada resposta e limpeza do texto aos 90 dias por cron; `GET /api/platform/client-feedback` (+ `summary`, `export.csv`); tool `list_client_feedback` no Review MCP; evento de auditoria ao abrir e ao exportar |
+| PA-21 | Avaliações das clientes (DEC-252, mock **Confirmado**) | — | Tabela central no D1 com cópia de cada resposta e limpeza do texto aos 90 dias por cron; `GET /api/platform/client-feedback` (+ `summary`, `export.csv`); tool `list_client_feedback` no Review MCP; evento de auditoria ao abrir e ao exportar |
 | PA-08 a PA-11 | Abas Membros, Saúde, Suporte e Auditoria do detalhe | ver 6.1 | ver 6.1 |
 
 Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão expirada; PA-04 e PA-06 também «clínica sem resposta». **Desenhados em PA-13 a PA-19 (#835, Confirmados, Paulo 17/11/2026)**: estados transversais, página não encontrada, diálogos de suspender/reativar, excluir, pedir suporte e substituir owner, e a clínica em configuração.
