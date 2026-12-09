@@ -30,9 +30,9 @@ Estados permitidos: **Pendente** · **Em andamento** · **Evidência anexada** �
 
 | ID | Bloqueador | Responsável funcional | Estado | Gate | Evidência |
 | --- | --- | --- | --- | --- | --- |
-| GATE-01 | CNPJ / verificação do negócio Meta (VAL-13) | Produto | **Bloqueado externo** | Mensagens reais; onboarding de clínica real | — (sem CNPJ em 24/10/2026) |
-| GATE-02 | App Meta + App Review (permissões WhatsApp) | Engenharia + Produto | **Pendente** | Onboarding Embedded Signup em produção | — |
-| GATE-03 | Política de privacidade publicada | Produto + Jurídico | **Pendente** | Publicação da landing; go-live; App Meta | Depende do [dossiê](legal-review-brief.md) |
+| GATE-01 | CNPJ / verificação do negócio Meta (VAL-13) | Produto | **Aprovado** (09/12/2026) | Mensagens reais; onboarding de clínica real | Business verification concluída no portfólio Lucimark; conferido no painel Meta em 09/12/2026 ([go-live-meta.md](../implementation/runbooks/go-live-meta.md)) |
+| GATE-02 | App Meta + App Review (permissões WhatsApp) | Engenharia + Produto | **Evidência anexada** (09/12/2026) | Onboarding Embedded Signup em produção | App Review de 08/12/2026 aprovado (`whatsapp_business_messaging`, `whatsapp_business_management`, `public_profile`); Tech Provider concluído. Falta publicar a app e encaminhar os webhooks de produção: [go-live-meta.md](../implementation/runbooks/go-live-meta.md) |
+| GATE-03 | Política de privacidade publicada | Produto + Jurídico | **Pendente** (o App Review de 08/12/2026 aceitou o URL da app; a versão revista pelo jurídico depende do GATE-04) | Publicação da landing; go-live; App Meta | Depende do [dossiê](legal-review-brief.md) |
 | GATE-04 | Parecer LGPD (base legal, sensível, transferência) | Jurídico + Produto | **Pendente** | Dados reais; IA com conteúdo real | [legal-review-brief.md](legal-review-brief.md) |
 | GATE-05 | Clerk: plano, limites, custo, DPA, região (DEC-043) | Engenharia + Produto + Jurídico | **Pendente** | Go-live com clínica real (não bloqueia F0) | Conferir docs Clerk; **não inventar valores** |
 | GATE-06 | AI Gateway sem conteúdo em logs + não retenção Anthropic (DEC-011) | Engenharia + Jurídico | **Pendente** | IA com dados reais | Config + contrato; ver §4 |
@@ -54,9 +54,9 @@ Estados permitidos: **Pendente** · **Em andamento** · **Evidência anexada** �
 
 | Passo | Situação | Nota |
 | --- | --- | --- |
-| Portfólio empresarial Meta + **Business Verification** | **Bloqueado** | Continua exigido para aceder a dados de outros negócios. Exige documentos da empresa; **Tredane sem CNPJ** (VAL-13). |
+| Portfólio empresarial Meta + **Business Verification** | **Concluído** (conferido 09/12/2026) | Portfólio Lucimark verificado. |
 | App com ícone, política de privacidade, categoria | **Pendente** | Política depende de GATE-03/04. |
-| App Review com vídeos (envio de mensagem e criação de modelo) | **Pendente** | Permissões avançadas (`whatsapp_business_messaging`, e `whatsapp_business_management` se gerir modelos/definições). |
+| App Review com vídeos (envio de mensagem e criação de modelo) | **Aprovado** (08/12/2026) | Permissões avançadas (`whatsapp_business_messaging`, e `whatsapp_business_management` se gerir modelos/definições). |
 | Autenticação em dois fatores no portfólio | **Pendente** | Manter na checklist técnica. |
 | Access Verification (formulário separado) | **Atualização 09/10/2026** | Meta anunciou a **retirada** deste passo para apps Tech Provider ([anúncio](https://developers.facebook.com/blog/post/2026/10/09/retiring-access-verification-for-tech-provider-apps/)). **Business Verification e App Review permanecem.** Atualizar VAL-13; não tratar Access Verification como gate ativo. |
 | Embedded Signup | **Atenção** | Docs Meta: migrar para v4; v2/v3 com depreciação anunciada (conferir data vigente na doc oficial antes de implementar F3). |

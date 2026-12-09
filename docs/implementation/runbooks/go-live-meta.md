@@ -1,0 +1,60 @@
+# Go-live Meta e produção do piloto
+
+**Estado:** **Proposto** (09/12/2026). Lista ordenada do que falta para a clínica piloto conectar o WhatsApp em `app.tredane.com` depois da aprovação da Meta. Não autoriza dados reais: o GATE-04 (parecer LGPD) continua a bloquear ([pilot-gates.md](../../product/pilot-gates.md)).
+
+## 1. O que a Meta já aprovou
+
+Conferido no painel developers.facebook.com em 09/12/2026 (app «Tredane», `3651532788318487`):
+
+| Item | Estado |
+| --- | --- |
+| Tech Provider | **Confirmado** — «You are now a Tech Provider» (2 de 2 passos) |
+| Business verification | **Confirmado** — concluída no portfólio **Lucimark** (o portfólio dono da app) |
+| App Review | **Confirmado** — submissão de 08/12/2026 aprovada: `whatsapp_business_messaging`, `whatsapp_business_management`, `public_profile` |
+| Domínios do JS SDK (Embedded Signup) | `https://staging.app.tredane.com/` e `https://app.tredane.com/` |
+| Campos de webhook subscritos | `messages`, `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `account_alerts`, `account_review_update`, `security`, `flows`, `calls` |
+| Publicação da app | **Pendente** — «Unpublished» / «In development» |
+| Callback de webhook da app | `https://staging.app.tredane.com/api/webhooks/whatsapp` |
+
+**Em aberto (Paulo):** confirmar que «Lucimark» é a empresa que deve aparecer às clínicas no Embedded Signup.
+
+## 2. Passos, por ordem
+
+Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valor de segredo entra no git.
+
+1. **Publicar a app** (Meta → Publish → Publish). Enquanto a app não está publicada a Meta não entrega webhooks reais, nem de administradores; só os testes do painel.
+2. **Decidir para onde vão os webhooks.** Staging e produção usam o mesmo App ID e a app só tem um callback. Hoje todos os eventos iriam para staging. Ver §3.
+3. **Secrets do Worker `tredane-dev-production`.** O `check:env` recusa o deploy até existirem:
+   - `ATTACHMENT_TOKEN_SECRET` (o Worker tem `ATTACHEMENT_TOKEN_SECRET`, com erro de escrita, que o código não lê; criar o nome certo e apagar o errado);
+   - `CF_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN` (e `ANTHROPIC_API_KEY` se BYOK) de um gateway de produção com payload desligado (GATE-06);
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (e `VAPID_SUBJECT`).
+
+   ```bash
+   npx wrangler secret put ATTACHMENT_TOKEN_SECRET --env production
+   npx wrangler secret delete ATTACHEMENT_TOKEN_SECRET --env production
+   npm run check:env -- production
+   ```
+4. **Deploy de produção com migrações.** O Worker de produção é de 19/11/2026 e o D1 está na versão 23 do esquema; o código pede a 24. GitHub → Actions → Deploy → `target=production`, `apply_d1_migrations=true`, a partir de `main`; aprovar o environment.
+5. **Teste de fumo:** `GET https://app.tredane.com/api/health`, entrar com uma conta de teste, `GET /api/f6/ops/smoke`.
+6. **Onboarding da clínica.** Depois do Embedded Signup, a Meta pede ao Tech Provider dois passos que o código ainda não faz (só troca o código pelo token em `src/whatsapp/meta.ts`):
+   - subscrever a app na WABA da clínica: `POST /{WABA_ID}/subscribed_apps`;
+   - registar o número: `POST /{PHONE_NUMBER_ID}/register` com `messaging_product=whatsapp` e `pin`.
+
+   Sem a subscrição a clínica não gera webhooks para o Tredane. Até o código fazer isto, a engenharia corre as duas chamadas com o token da clínica, logo a seguir ao Embedded Signup. Conferir a forma vigente na [doc de onboarding de Tech Provider](https://developers.facebook.com/docs/whatsapp/embedded-signup/) antes de as correr.
+7. **Método de pagamento da clínica** na conta WhatsApp Business: necessário para mensagens iniciadas pela empresa (modelos). Respostas dentro da janela de 24 h não dependem disso.
+
+## 3. Webhooks: um App ID, dois ambientes
+
+A Meta permite um callback por app e um *override* por WABA (`override_callback_uri` e `verify_token` no `POST /{WABA_ID}/subscribed_apps`).
+
+| Opção | Como | Custo |
+| --- | --- | --- |
+| **A (Proposto)** | Callback da app → `https://app.tredane.com/api/webhooks/whatsapp`. Cada ambiente subscreve as suas WABAs com `override_callback_uri = APP_BASE_URL + /api/webhooks/whatsapp` (código do passo 6). A WABA de teste do staging recebe o override uma vez, à mão, até lá | Uma alteração de código, que já é precisa para o passo 6 |
+| B | App Meta separada para staging | Segunda App Review e segunda configuração de Embedded Signup |
+| C | Manter o callback em staging e reencaminhar | Dados da clínica real passam por staging; contraria o isolamento de ambientes |
+
+O `META_VERIFY_TOKEN` do override tem de ser o do Worker que recebe. Se o callback da app mudar para produção antes de existir o override do staging, o laboratório e a clínica demo deixam de receber mensagens reais.
+
+## 4. O que continua a bloquear dados reais
+
+GATE-04 (parecer LGPD), GATE-06 (não retenção Anthropic), GATE-05/07/09 (DPAs Clerk, e-mail, Cloudflare), GATE-12/13 (configuração e critérios do piloto), revisão de segurança da página web da cliente ([ADR-0018 §8](../../adr/0018-pagina-web-cliente.md)). Pix só se o piloto usar sinal (GATE-08/11). Modelos (GATE-10) só para envio fora das 24 h.

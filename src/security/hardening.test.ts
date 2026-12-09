@@ -333,16 +333,53 @@ describe('check:env — staging/production', () => {
     // DEC-159 ops gate: OAUTH_KV fica UNPROVISIONED_* até provisionar; o teste simula IDs reais.
     .replace(/UNPROVISIONED_OAUTH_KV_STAGING/g, 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeee01')
     .replace(/UNPROVISIONED_OAUTH_KV_PRODUCTION/g, 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeee02')
+  // staging e production: META_MODE=live, AI_MODE=gateway, PUSH_MODE=live.
+  const FULL_SECRETS =
+    'CLERK_SECRET_KEY,ATTACHMENT_TOKEN_SECRET,TOKEN_ENCRYPTION_KEY,META_APP_SECRET,META_VERIFY_TOKEN,META_TOKEN_SECRET' +
+    ',CF_ACCOUNT_ID,AI_GATEWAY_ID,AI_GATEWAY_TOKEN,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY'
 
   it('staging provisionado com secrets obrigatórios passa', () => {
     // staging tem META_MODE=live (webhook Meta real): exige também os secrets Meta (C3).
     const r = run(
       'staging',
       provisioned,
-      'CLERK_SECRET_KEY,ATTACHMENT_TOKEN_SECRET,TOKEN_ENCRYPTION_KEY,META_APP_SECRET,META_VERIFY_TOKEN,META_TOKEN_SECRET',
+      FULL_SECRETS,
     )
     expect(r.stderr).toBe('')
     expect(r.status).toBe(0)
+  })
+
+  it('production provisionado com secrets obrigatórios passa', () => {
+    const r = run('production', provisioned, FULL_SECRETS)
+    expect(r.stderr).toBe('')
+    expect(r.status).toBe(0)
+  })
+
+  it('AI_MODE=gateway sem chaves do gateway falha nomeando-as (não cai no simulado)', () => {
+    const r = run(
+      'production',
+      provisioned,
+      FULL_SECRETS.replace(',CF_ACCOUNT_ID,AI_GATEWAY_ID,AI_GATEWAY_TOKEN', ''),
+    )
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('AI_GATEWAY_ID')
+    expect(r.stderr).toContain('AI_GATEWAY_TOKEN')
+  })
+
+  it('PUSH_MODE=live sem chaves VAPID falha nomeando-as', () => {
+    const r = run('production', provisioned, FULL_SECRETS.replace(',VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY', ''))
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('VAPID_PRIVATE_KEY')
+  })
+
+  it('secret com nome trocado (ATTACHEMENT_) não conta como ATTACHMENT_TOKEN_SECRET', () => {
+    const r = run(
+      'production',
+      provisioned,
+      FULL_SECRETS.replace('ATTACHMENT_TOKEN_SECRET', 'ATTACHEMENT_TOKEN_SECRET'),
+    )
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('ATTACHMENT_TOKEN_SECRET')
   })
 
   it('staging com META_MODE=live sem secrets Meta falha nomeando-os', () => {
@@ -395,11 +432,7 @@ describe('check:env — staging/production', () => {
       '"database_name": "tredane-production",\n          "database_id": "00000000-0000-4000-a000-0000000000ff"',
     )
     expect(withPlaceholder).toContain('00000000-0000-4000-a000-0000000000ff')
-    const r = run(
-      'production',
-      withPlaceholder,
-      'CLERK_SECRET_KEY,ATTACHMENT_TOKEN_SECRET,TOKEN_ENCRYPTION_KEY,META_APP_SECRET,META_VERIFY_TOKEN,META_TOKEN_SECRET',
-    )
+    const r = run('production', withPlaceholder, FULL_SECRETS)
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/placeholders fictícios/)
   })
