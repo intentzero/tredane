@@ -17,6 +17,11 @@ import {
   clearDeferredInstallPrompt,
   notifyPushSubscriptionChanged,
 } from '../pwa'
+import {
+  DEVICE_PUSH_STATE_TEXT,
+  getDevicePushState,
+  type DevicePushState,
+} from '../pushHealth'
 import { navigatePanel } from '../routes'
 import { isSoundEnabled, playMessageSound, setSoundEnabled } from '../sound'
 
@@ -42,17 +47,20 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
   const platform = detectInstallPlatform()
   const pushOk = isPushSupported()
   const [active, setActive] = useState(false)
+  /** Estado real neste aparelho (DEC-248(1)); null enquanto verifica. */
+  const [deviceState, setDeviceState] = useState<DevicePushState | null>(null)
+  const [testing, setTesting] = useState(false)
+
+  const recheck = useCallback(async () => {
+    if (!api) return
+    const state = await getDevicePushState(api, tenantId, { force: true })
+    setDeviceState(state)
+    setActive(state === 'active')
+  }, [api, tenantId])
 
   useEffect(() => {
-    if (!pushOk) return
-    let cancelled = false
-    void getExistingPushSubscription().then((sub) => {
-      if (!cancelled && sub) setActive(true)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [pushOk])
+    void recheck()
+  }, [recheck])
 
   useEffect(() => {
     const onChange = () => setInstalled(isStandaloneDisplay())
@@ -134,6 +142,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         notifyNewConversation: notifyNew,
       })
       setActive(true)
+      setDeviceState('active')
       notifyPushSubscriptionChanged()
       setStatus({
         phase: 'ok',
@@ -161,6 +170,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
       }
       await unsubscribePush()
       setActive(false)
+      setDeviceState('off')
       notifyPushSubscriptionChanged()
       setStatus({ phase: 'ok', message: 'Avisos desativados neste aparelho.' })
     } catch {
@@ -170,6 +180,48 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
       })
     }
   }, [api, tenantId])
+
+  const onTest = useCallback(async () => {
+    if (!api) return
+    setTesting(true)
+    try {
+      const sub = await getExistingPushSubscription()
+      if (!sub) {
+        await recheck()
+        setStatus({ phase: 'error', message: DEVICE_PUSH_STATE_TEXT.off })
+        return
+      }
+      const res = await api.sendTestPush(tenantId, sub.endpoint)
+      if (res.delivered) {
+        setStatus({
+          phase: 'ok',
+          message:
+            'Aviso de teste enviado. Se não aparecer em alguns segundos, veja se o modo Foco ou Não perturbe está ligado no celular.',
+        })
+      } else if (res.error === 'push_not_configured') {
+        setStatus({ phase: 'unsupported', message: DEVICE_PUSH_STATE_TEXT.server_unavailable })
+      } else if (!res.found) {
+        // O servidor não conhecia este aparelho: a verificação regista-o.
+        await recheck()
+        setStatus({
+          phase: 'error',
+          message: 'Este aparelho não estava registado. Já registámos; toque de novo para testar.',
+        })
+      } else if (res.gone) {
+        await recheck()
+        setStatus({
+          phase: 'error',
+          message: 'O serviço de avisos do celular recusou este aparelho. Ative os avisos de novo.',
+        })
+      } else {
+        setStatus({ phase: 'error', message: 'O aviso de teste não saiu. Tente de novo daqui a pouco.' })
+      }
+    } catch {
+      setStatus({ phase: 'error', message: 'O aviso de teste não saiu. Tente de novo daqui a pouco.' })
+    } finally {
+      setTesting(false)
+    }
+  }, [api, recheck, tenantId])
 
   return (
     <div className="panel-avisos" lang="pt-BR">
@@ -181,6 +233,19 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
       </header>
 
       <div className="panel-avisos-body">
+        {deviceState ? (
+          <p
+            className={
+              deviceState === 'active'
+                ? 'panel-card panel-ok-text'
+                : 'panel-card panel-warn-text'
+            }
+            data-testid="avisos-device-state"
+          >
+            {DEVICE_PUSH_STATE_TEXT[deviceState]}
+          </p>
+        ) : null}
+
         <section className="panel-card" aria-labelledby="inst-t">
           <h2 id="inst-t" className="panel-title-md">
             1. Instale o Tredane na tela inicial
@@ -307,7 +372,16 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
         </p>
 
         {active ? (
-          <p className="panel-ok-text">Avisos ativos neste aparelho</p>
+          <div className="panel-avisos-android">
+            <p className="panel-ok-text">Avisos ativos neste aparelho</p>
+            <Button
+              className="panel-btn-secondary"
+              onPress={() => void onTest()}
+              isDisabled={testing || status.phase === 'working'}
+            >
+              {testing ? 'A enviar…' : 'Enviar aviso de teste'}
+            </Button>
+          </div>
         ) : null}
 
         {status.phase !== 'idle' && status.phase !== 'working' ? (

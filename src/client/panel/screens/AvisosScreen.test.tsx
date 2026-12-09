@@ -6,7 +6,9 @@ const api = {
   getPushVapidPublicKey: vi.fn(),
   subscribePush: vi.fn(),
   unsubscribePush: vi.fn(),
+  sendTestPush: vi.fn(),
 }
+const getDevicePushState = vi.fn()
 const pwa = {
   getExistingPushSubscription: vi.fn(),
   subscribePush: vi.fn(),
@@ -23,6 +25,13 @@ const fakeSub = {
 
 vi.mock('../auth/AuthContext', () => ({ useAuthSession: () => ({ api }) }))
 vi.mock('../routes', () => ({ navigatePanel: vi.fn() }))
+vi.mock('../pushHealth', async () => {
+  const actual = await vi.importActual<typeof import('../pushHealth')>('../pushHealth')
+  return {
+    DEVICE_PUSH_STATE_TEXT: actual.DEVICE_PUSH_STATE_TEXT,
+    getDevicePushState: (...a: unknown[]) => getDevicePushState(...a),
+  }
+})
 vi.mock('../sound', () => ({
   isSoundEnabled: () => false,
   setSoundEnabled: vi.fn(),
@@ -53,6 +62,8 @@ describe('AvisosScreen — estado ativo', () => {
     api.subscribePush.mockReset().mockResolvedValue({ subscription: { id: '1', endpoint: fakeSub.endpoint, notifyNewConversation: true } })
     api.unsubscribePush.mockReset().mockResolvedValue({ removed: true })
     pwa.getExistingPushSubscription.mockReset().mockResolvedValue(null)
+    getDevicePushState.mockReset().mockResolvedValue('off')
+    api.sendTestPush.mockReset().mockResolvedValue({ found: true, delivered: true })
     pwa.subscribePush.mockReset().mockResolvedValue(fakeSub)
     pwa.unsubscribePush.mockReset().mockResolvedValue(true)
   })
@@ -60,13 +71,14 @@ describe('AvisosScreen — estado ativo', () => {
 
   it('sem subscrição mostra «Ativar avisos»', async () => {
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
-    await waitFor(() => expect(pwa.getExistingPushSubscription).toHaveBeenCalled())
+    expect(await screen.findByText('Avisos desligados neste aparelho.')).toBeTruthy()
     expect(screen.getByText('Ativar avisos')).toBeTruthy()
     expect(screen.queryByText('Desativar avisos')).toBeNull()
   })
 
   it('com subscrição existente abre já no estado ativo', async () => {
     pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
+    getDevicePushState.mockResolvedValue('active')
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
     expect(await screen.findByText('Avisos ativos neste aparelho')).toBeTruthy()
     expect(screen.getByText('Guardar alterações')).toBeTruthy()
@@ -83,6 +95,7 @@ describe('AvisosScreen — estado ativo', () => {
 
   it('«Guardar alterações» reenvia as opções atuais', async () => {
     pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
+    getDevicePushState.mockResolvedValue('active')
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
     await screen.findByText('Guardar alterações')
     fireEvent.click(screen.getByLabelText('Avisos da clínica'))
@@ -94,11 +107,41 @@ describe('AvisosScreen — estado ativo', () => {
 
   it('«Desativar avisos» remove no servidor e no aparelho', async () => {
     pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
+    getDevicePushState.mockResolvedValue('active')
     render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
     fireEvent.click(await screen.findByText('Desativar avisos'))
     await waitFor(() => expect(screen.getByText('Ativar avisos')).toBeTruthy())
     expect(api.unsubscribePush).toHaveBeenCalledWith('t1', fakeSub.endpoint)
     expect(pwa.unsubscribePush).toHaveBeenCalled()
     expect(screen.queryByText('Avisos ativos neste aparelho')).toBeNull()
+  })
+
+  it('servidor sem push real: diz que não está configurado e não mostra ativo', async () => {
+    pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
+    getDevicePushState.mockResolvedValue('server_unavailable')
+    render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
+    expect(
+      await screen.findByText('Os avisos ainda não estão configurados neste ambiente.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Avisos ativos neste aparelho')).toBeNull()
+  })
+
+  it('«Enviar aviso de teste» manda o endpoint deste aparelho', async () => {
+    pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
+    getDevicePushState.mockResolvedValue('active')
+    render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
+    fireEvent.click(await screen.findByText('Enviar aviso de teste'))
+    expect(await screen.findByText(/Aviso de teste enviado/)).toBeTruthy()
+    expect(api.sendTestPush).toHaveBeenCalledWith('t1', fakeSub.endpoint)
+  })
+
+  it('teste com aparelho desconhecido no servidor volta a verificar', async () => {
+    pwa.getExistingPushSubscription.mockResolvedValue(fakeSub)
+    getDevicePushState.mockResolvedValue('active')
+    api.sendTestPush.mockResolvedValue({ found: false, delivered: false })
+    render(<AvisosScreen tenantId="t1" clinicName="Clínica A" />)
+    fireEvent.click(await screen.findByText('Enviar aviso de teste'))
+    expect(await screen.findByText(/não estava registado/)).toBeTruthy()
+    expect(getDevicePushState).toHaveBeenCalledTimes(2)
   })
 })

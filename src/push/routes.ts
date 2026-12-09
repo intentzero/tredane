@@ -22,8 +22,8 @@ import {
   updatePushPreferenceAsync,
   upsertPushSubscriptionAsync,
 } from './subscriptions-async'
-import { notifyNewConversationAsync } from './notify'
-import { resolvePushMode, resolveVapidConfig } from './vapid'
+import { notifyNewConversationAsync, sendTestPushAsync } from './notify'
+import { isPushDeliverable, resolvePushMode, resolveVapidConfig } from './vapid'
 import type { PushSubscriptionInput } from './types'
 
 type PushEnv = {
@@ -80,6 +80,15 @@ export function createPushRoutes(opts: PushRouteOptions = {}) {
   /** Chave pública VAPID — autenticada para evitar enumeração trivial. */
   routes.get('/api/push/vapid-public-key', requireAuth(), async (c) => {
     c.header('Cache-Control', 'no-store')
+    // DEC-248(1): em staging/produção sem `live` não se aceita subscrição que nunca recebe.
+    if (!isPushDeliverable(c.env)) {
+      return c.json({
+        publicKey: null,
+        mode: 'unavailable',
+        supported: false,
+        error: 'push_not_configured',
+      })
+    }
     try {
       const vapid = resolveVapidConfig(c.env)
       return c.json({
@@ -235,6 +244,54 @@ export function createPushRoutes(opts: PushRouteOptions = {}) {
         })
         c.header('Cache-Control', 'no-store')
         return c.json({ removed })
+      } catch (err) {
+        return pushError(c, err)
+      }
+    },
+  )
+
+  /**
+   * DEC-248(1) — «Enviar aviso de teste» a este aparelho (só ao endpoint do
+   * próprio utilizador neste tenant). `delivered` diz se o serviço de push
+   * aceitou; `found: false` = o servidor não conhece esta subscrição.
+   */
+  routes.post(
+    '/api/tenants/:tenantId/push/test',
+    requireAuth(),
+    requireTenantAccess({}),
+    async (c) => {
+      const ctx = c.get('tenantContext')
+      const principal = c.get('principal')
+      if (!ctx) return c.json({ error: 'tenant_access_denied' }, 403)
+      try {
+        requireClinicPermission(ctx, 'clinic.inbox.read')
+      } catch (err) {
+        return authErrorResponse(c, err)
+      }
+      const body = await c.req
+        .json<{ endpoint?: string }>()
+        .catch(() => ({}) as { endpoint?: string })
+      if (!body.endpoint) return c.json({ error: 'endpoint_required' }, 400)
+      c.header('Cache-Control', 'no-store')
+      if (!isPushDeliverable(c.env)) {
+        return c.json({ found: false, delivered: false, error: 'push_not_configured' })
+      }
+      const clock = opts.clockFactory?.() ?? systemClock
+      try {
+        const db = resolveAsyncDb(c.env, opts)
+        const result = await sendTestPushAsync(
+          { db, clock, vapid: resolveVapidConfig(c.env) },
+          {
+            tenantId: ctx.tenantId,
+            clerkUserId: principal.clerkUserId,
+            endpoint: body.endpoint,
+          },
+        )
+        return c.json({
+          found: result.found,
+          delivered: result.sent > 0,
+          gone: result.removedGone > 0,
+        })
       } catch (err) {
         return pushError(c, err)
       }

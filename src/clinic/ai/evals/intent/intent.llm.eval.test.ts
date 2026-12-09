@@ -65,6 +65,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let rescuedAgenda = 0
         let falseAgenda = 0
         let invalid = 0
+        const failures = new Map<string, number>()
         let agendaTotal = 0
         let lexAgendaHit = 0
         let infoTotal = 0
@@ -91,6 +92,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             }
             if (!out.result) {
               invalid += 1
+              failures.set(out.failure ?? '?', (failures.get(out.failure ?? '?') ?? 0) + 1)
               combined = 'nenhum'
             } else {
               combined = out.result.label
@@ -126,7 +128,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
           `  LLM recupera mais:                ${rescuedAgenda}`,
           `  recall combinado (agenda sim/não): ${(((lexAgendaHit + rescuedAgenda) / agendaTotal) * 100).toFixed(0)}%`,
           `  informação tratada como agenda:    ${falseAgenda}/${infoTotal} (LLM: ${infoFalseLlm}/${infoUndecided} frases de informação que lhe chegaram)`,
-          `  saídas inválidas:                  ${invalid}`,
+          `  saídas inválidas:                  ${invalid}${failures.size ? ` (${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')})` : ''}`,
           '  Sistema combinado, por classe:',
           ...classLines,
           '  Matriz de confusão:',
