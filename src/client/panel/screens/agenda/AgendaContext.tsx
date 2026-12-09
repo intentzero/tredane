@@ -1,8 +1,10 @@
 import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../../api'
 import { NeedsYouList } from './NeedsYouList'
-import { AgendaDayList, type AgendaProfessional } from './AgendaDayList'
+import { AgendaDayList, durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
 import { initialsOf, shortName } from './dayList'
+import { formatSlotTime } from './format'
+import { toneClass } from './tones'
 
 export type AgendaRoom = { id: string; name: string }
 
@@ -34,6 +36,10 @@ type Props = {
   onOpenHold: (hold: ScheduleHold) => void
   /** DEC-241: na semana, os dias com mais tempo livre daqui para a frente. */
   freeDays?: { date: string; label: string; free: string }[]
+  /** DEC-249: a próxima marcação de hoje, em destaque no topo da coluna. */
+  next?: AgendaAppointmentItem | null
+  /** DEC-249: com a cor por sala, o tom de cada sala (a lista de salas vira legenda). */
+  roomTone?: (roomId: string) => number | null
 }
 
 /**
@@ -64,6 +70,8 @@ export function AgendaContext({
   onOpen,
   onOpenHold,
   freeDays = [],
+  next = null,
+  roomTone,
 }: Props) {
   const filtering = selectedPros.length > 0 || selectedRooms.length > 0
   const attendance = onSetAttendance ? needsYou : []
@@ -78,6 +86,36 @@ export function AgendaContext({
         onPick={onPickDate}
         onViewMonth={onViewMonth}
       />
+
+      {next ? (
+        <section className="agenda-next" aria-labelledby="agenda-ctx-next">
+          <h2 id="agenda-ctx-next" className="agenda-next-kicker">
+            Próxima · em {durationLabel(Math.max(60_000, next.startsAt - now))}
+          </h2>
+          <button type="button" className="agenda-next-main" onClick={() => onOpen(next.id)}>
+            <span className="agenda-next-avatar" aria-hidden>
+              {initialsOf(next.contactLabel ?? '?')}
+            </span>
+            <span className="agenda-next-text">
+              <span className="agenda-next-name">{next.contactLabel ?? 'Sem nome'}</span>
+              <span className="agenda-next-when">
+                {formatSlotTime(next.startsAt, timezone)} – {formatSlotTime(next.endsAt, timezone)}
+                {next.roomResourceName ? ` · ${next.roomResourceName}` : ''}
+              </span>
+              <span className="agenda-next-svc">{next.serviceName}</span>
+            </span>
+          </button>
+          {next.conversationId && onOpenConversation ? (
+            <button
+              type="button"
+              className="panel-btn-secondary panel-btn-compact agenda-next-chat"
+              onClick={() => onOpenConversation(next.conversationId!)}
+            >
+              Abrir conversa
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       {professionals.length > 1 ? (
         <section className="agenda-context-block" aria-labelledby="agenda-ctx-pros">
@@ -123,6 +161,7 @@ export function AgendaContext({
                 aria-pressed={selectedRooms.includes(r.id)}
                 onClick={() => onToggleRoom(r.id)}
               >
+                {roomTone ? <span className={`agenda-room-dot ${toneClass(roomTone(r.id))}`} aria-hidden /> : null}
                 {r.name}
               </button>
             ))}

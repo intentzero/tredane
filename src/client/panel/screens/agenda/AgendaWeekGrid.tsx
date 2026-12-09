@@ -9,6 +9,7 @@ import { PROFESSIONAL_TONES, shortName } from './dayList'
 import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
+import { toneClass } from './tones'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -31,6 +32,8 @@ type Props = {
   onOpenDay: (day: string) => void
   /** Ausente na vista só de leitura: a grade não oferece «+ Marcar». */
   onScheduleAt?: (day: string, time: string) => void
+  /** DEC-249: tom de cada bloco (sala ou profissional); sem isto, o da profissional. */
+  toneOfItem?: (item: AgendaAppointmentItem) => number | null
 }
 
 function hhmm(min: number): string {
@@ -58,6 +61,7 @@ export function AgendaWeekGrid({
   onOpen,
   onOpenDay,
   onScheduleAt,
+  toneOfItem,
 }: Props) {
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const { startHour, endHour } = range
@@ -276,8 +280,8 @@ export function AgendaWeekGrid({
                     >
                       <button
                         type="button"
-                        className={`agenda-wblock agenda-card--tone-${toneOf(item.professionalId)}${item.endsAt <= now ? ' agenda-wblock--past' : ''}`}
-                        aria-label={`${start}, ${item.contactLabel ?? 'Sem nome'}, ${item.serviceName}, com ${item.professionalName}${tag ? `, ${tag.text}` : ''}`}
+                        className={`agenda-wblock ${toneOfItem ? toneClass(toneOfItem(item)) : `agenda-card--tone-${toneOf(item.professionalId)}`}${item.endsAt <= now ? ' agenda-wblock--past' : ''}`}
+                        aria-label={`${start}, ${item.contactLabel ?? 'Sem nome'}, ${item.serviceName}${item.roomResourceName ? `, ${item.roomResourceName}` : ''}, com ${item.professionalName}${tag ? `, ${tag.text}` : ''}`}
                         onClick={() => onOpen(item.id)}
                       >
                         <span className="agenda-wblock-title">
@@ -285,6 +289,11 @@ export function AgendaWeekGrid({
                           <span>{item.contactLabel ?? 'Sem nome'}</span>
                           {presence ? <PresenceDot mark={presence} /> : null}
                         </span>
+                        {(tag ? h >= 96 : h >= 60) ? (
+                          <span className="agenda-wblock-svc" aria-hidden>
+                            {item.serviceName}
+                          </span>
+                        ) : null}
                         {tag ? <span className={`agenda-wblock-tag agenda-wblock-tag--${tag.cls}`}>{tag.text}</span> : null}
                       </button>
                     </div>

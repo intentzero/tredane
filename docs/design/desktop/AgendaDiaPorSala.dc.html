@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda do dia por sala</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF9FF}
+a{color:#4C259E}a:hover{color:#211339}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; background: #FBF9FF; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px">
+
+  <nav aria-label="Navegação" style="flex: 0 0 72px; background: #211339; border-right: 1px solid #DFD5EF; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0">
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: #4C259E; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: 700; margin-bottom: 12px">T</div>
+    <a href="#" aria-label="Início" style="width: 52px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #CBBFE0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a href="#" aria-label="Conversas" style="width: 52px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #CBBFE0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></a>
+    <a href="#" aria-label="Agenda" style="width: 52px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; background: #4C259E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
+    <a href="#" aria-label="Clientes" style="width: 52px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #CBBFE0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/></svg></a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 28px; border-bottom: 1px solid #DFD5EF">
+      <div style="display: flex; flex-direction: column; gap: 2px; margin-right: 8px">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">Agenda</h1>
+        <span style="font-size: 13px; color: #6A5A7A">Clínica Exemplo · <span style="color: #1F7A4D">● Ao vivo</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px">
+        <button aria-label="Dia anterior" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #DFD5EF; background: #FFFFFF; color: #211339; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button aria-label="Próximo dia" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #DFD5EF; background: #FFFFFF; color: #211339; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #DFD5EF; background: #FFFFFF; color: #211339">Hoje</button>
+      </div>
+      <div style="font-size: 18px; font-weight: 500">Quarta, 9 de dezembro <span style="font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: #4C259E; color: #FFFFFF; vertical-align: middle">Hoje</span></div>
+      <div style="flex: 1"></div>
+      <div role="group" aria-label="Vista" style="display: flex; padding: 3px; background: #211339; border: 1px solid #DFD5EF; border-radius: 12px">
+        <button aria-pressed="true" style="height: 32px; padding: 0 14px; border: 0; border-radius: 9px; background: #EDE4FF; color: #211339; font-weight: 500">Dia</button>
+        <button style="height: 32px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #6A5A7A">Semana</button>
+      </div>
+      <button style="height: 40px; padding: 0 18px; border-radius: 999px; background: #D5FF55; color: #211339; font-weight: 700; display: flex; align-items: center; gap: 8px; border: 2px solid #211339"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agendar</button>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 28px 28px; align-items: flex-start">
+
+      <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 16px">
+          <span style="width: 36px; height: 36px; border-radius: 999px; background: #ECE6DA; color: #211339; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 36px">GI</span>
+          <div style="display: flex; flex-direction: column; gap: 2px; flex: 0 0 150px">
+            <span style="font-weight: 500">Gi</span>
+            <span style="font-size: 12px; color: #1F7A4D">● Livre agora · até 12:00</span>
+          </div>
+          <div style="flex: 1; position: relative; height: 10px; border-radius: 999px; background: #DFD5EF; overflow: hidden" aria-label="Expediente de Gi: 38% ocupado">
+            <div style="position: absolute; left: 0; width: {{nowPct}}%; top: 0; bottom: 0; background: rgba(240,233,255,0.9)"></div>
+            <sc-for list="{{busy}}" as="b" hint-placeholder-count="4"><div style="position: absolute; left: {{b.l}}%; width: {{b.w}}%; top: 0; bottom: 0; background: {{b.c}}"></div></sc-for>
+            <div style="position: absolute; left: {{nowPct}}%; top: -2px; bottom: -2px; width: 2px; background: #B42318"></div>
+          </div>
+          <span style="font-size: 13px; color: #6A5A7A; flex: 0 0 auto">3 marcações · 38%</span>
+        </div>
+
+        <div style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 20px; overflow-x: auto; box-shadow: 0 1px 2px rgba(20,38,37,0.10), 0 1px 1px rgba(20,38,37,0.06)">
+          <div style="min-width: 640px">
+            <div style="display: grid; grid-template-columns: 56px repeat(3, minmax(0, 1fr)); background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+              <div></div>
+              <sc-for list="{{rooms}}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 14px 12px; border-left: 1px solid #DFD5EF">
+                  <span style="width: 10px; height: 10px; border-radius: 3px; background: {{r.ink}}"></span>
+                  <span style="font-weight: 500">{{r.name}}</span>
+                  <span style="margin-left: auto; font-size: 12px; color: #6A5A7A">{{r.count}}</span>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="position: relative; height: {{gridH}}px">
+              <sc-for list="{{hours}}" as="h" hint-placeholder-count="10">
+                <span style="position: absolute; left: 0; width: 48px; text-align: right; top: {{h.top}}px; font-size: 11px; color: #6A5A7A; transform: translateY(-50%)">{{h.label}}</span>
+              </sc-for>
+              <div style="position: absolute; left: 56px; right: 0; top: 0; bottom: 0; background-image: repeating-linear-gradient(to bottom, #DFD5EF 0 1px, transparent 1px {{hourH}}px)"></div>
+              <div style="position: absolute; left: 56px; right: 0; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+                <div style="border-left: 1px solid #DFD5EF"></div><div style="border-left: 1px solid #DFD5EF"></div><div style="border-left: 1px solid #DFD5EF"></div>
+              </div>
+              <div style="position: absolute; left: 56px; right: 0; top: 0; height: {{nowTop}}px; background: rgba(240,233,255,0.6)"></div>
+              <div style="position: absolute; left: 56px; right: 0; top: {{lunchTop}}px; height: {{hourH}}px; background: repeating-linear-gradient(135deg, #F0E9FF 0 6px, transparent 6px 12px); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #6A5A7A">Almoço · 12:00 – 13:00</div>
+
+              <sc-for list="{{free}}" as="f" hint-placeholder-count="3">
+                <button style="position: absolute; left: 62px; right: 6px; top: {{f.top}}px; height: {{f.h}}px; border: 1px dashed #8E7FA8; border-radius: 12px; background: #FFFFFF; color: #6A5A7A; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{f.label}}</button>
+              </sc-for>
+
+              <div style="position: absolute; left: 56px; right: 0; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); pointer-events: none">
+                <sc-for list="{{rooms}}" as="r" hint-placeholder-count="3">
+                  <div style="position: relative">
+                    <sc-for list="{{r.events}}" as="e" hint-placeholder-count="1">
+                      <div style="position: absolute; left: 6px; right: 6px; top: {{e.top}}px; height: {{e.h}}px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{e.border}}; background: {{e.tint}}; box-shadow: 0 1px 2px rgba(20,38,37,0.10), 0 1px 1px rgba(20,38,37,0.06); padding: {{e.pad}}; color: #211339; overflow: hidden; display: flex; flex-direction: column; justify-content: {{e.justify}}; gap: 3px; pointer-events: auto; opacity: {{e.opacity}}">
+                        <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: {{e.ink}}">{{e.time}}<sc-if value="{{e.short}}" hint-placeholder-val="{{false}}"><span style="font-size: 14px; font-weight: 700; color: #211339">{{e.name}}</span></sc-if><sc-if value="{{e.flag}}" hint-placeholder-val="{{false}}"><span style="margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #F4CA7B; color: #352B18; font-weight: 700">{{e.flagLabel}}</span></sc-if></span>
+                        <sc-if value="{{e.long}}" hint-placeholder-val="{{true}}"><span style="font-size: 14px; font-weight: 700">{{e.name}}</span></sc-if>
+                        <sc-if value="{{e.tall}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: #544364; line-height: 1.35">{{e.service}}</span></sc-if>
+                        <sc-if value="{{e.presence}}" hint-placeholder-val="{{false}}">
+                          <span style="display: flex; align-items: center; gap: 6px">
+                            <span style="font-size: 14px; font-weight: 700; margin-right: auto">{{e.name}}</span>
+                            <button style="height: 26px; padding: 0 10px; border-radius: 999px; border: 0; background: #4C259E; color: #FFFFFF; font-size: 12px; font-weight: 700">Chegou</button>
+                            <button style="height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #6A5A7A; background: transparent; color: #211339; font-size: 12px">Não veio</button>
+                          </span>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+
+              <div aria-label="Agora, 11:20" style="position: absolute; left: 44px; right: 0; top: {{nowTop}}px; height: 2px; background: #B42318">
+                <span style="position: absolute; left: -2px; top: -9px; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 6px; background: #B42318; color: #FFFFFF; transform: translateX(-100%)">11:20</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside aria-label="Resumo do dia" style="flex: 1 1 320px; max-width: 360px; display: flex; flex-direction: column; gap: 14px">
+        <section style="background: #EDE4FF; border: 1px solid #B9A2F0; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 12px rgba(20,38,37,0.14), 0 1px 3px rgba(20,38,37,0.08)">
+          <span style="font-size: 12px; color: #4C259E; text-transform: uppercase; letter-spacing: 0.06em">Próxima · em 2 h 25</span>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="width: 44px; height: 44px; border-radius: 999px; background: #ECE6DA; color: #211339; font-weight: 700; display: flex; align-items: center; justify-content: center">FC</span>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 700">Fernanda Costa</span>
+              <span style="font-size: 13px; color: #544364">13:45 – 15:30 · Sala Depilação</span>
+            </div>
+          </div>
+          <span style="font-size: 13px; color: #544364; line-height: 1.4">Depilação · axila, braços, buço, pernas, íntima, costas, peito e abdômen</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span style="font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #EAF5EF; color: #1F7A4D">Presença confirmada</span>
+            <span style="font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #EAF5EF; color: #1F7A4D">Sinal pago</span>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button style="flex: 1; height: 40px; border-radius: 12px; border: 0; background: #4C259E; color: #FFFFFF; font-weight: 500">Abrir conversa</button>
+            <button style="flex: 1; height: 40px; border-radius: 12px; border: 1px solid #B9A2F0; background: transparent; color: #211339">Ver marcação</button>
+          </div>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 14px; font-weight: 700">Pedem atenção <span style="font-weight: 400; color: #6A5A7A">· 2</span></h2>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #FFFFFF">
+            <span style="width: 8px; height: 8px; border-radius: 999px; background: #F4CA7B; flex: 0 0 8px"></span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">Elisa Prado · 09:30</span><span style="font-size: 12px; color: #6A5A7A">Presença por marcar</span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #FFFFFF">
+            <span style="width: 8px; height: 8px; border-radius: 999px; background: #F4CA7B; flex: 0 0 8px"></span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">Gabi Torres · 16:00</span><span style="font-size: 12px; color: #6A5A7A">Sem resposta à confirmação</span></div>
+            <a href="#" style="font-size: 12px; text-decoration: none; padding: 8px 4px">Conversa</a>
+          </div>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 14px; font-weight: 700">Livres hoje <span style="font-weight: 400; color: #6A5A7A">· 4 h 05</span></h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{free}}" as="f" hint-placeholder-count="3">
+              <button style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px dashed #8E7FA8; background: transparent; color: #211339; font-size: 13px">{{f.range}}</button>
+            </sc-for>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hourHeight":{"editor":"range","default":64,"min":48,"max":88,"step":2,"unit":"px","section":"Grade"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const H = this.props.hourHeight ?? 64;
+    const START = 9, END = 19;
+    const toH = (t) => { const [h, m] = t.split(':').map(Number); return h + m / 60; };
+    const y = (t) => (toH(t) - START) * H;
+    const pct = (t) => ((toH(t) - START) / (END - START)) * 100;
+    const R = [
+      { key: 'mass', name: 'Sala de Massagem', ink: '#4C259E', tint: '#EDE4FF', tintHi: '#EDE4FF', border: '#B9A2F0' },
+      { key: 'dep', name: 'Sala Depilação', ink: '#00665F', tint: '#EAF7F2', tintHi: '#EAF7F2', border: '#007F78' },
+      { key: 'sol', name: 'Solário', ink: '#6E4200', tint: '#FFF7EA', tintHi: '#FFF7EA', border: '#EBCB94' }
+    ];
+    const ev = [
+      { s: '09:30', e: '10:30', name: 'Elisa Prado', svc: 'Drenagem linfática', room: 'mass', past: true, presence: true },
+      { s: '13:45', e: '15:30', name: 'Fernanda Costa', svc: 'Depilação · axila, braços, buço, pernas, íntima, costas, peito e abdômen', room: 'dep' },
+      { s: '16:00', e: '16:40', name: 'Gabi Torres', svc: 'Bronzeamento', room: 'sol', flag: 'Sem resposta' }
+    ];
+    const rooms = R.map((r) => {
+      const events = ev.filter((x) => x.room === r.key).map((x) => {
+        const h = y(x.e) - y(x.s) - 4;
+        return { top: y(x.s) + 2, h, time: (y(x.e) - y(x.s) - 4) < 50 ? x.s : x.s + ' – ' + x.e, name: x.name, service: x.svc, ink: r.ink, tint: r.tint, tintHi: r.tintHi, border: r.border, tall: h > 50 && !x.presence, presence: !!x.presence, short: h < 50, long: h >= 50 && !x.presence, pad: h < 50 ? '4px 10px' : (x.presence ? '6px 10px' : '8px 10px'), justify: h < 50 ? 'center' : 'flex-start', flag: !!x.flag, flagLabel: x.flag || '', opacity: x.past ? 0.85 : 1 };
+      });
+      return { name: r.name, ink: r.ink, count: events.length ? String(events.length) : '—', events };
+    });
+    const freeRaw = [['10:30', '12:00', '1 h 30'], ['13:00', '13:45', '45 min'], ['16:40', '19:00', '2 h 20']];
+    const free = freeRaw.map((f) => ({ top: y(f[0]) + 3, h: y(f[1]) - y(f[0]) - 6, label: 'Livre ' + f[0] + ' – ' + f[1] + ' · ' + f[2], range: f[0] + ' – ' + f[1] }));
+    const busy = ev.map((x) => ({ l: pct(x.s), w: pct(x.e) - pct(x.s), c: R.find((r) => r.key === x.room).ink }));
+    busy.push({ l: pct('12:00'), w: pct('13:00') - pct('12:00'), c: '#CFC4E2' });
+    const hours = [];
+    for (let h = START + 1; h < END; h++) hours.push({ top: (h - START) * H, label: String(h).padStart(2, '0') + ':00' });
+    return { rooms, free, busy, hours, hourH: H, gridH: (END - START) * H, nowTop: y('11:20'), nowPct: pct('11:20'), lunchTop: y('12:00') };
+  }
+}
+</script>
+</body>
+</html>

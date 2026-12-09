@@ -17297,3 +17297,258 @@ button.panel-auth-inline-link {
     display: flex;
   }
 }
+
+/* ——— DEC-249 (Paulo, 09/12/2026): Agenda com profundidade ———
+ * Blocos com fundo da cor, contorno e elevação (sem margem colorida), cor por sala
+ * com uma só profissional, resumo da semana e «Próxima» na coluna do desktop.
+ * Só tokens; a margem colorida da lista do celular (DEC-165) não muda. */
+.agenda-card--tone-0 { --agenda-tone-tint: var(--color-primary-tint); --agenda-tone-line: var(--color-primary-border); --agenda-tone-ink: var(--color-primary-ink); }
+.agenda-card--tone-1 { --agenda-tone-tint: var(--color-ai-tint); --agenda-tone-line: var(--color-ai-border); --agenda-tone-ink: var(--color-ai-ink); }
+.agenda-card--tone-2 { --agenda-tone-tint: var(--color-warning-tint); --agenda-tone-line: var(--color-warning-border); --agenda-tone-ink: var(--color-warning-ink); }
+.agenda-card--tone-3 { --agenda-tone-tint: var(--color-success-tint); --agenda-tone-line: color-mix(in srgb, var(--color-success-ink) 45%, transparent); --agenda-tone-ink: var(--color-success-ink); }
+.agenda-card--tone-none {
+  --agenda-tone-edge: var(--color-line-control);
+  --agenda-tone-tint: var(--color-surface-sunken);
+  --agenda-tone-line: var(--color-line-border);
+  --agenda-tone-ink: var(--color-text-secondary);
+}
+
+.panel-root .agenda-block[class*='agenda-card--tone-'],
+.panel-root .agenda-wblock {
+  border: var(--size-border-width) solid var(--agenda-tone-line, var(--color-primary-border));
+  border-radius: var(--radius-lg);
+  background: var(--agenda-tone-tint, var(--color-primary-tint));
+  box-shadow:
+    var(--elevation-e1),
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface-raised) 35%, transparent);
+  transition:
+    box-shadow var(--motion-duration-fast) var(--motion-easing-standard),
+    transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+@media (hover: hover) {
+  .panel-root .agenda-block[class*='agenda-card--tone-']:hover,
+  .panel-root .agenda-wblock:hover {
+    box-shadow: var(--elevation-e2);
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-root .agenda-block[class*='agenda-card--tone-'],
+  .panel-root .agenda-wblock {
+    transition: none;
+  }
+
+  .panel-root .agenda-block[class*='agenda-card--tone-']:hover,
+  .panel-root .agenda-wblock:hover {
+    transform: none;
+  }
+}
+
+.panel-root .agenda-wblock-title strong {
+  color: var(--agenda-tone-ink, var(--color-primary-ink));
+}
+
+.agenda-wblock-svc {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.panel-root .agenda-block--past {
+  opacity: 0.7;
+}
+
+/* As grades ficam numa superfície elevada; o dia de hoje é a coluna mais clara. */
+.agenda-grid,
+.agenda-wgrid-scroll {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-e1);
+}
+
+/* Colunas por sala no dia (DEC-249): ponto da cor e contagem. */
+.agenda-grid-head-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--agenda-tone-edge, var(--color-primary-base));
+}
+
+.agenda-grid-head-count {
+  margin-left: auto;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Legenda: o chip da sala leva a cor dos blocos. */
+.agenda-room-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--agenda-tone-edge, var(--color-primary-base));
+}
+
+/* Resumo da semana (tablet e desktop). */
+.agenda-wsum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 var(--space-4) var(--space-3);
+}
+
+.agenda-wsum-tile {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.agenda-wsum-tile--warn {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-tint);
+}
+
+.agenda-wsum-label {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.agenda-wsum-tile--warn .agenda-wsum-label {
+  color: var(--color-warning-ink);
+}
+
+.agenda-wsum-value {
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+  letter-spacing: var(--letter-spacing-headline);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.agenda-wsum-track {
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.agenda-wsum-track span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+}
+
+@media (max-width: 1023.98px) {
+  .agenda-wsum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* «Próxima» no topo da coluna da Agenda (desktop, hoje). */
+.agenda-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--size-border-width) solid var(--color-primary-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-primary-tint);
+  box-shadow: var(--elevation-e2);
+}
+
+.agenda-next-kicker {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-primary-ink);
+}
+
+.panel-root .agenda-next-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-root .agenda-next-main:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+  border-radius: var(--radius-md);
+}
+
+.agenda-next-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-person-avatar);
+  color: var(--color-person-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-next-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agenda-next-name {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-next-when,
+.agenda-next-svc {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.agenda-next-svc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.panel-root .agenda-next-chat {
+  align-self: flex-start;
+}
