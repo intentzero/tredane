@@ -206,7 +206,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Hero em três passos e segmento «estética e saúde» (09/12/2026)
 
-**Confirmado** ([DEC-253](decisions.md); Paulo Santos, 09/12/2026, respostas ponto a ponto). **Revê** a secção [«Segmento só estética»](#segmento-só-estética-05122026) quanto ao pill, à `description` e à imagem de partilha. A redação final dos textos novos segue **Proposta** até Paulo a ver no site. **Por implementar:** nada disto foi alterado em `site/` nem publicado em 09/12/2026.
+**Confirmado** ([DEC-253](decisions.md); Paulo Santos, 09/12/2026, respostas ponto a ponto). **Revê** a secção [«Segmento só estética»](#segmento-só-estética-05122026) quanto ao pill, à `description` e à imagem de partilha. A redação final dos textos novos segue **Proposta** até Paulo a ver no site. **Implementado** em `site/` no mesmo dia, dentro da [landing redesenhada](#landing-redesenhada-para-estética-e-saúde-09122026); não publicado.
 
 | Onde | Antes | Agora |
 | --- | --- | --- |
@@ -225,6 +225,33 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 **Mock:** canvas [«Hero Tredane»](https://claude.ai/artifact/R5gV8QcBfQNMBh3BH1VScV), direção D, desktop e celular. As direções A, B e C, não escolhidas, estão no canvas [«Hero da landing Tredane»](https://claude.ai/artifact/KD1uLVML2UvzevqyQFM4yZ). A cena segue a DEC-202: o chat informa e encaminha, e quem marca é a cliente, na página.
 
 **Publicação:** Paulo decidiu publicar «e de saúde» antes do parecer jurídico. **Em aberto** (Paulo, com advogado): parecer e política de privacidade para dados de saúde, que a LGPD trata como sensíveis; clínica de saúde para validar no piloto; modelos de catálogo para saúde por sessão. Detalhe na DEC-253.
+
+## Landing redesenhada para estética e saúde (09/12/2026)
+
+**Confirmado** (Paulo Santos, 09/12/2026, America/Sao_Paulo, «Sim, implementar» sobre o canvas privado [«Landing Tredane: estética e saúde»](https://claude.ai/artifact/QVaARhPtMWSkn5tsxNCmTv)). Aplica a [DEC-253](decisions.md) à página inteira, não só à abertura. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Não publicado** em staging nem em produção.
+
+**Substitui** a estrutura das secções «Estrutura enxuta», «Fundos: folhas, luz e ritmo», «O produto em cena», «Uma história só» e «Fundos que se movem» (05/12/2026): `estrutura-dez.css`, `fundos.css` e `produto.css` foram apagados; o estilo da página está em `site/src/styles/landing.css`, com classes `lp-`, carregado só pela página inicial. Paleta violeta e lima, fonte Geist, logo, contato só por WhatsApp, preços e textos legais **não mudam**.
+
+| Ordem | Secção | O que mostra |
+| --- | --- | --- |
+| 1 | Abertura | Hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda) |
+| 2 | Para quem é (nova) | Cartão Estética e cartão Saúde por sessão, com exemplos; linha «O que o Tredane não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia» |
+| 3 | Por que um agente | «Sem agente» e «Com o Tredane» na mesma noite, e «De dia é igual» |
+| 4 | Como funciona | Marcar, remarcar e cancelar na página; tirar dúvidas no chat (DEC-202) |
+| 5 | Sinal por Pix | Sinal na conta da clínica e política à vista |
+| 6 | Feito para equipe | «Precisa de alguém» no topo, agenda com salas, avisos em tempo real |
+| 7 | Confiança | Faixa lima «Dúvida de saúde nunca é respondida pela IA. Vai para a sua equipe.» e três cartões |
+| 8 | Planos | Estúdio, Clínica e Casa com os preços Confirmados |
+| 9 | Piloto | Chamada, citação e foto do Paulo, o que a clínica recebe e o que pedimos |
+| 10 | Perguntas frequentes | As seis anteriores e duas novas: «Funciona para clínica de saúde?» e «Trabalha com convênio, plano de saúde ou prontuário?» |
+
+**Seletor «Estética | Saúde» (Proposto):** troca os exemplos da página inteira (nomes, serviço, «cliente» ou «paciente», a pergunta de saúde no painel). Alterna sozinho a cada 6 s só enquanto a abertura está na tela; para de vez quando a pessoa escolhe, foca o seletor ou rola para baixo, e não alterna com «menos movimento». Sem JavaScript o seletor não aparece e vale Estética. Exemplos de saúde (Rafael Lima, fisioterapia, 50 min) são fictícios.
+
+**O que saiu:** a tira «Na prática» de cinco passos (o hero já conta o fluxo), as capturas PNG na página (continuam só na imagem de partilha), as animações de fundo e o cabeçalho que muda ao rolar. «Uma parceira que joga do seu lado» passou a «Um agente que joga do seu lado». **Em aberto (Paulo):** o prazo do sinal Pix. O site dizia «Pague em até 2 horas» e o resumo do MVP fala em 15 ou 30 minutos; a página nova não cita prazo até isto ser confirmado.
+
+**Imagem de partilha:** `site/public/og-image.png` gerada de novo a partir de `site/capturas/og-image.html` com o título novo e «Para clínicas de estética e de saúde. Em piloto.»; `?v=20261209` no `Base.astro`.
+
+**Verificado em local (09/12/2026):** `astro check` sem erros, build, e a página vista a 1440 e a 375 px de largura, sem rolagem horizontal e sem erros no console, com o seletor a trocar os textos. **Não medido:** axe e Lighthouse (LP-AC-06) e leitor de tela; repetir antes de publicar.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
