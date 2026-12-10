@@ -16620,10 +16620,14 @@ button.panel-auth-inline-link {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  overflow: hidden;
   white-space: nowrap;
+}
+
+.agenda-wgrid-phase-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .agenda-wgrid-phase--gutter,
@@ -16793,6 +16797,199 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * DEC-261 — a Semana rola para os lados: colunas para 7 dias e um pedaço do 8.º (a espreitar),
+ * encaixe no início de cada dia, horas e rótulos das fases fixos à esquerda.
+ */
+.agenda-wgrid-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-4);
+}
+
+.agenda-wgrid-frame {
+  position: relative;
+}
+
+.agenda-wgrid-strip .agenda-wgrid-scroll {
+  margin: 0;
+}
+
+.agenda-wgrid-scroll--strip {
+  container-type: inline-size;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 56px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.agenda-wgrid-scroll--strip:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-ink);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.agenda-wgrid-scroll--strip .agenda-wgrid {
+  --wgrid-col: max(132px, calc((100cqi - var(--agenda-gutter)) / 7.4));
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+
+.agenda-wgrid-scroll--strip .agenda-wgrid-head {
+  scroll-snap-align: start;
+}
+
+.agenda-wgrid-scroll--strip .agenda-wgrid-phase--gutter,
+.agenda-wgrid-scroll--strip .agenda-wgrid-heads > span:first-child,
+.agenda-wgrid-scroll--strip .agenda-wgrid-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+}
+
+.agenda-wgrid-scroll--strip .agenda-wgrid-heads > span:first-child {
+  background: var(--color-surface-card);
+}
+
+.agenda-wgrid-scroll--strip .agenda-wgrid-gutter {
+  border-right: var(--size-border-width) solid var(--color-line-border);
+}
+
+.agenda-wgrid-scroll--strip .agenda-wgrid-phase-label {
+  position: sticky;
+  left: calc(var(--agenda-gutter) + var(--space-3));
+}
+
+/* Bordas: há mais dias para esse lado. Esbatido discreto e uma seta pequena. */
+.agenda-wgrid-edge {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+/* À esquerda o esbatido é estreito: o primeiro dia à vista (muitas vezes hoje) fica legível. */
+.agenda-wgrid-edge--start {
+  left: calc(56px + 1px);
+  width: 24px;
+  padding-left: var(--space-2);
+  background: linear-gradient(to right, var(--color-surface-card), transparent);
+}
+
+.agenda-wgrid-edge--end {
+  right: 1px;
+  width: 96px;
+  justify-content: flex-end;
+  padding-right: var(--space-2);
+  border-start-end-radius: var(--radius-xl);
+  border-end-end-radius: var(--radius-xl);
+  background: linear-gradient(to left, var(--color-surface-card) 20%, transparent);
+}
+
+.panel-root .agenda-wgrid-edge-btn {
+  pointer-events: auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-primary-ink);
+  box-shadow: var(--elevation-e1);
+  cursor: pointer;
+  opacity: 0.9;
+  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.panel-root .agenda-wgrid-edge-btn:hover {
+  opacity: 1;
+}
+
+.panel-root .agenda-wgrid-edge-btn:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-ink);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* Barra de posição: onde está o pedaço à vista entre quatro semanas atrás e oito à frente. */
+.agenda-wgrid-pos {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-left: 56px;
+}
+
+.agenda-wgrid-pos-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.agenda-wgrid-pos-track {
+  position: relative;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.agenda-wgrid-pos-thumb {
+  position: absolute;
+  top: -1px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-muted);
+  transition: left var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.agenda-wgrid-pos-today {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--color-primary-base);
+}
+
+.agenda-wgrid-pos-months {
+  position: relative;
+  height: 16px;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.agenda-wgrid-pos-months > span {
+  position: absolute;
+}
+
+.agenda-wgrid-hint {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-root .agenda-wgrid-edge-btn,
+  .agenda-wgrid-pos-thumb {
+    transition: none;
+  }
 }
 
 .agenda-wgrid-col {

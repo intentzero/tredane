@@ -1,4 +1,5 @@
-import { useState, type MouseEvent } from 'react'
+import { ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { attendancePending } from './AttendanceBar'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
@@ -11,13 +12,30 @@ import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
+import { civilDiff, shiftCivil } from './weekStrip'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
 /** O «+ Marcar» ao passar o rato salta de meia em meia hora. */
 const SNAP_MIN = 30
+/** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
+const GUTTER = 56
+/** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
+export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
+/** Janela da barra de posição: quatro semanas para trás e oito para a frente de hoje. */
+const BAR_BEFORE = 28
+const BAR_DAYS = 84
+
+function readSeen(): boolean {
+  try {
+    return localStorage.getItem(WEEK_SCROLL_SEEN_KEY) === '1'
+  } catch {
+    return true
+  }
+}
 
 type Props = {
+  /** Dias desenhados, em sequência. Com `onAnchorChange`, é a faixa que rola (DEC-261). */
   weekDays: string[]
   today: string
   timezone: string
@@ -35,6 +53,12 @@ type Props = {
   onScheduleAt?: (day: string, time: string) => void
   /** DEC-249: tom de cada bloco (sala ou profissional); sem isto, o da profissional. */
   toneOfItem?: (item: AgendaAppointmentItem) => number | null
+  /** DEC-261: primeiro dia à vista; mudar por fora (Hoje, setas, mês pequeno) leva a grade até ele. */
+  anchor?: string
+  /** DEC-261: a rolagem da pessoa mudou o primeiro dia à vista. */
+  onAnchorChange?: (day: string) => void
+  /** DEC-261: setas das bordas (± 7 dias). */
+  onStep?: (delta: number) => void
 }
 
 function hhmm(min: number): string {
@@ -78,8 +102,151 @@ export function AgendaWeekGrid({
   onOpenDay,
   onScheduleAt,
   toneOfItem,
+  anchor,
+  onAnchorChange,
+  onStep,
 }: Props) {
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
+  const scrolling = !!onAnchorChange
+  const scrollRef = useRef<HTMLDivElement>(null)
+  /** Último primeiro-dia que a grade viu ou levou ao pai: só um `anchor` diferente vem de fora. */
+  const reported = useRef<string | null>(null)
+  const anchorOffset = useRef<number | null>(null)
+  const programmatic = useRef(0)
+  const frame = useRef(0)
+  const settle = useRef(0)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  const [seen, setSeen] = useState(readSeen)
+
+  const headEl = (day: string) => scrollRef.current?.querySelector<HTMLElement>(`[data-wday="${day}"]`) ?? null
+  const scrollToDay = (day: string, smooth: boolean) => {
+    const el = scrollRef.current
+    const h = headEl(day)
+    if (!el || !h) return false
+    // Ainda não há dias que cheguem depois dele: espera pelo bloco seguinte em vez de parar antes.
+    if (h.offsetLeft - GUTTER > el.scrollWidth - el.clientWidth + 1) return false
+    // Durante a animação os dias do meio não contam; no fim (`scrollend`, ou o prazo) lê-se onde ficou.
+    programmatic.current = Date.now() + (smooth ? 1500 : 100)
+    window.clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => finishRef.current(), smooth ? 1550 : 150)
+    reported.current = day
+    anchorOffset.current = h.offsetLeft
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - GUTTER, behavior: smooth && !reduce ? 'smooth' : 'auto' })
+    else el.scrollLeft = h.offsetLeft - GUTTER
+    return true
+  }
+
+  /** `byPerson`: veio de um evento de rolagem fora das rolagens da própria grade. */
+  const readScroll = (byPerson = false) => {
+    const el = scrollRef.current
+    if (!el) return
+    setEdges((cur) => {
+      const left = el.scrollLeft > 1
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+      return cur.left === left && cur.right === right ? cur : { left, right }
+    })
+    const x = el.scrollLeft + GUTTER
+    let first: string | null = null
+    for (const h of el.querySelectorAll<HTMLElement>('[data-wday]')) {
+      if (h.offsetLeft + h.offsetWidth / 2 > x) {
+        first = h.dataset.wday ?? null
+        break
+      }
+    }
+    if (first && first !== reported.current && Date.now() > programmatic.current) {
+      reported.current = first
+      anchorOffset.current = headEl(first)?.offsetLeft ?? null
+      onAnchorChange?.(first)
+    }
+    if (byPerson && !seen) {
+      setSeen(true)
+      try {
+        localStorage.setItem(WEEK_SCROLL_SEEN_KEY, '1')
+      } catch {
+        /* sem armazenamento: as pistas voltam na próxima visita */
+      }
+    }
+  }
+  const finishProgrammatic = () => {
+    window.clearTimeout(settle.current)
+    if (!programmatic.current) return
+    programmatic.current = 0
+    readScroll()
+  }
+  const finishRef = useRef(finishProgrammatic)
+  finishRef.current = finishProgrammatic
+  // Se a rolagem é da pessoa decide-se no próprio evento, não quando o quadro corre.
+  const personScrolled = useRef(false)
+  const onScroll = () => {
+    if (Date.now() > programmatic.current) personScrolled.current = true
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      const byPerson = personScrolled.current
+      personScrolled.current = false
+      readScroll(byPerson)
+    })
+  }
+  useEffect(() => {
+    const el = scrollRef.current
+    // Onde o navegador avisa o fim da rolagem, não se espera pelo prazo.
+    const onEnd = () => {
+      if (programmatic.current) finishRef.current()
+    }
+    el?.addEventListener('scrollend', onEnd)
+    return () => {
+      el?.removeEventListener('scrollend', onEnd)
+      cancelAnimationFrame(frame.current)
+      window.clearTimeout(settle.current)
+    }
+  }, [])
+
+  // Dias entraram ou saíram à esquerda (blocos novos, blocos largados): o primeiro dia à vista não salta.
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    const day = reported.current
+    if (!scrolling || !el || !day) return
+    const h = headEl(day)
+    if (!h) return
+    if (anchorOffset.current != null && h.offsetLeft !== anchorOffset.current) {
+      if (Date.now() < programmatic.current) {
+        // A meio de uma rolagem animada para este dia: segue para o sítio novo dele, sem a cortar.
+        if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - GUTTER, behavior: 'smooth' })
+        else el.scrollLeft = h.offsetLeft - GUTTER
+      } else {
+        programmatic.current = Date.now() + 100
+        el.scrollLeft += h.offsetLeft - anchorOffset.current
+      }
+    }
+    anchorOffset.current = h.offsetLeft
+  })
+
+  // O primeiro dia mudou por fora (Hoje, setas, mês pequeno): a grade vai até ele.
+  const firstDay = weekDays[0]
+  const lastDay = weekDays[weekDays.length - 1]
+  useEffect(() => {
+    if (!scrolling || !anchor || anchor === reported.current) return
+    const initial = reported.current == null
+    if (scrollToDay(anchor, !initial)) readScroll()
+  }, [anchor, firstDay, lastDay, scrolling])
+
+  // Pista de entrada, uma vez por aparelho: a grade espreita o dia seguinte e volta.
+  useEffect(() => {
+    if (!scrolling || seen) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const go = window.setTimeout(() => {
+      const el = scrollRef.current
+      if (!el) return
+      programmatic.current = Date.now() + 1400
+      if (typeof el.scrollBy === 'function') el.scrollBy({ left: 56, behavior: 'smooth' })
+      window.setTimeout(() => {
+        const day = reported.current
+        if (day) scrollToDay(day, true)
+      }, 550)
+    }, 900)
+    return () => window.clearTimeout(go)
+  }, [scrolling])
   const newIds = useAgendaNewIds()
   const { startHour, endHour } = range
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
@@ -169,20 +336,45 @@ export function AgendaWeekGrid({
   const canSchedule = (day: string, min: number) =>
     !!onScheduleAt && (day > today || (day === today && min + SNAP_MIN > nowMin))
 
-  const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : 'minmax(0, 1fr)')).join(' ')}`
+  const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : scrolling ? 'var(--wgrid-col)' : 'minmax(0, 1fr)')).join(' ')}`
   const showNow = weekDays.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
   const phases = weekPhases(weekDays, today)
 
-  return (
-    <div className="agenda-wgrid-scroll">
+  const bar = (() => {
+    if (!scrolling || !anchor) return null
+    const start = shiftCivil(today, -BAR_BEFORE)
+    const pct = (n: number) => `${(Math.min(BAR_DAYS, Math.max(0, n)) / BAR_DAYS) * 100}%`
+    const at = civilDiff(start, anchor)
+    const months: Array<{ left: string; label: string }> = []
+    for (let i = 0; i < BAR_DAYS; i++) {
+      const d = shiftCivil(start, i)
+      // O nome do mês precisa de espaço até ao fim da barra.
+      if (d.endsWith('-01') && i <= BAR_DAYS - 10) {
+        months.push({ left: pct(i), label: new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)) })
+      }
+    }
+    return { thumbLeft: pct(at), thumbWidth: pct(Math.min(7.4, BAR_DAYS - Math.max(0, at))), todayLeft: pct(BAR_BEFORE + 0.5), months }
+  })()
+
+  const grid = (
+    <div
+      className={`agenda-wgrid-scroll${scrolling ? ' agenda-wgrid-scroll--strip' : ''}`}
+      ref={scrollRef}
+      onScroll={scrolling ? onScroll : undefined}
+      tabIndex={scrolling ? 0 : undefined}
+      role={scrolling ? 'region' : undefined}
+      aria-label={scrolling ? 'Semana: role para os lados para ver outros dias' : undefined}
+    >
       <div className="agenda-wgrid">
         {/* DEC-260: o mesmo que as cores dizem, em palavras (a cor nunca é o único sinal). */}
         <div className="agenda-wgrid-phases" style={{ gridTemplateColumns: template }} aria-hidden>
           <span className="agenda-wgrid-phase agenda-wgrid-phase--gutter" />
           {phases.map((p, i) => (
             <span key={i} className={`agenda-wgrid-phase agenda-wgrid-phase--${p.phase}`} style={{ gridColumn: `span ${p.span}` }}>
-              {p.phase === 'today' ? <span className="agenda-wgrid-phase-dot" /> : null}
-              {PHASE_LABEL[p.phase]}
+              <span className="agenda-wgrid-phase-label">
+                {p.phase === 'today' ? <span className="agenda-wgrid-phase-dot" /> : null}
+                {PHASE_LABEL[p.phase]}
+              </span>
             </span>
           ))}
         </div>
@@ -194,7 +386,7 @@ export function AgendaWeekGrid({
             const isToday = day === today
             if (closed(day)) {
               return (
-                <span key={day} className="agenda-wgrid-head agenda-wgrid-head--closed" aria-label={`${formatLongDate(day, timezone)}, fechado`}>
+                <span key={day} data-wday={day} className="agenda-wgrid-head agenda-wgrid-head--closed" aria-label={`${formatLongDate(day, timezone)}, fechado`}>
                   {label.weekday}
                 </span>
               )
@@ -208,6 +400,7 @@ export function AgendaWeekGrid({
               <button
                 key={day}
                 type="button"
+                data-wday={day}
                 className={`agenda-wgrid-head${isToday ? ' agenda-wgrid-head--today' : ''}${day < today ? ' agenda-wgrid-head--past' : ''}`}
                 aria-label={`${formatLongDate(day, timezone)}${isToday ? ', hoje' : ''}, ${line1}${line2 ? `, ${line2}` : ''}. Abrir o dia`}
                 aria-current={isToday ? 'date' : undefined}
@@ -350,6 +543,53 @@ export function AgendaWeekGrid({
           })}
         </div>
       </div>
+    </div>
+  )
+
+  if (!scrolling) return grid
+
+  return (
+    <div className="agenda-wgrid-strip">
+      <div className="agenda-wgrid-frame">
+        {grid}
+        {edges.left ? (
+          <span className="agenda-wgrid-edge agenda-wgrid-edge--start">
+            <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias antes" onClick={() => onStep?.(-7)}>
+              <ChevronLeft aria-hidden size={16} strokeWidth={2.2} />
+            </button>
+          </span>
+        ) : null}
+        {edges.right ? (
+          <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
+            <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>
+              <ChevronRight aria-hidden size={16} strokeWidth={2.2} />
+            </button>
+          </span>
+        ) : null}
+      </div>
+      {bar ? (
+        <div className="agenda-wgrid-pos">
+          <div className="agenda-wgrid-pos-bar" aria-hidden>
+            <span className="agenda-wgrid-pos-track">
+              <span className="agenda-wgrid-pos-thumb" style={{ left: bar.thumbLeft, width: bar.thumbWidth }} />
+              <span className="agenda-wgrid-pos-today" style={{ left: bar.todayLeft }} />
+            </span>
+            <span className="agenda-wgrid-pos-months">
+              {bar.months.map((m) => (
+                <span key={m.left} style={{ left: m.left }}>
+                  {m.label}
+                </span>
+              ))}
+            </span>
+          </div>
+          {!seen ? (
+            <span className="agenda-wgrid-hint">
+              <MoveHorizontal aria-hidden size={14} strokeWidth={2} />
+              Role para os lados para ver outros dias
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -159,8 +159,9 @@ describe('DEC-260 — a Semana começa hoje', () => {
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="week" />)
     const summary = await screen.findByRole('region', { name: 'Resumo nos próximos 7 dias' })
     expect(api.queryAgenda).toHaveBeenCalledWith('t', { date: '2026-10-28', view: 'week', weekStart: 'date' }, expect.anything())
-    const first = document.querySelector('.agenda-wgrid-head') as HTMLElement
-    expect(first.getAttribute('aria-current')).toBe('date')
+    // DEC-261: a grade traz dias antes e depois; o de hoje é o primeiro à vista.
+    const current = document.querySelector('.agenda-wgrid-head[aria-current="date"]') as HTMLElement
+    expect(current.dataset.wday).toBe('2026-10-28')
     expect(within(summary).getByText('Ocupação nos próximos 7 dias')).toBeTruthy()
     // 60 de 340 + 6 × 480 = 3220 min de expediente que falta.
     expect(within(summary).getByText('2%')).toBeTruthy()
