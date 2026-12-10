@@ -273,7 +273,10 @@ export function processPixPaymentOp(
         clock,
       )
       if (!check.available) {
-        withoutSlotReason = 'slot_occupied'
+        // DEC-256: horário já começado não é «ocupado»; o Pix chegou depois do prazo real.
+        withoutSlotReason = check.reasons.includes('past_slot')
+          ? 'payment_after_expiry'
+          : 'slot_occupied'
       }
     }
 

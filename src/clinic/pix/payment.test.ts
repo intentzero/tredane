@@ -23,6 +23,7 @@ import { insertMessage } from '../inbox/messages'
 import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
 import {
   confirmAppointmentOp,
+  queryAvailabilityOp,
   zonedCivilToUtc,
 } from '../scheduling'
 import { countAppointmentAllocations } from './charges'
@@ -622,7 +623,8 @@ describe('pix payment → atomic confirm (#39)', () => {
     const adapter = new SimulatedPixAdapter({
       clock: { now: () => new Date(clock.nowMs()) },
     })
-    const startsAt = zonedCivilToUtc(TZ, 2024, 1, 8, 9, 0)
+    // 10:00 local: o relógio está às 09:00 e, com sinal, horário a menos de 15 min não se cobra (DEC-256).
+    const startsAt = zonedCivilToUtc(TZ, 2024, 1, 8, 10, 0)
 
     // Duas conversas / duas cobranças para o mesmo slot.
     const contact2 = upsertContact(
@@ -725,5 +727,111 @@ describe('pix payment → atomic confirm (#39)', () => {
     expect(confirmed).toHaveLength(1)
     expect(without).toHaveLength(1)
     expect(countAppointmentAllocations(db, seeded.tenantId)).toBe(2)
+  })
+})
+
+/**
+ * DEC-256: o prazo do sinal acaba antes do horário. O relógio está às 09:00 locais (12:00 UTC),
+ * o prazo configurado é 30 min, a margem é 10 min e a janela mínima é 5 min.
+ */
+describe('prazo do sinal antes do horário (DEC-256)', () => {
+  async function charge(startsAtLocal: [number, number], requestId: string) {
+    const clock = createControllableClock(Date.UTC(2024, 0, 8, 12, 0, 0))
+    const { db } = bootClinicDb({ clock })
+    const seeded = await seed(db, clock)
+    const adapter = new SimulatedPixAdapter({ clock: { now: () => new Date(clock.nowMs()) } })
+    const startsAt = zonedCivilToUtc(TZ, 2024, 1, 8, startsAtLocal[0], startsAtLocal[1])
+    const run = () =>
+      createSignalChargeAndSendOp(
+        db,
+        seeded.caller,
+        {
+          clientRequestId: requestId,
+          conversationId: seeded.conversation.id,
+          contactId: seeded.contact.id,
+          serviceId: seeded.svc.id,
+          professionalId: seeded.pro.id,
+          roomResourceId: seeded.room.id,
+          startsAt,
+          actorClerkUserId: 'user_synth_owner_a',
+        },
+        clock,
+        { adapter },
+      )
+    const chargeMessage = () =>
+      db.get<{ body: string }>(
+        `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND body LIKE '%Prazo para pagar%'`,
+        seeded.tenantId,
+        seeded.conversation.id,
+      )?.body ?? ''
+    return { clock, db, seeded, adapter, startsAt, run, chargeMessage }
+  }
+
+  it('horário às 09:30: o prazo acaba às 09:20 e a mensagem diz a hora', async () => {
+    const t = await charge([9, 30], 'dec256-0930')
+    const created = await t.run()
+    expect(created.charge.expiresAt).toBe(t.startsAt - 10 * 60_000)
+    expect(t.chargeMessage()).toContain('Prazo para pagar: até 09:20')
+  })
+
+  it('horário longe: prazo inteiro de 30 minutos, mesmo que o provedor dê mais', async () => {
+    const t = await charge([14, 0], 'dec256-1400')
+    const created = await t.run()
+    expect(created.charge.expiresAt).toBe(t.clock.nowMs() + 30 * 60_000)
+    expect(t.chargeMessage()).toContain('Prazo para pagar: 30 minutos')
+  })
+
+  it('horário a menos de 15 minutos: a cobrança com sinal é recusada', async () => {
+    for (const [h, m, id] of [[9, 0, 'a'], [9, 10, 'b']] as const) {
+      const t = await charge([h, m], `dec256-soon-${id}`)
+      await expect(t.run()).rejects.toMatchObject({ code: 'signal_slot_too_soon' })
+      expect(countAppointmentAllocations(t.db, t.seeded.tenantId)).toBe(0)
+    }
+  })
+
+  it('a oferta de um serviço com sinal começa 15 minutos à frente', async () => {
+    const t = await charge([9, 30], 'dec256-offer')
+    const avail = queryAvailabilityOp(
+      t.db,
+      t.seeded.caller,
+      { serviceId: t.seeded.svc.id, date: '2024-01-08', professionalId: t.seeded.pro.id },
+      t.clock,
+    )
+    const first = Math.min(...avail.slots.map((s) => s.startsAt))
+    expect(first).toBe(zonedCivilToUtc(TZ, 2024, 1, 8, 9, 15))
+    expect(avail.slots.every((s) => s.startsAt >= t.clock.nowMs() + 15 * 60_000)).toBe(true)
+  })
+
+  it('Pix de cobrança antiga pago depois do início: «depois do prazo», não «horário ocupado»', async () => {
+    const t = await charge([9, 30], 'dec256-legacy')
+    const created = await t.run()
+    // Cobrança anterior à DEC-256: o prazo gravado passava do início do horário.
+    t.db.run(
+      `UPDATE pix_charges SET expires_at = ? WHERE tenant_id = ? AND id = ?`,
+      t.startsAt + 20 * 60_000,
+      t.seeded.tenantId,
+      created.charge.id,
+    )
+    t.clock.advance(35 * 60_000)
+    const paid = await t.adapter.simulatePayment(created.charge.providerChargeId!)
+    if (!paid.ok) throw new Error('simulatePayment')
+    const evt = await t.adapter.validateWebhookEvent(paid.value.envelope)
+    if (!evt.ok) throw new Error('validateWebhookEvent')
+    const result = processPixPaymentOp(
+      t.db,
+      t.seeded.caller,
+      {
+        eventId: evt.value.eventId,
+        eventType: 'charge.paid',
+        providerChargeId: evt.value.providerChargeId,
+        accountId: evt.value.accountId,
+        amountCents: evt.value.amountCents,
+        occurredAt: evt.value.occurredAt,
+      },
+      t.clock,
+    )
+    expect(result.resolution).not.toBe('appointment_confirmed')
+    expect(result.reason).toBe('payment_after_expiry')
+    expect(countAppointmentAllocations(t.db, t.seeded.tenantId)).toBe(0)
   })
 })
