@@ -18,6 +18,7 @@ import { ClientesArea } from './screens/clientes/ClientesArea'
 import { AvisosScreen } from './screens/AvisosScreen'
 import { InicioScreen } from './screens/inicio/InicioScreen'
 import { PanelShell } from './shell/PanelShell'
+import { KeptAreas, type ShellAreaRoute } from './shell/KeptAreas'
 import { SupportView } from './support/SupportView'
 import { ErrorState, LoadingState } from './states/StatusScreens'
 import { AppLoading } from './ui/AuthAtmosphere'
@@ -46,7 +47,8 @@ function usePanelPath(): PanelRoute | null {
 function PanelRouter() {
   const route = usePanelPath()
   const { signedIn, status, authResolved, api } = useAuthSession()
-  const { selectTenant, active } = useTenant()
+  const { selectTenant, active, generation } = useTenant()
+  const role = active.phase === 'ready' ? active.context.role : ''
   // Clerk que não responde (sem rede, script bloqueado) não pode deixar a tela em «Abrindo…» para sempre.
   const [authSlow, setAuthSlow] = useState(false)
   useEffect(() => {
@@ -191,43 +193,60 @@ function PanelRouter() {
           : null
       }
     >
-      {route.area === 'inicio' ? (
-        <InicioScreen tenantId={route.tenantId} />
-      ) : route.area === 'clinica' ? (
-        <ClinicArea
-          tenantId={route.tenantId}
-          section={route.section}
-          entityId={route.entityId}
-        />
-      ) : route.area === 'conversas' ? (
+      <KeptAreas
+        route={route}
+        scope={`${route.tenantId}:${generation}:${role}`}
+        allowed={(area) =>
+          role === 'professional' ? area === 'agenda' : area !== 'clinica' || role === 'owner'
+        }
+        render={renderArea}
+      />
+    </PanelShell>
+  )
+}
+
+/** Uma área do painel com a última rota que ela teve (ver `KeptAreas`). */
+function renderArea(route: ShellAreaRoute) {
+  switch (route.area) {
+    case 'inicio':
+      return <InicioScreen tenantId={route.tenantId} />
+    case 'clinica':
+      return (
+        <ClinicArea tenantId={route.tenantId} section={route.section} entityId={route.entityId} />
+      )
+    case 'conversas':
+      return (
         <ConversasArea
           tenantId={route.tenantId}
           section={route.section}
           conversationId={route.conversationId}
           contactId={route.contactId}
         />
-      ) : route.area === 'acompanhamento' ? (
+      )
+    case 'acompanhamento':
+      return (
         <AcompanhamentoArea
           tenantId={route.tenantId}
           section={route.section}
           opportunityId={route.opportunityId}
         />
-      ) : route.area === 'clientes' ? (
-        <ClientesArea
-          tenantId={route.tenantId}
-          section={route.section}
-          contactId={route.contactId}
-        />
-      ) : (
+      )
+    case 'clientes':
+      return (
+        <ClientesArea tenantId={route.tenantId} section={route.section} contactId={route.contactId} />
+      )
+    case 'agenda':
+      return (
         <AgendaArea
           tenantId={route.tenantId}
           section={route.section}
           appointmentId={route.appointmentId}
           focusDate={route.date}
         />
-      )}
-    </PanelShell>
-  )
+      )
+    case 'avisos':
+      return null
+  }
 }
 
 /**

@@ -72,6 +72,8 @@
 
 **Confirmado** ([`overview.md`](overview.md), ADR-0015): o evento sai depois do commit no SQLite, só para sessões autorizadas daquele tenant. Ao ligar ou religar, o painel relê a API. O WebSocket não é fonte de verdade.
 
+**Proposto** (troca de área sem recarregar, 09/12/2026): cada área visitada fica montada e escondida em `<Activity>` (`src/client/panel/shell/KeptAreas.tsx`). Escondida, os efeitos param, e com eles o WebSocket e os relógios dessa área. Ao voltar, a tela relê a API por cima do que já mostra, sem esqueleto. As áreas guardadas caem ao mudar a clínica, a geração ou o papel (DEC-017). Quem escreve uma tela não volta ao estado «a carregar» no efeito de montagem se as dependências não mudaram.
+
 **Confirmado** (DEC-026): revogar um membership corta API e WebSocket desse tenant, incluindo ligações hibernadas, sem encerrar a sessão Clerk nem os outros memberships. **Em aberto** (ADR-0012): o protocolo que prova essa revogação entre D1 e DO. Não o substituas por cache com TTL.
 
 ## Conversa
