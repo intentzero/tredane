@@ -9793,7 +9793,7 @@ button.panel-auth-inline-link {
 .agenda-month {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .agenda-month-head {
@@ -9801,12 +9801,19 @@ button.panel-auth-inline-link {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  padding-inline-start: var(--space-1);
+}
+
+.agenda-month-nav {
+  display: flex;
+  gap: var(--space-1);
 }
 
 .agenda-month-title {
   display: block;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
@@ -9814,40 +9821,65 @@ button.panel-auth-inline-link {
   text-transform: uppercase;
 }
 
+.agenda-month-year {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
 .agenda-month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  row-gap: 2px;
+  justify-items: center;
   text-align: center;
 }
 
 .agenda-month-dow {
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
-  color: var(--color-text-secondary);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Cada dia é um círculo de 40 px; o ponto de marcação fica dentro dele, por baixo do número. */
+.agenda-month-day,
+.agenda-month-out {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(40px, 100%);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .agenda-month-day {
-  position: relative;
-  min-height: 36px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
+  font-family: inherit;
   cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
-/* Ponto de dia com marcação: 6 px, 4 px abaixo do número. O mesmo para 1 ou várias.
-   No dia selecionado fica branco — primary.base sobre primary.fill fica abaixo de 3:1. */
+.agenda-month-out {
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+/* Ponto de dia com marcação: o mesmo para 1 ou várias. No dia selecionado fica branco —
+   primary.base sobre primary.fill fica abaixo de 3:1. */
 .agenda-month-dot {
   position: absolute;
   left: 50%;
-  top: calc(50% + 0.5em + var(--space-1));
-  width: 6px;
-  height: 6px;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
   transform: translateX(-50%);
   border-radius: var(--radius-pill);
   background: var(--color-primary-base);
@@ -9864,13 +9896,14 @@ button.panel-auth-inline-link {
 
 .agenda-month-day[aria-current='date'] {
   font-weight: var(--font-weight-semibold);
-  box-shadow: inset 0 0 0 var(--size-border-width) var(--color-primary-base);
+  box-shadow: inset 0 0 0 1.5px var(--color-primary-base);
 }
 
 .agenda-month-day[aria-pressed='true'] {
   background: var(--color-primary-fill);
   color: var(--color-primary-on-fill);
   font-weight: var(--font-weight-semibold);
+  box-shadow: none;
 }
 
 .agenda-month-day:focus-visible {
@@ -9878,21 +9911,118 @@ button.panel-auth-inline-link {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-.agenda-context-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+@media (prefers-reduced-motion: reduce) {
+  .agenda-month-day {
+    transition: none;
+  }
 }
 
-.agenda-context-initials {
+/* Título de secção da coluna: rótulo em caixa alta (DEC-238). */
+.agenda-context-label {
+  margin: 0;
+  padding-inline: var(--space-1);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Filtros por profissional e por sala: uma linha por item, com a contagem do dia à direita
+   e um visto quando o filtro está ligado. */
+.agenda-filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agenda-filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.agenda-filter-row:hover {
+  background: var(--color-surface-sunken);
+}
+
+.agenda-filter-row[aria-pressed='true'] {
+  background: var(--color-primary-tint);
+}
+
+.agenda-filter-row:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-ink);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.agenda-filter-row .agenda-room-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+}
+
+.agenda-filter-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--agenda-tone-tint, var(--color-primary-tint));
+  color: var(--agenda-tone-ink, var(--color-primary-ink));
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   font-weight: var(--font-weight-semibold);
+}
+
+.agenda-filter-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agenda-filter-count {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.agenda-filter-check {
+  flex: none;
   color: var(--color-primary-ink);
+  visibility: hidden;
+}
+
+.agenda-filter-row[aria-pressed='true'] .agenda-filter-check {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-filter-row {
+    transition: none;
+  }
 }
 
 .agenda-context-clear {
   align-self: flex-start;
+  margin-inline-start: var(--space-1);
   border: 0;
   background: transparent;
   padding: 0;
@@ -9948,6 +10078,12 @@ button.panel-auth-inline-link {
     background: var(--color-surface-card);
     border: var(--size-border-width) solid var(--color-line-border);
     border-radius: var(--radius-lg);
+  }
+
+  /* O mês fica separado do resto da coluna por uma linha. */
+  .agenda-context > .agenda-month {
+    padding-bottom: var(--space-4);
+    border-bottom: var(--size-border-width) solid var(--color-line-divider);
   }
 
   .agenda-context-add {
