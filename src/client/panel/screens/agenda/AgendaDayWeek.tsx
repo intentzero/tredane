@@ -241,6 +241,16 @@ export function AgendaDayWeek({
     }
   }, [api, tenantId, generation])
 
+  // DEC-260: entrar na Semana começa sempre hoje; ‹ e › andam 7 dias a partir daí.
+  const prevView = useRef(view)
+  useEffect(() => {
+    if (prevView.current === view) return
+    prevView.current = view
+    if (view === 'week' && !isCivilDateParam(focusDate)) {
+      setDate(upcomingCivilDates(data?.timezone ?? DEFAULT_TZ, Date.now(), 1)[0]!)
+    }
+  }, [view, focusDate, data?.timezone])
+
   // Deep link: query `date=` e/ou compromisso noutro dia ≠ hoje.
   useEffect(() => {
     if (isCivilDateParam(focusDate)) {
@@ -281,7 +291,8 @@ export function AgendaDayWeek({
     try {
       const res = await api.queryAgenda(
         tenantId,
-        { date, view: 'week' },
+        // DEC-260: a Semana começa no dia escolhido; o Dia mantém a faixa de segunda a domingo.
+        { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
         { generation, expectGeneration: () => generation },
       )
       setData(res)
@@ -293,7 +304,7 @@ export function AgendaDayWeek({
     } finally {
       setLoading(false)
     }
-  }, [api, tenantId, generation, date])
+  }, [api, tenantId, generation, date, view])
 
   const monthReq = useRef(0)
   const loadMonth = useCallback(async () => {
@@ -512,7 +523,7 @@ export function AgendaDayWeek({
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
   // cabeçalho do shell; no celular, uma linha (data + Dia/Semana) e a faixa
   // de dias com setas de semana.
-  const onToday = view === 'day' ? date === today : weekDays.includes(today)
+  const onToday = view === 'day' ? date === today : weekDays[0] === today
   const offToday = !onToday
   const headTitle =
     view === 'week' ? subtitle : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
@@ -561,14 +572,14 @@ export function AgendaDayWeek({
             <div className="agenda-bar-nav" role="group" aria-label="Navegação de data">
               <Button
                 className="agenda-bar-btn"
-                aria-label={view === 'week' ? 'Semana anterior' : 'Dia anterior'}
+                aria-label={view === 'week' ? '7 dias antes' : 'Dia anterior'}
                 onPress={() => setDate((d) => shiftCivil(d, -step))}
               >
                 <ChevronLeft aria-hidden size={18} strokeWidth={2} />
               </Button>
               <Button
                 className="agenda-bar-btn"
-                aria-label={view === 'week' ? 'Próxima semana' : 'Próximo dia'}
+                aria-label={view === 'week' ? '7 dias depois' : 'Próximo dia'}
                 onPress={() => setDate((d) => shiftCivil(d, step))}
               >
                 <ChevronRight aria-hidden size={18} strokeWidth={2} />
@@ -784,6 +795,9 @@ export function AgendaDayWeek({
           <>
             <AgendaWeekSummary
               weekDays={weekDays}
+              today={today}
+              timezone={timezone}
+              now={now}
               byDay={weekItems}
               availability={data?.availability}
               selected={selected}

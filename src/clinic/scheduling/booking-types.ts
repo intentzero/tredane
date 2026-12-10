@@ -136,6 +136,11 @@ export type AgendaViewInput = {
   /** Data civil âncora YYYY-MM-DD no fuso da clínica. */
   date: string
   view: 'day' | 'week' | 'month'
+  /**
+   * Só com `view: 'week'`. `monday` (padrão): segunda a domingo da semana de `date` (DEC-040).
+   * `date`: sete dias a contar de `date` — a Semana do painel começa no dia escolhido (DEC-260).
+   */
+  weekStart?: 'monday' | 'date'
   professionalId?: string | null
   roomResourceId?: string | null
   /** Incluir cancelados (default false). */
@@ -158,6 +163,10 @@ export type AgendaDayAvailability = {
   openMinutes: number
   /** Minutos do expediente tomados por compromissos ou bloqueios. */
   busyMinutes: number
+  /** DEC-260: expediente do dia que ainda não passou (minutos, a contar de agora). */
+  openMinutesAhead: number
+  /** DEC-260: desse expediente que falta, minutos tomados por compromissos ou bloqueios. */
+  busyMinutesAhead: number
   /** Expediente aberto (UTC ms), já unido. */
   windows: Array<{ startsAt: number; endsAt: number }>
   /** Blocos livres daqui para a frente, mínimo uma grade (15 min). */

@@ -16628,7 +16628,54 @@ button.panel-auth-inline-link {
 
 .agenda-wgrid {
   --agenda-gutter: 56px;
+  /* DEC-260: passado em cinza neutro liso; a hachura (fora do expediente) também neutra, só no que vem. */
+  --agenda-past-bg: color-mix(in srgb, var(--color-text-secondary) 7%, var(--color-surface-card));
+  --agenda-off-stripe: color-mix(in srgb, var(--color-text-secondary) 12%, var(--color-surface-card));
   min-width: 820px;
+}
+
+/* DEC-260: faixa «Já passou · Hoje · Próximos dias» por cima das colunas. */
+.agenda-wgrid-phases {
+  display: grid;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.agenda-wgrid-phase {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.agenda-wgrid-phase--gutter,
+.agenda-wgrid-phase--past {
+  background: var(--agenda-past-bg);
+  color: var(--color-text-secondary);
+}
+
+.agenda-wgrid-phase--today {
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.agenda-wgrid-phase-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-fill);
+}
+
+.agenda-wgrid-phase--future {
+  color: var(--color-primary-ink);
+  border-bottom: var(--size-border-width) solid var(--color-line-border);
 }
 
 .agenda-wgrid-heads,
@@ -16658,11 +16705,20 @@ button.panel-auth-inline-link {
 }
 
 .panel-root .agenda-wgrid-head--today {
-  background: color-mix(in srgb, var(--color-primary-base) 6%, transparent);
+  background: var(--color-primary-tint);
+  box-shadow:
+    inset 2px 0 0 var(--color-primary-base),
+    inset -2px 0 0 var(--color-primary-base);
 }
 
-.agenda-wgrid-head--past {
-  opacity: 0.75;
+/* O passado não se esbate: fundo próprio e texto secundário, que mantém o contraste. */
+.panel-root .agenda-wgrid-head--past {
+  background: var(--agenda-past-bg);
+  color: var(--color-text-secondary);
+}
+
+.agenda-wgrid-head--past .agenda-wgrid-head-n {
+  font-weight: var(--font-weight-regular);
 }
 
 .agenda-wgrid-head--closed {
@@ -16774,7 +16830,32 @@ button.panel-auth-inline-link {
 }
 
 .agenda-wgrid-col--today {
-  background: color-mix(in srgb, var(--color-primary-base) 5%, transparent);
+  background: var(--color-surface-card);
+}
+
+/* O contorno de hoje fica por cima da hachura e do que passou, mas não recebe cliques. */
+.agenda-wgrid-col--today::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px solid var(--color-primary-base);
+  border-top: 0;
+  pointer-events: none;
+}
+
+.agenda-wgrid-col--past {
+  background: var(--agenda-past-bg);
+}
+
+/* Hoje, a parte do dia que já passou tem o fundo do passado, até à linha de «agora». */
+.agenda-wgrid-elapsed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--agenda-past-bg);
+  pointer-events: none;
 }
 
 .agenda-wgrid-col--closed {
@@ -16783,7 +16864,7 @@ button.panel-auth-inline-link {
   justify-content: center;
   background: repeating-linear-gradient(
     135deg,
-    var(--color-surface-sunken) 0 6px,
+    var(--agenda-off-stripe) 0 6px,
     var(--color-surface-card) 6px 12px
   );
 }
@@ -16809,7 +16890,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-secondary);
   background: repeating-linear-gradient(
     135deg,
-    var(--color-surface-sunken) 0 6px,
+    var(--agenda-off-stripe) 0 6px,
     var(--color-surface-card) 6px 12px
   );
 }
@@ -16875,7 +16956,8 @@ button.panel-auth-inline-link {
   cursor: pointer;
 }
 
-.panel-root .agenda-wblock--past {
+.panel-root .agenda-wblock--past > :not(.agenda-wblock-tag) {
+  /* DEC-260: o horário passado esbate-se, mas «Chegou» / «Não veio» mantêm o contraste. */
   opacity: 0.6;
 }
 
@@ -18167,6 +18249,16 @@ button.panel-auth-inline-link {
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
+}
+
+.agenda-wsum-detail {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.agenda-wsum-tile--warn .agenda-wsum-detail {
+  color: var(--color-warning-ink);
 }
 
 .agenda-wsum-track {

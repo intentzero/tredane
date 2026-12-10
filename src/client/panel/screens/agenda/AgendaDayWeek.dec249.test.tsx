@@ -126,7 +126,7 @@ describe('DEC-249 — de quem é a cor', () => {
         ],
       },
     ]
-    expect(weekOccupancy(availability, ['d1', 'd2'], [])).toBe(50)
+    expect(weekOccupancy(availability, ['d1', 'd2'], [])?.percent).toBe(50)
     expect(weekOccupancy(availability, ['d2'], [])).toBeNull()
   })
 })
@@ -182,7 +182,7 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
 describe('DEC-249 — resumo da semana', () => {
   it('mostra marcações, ocupação e «Precisa de você» por cima da grade', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
-    const sum = await screen.findByRole('region', { name: 'Resumo da semana' })
+    const sum = await screen.findByRole('region', { name: /^Resumo/ })
     await within(sum).findByText('3')
     expect(within(sum).getByText('19%')).toBeTruthy()
     expect(within(sum).getByText('Tudo em dia')).toBeTruthy()

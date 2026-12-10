@@ -96,7 +96,7 @@ export function queryAgendaViewOp(
     rangeEndsAt = bounds.dayEndsAt
     civilDates = [input.date]
   } else if (input.view === 'week') {
-    const weekStart = weekStartCivil(timezone, input.date)
+    const weekStart = input.weekStart === 'date' ? input.date : weekStartCivil(timezone, input.date)
     const weekEnd = addCivilDays(weekStart, 7)
     rangeStartsAt = clinicDayBounds(timezone, weekStart).dayStartsAt
     rangeEndsAt = clinicDayBounds(timezone, weekEnd).dayStartsAt

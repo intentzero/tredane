@@ -185,3 +185,48 @@ describe('Agenda — expediente, livres e bloqueios', () => {
     }
   })
 })
+
+describe('DEC-260 — semana a partir do dia escolhido e expediente que falta', () => {
+  it('weekStart=date devolve sete dias a contar da data; sem ele, segunda a domingo', () => {
+    const s = seed(mon(7))
+    try {
+      const rolling = queryAgendaViewOp(s.db, s.caller, { date: '2026-11-11', view: 'week', weekStart: 'date' }, s.clock)
+      const gi = rolling.availability.find((p) => p.professionalId === s.pro.id)!
+      expect(gi.days.map((d) => d.date)).toEqual([
+        '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17',
+      ])
+      expect(rolling.rangeStartsAt).toBe(zonedCivilToUtc(TZ, 2026, 11, 11, 0, 0))
+      const monday = queryAgendaViewOp(s.db, s.caller, { date: '2026-11-11', view: 'week' }, s.clock)
+      expect(monday.availability[0]!.days[0]!.date).toBe('2026-11-09')
+    } finally {
+      s.close()
+    }
+  })
+
+  it('ocupação daqui para a frente: só o expediente e o ocupado depois de agora', () => {
+    const s = seed(mon(7))
+    try {
+      for (const [id, h] of [['a-past', 9], ['a-next', 14]] as const) {
+        confirmAppointmentOp(
+          s.db,
+          s.caller,
+          { clientRequestId: id, serviceId: s.svc.id, professionalId: s.pro.id, startsAt: mon(h), actorClerkUserId: 'user_synth_owner_a' },
+          s.clock,
+        )
+      }
+      s.clock.set(mon(11, 30))
+      const day = s.agenda('day').availability.find((p) => p.professionalId === s.pro.id)!.days[0]!
+      expect(day.openMinutes).toBe(480)
+      expect(day.busyMinutes).toBe(120)
+      // 11:30–17:00 = 330 min; só o das 14h conta.
+      expect(day.openMinutesAhead).toBe(330)
+      expect(day.busyMinutesAhead).toBe(60)
+      s.clock.set(mon(18))
+      const after = s.agenda('day').availability.find((p) => p.professionalId === s.pro.id)!.days[0]!
+      expect(after.openMinutesAhead).toBe(0)
+      expect(after.busyMinutesAhead).toBe(0)
+    } finally {
+      s.close()
+    }
+  })
+})

@@ -43,6 +43,21 @@ function hhmm(min: number): string {
 
 type Band = { top: number; height: number; label: string }
 
+type Phase = 'past' | 'today' | 'future'
+const PHASE_LABEL: Record<Phase, string> = { past: 'Já passou', today: 'Hoje', future: 'Próximos dias' }
+
+/** DEC-260: dias seguidos com a mesma fase (passou, hoje, a seguir) para a faixa por cima das colunas. */
+export function weekPhases(weekDays: readonly string[], today: string): Array<{ phase: Phase; span: number }> {
+  const out: Array<{ phase: Phase; span: number }> = []
+  for (const day of weekDays) {
+    const phase: Phase = day < today ? 'past' : day === today ? 'today' : 'future'
+    const last = out[out.length - 1]
+    if (last && last.phase === phase) last.span += 1
+    else out.push({ phase, span: 1 })
+  }
+  return out
+}
+
 /**
  * DEC-250 — semana em grade (tablet e desktop; revê `desktop/AgendaSemana`): uma coluna por dia,
  * blocos na cor da profissional, cabeçalho do dia com marcações, tempo livre e ocupação,
@@ -77,8 +92,22 @@ export function AgendaWeekGrid({
 
   const closed = (day: string) => (byDay.get(day)?.length ?? 0) === 0 && isClosedDay(availability, day, selected) === true
 
-  /** Hachura do dia: fora do expediente de todas as escolhidas e bloqueios da clínica. */
+  /**
+   * Hachura do dia: fora do expediente de todas as escolhidas e bloqueios da clínica.
+   * DEC-260: só do que ainda vem — o passado fica liso e, hoje, a hachura começa em «agora».
+   */
   const bandsOf = (day: string): Band[] => {
+    if (day < today) return []
+    const from = day === today ? px(clamp(nowMin)) : 0
+    return rawBandsOf(day)
+      .map((b) => {
+        const top = Math.max(b.top, from)
+        return { ...b, top, height: b.top + b.height - top }
+      })
+      .filter((b) => b.height > 0)
+  }
+
+  const rawBandsOf = (day: string): Band[] => {
     const days = pros.map((p) => p.days.find((d) => d.date === day)).filter((d) => d != null)
     if (days.length === 0) return []
     const open = days
@@ -142,10 +171,21 @@ export function AgendaWeekGrid({
 
   const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : 'minmax(0, 1fr)')).join(' ')}`
   const showNow = weekDays.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
+  const phases = weekPhases(weekDays, today)
 
   return (
     <div className="agenda-wgrid-scroll">
       <div className="agenda-wgrid">
+        {/* DEC-260: o mesmo que as cores dizem, em palavras (a cor nunca é o único sinal). */}
+        <div className="agenda-wgrid-phases" style={{ gridTemplateColumns: template }} aria-hidden>
+          <span className="agenda-wgrid-phase agenda-wgrid-phase--gutter" />
+          {phases.map((p, i) => (
+            <span key={i} className={`agenda-wgrid-phase agenda-wgrid-phase--${p.phase}`} style={{ gridColumn: `span ${p.span}` }}>
+              {p.phase === 'today' ? <span className="agenda-wgrid-phase-dot" /> : null}
+              {PHASE_LABEL[p.phase]}
+            </span>
+          ))}
+        </div>
         <div className="agenda-wgrid-heads" style={{ gridTemplateColumns: template }}>
           <span />
           {weekDays.map((day) => {
@@ -228,7 +268,7 @@ export function AgendaWeekGrid({
                 key={day}
                 role="list"
                 aria-label={`Horários de ${formatLongDate(day, timezone)}`}
-                className={`agenda-wgrid-col${day === today ? ' agenda-wgrid-col--today' : ''}`}
+                className={`agenda-wgrid-col${day === today ? ' agenda-wgrid-col--today' : ''}${day < today ? ' agenda-wgrid-col--past' : ''}`}
                 onMouseMove={(e) => {
                   if (e.target !== e.currentTarget) return setGhost(null)
                   const min = minAt(e)
@@ -241,6 +281,9 @@ export function AgendaWeekGrid({
                   if (canSchedule(day, min)) onScheduleAt?.(day, hhmm(min))
                 }}
               >
+                {day === today && nowMin > startHour * 60 ? (
+                  <span className="agenda-wgrid-elapsed" style={{ height: px(clamp(nowMin)) }} aria-hidden />
+                ) : null}
                 {bandsOf(day).map((b, k) => (
                   <span key={k} className="agenda-wgrid-band" style={{ top: b.top, height: b.height }}>
                     {b.height >= 24 ? b.label : ''}
