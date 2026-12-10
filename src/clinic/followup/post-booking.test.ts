@@ -199,6 +199,61 @@ describe('DEC-086 post-booking follow-up', () => {
     }
   })
 
+  it('DEC-114: stop_requested_at impede o follow-up pós-agendamento', () => {
+    const clock = createControllableClock(Date.UTC(2026, 10, 20, 18, 0))
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      connectWa(db, clock)
+      seedSyntheticWhatsappTemplates(db, 'clinic-demo-a', clock)
+      const caller = workerCaller('clinic-demo-a', 'user_synth_attendant_a')
+      const ingested = ingestContactMessage(
+        db,
+        caller,
+        { providerEventKey: 'wa:fu:stop:1', waId: '5511987001999', body: 'oi' },
+        clock,
+      )
+      const conversationId = ingested.conversation!.id
+      const contactId = ingested.contact!.id
+      db.run(
+        `UPDATE conversations SET stop_requested_at = ? WHERE tenant_id = ? AND id = ?`,
+        clock.nowMs(),
+        'clinic-demo-a',
+        conversationId,
+      )
+      const startsAt = clock.nowMs() + 3 * 24 * 60 * 60_000
+      db.run(
+        `INSERT INTO appointments (
+           id, tenant_id, service_id, professional_id, starts_at, ends_at, status,
+           created_at, contact_id, conversation_id, confirmed_by
+         ) VALUES (?, ?, 'svc_fake', 'pro_fake', ?, ?, 'confirmed', ?, ?, ?, ?)`,
+        'apt_fu_stop',
+        'clinic-demo-a',
+        startsAt,
+        startsAt + 40 * 60_000,
+        clock.nowMs(),
+        contactId,
+        conversationId,
+        'user_synth_attendant_a',
+      )
+      const sent = sendPostBookingFollowupOp(
+        db,
+        caller,
+        { conversationId, appointmentId: 'apt_fu_stop' },
+        clock,
+      )
+      expect(sent.status).toBe('skipped_stop_requested')
+      expect(
+        db.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND direction = 'outbound' AND body = ?`,
+          conversationId,
+          POST_BOOKING_BODY,
+        )?.n,
+      ).toBe(0)
+    } finally {
+      close()
+    }
+  })
+
   it('Terminar pós-cancelamento (Em atendimento, sem horário) vai a Perdido', () => {
     // Staging: cancelou → DEC-092 Em atendimento «Sem horário marcado» →
     // «Posso ajudar…?» → Terminar enviava adeus mas o cartão ficava aberto.

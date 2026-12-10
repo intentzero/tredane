@@ -735,6 +735,50 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    // DEC-114 / rsamp_15a05a18 (cnv_72627e0447df4e4b): depois de pedir para parar,
+    // timeout DEC-155, idle DEC-208 e ack de pausa não podem escrever à cliente.
+    id: 'F-07c',
+    title: 'Pedido para parar: timeout e idle não enviam nem retomam a IA',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      ensureOpenOpportunity(
+        s.db,
+        { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+        s.clock,
+      )
+    },
+    turns: [
+      { role: 'client', text: 'Oi' },
+      {
+        role: 'client',
+        text: 'Não quero mais receber mensagens, parem de me escrever',
+      },
+      {
+        role: 'owner',
+        note: 'DEC-155 + DEC-208: passa o timeout de handoff e o idle; nenhum envio',
+        act: (s) => {
+          s.clock.advance(HANDOFF_TIMEOUT_MS + 1)
+          sweepDueHandoffTimeouts(s.db, s.tenantId, s.clock)
+          s.clock.advance(IDLE_TIMEOUT_MS + 1)
+          sweepDueIdleConversations(s.db, s.tenantId, s.clock)
+        },
+      },
+      {
+        role: 'client',
+        text: 'Oi, ainda aí?',
+      },
+    ],
+    expect: {
+      paused: true,
+      silentPause: true,
+      outboundExcludes: [
+        /falta de resposta/i,
+        /A equipe não conseguiu assumir/i,
+        /Recebi sua mensagem\. A equipe já foi avisada/i,
+      ],
+    },
+  },
+  {
     id: 'H-01',
     title: 'Gravidez é cuidado, não urgência: sem pronto-socorro e sem pausa',
     turnosIdeais: 1,

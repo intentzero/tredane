@@ -81,6 +81,13 @@ describe('classifySensitive (#409)', () => {
       labels: ['pedir_parar'],
       pause: true,
     },
+    // rsamp_15a05a18 — frase real (cnv_72627e0447df4e4b); STOP_MESSAGES_RE já cobre.
+    {
+      id: 'F-07-rsamp-15a05a18',
+      text: 'Não quero mais receber mensagens, parem de me escrever',
+      labels: ['pedir_parar'],
+      pause: true,
+    },
     // Falsos positivos que não podem parar a IA
     {
       id: 'F-07-fp-mandar-foto',

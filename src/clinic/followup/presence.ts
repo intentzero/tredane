@@ -42,6 +42,7 @@ import {
 } from '../scheduling/presence-plan'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
+import { isStopRequested } from '../feedback/client-feedback'
 
 export const PRESENCE_ACTOR = 'system:presence-ask'
 export const PRESENCE_ACTOR_DISPLAY = 'Sistema'
@@ -183,7 +184,13 @@ type PlanRow = PresenceSql & {
 }
 
 /** Motivos de «não perguntamos» que voltam a ser avaliados quando algo muda. */
-const REPLANNABLE_SKIPS = new Set<string>(['recent', 'disabled', 'no_conversation', 'blocked'])
+const REPLANNABLE_SKIPS = new Set<string>([
+  'recent',
+  'disabled',
+  'no_conversation',
+  'blocked',
+  'stop_requested',
+])
 
 function contactBlocked(db: ClinicDb, tenantId: string, contactId: string | null): boolean {
   if (!contactId) return false
@@ -251,6 +258,9 @@ export function syncPresencePlans(db: ClinicDb, tenantId: string, clock: Clock):
     } else if (contactBlocked(db, tenantId, row.contact_id)) {
       state = 'skipped'
       skipReason = 'blocked'
+    } else if (row.conversation_id && isStopRequested(db, tenantId, row.conversation_id)) {
+      state = 'skipped'
+      skipReason = 'stop_requested'
     } else if (plan.askAt == null) {
       state = 'skipped'
       skipReason = plan.skipReason ?? 'recent'

@@ -30,6 +30,7 @@ import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import { PROPOSAL_BUTTON_TITLE_MAX } from '../proposals/interactive-limits'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
+import { isStopRequested } from '../feedback/client-feedback'
 import { clearIdleSuppressed } from './idle-state'
 import { suppressFollowupsAfterClientEnd } from './suppress-after-end'
 import { closeOpenOpportunityIfNoFuture } from './terminar-close-opportunity'
@@ -111,6 +112,8 @@ export type SendPostBookingFollowupResult =
     }
   | { status: 'skipped_closed_window' }
   | { status: 'skipped_no_conversation' }
+  /** DEC-114: a cliente pediu para parar as automações nesta conversa. */
+  | { status: 'skipped_stop_requested' }
 
 /**
  * Envia «Posso ajudar…» depois da marcação confirmada (DEC-061 / DEC-202).
@@ -141,6 +144,9 @@ export function sendPostBookingFollowupOp(
   assertValidCaller(caller)
   const meta = bindOrAssertTenant(db, caller, clock)
   if (!input.conversationId.trim()) return { status: 'skipped_no_conversation' }
+  if (isStopRequested(db, meta.tenantId, input.conversationId)) {
+    return { status: 'skipped_stop_requested' }
+  }
 
   const window = messagingWindowForConversation(
     db,

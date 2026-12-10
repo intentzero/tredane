@@ -9,6 +9,7 @@ import type { Clock } from '../../db/clock'
 import { readAiReplyPause, resumeAiReply } from '../ai/human-handoff'
 import { clearBookingFrame } from '../ai/schedule-session'
 import { writeOperationalAudit } from '../audit'
+import { isStopRequested } from '../feedback/client-feedback'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { closeAttendance } from '../inbox/close-attendance'
@@ -30,6 +31,7 @@ import {
   lastUsefulMessageAt,
   rescheduleConversationIdle,
   setConversationIdle,
+  setIdleSuppressed,
 } from './idle-state'
 import { ensureClinicSettings } from '../config/settings'
 import { FOLLOWUP_ACTOR, FOLLOWUP_ACTOR_DISPLAY } from './post-booking'
@@ -324,6 +326,11 @@ function settleIdle(
     clientRequestId: string
     /** Corpo fixo do adeus (fecho automático); omisso = `pickTerminarFarewell`. */
     farewellBody?: string
+    /**
+     * DEC-114: pedido para parar — limpa idle/suppress sem retomar a IA
+     * (`suppressFollowupsAfterClientEnd` chama `resumeAiReply`).
+     */
+    resumeAi?: boolean
   },
 ): { closedOpportunityId: string | null; outbox: OutboxRow[] } {
   const outbox: OutboxRow[] = []
@@ -343,8 +350,15 @@ function settleIdle(
   )
   outbox.push(...closed.outbox)
   const closedOpportunityId = closed.closedOpportunityId
-  // Suppress antes do adeus: outbound do farewell não rearma idle (Paulo 14/11).
-  outbox.push(...suppressFollowupsAfterClientEnd(db, tenantId, conversationId, clock))
+  const resumeAi = input.resumeAi !== false
+  if (resumeAi) {
+    // Suppress antes do adeus: outbound do farewell não rearma idle (Paulo 14/11).
+    outbox.push(...suppressFollowupsAfterClientEnd(db, tenantId, conversationId, clock))
+  } else {
+    const now = clock.nowMs()
+    setIdleSuppressed(db, tenantId, conversationId, now)
+    clearConversationIdle(db, tenantId, conversationId, now)
+  }
   if (input.thanks) {
     const timezone = ensureClinicSettings(db, tenantId, clock).timezone
     const thanks = sendOutboundMessageOp(
@@ -375,11 +389,14 @@ function closeIdleConversation(
   clock: Clock,
 ): { closedOpportunityId: string | null; outbox: OutboxRow[] } {
   const meta = bindOrAssertTenant(db, caller, clock)
+  // DEC-114: pedido para parar — fecha por dentro sem mensagem e sem retomar a IA.
+  const stopped = isStopRequested(db, meta.tenantId, conversationId)
   // DEC-087: mesmo destino do Terminar — sempre agradece (mesmo com horário futuro;
   // a etapa só permanece Agendado nesses casos). `thanks: !future` omitia o adeus
   // no fecho automático e parecia que o segundo prazo nunca corria (staging Paulo).
   const settled = settleIdle(db, caller, meta.tenantId, conversationId, clock, {
-    thanks: true,
+    thanks: !stopped,
+    resumeAi: !stopped,
     note: 'Idle: sem resposta (fecho automático)',
     clientRequestId: `followup.idle.close:${conversationId}:${clock.nowMs()}`,
     farewellBody: IDLE_AUTO_CLOSE_BODY,
@@ -388,7 +405,7 @@ function closeIdleConversation(
   // `suppressFollowupsAfterClientEnd` (Terminar) mantém `staff_active` com humano no
   // cartão (Paulo 17/11); aqui o atendimento encerrou por silêncio — a copy promete
   // «é só escrever aqui que retomamos» (paridade Encerrar, Paulo 20/11).
-  if (readAiReplyPause(db, meta.tenantId, conversationId)) {
+  if (!stopped && readAiReplyPause(db, meta.tenantId, conversationId)) {
     settled.outbox.push(
       ...resumeAiReply(db, meta.tenantId, conversationId, clock, {
         source: 'manual_resume',
