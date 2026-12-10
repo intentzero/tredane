@@ -14,7 +14,7 @@ const APT = {
   professionalName: 'Gi',
 }
 
-describe('«Pôr no calendário» (DEC-232, DEC-256)', () => {
+describe('«Pôr no calendário» (DEC-232, DEC-257)', () => {
   it('gera um evento com serviço, hora em UTC, profissional, clínica e link de Como chegar', () => {
     const ics = buildAppointmentIcs(APT, 'Clínica Aurora', 'https://maps.app.goo.gl/clinica-teste', Date.UTC(2026, 10, 20, 12, 0))
     const lines = ics.split('\r\n')
@@ -23,7 +23,7 @@ describe('«Pôr no calendário» (DEC-232, DEC-256)', () => {
     expect(lines).toContain('DTSTART:20261125T171500Z')
     expect(lines).toContain('DTEND:20261125T180000Z')
     expect(lines).toContain('DTSTAMP:20261120T120000Z')
-    // DEC-256: título neutro; o serviço vai só na descrição.
+    // DEC-257: título neutro; o serviço vai só na descrição.
     expect(lines).toContain('SUMMARY:Horário na Clínica Aurora')
     expect(ics).not.toMatch(/SUMMARY:[^\r]*Limpeza/)
     expect(ics.replace(/\r\n /g, '')).toContain('DESCRIPTION:Limpeza de pele com Gi. Como chegar: https://maps.app.goo.gl/clinica-teste')
@@ -66,7 +66,7 @@ const UA = {
   linuxFirefox: 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
 }
 
-describe('formato por aparelho (DEC-256)', () => {
+describe('formato por aparelho (DEC-257)', () => {
   it.each([
     ['androidChrome', 'google'],
     ['androidWhatsAppWebView', 'google'],

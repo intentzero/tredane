@@ -17,7 +17,8 @@ import {
 } from './subscriptions-async'
 import {
   assertSafePushPayload,
-  buildAppointmentConfirmedPayload,
+  buildAppointmentChangePayload,
+  isAppointmentPushKind,
   buildNeedsPersonPayload,
   buildNewConversationPayload,
   buildNewMessagePayload,
@@ -267,8 +268,8 @@ function buildPushPayloadForKind(
       escalate: true,
     })
   }
-  if (kind === 'appointment_confirmed') {
-    return buildAppointmentConfirmedPayload({
+  if (isAppointmentPushKind(kind)) {
+    return buildAppointmentChangePayload(kind, {
       tenantId: input.tenantId,
       tenantName: input.tenantName,
       appointmentId: input.appointmentId || input.conversationId,

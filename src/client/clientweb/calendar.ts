@@ -1,10 +1,10 @@
 /**
- * DEC-232 «Pôr no calendário», revisto pela DEC-256 (Paulo, 09/12/2026): o evento é gerado na
+ * DEC-232 «Pôr no calendário», revisto pela DEC-257 (Paulo, 09/12/2026): o evento é gerado na
  * própria página, sem pedido ao servidor, e o formato depende do aparelho — `.ics` no iPhone e no
  * computador, link de modelo do Google Agenda no Android (onde o `.ics` em regra não cria evento).
  * Os dois formatos saem de `calendarEventFields`: título neutro «Horário na {clínica}» e o serviço
  * só na descrição (o link do Google leva o título ao Google). Nenhum dado da cliente. Sem lembrete
- * (Em aberto na DEC-256).
+ * (Em aberto na DEC-257).
  */
 import type { ClientWebAppointment } from './api'
 
@@ -47,7 +47,7 @@ export type CalendarEventFields = {
   url: string | null
 }
 
-/** Campos comuns aos dois formatos (DEC-256): uma só fonte para o `.ics` e para o Google Agenda. */
+/** Campos comuns aos dois formatos (DEC-257): uma só fonte para o `.ics` e para o Google Agenda. */
 export function calendarEventFields(
   a: CalendarAppointment,
   clinicName: string,
@@ -105,7 +105,7 @@ export function downloadAppointmentIcs(ics: string): void {
   setTimeout(() => URL.revokeObjectURL(href), 1000)
 }
 
-/** Link de modelo do Google Agenda com os mesmos campos do `.ics` (DEC-256). */
+/** Link de modelo do Google Agenda com os mesmos campos do `.ics` (DEC-257). */
 export function buildGoogleCalendarUrl(
   a: CalendarAppointment,
   clinicName: string,
@@ -125,7 +125,7 @@ export function buildGoogleCalendarUrl(
 export type CalendarTarget = 'ics' | 'google'
 
 /**
- * DEC-256: Android abre o Google Agenda; tudo o resto (iPhone, iPad, computador, agente
+ * DEC-257: Android abre o Google Agenda; tudo o resto (iPhone, iPad, computador, agente
  * desconhecido) recebe o `.ics`, que é o formato padrão.
  */
 export function calendarTargetFor(userAgent: string | null | undefined): CalendarTarget {

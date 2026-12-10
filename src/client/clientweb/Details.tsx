@@ -4,7 +4,7 @@ import { addAppointmentToCalendar } from './calendar'
 import { DirectionsLink } from './DirectionsLink'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 
-/** «Pôr no calendário» (DEC-232, DEC-256): `.ics` ou Google Agenda, conforme o aparelho. */
+/** «Pôr no calendário» (DEC-232, DEC-257): `.ics` ou Google Agenda, conforme o aparelho. */
 export function CalendarButton({
   appointment,
   clinicName,
