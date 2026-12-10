@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxConversation, PanelApi } from '../../api'
 import { InboxList } from './InboxList'
 
-vi.mock('../../badge', () => ({ applyAppBadge: () => undefined }))
+vi.mock('../../badge', () => ({ applyAppBadge: () => undefined, setAppBadgePart: () => undefined }))
 
 function conv(id: string, name: string): InboxConversation {
   return {

@@ -1,6 +1,7 @@
+import { AGENDA_CHANGED_EVENT } from '../agendaNovelties'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PanelApiError, type PanelApi } from '../api'
-import { applyAppBadge } from '../badge'
+import { setAppBadgePart } from '../badge'
 import {
   installSoundUnlock,
   maybePlayAppointmentConfirmedSound,
@@ -188,7 +189,7 @@ export function InboxRealtimeProvider({
             if (badgeStopped) return
             const unread = res?.counts?.unread ?? 0
             const needsPerson = res?.counts?.needsPerson ?? 0
-            applyAppBadge(Math.max(unread, needsPerson))
+            setAppBadgePart('inbox', Math.max(unread, needsPerson))
           })
           .catch(() => undefined)
       }, 400)
@@ -221,6 +222,10 @@ export function InboxRealtimeProvider({
           maybePlayHandoffSound(event)
           maybePlayHandoffEscalateSound(event)
           maybePlayAppointmentConfirmedSound(event)
+        }
+        // DEC-248(2): novidades da agenda (contador na barra) em qualquer área com WS.
+        if (event.type.startsWith('appointment.')) {
+          window.dispatchEvent(new Event(AGENDA_CHANGED_EVENT))
         }
         if (acceptEvent(event)) {
           emit({ kind: 'event', event })

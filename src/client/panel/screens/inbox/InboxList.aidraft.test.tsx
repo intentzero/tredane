@@ -8,7 +8,7 @@ import type { RealtimeServerEvent } from '../../realtime/connection'
 import { applyDraftingSignals, InboxList } from './InboxList'
 import { AI_DRAFTING_SR_LABEL, draftingFlagFromAiDraftState } from './aiDrafting'
 
-vi.mock('../../badge', () => ({ applyAppBadge: () => undefined }))
+vi.mock('../../badge', () => ({ applyAppBadge: () => undefined, setAppBadgePart: () => undefined }))
 
 function aiDraftEvent(conversationId: string, state: string): InboxRealtimeSignal {
   const event: RealtimeServerEvent = {

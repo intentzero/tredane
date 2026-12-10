@@ -10,6 +10,7 @@ import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
+import { NewPill, useAgendaNewIds } from './Novelties'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -64,6 +65,7 @@ export function AgendaWeekGrid({
   toneOfItem,
 }: Props) {
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
+  const newIds = useAgendaNewIds()
   const { startHour, endHour } = range
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
   const height = hours.length * WEEK_HOUR_HEIGHT
@@ -281,12 +283,13 @@ export function AgendaWeekGrid({
                       <button
                         type="button"
                         className={`agenda-wblock ${toneOfItem ? toneClass(toneOfItem(item)) : `agenda-card--tone-${toneOf(item.professionalId)}`}${item.endsAt <= now ? ' agenda-wblock--past' : ''}`}
-                        aria-label={`${start}, ${item.contactLabel ?? 'Sem nome'}, ${item.serviceName}${item.roomResourceName ? `, ${item.roomResourceName}` : ''}, com ${item.professionalName}${tag ? `, ${tag.text}` : ''}`}
+                        aria-label={`${start}, ${item.contactLabel ?? 'Sem nome'}, ${item.serviceName}${item.roomResourceName ? `, ${item.roomResourceName}` : ''}, com ${item.professionalName}${tag ? `, ${tag.text}` : ''}${newIds.has(item.id) ? ', novo' : ''}`}
                         onClick={() => onOpen(item.id)}
                       >
                         <span className="agenda-wblock-title">
                           <strong>{start}</strong>
                           <span>{item.contactLabel ?? 'Sem nome'}</span>
+                          <NewPill id={item.id} />
                           {presence ? <PresenceDot mark={presence} /> : null}
                         </span>
                         {(tag ? h >= 96 : h >= 60) ? (

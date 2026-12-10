@@ -45,6 +45,8 @@ const apt = (id: string, pro: string, name: string, h: number) => ({
 
 function mockApi(onlyGi = false): PanelApi {
   return {
+    listAgendaNovelties: vi.fn(async () => ({ count: 0, items: [] })),
+    markAgendaSeen: vi.fn(async () => ({ ok: true })),
     queryAgenda: vi.fn(async () => ({
       tenantId: 't',
       timezone: TZ,

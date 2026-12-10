@@ -43,6 +43,17 @@ export {
   queryAgendaViewOp,
 } from './operations'
 export {
+  listAgendaNoveltiesOp,
+  markAgendaSeenOp,
+  forgetMemberAgendaSeen,
+  isClientOriginActor,
+  CLIENT_ORIGIN_ACTORS,
+  type AgendaNovelty,
+  type AgendaNoveltyKind,
+  type AgendaNoveltiesResult,
+  type MarkAgendaSeenInput,
+} from './novelties'
+export {
   setAppointmentAttendanceOp,
   type AppointmentAttendance,
   type SetAttendanceInput,

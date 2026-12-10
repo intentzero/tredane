@@ -8,6 +8,7 @@ import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { buildLane, type LaneRange } from './lanes'
 import { PresenceChip, presenceMark } from './presence'
+import { NewPill } from './Novelties'
 
 type Props = {
   weekDays: string[]
@@ -108,7 +109,8 @@ export function AgendaWeekCards({
               <span className="agenda-wk-apt-time">{formatSlotTime(apt.startsAt, timezone)}</span>
               <span className={`agenda-wk-dot agenda-card--tone-${toneOf(apt.professionalId)}`} aria-hidden />
               <span className="agenda-wk-apt-main">
-                <strong>{apt.contactLabel || 'Sem nome'}</strong> · {apt.serviceName}
+                <strong>{apt.contactLabel || 'Sem nome'}</strong>
+                <NewPill id={apt.id} /> · {apt.serviceName}
                 <span className="panel-sr-only"> · {apt.professionalName}</span>
                 {presence ? <PresenceChip mark={presence} /> : null}
               </span>

@@ -450,3 +450,74 @@ describe('HTTP — Agenda com Pix pendente (DEC-236)', () => {
     }
   })
 })
+
+describe('HTTP — novidades da agenda (DEC-248(2), #1107)', () => {
+  it('por membro: a cliente marca, cada um vê o seu Novo; «vi» só afeta quem viu', async () => {
+    const ctx = testSchedulingApp()
+    try {
+      const url = 'http://localhost/api/tenants/clinic-demo-a/agenda/novidades'
+      const get = async (user: string) => {
+        const res = await ctx.app.request(url, ctx.auth(user))
+        expect(res.status).toBe(200)
+        return (await res.json()) as { count: number; items: Array<{ appointmentId: string; kind: string }> }
+      }
+      // Primeira leitura de cada membro: começa a contar daqui.
+      expect((await get('user_synth_owner_a')).count).toBe(0)
+      expect((await get('user_synth_attendant_a')).count).toBe(0)
+
+      const { db } = ctx.getBoot('clinic-demo-a')
+      const clock = ctx.getBoot('clinic-demo-a').clock as ReturnType<typeof createControllableClock>
+      clock.advance(1000)
+      const now = clock.nowMs()
+      db.run(
+        `INSERT INTO appointments (
+           id, tenant_id, service_id, professional_id, room_resource_id,
+           starts_at, ends_at, status, contact_label, created_at, version
+         ) VALUES ('apt_web', 'clinic-demo-a', 'facial', 'prof-1', NULL, ?, ?, 'confirmed', 'Ana', ?, 1)`,
+        now + 86_400_000,
+        now + 90_000_000,
+        now,
+      )
+      db.run(
+        `INSERT INTO appointment_events (id, tenant_id, appointment_id, operation, actor_id, occurred_at)
+         VALUES ('ev_web', 'clinic-demo-a', 'apt_web', 'confirmed', 'contact:web', ?)`,
+        now,
+      )
+
+      const owner = await get('user_synth_owner_a')
+      expect(owner.items).toEqual([expect.objectContaining({ appointmentId: 'apt_web', kind: 'booked' })])
+      expect((await get('user_synth_attendant_a')).count).toBe(1)
+
+      clock.advance(1000)
+      const seen = await ctx.app.request(
+        `${url}/visto`,
+        ctx.auth('user_synth_owner_a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appointmentId: 'apt_web' }),
+        }),
+      )
+      expect(seen.status).toBe(200)
+      expect((await get('user_synth_owner_a')).count).toBe(0)
+      expect((await get('user_synth_attendant_a')).count).toBe(1)
+
+      const bad = await ctx.app.request(
+        `${url}/visto`,
+        ctx.auth('user_synth_attendant_a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        }),
+      )
+      expect(bad.status).toBe(400)
+
+      const cross = await ctx.app.request(
+        'http://localhost/api/tenants/clinic-demo-b/agenda/novidades',
+        ctx.auth('user_synth_owner_a'),
+      )
+      expect([403, 404]).toContain(cross.status)
+    } finally {
+      ctx.close()
+    }
+  })
+})

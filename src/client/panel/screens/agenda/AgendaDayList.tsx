@@ -1,3 +1,4 @@
+import { NewPill } from './Novelties'
 import { Ban, ChevronDown, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { AgendaAppointmentItem, ScheduleHold } from '../../api'
@@ -78,6 +79,7 @@ function AptCard({
           <span className="agenda-card-title">
             <span className="agenda-card-name">
               {item.contactLabel || 'Sem nome'}
+              <NewPill id={item.id} />
               {attendanceLabel && !(canMarkAttendance && onSetAttendance) ? (
                 <span className="agenda-attendance-badge"> · {attendanceLabel}</span>
               ) : null}
@@ -352,6 +354,7 @@ export function AgendaDayList({
                   {e.items.map((it) => (
                     <button key={it.id} type="button" className="agenda-room-person" onClick={() => onOpen(it.id)}>
                       <strong>{it.contactLabel || 'Sem nome'}</strong>
+                      <NewPill id={it.id} />
                       <span>
                         {it.serviceName} · {formatSlotTime(it.startsAt, timezone)} –{' '}
                         {formatSlotTime(it.endsAt, timezone)} · {shortName(it.professionalName)}
