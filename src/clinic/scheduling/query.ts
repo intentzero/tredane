@@ -25,6 +25,7 @@ import {
   type OccupancyDayIndex,
 } from './occupancy'
 import { earliestBookableStartsAt } from './booking-lead'
+import { bookingLeadForService } from '../pix/signal-deadline'
 import { candidateBreaksHolds } from './hold-fit'
 import { roomSexConflict } from './sex-block'
 import type {
@@ -243,10 +244,6 @@ export function queryAvailability(
   const timezone = settings.timezone
   const readiness = shared?.readiness ?? computeConfigReadiness(db, tenantId, clock)
   const asOf = clock.nowMs()
-  const earliest = earliestBookableStartsAt(
-    asOf,
-    input.applyBookingLead === false ? 0 : settings.bookingLeadMinutes,
-  )
 
   const service = getService(db, tenantId, input.serviceId)
   if (!service || !service.active) {
@@ -255,6 +252,13 @@ export function queryAvailability(
       `serviço ${input.serviceId} não encontrado ou inactivo nesta clínica`,
     )
   }
+  // DEC-256: com sinal, só horários que ainda deixam tempo para pagar antes do início.
+  const earliest = earliestBookableStartsAt(
+    asOf,
+    input.applyBookingLead === false
+      ? 0
+      : bookingLeadForService(settings.bookingLeadMinutes, service.requiresSignal),
+  )
 
   const durationMinutes = input.durationMinutesOverride ?? service.durationMinutes
   const occMins = occupiedMinutes(durationMinutes, service.bufferMinutes)

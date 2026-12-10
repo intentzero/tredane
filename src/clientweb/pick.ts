@@ -25,6 +25,7 @@ import {
   visitDurationMinutes,
   type ClientWebSlot,
 } from './booking'
+import { bookingLeadForService } from '../clinic/pix/signal-deadline'
 
 export type ClientWebDayPart = 'manha' | 'tarde' | 'noite'
 export type ClientWebWhen =
@@ -254,7 +255,11 @@ export function pickWebSlots(
   if (!clampDateRange(ctx.today, win.date, win.date)) return { ok: false, error: 'range_invalid' }
   // Definições e prontidão lidas uma vez: o pedido consulta vários dias e profissionais.
   const shared = prepareAvailabilityShared(db, tenantId, clock)
-  const lead = shared.settings.bookingLeadMinutes
+  // DEC-256: com sinal, a antecedência é pelo menos a que deixa tempo para pagar.
+  const lead = bookingLeadForService(
+    shared.settings.bookingLeadMinutes,
+    getService(db, tenantId, ctx.serviceId)?.requiresSignal ?? false,
+  )
 
   const all = dayCandidates(db, tenantId, clock, ctx, win.date, true, shared)
   const inWindow = all.filter((c) => c.startsAt >= win.fromMs && c.startsAt < win.toMs)

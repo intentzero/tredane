@@ -46,6 +46,7 @@ import {
   updateSchedulingIntent,
   setIntentActiveCharge,
 } from './intents'
+import { signalPaymentDeadline } from './signal-deadline'
 import { effectiveSignalForCharge, getPixSignalSettings } from './signal-settings'
 import type {
   ConfirmWithoutSignalInput,
@@ -103,6 +104,29 @@ function formatSlotLocal(startsAt: number, timezone: string): string {
   }
 }
 
+/**
+ * Texto do prazo na mensagem. DEC-256: quando o início do horário encurtou o prazo configurado
+ * (ou a cobrança é reenviada com o prazo já a correr), diz a hora local em vez da duração.
+ */
+function formatDeadlineLabel(
+  expiresAt: number,
+  deadlineSeconds: number,
+  nowMs: number,
+  timezone: string,
+): string {
+  if (expiresAt >= nowMs + deadlineSeconds * 1000 - 60_000) return formatDeadline(deadlineSeconds)
+  try {
+    const hhmm = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: timezone,
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(expiresAt))
+    return `até ${hhmm}`
+  } catch {
+    return formatDeadline(deadlineSeconds)
+  }
+}
+
 function formatDeadline(seconds: number): string {
   if (seconds % 3600 === 0) {
     const h = seconds / 3600
@@ -139,12 +163,19 @@ function buildFreeTextBody(input: {
   )
 }
 
+/**
+ * Fim do prazo a gravar. O provedor pode devolver um prazo mais largo que o local (o Mercado Pago
+ * exige pelo menos 30 min); o local manda (DEC-256) e o alarme cancela a cobrança no provedor.
+ */
 function expiresAtMsFromProvider(
   expiresAt: string,
+  localExpiresAt: number | null,
   fallbackMs: number,
 ): number {
   const parsed = Date.parse(expiresAt)
-  return Number.isFinite(parsed) ? parsed : fallbackMs
+  const provider = Number.isFinite(parsed) ? parsed : null
+  if (provider != null && localExpiresAt != null) return Math.min(provider, localExpiresAt)
+  return provider ?? localExpiresAt ?? fallbackMs
 }
 
 function buildResultPayload(
@@ -362,7 +393,15 @@ export async function createSignalChargeAndSendOp(
     const occMin = occupiedMinutes(visit.durationMinutes, service.bufferMinutes)
     const endsAt = input.startsAt + visit.durationMinutes * 60_000
     const occupiesUntil = input.startsAt + occMin * 60_000
-    const expiresAt = clock.nowMs() + settings.deadlineSeconds * 1000
+    // DEC-256: o prazo nunca passa do início do horário menos a margem.
+    const deadline = signalPaymentDeadline(clock.nowMs(), input.startsAt, settings.deadlineSeconds)
+    if (!deadline.ok) {
+      throw new ValidationError(
+        'signal_slot_too_soon',
+        'Horário perto demais para pagar o sinal a tempo — escolha um horário mais tarde ou use Confirmar sem sinal',
+      )
+    }
+    const expiresAt = deadline.expiresAt
 
     const chargeId = newId('pixchg')
     const intent = createSchedulingIntent(
@@ -501,6 +540,7 @@ export async function createSignalChargeAndSendOp(
             expiresAt: expiresAtMsFromProvider(
               providerResult.value.expiresAt,
               prepared.expiresAt,
+              prepared.expiresAt,
             ),
           },
           clock,
@@ -588,7 +628,12 @@ export async function createSignalChargeAndSendOp(
       )
       const amountLabel = formatBrl(prepared.amountCents)
       const slotLabel = formatSlotLocal(prepared.intent.startsAt, prepared.timezone)
-      const deadlineLabel = formatDeadline(prepared.deadlineSeconds)
+      const deadlineLabel = formatDeadlineLabel(
+        charge.expiresAt ?? prepared.expiresAt,
+        prepared.deadlineSeconds,
+        clock.nowMs(),
+        prepared.timezone,
+      )
       const pixCode = charge.pixCopyPaste ?? ''
 
       try {
@@ -815,7 +860,8 @@ export async function reconcileUncertainChargeOp(
         pixCopyPaste: found!.pixCopyPaste,
         expiresAt: expiresAtMsFromProvider(
           found!.expiresAt,
-          charge.expiresAt ?? clock.nowMs(),
+          charge.expiresAt,
+          clock.nowMs(),
         ),
       },
       clock,
