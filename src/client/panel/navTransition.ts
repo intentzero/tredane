@@ -4,7 +4,7 @@
  * Sem suporte do navegador, com «reduzir movimento» ou em `replace`, a troca é seca.
  * O voltar do navegador não passa por aqui: o iOS já anima o gesto.
  *
- * Troca de área com direção (DEC-238, extensão **Proposta** de 09/12/2026): a tela nova vem
+ * Troca de área com direção (DEC-238, Confirmado por Paulo em 09/12/2026): a tela nova vem
  * do lado da aba escolhida na ordem da barra (`next` / `prev`); o CSS decide o eixo
  * (horizontal na barra inferior, vertical no rail).
  */
