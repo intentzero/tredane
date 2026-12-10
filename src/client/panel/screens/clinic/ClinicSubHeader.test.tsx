@@ -30,10 +30,10 @@ describe('ClinicSubScreen — chrome móvel sem cobrir o conteúdo', () => {
     const css = readFileSync(join(__dirname, '../../../ui/panel.css'), 'utf8')
     // Main sem padding quando a subtela da Clínica é filha directa.
     expect(css).toMatch(
-      /\.panel-shell-main:has\(>\s*\.clinic-sub\)\s*\{[^}]*padding:\s*0/s,
+      /\.panel-shell-main:has\(>\s*:where\(\.panel-area\[data-active\]\)\s*>\s*\.clinic-sub\)\s*\{[^}]*padding:\s*0/s,
     )
     expect(css).toMatch(
-      /\.panel-shell-main:has\(>\s*\.clinic-sub\)\s*\{[^}]*overflow:\s*hidden/s,
+      /\.panel-shell-main:has\(>\s*:where\(\.panel-area\[data-active\]\)\s*>\s*\.clinic-sub\)\s*\{[^}]*overflow:\s*hidden/s,
     )
     // Header fora do scroll — relative/flex, sem position:sticky nem margin negativa.
     expect(css).toMatch(

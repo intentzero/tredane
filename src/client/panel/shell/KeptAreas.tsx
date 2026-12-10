@@ -47,10 +47,22 @@ export function KeptAreas({ route, scope, allowed, render }: Props) {
         const areaRoute = current.routes[area]
         if (!areaRoute || !allowed(area)) return null
         const visible = area === route.area
+        // `.panel-area` (display: contents) marca no DOM qual área está à vista. A área
+        // escondida continua no DOM, por isso as regras do shell que leem o conteúdo
+        // (`.panel-app:has(…)`, `.panel-shell-main:has(> …)`) têm de passar por
+        // `.panel-area[data-active]`; senão, depois de visitar Conversas, o cabeçalho
+        // das outras áreas sumia (teste em `shellCss.test.ts`).
         return (
-          <Activity key={area} mode={visible ? 'visible' : 'hidden'} name={`area-${area}`}>
-            <ShellSlotGate open={visible}>{render(areaRoute)}</ShellSlotGate>
-          </Activity>
+          <div
+            key={area}
+            className="panel-area"
+            data-area={area}
+            data-active={visible ? '' : undefined}
+          >
+            <Activity mode={visible ? 'visible' : 'hidden'} name={`area-${area}`}>
+              <ShellSlotGate open={visible}>{render(areaRoute)}</ShellSlotGate>
+            </Activity>
+          </div>
         )
       })}
     </>
