@@ -4,6 +4,7 @@
  * assumido/handoff (atendente activo). Sem push genérico de toda mensagem.
  * Best-effort: falha não reentrega o webhook WhatsApp.
  */
+import type { AppointmentPushKind } from './send'
 import type { Clock } from '../db/clock'
 import type { AdminDb } from '../db/admin/store'
 import { fromD1 } from '../db/admin/async-store'
@@ -115,7 +116,15 @@ export async function maybeNotifyNeedsPersonPush(input: {
 }
 
 /** DEC-173 — push quando um compromisso fica confirmado (best-effort). */
-export async function maybeNotifyAppointmentConfirmedPush(input: {
+export async function maybeNotifyAppointmentConfirmedPush(
+  input: Omit<Parameters<typeof maybeNotifyAppointmentPush>[0], 'kind'>,
+): Promise<void> {
+  await maybeNotifyAppointmentPush({ ...input, kind: 'appointment_confirmed' })
+}
+
+/** DEC-173 + DEC-248(3): aviso de agenda (confirmado, remarcado, cancelado). */
+export async function maybeNotifyAppointmentPush(input: {
+  kind: AppointmentPushKind
   env: WorkerBindings
   clock: Clock
   syncAdminDb?: AdminDb | null
@@ -139,15 +148,15 @@ export async function maybeNotifyAppointmentConfirmedPush(input: {
   await deliverPushKind({
     ...input,
     conversationId: input.conversationId?.trim() || input.appointmentId,
-    kind: 'appointment_confirmed',
+    kind: input.kind,
     appointmentId: input.appointmentId,
     contactLabel: input.contactLabel,
     serviceName: input.serviceName,
     startsAt: input.startsAt,
     timezone: input.timezone,
     professionalName: input.professionalName,
-    logEvent: 'queue.push_appointment_confirmed',
-    failEvent: 'queue.push_appointment_confirmed_failed',
+    logEvent: `queue.push_${input.kind}`,
+    failEvent: `queue.push_${input.kind}_failed`,
   })
 }
 
