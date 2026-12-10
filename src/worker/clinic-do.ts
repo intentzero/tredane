@@ -1,3 +1,4 @@
+import type { ContactDirectoryFilter } from '../clinic/inbox'
 import { countUnreadConversations, getConversation, touchConversationMessage } from '../clinic/inbox/conversations'
 import { appointmentPushKindFor } from '../push/appointment-change'
 import type { AppointmentPushKind } from '../push/send'
@@ -2371,7 +2372,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     caller: ClinicCaller,
     input: {
       q?: string | null
-      filter?: 'all' | 'blocked' | 'with_appointment'
+      filter?: ContactDirectoryFilter
       limit?: number
     },
   ) {

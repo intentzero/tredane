@@ -26,7 +26,7 @@ Bindings **não são herdados** entre ambientes Wrangler: cada `env.*` declara o
 | `AUTH_MODE` / `CLERK_*` | vars/secrets | Sessão Clerk + authorized parties (#21) | Synthetic em development; Clerk em staging/prod |
 | `APP_BASE_URL` / `EMAIL_TRANSPORT` / `EMAIL_FROM` | vars | Links de convite + transporte (#25) | `simulated` em development; staging/prod: `cloudflare` + `noreply@tredane.com` (var, não secret) |
 | `EMAIL` | `send_email` binding | Cloudflare Email Sending (Workers) | Só staging/prod; gate Onboard Domain + Workers Paid |
-| `PUSH_MODE` / `VAPID_*` | vars/secrets | Web Push PWA (#42) | `synthetic` em development/CI; live exige VAPID |
+| `PUSH_MODE` / `VAPID_*` | vars/secrets | Web Push PWA (#42) | `synthetic` em development/CI; staging/prod `live`, e o `check:env` exige `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` |
 | Observability | wrangler | Workers Observability (#44) | `observability.enabled: true` |
 
 Variável `ENVIRONMENT`: `development` \| `staging` \| `production`.

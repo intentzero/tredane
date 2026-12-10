@@ -236,16 +236,8 @@ export function dialogueActIndex(conversationId: string, act: DialogueActId, n: 
   return dig[0]! % n
 }
 
-/**
- * Nome de serviço em prosa corrida: minúsculas (pt-BR).
- * No início da frase, só a primeira letra volta a maiúscula.
- * Rótulos de lista e o cadastro não passam por aqui.
- */
-export function serviceNameInProse(name: string, sentenceStart = false): string {
-  const lower = name.trim().toLocaleLowerCase('pt-BR')
-  if (!sentenceStart || lower.length === 0) return lower
-  return lower.replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (_m, lead: string, c: string) => lead + c.toLocaleUpperCase('pt-BR'))
-}
+export { serviceNameInProse } from '../catalog/prose-name'
+import { serviceNameInProse } from '../catalog/prose-name'
 
 function placeholderStartsSentence(template: string, offset: number): boolean {
   const before = template.slice(0, offset)

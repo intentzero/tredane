@@ -46,6 +46,20 @@ describe('ClientesList (fase 1)', () => {
     )
   })
 
+  it('abre em «Concluídos» quando o endereço o pede e mostra o chip (DEC-251)', async () => {
+    const api = mockApi([{ id: 'ctc_ana', waId: '5511999990001', displayName: 'Ana Concluída' }])
+
+    render(<ClientesList tenantId="clinic-demo-a" api={api} generation={1} initialFilter="concluded" />)
+
+    expect(await screen.findByText('Ana Concluída')).toBeTruthy()
+    expect(api.listInboxContacts).toHaveBeenCalledWith(
+      'clinic-demo-a',
+      expect.objectContaining({ filter: 'concluded' }),
+      expect.any(Object),
+    )
+    expect(screen.getByRole('button', { name: 'Concluídos' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('carrega o fuso da clínica activa ao abrir Clientes', async () => {
     const getClinicConfig = vi.fn(async () => ({
       settings: { timezone: TZ_MANAUS },

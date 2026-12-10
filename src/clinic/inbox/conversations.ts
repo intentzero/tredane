@@ -660,10 +660,16 @@ export function loadContactSummary(
   return row ? mapContactSummary(row) : undefined
 }
 
-export type ContactDirectoryFilter = 'all' | 'blocked' | 'with_appointment'
+export const CONTACT_DIRECTORY_FILTERS = ['all', 'blocked', 'with_appointment', 'concluded'] as const
+export type ContactDirectoryFilter = (typeof CONTACT_DIRECTORY_FILTERS)[number]
+
+export function isContactDirectoryFilter(value: string): value is ContactDirectoryFilter {
+  return (CONTACT_DIRECTORY_FILTERS as readonly string[]).includes(value)
+}
 
 /**
- * Directório Clientes (fase 1): lista + busca por nome/telefone; filtros bloqueadas / com horário.
+ * Directório Clientes (fase 1): lista + busca por nome/telefone; filtros bloqueadas / com horário /
+ * concluídos (algum ciclo em Concluído, mesmo fora da janela do quadro; DEC-251).
  * Ordenação alfabética por nome (ou wa_id). Sem sexo / campos clínicos.
  */
 export function listContactsDirectory(
@@ -701,6 +707,14 @@ export function listContactsDirectory(
         AND a.starts_at > ?
     )`
     filterParams.push(input.nowMs)
+  } else if (filter === 'concluded') {
+    // DEC-251: os ciclos concluídos que saem do quadro continuam aqui.
+    filterSql = `AND EXISTS (
+      SELECT 1 FROM opportunities o
+      WHERE o.tenant_id = ct.tenant_id
+        AND o.contact_id = ct.id
+        AND o.stage = 'concluido'
+    )`
   }
 
   const rows = db.all<{
