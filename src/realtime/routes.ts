@@ -29,6 +29,7 @@ import { assertClinicTenantId } from '../clinic/envelopes'
 import { isDevelopmentEnv } from '../security/env-gate'
 import { WS_TICKET_HEADER, WS_TICKET_QUERY, isWellFormedWsTicket } from './ticket'
 import type { AdminDb } from '../db/admin/store'
+import { centralAuditStatement } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
@@ -551,23 +552,19 @@ async function revokeMembershipViaD1(
       )
       .bind(input.tenantId, input.targetUserId)
       .run()
-    await db
-      .prepare(
-        `INSERT INTO central_audit_events (
-          id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-          action, object_type, object_id, outcome, support_session_id, metadata_json
-        ) VALUES (?, ?, ?, ?, ?, 'membership.revoke', 'tenant_membership', ?, 'success', NULL, ?)`,
-      )
-      .bind(
-        newId('aud'),
-        now,
-        input.actorClerkUserId,
-        input.targetUserId,
-        input.tenantId,
-        `${input.tenantId}:${input.targetUserId}`,
-        JSON.stringify({ role: target.role }),
-      )
-      .run()
+    await centralAuditStatement(db, {
+      id: newId('aud'),
+      occurredAt: now,
+      actorClerkUserId: input.actorClerkUserId,
+      subjectClerkUserId: input.targetUserId,
+      tenantId: input.tenantId,
+      action: 'membership.revoke',
+      objectType: 'tenant_membership',
+      objectId: `${input.tenantId}:${input.targetUserId}`,
+      outcome: 'success',
+      supportSessionId: null,
+      metadataJson: JSON.stringify({ role: target.role }),
+    }).run()
   }
 
   const notified = await invalidator.applyUserFence({

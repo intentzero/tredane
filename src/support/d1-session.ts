@@ -9,6 +9,7 @@
 import type { Clock } from '../db/clock'
 import { SUPPORT_SESSION_TTL_MS } from '../db/admin/constants'
 import type { AsyncAdminDb } from '../db/admin/async-store'
+import { centralAuditInsert, type CentralAuditAction } from '../db/admin/central-audit'
 import { ConflictError, ForbiddenError, NotFoundError } from '../db/admin/errors'
 import { newId } from '../db/admin/ids'
 import { generateOpaqueToken, hashToken } from '../db/tokens'
@@ -52,7 +53,7 @@ async function audit(
     actorClerkUserId: string
     subjectClerkUserId?: string | null
     tenantId: string | null
-    action: string
+    action: CentralAuditAction
     objectType: string
     objectId: string
     supportSessionId?: string | null
@@ -60,22 +61,20 @@ async function audit(
     now: number
   },
 ): Promise<void> {
-  await db.run(
-    `INSERT INTO central_audit_events (
-       id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-       action, object_type, object_id, outcome, support_session_id, metadata_json
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'success', ?, ?)`,
-    newId('aud'),
-    input.now,
-    input.actorClerkUserId,
-    input.subjectClerkUserId ?? null,
-    input.tenantId,
-    input.action,
-    input.objectType,
-    input.objectId,
-    input.supportSessionId ?? null,
-    input.metadata ? JSON.stringify(input.metadata) : null,
-  )
+  const { sql, params } = centralAuditInsert({
+    id: newId('aud'),
+    occurredAt: input.now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.subjectClerkUserId ?? null,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: input.objectType,
+    objectId: input.objectId,
+    outcome: 'success',
+    supportSessionId: input.supportSessionId ?? null,
+    metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+  })
+  await db.run(sql, ...params)
 }
 
 /** Um pedido de fim a pedido do subject fecha-se com a sessão (DEC-037). */

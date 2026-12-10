@@ -4,6 +4,7 @@
  */
 import { SUPPORT_REQUEST_TTL_MS } from '../db/admin/constants'
 import { ConflictError, ForbiddenError, NotFoundError } from '../db/admin/errors'
+import { centralAuditStatement, type CentralAuditAction } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import type { SupportRequestRow } from '../db/admin/support'
 import type { EmailTransport } from '../email'
@@ -17,32 +18,26 @@ async function audit(
     actorClerkUserId: string
     subjectClerkUserId?: string | null
     tenantId: string
-    action: string
+    action: CentralAuditAction
     objectType: string
     objectId: string
     metadata?: Record<string, unknown>
     now: number
   },
 ): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'success', NULL, ?)`,
-    )
-    .bind(
-      newId('aud'),
-      input.now,
-      input.actorClerkUserId,
-      input.subjectClerkUserId ?? null,
-      input.tenantId,
-      input.action,
-      input.objectType,
-      input.objectId,
-      input.metadata ? JSON.stringify(input.metadata) : null,
-    )
-    .run()
+  await centralAuditStatement(db, {
+    id: newId('aud'),
+    occurredAt: input.now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.subjectClerkUserId ?? null,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: input.objectType,
+    objectId: input.objectId,
+    outcome: 'success',
+    supportSessionId: null,
+    metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+  }).run()
 }
 
 function mapRequest(row: {

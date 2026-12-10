@@ -3,15 +3,16 @@ import { redactSecrets } from '../tokens'
 import { assertAdminSchemaReady } from './gate'
 import { newId } from './ids'
 import type { AdminDb } from './store'
+import { centralAuditInsert, type CentralAuditAction, type CentralAuditOutcome } from './central-audit'
 
 export type AuditWrite = {
   actorClerkUserId: string
   subjectClerkUserId?: string | null
   tenantId?: string | null
-  action: string
+  action: CentralAuditAction
   objectType: string
   objectId?: string | null
-  outcome: 'success' | 'denied' | 'conflict' | 'error'
+  outcome: CentralAuditOutcome
   supportSessionId?: string | null
   /** Apenas metadados não clínicos; secrets são redigidos. */
   metadata?: Record<string, unknown> | null
@@ -38,23 +39,20 @@ export function writeAudit(db: AdminDb, clock: Clock, input: AuditWrite): AuditE
   const safeMeta = input.metadata ? redactSecrets(input.metadata) : null
   const metadataJson = safeMeta ? JSON.stringify(safeMeta) : null
 
-  db.run(
-    `INSERT INTO central_audit_events (
-      id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-      action, object_type, object_id, outcome, support_session_id, metadata_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  const { sql, params } = centralAuditInsert({
     id,
     occurredAt,
-    input.actorClerkUserId,
-    input.subjectClerkUserId ?? null,
-    input.tenantId ?? null,
-    input.action,
-    input.objectType,
-    input.objectId ?? null,
-    input.outcome,
-    input.supportSessionId ?? null,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.subjectClerkUserId,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: input.objectType,
+    objectId: input.objectId,
+    outcome: input.outcome,
+    supportSessionId: input.supportSessionId,
     metadataJson,
-  )
+  })
+  db.run(sql, ...params)
 
   return {
     id,

@@ -22,6 +22,7 @@ import {
 import { isAuthError } from '../auth/errors'
 import { workerCaller, type ClinicCaller } from '../clinic'
 import type { ClearAppointmentsResult, OperationalResetResult } from '../clinic/retention'
+import { centralAuditStatement } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { systemClock } from '../db/clock'
 import { isStagingEnv } from '../security/env-gate'
@@ -63,27 +64,24 @@ function doGateway(env: WorkerBindings, tenantId: string): ClinicResetGateway {
 
 function d1CentralAudit(env: WorkerBindings): CentralResetAudit {
   return async ({ actorClerkUserId, tenantId, action, result }) => {
-    await env.DB.prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, NULL, ?, ?, 'tenant', ?, 'success', NULL, ?)`,
-    )
-      .bind(
-        newId('aud'),
-        systemClock.nowMs(),
-        actorClerkUserId,
-        tenantId,
-        action,
-        tenantId,
-        JSON.stringify({
-          environment: 'staging',
-          deletedCounts: result.deletedCounts,
-          totalDeleted: result.totalDeleted,
-          clinicAuditId: result.auditId,
-        }),
-      )
-      .run()
+    await centralAuditStatement(env.DB, {
+      id: newId('aud'),
+      occurredAt: systemClock.nowMs(),
+      actorClerkUserId,
+      subjectClerkUserId: null,
+      tenantId,
+      action,
+      objectType: 'tenant',
+      objectId: tenantId,
+      outcome: 'success',
+      supportSessionId: null,
+      metadataJson: JSON.stringify({
+        environment: 'staging',
+        deletedCounts: result.deletedCounts,
+        totalDeleted: result.totalDeleted,
+        clinicAuditId: result.auditId,
+      }),
+    }).run()
   }
 }
 
