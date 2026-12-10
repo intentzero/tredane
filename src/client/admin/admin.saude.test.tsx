@@ -67,10 +67,11 @@ type Server = {
   overviewFails: number
   audit: AuditEvent[]
   refreshResult: ClinicHealth | { status: number; error: string } | null
+  tenantsGate: Promise<void> | null
 }
 
 function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN): Server {
-  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null }
+  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null, tenantsGate: null }
   const j = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
@@ -134,6 +135,7 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
         })
       }
       if (url === '/api/platform/tenants') {
+        if (server.tenantsGate) await server.tenantsGate
         return j({
           tenants: server.clinics.map((c, i) => ({
             id: c.tenantId,
@@ -463,6 +465,23 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       await within(dialog).findByText('Espaço Lume')
       await user.type(input, 'aurora{Enter}')
       expect(window.location.pathname).toBe('/admin/clinicas/aurora')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ir para clínica' })).toBeNull())
+    })
+
+    it('Enter carregado antes de a lista chegar abre a primeira clínica quando ela chega', async () => {
+      const server = mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await screen.findByRole('heading', { name: 'Precisa de ação' })
+      let release!: () => void
+      server.tenantsGate = new Promise((r) => (release = r))
+      await user.keyboard('{Control>}k{/Control}')
+      const dialog = await screen.findByRole('dialog', { name: 'Ir para clínica' })
+      expect(within(dialog).getByText('Carregando…')).toBeTruthy()
+      await user.type(within(dialog).getByRole('searchbox', { name: 'Nome ou id da clínica' }), 'aurora{Enter}')
+      expect(window.location.pathname).toBe('/admin')
+      release()
+      await waitFor(() => expect(window.location.pathname).toBe('/admin/clinicas/aurora'))
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ir para clínica' })).toBeNull())
     })
 

@@ -9,6 +9,7 @@
 | DEC-039 | Painel mobile first; PWA sem app nativo no MVP |
 | DEC-040 | Push via PWA; texto **sem** conteúdo da mensagem WhatsApp nem telefone. **Copy (Paulo, 13/11/2026):** título = tipo; corpo = `{contacto} · {clínica}` (fallback «Cliente»). **Agendamento confirmado (Paulo, 14/11/2026):** corpo sem eco do título — `{contacto} · {serviço}[ · variante] · {weekday} {DD/MM} às {HH:MM} com {profissional}` (quando = DEC-174); clínica só se couber |
 | DEC-173 | **Só** eventos accionáveis: agendamento confirmado; chamada de atendente (DEC-156); inbound **só** em fio assumido ou em handoff. Sem push de «nova conversa» / inbound do funil IA. `new_message` = «{contacto} · {clínica}» (Paulo 14/11/2026: sem eco «Mensagem de»). Agendamento: copy 14/11 (dia/hora/pro) |
+| DEC-248(3) | **Confirmado** (Paulo, 09/12/2026; #1108): `appointment_rescheduled` e `appointment_cancelled` só quando o ator é a cliente (`isClientOriginActor`, o mesmo critério das novidades da agenda); uma regra em `src/push/appointment-change.ts` decide os três avisos de agenda no fan-out do Clinic DO. Mudança da equipe não avisa |
 | DEC-156 | Push **Precisa de alguém** / reforço aos 5 min (`needs_person`, `needs_person_escalate`); corpo `{contacto} · {clínica}` [· motivo curto] / escalate «· há 5 min»; dispara em `ai_pause` `source:handoff`; Assumir (`clearedAwaitingTeam`) fecha a notificação no cliente |
 | DEC-041 | Ícone provisório (azul primary); marca definitiva Em aberto |
 | DEC-026 / REQ-003 | Revogação remove assinaturas push do par user×tenant; deep link revalida Clerk + membership |
@@ -56,6 +57,7 @@
 ## Em aberto / fora deste PR
 
 - Aceite Safari iPhone / Chrome Android da clínica (Q-UX-01)
+- **DEC-248 (Confirmado, Paulo, 09/12/2026; (4) Fora do MVP):** a owner não perde mudanças da agenda feitas sem a equipe — push `live` em produção (hoje o `production` do `wrangler.jsonc` não define `PUSH_MODE`), «Novo» na agenda com visto por membro, push também para remarcar e cancelar, resumo diário no WhatsApp da owner. Ver [decisions.md](../product/decisions.md).
 - Preferência «só as minhas conversas» / falha de envio (Q-UX-05)
 - Identidade visual definitiva do ícone PWA
 - F6 retenção/expurgo (#43) — ver [f6-retention-purge.md](f6-retention-purge.md); observabilidade = #44

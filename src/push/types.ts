@@ -33,6 +33,9 @@ export type PushPayloadKind =
   | 'needs_person'
   | 'needs_person_escalate'
   | 'appointment_confirmed'
+  /** A cliente remarcou ou cancelou sem a equipe (DEC-248(3)). */
+  | 'appointment_rescheduled'
+  | 'appointment_cancelled'
   /** «Enviar aviso de teste» do ecrã Avisos — só ao próprio aparelho (DEC-248(1)). */
   | 'test'
 

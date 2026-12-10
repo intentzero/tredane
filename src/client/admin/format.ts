@@ -209,6 +209,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'owner.replace': 'Substituiu owner',
   'membership.activate': 'Ativou membro',
   'membership.revoke': 'Revogou membro',
+  'membership.role': 'Mudou o papel do membro',
   'invitation.create': 'Enviou convite',
   'invitation.resend': 'Reenviou convite',
   'invitation.cancel': 'Cancelou convite',
@@ -228,12 +229,20 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'support.termination.close_with_session': 'Fechou o pedido de fim com a sessão',
   'email.delivery.enqueue': 'E-mail enfileirado',
   'email.delivery.sent': 'E-mail enviado',
+  'email.delivery.failed': 'Envio de e-mail falhou',
+  'email.delivery.abandoned': 'Envio de e-mail abandonado',
   'review.sample.read': 'Leu uma amostra de revisão',
   'whatsapp.connected': 'WhatsApp ligado',
   'whatsapp.reconnected': 'WhatsApp religado',
   'whatsapp.disconnected': 'WhatsApp desligado',
   'whatsapp.interrupted': 'WhatsApp interrompido',
   'whatsapp.connect_rejected': 'Ligação do WhatsApp recusada',
+  'whatsapp.dev_synced_existing_binding': 'WhatsApp sincronizado com a ligação existente',
+  'support.access': 'Leu dados na sessão de suporte',
+  'support.access.denied': 'Leitura bloqueada na sessão de suporte',
+  'support.retention.purge': 'Apagou registos de suporte antigos',
+  'clinic.operational_reset': 'Limpou os dados operacionais (staging)',
+  'clinic.appointments_cleared': 'Limpou a agenda (staging)',
 }
 
 export const auditActionLabel = (action: string): string => AUDIT_ACTION_LABEL[action] ?? action

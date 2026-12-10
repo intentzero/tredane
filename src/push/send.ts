@@ -226,7 +226,55 @@ export function buildNeedsPersonPayload(input: {
  * `serviceName` pode já vir com variante via `zoneLabel` (`Massagem · relaxante`);
  * cada segmento entre « · » é sanitizado à parte.
  */
-export function buildAppointmentConfirmedPayload(input: {
+export function buildAppointmentConfirmedPayload(
+  input: AppointmentPushInput,
+): NewConversationPushPayload {
+  return buildAppointmentChangePayload('appointment_confirmed', input)
+}
+
+/** Título de cada aviso de agenda (DEC-040: título = tipo; o corpo não o repete). */
+export const APPOINTMENT_PUSH_TITLES = {
+  appointment_confirmed: 'Agendamento confirmado',
+  appointment_rescheduled: 'Horário remarcado',
+  appointment_cancelled: 'Horário cancelado',
+} as const
+
+export type AppointmentPushKind = keyof typeof APPOINTMENT_PUSH_TITLES
+
+export function isAppointmentPushKind(kind: string | undefined): kind is AppointmentPushKind {
+  return kind != null && Object.prototype.hasOwnProperty.call(APPOINTMENT_PUSH_TITLES, kind)
+}
+
+/**
+ * DEC-173 + DEC-248(3): um só formato para os avisos de agenda. Corpo igual ao do
+ * confirmado (`{contacto} · {serviço} · {quando} com {profissional}`); na remarcação
+ * o quando é o horário novo, no cancelamento é o horário que ficou livre.
+ * Confirmado abre a conversa se houver; remarcar e cancelar abrem o horário na agenda
+ * (onde também deixa de ser «Novo», DEC-248(2)).
+ */
+export function buildAppointmentChangePayload(
+  kind: AppointmentPushKind,
+  input: AppointmentPushInput,
+): NewConversationPushPayload {
+  const body = buildAppointmentConfirmedBody(input)
+  const conversationId = input.conversationId?.trim() || ''
+  const agendaUrl = `/c/${encodeURIComponent(input.tenantId)}/agenda/compromisso/${encodeURIComponent(input.appointmentId)}`
+  const url =
+    kind === 'appointment_confirmed' && conversationId
+      ? `/c/${encodeURIComponent(input.tenantId)}/conversas/${encodeURIComponent(conversationId)}`
+      : agendaUrl
+  return {
+    kind,
+    title: APPOINTMENT_PUSH_TITLES[kind],
+    body,
+    tag: appointmentPushTag(input.tenantId, input.appointmentId),
+    url,
+    tenantId: input.tenantId,
+    conversationId: conversationId || input.appointmentId,
+  }
+}
+
+export type AppointmentPushInput = {
   tenantId: string
   tenantName: string
   appointmentId: string
@@ -239,21 +287,6 @@ export function buildAppointmentConfirmedPayload(input: {
   /** IANA da clínica — só para formatar; nunca no texto. */
   timezone?: string | null
   professionalName?: string | null
-}): NewConversationPushPayload {
-  const body = buildAppointmentConfirmedBody(input)
-  const conversationId = input.conversationId?.trim() || ''
-  const url = conversationId
-    ? `/c/${encodeURIComponent(input.tenantId)}/conversas/${encodeURIComponent(conversationId)}`
-    : `/c/${encodeURIComponent(input.tenantId)}/agenda/compromisso/${encodeURIComponent(input.appointmentId)}`
-  return {
-    kind: 'appointment_confirmed',
-    title: 'Agendamento confirmado',
-    body,
-    tag: appointmentPushTag(input.tenantId, input.appointmentId),
-    url,
-    tenantId: input.tenantId,
-    conversationId: conversationId || input.appointmentId,
-  }
 }
 
 /**
@@ -347,6 +380,8 @@ export function assertSafePushPayload(payload: NewConversationPushPayload): void
     'needs_person',
     'needs_person_escalate',
     'appointment_confirmed',
+    'appointment_rescheduled',
+    'appointment_cancelled',
     'test',
   ])
   if (!allowed.has(payload.kind)) {
@@ -402,9 +437,11 @@ export function assertSafePushPayload(payload: NewConversationPushPayload): void
       }
       break
     }
-    case 'appointment_confirmed': {
+    case 'appointment_confirmed':
+    case 'appointment_rescheduled':
+    case 'appointment_cancelled': {
       // Sem eco do título; contacto · … (serviço / quando / clínica).
-      if (body.startsWith('Agendamento confirmado')) {
+      if (payload.title !== APPOINTMENT_PUSH_TITLES[payload.kind] || body.startsWith(payload.title)) {
         throw new Error('push_body_unexpected')
       }
       if (!/^[^·]+ · .+/.test(body)) {
