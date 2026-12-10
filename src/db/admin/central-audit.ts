@@ -49,6 +49,8 @@ export const CENTRAL_AUDIT_ACTIONS = [
   'email.delivery.failed',
   'email.delivery.abandoned',
   'review.sample.read',
+  'client_feedback.read',
+  'client_feedback.export',
   'whatsapp.connected',
   'whatsapp.reconnected',
   'whatsapp.disconnected',

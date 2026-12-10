@@ -454,3 +454,46 @@ export async function askTeam(): Promise<'asked' | 'after_hours' | 'unauthorized
     return 'error'
   }
 }
+
+/* DEC-252: «Foi fácil marcar?» depois de marcar, remarcar ou cancelar. */
+export type FeedbackPurpose = 'book' | 'reschedule' | 'cancel'
+export type FeedbackChoice = 'easy' | 'medium' | 'hard'
+
+/** Pergunta à clínica se pode mostrar a avaliação. Falha de rede ou sessão → não mostra. */
+export async function offerFeedback(input: {
+  purpose: FeedbackPurpose
+  appointmentId?: string | null
+  serviceId?: string | null
+}): Promise<{ feedbackId: string } | null> {
+  try {
+    const res = await fetch('/api/c/feedback/offer', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    if (!res.ok) return null
+    const body = await json<{ ask?: boolean; feedbackId?: string }>(res)
+    return body?.ask && body.feedbackId ? { feedbackId: body.feedbackId } : null
+  } catch {
+    return null
+  }
+}
+
+export async function sendFeedback(input: {
+  feedbackId: string
+  choice: FeedbackChoice
+  comment?: string | null
+}): Promise<'saved' | 'error'> {
+  try {
+    const res = await fetch('/api/c/feedback', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    return res.ok ? 'saved' : 'error'
+  } catch {
+    return 'error'
+  }
+}

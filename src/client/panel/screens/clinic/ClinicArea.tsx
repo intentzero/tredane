@@ -6,6 +6,7 @@ import { navigatePanel, type ClinicaSection } from '../../routes'
 import { AiProfileCard } from './AiAssistCard'
 import { AssistantHub } from './AssistantHub'
 import { AutomationLimitsCard } from './AutomationLimitsCard'
+import { ClientFeedbackScreen } from './ClientFeedbackScreen'
 import { CatalogTransferCard } from './CatalogTransferCard'
 import { StagingClearAppointmentsCard } from './StagingClearAppointmentsCard'
 import { StagingResetCard } from './StagingResetCard'
@@ -111,6 +112,14 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
       return {
         title: 'Assistente',
         description: 'Se responde sozinho, o que diz e as proteções.',
+        shape: 'cards',
+        header: true,
+        mobileSub: true,
+      }
+    case 'assistente-avaliacoes':
+      return {
+        title: 'Avaliações das clientes',
+        description: 'O que as clientes acharam de marcar, remarcar ou cancelar na agenda online.',
         shape: 'cards',
         header: true,
         mobileSub: true,
@@ -317,7 +326,8 @@ export function ClinicArea({ tenantId, section, entityId }: Props) {
     return frame(page(<RecebimentoScreen tenantId={tenantId} api={api} generation={generation} />))
   }
 
-  const assistantSub = section === 'conhecimento' || section === 'assistente-protecoes'
+  const assistantSub =
+    section === 'conhecimento' || section === 'assistente-protecoes' || section === 'assistente-avaliacoes'
   if (assistantSub && !isOwner) {
     return frame(
       page(
@@ -446,6 +456,8 @@ export function ClinicArea({ tenantId, section, entityId }: Props) {
             }
           />
         )
+      case 'assistente-avaliacoes':
+        return <ClientFeedbackScreen tenantId={tenantId} api={api} generation={generation} />
       case 'assistente-protecoes':
         return <AutomationLimitsCard tenantId={tenantId} api={api} generation={generation} />
       case 'servicos':

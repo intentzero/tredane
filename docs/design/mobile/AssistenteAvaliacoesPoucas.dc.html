@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Assistente — Avaliações das clientes, poucas respostas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBF9FF; color: #211339; font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.35; overflow: hidden">
+
+<header style="display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 6px 0 4px; box-sizing: border-box; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; flex: none">
+<a href="AssistenteDecisoes.dc.html" aria-label="Voltar ao Assistente" style="width: 44px; height: 44px; color: #211339; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+</a>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600">Avaliações das clientes</h1>
+<span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Assistente</span>
+</div>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px">
+<section aria-label="Perguntar depois de marcar" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Perguntar depois de marcar</h2><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Na agenda online, depois de marcar, remarcar ou cancelar. No máximo uma vez a cada 30 dias por cliente.</span></div>
+<button role="switch" aria-checked="true" aria-label="Perguntar depois de marcar" style="width: 52px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; flex: none"><span style="width: 52px; height: 30px; border-radius: 999px; background: #5C32C9; display: flex; align-items: center; justify-content: flex-end; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF"></span></span></button>
+</section>
+<section aria-labelledby="ultimos-30" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<h2 id="ultimos-30" style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #6A5A7A">Últimos 30 dias</h2>
+<span style="font-size: 16px; line-height: 22px; font-weight: 600">Ainda poucas respostas (3)</span>
+<span style="font-size: 13px; line-height: 18px; color: #6A5A7A">A percentagem aparece a partir de 5 respostas no período.</span>
+</section>
+<section aria-labelledby="comentarios" style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<h2 id="comentarios" style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Comentários</h2>
+<span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Nenhum comentário ainda. A cliente só pode comentar quando não escolhe «Fácil».</span>
+</section>
+<span style="margin: 0 4px; font-size: 13px; line-height: 18px; color: #6A5A7A">Os comentários somem 90 dias depois; a resposta continua a contar. Nome e telefone da cliente não aparecem aqui.</span>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -372,3 +372,47 @@
 
 /* DEC-232 — Detalhes e «Pôr no calendário» no cartão. */
 .cw-card-more { align-self: flex-start; padding: 0 4px; }
+
+/* DEC-252 (C-26, C-27): avaliação no fim de marcar, remarcar ou cancelar. */
+.cw-feedback {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--color-line-border);
+  border-radius: 12px;
+  background: var(--color-surface-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.cw-feedback-title { margin: 0; font-size: var(--font-size-title); font-weight: var(--font-weight-semibold); }
+.cw-feedback-choices { display: flex; gap: 8px; }
+.cw-feedback-choice {
+  flex: 1;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line-control);
+  border-radius: 8px;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.cw-feedback-choice.is-on { border: 2px solid var(--color-primary-base); background: var(--color-primary-tint); color: var(--color-primary-ink); }
+.cw-feedback-label { font-size: var(--font-size-small); color: var(--color-text-secondary); }
+.cw-feedback-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line-control);
+  border-radius: 8px;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  resize: none;
+}
+.cw-feedback-help { font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.cw-feedback-thanks { margin: 0; color: var(--color-text-secondary); }

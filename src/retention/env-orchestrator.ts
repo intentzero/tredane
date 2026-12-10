@@ -3,6 +3,8 @@
  * Usado pelo Cloudflare Workflow; a máquina sync (`tickTenantPurge`) permanece
  * para CI/unit com node:sqlite.
  */
+import { deleteCentralClientFeedbackForTenant } from '../client-feedback/central'
+import { fromD1 } from '../db/admin/async-store'
 import { centralAuditStatement, type CentralAuditAction } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { systemClock } from '../db/clock'
@@ -426,11 +428,19 @@ async function runEnvStep(
       } catch {
         /* tabela pode não existir em schemas antigos */
       }
+      // DEC-252(8): avaliações da cliente copiadas para a Platform Admin.
+      let clientFeedback = 0
+      try {
+        clientFeedback = await deleteCentralClientFeedbackForTenant(fromD1(db), tenantId)
+      } catch {
+        /* tabela pode não existir em schemas antigos */
+      }
       const detail = {
         memberships: memberships.meta.changes ?? 0,
         invites: invites.meta.changes ?? 0,
         scrubbed: { whatsapp, pix },
         reviewSamplesPurged: reviewSamples,
+        clientFeedbackPurged: clientFeedback,
       }
       await markStep(db, cmd, step, actorClerkUserId, detail)
       return detail

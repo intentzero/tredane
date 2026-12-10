@@ -5,6 +5,8 @@ import type * as clinicSchedulingTypes from '../clinic/scheduling'
  * (`GET /agenda`) também aceita `clinic.agenda.read` da profissional (DEC-204).
  * Mensagem WhatsApp fica no inbox (#33) — falha de envio não toca reserva (REQ-033).
  */
+import { setCentralClientFeedbackSetting } from '../client-feedback/central'
+import { fromD1 } from '../db/admin/async-store'
 import { Hono } from 'hono'
 import { requireClinicPermission } from '../auth/authorize'
 import {
@@ -104,6 +106,8 @@ function createDoGateway(env: WorkerBindings, tenantId: string): SchedulingGatew
       stub.getClinicAppointment(caller, appointmentId),
     queryAgenda: (caller, input) => stub.queryClinicAgenda(caller, input),
     setAttendance: (caller, input) => stub.setClinicAppointmentAttendance(caller, input),
+    getClientFeedback: (caller) => stub.getClientFeedbackOverview(caller),
+    updateClientFeedbackSettings: (caller, input) => stub.updateClientFeedbackSettings(caller, input),
     listAgendaNovelties: (caller) => stub.listClinicAgendaNovelties(caller),
     markAgendaSeen: (caller, input) => stub.markClinicAgendaSeen(caller, input),
     getPresenceSettings: (caller) => stub.getClinicPresenceSettings(caller),
@@ -360,6 +364,46 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
       }
     },
   )
+
+  /** DEC-252 (M-107): avaliações das clientes e interruptor. Só a responsável (DEC-042). */
+  app.get('/api/tenants/:tenantId/config/client-feedback', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.config.write')
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      c.header('Cache-Control', 'no-store')
+      return c.json(await gw.getClientFeedback(callerFromContext(ctx.tenantId, c.get('principal').clerkUserId)))
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
+
+  app.patch('/api/tenants/:tenantId/config/client-feedback', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.config.write')
+      const body = await c.req.json<{ enabled?: unknown }>().catch(() => null)
+      if (!body || typeof body.enabled !== 'boolean') {
+        throw new ValidationError('invalid_client_feedback_enabled', 'enabled deve ser verdadeiro ou falso')
+      }
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      const settings = await gw.updateClientFeedbackSettings(
+        callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+        { enabled: body.enabled },
+      )
+      // DEC-252(10): a Platform Admin mostra as clínicas com a pergunta desligada.
+      if (c.env.DB) {
+        try {
+          await setCentralClientFeedbackSetting(fromD1(c.env.DB), ctx.tenantId, settings.enabled, Date.now())
+        } catch {
+          /* best-effort: a clínica continua a decidir */
+        }
+      }
+      return c.json(settings)
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
 
   /** DEC-234: configuração da confirmação de presença. Só a responsável (DEC-042). */
   app.get('/api/tenants/:tenantId/config/presence', ...tenant, async (c) => {

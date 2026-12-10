@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FeedbackCard } from './FeedbackCard'
 import {
   bookSlot,
   fetchCatalog,
@@ -67,6 +68,7 @@ export function BookFlow({
   const [slotNotice, setSlotNotice] = useState<string | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [bookedProfessionalName, setBookedProfessionalName] = useState<string | null>(null)
+  const [bookedAppointmentId, setBookedAppointmentId] = useState<string | null>(null)
   /** null = Sem preferência (DEC-218). */
   const [preferredProfessionalId, setPreferredProfessionalId] = useState<string | null>(null)
   /** DEC-227: conveniência pedida no chat (data e período); null = a primeira com vaga. */
@@ -189,6 +191,8 @@ export function BookFlow({
         professionalName={bookedProfessionalName}
         locationUrl={locationUrl}
         onExit={onExit}
+        serviceId={service?.id ?? null}
+        appointmentId={bookedAppointmentId}
       />
     )
   }
@@ -326,7 +330,7 @@ export function BookFlow({
           preferredProfessionalId={preferredProfessionalId}
           onChange={() => setStep('service')}
           onSessionLost={onSessionLost}
-          onResult={(r, professionalName) => {
+          onResult={(r, professionalName, appointmentId) => {
             if (r === 'slot_taken') {
               setSlotNotice('Esse horário acabou de ser ocupado. Escolha outro.')
               setSlot(null)
@@ -334,6 +338,7 @@ export function BookFlow({
               return
             }
             setBookedProfessionalName(professionalName)
+            setBookedAppointmentId(appointmentId ?? null)
             setOutcome(r)
             setStep('done')
           }}
@@ -643,7 +648,7 @@ function Review({
   slot: Slot
   preferredProfessionalId: string | null
   onChange: () => void
-  onResult: (r: Outcome | 'slot_taken', professionalName: string | null) => void
+  onResult: (r: Outcome | 'slot_taken', professionalName: string | null, appointmentId?: string | null) => void
   onSessionLost: () => void
 }) {
   const [sending, setSending] = useState(false)
@@ -671,7 +676,7 @@ function Review({
       return onResult('error', null)
     }
     if (res.status === 'booked') {
-      return onResult('booked', res.appointment.professionalName ?? preferredName)
+      return onResult('booked', res.appointment.professionalName ?? preferredName, res.appointment.id)
     }
     if (res.status === 'pix_signal') return onResult('pix_signal', preferredName)
     if (res.status === 'slot_taken') return onResult('slot_taken', null)
@@ -734,12 +739,16 @@ function Done({
   professionalName,
   locationUrl,
   onExit,
+  serviceId,
+  appointmentId,
 }: {
   outcome: Outcome
   slot: Slot | null
   professionalName: string | null
   locationUrl: string | null
   onExit: () => void
+  serviceId: string | null
+  appointmentId: string | null
 }) {
   const label = slot ? civilDayLabel(slot.date) : null
   const copy: Record<Outcome, { title: string; body: string; tone: 'ok' | 'warn' }> = {
@@ -785,6 +794,9 @@ function Done({
           <li className="is-now"><strong>Pagar o sinal</strong><span>Pix no seu WhatsApp</span></li>
           <li><strong>Horário reservado</strong><span>A confirmação chega no WhatsApp</span></li>
         </ol>
+      )}
+      {(outcome === 'booked' || outcome === 'pix_signal') && (
+        <FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />
       )}
       {outcome === 'booked' && <DirectionsLink url={locationUrl} />}
       <button type="button" className="cw-btn cw-btn-primary" onClick={onExit}>
