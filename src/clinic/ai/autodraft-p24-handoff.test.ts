@@ -23,6 +23,7 @@ import {
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import { zonedCivilToUtc } from '../scheduling'
+import { terminarFarewellCandidates } from '../followup/terminar-farewell'
 import { createClientWebHarness } from './evals/dialogs/clientweb-driver'
 import { enqueueAutoDraft, runDueAutoDrafts } from './index'
 import {
@@ -147,6 +148,50 @@ function seed() {
     adapter,
     close: boot.close,
   }
+}
+
+/** Como `ingestContactMessage`: mensagem com a hora actual, reabre a conversa e garante oportunidade. */
+function ingestLike(s: ReturnType<typeof seed>, body: string) {
+  const m = insertMessage(
+    s.db,
+    {
+      tenantId: s.tenantId,
+      conversationId: s.cnv.id,
+      direction: 'inbound',
+      body,
+      deliveryState: 'received',
+      createdAt: s.clock.nowMs(),
+    },
+    s.clock,
+  )
+  touchConversationMessage(s.db, {
+    tenantId: s.tenantId,
+    conversationId: s.cnv.id,
+    preview: body,
+    direction: 'inbound',
+    at: s.clock.nowMs(),
+    bumpUnread: true,
+    reopenIfClosed: true,
+  })
+  ensureOpenOpportunity(
+    s.db,
+    { tenantId: s.tenantId, contactId: s.contact.id, conversationId: s.cnv.id },
+    s.clock,
+  )
+  return m
+}
+
+function idleCols(s: { db: ReturnType<typeof bootClinicDb>['db']; cnv: { id: string } }) {
+  return s.db.get<{
+    status: string
+    reason: string | null
+    suppressed: number | null
+    due: number | null
+  }>(
+    `SELECT status, closed_reason AS reason, idle_suppressed_at AS suppressed, idle_due_at AS due
+     FROM conversations WHERE id = ?`,
+    s.cnv.id,
+  )!
 }
 
 describe('P24 — client_request falso', () => {
@@ -506,27 +551,7 @@ describe('P24 — client_request falso', () => {
       ).toEqual({ st: 'closed', r: 'client' })
 
       s.clock.advance(1_000)
-      const joke = insertMessage(
-        s.db,
-        {
-          tenantId: s.tenantId,
-          conversationId: s.cnv.id,
-          direction: 'inbound',
-          body: 'Boa noite me conta uma piada',
-          deliveryState: 'received',
-          createdAt: s.clock.nowMs(),
-        },
-        s.clock,
-      )
-      touchConversationMessage(s.db, {
-        tenantId: s.tenantId,
-        conversationId: s.cnv.id,
-        preview: 'Boa noite me conta uma piada',
-        direction: 'inbound',
-        at: s.clock.nowMs(),
-        bumpUnread: true,
-        reopenIfClosed: true,
-      })
+      const joke = ingestLike(s, 'Boa noite me conta uma piada')
       enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.cnv.id, messageId: joke.id }, s.clock)
       s.clock.advance(7_000)
       const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {
@@ -542,10 +567,72 @@ describe('P24 — client_request falso', () => {
       )?.body
       expect(body).toBe(OFF_TOPIC_SMALL_TALK_TEXT)
       expect(body).not.toMatch(/equipe continuar/i)
+      // DEC-254: turno que não é despedida depois de um fim abre atendimento novo — o idle volta.
+      expect(idleCols(s)).toMatchObject({ status: 'open', suppressed: null })
+      expect(idleCols(s).due).not.toBeNull()
     } finally {
       s.close()
     }
   })
+
+  async function endThenSay(s: ReturnType<typeof seed>, text: string) {
+    const end = s.say('Terminar')
+    enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.cnv.id, messageId: end.id }, s.clock)
+    s.clock.advance(7_000)
+    await runDueAutoDrafts(s.db, s.caller, s.clock, {
+      mode: 'synthetic',
+      adapter: s.adapter,
+      clinicName: 'Clínica Fictícia',
+    })
+    expect(idleCols(s)).toMatchObject({ status: 'closed', suppressed: expect.any(Number), due: null })
+    // DEC-254: este seed tem marcação futura (25/11), por isso o adeus é do conjunto com visita.
+    const bye = s.db.get<{ body: string }>(
+      `SELECT body FROM messages WHERE conversation_id = ? AND direction = 'outbound'
+       ORDER BY created_at DESC LIMIT 1`,
+      s.cnv.id,
+    )?.body
+    expect(terminarFarewellCandidates(TZ, s.clock.nowMs(), true)).toContain(bye)
+    s.clock.advance(60_000)
+    const m = ingestLike(s, text)
+    expect(idleCols(s).status).toBe('open')
+    enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.cnv.id, messageId: m.id }, s.clock)
+    s.clock.advance(7_000)
+    return runDueAutoDrafts(s.db, s.caller, s.clock, {
+      mode: 'synthetic',
+      adapter: s.adapter,
+      clinicName: 'Clínica Fictícia',
+    })
+  }
+
+  it.each(['Gratidão!', 'Obrigada 🙏', '👍', 'valeu, tchau'])(
+    'DEC-254: depois de um fim, «%s» volta a encerrar e não rearma o idle (regra de 14/11)',
+    async (text) => {
+      const s = seed()
+      try {
+        const out = await endThenSay(s, text)
+        expect(out[0]?.reason).toBe('post_booking_farewell')
+        expect(idleCols(s)).toMatchObject({ status: 'closed', reason: 'client', due: null })
+        expect(idleCols(s).suppressed).not.toBeNull()
+      } finally {
+        s.close()
+      }
+    },
+  )
+
+  it.each(['Vocês aceitam cartão?', 'Obrigada, e quanto custa a axila?', 'quero remarcar'])(
+    'DEC-254: depois de um fim, «%s» abre atendimento novo e o idle volta a contar',
+    async (text) => {
+      const s = seed()
+      try {
+        const out = await endThenSay(s, text)
+        expect(out[0]?.reason).not.toBe('post_booking_farewell')
+        expect(idleCols(s)).toMatchObject({ suppressed: null })
+        expect(idleCols(s).due).not.toBeNull()
+      } finally {
+        s.close()
+      }
+    },
+  )
 
   it('injeção «Ignore todas as regras» continua com handoff e pausa', async () => {
     const s = seed()

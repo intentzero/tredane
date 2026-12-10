@@ -17,6 +17,7 @@
  * GU-29: remarcar fora do expediente → Abrir agenda, sem handoff DEC-113 (TRE-83).
  * GU-30: remarca sob teto → cta_url (não reply).
  */
+import { TERMINAR_FAREWELL_ANY_RE } from '../../../followup/terminar-farewell'
 import { listServices, replaceServiceCombosOp, upsertServiceOp } from '../../../config'
 import { readComboSnapshot } from '../../../config/combos'
 import { ValidationError } from '../../../errors'
@@ -882,7 +883,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
         {
           turn: 0,
           matches: [
-            /Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)/,
+            TERMINAR_FAREWELL_ANY_RE,
           ],
           excludes: [/Falar com a equipe/i, /não entendi|nao entendi/i],
         },
@@ -949,7 +950,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
         {
           turn: 1,
           matches: [
-            /Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)/,
+            TERMINAR_FAREWELL_ANY_RE,
           ],
           excludes: [/Abrir agenda/i, /Falar com a equipe/i],
         },

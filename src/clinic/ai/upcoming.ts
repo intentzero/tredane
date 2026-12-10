@@ -69,6 +69,28 @@ export function loadUpcomingAppointment(
 }
 
 /**
+ * DEC-254: o contacto desta conversa tem marcação confirmada futura? Decide se o adeus pode
+ * falar da visita.
+ */
+export function conversationHasUpcomingVisit(
+  db: ClinicDb,
+  tenantId: string,
+  conversationId: string,
+  now: number,
+): boolean {
+  const row = db.get<{ one: number }>(
+    `SELECT 1 AS one FROM appointments a
+     JOIN conversations c ON c.tenant_id = a.tenant_id AND c.contact_id = a.contact_id
+     WHERE a.tenant_id = ? AND c.id = ? AND a.status = 'confirmed' AND a.starts_at > ?
+     LIMIT 1`,
+    tenantId,
+    conversationId,
+    now,
+  )
+  return row != null
+}
+
+/**
  * Alvo do deep-link de remarcar/cancelar.
  * - Dia nomeado e exactamente uma marcação nesse dia → essa.
  * - Dia nomeado sem correspondência única → null (a página lista; não abre outra data).
