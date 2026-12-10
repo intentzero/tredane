@@ -7,6 +7,7 @@ import type {
   InboxCounts,
   MessageRow,
 } from '../clinic/inbox'
+import { attendanceOf } from '../clinic/inbox/attendance'
 
 /** Serialização camelCase — texto nunca é marcado como HTML. */
 export function serializeContact(c: ContactSummary) {
@@ -40,6 +41,7 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
     tenantId: c.tenantId,
     contactId: c.contactId,
     status: c.status,
+    closedReason: c.closedReason ?? null,
     assigneeClerkUserId: c.assigneeClerkUserId,
     assigneeDisplayName: c.assigneeDisplayName,
     assignmentVersion: c.assignmentVersion,
@@ -57,6 +59,13 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
       'reviewFlaggedSource' in c ? (c.reviewFlaggedSource ?? null) : null,
     reviewFlagReason: 'reviewFlagReason' in c ? (c.reviewFlagReason ?? null) : null,
     waitAlertAt: 'waitAlertAt' in c ? (c.waitAlertAt ?? null) : null,
+    /** DEC-254: estado de atendimento derivado num só sítio (`attendanceOf`). */
+    attendance: attendanceOf({
+      status: c.status,
+      closedReason: c.closedReason ?? null,
+      assigneeClerkUserId: c.assigneeClerkUserId,
+      needsPerson: 'needsPerson' in c ? c.needsPerson : false,
+    }),
   }
   if ('contact' in c) {
     return { ...base, contact: serializeContact(c.contact) }

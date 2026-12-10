@@ -1,4 +1,5 @@
 import type {
+  ConversationClosedReason,
   ConversationStatus,
   MessageDeliveryState,
   MessageDirection,
@@ -10,6 +11,7 @@ export function mapConversation(row: {
   tenant_id: string
   contact_id: string
   status: string
+  closed_reason?: string | null
   assignee_clerk_user_id: string | null
   assignee_display_name: string | null
   assignment_version: number
@@ -28,6 +30,8 @@ export function mapConversation(row: {
     tenantId: row.tenant_id,
     contactId: row.contact_id,
     status: row.status as ConversationStatus,
+    closedReason:
+      row.status === 'closed' ? ((row.closed_reason ?? null) as ConversationClosedReason | null) : null,
     assigneeClerkUserId: row.assignee_clerk_user_id,
     assigneeDisplayName: row.assignee_display_name,
     assignmentVersion: row.assignment_version,

@@ -21,7 +21,7 @@ import { defaultMimeForWhatsappType } from '../../../../attachments/policy'
 import { createPendingAttachmentOp, linkAttachmentToMessageOp, markAttachmentReadyOp } from '../../../attachments'
 import { upsertContact } from '../../../contacts'
 import { workerCaller } from '../../../index'
-import { createConversation } from '../../../inbox/conversations'
+import { createConversation, touchConversationMessage } from '../../../inbox/conversations'
 import { insertMessage } from '../../../inbox/messages'
 import { bootClinicDb } from '../../../test-db'
 import { syncWhatsappChannel } from '../../../whatsapp/channel'
@@ -289,6 +289,17 @@ export function bootDialogScenario(opts: {
       },
       clock,
     )
+    // Como a ingestão real (`ingestContactMessage`): a mensagem da cliente reabre uma
+    // conversa encerrada (DEC-254: fecho por inatividade, Terminar e despedida encerram).
+    touchConversationMessage(db, {
+      tenantId,
+      conversationId: cnv.id,
+      preview: body,
+      direction: 'inbound',
+      at: clock.nowMs(),
+      bumpUnread: true,
+      reopenIfClosed: true,
+    })
     return m.id
   }
 
@@ -308,6 +319,17 @@ export function bootDialogScenario(opts: {
       },
       clock,
     )
+    // Como a ingestão real (`ingestContactMessage`): a mensagem da cliente reabre uma
+    // conversa encerrada (DEC-254: fecho por inatividade, Terminar e despedida encerram).
+    touchConversationMessage(db, {
+      tenantId,
+      conversationId: cnv.id,
+      preview: body,
+      direction: 'inbound',
+      at: clock.nowMs(),
+      bumpUnread: true,
+      reopenIfClosed: true,
+    })
     const contentType = defaultMimeForWhatsappType(input.kind)
     const pending = createPendingAttachmentOp(
       db,

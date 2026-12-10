@@ -70,7 +70,8 @@ describe('InboxContact — painel simplificado', () => {
     })
     await screen.findByRole('heading', { name: 'Mariana Fictícia' })
     expect(screen.getByRole('heading', { name: 'Outras conversas' })).toBeTruthy()
-    expect(screen.getAllByText('Em atendimento')).toHaveLength(1)
+    // DEC-254: aberta sem responsável diz «Sem responsável»; a encerrada antiga, «Encerrada».
+    expect(screen.getAllByText('Sem responsável')).toHaveLength(1)
     expect(screen.queryByRole('heading', { name: 'Horários' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Acompanhamento' })).toBeNull()
     expect(screen.getByText('Ninguém assumiu')).toBeTruthy()

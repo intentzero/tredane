@@ -1,5 +1,10 @@
 import type { Clock } from '../../db/clock'
-import type { ConversationStatus, InboxFilter, MessageDirection } from '../constants'
+import type {
+  ConversationClosedReason,
+  ConversationStatus,
+  InboxFilter,
+  MessageDirection,
+} from '../constants'
 import { NotFoundError } from '../errors'
 import { newId } from '../ids'
 import { assertClinicSchemaReady } from '../migrations'
@@ -77,7 +82,7 @@ export const DUAL_UNREAD_SQL = `c.unread_count > 0
   AND c.last_message_direction = 'inbound'
   AND c.status != 'closed'`
 
-const CONV_COLS = `c.id, c.tenant_id, c.contact_id, c.status,
+const CONV_COLS = `c.id, c.tenant_id, c.contact_id, c.status, c.closed_reason,
   c.assignee_clerk_user_id, c.assignee_display_name, c.assignment_version,
   c.last_message_at, c.last_message_preview, c.last_message_direction,
   c.unread_count, c.created_at, c.updated_at,
@@ -88,6 +93,7 @@ type ConvSqlRow = {
   tenant_id: string
   contact_id: string
   status: string
+  closed_reason: string | null
   assignee_clerk_user_id: string | null
   assignee_display_name: string | null
   assignment_version: number
@@ -235,12 +241,14 @@ export function touchConversationMessage(
   db.run(
     `UPDATE conversations SET
       status = ?,
+      closed_reason = CASE WHEN ? = 'closed' THEN closed_reason ELSE NULL END,
       last_message_at = ?,
       last_message_preview = ?,
       last_message_direction = ?,
       unread_count = ?,
       updated_at = ?
      WHERE tenant_id = ? AND id = ?`,
+    status,
     status,
     input.at,
     preview,
@@ -297,14 +305,17 @@ export function setConversationStatus(
     tenantId: string
     conversationId: string
     status: ConversationStatus
+    /** DEC-254: obrigatório na prática ao encerrar; ignorado (NULL) noutros estados. */
+    closedReason?: ConversationClosedReason | null
     updatedAt: number
   },
 ): ConversationRow {
   requireConversation(db, input.tenantId, input.conversationId)
   db.run(
-    `UPDATE conversations SET status = ?, updated_at = ?
+    `UPDATE conversations SET status = ?, closed_reason = ?, updated_at = ?
      WHERE tenant_id = ? AND id = ?`,
     input.status,
+    input.status === 'closed' ? (input.closedReason ?? null) : null,
     input.updatedAt,
     input.tenantId,
     input.conversationId,

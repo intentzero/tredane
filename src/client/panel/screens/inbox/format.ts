@@ -1,5 +1,11 @@
 import type { InboxConversation, InboxFilter } from '../../api'
 import type { BadgeTone } from '../../states/Badge'
+import {
+  attendanceLabel,
+  attendanceOf,
+  type AttendanceInput,
+  type AttendanceKind,
+} from '../../../../clinic/inbox/attendance'
 
 export function contactLabel(c: { displayName: string | null; waId: string }): string {
   if (c.displayName?.trim()) return c.displayName.trim()
@@ -56,26 +62,37 @@ export function relativeTime(ms: number | null, now = Date.now()): string {
   }).format(new Date(ms))
 }
 
-export function statusLabel(status: InboxConversation['status']): string {
-  switch (status) {
-    case 'new':
-      return 'Nova'
-    case 'open':
-      return 'Em atendimento'
+/**
+ * DEC-254: o selo da conversa sai de `attendanceOf` (o mesmo cálculo do servidor). Uma
+ * encerrada diz porquê; «IA atendendo» só enquanto o atendimento está vivo.
+ */
+export function attendanceTone(kind: AttendanceKind): BadgeTone {
+  switch (kind) {
+    case 'closed_idle':
+    case 'closed_client':
+    case 'closed_staff':
+    case 'closed_blocked':
     case 'closed':
-      return 'Encerrada'
+      return 'closed'
+    case 'needs_person':
+      return 'wait'
+    case 'ai':
+      return 'ai'
+    case 'staff':
+      return 'open'
+    case 'new':
+    case 'unassigned':
+      return 'new'
   }
 }
 
-export function statusTone(status: InboxConversation['status']): BadgeTone {
-  switch (status) {
-    case 'new':
-      return 'new'
-    case 'open':
-      return 'open'
-    case 'closed':
-      return 'closed'
-  }
+export function conversationBadge(c: AttendanceInput): {
+  kind: AttendanceKind
+  label: string
+  tone: BadgeTone
+} {
+  const kind = attendanceOf(c)
+  return { kind, label: attendanceLabel(kind), tone: attendanceTone(kind) }
 }
 
 export function filterLabel(filter: InboxFilter): string {

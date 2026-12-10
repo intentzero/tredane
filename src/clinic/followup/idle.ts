@@ -10,6 +10,7 @@ import { clearBookingFrame } from '../ai/schedule-session'
 import { writeOperationalAudit } from '../audit'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
+import { closeAttendance } from '../inbox/close-attendance'
 import { sendOutboundMessageOp } from '../inbox/operations'
 import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
@@ -401,6 +402,14 @@ function closeIdleConversation(
     },
     clock,
   )
+  // DEC-254: depois do adeus (o envio reabriria a conversa) — encerrada · sem resposta.
+  settled.outbox.push(
+    ...closeAttendance(
+      db,
+      { tenantId: meta.tenantId, conversationId, reason: 'idle' },
+      clock,
+    ),
+  )
   return settled
 }
 
@@ -479,6 +488,14 @@ export function applyIdleClientAction(
         },
       },
       clock,
+    )
+    // DEC-254: Terminar da cliente encerra a conversa (depois do adeus).
+    settled.outbox.push(
+      ...closeAttendance(
+        db,
+        { tenantId: input.tenantId, conversationId: input.conversationId, reason: 'client' },
+        clock,
+      ),
     )
     return {
       handled: true,

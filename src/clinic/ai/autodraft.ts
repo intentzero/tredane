@@ -13,6 +13,7 @@
  *   Injeção e assunto fora do agendamento pausam a IA (DEC-083). Modelo falhou / saída
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
+import { closeAttendance } from '../inbox/close-attendance'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import { AI_TIMEOUT_MS, detectStrongInjectionSignals, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
@@ -933,6 +934,15 @@ export async function runDueAutoDrafts(
         } catch (err) {
           if (!(err instanceof ClinicError)) throw err
         }
+        // DEC-254: depois do adeus — encerrada pela cliente.
+        replyOutbox = [
+          ...replyOutbox,
+          ...closeAttendance(
+            db,
+            { tenantId, conversationId: job.conversationId, reason: 'client' },
+            clock,
+          ),
+        ]
         cancelAutoDraft(db, tenantId, job.conversationId)
         record({
           ...job,
@@ -1332,6 +1342,15 @@ export async function runDueAutoDrafts(
       } catch (err) {
         if (!(err instanceof ClinicError)) throw err
       }
+      // DEC-254: depois do adeus — encerrada pela cliente.
+      replyOutbox = [
+        ...replyOutbox,
+        ...closeAttendance(
+          db,
+          { tenantId, conversationId: job.conversationId, reason: 'client' },
+          clock,
+        ),
+      ]
       cancelAutoDraft(db, tenantId, job.conversationId)
       record({
         ...job,
