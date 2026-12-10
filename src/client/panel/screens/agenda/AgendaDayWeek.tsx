@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
@@ -20,6 +20,7 @@ import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayTeam } from './AgendaDayTeam'
+import { defaultLayout, lineRowsOf, readLayout, writeLayout, type LayoutMode, type LineRow } from './lineRows'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
@@ -156,6 +157,11 @@ export function AgendaDayWeek({
       }
       return !cur
     })
+  // DEC-264: «Linhas» ou «Grade», escolhido à parte no Dia e na Semana e lembrado neste aparelho.
+  const [layoutPref, setLayoutPref] = useState<Record<'day' | 'week', LayoutMode | null>>(() => ({
+    day: readLayout('day'),
+    week: readLayout('week'),
+  }))
   const [visibleMonth, setVisibleMonth] = useState(() => date.slice(0, 7))
   const [monthData, setMonthData] = useState<AgendaViewResponse | null>(null)
   const onViewMonth = useCallback((month: string) => {
@@ -459,11 +465,23 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
-  // DEC-262: no tablet e no desktop, com mais de uma profissional à vista, uma linha por
-  // profissional («Todas»); com uma só, a grade de horas dela. O celular não muda.
+  // DEC-262/264: no tablet e no desktop, «Linhas» (uma linha por profissional; com uma só,
+  // a dela e uma por sala) ou «Grade» (horas na vertical). Sem escolha guardada: Linhas com
+  // mais de uma profissional à vista, senão Grade. O celular não muda.
   const shownPros = selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
-  const teamView = !narrow && tones === 'professional' && shownPros.length > 1
-  const dayTeam = view === 'day' && teamView && !readOnly
+  const shownRooms = selectedRooms.length > 0 ? rooms.filter((r) => selectedRooms.includes(r.id)) : rooms
+  const layout = layoutPref[view] ?? defaultLayout(shownPros.length)
+  const showLayoutSwitch = !narrow && !(view === 'day' && readOnly)
+  const teamView = showLayoutSwitch && layout === 'lines'
+  const dayTeam = view === 'day' && teamView
+  const pickRow = (row: LineRow) => {
+    if (row.roomId === undefined) setSelected([row.professionalId])
+    else if (row.roomId) setSelectedRooms([row.roomId])
+  }
+  const chooseLayout = (mode: LayoutMode) => {
+    writeLayout(view, mode)
+    setLayoutPref((cur) => ({ ...cur, [view]: mode }))
+  }
   const soloPro = !narrow && professionals.length > 1 && shownPros.length === 1 ? shownPros[0]! : null
   // DEC-249: a próxima marcação de hoje (vista do dia, desktop), com os filtros.
   const nextToday =
@@ -545,6 +563,8 @@ export function AgendaDayWeek({
   const weekItems = useStrip
     ? new Map(gridDays.map((d) => [d, stripByDay.get(d) ?? []] as const))
     : new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
+  const lineItems = view === 'day' ? (byDay.get(date) ?? []).filter(passesFilters) : [...weekItems.values()].flat()
+  const lineRows = lineRowsOf(shownPros, professionals, shownRooms, lineItems)
   // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
   const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
   const summary = (() => {
@@ -591,6 +611,30 @@ export function AgendaDayWeek({
     </ToggleButtonGroup>
   )
 
+  // DEC-264: «Linhas» ou «Grade», ao lado de Dia/Semana (só tablet e desktop).
+  const layoutSwitch = (
+    <ToggleButtonGroup
+      className="panel-segmented agenda-layout-toggle"
+      aria-label="Ver em"
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[layout]}
+      onSelectionChange={(keys) => {
+        const next = [...keys][0]
+        if (next === 'lines' || next === 'grid') chooseLayout(next)
+      }}
+    >
+      <ToggleButton id="lines" className="panel-segmented-item agenda-layout-item">
+        <Rows3 aria-hidden size={16} strokeWidth={2} />
+        Linhas
+      </ToggleButton>
+      <ToggleButton id="grid" className="panel-segmented-item agenda-layout-item">
+        <LayoutGrid aria-hidden size={16} strokeWidth={2} />
+        Grade
+      </ToggleButton>
+    </ToggleButtonGroup>
+  )
+
   const work = (
     <div className="agenda-day" data-screen={view === 'week' ? 'm13-semana' : 'm06-agenda'}>
       {narrow ? (
@@ -629,6 +673,7 @@ export function AgendaDayWeek({
             {onToday ? <span className="agenda-bar-badge">Hoje</span> : null}
             <span className="agenda-bar-spacer" />
             {viewToggle}
+            {showLayoutSwitch ? layoutSwitch : null}
             {readOnly && highlightProfessionalId ? (
             <Button
               className="panel-btn-secondary panel-btn-compact agenda-add"
@@ -793,9 +838,8 @@ export function AgendaDayWeek({
           />
         ) : dayTeam ? (
           <AgendaDayTeam
-            professionals={shownPros}
-            allProfessionals={professionals}
-            items={(byDay.get(date) ?? []).filter(passesFilters)}
+            rows={lineRows}
+            items={lineItems}
             availability={data?.availability}
             pendingPix={data?.pendingPix}
             date={date}
@@ -803,7 +847,7 @@ export function AgendaDayWeek({
             now={now}
             isToday={date === today}
             onOpen={(id) => openAppointment(id)}
-            onPickPro={(id) => setSelected([id])}
+            onPickRow={pickRow}
             onScheduleAt={goScheduleAt}
             highlightProfessionalId={highlightProfessionalId}
           />
@@ -876,7 +920,8 @@ export function AgendaDayWeek({
               onAnchorChange={setDate}
               onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
               team={teamView}
-              onPickPro={(id) => setSelected([id])}
+              lineRows={lineRows}
+              onPickRow={pickRow}
               onOpenProDay={(day, id) => {
                 setSelected([id])
                 openDayView(day)

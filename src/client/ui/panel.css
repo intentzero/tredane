@@ -13695,6 +13695,21 @@ button.panel-auth-inline-link {
   padding: 0 var(--space-4);
 }
 
+/* DEC-264: «Linhas · Grade» ao lado de Dia/Semana, com o mesmo tamanho. */
+.agenda-layout-toggle.panel-segmented {
+  margin: 0;
+  flex: none;
+  width: auto;
+}
+
+.agenda-layout-toggle .panel-segmented-item {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+}
+
 @media (min-width: 768px) {
   .agenda-day > .agenda-weekstrip {
     padding-top: var(--space-1);

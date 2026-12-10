@@ -1,12 +1,14 @@
 import type { CSSProperties } from 'react'
 import type { AgendaAppointmentItem, AgendaPendingPix, AgendaProfessionalAvailability } from '../../api'
 import { attendancePending } from './AttendanceBar'
-import { durationLabel, type AgendaProfessional } from './AgendaDayList'
+import { durationLabel } from './AgendaDayList'
 import { layoutDay, minutesOfDay, visibleHours } from './dayGrid'
-import { PROFESSIONAL_TONES, shortName } from './dayList'
+import { shortName } from './dayList'
 import { formatSlotTime } from './format'
 import { freeSlotsOfDay } from './freeSlots'
 import { buildLane } from './lanes'
+import { itemsOfRow, type LineRow } from './lineRows'
+import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { PresenceDot, presenceMark } from './presence'
 
@@ -17,10 +19,8 @@ const NARROW_PCT = 4.2
 const QUARTER = 15 * 60_000
 
 type Props = {
-  /** Linhas: as profissionais à vista (todas, ou as escolhidas). */
-  professionals: AgendaProfessional[]
-  /** Todas as ativas, para a cor de cada uma ser a mesma em qualquer vista. */
-  allProfessionals: AgendaProfessional[]
+  /** DEC-264: as linhas (profissionais, ou a profissional e as salas). */
+  rows: LineRow[]
   /** Marcações não canceladas do dia, já com os filtros. */
   items: AgendaAppointmentItem[]
   availability: AgendaProfessionalAvailability[] | undefined
@@ -30,8 +30,8 @@ type Props = {
   now: number
   isToday: boolean
   onOpen: (id: string) => void
-  /** Tocar no nome mostra só essa profissional (a grade de horas dela). */
-  onPickPro: (id: string) => void
+  /** Tocar no nome mostra só essa profissional ou essa sala. */
+  onPickRow: (row: LineRow) => void
   /** Ausente na vista só de leitura: sem «+». */
   onScheduleAt?: (startsAt: number, professionalId: string) => void
   highlightProfessionalId?: string | null
@@ -54,8 +54,7 @@ function markOf(item: AgendaAppointmentItem, now: number): Mark | null {
  * o que a API devolve; o conflito continua no servidor.
  */
 export function AgendaDayTeam({
-  professionals,
-  allProfessionals,
+  rows,
   items,
   availability,
   pendingPix,
@@ -64,12 +63,14 @@ export function AgendaDayTeam({
   now,
   isToday,
   onOpen,
-  onPickPro,
+  onPickRow,
   onScheduleAt,
   highlightProfessionalId = null,
 }: Props) {
   const newIds = useAgendaNewIds()
-  const ids = professionals.map((p) => p.id)
+  const ids = [...new Set(rows.map((r) => r.professionalId))]
+  // Com salas, a linha da profissional leva o livre e o «+»; as das salas, as marcações.
+  const byRoom = rows.some((r) => r.roomId !== undefined)
   const windows = (availability ?? [])
     .filter((p) => ids.includes(p.professionalId))
     .flatMap((p) =>
@@ -91,7 +92,6 @@ export function AgendaDayTeam({
   }
   const nowMin = minutesOfDay(now, timezone)
   const nowPct = isToday && nowMin >= range.startHour * 60 && nowMin <= range.endHour * 60 ? pct(nowMin) : null
-  const toneOf = (id: string) => Math.max(0, allProfessionals.findIndex((p) => p.id === id)) % PROFESSIONAL_TONES
   // Hoje, o livre começa no próximo quarto de hora: o «+» nunca marca no passado.
   const from = isToday ? Math.ceil(now / QUARTER) * QUARTER : 0
   const free = onScheduleAt
@@ -123,36 +123,39 @@ export function AgendaDayTeam({
           </span>
         </div>
 
-        {professionals.map((p) => {
-          const own = items.filter((a) => a.professionalId === p.id)
-          const lane = buildLane(p.id, own, availability, date, timezone, range, now, isToday)
-          const day = availability?.find((a) => a.professionalId === p.id)?.days.find((d) => d.date === date)
+        {rows.map((row) => {
+          const isRoom = row.roomId !== undefined
+          const own = itemsOfRow(row, items)
+          const lane = buildLane(row.professionalId, own, availability, date, timezone, range, now, isToday)
+          const day = availability?.find((a) => a.professionalId === row.professionalId)?.days.find((d) => d.date === date)
           const blocks = (day?.blocks ?? []).map((b) => ({ id: b.id, ...place(b.startsAt, b.endsAt) }))
-          const placed = layoutDay(own, timezone, range.startHour)
-          const mine = free.filter((f) => f.professionalId === p.id)
+          const placed = byRoom && !isRoom ? [] : layoutDay(own, timezone, range.startHour)
+          const mine = isRoom ? [] : free.filter((f) => f.professionalId === row.professionalId)
           const freeMs = mine.reduce((sum, f) => sum + (f.endsAt - f.startsAt), 0)
+          const count = `${own.length} ${own.length === 1 ? 'horário' : 'horários'}`
           const status =
             day && day.openMinutes <= 0 && own.length === 0
               ? 'Folga'
-              : !onScheduleAt
-                ? `${own.length} ${own.length === 1 ? 'horário' : 'horários'}`
+              : isRoom || !onScheduleAt
+                ? count
                 : freeMs > 0
                   ? `${durationLabel(freeMs)} livres`
                   : 'Sem livres'
+          const label = isRoom ? row.name : shortName(row.name)
           return (
             <section
-              key={p.id}
-              className={`agenda-dteam-row agenda-card--tone-${toneOf(p.id)}${p.id === highlightProfessionalId ? ' is-self' : ''}`}
-              aria-label={`${p.name}, ${own.length} ${own.length === 1 ? 'horário' : 'horários'}, ${status}`}
+              key={row.key}
+              className={`agenda-dteam-row ${toneClass(row.tone)}${!isRoom && row.professionalId === highlightProfessionalId ? ' is-self' : ''}`}
+              aria-label={`${row.name}, ${count}${status === count ? '' : `, ${status}`}`}
             >
-              <button type="button" className="agenda-dteam-name" aria-label={`Ver só ${p.name}`} onClick={() => onPickPro(p.id)}>
+              <button type="button" className="agenda-dteam-name" aria-label={`Ver só ${row.name}`} onClick={() => onPickRow(row)}>
                 <span className="agenda-dteam-name-line">
                   <span className="agenda-dteam-dot" aria-hidden />
-                  {shortName(p.name)}
+                  {label}
                 </span>
                 <span className="agenda-dteam-status">{status}</span>
               </button>
-              <div className="agenda-dteam-track" role="list" aria-label={`Horários de ${p.name}`}>
+              <div className="agenda-dteam-track" role="list" aria-label={`Horários de ${row.name}`}>
                 {/* DEC-260: o que já passou de hoje fica em cinza liso até «agora». */}
                 {nowPct != null ? <span className="agenda-dteam-past" style={{ width: `${nowPct}%` }} aria-hidden /> : null}
                 {lane.off.map((s, k) => (
@@ -178,8 +181,8 @@ export function AgendaDayTeam({
                       role="listitem"
                       className={`agenda-dteam-free${pix ? ' agenda-dteam-free--pix' : ''}`}
                       style={{ left: `${at.left}%`, width: `${at.width}%` }}
-                      aria-label={`Livre ${time}–${formatSlotTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${p.name}${pix}. Marcar nesse horário`}
-                      onClick={() => onScheduleAt?.(f.startsAt, p.id)}
+                      aria-label={`Livre ${time}–${formatSlotTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
+                      onClick={() => onScheduleAt?.(f.startsAt, row.professionalId)}
                     >
                       + {time}
                     </button>
