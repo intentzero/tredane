@@ -96,6 +96,7 @@ describe('MCP de laboratório (DEC-186)', () => {
       'lab_config_service',
       'lab_config_service_active',
       'lab_config_zones',
+      'lab_config_combos',
       'lab_config_resource',
       'lab_config_resource_active',
       'lab_config_windows',
@@ -200,6 +201,10 @@ describe('MCP de laboratório (DEC-186)', () => {
       serviceId: 's1',
       zones: [{ name: 'Intima', audience: 'feminino', durationMinutes: 20, priceCents: 15000 }],
     }))
+    await post(env, call('lab_config_combos', {
+      serviceId: 's1',
+      combos: [{ name: 'Axila + pernas', priceCents: 11000, zoneIds: ['z1', 'z2'] }],
+    }))
     await post(env, call('lab_config_resource', { kind: 'room', name: 'Sala 1' }))
     await post(env, call('lab_config_windows', { resourceId: 'r1', windows: [] }))
     await post(env, call('lab_config_block', { resourceId: 'r1', startsAt: 1, endsAt: 2, reason: 'x' }))
@@ -210,6 +215,7 @@ describe('MCP de laboratório (DEC-186)', () => {
       'get',
       'service',
       'zones',
+      'combos',
       'resource',
       'windows',
       'block',
@@ -223,7 +229,11 @@ describe('MCP de laboratório (DEC-186)', () => {
       serviceId: 's1',
       zones: [{ name: 'Intima', audience: 'feminino' }],
     })
-    expect(labConfig.mock.calls[8]![2]).toEqual({ enabled: true })
+    expect(labConfig.mock.calls[3]![2]).toEqual({
+      serviceId: 's1',
+      combos: [{ name: 'Axila + pernas', priceCents: 11000, zoneIds: ['z1', 'z2'] }],
+    })
+    expect(labConfig.mock.calls[9]![2]).toEqual({ enabled: true })
   })
 
   it('lab_reset chama labReset no DO com dryRun true por defeito', async () => {

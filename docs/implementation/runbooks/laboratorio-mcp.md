@@ -100,6 +100,7 @@ eventos em tempo real). Lista fechada, sem apagar:
 | `lab_config_service` | Cria (sem `id`) ou atualiza um serviço (nome, duração, sinónimos, audiência, sala, profissionais, `variantKind`…). Omitido na edição mantém. |
 | `lab_config_service_active` | Ativa ou desativa um serviço. |
 | `lab_config_zones` | Substitui as variantes/zonas de um serviço (`serviceId` + lista: name, audience, duração, preço, synonyms, `clientExplanation`…). |
+| `lab_config_combos` | Substitui os combos de um serviço com variantes (`serviceId` + lista: name, `priceCents`, `zoneIds` das variantes, `active` opcional; DEC-080). Mesma validação do painel; lista vazia apaga os combos. |
 | `lab_config_resource` | Cria ou atualiza sala, profissional ou equipamento. |
 | `lab_config_resource_active` | Ativa ou desativa um recurso. |
 | `lab_config_windows` | Substitui as faixas semanais de um recurso. |

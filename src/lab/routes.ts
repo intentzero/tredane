@@ -164,6 +164,35 @@ export const LAB_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
+    name: 'lab_config_combos',
+    description:
+      'Substitui os combos de um serviço com variantes da clínica demo (mesmo PUT do painel, DEC-080): name, priceCents, zoneIds (ids das variantes do serviço, ver lab_config_get), active opcional. Lista completa; lista vazia apaga os combos.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        serviceId: { type: 'string' },
+        combos: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              priceCents: { type: 'integer' },
+              zoneIds: { type: 'array', items: { type: 'string' } },
+              active: { type: 'boolean' },
+            },
+            required: ['name', 'priceCents', 'zoneIds'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['serviceId', 'combos'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true },
+  },
+  {
     name: 'lab_config_resource',
     description:
       'Cria (sem id) ou atualiza uma sala, profissional ou equipamento (kind, name, capacity, attendanceMode, sameSexInSlot, hoursMode, homeRoomId…). Mesma validação do painel.',
@@ -391,6 +420,14 @@ export async function callLabTool(name: string, rawArgs: unknown, env: WorkerBin
         if (!Array.isArray(args.zones)) return toolErrorResult('zones deve ser uma lista.')
         return toolTextResult(
           await stub.labConfig(caller, 'zones', { serviceId, zones: args.zones }),
+        )
+      }
+      case 'lab_config_combos': {
+        const serviceId = typeof args.serviceId === 'string' ? args.serviceId.trim() : ''
+        if (!serviceId) return toolErrorResult('serviceId obrigatório.')
+        if (!Array.isArray(args.combos)) return toolErrorResult('combos deve ser uma lista.')
+        return toolTextResult(
+          await stub.labConfig(caller, 'combos', { serviceId, combos: args.combos }),
         )
       }
       case 'lab_config_resource_active':
