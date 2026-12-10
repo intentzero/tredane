@@ -57,6 +57,7 @@
 ## Em aberto / fora deste PR
 
 - Aceite Safari iPhone / Chrome Android da clínica (Q-UX-01)
+- **DEC-248 (Confirmado, Paulo, 09/12/2026; (4) Fora do MVP):** a owner não perde mudanças da agenda feitas sem a equipe — push `live` em produção (hoje o `production` do `wrangler.jsonc` não define `PUSH_MODE`), «Novo» na agenda com visto por membro, push também para remarcar e cancelar, resumo diário no WhatsApp da owner. Ver [decisions.md](../product/decisions.md).
 - Preferência «só as minhas conversas» / falha de envio (Q-UX-05)
 - Identidade visual definitiva do ícone PWA
 - F6 retenção/expurgo (#43) — ver [f6-retention-purge.md](f6-retention-purge.md); observabilidade = #44
