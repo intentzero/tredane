@@ -278,11 +278,15 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Verificado em local (10/12/2026):** `astro check` sem erros, build, e a página vista no navegador a 375 e a 1440 px: sem rolagem horizontal, sem erros no console, cena a tocar. No celular (375 × 812) o botão termina a 402 px e a cena começa a 428 px, ou seja, os dois estados e o início da conversa aparecem na primeira tela.
 
+**Medido em produção (tredane.com, 10/12/2026, depois da publicação da versão `853f05ed`; pedido do Paulo, «roda o axe e o Lighthouse em produção»):**
+- **axe** 4.14.1 (WCAG 2.0 a 2.2 A/AA e boas práticas, Chrome, menos movimento): **0 violações** a 390 e a 1440 px, com o seletor em Estética e em Saúde, e sem rolagem horizontal. O axe deixa «a rever» o contraste de 15 a 18 textos da abertura, por estarem sobre o degradê. Calculado à mão contra as duas pontas (`#3B1F7A` e `#1A0E30`), o pior caso é `#DCCBFF` sobre `#3B1F7A`, 8,4:1; branco 12,6:1, `#E3D9F6` 9,3:1 e lima 11,0:1.
+- **Lighthouse** 12.8.2, uma corrida por alvo, a partir do computador do Paulo: celular 98 em desempenho e 100 em acessibilidade, boas práticas e SEO (LCP 1,9 s, CLS 0, TBT 0 ms); computador 100 nas quatro (LCP 0,3 s, CLS 0,025). Iguais às de 09/12/2026, ou seja, o hero novo não as piorou. Cumpre o LP-AC-06 nesta medição.
+
 **Imagem de partilha (Paulo, 10/12/2026, «gera de novo a imagem de partilha com o título novo»):** `site/public/og-image.png` gerada de novo a partir de `site/capturas/og-image.html`, só esse PNG (as capturas do aplicativo não mudaram). Título «O agente que atende o WhatsApp da sua clínica.», em lima «Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.» e a mesma linha «Para clínicas de estética e de saúde. Em piloto.»; `og:image` passa a `?v=20261210` e o texto alternativo diz «o agente que atende o WhatsApp». As redes guardam a imagem anterior em cache até voltarem a ler a página.
 
 **Em aberto:**
 - Paulo: ver a redação nova no site (título, aviso «Já está na agenda. Ninguém parou para responder.» e rótulo do seletor).
-- axe, Lighthouse e leitor de tela não foram repetidos nesta revisão; o canvas do mock não foi exportado para `docs/design/landing`.
+- Teste manual com leitor de tela; o canvas do mock não foi exportado para `docs/design/landing`.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
