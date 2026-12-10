@@ -81,3 +81,20 @@ export function writeLayout(view: 'day' | 'week', mode: LayoutMode): void {
     /* sem armazenamento: vale só nesta sessão */
   }
 }
+
+/**
+ * DEC-264: frase curta que diz o que a vista mostra (coluna da esquerda do desktop).
+ * `byRoom`: uma só profissional à vista e salas para distinguir (linhas ou colunas por sala).
+ */
+export function layoutHint(view: 'day' | 'week', layout: LayoutMode, byRoom: boolean): string {
+  if (layout === 'lines') {
+    const rows = byRoom ? 'a linha da profissional e uma por sala' : 'uma linha por profissional'
+    return view === 'day'
+      ? `Linhas: ${rows}, com as horas da esquerda para a direita. Bom para ver de relance o que está livre agora.`
+      : `Linhas: ${rows} e, em cada dia, a barra do expediente. Toque numa barra para abrir o dia.`
+  }
+  if (view === 'day') {
+    return `Grade: as horas de cima para baixo e uma coluna por ${byRoom ? 'sala' : 'profissional'}. Bom para ver a duração e o encaixe de cada marcação.`
+  }
+  return `Grade: uma coluna por dia com as horas de cima para baixo e os horários ${byRoom ? 'na cor da sala' : 'de todas as profissionais'}.`
+}

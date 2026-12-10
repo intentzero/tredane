@@ -20,7 +20,7 @@ import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayTeam } from './AgendaDayTeam'
-import { defaultLayout, lineRowsOf, readLayout, writeLayout, type LayoutMode, type LineRow } from './lineRows'
+import { defaultLayout, layoutHint, lineRowsOf, readLayout, writeLayout, type LayoutMode, type LineRow } from './lineRows'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
@@ -1056,6 +1056,11 @@ export function AgendaDayWeek({
           setSelectedRooms([])
         }}
         onOpen={(id) => openAppointment(id)}
+        layoutHint={
+          showLayoutSwitch
+            ? layoutHint(view, layout, shownPros.length === 1 && (layout === 'lines' ? shownRooms.length > 0 : tones === 'room'))
+            : undefined
+        }
         onOpenHold={(h) =>
           navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })
         }

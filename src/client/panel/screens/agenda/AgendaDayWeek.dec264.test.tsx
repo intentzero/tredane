@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgendaAppointmentItem, PanelApi } from '../../api'
-import { LAYOUT_KEY, defaultLayout, itemsOfRow, lineRowsOf } from './lineRows'
+import { LAYOUT_KEY, defaultLayout, itemsOfRow, layoutHint, lineRowsOf } from './lineRows'
 
 const navigatePanel = vi.fn()
 vi.mock('../../routes', () => ({ navigatePanel: (...a: unknown[]) => navigatePanel(...a) }))
@@ -123,16 +123,29 @@ describe('DEC-264 — linhas: profissionais, ou a profissional e as salas', () =
   })
 })
 
+describe('DEC-264 — frase da vista', () => {
+  it('diz o que cada vista mostra, por sala ou por profissional', () => {
+    expect(layoutHint('day', 'lines', true)).toMatch(/^Linhas: a linha da profissional e uma por sala, com as horas da esquerda para a direita/)
+    expect(layoutHint('day', 'lines', false)).toMatch(/^Linhas: uma linha por profissional,/)
+    expect(layoutHint('week', 'lines', false)).toMatch(/Toque numa barra para abrir o dia\.$/)
+    expect(layoutHint('day', 'grid', true)).toMatch(/uma coluna por sala\./)
+    expect(layoutHint('week', 'grid', false)).toMatch(/de todas as profissionais\.$/)
+  })
+})
+
 describe('DEC-264 — seletor «Linhas · Grade» no painel', () => {
   it('uma profissional abre em Grade; Linhas mostra a dela e as salas e fica guardado', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const sw = await screen.findByRole('radiogroup', { name: 'Ver em' })
     await screen.findByText(/Elisa Prado/)
     expect(within(sw).getByRole('radio', { name: 'Grade' }).getAttribute('aria-checked')).toBe('true')
+    // A frase da coluna da esquerda acompanha a escolha.
+    expect(screen.getByText(/^Grade: as horas de cima para baixo e uma coluna por sala\./)).toBeTruthy()
     expect(document.querySelector('.agenda-dteam')).toBeNull()
 
     fireEvent.click(within(sw).getByRole('radio', { name: 'Linhas' }))
     expect(localStorage.getItem(LAYOUT_KEY.day)).toBe('lines')
+    expect(await screen.findByText(/^Linhas: a linha da profissional e uma por sala/)).toBeTruthy()
     const gi = await screen.findByRole('list', { name: 'Horários de Gi' })
     // A linha da profissional tem o livre e o «+»; os blocos ficam nas salas.
     expect(within(gi).getAllByRole('listitem', { name: /^Livre / }).length).toBeGreaterThan(0)
