@@ -1,11 +1,12 @@
 import { ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { attendancePending } from './AttendanceBar'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { attendanceSummary } from './AgendaWeekCards'
 import { layoutDay, minutesOfDay } from './dayGrid'
-import type { LaneRange } from './lanes'
+import { buildLane, laneTicks, type LaneRange } from './lanes'
+import { LaneTrack } from './LaneTrack'
 import { PROFESSIONAL_TONES, shortName } from './dayList'
 import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
@@ -20,6 +21,8 @@ export const WEEK_HOUR_HEIGHT = 72
 const SNAP_MIN = 30
 /** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
 const GUTTER = 56
+/** DEC-262: na vista «Todas» a primeira coluna leva o nome de cada profissional. */
+const TEAM_GUTTER = 136
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
 /** Janela da barra de posição: quatro semanas para trás e oito para a frente de hoje. */
@@ -59,6 +62,15 @@ type Props = {
   onAnchorChange?: (day: string) => void
   /** DEC-261: setas das bordas (± 7 dias). */
   onStep?: (delta: number) => void
+  /**
+   * DEC-262: vista «Todas» — uma linha por profissional e, em cada dia, a barra do expediente
+   * dela; sem isto, a grade de horas (uma profissional, ou a clínica só com uma).
+   */
+  team?: boolean
+  /** DEC-262: tocar no nome de uma linha mostra só a semana dessa profissional. */
+  onPickPro?: (id: string) => void
+  /** DEC-262: tocar na barra de um dia abre o Dia dessa profissional. */
+  onOpenProDay?: (day: string, professionalId: string) => void
 }
 
 function hhmm(min: number): string {
@@ -67,26 +79,12 @@ function hhmm(min: number): string {
 
 type Band = { top: number; height: number; label: string }
 
-type Phase = 'past' | 'today' | 'future'
-const PHASE_LABEL: Record<Phase, string> = { past: 'Já passou', today: 'Hoje', future: 'Próximos dias' }
-
-/** DEC-260: dias seguidos com a mesma fase (passou, hoje, a seguir) para a faixa por cima das colunas. */
-export function weekPhases(weekDays: readonly string[], today: string): Array<{ phase: Phase; span: number }> {
-  const out: Array<{ phase: Phase; span: number }> = []
-  for (const day of weekDays) {
-    const phase: Phase = day < today ? 'past' : day === today ? 'today' : 'future'
-    const last = out[out.length - 1]
-    if (last && last.phase === phase) last.span += 1
-    else out.push({ phase, span: 1 })
-  }
-  return out
-}
-
 /**
  * DEC-250 — semana em grade (tablet e desktop; revê `desktop/AgendaSemana`): uma coluna por dia,
- * blocos na cor da profissional, cabeçalho do dia com marcações, tempo livre e ocupação,
- * fora do expediente e bloqueio da clínica em hachura com rótulo, passado esbatido e
- * dia fechado numa coluna estreita. O cliente só desenha o que a API devolve.
+ * cabeçalho do dia com marcações e tempo livre, passado em cinza e dia fechado numa coluna estreita.
+ * DEC-262: com mais de uma profissional à vista, uma linha por profissional com a barra do
+ * expediente de cada dia («Todas»); com uma, a grade de horas com os blocos dela. Fora do
+ * expediente e bloqueios em cinza liso com rótulo, sem hachura. O cliente só desenha o que a API devolve.
  */
 export function AgendaWeekGrid({
   weekDays,
@@ -105,7 +103,11 @@ export function AgendaWeekGrid({
   anchor,
   onAnchorChange,
   onStep,
+  team = false,
+  onPickPro,
+  onOpenProDay,
 }: Props) {
+  const gutter = team ? TEAM_GUTTER : GUTTER
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const scrolling = !!onAnchorChange
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -124,7 +126,7 @@ export function AgendaWeekGrid({
     const h = headEl(day)
     if (!el || !h) return false
     // Ainda não há dias que cheguem depois dele: espera pelo bloco seguinte em vez de parar antes.
-    if (h.offsetLeft - GUTTER > el.scrollWidth - el.clientWidth + 1) return false
+    if (h.offsetLeft - gutter > el.scrollWidth - el.clientWidth + 1) return false
     // Durante a animação os dias do meio não contam; no fim (`scrollend`, ou o prazo) lê-se onde ficou.
     programmatic.current = Date.now() + (smooth ? 1500 : 100)
     window.clearTimeout(settle.current)
@@ -132,8 +134,8 @@ export function AgendaWeekGrid({
     reported.current = day
     anchorOffset.current = h.offsetLeft
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - GUTTER, behavior: smooth && !reduce ? 'smooth' : 'auto' })
-    else el.scrollLeft = h.offsetLeft - GUTTER
+    if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - gutter, behavior: smooth && !reduce ? 'smooth' : 'auto' })
+    else el.scrollLeft = h.offsetLeft - gutter
     return true
   }
 
@@ -146,7 +148,7 @@ export function AgendaWeekGrid({
       const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
       return cur.left === left && cur.right === right ? cur : { left, right }
     })
-    const x = el.scrollLeft + GUTTER
+    const x = el.scrollLeft + gutter
     let first: string | null = null
     for (const h of el.querySelectorAll<HTMLElement>('[data-wday]')) {
       if (h.offsetLeft + h.offsetWidth / 2 > x) {
@@ -212,8 +214,8 @@ export function AgendaWeekGrid({
     if (anchorOffset.current != null && h.offsetLeft !== anchorOffset.current) {
       if (Date.now() < programmatic.current) {
         // A meio de uma rolagem animada para este dia: segue para o sítio novo dele, sem a cortar.
-        if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - GUTTER, behavior: 'smooth' })
-        else el.scrollLeft = h.offsetLeft - GUTTER
+        if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - gutter, behavior: 'smooth' })
+        else el.scrollLeft = h.offsetLeft - gutter
       } else {
         programmatic.current = Date.now() + 100
         el.scrollLeft += h.offsetLeft - anchorOffset.current
@@ -338,7 +340,6 @@ export function AgendaWeekGrid({
 
   const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : scrolling ? 'var(--wgrid-col)' : 'minmax(0, 1fr)')).join(' ')}`
   const showNow = weekDays.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
-  const phases = weekPhases(weekDays, today)
 
   const bar = (() => {
     if (!scrolling || !anchor) return null
@@ -356,6 +357,63 @@ export function AgendaWeekGrid({
     return { thumbLeft: pct(at), thumbWidth: pct(Math.min(7.4, BAR_DAYS - Math.max(0, at))), todayLeft: pct(BAR_BEFORE + 0.5), months }
   })()
 
+  const gutterStyle = { ['--agenda-gutter' as string]: `${gutter}px` } as CSSProperties
+  const ticks = laneTicks(range)
+  const rows = selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
+  /** Livre que ainda serve: hoje conta de agora para a frente; no passado não há livre. */
+  const freeAhead = (professionalId: string, day: string) => {
+    if (day < today) return 0
+    const from = day === today ? now : 0
+    const free = availability?.find((p) => p.professionalId === professionalId)?.days.find((d) => d.date === day)?.free ?? []
+    return free.reduce((sum, f) => sum + Math.max(0, f.endsAt - Math.max(f.startsAt, from)), 0)
+  }
+  const teamBody = (
+    <div className="agenda-wgrid-team" style={{ gridTemplateColumns: template }}>
+      {rows.map((p) => (
+        <Fragment key={p.id}>
+          <button
+            type="button"
+            className="agenda-wgrid-team-name"
+            aria-label={`Ver só a semana de ${p.name}`}
+            onClick={() => onPickPro?.(p.id)}
+          >
+            <span className={`agenda-wgrid-team-dot agenda-card--tone-${toneOf(p.id)}`} aria-hidden />
+            <span className="agenda-wgrid-team-label">{shortName(p.name)}</span>
+          </button>
+          {weekDays.map((day) => {
+            if (closed(day)) return <span key={day} className="agenda-wgrid-team-cell agenda-wgrid-team-cell--closed" aria-hidden />
+            const items = (byDay.get(day) ?? []).filter((a) => a.professionalId === p.id)
+            const info = availability?.find((a) => a.professionalId === p.id)?.days.find((d) => d.date === day)
+            const n = items.length
+            const count = n === 0 ? 'Nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`
+            const free = freeAhead(p.id, day)
+            const text =
+              day < today
+                ? count
+                : info && info.openMinutes <= 0 && n === 0
+                  ? 'Folga'
+                  : free > 0
+                    ? `${durationLabel(free)} livres`
+                    : 'Sem livres'
+            const lane = buildLane(p.id, items, availability, day, timezone, range, now, day === today)
+            return (
+              <button
+                key={day}
+                type="button"
+                className={`agenda-wgrid-team-cell agenda-card--tone-${toneOf(p.id)}${day === today ? ' agenda-wgrid-team-cell--today' : ''}${day < today ? ' agenda-wgrid-team-cell--past' : ''}`}
+                aria-label={`${p.name}, ${formatLongDate(day, timezone)}: ${count}${day < today ? '' : `, ${text}`}. Abrir o dia de ${shortName(p.name)}`}
+                onClick={() => onOpenProDay?.(day, p.id)}
+              >
+                <LaneTrack lane={lane} ticks={ticks} />
+                <span className="agenda-wgrid-team-text">{text}</span>
+              </button>
+            )
+          })}
+        </Fragment>
+      ))}
+    </div>
+  )
+
   const grid = (
     <div
       className={`agenda-wgrid-scroll${scrolling ? ' agenda-wgrid-scroll--strip' : ''}`}
@@ -365,19 +423,7 @@ export function AgendaWeekGrid({
       role={scrolling ? 'region' : undefined}
       aria-label={scrolling ? 'Semana: role para os lados para ver outros dias' : undefined}
     >
-      <div className="agenda-wgrid">
-        {/* DEC-260: o mesmo que as cores dizem, em palavras (a cor nunca é o único sinal). */}
-        <div className="agenda-wgrid-phases" style={{ gridTemplateColumns: template }} aria-hidden>
-          <span className="agenda-wgrid-phase agenda-wgrid-phase--gutter" />
-          {phases.map((p, i) => (
-            <span key={i} className={`agenda-wgrid-phase agenda-wgrid-phase--${p.phase}`} style={{ gridColumn: `span ${p.span}` }}>
-              <span className="agenda-wgrid-phase-label">
-                {p.phase === 'today' ? <span className="agenda-wgrid-phase-dot" /> : null}
-                {PHASE_LABEL[p.phase]}
-              </span>
-            </span>
-          ))}
-        </div>
+      <div className="agenda-wgrid" style={gutterStyle}>
         <div className="agenda-wgrid-heads" style={{ gridTemplateColumns: template }}>
           <span />
           {weekDays.map((day) => {
@@ -395,7 +441,6 @@ export function AgendaWeekGrid({
             const n = items.length
             const line1 = n === 0 ? 'Nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`
             const line2 = day < today ? attendanceSummary(items) : free > 0 ? `${durationLabel(free)} livres` : 'Sem livres'
-            const open = pros.reduce((sum, p) => sum + (p.days.find((d) => d.date === day)?.openMinutes ?? 0), 0)
             return (
               <button
                 key={day}
@@ -413,25 +458,12 @@ export function AgendaWeekGrid({
                 </span>
                 <span className="agenda-wgrid-head-count">{line1}</span>
                 <span className="agenda-wgrid-head-free">{line2 || ' '}</span>
-                <span className="agenda-wgrid-occ" aria-hidden>
-                  {open > 0
-                    ? pros.map((p) => {
-                        const busy = p.days.find((d) => d.date === day)?.busyMinutes ?? 0
-                        return busy > 0 ? (
-                          <span
-                            key={p.professionalId}
-                            className={`agenda-card--tone-${toneOf(p.professionalId)}`}
-                            style={{ width: `${Math.min(100, (busy / open) * 100)}%` }}
-                          />
-                        ) : null
-                      })
-                    : null}
-                </span>
               </button>
             )
           })}
         </div>
 
+        {team ? teamBody : (
         <div className="agenda-wgrid-body" style={{ gridTemplateColumns: template, height, ['--wgrid-hour' as string]: `${WEEK_HOUR_HEIGHT}px` }}>
           <div className="agenda-wgrid-gutter" aria-hidden>
             {hours.map((h, i) => (
@@ -542,6 +574,7 @@ export function AgendaWeekGrid({
             )
           })}
         </div>
+        )}
       </div>
     </div>
   )
@@ -549,7 +582,7 @@ export function AgendaWeekGrid({
   if (!scrolling) return grid
 
   return (
-    <div className="agenda-wgrid-strip">
+    <div className="agenda-wgrid-strip" style={gutterStyle}>
       <div className="agenda-wgrid-frame">
         {grid}
         {edges.left ? (

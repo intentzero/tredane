@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgendaProfessionalAvailability, PanelApi } from '../../api'
 import { weekOccupancy } from './AgendaWeekSummary'
-import { AgendaWeekGrid, weekPhases } from './AgendaWeekGrid'
+import { AgendaWeekGrid } from './AgendaWeekGrid'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
 
 const navigatePanel = vi.fn()
@@ -78,20 +78,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('DEC-260 — fases da semana', () => {
-  it('agrupa dias seguidos: passou, hoje, a seguir', () => {
-    expect(weekPhases(['a1', 'a2', 'b', 'c1', 'c2'], 'b')).toEqual([
-      { phase: 'past', span: 2 },
-      { phase: 'today', span: 1 },
-      { phase: 'future', span: 2 },
-    ])
-    expect(weekPhases(['b', 'c'], 'b')).toEqual([
-      { phase: 'today', span: 1 },
-      { phase: 'future', span: 1 },
-    ])
-  })
-})
-
 describe('DEC-260 — ocupação no mesmo período do livre', () => {
   const pro = (days: AgendaProfessionalAvailability['days']) => [{ professionalId: 'p', professionalName: 'Gi', days }]
 
@@ -118,7 +104,7 @@ describe('DEC-260 — ocupação no mesmo período do livre', () => {
 })
 
 describe('DEC-260 — passado, hoje e futuro na grade', () => {
-  it('passado liso, hoje com o que passou até agora, hachura só no que vem', () => {
+  it('passado liso, hoje com o que passou até agora, fora do expediente só no que vem', () => {
     const availability = [
       {
         professionalId: 'p',
@@ -148,8 +134,8 @@ describe('DEC-260 — passado, hoje e futuro na grade', () => {
     // 08–09 já passou (são 11:20); fica só 17–18.
     expect(today!.querySelectorAll('.agenda-wgrid-band')).toHaveLength(1)
     expect(next!.querySelectorAll('.agenda-wgrid-band')).toHaveLength(2)
-    const phases = [...document.querySelectorAll('.agenda-wgrid-phase:not(.agenda-wgrid-phase--gutter)')].map((p) => p.textContent)
-    expect(phases).toEqual(['Já passou', 'Hoje', 'Próximos dias'])
+    // DEC-262: sem a faixa «Já passou · Hoje · Próximos dias»; hoje leva a marca no cabeçalho.
+    expect(document.querySelector('.agenda-wgrid-phases')).toBeNull()
   })
 })
 

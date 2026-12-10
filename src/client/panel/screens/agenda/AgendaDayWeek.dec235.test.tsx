@@ -142,11 +142,13 @@ describe('DEC-235 (1) — faixas por profissional no celular', () => {
 describe('DEC-235 (2) e (3) — desktop', () => {
   beforeEach(() => stubWidth('desktop'))
 
-  it('a grade mostra os livres de cada profissional na coluna dela, e «+ Marcar» abre o Agendar', async () => {
+  it('cada profissional tem a sua linha com os livres dela, e «+» abre o Agendar (DEC-262)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi().api} generation={1} view="day" />)
-    const grid = await screen.findByRole('list', { name: 'Horários do dia' })
-    const gi = within(grid).getByRole('listitem', { name: 'Livre 11:00–13:00, 2 h, Gi. Marcar nesse horário' })
-    expect(within(grid).getByRole('listitem', { name: 'Livre 09:00–14:00, 5 h, Paulo. Marcar nesse horário' })).toBeTruthy()
+    const giRow = await screen.findByRole('list', { name: 'Horários de Gi' })
+    const gi = within(giRow).getByRole('listitem', { name: 'Livre 11:00–13:00, 2 h, Gi. Marcar nesse horário' })
+    // Hoje às 09:30: o livre das 9–14 começa agora, nunca no passado.
+    const paulo = screen.getByRole('list', { name: 'Horários de Paulo' })
+    expect(within(paulo).getByRole('listitem', { name: 'Livre 09:30–14:00, 4 h 30, Paulo. Marcar nesse horário' })).toBeTruthy()
     fireEvent.click(gi)
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ section: 'agendar', date: '2026-10-28', time: '11:00', professionalId: 'p_gi' }),
@@ -189,15 +191,16 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'conv_9' }),
     )
-    const grid = screen.getByRole('list', { name: 'Horários do dia' })
-    // O livre continua livre e com «+ Marcar» (DEC-047): só ganha a nota.
+    // O livre continua livre e com «+» (DEC-047): só ganha a nota.
     expect(
-      within(grid).getByRole('listitem', {
+      within(screen.getByRole('list', { name: 'Horários de Gi' })).getByRole('listitem', {
         name: 'Livre 11:00–13:00, 2 h, Gi, Pix pendente às 11:30. Marcar nesse horário',
       }),
     ).toBeTruthy()
     expect(
-      within(grid).getByRole('listitem', { name: 'Livre 09:00–14:00, 5 h, Paulo. Marcar nesse horário' }),
+      within(screen.getByRole('list', { name: 'Horários de Paulo' })).getByRole('listitem', {
+        name: 'Livre 09:30–14:00, 4 h 30, Paulo. Marcar nesse horário',
+      }),
     ).toBeTruthy()
   })
 

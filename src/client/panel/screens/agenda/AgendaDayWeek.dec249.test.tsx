@@ -153,7 +153,7 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
     expect(lines[1]?.style.left).toContain('0.3333')
   })
 
-  it('com duas profissionais, as colunas continuam a ser as profissionais (DEC-165)', async () => {
+  it('com duas profissionais, uma linha por profissional, não por sala (DEC-262)', async () => {
     render(
       <AgendaDayWeek
         tenantId="t"
@@ -162,10 +162,11 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
         view="day"
       />,
     )
-    await screen.findByText(/Gabi Torres/)
-    const heads = [...document.querySelectorAll('.agenda-grid-head')].map((h) => h.textContent)
-    expect(heads.some((h) => h?.includes('Gi'))).toBe(true)
-    expect(heads.some((h) => h?.includes('Solário'))).toBe(false)
+    // DEC-262: «Todas» com duas ou mais profissionais é uma linha por profissional.
+    await screen.findByRole('list', { name: 'Horários de Gi' })
+    expect(screen.getByRole('list', { name: 'Horários de Ana' })).toBeTruthy()
+    expect(screen.getByRole('listitem', { name: /^16:00, Gabi Torres, Bronzeamento/ })).toBeTruthy()
+    expect(screen.queryByRole('list', { name: /Solário/ })).toBeNull()
     expect(document.querySelector('.agenda-room-dot')).toBeNull()
   })
 
