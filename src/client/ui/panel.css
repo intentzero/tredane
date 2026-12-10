@@ -16967,10 +16967,45 @@ button.panel-auth-inline-link {
 
 /* ——— Transições de tela (DEC-238) ———
  * `data-nav` é posto no <html> por navTransition.ts só enquanto a transição corre.
- * Trocar de aba esmaece e sobe; entrar desliza da direita; voltar faz o caminho inverso.
- * A barra de abas tem nome próprio para não deslizar com a tela. */
+ * Trocar de aba desliza do lado da aba escolhida (`next` / `prev`): na horizontal com a barra
+ * inferior, na vertical com o rail (≥ 768 px). Fora da ordem da barra (avisos, outra clínica,
+ * a mesma área) esmaece e sobe. Entrar desliza da direita; voltar faz o caminho inverso.
+ * A barra de abas tem nome próprio para não deslizar com a tela; na troca de área o cabeçalho
+ * também, para só esmaecer, e no rail o destaque da aba ativa corre até a aba nova. */
 .panel-nav {
   view-transition-name: panel-nav;
+}
+
+:root {
+  --panel-nav-shift-x: 32px;
+  --panel-nav-shift-y: 0px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --panel-nav-shift-x: 0px;
+    --panel-nav-shift-y: 24px;
+  }
+
+  :root[data-nav='next'] .panel-nav a[aria-current='page'],
+  :root[data-nav='prev'] .panel-nav a[aria-current='page'] {
+    view-transition-name: panel-nav-active;
+  }
+}
+
+:root[data-nav='next'] .panel-shell-header,
+:root[data-nav='prev'] .panel-shell-header {
+  view-transition-name: panel-header;
+}
+
+::view-transition-group(panel-nav-active) {
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
+}
+
+::view-transition-old(panel-header),
+::view-transition-new(panel-header) {
+  animation-duration: var(--motion-duration-fast);
 }
 
 /* A conversa não tem barra de abas: ao entrar ela some de imediato e, ao voltar, aparece já no lugar. */
@@ -17012,6 +17047,22 @@ button.panel-auth-inline-link {
   animation: panel-nav-return var(--motion-duration-base) var(--motion-easing-standard) both;
 }
 
+:root[data-nav='next']::view-transition-old(root) {
+  animation: panel-nav-out-next var(--motion-duration-fast) ease both;
+}
+
+:root[data-nav='next']::view-transition-new(root) {
+  animation: panel-nav-in-next var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
+:root[data-nav='prev']::view-transition-old(root) {
+  animation: panel-nav-out-prev var(--motion-duration-fast) ease both;
+}
+
+:root[data-nav='prev']::view-transition-new(root) {
+  animation: panel-nav-in-prev var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
 @keyframes panel-nav-fade-out {
   to { opacity: 0; }
 }
@@ -17034,6 +17085,22 @@ button.panel-auth-inline-link {
 
 @keyframes panel-nav-return {
   from { opacity: 0.5; transform: translateX(-22%); }
+}
+
+@keyframes panel-nav-out-next {
+  to { opacity: 0; transform: translate(calc(-1 * var(--panel-nav-shift-x)), calc(-1 * var(--panel-nav-shift-y))); }
+}
+
+@keyframes panel-nav-in-next {
+  from { opacity: 0; transform: translate(var(--panel-nav-shift-x), var(--panel-nav-shift-y)); }
+}
+
+@keyframes panel-nav-out-prev {
+  to { opacity: 0; transform: translate(var(--panel-nav-shift-x), var(--panel-nav-shift-y)); }
+}
+
+@keyframes panel-nav-in-prev {
+  from { opacity: 0; transform: translate(calc(-1 * var(--panel-nav-shift-x)), calc(-1 * var(--panel-nav-shift-y))); }
 }
 
 @media (prefers-reduced-motion: reduce) {
