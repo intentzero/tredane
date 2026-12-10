@@ -4,6 +4,7 @@
  * A frase é determinística (DEC-104): a abertura do hub do chat passa a levar o botão «Abrir agenda»
  * em vez do CTA do Flow. Texto **Proposto** (o do Flow é Confirmado; este ainda não foi revisto).
  */
+import { serviceNameInProse } from '../clinic/catalog/prose-name'
 import type { SendOutboundInteractiveInput } from '../clinic/inbox/types'
 import type { ClinicDb } from '../clinic/store'
 
@@ -146,7 +147,7 @@ export function clientWebRouteBody(input: {
   if (input.noUpcoming) return CLIENT_WEB_NO_UPCOMING_BODY
   const name = input.serviceName?.trim()
   return name
-    ? `Para agendar ${name}, toque em «Abrir agenda» e escolha o dia e a hora. Se tiver dúvidas, escreva aqui.`
+    ? `Para agendar ${serviceNameInProse(name)}, toque em «Abrir agenda» e escolha o dia e a hora. Se tiver dúvidas, escreva aqui.`
     : CLIENT_WEB_BOOK_BODY
 }
 

@@ -1184,7 +1184,7 @@ export const INT_DIALOG_CASES: DialogCase[] = [
         },
         {
           turn: 1,
-          matches: [/Limpeza de pele profunda/, /Abrir agenda/],
+          matches: [/limpeza de pele profunda/i, /Abrir agenda/],
           excludes: [/Não entendi/i, /Qual serviço você quer/i],
         },
       ],
@@ -1207,8 +1207,8 @@ export const INT_DIALOG_CASES: DialogCase[] = [
         { turn: 0, matches: [/Microagulhamento/], excludes: [/Não entendi/i] },
         {
           turn: 1,
-          matches: [/Microagulhamento/, /Abrir agenda/],
-          excludes: [/Não entendi/i, /Limpeza de pele profunda/],
+          matches: [/microagulhamento/i, /Abrir agenda/],
+          excludes: [/Não entendi/i, /Limpeza de pele profunda/i],
         },
       ],
       turnDecided: [{ modelCalled: false }, { modelCalled: false }],
