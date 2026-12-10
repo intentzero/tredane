@@ -234,7 +234,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 | Ordem | Secção | O que mostra |
 | --- | --- | --- |
-| 1 | Abertura | Hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda) |
+| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026) |
 | 2 | Para quem é (nova) | Cartão Estética e cartão Saúde por sessão, com exemplos; linha «O que o Tredane não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia» |
 | 3 | Por que um agente | «Sem agente» e «Com o Tredane» na mesma noite, e «De dia é igual» |
 | 4 | Como funciona | Marcar, remarcar e cancelar na página; tirar dúvidas no chat (DEC-202) |
@@ -245,7 +245,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 | 9 | Piloto | Chamada, citação e foto do Paulo, o que a clínica recebe e o que pedimos |
 | 10 | Perguntas frequentes | As seis anteriores e duas novas: «Funciona para clínica de saúde?» e «Trabalha com convênio, plano de saúde ou prontuário?» |
 
-**Seletor «Estética | Saúde» (Proposto):** troca os exemplos da página inteira (nomes, serviço, «cliente» ou «paciente», a pergunta de saúde no painel). Alterna sozinho a cada 6 s só enquanto a abertura está na tela; para de vez quando a pessoa escolhe, foca o seletor ou rola para baixo, e não alterna com «menos movimento». Sem JavaScript o seletor não aparece e vale Estética. Exemplos de saúde (Rafael Lima, fisioterapia, 50 min) são fictícios.
+**Seletor «Estética | Saúde» (Proposto):** troca os exemplos da página inteira (nomes, serviço, «cliente» ou «paciente», a pergunta de saúde no painel). Alterna sozinho a cada 6 s (desde 10/12/2026, a cada recomeço da cena do hero, cerca de 10 s) só enquanto a abertura está na tela; para de vez quando a pessoa escolhe, foca o seletor ou rola para baixo, e não alterna com «menos movimento». Sem JavaScript o seletor não aparece e vale Estética. Exemplos de saúde (Rafael Lima, fisioterapia, 50 min) são fictícios.
 
 **O que saiu:** a tira «Na prática» de cinco passos (o hero já conta o fluxo), as capturas PNG na página (continuam só na imagem de partilha), as animações de fundo e o cabeçalho que muda ao rolar. «Uma parceira que joga do seu lado» passou a «Um agente que joga do seu lado». **Em aberto (Paulo):** o prazo do sinal Pix. O site dizia «Pague em até 2 horas» e o resumo do MVP fala em 15 ou 30 minutos; a página nova não cita prazo até isto ser confirmado.
 
@@ -255,6 +255,33 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 - **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, Chromium do Playwright, menos movimento): **0 violações** a 390 e a 1440 px, com o seletor em Estética e em Saúde. O único item «a rever» é o contraste do texto do hero, que o axe não calcula sobre o degradê; calculado à mão contra as duas pontas (`#1A0E30` e `#3B1F7A`), o pior caso é `#DCCBFF` sobre `#3B1F7A`, 8,4:1.
 - **Lighthouse** 12: celular 98 em desempenho e 100 em acessibilidade, boas práticas e SEO (LCP 2,0 s, CLS 0, TBT 0 ms); computador 100 nas quatro (LCP 0,6 s, CLS 0,038). Cumpre o LP-AC-06.
 - **Em aberto:** teste manual com leitor de tela.
+
+## Hero: o agente em ação (10/12/2026)
+
+**Confirmado** (Paulo Santos, 10/12/2026, America/Sao_Paulo, «Sim, aplicar» sobre o canvas privado [«Hero mobile: o agente em ação»](https://claude.ai/artifact/KJU6jsToaZgEGutMqNNya1)). Origem: captura do hero no celular («este hero em mobile está ruim») e, sobre uma proposta intermédia, «este hero não transmite a essência do que é o Tredane, agente de atendimento, qual o valor?». **Revê** a abertura da secção [«Hero em três passos»](#hero-em-três-passos-e-segmento-estética-e-saúde-09122026); o resto da página, a paleta e a DEC-253 não mudam. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Não publicado:** está só no branch, sem deploy em staging nem em produção.
+
+| Onde | Antes (09/12/2026) | Agora |
+| --- | --- | --- |
+| Título do hero | «Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.» | «O agente que atende o WhatsApp da sua clínica.» (**Proposto** como redação) |
+| Linha de apoio | Parágrafo «O Tredane é o agente de atendimento da sua clínica no WhatsApp: …» | O título anterior, em lima: «Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.» O parágrafo saiu |
+| Alinhamento | Centrado | À esquerda, no celular e no computador |
+| Cena | Três cartões numerados, empilhados no celular (a conversa começava abaixo da primeira tela) | Uma cena só: «A equipe: Em atendimento» ao lado de «O agente Tredane: Respondendo… / Respondeu na hora», a conversa (pergunta, digitando, resposta com «Abrir agenda») e o aviso «Lívia marcou · sexta, 10:00. Já está na agenda. Ninguém parou para responder.» (**Proposto** como redação) |
+| Passo da página web | Cartão 2, com horas e «Confirmar» | Fica implícito no toque em «Abrir agenda»; o detalhe continua em «Como funciona». A cena segue a DEC-202: o agente responde e encaminha, e quem marca é a cliente («Lívia marcou») |
+| Legendas dos passos | Uma por cartão | Três benefícios abaixo da cena, com os mesmos textos: «Resposta na hora, com o seu preço», «A cliente marca sozinha» / «O paciente marca sozinho», «A equipe segue atendendo» |
+| Ações | Botão e «Ver planos» lado a lado | Botão «Quero minha agenda cheia» (largura toda no celular); «Ver planos» depois dos benefícios |
+| Seletor «Estética \| Saúde» | Centrado, entre o texto e os passos | Abaixo da cena, com o rótulo «Exemplo de clínica de» |
+| Computador | Três cartões em linha | Texto à esquerda e a cena à direita (até 440 px); benefícios em três colunas |
+
+**Movimento:** a cena toca em laço de cerca de 10 s (passos de 900 ms) só enquanto a abertura está na tela; ao rolar para fora, para no estado final. Sem JavaScript ou com «menos movimento», fica parada no estado final, com tudo visível. O seletor alterna a cada recomeço da cena, com as mesmas regras de paragem de antes.
+
+**Cabeçalho no celular:** o rótulo «Conversar no WhatsApp» continua completo em qualquer largura (Confirmado em 19/11/2026), mas deixa de quebrar em duas linhas; «Entrar» passa a esconder-se até 480 px (era até 420 px) para o botão caber.
+
+**Verificado em local (10/12/2026):** `astro check` sem erros, build, e a página vista no navegador a 375 e a 1440 px: sem rolagem horizontal, sem erros no console, cena a tocar. No celular (375 × 812) o botão termina a 402 px e a cena começa a 428 px, ou seja, os dois estados e o início da conversa aparecem na primeira tela.
+
+**Em aberto:**
+- Paulo: ver a redação nova no site (título, aviso «Já está na agenda. Ninguém parou para responder.» e rótulo do seletor).
+- A imagem de partilha (`site/public/og-image.png`, de `site/capturas/og-image.html`) ainda mostra o título anterior, que agora é a linha de apoio; gerar de novo ou manter é decisão do Paulo.
+- axe, Lighthouse e leitor de tela não foram repetidos nesta revisão; o canvas do mock não foi exportado para `docs/design/landing`.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 

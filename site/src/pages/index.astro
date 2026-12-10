@@ -83,58 +83,52 @@ const faq = [
 
 <main id="conteudo">
 <section id="topo" class="lp-hero">
-<div class="lp-w lp-hero-copy">
+<div class="lp-w lp-hero-grid">
+<div class="lp-hero-copy">
 <p class="lp-pill"><span></span>Para clínicas de estética e de saúde</p>
-<h1>Cada «oi» respondido na hora. <em>Sem tirar ninguém do atendimento.</em></h1>
-<p class="lp-hero-lead">O Tredane é o agente de atendimento da sua clínica no WhatsApp: responde com o seu preço, mostra os horários livres e <Seg e="a cliente marca sozinha" s="o paciente marca sozinho" />. A equipe entra quando precisa.</p>
-<div class="lp-cta-row">
+<h1>O agente que atende o WhatsApp da sua clínica.</h1>
+<p class="lp-hero-sub">Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.</p>
 <a class="lp-btn lp-btn-lime" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
-<a class="lp-link-light" href="#planos">Ver planos</a>
-</div>
 </div>
 
-<div class="lp-seg-wrap" data-seg-picker hidden>
+<div class="lp-scene-col">
+<div class="lp-scene is-answered is-pressed is-booked" data-scene role="group" aria-label="Exemplo de um atendimento feito pelo agente">
+<div class="lp-duo">
+<p><small>A equipe</small><b>Em atendimento</b></p>
+<p class="is-agent"><small><i></i>O agente Tredane</small><b><span class="lp-agent-now">Respondendo…</span><span class="lp-agent-done">Respondeu na hora</span></b></p>
+</div>
+<div class="lp-chat">
+<p class="lp-chat-head"><span><Icon name="message" size={16} stroke={2.4} /></span><span><b>WhatsApp da clínica</b><small><Seg e="Lívia, agora" s="Rafael, agora" /></small></span></p>
+<div class="lp-thread">
+<p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna?" s="Oi! Quanto custa a sessão de fisioterapia?" /></p>
+<p class="lp-typing" aria-hidden="true"><i></i><i></i><i></i></p>
+<div class="lp-answer">
+<p class="lp-bubble-out"><Seg e="Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span class="lp-open">Abrir agenda</span></p>
+<small>Atendimento automático</small>
+</div>
+</div>
+</div>
+<p class="lp-booked"><span><Icon name="check" size={17} stroke={3} /></span><span><b><Seg e="Lívia marcou" s="Rafael marcou" /> · sexta, 10:00</b><small>Já está na agenda. Ninguém parou para responder.</small></span></p>
+</div>
+<div class="lp-seg-row" data-seg-picker hidden>
+<p>Exemplo de clínica de</p>
 <div class="lp-seg" role="group" aria-label="Ver o exemplo de uma clínica de">
 <button type="button" data-pick="e" aria-pressed="true">Estética</button>
 <button type="button" data-pick="s" aria-pressed="false">Saúde</button>
 </div>
 </div>
+</div>
+</div>
 
-<ol class="lp-w lp-steps" aria-label="Como uma marcação acontece, em três passos">
-<li class="lp-step">
-<p class="lp-step-h"><b>1</b><Seg e="A cliente pergunta no WhatsApp" s="O paciente pergunta no WhatsApp" /></p>
-<div class="lp-card lp-card-chat">
-<p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna?" s="Oi! Quanto custa a sessão de fisioterapia?" /></p>
-<p class="lp-bubble-out"><Seg e="Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span>Abrir agenda</span></p>
-<small>Atendimento automático</small>
-</div>
-<p class="lp-step-note">Resposta na hora, com o seu preço. Ninguém fica esperando.</p>
-</li>
-<li class="lp-arrow" aria-hidden="true"><Icon name="arrow" size={30} stroke={2.4} /></li>
-<li class="lp-step">
-<p class="lp-step-h"><b>2</b><Seg e="Ela escolhe a hora e confirma" s="Ele escolhe a hora e confirma" /></p>
-<div class="lp-card lp-card-page">
-<p class="lp-svc"><b><Seg e="Depilação · Axila, Meia perna" s="Fisioterapia · Sessão" /></b><span><Seg e="40 min · R$ [valor]" s="50 min · R$ [valor]" /></span></p>
-<p class="lp-day">sexta, 06/11</p>
-<p class="lp-times"><span>09:20</span><span class="is-on">10:00</span><span>11:30</span></p>
-<p class="lp-confirm">Confirmar</p>
-</div>
-<p class="lp-step-note"><Seg e="A cliente marca sozinha" s="O paciente marca sozinho" />, só em horas que cabem na agenda.</p>
-</li>
-<li class="lp-arrow" aria-hidden="true"><Icon name="arrow" size={30} stroke={2.4} /></li>
-<li class="lp-step">
-<p class="lp-step-h"><b class="is-lime">3</b>O horário entra na sua agenda</p>
-<div class="lp-card lp-card-agenda">
-<p class="lp-toast"><span><Icon name="check" size={16} stroke={3} /></span><span><b><Seg e="Lívia marcou" s="Rafael marcou" /></b><small>sexta · 10:00 · Sala 1</small></span></p>
-<p class="lp-agenda-day">sexta, 6 de novembro</p>
-<p class="lp-slot"><b>09:00</b><Seg e="Carla Dias · Limpeza de pele" s="Helena Prado · Avaliação" /></p>
-<p class="lp-slot is-new"><b>10:00</b><Seg e="Lívia Moraes · Depilação" s="Rafael Lima · Fisioterapia" /></p>
-<p class="lp-slot is-free"><b>11:30</b>Livre</p>
-</div>
-<p class="lp-step-note">A equipe segue atendendo. O horário já chega marcado.</p>
-</li>
-</ol>
+<div class="lp-w lp-values">
+<ul aria-label="O que muda na clínica">
+<li><span><Icon name="zap" size={20} stroke={2.2} /></span><p><b>Resposta na hora, com o seu preço</b>Ninguém fica esperando.</p></li>
+<li><span><Icon name="calendar" size={20} stroke={2.2} /></span><p><b><Seg e="A cliente marca sozinha" s="O paciente marca sozinho" /></b>Só em horas que cabem na agenda.</p></li>
+<li><span><Icon name="users" size={20} stroke={2.2} /></span><p><b>A equipe segue atendendo</b>O horário já chega marcado. Ela entra quando precisa.</p></li>
+</ul>
+<a class="lp-link-light" href="#planos">Ver planos</a>
 <p class="lp-fine lp-fine-hero">Ilustração com nomes, horários e valores fictícios.</p>
+</div>
 </section>
 
 <section id="para-quem" class="lp-sec">
@@ -411,30 +405,53 @@ const faq = [
 </div>
 
 <script>
-// Seletor «Estética | Saúde» (DEC-253). Sem script, o seletor fica escondido e vale Estética.
-// Alterna sozinho só enquanto a abertura está na tela e ninguém escolheu; para de vez ao escolher,
-// ao rolar para fora da abertura ou com menos movimento pedido pelo aparelho.
+// Abertura (10/12/2026): a cena do agente toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
+// Sem script, a cena fica no estado final, o seletor fica escondido e vale Estética.
+// O exemplo alterna sozinho a cada recomeço da cena, só enquanto a abertura está na tela e ninguém escolheu;
+// para de vez ao escolher, ao focar o seletor ou ao rolar para fora. Com menos movimento, nada se move.
 const root = document.querySelector<HTMLElement>('.lp')
 const picker = document.querySelector<HTMLElement>('[data-seg-picker]')
+const scene = document.querySelector<HTMLElement>('[data-scene]')
 const hero = document.getElementById('topo')
-if (root && picker && hero) {
+if (root && picker && scene && hero) {
   picker.hidden = false
   const buttons = [...picker.querySelectorAll<HTMLButtonElement>('button[data-pick]')]
   const set = (seg: string) => {
     root.dataset.seg = seg
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === seg)))
   }
+  let auto = true
+  buttons.forEach((b) => b.addEventListener('click', () => { auto = false; set(b.dataset.pick ?? 'e') }))
+  picker.addEventListener('focusin', () => { auto = false })
+  // Passos da cena, 900 ms cada: 0 pergunta, 1 digitando, 2 resposta, 4 toque em «Abrir agenda», 5 a 10 marcado.
+  const END = 10
+  let t = END
+  let first = true
   let timer: number | undefined
-  const stop = () => { window.clearInterval(timer); timer = undefined }
-  buttons.forEach((b) => b.addEventListener('click', () => { stop(); set(b.dataset.pick ?? 'e') }))
+  const paint = () => {
+    scene.classList.toggle('is-typing', t === 1)
+    scene.classList.toggle('is-answered', t >= 2)
+    scene.classList.toggle('is-pressed', t >= 4)
+    scene.classList.toggle('is-booked', t >= 5)
+  }
+  const tick = () => {
+    t = t >= END ? 0 : t + 1
+    if (t === 0) {
+      if (!first && auto) set(root.dataset.seg === 'e' ? 's' : 'e')
+      first = false
+    }
+    paint()
+  }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!reduce && 'IntersectionObserver' in window) {
-    timer = window.setInterval(() => set(root.dataset.seg === 'e' ? 's' : 'e'), 6000)
-    const watch = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) { stop(); watch.disconnect() }
-    }, { threshold: 0.25 })
-    watch.observe(hero)
-    picker.addEventListener('focusin', stop)
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        if (timer === undefined) timer = window.setInterval(tick, 900)
+      } else if (timer !== undefined) {
+        window.clearInterval(timer); timer = undefined
+        auto = false; t = END; paint()
+      }
+    }, { threshold: 0.25 }).observe(hero)
   }
 }
 </script>
