@@ -182,7 +182,8 @@ function Ready({ data }: { data: ClientFeedbackPage }) {
       <div className="admin-stats">
         <Stat value={String(s.total)} label={`Respostas em ${s.tenants} ${s.tenants === 1 ? 'clínica' : 'clínicas'}`} />
         <Stat value={pct(s.counts.easy, s.total)} label={`Fácil (${s.counts.easy} de ${s.total})`} />
-        <Stat value={pct(s.counts.hard, s.total)} label={`Difícil (${s.counts.hard}) · ${s.withComment} com comentário`} />
+        <Stat value={pct(s.counts.hard, s.total)} label={`Difícil (${s.counts.hard} de ${s.total})`} />
+        <Stat value={String(s.withComment)} label={s.withComment === 1 ? 'Resposta com comentário' : 'Respostas com comentário'} />
         <Stat value={String(s.disabledTenants)} label="Clínicas com a pergunta desligada" />
       </div>
       <div className="admin-grid">
