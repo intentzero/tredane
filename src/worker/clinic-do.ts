@@ -1,4 +1,6 @@
 import { countUnreadConversations, getConversation, touchConversationMessage } from '../clinic/inbox/conversations'
+import { appointmentPushKindFor } from '../push/appointment-change'
+import type { AppointmentPushKind } from '../push/send'
 import { messagingWindowForConversation } from '../clinic/inbox/window'
 import { isHumanAttendedConversation } from '../push/human-attended'
 import { insertMessage } from '../clinic/inbox/messages'
@@ -1865,7 +1867,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     let handoffTimeoutCleared = false
     /** DEC-234: marcar, remarcar ou cancelar muda o plano da confirmação de presença. */
     let appointmentChanged = false
-    const appointmentConfirmed: Array<{
+    const appointmentPushes: Array<{
+      kind: AppointmentPushKind
       appointmentId: string
       conversationId: string | null
       serviceId: string | null
@@ -1897,9 +1900,14 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       if (ob.type.startsWith('appointment.') && ob.type !== 'appointment.presence_updated') {
         appointmentChanged = true
       }
-      // DEC-173: push quando o compromisso fica confirmado.
-      if (ob.type === 'appointment.confirmed' && typeof payload.appointmentId === 'string') {
-        appointmentConfirmed.push({
+      // DEC-173 + DEC-248(3): confirmado avisa sempre; remarcado e cancelado só pela cliente.
+      const appointmentPushKind = appointmentPushKindFor(
+        ob.type,
+        typeof payload.actorClerkUserId === 'string' ? payload.actorClerkUserId : null,
+      )
+      if (appointmentPushKind && typeof payload.appointmentId === 'string') {
+        appointmentPushes.push({
+          kind: appointmentPushKind,
           appointmentId: payload.appointmentId,
           conversationId:
             typeof payload.conversationId === 'string' ? payload.conversationId : null,
@@ -1937,8 +1945,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     for (const conversationId of needsPersonIds) {
       await this.#maybePushNeedsPerson(caller.tenantId, conversationId, false)
     }
-    for (const apt of appointmentConfirmed) {
-      await this.#maybePushAppointmentConfirmed(caller.tenantId, apt)
+    for (const apt of appointmentPushes) {
+      await this.#maybePushAppointment(caller.tenantId, apt)
     }
     if (appointmentChanged) await this.#syncPresence(caller)
     // DEC-156: escalada aos 5 min — agendar o wake em `alert_after_at`
@@ -2182,9 +2190,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   }
 
   /** DEC-173 — push de agendamento confirmado (best-effort). */
-  async #maybePushAppointmentConfirmed(
+  async #maybePushAppointment(
     tenantId: string,
     apt: {
+      kind: AppointmentPushKind
       appointmentId: string
       conversationId: string | null
       serviceId: string | null
@@ -2246,8 +2255,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       const startsAt =
         typeof aptRow?.starts_at === 'number' ? aptRow.starts_at : null
 
-      const { maybeNotifyAppointmentConfirmedPush } = await import('../push/queue-hook')
-      await maybeNotifyAppointmentConfirmedPush({
+      const { maybeNotifyAppointmentPush } = await import('../push/queue-hook')
+      await maybeNotifyAppointmentPush({
+        kind: apt.kind,
         env: this.env as WorkerBindings,
         clock: this.#clock,
         tenantId,

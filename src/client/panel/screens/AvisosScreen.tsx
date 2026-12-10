@@ -146,7 +146,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
       notifyPushSubscriptionChanged()
       setStatus({
         phase: 'ok',
-        message: `Avisos ativos. Recebe agendamento confirmado, «Precisa de alguém» e mensagens só em conversas que você (ou a equipe) está a atender — com o nome do contato e da clínica, sem o texto da mensagem.`,
+        message: `Avisos ativos. Recebe agendamento confirmado, remarcação ou cancelamento feitos pela cliente, «Precisa de alguém» e mensagens só em conversas que você (ou a equipe) está a atender — com o nome do contato e da clínica, sem o texto da mensagem.`,
       })
     } catch {
       setStatus({
@@ -299,8 +299,8 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
             <span>
               <span className="panel-switch-label">Avisos da clínica</span>
               <span className="panel-muted-sm">
-                Agendamento confirmado, chamada de atendente e mensagens em
-                conversas assumidas ou em handoff
+                Agendamento confirmado, remarcação ou cancelamento pela cliente,
+                chamada de atendente e mensagens em conversas assumidas ou em handoff
               </span>
             </span>
             <input
