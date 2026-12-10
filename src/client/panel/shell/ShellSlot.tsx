@@ -10,6 +10,16 @@ const ShellSlotContext = createContext<HTMLElement | null>(null)
 
 export const ShellSlotProvider = ShellSlotContext.Provider
 
+/**
+ * Área guardada escondida (`KeptAreas`): só a área visível usa o cabeçalho;
+ * as outras deixam a barra no próprio lugar, que o `<Activity>` esconde.
+ * A estrutura não muda entre visível e escondida, para não remontar a tela.
+ */
+export function ShellSlotGate({ open, children }: { open: boolean; children: ReactNode }) {
+  const el = useContext(ShellSlotContext)
+  return <ShellSlotProvider value={open ? el : null}>{children}</ShellSlotProvider>
+}
+
 export function ShellSlot({ children }: { children: ReactNode }) {
   const el = useContext(ShellSlotContext)
   return el ? createPortal(children, el) : <>{children}</>

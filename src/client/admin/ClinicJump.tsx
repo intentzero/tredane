@@ -16,10 +16,13 @@ export function ClinicJump({ open, onOpenChange }: { open: boolean; onOpenChange
   const api = useAdminApi()
   const [rows, setRows] = useState<AdminTenantRow[] | 'error' | null>(null)
   const [query, setQuery] = useState('')
+  // Enter carregado antes de a lista chegar: abre a primeira clínica assim que ela chegar.
+  const [pendingEnter, setPendingEnter] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setQuery('')
+    setPendingEnter(false)
     const controller = new AbortController()
     api
       .listTenants({ signal: controller.signal })
@@ -41,9 +44,16 @@ export function ClinicJump({ open, onOpenChange }: { open: boolean; onOpenChange
   }, [rows, query])
 
   const pick = (row: AdminTenantRow) => {
+    setPendingEnter(false)
     onOpenChange(false)
     navigateAdmin(clinicaHref(row.id))
   }
+
+  useEffect(() => {
+    if (!pendingEnter || rows === null) return
+    setPendingEnter(false)
+    if (matches[0]) pick(matches[0])
+  }, [pendingEnter, rows])
 
   return (
     <ModalOverlay className="admin-overlay" isOpen={open} onOpenChange={onOpenChange} isDismissable>
@@ -55,7 +65,8 @@ export function ClinicJump({ open, onOpenChange }: { open: boolean; onOpenChange
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (matches[0]) pick(matches[0])
+              if (rows === null) setPendingEnter(true)
+              else if (matches[0]) pick(matches[0])
             }}
           >
             <label className="admin-jump-field">
