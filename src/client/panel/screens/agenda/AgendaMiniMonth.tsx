@@ -41,12 +41,14 @@ export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMo
   const first = new Date(Date.UTC(view.y, view.m, 1))
   const lead = (first.getUTCDay() + 6) % 7
   const days = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate()
-  const cells: Array<{ iso: string; n: number } | null> = []
-  for (let i = 0; i < lead; i++) cells.push(null)
+  const prevDays = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate()
+  // Dias do mês anterior e do seguinte só completam a grade: esbatidos, sem botão nem marcação.
+  const cells: Array<{ iso: string; n: number } | { out: number }> = []
+  for (let i = lead - 1; i >= 0; i--) cells.push({ out: prevDays - i })
   for (let d = 1; d <= days; d++) cells.push({ iso: `${view.y}-${pad(view.m + 1)}-${pad(d)}`, n: d })
-  while (cells.length % 7 !== 0) cells.push(null)
+  for (let d = 1; cells.length % 7 !== 0; d++) cells.push({ out: d })
 
-  const title = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first)
+  const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(first)
   const shift = (delta: number) =>
     setView(({ y, m }) => {
       const next = new Date(Date.UTC(y, m + delta, 1))
@@ -56,22 +58,31 @@ export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMo
   return (
     <div className="agenda-month" role="group" aria-label="Escolher o dia">
       <div className="agenda-month-head">
-        <Button className="panel-icon-btn" aria-label="Mês anterior" onPress={() => shift(-1)}>
-          <ChevronLeft aria-hidden size={18} strokeWidth={2} />
-        </Button>
-        <strong className="agenda-month-title">{title}</strong>
-        <Button className="panel-icon-btn" aria-label="Próximo mês" onPress={() => shift(1)}>
-          <ChevronRight aria-hidden size={18} strokeWidth={2} />
-        </Button>
+        <strong className="agenda-month-title">
+          {monthName} <span className="agenda-month-year">{view.y}</span>
+        </strong>
+        <span className="agenda-month-nav">
+          <Button className="panel-icon-btn" aria-label="Mês anterior" onPress={() => shift(-1)}>
+            <ChevronLeft aria-hidden size={18} strokeWidth={2} />
+          </Button>
+          <Button className="panel-icon-btn" aria-label="Próximo mês" onPress={() => shift(1)}>
+            <ChevronRight aria-hidden size={18} strokeWidth={2} />
+          </Button>
+        </span>
       </div>
       <div className="agenda-month-grid agenda-month-dow" aria-hidden>
-        {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => (
+        {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d, i) => (
           <span key={i}>{d}</span>
         ))}
       </div>
       <div className="agenda-month-grid">
         {cells.map((c, i) => {
-          if (!c) return <span key={`x${i}`} />
+          if ('out' in c)
+            return (
+              <span key={`x${i}`} className="agenda-month-out" aria-hidden="true">
+                {c.out}
+              </span>
+            )
           const count = marks.get(c.iso) ?? 0
           return (
             <button

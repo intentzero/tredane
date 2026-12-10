@@ -97,6 +97,11 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     expect(within(context).getByRole('group', { name: 'Escolher o dia' })).toBeTruthy()
     expect(within(context).getByRole('group', { name: 'Filtrar por profissional' })).toBeTruthy()
     expect(within(context).getByRole('group', { name: 'Filtrar por sala' })).toBeTruthy()
+    // Dias do mês vizinho só completam a grade: esbatidos e fora da leitura de ecrã.
+    const outside = context.querySelectorAll('.agenda-month-out')
+    expect(outside.length).toBeGreaterThan(0)
+    outside.forEach((d) => expect(d.getAttribute('aria-hidden')).toBe('true'))
+    expect(within(context).getByRole('button', { name: /^Sala 1, \d+ horári/ })).toBeTruthy()
     expect(within(context).queryByText(/Laura Pires/)).toBeNull()
     expect(within(document.querySelector('.agenda-grid') as HTMLElement).getByText(/Laura Pires/)).toBeTruthy()
     expect(document.querySelector('.agenda-weekstrip')).toBeNull()
@@ -127,7 +132,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
   it('filtro por sala vale para a grade; «Limpar filtros» volta a tudo', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
-    fireEvent.click(within(context).getByRole('button', { name: 'Sala 1' }))
+    fireEvent.click(within(context).getByRole('button', { name: /^Sala 1,/ }))
     const grid = document.querySelector('.agenda-grid') as HTMLElement
     expect(within(grid).queryByText(/Carla Mendes/)).toBeNull()
     expect(within(grid).getByText(/Laura Pires/)).toBeTruthy()
@@ -261,7 +266,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     const held = await day(/, 20 de outubro, 1 marcação/)
     expect(dot(held)).toHaveLength(1)
 
-    fireEvent.click(within(context).getByRole('button', { name: 'Sala 1' }))
+    fireEvent.click(within(context).getByRole('button', { name: /^Sala 1,/ }))
     expect(dot(await day(/, 4 de outubro, 1 marcação/))).toHaveLength(1)
     expect(dot(await day(/, 11 de outubro, sem marcações/))).toHaveLength(0)
     expect(dot(await day(/, 20 de outubro, sem marcações/))).toHaveLength(0)

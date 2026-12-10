@@ -454,6 +454,7 @@ export function AgendaDayWeek({
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
   )
   const countOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.professionalId === id).length
+  const roomCountOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.roomResourceId === id).length
   // DEC-235 (1): barra do expediente por profissional nas faixas do celular.
   const laneRange = visibleHours(byDay.get(date) ?? [], timezone)
   const lanes = new Map(
@@ -899,6 +900,7 @@ export function AgendaDayWeek({
         selectedPros={selected}
         selectedRooms={selectedRooms}
         countOf={countOf}
+        roomCountOf={roomCountOf}
         monthMarks={agendaMonthMarks(
           monthData?.appointments ?? [],
           monthData?.holds ?? [],

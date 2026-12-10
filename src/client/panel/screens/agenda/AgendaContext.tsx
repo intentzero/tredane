@@ -1,8 +1,9 @@
+import { Check } from 'lucide-react'
 import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../../api'
 import { NeedsYouList } from './NeedsYouList'
 import { AgendaDayList, durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
-import { initialsOf, shortName } from './dayList'
+import { initialsOf, PROFESSIONAL_TONES, shortName } from './dayList'
 import { formatSlotTime } from './format'
 import { toneClass } from './tones'
 
@@ -18,6 +19,8 @@ type Props = {
   selectedPros: string[]
   selectedRooms: string[]
   countOf: (professionalId: string) => number
+  /** Horários do dia em cada sala (antes dos filtros). */
+  roomCountOf?: (roomId: string) => number
   /** Dias do mês visível com compromisso ou reserva por período. */
   monthMarks: ReadonlyMap<string, number>
   onViewMonth: (month: string) => void
@@ -56,6 +59,7 @@ export function AgendaContext({
   selectedPros,
   selectedRooms,
   countOf,
+  roomCountOf,
   monthMarks,
   onViewMonth,
   holds,
@@ -119,27 +123,30 @@ export function AgendaContext({
 
       {professionals.length > 1 ? (
         <section className="agenda-context-block" aria-labelledby="agenda-ctx-pros">
-          <h2 id="agenda-ctx-pros" className="panel-legend">
+          <h2 id="agenda-ctx-pros" className="agenda-context-label">
             Profissionais
           </h2>
-          <div className="agenda-context-chips" role="group" aria-label="Filtrar por profissional">
-            {professionals.map((p) => {
+          <div className="agenda-filter-list" role="group" aria-label="Filtrar por profissional">
+            {professionals.map((p, i) => {
               const on = selectedPros.includes(p.id)
               const n = countOf(p.id)
               return (
                 <button
                   key={p.id}
                   type="button"
-                  className="panel-chip"
+                  className={`agenda-filter-row ${toneClass(i % PROFESSIONAL_TONES)}`}
                   aria-pressed={on}
-                  aria-label={`${p.name}, ${n} ${n === 1 ? 'horário' : 'horários'}`}
+                  aria-label={`${p.name}, ${horarios(n)}`}
                   onClick={() => onTogglePro(p.id)}
                 >
-                  <span className="agenda-context-initials" aria-hidden>
+                  <span className="agenda-filter-avatar" aria-hidden>
                     {initialsOf(p.name)}
                   </span>
-                  {shortName(p.name)}
-                  <span className="panel-chip-count">{n}</span>
+                  <span className="agenda-filter-name">{shortName(p.name)}</span>
+                  <span className="agenda-filter-count" aria-hidden>
+                    {n}
+                  </span>
+                  <Check className="agenda-filter-check" aria-hidden size={16} strokeWidth={2.5} />
                 </button>
               )
             })}
@@ -149,22 +156,32 @@ export function AgendaContext({
 
       {rooms.length > 1 ? (
         <section className="agenda-context-block" aria-labelledby="agenda-ctx-rooms">
-          <h2 id="agenda-ctx-rooms" className="panel-legend">
+          <h2 id="agenda-ctx-rooms" className="agenda-context-label">
             Salas
           </h2>
-          <div className="agenda-context-chips" role="group" aria-label="Filtrar por sala">
-            {rooms.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className="panel-chip"
-                aria-pressed={selectedRooms.includes(r.id)}
-                onClick={() => onToggleRoom(r.id)}
-              >
-                {roomTone ? <span className={`agenda-room-dot ${toneClass(roomTone(r.id))}`} aria-hidden /> : null}
-                {r.name}
-              </button>
-            ))}
+          <div className="agenda-filter-list" role="group" aria-label="Filtrar por sala">
+            {rooms.map((r) => {
+              const n = roomCountOf?.(r.id)
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className="agenda-filter-row"
+                  aria-pressed={selectedRooms.includes(r.id)}
+                  aria-label={n == null ? r.name : `${r.name}, ${horarios(n)}`}
+                  onClick={() => onToggleRoom(r.id)}
+                >
+                  {roomTone ? <span className={`agenda-room-dot ${toneClass(roomTone(r.id))}`} aria-hidden /> : null}
+                  <span className="agenda-filter-name">{r.name}</span>
+                  {n == null ? null : (
+                    <span className="agenda-filter-count" aria-hidden>
+                      {n}
+                    </span>
+                  )}
+                  <Check className="agenda-filter-check" aria-hidden size={16} strokeWidth={2.5} />
+                </button>
+              )
+            })}
           </div>
         </section>
       ) : null}
@@ -177,7 +194,7 @@ export function AgendaContext({
 
       {needsCount > 0 ? (
         <section className="agenda-context-block agenda-needs" aria-labelledby="agenda-ctx-needs">
-          <h2 id="agenda-ctx-needs" className="panel-legend">
+          <h2 id="agenda-ctx-needs" className="agenda-context-label">
             Precisa de você · {needsCount}
           </h2>
           <NeedsYouList
@@ -195,7 +212,7 @@ export function AgendaContext({
 
       {freeDays.length > 0 ? (
         <section className="agenda-context-block" aria-labelledby="agenda-ctx-free">
-          <h2 id="agenda-ctx-free" className="panel-legend">
+          <h2 id="agenda-ctx-free" className="agenda-context-label">
             Onde há mais vaga
           </h2>
           <ul className="agenda-freedays">
@@ -228,3 +245,5 @@ export function AgendaContext({
     </aside>
   )
 }
+
+const horarios = (n: number) => `${n} ${n === 1 ? 'horário' : 'horários'}`
