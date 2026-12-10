@@ -19,6 +19,7 @@ import { useVisiblePolling } from '../../ui/useVisiblePolling'
 import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
+import { AgendaDayTeam } from './AgendaDayTeam'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
@@ -458,6 +459,12 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
+  // DEC-262: no tablet e no desktop, com mais de uma profissional à vista, uma linha por
+  // profissional («Todas»); com uma só, a grade de horas dela. O celular não muda.
+  const shownPros = selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
+  const teamView = !narrow && tones === 'professional' && shownPros.length > 1
+  const dayTeam = view === 'day' && teamView && !readOnly
+  const soloPro = !narrow && professionals.length > 1 && shownPros.length === 1 ? shownPros[0]! : null
   // DEC-249: a próxima marcação de hoje (vista do dia, desktop), com os filtros.
   const nextToday =
     view === 'day' && date === today && !readOnly
@@ -692,7 +699,7 @@ export function AgendaDayWeek({
         </div>
       )}
 
-      {narrow && view === 'day' ? (
+      {(narrow || (dayTeam && !wide)) && view === 'day' ? (
         <AgendaNeedsStrip
           timezone={timezone}
           now={now}
@@ -727,6 +734,15 @@ export function AgendaDayWeek({
             ) : null}
           </p>
         </>
+      ) : null}
+
+      {soloPro ? (
+        <p className="agenda-summary agenda-solo" role="status">
+          <span>Só {shortName(soloPro.name)}</span>
+          <button type="button" onClick={() => setSelected([])}>
+            Ver todas
+          </button>
+        </p>
       ) : null}
 
       <div
@@ -774,6 +790,22 @@ export function AgendaDayWeek({
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
             onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
             onOpenConversation={readOnly ? undefined : openConversation}
+          />
+        ) : dayTeam ? (
+          <AgendaDayTeam
+            professionals={shownPros}
+            allProfessionals={professionals}
+            items={(byDay.get(date) ?? []).filter(passesFilters)}
+            availability={data?.availability}
+            pendingPix={data?.pendingPix}
+            date={date}
+            timezone={timezone}
+            now={now}
+            isToday={date === today}
+            onOpen={(id) => openAppointment(id)}
+            onPickPro={(id) => setSelected([id])}
+            onScheduleAt={goScheduleAt}
+            highlightProfessionalId={highlightProfessionalId}
           />
         ) : view === 'day' ? (
           <DayGrid
@@ -843,6 +875,12 @@ export function AgendaDayWeek({
               anchor={date}
               onAnchorChange={setDate}
               onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
+              team={teamView}
+              onPickPro={(id) => setSelected([id])}
+              onOpenProDay={(day, id) => {
+                setSelected([id])
+                openDayView(day)
+              }}
               professionals={professionals}
               selected={selected}
               range={weekRange}

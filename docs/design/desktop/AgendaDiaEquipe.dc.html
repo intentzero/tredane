@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dia por profissional</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+.slot{background:transparent;color:#6A5A7A}
+.slot:hover,.slot:focus-visible{background:#F0E9FF;color:#4C259E;outline:none}
+</style>
+</helmet>
+<div style="min-height:760px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+
+<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Agenda</h1>
+<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
+<button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:6px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Dia</button>
+<a href="AgendaSemanaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:6px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Semana</a>
+</div>
+<div style="display:flex;align-items:center;gap:4px">
+<button aria-label="Dia anterior" onClick="{{prev}}" style="width:40px;height:40px;border:0;border-radius:8px;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+<button aria-label="Dia seguinte" onClick="{{next}}" style="width:40px;height:40px;border:0;border-radius:8px;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+<button onClick="{{toToday}}" style="height:40px;padding:0 14px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#4C259E;font-size:14px;font-weight:600">Hoje</button>
+</div>
+<strong aria-live="polite" style="font-size:18px;font-weight:600">{{title}}</strong>
+<span style="font-size:14px;color:#544364">{{summary}}</span>
+<span style="flex:1"></span>
+<button style="height:44px;padding:0 18px;border:2px solid #211339;border-radius:8px;background:#D5FF55;color:#211339;font-size:14px;font-weight:600">+ Agendar</button>
+</header>
+
+<div style="flex:1;display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;align-items:flex-start">
+
+<aside aria-label="Contexto do dia" style="flex:1 1 264px;max-width:288px;display:flex;flex-direction:column;gap:16px">
+
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{false}}">
+<div aria-live="polite" style="background:#FFFFFF;border:2px solid {{sel.color}};border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">Horário escolhido</span>
+<strong style="font-size:18px;font-weight:600">{{sel.name}}</strong>
+<span style="font-size:14px">{{sel.when}}</span>
+<span style="font-size:14px;color:#544364">{{sel.what}}</span>
+<sc-if value="{{sel.hasNote}}" hint-placeholder-val="{{false}}">
+<span style="align-self:flex-start;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:#FCEBCB;color:#6E4200">{{sel.note}}</span>
+</sc-if>
+<sc-if value="{{sel.confirming}}" hint-placeholder-val="{{false}}">
+<span style="font-size:14px;font-weight:600;padding-top:6px">Cancelar este horário?</span>
+<span style="display:flex;flex-wrap:wrap;gap:8px">
+<button onClick="{{sel.doCancel}}" style="height:44px;padding:0 14px;border:0;border-radius:8px;background:#8A1C13;color:#FFFFFF;font-size:14px;font-weight:600">Sim, cancelar</button>
+<button onClick="{{sel.back}}" style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Voltar</button>
+</span>
+</sc-if>
+<sc-if value="{{sel.idle}}" hint-placeholder-val="{{true}}">
+<span style="display:flex;flex-wrap:wrap;gap:8px;padding-top:6px">
+<sc-if value="{{sel.ask}}" hint-placeholder-val="{{false}}">
+<button onClick="{{sel.yes}}" style="height:44px;padding:0 14px;border:0;border-radius:8px;background:#5C32C9;color:#FFFFFF;font-size:14px;font-weight:600">Chegou</button>
+<button onClick="{{sel.no}}" style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Não veio</button>
+</sc-if>
+<sc-if value="{{sel.canMove}}" hint-placeholder-val="{{false}}">
+<button style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#4C259E">Remarcar</button>
+<button onClick="{{sel.askCancel}}" style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#8A1C13">Cancelar</button>
+</sc-if>
+<button style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#4C259E">Abrir conversa</button>
+</span>
+</sc-if>
+</div>
+</sc-if>
+
+<div style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">{{needTitle}}</span>
+<sc-for list="{{needs}}" as="n" hint-placeholder-count="2">
+<button onClick="{{n.pick}}" style="min-height:44px;border:0;border-top:1px solid #EEE8F6;background:none;padding:8px 0 0;text-align:left;display:flex;flex-direction:column;gap:2px;color:#211339">
+<span style="font-size:14px"><strong style="font-weight:600">{{n.name}}</strong> · {{n.what}}</span>
+<span style="font-size:13px;color:#544364">{{n.sub}}</span>
+</button>
+</sc-for>
+<sc-if value="{{hasMore}}" hint-placeholder-val="{{false}}">
+<span style="font-size:13px;color:#544364;border-top:1px solid #EEE8F6;padding-top:8px">{{moreLabel}}</span>
+</sc-if>
+<sc-if value="{{noNeeds}}" hint-placeholder-val="{{false}}">
+<span style="font-size:14px;color:#544364">Nada pendente neste dia.</span>
+</sc-if>
+</div>
+
+<div role="group" aria-label="Quem atende" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+<button aria-pressed="{{c.on}}" onClick="{{c.toggle}}" style="height:40px;padding:0 12px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:14px;{{c.style}}"><span aria-hidden="true" style="width:10px;height:10px;border-radius:999px;{{c.dot}}"></span>{{c.name}}</button>
+</sc-for>
+</div>
+</div>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:10px">
+
+<div role="group" aria-label="Próximos 7 dias" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px">
+<sc-for list="{{strip}}" as="d" hint-placeholder-count="7">
+<button aria-pressed="{{d.on}}" onClick="{{d.pick}}" style="min-height:48px;border-radius:10px;padding:4px 10px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:1px;{{d.style}}">
+<span style="font-size:14px;font-weight:600;white-space:nowrap">{{d.label}}</span>
+<span style="font-size:12px;color:#544364;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{d.sub}}</span>
+</button>
+</sc-for>
+</div>
+
+<div tabindex="0" role="region" aria-label="Agenda do dia: uma linha por profissional" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;overflow-x:auto">
+<div style="min-width:900px">
+<div aria-hidden="true" style="display:flex;height:32px">
+<div style="flex:0 0 132px;position:sticky;left:0;z-index:3;background:#FFFFFF"></div>
+<div style="flex:1;position:relative">
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="11">
+<span style="position:absolute;left:{{h.left}};top:10px;padding-left:4px;font-size:11px;color:#6A5A7A;font-variant-numeric:tabular-nums">{{h.label}}</span>
+</sc-for>
+<sc-if value="{{isToday}}" hint-placeholder-val="{{true}}">
+<span style="position:absolute;left:{{nowLeft}};top:7px;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#B42318;color:#FFFFFF;font-size:11px;font-weight:600">11:40</span>
+</sc-if>
+</div>
+</div>
+<sc-for list="{{pros}}" as="p" hint-placeholder-count="6">
+<section aria-label="{{p.name}}" style="display:flex;height:60px;border-top:1px solid #F3EFF9">
+<div style="flex:0 0 132px;position:sticky;left:0;z-index:3;background:#FFFFFF;box-sizing:border-box;padding:0 8px 0 16px;display:flex;flex-direction:column;justify-content:center;gap:2px">
+<span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span aria-hidden="true" style="flex:none;width:12px;height:12px;border-radius:4px;background:{{p.color}}"></span>{{p.name}}</span>
+<span style="font-size:12px;color:#544364;white-space:nowrap">{{p.sub}}</span>
+</div>
+<div style="flex:1;position:relative;background:repeating-linear-gradient(to right,transparent 0 calc(100% / 11 - 1px),#F3EFF9 calc(100% / 11 - 1px) calc(100% / 11))">
+<sc-for list="{{p.off}}" as="o" hint-placeholder-count="1">
+<div style="position:absolute;top:0;bottom:0;left:{{o.left}};width:{{o.width}};background:#F1EEF5;box-sizing:border-box;padding:6px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
+</sc-for>
+<sc-for list="{{p.free}}" as="f" hint-placeholder-count="3">
+<button class="slot" aria-label="{{f.aria}}" style="position:absolute;top:4px;bottom:4px;left:{{f.left}};width:{{f.width}};box-sizing:border-box;border:0;border-radius:6px;padding:0;font-size:14px;font-weight:500">+</button>
+</sc-for>
+<sc-for list="{{p.blocks}}" as="b" hint-placeholder-count="3">
+<button aria-label="{{b.aria}}" onClick="{{b.pick}}" style="position:absolute;top:4px;bottom:4px;left:{{b.left}};width:{{b.width}};box-sizing:border-box;border:solid #FFFFFF;border-width:0 1px;border-radius:7px;padding:0 7px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:1px;font-size:12px;line-height:1.25;overflow:hidden;{{b.style}}">
+<strong style="font-weight:600;font-variant-numeric:tabular-nums">{{b.time}}</strong>
+<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.first}}</span>
+<sc-if value="{{b.hasTag}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:999px;background:{{b.mark}}"></span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{isToday}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:{{nowLeft}};width:2px;background:#B42318;pointer-events:none"></div>
+</sc-if>
+</div>
+</section>
+</sc-for>
+</div>
+</div>
+<div aria-hidden="true" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 4px;font-size:12px;color:#544364">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#B45309"></span>Precisa de você</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#15803D"></span>Chegou</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#8A1C13"></span>Não veio</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#E9E6EE"></span>Já passou</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#F1EEF5;box-shadow:inset 0 0 0 1px #DFD5EF"></span>Sem atendimento</span>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"profissionais":{"editor":"range","default":6,"min":3,"max":8,"step":1},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this, st = this.state || {};
+    var DAY = 86400000, D0 = Date.UTC(2026, 11, 10), HOUR = 44, START = 480, NOW = 700;
+    var WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    var WDL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    var MOL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    var NAMES = ['Carla Mendes', 'Renata Lima', 'Juliana Prado', 'Bianca Rocha', 'Lívia Costa', 'Marta Sá', 'Sofia Reis', 'Helena Dias', 'Priscila Luz', 'Tânia Vaz', 'Débora Nunes', 'Aline Faro'];
+    var SERV = ['Limpeza de pele', 'Massagem', 'Depilação', 'Drenagem', 'Peeling'];
+    var PROS = [{ n: 'Gi', c: '#5C32C9', bg: '#E2D8F8', open: 480, lunch: 720 }, { n: 'Paulo', c: '#2563A8', bg: '#D3E3F5', open: 480, lunch: 780 }, { n: 'Samuel', c: '#C2410C', bg: '#F9DCCB', open: 600, lunch: 720 },
+      { n: 'Lia', c: '#0F766E', bg: '#CFE9E4', open: 480, lunch: 780 }, { n: 'Rui', c: '#9D174D', bg: '#F6D5E3', open: 480, lunch: 720 }, { n: 'Ana', c: '#854D0E', bg: '#F1E2B8', open: 540, lunch: 780 },
+      { n: 'Bia', c: '#3F6212', bg: '#DFECC9', open: 480, lunch: 720 }, { n: 'Téo', c: '#3730A3', bg: '#DADBF8', open: 600, lunch: 780 }];
+    var COUNT = Math.max(3, Math.min(8, this.props.profissionais ?? 6)), hidden = st.hidden || {}, gone = st.gone || {};
+    var day = st.day || 0, pres = st.pres || {};
+    var px = function (m) { return (m - START) / 60 * HOUR; };
+    var pc = function (m) { return ((m - START) / 660 * 100).toFixed(3) + '%'; }, pw = function (d) { return (d / 660 * 100).toFixed(3) + '%'; };
+    var hm = function (m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); };
+    var dur2 = function (m) { var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r || !h ? r + ' min' : ''); };
+    // Marcações fictícias de um profissional num dia; nunca caem no almoço nem fora do expediente.
+    var raw = function (k, pi) {
+      var wd = new Date(D0 + k * DAY).getUTCDay(), p = PROS[pi];
+      if (wd === 0) return [];
+      var close = wd === 6 ? 780 : 1140, out = [], seed = (k * 37 + pi * 13 + 11) % 97, t = Math.max(p.open, 540) + (seed % 2) * 30, j = 0;
+      while (j < 8) {
+        var d = [60, 45, 90, 60, 30][(seed + j) % 5];
+        if (t < p.lunch + 60 && t + d > p.lunch) t = p.lunch + 60;
+        if (t + d > close) break;
+        if ((seed + j) % 4 !== 0 && !gone[k + '-' + pi + '-' + j]) out.push({ id: k + '-' + pi + '-' + j, t: t, d: d, pix: (seed + j) % 11 === 2, name: NAMES[(seed + j * 5) % 12], serv: SERV[(seed + j) % 5] });
+        t += d + [30, 60, 0, 90, 30, 120][(seed * 3 + j) % 6]; j++;
+      }
+      return out;
+    };
+    var dt = new Date(D0 + day * DAY), wd = dt.getUTCDay(), isToday = day === 0, close = wd === 6 ? 780 : 1140;
+    var needs = [], total = 0, freeAll = 0, sel = null;
+    var pros = PROS.slice(0, COUNT).map(function (p, pi) {
+      if (hidden[pi]) return null;
+      var list = raw(day, pi), off = [], free = [], booked = 0, proFree = 0;
+      if (wd === 0) off.push({ left: '0%', width: '100%', label: 'Fechada' });
+      else {
+        if (p.open > START) off.push({ left: '0%', width: pw(p.open - START), label: 'Entra às ' + hm(p.open) });
+        if (p.lunch < close) off.push({ left: pc(p.lunch), width: pw(60), label: 'Almoço' });
+        if (close < 1140) off.push({ left: pc(close), width: pw(1140 - close), label: 'Fecha às ' + hm(close) });
+        // Espaços livres em fatias de 1 hora, só do agora para a frente.
+        var busy = list.map(function (b) { return [b.t, b.t + b.d]; }).concat(p.lunch < close ? [[p.lunch, p.lunch + 60]] : []).sort(function (a, b) { return a[0] - b[0]; });
+        var cur = Math.max(p.open, isToday ? Math.ceil(NOW / 30) * 30 : 0);
+        busy.concat([[close, close]]).forEach(function (r) {
+          while (r[0] - cur >= 30) {
+            var len = Math.min(60, r[0] - cur);
+            free.push({ left: pc(cur), width: pw(len), time: hm(cur), aria: 'Marcar ' + hm(cur) + ' com ' + p.n });
+            freeAll += len; proFree += len; cur += len;
+          }
+          cur = Math.max(cur, r[1]);
+        });
+      }
+      var blocks = list.map(function (b, bi) {
+        var started = isToday && b.t <= NOW, done = day < 0 || (isToday && b.t + b.d <= NOW);
+        var known = pres[b.id] || (started && (bi + pi) % 2 === 0 ? 'yes' : null);
+        var ask = started && !known, future = !started && day >= 0 && !(isToday && b.t - 30 <= NOW), pix = b.pix && future;
+        var tag = ask ? ['Chegou?', 'background:#FCEBCB;color:#6E4200'] : known === 'yes' ? ['Chegou', 'background:#DDF3E4;color:#14532D'] : known === 'no' ? ['Não veio', 'background:#FFFFFF;color:#8A1C13'] : pix ? ['Aguarda Pix', 'background:#FCEBCB;color:#6E4200'] : null;
+        var on = st.selId === b.id, pick = function () { self.setState({ selId: b.id, confirm: null }); };
+        var set = function (v) { return function () { var n = {}; for (var x in pres) n[x] = pres[x]; n[b.id] = v; self.setState({ pres: n }); }; };
+        booked += b.d; total++;
+        if (ask) needs.push({ name: b.name, what: 'chegou?', sub: hm(b.t) + ' com ' + p.n + ' · começou há ' + dur2(NOW - b.t), pick: pick });
+        if (pix) needs.push({ name: b.name, what: 'aguarda Pix', sub: hm(b.t) + ' com ' + p.n + ' · vence às ' + hm(b.t - 30), pick: pick });
+        if (on) sel = { color: p.c, name: b.name, when: hm(b.t) + ' – ' + hm(b.t + b.d) + ' · com ' + p.n, what: b.serv + ' · ' + dur2(b.d), ask: ask, yes: set('yes'), no: set('no'),
+          canMove: !started, hasNote: pix, note: pix ? 'Sinal por Pix pendente · vence às ' + hm(b.t - 30) : '', confirming: st.confirm === b.id, idle: st.confirm !== b.id,
+          askCancel: function () { self.setState({ confirm: b.id }); }, back: function () { self.setState({ confirm: null }); },
+          doCancel: function () { var g = {}; for (var x in gone) g[x] = gone[x]; g[b.id] = true; self.setState({ gone: g, selId: null, confirm: null }); } };
+        return { left: pc(b.t), width: pw(b.d), first: b.name.split(' ')[0], mark: ask || (pix && !known) ? '#B45309' : known === 'yes' ? '#15803D' : '#8A1C13', time: hm(b.t), name: b.name, serv: b.serv, tall: b.d >= 60,
+          hasTag: !!tag, tag: tag ? tag[0] : '', tagStyle: tag ? tag[1] : '', pick: pick,
+          aria: hm(b.t) + ', ' + b.name + ', ' + b.serv + ', com ' + p.n + (tag ? ', ' + tag[0] : ''),
+          style: (done ? 'background:#E9E6EE;color:#544364' : 'background:' + p.bg + ';color:#211339') + (on ? ';box-shadow:inset 0 0 0 2px ' + p.c : '') };
+      });
+      return { name: p.n, color: p.c, off: off, free: free, blocks: blocks, sub: wd === 0 ? 'Sem atendimento' : (proFree ? dur2(proFree) + ' livres' : 'Sem vaga') };
+    }).filter(function (p) { return p; });
+    var chips = PROS.slice(0, COUNT).map(function (p, pi) {
+      var off = !!hidden[pi];
+      return { name: p.n, on: off ? 'false' : 'true', dot: off ? 'background:#FFFFFF;border:1px solid #8E7FA8;box-sizing:border-box' : 'background:' + p.c,
+        style: off ? 'border:1px solid #DFD5EF;background:#FFFFFF;color:#544364' : 'border:1px solid #8E7FA8;background:#FFFFFF;color:#211339;font-weight:600',
+        toggle: function () { var h = {}; for (var x in hidden) h[x] = hidden[x]; h[pi] = !off; self.setState({ hidden: h, selId: null }); } };
+    });
+    var strip = [];
+    for (var k = 0; k < 7; k++) (function (k) {
+      var d = new Date(D0 + k * DAY), w = d.getUTCDay(), n = 0, on = k === day;
+      for (var q = 0; q < COUNT; q++) if (!hidden[q]) n += raw(k, q).length;
+      strip.push({ label: (k === 0 ? 'Hoje · ' : '') + WD[w] + ' ' + d.getUTCDate(), sub: w === 0 ? 'Fechada' : n + ' horários', on: on ? 'true' : 'false',
+        style: on ? 'border:2px solid #5C32C9;background:#F0E9FF;color:#211339' : 'border:1px solid #DFD5EF;background:#FFFFFF;color:#211339',
+        pick: function () { self.setState({ day: k, selId: null }); } });
+    })(k);
+    var hours = [];
+    for (var h = 8; h < 19; h++) hours.push({ label: h + ':00', left: pc(h * 60), top: (h === 8 ? 2 : (h - 8) * HOUR - 7) + 'px' });
+    var go = function (delta) { return function () { self.setState({ day: Math.max(0, Math.min(6, day + delta)), selId: null }); }; };
+    return {
+      pros: pros, strip: strip, hours: hours, isToday: isToday, nowTop: px(NOW) + 'px', nowLeft: pc(NOW), nowPill: (px(NOW) - 8) + 'px',
+      title: (isToday ? 'Hoje · ' : '') + WDL[wd] + ', ' + dt.getUTCDate() + ' de ' + MOL[dt.getUTCMonth()],
+      summary: wd === 0 ? 'Clínica fechada' : total + ' horários · ' + dur2(freeAll) + ' livres' + (isToday ? ' a partir de agora' : ''),
+      hasSel: !!sel, sel: sel || { color: '#5C32C9', name: '', when: '', what: '', ask: false, idle: true },
+      chips: chips, hasMore: needs.length > 3, moreLabel: '+ ' + (needs.length - 3) + (needs.length - 3 === 1 ? ' outro neste dia' : ' outros neste dia'),
+      needs: needs.slice(0, 3), noNeeds: needs.length === 0, needTitle: 'Precisa de você · ' + needs.length,
+      prev: go(-1), next: go(1), toToday: function () { self.setState({ day: 0, selId: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

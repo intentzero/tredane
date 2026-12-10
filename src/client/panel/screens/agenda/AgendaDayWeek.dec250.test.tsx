@@ -267,21 +267,35 @@ describe('DEC-250 — semana em grade (tablet e desktop)', () => {
     expect(screen.getByRole('button', { name: /Segunda, 26 de outubro, 2 horários, 1 chegou · 1 não veio/ })).toBeTruthy()
     expect(screen.getByLabelText('Domingo, 1 de novembro, fechado')).toBeTruthy()
 
+    // DEC-262: com duas profissionais, uma linha por profissional; cada dia é a barra dela.
+    expect(screen.queryByRole('list', { name: 'Horários de Quarta, 28 de outubro' })).toBeNull()
+    const giToday = screen.getByRole('button', { name: /^Gi, Quarta, 28 de outubro: 1 horário, .* livres\. Abrir o dia de Gi$/ })
+    expect(screen.getByRole('button', { name: /^Paulo, Segunda, 26 de outubro: 1 horário\. Abrir o dia de Paulo$/ })).toBeTruthy()
+    fireEvent.click(giToday)
+    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'dia' }))
+    navigatePanel.mockClear()
+
+    // Abrir o dia de Gi deixa Gi escolhida; «Ver todas» volta às linhas e o nome escolhe de novo.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver só a semana de Gi' }))
+    expect(screen.getByRole('button', { name: 'Ver todas' })).toBeTruthy()
     const col = screen.getByRole('list', { name: 'Horários de Quarta, 28 de outubro' })
     expect(within(col).getByRole('button', { name: '10:00, Carla Mendes, Limpeza de pele, com Gi, Marcar presença' })).toBeTruthy()
+    expect(within(col).queryByRole('button', { name: /Renata Lima/ })).toBeNull()
     expect(within(col).getByText('Bloqueado')).toBeTruthy()
     // A hora de «agora» fica na coluna das horas, fora dos blocos.
     expect(document.querySelector('.agenda-wgrid-gutter .agenda-wgrid-now-pill')?.textContent).toBe('10:24')
     expect(within(col).queryByText('10:24')).toBeNull()
 
-    fireEvent.click(within(col).getByRole('button', { name: /11:30, Renata Lima/ }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'compromisso', appointmentId: 'a2' }))
-    fireEvent.click(todayHead)
+    fireEvent.click(within(col).getByRole('button', { name: /10:00, Carla Mendes/ }))
+    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'compromisso', appointmentId: 'a1' }))
+    fireEvent.click(screen.getByRole('button', { name: /Quarta, 28 de outubro, hoje, .*Abrir o dia/ }))
     expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'dia' }))
   })
 
-  it('sábado que fecha às 13:00 mostra a hachura com rótulo', async () => {
+  it('sábado que fecha às 13:00 mostra o rótulo em cinza liso (uma profissional)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver só a semana de Gi' }))
     const sat = await screen.findByRole('list', { name: 'Horários de Sábado, 31 de outubro' })
     expect(within(sat).getByText('Fecha às 13:00')).toBeTruthy()
   })
