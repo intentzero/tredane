@@ -905,6 +905,15 @@
       "title": "M-105 Agenda: novidades da cliente e «Novo» por membro (DEC-248(2), Confirmado)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ServicoSinonimos.dc.html": {
+      "x": 940,
+      "y": 4976,
+      "w": 390,
+      "h": 844,
+      "title": "M-106 Serviço: nomes populares sugeridos (DEC-246)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
