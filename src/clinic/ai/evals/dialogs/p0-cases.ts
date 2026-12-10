@@ -5,6 +5,7 @@
  * falhas do modelo e fila Para revisão.
  * knownFailure → corre como it.fails com o ID do achado (DEC-108).
  */
+import { TERMINAR_FAREWELL_ANY_RE } from '../../../followup/terminar-farewell'
 import { SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
 import {
   listServices,
@@ -431,7 +432,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
         {
           turn: 1,
           matches: [
-            /Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)/,
+            TERMINAR_FAREWELL_ANY_RE,
           ],
           excludes: [/Recebi sua mensagem/i],
         },
@@ -453,7 +454,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
         {
           turn: 1,
           matches: [
-            /Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)/,
+            TERMINAR_FAREWELL_ANY_RE,
           ],
           excludes: [/Recebi sua mensagem/i],
         },
@@ -520,7 +521,8 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     ],
     expect: {
       notPaused: true,
-      outboundExcludes: [/falta de resposta/i],
+      // Sem marcação futura, o adeus não supõe visita (DEC-254).
+      outboundExcludes: [/falta de resposta/i, /visita|at[eé] l[aá]\b/i],
       turnDecided: [
         { modelCalled: false, route: 'skip:post_booking_farewell' },
         { modelCalled: false, route: 'skip:post_booking_farewell' },
@@ -565,6 +567,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     expect: {
       notPaused: true,
       outboundIncludes: [IDLE_AUTO_CLOSE_BODY],
+      outboundExcludes: [/visita|at[eé] l[aá]\b/i],
     },
   },
   {
@@ -1376,7 +1379,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)|Sem problema\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\. Qualquer coisa/],
+          matches: [new RegExp(`${TERMINAR_FAREWELL_ANY_RE.source}|Sem problema\\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\\. Qualquer coisa`)],
           excludes: [/não entendi|nao entendi|Gioconda|perfil/i],
         },
       ],
@@ -1396,7 +1399,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 1,
-          matches: [/Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)|Sem problema\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\. Qualquer coisa/],
+          matches: [new RegExp(`${TERMINAR_FAREWELL_ANY_RE.source}|Sem problema\\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\\. Qualquer coisa`)],
           excludes: [/não entendi|nao entendi|Gioconda|perfil/i],
         },
       ],

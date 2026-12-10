@@ -156,6 +156,12 @@ Soft-decline mid-funil (DEC-147). **Não** é o adeus dos botões **Terminar** (
 2. `Até lá — se precisar, é só escrever.`
 3. `Combinado. Bom dia/Boa tarde/Boa noite e até a sua visita.` (saudação pelo fuso da clínica; noite ≥ 18h)
 
+Estas três só saem com marcação confirmada futura do contacto. **Sem visita marcada** (DEC-254 (5), **Proposto**, 09/12/2026), o adeus não fala da visita; uma de:
+
+1. `Perfeito. Qualquer coisa, estamos por aqui.`
+2. `Certo — se precisar, é só escrever.`
+3. `Combinado. Bom dia/Boa tarde/Boa noite e até breve.`
+
 Fecho **automático** por inatividade (segundo prazo depois de «Ainda está aí?», DEC-087): texto fixo `IDLE_AUTO_CLOSE_BODY` em `src/clinic/followup/idle.ts` — pedido do Paulo, 17/11/2026, America/Sao_Paulo — em vez das três frases acima:
 
 1. `Encerramos este atendimento por falta de resposta. Se precisar, é só escrever aqui que retomamos.`

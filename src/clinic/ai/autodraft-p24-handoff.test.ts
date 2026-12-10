@@ -23,6 +23,7 @@ import {
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import { zonedCivilToUtc } from '../scheduling'
+import { terminarFarewellCandidates } from '../followup/terminar-farewell'
 import { createClientWebHarness } from './evals/dialogs/clientweb-driver'
 import { enqueueAutoDraft, runDueAutoDrafts } from './index'
 import {
@@ -584,6 +585,13 @@ describe('P24 — client_request falso', () => {
       clinicName: 'Clínica Fictícia',
     })
     expect(idleCols(s)).toMatchObject({ status: 'closed', suppressed: expect.any(Number), due: null })
+    // DEC-254: este seed tem marcação futura (25/11), por isso o adeus é do conjunto com visita.
+    const bye = s.db.get<{ body: string }>(
+      `SELECT body FROM messages WHERE conversation_id = ? AND direction = 'outbound'
+       ORDER BY created_at DESC LIMIT 1`,
+      s.cnv.id,
+    )?.body
+    expect(terminarFarewellCandidates(TZ, s.clock.nowMs(), true)).toContain(bye)
     s.clock.advance(60_000)
     const m = ingestLike(s, text)
     expect(idleCols(s).status).toBe('open')

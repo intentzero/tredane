@@ -13,6 +13,7 @@
  *   Injeção e assunto fora do agendamento pausam a IA (DEC-083). Modelo falhou / saída
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
+import { conversationHasUpcomingVisit } from './upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import { AI_TIMEOUT_MS, detectStrongInjectionSignals, type ReplyKind } from '../../ai'
@@ -930,6 +931,7 @@ export async function runDueAutoDrafts(
           timezone: tz,
           nowMs: clock.nowMs(),
           avoid: lastOutboundBody(db, tenantId, job.conversationId),
+          hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, job.conversationId, clock.nowMs()),
         })
         let replyOutbox = finalizeFarewellState(
           db,
@@ -1355,6 +1357,7 @@ export async function runDueAutoDrafts(
         timezone: tz,
         nowMs: clock.nowMs(),
         avoid: lastOutboundBody(db, tenantId, job.conversationId),
+        hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, job.conversationId, clock.nowMs()),
       })
       let replyOutbox = finalizeFarewellState(
         db,
