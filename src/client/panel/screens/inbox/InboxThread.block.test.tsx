@@ -105,7 +105,7 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     expect(await screen.findByRole('textbox', { name: 'Mensagem' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
     expect(await screen.findByRole('menuitem', { name: 'Encerrar conversa' })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: 'Bloquear contato' })).toBeTruthy()
+    expect((await screen.findByRole('menuitem', { name: 'Bloquear contato' }))).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: 'Excluir contato' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Resumo da IA' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Desbloquear contato' })).toBeNull()
@@ -177,7 +177,7 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     expect(screen.getByRole('button', { name: 'Agendar horário' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
     expect(await screen.findByRole('menuitem', { name: 'Encerrar conversa' })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: 'Bloquear contato' })).toBeTruthy()
+    expect((await screen.findByRole('menuitem', { name: 'Bloquear contato' }))).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: 'Reservar bloco' })).toBeNull()
   })
 

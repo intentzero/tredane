@@ -563,7 +563,7 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
       target: { value: 'Marina' },
     })
     await waitFor(() => expect(screen.queryByRole('option', { name: /Lia Costa/ })).toBeNull())
-    const option = screen.getByRole('option', { name: /Marina Souza/ })
+    const option = (await screen.findByRole('option', { name: /Marina Souza/ }))
     expect(api.listInboxContacts).toHaveBeenCalledWith(
       't1',
       expect.objectContaining({ q: 'Marina' }),
