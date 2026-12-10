@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Novo serviço — nomes populares sugeridos (DEC-246)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button,select,input{font:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF9FF; color: #211339; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 1.35; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #DFD5EF; display: flex; align-items: center; gap: 4px; padding: 8px 4px">
+<a href="Clinica.dc.html" aria-label="Voltar para Clínica" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #211339; border-radius: 999px; text-decoration: none">‹</a>
+<div style="display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Novo serviço</h1><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Serviços · 3 cadastrados</span></div>
+</header>
+
+<div style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; color: #544364">Nome no catálogo
+<input type="text" value="Toxina botulínica" style="height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 6px; font-size: 14px; line-height: 20px; color: #211339"></label>
+
+<!-- DEC-246(1): as sugestões aparecem pelo nome do serviço e só acrescentam quando a owner toca. Não reconhecem nada sozinhas; quem mantém a lista está Em aberto (DEC-246(c)). -->
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; color: #544364">Também chamam de
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid #8E7FA8; border-radius: 6px; background: #FFFFFF">
+<span style="display: inline-flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 8px 0 12px; border-radius: 999px; background: #EDE4FF; color: #4C259E; font-size: 13px; line-height: 18px; font-weight: 500">botox <button type="button" aria-label="Remover botox" style="width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer">×</button></span>
+<input type="text" placeholder="Outra palavra para este serviço" aria-label="Também chamam de" style="flex: 1; min-width: 6rem; height: 28px; border: 0; box-shadow: none; outline: none; background: transparent; font-size: 14px; line-height: 20px; color: #211339"></div>
+<span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Palavras que a cliente pode escrever. A IA percebe o pedido; a resposta usa sempre «Toxina botulínica».</span>
+<div role="group" aria-label="Sugestões de nomes populares" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Clientes também costumam escrever:</span>
+<button type="button" aria-label="Acrescentar botulina" style="display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1px dashed #DFD5EF; border-radius: 999px; background: transparent; color: #211339; font-size: 13px; line-height: 18px; cursor: pointer">+ botulina</button>
+</div>
+<span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Tocar em «+ botox» já acrescentou «botox»; a sugestão sai da linha. Sem tocar, nada muda.</span>
+</div>
+
+<button type="button" role="switch" aria-checked="true" style="min-height: 44px; padding: 0 16px; border: 1px solid #DFD5EF; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-weight: 500">Serviço ativo <span aria-hidden="true" style="position: relative; width: 40px; height: 24px; border-radius: 999px; background: #5C32C9"><span style="position: absolute; top: 2px; left: 18px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></span></button>
+
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #6A5A7A">O resto da ficha é igual ao M-16 (Como a cliente escolhe, duração e preço, Quem faz, Onde acontece…).</p>
+</div>
+
+<div style="flex: none; background: #FFFFFF; border-top: 1px solid #DFD5EF; padding: 12px 16px 30px; display: flex; gap: 8px">
+<a href="Clinica.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 36px; border: 1px solid #8E7FA8; border-radius: 8px; color: #211339; text-decoration: none; font-weight: 500">Cancelar</a>
+<button type="button" style="flex: 2; height: 36px; border: 0; border-radius: 8px; background: #5C32C9; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">Salvar serviço</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
