@@ -1297,6 +1297,33 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { appointmentId: string; presence: AppointmentPresence | null }
     },
 
+    /** DEC-252 (M-105): avaliações das clientes nos últimos 30 dias e interruptor (só responsável). */
+    async getClientFeedback(tenantId: string, opts?: FetchOpts): Promise<ClinicClientFeedback> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/config/client-feedback`,
+        { method: 'GET' },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as ClinicClientFeedback
+    },
+
+    async patchClientFeedback(tenantId: string, body: { enabled: boolean }, opts?: FetchOpts): Promise<{ enabled: boolean }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/config/client-feedback`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { enabled: boolean }
+    },
+
     /** DEC-234: configuração da confirmação de presença (só responsável). */
     async getClinicPresence(tenantId: string, opts?: FetchOpts): Promise<ClinicPresenceSettings> {
       const res = await authFetch(
@@ -3497,6 +3524,23 @@ export type AppointmentPresence = {
   answeredAt: number | null
   confirmedBy: 'client' | 'team' | null
   delivery: 'sent' | 'delivered' | 'read' | 'failed' | null
+}
+
+/** DEC-252: o que a responsável vê das avaliações (sem nome nem telefone). */
+export type ClinicClientFeedback = {
+  enabled: boolean
+  periodDays: number
+  total: number
+  counts: { easy: number; medium: number; hard: number }
+  minForRate: number
+  comments: Array<{
+    id: string
+    choice: 'easy' | 'medium' | 'hard'
+    purpose: 'book' | 'reschedule' | 'cancel'
+    serviceName: string | null
+    comment: string
+    commentedAt: number
+  }>
 }
 
 export type ClinicPresenceSettings = {

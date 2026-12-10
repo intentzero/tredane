@@ -1,4 +1,10 @@
 import {
+  readClientFeedbackOverviewOp,
+  updateClientFeedbackSettingsOp,
+  type ClientFeedbackOverview,
+  type ClientFeedbackSettings,
+} from '../clinic/feedback/client-feedback'
+import {
   getPresenceSettingsOp,
   setPresenceByTeamOp,
   syncPresencePlans,
@@ -89,6 +95,9 @@ export type SchedulingGateway = {
     version: number
     professionalId: string
   }>
+  /** DEC-252: avaliações das clientes (Clínica › Assistente) e o interruptor. */
+  getClientFeedback(caller: ClinicCaller): Promise<ClientFeedbackOverview>
+  updateClientFeedbackSettings(caller: ClinicCaller, input: { enabled: boolean }): Promise<ClientFeedbackSettings>
   /** DEC-234: configuração e ações da confirmação de presença. */
   getPresenceSettings(caller: ClinicCaller): Promise<PresenceSettings>
   updatePresenceSettings(
@@ -145,6 +154,12 @@ export function createMemorySchedulingGateway(
     },
     async setAttendance(caller, input) {
       return clinicScheduling.setAppointmentAttendanceOp(db, caller, input, clock)
+    },
+    async getClientFeedback(caller) {
+      return readClientFeedbackOverviewOp(db, caller, clock)
+    },
+    async updateClientFeedbackSettings(caller, input) {
+      return updateClientFeedbackSettingsOp(db, caller, input, clock)
     },
     async getPresenceSettings(caller) {
       return getPresenceSettingsOp(db, caller, clock)

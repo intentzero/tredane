@@ -1,4 +1,4 @@
-import { Activity, Building2, LayoutDashboard, LifeBuoy, Search, Sparkles, type LucideIcon } from 'lucide-react'
+import { Activity, Building2, LayoutDashboard, LifeBuoy, Search, Smile, Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ClinicJump, useJumpShortcut } from './ClinicJump'
 import { environmentLabel } from './format'
@@ -12,6 +12,7 @@ import { NovaClinica } from './clinicas/NovaClinica'
 import { SaudeGlobal } from './saude/SaudeGlobal'
 import { VisaoGeral } from './saude/VisaoGeral'
 import { QualidadeIA } from './qualidade/QualidadeIA'
+import { AvaliacoesClientes } from './avaliacoes/AvaliacoesClientes'
 import { SuporteGlobal } from './suporte/SuporteGlobal'
 
 const ICONS: Record<AdminArea, LucideIcon> = {
@@ -20,6 +21,7 @@ const ICONS: Record<AdminArea, LucideIcon> = {
   suporte: LifeBuoy,
   saude: Activity,
   'qualidade-ia': Sparkles,
+  avaliacoes: Smile,
 }
 
 function useAdminRoute(): AdminRoute {
@@ -123,6 +125,8 @@ export default function AdminShell() {
           <SaudeGlobal />
         ) : route.area === 'suporte' ? (
           <SuporteGlobal />
+        ) : route.area === 'avaliacoes' ? (
+          <AvaliacoesClientes />
         ) : (
           <QualidadeIA />
         )}

@@ -234,6 +234,55 @@ export type AdminTenantDetail = {
 
 type FetchOpts = { signal?: AbortSignal }
 
+/* DEC-252(11) / REQ-123 — PA-21 Avaliações das clientes. */
+export type FeedbackChoice = 'easy' | 'medium' | 'hard'
+export type FeedbackPurpose = 'book' | 'reschedule' | 'cancel'
+export type ClientFeedbackQuery = {
+  tenantId?: string
+  days: 7 | 30 | 90
+  choice?: 'medium' | 'hard'
+  q?: string
+  page?: number
+}
+export type ClientFeedbackPage = {
+  days: number
+  summary: {
+    total: number
+    counts: Record<FeedbackChoice, number>
+    withComment: number
+    tenants: number
+    disabledTenants: number
+    byPurpose: Array<{ purpose: FeedbackPurpose; total: number } & Record<FeedbackChoice, number>>
+    byVersion: Array<{ version: string | null; versionAt: number | null; total: number; easy: number }>
+  }
+  comments: Array<{
+    id: string
+    tenantId: string
+    tenantName: string | null
+    purpose: FeedbackPurpose
+    serviceName: string | null
+    hadSignal: boolean
+    pageVersion: string | null
+    pageVersionAt: number | null
+    choice: FeedbackChoice
+    comment: string
+    commentedAt: number
+  }>
+  commentCounts: { all: number; medium: number; hard: number }
+  total: number
+  page: number
+  pageSize: number
+}
+
+function clientFeedbackParams(q: ClientFeedbackQuery): string {
+  const p = new URLSearchParams({ days: String(q.days) })
+  if (q.tenantId) p.set('tenantId', q.tenantId)
+  if (q.choice) p.set('choice', q.choice)
+  if (q.q?.trim()) p.set('q', q.q.trim())
+  if (q.page && q.page > 1) p.set('page', String(q.page))
+  return p.toString()
+}
+
 export function createAdminApi(getToken: TokenGetter) {
   async function request<T>(path: string, init: RequestInit = {}, opts?: FetchOpts): Promise<T> {
     const token = await getToken()
@@ -270,6 +319,26 @@ export function createAdminApi(getToken: TokenGetter) {
   const withReason = (reason: string) => ({ method: 'POST', body: JSON.stringify({ reason }) })
 
   return {
+    /** DEC-252: avaliações das clientes (cópia central, sem nome nem telefone). Abrir fica na auditoria. */
+    getClientFeedback(q: ClientFeedbackQuery, opts?: FetchOpts): Promise<ClientFeedbackPage> {
+      return request<ClientFeedbackPage>(`/api/platform/client-feedback?${clientFeedbackParams(q)}`, {}, opts)
+    },
+    /** CSV dos comentários com os filtros atuais; a exportação fica na auditoria. */
+    async exportClientFeedbackCsv(q: ClientFeedbackQuery): Promise<Blob> {
+      const token = await getToken()
+      if (!token) throw new PanelApiError(401, 'unauthenticated')
+      let res: Response
+      try {
+        res = await fetch(`/api/platform/client-feedback/export.csv?${clientFeedbackParams(q)}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'text/csv' },
+          credentials: 'same-origin',
+        })
+      } catch (err) {
+        throw new PanelApiError(0, 'network', err instanceof Error ? err.message : 'network')
+      }
+      if (!res.ok) throw new PanelApiError(res.status, res.status === 403 ? 'permission_denied' : 'unknown')
+      return res.blob()
+    },
     async listTenants(opts?: FetchOpts): Promise<AdminTenantRow[]> {
       return (await request<{ tenants: AdminTenantRow[] }>('/api/platform/tenants', {}, opts)).tenants
     },

@@ -43,6 +43,7 @@ export type ClinicaSection =
   | 'conhecimento'
   | 'assistente'
   | 'assistente-protecoes'
+  | 'assistente-avaliacoes'
   | 'equipe'
 
 /** Sub-rotas de Conversas (#29): lista → thread → contato. */
@@ -183,6 +184,7 @@ function parseClinicaRest(rest: string | undefined): {
   if (head === 'assistente') {
     // `/assistente/persona` legado (DEC-089 revista) → índice do assistente
     if (parts[1] === 'protecoes') return { section: 'assistente-protecoes' }
+    if (parts[1] === 'avaliacoes') return { section: 'assistente-avaliacoes' }
     return { section: 'assistente' }
   }
   if (head === 'equipe') return { section: 'equipe' }
@@ -423,6 +425,8 @@ export function panelHref(route: PanelRoute): string {
           return `${base}/assistente`
         case 'assistente-protecoes':
           return `${base}/assistente/protecoes`
+        case 'assistente-avaliacoes':
+          return `${base}/assistente/avaliacoes`
         case 'equipe':
           return `${base}/equipe`
       }

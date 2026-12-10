@@ -23,6 +23,8 @@ export type WorkerBindings = {
    */
   TENANT_PURGE?: Workflow<TenantPurgeWorkflowParams>
   ENVIRONMENT?: string
+  /** DEC-252: versão do Worker em produção (`version_metadata`); ausente em testes e no dev. */
+  CF_VERSION_METADATA?: { id: string; tag?: string; timestamp?: string }
   CLERK_SECRET_KEY?: string
   CLERK_PUBLISHABLE_KEY?: string
   CLERK_JWT_KEY?: string

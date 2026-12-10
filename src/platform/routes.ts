@@ -55,6 +55,7 @@ import {
 } from '../mcp/review-central/tools'
 import { fetchConversationMetricsReport, parseMetricsWindowFromQuery } from '../conversation-metrics/query'
 import { recordSampleRead, serializeSampleDetail, serializeSampleItem } from './quality'
+import { exportClientFeedback, parseClientFeedbackQuery, readClientFeedbackPage, recordClientFeedbackAccess } from './client-feedback'
 import { clerkIdsOf, listSupportItems, type SupportItemRow } from '../support/platform-list'
 import { getHealth, listHealth, refreshTenantHealth } from '../ops/health-summary'
 import type { OpsClinicSnapshot } from '../ops/metrics'
@@ -871,6 +872,53 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       })
       c.header('Cache-Control', 'no-store')
       return c.json({ sample: serializeSampleDetail(detail), clinicalAccess: false })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  /** DEC-252(11) / REQ-123: Avaliações das clientes (PA-21), da cópia no D1 central. */
+  routes.get('/api/platform/client-feedback', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.read')
+      const nowMs = clockNow().nowMs()
+      const query = parseClientFeedbackQuery((k) => c.req.query(k))
+      const db = healthDb(c.env)
+      const page = await readClientFeedbackPage(db, query, nowMs)
+      await recordClientFeedbackAccess(db, {
+        actorClerkUserId: principal.clerkUserId,
+        tenantId: query.tenantId,
+        action: 'client_feedback.read',
+        filter: { days: query.days, choice: query.choice, q: query.q, page: query.page },
+        nowMs,
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json({ ...page, clinicalAccess: false })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/client-feedback/export.csv', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.read')
+      const nowMs = clockNow().nowMs()
+      const query = parseClientFeedbackQuery((k) => c.req.query(k))
+      const db = healthDb(c.env)
+      const { csv, rows } = await exportClientFeedback(db, query, nowMs)
+      await recordClientFeedbackAccess(db, {
+        actorClerkUserId: principal.clerkUserId,
+        tenantId: query.tenantId,
+        action: 'client_feedback.export',
+        filter: { days: query.days, choice: query.choice, q: query.q, rows },
+        nowMs,
+      })
+      c.header('Cache-Control', 'no-store')
+      c.header('Content-Type', 'text/csv; charset=utf-8')
+      c.header('Content-Disposition', `attachment; filename="avaliacoes-${new Date(nowMs).toISOString().slice(0, 10)}.csv"`)
+      return c.body(`\uFEFF${csv}`)
     } catch (err) {
       return adminErrorResponse(c, err)
     }

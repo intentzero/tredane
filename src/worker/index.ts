@@ -1,4 +1,6 @@
 import { app } from './app'
+import { purgeExpiredCentralClientFeedbackComments } from '../client-feedback/central'
+import { fromD1 } from '../db/admin/async-store'
 import { handleInboundQueue } from '../whatsapp/queue-consumer'
 import { handleLlmQueueBatch } from '../ai/llm-queue-consumer'
 import {
@@ -53,6 +55,8 @@ const worker = {
     if (env.DB) await purgeExpiredClientWebRows(env.DB, systemClock)
     // VAL-09 / decisão 3 (17/11/2026, #896): registos de suporte com mais de 5 anos.
     if (env.DB) await purgeSupportRecords(env.DB, systemClock)
+    // DEC-252(8): o texto das avaliações some aos 90 dias também na cópia central.
+    if (env.DB) await purgeExpiredCentralClientFeedbackComments(fromD1(env.DB), systemClock.nowMs())
   },
 }
 

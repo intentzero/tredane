@@ -152,6 +152,10 @@ export function applyRemainingFromAdmin(db: DatabaseSync): void {
     (sql) => db.exec(sql),
     join(MIGRATIONS_DIR, '0034_client_web_link_schedule_pref.sql'),
   )
+  applySqlFile(
+    (sql) => db.exec(sql),
+    join(MIGRATIONS_DIR, '0035_client_feedback.sql'),
+  )
 }
 
 export function seedDb(db: DatabaseSync): void {

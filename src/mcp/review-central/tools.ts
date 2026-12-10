@@ -15,7 +15,8 @@ import {
   type ReviewSampleDetail,
 } from '../../review-samples'
 import type { AdminDb } from '../../db/admin/store'
-import { asyncFromSync, fromD1 } from '../../db/admin/async-store'
+import { asyncFromSync, fromD1, type AsyncAdminDb } from '../../db/admin/async-store'
+import { parseClientFeedbackQuery, readClientFeedbackPage, recordClientFeedbackAccess } from '../../platform/client-feedback'
 import {
   parseMetricsWindowFromQuery,
   fetchConversationMetricsReport,
@@ -114,6 +115,23 @@ export const REVIEW_CENTRAL_MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: 'list_client_feedback' as const,
+    description:
+      'DEC-252: avaliações das clientes na página web («Foi fácil marcar?»). Números por resposta, propósito e versão da página, e comentários de «Mais ou menos» e «Difícil» (sem nome nem telefone). Ler fica na auditoria central. Só leitura; superadmin.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tenantId: { type: 'string', description: 'Filtro opcional por clínica.' },
+        days: { type: 'number', description: 'Período: 7, 30 ou 90 dias; default 30.' },
+        choice: { type: 'string', enum: ['medium', 'hard'], description: 'Só «Mais ou menos» ou só «Difícil».' },
+        q: { type: 'string', description: 'Procura no texto do comentário.' },
+        page: { type: 'number', description: 'Página de 20 comentários; default 1.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ]
 
 export type ReviewCentralStore = {
@@ -132,6 +150,8 @@ export type ReviewCentralStore = {
     window: ConversationMetricsWindow,
     nowMs: number,
   ) => ReturnType<typeof fetchConversationMetricsReport>
+  /** DEC-252: cópia central das avaliações e auditoria de quem as leu. */
+  adminDb?: AsyncAdminDb
 }
 
 export function createD1ReviewCentralStore(d1: D1Database): ReviewCentralStore {
@@ -140,6 +160,7 @@ export function createD1ReviewCentralStore(d1: D1Database): ReviewCentralStore {
     list: (opts) => listReviewSamplesD1(d1, opts),
     get: (sampleId, nowMs) => getReviewSampleD1(d1, sampleId, nowMs),
     conversationMetrics: (window, nowMs) => fetchConversationMetricsReport(admin, window, nowMs),
+    adminDb: admin,
   }
 }
 
@@ -149,6 +170,7 @@ export function createSyncReviewCentralStore(db: AdminDb): ReviewCentralStore {
     list: async (opts) => listReviewSamplesSync(db, opts),
     get: async (sampleId, nowMs) => getReviewSampleSync(db, sampleId, nowMs),
     conversationMetrics: (window, nowMs) => fetchConversationMetricsReport(asyncDb, window, nowMs),
+    adminDb: asyncDb,
   }
 }
 
@@ -277,7 +299,7 @@ export async function callReviewCentralMcpTool(
   deps: ReviewCentralMcpDeps,
 ): Promise<ReturnType<typeof toolTextResult> | ReturnType<typeof toolErrorResult>> {
   try {
-    await requireSuperadminAccess(deps)
+    const actor = await requireSuperadminAccess(deps)
     const args = asRecord(rawArgs)
     const nowMs = deps.nowMs()
     switch (name) {
@@ -352,6 +374,34 @@ export async function callReviewCentralMcpTool(
           metrics: report,
           howToRead:
             'bookingRate = confirmados/intenção; falseConfirmations deve ser 0 (alerta ops.alert conversation.false_confirmation); messagesToBook mediana vs baseline 6; attendantCalls não é para minimizar à força.',
+        })
+      }
+      case 'list_client_feedback': {
+        if (!deps.store.adminDb) {
+          return toolErrorResult('Avaliações indisponíveis neste armazenamento', {
+            error: 'client_feedback_unavailable',
+            status: 501,
+          })
+        }
+        const days = optionalFiniteNumber(args, 'days')
+        const page = optionalFiniteNumber(args, 'page')
+        const query = parseClientFeedbackQuery((k) => {
+          if (k === 'days') return days == null ? undefined : String(days)
+          if (k === 'page') return page == null ? undefined : String(page)
+          return optionalString(args, k)
+        })
+        const result = await readClientFeedbackPage(deps.store.adminDb, query, nowMs)
+        await recordClientFeedbackAccess(deps.store.adminDb, {
+          actorClerkUserId: actor.clerkUserId,
+          tenantId: query.tenantId,
+          action: 'client_feedback.read',
+          filter: { days: query.days, choice: query.choice, q: query.q, page: query.page, via: 'mcp' },
+          nowMs,
+        })
+        return toolTextResult({
+          ...result,
+          howToRead:
+            'Ler pela classe do defeito (DEC-244), não por comentário: agrupar por propósito, versão da página e serviço antes de propor mudança.',
         })
       }
       default:

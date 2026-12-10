@@ -7,6 +7,9 @@
  * `GET /c/:token` é a casca da SPA servida como asset: abrir o link não gasta o token.
  * A clínica e o contacto saem SÓ da sessão; o pedido nunca traz `tenant_id` nem `contact_id`.
  */
+import { copyCentralClientFeedback } from '../client-feedback/central'
+import type { AnswerClientFeedbackResult, OfferClientFeedbackResult } from '../clinic/feedback/client-feedback'
+import { fromD1 } from '../db/admin/async-store'
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -65,6 +68,17 @@ export type ClientWebState = {
 }
 
 export type ClientWebRouteOptions = {
+  /** Testes (DEC-252): substituem as chamadas ao Clinic DO da avaliação. */
+  feedbackOfferLookup?: (
+    env: WorkerBindings,
+    session: ClientWebSession,
+    input: { purpose: unknown; appointmentId?: unknown; serviceId?: unknown; pageVersion: string | null; pageVersionAt: number | null },
+  ) => Promise<OfferClientFeedbackResult | null>
+  feedbackAnswerLookup?: (
+    env: WorkerBindings,
+    session: ClientWebSession,
+    input: { feedbackId: unknown; choice: unknown; comment?: unknown },
+  ) => Promise<AnswerClientFeedbackResult | null>
   dbFactory?: (env: WorkerBindings) => D1Database
   clockFactory?: () => Clock
   /** Testes: substitui a leitura do D1 (nome da clínica) e do Clinic DO. */
@@ -543,5 +557,78 @@ export function createClientWebRoutes(opts: ClientWebRouteOptions = {}) {
     return c.json(result)
   })
 
+  /**
+   * DEC-252: depois de marcar, remarcar ou cancelar, a página pergunta se pode mostrar «Foi fácil?».
+   * A clínica decide (ligada, sem bloqueio nem pedido para parar, uma vez a cada 30 dias).
+   */
+  app.post('/api/c/feedback/offer', async (c) => {
+    const got = await requireSession(c, 'feedback', 30)
+    if ('response' in got) return got.response
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    const version = pageVersionOf(c.env)
+    const input = {
+      purpose: body.purpose,
+      appointmentId: body.appointmentId,
+      serviceId: body.serviceId,
+      pageVersion: version.version,
+      pageVersionAt: version.at,
+    }
+    const result = opts.feedbackOfferLookup
+      ? await opts.feedbackOfferLookup(c.env, got.session, input)
+      : await clinicStub(c.env, got.session).clientWebFeedbackOffer({
+          tenantId: got.session.tenantId,
+          contactId: got.session.contactId,
+          conversationId: got.session.conversationId,
+          ...input,
+        })
+    if (!result) return c.json({ error: 'session_required' }, 401)
+    if (!result.ask) return c.json({ ask: false })
+    return c.json({ ask: true, feedbackId: result.feedbackId, purpose: result.purpose })
+  })
+
+  /** DEC-252: regista a escolha e o comentário opcional; copia para a Platform Admin (DEC-252(8)). */
+  app.post('/api/c/feedback', async (c) => {
+    const got = await requireSession(c, 'feedback', 30)
+    if ('response' in got) return got.response
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    const input = { feedbackId: body.feedbackId, choice: body.choice, comment: body.comment }
+    const result = opts.feedbackAnswerLookup
+      ? await opts.feedbackAnswerLookup(c.env, got.session, input)
+      : await clinicStub(c.env, got.session).clientWebFeedbackAnswer({
+          tenantId: got.session.tenantId,
+          contactId: got.session.contactId,
+          conversationId: got.session.conversationId,
+          ...input,
+        })
+    if (!result) return c.json({ error: 'session_required' }, 401)
+    if (result.status !== 'saved') {
+      return c.json({ status: result.status }, result.status === 'invalid' ? 400 : 409)
+    }
+    const f = result.feedback
+    if (f.choice && f.answeredAt != null) {
+      try {
+        const db = dbOf(c.env)
+        await copyCentralClientFeedback(fromD1(db), {
+          tenantId: got.session.tenantId,
+          tenantName: await loadActiveTenantName(db, got.session.tenantId),
+          feedback: { ...f, choice: f.choice, answeredAt: f.answeredAt },
+          nowMs: clock().nowMs(),
+        })
+      } catch (err) {
+        log({ level: 'error', event: 'client_web.feedback_copy_failed', detail: { message: err instanceof Error ? err.message : 'unknown' } })
+      }
+    }
+    log({ level: 'info', event: 'client_web.feedback', detail: { choice: f.choice, purpose: f.purpose, comment: Boolean(f.comment) } })
+    return c.json({ status: 'saved' })
+  })
+
   return app
+}
+
+/** DEC-252: versão em produção da página (Worker). Sem binding (testes, dev) → nula. */
+export function pageVersionOf(env: WorkerBindings): { version: string | null; at: number | null } {
+  const meta = env.CF_VERSION_METADATA
+  if (!meta?.id) return { version: null, at: null }
+  const at = meta.timestamp ? Date.parse(meta.timestamp) : NaN
+  return { version: meta.tag || meta.id.slice(0, 8), at: Number.isFinite(at) ? at : null }
 }
