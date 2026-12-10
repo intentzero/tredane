@@ -13,6 +13,7 @@ import {
   type CentralCommentFilter,
 } from '../client-feedback/central'
 import type { AsyncAdminDb } from '../db/admin/async-store'
+import { centralAuditInsert } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 
 export async function recordClientFeedbackAccess(
@@ -25,18 +26,20 @@ export async function recordClientFeedbackAccess(
     nowMs: number
   },
 ): Promise<void> {
-  await db.run(
-    `INSERT INTO central_audit_events (
-       id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-       action, object_type, object_id, outcome, support_session_id, metadata_json
-     ) VALUES (?, ?, ?, NULL, ?, ?, 'client_feedback', NULL, 'success', NULL, ?)`,
-    newId('aud'),
-    input.nowMs,
-    input.actorClerkUserId,
-    input.tenantId,
-    input.action,
-    JSON.stringify(input.filter),
-  )
+  const { sql, params } = centralAuditInsert({
+    id: newId('aud'),
+    occurredAt: input.nowMs,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: null,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: 'client_feedback',
+    objectId: null,
+    outcome: 'success',
+    supportSessionId: null,
+    metadataJson: JSON.stringify(input.filter),
+  })
+  await db.run(sql, ...params)
 }
 
 export type ClientFeedbackQuery = {

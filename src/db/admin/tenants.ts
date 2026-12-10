@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError } from './errors'
 import { assertAdminSchemaReady } from './gate'
 import { newId } from './ids'
 import type { AdminDb } from './store'
+import type { CentralAuditAction } from './central-audit'
 
 export type TenantRow = {
   id: string
@@ -159,7 +160,7 @@ function transitionTenantStatus(
     actorClerkUserId: string
     from: TenantStatus[]
     to: TenantStatus
-    action: string
+    action: CentralAuditAction
     extraSet: string
     extraParams: Array<string | number | null>
     /** Motivo do operador (Platform Admin, REQ-106) — fica no metadata da auditoria. */

@@ -4,6 +4,7 @@
  */
 import type { Clock } from '../db/clock'
 import type { AsyncAdminDb } from '../db/admin/async-store'
+import { centralAuditInsert } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import type { SupportSessionRow, SupportRequestRow } from '../db/admin/support'
 import type { VerifiedEmailReader } from '../auth/verified-email'
@@ -118,19 +119,20 @@ async function sendSessionStartedEmails(
       if (!job) continue
       emailsQueued += 1
       if (created.changes === 1) {
-        await db.run(
-          `INSERT INTO central_audit_events (
-             id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-             action, object_type, object_id, outcome, support_session_id, metadata_json
-           ) VALUES (?, ?, ?, NULL, ?, 'email.delivery.enqueue', 'email_delivery_job', ?, 'success', ?, ?)`,
-          newId('aud'),
-          now,
-          session.actorClerkUserId,
-          session.tenantId,
-          job.id,
-          session.id,
-          JSON.stringify({ template: 'support_session_started', email: snap.email }),
-        )
+        const { sql, params } = centralAuditInsert({
+          id: newId('aud'),
+          occurredAt: now,
+          actorClerkUserId: session.actorClerkUserId,
+          subjectClerkUserId: null,
+          tenantId: session.tenantId,
+          action: 'email.delivery.enqueue',
+          objectType: 'email_delivery_job',
+          objectId: job.id,
+          outcome: 'success',
+          supportSessionId: session.id,
+          metadataJson: JSON.stringify({ template: 'support_session_started', email: snap.email }),
+        })
+        await db.run(sql, ...params)
       }
       if (job.status === 'sent') {
         emailsSent += 1

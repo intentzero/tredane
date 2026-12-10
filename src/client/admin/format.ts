@@ -1,3 +1,4 @@
+import { isCentralAuditAction, type CentralAuditAction } from '../../db/admin/central-audit'
 import type {
   AdminTenantRow,
   AdminTenantStatus,
@@ -191,7 +192,8 @@ export function supportTiming(i: SupportItem): string {
   return '—'
 }
 
-export const AUDIT_ACTION_LABEL: Record<string, string> = {
+/** Um texto por ação da lista fechada; uma ação nova sem texto não compila (`central-audit.ts`). */
+export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'tenant.create': 'Criou a clínica',
   'tenant.update': 'Editou a clínica',
   'tenant.suspend': 'Suspendeu a clínica',
@@ -247,7 +249,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'clinic.appointments_cleared': 'Limpou a agenda (staging)',
 }
 
-export const auditActionLabel = (action: string): string => AUDIT_ACTION_LABEL[action] ?? action
+/** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */
+export const auditActionLabel = (action: string): string =>
+  isCentralAuditAction(action) ? AUDIT_ACTION_LABEL[action] : action
 
 export const AUDIT_OUTCOME: Record<string, { label: string; tone: PillTone }> = {
   success: { label: 'Feito', tone: 'ok' },

@@ -5,6 +5,7 @@
  */
 import { deleteCentralClientFeedbackForTenant } from '../client-feedback/central'
 import { fromD1 } from '../db/admin/async-store'
+import { centralAuditStatement, type CentralAuditAction } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { systemClock } from '../db/clock'
 import { workerCaller } from '../clinic'
@@ -44,7 +45,7 @@ async function writeAuditD1(
   input: {
     actorClerkUserId: string
     tenantId: string
-    action: string
+    action: CentralAuditAction
     objectType: string
     objectId: string
     outcome: 'success' | 'error'
@@ -52,25 +53,19 @@ async function writeAuditD1(
   },
 ): Promise<void> {
   const now = systemClock.nowMs()
-  await db
-    .prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, NULL, ?)`,
-    )
-    .bind(
-      newId('aud'),
-      now,
-      input.actorClerkUserId,
-      input.tenantId,
-      input.action,
-      input.objectType,
-      input.objectId,
-      input.outcome,
-      input.metadata ? JSON.stringify(input.metadata) : null,
-    )
-    .run()
+  await centralAuditStatement(db, {
+    id: newId('aud'),
+    occurredAt: now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: null,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: input.objectType,
+    objectId: input.objectId,
+    outcome: input.outcome,
+    supportSessionId: null,
+    metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+  }).run()
 }
 
 async function getCommand(

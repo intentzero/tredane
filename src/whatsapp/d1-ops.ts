@@ -2,6 +2,7 @@
  * Operações WhatsApp no D1 assíncrono (Worker produção).
  * Espelha a lógica sync de `bindings.ts` + `service.ts` com batch atómico.
  */
+import { centralAuditStatement } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { generateOpaqueToken, redactSecrets } from '../db/tokens'
 import { ADMIN_SCHEMA_VERSION } from '../db/admin/constants'
@@ -429,23 +430,21 @@ export function createD1WhatsappOps(deps: D1WhatsappDeps) {
               input.actorClerkUserId,
               ts,
             ),
-          deps.db
-            .prepare(
-              `INSERT INTO central_audit_events (
-                id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-                action, object_type, object_id, outcome, support_session_id, metadata_json
-              ) VALUES (?, ?, ?, NULL, ?, 'whatsapp.reconnected', 'whatsapp_binding', ?, 'success', NULL, ?)`,
-            )
-            .bind(
-              newId('aud'),
-              ts,
-              input.actorClerkUserId,
-              input.tenantId,
-              existingTenant.id,
-              JSON.stringify(
-                redactSecrets({ phoneNumberId: exchanged.phoneNumberId }),
-              ),
+          centralAuditStatement(deps.db, {
+            id: newId('aud'),
+            occurredAt: ts,
+            actorClerkUserId: input.actorClerkUserId,
+            subjectClerkUserId: null,
+            tenantId: input.tenantId,
+            action: 'whatsapp.reconnected',
+            objectType: 'whatsapp_binding',
+            objectId: existingTenant.id,
+            outcome: 'success',
+            supportSessionId: null,
+            metadataJson: JSON.stringify(
+              redactSecrets({ phoneNumberId: exchanged.phoneNumberId }),
             ),
+          }),
         )
         await deps.db.batch(stmts)
         const view = toView(
@@ -565,26 +564,24 @@ export function createD1WhatsappOps(deps: D1WhatsappDeps) {
             }),
             ts,
           ),
-        deps.db
-          .prepare(
-            `INSERT INTO central_audit_events (
-              id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-              action, object_type, object_id, outcome, support_session_id, metadata_json
-            ) VALUES (?, ?, ?, NULL, ?, 'whatsapp.connected', 'whatsapp_binding', ?, 'success', NULL, ?)`,
-          )
-          .bind(
-            newId('aud'),
-            ts,
-            input.actorClerkUserId,
-            input.tenantId,
-            bindingId,
-            JSON.stringify(
-              redactSecrets({
-                phoneNumberId: exchanged.phoneNumberId,
-                purpose: session.purpose,
-              }),
-            ),
+        centralAuditStatement(deps.db, {
+          id: newId('aud'),
+          occurredAt: ts,
+          actorClerkUserId: input.actorClerkUserId,
+          subjectClerkUserId: null,
+          tenantId: input.tenantId,
+          action: 'whatsapp.connected',
+          objectType: 'whatsapp_binding',
+          objectId: bindingId,
+          outcome: 'success',
+          supportSessionId: null,
+          metadataJson: JSON.stringify(
+            redactSecrets({
+              phoneNumberId: exchanged.phoneNumberId,
+              purpose: session.purpose,
+            }),
           ),
+        }),
       )
 
       try {
@@ -665,23 +662,21 @@ export function createD1WhatsappOps(deps: D1WhatsappDeps) {
             }),
             ts,
           ),
-        deps.db
-          .prepare(
-            `INSERT INTO central_audit_events (
-              id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-              action, object_type, object_id, outcome, support_session_id, metadata_json
-            ) VALUES (?, ?, ?, NULL, ?, 'whatsapp.disconnected', 'whatsapp_binding', ?, 'success', NULL, ?)`,
-          )
-          .bind(
-            newId('aud'),
-            ts,
-            input.actorClerkUserId,
-            input.tenantId,
-            current.id,
-            JSON.stringify(
-              redactSecrets({ phoneNumberId: current.phoneNumberId }),
-            ),
+        centralAuditStatement(deps.db, {
+          id: newId('aud'),
+          occurredAt: ts,
+          actorClerkUserId: input.actorClerkUserId,
+          subjectClerkUserId: null,
+          tenantId: input.tenantId,
+          action: 'whatsapp.disconnected',
+          objectType: 'whatsapp_binding',
+          objectId: current.id,
+          outcome: 'success',
+          supportSessionId: null,
+          metadataJson: JSON.stringify(
+            redactSecrets({ phoneNumberId: current.phoneNumberId }),
           ),
+        }),
       ])
       const view = toView(
         undefined,

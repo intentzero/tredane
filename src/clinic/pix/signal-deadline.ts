@@ -1,5 +1,5 @@
 /**
- * DEC-256 (Proposto, 09/12/2026): o prazo do sinal acaba antes do horário.
+ * DEC-256 (Confirmado, Paulo, 10/12/2026: 10 min de margem e 5 min de janela): o prazo do sinal acaba antes do horário.
  *
  * O prazo configurado (15 ou 30 min, DEC-182) conta da cobrança, mas nunca passa de
  * `startsAt − SIGNAL_START_MARGIN_MINUTES`. Se a janela que sobra for menor que

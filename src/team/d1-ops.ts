@@ -8,6 +8,7 @@ import {
   INVITATION_RESEND_WINDOW_MS,
   INVITATION_TTL_MS,
 } from '../db/admin/constants'
+import { centralAuditStatement, type CentralAuditAction } from '../db/admin/central-audit'
 import { ConflictError, ForbiddenError, NotFoundError } from '../db/admin/errors'
 import { newId, normalizeEmail } from '../db/admin/ids'
 import { generateOpaqueToken, hashToken } from '../db/tokens'
@@ -21,32 +22,26 @@ async function audit(
     actorClerkUserId: string
     subjectClerkUserId?: string | null
     tenantId: string
-    action: string
+    action: CentralAuditAction
     objectType: string
     objectId: string
     metadata?: Record<string, unknown>
     now: number
   },
 ): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'success', NULL, ?)`,
-    )
-    .bind(
-      newId('aud'),
-      input.now,
-      input.actorClerkUserId,
-      input.subjectClerkUserId ?? null,
-      input.tenantId,
-      input.action,
-      input.objectType,
-      input.objectId,
-      input.metadata ? JSON.stringify(input.metadata) : null,
-    )
-    .run()
+  await centralAuditStatement(db, {
+    id: newId('aud'),
+    occurredAt: input.now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.subjectClerkUserId ?? null,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: input.objectType,
+    objectId: input.objectId,
+    outcome: 'success',
+    supportSessionId: null,
+    metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+  }).run()
 }
 
 async function requireOwner(
@@ -370,11 +365,6 @@ export async function d1CreateClinicWithOwnerInvitation(
   const rawToken = generateOpaqueToken()
   const tokenHash = await hashToken(rawToken)
   const invitationId = newId('inv')
-  const auditSql = `INSERT INTO central_audit_events (
-      id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-      action, object_type, object_id, outcome, support_session_id, metadata_json
-    ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, 'success', NULL, ?)`
-
   await db.batch([
     db
       .prepare(
@@ -382,18 +372,19 @@ export async function d1CreateClinicWithOwnerInvitation(
          VALUES (?, ?, ?, 'active', ?, ?, NULL, NULL)`,
       )
       .bind(id, name, timezone, input.now, input.now),
-    db
-      .prepare(auditSql)
-      .bind(
-        newId('aud'),
-        input.now,
-        input.actorClerkUserId,
-        id,
-        'tenant.create',
-        'tenant',
-        id,
-        JSON.stringify({ name, firstOwnerEmail: email, via: 'owner_invitation' }),
-      ),
+    centralAuditStatement(db, {
+      id: newId('aud'),
+      occurredAt: input.now,
+      actorClerkUserId: input.actorClerkUserId,
+      subjectClerkUserId: null,
+      tenantId: id,
+      action: 'tenant.create',
+      objectType: 'tenant',
+      objectId: id,
+      outcome: 'success',
+      supportSessionId: null,
+      metadataJson: JSON.stringify({ name, firstOwnerEmail: email, via: 'owner_invitation' }),
+    }),
     db
       .prepare(
         `INSERT INTO tenant_invitations (
@@ -403,18 +394,19 @@ export async function d1CreateClinicWithOwnerInvitation(
         ) VALUES (?, ?, ?, 'owner', ?, ?, 'pending', ?, ?, NULL, NULL, NULL, NULL, NULL)`,
       )
       .bind(invitationId, id, email, input.actorClerkUserId, tokenHash, input.now, input.now + INVITATION_TTL_MS),
-    db
-      .prepare(auditSql)
-      .bind(
-        newId('aud'),
-        input.now,
-        input.actorClerkUserId,
-        id,
-        'invitation.create',
-        'tenant_invitation',
-        invitationId,
-        JSON.stringify({ email, role: 'owner' }),
-      ),
+    centralAuditStatement(db, {
+      id: newId('aud'),
+      occurredAt: input.now,
+      actorClerkUserId: input.actorClerkUserId,
+      subjectClerkUserId: null,
+      tenantId: id,
+      action: 'invitation.create',
+      objectType: 'tenant_invitation',
+      objectId: invitationId,
+      outcome: 'success',
+      supportSessionId: null,
+      metadataJson: JSON.stringify({ email, role: 'owner' }),
+    }),
   ])
 
   const invitation = (await getInvitation(db, invitationId))!

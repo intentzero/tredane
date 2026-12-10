@@ -12,6 +12,7 @@ import {
   promoteAttendantToOwner,
   demoteOwnerToAttendant,
 } from '../db/admin'
+import { centralAuditStatement } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { requireClinicPermission } from '../auth/authorize'
 import type { Permission } from '../auth/types'
@@ -880,23 +881,19 @@ async function d1PromoteAttendant(
   if (!updated.meta.changes || updated.meta.changes < 1) {
     throw new ConflictError('owner_promote_conflict', 'Promoção não aplicada')
   }
-  await db
-    .prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, 'owner.promote', 'tenant_membership', ?, 'success', NULL, ?)`,
-    )
-    .bind(
-      newId('aud'),
-      input.now,
-      input.actorClerkUserId,
-      input.clerkUserId,
-      input.tenantId,
-      `${input.tenantId}:${input.clerkUserId}`,
-      JSON.stringify({ from: 'attendant', to: 'owner', via: 'clinic_equipe' }),
-    )
-    .run()
+  await centralAuditStatement(db, {
+    id: newId('aud'),
+    occurredAt: input.now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.clerkUserId,
+    tenantId: input.tenantId,
+    action: 'owner.promote',
+    objectType: 'tenant_membership',
+    objectId: `${input.tenantId}:${input.clerkUserId}`,
+    outcome: 'success',
+    supportSessionId: null,
+    metadataJson: JSON.stringify({ from: 'attendant', to: 'owner', via: 'clinic_equipe' }),
+  }).run()
   return {
     tenantId: input.tenantId,
     clerkUserId: input.clerkUserId,
@@ -955,23 +952,19 @@ async function d1DemoteOwner(
   if (!updated.meta.changes || updated.meta.changes < 1) {
     throw new ConflictError('owner_demote_conflict', 'Despromoção não aplicada')
   }
-  await db
-    .prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, 'owner.demote', 'tenant_membership', ?, 'success', NULL, ?)`,
-    )
-    .bind(
-      newId('aud'),
-      input.now,
-      input.actorClerkUserId,
-      input.clerkUserId,
-      input.tenantId,
-      `${input.tenantId}:${input.clerkUserId}`,
-      JSON.stringify({ from: 'owner', to: 'attendant' }),
-    )
-    .run()
+  await centralAuditStatement(db, {
+    id: newId('aud'),
+    occurredAt: input.now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.clerkUserId,
+    tenantId: input.tenantId,
+    action: 'owner.demote',
+    objectType: 'tenant_membership',
+    objectId: `${input.tenantId}:${input.clerkUserId}`,
+    outcome: 'success',
+    supportSessionId: null,
+    metadataJson: JSON.stringify({ from: 'owner', to: 'attendant' }),
+  }).run()
   return {
     tenantId: input.tenantId,
     clerkUserId: input.clerkUserId,

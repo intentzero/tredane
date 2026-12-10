@@ -10,6 +10,7 @@
  * (var definida apenas em `env.staging.vars`). Fora disso a rota responde 404.
  * Nunca devolve nem regista o token; só testa que decifra com TOKEN_ENCRYPTION_KEY.
  */
+import { centralAuditStatement } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { redactSecrets } from '../db/tokens'
 import { openAccessToken, type SealKeys } from './crypto'
@@ -223,22 +224,19 @@ export function createD1DevSyncStore(db: D1Database): DevSyncStore {
             JSON.stringify(input.detail),
             input.occurredAt,
           ),
-        db
-          .prepare(
-            `INSERT INTO central_audit_events (
-              id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-              action, object_type, object_id, outcome, support_session_id, metadata_json
-            ) VALUES (?, ?, ?, NULL, ?, ?, 'whatsapp_binding', ?, 'success', NULL, ?)`,
-          )
-          .bind(
-            newId('aud'),
-            input.occurredAt,
-            input.actorClerkUserId,
-            input.tenantId,
-            DEV_SYNC_AUDIT_ACTION,
-            input.bindingId,
-            JSON.stringify(redactSecrets({ phoneNumberId: input.phoneNumberId, source: 'staging_dev_sync' })),
-          ),
+        centralAuditStatement(db, {
+          id: newId('aud'),
+          occurredAt: input.occurredAt,
+          actorClerkUserId: input.actorClerkUserId,
+          subjectClerkUserId: null,
+          tenantId: input.tenantId,
+          action: DEV_SYNC_AUDIT_ACTION,
+          objectType: 'whatsapp_binding',
+          objectId: input.bindingId,
+          outcome: 'success',
+          supportSessionId: null,
+          metadataJson: JSON.stringify(redactSecrets({ phoneNumberId: input.phoneNumberId, source: 'staging_dev_sync' })),
+        }),
       ])
     },
   }

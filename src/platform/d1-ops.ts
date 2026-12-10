@@ -2,6 +2,7 @@
  * Mutações Platform Admin no D1 assíncrono (Worker / harness).
  * Espelha as regras dos repositórios sync; concorrência via UPDATE … WHERE + changes.
  */
+import { centralAuditStatement, type CentralAuditAction } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import type { DeletionCommandRow } from '../db/admin/deletion-commands'
 import type { MembershipRow } from '../db/admin/memberships'
@@ -54,32 +55,26 @@ async function audit(
     actorClerkUserId: string
     subjectClerkUserId?: string | null
     tenantId: string
-    action: string
+    action: CentralAuditAction
     objectType: string
     objectId: string
     metadata?: Record<string, unknown>
   },
 ): Promise<void> {
   const now = Date.now()
-  await db
-    .prepare(
-      `INSERT INTO central_audit_events (
-        id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-        action, object_type, object_id, outcome, support_session_id, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'success', NULL, ?)`,
-    )
-    .bind(
-      newId('aud'),
-      now,
-      input.actorClerkUserId,
-      input.subjectClerkUserId ?? null,
-      input.tenantId,
-      input.action,
-      input.objectType,
-      input.objectId,
-      input.metadata ? JSON.stringify(input.metadata) : null,
-    )
-    .run()
+  await centralAuditStatement(db, {
+    id: newId('aud'),
+    occurredAt: now,
+    actorClerkUserId: input.actorClerkUserId,
+    subjectClerkUserId: input.subjectClerkUserId ?? null,
+    tenantId: input.tenantId,
+    action: input.action,
+    objectType: input.objectType,
+    objectId: input.objectId,
+    outcome: 'success',
+    supportSessionId: null,
+    metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+  }).run()
 }
 
 export async function d1GetTenant(
@@ -178,22 +173,19 @@ export async function d1CreateTenantWithOwner(
          VALUES (?, ?, 'owner', 'active', ?, NULL)`,
       )
       .bind(id, ownerId, now),
-    db
-      .prepare(
-        `INSERT INTO central_audit_events (
-          id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-          action, object_type, object_id, outcome, support_session_id, metadata_json
-        ) VALUES (?, ?, ?, ?, ?, 'tenant.create', 'tenant', ?, 'success', NULL, ?)`,
-      )
-      .bind(
-        newId('aud'),
-        now,
-        input.actorClerkUserId,
-        ownerId,
-        id,
-        id,
-        JSON.stringify({ name, firstOwner: ownerId }),
-      ),
+    centralAuditStatement(db, {
+      id: newId('aud'),
+      occurredAt: now,
+      actorClerkUserId: input.actorClerkUserId,
+      subjectClerkUserId: ownerId,
+      tenantId: id,
+      action: 'tenant.create',
+      objectType: 'tenant',
+      objectId: id,
+      outcome: 'success',
+      supportSessionId: null,
+      metadataJson: JSON.stringify({ name, firstOwner: ownerId }),
+    }),
   ])
 
   const tenant = (await d1GetTenant(db, id))!

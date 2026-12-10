@@ -10,6 +10,7 @@
  * `superadmin` continua sem abrir nada por si: sem cookie válido, o comportamento é o de sempre (membership real).
  */
 import type { AsyncAdminDb } from '../db/admin/async-store'
+import { centralAuditInsert } from '../db/admin/central-audit'
 import type { Clock } from '../db/clock'
 import { ForbiddenError } from '../db/admin/errors'
 import type { SupportSessionRow } from '../db/admin/support'
@@ -104,27 +105,24 @@ export async function recordSupportAccess(
   const targetKey = input.target ? `_${input.target.type}_${input.target.id}` : ''
   // O minuto fica sempre inteiro no fim: o corte só atinge o que vem de rotas desconhecidas (tentativas bloqueadas).
   const id = `${`aud_sac_${input.session.id}_${input.outcome}_${input.method}_${input.route}${targetKey}`.slice(0, 170)}_${minute}`
-  await db.run(
-    `INSERT INTO central_audit_events (
-       id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-       action, object_type, object_id, outcome, support_session_id, metadata_json
-     ) VALUES (?, ?, ?, ?, ?, ?, 'support_session', ?, ?, ?, ?)
-     ON CONFLICT(id) DO NOTHING`,
+  const { sql, params } = centralAuditInsert({
     id,
-    input.nowMs,
-    input.session.actorClerkUserId,
-    input.session.subjectClerkUserId,
-    input.session.tenantId,
-    input.outcome === 'success' ? 'support.access' : 'support.access.denied',
-    input.session.id,
-    input.outcome,
-    input.session.id,
-    JSON.stringify(
+    occurredAt: input.nowMs,
+    actorClerkUserId: input.session.actorClerkUserId,
+    subjectClerkUserId: input.session.subjectClerkUserId,
+    tenantId: input.session.tenantId,
+    action: input.outcome === 'success' ? 'support.access' : 'support.access.denied',
+    objectType: 'support_session',
+    objectId: input.session.id,
+    outcome: input.outcome,
+    supportSessionId: input.session.id,
+    metadataJson: JSON.stringify(
       input.target
         ? { route: input.route, method: input.method, targetType: input.target.type, targetId: input.target.id }
         : { route: input.route, method: input.method },
     ),
-  )
+  }, { ignoreDuplicateId: true }) // uma linha por minuto: a repetição na mesma chave é ignorada
+  await db.run(sql, ...params)
 }
 
 /**
