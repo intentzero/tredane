@@ -2,7 +2,7 @@
  * Regressão da revisão de segurança (C1, C2, C3, C4, A1, A3, B3).
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -435,5 +435,51 @@ describe('check:env — staging/production', () => {
     const r = run('production', withPlaceholder, FULL_SECRETS)
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/placeholders fictícios/)
+  })
+
+  describe('fonte dos nomes de secrets (09/12/2026: a cópia manual bloqueou staging)', () => {
+    /** Corre o check sem CHECK_ENV_SECRET_NAMES, com um `wrangler` falso ou nenhum. */
+    function runWithWrangler(listed: string[] | null, fallback: string) {
+      const dir = mkdtempSync(join(tmpdir(), 'check-env-src-'))
+      writeFileSync(join(dir, 'wrangler.jsonc'), provisioned)
+      if (listed) {
+        mkdirSync(join(dir, 'node_modules/.bin'), { recursive: true })
+        const bin = join(dir, 'node_modules/.bin/wrangler')
+        const out = JSON.stringify(listed.map((name) => ({ name, type: 'secret_text' })))
+        writeFileSync(bin, `#!/bin/sh\necho '${out}'\n`)
+        chmodSync(bin, 0o755)
+      }
+      const env: Record<string, string | undefined> = { ...process.env, CHECK_ENV_SECRET_NAMES_FALLBACK: fallback }
+      delete env.CHECK_ENV_SECRET_NAMES
+      return spawnSync(process.execPath, [script, 'staging'], { cwd: dir, encoding: 'utf8', env })
+    }
+    const OLD_COPY =
+      'CLERK_SECRET_KEY,ATTACHMENT_TOKEN_SECRET,TOKEN_ENCRYPTION_KEY,META_APP_SECRET,META_VERIFY_TOKEN,META_TOKEN_SECRET'
+
+    it('a lista real do Worker manda: uma cópia manual desatualizada não bloqueia', () => {
+      const r = runWithWrangler(FULL_SECRETS.split(','), OLD_COPY)
+      expect(r.stderr).toBe('')
+      expect(r.status).toBe(0)
+    })
+
+    it('a lista real também recusa: secret em falta no Worker falha, diga a cópia o que disser', () => {
+      const r = runWithWrangler(FULL_SECRETS.split(',').filter((n) => n !== 'VAPID_PRIVATE_KEY'), FULL_SECRETS)
+      expect(r.status).not.toBe(0)
+      expect(r.stderr).toMatch(/VAPID_PRIVATE_KEY.*fonte: wrangler secret list/s)
+    })
+
+    it('sem wrangler, a cópia manual é a reserva e diz que é ela', () => {
+      const ok = runWithWrangler(null, FULL_SECRETS)
+      expect(ok.status).toBe(0)
+      const bad = runWithWrangler(null, OLD_COPY)
+      expect(bad.status).not.toBe(0)
+      expect(bad.stderr).toMatch(/AI_GATEWAY_TOKEN.*CHECK_ENV_SECRET_NAMES_FALLBACK/s)
+    })
+
+    it('sem wrangler e sem cópia, recusa', () => {
+      const r = runWithWrangler(null, '')
+      expect(r.status).not.toBe(0)
+      expect(r.stderr).toMatch(/não foi possível listar secrets/)
+    })
   })
 })

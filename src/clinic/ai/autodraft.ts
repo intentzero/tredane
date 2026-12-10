@@ -13,6 +13,7 @@
  *   Injeção e assunto fora do agendamento pausam a IA (DEC-083). Modelo falhou / saída
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
+import { conversationHasUpcomingVisit } from './upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import { AI_TIMEOUT_MS, detectStrongInjectionSignals, type ReplyKind } from '../../ai'
@@ -23,6 +24,11 @@ import { ensureClinicSettings, isClinicAiAssistEnabled } from '../config/setting
 import { listServices } from '../config/services'
 import { buildCancellationPolicyReply } from './policy-reply'
 import { handleIdleTextReply, lastOutboundIsIdleAutoClose } from '../followup/idle'
+import {
+  clearIdleSuppressed,
+  isIdleSuppressed,
+  rescheduleConversationIdle,
+} from '../followup/idle-state'
 import { POST_BOOKING_BODY } from '../followup/post-booking'
 import { pickTerminarFarewell } from '../followup/terminar-farewell'
 import { suppressFollowupsAfterClientEnd } from '../followup/suppress-after-end'
@@ -101,6 +107,7 @@ import {
 import {
   classifySensitive,
   FAREWELL_RE,
+  isThanksOnly,
   hasAiTransparencyQuestion,
   isAcuteSymptomReport,
   isConditionCareQuestion,
@@ -450,6 +457,19 @@ function conversationAwaitingPostBookingFarewell(
     if (/^(?:Agendado|Remarcado):/i.test(b)) sawAgendado = true
   }
   return sawPostBooking && sawAgendado
+}
+
+/** Última mensagem enviada à cliente (DEC-254: a despedida não a repete, INV-08). */
+function lastOutboundBody(db: ClinicDb, tenantId: string, conversationId: string): string | null {
+  return (
+    db.get<{ body: string }>(
+      `SELECT body FROM messages
+       WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'
+       ORDER BY created_at DESC LIMIT 1`,
+      tenantId,
+      conversationId,
+    )?.body ?? null
+  )
 }
 
 /** DEC-228: todo fecho por despedida limpa estado e fecha o ciclo sem CTA. */
@@ -907,7 +927,12 @@ export async function runDueAutoDrafts(
         await signalTyping()
         const settings = ensureClinicSettings(db, tenantId, clock)
         const tz = settings.timezone || 'America/Sao_Paulo'
-        const farewell = pickTerminarFarewell({ timezone: tz, nowMs: clock.nowMs() })
+        const farewell = pickTerminarFarewell({
+          timezone: tz,
+          nowMs: clock.nowMs(),
+          avoid: lastOutboundBody(db, tenantId, job.conversationId),
+          hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, job.conversationId, clock.nowMs()),
+        })
         let replyOutbox = finalizeFarewellState(
           db,
           caller,
@@ -1060,6 +1085,22 @@ export async function runDueAutoDrafts(
     // CF-04 / E-06: pergunta condicional → política cadastrada, sem pausa.
     // DEC-180: texto de sinal = mesmo efectivo que cobrança/Recebimento.
     const sensitiveHits = classifySensitive(turnText)
+    // DEC-254: `idle_suppressed_at` marca um fim de atendimento (Terminar, despedida, fecho por
+    // inatividade). Depois dele, agradecer ou despedir-se continua a ser despedida (volta a
+    // encerrar, regra de 14/11/2026); qualquer outro turno da cliente abre um atendimento novo,
+    // por isso a supressão sai e o fecho por inatividade volta a contar (DEC-208).
+    const afterEnd = isIdleSuppressed(db, tenantId, job.conversationId)
+    const farewellTurn =
+      hasSoftDeclineRequest(sensitiveHits) ||
+      (afterEnd && (FAREWELL_RE.test(turnText.trim()) || isThanksOnly(turnText))) ||
+      (FAREWELL_RE.test(turnText.trim()) &&
+        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId))
+    if (afterEnd && !farewellTurn) {
+      clearIdleSuppressed(db, tenantId, job.conversationId, clock.nowMs())
+      rescheduleConversationIdle(db, tenantId, job.conversationId, clock, {
+        progressAt: clock.nowMs(),
+      })
+    }
     if (hasPolicyQuestion(sensitiveHits)) {
       // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos.
       const policy = buildCancellationPolicyReply(db, tenantId, clock)
@@ -1236,10 +1277,7 @@ export async function runDueAutoDrafts(
       services: turn.catalog.services,
       hasUpcoming,
       handoffReason: () => handoffVerdict(db, tenantId, turnText, clock, turn),
-      isFarewell: () =>
-        hasSoftDeclineRequest(sensitiveHits) ||
-        (FAREWELL_RE.test(turnText.trim()) &&
-          conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId)),
+      isFarewell: () => farewellTurn,
     })
     // ADR-0019 (DEC-243): uma regra marcada como pista em `decision-points.ts` não decide quando há
     // classificador (Worker, `intentLlmEnabled`): o turno segue para ele sem passar pelo catálogo.
@@ -1315,7 +1353,12 @@ export async function runDueAutoDrafts(
       await signalTyping()
       const settings = ensureClinicSettings(db, tenantId, clock)
       const tz = settings.timezone || 'America/Sao_Paulo'
-      const farewell = pickTerminarFarewell({ timezone: tz, nowMs: clock.nowMs() })
+      const farewell = pickTerminarFarewell({
+        timezone: tz,
+        nowMs: clock.nowMs(),
+        avoid: lastOutboundBody(db, tenantId, job.conversationId),
+        hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, job.conversationId, clock.nowMs()),
+      })
       let replyOutbox = finalizeFarewellState(
         db,
         caller,

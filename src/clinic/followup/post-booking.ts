@@ -11,6 +11,7 @@
  * (ex. pós-cancelamento DEC-092 → Em atendimento): fecha em Perdido (DEC-087).
  * Badge de não lidas zera no Terminar.
  */
+import { conversationHasUpcomingVisit } from '../ai/upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
 import type { Clock } from '../../db/clock'
 import { clientWebOfferInteractive } from '../../clientweb/offer'
@@ -326,6 +327,12 @@ export function handlePostBookingButtonClick(
     const replyText = pickTerminarFarewell({
       timezone,
       nowMs: clock.nowMs(),
+      hasUpcomingVisit: conversationHasUpcomingVisit(
+        db,
+        input.tenantId,
+        input.conversationId,
+        clock.nowMs(),
+      ),
     })
     const thanks = sendOutboundMessageOp(
       db,
@@ -489,6 +496,12 @@ export function handlePriceFollowupButtonClick(
     const replyText = pickTerminarFarewell({
       timezone,
       nowMs: clock.nowMs(),
+      hasUpcomingVisit: conversationHasUpcomingVisit(
+        db,
+        input.tenantId,
+        input.conversationId,
+        clock.nowMs(),
+      ),
     })
     const sent = sendOutboundMessageOp(
       db,

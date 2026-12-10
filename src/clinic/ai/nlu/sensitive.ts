@@ -205,6 +205,37 @@ export const FAREWELL_RE = new RegExp(
   'i',
 )
 
+/**
+ * DEC-254 — agradecimento isolado (a mensagem inteira). Ambíguo durante um atendimento activo
+ * (por isso não entra em `FAREWELL_RE`); **só** é lido depois de um fim de atendimento
+ * (`idle_suppressed_at`), onde fecha de novo em vez de abrir um atendimento novo (regra de
+ * 14/11/2026: «Gratidão!» depois de Terminar não rearma o fecho por inatividade).
+ */
+export const THANKS_ONLY_RE = new RegExp(
+  String.raw`^(?:(?:ok|t[aá]|beleza|certo|perfeito|combinado)[,.\s!]*)?(?:`
+    + [
+      String.raw`(?:muit[oa]\s+)?obrigad[oa](?:\s+(?:mesmo|pela\s+aten[cç][aã]o|por\s+tudo))?`,
+      String.raw`(?:muito\s+)?grat[oa]`,
+      String.raw`gratid[aã]o`,
+      String.raw`valeu`,
+      String.raw`obg`,
+      String.raw`brigad[oa]`,
+      String.raw`agrade[cç]o`,
+      String.raw`deus\s+(?:te\s+|lhe\s+)?aben[cç]oe`,
+    ].join('|')
+    + String.raw`)(?:[.!?…\s]|\p{Extended_Pictographic}|\u200d|\ufe0f)*$`,
+  'iu',
+)
+
+/** Só emoji (👍, 🙏, ❤️): fecho de conversa, com o mesmo âmbito de `THANKS_ONLY_RE`. */
+const EMOJI_ONLY_RE = /^(?:\p{Extended_Pictographic}|\u200d|\ufe0f|\s)+$/u
+
+/** DEC-254: agradecimento ou emoji isolado — só ler depois de um fim de atendimento. */
+export function isThanksOnly(text: string): boolean {
+  const t = text.trim()
+  return t.length > 0 && (THANKS_ONLY_RE.test(t) || EMOJI_ONLY_RE.test(t))
+}
+
 /** Confirmação de marcação com agradecimento — não é handoff nem abandono. */
 export const BOOKING_ACK_WITH_THANKS_RE =
   /\b(?:sim|pode\s+marcar|confirmo|fechado)\b[\s\S]{0,120}(?:obrigad[oa]|valeu|deus\s+te\s+aben)/iu

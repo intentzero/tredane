@@ -989,6 +989,16 @@
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
+/*
+ * Cada área guardada (KeptAreas, #1124) fica num `.panel-area` sem caixa própria:
+ * para o layout, a tela continua filha direta do <main>. A área escondida continua
+ * no DOM; regras do shell que dependem da tela à vista passam por
+ * `:where(.panel-area[data-active])` (guarda em shell/shellCss.test.ts).
+ */
+.panel-area {
+  display: contents;
+}
+
 /* Com barra inferior visível, ela já ocupa a safe-area de baixo: sem gap duplo. */
 .panel-app:has(> .panel-nav) .panel-shell-main {
   padding-bottom: var(--space-4);
@@ -1006,9 +1016,9 @@
  * e deixavam a faixa do fundo da app por baixo da conversa — no celular e na coluna
  * ao lado da lista. Confirmado (Paulo, 01/11/2026): a conversa chega ao fundo.
  */
-.panel-app:has(> .panel-nav) .panel-shell-main:has(> .inbox-thread),
-.panel-app--immersive:has(> .panel-nav) .panel-shell-main:has(> .inbox-thread),
-.panel-app:has(> .panel-nav) .panel-shell-main:has(> .conversas-3col) {
+.panel-app:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .inbox-thread),
+.panel-app--immersive:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .inbox-thread),
+.panel-app:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .conversas-3col) {
   padding: 0;
 }
 
@@ -1023,10 +1033,10 @@
  * com pai flex, para a superfície branca chegar à barra (sem faixa surface-app).
  */
 @media (max-width: 767.98px) {
-  .panel-app:has(> .panel-nav) .panel-shell-main:has(> .inbox-root),
-  .panel-app--immersive:has(> .panel-nav) .panel-shell-main:has(> .inbox-root),
-  .panel-app:has(> .panel-nav) .panel-shell-main:has(> .clientes-mobile),
-  .panel-app--immersive:has(> .panel-nav) .panel-shell-main:has(> .clientes-mobile) {
+  .panel-app:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .inbox-root),
+  .panel-app--immersive:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .inbox-root),
+  .panel-app:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .clientes-mobile),
+  .panel-app--immersive:has(> .panel-nav) .panel-shell-main:has(> :where(.panel-area[data-active]) > .clientes-mobile) {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -2678,7 +2688,7 @@ button.panel-auth-inline-link {
 }
 
 /* Mobile: o shell não rola — a ficha docada preenche o main e rola por dentro. */
-.panel-shell-main:has(> .clinic-form--dock) {
+.panel-shell-main:has(> :where(.panel-area[data-active]) > .clinic-form--dock) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -2686,12 +2696,12 @@ button.panel-auth-inline-link {
   padding: 0;
 }
 
-.panel-shell-main > .clinic-form--dock {
+.panel-shell-main > :where(.panel-area) > .clinic-form--dock {
   flex: 1;
   min-height: 0;
 }
 
-.panel-shell-main > .clinic-form--dock > .clinic-form-scroll {
+.panel-shell-main > :where(.panel-area) > .clinic-form--dock > .clinic-form-scroll {
   padding: var(--space-4);
 }
 
@@ -4749,15 +4759,15 @@ button.panel-auth-inline-link {
 }
 
 /* Conversa aberta: um só cabeçalho; o shell já preenche o viewport (inset:0). */
-.panel-app:has(.inbox-thread) {
+.panel-app:has(:where(.panel-area[data-active]) .inbox-thread) {
   height: auto;
 }
 
-.panel-app:has(.inbox-thread) .panel-shell-header {
+.panel-app:has(:where(.panel-area[data-active]) .inbox-thread) .panel-shell-header {
   display: none;
 }
 
-.panel-shell-main:has(> .inbox-thread) {
+.panel-shell-main:has(> :where(.panel-area[data-active]) > .inbox-thread) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -6483,7 +6493,7 @@ button.panel-auth-inline-link {
 }
 
 /* ——— Desktop: Conversas em 3 colunas (lista · conversa · contato) ——— */
-.panel-shell-main:has(> .conversas-3col) {
+.panel-shell-main:has(> :where(.panel-area[data-active]) > .conversas-3col) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -6494,7 +6504,7 @@ button.panel-auth-inline-link {
 /* Conversas em 3 colunas precisa de largura total (o cap de 960 px do
  * telemóvel encolhia a coluna da conversa). Em ≥ 768 px o .panel-app já é
  * 100%; esta regra cobre o caso em que a grelha 3col exista abaixo disso. */
-.panel-app:has(.conversas-3col) {
+.panel-app:has(:where(.panel-area[data-active]) .conversas-3col) {
   width: 100%;
   max-width: none;
 }
@@ -6574,7 +6584,7 @@ button.panel-auth-inline-link {
 }
 
 /* No desktop o cabeçalho do shell continua visível (a navegação está à esquerda). */
-.panel-app:has(.conversas-3col) .panel-shell-header {
+.panel-app:has(:where(.panel-area[data-active]) .conversas-3col) .panel-shell-header {
   display: flex;
 }
 
@@ -8589,12 +8599,12 @@ button.panel-auth-inline-link {
   }
 
   /* Configuração em coluna de leitura, sem esticar a 1200 px. */
-  .panel-app[data-area='clinica'] .panel-shell-main > *:not(.clinic-wide) {
+  .panel-app[data-area='clinica'] .panel-shell-main > :where(.panel-area) > *:not(.clinic-wide) {
     max-width: 760px;
   }
 
   /* Conversas: o contexto é a coluna da lista; o cabeçalho do shell não repete o título. */
-  .panel-app:has(.conversas-3col) .panel-shell-header {
+  .panel-app:has(:where(.panel-area[data-active]) .conversas-3col) .panel-shell-header {
     display: none;
   }
 
@@ -9126,7 +9136,7 @@ button.panel-auth-inline-link {
 
 /* O quadro do Acompanhar (desktop) ocupa toda a altura da área: o painel do contato
  * (posição absoluta) e as colunas esticam até ao fundo em vez de ficarem cortados. */
-.panel-shell-main:has(> .acomp-wide) {
+.panel-shell-main:has(> :where(.panel-area[data-active]) > .acomp-wide) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -10035,7 +10045,7 @@ button.panel-auth-inline-link {
 }
 
 @media (min-width: 1280px) {
-  .panel-shell-main:has(> .agenda-wide) {
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .agenda-wide) {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -10187,7 +10197,7 @@ button.panel-auth-inline-link {
 }
 
 @media (min-width: 1280px) {
-  .panel-shell-main:has(> .clinic-wide) {
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .clinic-wide) {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -10843,14 +10853,14 @@ button.panel-auth-inline-link {
 }
 
 /* ——— Clientes (Opção C Confirmada, fase 1) ——— */
-.panel-shell-main:has(> .clientes-2col) {
+.panel-shell-main:has(> :where(.panel-area[data-active]) > .clientes-2col) {
   display: flex;
   flex-direction: column;
   min-height: 0;
   padding: 0;
 }
 
-.panel-app:has(.clientes-2col) {
+.panel-app:has(:where(.panel-area[data-active]) .clientes-2col) {
   width: 100%;
   max-width: none;
 }
@@ -12774,12 +12784,12 @@ button.panel-auth-inline-link {
 
 /* Contato / ficha em tela focada no celular (DEC-162, M-70; ficha do cliente). */
 @media (max-width: 767.98px) {
-  .panel-app:has(.panel-shell-main > .inbox-contact) .panel-shell-header,
-  .panel-app:has(.panel-shell-main > .inbox-contact) .panel-nav {
+  .panel-app:has(.panel-shell-main > :where(.panel-area[data-active]) > .inbox-contact) .panel-shell-header,
+  .panel-app:has(.panel-shell-main > :where(.panel-area[data-active]) > .inbox-contact) .panel-nav {
     display: none;
   }
 
-  .panel-shell-main:has(> .inbox-contact) {
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .inbox-contact) {
     padding: 0;
   }
 }
@@ -12929,7 +12939,7 @@ button.panel-auth-inline-link {
 }
 
 @media (max-width: 1279.98px) {
-  .panel-app:has(.clinic-sub) .panel-shell-header {
+  .panel-app:has(:where(.panel-area[data-active]) .clinic-sub) .panel-shell-header {
     display: none;
   }
 
@@ -12940,7 +12950,7 @@ button.panel-auth-inline-link {
    * de --space-4 entre a faixa «Precisa de alguém» e o chrome. Shell flush;
    * o corpo (.clinic-page) rola por baixo do header in-flow.
    */
-  .panel-shell-main:has(> .clinic-sub) {
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .clinic-sub) {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -14852,13 +14862,13 @@ button.panel-auth-inline-link {
   /* O cabeçalho de cada subview começa à direita da coluna de navegação e com o
    * mesmo recuo do corpo (.clinic-work), qualquer que seja o nome da clínica.
    * A área de «Clínica» + seletor ocupa exatamente a largura da coluna. */
-  .panel-app:has(.clinic-wide) .panel-shell-lead {
+  .panel-app:has(:where(.panel-area[data-active]) .clinic-wide) .panel-shell-lead {
     flex: none;
     width: calc(var(--clinic-nav-width) - var(--panel-header-inline) - var(--space-3));
     overflow: hidden;
   }
 
-  .panel-app:has(.clinic-wide) .panel-shell-slot {
+  .panel-app:has(:where(.panel-area[data-active]) .clinic-wide) .panel-shell-slot {
     padding-left: var(--space-8);
   }
 
