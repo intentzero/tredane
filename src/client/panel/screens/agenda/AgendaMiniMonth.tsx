@@ -25,7 +25,7 @@ function monthOf(iso: string): { y: number; m: number } {
   return { y: y!, m: m! - 1 }
 }
 
-/** Mês pequeno da coluna de contexto da Agenda (desktop): escolhe o dia da grade. Segunda a domingo. */
+/** Mês pequeno da coluna de contexto da Agenda (desktop): escolhe o dia; na Semana leva a grade até ele (DEC-261). Segunda a domingo. */
 export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMonth, range = [] }: Props) {
   const inRange = new Set(range)
   const [view, setView] = useState(() => monthOf(date))
@@ -46,10 +46,14 @@ export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMo
   const days = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate()
   const prevDays = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate()
   // Dias do mês anterior e do seguinte só completam a grade: esbatidos, sem botão nem marcação.
-  const cells: Array<{ iso: string; n: number } | { out: number }> = []
-  for (let i = lead - 1; i >= 0; i--) cells.push({ out: prevDays - i })
+  const isoOf = (y: number, m: number, d: number) => {
+    const dt = new Date(Date.UTC(y, m, d))
+    return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`
+  }
+  const cells: Array<{ iso: string; n: number; out?: true }> = []
+  for (let i = lead - 1; i >= 0; i--) cells.push({ iso: isoOf(view.y, view.m - 1, prevDays - i), n: prevDays - i, out: true })
   for (let d = 1; d <= days; d++) cells.push({ iso: `${view.y}-${pad(view.m + 1)}-${pad(d)}`, n: d })
-  for (let d = 1; cells.length % 7 !== 0; d++) cells.push({ out: d })
+  for (let d = 1; cells.length % 7 !== 0; d++) cells.push({ iso: isoOf(view.y, view.m + 1, d), n: d, out: true })
 
   const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(first)
   const shift = (delta: number) =>
@@ -80,24 +84,25 @@ export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMo
       </div>
       <div className="agenda-month-grid">
         {cells.map((c, i) => {
-          if ('out' in c)
+          const shown = inRange.has(c.iso)
+          // A faixa corta no início e no fim da linha (segunda e domingo) e nos limites dos sete dias;
+          // DEC-261: passa também pelos dias do mês vizinho, para a semana à vista se ver inteira.
+          const prev = cells[i - 1]
+          const next = cells[i + 1]
+          const start = shown && (i % 7 === 0 || !prev || !inRange.has(prev.iso))
+          const end = shown && (i % 7 === 6 || !next || !inRange.has(next.iso))
+          const band = `agenda-month-cell${shown ? ' agenda-month-cell--range' : ''}${start ? ' agenda-month-cell--start' : ''}${end ? ' agenda-month-cell--end' : ''}`
+          if (c.out)
             return (
-              <span key={`x${i}`} className="agenda-month-out" aria-hidden="true">
-                {c.out}
+              <span key={`x${i}`} className={band}>
+                <span className="agenda-month-out" aria-hidden="true">
+                  {c.n}
+                </span>
               </span>
             )
           const count = marks.get(c.iso) ?? 0
-          const shown = inRange.has(c.iso)
-          // A faixa corta no início e no fim da linha (segunda e domingo) e nos limites dos sete dias.
-          const prev = cells[i - 1]
-          const next = cells[i + 1]
-          const start = shown && (i % 7 === 0 || !prev || 'out' in prev || !inRange.has(prev.iso))
-          const end = shown && (i % 7 === 6 || !next || 'out' in next || !inRange.has(next.iso))
           return (
-            <span
-              key={c.iso}
-              className={`agenda-month-cell${shown ? ' agenda-month-cell--range' : ''}${start ? ' agenda-month-cell--start' : ''}${end ? ' agenda-month-cell--end' : ''}`}
-            >
+            <span key={c.iso} className={band}>
               <button
                 type="button"
                 className="agenda-month-day"

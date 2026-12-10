@@ -38,6 +38,7 @@ import { AgendaWeekSummary } from './AgendaWeekSummary'
 import { itemTone, roomTone, toneClass, toneMode, type ToneMode } from './tones'
 import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
+import { useWeekStrip } from './weekStrip'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
   HOUR_HEIGHT,
@@ -284,7 +285,9 @@ export function AgendaDayWeek({
     }
   }, [openId, focusDate, data, api, tenantId, generation, config])
 
+  const loadReq = useRef(0)
   const load = useCallback(async () => {
+    const req = ++loadReq.current
     setLoading(true)
     setError(null)
     setDetail(null)
@@ -295,14 +298,17 @@ export function AgendaDayWeek({
         { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
         { generation, expectGeneration: () => generation },
       )
+      // DEC-261: ao rolar a semana, só a resposta do último dia pedido conta.
+      if (req !== loadReq.current) return
       setData(res)
     } catch (err) {
+      if (req !== loadReq.current) return
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
       setError(friendlyError(err, 'Não conseguimos carregar a agenda.'))
       setDetail(errorDetail(err))
       setData(null)
     } finally {
-      setLoading(false)
+      if (req === loadReq.current) setLoading(false)
     }
   }, [api, tenantId, generation, date, view])
 
@@ -323,8 +329,15 @@ export function AgendaDayWeek({
     }
   }, [api, tenantId, generation, visibleMonth, wide])
 
+  // DEC-261: na grade da semana o primeiro dia muda a rolar; o pedido espera a rolagem parar.
+  const stripOn = view === 'week' && !narrow
   useEffect(() => {
-    void load()
+    if (!stripOn || !data) {
+      void load()
+      return
+    }
+    const t = window.setTimeout(() => void load(), 300)
+    return () => window.clearTimeout(t)
   }, [load])
 
   useEffect(() => {
@@ -352,6 +365,7 @@ export function AgendaDayWeek({
 
   const timezone = data?.timezone ?? DEFAULT_TZ
   const today = upcomingCivilDates(timezone, now, 1)[0]!
+  const strip = useWeekStrip({ api, tenantId, generation, enabled: stripOn, anchor: date, today, refreshKey: data })
   const step = view === 'week' ? 7 : 1
 
   if (loading && !data) return <ListSkeleton label="Carregando agenda…" rows={5} />
@@ -393,7 +407,9 @@ export function AgendaDayWeek({
     byDay.set(civil, list)
   }
 
-  const weekStart = data ? civilDayOf(data.rangeStartsAt, timezone) : date
+  // DEC-260/261: a Semana começa no dia escolhido (o primeiro à vista); o Dia mantém segunda a domingo.
+  // Na grade que rola o primeiro dia muda antes da resposta; no celular vale o intervalo que o servidor devolveu.
+  const weekStart = stripOn ? date : data ? civilDayOf(data.rangeStartsAt, timezone) : date
   const weekDays = Array.from({ length: 7 }, (_, i) => shiftCivil(weekStart, i))
   const subtitle =
     view === 'week'
@@ -498,16 +514,30 @@ export function AgendaDayWeek({
     navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'dia' })
   }
   // Semana: uma só faixa de horas para todos os dias (marcações e expediente).
+  // DEC-261: na grade da semana, marcações e expediente vêm da faixa que rola (blocos de 7 dias).
+  const useStrip = stripOn && strip.ready
+  const weekAvailability = useStrip ? strip.availability : data?.availability
+  const stripByDay = new Map<string, AgendaAppointmentItem[]>()
+  if (useStrip) {
+    for (const apt of strip.appointments) {
+      if (apt.status === 'cancelled' || !passesFilters(apt)) continue
+      const civil = civilDayOf(apt.startsAt, timezone)
+      stripByDay.set(civil, [...(stripByDay.get(civil) ?? []), apt])
+    }
+  }
+  const gridDays = useStrip ? strip.days : weekDays
   const weekRange = visibleHours(
     [
-      ...allAppointments,
-      ...(data?.availability ?? []).flatMap((p) =>
+      ...(useStrip ? strip.appointments.filter((a) => a.status !== 'cancelled') : allAppointments),
+      ...(weekAvailability ?? []).flatMap((p) =>
         p.days.flatMap((d) => (d.openMinutes > 0 ? d.windows.map((w, i) => ({ id: `${p.professionalId}:${d.date}:${i}`, ...w })) : [])),
       ),
     ],
     timezone,
   )
-  const weekItems = new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
+  const weekItems = useStrip
+    ? new Map(gridDays.map((d) => [d, stripByDay.get(d) ?? []] as const))
+    : new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
   // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
   const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
   const summary = (() => {
@@ -799,17 +829,20 @@ export function AgendaDayWeek({
               timezone={timezone}
               now={now}
               byDay={weekItems}
-              availability={data?.availability}
+              availability={weekAvailability}
               selected={selected}
               needs={needsAttendance.length + needsPix.length}
             />
             <AgendaWeekGrid
-              weekDays={weekDays}
+              weekDays={gridDays}
               today={today}
               timezone={timezone}
               now={now}
               byDay={weekItems}
-              availability={data?.availability}
+              availability={weekAvailability}
+              anchor={date}
+              onAnchorChange={setDate}
+              onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
               professionals={professionals}
               selected={selected}
               range={weekRange}
@@ -889,8 +922,8 @@ export function AgendaDayWeek({
   const freeDays =
     view === 'week'
       ? weekDays
-          .filter((d) => d >= today && isClosedDay(data?.availability, d, selected) !== true)
-          .map((d) => ({ date: d, ms: freeMsOfDay(data?.availability, d, selected) }))
+          .filter((d) => d >= today && isClosedDay(weekAvailability, d, selected) !== true)
+          .map((d) => ({ date: d, ms: freeMsOfDay(weekAvailability, d, selected) }))
           .filter((d) => d.ms > 0)
           .sort((a, b) => b.ms - a.ms)
           .slice(0, 3)
@@ -931,7 +964,7 @@ export function AgendaDayWeek({
         next={nextToday}
         roomTone={tones === 'room' ? (id) => roomTone(rooms, id) : undefined}
         freeDays={freeDays}
-        onPickDate={view === 'week' ? openDayView : setDate}
+        onPickDate={setDate}
         visibleDays={view === 'week' ? weekDays : undefined}
         onTogglePro={(id) => toggle(setSelected, id)}
         onToggleRoom={(id) => toggle(setSelectedRooms, id)}

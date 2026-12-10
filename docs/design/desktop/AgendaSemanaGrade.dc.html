@@ -54,7 +54,9 @@ button{font-family:inherit;cursor:pointer}
 <div style="display:flex;flex-direction:column;gap:4px;padding:12px 16px;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06)"><span style="font-size:12px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#6A5A7A">Livre nos próximos 7 dias</span><span style="font-size:20px;line-height:28px;font-weight:600;color:#211339">49 h</span><span style="font-size:13px;line-height:18px;color:#544364">De agora até qua 16, somando 3 profissionais</span></div>
 <div style="display:flex;flex-direction:column;gap:4px;padding:12px 16px;background:#FFF7EA;border:1px solid #EBCB94;border-radius:12px;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06)"><span style="font-size:12px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#6E4200">Precisa de você</span><span style="font-size:20px;line-height:28px;font-weight:600;color:#211339">2</span><span style="font-size:13px;line-height:18px;color:#6E4200">Presenças por marcar e Pix pendentes</span></div>
 </section>
-<div style="min-width:0;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:16px;overflow-x:auto;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06)">
+<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+<div style="position:relative;min-width:0">
+<div role="region" aria-label="Semana: role para os lados para ver outros dias" style="min-width:0;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:16px;overflow-x:auto;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06)">
 <div style="min-width:780px">
 
 <div aria-hidden="true" style="display:grid;grid-template-columns:{{template}};font-size:12px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase">
@@ -108,6 +110,19 @@ button{font-family:inherit;cursor:pointer}
 
 </div>
 </div>
+<div aria-hidden="true" style="position:absolute;top:1px;bottom:1px;left:57px;width:24px;pointer-events:none;background:linear-gradient(to right,#FFFFFF,rgba(255,255,255,0))"></div>
+<span style="position:absolute;top:50%;left:65px;transform:translateY(-50%)"><button aria-label="Ver os 7 dias antes" style="width:32px;height:32px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#4C259E;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06);display:flex;align-items:center;justify-content:center;opacity:.9"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button></span>
+<div aria-hidden="true" style="position:absolute;top:1px;bottom:1px;right:1px;width:96px;border-radius:0 16px 16px 0;pointer-events:none;background:linear-gradient(to left,#FFFFFF 20%,rgba(255,255,255,0))"></div>
+<span style="position:absolute;top:50%;right:9px;transform:translateY(-50%)"><button aria-label="Ver os 7 dias depois" style="width:32px;height:32px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#4C259E;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06);display:flex;align-items:center;justify-content:center;opacity:.9"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></span>
+</div>
+<div style="display:flex;align-items:flex-start;gap:16px;padding-left:56px">
+<div aria-hidden="true" style="flex:1;display:flex;flex-direction:column;gap:4px">
+<span style="position:relative;height:4px;border-radius:999px;background:#F0E9FF"><span style="position:absolute;top:-1px;height:6px;left:33.3%;width:8.8%;border-radius:999px;background:#6A5A7A"></span><span style="position:absolute;top:-3px;left:33.9%;width:2px;height:10px;border-radius:1px;background:#5C32C9"></span></span>
+<span style="position:relative;height:16px;font-size:12px;line-height:16px;color:#6A5A7A"><span style="position:absolute;left:22.6%">dezembro</span><span style="position:absolute;left:59.5%">janeiro</span></span>
+</div>
+<span style="flex:none;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size:12px;line-height:16px;font-weight:500"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 3 12l5 5"/><path d="m16 7 5 5-5 5"/><path d="M3 12h18"/></svg>Role para os lados para ver outros dias</span>
+</div>
+</div>
 </div>
 
 <aside style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:16px">
@@ -144,7 +159,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1220}}'>
 class Component extends DCLogic {
   renderVals() {
     var PX = 72 / 60, DAY0 = 480;
