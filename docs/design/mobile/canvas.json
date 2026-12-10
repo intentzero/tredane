@@ -902,7 +902,7 @@
       "y": 25208,
       "w": 390,
       "h": 844,
-      "title": "M-106 Assistente: Avaliações das clientes (Confirmado DEC-252)",
+      "title": "M-107 Assistente: Avaliações das clientes (Confirmado DEC-252)",
       "is_interactive": false,
       "radius": 32
     },
@@ -911,7 +911,7 @@
       "y": 25208,
       "w": 390,
       "h": 844,
-      "title": "M-107 Assistente: Avaliações, poucas respostas (Confirmado DEC-252)",
+      "title": "M-108 Assistente: Avaliações, poucas respostas (Confirmado DEC-252)",
       "is_interactive": false,
       "radius": 32
     },
@@ -921,6 +921,15 @@
       "w": 390,
       "h": 844,
       "title": "M-105 Agenda: novidades da cliente e «Novo» por membro (DEC-248(2), Confirmado)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ServicoSinonimos.dc.html": {
+      "x": 940,
+      "y": 4976,
+      "w": 390,
+      "h": 844,
+      "title": "M-106 Serviço: nomes populares sugeridos (DEC-246)",
       "is_interactive": false,
       "radius": 32
     }

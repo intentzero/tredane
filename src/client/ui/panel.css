@@ -18066,7 +18066,7 @@ button.panel-auth-inline-link {
   align-self: flex-start;
 }
 
-/* DEC-252 (M-106, M-107): avaliações das clientes. */
+/* DEC-252 (M-107, M-108): avaliações das clientes. */
 .cf-rate { margin: 0; display: flex; align-items: baseline; gap: 8px; }
 .cf-rate strong { font-size: var(--font-size-hero); line-height: var(--line-height-hero); font-weight: var(--font-weight-semibold); }
 .cf-rate span { color: var(--color-text-secondary); }

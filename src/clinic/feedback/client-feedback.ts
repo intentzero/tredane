@@ -315,7 +315,7 @@ export function answerClientFeedback(db: ClinicDb, input: AnswerClientFeedbackIn
 }
 
 /* ------------------------------------------------------------------ */
-/* Painel da owner (M-106, M-107)                                       */
+/* Painel da owner (M-107, M-108)                                       */
 /* ------------------------------------------------------------------ */
 
 export function readClientFeedbackOverview(db: ClinicDb, tenantId: string, clock: Clock): ClientFeedbackOverview {

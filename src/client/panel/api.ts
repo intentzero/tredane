@@ -1331,7 +1331,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { appointmentId: string; presence: AppointmentPresence | null }
     },
 
-    /** DEC-252 (M-106): avaliações das clientes nos últimos 30 dias e interruptor (só responsável). */
+    /** DEC-252 (M-107): avaliações das clientes nos últimos 30 dias e interruptor (só responsável). */
     async getClientFeedback(tenantId: string, opts?: FetchOpts): Promise<ClinicClientFeedback> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/config/client-feedback`,

@@ -365,7 +365,7 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
     },
   )
 
-  /** DEC-252 (M-106): avaliações das clientes e interruptor. Só a responsável (DEC-042). */
+  /** DEC-252 (M-107): avaliações das clientes e interruptor. Só a responsável (DEC-042). */
   app.get('/api/tenants/:tenantId/config/client-feedback', ...tenant, async (c) => {
     try {
       const ctx = c.get('tenantContext')!
