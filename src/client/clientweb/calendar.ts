@@ -1,7 +1,10 @@
 /**
- * DEC-232 «Pôr no calendário»: evento `.ics` gerado na própria página, sem pedido ao servidor.
- * Só leva o que a cliente já vê: serviço, data e hora, profissional, nome da clínica e o link
- * de «Como chegar». Nenhum dado da cliente. Sem lembrete (ponto Em aberto da DEC-232).
+ * DEC-232 «Pôr no calendário», revisto pela DEC-256 (Paulo, 09/12/2026): o evento é gerado na
+ * própria página, sem pedido ao servidor, e o formato depende do aparelho — `.ics` no iPhone e no
+ * computador, link de modelo do Google Agenda no Android (onde o `.ics` em regra não cria evento).
+ * Os dois formatos saem de `calendarEventFields`: título neutro «Horário na {clínica}» e o serviço
+ * só na descrição (o link do Google leva o título ao Google). Nenhum dado da cliente. Sem lembrete
+ * (Em aberto na DEC-256).
  */
 import type { ClientWebAppointment } from './api'
 
@@ -35,16 +38,39 @@ function fold(line: string): string {
   return out.join('\r\n ')
 }
 
+type CalendarAppointment = Pick<ClientWebAppointment, 'id' | 'serviceName' | 'startsAt' | 'endsAt' | 'professionalName'>
+
+export type CalendarEventFields = {
+  title: string
+  description: string
+  location: string
+  url: string | null
+}
+
+/** Campos comuns aos dois formatos (DEC-256): uma só fonte para o `.ics` e para o Google Agenda. */
+export function calendarEventFields(
+  a: CalendarAppointment,
+  clinicName: string,
+  locationUrl: string | null | undefined,
+): CalendarEventFields {
+  const url = locationUrl?.trim().startsWith('https://') ? locationUrl.trim() : null
+  const service = a.serviceName.trim()
+  const description = [
+    service ? `${service}${a.professionalName ? ` com ${a.professionalName}` : ''}.` : '',
+    url ? `Como chegar: ${url}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return { title: `Horário na ${clinicName}`, description, location: clinicName, url }
+}
+
 export function buildAppointmentIcs(
-  a: Pick<ClientWebAppointment, 'id' | 'serviceName' | 'startsAt' | 'endsAt' | 'professionalName'>,
+  a: CalendarAppointment,
   clinicName: string,
   locationUrl: string | null | undefined,
   now: number = Date.now(),
 ): string {
-  const url = locationUrl?.trim().startsWith('https://') ? locationUrl.trim() : null
-  const description = [a.professionalName ? `Com ${a.professionalName}.` : '', url ? `Como chegar: ${url}` : '']
-    .filter(Boolean)
-    .join(' ')
+  const { title, description, location, url } = calendarEventFields(a, clinicName, locationUrl)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -56,8 +82,8 @@ export function buildAppointmentIcs(
     `DTSTAMP:${utcStamp(now)}`,
     `DTSTART:${utcStamp(a.startsAt)}`,
     `DTEND:${utcStamp(a.endsAt)}`,
-    `SUMMARY:${escapeText(`${a.serviceName} · ${clinicName}`)}`,
-    `LOCATION:${escapeText(clinicName)}`,
+    `SUMMARY:${escapeText(title)}`,
+    `LOCATION:${escapeText(location)}`,
     ...(description ? [`DESCRIPTION:${escapeText(description)}`] : []),
     ...(url ? [`URL:${url}`] : []),
     'END:VEVENT',
@@ -77,4 +103,47 @@ export function downloadAppointmentIcs(ics: string): void {
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(href), 1000)
+}
+
+/** Link de modelo do Google Agenda com os mesmos campos do `.ics` (DEC-256). */
+export function buildGoogleCalendarUrl(
+  a: CalendarAppointment,
+  clinicName: string,
+  locationUrl: string | null | undefined,
+): string {
+  const { title, description, location } = calendarEventFields(a, clinicName, locationUrl)
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${utcStamp(a.startsAt)}/${utcStamp(a.endsAt)}`,
+    location,
+  })
+  if (description) params.set('details', description)
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+
+export type CalendarTarget = 'ics' | 'google'
+
+/**
+ * DEC-256: Android abre o Google Agenda; tudo o resto (iPhone, iPad, computador, agente
+ * desconhecido) recebe o `.ics`, que é o formato padrão.
+ */
+export function calendarTargetFor(userAgent: string | null | undefined): CalendarTarget {
+  return /\bAndroid\b/i.test(userAgent ?? '') ? 'google' : 'ics'
+}
+
+/** Ação do botão «Pôr no calendário»: escolhe o formato pelo aparelho. */
+export function addAppointmentToCalendar(
+  a: CalendarAppointment,
+  clinicName: string,
+  locationUrl: string | null | undefined,
+  userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+): CalendarTarget {
+  const target = calendarTargetFor(userAgent)
+  if (target === 'google') {
+    window.open(buildGoogleCalendarUrl(a, clinicName, locationUrl), '_blank', 'noopener,noreferrer')
+  } else {
+    downloadAppointmentIcs(buildAppointmentIcs(a, clinicName, locationUrl))
+  }
+  return target
 }
