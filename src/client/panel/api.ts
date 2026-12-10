@@ -1892,7 +1892,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       query: {
         q?: string
-        filter?: 'all' | 'blocked' | 'with_appointment'
+        filter?: 'all' | 'blocked' | 'with_appointment' | 'concluded'
         limit?: number
       } = {},
       opts?: FetchOpts,
