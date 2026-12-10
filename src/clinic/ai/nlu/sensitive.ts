@@ -183,25 +183,50 @@ export const EXPLICIT_ABANDON_RE = new RegExp(
 /**
  * Classe B DEC-147 / DEC-228 — despedida determinística.
  *
- * A mensagem inteira precisa casar: nunca fechar por substring. Agradecimentos
- * isolados são ambíguos durante um atendimento activo; só podem anteceder uma
- * despedida inequívoca («obrigada, tchau»).
+ * DEC-254 (09/12/2026, «era só isso, tchau» ia ao modelo): gramática, não lista de frases. A
+ * mensagem inteira é uma sequência de **unidades de fecho** separadas por pontuação, espaço ou
+ * «e», com pelo menos uma despedida (`FAREWELL_CORE`). Unidades de enchimento (`FAREWELL_FILLER`:
+ * ok, agradecimento, saudação, beijo) nunca bastam sozinhas: agradecer durante um atendimento
+ * activo é ambíguo (ver `isThanksOnly`). Qualquer palavra fora das unidades («quero agendar,
+ * tchau») tira a mensagem da classe. Prova: corpus em `farewell-grammar.test.ts`.
  */
+const FAREWELL_CORE = [
+  String.raw`tchau(?:zinho)?`,
+  String.raw`xau`,
+  String.raw`adeus`,
+  String.raw`at[eé]\s+(?:logo|mais|breve|amanh[aã]|a\s+pr[oó]xima|depois)`,
+  String.raw`falamos\s+depois`,
+  String.raw`(?:a\s+gente\s+)?se\s+fala`,
+  String.raw`nos\s+falamos`,
+  String.raw`(?:(?:era|[eé])\s+)?s[oó]\s+isso(?:\s+mesmo)?(?:\s+por\s+(?:enquanto|agora|hoje))?`,
+  String.raw`por\s+(?:agora|enquanto|hoje)\s+(?:[eé]\s+)?s[oó](?:\s+isso)?`,
+  String.raw`n[aã]o\s+preciso\s+de\s+mais\s+nada`,
+].join('|')
+
+const FAREWELL_FILLER = [
+  String.raw`ok(?:ay)?`,
+  String.raw`t[aá]`,
+  String.raw`beleza`,
+  String.raw`certo`,
+  String.raw`perfeito`,
+  String.raw`combinado`,
+  String.raw`entendi`,
+  String.raw`(?:muit[oa]\s+)?obrigad[oa](?:\s+(?:mesmo|pela\s+aten[cç][aã]o|por\s+tudo))?`,
+  String.raw`valeu`,
+  String.raw`obg`,
+  String.raw`gratid[aã]o`,
+  String.raw`(?:muito\s+)?grat[oa]`,
+  String.raw`bo[am]\s+(?:dia|tarde|noite|fim\s+de\s+semana|semana)`,
+  String.raw`beijos?`,
+  String.raw`bjs?`,
+  String.raw`abra[cç]os?`,
+].join('|')
+
+/** Separador entre unidades: pontuação, espaço, «e» e emoji (pares substitutos, sem flag `u`). */
+const FAREWELL_SEP = String.raw`(?:[,.!?;:…\s\-—]|\be\b|[\uD83C-\uDBFF][\uDC00-\uDFFF]|[☀-➿]|️|‍)`
+
 export const FAREWELL_RE = new RegExp(
-  String.raw`^(?:(?:ok|beleza|obrigad[oa]|valeu)[,.\s!]*)*(?:`
-    + [
-      String.raw`tchau`,
-      String.raw`xau`,
-      String.raw`adeus`,
-      String.raw`at[eé]\s+(?:logo|mais|breve|amanh[aã])`,
-      String.raw`falamos\s+depois`,
-      String.raw`nos\s+falamos`,
-      String.raw`era\s+s[oó]\s+isso`,
-      String.raw`s[oó]\s+isso\s+por\s+enquanto`,
-      String.raw`por\s+(?:agora|enquanto)\s+(?:[eé]\s+)?s[oó]`,
-      String.raw`n[aã]o\s+preciso\s+de\s+mais\s+nada`,
-    ].join('|')
-    + String.raw`)[.!?…\s]*$`,
+  String.raw`^${FAREWELL_SEP}*(?:(?:${FAREWELL_FILLER})${FAREWELL_SEP}+)*(?:${FAREWELL_CORE})(?:${FAREWELL_SEP}+(?:${FAREWELL_CORE}|${FAREWELL_FILLER}))*${FAREWELL_SEP}*$`,
   'i',
 )
 
