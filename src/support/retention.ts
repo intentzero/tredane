@@ -6,6 +6,7 @@
  * cobre leituras e tentativas bloqueadas. A própria purga fica auditada, só com contagens.
  */
 import type { Clock } from '../db/clock'
+import { centralAuditStatement } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000
@@ -60,15 +61,19 @@ export async function purgeSupportRecords(
       accessEvents: access.meta?.changes ?? 0,
     }
     if (counts.sessions + counts.requests + counts.accessEvents > 0) {
-      await db
-        .prepare(
-          `INSERT INTO central_audit_events (
-             id, occurred_at, actor_clerk_user_id, subject_clerk_user_id, tenant_id,
-             action, object_type, object_id, outcome, support_session_id, metadata_json
-           ) VALUES (?, ?, 'system:support-retention', NULL, NULL, 'support.retention.purge', 'support_records', NULL, 'success', NULL, ?)`,
-        )
-        .bind(newId('aud'), now, JSON.stringify({ ...counts, retentionMs, cutoff }))
-        .run()
+      await centralAuditStatement(db, {
+        id: newId('aud'),
+        occurredAt: now,
+        actorClerkUserId: 'system:support-retention',
+        subjectClerkUserId: null,
+        tenantId: null,
+        action: 'support.retention.purge',
+        objectType: 'support_records',
+        objectId: null,
+        outcome: 'success',
+        supportSessionId: null,
+        metadataJson: JSON.stringify({ ...counts, retentionMs, cutoff }),
+      }).run()
     }
     return { ok: true, ...counts }
   } catch {

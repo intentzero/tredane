@@ -1,3 +1,4 @@
+import type { CentralAuditAction } from '../db/admin/central-audit'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../worker/app'
 import { bootAdminDb } from '../db/test-db'
@@ -43,11 +44,12 @@ function testApp(staffProfiles?: AuthServices['staffProfiles']) {
       },
       body: init.json !== undefined ? JSON.stringify(init.json) : undefined,
     })
+  // Ações inventadas de propósito: o teste lê linhas antigas ou desconhecidas, que a listagem tem de aceitar.
   const log = (action: string, extra: Partial<Parameters<typeof writeAudit>[2]> = {}) =>
     writeAudit(boot.db, clock, {
       actorClerkUserId: SUPER,
       tenantId: 'clinic-demo-a',
-      action,
+      action: action as CentralAuditAction,
       objectType: 'tenant',
       outcome: 'success',
       ...extra,
