@@ -231,7 +231,7 @@ export function VisaoGeral() {
           {visible.length === 0 ? (
             <p className="admin-queue-note admin-muted">
               {queue.length === 0
-                ? 'Nada pede ação agora: nenhuma clínica ativa com sinais de problema, sem suporte em aberto e todas com owner.'
+                ? 'Nada pede ação agora: nenhuma clínica ativa com sinais de problema, sem suporte em aberto, todas com owner e com WhatsApp ligado.'
                 : 'Nada deste tipo pede ação agora.'}
             </p>
           ) : (

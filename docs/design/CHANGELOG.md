@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 09/12/2026 — PA-01: clínica ativa com WhatsApp por ligar entra na fila (**Confirmado**, DEC-258)
+
+- `admin/VisaoGeral` (PA-01): nova linha «Studio Bem Viver · WhatsApp por ligar há 21 dias» na categoria Configuração, depois de tudo o resto; contadores 6 / Configuração 2; altura 950. Preview regenerado; `check_mocks.py` verde.
+
 ## 09/12/2026 — `desktop/AgendaDiaPorSala` e `desktop/AgendaSemanaGrade`: Agenda com profundidade (**Confirmado**, DEC-249)
 
 - Novo `desktop/AgendaDiaPorSala`, vindo do canvas «[Agenda semanal — mais profundidade](https://claude.ai/artifact/E1CBkQJEBbuTuwxUuaq6Ej)» (privado) e passado ao tema claro com valores de `tokens.json`: uma coluna por sala com uma só profissional, blocos na cor da sala, livres a atravessar as colunas e «Próxima».
