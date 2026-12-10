@@ -9853,6 +9853,27 @@ button.panel-auth-inline-link {
 }
 
 /* Cada dia é um círculo de 40 px; o ponto de marcação fica dentro dele, por baixo do número. */
+/* DEC-260: célula do dia; na Semana, os sete dias à vista formam uma faixa contínua. */
+.agenda-month-cell {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.agenda-month-cell--range {
+  background: var(--color-primary-tint);
+}
+
+.agenda-month-cell--start {
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+}
+
+.agenda-month-cell--end {
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+}
+
 .agenda-month-day,
 .agenda-month-out {
   position: relative;

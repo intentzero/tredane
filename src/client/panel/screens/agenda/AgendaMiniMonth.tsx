@@ -12,6 +12,8 @@ type Props = {
   /** Compromissos confirmados + reservas por período, já filtrados. */
   marks: ReadonlyMap<string, number>
   onPick: (iso: string) => void
+  /** DEC-260: na Semana, os sete dias à vista ficam marcados numa faixa. */
+  range?: readonly string[]
   /** Mês visível `AAAA-MM`, para carregar as marcações. */
   onViewMonth: (month: string) => void
 }
@@ -24,7 +26,8 @@ function monthOf(iso: string): { y: number; m: number } {
 }
 
 /** Mês pequeno da coluna de contexto da Agenda (desktop): escolhe o dia da grade. Segunda a domingo. */
-export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMonth }: Props) {
+export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMonth, range = [] }: Props) {
+  const inRange = new Set(range)
   const [view, setView] = useState(() => monthOf(date))
   const dateMonth = date.slice(0, 7)
   const viewMonth = `${view.y}-${pad(view.m + 1)}`
@@ -84,19 +87,29 @@ export function AgendaMiniMonth({ date, today, timezone, marks, onPick, onViewMo
               </span>
             )
           const count = marks.get(c.iso) ?? 0
+          const shown = inRange.has(c.iso)
+          // A faixa corta no início e no fim da linha (segunda e domingo) e nos limites dos sete dias.
+          const prev = cells[i - 1]
+          const next = cells[i + 1]
+          const start = shown && (i % 7 === 0 || !prev || 'out' in prev || !inRange.has(prev.iso))
+          const end = shown && (i % 7 === 6 || !next || 'out' in next || !inRange.has(next.iso))
           return (
-            <button
+            <span
               key={c.iso}
-              type="button"
-              className="agenda-month-day"
-              aria-label={`${formatLongDate(c.iso, timezone)}, ${agendaDayMarkLabel(count)}`}
-              aria-pressed={c.iso === date}
-              aria-current={c.iso === today ? 'date' : undefined}
-              onClick={() => onPick(c.iso)}
+              className={`agenda-month-cell${shown ? ' agenda-month-cell--range' : ''}${start ? ' agenda-month-cell--start' : ''}${end ? ' agenda-month-cell--end' : ''}`}
             >
-              {c.n}
-              {count > 0 ? <span className="agenda-month-dot" aria-hidden="true" /> : null}
-            </button>
+              <button
+                type="button"
+                className="agenda-month-day"
+                aria-label={`${formatLongDate(c.iso, timezone)}, ${agendaDayMarkLabel(count)}${shown ? ', à vista' : ''}`}
+                aria-pressed={c.iso === date}
+                aria-current={c.iso === today ? 'date' : undefined}
+                onClick={() => onPick(c.iso)}
+              >
+                {c.n}
+                {count > 0 ? <span className="agenda-month-dot" aria-hidden="true" /> : null}
+              </button>
+            </span>
           )
         })}
       </div>

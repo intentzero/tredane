@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgendaProfessionalAvailability, PanelApi } from '../../api'
 import { weekOccupancy } from './AgendaWeekSummary'
 import { AgendaWeekGrid, weekPhases } from './AgendaWeekGrid'
+import { AgendaMiniMonth } from './AgendaMiniMonth'
 
 const navigatePanel = vi.fn()
 vi.mock('../../routes', () => ({ navigatePanel: (...a: unknown[]) => navigatePanel(...a) }))
@@ -165,5 +166,29 @@ describe('DEC-260 — a Semana começa hoje', () => {
     expect(within(summary).getByText('2%')).toBeTruthy()
     expect(within(summary).getByText(/Ocupado: 1 h de 53 h 40 de expediente, de agora até ter 03/)).toBeTruthy()
     expect(within(summary).getByText('Livre nos próximos 7 dias')).toBeTruthy()
+  })
+})
+
+describe('DEC-260 — o mês pequeno marca os sete dias à vista', () => {
+  it('faixa contínua que corta no domingo e recomeça na segunda', () => {
+    render(
+      <AgendaMiniMonth
+        date="2026-12-10"
+        today="2026-12-10"
+        timezone={TZ}
+        marks={new Map()}
+        onPick={() => {}}
+        onViewMonth={() => {}}
+        range={['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']}
+      />,
+    )
+    const cell = (n: number) => screen.getByRole('button', { name: new RegExp(`^.*, ${n} de dezembro`) }).parentElement!
+    expect(document.querySelectorAll('.agenda-month-cell--range')).toHaveLength(7)
+    expect(cell(10).className).toContain('agenda-month-cell--start')
+    expect(cell(13).className).toContain('agenda-month-cell--end')
+    expect(cell(14).className).toContain('agenda-month-cell--start')
+    expect(cell(16).className).toContain('agenda-month-cell--end')
+    expect(cell(9).className).not.toContain('agenda-month-cell--range')
+    expect(screen.getByRole('button', { name: /12 de dezembro.*, à vista$/ })).toBeTruthy()
   })
 })

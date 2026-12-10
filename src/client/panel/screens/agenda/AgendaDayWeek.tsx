@@ -932,6 +932,7 @@ export function AgendaDayWeek({
         roomTone={tones === 'room' ? (id) => roomTone(rooms, id) : undefined}
         freeDays={freeDays}
         onPickDate={view === 'week' ? openDayView : setDate}
+        visibleDays={view === 'week' ? weekDays : undefined}
         onTogglePro={(id) => toggle(setSelected, id)}
         onToggleRoom={(id) => toggle(setSelectedRooms, id)}
         onClearFilters={() => {
