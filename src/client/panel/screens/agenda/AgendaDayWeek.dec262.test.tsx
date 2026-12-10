@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { AgendaDayTeam } from './AgendaDayTeam'
 import { AgendaWeekGrid } from './AgendaWeekGrid'
+import { lineRowsOf } from './lineRows'
 
 const TZ = 'America/Sao_Paulo'
 const NOW = Date.UTC(2026, 9, 28, 14, 20, 0) // qua 28/10/2026 11:20 em São Paulo
@@ -81,8 +82,7 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
   ]
   const setup = (over: Partial<Parameters<typeof AgendaDayTeam>[0]> = {}) => {
     const props = {
-      professionals: PROS,
-      allProfessionals: PROS,
+      rows: lineRowsOf(PROS, PROS, [], items),
       items,
       availability,
       pendingPix: [],
@@ -91,7 +91,7 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
       now: NOW,
       isToday: true,
       onOpen: vi.fn(),
-      onPickPro: vi.fn(),
+      onPickRow: vi.fn(),
       onScheduleAt: vi.fn(),
       ...over,
     }
@@ -135,7 +135,7 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
   it('tocar no nome mostra só essa profissional', () => {
     const props = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Ver só Gi Souza' }))
-    expect(props.onPickPro).toHaveBeenCalledWith('p_gi')
+    expect(props.onPickRow).toHaveBeenCalledWith(expect.objectContaining({ professionalId: 'p_gi' }))
   })
 
   it('só leitura: sem «+»', () => {
@@ -173,7 +173,7 @@ describe('DEC-262 — Semana «Todas»: uma linha por profissional', () => {
         onOpen={() => {}}
         onOpenDay={() => {}}
         team
-        onPickPro={onPickPro}
+        onPickRow={onPickPro}
         onOpenProDay={onOpenProDay}
       />,
     )
@@ -184,7 +184,7 @@ describe('DEC-262 — Semana «Todas»: uma linha por profissional', () => {
     expect(onOpenProDay).toHaveBeenCalledWith('2026-10-28', 'p_gi')
     expect(screen.getByRole('button', { name: /^Ana Lima, Quinta, 29 de outubro: Nenhum horário, Folga\./ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ver só a semana de Ana Lima' }))
-    expect(onPickPro).toHaveBeenCalledWith('p_ana')
+    expect(onPickPro).toHaveBeenCalledWith(expect.objectContaining({ professionalId: 'p_ana' }))
     // Sem faixa de fases nem barra de ocupação no cabeçalho, sem hachura.
     expect(document.querySelector('.agenda-wgrid-phases')).toBeNull()
     expect(document.querySelector('.agenda-wgrid-occ')).toBeNull()
