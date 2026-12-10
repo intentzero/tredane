@@ -86,6 +86,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+
+/** DEC-262: com várias profissionais o Dia é uma linha por profissional (`.agenda-dteam`). */
+const dayView = () => document.querySelector('.agenda-grid, .agenda-dteam') as HTMLElement
+/** O bloco da linha do tempo mostra o primeiro nome; o nome inteiro vai no rótulo. */
+const shows = (el: HTMLElement, re: RegExp) => within(el).queryAllByLabelText(re).length > 0
+
 describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
   it('mostra mês e filtros ao lado da grade, sem repetir a lista do dia; Agendar fica na barra (DEC-170)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
@@ -103,7 +109,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     outside.forEach((d) => expect(d.getAttribute('aria-hidden')).toBe('true'))
     expect(within(context).getByRole('button', { name: /^Sala 1, \d+ horári/ })).toBeTruthy()
     expect(within(context).queryByText(/Laura Pires/)).toBeNull()
-    expect(within(document.querySelector('.agenda-grid') as HTMLElement).getByText(/Laura Pires/)).toBeTruthy()
+    expect(shows(dayView(), /Laura Pires/)).toBe(true)
     expect(document.querySelector('.agenda-weekstrip')).toBeNull()
   })
 
@@ -113,7 +119,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
     // A agenda e o cadastro chegam em chamadas separadas: espera as duas antes de mexer no mês,
     // senão a segunda resposta pode redesenhar a coluna depois do clique (teste instável no CI).
-    await screen.findByText(/Laura Pires/)
+    await screen.findByLabelText(/Laura Pires/)
     await within(within(context).getByRole('group', { name: 'Filtrar por profissional' })).findByRole('button', { name: /Dra\. Paula/ })
     const today = within(context).getByRole('button', { name: /, 28 de outubro/ })
     expect(today.getAttribute('aria-pressed')).toBe('true')
@@ -133,14 +139,10 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
     fireEvent.click(within(context).getByRole('button', { name: /^Sala 1,/ }))
-    const grid = document.querySelector('.agenda-grid') as HTMLElement
-    expect(within(grid).queryByText(/Carla Mendes/)).toBeNull()
-    expect(within(grid).getByText(/Laura Pires/)).toBeTruthy()
-    // DEC-165: o bloco começa pela cliente; o serviço vem na segunda linha (com a sala).
-    expect(within(grid).queryByText(/Drenagem/)).toBeNull()
-    expect(within(grid).getByText(/Depilação a laser/)).toBeTruthy()
+    expect(shows(dayView(), /Carla Mendes/)).toBe(false)
+    expect(shows(dayView(), /Laura Pires, Depilação a laser/)).toBe(true)
     fireEvent.click(within(context).getByRole('button', { name: 'Limpar filtros' }))
-    expect(await within(grid).findByText(/Carla Mendes/)).toBeTruthy()
+    await waitFor(() => expect(shows(dayView(), /Carla Mendes, Drenagem/)).toBe(true))
   })
 
   it('«Agendar» da barra leva o dia que está a ver', async () => {
@@ -173,7 +175,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     expect(document.querySelector('.agenda-empty')).toBeNull()
     expect(screen.queryByText(/Nenhum horário marcado/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull()
-    expect(document.querySelector('.agenda-grid')).toBeTruthy()
+    expect(dayView()).toBeTruthy()
   })
 
   it('o mês marca o dia com um ponto, igual para uma ou várias, e o filtro tira o que não entra', async () => {
@@ -275,7 +277,7 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
   it('abaixo de 1280 px não há coluna de contexto', async () => {
     wideScreen = false
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    await waitFor(() => expect(document.querySelector('.agenda-grid')).toBeTruthy())
+    await waitFor(() => expect(dayView()).toBeTruthy())
     expect(screen.queryByRole('complementary', { name: 'Contexto da agenda' })).toBeNull()
   })
 })
@@ -303,6 +305,10 @@ describe('Agenda — presença no grid acima da linha agora', () => {
     )
     // Laura também aparece em «Precisa de você» (DEC-235); o teste olha para a grade.
     await screen.findAllByText(/Laura Pires/)
+    // DEC-262: «Todas» é uma linha por profissional; o bloco diz «Marcar presença» no rótulo.
+    expect(screen.getByRole('listitem', { name: /^09:00, Laura Pires, .*Marcar presença$/ })).toBeTruthy()
+    // Com uma profissional escolhida, a grade de horas dela marca a presença no próprio bloco.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver só Dra. Paula' }))
     const grid = document.querySelector('.agenda-grid') as HTMLElement
     // 9:00 e 10:00 (agora = 10:00) pedem presença; o wrap leva --attendance acima da linha.
     const wraps = grid.querySelectorAll('.agenda-block-wrap--attendance')

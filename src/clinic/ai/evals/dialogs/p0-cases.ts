@@ -571,6 +571,25 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    // DEC-254 / DEC-228 (staging 10/12/2026): despedida composta ia ao modelo e saía com
+    // «Abrir agenda». Gramática de unidades de fecho → despedida determinística, sem CTA.
+    id: 'DEC-254-03',
+    title: 'Despedida composta «era só isso, tchau» fecha sem modelo e sem Abrir agenda',
+    turnosIdeais: 2,
+    turns: [
+      { role: 'client', text: 'Quanto custa a limpeza de pele?' },
+      { role: 'client', text: 'era só isso, tchau' },
+    ],
+    expect: {
+      notPaused: true,
+      turns: [{ turn: 1, matches: [TERMINAR_FAREWELL_ANY_RE], excludes: [/Abrir agenda/i] }],
+      turnDecided: [
+        { modelCalled: false },
+        { modelCalled: false, route: 'skip:post_booking_farewell' },
+      ],
+    },
+  },
+  {
     // TRE-41 / staging Paulo: após DEC-155 resume, idle DEC-208 não fechava (~9 h).
     id: 'F-11',
     title: 'Após timeout DEC-155, idle DEC-208 fecha em 30 min',

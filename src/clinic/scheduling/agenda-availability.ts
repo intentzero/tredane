@@ -147,10 +147,15 @@ export function buildAgendaAvailability(
           endsAt: i.endsAt,
         }))
         .filter((i) => i.endsAt - i.startsAt >= STEP_MS)
+      // DEC-260: o mesmo expediente e o mesmo ocupado, só do que ainda não passou.
+      const ahead = { startsAt: Math.max(asOf, day.dayStartsAt), endsAt: day.dayEndsAt }
+      const openAhead = ahead.startsAt < ahead.endsAt ? clip(open, ahead) : []
       return {
         date: day.date,
         openMinutes: totalMinutes(open),
         busyMinutes: totalMinutes(open) - totalMinutes(subtract(open, taken)),
+        openMinutesAhead: totalMinutes(openAhead),
+        busyMinutesAhead: totalMinutes(openAhead) - totalMinutes(subtract(openAhead, taken)),
         windows: open,
         free,
         blocks: dayBlocks,

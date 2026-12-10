@@ -19,6 +19,7 @@ import { useVisiblePolling } from '../../ui/useVisiblePolling'
 import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
+import { AgendaDayTeam } from './AgendaDayTeam'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
@@ -38,6 +39,7 @@ import { AgendaWeekSummary } from './AgendaWeekSummary'
 import { itemTone, roomTone, toneClass, toneMode, type ToneMode } from './tones'
 import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
+import { useWeekStrip } from './weekStrip'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
   HOUR_HEIGHT,
@@ -241,6 +243,16 @@ export function AgendaDayWeek({
     }
   }, [api, tenantId, generation])
 
+  // DEC-260: entrar na Semana começa sempre hoje; ‹ e › andam 7 dias a partir daí.
+  const prevView = useRef(view)
+  useEffect(() => {
+    if (prevView.current === view) return
+    prevView.current = view
+    if (view === 'week' && !isCivilDateParam(focusDate)) {
+      setDate(upcomingCivilDates(data?.timezone ?? DEFAULT_TZ, Date.now(), 1)[0]!)
+    }
+  }, [view, focusDate, data?.timezone])
+
   // Deep link: query `date=` e/ou compromisso noutro dia ≠ hoje.
   useEffect(() => {
     if (isCivilDateParam(focusDate)) {
@@ -274,26 +286,32 @@ export function AgendaDayWeek({
     }
   }, [openId, focusDate, data, api, tenantId, generation, config])
 
+  const loadReq = useRef(0)
   const load = useCallback(async () => {
+    const req = ++loadReq.current
     setLoading(true)
     setError(null)
     setDetail(null)
     try {
       const res = await api.queryAgenda(
         tenantId,
-        { date, view: 'week' },
+        // DEC-260: a Semana começa no dia escolhido; o Dia mantém a faixa de segunda a domingo.
+        { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
         { generation, expectGeneration: () => generation },
       )
+      // DEC-261: ao rolar a semana, só a resposta do último dia pedido conta.
+      if (req !== loadReq.current) return
       setData(res)
     } catch (err) {
+      if (req !== loadReq.current) return
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
       setError(friendlyError(err, 'Não conseguimos carregar a agenda.'))
       setDetail(errorDetail(err))
       setData(null)
     } finally {
-      setLoading(false)
+      if (req === loadReq.current) setLoading(false)
     }
-  }, [api, tenantId, generation, date])
+  }, [api, tenantId, generation, date, view])
 
   const monthReq = useRef(0)
   const loadMonth = useCallback(async () => {
@@ -312,8 +330,15 @@ export function AgendaDayWeek({
     }
   }, [api, tenantId, generation, visibleMonth, wide])
 
+  // DEC-261: na grade da semana o primeiro dia muda a rolar; o pedido espera a rolagem parar.
+  const stripOn = view === 'week' && !narrow
   useEffect(() => {
-    void load()
+    if (!stripOn || !data) {
+      void load()
+      return
+    }
+    const t = window.setTimeout(() => void load(), 300)
+    return () => window.clearTimeout(t)
   }, [load])
 
   useEffect(() => {
@@ -341,6 +366,7 @@ export function AgendaDayWeek({
 
   const timezone = data?.timezone ?? DEFAULT_TZ
   const today = upcomingCivilDates(timezone, now, 1)[0]!
+  const strip = useWeekStrip({ api, tenantId, generation, enabled: stripOn, anchor: date, today, refreshKey: data })
   const step = view === 'week' ? 7 : 1
 
   if (loading && !data) return <ListSkeleton label="Carregando agenda…" rows={5} />
@@ -382,7 +408,9 @@ export function AgendaDayWeek({
     byDay.set(civil, list)
   }
 
-  const weekStart = data ? civilDayOf(data.rangeStartsAt, timezone) : date
+  // DEC-260/261: a Semana começa no dia escolhido (o primeiro à vista); o Dia mantém segunda a domingo.
+  // Na grade que rola o primeiro dia muda antes da resposta; no celular vale o intervalo que o servidor devolveu.
+  const weekStart = stripOn ? date : data ? civilDayOf(data.rangeStartsAt, timezone) : date
   const weekDays = Array.from({ length: 7 }, (_, i) => shiftCivil(weekStart, i))
   const subtitle =
     view === 'week'
@@ -431,6 +459,12 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
+  // DEC-262: no tablet e no desktop, com mais de uma profissional à vista, uma linha por
+  // profissional («Todas»); com uma só, a grade de horas dela. O celular não muda.
+  const shownPros = selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
+  const teamView = !narrow && tones === 'professional' && shownPros.length > 1
+  const dayTeam = view === 'day' && teamView && !readOnly
+  const soloPro = !narrow && professionals.length > 1 && shownPros.length === 1 ? shownPros[0]! : null
   // DEC-249: a próxima marcação de hoje (vista do dia, desktop), com os filtros.
   const nextToday =
     view === 'day' && date === today && !readOnly
@@ -487,16 +521,30 @@ export function AgendaDayWeek({
     navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'dia' })
   }
   // Semana: uma só faixa de horas para todos os dias (marcações e expediente).
+  // DEC-261: na grade da semana, marcações e expediente vêm da faixa que rola (blocos de 7 dias).
+  const useStrip = stripOn && strip.ready
+  const weekAvailability = useStrip ? strip.availability : data?.availability
+  const stripByDay = new Map<string, AgendaAppointmentItem[]>()
+  if (useStrip) {
+    for (const apt of strip.appointments) {
+      if (apt.status === 'cancelled' || !passesFilters(apt)) continue
+      const civil = civilDayOf(apt.startsAt, timezone)
+      stripByDay.set(civil, [...(stripByDay.get(civil) ?? []), apt])
+    }
+  }
+  const gridDays = useStrip ? strip.days : weekDays
   const weekRange = visibleHours(
     [
-      ...allAppointments,
-      ...(data?.availability ?? []).flatMap((p) =>
+      ...(useStrip ? strip.appointments.filter((a) => a.status !== 'cancelled') : allAppointments),
+      ...(weekAvailability ?? []).flatMap((p) =>
         p.days.flatMap((d) => (d.openMinutes > 0 ? d.windows.map((w, i) => ({ id: `${p.professionalId}:${d.date}:${i}`, ...w })) : [])),
       ),
     ],
     timezone,
   )
-  const weekItems = new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
+  const weekItems = useStrip
+    ? new Map(gridDays.map((d) => [d, stripByDay.get(d) ?? []] as const))
+    : new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
   // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
   const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
   const summary = (() => {
@@ -512,7 +560,7 @@ export function AgendaDayWeek({
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
   // cabeçalho do shell; no celular, uma linha (data + Dia/Semana) e a faixa
   // de dias com setas de semana.
-  const onToday = view === 'day' ? date === today : weekDays.includes(today)
+  const onToday = view === 'day' ? date === today : weekDays[0] === today
   const offToday = !onToday
   const headTitle =
     view === 'week' ? subtitle : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
@@ -561,14 +609,14 @@ export function AgendaDayWeek({
             <div className="agenda-bar-nav" role="group" aria-label="Navegação de data">
               <Button
                 className="agenda-bar-btn"
-                aria-label={view === 'week' ? 'Semana anterior' : 'Dia anterior'}
+                aria-label={view === 'week' ? '7 dias antes' : 'Dia anterior'}
                 onPress={() => setDate((d) => shiftCivil(d, -step))}
               >
                 <ChevronLeft aria-hidden size={18} strokeWidth={2} />
               </Button>
               <Button
                 className="agenda-bar-btn"
-                aria-label={view === 'week' ? 'Próxima semana' : 'Próximo dia'}
+                aria-label={view === 'week' ? '7 dias depois' : 'Próximo dia'}
                 onPress={() => setDate((d) => shiftCivil(d, step))}
               >
                 <ChevronRight aria-hidden size={18} strokeWidth={2} />
@@ -651,7 +699,7 @@ export function AgendaDayWeek({
         </div>
       )}
 
-      {narrow && view === 'day' ? (
+      {(narrow || (dayTeam && !wide)) && view === 'day' ? (
         <AgendaNeedsStrip
           timezone={timezone}
           now={now}
@@ -686,6 +734,15 @@ export function AgendaDayWeek({
             ) : null}
           </p>
         </>
+      ) : null}
+
+      {soloPro ? (
+        <p className="agenda-summary agenda-solo" role="status">
+          <span>Só {shortName(soloPro.name)}</span>
+          <button type="button" onClick={() => setSelected([])}>
+            Ver todas
+          </button>
+        </p>
       ) : null}
 
       <div
@@ -733,6 +790,22 @@ export function AgendaDayWeek({
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
             onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
             onOpenConversation={readOnly ? undefined : openConversation}
+          />
+        ) : dayTeam ? (
+          <AgendaDayTeam
+            professionals={shownPros}
+            allProfessionals={professionals}
+            items={(byDay.get(date) ?? []).filter(passesFilters)}
+            availability={data?.availability}
+            pendingPix={data?.pendingPix}
+            date={date}
+            timezone={timezone}
+            now={now}
+            isToday={date === today}
+            onOpen={(id) => openAppointment(id)}
+            onPickPro={(id) => setSelected([id])}
+            onScheduleAt={goScheduleAt}
+            highlightProfessionalId={highlightProfessionalId}
           />
         ) : view === 'day' ? (
           <DayGrid
@@ -784,18 +857,30 @@ export function AgendaDayWeek({
           <>
             <AgendaWeekSummary
               weekDays={weekDays}
-              byDay={weekItems}
-              availability={data?.availability}
-              selected={selected}
-              needs={needsAttendance.length + needsPix.length}
-            />
-            <AgendaWeekGrid
-              weekDays={weekDays}
               today={today}
               timezone={timezone}
               now={now}
               byDay={weekItems}
-              availability={data?.availability}
+              availability={weekAvailability}
+              selected={selected}
+              needs={needsAttendance.length + needsPix.length}
+            />
+            <AgendaWeekGrid
+              weekDays={gridDays}
+              today={today}
+              timezone={timezone}
+              now={now}
+              byDay={weekItems}
+              availability={weekAvailability}
+              anchor={date}
+              onAnchorChange={setDate}
+              onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
+              team={teamView}
+              onPickPro={(id) => setSelected([id])}
+              onOpenProDay={(day, id) => {
+                setSelected([id])
+                openDayView(day)
+              }}
               professionals={professionals}
               selected={selected}
               range={weekRange}
@@ -875,8 +960,8 @@ export function AgendaDayWeek({
   const freeDays =
     view === 'week'
       ? weekDays
-          .filter((d) => d >= today && isClosedDay(data?.availability, d, selected) !== true)
-          .map((d) => ({ date: d, ms: freeMsOfDay(data?.availability, d, selected) }))
+          .filter((d) => d >= today && isClosedDay(weekAvailability, d, selected) !== true)
+          .map((d) => ({ date: d, ms: freeMsOfDay(weekAvailability, d, selected) }))
           .filter((d) => d.ms > 0)
           .sort((a, b) => b.ms - a.ms)
           .slice(0, 3)
@@ -917,7 +1002,8 @@ export function AgendaDayWeek({
         next={nextToday}
         roomTone={tones === 'room' ? (id) => roomTone(rooms, id) : undefined}
         freeDays={freeDays}
-        onPickDate={view === 'week' ? openDayView : setDate}
+        onPickDate={setDate}
+        visibleDays={view === 'week' ? weekDays : undefined}
         onTogglePro={(id) => toggle(setSelected, id)}
         onToggleRoom={(id) => toggle(setSelectedRooms, id)}
         onClearFilters={() => {

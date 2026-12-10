@@ -19,12 +19,12 @@ button{font-family:inherit;cursor:pointer}
 
 <header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:12px 16px 10px;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;align-items:center;gap:4px">
-<button aria-label="Semana anterior" style="width:44px;height:44px;margin-left:-12px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<button aria-label="7 dias antes" style="width:44px;height:44px;margin-left:-12px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
 <div style="flex:1;min-width:0">
-<h1 style="margin:0;font-size:18px;font-weight:600">7 – 13 dez</h1>
-<div style="font-size:13px;color:#544364">20 horários · 49 h livres</div>
+<h1 style="margin:0;font-size:18px;font-weight:600">10 – 16 dez</h1>
+<div style="font-size:13px;color:#544364">Hoje + 6 dias</div>
 </div>
-<button aria-label="Próxima semana" style="width:44px;height:44px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button aria-label="7 dias depois" style="width:44px;height:44px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
 <div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
 <a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:38px;padding:0 12px;border-radius:6px;font-size:13px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
 <button aria-pressed="true" style="height:38px;padding:0 12px;border:0;border-radius:6px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
@@ -39,12 +39,6 @@ button{font-family:inherit;cursor:pointer}
 </header>
 
 <div style="flex:1;overflow:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px">
-
-<div style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;display:flex;flex-direction:column">
-<button style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;background:none;text-align:left;font-size:13px;color:#544364"><span style="width:52px;font-weight:600;color:#211339">seg 7</span><span style="flex:1">4 horários</span><span style="color:#1B6F45;font-weight:500">4 chegaram</span></button>
-<button style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-top:1px solid #DFD5EF;background:none;text-align:left;font-size:13px;color:#544364"><span style="width:52px;font-weight:600;color:#211339">ter 8</span><span style="flex:1">5 horários</span><span><span style="color:#1B6F45;font-weight:500">4 chegaram</span> · <span style="color:#B42318;font-weight:500">1 não veio</span></span></button>
-<div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-top:1px solid #DFD5EF;font-size:13px;color:#6A5A7A"><span style="width:52px;font-weight:600">qua 9</span><span style="flex:1">Nenhum horário</span></div>
-</div>
 
 <section aria-label="Hoje, quinta 10" style="background:#FFFFFF;border:2px solid #5C32C9;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;align-items:center;gap:10px">
@@ -79,7 +73,11 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </section>
 
-<sc-for list="{{next}}" as="d" hint-placeholder-count="2">
+<sc-for list="{{next}}" as="d" hint-placeholder-count="6">
+<sc-if value="{{d.closed}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px dashed #8E7FA8;border-radius:12px;font-size:13px;color:#6A5A7A"><span style="width:52px;font-weight:600">{{d.label}}</span><span style="flex:1">Clínica fechada</span></div>
+</sc-if>
+<sc-if value="{{d.open}}" hint-placeholder-val="{{true}}">
 <section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
 <div style="display:flex;align-items:center;gap:10px">
 <div aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:12px;background:#F0E9FF;color:#211339;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1">{{d.wd}}<strong style="font-size:16px;font-weight:600">{{d.n}}</strong></div>
@@ -100,9 +98,8 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </sc-for>
 </section>
+</sc-if>
 </sc-for>
-
-<div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px dashed #8E7FA8;border-radius:12px;font-size:13px;color:#6A5A7A"><span style="width:52px;font-weight:600">dom 13</span><span style="flex:1">Clínica fechada</span></div>
 </div>
 
 <nav aria-label="Principal" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #DFD5EF;padding:6px 0 10px">
@@ -129,15 +126,31 @@ class Component extends DCLogic {
         bar('Samuel', '#C2410C', [[870, 930], [960, 1005]], '6 h 45')
       ],
       next: [
-        { wd: 'sex', n: '11', title: '3 horários', sub: '18 h livres', cta: 'Marcar na sexta 11', bars: [
+        { open: true, wd: 'sex', n: '11', title: '3 horários', sub: '18 h livres', cta: 'Marcar na sexta 11', bars: [
           bar('Gi', '#5C32C9', [[540, 600], [840, 900]], '9 h'),
           bar('Paulo', '#2563A8', [[600, 690]], '9 h 30'),
           bar('Samuel', '#C2410C', [], 'folga', true)
         ] },
-        { wd: 'sáb', n: '12', title: '2 horários', sub: '9 h livres · clínica fecha às 13:00', cta: 'Marcar no sábado 12', bars: [
+        { open: true, wd: 'sáb', n: '12', title: '2 horários', sub: '9 h livres · clínica fecha às 13:00', cta: 'Marcar no sábado 12', bars: [
           bar('Gi', '#5C32C9', [[540, 580]], '4 h 20', false, '54.5%'),
           bar('Paulo', '#2563A8', [[600, 660]], '4 h', false, '54.5%'),
           bar('Samuel', '#C2410C', [], 'folga', true)
+        ] },
+        { closed: true, open: false, label: 'dom 13' },
+        { open: true, wd: 'seg', n: '14', title: '2 horários', sub: '22 h livres', cta: 'Marcar na segunda 14', bars: [
+          bar('Gi', '#5C32C9', [[600, 660]], '9 h'),
+          bar('Paulo', '#2563A8', [[840, 900]], '9 h'),
+          bar('Samuel', '#C2410C', [], '10 h')
+        ] },
+        { open: true, wd: 'ter', n: '15', title: '2 horários', sub: '22 h livres', cta: 'Marcar na terça 15', bars: [
+          bar('Gi', '#5C32C9', [[720, 780]], '9 h'),
+          bar('Paulo', '#2563A8', [], '10 h'),
+          bar('Samuel', '#C2410C', [[540, 600]], '9 h')
+        ] },
+        { open: true, wd: 'qua', n: '16', title: '2 horários', sub: '22 h livres', cta: 'Marcar na quarta 16', bars: [
+          bar('Gi', '#5C32C9', [], '10 h'),
+          bar('Paulo', '#2563A8', [[660, 720]], '9 h'),
+          bar('Samuel', '#C2410C', [[900, 960]], '9 h')
         ] }
       ]
     };

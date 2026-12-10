@@ -107,12 +107,16 @@ const dayRoute = expect.objectContaining({
   date: '2026-10-28',
 })
 
+
+/** DEC-262: com várias profissionais o Dia é uma linha por profissional (`.agenda-dteam`). */
+const dayView = () => document.querySelector('.agenda-grid, .agenda-dteam') as HTMLElement
+
 describe('Agenda — compromisso em painel por cima no desktop (DEC-069)', () => {
   it('com um compromisso na rota, abre o painel ao lado da grade', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
     const panel = await screen.findByRole('complementary', { name: 'Compromisso' })
     expect(await within(panel).findByText('Depilação a laser')).toBeTruthy()
-    expect(document.querySelector('.agenda-grid')).toBeTruthy()
+    expect(dayView()).toBeTruthy()
     expect(panel.getAttribute('tabindex')).toBe('-1')
   })
 
@@ -130,10 +134,10 @@ describe('Agenda — compromisso em painel por cima no desktop (DEC-069)', () =>
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
     await screen.findByRole('complementary', { name: 'Contexto da agenda' })
     await screen.findByRole('complementary', { name: 'Compromisso' })
-    const grid = document.querySelector('.agenda-grid') as HTMLElement
-    fireEvent.click(within(grid).getByText(/Laura Pires/))
+    const grid = dayView()
+    fireEvent.click(within(grid).getByLabelText(/Laura Pires/))
     expect(navigatePanel).toHaveBeenLastCalledWith(dayRoute)
-    fireEvent.click(within(grid).getByText(/Carla Mendes/))
+    fireEvent.click(within(grid).getByLabelText(/Carla Mendes/))
     expect(navigatePanel).toHaveBeenLastCalledWith(
       expect.objectContaining({ section: 'compromisso', appointmentId: 'a2' }),
     )
@@ -142,7 +146,7 @@ describe('Agenda — compromisso em painel por cima no desktop (DEC-069)', () =>
   it('abaixo de 1280 px não há painel por cima', async () => {
     wideScreen = false
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" openId="a1" />)
-    await waitFor(() => expect(document.querySelector('.agenda-grid')).toBeTruthy())
+    await waitFor(() => expect(dayView()).toBeTruthy())
     expect(screen.queryByRole('complementary', { name: 'Compromisso' })).toBeNull()
   })
 })
