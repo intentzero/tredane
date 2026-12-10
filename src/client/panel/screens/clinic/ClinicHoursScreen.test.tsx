@@ -190,13 +190,13 @@ describe('Horário da clínica', () => {
     fireEvent.click(await screen.findByRole('option', { name: /Ana/ }))
     // «Clínica inteira» vem marcada; escolher uma pessoa a desmarca.
     expect(screen.getByText('1 selecionada')).toBeTruthy()
-    fireEvent.click(screen.getByRole('option', { name: /Bia/ }))
+    fireEvent.click((await screen.findByRole('option', { name: /Bia/ })))
     expect(screen.getByText('2 selecionadas')).toBeTruthy()
     // Marcar «Clínica inteira» de novo desmarca as pessoas.
-    fireEvent.click(screen.getByRole('option', { name: /Clínica inteira/ }))
+    fireEvent.click((await screen.findByRole('option', { name: /Clínica inteira/ })))
     expect(screen.getByText('1 selecionada')).toBeTruthy()
-    fireEvent.click(screen.getByRole('option', { name: /Ana/ }))
-    fireEvent.click(screen.getByRole('option', { name: /Bia/ }))
+    fireEvent.click((await screen.findByRole('option', { name: /Ana/ })))
+    fireEvent.click((await screen.findByRole('option', { name: /Bia/ })))
     expect(screen.getByText('2 selecionadas')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }))
     const [from, to] = Array.from(await screen.findAllByLabelText(/^(De|Até)$/)) as HTMLInputElement[]
@@ -236,7 +236,7 @@ describe('Ficha da profissional — rascunho (DEC-105)', () => {
     expect(a.upsertService).not.toHaveBeenCalled()
   })
 
-  it('«Horário próprio» só muda o rascunho e copia o da clínica no editor', () => {
+  it('«Horário próprio» só muda o rascunho e copia o da clínica no editor', async () => {
     const a = api()
     const s = snap()
     const onHoursMode = vi.fn()
@@ -257,7 +257,7 @@ describe('Ficha da profissional — rascunho (DEC-105)', () => {
         onOwnDraft={onOwnDraft}
       />,
     )
-    fireEvent.click(screen.getByRole('tab', { name: 'Horário' }))
+    fireEvent.click((await screen.findByRole('tab', { name: 'Horário' })))
     fireEvent.click(screen.getByRole('radio', { name: 'Horário próprio' }))
     expect(onHoursMode).toHaveBeenCalledWith('own')
     expect(onOwnDraft).toHaveBeenCalled()
@@ -265,7 +265,7 @@ describe('Ficha da profissional — rascunho (DEC-105)', () => {
     expect(a.setWeeklyWindows).not.toHaveBeenCalled()
   })
 
-  it('com horário próprio no rascunho, o editor mostra as janelas passadas', () => {
+  it('com horário próprio no rascunho, o editor mostra as janelas passadas', async () => {
     const s = snap()
     const own = toWeekDraft([...[1, 2, 3, 4, 5].map((d) => win('p1', d, 480, 1080))])
     render(
@@ -284,7 +284,7 @@ describe('Ficha da profissional — rascunho (DEC-105)', () => {
         onOwnDraft={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('tab', { name: 'Horário' }))
+    fireEvent.click((await screen.findByRole('tab', { name: 'Horário' })))
     expect(screen.getAllByText('Fechado')).toHaveLength(2)
     expect(screen.getAllByText('08:00 – 18:00')).toHaveLength(5)
     expect(windowsOf(s, 'p1')).toHaveLength(0)

@@ -25,6 +25,22 @@ export default tseslint.config(
     },
   },
   {
+    // As abas, opções e itens de menu do React Aria montam-se numa passagem depois do resto:
+    // ler com getBy* logo a seguir a outro find* falha às vezes. Nos testes, use findBy*.
+    files: ['src/**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(get|getAll)ByRole$/][arguments.0.value=/^(tab|option|menuitem|menuitemradio|menuitemcheckbox)$/]",
+          message:
+            'Abas, opções e itens de menu do React Aria aparecem numa passagem seguinte: use await findByRole / findAllByRole.',
+        },
+      ],
+    },
+  },
+  {
     files: ['docs/design/tools/*.mjs', 'site/*.mjs', 'help/*.mjs', 'help/scripts/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },

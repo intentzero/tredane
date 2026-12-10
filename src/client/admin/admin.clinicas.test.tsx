@@ -718,7 +718,7 @@ describe('Platform Admin — clínicas (#829)', () => {
       await user.click(within(rowOf(table, 'Owner 0')).getByRole('button', { name: 'Substituir' }))
       const dialog = await screen.findByRole('alertdialog')
       const select = within(dialog).getByLabelText(/Substituir por/)
-      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect((await within(select).findAllByRole('option')).map((o) => o.textContent)).toEqual([
         'Escolher…',
         'Attendant 2',
         'Attendant 3',

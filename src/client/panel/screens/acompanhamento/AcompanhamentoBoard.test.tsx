@@ -94,7 +94,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ver em Clientes' })).toBeTruthy()
 
-    await user.click(screen.getByRole('tab', { name: /Perdido/ }))
+    await user.click((await screen.findByRole('tab', { name: /Perdido/ })))
     expect(await screen.findByText('Ninguém nos últimos 30 dias')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Ver em Clientes' })).toBeNull()
   })
@@ -141,7 +141,7 @@ describe('AcompanhamentoBoard — visual DEC-251', () => {
     expect(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Tatiane Prado')).toBeTruthy()
     // DEC-259: a faixa do topo dá o total em andamento; a contagem por etapa fica nas abas.
     expect(screen.getByRole('region', { name: 'Contatos por etapa' }).textContent).toMatch(/^\d+ em andamento$/)
-    expect(screen.getByRole('tab', { name: /Em atendimento\s*3/ })).toBeTruthy()
+    expect((await screen.findByRole('tab', { name: /Em atendimento\s*3/ }))).toBeTruthy()
   })
 
   it('Concluído agrupa por dia, mostra «Volta» e envia a agenda a quem não voltou', async () => {

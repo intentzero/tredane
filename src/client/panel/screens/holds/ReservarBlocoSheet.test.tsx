@@ -168,7 +168,7 @@ describe('ReservarBlocoSheet', () => {
     expect(screen.getByText(/Depilação tem opções com duração própria: marque um horário no Agendar/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Serviço' }))
     const sheet = await screen.findByRole('dialog', { name: 'Serviço' })
-    expect(within(sheet).getByRole('option', { name: 'Procedimento 1' })).toBeTruthy()
+    expect((await within(sheet).findByRole('option', { name: 'Procedimento 1' }))).toBeTruthy()
     expect(within(sheet).queryByRole('option', { name: 'Depilação' })).toBeNull()
   })
 

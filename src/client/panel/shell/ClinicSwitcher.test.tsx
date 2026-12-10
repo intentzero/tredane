@@ -53,7 +53,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     )
     await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
     const menu = await screen.findByRole('menu')
-    const items = within(menu).getAllByRole('menuitemradio')
+    const items = (await within(menu).findAllByRole('menuitemradio'))
     expect(items.map((i) => i.textContent)).toEqual([
       expect.stringContaining('Responsável'),
       expect.stringContaining('Atendente'),

@@ -392,7 +392,7 @@ describe('Platform Admin — suporte (#831)', () => {
       const dialog = await screen.findByRole('dialog')
       const clinic = within(dialog).getByLabelText('Clínica')
       // Só clínicas ativas e com owner ativa: sem a suspensa nem a sem owner.
-      expect(within(clinic).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect((await within(clinic).findAllByRole('option')).map((o) => o.textContent)).toEqual([
         'Escolher…',
         'Clínica Aurora',
         'Espaço Lume',
@@ -405,7 +405,7 @@ describe('Platform Admin — suporte (#831)', () => {
       await user.selectOptions(clinic, 'aurora')
       const subject = await within(dialog).findByLabelText(/Em nome de/)
       await waitFor(() => expect((subject as unknown as { disabled: boolean }).disabled).toBe(false))
-      expect(within(subject).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect((await within(subject).findAllByRole('option')).map((o) => o.textContent)).toEqual([
         'Escolher…',
         'Ana Souza · owner',
         'helena@example.test · attendant',

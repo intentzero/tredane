@@ -54,7 +54,7 @@ describe('presença por marcar', () => {
     expect(onSet).toHaveBeenCalledWith('a', null)
   })
 
-  it('grade (desktop): botões com texto dentro do bloco; marcada vira selo e «Desfazer» fica num menu', () => {
+  it('grade (desktop): botões com texto dentro do bloco; marcada vira selo e «Desfazer» fica num menu', async () => {
     const onSet = vi.fn()
     const { rerender } = render(<AttendanceBar item={apt('a', 0)} now={BASE + H} onSet={onSet} variant="grid" />)
     expect(screen.getByText('Presença:')).toBeTruthy()
@@ -66,7 +66,7 @@ describe('presença por marcar', () => {
     const chip = screen.getByRole('button', { name: /Chegou/ })
     expect(chip.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(chip)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Desfazer' }))
+    fireEvent.click((await screen.findByRole('menuitem', { name: 'Desfazer' })))
     expect(onSet).toHaveBeenLastCalledWith('a', null)
     expect(screen.queryByRole('menu')).toBeNull()
     fireEvent.click(chip)
