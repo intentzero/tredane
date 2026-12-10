@@ -38,6 +38,8 @@ export type PresenceSkipReason =
   | 'no_conversation'
   /** Contato bloqueado. */
   | 'blocked'
+  /** DEC-114: a cliente pediu para parar as automações nesta conversa. */
+  | 'stop_requested'
   /** A hora de envio passou sem o envio ter corrido a tempo. */
   | 'late'
   /** Fora da janela de 24 h e sem modelo aprovado. */

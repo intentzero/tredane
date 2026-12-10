@@ -10,6 +10,7 @@ import {
   CLIENT_FEEDBACK_COMMENT_TTL_MS,
   CLIENT_FEEDBACK_INTERVAL_MS,
   answerClientFeedback,
+  isStopRequested,
   markStopRequested,
   offerClientFeedback,
   readClientFeedbackOverviewOp,
@@ -64,7 +65,9 @@ describe('quando a pergunta aparece', () => {
   it('não aparece a quem pediu para parar as automações (DEC-114), mesmo depois de a IA voltar', () => {
     const t = boot()
     const a = t.contact(1)
+    expect(isStopRequested(t.db, TENANT, a.conversationId)).toBe(false)
     markStopRequested(t.db, TENANT, a.conversationId, t.clock)
+    expect(isStopRequested(t.db, TENANT, a.conversationId)).toBe(true)
     // A DEC-225 limpa a pausa da IA; o pedido para parar fica.
     t.db.run(`UPDATE conversations SET ai_reply_paused_at = NULL, ai_reply_pause_reason = NULL WHERE id = ?`, a.conversationId)
     expect(t.offer(a)).toEqual({ ask: false, reason: 'stop_requested' })

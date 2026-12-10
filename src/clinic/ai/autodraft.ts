@@ -13,7 +13,7 @@
  *   Injeção e assunto fora do agendamento pausam a IA (DEC-083). Modelo falhou / saída
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
-import { markStopRequested } from '../feedback/client-feedback'
+import { isStopRequested, markStopRequested } from '../feedback/client-feedback'
 import { conversationHasUpcomingVisit } from './upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
@@ -907,6 +907,11 @@ export async function runDueAutoDrafts(
     const aiPause = readAiReplyPause(db, tenantId, job.conversationId)
     if (aiPause) {
       const pauseReason = aiPause.reason as AiReplyPauseReason
+      // DEC-114: pedido para parar — sem ack, sem automação paralela, sem retoma.
+      if (isStopRequested(db, tenantId, job.conversationId)) {
+        skip('ai_reply_paused')
+        continue
+      }
       const teamOpen = isHumanTeamOfferAllowed(db, tenantId, clock)
       const parallelAutomation =
         teamOpen &&

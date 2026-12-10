@@ -375,3 +375,13 @@ export function markStopRequested(db: ClinicDb, tenantId: string, conversationId
     conversationId,
   )
 }
+
+/** DEC-114 / DEC-263: conversa com pedido para parar — nenhum envio automático nem retoma da IA. Todo caminho automático novo consulta isto. */
+export function isStopRequested(db: ClinicDb, tenantId: string, conversationId: string): boolean {
+  const row = db.get<{ at: number | null }>(
+    `SELECT stop_requested_at AS at FROM conversations WHERE tenant_id = ? AND id = ?`,
+    tenantId,
+    conversationId,
+  )
+  return row?.at != null
+}

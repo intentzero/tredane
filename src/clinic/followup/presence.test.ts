@@ -310,6 +310,28 @@ describe('confirmação de presença (DEC-234)', () => {
     }
   })
 
+  it('DEC-114: conversa com stop_requested_at não agenda nem envia pergunta de presença', () => {
+    const t = boot(sp(1, 10))
+    try {
+      updatePresenceSettingsOp(t.db, t.owner, { enabled: true }, t.clock)
+      t.db.run(
+        `UPDATE conversations SET stop_requested_at = ? WHERE tenant_id = ? AND id = ?`,
+        t.clock.nowMs(),
+        TENANT,
+        t.conversationId,
+      )
+      t.book('apt_stop', sp(11, 14))
+      expect(syncPresencePlans(t.db, TENANT, t.clock)).toEqual(['apt_stop'])
+      expect(t.state('apt_stop')).toEqual({ s: 'skipped', r: 'stop_requested' })
+      t.clock.set(sp(9, 14))
+      const swept = sweepPresence(t.db, TENANT, t.clock, { clinicName: 'Clínica Aurora' })
+      expect(swept.outbox).toEqual([])
+      expect(t.lastOutbound()).toBeNull()
+    } finally {
+      t.close()
+    }
+  })
+
   it('remarcar refaz o plano e apaga a resposta anterior', () => {
     const t = boot(sp(1, 10))
     try {

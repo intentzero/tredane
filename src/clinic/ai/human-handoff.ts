@@ -36,6 +36,7 @@ import {
 } from './opening-source'
 import { dayTextPt } from './slot-offer'
 import type { ClinicDb } from '../store'
+import { isStopRequested } from '../feedback/client-feedback'
 import {
   openAgendaReplyButton,
   OPEN_AGENDA_REPLY_BUTTON_ID,
@@ -677,6 +678,8 @@ export function parallelHandoffAllowsAutomation(
   reason: AiReplyPauseReason,
 ): boolean {
   if (!PARALLEL_HANDOFF_AUTOMATION_REASONS.has(reason)) return false
+  // DEC-114: pedido para parar — sem automação paralela.
+  if (isStopRequested(db, tenantId, conversationId)) return false
   if (!isHumanTeamOfferAllowed(db, tenantId, clock)) return false
   if (reason === 'customer_requested') return true
   return (
@@ -842,6 +845,18 @@ export function sweepDueHandoffTimeouts(
   const results: Array<{ conversationId: string; outbox: OutboxRow[] }> = []
   for (const row of due) {
     const conversationId = row.id
+    // DEC-114: pedido para parar — limpa o timeout sem retomar a IA nem escrever à cliente.
+    if (isStopRequested(db, tenantId, conversationId)) {
+      db.run(
+        `UPDATE conversations SET ai_handoff_timeout_at = NULL, updated_at = ?
+         WHERE tenant_id = ? AND id = ?`,
+        now,
+        tenantId,
+        conversationId,
+      )
+      results.push({ conversationId, outbox: [] })
+      continue
+    }
     const outbox = resumeAiReply(db, tenantId, conversationId, clock, {
       source: 'timeout_resume',
     })
