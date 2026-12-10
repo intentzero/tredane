@@ -1,10 +1,10 @@
 import type { ClientWebAppointment } from './api'
 import { formatPrice } from './booking-model'
-import { buildAppointmentIcs, downloadAppointmentIcs } from './calendar'
+import { addAppointmentToCalendar } from './calendar'
 import { DirectionsLink } from './DirectionsLink'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 
-/** «Pôr no calendário» (DEC-232): descarrega o evento da marcação. */
+/** «Pôr no calendário» (DEC-232, DEC-257): `.ics` ou Google Agenda, conforme o aparelho. */
 export function CalendarButton({
   appointment,
   clinicName,
@@ -19,7 +19,7 @@ export function CalendarButton({
       type="button"
       className="cw-btn cw-btn-secondary"
       aria-label={`Pôr no calendário: ${appointment.serviceName}`}
-      onClick={() => downloadAppointmentIcs(buildAppointmentIcs(appointment, clinicName, locationUrl))}
+      onClick={() => addAppointmentToCalendar(appointment, clinicName, locationUrl)}
     >
       Pôr no calendário
     </button>
