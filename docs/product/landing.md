@@ -278,9 +278,10 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Verificado em local (10/12/2026):** `astro check` sem erros, build, e a página vista no navegador a 375 e a 1440 px: sem rolagem horizontal, sem erros no console, cena a tocar. No celular (375 × 812) o botão termina a 402 px e a cena começa a 428 px, ou seja, os dois estados e o início da conversa aparecem na primeira tela.
 
+**Imagem de partilha (Paulo, 10/12/2026, «gera de novo a imagem de partilha com o título novo»):** `site/public/og-image.png` gerada de novo a partir de `site/capturas/og-image.html`, só esse PNG (as capturas do aplicativo não mudaram). Título «O agente que atende o WhatsApp da sua clínica.», em lima «Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.» e a mesma linha «Para clínicas de estética e de saúde. Em piloto.»; `og:image` passa a `?v=20261210` e o texto alternativo diz «o agente que atende o WhatsApp». As redes guardam a imagem anterior em cache até voltarem a ler a página.
+
 **Em aberto:**
 - Paulo: ver a redação nova no site (título, aviso «Já está na agenda. Ninguém parou para responder.» e rótulo do seletor).
-- A imagem de partilha (`site/public/og-image.png`, de `site/capturas/og-image.html`) ainda mostra o título anterior, que agora é a linha de apoio; gerar de novo ou manter é decisão do Paulo.
 - axe, Lighthouse e leitor de tela não foram repetidos nesta revisão; o canvas do mock não foi exportado para `docs/design/landing`.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
