@@ -3,7 +3,7 @@
  * Frases do funil via catálogo M4 (#448): sayAct + fallback literal.
  * Termos proibidos no texto WhatsApp; frases fixas partilhadas.
  */
-import { sayAct } from './dialogue-acts'
+import { sayAct, serviceNameInProse } from './dialogue-acts'
 
 /** Termos internos que nunca saem à cliente (INV-05 / DEC-090). */
 export const FORBIDDEN_CLIENT_TERM_PATTERNS: ReadonlyArray<{ id: string; re: RegExp }> = [
@@ -102,7 +102,7 @@ export function teamConfirmsSoonReply(
   time: string,
   conversationId = '',
 ): string {
-  const fallback = `Não consegui fechar ${serviceName} às ${time} agora. A equipe confirma em seguida.`
+  const fallback = `Não consegui fechar ${serviceNameInProse(serviceName)} às ${time} agora. A equipe confirma em seguida.`
   return sayAct(
     'nao_consegui_fechar',
     conversationId,
