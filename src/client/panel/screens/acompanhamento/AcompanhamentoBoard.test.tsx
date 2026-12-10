@@ -139,8 +139,9 @@ describe('AcompanhamentoBoard — visual DEC-251', () => {
     expect(within(needs).getByRole('button', { name: 'Abrir conversa de Juliana Costa' }).textContent).toBe('Abrir conversa')
     expect(within(screen.getByRole('region', { name: 'Com a assistente' })).getByText('Mariana Souza')).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Tatiane Prado')).toBeTruthy()
-    // A faixa do topo resume as etapas.
-    expect(screen.getByRole('region', { name: 'Contatos por etapa' }).textContent).toContain('Em atendimento 3')
+    // DEC-259: a faixa do topo dá o total em andamento; a contagem por etapa fica nas abas.
+    expect(screen.getByRole('region', { name: 'Contatos por etapa' }).textContent).toMatch(/^\d+ em andamento$/)
+    expect(screen.getByRole('tab', { name: /Em atendimento\s*3/ })).toBeTruthy()
   })
 
   it('Concluído agrupa por dia, mostra «Volta» e envia a agenda a quem não voltou', async () => {

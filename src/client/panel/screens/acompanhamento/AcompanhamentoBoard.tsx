@@ -396,27 +396,28 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     <div className="acomp-root">
       <header className="panel-header-root acomp-header">
         {segmentTotal > 0 ? (
+          // DEC-259: total em número grande e uma barra só em tons neutros; a etapa escolhida fica escura.
           <section className="acomp-strip" aria-label="Contatos por etapa">
-            <div className="acomp-strip-head">
-              <span className="acomp-strip-label">Agora no quadro</span>
-              <span className="acomp-strip-total">{totalOpen} em andamento</span>
-            </div>
+            <p className="acomp-strip-head">
+              <span className="acomp-strip-total">{totalOpen}</span>{' '}
+              <span className="acomp-strip-label">em andamento</span>
+            </p>
             <div className="acomp-strip-bar" aria-hidden>
               {segments
                 .filter((s) => s.count > 0)
                 .map((s) => (
-                  <span key={s.stage} className="acomp-strip-seg" data-stage={s.stage} style={{ flexGrow: s.count }} />
+                  <span
+                    key={s.stage}
+                    className="acomp-strip-seg"
+                    data-current={s.stage === stage ? 'true' : undefined}
+                    style={{ flexGrow: s.count }}
+                  />
                 ))}
             </div>
-            <p className="acomp-strip-legend">
-              {segments.map((s) => `${STAGE_TAB_LABELS[s.stage]} ${s.count}`).join(' · ')}
-            </p>
           </section>
         ) : null}
         <span className="panel-subtitle">
-          {windowLabel
-            ? `${stageTotal} · ${windowLabel.toLowerCase()}`
-            : `${stageTotal} nesta etapa · ${totalOpen} em andamento`}
+          {windowLabel ? `${stageTotal} · ${windowLabel.toLowerCase()}` : `${stageTotal} nesta etapa`}
         </span>
         <Tabs
           selectedKey={stage}
@@ -430,8 +431,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
             aria-label="Etapas"
           >
             {STAGE_ORDER.map((id) => (
-              <Tab key={id} id={id} className="panel-chip" data-stage={id}>
-                <span className="acomp-col-dot" data-stage={id} aria-hidden />
+              <Tab key={id} id={id} className="panel-chip">
                 {STAGE_TAB_LABELS[id]}
                 <span className="panel-chip-count">{countMap.get(id) ?? 0}</span>
               </Tab>
@@ -446,7 +446,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
         </p>
       ) : null}
 
-      <div className="panel-scroll-sm acomp-list" role="tabpanel" data-stage={stage}>
+      <div className="panel-scroll-sm acomp-list" role="tabpanel">
         {list.length === 0 ? (
           <EmptyState
             title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}

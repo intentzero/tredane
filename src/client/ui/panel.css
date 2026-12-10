@@ -14715,41 +14715,13 @@ button.panel-auth-inline-link {
 /* Abaixo de 1280 px o cabeçalho da sub-tela já diz «O que a IA reconhece». */
 
 /* ——— DEC-184 (Paulo, 14/11/2026): Acompanhamento com elevação, avatar e chips ——— */
-/* Cor por etapa (tokens stage-*): cada etapa tem tinta, tom da etiqueta e fundo da coluna. */
-[data-stage='novo_contato'] {
-  --stage-ink: var(--color-stage-novo-ink);
-  --stage-tint: var(--color-stage-novo-tint);
-  --stage-wash: var(--color-stage-novo-wash);
-}
-
-[data-stage='em_atendimento'] {
-  --stage-ink: var(--color-stage-atendimento-ink);
-  --stage-tint: var(--color-stage-atendimento-tint);
-  --stage-wash: var(--color-stage-atendimento-wash);
-}
-
-[data-stage='horario_proposto'] {
-  --stage-ink: var(--color-stage-proposto-ink);
-  --stage-tint: var(--color-stage-proposto-tint);
-  --stage-wash: var(--color-stage-proposto-wash);
-}
-
-[data-stage='agendado'] {
-  --stage-ink: var(--color-stage-agendado-ink);
-  --stage-tint: var(--color-stage-agendado-tint);
-  --stage-wash: var(--color-stage-agendado-wash);
-}
-
-[data-stage='concluido'] {
-  --stage-ink: var(--color-stage-concluido-ink);
+/* DEC-259 (Paulo, 09/12/2026): o Acompanhamento deixa de ter cor por etapa (revê a DEC-215).
+ * Todas as etapas usam a mesma tinta e o mesmo fundo neutros; a etapa diz-se pelo nome, a posição e o número.
+ * A única cor é a da atenção (âmbar), para o que precisa da equipe. */
+[data-stage] {
+  --stage-ink: var(--color-text-primary);
   --stage-tint: var(--color-stage-concluido-tint);
   --stage-wash: var(--color-stage-concluido-wash);
-}
-
-[data-stage='perdido'] {
-  --stage-ink: var(--color-stage-perdido-ink);
-  --stage-tint: var(--color-stage-perdido-tint);
-  --stage-wash: var(--color-stage-perdido-wash);
 }
 
 .acomp-col-dot {
@@ -14776,36 +14748,15 @@ button.panel-auth-inline-link {
   color: var(--stage-tint, var(--color-text-primary));
 }
 
-/* Celular: cada aba leva a cor da etapa; a selecionada enche com o tom e a tinta da etapa. */
+/* Celular: abas neutras; a selecionada enche com a tinta do texto (DEC-259). */
 .acomp-tabs .panel-chip {
-  background: var(--stage-wash, var(--color-surface-card));
+  background: var(--color-surface-card);
   border-color: var(--color-line-border);
 }
 
 .acomp-tabs .panel-chip .panel-chip-count {
-  background: var(--stage-tint, var(--color-surface-sunken));
-  color: var(--stage-ink, var(--color-text-secondary));
-}
-
-.acomp-tabs .panel-chip[aria-selected='true'],
-.acomp-tabs .panel-chip[data-selected],
-.acomp-tabs .panel-chip[data-selected='true'] {
-  background: var(--stage-tint);
-  border-color: var(--stage-ink);
-  box-shadow: inset 0 0 0 1px var(--stage-ink);
-  color: var(--stage-ink);
-  font-weight: var(--font-weight-semibold);
-}
-
-.acomp-tabs .panel-chip[aria-selected='true'] .panel-chip-count,
-.acomp-tabs .panel-chip[data-selected] .panel-chip-count,
-.acomp-tabs .panel-chip[data-selected='true'] .panel-chip-count {
-  background: var(--stage-ink);
-  color: var(--stage-tint);
-}
-
-.acomp-list[data-stage] {
-  background: var(--stage-wash);
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-secondary);
 }
 
 [data-stage] .acomp-card-when {
@@ -17581,88 +17532,69 @@ button.panel-auth-inline-link {
   }
 }
 
-/* ——— DEC-251: Acompanhar mais vivo (celular) ——— */
+/* ——— DEC-251 / DEC-259: Acompanhar no celular, total grande e barra neutra ——— */
 .acomp-strip {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-xl);
-  background: var(--color-nav-base);
-  color: var(--color-nav-icon);
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-2);
+  color: var(--color-text-primary);
 }
 
 .acomp-strip-head {
+  margin: 0;
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.acomp-strip-label {
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  letter-spacing: var(--letter-spacing-label);
-  text-transform: uppercase;
+.acomp-strip-total {
+  font-size: var(--font-size-hero);
+  line-height: var(--line-height-hero);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--letter-spacing-display);
+  font-variant-numeric: tabular-nums;
 }
 
-.acomp-strip-total {
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-accent-fill);
+.acomp-strip-label {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
 }
 
 .acomp-strip-bar {
   display: flex;
   gap: 3px;
-  height: 10px;
+  height: 6px;
 }
 
 .acomp-strip-seg {
   flex-basis: 0;
   min-width: 6px;
-  background: color-mix(in srgb, var(--stage-ink) 50%, #ffffff);
-}
-
-.acomp-strip-seg:first-child {
-  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
-}
-
-.acomp-strip-seg:last-child {
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-}
-
-.acomp-strip-seg:only-child {
   border-radius: var(--radius-pill);
+  background: var(--color-stage-concluido-tint);
 }
 
-.acomp-strip-legend {
-  margin: 0;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
+.acomp-strip-seg[data-current='true'] {
+  background: var(--color-text-primary);
 }
 
-/* A aba escolhida enche com a tinta da etapa. */
+/* A aba escolhida enche com a tinta do texto. */
 .acomp-tabs .panel-chip[aria-selected='true'],
 .acomp-tabs .panel-chip[data-selected],
 .acomp-tabs .panel-chip[data-selected='true'] {
-  background: var(--stage-ink);
-  border-color: var(--stage-ink);
-  box-shadow: var(--elevation-e2);
-  color: var(--stage-wash);
-}
-
-.acomp-tabs .panel-chip[aria-selected='true'] .acomp-col-dot,
-.acomp-tabs .panel-chip[data-selected] .acomp-col-dot {
-  background: var(--stage-wash);
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  box-shadow: none;
+  color: var(--color-surface-card);
+  font-weight: var(--font-weight-semibold);
 }
 
 .acomp-tabs .panel-chip[aria-selected='true'] .panel-chip-count,
 .acomp-tabs .panel-chip[data-selected] .panel-chip-count,
 .acomp-tabs .panel-chip[data-selected='true'] .panel-chip-count {
-  background: color-mix(in srgb, var(--stage-wash) 22%, transparent);
-  color: var(--stage-wash);
+  background: color-mix(in srgb, var(--color-surface-card) 20%, transparent);
+  color: var(--color-surface-card);
 }
 
 .acomp-m-group {
@@ -18245,4 +18177,117 @@ button.panel-auth-inline-link {
   width: var(--size-border-width);
   background: var(--color-line-divider);
   pointer-events: none;
+}
+
+/* ——— DEC-259 (Paulo, 09/12/2026): Acompanhamento sóbrio ———
+ * Uma cor só, a da atenção, para quem precisa da equipe. Avatares, etiquetas, datas e colunas
+ * ficam em tons neutros; a etapa diz-se pelo nome, pela posição e pelo número. */
+.acomp-root .inbox-avatar,
+.acomp-wide .inbox-avatar {
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-secondary);
+}
+
+.acomp-root .acomp-list {
+  background: transparent;
+}
+
+.acomp-m-group-title {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.acomp-m-group-title .acomp-m-group-dot,
+.acomp-m-group-title[data-group='assistant'] .acomp-m-group-dot {
+  display: none;
+}
+
+.acomp-m-group-title[data-group='assistant'] {
+  color: var(--color-text-muted);
+}
+
+.acomp-m-group-title[data-group='needs_you'] .acomp-m-group-dot {
+  display: inline-block;
+}
+
+.acomp-m-card,
+.acomp-m-row {
+  border: var(--size-border-width) solid var(--color-line-border);
+  box-shadow: none;
+}
+
+.acomp-m-card--urgent {
+  outline: none;
+  box-shadow: var(--elevation-e1);
+}
+
+/* O motivo do cartão urgente lê-se como frase num fundo âmbar leve, não como pílulas. */
+.acomp-m-card--urgent .acomp-m-flags {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.acomp-m-card--urgent .acomp-chip-needs-person,
+.acomp-m-card--urgent .acomp-chip-pix {
+  padding: 0;
+  background: transparent;
+}
+
+.acomp-chip-ai {
+  padding: 0 var(--space-1);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.acomp-card-when,
+[data-stage] .acomp-card-when {
+  padding: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-back {
+  border: var(--size-border-width) solid var(--color-line-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-icon-btn {
+  border-color: transparent;
+  color: var(--color-text-secondary);
+}
+
+/* Desktop: colunas em fundo neutro com um traço no topo; a contagem é o número grande. */
+.acomp-wide .acomp-col {
+  background: var(--color-stage-concluido-wash);
+}
+
+.acomp-wide .acomp-col-head {
+  background: transparent;
+  color: var(--color-text-primary);
+  border-top: 3px solid var(--color-line-border);
+}
+
+.acomp-wide .acomp-col[data-stage='concluido'] .acomp-col-head,
+.acomp-wide .acomp-col[data-stage='perdido'] .acomp-col-head {
+  color: var(--color-text-secondary);
+}
+
+.acomp-wide .acomp-col .acomp-col-count {
+  color: inherit;
+  font-weight: var(--font-weight-regular);
+}
+
+
+.acomp-apt-count {
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-primary);
 }
