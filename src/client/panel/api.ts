@@ -1208,6 +1208,8 @@ export function createPanelApi(getToken: TokenGetter) {
       query: {
         date: string
         view: 'day' | 'week' | 'month'
+        /** DEC-260: `date` = sete dias a contar de `date`; sem isto, segunda a domingo. */
+        weekStart?: 'monday' | 'date'
         professionalId?: string
         roomResourceId?: string
         includeCancelled?: boolean
@@ -1217,6 +1219,7 @@ export function createPanelApi(getToken: TokenGetter) {
       const params = new URLSearchParams()
       params.set('date', query.date)
       params.set('view', query.view)
+      if (query.weekStart === 'date') params.set('weekStart', 'date')
       if (query.professionalId) params.set('professionalId', query.professionalId)
       if (query.roomResourceId) params.set('roomResourceId', query.roomResourceId)
       if (query.includeCancelled) params.set('includeCancelled', '1')
@@ -3596,6 +3599,10 @@ export type AgendaDayAvailability = {
   openMinutes: number
   /** Minutos do expediente tomados por compromissos ou bloqueios. */
   busyMinutes: number
+  /** DEC-260: expediente que ainda não passou (minutos); opcional para respostas antigas. */
+  openMinutesAhead?: number
+  /** DEC-260: desse expediente, minutos ocupados. */
+  busyMinutesAhead?: number
   windows: AgendaInterval[]
   /** Blocos livres daqui para a frente (grade de 15 min). */
   free: AgendaInterval[]

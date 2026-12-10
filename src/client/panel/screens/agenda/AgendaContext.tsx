@@ -32,6 +32,8 @@ type Props = {
   pendingPix?: AgendaPendingPix[]
   onOpenConversation?: (conversationId: string) => void
   onPickDate: (iso: string) => void
+  /** DEC-260: na Semana, os sete dias à vista (o mês pequeno marca-os). */
+  visibleDays?: readonly string[]
   onTogglePro: (id: string) => void
   onToggleRoom: (id: string) => void
   onClearFilters: () => void
@@ -68,6 +70,7 @@ export function AgendaContext({
   pendingPix = [],
   onOpenConversation,
   onPickDate,
+  visibleDays,
   onTogglePro,
   onToggleRoom,
   onClearFilters,
@@ -89,6 +92,7 @@ export function AgendaContext({
         marks={monthMarks}
         onPick={onPickDate}
         onViewMonth={onViewMonth}
+        range={visibleDays}
       />
 
       {next ? (

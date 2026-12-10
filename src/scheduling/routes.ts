@@ -265,6 +265,7 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
         {
           date,
           view,
+          weekStart: c.req.query('weekStart')?.trim() === 'date' ? 'date' : 'monday',
           professionalId: c.req.query('professionalId')?.trim() || null,
           roomResourceId: c.req.query('roomResourceId')?.trim() || null,
           includeCancelled: c.req.query('includeCancelled') === '1',
