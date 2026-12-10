@@ -495,6 +495,79 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    // DEC-254: depois de um fim, agradecer volta a encerrar — o idle não volta (regra de 14/11).
+    id: 'DEC-254-01',
+    title: 'Após Terminar, «Gratidão!» encerra de novo e não há fecho por inatividade',
+    turnosIdeais: 2,
+    prepare: (s) => {
+      ensureOpenOpportunity(
+        s.db,
+        { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+        s.clock,
+      )
+    },
+    turns: [
+      { role: 'client', text: 'Terminar' },
+      { role: 'client', text: 'Gratidão!' },
+      {
+        role: 'owner',
+        note: 'DEC-208: +30 min sem actividade',
+        act: (s) => {
+          s.clock.advance(IDLE_TIMEOUT_MS + 1)
+          sweepDueIdleConversations(s.db, s.tenantId, s.clock)
+        },
+      },
+    ],
+    expect: {
+      notPaused: true,
+      outboundExcludes: [/falta de resposta/i],
+      turnDecided: [
+        { modelCalled: false, route: 'skip:post_booking_farewell' },
+        { modelCalled: false, route: 'skip:post_booking_farewell' },
+      ],
+    },
+  },
+  {
+    // DEC-254: depois de um fim, uma pergunta abre atendimento novo e o idle volta a contar.
+    id: 'DEC-254-02',
+    title: 'Após Terminar, uma pergunta reabre e o fecho por inatividade volta a correr',
+    turnosIdeais: 2,
+    prepare: (s) => {
+      ensureOpenOpportunity(
+        s.db,
+        { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+        s.clock,
+      )
+    },
+    turns: [
+      { role: 'client', text: 'Terminar' },
+      {
+        role: 'owner',
+        note: 'Como a ingestão: a mensagem seguinte da cliente garante oportunidade aberta',
+        act: (s) => {
+          ensureOpenOpportunity(
+            s.db,
+            { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+            s.clock,
+          )
+        },
+      },
+      { role: 'client', text: 'Qual o endereço?' },
+      {
+        role: 'owner',
+        note: 'DEC-208: +30 min sem actividade → fecho',
+        act: (s) => {
+          s.clock.advance(IDLE_TIMEOUT_MS + 1)
+          sweepDueIdleConversations(s.db, s.tenantId, s.clock)
+        },
+      },
+    ],
+    expect: {
+      notPaused: true,
+      outboundIncludes: [IDLE_AUTO_CLOSE_BODY],
+    },
+  },
+  {
     // TRE-41 / staging Paulo: após DEC-155 resume, idle DEC-208 não fechava (~9 h).
     id: 'F-11',
     title: 'Após timeout DEC-155, idle DEC-208 fecha em 30 min',

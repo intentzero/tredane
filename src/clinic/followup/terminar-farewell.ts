@@ -77,9 +77,13 @@ export function pickTerminarFarewell(input: {
   timezone?: string | null
   nowMs: number
   random?: TerminarFarewellRng
+  /** DEC-254: a frase enviada por último; nunca repetida (INV-08), p. ex. adeus a um «Gratidão!». */
+  avoid?: string | null
 }): string {
   const timezone = input.timezone?.trim() || DEFAULT_CLINIC_TIMEZONE
-  const candidates = terminarFarewellCandidates(timezone, input.nowMs)
+  const all = terminarFarewellCandidates(timezone, input.nowMs)
+  const avoid = input.avoid?.trim()
+  const candidates = avoid ? all.filter((c) => c !== avoid) : all
   const n = candidates.length
   let idx: number
   if (forcedFarewellIndexForTests != null) {

@@ -53,3 +53,17 @@ describe('terminar-farewell', () => {
     )
   })
 })
+
+describe('pickTerminarFarewell avoid (DEC-254, INV-08)', () => {
+  it('nunca devolve a frase enviada por último, para qualquer sorteio', () => {
+    const nowMs = Date.UTC(2026, 11, 9, 15)
+    const all = terminarFarewellCandidates('America/Sao_Paulo', nowMs)
+    for (const avoid of all) {
+      for (const r of [0, 0.34, 0.5, 0.67, 0.999]) {
+        const got = pickTerminarFarewell({ timezone: 'America/Sao_Paulo', nowMs, random: () => r, avoid })
+        expect(got).not.toBe(avoid)
+        expect(all).toContain(got)
+      }
+    }
+  })
+})
