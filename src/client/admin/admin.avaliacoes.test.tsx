@@ -83,6 +83,10 @@ describe('Platform Admin — avaliações das clientes (PA-21)', () => {
     const { container } = render(<AdminApp />)
     expect(await screen.findByText('Respostas em 14 clínicas')).toBeTruthy()
     expect(screen.getByText('Fácil (334 de 412)')).toBeTruthy()
+    // Cada cartão mede uma coisa: Difícil só conta difíceis; comentários têm cartão próprio (de qualquer resposta).
+    expect(screen.getByText('Difícil (37 de 412)')).toBeTruthy()
+    expect(screen.queryByText(/Difícil \(\d+\) · /)).toBeNull()
+    expect(screen.getByText('Respostas com comentário')).toBeTruthy()
     expect(screen.getByText('Clínicas com a pergunta desligada')).toBeTruthy()
     expect(screen.getByText('«Não achei a profissional de sempre.»')).toBeTruthy()
     expect(screen.getByRole('link', { name: /Avaliações/ })).toBeTruthy()
