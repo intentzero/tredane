@@ -1,19 +1,17 @@
 ---
 import Base from '../layouts/Base.astro'
 import Icon from '../components/Icon.astro'
+import Seg from '../components/Seg.astro'
 import { Image } from 'astro:assets'
-// Capturas PROVISÓRIAS (site/capturas/gerar.sh): trocar pelas do aplicativo real com o seed da landing.
-import shotConversa from '../assets/app/conversa.png'
-import shotAgenda from '../assets/app/agenda.png'
 import pauloSantos from '../assets/paulo-santos-piloto.jpg'
-// Toda afirmação desta página precisa de uma decisão confirmada (docs/product/landing.md).
-// Mensagem de 05/11/2026: a clínica cresce e a Tredane é a parceira do lado (docs/product/landing.md).
+import '../styles/landing.css'
+// Landing de estética e saúde por sessão (DEC-253, 09/12/2026; ver docs/product/landing.md).
+// Toda afirmação desta página precisa de uma decisão confirmada. Exemplos, nomes e valores são fictícios.
 // Endereços só aparecem quando configurados com valor real, sem .example (padrão do PR #547).
 const isReal = (v?: string) => Boolean(v && !v.includes('.example'))
 const appUrl = import.meta.env.PUBLIC_APP_URL
 const contactEmail = import.meta.env.PUBLIC_CONTACT_EMAIL
 // WhatsApp do Tredane: Confirmado Paulo Santos 19/11/2026 (+55 61 99588 8039).
-// Mensagem pronta no padrão já documentado na landing (docs/product/landing.md).
 const WHATSAPP_DEFAULT =
   'https://wa.me/5561995888039?text=Quero%20conhecer%20o%20piloto%20do%20Tredane'
 const whatsappUrl = isReal(import.meta.env.PUBLIC_WHATSAPP_URL)
@@ -21,9 +19,8 @@ const whatsappUrl = isReal(import.meta.env.PUBLIC_WHATSAPP_URL)
   : WHATSAPP_DEFAULT
 const hasAppUrl = isReal(appUrl)
 const hasContact = isReal(contactEmail)
-const hasWhatsapp = true
-// Proposta E (revisão de CTA, 23/11/2026): uma mensagem pronta por posição, para saber de onde veio a
-// conversa sem cookie nem rastreio. Só troca o ?text= do link; a pessoa pode apagar antes de enviar.
+// Uma mensagem pronta por posição (revisão de CTA, 23/11/2026), para saber de onde veio a conversa
+// sem cookie nem rastreio. Só troca o ?text= do link; a pessoa pode apagar antes de enviar.
 const waLink = (text: string) => {
   try {
     const u = new URL(whatsappUrl)
@@ -40,386 +37,350 @@ const wa = {
   piloto: waLink('Vi os planos do Tredane e quero entrar no piloto'),
   perguntas: waLink('Tenho uma dúvida sobre o Tredane'),
 }
-// Preços de referência Confirmados (Paulo Santos, 19/11/2026). Mesmos valores do estudo em docs/product/unit-economics-assinatura.md.
-// DEC-230 (05/12/2026): os planos contam só profissionais; login não é dimensão de cobrança.
+// Preços de referência Confirmados (Paulo Santos, 19/11/2026); DEC-230: os planos contam só profissionais.
 const plans = [
   { name: 'Estúdio', monthly: 'R$ 149', annual: 'R$ 124', fits: '1 profissional' },
   { name: 'Clínica', monthly: 'R$ 247', annual: 'R$ 206', fits: 'até 4 profissionais' },
   { name: 'Casa', monthly: 'R$ 397', annual: 'R$ 331', fits: 'até 10 profissionais' },
 ]
-// Telas do aplicativo: a conversa e a agenda na abertura. «Feito para equipe» usa recortes desenhados (05/12/2026).
-const shots = [
- { src: shotConversa, alt: 'Tela da conversa com Lívia Moraes: pergunta de preço às 21:47, resposta automática com valor, duração e o botão Abrir agenda; às 21:49, o recibo «Agendado: sexta 06/11 às 10:00», marcado pela página.' },
- { src: shotAgenda, alt: 'Tela da agenda de sexta, 6 de novembro: Lívia Moraes às 10:00 na Sala 1; intervalo de preparo; Sala 2 bloqueada para manutenção do aparelho; horário livre às 11:00.' },
-]
-const [shotChatAlt, shotAgendaAlt] = shots.map((s) => s.alt)
-// Garantias de atendimento, agora em três (DEC-061, DEC-083, DEC-104, DEC-107 a DEC-115).
-const trust = [
- { icon: 'book' as const, title: 'Fala o que você ensinou.', text: 'Preço, duração e explicação são os seus. O que ela não sabe, pergunta para a equipe.' },
- { icon: 'pointer' as const, title: 'Quem escolhe o horário é a cliente.', text: 'Só marca quando ela toca em Confirmar. Um «pode ser» escrito não marca.' },
- { icon: 'bell' as const, title: 'Na hora certa, chama a sua equipe.', text: 'Saúde ou pedido de uma pessoa: passa para a equipe, no mesmo painel.' },
-]
-// Os cinco passos de «Na prática» (tira, 05/12/2026): ilustração com dados fictícios; os mocks C-01 a C-13 seguem Proposto.
-const demoSteps = [
- { label: 'Pergunta o preço', hint: 'Recebe o seu preço e o botão «Abrir agenda».' },
- { label: 'Escolhe o serviço', hint: 'Com a duração e o preço que você cadastrou.' },
- { label: 'Escolhe a hora', hint: 'Só aparecem horas que cabem na agenda.' },
- { label: 'Confere e confirma', hint: 'Nada fica marcado antes de Confirmar.' },
- { label: 'Pronto: horário marcado', hint: 'O recibo vai no WhatsApp e o horário entra na sua agenda.' },
-]
+// Segmentos da DEC-253: estética e saúde por sessão, em atendimento particular.
+const aesthetics = ['Depilação a laser', 'Limpeza de pele', 'Hidratação facial', 'Peeling']
+const health = ['Fisioterapia', 'Nutrição', 'Psicologia', 'Podologia']
 const faq = [
- { q: 'Isso me ajuda a faturar mais?', a: 'A ideia é responder com o seu preço e mostrar horários livres enquanto a cliente ainda quer marcar. No piloto medimos junto com a clínica o que muda no dia a dia — sem prometer resultado financeiro.' },
- { q: 'Quanto custa?', a: 'Três planos de referência: Estúdio R$ 149/mês (R$ 124 no anual) — 1 profissional; Clínica R$ 247/mês (R$ 206 no anual) — até 4 profissionais; Casa R$ 397/mês (R$ 331 no anual) — até 10 profissionais. No piloto alinhamos o plano à sua clínica.' },
- { q: 'Funciona com várias profissionais e salas?', a: 'Funciona. A agenda confere profissional, sala e intervalo antes de mostrar qualquer horário.' },
- { q: 'Preciso trocar o número da clínica?', a: 'Não necessariamente. No piloto conversamos sobre o número antes de conectar; a clínica participa da configuração com a nossa ajuda.' },
- { q: 'O que a IA responde sozinha?', a: 'O que é rotina: preço, duração, explicação do serviço e horários livres, com as frases e o cadastro da clínica. Marcar, remarcar e cancelar a cliente faz na página pelo link do WhatsApp. Saúde e qualquer pedido para falar com alguém vão para a equipe.' },
- { q: 'Funciona no computador?', a: 'Sim, no navegador. O desenho foi pensado primeiro para o celular, onde a equipe mais atende.' },
+  { q: 'Isso me ajuda a faturar mais?', a: 'A ideia é responder com o seu preço e mostrar horários livres enquanto a pessoa ainda quer marcar. No piloto medimos junto com a clínica o que muda no dia a dia, sem prometer resultado financeiro.' },
+  { q: 'Funciona para clínica de saúde?', a: 'Sim, para clínicas que atendem por sessão, em atendimento particular: fisioterapia, nutrição, psicologia, podologia. O agente informa preço, duração e horários; dúvida de saúde vai sempre para a sua equipe.' },
+  { q: 'Trabalha com convênio, plano de saúde ou prontuário?', a: 'Não. O Tredane cuida do atendimento no WhatsApp e da agenda. Convênio, plano de saúde e prontuário não fazem parte do produto.' },
+  { q: 'O que a IA responde sozinha?', a: 'O que é rotina: preço, duração, explicação do serviço e horários livres, com as frases e o cadastro da clínica. Marcar, remarcar e cancelar a pessoa faz na página aberta pelo link do WhatsApp. Saúde e qualquer pedido para falar com alguém vão para a equipe.' },
+  { q: 'Funciona com várias profissionais e salas?', a: 'Funciona. A agenda confere profissional, sala e intervalo antes de mostrar qualquer horário.' },
+  { q: 'Preciso trocar o número da clínica?', a: 'Não necessariamente. No piloto conversamos sobre o número antes de conectar; a clínica participa da configuração com a nossa ajuda.' },
+  { q: 'Quanto custa?', a: 'Três planos de referência: Estúdio R$ 149/mês (R$ 124 no anual), 1 profissional; Clínica R$ 247/mês (R$ 206 no anual), até 4 profissionais; Casa R$ 397/mês (R$ 331 no anual), até 10 profissionais. No piloto alinhamos o plano à sua clínica.' },
+  { q: 'Funciona no computador?', a: 'Sim, no navegador. O desenho foi pensado primeiro para o celular, onde a equipe mais atende.' },
 ]
 ---
 <Base
- title="Tredane — atendimento da clínica no WhatsApp"
- description="Para clínicas de estética: do «oi» ao horário marcado, com o preço e a duração cadastrados, horários que cabem de verdade e confirmação pela cliente. Em piloto."
+ title="Tredane — agente de atendimento da clínica no WhatsApp"
+ description="Para clínicas de estética e de saúde: cada «oi» respondido na hora, com o preço e a duração cadastrados, só horários que cabem de verdade e a marcação feita pela própria pessoa. Em piloto."
 >
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="lp" data-seg="e">
+<a class="lp-skip" href="#conteudo">Ir para o conteúdo</a>
 
-<header class="topbar">
-<div class="wrap">
-<a class="brand" href="#topo" aria-label="Tredane, início"><img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="120" height="26" /></a>
-<nav class="nav" aria-label="Seções">
-<a href="#conversa">Como funciona</a>
-<a href="#pix">Sinal Pix</a>
+<header class="lp-top">
+<div class="lp-w lp-top-in">
+<a class="lp-brand" href="#topo" aria-label="Tredane, início"><img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="120" height="26" /></a>
+<nav class="lp-nav" aria-label="Seções">
+<a href="#para-quem">Para quem é</a>
+<a href="#como">Como funciona</a>
+<a href="#confianca">Confiança</a>
 <a href="#planos">Planos</a>
 <a href="#perguntas">Perguntas</a>
 </nav>
-<div class="top-actions">
-{hasAppUrl && <a class="top-link" href={appUrl}>Entrar</a>}
-<a class="btn btn-apricot btn-sm" href={wa.topo}><Icon name="message" size={18} stroke={2.2} />Conversar no WhatsApp</a>
+<div class="lp-top-actions">
+{hasAppUrl && <a class="lp-top-link" href={appUrl}>Entrar</a>}
+<a class="lp-btn lp-btn-dark lp-btn-sm" href={wa.topo}><Icon name="message" size={18} stroke={2.2} />Conversar no WhatsApp</a>
 </div>
 </div>
 </header>
 
 <main id="conteudo">
-<section id="topo" class="hero">
-<div class="wrap hero-grid">
-<div class="hero-copy">
-<p class="chip"><span class="dot"></span>clínicas de estética</p>
-<h1 class="h1">O atendimento da sua clínica no WhatsApp, <em>do «oi» ao horário marcado.</em></h1>
-<p class="lead">Responde com o seu preço, mostra só horários livres e marca quando a cliente toca em Confirmar.</p>
-<div class="cta-row">
-<a class="btn btn-apricot" href={wa.abertura}><Icon name="message" size={20} stroke={2.2} />Quero minha agenda cheia</a>
-<a class="hero-link hero-link-lg" href="#conversa">Ver na prática</a>
-</div>
-<div class="cta-sub">
-<p class="cta-note"><Icon name="check" size={16} stroke={2.4} />Abre uma conversa no WhatsApp com o Paulo. Sem formulário.</p>
-<a class="hero-link hero-link-sm" href="#planos">Ver planos</a>
+<section id="topo" class="lp-hero">
+<div class="lp-w lp-hero-copy">
+<p class="lp-pill"><span></span>Para clínicas de estética e de saúde</p>
+<h1>Cada «oi» respondido na hora. <em>Sem tirar ninguém do atendimento.</em></h1>
+<p class="lp-hero-lead">O Tredane é o agente de atendimento da sua clínica no WhatsApp: responde com o seu preço, mostra os horários livres e <Seg e="a cliente marca sozinha" s="o paciente marca sozinho" />. A equipe entra quando precisa.</p>
+<div class="lp-cta-row">
+<a class="lp-btn lp-btn-lime" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
+<a class="lp-link-light" href="#planos">Ver planos</a>
 </div>
 </div>
 
-<div class="hero-stage">
-<span class="hero-rings" aria-hidden="true"><i class="luz-ring"></i><i class="luz-ring"></i></span>
-<div class="stage-phone front"><Image src={shotConversa} alt={shotChatAlt} widths={[330, 660]} sizes="(max-width: 640px) 232px, 330px" width={330} height={683} format="webp" quality={80} loading="eager" decoding="async" /></div>
-<div class="stage-phone back"><Image src={shotAgenda} alt={shotAgendaAlt} widths={[250, 500]} sizes="(max-width: 640px) 150px, 250px" width={250} height={518} format="webp" quality={80} loading="eager" decoding="async" /></div>
-<p class="hero-toast" aria-hidden="true"><span class="toast-ok"><Icon name="check" size={18} stroke={2.4} /></span><span><b>Lívia confirmou</b><small>sexta · 10:00 · Sala 1</small></span></p>
+<div class="lp-seg-wrap" data-seg-picker hidden>
+<div class="lp-seg" role="group" aria-label="Ver o exemplo de uma clínica de">
+<button type="button" data-pick="e" aria-pressed="true">Estética</button>
+<button type="button" data-pick="s" aria-pressed="false">Saúde</button>
+</div>
 </div>
 
-<div class="hero-proof">
-<ul class="proof plain">
-<li><Icon name="check" size={18} stroke={2.6} />Atendimento no WhatsApp</li>
-<li><Icon name="check" size={18} stroke={2.6} />O preço é sempre o seu</li>
-<li><Icon name="check" size={18} stroke={2.6} />Marca, remarca e cancela na página da cliente</li>
-</ul>
-<p class="fine">Telas do aplicativo, com nomes e valores fictícios.</p>
+<ol class="lp-w lp-steps" aria-label="Como uma marcação acontece, em três passos">
+<li class="lp-step">
+<p class="lp-step-h"><b>1</b><Seg e="A cliente pergunta no WhatsApp" s="O paciente pergunta no WhatsApp" /></p>
+<div class="lp-card lp-card-chat">
+<p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna?" s="Oi! Quanto custa a sessão de fisioterapia?" /></p>
+<p class="lp-bubble-out"><Seg e="Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span>Abrir agenda</span></p>
+<small>Atendimento automático</small>
 </div>
-</div>
-</section>
-
-<section id="antes" class="section bg-dots" data-live>
-<span class="trama" aria-hidden="true"><i></i></span>
-<div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
-<div class="stack reveal" style="gap: 16px;">
-<p class="eyebrow">Antes</p>
-<h2 class="h2">A cliente quer marcar agora. A clínica só responde amanhã.</h2>
-</div>
-<ol class="plain antes-grid">
-<li class="reveal"><b>21:40</b><h3>A Lívia pergunta o preço</h3><p>A clínica já fechou. A mensagem fica esperando.</p></li>
-<li class="reveal"><b>08:15</b><h3>A equipe responde</h3><p>Entre uma cliente e outra, quando dá.</p></li>
-<li class="reveal is-lost"><b>08:20</b><h3>«Já marquei em outro lugar.»</h3><p>A vontade de marcar não esperou a manhã.</p></li>
-</ol>
-<p class="antes-turn reveal">Com o Tredane, a Lívia tem a resposta às 21:40. <a href="#conversa">Veja como</a></p>
-<p class="fine">Cena ilustrativa, com nomes e horas fictícios.</p>
-</div>
-</section>
-
-<section id="conversa" class="section demo" data-live>
-<span class="luz" aria-hidden="true"><i class="luz-disc"></i></span>
-<div class="wrap">
-<div class="demo-head reveal">
-<div class="stack">
-<p class="eyebrow">Na prática</p>
-<h2 class="h2">Do «oi» ao horário marcado, <em>na mesma noite.</em></h2>
-</div>
-<p class="lead">A Lívia pergunta o preço às 21:40 e sai com horário na sexta. Ninguém da equipe precisou digitar nada, e ela não baixou nada.</p>
-</div>
-<ol class="tira plain" aria-label="Os cinco passos, em ordem">
-<li class="reveal">
-<p class="tira-n"><b>1</b><span>No WhatsApp</span></p>
-<div class="tira-crop tc-chat" role="img" aria-label="Recorte da conversa: a Lívia pergunta quanto fica axila e meia perna; a resposta traz o preço da clínica, cerca de 40 minutos, e o botão «Abrir agenda».">
-<span class="tc-in">Quanto fica axila e meia perna?</span>
-<span class="tc-out"><span>R$ [valor], cerca de 40 min.</span><span class="tc-cta is-pick"><Icon name="calendar" size={16} stroke={2} />Abrir agenda</span></span>
-</div>
-<div class="tira-mini tm-chat"><span class="tm-pick">Abrir agenda</span></div>
-<p class="tira-cap"><span class="tira-where">No WhatsApp</span><strong>{demoSteps[0].label}</strong><small>{demoSteps[0].hint}</small></p>
+<p class="lp-step-note">Resposta na hora, com o seu preço. Ninguém fica esperando.</p>
 </li>
-<li class="reveal">
-<p class="tira-n"><b>2</b><span>Na página</span></p>
-<div class="tira-crop" role="img" aria-label="Recorte da página: em «Qual serviço?», Depilação a laser, axila e meia perna, 40 minutos, está escolhida.">
-<span class="tc-top">Qual serviço?</span>
-<span class="tc-row is-pick"><b>Depilação a laser</b><span>Axila + Meia perna · 40 min</span></span>
-<span class="tc-row"><b>Hidratação facial</b><span>40 min · R$ [valor]</span></span>
-<span class="tc-row"><b>Limpeza de pele</b></span>
+<li class="lp-arrow" aria-hidden="true"><Icon name="arrow" size={30} stroke={2.4} /></li>
+<li class="lp-step">
+<p class="lp-step-h"><b>2</b><Seg e="Ela escolhe a hora e confirma" s="Ele escolhe a hora e confirma" /></p>
+<div class="lp-card lp-card-page">
+<p class="lp-svc"><b><Seg e="Depilação · Axila, Meia perna" s="Fisioterapia · Sessão" /></b><span><Seg e="40 min · R$ [valor]" s="50 min · R$ [valor]" /></span></p>
+<p class="lp-day">sexta, 06/11</p>
+<p class="lp-times"><span>09:20</span><span class="is-on">10:00</span><span>11:30</span></p>
+<p class="lp-confirm">Confirmar</p>
 </div>
-<div class="tira-mini tm-serv"><span class="tm-pick">Depilação a laser<span>40 min</span></span></div>
-<p class="tira-cap"><span class="tira-where">Na página</span><strong>{demoSteps[1].label}</strong><small>{demoSteps[1].hint}</small></p>
+<p class="lp-step-note"><Seg e="A cliente marca sozinha" s="O paciente marca sozinho" />, só em horas que cabem na agenda.</p>
 </li>
-<li class="reveal">
-<p class="tira-n"><b>3</b><span>Na página</span></p>
-<div class="tira-crop is-pad" role="img" aria-label="Recorte da página: em «Quando?», sexta de manhã; das horas livres 09:00, 10:00 e 11:30 de sexta 06/11, a Lívia escolhe 10:00.">
-<b>Quando?</b>
-<span class="tc-chip">Sexta de manhã</span>
-<span class="tc-day">Sexta 06/11</span>
-<span class="tc-times"><span>09:00</span><span class="is-pick">10:00</span><span>11:30</span></span>
+<li class="lp-arrow" aria-hidden="true"><Icon name="arrow" size={30} stroke={2.4} /></li>
+<li class="lp-step">
+<p class="lp-step-h"><b class="is-lime">3</b>O horário entra na sua agenda</p>
+<div class="lp-card lp-card-agenda">
+<p class="lp-toast"><span><Icon name="check" size={16} stroke={3} /></span><span><b><Seg e="Lívia marcou" s="Rafael marcou" /></b><small>sexta · 10:00 · Sala 1</small></span></p>
+<p class="lp-agenda-day">sexta, 6 de novembro</p>
+<p class="lp-slot"><b>09:00</b><Seg e="Carla Dias · Limpeza de pele" s="Helena Prado · Avaliação" /></p>
+<p class="lp-slot is-new"><b>10:00</b><Seg e="Lívia Moraes · Depilação" s="Rafael Lima · Fisioterapia" /></p>
+<p class="lp-slot is-free"><b>11:30</b>Livre</p>
 </div>
-<div class="tira-mini"><small>Sexta 06/11</small><span class="tm-times"><span>09:00</span><span class="tm-pick">10:00</span></span></div>
-<p class="tira-cap"><span class="tira-where">Na página</span><strong>{demoSteps[2].label}</strong><small>{demoSteps[2].hint}</small></p>
-</li>
-<li class="reveal">
-<p class="tira-n"><b>4</b><span>Na página</span></p>
-<div class="tira-crop is-pad" role="img" aria-label="Recorte da página: «Confirme o horário», sexta 06/11 às 10:00 com Paula, e o botão Confirmar.">
-<b>Confirme o horário</b>
-<span class="tc-card"><span>Quando<b>sex 06/11, 10:00</b></span><span>Com<b>Paula</b></span></span>
-<span class="tc-confirm">Confirmar</span>
-</div>
-<div class="tira-mini tm-conf"><small>sex 06/11, 10:00</small><span class="tm-pick">Confirmar</span></div>
-<p class="tira-cap"><span class="tira-where">Na página</span><strong>{demoSteps[3].label}</strong><small>{demoSteps[3].hint}</small></p>
-</li>
-<li class="reveal">
-<p class="tira-n"><b>5</b><span>Na sua agenda</span></p>
-<div class="tira-crop tc-done" role="img" aria-label="Recorte: «Horário marcado», sexta 06/11 às 10:00, com Paula na Sala 1.">
-<span class="tc-check"><Icon name="check" size={28} stroke={2.6} /></span>
-<b>Horário marcado</b>
-<strong>sex 06/11, 10:00</strong>
-<small>Paula · Sala 1</small>
-</div>
-<div class="tira-mini tm-done"><span><Icon name="check" size={18} stroke={2.8} /></span>Horário marcado</div>
-<p class="tira-cap"><span class="tira-where">Na sua agenda</span><strong>{demoSteps[4].label}</strong><small>{demoSteps[4].hint}</small></p>
+<p class="lp-step-note">A equipe segue atendendo. O horário já chega marcado.</p>
 </li>
 </ol>
-<p class="fine">Demonstração com nomes, datas e valores fictícios.</p>
+<p class="lp-fine lp-fine-hero">Ilustração com nomes, horários e valores fictícios.</p>
+</section>
+
+<section id="para-quem" class="lp-sec">
+<div class="lp-w lp-stack">
+<div class="lp-head">
+<p class="lp-eye">Para quem é</p>
+<h2>Para clínicas que vendem sessões e vivem de agenda cheia.</h2>
+<p class="lp-lead">Se a sua clínica tem serviços com preço e duração definidos e atende pelo WhatsApp, o Tredane foi feito para ela.</p>
+</div>
+<div class="lp-two">
+<div class="lp-audience">
+<h3>Estética</h3>
+<ul class="lp-chips">{aesthetics.map((s) => <li>{s}</li>)}</ul>
+<p>Vários serviços na mesma visita, com a duração e o preço de cada um somados no horário.</p>
+</div>
+<div class="lp-audience is-dark">
+<h3>Saúde por sessão</h3>
+<ul class="lp-chips">{health.map((s) => <li>{s}</li>)}</ul>
+<p>Atendimento particular, por sessão. Dúvida de saúde nunca é respondida pela IA: vai para a sua equipe.</p>
+</div>
+</div>
+<p class="lp-not"><strong>O que o Tredane não faz:</strong> convênio e plano de saúde, prontuário, consultório médico e odontologia.</p>
 </div>
 </section>
 
-<section id="pix" class="section bg-cream" data-live>
-<div class="wrap split">
-<div class="stack reveal">
-<p class="eyebrow">Sinal por Pix</p>
-<h2 class="h3s">E se você quiser garantir o horário da Lívia?</h2>
-<p class="lead">Marcou, pagou o sinal, garantiu. Nos serviços que você escolher, a cliente paga o sinal ali mesmo na conversa. O dinheiro cai direto na sua conta. O Tredane não toca nele.</p>
-<div class="mini-grid">
-<div><h3>Valor por serviço</h3><p>Só nos serviços em que você quiser usar sinal.</p></div>
-<div><h3>Regras à vista</h3><p>A cliente lê a política de cancelamento antes de pagar.</p></div>
+<section id="porque" class="lp-sec lp-tint">
+<div class="lp-w lp-stack">
+<div class="lp-head">
+<p class="lp-eye">Por que um agente</p>
+<h2><Seg e="A cliente quer marcar agora." s="O paciente quer marcar agora." /> A clínica só responde amanhã.</h2>
+</div>
+<div class="lp-two">
+<div class="lp-timeline">
+<h3>Sem agente</h3>
+<ol>
+<li><b>21:40</b><span><strong><Seg e="A Lívia pergunta o preço" s="O Rafael pergunta o preço" /></strong>A clínica já fechou. A mensagem fica esperando.</span></li>
+<li><b>08:15</b><span><strong>A equipe responde</strong>Entre um atendimento e outro, quando dá.</span></li>
+<li><b>08:20</b><span><strong>«Já marquei em outro lugar.»</strong>A vontade de marcar não esperou a manhã.</span></li>
+</ol>
+</div>
+<div class="lp-timeline is-dark">
+<h3>Com o Tredane</h3>
+<ol>
+<li><b>21:40</b><span><strong>Resposta na hora</strong>Com o preço e a duração que você cadastrou.</span></li>
+<li><b>21:41</b><span><strong><Seg e="Ela abre a agenda pelo link" s="Ele abre a agenda pelo link" /></strong>Só aparecem horas que cabem de verdade.</span></li>
+<li><b class="is-lime">21:42</b><span><strong>Horário marcado</strong>De manhã, a equipe já encontra na agenda.</span></li>
+</ol>
 </div>
 </div>
-<div class="pix-stage">
-<div class="pix scene-pix" role="img" aria-label="Ilustração: mensagem pedindo sinal de R$ [valor] por Pix para depilação na sexta às 10:00, com prazo de 2 horas; aguardando sinal e, depois, sinal pago com horário garantido.">
-<p class="card pix-msg">Para garantir sua depilação na <strong>sexta 06/11 às 10:00</strong>, o sinal é de R$ [valor] por Pix. Pague em até 2 horas. Cancelamento com devolução até 24 h antes.</p>
-<span class="pix-link" aria-hidden="true"></span>
-<p class="card pix-status"><span><span class="dot"></span>Aguardando sinal · 1 h 52 min</span><span>conta da clínica</span></p>
-<span class="pix-link" aria-hidden="true"></span>
-<p class="pix-paid"><span class="pix-tick"><Icon name="check" size={16} stroke={2.8} /></span>Sinal pago · sexta 10:00 garantida</p>
-</div>
-</div>
+<p class="lp-after">De dia é igual: enquanto a equipe atende quem está na clínica, ninguém no WhatsApp fica sem resposta. <span>Cena ilustrativa, com nomes e horas fictícios.</span></p>
 </div>
 </section>
 
-<section id="funcionalidades" class="section fx">
-<div class="wrap" style="display: flex; flex-direction: column; gap: 48px;">
-<div class="story-head reveal">
-<div class="stack" style="gap: 16px;">
-<p class="eyebrow">Funcionalidades</p>
-<h2 class="h3s">O que a cliente resolve sozinha.</h2>
+<section id="como" class="lp-sec">
+<div class="lp-w lp-stack">
+<div class="lp-head">
+<p class="lp-eye">Como funciona</p>
+<h2>O que <Seg e="a cliente resolve sozinha" s="o paciente resolve sozinho" />.</h2>
+<p class="lp-lead">Sem ligar, sem esperar resposta. E a sua equipe vê cada mudança na hora.</p>
 </div>
-<p class="lead">Sem ligar, sem esperar resposta. E a sua equipe vê cada mudança na hora.</p>
-</div>
-<ul class="plain fx-grid">
-<li class="reveal">
-<span class="fx-where">Na página</span>
-<div class="fx-crop" role="img" aria-label="Recorte da página: sexta 06/11, horas livres 09:00, 10:00 e 11:30; a cliente escolhe 10:00 para depilação a laser de 40 minutos.">
+<ul class="lp-grid4">
+<li class="lp-feat">
+<div class="lp-mini" role="img" aria-label="Recorte da página: sexta 06/11, horas livres 09:00, 10:00 e 11:30, com 10:00 escolhida.">
 <b>Sexta 06/11</b>
-<span class="fx-times"><span>09:00</span><span class="is-pick">10:00</span><span>11:30</span></span>
-<small>Depilação a laser · 40 min</small>
+<p class="lp-times lp-times-sm"><span>09:00</span><span class="is-on">10:00</span><span>11:30</span></p>
+<small><Seg e="Depilação a laser · 40 min" s="Fisioterapia · 50 min" /></small>
 </div>
+<span class="lp-where">Na página</span>
 <h3>Marcar</h3>
 <p>Escolhe o serviço, o dia e a hora entre os horários livres.</p>
 </li>
-<li class="reveal">
-<span class="fx-where">Na página</span>
-<div class="fx-crop" role="img" aria-label="Recorte da página: o horário de sexta 06/11 às 10:00 passa para sábado 07/11 às 09:30.">
-<span class="fx-old">sex 06/11 · 10:00</span>
-<svg class="fx-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>
-<span class="fx-new">sáb 07/11 · 09:30</span>
+<li class="lp-feat">
+<div class="lp-mini lp-mini-center" role="img" aria-label="Recorte da página: o horário de sexta 06/11 às 10:00 passa para sábado 07/11 às 09:30.">
+<span class="lp-old">sex 06/11 · 10:00</span>
+<Icon name="arrow" size={20} stroke={2.2} />
+<span class="lp-new">sáb 07/11 · 09:30</span>
 </div>
+<span class="lp-where">Na página</span>
 <h3>Remarcar</h3>
 <p>Troca a hora de um horário já marcado, sem ligar para a clínica.</p>
 </li>
-<li class="reveal">
-<span class="fx-where">Na página</span>
-<div class="fx-crop" role="img" aria-label="Recorte da página: depilação a laser na sexta 06/11 às 10:00 com Paula, e o botão Cancelar horário.">
-<b>Depilação a laser</b>
+<li class="lp-feat">
+<div class="lp-mini" role="img" aria-label="Recorte da página: o horário de sexta 06/11 às 10:00 com Paula e o botão Cancelar horário.">
+<b><Seg e="Depilação a laser" s="Fisioterapia" /></b>
 <small>sex 06/11 · 10:00 · com Paula</small>
-<span class="fx-cancel">Cancelar horário</span>
+<span class="lp-outline">Cancelar horário</span>
 </div>
+<span class="lp-where">Na página</span>
 <h3>Cancelar</h3>
 <p>Cancela pela página e a sua equipe vê na hora.</p>
 </li>
-<li class="fx-chat reveal">
-<span class="fx-where">No chat</span>
-<div class="fx-crop" role="img" aria-label="Recorte do chat: a cliente pergunta se a clínica abre no sábado; a resposta traz o horário cadastrado; a cliente pergunta onde fica.">
-<span class="fx-in">Vocês abrem no sábado?</span>
-<span class="fx-out">Sim, das 9h às 13h.</span>
-<span class="fx-in">E onde fica?</span>
+<li class="lp-feat">
+<div class="lp-mini lp-mini-chat" role="img" aria-label="Recorte do chat: a pergunta se a clínica abre no sábado; a resposta com o horário cadastrado; a pergunta de onde fica.">
+<span class="in">Vocês abrem no sábado?</span>
+<span class="out">Sim, das 9h às 13h.</span>
+<span class="in">E onde fica?</span>
 </div>
+<span class="lp-where">No chat</span>
 <h3>Tirar dúvidas</h3>
 <p>Preço, duração, horário de funcionamento e localização, com o que você cadastrou.</p>
 </li>
 </ul>
-<p class="fine">Marcar, remarcar e cancelar acontecem na página aberta pelo link do WhatsApp. Com sinal pago, o cancelamento passa pela equipe. Saúde e pedido de falar com alguém vão para a equipe. Nomes, datas e valores fictícios.</p>
+<p class="lp-fine">Marcar, remarcar e cancelar acontecem na página aberta pelo link do WhatsApp. Com sinal pago, o cancelamento passa pela equipe. Saúde e pedido de falar com alguém vão para a equipe. Nomes, datas e valores fictícios.</p>
 </div>
 </section>
 
-<section id="equipe" class="section bg-cream" data-live>
-<div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
-<div class="story-head reveal">
-<div class="stack" style="gap: 16px;">
-<p class="eyebrow">Feito para equipe</p>
-<h2 class="h3s">E a sua equipe vê tudo acontecer.</h2>
+<section id="pix" class="lp-sec lp-violet">
+<div class="lp-w lp-split">
+<div class="lp-split-copy">
+<p class="lp-eye">Sinal por Pix</p>
+<h2>E se você quiser garantir o horário?</h2>
+<p class="lp-lead">Marcou, pagou o sinal, garantiu. Nos serviços que você escolher, o sinal é pago ali mesmo na conversa. O dinheiro cai direto na sua conta. O Tredane não toca nele.</p>
+<div class="lp-pix-points">
+<div><h3>Você decide onde usar</h3><p>Só nos serviços em que quiser pedir sinal.</p></div>
+<div><h3>Regras à vista</h3><p>A política de cancelamento aparece antes do pagamento.</p></div>
 </div>
-<p class="lead">Conversa e agenda no mesmo lugar, no navegador do celular.</p>
 </div>
-<ul class="plain bento">
-<li class="reveal">
+<div class="lp-pix-card" role="img" aria-label="Ilustração: mensagem pedindo sinal por Pix para sexta 06/11 às 10:00, aguardando sinal na conta da clínica e, depois, sinal pago com o horário garantido.">
+<p class="lp-pix-msg">Para garantir <Seg e="sua depilação" s="sua sessão de fisioterapia" /> na <strong>sexta 06/11 às 10:00</strong>, o sinal é de R$ [valor] por Pix. Cancelamento com devolução até 24 h antes.</p>
+<p class="lp-pix-wait"><span><i></i>Aguardando sinal</span><span>conta da clínica</span></p>
+<p class="lp-pix-ok"><Icon name="check" size={18} stroke={3} />Sinal pago · sexta 10:00 garantida</p>
+</div>
+</div>
+</section>
+
+<section id="equipe" class="lp-sec">
+<div class="lp-w lp-stack">
+<div class="lp-head">
+<p class="lp-eye">Feito para equipe</p>
+<h2>E a sua equipe vê tudo acontecer.</h2>
+<p class="lp-lead">Conversa e agenda no mesmo lugar, no navegador do celular.</p>
+</div>
+<ul class="lp-grid3">
+<li class="lp-team">
 <h3>Quem precisa de alguém sobe para o topo.</h3>
-<div class="frag" role="img" aria-label="Recorte da lista de conversas: Júlia Santos no topo com a etiqueta «Precisa de alguém»; Lívia Moraes agendada para sexta às 10:00; Bianca Lima com a atendente Ana.">
-<p class="cv is-urgent"><i>JS</i><span><b>Júlia Santos</b><small>Posso fazer grávida?</small></span><em>Precisa de alguém</em></p>
-<p class="cv"><i style="background: #211339; color: #FFFFFF;">LM</i><span><b>Lívia Moraes</b><small>Agendado: sex 06/11 às 10:00</small></span><em style="background: #E4D8FF; color: #211339;">Agendado</em></p>
-<p class="cv"><i style="background: #DCCBFF; color: #211339;">BL</i><span><b>Bianca Lima</b><small>Combinado, te espero amanhã.</small></span><em style="background: #F0E9FF; color: #4C259E;">Com Ana</em></p>
+<div class="lp-list" role="img" aria-label="Recorte da lista de conversas: Júlia Santos no topo com a etiqueta Precisa de alguém; uma marcação de sexta às 10:00; Bianca Lima com a atendente Ana.">
+<p><span><b>Júlia Santos</b><small><Seg e="Posso fazer grávida?" s="Posso fazer com esta dor?" /></small></span><em class="is-hot">Precisa de alguém</em></p>
+<p><span><b><Seg e="Lívia Moraes" s="Rafael Lima" /></b><small>Agendado: sex 06/11 às 10:00</small></span><em>Agendado</em></p>
+<p><span><b>Bianca Lima</b><small>Combinado, te espero amanhã.</small></span><em>Com Ana</em></p>
 </div>
 </li>
-<li class="reveal">
+<li class="lp-team">
 <h3>Só oferece horário que cabe de verdade.</h3>
-<div class="frag ag" role="img" aria-label="Recorte da agenda de sexta: às 10:00, depilação de Lívia com Paula na Sala 1; preparo da sala até 11:00; Sala 2 bloqueada para manutenção; horários livres às 11:00.">
-<span style="background: none; padding: 0;"></span><b>Sala 1</b><b>Sala 2</b>
-<small>10:00</small><span class="is-booked"><b>Depilação a laser</b>Lívia · Paula</span><span class="is-blocked"><b>Bloqueado</b>Manutenção</span>
-<small>10:40</small><span>Preparo da sala</span><span style="background: none; padding: 0;"></span>
-<small>11:00</small><span class="is-free">Livre</span><span class="is-free">Livre</span>
+<div class="lp-rooms" role="img" aria-label="Recorte da agenda de sexta: às 10:00, uma marcação com Paula na Sala 1 e a Sala 2 bloqueada para manutenção; preparo da sala às 10:50; Salas 1 e 2 livres às 11:10.">
+<span></span><b>Sala 1</b><b>Sala 2</b>
+<small>10:00</small><span class="is-busy"><b><Seg e="Lívia Moraes" s="Rafael Lima" /></b>com Paula</span><span class="is-block"><b>Bloqueado</b>Manutenção</span>
+<small>10:50</small><span class="is-prep">Preparo da sala</span><span></span>
+<small>11:10</small><span class="is-free">Livre</span><span class="is-free">Livre</span>
 </div>
 </li>
-<li class="wide reveal">
+<li class="lp-team">
 <h3>Toda a equipe vê na hora, sem recarregar.</h3>
-<div class="frag" style="margin-top: 0;" role="img" aria-label="Recorte de avisos em tempo real: nova conversa de Carla Dias; Lívia confirmou sexta às 10:00; Ana assumiu a conversa com Júlia.">
-<p class="fd">Nova conversa: Carla Dias</p>
-<p class="fd">Lívia confirmou sexta 10:00</p>
-<p class="fd">Ana assumiu a conversa com Júlia</p>
+<div class="lp-feed" role="img" aria-label="Recorte de avisos em tempo real: nova conversa de Carla Dias; uma marcação de sexta às 10:00; Ana assumiu a conversa com Júlia.">
+<p>Nova conversa: Carla Dias</p>
+<p class="is-dark"><Seg e="Lívia marcou" s="Rafael marcou" /> sexta 10:00</p>
+<p>Ana assumiu a conversa com Júlia</p>
 </div>
 </li>
 </ul>
-<ul class="plain benefits">
-<li class="reveal"><span class="oi"><Icon name="calendar" size={22} /></span><div><h3>Cresce sem virar bagunça.</h3><p>Mais profissionais, mais salas, mais serviços. A agenda confere tudo antes de marcar.</p></div></li>
-<li class="reveal"><span class="oi"><Icon name="users" size={22} /></span><div><h3>Sua equipe cuidando de gente.</h3><p>A pergunta repetida fica com a parceira. A equipe fica com quem está na cadeira.</p></div></li>
-</ul>
-<ul class="facts plain">
-<li class="reveal"><strong>Papéis claros.</strong> A responsável configura; as atendentes atendem.</li>
-<li class="reveal"><strong>Dados separados.</strong> Nosso suporte só entra com a sua aprovação e escopo definido com você.</li>
+<div class="lp-notes">
+<p><strong>Cresce sem virar bagunça.</strong> Mais profissionais, mais salas, mais serviços. A agenda confere tudo antes de marcar.</p>
+<p><strong>Papéis claros.</strong> A responsável configura; quem atende, atende.</p>
+<p><strong>Dados separados.</strong> Nosso suporte só entra com a sua aprovação e escopo definido com você.</p>
+</div>
+</div>
+</section>
+
+<section id="confianca" class="lp-sec lp-night">
+<div class="lp-w lp-stack">
+<div class="lp-head">
+<p class="lp-eye">Pode confiar</p>
+<h2>Um agente que joga do seu lado.</h2>
+<p class="lp-lead">Não inventa preço, não decide por ninguém e sabe a hora de chamar uma pessoa.</p>
+</div>
+<div class="lp-promise">
+<p class="lp-promise-h">Dúvida de saúde nunca é respondida pela IA. Vai para a sua equipe.</p>
+<p>Gravidez, dor, medicamento, contraindicação: o agente avisa que a equipe confirma e a conversa sobe para o topo do painel.</p>
+</div>
+<ul class="lp-grid3">
+<li class="lp-trust"><h3>Fala o que você ensinou.</h3><p>Preço, duração e explicação são os seus. O que não sabe, pergunta para a equipe.</p></li>
+<li class="lp-trust"><h3>Quem escolhe o horário é <Seg e="a cliente" s="o paciente" />.</h3><p>Só marca quando <Seg e="ela" s="ele" /> toca em Confirmar. Um «pode ser» escrito não marca.</p></li>
+<li class="lp-trust"><h3>Diz a verdade sobre o que é.</h3><p>Se perguntarem se é um robô, responde que é uma IA. E chama uma pessoa quando pedem.</p></li>
 </ul>
 </div>
 </section>
 
-<section id="confianca" class="section trust" data-live>
-<span class="luz" aria-hidden="true"><i class="luz-disc"></i></span>
-<div class="wrap">
-<div class="panel-top reveal">
-<div class="stack" style="gap: 16px;"><p class="eyebrow">Pode confiar</p><h2 class="h3s">Uma parceira que joga do seu lado.</h2></div>
-<p class="lead">Não inventa preço, não decide pela cliente e diz a verdade se perguntarem se é um robô. Saúde ou pedido de uma pessoa vão para a equipe.</p>
+<section id="planos" class="lp-sec lp-tint">
+<div class="lp-w lp-stack">
+<div class="lp-head">
+<p class="lp-eye">Planos</p>
+<h2>Planos de referência</h2>
+<p class="lp-lead">Toda a equipe acessa, em qualquer plano. No piloto alinhamos o plano à sua clínica.</p>
 </div>
-<ul class="feats plain">
-{trust.map((f) => (
-<li class="reveal"><span class="oi"><Icon name={f.icon} size={22} /></span><h3>{f.title}</h3><p>{f.text}</p></li>
-))}
-</ul>
-</div>
-</section>
-
-<section id="planos" class="section bg-dots" data-live>
-<span class="trama" aria-hidden="true"><i></i></span>
-<div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
-<div class="head reveal">
-<p class="eyebrow">Planos</p>
-<h2 class="h2">Planos de referência</h2>
-<p class="lead">Toda a equipe acessa, em qualquer plano. No piloto alinhamos o plano à sua clínica.</p>
-</div>
-<ul class="plain plans">
+<ul class="lp-grid3">
 {plans.map((p) => (
-<li class="card plan reveal">
+<li class="lp-plan">
 <h3>{p.name}</h3>
-<p class="plan-price">{p.monthly}<span>/mês</span></p>
-<p class="plan-annual">{p.annual} no anual</p>
-<p class="plan-fits">{p.fits}</p>
+<p class="lp-price">{p.monthly}<span>/mês</span></p>
+<p class="lp-annual">{p.annual} no anual</p>
+<p class="lp-fits">{p.fits}</p>
 </li>
 ))}
 </ul>
-<div class="pilot-close reveal">
-<p><strong>Algum plano cabe na sua clínica?</strong><span>Fala direto com quem constrói o produto.</span></p>
-<a class="btn btn-apricot" href={wa.piloto}><Icon name="message" size={20} stroke={2.2} />Conversar no WhatsApp</a>
+<div class="lp-plans-cta">
+<p><strong>Algum plano cabe na sua clínica?</strong> Fala direto com quem constrói o produto.</p>
+<a class="lp-btn lp-btn-dark" href={wa.piloto}>Conversar no WhatsApp</a>
 </div>
 </div>
 </section>
 
-<section id="piloto" class="section pilot" data-live>
-<span class="luz" aria-hidden="true"><i class="luz-disc"></i><i class="luz-ring"></i></span>
-<div class="wrap split pilot-grid">
-<div class="pilot-copy reveal">
-<p class="eyebrow">Em piloto</p>
-<h2 class="h2">Sua clínica merece crescer. <em>Vamos começar?</em></h2>
-<p class="lead">No piloto, conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos.</p>
-<div class="cta-row">
-<a class="btn btn-apricot" href={wa.piloto}><Icon name="message" size={20} stroke={2.2} />Conversar no WhatsApp</a>
-{hasContact && <a class="pilot-mail" href={`mailto:${contactEmail}?subject=Piloto%20Tredane`}>Prefiro e-mail</a>}
+<section id="piloto" class="lp-sec lp-deep">
+<div class="lp-w lp-split lp-split-top">
+<div class="lp-split-copy">
+<p class="lp-eye">Em piloto</p>
+<h2>Sua clínica merece crescer. <em>Vamos começar?</em></h2>
+<p class="lp-lead">No piloto, conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos.</p>
+<div class="lp-cta-row">
+<a class="lp-btn lp-btn-lime" href={wa.piloto}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a>
+{hasContact && <a class="lp-link-light" href={`mailto:${contactEmail}?subject=Piloto%20Tredane`}>Prefiro e-mail</a>}
 </div>
-<blockquote class="pilot-quote"><p>«No piloto, quem configura a sua clínica e responde às suas dúvidas sou eu. O que não funcionar no seu dia a dia, eu corrijo.»</p></blockquote>
-<div class="pilot-person">
-<Image class="pilot-photo" src={pauloSantos} alt="Paulo Santos" widths={[112, 224]} sizes="56px" width={112} height={112} format="webp" quality={82} loading="lazy" decoding="async" />
+<blockquote class="lp-quote"><p>«No piloto, quem configura a sua clínica e responde às suas dúvidas sou eu. O que não funcionar no seu dia a dia, eu corrijo.»</p></blockquote>
+<div class="lp-person">
+<Image src={pauloSantos} alt="Paulo Santos" width={56} height={56} widths={[56, 112]} sizes="56px" format="webp" />
 <p><strong>Paulo Santos</strong><span>Dúvidas no começo? Fala comigo no WhatsApp.</span></p>
 </div>
 </div>
-<div class="pilot-lists">
-<div class="pilot-box reveal"><h3>A clínica recebe</h3><ul><li>Ajuda para conectar o WhatsApp</li><li>Serviços, preços e agenda configurados junto com você</li><li>Contato direto com quem constrói o produto</li></ul></div>
-<div class="pilot-box reveal"><h3>O que pedimos</h3><ul><li>Um número de WhatsApp Business da clínica</li><li>Sua lista de serviços, profissionais e salas</li><li>Uma conta Pix da clínica, se quiser usar o sinal</li><li>Conversas rápidas sobre o que funcionou</li></ul></div>
+<div class="lp-pilot-boxes">
+<div><h3>A clínica recebe</h3><ul><li>Ajuda para conectar o WhatsApp</li><li>Serviços, preços e agenda configurados junto com você</li><li>Contato direto com quem constrói o produto</li></ul></div>
+<div><h3>O que pedimos</h3><ul><li>Um número de WhatsApp Business da clínica</li><li>Sua lista de serviços, profissionais e salas</li><li>Uma conta Pix da clínica, se quiser usar o sinal</li><li>Conversas rápidas sobre o que funcionou</li></ul></div>
 </div>
 </div>
 </section>
 
-<section id="perguntas" class="section">
-<div class="wrap split" style="align-items: start;">
-<div class="stack" style="gap: 16px;">
-<p class="eyebrow">Perguntas frequentes</p>
-<h2 class="h3s">Perguntas que a gente ouve.</h2>
-{hasWhatsapp && hasContact && <p class="lead">Outra dúvida? <a href={wa.perguntas}>Pergunte no WhatsApp</a> ou <a href={`mailto:${contactEmail}`}>por e-mail</a>.</p>}
-{hasWhatsapp && !hasContact && <p class="lead">Outra dúvida? <a href={wa.perguntas}>Pergunte no WhatsApp</a>.</p>}
-{!hasWhatsapp && hasContact && <p class="lead">Outra dúvida? <a href={`mailto:${contactEmail}`}>Escreva para a gente</a>.</p>}
+<section id="perguntas" class="lp-sec">
+<div class="lp-w lp-faq">
+<div class="lp-head">
+<p class="lp-eye">Perguntas frequentes</p>
+<h2>Perguntas que a gente ouve.</h2>
+{hasContact
+  ? <p class="lp-lead">Outra dúvida? <a href={wa.perguntas}>Pergunte no WhatsApp</a> ou <a href={`mailto:${contactEmail}`}>por e-mail</a>.</p>
+  : <p class="lp-lead">Outra dúvida? <a href={wa.perguntas}>Pergunte no WhatsApp</a>.</p>}
 </div>
-<div class="faq">
+<div class="lp-faq-list">
 {faq.map((item) => (
-<details class="card reveal">
-<summary>{item.q}<svg class="pm" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary>
+<details>
+<summary>{item.q}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
 <p>{item.a}</p>
 </details>
 ))}
@@ -428,92 +389,53 @@ const faq = [
 </section>
 </main>
 
-<footer class="footer">
-<div class="wrap">
-<div class="footer-top">
-<img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="105" height="24" />
-<nav class="footer-links" aria-label="Rodapé">
+<footer class="lp-foot">
+<div class="lp-w">
+<div class="lp-foot-top">
+<img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="110" height="24" />
+<nav aria-label="Rodapé">
 {hasAppUrl && <a href={appUrl}>Entrar</a>}
 <a href="/privacidade">Política de privacidade</a>
 <a href="/eliminacao-de-dados">Exclusão de dados</a>
 {hasContact && <a href={`mailto:${contactEmail}`}>Contato</a>}
 </nav>
 </div>
-<div class="footer-legal">
+<p class="lp-legal">
 <span>© 2026 Tredane. Tredane é um serviço da Lucimark.</span>
 <span>Razão social: LUCIMARK DESENVOLVIMENTO E TECNOLOGIA LTDA · CNPJ: 66.552.736/0001-80</span>
 <span>Endereço: Condomínio Ouro Vermelho II, Setor Habitacional Jardim Botânico, Brasília - DF, CEP 71680-385</span>
 <span>Telefone: <a href="tel:+556181882769">(61) 8188-2769</a> · <a href="https://tredane.com">tredane.com</a></span>
-</div>
+</p>
 </div>
 </footer>
+</div>
 
 <script>
-// Header fixo e animações (05/11/2026, ver docs/product/landing.md). Sem script, ou com menos
-// movimento pedido pelo aparelho, nada fica escondido: o CSS só esconde sob html.js-ready.
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const bar = document.querySelector('.topbar')
+// Seletor «Estética | Saúde» (DEC-253). Sem script, o seletor fica escondido e vale Estética.
+// Alterna sozinho só enquanto a abertura está na tela e ninguém escolheu; para de vez ao escolher,
+// ao rolar para fora da abertura ou com menos movimento pedido pelo aparelho.
+const root = document.querySelector<HTMLElement>('.lp')
+const picker = document.querySelector<HTMLElement>('[data-seg-picker]')
 const hero = document.getElementById('topo')
-if (bar && hero && 'IntersectionObserver' in window) {
-  new IntersectionObserver(([e]) => {
-    bar.classList.toggle('is-stuck', !e.isIntersecting)
-    // Com a abertura fora da tela, as animações dela param (fundos.css, .hero.is-away).
-    hero.classList.toggle('is-away', !e.isIntersecting)
-  }, { rootMargin: '-80px 0px 0px 0px' }).observe(hero)
-  const links = new Map(
-    [...document.querySelectorAll<HTMLAnchorElement>('.nav a[href^="#"]')].map((a) => [a.hash.slice(1), a]),
-  )
-  const spy = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue
-        links.forEach((a) => a.classList.remove('is-active'))
-        links.get(e.target.id)?.classList.add('is-active')
-      }
-    },
-    { rootMargin: '-45% 0px -50% 0px' },
-  )
-  document.querySelectorAll('main > section[id]').forEach((s) => spy.observe(s))
+if (root && picker && hero) {
+  picker.hidden = false
+  const buttons = [...picker.querySelectorAll<HTMLButtonElement>('button[data-pick]')]
+  const set = (seg: string) => {
+    root.dataset.seg = seg
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === seg)))
+  }
+  let timer: number | undefined
+  const stop = () => { window.clearInterval(timer); timer = undefined }
+  buttons.forEach((b) => b.addEventListener('click', () => { stop(); set(b.dataset.pick ?? 'e') }))
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!reduce && 'IntersectionObserver' in window) {
+    timer = window.setInterval(() => set(root.dataset.seg === 'e' ? 's' : 'e'), 6000)
+    const watch = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) { stop(); watch.disconnect() }
+    }, { threshold: 0.25 })
+    watch.observe(hero)
+    picker.addEventListener('focusin', stop)
+  }
 }
-if (!reduce && 'IntersectionObserver' in window) {
-  document.documentElement.classList.add('js-ready')
-  const reveal = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue
-        e.target.classList.add('is-in')
-        reveal.unobserve(e.target)
-      }
-    },
-    { threshold: 0.15 },
-  )
-  document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
-    const siblings = [...(el.parentElement?.children ?? [])].filter((c) => c.classList.contains('reveal'))
-    el.style.transitionDelay = `${Math.max(0, siblings.indexOf(el)) * 80}ms`
-    el.addEventListener('transitionend', () => (el.style.transitionDelay = ''), { once: true })
-    reveal.observe(el)
-  })
-  const scenes = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue
-        e.target.classList.add('play')
-        scenes.unobserve(e.target)
-      }
-    },
-    { threshold: 0.4 },
-  )
-  document.querySelectorAll('.scene-pix').forEach((el) => scenes.observe(el))
-}
-
-// Movimento só com a seção na tela (05/12/2026): os recortes do painel e os fundos (.luz, .trama em
-// fundos.css) correm sob .is-live; fora da tela tudo para, para não pesar na rolagem.
-const live = 'IntersectionObserver' in window
-  ? new IntersectionObserver((entries) => entries.forEach((e) => {
-      e.target.classList.toggle('is-live', e.isIntersecting)
-      e.target.dispatchEvent(new CustomEvent('live', { detail: e.isIntersecting }))
-    }), { threshold: 0.2 })
-  : null
-document.querySelectorAll('[data-live]').forEach((el) => (live ? live.observe(el) : el.classList.add('is-live')))
 </script>
 </Base>

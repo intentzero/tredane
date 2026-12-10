@@ -1,6 +1,6 @@
 # Tredane
 
-SaaS multi-tenant de atendimento para clínicas de estética. O produto reunirá conversas pelo WhatsApp, pipeline comercial, agenda e assistência por IA para a equipe, com atualizações em tempo real.
+SaaS multi-tenant de atendimento para clínicas de estética e de saúde por sessão (DEC-253). O produto reunirá conversas pelo WhatsApp, pipeline comercial, agenda e assistência por IA para a equipe, com atualizações em tempo real.
 
 ## Estado do projeto
 
