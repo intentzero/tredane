@@ -1230,6 +1230,40 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AgendaViewResponse
     },
 
+    /** DEC-248(2): o que a cliente mudou na agenda e este membro ainda não viu. */
+    async listAgendaNovelties(
+      tenantId: string,
+      opts?: FetchOpts,
+    ): Promise<AgendaNoveltiesResponse> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/agenda/novidades`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as AgendaNoveltiesResponse
+    },
+
+    async markAgendaSeen(
+      tenantId: string,
+      input: { all: true } | { appointmentId: string },
+      opts?: FetchOpts,
+    ): Promise<{ ok: true }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/agenda/novidades/visto`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { ok: true }
+    },
+
     async getAppointment(
       tenantId: string,
       appointmentId: string,
@@ -2564,7 +2598,7 @@ export type InboxConversation = {
   tenantId: string
   contactId: string
   status: 'new' | 'open' | 'closed'
-  /** DEC-254: motivo do encerramento (`null` aberta ou encerrada antes da migração 86). */
+  /** DEC-254: motivo do encerramento (`null` aberta ou encerrada antes da migração 87). */
   closedReason?: 'idle' | 'client' | 'staff' | 'blocked' | null
   assigneeClerkUserId: string | null
   assigneeDisplayName: string | null
@@ -3556,6 +3590,18 @@ export type HomeSummary = {
     presenceAskEnabled: boolean
   }
 }
+
+/** DEC-248(2) — novidades da agenda por membro. */
+export type AgendaNoveltyItem = {
+  appointmentId: string
+  kind: 'booked' | 'rescheduled' | 'cancelled'
+  occurredAt: number
+  startsAt: number
+  previousStartsAt: number | null
+  contactLabel: string | null
+  serviceName: string | null
+}
+export type AgendaNoveltiesResponse = { count: number; items: AgendaNoveltyItem[] }
 
 export type AgendaViewResponse = {
   tenantId: string

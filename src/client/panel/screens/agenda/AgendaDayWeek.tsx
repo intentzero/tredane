@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
   PanelApiError,
@@ -30,6 +30,8 @@ import { buildLane } from './lanes'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
+import { AgendaNewIdsContext, AgendaNoveltiesStrip, NewPill } from './Novelties'
+import { markAgendaSeen, useAgendaNovelties } from '../../agendaNovelties'
 import { SelfBlockSheet } from './SelfBlockSheet'
 import { buildDayEntries, shortName } from './dayList'
 import { AgendaWeekSummary } from './AgendaWeekSummary'
@@ -208,6 +210,11 @@ export function AgendaDayWeek({
       void load()
     }
   }
+
+  // DEC-248(2): novidades deste membro (a profissional em só leitura não as tem).
+  const novelties = useAgendaNovelties(api, tenantId, !readOnly)
+  const newIds = useMemo(() => new Set(novelties.map((n) => n.appointmentId)), [novelties])
+  // «Vi» um horário = abrir o detalhe (CompromissoScreen marca, no celular e no painel lateral).
 
   function openAppointment(id: string) {
     if (readOnly) return
@@ -691,6 +698,22 @@ export function AgendaDayWeek({
             : undefined
         }
       >
+        <AgendaNewIdsContext.Provider value={newIds}>
+        {readOnly ? null : (
+          <AgendaNoveltiesStrip
+            items={novelties}
+            timezone={timezone}
+            onOpen={(item) => {
+              // Cancelado não aparece na agenda: só fica visto.
+              if (item.kind === 'cancelled') {
+                void markAgendaSeen(api, tenantId, { appointmentId: item.appointmentId })
+                return
+              }
+              openAppointment(item.appointmentId)
+            }}
+            onSeenAll={() => void markAgendaSeen(api, tenantId, { all: true })}
+          />
+        )}
         {view === 'day' && (narrow || readOnly) ? (
           <AgendaDayList
             entries={entries}
@@ -787,6 +810,7 @@ export function AgendaDayWeek({
             />
           </>
         )}
+        </AgendaNewIdsContext.Provider>
       </div>
 
       {narrow && view === 'day' && !readOnly ? (
@@ -1127,6 +1151,7 @@ function DayGrid({
               {/* O bloco começa pela cliente; serviço e sala na linha de baixo. */}
               <span className="agenda-block-title">
                 {formatSlotTime(item.startsAt, timezone)} {item.contactLabel ?? 'Sem nome'}
+                <NewPill id={item.id} />
                 {attendanceLabel && !mark ? (
                   <span className="agenda-attendance-badge"> · {attendanceLabel}</span>
                 ) : null}

@@ -23,7 +23,7 @@ import {
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
 import { ListSkeleton } from '../../states/ListSkeleton'
-import { applyAppBadge } from '../../badge'
+import { setAppBadgePart } from '../../badge'
 import { AI_DRAFTING_SR_LABEL, draftingFlagFromAiDraftState } from './aiDrafting'
 import { isClosedAttendance } from '../../../../clinic/inbox/attendance'
 import {
@@ -147,7 +147,7 @@ export function InboxList({
       // Badge do ícone coerente com a lista que a pessoa está vendo.
       const unread = res.counts?.unread ?? 0
       const needsPerson = res.counts?.needsPerson ?? 0
-      applyAppBadge(Math.max(unread, needsPerson))
+      setAppBadgePart('inbox', Math.max(unread, needsPerson))
     } catch (err) {
       setError(friendlyError(err, 'Não conseguimos carregar as conversas.'))
       if (!opts?.keep) setItems(null)

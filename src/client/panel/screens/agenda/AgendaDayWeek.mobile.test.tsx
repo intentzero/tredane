@@ -36,6 +36,8 @@ function apt(id: string, name: string, svc: string, h: number, m: number, dur: n
 
 function mockApi(): PanelApi {
   return {
+    listAgendaNovelties: vi.fn(async () => ({ count: 0, items: [] })),
+    markAgendaSeen: vi.fn(async () => ({ ok: true })),
     queryAgenda: vi.fn(async () => ({
       tenantId: 't',
       timezone: TZ,
@@ -170,5 +172,44 @@ describe('Agenda — dia no celular', () => {
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ section: 'dia', area: 'agenda' }),
     )
+  })
+})
+
+describe('Agenda — novidades da cliente (DEC-248(2))', () => {
+  afterEach(async () => {
+    const { resetAgendaNovelties } = await import('../../agendaNovelties')
+    resetAgendaNovelties()
+  })
+
+  it('faixa no topo e «Novo» só no horário que a cliente mudou; «Marcar como vistas» limpa', async () => {
+    const api = mockApi()
+    const novelty = {
+      appointmentId: 'a2',
+      kind: 'booked' as const,
+      occurredAt: FIXED_NOW - 60_000,
+      startsAt: at(10),
+      previousStartsAt: null,
+      contactLabel: 'Carla Mendes',
+      serviceName: 'Drenagem',
+    }
+    const list = api.listAgendaNovelties as unknown as ReturnType<typeof vi.fn>
+    list.mockResolvedValue({ count: 1, items: [novelty] })
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
+
+    expect(await screen.findByRole('heading', { name: '1 novidade' })).toBeTruthy()
+    expect(screen.getByText('Carla Mendes marcou Drenagem')).toBeTruthy()
+    await waitFor(() => expect(screen.getAllByText('Novo')).toHaveLength(1))
+
+    list.mockResolvedValue({ count: 0, items: [] })
+    fireEvent.click(screen.getByText('Marcar como vistas'))
+    await waitFor(() => expect(screen.queryByText('Novo')).toBeNull())
+    expect(api.markAgendaSeen).toHaveBeenCalledWith('t', { all: true })
+  })
+
+  it('a profissional em só leitura não pede novidades', async () => {
+    const api = mockApi()
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" readOnly />)
+    await screen.findAllByText(/Laura Pires/)
+    expect(api.listAgendaNovelties).not.toHaveBeenCalled()
   })
 })
