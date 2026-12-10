@@ -334,7 +334,6 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
               aria-label={`${STAGE_LABELS[stage]}, ${cards.length}`}
             >
               <h2 className="acomp-col-head">
-                <span className="acomp-col-dot" data-stage={stage} aria-hidden />
                 {STAGE_LABELS[stage]}
                 <span className="acomp-col-count">{cards.length}</span>
               </h2>

@@ -128,14 +128,16 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     })
   })
 
-  it('cartão: avatar com iniciais, ponto de etapa no título; coluna vazia sem «Ninguém aqui»', async () => {
+  it('cartão: avatar com iniciais, etapas pela ordem sem ponto de cor; coluna vazia sem «Ninguém aqui»', async () => {
     mount()
     const board = await screen.findByRole('group', { name: 'Quadro por etapa' })
     const maria = within(board).getByRole('button', { name: 'Abrir Maria Souza' })
     expect(maria.querySelector('.inbox-avatar')?.textContent).toBe('MS')
     expect(maria.querySelector('.acomp-card-unassigned')?.textContent).toBe('Sem responsável')
-    const dots = Array.from(board.querySelectorAll('.acomp-col-dot')).map((d) => d.getAttribute('data-stage'))
-    expect(dots).toEqual(['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido'])
+    // DEC-259: a etapa diz-se pelo nome e pela posição, sem ponto de cor no título.
+    expect(board.querySelector('.acomp-col-dot')).toBeNull()
+    const heads = Array.from(board.querySelectorAll('.acomp-col')).map((c) => c.getAttribute('data-stage'))
+    expect(heads).toEqual(['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido'])
     const empty = within(board).getByRole('region', { name: 'Concluído, 0' })
     expect(within(empty).queryByText('Ninguém aqui')).toBeNull()
     expect(empty.querySelector('.acomp-col-empty')).toBeNull()
