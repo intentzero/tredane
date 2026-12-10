@@ -11,7 +11,7 @@ describe('autodraft → link «Abrir agenda» (DEC-202 / DEC-220)', () => {
       expect: {
         clientWebOffers: 1,
         clientWebPurposes: [{ purpose: 'home', serviceId: null }],
-        outboundIncludes: ['Para agendar Depilação', 'toque em «Abrir agenda»'],
+        outboundIncludes: ['Para agendar depilação', 'toque em «Abrir agenda»'],
         outboundExcludes: [/\d{1,2}:\d{2}/, /Horários/, /Confirma/],
         proposal: false,
         appointments: 0,
@@ -30,7 +30,7 @@ describe('autodraft → link «Abrir agenda» (DEC-202 / DEC-220)', () => {
       expect: {
         clientWebOffers: 1,
         clientWebPurposes: [{ purpose: 'home', serviceId: null }],
-        outboundIncludes: ['Para agendar Depilação', 'toque em «Abrir agenda»'],
+        outboundIncludes: ['Para agendar depilação', 'toque em «Abrir agenda»'],
         proposal: false,
         appointments: 0,
       },

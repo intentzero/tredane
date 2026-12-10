@@ -2,7 +2,7 @@ import { Users } from 'lucide-react'
 import { useAuthSession } from '../../auth/AuthContext'
 import { useTenant } from '../../tenant/TenantContext'
 import { LoadingState } from '../../states/StatusScreens'
-import type { ClientesSection } from '../../routes'
+import type { ClientesListFilter, ClientesSection } from '../../routes'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { InboxContactScreen } from '../inbox/InboxContact'
 import { ClientesList } from './ClientesList'
@@ -11,6 +11,7 @@ type Props = {
   tenantId: string
   section: ClientesSection
   contactId?: string
+  filter?: ClientesListFilter
 }
 
 /**
@@ -18,7 +19,7 @@ type Props = {
  * Fase 1 = só leitura (dados, conversas, horários). Sem sexo / prontuário.
  * Desktop: chrome em `.panel-shell-header` (como Agenda); coluna da lista só busca/filtros/lista.
  */
-export function ClientesArea({ tenantId, section, contactId }: Props) {
+export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
   const { api, status } = useAuthSession()
   const { generation, active } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
@@ -37,6 +38,7 @@ export function ClientesArea({ tenantId, section, contactId }: Props) {
             api={api}
             generation={generation}
             activeContactId={section === 'ficha' ? contactId : undefined}
+            initialFilter={filter}
           />
         </section>
         <section className="clientes-2col-ficha" aria-label="Ficha">
@@ -83,6 +85,7 @@ export function ClientesArea({ tenantId, section, contactId }: Props) {
         tenantId={tenantId}
         api={api}
         generation={generation}
+        initialFilter={filter}
       />
     </div>
   )

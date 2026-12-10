@@ -23,6 +23,8 @@ export type PanelArea =
 
 /** Sub-rotas de Clientes (Opção C Confirmada): lista → ficha. */
 export type ClientesSection = 'lista' | 'ficha'
+/** Filtros da lista Clientes que se podem abrir por link (o resto fica no estado da tela). */
+export type ClientesListFilter = 'concluded'
 
 export type ClinicaSection =
   | 'hub'
@@ -104,6 +106,8 @@ export type PanelRoute =
       tenantId: string
       section: ClientesSection
       contactId?: string
+      /** DEC-251: «Ver em Clientes» do quadro abre a lista já em «Concluídos» (`?filtro=concluidos`). */
+      filter?: ClientesListFilter
     }
   | {
       kind: 'area'
@@ -318,7 +322,10 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
         contactId,
       }
     }
-    return { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
+    const filtro = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('filtro')
+    return filtro === 'concluidos'
+      ? { kind: 'area', area: 'clientes', tenantId, section: 'lista', filter: 'concluded' }
+      : { kind: 'area', area: 'clientes', tenantId, section: 'lista' }
   }
   return null
 }
@@ -383,6 +390,7 @@ export function panelHref(route: PanelRoute): string {
         if (route.section === 'ficha' && route.contactId) {
           return `${base}/${encodeURIComponent(route.contactId)}`
         }
+        if (route.filter === 'concluded') return `${base}?filtro=concluidos`
         return base
       }
       if (route.area !== 'clinica') return base

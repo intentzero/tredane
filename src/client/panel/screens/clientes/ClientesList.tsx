@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import type { ClientesListFilter } from '../../routes'
 import { Button, Input, SearchField } from 'react-aria-components'
 import type { InboxDirectoryContact, PanelApi } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
@@ -15,12 +16,14 @@ import {
   maskPhone,
 } from '../inbox/format'
 
-type Filter = 'all' | 'with_appointment' | 'blocked'
+type Filter = 'all' | 'with_appointment' | 'blocked' | ClientesListFilter
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'Todas' },
   { id: 'with_appointment', label: 'Com horário' },
   { id: 'blocked', label: 'Bloqueadas' },
+  // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
+  { id: 'concluded', label: 'Concluídos' },
 ]
 
 type Props = {
@@ -28,6 +31,8 @@ type Props = {
   api: PanelApi
   generation: number
   activeContactId?: string
+  /** Filtro pedido pelo endereço (`?filtro=concluidos`); a área fica montada entre navegações. */
+  initialFilter?: ClientesListFilter
 }
 
 /** «sex 13, 09:30» no fuso da clínica (DEC-008). */
@@ -78,11 +83,15 @@ export function visitLine(
 /**
  * Lista Clientes (fase 1, Opção C Confirmada): directório só leitura + busca.
  */
-export function ClientesList({ tenantId, api, generation, activeContactId }: Props) {
+export function ClientesList({ tenantId, api, generation, activeContactId, initialFilter }: Props) {
   // Fuso da clínica activa (Agenda → Horários), como em Conversas/Agenda.
   const timeZone = useClinicTimezone(api, tenantId, generation)
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState<Filter>(initialFilter ?? 'all')
+  // A área não remonta ao voltar a Clientes (#1124): um novo link com filtro aplica-o.
+  useEffect(() => {
+    if (initialFilter) setFilter(initialFilter)
+  }, [initialFilter])
   const [items, setItems] = useState<InboxDirectoryContact[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -176,7 +185,19 @@ export function ClientesList({ tenantId, api, generation, activeContactId }: Pro
               key={f.id}
               className="panel-chip"
               aria-pressed={selected}
-              onPress={() => setFilter(f.id)}
+              onPress={() => {
+                setFilter(f.id)
+                // O endereço acompanha «Concluídos», para o mesmo link voltar a aplicá-lo.
+                const inUrl = initialFilter === 'concluded'
+                if (!activeContactId && (f.id === 'concluded') !== inUrl) {
+                  navigatePanel(
+                    f.id === 'concluded'
+                      ? { kind: 'area', area: 'clientes', tenantId, section: 'lista', filter: 'concluded' }
+                      : { kind: 'area', area: 'clientes', tenantId, section: 'lista' },
+                    true,
+                  )
+                }
+              }}
             >
               {f.label}
             </Button>

@@ -12,7 +12,7 @@ import type { ServiceRow, ServiceZoneRow } from '../config/types'
 import { sendOutboundMessageOp } from '../inbox/operations'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
-import { sayAct } from './dialogue-acts'
+import { sayAct, serviceNameInProse } from './dialogue-acts'
 import {
   HUMAN_HANDOFF_BUTTON_ID,
   HUMAN_HANDOFF_BUTTON_TITLE,
@@ -545,7 +545,7 @@ export function answerFaqFromCatalog(input: {
         kind: 'covered',
         subjectZone: subject,
         coveredTerm: display,
-        replyText: `Sim — no cadastro, ${display} faz parte de ${subject.name}.`,
+        replyText: `Sim — no cadastro, ${serviceNameInProse(display)} faz parte de ${serviceNameInProse(subject.name)}.`,
       }
     }
     if (catalogExplanationCoversTerm(subject, objectTerm)) {
@@ -554,7 +554,7 @@ export function answerFaqFromCatalog(input: {
         kind: 'covered',
         subjectZone: subject,
         coveredTerm: display,
-        replyText: `Sim — no cadastro, ${display} faz parte de ${subject.name}.`,
+        replyText: `Sim — no cadastro, ${serviceNameInProse(display)} faz parte de ${serviceNameInProse(subject.name)}.`,
       }
     }
     const mapped = findZoneByAnyAlias(objectTerm, input.zones)
@@ -616,7 +616,7 @@ export function answerFaqFromCatalog(input: {
       return {
         kind: 'explanation',
         subjectZone: subject,
-        replyText: `Sim, fazemos ${subject.name}.`,
+        replyText: `Sim, fazemos ${serviceNameInProse(subject.name)}.`,
       }
     }
     return {
@@ -653,7 +653,7 @@ export function answerFaqFromCatalog(input: {
   if (mode === 'offer') {
     return {
       kind: 'explanation',
-      replyText: `Sim, fazemos ${input.service.name}.`,
+      replyText: `Sim, fazemos ${serviceNameInProse(input.service.name)}.`,
     }
   }
 
@@ -754,7 +754,7 @@ void HUMAN_HANDOFF_BUTTON_ID
  * que perguntou por «botox» não sabia que se tratava da toxina (staging 07/12/2026).
  */
 export function inferredServiceLine(conversationId: string, name: string, explanation: string): string {
-  const fallback = `Aqui temos ${name}. ${explanation}`.trim()
+  const fallback = `Aqui temos ${serviceNameInProse(name)}. ${explanation}`.trim()
   return sayAct(
     'informar_servico_inferido',
     conversationId,
@@ -768,6 +768,6 @@ function offerWithExplanation(conversationId: string, name: string, explanation:
     'informar_oferta_explicacao',
     conversationId,
     { serviço: name, explicação: explanation },
-    `Sim, fazemos ${name}. ${explanation}`,
+    `Sim, fazemos ${serviceNameInProse(name)}. ${explanation}`,
   )
 }

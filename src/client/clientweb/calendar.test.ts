@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { buildAppointmentIcs } from './calendar'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  addAppointmentToCalendar,
+  buildAppointmentIcs,
+  buildGoogleCalendarUrl,
+  calendarTargetFor,
+} from './calendar'
 
 const APT = {
   id: 'apt-1',
@@ -9,7 +14,7 @@ const APT = {
   professionalName: 'Gi',
 }
 
-describe('«Pôr no calendário» (DEC-232)', () => {
+describe('«Pôr no calendário» (DEC-232, DEC-257)', () => {
   it('gera um evento com serviço, hora em UTC, profissional, clínica e link de Como chegar', () => {
     const ics = buildAppointmentIcs(APT, 'Clínica Aurora', 'https://maps.app.goo.gl/clinica-teste', Date.UTC(2026, 10, 20, 12, 0))
     const lines = ics.split('\r\n')
@@ -18,7 +23,10 @@ describe('«Pôr no calendário» (DEC-232)', () => {
     expect(lines).toContain('DTSTART:20261125T171500Z')
     expect(lines).toContain('DTEND:20261125T180000Z')
     expect(lines).toContain('DTSTAMP:20261120T120000Z')
-    expect(lines).toContain('SUMMARY:Limpeza de pele · Clínica Aurora')
+    // DEC-257: título neutro; o serviço vai só na descrição.
+    expect(lines).toContain('SUMMARY:Horário na Clínica Aurora')
+    expect(ics).not.toMatch(/SUMMARY:[^\r]*Limpeza/)
+    expect(ics.replace(/\r\n /g, '')).toContain('DESCRIPTION:Limpeza de pele com Gi. Como chegar: https://maps.app.goo.gl/clinica-teste')
     expect(lines).toContain('LOCATION:Clínica Aurora')
     expect(lines).toContain('URL:https://maps.app.goo.gl/clinica-teste')
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
@@ -28,7 +36,8 @@ describe('«Pôr no calendário» (DEC-232)', () => {
 
   it('escapa vírgulas e ponto e vírgula e ignora link que não é https', () => {
     const ics = buildAppointmentIcs({ ...APT, serviceName: 'Laser; axilas, virilha' }, 'Clínica, Centro', 'http://exemplo.test', 0)
-    expect(ics).toContain(String.raw`SUMMARY:Laser\; axilas\, virilha · Clínica\, Centro`)
+    expect(ics).toContain(String.raw`SUMMARY:Horário na Clínica\, Centro`)
+    expect(ics.replace(/\r\n /g, '')).toContain(String.raw`DESCRIPTION:Laser\; axilas\, virilha com Gi.`)
     expect(ics).not.toContain('URL:')
     expect(ics).not.toContain('Como chegar')
   })
@@ -36,5 +45,83 @@ describe('«Pôr no calendário» (DEC-232)', () => {
   it('dobra linhas longas a 75 octetos', () => {
     const ics = buildAppointmentIcs({ ...APT, serviceName: 'Depilação a laser '.repeat(8) }, 'Clínica Aurora', null, 0)
     for (const line of ics.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
+  })
+})
+
+const UA = {
+  androidChrome:
+    'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  androidWhatsAppWebView:
+    'Mozilla/5.0 (Linux; Android 13; moto g54 5G Build/T1TDS33; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
+  androidTablet:
+    'Mozilla/5.0 (Linux; Android 12; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  iphoneSafari:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  iphoneChrome:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  ipadDesktopMode:
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+  windowsChrome:
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  linuxFirefox: 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
+}
+
+describe('formato por aparelho (DEC-257)', () => {
+  it.each([
+    ['androidChrome', 'google'],
+    ['androidWhatsAppWebView', 'google'],
+    ['androidTablet', 'google'],
+    ['iphoneSafari', 'ics'],
+    ['iphoneChrome', 'ics'],
+    ['ipadDesktopMode', 'ics'],
+    ['windowsChrome', 'ics'],
+    ['linuxFirefox', 'ics'],
+  ] as const)('%s → %s', (ua, expected) => {
+    expect(calendarTargetFor(UA[ua])).toBe(expected)
+  })
+
+  it('agente vazio ou desconhecido recebe o .ics', () => {
+    for (const ua of ['', null, undefined, 'curl/8.0', 'Androidish/1.0']) expect(calendarTargetFor(ua)).toBe('ics')
+  })
+
+  it('o link do Google Agenda leva os mesmos campos do .ics, com título neutro', () => {
+    const url = new URL(buildGoogleCalendarUrl(APT, 'Clínica Aurora', 'https://maps.app.goo.gl/clinica-teste'))
+    expect(url.origin + url.pathname).toBe('https://calendar.google.com/calendar/render')
+    expect(url.searchParams.get('action')).toBe('TEMPLATE')
+    expect(url.searchParams.get('text')).toBe('Horário na Clínica Aurora')
+    expect(url.searchParams.get('dates')).toBe('20261125T171500Z/20261125T180000Z')
+    expect(url.searchParams.get('location')).toBe('Clínica Aurora')
+    expect(url.searchParams.get('details')).toBe('Limpeza de pele com Gi. Como chegar: https://maps.app.goo.gl/clinica-teste')
+    expect(url.searchParams.get('text')).not.toContain('Limpeza')
+  })
+
+  it('o link do Google Agenda ignora local que não é https', () => {
+    const url = new URL(buildGoogleCalendarUrl(APT, 'Clínica Aurora', 'http://exemplo.test'))
+    expect(url.searchParams.get('details')).toBe('Limpeza de pele com Gi.')
+  })
+
+  it('no Android abre o Google Agenda num separador novo, sem descarregar ficheiro', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const createObjectURL = vi.fn(() => 'blob:x')
+    const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
+    expect(addAppointmentToCalendar(APT, 'Clínica Aurora', null, UA.androidChrome)).toBe('google')
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/calendar\.google\.com\//), '_blank', 'noopener,noreferrer')
+    expect(createObjectURL).not.toHaveBeenCalled()
+    Object.assign(URL, original)
+    open.mockRestore()
+  })
+
+  it('no iPhone descarrega o .ics e não abre o Google', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const createObjectURL = vi.fn(() => 'blob:x')
+    const revokeObjectURL = vi.fn()
+    const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    expect(addAppointmentToCalendar(APT, 'Clínica Aurora', null, UA.iphoneSafari)).toBe('ics')
+    expect(createObjectURL).toHaveBeenCalledTimes(1)
+    expect(open).not.toHaveBeenCalled()
+    Object.assign(URL, original)
+    open.mockRestore()
   })
 })
