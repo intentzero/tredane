@@ -156,7 +156,7 @@ Soft-decline mid-funil (DEC-147). **Não** é o adeus dos botões **Terminar** (
 2. `Até lá — se precisar, é só escrever.`
 3. `Combinado. Bom dia/Boa tarde/Boa noite e até a sua visita.` (saudação pelo fuso da clínica; noite ≥ 18h)
 
-Estas três só saem com marcação confirmada futura do contacto. **Sem visita marcada** (DEC-254 (5), **Proposto**, 09/12/2026), o adeus não fala da visita; uma de:
+Estas três só saem com marcação confirmada futura do contacto. **Sem visita marcada** (DEC-254 (5), **Confirmado**, Paulo, 10/12/2026), o adeus não fala da visita; uma de:
 
 1. `Perfeito. Qualquer coisa, estamos por aqui.`
 2. `Certo — se precisar, é só escrever.`

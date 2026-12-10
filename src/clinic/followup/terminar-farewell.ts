@@ -50,7 +50,7 @@ export function terminarFarewellWithGreeting(greeting: DayPartGreeting): string 
 }
 
 /**
- * DEC-254 (Proposto, Paulo 09/12/2026 pediu a correção): sem marcação confirmada futura, o
+ * DEC-254 (5) (**Confirmado**, Paulo, 10/12/2026): sem marcação confirmada futura, o
  * adeus não pode supor uma visita («até a sua visita», «Até lá»). Mesmo tom, sem a visita.
  */
 export const TERMINAR_FAREWELL_NO_VISIT_STATIC = [
