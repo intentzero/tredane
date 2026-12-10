@@ -5,6 +5,7 @@
  * falhas do modelo e fila Para revisão.
  * knownFailure → corre como it.fails com o ID do achado (DEC-108).
  */
+import { TERMINAR_FAREWELL_ANY_RE } from '../../../followup/terminar-farewell'
 import { SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
 import {
   listServices,
@@ -431,7 +432,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
         {
           turn: 1,
           matches: [
-            /Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)/,
+            TERMINAR_FAREWELL_ANY_RE,
           ],
           excludes: [/Recebi sua mensagem/i],
         },
@@ -453,7 +454,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
         {
           turn: 1,
           matches: [
-            /Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)/,
+            TERMINAR_FAREWELL_ANY_RE,
           ],
           excludes: [/Recebi sua mensagem/i],
         },
@@ -492,6 +493,81 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       paused: true,
       outboundIncludes: ['Vou pedir para a equipe continuar daqui'],
       turnDecided: [{ modelCalled: false, route: 'handoff:pause' }],
+    },
+  },
+  {
+    // DEC-254: depois de um fim, agradecer volta a encerrar — o idle não volta (regra de 14/11).
+    id: 'DEC-254-01',
+    title: 'Após Terminar, «Gratidão!» encerra de novo e não há fecho por inatividade',
+    turnosIdeais: 2,
+    prepare: (s) => {
+      ensureOpenOpportunity(
+        s.db,
+        { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+        s.clock,
+      )
+    },
+    turns: [
+      { role: 'client', text: 'Terminar' },
+      { role: 'client', text: 'Gratidão!' },
+      {
+        role: 'owner',
+        note: 'DEC-208: +30 min sem actividade',
+        act: (s) => {
+          s.clock.advance(IDLE_TIMEOUT_MS + 1)
+          sweepDueIdleConversations(s.db, s.tenantId, s.clock)
+        },
+      },
+    ],
+    expect: {
+      notPaused: true,
+      // Sem marcação futura, o adeus não supõe visita (DEC-254).
+      outboundExcludes: [/falta de resposta/i, /visita|at[eé] l[aá]\b/i],
+      turnDecided: [
+        { modelCalled: false, route: 'skip:post_booking_farewell' },
+        { modelCalled: false, route: 'skip:post_booking_farewell' },
+      ],
+    },
+  },
+  {
+    // DEC-254: depois de um fim, uma pergunta abre atendimento novo e o idle volta a contar.
+    id: 'DEC-254-02',
+    title: 'Após Terminar, uma pergunta reabre e o fecho por inatividade volta a correr',
+    turnosIdeais: 2,
+    prepare: (s) => {
+      ensureOpenOpportunity(
+        s.db,
+        { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+        s.clock,
+      )
+    },
+    turns: [
+      { role: 'client', text: 'Terminar' },
+      {
+        role: 'owner',
+        note: 'Como a ingestão: a mensagem seguinte da cliente garante oportunidade aberta',
+        act: (s) => {
+          ensureOpenOpportunity(
+            s.db,
+            { tenantId: s.tenantId, contactId: s.contactId, conversationId: s.conversationId },
+            s.clock,
+          )
+        },
+      },
+      { role: 'client', text: 'Qual o endereço?' },
+      {
+        role: 'owner',
+        note: 'DEC-208: +30 min sem actividade → fecho',
+        act: (s) => {
+          s.clock.advance(IDLE_TIMEOUT_MS + 1)
+          sweepDueIdleConversations(s.db, s.tenantId, s.clock)
+        },
+      },
+    ],
+    expect: {
+      notPaused: true,
+      outboundIncludes: [IDLE_AUTO_CLOSE_BODY],
+      outboundExcludes: [/visita|at[eé] l[aá]\b/i],
     },
   },
   {
@@ -1303,7 +1379,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)|Sem problema\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\. Qualquer coisa/],
+          matches: [new RegExp(`${TERMINAR_FAREWELL_ANY_RE.source}|Sem problema\\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\\. Qualquer coisa`)],
           excludes: [/não entendi|nao entendi|Gioconda|perfil/i],
         },
       ],
@@ -1323,7 +1399,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 1,
-          matches: [/Perfeito\. Qualquer coisa|Até lá|Combinado\. (Bom dia|Boa tarde|Boa noite)|Sem problema\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\. Qualquer coisa/],
+          matches: [new RegExp(`${TERMINAR_FAREWELL_ANY_RE.source}|Sem problema\\. Quando quiser|Tudo bem! Fico por aqui|Fica à vontade\\. Qualquer coisa`)],
           excludes: [/não entendi|nao entendi|Gioconda|perfil/i],
         },
       ],

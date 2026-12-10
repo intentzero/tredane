@@ -49,37 +49,76 @@ export function terminarFarewellWithGreeting(greeting: DayPartGreeting): string 
   return `Combinado. ${greeting} e até a sua visita.`
 }
 
-/** Todas as frases possíveis num instante (útil em asserts). */
+/**
+ * DEC-254 (Proposto, Paulo 09/12/2026 pediu a correção): sem marcação confirmada futura, o
+ * adeus não pode supor uma visita («até a sua visita», «Até lá»). Mesmo tom, sem a visita.
+ */
+export const TERMINAR_FAREWELL_NO_VISIT_STATIC = [
+  'Perfeito. Qualquer coisa, estamos por aqui.',
+  'Certo — se precisar, é só escrever.',
+] as const
+
+export function terminarFarewellNoVisitWithGreeting(greeting: DayPartGreeting): string {
+  return `Combinado. ${greeting} e até breve.`
+}
+
+/**
+ * Frases possíveis num instante, conforme haja visita marcada. Sem `hasUpcomingVisit`
+ * devolve a união (útil em asserts que só sabem que é um adeus).
+ */
 export function terminarFarewellCandidates(
   timezone: string,
   nowMs: number,
-): readonly [string, string, string] {
-  return [
+  hasUpcomingVisit?: boolean,
+): readonly string[] {
+  const greeting = dayPartGreeting(timezone, nowMs)
+  const withVisit = [
     TERMINAR_FAREWELL_STATIC[0],
     TERMINAR_FAREWELL_STATIC[1],
-    terminarFarewellWithGreeting(dayPartGreeting(timezone, nowMs)),
+    terminarFarewellWithGreeting(greeting),
   ]
+  const noVisit = [
+    TERMINAR_FAREWELL_NO_VISIT_STATIC[0],
+    TERMINAR_FAREWELL_NO_VISIT_STATIC[1],
+    terminarFarewellNoVisitWithGreeting(greeting),
+  ]
+  if (hasUpcomingVisit === true) return withVisit
+  if (hasUpcomingVisit === false) return noVisit
+  return [...new Set([...withVisit, ...noVisit])]
 }
+
+/** Qualquer adeus de Terminar (com ou sem visita) — para asserts de casos L1. */
+export const TERMINAR_FAREWELL_ANY_RE =
+  /Perfeito\. Qualquer coisa|Até lá|Certo — se precisar|Combinado\. (?:Bom dia|Boa tarde|Boa noite)/
 
 export function isTerminarFarewellBody(
   body: string,
   timezone: string,
   nowMs: number,
 ): boolean {
-  return (terminarFarewellCandidates(timezone, nowMs) as readonly string[]).includes(body)
+  return terminarFarewellCandidates(timezone, nowMs).includes(body)
 }
 
 /**
- * Escolhe uma das três frases. `random` injectável (testes); senão Math.random
+ * Escolhe uma das três frases do conjunto certo (com ou sem visita). `random` injectável (testes); senão Math.random
  * ou o índice forçado por `setTerminarFarewellIndexForTests`.
  */
 export function pickTerminarFarewell(input: {
   timezone?: string | null
   nowMs: number
   random?: TerminarFarewellRng
+  /**
+   * DEC-254: há marcação confirmada futura do contacto? Obrigatório — nenhum adeus escolhe a
+   * frase sem saber se pode falar da visita (`conversationHasUpcomingVisit`).
+   */
+  hasUpcomingVisit: boolean
+  /** DEC-254: a frase enviada por último; nunca repetida (INV-08), p. ex. adeus a um «Gratidão!». */
+  avoid?: string | null
 }): string {
   const timezone = input.timezone?.trim() || DEFAULT_CLINIC_TIMEZONE
-  const candidates = terminarFarewellCandidates(timezone, input.nowMs)
+  const all = terminarFarewellCandidates(timezone, input.nowMs, input.hasUpcomingVisit)
+  const avoid = input.avoid?.trim()
+  const candidates = avoid ? all.filter((c) => c !== avoid) : all
   const n = candidates.length
   let idx: number
   if (forcedFarewellIndexForTests != null) {

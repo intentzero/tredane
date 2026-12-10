@@ -73,6 +73,18 @@ describe('KeptAreas', () => {
     expect(effects.filter((e) => e === 'on:conversas')).toHaveLength(2)
   })
 
+  it('só a área à vista tem `.panel-area[data-active]` (o CSS do shell lê só essa)', () => {
+    reset()
+    const { container, rerender } = render(<Harness route={conversas()} />)
+    rerender(<Harness route={agenda()} />)
+    const active = container.querySelectorAll('.panel-area[data-active]')
+    expect(active).toHaveLength(1)
+    expect(active[0]?.getAttribute('data-area')).toBe('agenda')
+    expect(container.querySelector('.panel-area[data-area="conversas"]')).toBeTruthy()
+    // Trocar o invólucro de área não remonta: a área continua a mesma instância.
+    expect(mounts.filter((m) => m === 'conversas')).toHaveLength(1)
+  })
+
   it('outra clínica ou outra geração descarta as áreas guardadas (DEC-017)', () => {
     reset()
     const { rerender } = render(<Harness route={conversas()} />)

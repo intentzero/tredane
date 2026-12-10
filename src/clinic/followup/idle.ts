@@ -4,6 +4,7 @@
  * A pergunta intermédia Prosseguir|Terminar (15+15) saiu na DEC-208; handlers
  * de botão/texto legados mantêm-se para mensagens já enviadas.
  */
+import { conversationHasUpcomingVisit } from '../ai/upcoming'
 import type { Clock } from '../../db/clock'
 import { readAiReplyPause, resumeAiReply } from '../ai/human-handoff'
 import { clearBookingFrame } from '../ai/schedule-session'
@@ -351,7 +352,11 @@ function settleIdle(
       caller,
       {
         conversationId,
-        body: input.farewellBody ?? pickTerminarFarewell({ timezone, nowMs: clock.nowMs() }),
+        body: input.farewellBody ?? pickTerminarFarewell({
+            timezone,
+            nowMs: clock.nowMs(),
+            hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, conversationId, clock.nowMs()),
+          }),
         clientRequestId: input.clientRequestId,
         authorClerkUserId: FOLLOWUP_ACTOR,
         authorDisplayName: FOLLOWUP_ACTOR_DISPLAY,

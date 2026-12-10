@@ -2,8 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { navKind, runNavTransition } from './navTransition'
 
 describe('navKind (DEC-238)', () => {
-  it('troca de área esmaece', () => {
-    expect(navKind('/c/t1/conversas', '/c/t1/agenda')).toBe('tab')
+  it('aba mais à direita na barra avança para o lado', () => {
+    expect(navKind('/c/t1/conversas', '/c/t1/agenda')).toBe('next')
+    expect(navKind('/c/t1/inicio', '/c/t1/clinica/servicos')).toBe('next')
+  })
+  it('aba mais à esquerda na barra recua para o lado', () => {
+    expect(navKind('/c/t1/agenda/semana', '/c/t1/conversas')).toBe('prev')
+    expect(navKind('/c/t1/conversas/abc', '/c/t1/inicio')).toBe('prev')
+  })
+  it('área fora da barra ou outra clínica esmaece', () => {
+    expect(navKind('/c/t1/conversas', '/c/t1/avisos')).toBe('tab')
+    expect(navKind('/c/t1/conversas', '/c/t2/agenda')).toBe('tab')
   })
   it('entrar numa tela mais funda avança', () => {
     expect(navKind('/c/t1/conversas', '/c/t1/conversas/abc')).toBe('forward')
@@ -79,5 +88,6 @@ describe('runNavTransition', () => {
     expect(start).not.toHaveBeenCalled()
     runNavTransition('/c/t1/conversas', '/c/t1/agenda', vi.fn())
     expect(start).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.nav).toBe('next')
   })
 })

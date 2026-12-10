@@ -126,7 +126,13 @@ if ((vars.EMAIL_TRANSPORT ?? '').trim().toLowerCase() === 'cloudflare') {
   }
 }
 
-// Secrets: nomes apenas (nunca valores). Fonte: CHECK_ENV_SECRET_NAMES (CI/testes) ou `wrangler secret list`.
+// Secrets: nomes apenas (nunca valores). Fontes, por ordem:
+//  1. CHECK_ENV_SECRET_NAMES — só testes (fixa a lista sem chamar o wrangler);
+//  2. `wrangler secret list` — a fonte de verdade: os secrets que o Worker tem agora;
+//  3. CHECK_ENV_SECRET_NAMES_FALLBACK — cópia manual (GitHub environment variable), só quando o
+//     wrangler não consegue listar. 09/12/2026: a cópia não acompanhou o #1105 (AI_MODE e
+//     PUSH_MODE passaram a exigir mais 5 secrets que o Worker já tinha) e bloqueou os deploys de
+//     staging; por isso a cópia deixou de mandar quando a lista real existe.
 const requiredSecrets = [...REQUIRED_SECRETS]
 for (const [modeVar, byValue] of Object.entries(MODE_SECRETS)) {
   const value = typeof vars[modeVar] === 'string' ? vars[modeVar].trim().toLowerCase() : ''
@@ -134,18 +140,28 @@ for (const [modeVar, byValue] of Object.entries(MODE_SECRETS)) {
     if (!requiredSecrets.includes(name)) requiredSecrets.push(name)
   }
 }
+const nameList = (raw) => raw.split(',').map((s) => s.trim()).filter(Boolean)
 let secretNames = null
+let secretSource = ''
 if (process.env.CHECK_ENV_SECRET_NAMES !== undefined) {
-  secretNames = process.env.CHECK_ENV_SECRET_NAMES.split(',').map((s) => s.trim()).filter(Boolean)
+  secretNames = nameList(process.env.CHECK_ENV_SECRET_NAMES)
+  secretSource = 'CHECK_ENV_SECRET_NAMES'
 } else {
   const bin = resolve(process.cwd(), 'node_modules/.bin/wrangler')
   const r = spawnSync(bin, ['secret', 'list', '--env', target, '--format', 'json'], { encoding: 'utf8' })
   if (r.status === 0) {
     try {
       secretNames = JSON.parse(r.stdout).map((x) => x.name)
+      secretSource = 'wrangler secret list'
     } catch {
       secretNames = null
     }
+  }
+  const fallback = (process.env.CHECK_ENV_SECRET_NAMES_FALLBACK ?? '').trim()
+  if (!secretNames && fallback) {
+    secretNames = nameList(fallback)
+    secretSource = 'CHECK_ENV_SECRET_NAMES_FALLBACK (cópia manual; o wrangler não listou)'
+    console.warn(`check-env-placeholders: wrangler secret list falhou em ${target}; a usar a cópia manual.`)
   }
   if (!secretNames) {
     errors.push(
@@ -157,7 +173,9 @@ if (process.env.CHECK_ENV_SECRET_NAMES !== undefined) {
 if (secretNames) {
   const missingSecrets = requiredSecrets.filter((n) => !secretNames.includes(n))
   if (missingSecrets.length > 0) {
-    errors.push(`secrets obrigatórios ausentes em ${target}: ${missingSecrets.join(', ')}`)
+    errors.push(
+      `secrets obrigatórios ausentes em ${target}: ${missingSecrets.join(', ')} (fonte: ${secretSource})`,
+    )
   }
 }
 
