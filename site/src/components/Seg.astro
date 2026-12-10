@@ -1,0 +1,10 @@
+---
+// Texto que muda com o seletor «Estética | Saúde» da landing (DEC-253). Sem script, vale Estética.
+// O CSS (landing.css) mostra só a variante do segmento escolhido em .lp[data-seg].
+interface Props {
+  e: string
+  s: string
+}
+const { e, s } = Astro.props
+---
+<span class="only-e">{e}</span><span class="only-s">{s}</span>
