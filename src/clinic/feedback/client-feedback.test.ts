@@ -134,7 +134,7 @@ describe('resposta', () => {
   })
 })
 
-describe('o que a responsável vê (M-105, M-106)', () => {
+describe('o que a responsável vê (M-106, M-107)', () => {
   it('conta 30 dias, só mostra a percentagem com 5 respostas e apaga o texto aos 90 dias', () => {
     const t = boot()
     const answer = (n: number, choice: 'easy' | 'medium' | 'hard', comment?: string) => {

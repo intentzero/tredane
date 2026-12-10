@@ -1230,6 +1230,40 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AgendaViewResponse
     },
 
+    /** DEC-248(2): o que a cliente mudou na agenda e este membro ainda não viu. */
+    async listAgendaNovelties(
+      tenantId: string,
+      opts?: FetchOpts,
+    ): Promise<AgendaNoveltiesResponse> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/agenda/novidades`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as AgendaNoveltiesResponse
+    },
+
+    async markAgendaSeen(
+      tenantId: string,
+      input: { all: true } | { appointmentId: string },
+      opts?: FetchOpts,
+    ): Promise<{ ok: true }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/agenda/novidades/visto`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { ok: true }
+    },
+
     async getAppointment(
       tenantId: string,
       appointmentId: string,
@@ -1297,7 +1331,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { appointmentId: string; presence: AppointmentPresence | null }
     },
 
-    /** DEC-252 (M-105): avaliações das clientes nos últimos 30 dias e interruptor (só responsável). */
+    /** DEC-252 (M-106): avaliações das clientes nos últimos 30 dias e interruptor (só responsável). */
     async getClientFeedback(tenantId: string, opts?: FetchOpts): Promise<ClinicClientFeedback> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/config/client-feedback`,
@@ -3598,6 +3632,18 @@ export type HomeSummary = {
     presenceAskEnabled: boolean
   }
 }
+
+/** DEC-248(2) — novidades da agenda por membro. */
+export type AgendaNoveltyItem = {
+  appointmentId: string
+  kind: 'booked' | 'rescheduled' | 'cancelled'
+  occurredAt: number
+  startsAt: number
+  previousStartsAt: number | null
+  contactLabel: string | null
+  serviceName: string | null
+}
+export type AgendaNoveltiesResponse = { count: number; items: AgendaNoveltyItem[] }
 
 export type AgendaViewResponse = {
   tenantId: string

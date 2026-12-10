@@ -98,6 +98,12 @@ export type SchedulingGateway = {
   /** DEC-252: avaliações das clientes (Clínica › Assistente) e o interruptor. */
   getClientFeedback(caller: ClinicCaller): Promise<ClientFeedbackOverview>
   updateClientFeedbackSettings(caller: ClinicCaller, input: { enabled: boolean }): Promise<ClientFeedbackSettings>
+  /** DEC-248(2): novidades da agenda por membro (o que a cliente mudou e ele não viu). */
+  listAgendaNovelties(caller: ClinicCaller): Promise<clinicScheduling.AgendaNoveltiesResult>
+  markAgendaSeen(
+    caller: ClinicCaller,
+    input: clinicScheduling.MarkAgendaSeenInput,
+  ): Promise<{ ok: true }>
   /** DEC-234: configuração e ações da confirmação de presença. */
   getPresenceSettings(caller: ClinicCaller): Promise<PresenceSettings>
   updatePresenceSettings(
@@ -160,6 +166,12 @@ export function createMemorySchedulingGateway(
     },
     async updateClientFeedbackSettings(caller, input) {
       return updateClientFeedbackSettingsOp(db, caller, input, clock)
+    },
+    async listAgendaNovelties(caller) {
+      return clinicScheduling.listAgendaNoveltiesOp(db, caller, clock)
+    },
+    async markAgendaSeen(caller, input) {
+      return clinicScheduling.markAgendaSeenOp(db, caller, input, clock)
     },
     async getPresenceSettings(caller) {
       return getPresenceSettingsOp(db, caller, clock)

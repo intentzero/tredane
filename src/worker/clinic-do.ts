@@ -2026,7 +2026,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     }
   }
 
-  /** DEC-252 (M-105, M-106): números dos últimos 30 dias, comentários guardados e o interruptor. */
+  /** DEC-252 (M-106, M-107): números dos últimos 30 dias, comentários guardados e o interruptor. */
   async getClientFeedbackOverview(caller: ClinicCaller): Promise<ClientFeedbackOverview> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -3405,6 +3405,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       reason: input.reason,
       source: input.source,
     })
+    // DEC-248(2): o membro revogado não fica com estado de «visto» na agenda.
+    clinicScheduling.forgetMemberAgendaSeen(this.#db, input.tenantId, input.clerkUserId)
     const closed = closeUserSockets(
       this.#asDeliverySockets(),
       input.tenantId,
@@ -4319,6 +4321,19 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     return clinicScheduling.queryAgendaViewOp(this.#db, caller, input, this.#clock)
+  }
+
+  /** DEC-248(2) — novidades da agenda do membro que chama. */
+  async listClinicAgendaNovelties(caller: ClinicCaller) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicScheduling.listAgendaNoveltiesOp(this.#db, caller, this.#clock)
+  }
+
+  async markClinicAgendaSeen(caller: ClinicCaller, input: clinicScheduling.MarkAgendaSeenInput) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicScheduling.markAgendaSeenOp(this.#db, caller, input, this.#clock)
   }
 
   /** DEC-205 — chegou / não veio. */

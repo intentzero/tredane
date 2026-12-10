@@ -6,8 +6,8 @@
  * - client_feedback: uma linha por pergunta mostrada; escolha e comentário quando a cliente
  *   responde. Sem nome nem telefone. O texto do comentário some aos 90 dias.
  */
-export const MIGRATION_ID = 86
-export const MIGRATION_NAME = '0086_client_feedback'
+export const MIGRATION_ID = 87
+export const MIGRATION_NAME = '0087_client_feedback'
 
 export const STATEMENTS: readonly string[] = [
   `ALTER TABLE clinic_settings ADD COLUMN client_feedback_enabled INTEGER NOT NULL DEFAULT 1`,

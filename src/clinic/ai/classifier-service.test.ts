@@ -8,6 +8,7 @@
  * - (4) O termo sobe ao cartão da owner com o serviço pré-escolhido; nada é gravado como sinónimo.
  * - Posição fora da lista, serviço desativado entretanto, ou sem posição → nada é escolhido.
  */
+import { createClientWebHarness } from './evals/dialogs/clientweb-driver'
 import { describe, expect, it } from 'vitest'
 import { SimulatedAiAdapter } from '../../ai'
 import { parseClassification, serviceChoicesBlock } from '../../ai/intent-classifier'
@@ -78,8 +79,11 @@ async function setup(body: string) {
   )
   enqueueAutoDraft(db, tenantId, { conversationId: conv.id, messageId: msg.id }, clock)
   db.run(`UPDATE ai_autodraft_jobs SET due_at = ? WHERE tenant_id = ? AND conversation_id = ?`, clock.nowMs(), tenantId, conv.id)
+  const web = createClientWebHarness()
   const deps: AiAssistDeps = {
     mode: 'synthetic',
+    prepareClientWebOffer: web.prepareOffer,
+    clinicName: 'Clínica Fictícia',
     adapter: new SimulatedAiAdapter(),
     llmOutOfDo: true,
     intentLlmEnabled: true,
@@ -101,7 +105,7 @@ async function setup(body: string) {
       idempotencyKey: job!.idempotencyKey,
       result: { ...OPEN_OK, intent: intent(label, serviceIndex) },
     })
-  return { db, close, clock, caller, tenantId, toxina, out, job, outbound, apply }
+  return { db, close, clock, caller, tenantId, toxina, out, job, outbound, apply, web }
 }
 
 function choiceIndexOf(snapshotJson: string, serviceId: string): number {
@@ -163,6 +167,10 @@ describe('DEC-246: o classificador escolhe o serviço numa lista fechada', () =>
       const r = await s.apply('price', index)
       expect(r.status).toBe('applied')
       expect(s.outbound().join('\n')).toMatch(/(?:Aqui temos|No nosso cadastro está) toxina botulínica \(3 regiões\)\.[^\n]*1\.200/i)
+      // Mesmo caminho que o léxico (DEC-239): a frase de encaminhamento nomeia o serviço inferido.
+      // O link abre a home sem serviço (DEC-220); a pré-escolha está Em aberto (DEC-239(b)).
+      expect(s.outbound().join('\n')).toMatch(/Para agendar toxina botulínica \(3 regiões\), toque em «Abrir agenda»/i)
+      expect(s.web.issued().at(-1)).toMatchObject({ purpose: 'home', serviceId: null })
       const card = listUnmatchedTermSuggestions(s.db, s.tenantId)
       expect(card.map((c) => [c.term.toLowerCase(), c.suggestedServiceId])).toContainEqual(['botox', s.toxina.id])
       // Só a owner grava: o sinónimo não foi acrescentado ao serviço.

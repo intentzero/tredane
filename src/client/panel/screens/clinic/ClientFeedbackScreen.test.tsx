@@ -1,5 +1,5 @@
 /**
- * DEC-252 (M-105, M-106) — o que a responsável vê das avaliações.
+ * DEC-252 (M-106, M-107) — o que a responsável vê das avaliações.
  */
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -31,7 +31,7 @@ function api(value: ClinicClientFeedback) {
 describe('ClientFeedbackScreen', () => {
   afterEach(cleanup)
 
-  it('M-105: percentagem, contagens e comentários sem nome nem telefone', async () => {
+  it('M-106: percentagem, contagens e comentários sem nome nem telefone', async () => {
     const { api: a } = api(base())
     render(<ClientFeedbackScreen tenantId="t" api={a} generation={1} nowMs={NOW} />)
     expect(await screen.findByText('82 %')).toBeTruthy()
@@ -41,7 +41,7 @@ describe('ClientFeedbackScreen', () => {
     expect(screen.getByText(/Nome e telefone da cliente não aparecem aqui/)).toBeTruthy()
   })
 
-  it('M-106: com menos de 5 respostas não mostra percentagem', async () => {
+  it('M-107: com menos de 5 respostas não mostra percentagem', async () => {
     const { api: a } = api(base({ total: 3, counts: { easy: 2, medium: 1, hard: 0 }, comments: [] }))
     render(<ClientFeedbackScreen tenantId="t" api={a} generation={1} nowMs={NOW} />)
     expect(await screen.findByText(/Ainda poucas respostas \(3\)/)).toBeTruthy()

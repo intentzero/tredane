@@ -1,3 +1,4 @@
+import { getAgendaNovelties, markAgendaSeen } from '../../agendaNovelties'
 import { ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { PanelSelect } from '../../ui/PanelSelect'
@@ -45,6 +46,12 @@ export function CompromissoScreen({
   onChanged,
 }: Props) {
   const timezone = useClinicTimezone(api, tenantId, generation)
+  // DEC-248(2): abrir o detalhe de um horário Novo conta como «vi» (só para este membro).
+  useEffect(() => {
+    if (getAgendaNovelties(tenantId).some((n) => n.appointmentId === appointmentId)) {
+      void markAgendaSeen(api, tenantId, { appointmentId })
+    }
+  }, [api, tenantId, appointmentId])
   const [detail, setDetail] = useState<AppointmentDetailResponse | null>(null)
   const [reasons, setReasons] = useState<AppointmentReasonOption[]>([])
   const [paidSignal, setPaidSignal] = useState<PixChargeDetail | null>(null)

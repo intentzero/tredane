@@ -48,7 +48,7 @@ export function useClientFeedback(tenantId: string, api: PanelApi, generation: n
 }
 
 /**
- * DEC-252 (M-105, M-106): o interruptor «Perguntar depois de marcar», os números dos últimos 30 dias
+ * DEC-252 (M-106, M-107): o interruptor «Perguntar depois de marcar», os números dos últimos 30 dias
  * (percentagem só com 5 respostas ou mais) e os comentários guardados. Sem nome nem telefone.
  */
 export function ClientFeedbackScreen({
