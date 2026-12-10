@@ -1,6 +1,6 @@
 /** Rotas da Platform Admin (DEC-192, #828). Sem React Router — pathname + history, como o painel. */
 
-export type AdminArea = 'visao-geral' | 'clinicas' | 'suporte' | 'saude' | 'qualidade-ia'
+export type AdminArea = 'visao-geral' | 'clinicas' | 'suporte' | 'saude' | 'qualidade-ia' | 'avaliacoes'
 
 export type ClinicaTab = 'resumo' | 'membros' | 'saude' | 'suporte' | 'auditoria'
 
@@ -26,6 +26,7 @@ export const ADMIN_AREAS: ReadonlyArray<{ area: AdminArea; label: string; href: 
   { area: 'suporte', label: 'Suporte', href: '/admin/suporte' },
   { area: 'saude', label: 'Saúde', href: '/admin/saude' },
   { area: 'qualidade-ia', label: 'Qualidade IA', href: '/admin/qualidade-ia' },
+  { area: 'avaliacoes', label: 'Avaliações', href: '/admin/avaliacoes' },
 ]
 
 function normalize(pathname: string): string {

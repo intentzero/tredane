@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   askTeam,
   cancelAppointment,
@@ -10,6 +10,7 @@ import {
   type Slot,
 } from './api'
 import { civilDayLabel } from './booking-model'
+import { FeedbackCard } from './FeedbackCard'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 import { TimeStep } from './TimeStep'
 
@@ -36,7 +37,19 @@ function StepHeader({ title, caption, onBack }: { title: string; caption: string
   )
 }
 
-function ResultScreen({ title, body, tone, onExit }: { title: string; body: string; tone: 'ok' | 'warn'; onExit: () => void }) {
+function ResultScreen({
+  title,
+  body,
+  tone,
+  onExit,
+  children,
+}: {
+  title: string
+  body: string
+  tone: 'ok' | 'warn'
+  onExit: () => void
+  children?: ReactNode
+}) {
   return (
     <main className="cw-main cw-center" role="status">
       <span className={`cw-icon ${tone === 'ok' ? 'cw-icon-ok' : 'cw-icon-warning'}`} aria-hidden="true">
@@ -44,6 +57,7 @@ function ResultScreen({ title, body, tone, onExit }: { title: string; body: stri
       </span>
       <h1 className="cw-title">{title}</h1>
       <p className="cw-body">{body}</p>
+      {children}
       <button type="button" className="cw-btn cw-btn-primary" onClick={onExit}>
         Ver minhas marcações
       </button>
@@ -112,7 +126,9 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
         title="Marcação remarcada"
         body={`${l && slot ? `${l.weekday} ${l.dayMonth}, ${slot.time}${withWho}. ` : ''}Enviamos um recibo no seu WhatsApp. Se não foi você quem remarcou, toque em «Falar com a equipe» na mensagem.`}
         onExit={onExit}
-      />
+      >
+        <FeedbackCard purpose="reschedule" appointmentId={appointment.id} serviceId={appointment.serviceId} />
+      </ResultScreen>
     )
   }
   if (outcome === 'paused') {
@@ -228,7 +244,9 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
         title="Marcação cancelada"
         body="Enviamos um recibo no seu WhatsApp. Se não foi você quem cancelou, toque em «Falar com a equipe» na mensagem."
         onExit={onExit}
-      />
+      >
+        <FeedbackCard purpose="cancel" appointmentId={appointment.id} serviceId={appointment.serviceId} />
+      </ResultScreen>
     )
   }
   if (outcome === 'asked') {

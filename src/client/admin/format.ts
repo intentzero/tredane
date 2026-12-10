@@ -234,6 +234,8 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'email.delivery.failed': 'Envio de e-mail falhou',
   'email.delivery.abandoned': 'Envio de e-mail abandonado',
   'review.sample.read': 'Leu uma amostra de revisão',
+  'client_feedback.read': 'Abriu as avaliações das clientes',
+  'client_feedback.export': 'Exportou as avaliações das clientes',
   'whatsapp.connected': 'WhatsApp ligado',
   'whatsapp.reconnected': 'WhatsApp religado',
   'whatsapp.disconnected': 'WhatsApp desligado',

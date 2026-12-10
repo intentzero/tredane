@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Assistente — Avaliações das clientes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBF9FF; color: #211339; font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.35; overflow: hidden">
+
+<header style="display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 6px 0 4px; box-sizing: border-box; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; flex: none">
+<a href="AssistenteDecisoes.dc.html" aria-label="Voltar ao Assistente" style="width: 44px; height: 44px; color: #211339; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+</a>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600">Avaliações das clientes</h1>
+<span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Assistente</span>
+</div>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px">
+<section aria-label="Perguntar depois de marcar" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Perguntar depois de marcar</h2><span style="font-size: 13px; line-height: 18px; color: #6A5A7A">Na agenda online, depois de marcar, remarcar ou cancelar. No máximo uma vez a cada 30 dias por cliente.</span></div>
+<button role="switch" aria-checked="true" aria-label="Perguntar depois de marcar" style="width: 52px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; flex: none"><span style="width: 52px; height: 30px; border-radius: 999px; background: #5C32C9; display: flex; align-items: center; justify-content: flex-end; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF"></span></span></button>
+</section>
+<section aria-labelledby="ultimos-30" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<h2 id="ultimos-30" style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #6A5A7A">Últimos 30 dias · 34 respostas</h2>
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.015em">82 %</span><span style="font-size: 14px; line-height: 20px; color: #544364">acharam fácil</span></div>
+<div aria-hidden="true" style="display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px"><span style="flex: 28; background: #1F7A4D"></span><span style="flex: 4; background: #F4CA7B"></span><span style="flex: 2; background: #B42318"></span></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px"><li style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: #1F7A4D; flex: none"></span><span style="flex: 1">Fácil</span><span style="font-weight: 600">28</span></li><li style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: #F4CA7B; flex: none"></span><span style="flex: 1">Mais ou menos</span><span style="font-weight: 600">4</span></li><li style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: #B42318; flex: none"></span><span style="flex: 1">Difícil</span><span style="font-weight: 600">2</span></li></ul>
+</section>
+<section aria-labelledby="comentarios" style="display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<h2 id="comentarios" style="margin: 0; padding: 12px 14px 4px; font-size: 16px; line-height: 22px; font-weight: 600">Comentários</h2>
+<ul style="margin: 0; padding: 0; list-style: none"><li style="display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; "><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: #6A5A7A"><span style="padding: 2px 8px; border-radius: 999px; background: #FDF1F0; color: #B42318; font-weight: 600">Difícil</span>Remarcar · ontem</span><span style="font-size: 14px; line-height: 20px">«Não achei a profissional de sempre.»</span></li><li style="display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-top: 1px solid #F0E9FF;"><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: #6A5A7A"><span style="padding: 2px 8px; border-radius: 999px; background: #FFF7EA; color: #6E4200; font-weight: 600">Mais ou menos</span>Marcar · 03/12</span><span style="font-size: 14px; line-height: 20px">«Demorei a achar a depilação do buço.»</span></li><li style="display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-top: 1px solid #F0E9FF;"><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: #6A5A7A"><span style="padding: 2px 8px; border-radius: 999px; background: #FFF7EA; color: #6E4200; font-weight: 600">Mais ou menos</span>Cancelar · 28/11</span><span style="font-size: 14px; line-height: 20px">«Queria explicar o motivo.»</span></li></ul>
+</section>
+<span style="margin: 0 4px; font-size: 13px; line-height: 18px; color: #6A5A7A">Os comentários somem 90 dias depois; a resposta continua a contar. Nome e telefone da cliente não aparecem aqui.</span>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

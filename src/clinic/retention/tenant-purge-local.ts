@@ -49,6 +49,7 @@ const WIPE_TABLES: readonly string[] = [
   'schedule_sessions',
   'booking_sessions',
   'unmatched_terms',
+  'client_feedback',
   'conversations',
   'contact_deletion_tombstones',
   'contacts',

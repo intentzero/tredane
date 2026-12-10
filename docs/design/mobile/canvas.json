@@ -897,6 +897,24 @@
       "title": "M-104 Acompanhar · Concluído (DEC-251)",
       "radius": 32
     },
+    "AssistenteAvaliacoes.dc.html": {
+      "x": 470,
+      "y": 25208,
+      "w": 390,
+      "h": 844,
+      "title": "M-107 Assistente: Avaliações das clientes (Confirmado DEC-252)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AssistenteAvaliacoesPoucas.dc.html": {
+      "x": 940,
+      "y": 25208,
+      "w": 390,
+      "h": 844,
+      "title": "M-108 Assistente: Avaliações, poucas respostas (Confirmado DEC-252)",
+      "is_interactive": false,
+      "radius": 32
+    },
     "AgendaNovidades.dc.html": {
       "x": 2350,
       "y": 23736,
@@ -1019,7 +1037,9 @@
     "InicioCarregando.dc.html",
     "InicioErro.dc.html",
     "InicioClinicaAConfigurar.dc.html",
-    "PipelineConcluido.dc.html"
+    "PipelineConcluido.dc.html",
+    "AssistenteAvaliacoes.dc.html",
+    "AssistenteAvaliacoesPoucas.dc.html"
   ],
   "notes": {
     "row1": {

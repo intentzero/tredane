@@ -156,6 +156,10 @@ export function applyRemainingFromAdmin(db: DatabaseSync): void {
     (sql) => db.exec(sql),
     join(MIGRATIONS_DIR, '0035_whatsapp_phone_pins.sql'),
   )
+  applySqlFile(
+    (sql) => db.exec(sql),
+    join(MIGRATIONS_DIR, '0036_client_feedback.sql'),
+  )
 }
 
 export function seedDb(db: DatabaseSync): void {

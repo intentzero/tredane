@@ -164,6 +164,14 @@
       "w": 390,
       "h": 844,
       "title": "PA-20 Celular · visão geral"
+    },
+    "AvaliacoesClientes.dc.html": {
+      "x": 0,
+      "y": 7440,
+      "w": 1440,
+      "h": 1040,
+      "title": "PA-21 Avaliações das clientes (Confirmado DEC-252)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -174,6 +182,7 @@
     "DialogoPedirSuporte.dc.html",
     "DialogoOwner.dc.html",
     "ClinicaEmConfiguracao.dc.html",
-    "AdminCelular.dc.html"
+    "AdminCelular.dc.html",
+    "AvaliacoesClientes.dc.html"
   ]
 }

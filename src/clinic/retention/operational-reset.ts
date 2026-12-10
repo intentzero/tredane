@@ -49,6 +49,7 @@ export const OPERATIONAL_RESET_TABLES: readonly string[] = [
   'room_sex_block_exceptions',
   'active_catalog_subjects',
   'catalog_pending_asks',
+  'client_feedback',
   'schedule_sessions',
   'booking_sessions',
   'unmatched_terms',

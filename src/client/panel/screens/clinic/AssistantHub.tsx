@@ -1,7 +1,8 @@
-import { BookOpen, ShieldCheck } from 'lucide-react'
+import { BookOpen, ShieldCheck, Smile } from 'lucide-react'
 import type { ClinicConfigSnapshot, PanelApi } from '../../api'
 import { navigatePanel, type ClinicaSection } from '../../routes'
 import { AiAssistCard } from './AiAssistCard'
+import { clientFeedbackSummary, useClientFeedback } from './ClientFeedbackScreen'
 import { NavRow } from './NavRow'
 import { OnlineAgendaCard } from './OnlineAgendaCard'
 import { PresenceAskCard } from './PresenceAskCard'
@@ -28,6 +29,7 @@ export function AssistantHub({
     navigatePanel({ kind: 'area', area: 'clinica', tenantId, section })
   const s = snap.settings
   const hasLink = Boolean(s.googleBusinessUrl?.trim())
+  const feedback = useClientFeedback(tenantId, api, generation, isOwner)
   return (
     <div className="clinic-stack">
       <AiAssistCard
@@ -56,6 +58,15 @@ export function AssistantHub({
               detail="Limites de respostas e de marcações por cliente"
               state="neutral"
               onPress={go('assistente-protecoes')}
+            />
+          </li>
+          <li>
+            <NavRow
+              icon={Smile}
+              title="Avaliações das clientes"
+              detail={feedback.value ? clientFeedbackSummary(feedback.value) : 'O que acharam da agenda online'}
+              state="neutral"
+              onPress={go('assistente-avaliacoes')}
             />
           </li>
         </ul>

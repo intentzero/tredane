@@ -16918,10 +16918,45 @@ button.panel-auth-inline-link {
 
 /* ——— Transições de tela (DEC-238) ———
  * `data-nav` é posto no <html> por navTransition.ts só enquanto a transição corre.
- * Trocar de aba esmaece e sobe; entrar desliza da direita; voltar faz o caminho inverso.
- * A barra de abas tem nome próprio para não deslizar com a tela. */
+ * Trocar de aba desliza do lado da aba escolhida (`next` / `prev`): na horizontal com a barra
+ * inferior, na vertical com o rail (≥ 768 px). Fora da ordem da barra (avisos, outra clínica,
+ * a mesma área) esmaece e sobe. Entrar desliza da direita; voltar faz o caminho inverso.
+ * A barra de abas tem nome próprio para não deslizar com a tela; na troca de área o cabeçalho
+ * também, para só esmaecer, e no rail o destaque da aba ativa corre até a aba nova. */
 .panel-nav {
   view-transition-name: panel-nav;
+}
+
+:root {
+  --panel-nav-shift-x: 32px;
+  --panel-nav-shift-y: 0px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --panel-nav-shift-x: 0px;
+    --panel-nav-shift-y: 24px;
+  }
+
+  :root[data-nav='next'] .panel-nav a[aria-current='page'],
+  :root[data-nav='prev'] .panel-nav a[aria-current='page'] {
+    view-transition-name: panel-nav-active;
+  }
+}
+
+:root[data-nav='next'] .panel-shell-header,
+:root[data-nav='prev'] .panel-shell-header {
+  view-transition-name: panel-header;
+}
+
+::view-transition-group(panel-nav-active) {
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
+}
+
+::view-transition-old(panel-header),
+::view-transition-new(panel-header) {
+  animation-duration: var(--motion-duration-fast);
 }
 
 /* A conversa não tem barra de abas: ao entrar ela some de imediato e, ao voltar, aparece já no lugar. */
@@ -16963,6 +16998,22 @@ button.panel-auth-inline-link {
   animation: panel-nav-return var(--motion-duration-base) var(--motion-easing-standard) both;
 }
 
+:root[data-nav='next']::view-transition-old(root) {
+  animation: panel-nav-out-next var(--motion-duration-fast) ease both;
+}
+
+:root[data-nav='next']::view-transition-new(root) {
+  animation: panel-nav-in-next var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
+:root[data-nav='prev']::view-transition-old(root) {
+  animation: panel-nav-out-prev var(--motion-duration-fast) ease both;
+}
+
+:root[data-nav='prev']::view-transition-new(root) {
+  animation: panel-nav-in-prev var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
 @keyframes panel-nav-fade-out {
   to { opacity: 0; }
 }
@@ -16985,6 +17036,22 @@ button.panel-auth-inline-link {
 
 @keyframes panel-nav-return {
   from { opacity: 0.5; transform: translateX(-22%); }
+}
+
+@keyframes panel-nav-out-next {
+  to { opacity: 0; transform: translate(calc(-1 * var(--panel-nav-shift-x)), calc(-1 * var(--panel-nav-shift-y))); }
+}
+
+@keyframes panel-nav-in-next {
+  from { opacity: 0; transform: translate(var(--panel-nav-shift-x), var(--panel-nav-shift-y)); }
+}
+
+@keyframes panel-nav-out-prev {
+  to { opacity: 0; transform: translate(var(--panel-nav-shift-x), var(--panel-nav-shift-y)); }
+}
+
+@keyframes panel-nav-in-prev {
+  from { opacity: 0; transform: translate(calc(-1 * var(--panel-nav-shift-x)), calc(-1 * var(--panel-nav-shift-y))); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -18301,3 +18368,18 @@ button.panel-auth-inline-link {
   background: var(--color-stage-concluido-tint);
   color: var(--color-text-primary);
 }
+
+/* DEC-252 (M-107, M-108): avaliações das clientes. */
+.cf-rate { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.cf-rate strong { font-size: var(--font-size-hero); line-height: var(--line-height-hero); font-weight: var(--font-weight-semibold); }
+.cf-rate span { color: var(--color-text-secondary); }
+.cf-counts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cf-counts div { display: flex; flex-direction: column; gap: 2px; }
+.cf-counts dt { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
+.cf-counts dd { margin: 0; font-size: var(--font-size-title); line-height: var(--line-height-title); font-weight: var(--font-weight-semibold); }
+.cf-comments { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.cf-comments li { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--color-line-divider); }
+.cf-comments li:first-child { padding-top: 0; border-top: 0; }
+.cf-comment-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
+.cf-comment-meta strong { color: var(--color-text-primary); }
+.cf-comments q { font-size: var(--font-size-body); line-height: var(--line-height-body); quotes: '«' '»'; }

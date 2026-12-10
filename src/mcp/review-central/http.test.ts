@@ -235,6 +235,7 @@ describe('HTTP — MCP review-central (DEC-159)', () => {
         'get_review_sample',
         'propose_review_diagnosis',
         'get_conversation_metrics',
+        'list_client_feedback',
       ])
     } finally {
       close()

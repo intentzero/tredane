@@ -218,6 +218,16 @@ import {
   type UpdatePresenceSettingsInput,
 } from '../clinic/followup/presence'
 import {
+  answerClientFeedback,
+  offerClientFeedback,
+  readClientFeedbackOverviewOp,
+  updateClientFeedbackSettingsOp,
+  type AnswerClientFeedbackResult,
+  type ClientFeedbackOverview,
+  type ClientFeedbackSettings,
+  type OfferClientFeedbackResult,
+} from '../clinic/feedback/client-feedback'
+import {
   handlePostBookingButtonClick,
   handlePriceFollowupButtonClick,
   parsePostBookingButtonId,
@@ -1467,6 +1477,41 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   }
 
   /**
+   * DEC-252: a página pergunta «Foi fácil?» depois de marcar, remarcar ou cancelar. A clínica
+   * decide se a pergunta aparece e regista que foi mostrada. Sem efeito na conversa.
+   */
+  async clientWebFeedbackOffer(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+    purpose: unknown
+    appointmentId?: unknown
+    serviceId?: unknown
+    pageVersion?: string | null
+    pageVersionAt?: number | null
+  }): Promise<OfferClientFeedbackResult | null> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(workerCaller(input.tenantId))
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    return offerClientFeedback(this.#db, input, this.#clock)
+  }
+
+  /** DEC-252: regista a escolha e o comentário opcional. Só registo; nada muda na conversa. */
+  async clientWebFeedbackAnswer(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+    feedbackId: unknown
+    choice: unknown
+    comment?: unknown
+  }): Promise<AnswerClientFeedbackResult | null> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(workerCaller(input.tenantId))
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    return answerClientFeedback(this.#db, input, this.#clock)
+  }
+
+  /**
    * Clique em botão do WhatsApp. DEC-202: os botões do funil antigo (listas M5, cartão de proposta,
    * cancelar no chat, «Continuar» do FAQ) respondem com o link «Abrir agenda» e nunca marcam,
    * remarcam nem cancelam; «Falar com a equipe» passa à equipe (DEC-083).
@@ -1991,6 +2036,23 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     }
   }
 
+  /** DEC-252 (M-107, M-108): números dos últimos 30 dias, comentários guardados e o interruptor. */
+  async getClientFeedbackOverview(caller: ClinicCaller): Promise<ClientFeedbackOverview> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return readClientFeedbackOverviewOp(this.#db, caller, this.#clock)
+  }
+
+  async updateClientFeedbackSettings(caller: ClinicCaller, input: { enabled?: unknown }): Promise<ClientFeedbackSettings> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const settings = updateClientFeedbackSettingsOp(this.#db, caller, input, this.#clock)
+    await this.#fanoutConfigEvent(caller, 'config.client_feedback_updated', 'clinic_settings', '1', {
+      enabled: settings.enabled,
+    })
+    return settings
+  }
+
   async getClinicPresenceSettings(caller: ClinicCaller) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -2132,6 +2194,16 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
           tenantId,
           conversationId,
         )
+      }
+    } catch {
+      /* best-effort */
+    }
+    try {
+      // DEC-252: a cópia central das avaliações sai com o contato.
+      const { deleteCentralClientFeedbackForConversation } = await import('../client-feedback/central')
+      const { fromD1 } = await import('../db/admin/async-store')
+      for (const conversationId of conversationIds) {
+        await deleteCentralClientFeedbackForConversation(fromD1(this.env.DB), tenantId, conversationId)
       }
     } catch {
       /* best-effort */

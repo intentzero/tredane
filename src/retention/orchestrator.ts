@@ -145,6 +145,9 @@ async function runStep(
       const scrubbed = scrubWebhookReceiptPayloads(adminDb, tenantId)
       // DEC-159 / REQ-071: amostras de revisão cross-tenant no D1 central.
       deleteReviewSamplesForTenantSync(adminDb, tenantId)
+      // DEC-252(8): avaliações da cliente copiadas para a Platform Admin.
+      adminDb.run(`DELETE FROM client_feedback WHERE tenant_id = ?`, tenantId)
+      adminDb.run(`DELETE FROM client_feedback_settings WHERE tenant_id = ?`, tenantId)
       const next = markPurgeStep(adminDb, clock, {
         commandId: command.id,
         step,
