@@ -206,7 +206,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Hero em três passos e segmento «estética e saúde» (09/12/2026)
 
-**Confirmado** ([DEC-253](decisions.md); Paulo Santos, 09/12/2026, respostas ponto a ponto). **Revê** a secção [«Segmento só estética»](#segmento-só-estética-05122026) quanto ao pill, à `description` e à imagem de partilha. A redação final dos textos novos segue **Proposta** até Paulo a ver no site. **Implementado** em `site/` no mesmo dia, dentro da [landing redesenhada](#landing-redesenhada-para-estética-e-saúde-09122026); não publicado.
+**Confirmado** ([DEC-253](decisions.md); Paulo Santos, 09/12/2026, respostas ponto a ponto). **Revê** a secção [«Segmento só estética»](#segmento-só-estética-05122026) quanto ao pill, à `description` e à imagem de partilha. A redação final dos textos novos segue **Proposta** até Paulo a ver no site. **Implementado e publicado** no mesmo dia, dentro da [landing redesenhada](#landing-redesenhada-para-estética-e-saúde-09122026).
 
 | Onde | Antes | Agora |
 | --- | --- | --- |
@@ -228,7 +228,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Landing redesenhada para estética e saúde (09/12/2026)
 
-**Confirmado** (Paulo Santos, 09/12/2026, America/Sao_Paulo, «Sim, implementar» sobre o canvas privado [«Landing Tredane: estética e saúde»](https://claude.ai/artifact/QVaARhPtMWSkn5tsxNCmTv)). Aplica a [DEC-253](decisions.md) à página inteira, não só à abertura. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Não publicado** em staging nem em produção.
+**Confirmado** (Paulo Santos, 09/12/2026, America/Sao_Paulo, «Sim, implementar» sobre o canvas privado [«Landing Tredane: estética e saúde»](https://claude.ai/artifact/QVaARhPtMWSkn5tsxNCmTv)). Aplica a [DEC-253](decisions.md) à página inteira, não só à abertura. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Publicado** em staging (versão `a5409992` do Worker) e em produção em tredane.com (versão `6adeb982`), a 09/12/2026, a partir do branch do PR #1122 com o CI verde, a pedido do Paulo («publica em staging», «publica em produção»), antes da integração em `main`. Enquanto o PR não entrar em `main`, um deploy feito a partir de `main` volta à landing antiga.
 
 **Substitui** a estrutura das secções «Estrutura enxuta», «Fundos: folhas, luz e ritmo», «O produto em cena», «Uma história só» e «Fundos que se movem» (05/12/2026): `estrutura-dez.css`, `fundos.css` e `produto.css` foram apagados; o estilo da página está em `site/src/styles/landing.css`, com classes `lp-`, carregado só pela página inicial. Paleta violeta e lima, fonte Geist, logo, contato só por WhatsApp, preços e textos legais **não mudam**.
 
@@ -251,7 +251,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Imagem de partilha:** `site/public/og-image.png` gerada de novo a partir de `site/capturas/og-image.html` com o título novo e «Para clínicas de estética e de saúde. Em piloto.»; `?v=20261209` no `Base.astro`.
 
-**Verificado em local (09/12/2026):** `astro check` sem erros, build, e a página vista a 1440 e a 375 px de largura, sem rolagem horizontal e sem erros no console, com o seletor a trocar os textos. **Não medido:** axe e Lighthouse (LP-AC-06) e leitor de tela; repetir antes de publicar.
+**Verificado em local (09/12/2026):** `astro check` sem erros, build, e a página vista a 1440 e a 375 px de largura, sem rolagem horizontal e sem erros no console, com o seletor a trocar os textos. **Não medido:** axe e Lighthouse (LP-AC-06) e leitor de tela; a página foi publicada sem estas medições (**Em aberto**: medir em tredane.com).
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
