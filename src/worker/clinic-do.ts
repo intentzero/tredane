@@ -11,6 +11,7 @@ import {
 } from '../clinic/constants'
 import { isDevelopmentEnv } from '../security/env-gate'
 import { clinicDurableObjectName, isDemoTenantId, seedDemoClinicOp } from '../clinic/demo'
+import { parseServiceComboInputs } from '../clinic/config/combo-input'
 import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
 import { labMaxTurnsDaily } from '../lab/gate'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
@@ -2968,6 +2969,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
           serviceId,
           payload.zones as ServiceZoneInput[],
         )
+      }
+      case 'combos': {
+        const serviceId = String(payload.serviceId ?? '').trim()
+        if (!serviceId) {
+          throw new ValidationError('invalid_combos', 'serviceId obrigatório')
+        }
+        return this.replaceClinicServiceCombos(caller, serviceId, parseServiceComboInputs(payload.combos))
       }
       case 'resource':
         return this.upsertClinicResource(caller, payload as unknown as UpsertResourceInput)
