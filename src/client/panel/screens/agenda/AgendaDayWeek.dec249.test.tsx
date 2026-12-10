@@ -150,7 +150,7 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
     expect(frame.querySelector(':scope > .agenda-grid')).toBeTruthy()
     const lines = [...frame.querySelectorAll('.agenda-grid-coldiv')] as HTMLElement[]
     expect(lines).toHaveLength(3)
-    expect(lines[1].style.left).toContain('0.3333')
+    expect(lines[1]?.style.left).toContain('0.3333')
   })
 
   it('com duas profissionais, as colunas continuam a ser as profissionais (DEC-165)', async () => {
