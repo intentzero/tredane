@@ -154,7 +154,11 @@ export function applyRemainingFromAdmin(db: DatabaseSync): void {
   )
   applySqlFile(
     (sql) => db.exec(sql),
-    join(MIGRATIONS_DIR, '0035_client_feedback.sql'),
+    join(MIGRATIONS_DIR, '0035_whatsapp_phone_pins.sql'),
+  )
+  applySqlFile(
+    (sql) => db.exec(sql),
+    join(MIGRATIONS_DIR, '0036_client_feedback.sql'),
   )
 }
 

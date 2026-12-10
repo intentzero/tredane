@@ -66,6 +66,39 @@ describe('buildActionQueue (PA-01)', () => {
     expect(navCounts(queue)).toEqual({ 'visao-geral': 6, suporte: 3, saude: 2 })
   })
 
+  it('clínica ativa com owner e WhatsApp por ligar entra depois do prazo (DEC-258)', () => {
+    const now = Date.UTC(2026, 11, 10)
+    const day = 24 * 60 * 60 * 1000
+    const t = (id: string, over: Record<string, unknown>) => ({
+      id,
+      name: id,
+      status: 'active' as const,
+      ownerCount: 1,
+      whatsapp: { status: 'not_connected' as const },
+      createdAt: now - 21 * day,
+      ...over,
+    })
+    const queue = buildActionQueue(
+      [health({ tenantId: 'atencao', name: 'Atenção', situation: 'attention' })],
+      [],
+      [
+        t('Studio', {}),
+        t('Recente', { createdAt: now - 2 * day }),
+        t('Ligada', { whatsapp: { status: 'connected' } }),
+        t('Com erro', { whatsapp: { status: 'error' } }),
+        t('Sem owner', { ownerCount: 0 }),
+        t('Suspensa', { status: 'suspended' }),
+      ],
+      now,
+    )
+    expect(queue.map((i) => `${i.tenantName}:${i.kind}`)).toEqual(['Sem owner:setup', 'Atenção:health', 'Studio:setup'])
+    expect(queue[2]!.title).toBe('WhatsApp por ligar há 21 dias')
+    expect(queue[2]!.key).toBe('whatsapp:Studio')
+    // exatamente no prazo entra; um dia antes não
+    expect(buildActionQueue([], [], [t('x', { createdAt: now - 3 * day })], now)).toHaveLength(1)
+    expect(buildActionQueue([], [], [t('x', { createdAt: now - 3 * day + 1 })], now)).toHaveLength(0)
+  })
+
   it('fila vazia quando nada pede ação', () => {
     expect(buildActionQueue([health({})], [], [{ id: 't', name: 'x', status: 'active', ownerCount: 1 }])).toEqual([])
   })

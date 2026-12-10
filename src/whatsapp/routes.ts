@@ -104,7 +104,7 @@ function waError(
 ): Response {
   if (isAuthError(err)) return authErrorResponse(c, err)
   if (err instanceof WhatsappServiceError) {
-    const status = err.status as 400 | 403 | 409 | 503
+    const status = err.status as 400 | 403 | 409 | 429 | 502 | 503
     return c.json({ error: err.code, message: err.message }, status)
   }
   return c.json(
@@ -184,6 +184,8 @@ async function resolveOps(
     META_CONFIG_ID: env.META_CONFIG_ID,
     META_GRAPH_API_VERSION: env.META_GRAPH_API_VERSION,
     ENVIRONMENT: env.ENVIRONMENT,
+    APP_BASE_URL: env.APP_BASE_URL,
+    META_VERIFY_TOKEN: env.META_VERIFY_TOKEN,
   }
   const channelSync = env.CLINIC ? createDoChannelSync(env) : undefined
 

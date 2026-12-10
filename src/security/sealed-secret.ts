@@ -4,7 +4,7 @@
  * Formato actual: `v2:<iv b64url>.<ciphertext+tag b64url>` — AES-256-GCM via
  * WebCrypto, IV aleatório de 96 bits por valor, AAD `tredane:<purpose>:v2`.
  * Chave derivada (HKDF-SHA256) de `TOKEN_ENCRYPTION_KEY`, com `info` por
- * finalidade (`wa` = tokens Meta, `pix` = App ID Woovi).
+ * finalidade (`wa` = tokens Meta, `wa_pin` = PIN de duas etapas do número, `pix` = App ID Woovi).
  *
  * Legado (só leitura, migração): `v1:<hex>` = XOR com SHA-256(`tredane-<purpose>-v1:<secret>`),
  * onde secret = META_TOKEN_SECRET ?? META_APP_SECRET (wa) ou PIX_TOKEN_SECRET (pix).
@@ -15,7 +15,7 @@
  * (`strict`) a ausência de chave falha fechado, tanto a cifrar como a decifrar.
  */
 
-export type SealPurpose = 'wa' | 'pix'
+export type SealPurpose = 'wa' | 'wa_pin' | 'pix'
 export type SealMode = 'synthetic' | 'sandbox' | 'live'
 
 export type SealKeys = {

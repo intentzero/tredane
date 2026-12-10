@@ -34,13 +34,13 @@ Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valo
    npx wrangler secret delete ATTACHEMENT_TOKEN_SECRET --env production
    npm run check:env -- production
    ```
-4. **Deploy de produção com migrações.** O Worker de produção é de 19/11/2026 e o D1 está na versão 23 do esquema; o código pede a 24. GitHub → Actions → Deploy → `target=production`, `apply_d1_migrations=true`, a partir de `main`; aprovar o environment.
+4. **Deploy de produção com migrações.** O Worker de produção é de 19/11/2026 e o D1 está na versão 23 do esquema; o código pede a 25 (a `0035` acrescenta `whatsapp_phone_pins`). GitHub → Actions → Deploy → `target=production`, `apply_d1_migrations=true`, a partir de `main`; aprovar o environment.
 5. **Teste de fumo:** `GET https://app.tredane.com/api/health`, entrar com uma conta de teste, `GET /api/f6/ops/smoke`.
-6. **Onboarding da clínica.** Depois do Embedded Signup, a Meta pede ao Tech Provider dois passos que o código ainda não faz (só troca o código pelo token em `src/whatsapp/meta.ts`):
-   - subscrever a app na WABA da clínica: `POST /{WABA_ID}/subscribed_apps`;
-   - registar o número: `POST /{PHONE_NUMBER_ID}/register` com `messaging_product=whatsapp` e `pin`.
+6. **Onboarding da clínica.** Depois do Embedded Signup, o `POST .../whatsapp/complete` faz os dois passos que a Meta pede ao Tech Provider, com o business token da clínica, e só activa a conexão se ambos devolverem `{ "success": true }` (detalhe em [f3-whatsapp-connection.md](../f3-whatsapp-connection.md#onboarding-tech-provider-depois-do-embedded-signup)):
+   - `POST /{WABA_ID}/subscribed_apps` com `override_callback_uri = APP_BASE_URL + /api/webhooks/whatsapp` e `verify_token = META_VERIFY_TOKEN` do Worker (opção A da §3);
+   - `POST /{PHONE_NUMBER_ID}/register` com `messaging_product=whatsapp` e um PIN de duas etapas gerado pelo backend e guardado cifrado (`whatsapp_phone_pins`).
 
-   Sem a subscrição a clínica não gera webhooks para o Tredane. Até o código fazer isto, a engenharia corre as duas chamadas com o token da clínica, logo a seguir ao Embedded Signup. Conferir a forma vigente na [doc de onboarding de Tech Provider](https://developers.facebook.com/docs/whatsapp/embedded-signup/) antes de as correr.
+   Se um passo falhar, o responsável vê a frase no painel e a conexão não fica activa; repete abrindo o Embedded Signup de novo. Pré-requisitos no Worker: `APP_BASE_URL` em https e `META_VERIFY_TOKEN` (sem eles o complete devolve `whatsapp_onboarding_config_missing` e não chama a Meta). Para conferir depois de ligar: `GET /{WABA_ID}/subscribed_apps` deve trazer `override_callback_uri` do ambiente certo. Se o número já tiver verificação em duas etapas com outro PIN (`whatsapp_register_pin_mismatch`), o dono desativa-a no WhatsApp Manager e conecta de novo; o painel não pede o PIN existente (**Confirmado**, Paulo, 10/12/2026). **Proposto:** ainda não corrido contra a Meta real; o primeiro Embedded Signup da clínica piloto é o teste.
 7. **Método de pagamento da clínica** na conta WhatsApp Business: necessário para mensagens iniciadas pela empresa (modelos). Respostas dentro da janela de 24 h não dependem disso.
 
 ## 3. Webhooks: um App ID, dois ambientes
@@ -49,7 +49,7 @@ A Meta permite um callback por app e um *override* por WABA (`override_callback_
 
 | Opção | Como | Custo |
 | --- | --- | --- |
-| **A (Proposto)** | Callback da app → `https://app.tredane.com/api/webhooks/whatsapp`. Cada ambiente subscreve as suas WABAs com `override_callback_uri = APP_BASE_URL + /api/webhooks/whatsapp` (código do passo 6). A WABA de teste do staging recebe o override uma vez, à mão, até lá | Uma alteração de código, que já é precisa para o passo 6 |
+| **A (Proposto)** | Callback da app → `https://app.tredane.com/api/webhooks/whatsapp`. Cada ambiente subscreve as suas WABAs com `override_callback_uri = APP_BASE_URL + /api/webhooks/whatsapp` (feito pelo código no passo 6). A WABA de teste do staging, ligada antes deste código, recebe o override uma vez: à mão ou voltando a ligá-la pelo Embedded Signup em staging | Uma alteração de código, que já é precisa para o passo 6 |
 | B | App Meta separada para staging | Segunda App Review e segunda configuração de Embedded Signup |
 | C | Manter o callback em staging e reencaminhar | Dados da clínica real passam por staging; contraria o isolamento de ambientes |
 

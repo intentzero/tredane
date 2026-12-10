@@ -5,9 +5,17 @@
 import type { Clock } from '../db/clock'
 import type { AdminDb } from '../db/admin/store'
 import { systemClock } from '../db/clock'
+import { WhatsappServiceError } from './service-error'
+import {
+  createSyncPhonePinStore,
+  onboardPhoneNumber,
+  resolveWebhookOverride,
+  type OnboardingEnv,
+} from './onboarding'
 import {
   activateBinding,
   createSignupSession,
+  getActiveBindingByPhone,
   getActiveBindingForTenant,
   getPendingSignupSession,
   consumeSignupSession,
@@ -57,22 +65,14 @@ export type WhatsappServiceDeps = {
   db: AdminDb
   clock?: Clock
   meta?: MetaAdapter
-  metaEnv?: MetaEnv
+  /** META_* + APP_BASE_URL / META_VERIFY_TOKEN (override do webhook no onboarding). */
+  metaEnv?: MetaEnv & OnboardingEnv
   channelSync?: ClinicChannelSync
   /** Chaves de cifra (TOKEN_ENCRYPTION_KEY + segredo legado). */
   sealKeys?: SealKeys
 }
 
-export class WhatsappServiceError extends Error {
-  readonly code: string
-  readonly status: number
-  constructor(code: string, message: string, status = 400) {
-    super(message)
-    this.name = 'WhatsappServiceError'
-    this.code = code
-    this.status = status
-  }
-}
+export { WhatsappServiceError }
 
 function toView(
   binding: ReturnType<typeof getActiveBindingForTenant>,
@@ -245,6 +245,33 @@ export function createWhatsappService(deps: WhatsappServiceDeps) {
           'invalid_state',
           'Sessão Embedded Signup já consumida',
           400,
+        )
+      }
+
+      // Onboarding Tech Provider (subscribed_apps + register) antes de activar.
+      // Número noutra clínica ou clínica já ligada: activateBinding recusa e
+      // audita; não se toca na WABA/número nesses casos.
+      const phoneElsewhere = getActiveBindingByPhone(deps.db, exchanged.phoneNumberId)
+      const blocked =
+        (phoneElsewhere && phoneElsewhere.tenantId !== input.tenantId)
+        || (session.purpose === 'connect'
+          && getActiveBindingForTenant(deps.db, input.tenantId) !== undefined)
+      if (!blocked) {
+        await onboardPhoneNumber(
+          {
+            meta,
+            pinStore: createSyncPhonePinStore(deps.db),
+            sealKeys,
+            metaMode,
+            nowMs: () => clock.nowMs(),
+          },
+          {
+            tenantId: input.tenantId,
+            accessToken: exchanged.accessToken,
+            wabaId: exchanged.wabaId,
+            phoneNumberId: exchanged.phoneNumberId,
+            webhook: resolveWebhookOverride(metaEnv, metaMode),
+          },
         )
       }
 

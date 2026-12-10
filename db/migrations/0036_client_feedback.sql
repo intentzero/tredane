@@ -1,4 +1,4 @@
--- DEC-252 / REQ-123 — cópia central das avaliações da cliente (página web) para a Platform Admin.
+-- DEC-252 / REQ-123 — cópia central das avaliações da cliente (página web) para a Platform Admin. (D1 0036, admin_schema 26)
 -- Sem nome nem telefone da cliente; o texto do comentário some aos 90 dias (comment_expires_at).
 
 CREATE TABLE `client_feedback` (
@@ -37,3 +37,5 @@ CREATE TABLE `client_feedback_settings` (
 	`enabled` integer NOT NULL DEFAULT 1,
 	`updated_at` integer NOT NULL
 );
+--> statement-breakpoint
+UPDATE `admin_schema_state` SET `version` = 26, `applied_at` = 0 WHERE `id` = 1;

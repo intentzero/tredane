@@ -331,10 +331,19 @@ export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
  * crítica ou em atenção, pedidos de suporte em aberto e clínicas ativas sem owner. Ordem: crítico,
  * suporte aprovado, sessão ativa, aguarda owner, sem owner, atenção. Só metadados (DEC-018).
  */
+/**
+ * Dias que uma clínica ativa, com owner, pode ficar sem WhatsApp ligado antes de entrar na fila
+ * (DEC-258). Sem número ligado a clínica não recebe mensagens das clientes.
+ */
+export const WHATSAPP_SETUP_GRACE_DAYS = 3
+const DAY_MS = 24 * 60 * 60 * 1000
+
 export function buildActionQueue(
   clinics: readonly ClinicHealth[],
   support: readonly SupportItem[],
-  tenants: readonly Pick<AdminTenantRow, 'id' | 'name' | 'status' | 'ownerCount'>[],
+  tenants: readonly (Pick<AdminTenantRow, 'id' | 'name' | 'status' | 'ownerCount'> &
+    Partial<Pick<AdminTenantRow, 'whatsapp' | 'createdAt'>>)[],
+  now: number = Date.now(),
 ): ActionItem[] {
   const ranked: Array<{ rank: number; item: ActionItem }> = []
   for (const c of clinics) {
@@ -388,6 +397,25 @@ export function buildActionQueue(
         tenantName: t.name,
         title: 'Clínica sem owner ativa',
         detail: 'Em configuração · sem owner ativa não há aprovação de suporte',
+      },
+    })
+  }
+  // DEC-258: ativa, com owner, e o WhatsApp nunca ligado depois do prazo. Sem owner já entra acima
+  // (quem liga o número é a owner); erro ou interrupção do canal é sinal de saúde, não configuração.
+  for (const t of tenants) {
+    if (tenantDisplayState(t) !== 'active' || t.whatsapp?.status !== 'not_connected' || t.createdAt === undefined) continue
+    const days = Math.floor((now - t.createdAt) / DAY_MS)
+    if (days < WHATSAPP_SETUP_GRACE_DAYS) continue
+    ranked.push({
+      rank: 6,
+      item: {
+        key: `whatsapp:${t.id}`,
+        kind: 'setup',
+        tone: 'warn',
+        tenantId: t.id,
+        tenantName: t.name,
+        title: `WhatsApp por ligar há ${days} dias`,
+        detail: 'Ativa sem número ligado · a clínica ainda não recebe mensagens',
       },
     })
   }
