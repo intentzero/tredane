@@ -32,6 +32,8 @@ export type DialogueActId =
   | 'informar_local_sem_cadastro'
   | 'informar_quem_faz'
   | 'informar_explicacao'
+  | 'informar_oferta_explicacao'
+  | 'informar_servico_inferido'
   | 'esclarecer'
   | 'perguntar_servico'
   | 'confirmar_servico'
@@ -45,6 +47,8 @@ export type DialogueActId =
   | 'informar_preco_soma'
   | 'informar_preco_tabela'
   | 'informar_preco_faixa'
+  | 'informar_combos'
+  | 'informar_preco_soma_combo'
   | 'recusar_mistura'
   | 'servico_inexistente'
   | 'varios_servicos'
@@ -125,6 +129,18 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Nesse serviço, quem atende é {pessoas}.',
   ],
   informar_explicacao: ['{explicação}', 'Sobre isso: {explicação}'],
+  // DEC-246(3) (Proposto, 09/12/2026): oferta diz «sim» e o nome do cadastro antes da explicação.
+  informar_oferta_explicacao: [
+    'Sim, fazemos {serviço}. {explicação}',
+    'Fazemos {serviço}, sim. {explicação}',
+  ],
+  // DEC-246(3) (Proposto, 09/12/2026): o serviço veio do classificador, não das palavras da cliente.
+  // Diz o que o cadastro tem, sem «sim» ao termo dela: se o classificador errou a técnica, a cliente
+  // vê o nome e corrige; o «sim» afirmaria o que ela pediu.
+  informar_servico_inferido: [
+    'Aqui temos {serviço}. {explicação}',
+    'No nosso cadastro está {serviço}. {explicação}',
+  ],
   esclarecer: [
     'Pode me dizer de outro jeito, ou prefere falar com a equipe?',
     'Não peguei bem — prefere reformular ou chamar a equipe?',
@@ -178,6 +194,13 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     'Para {serviço}, os valores vão de {mínimo} a {máximo}, conforme a opção.',
     '{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.',
     'Os valores de {serviço} vão de {mínimo} a {máximo}.',
+  ],
+  // DEC-080 (4): combos que valem hoje, junto da resposta de preço (uma linha por combo).
+  informar_combos: ['Também temos combos:\n{lista}', 'Em combo:\n{lista}'],
+  // DEC-080 (1): as opções escolhidas formam um combo; o total já leva o desconto.
+  informar_preco_soma_combo: [
+    'Com o combo {combo}, ficam {preço} e {duração} min de atendimento.',
+    'Essas opções formam o combo {combo}: ficam {preço} e {duração} min de atendimento.',
   ],
   recusar_mistura: [
     'Não dá para juntar masculino e feminino na mesma visita. Quer escolher só um dos dois?',

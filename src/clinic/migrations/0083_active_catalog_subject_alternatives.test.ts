@@ -8,7 +8,7 @@ describe('migração 0083 — alternativas do sujeito activo (DEC-223)', () => {
   it('id, nome e alvo do schema', () => {
     expect(MIGRATION_ID).toBe(83)
     expect(MIGRATION_NAME).toBe('0083_active_catalog_subject_alternatives')
-    expect(CLINIC_SCHEMA_VERSION).toBe(84)
+    expect(CLINIC_SCHEMA_VERSION).toBe(86)
   })
 
   it('cria a coluna alternative_service_ids, nula por defeito', () => {

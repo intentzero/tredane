@@ -234,6 +234,46 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { removed: boolean }
     },
 
+    /** Subscrições push do utilizador nesta clínica (DEC-248(1): reconciliar o aparelho). */
+    async listPushSubscriptions(
+      tenantId: string,
+      opts?: FetchOpts,
+    ): Promise<{ subscriptions: Array<{ endpoint: string }> }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/push/subscriptions`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { subscriptions: Array<{ endpoint: string }> }
+    },
+
+    /** «Enviar aviso de teste» a este aparelho (DEC-248(1)). */
+    async sendTestPush(
+      tenantId: string,
+      endpoint: string,
+      opts?: FetchOpts,
+    ): Promise<{ found: boolean; delivered: boolean; gone?: boolean; error?: string }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/push/test`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint }),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as {
+        found: boolean
+        delivered: boolean
+        gone?: boolean
+        error?: string
+      }
+    },
+
     /** Bilhete curto (uso único) para o WebSocket do inbox — o browser não envia Authorization no upgrade. */
     async getRealtimeTicket(
       tenantId: string,
@@ -1188,6 +1228,40 @@ export function createPanelApi(getToken: TokenGetter) {
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
       return (await res.json()) as AgendaViewResponse
+    },
+
+    /** DEC-248(2): o que a cliente mudou na agenda e este membro ainda não viu. */
+    async listAgendaNovelties(
+      tenantId: string,
+      opts?: FetchOpts,
+    ): Promise<AgendaNoveltiesResponse> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/agenda/novidades`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as AgendaNoveltiesResponse
+    },
+
+    async markAgendaSeen(
+      tenantId: string,
+      input: { all: true } | { appointmentId: string },
+      opts?: FetchOpts,
+    ): Promise<{ ok: true }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/agenda/novidades/visto`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { ok: true }
     },
 
     async getAppointment(
@@ -2785,6 +2859,10 @@ export type PipelineOpportunity = {
   needsPerson?: boolean
   /** DEC-228 — cobrança Pix pendente; chip em Em atendimento. */
   hasPendingPix?: boolean
+  /** DEC-251 — quando entrou na etapa actual (agrupa Concluído por dia). */
+  stageEnteredAt?: number
+  /** DEC-251 — próximo horário confirmado do contato («Volta dd/mm»). */
+  nextAppointmentStartsAt?: number | null
 }
 
 export type PipelineStageHistory = {
@@ -2805,6 +2883,8 @@ export type PipelineStageCount = {
   stage: OpportunityStage
   label: string
   count: number
+  /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
+  archivedCount?: number
 }
 
 export type PipelineListResponse = {
@@ -3508,6 +3588,18 @@ export type HomeSummary = {
     presenceAskEnabled: boolean
   }
 }
+
+/** DEC-248(2) — novidades da agenda por membro. */
+export type AgendaNoveltyItem = {
+  appointmentId: string
+  kind: 'booked' | 'rescheduled' | 'cancelled'
+  occurredAt: number
+  startsAt: number
+  previousStartsAt: number | null
+  contactLabel: string | null
+  serviceName: string | null
+}
+export type AgendaNoveltiesResponse = { count: number; items: AgendaNoveltyItem[] }
 
 export type AgendaViewResponse = {
   tenantId: string

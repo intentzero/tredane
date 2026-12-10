@@ -54,10 +54,21 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_GATEWAY_BYOK_ALIAS: staging
         run: npx vitest run src/clinic/ai/evals/intent/intent.llm.eval.test.ts
+      - name: Serviço fora do cadastro com o modelo real (DEC-246)
+        if: always()
+        env:
+          EVAL_INTENT_LLM: live
+          AI_GATEWAY_ID: ${{ secrets.AI_GATEWAY_ID }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_GATEWAY_BYOK_ALIAS: staging
+        run: npx vitest run src/clinic/ai/evals/intent/service.llm.eval.test.ts
       - name: Relatório no resumo do job
         if: always()
         run: |
           if [ -f .eval/intent-llm.md ]; then cat .eval/intent-llm.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f .eval/service-llm.md ]; then cat .eval/service-llm.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Guardar relatório
         if: always()
         uses: actions/upload-artifact@v4

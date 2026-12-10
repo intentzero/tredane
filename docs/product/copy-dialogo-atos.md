@@ -130,6 +130,20 @@ DEC-211 (**Confirmado**): sem link da localização no cadastro, a equipe confir
 1. `{explicação}`
 2. `Sobre isso: {explicação}`
 
+### informar_oferta_explicacao
+
+**Proposto** (DEC-246(3), 09/12/2026): resposta a «fazem X?» quando o serviço ou a variante tem explicação. Diz «sim» e o nome do cadastro antes da explicação; só a explicação não dizia qual serviço era (laboratório de 07/12/2026: «Vocês fazem botox?» → «Sobre isso: Testa, glabela…»).
+
+1. `Sim, fazemos {serviço}. {explicação}`
+2. `Fazemos {serviço}, sim. {explicação}`
+
+### informar_servico_inferido
+
+**Proposto** (DEC-246(3), 09/12/2026): o serviço não veio das palavras da cliente, veio do classificador (lista fechada). A resposta diz o que o cadastro tem, sem «sim» ao termo dela: se o classificador ligou «peeling de diamante» a Peeling químico (medição de 09/12/2026), a cliente vê o nome e corrige; um «sim» afirmaria o procedimento que ela pediu. Sem explicação no cadastro, só a primeira frase.
+
+1. `Aqui temos {serviço}. {explicação}`
+2. `No nosso cadastro está {serviço}. {explicação}`
+
 ### acolher_adiamento
 
 1. `Sem problema. Quando quiser, é só chamar.`
@@ -264,7 +278,7 @@ Substitui: `Juntas, ficam {preço} e {duração} min de atendimento.` («Juntas�
 
 ### informar_preco_tabela
 
-Tabela de preços do serviço já aberto (pesquisa legítima — Paulo, 08/11/2026): «Quanto custa?», «Qual o valor…», «valores», «preço», «tabela» a meio do ask-tipo / pergunta de zonas. `{lista}` é uma linha por variante (`Nome — R$ … (N min)`); `{pergunta}` reabre a escolha sem repetir só os nomes. Com variante já no quadro (ex. a meio da oferta de slots), usa-se `informar_preco_variante` / `informar_preco_soma` e mantém-se o quadro — não se reabre o tipo. Em modo `uma` (tipos), a FAQ a frio usa esta tabela com os R$ (TRE-94).
+Tabela de preços do serviço já aberto (pesquisa legítima — Paulo, 08/11/2026): «Quanto custa?», «Qual o valor…», «valores», «preço», «tabela» a meio do ask-tipo / pergunta de zonas. `{lista}` é uma linha por variante (`Nome — R$ … (N min)`), seguida de uma linha por combo que vale hoje para essas variantes (DEC-080 (4), ver `informar_combos`); `{pergunta}` reabre a escolha sem repetir só os nomes. Com variante já no quadro (ex. a meio da oferta de slots), usa-se `informar_preco_variante` / `informar_preco_soma` e mantém-se o quadro — não se reabre o tipo. Em modo `uma` (tipos), a FAQ a frio usa esta tabela com os R$ (TRE-94).
 
 1. `Para {serviço}:\n{lista}`
 2. `Valores de {serviço}:\n{lista}`
@@ -277,6 +291,20 @@ FAQ de preço a frio quando o serviço tem zonas F/M e a linha ainda não está 
 1. `Para {serviço}, os valores vão de {mínimo} a {máximo}, conforme a opção.`
 2. `{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.`
 3. `Os valores de {serviço} vão de {mínimo} a {máximo}.`
+
+### informar_combos
+
+Combos que valem hoje (DEC-080 (4)), juntos da resposta de preço de um serviço com opções: tabela, faixa, ou a opção nomeada que entra num combo. `{lista}` é uma linha por combo (`Combo Nome (Opção + Opção) — R$ … (N min)`; sem nome próprio, só as opções). A tabela de uma linha F/M só lista os combos dessa linha. Combo inativo, com opção fora de uso ou sem preço, ou que não sai mais barato que a soma, não aparece. Duração sozinha não fala de combos.
+
+1. *(novo)* `Também temos combos:\n{lista}`
+2. *(novo)* `Em combo:\n{lista}`
+
+### informar_preco_soma_combo
+
+Opções nomeadas que formam um combo (DEC-080 (1)): o total é o preço que o servidor cobraria, com o combo de maior desconto (`priceVisit`), e não a soma de lista.
+
+1. *(novo)* `Com o combo {combo}, ficam {preço} e {duração} min de atendimento.`
+2. *(novo)* `Essas opções formam o combo {combo}: ficam {preço} e {duração} min de atendimento.`
 
 ### recusar_mistura
 

@@ -37,6 +37,8 @@ export const OPERATIONAL_RESET_TABLES: readonly string[] = [
   'schedule_holds',
   'opportunity_stage_history',
   'opportunities',
+  'agenda_seen_items',
+  'agenda_seen_marks',
   'appointment_commands',
   'appointment_events',
   'appointment_allocations',

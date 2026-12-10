@@ -1,5 +1,8 @@
-import { Activity, Building2, LayoutDashboard, LifeBuoy, Sparkles, type LucideIcon } from 'lucide-react'
+import { Activity, Building2, LayoutDashboard, LifeBuoy, Search, Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { ClinicJump, useJumpShortcut } from './ClinicJump'
+import { environmentLabel } from './format'
+import { useNavCounts } from './useNavCounts'
 import { SignOutButton } from '../panel/auth/ClerkBridge'
 import { ADMIN_AREAS, navigateAdmin, resolveAdminRoute, type AdminArea, type AdminRoute } from './routes'
 import { AdminNotFound } from './AdminStates'
@@ -34,6 +37,11 @@ function useAdminRoute(): AdminRoute {
 
 export default function AdminShell() {
   const route = useAdminRoute()
+  const [jumpOpen, setJumpOpen] = useState(false)
+  useJumpShortcut(setJumpOpen)
+  const navCounts = useNavCounts()
+  const env = environmentLabel(window.location.hostname)
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
   const current: AdminArea | null =
     route.kind === 'area'
       ? route.area
@@ -51,9 +59,21 @@ export default function AdminShell() {
             <span>Platform Admin</span>
           </span>
         </div>
+        {env ? (
+          <span className="admin-env" title="Este não é o ambiente de produção">
+            <i aria-hidden="true" />
+            {env}
+          </span>
+        ) : null}
+        <button type="button" className="admin-jump-btn" onClick={() => setJumpOpen(true)} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+          <Search aria-hidden="true" size={16} strokeWidth={2} />
+          <span>Ir para clínica…</span>
+          <kbd aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
         <ul className="admin-nav-list">
           {ADMIN_AREAS.map(({ area, label, href }) => {
             const Icon = ICONS[area]
+            const count = navCounts && area in navCounts ? navCounts[area as keyof typeof navCounts] : 0
             return (
               <li key={area}>
                 <a
@@ -65,8 +85,18 @@ export default function AdminShell() {
                     navigateAdmin(href)
                   }}
                 >
-                  <Icon aria-hidden="true" size={20} strokeWidth={2} />
+                  <span className="admin-nav-icon">
+                    <Icon aria-hidden="true" size={20} strokeWidth={2} />
+                    {count > 0 ? (
+                      <b className="admin-nav-count" aria-hidden="true">{count > 99 ? '99+' : count}</b>
+                    ) : null}
+                  </span>
                   {label}
+                  {count > 0 ? (
+                    <span className="admin-visually-hidden">
+                      {`, ${count} ${count === 1 ? 'pede' : 'pedem'} ação`}
+                    </span>
+                  ) : null}
                 </a>
               </li>
             )
@@ -97,6 +127,7 @@ export default function AdminShell() {
           <QualidadeIA />
         )}
       </main>
+      <ClinicJump open={jumpOpen} onOpenChange={setJumpOpen} />
     </div>
   )
 }

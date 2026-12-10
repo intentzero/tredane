@@ -23,6 +23,11 @@ type Props = {
    * Usa a mesma dobra que `foldSynonym` / `assertSynonymsNoCollision` (acentos).
    */
   takenBy?: (word: string) => string | null
+  /**
+   * DEC-246(1): nomes populares sugeridos para este serviço. Só aparecem como botões; a palavra
+   * entra na lista quando a owner toca, e só conta depois de gravar a ficha.
+   */
+  suggestions?: readonly string[]
 }
 
 const DEFAULT_MAX = 8
@@ -36,6 +41,7 @@ export function SynonymsField({
   maxCount = DEFAULT_MAX,
   placeholder = 'Adicionar…',
   takenBy,
+  suggestions = [],
 }: Props) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -66,6 +72,10 @@ export function SynonymsField({
     onChange([...value, text])
     setDraft('')
   }
+
+  const offered = suggestions.filter(
+    (word) => !value.some((v) => foldWord(v) === foldWord(word)) && !takenBy?.(word),
+  )
 
   function remove(index: number) {
     onChange(value.filter((_, i) => i !== index))
@@ -112,6 +122,21 @@ export function SynonymsField({
           />
         </div>
       </TextField>
+      {offered.length > 0 && value.length < maxCount ? (
+        <div className="synonyms-suggestions" role="group" aria-label="Sugestões de nomes populares">
+          <span className="clinic-footnote">Clientes também costumam escrever:</span>
+          {offered.map((word) => (
+            <Button
+              key={word}
+              className="synonyms-suggestion"
+              aria-label={`Acrescentar ${word}`}
+              onPress={() => add(word)}
+            >
+              + {word}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       {error ? (
         <p className="clinic-field-error" role="alert">
           {error}

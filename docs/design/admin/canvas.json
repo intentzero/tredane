@@ -157,6 +157,13 @@
       "h": 900,
       "title": "PA-19 Clínica em configuração",
       "expand": "fill"
+    },
+    "AdminCelular.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "PA-20 Celular · visão geral"
     }
   },
   "order": [
@@ -166,6 +173,7 @@
     "DialogoExcluir.dc.html",
     "DialogoPedirSuporte.dc.html",
     "DialogoOwner.dc.html",
-    "ClinicaEmConfiguracao.dc.html"
+    "ClinicaEmConfiguracao.dc.html",
+    "AdminCelular.dc.html"
   ]
 }

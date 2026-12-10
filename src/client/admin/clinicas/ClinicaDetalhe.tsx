@@ -1,12 +1,18 @@
+import { CircleAlert, Copy, MoreHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components'
 import { adminErrorMessage, type AdminInvitation, type AdminTenantDetail, type InviteResult } from '../api'
 import { AdminLoadError, AdminLoading, Pill } from '../AdminUi'
 import {
   CHANNEL_LABEL,
   CHANNEL_TONE,
+  SITUATION_LABEL,
+  SITUATION_TONE,
   STATE_LABEL,
   STATE_TONE,
   formatDate,
+  hasHealthProblem,
+  healthReasons,
   tenantDisplayState,
 } from '../format'
 import { CLINICA_TABS, clinicaHref, navigateAdmin, type ClinicaTab } from '../routes'
@@ -15,6 +21,8 @@ import { EmptyState } from '../../panel/states/StatusScreens'
 import { SaudeTab } from '../saude/SaudeTab'
 import { AuditoriaTab } from '../auditoria/AuditoriaTab'
 import { SuporteTab } from '../suporte/SuporteTab'
+import { RequestSupportDialog } from '../suporte/RequestSupportDialog'
+import { useHealthOverview } from '../saude/useHealthOverview'
 import { MembrosTab } from './MembrosTab'
 import { EditTenantDialog, LifecycleDialog, type LifecycleKind } from './LifecycleDialogs'
 
@@ -34,6 +42,10 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [inviteEmail, setInviteEmail] = useState('')
+  const [requesting, setRequesting] = useState(false)
+  // Alerta de saúde comum a todas as abas (spec §6.1): lê o resumo gravado (D1), nunca o DO.
+  const { load: healthLoad } = useHealthOverview()
+  const health = healthLoad.phase === 'ready' ? healthLoad.overview.clinics.find((c) => c.tenantId === tenantId) : undefined
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
 
@@ -96,6 +108,8 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
       setActionError(null)
     }
   }
+  const problem = hasHealthProblem(health)
+  const canRequestSupport = tenant.status === 'active' && activeOwners.length > 0
   const pendingInvites = detail.invitations.filter((i) => i.role === 'owner' && i.status === 'pending')
   const hasLiveInvite = pendingInvites.some((i) => !i.expired)
   const canInvite = tenant.status === 'active' && activeOwners.length === 0 && !hasLiveInvite
@@ -146,12 +160,35 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
           <div className="admin-title-row">
             <h1>{tenant.name}</h1>
             <Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill>
+            {problem && health ? (
+              <Pill tone={SITUATION_TONE[health.situation]}>Saúde: {SITUATION_LABEL[health.situation].toLowerCase()}</Pill>
+            ) : null}
           </div>
-          <span className="admin-muted">
-            Criada em {formatDate(tenant.createdAt)} · {tenant.timezone} · id {tenant.id}
+          <span className="admin-muted admin-meta-row">
+            <span>Criada em {formatDate(tenant.createdAt)}</span>
+            <span>{tenant.timezone}</span>
+            <button
+              type="button"
+              className="admin-id-btn"
+              aria-label={`Copiar o id da clínica, ${tenant.id}`}
+              onClick={() => {
+                void navigator.clipboard?.writeText(tenant.id).then(
+                  () => setNotice('Id da clínica copiado.'),
+                  () => setNotice(`Não foi possível copiar. O id é ${tenant.id}.`),
+                )
+              }}
+            >
+              <code>id {tenant.id}</code>
+              <Copy aria-hidden="true" size={14} strokeWidth={2} />
+            </button>
           </span>
         </div>
         <div className="admin-page-actions">
+          {canRequestSupport && tab !== 'suporte' ? (
+            <button type="button" className="admin-btn admin-btn--accent" onClick={() => setRequesting(true)}>
+              Pedir suporte
+            </button>
+          ) : null}
           {tenant.status === 'active' ? (
             <button type="button" className="admin-btn" onClick={() => setDialog('suspend')}>
               Suspender
@@ -163,12 +200,49 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
             </button>
           ) : null}
           {tenant.status !== 'pending_deletion' ? (
-            <button type="button" className="admin-btn admin-btn--danger" onClick={() => setDialog('delete')}>
-              Excluir
-            </button>
+            // Excluir sai das ações do dia a dia: fica no menu «Mais ações», longe de um clique por engano.
+            <MenuTrigger>
+              <Button className="admin-btn admin-btn--icon" aria-label="Mais ações">
+                <MoreHorizontal aria-hidden="true" size={20} strokeWidth={2} />
+              </Button>
+              <Popover className="panel-popover admin-menu-popover" placement="bottom end">
+                <Menu
+                  className="panel-menu"
+                  aria-label="Mais ações"
+                  onAction={(key) => {
+                    if (key === 'delete') setDialog('delete')
+                  }}
+                >
+                  <MenuItem id="delete" className="panel-menu-item panel-menu-item--danger">Excluir clínica</MenuItem>
+                </Menu>
+              </Popover>
+            </MenuTrigger>
           ) : null}
         </div>
       </div>
+
+      {problem && health ? (
+        <div className={`admin-note admin-note--${health.situation === 'critical' ? 'bad' : 'warn'}`} role="status">
+          <CircleAlert aria-hidden="true" size={20} strokeWidth={2} />
+          <span className="admin-note-text">
+            <strong>{SITUATION_LABEL[health.situation]}:</strong> {healthReasons(health).join(' · ') || 'sinais fora do limiar'}
+          </span>
+          {tab !== 'saude' ? (
+            <a
+              href={clinicaHref(tenant.id, 'saude')}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+                e.preventDefault()
+                navigateAdmin(clinicaHref(tenant.id, 'saude'))
+              }}
+            >
+              Ver na aba Saúde
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      {notice ? <p className="admin-muted" role="status">{notice}</p> : null}
 
       <nav className="admin-tabs" aria-label="Seções da clínica">
         {CLINICA_TABS.map(({ tab: t, label }) => {
@@ -186,6 +260,9 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
             >
               {label}
               {t === 'membros' ? ` ${activeMembers.length}` : ''}
+              {t === 'saude' && problem ? (
+                <i className={`admin-tab-dot admin-tab-dot--${health!.situation}`} aria-label="com alerta" role="img" />
+              ) : null}
             </a>
           )
         })}
@@ -335,7 +412,6 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
                 </button>
               </form>
             ) : null}
-            {notice ? <p className="admin-muted" role="status">{notice}</p> : null}
             {actionError && !dialog && !editing ? (
               <p className="admin-dialog-error" role="alert">{actionError}</p>
             ) : null}
@@ -372,6 +448,16 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
         error={dialog ? actionError : null}
         onClose={closeDialog}
         onConfirm={confirm}
+      />
+      <RequestSupportDialog
+        open={requesting}
+        tenant={{ id: tenant.id, name: tenant.name }}
+        onClose={() => setRequesting(false)}
+        onCreated={(message) => {
+          setRequesting(false)
+          setNotice(message)
+          navigateAdmin(clinicaHref(tenant.id, 'suporte'))
+        }}
       />
       <EditTenantDialog
         open={editing}

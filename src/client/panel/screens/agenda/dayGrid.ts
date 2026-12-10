@@ -52,6 +52,8 @@ export function layoutDay<T extends GridItem>(
   items: T[],
   timeZone: string,
   startHour: number,
+  /** Altura de uma hora em px; a semana usa uma grade própria. */
+  hourHeight: number = HOUR_HEIGHT,
 ): PlacedItem<T>[] {
   const sorted = [...items].sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt)
   type Tmp = { item: T; startMin: number; endMin: number; top: number; height: number; lane: number }
@@ -59,8 +61,8 @@ export function layoutDay<T extends GridItem>(
     const startMin = minutesOfDay(item.startsAt, timeZone)
     let endMin = minutesOfDay(item.endsAt, timeZone)
     if (endMin <= startMin) endMin = 24 * 60
-    const top = ((startMin - startHour * 60) / 60) * HOUR_HEIGHT
-    const height = Math.max(((endMin - startMin) / 60) * HOUR_HEIGHT, MIN_BLOCK_HEIGHT)
+    const top = ((startMin - startHour * 60) / 60) * hourHeight
+    const height = Math.max(((endMin - startMin) / 60) * hourHeight, MIN_BLOCK_HEIGHT)
     return { item, startMin, endMin, top, height, lane: 0 }
   })
 

@@ -11,7 +11,7 @@ import {
 } from '../catalog/audience'
 import { listResources } from '../config/resources'
 import { listServices } from '../config/services'
-import { bestCombo } from '../catalog/combo'
+import { usableCombos } from './catalog-combos'
 import type { ServiceRow } from '../config/types'
 import { getContact } from '../contacts'
 import { getConversation } from '../inbox/conversations'
@@ -163,7 +163,7 @@ export async function buildAiContextPayload(
       bufferMinutes: s.bufferMinutes,
       professionalNames,
       roomNames,
-      combos: usableCombos(s),
+      combos: combosForAi(s),
       zones: zonesForAi(s, turnText, turnLine, scheduleSession).map((z) => ({
           name: sanitizeCatalogField(z.name) ?? z.name,
           durationMinutes: z.durationMinutes,
@@ -323,18 +323,11 @@ export function assertContextMinimized(payload: AiContextPayload): void {
   }
 }
 
-/** DEC-080 — combos que valem hoje: ativos, com todas as variantes em uso, com preço e mais baratos. */
-function usableCombos(service: ServiceRow): NonNullable<AiCatalogService['combos']> {
-  const zones = new Map(service.zones.map((z) => [z.id, z]))
-  return service.combos
-    .filter((combo) => {
-      const members = combo.zoneIds.map((id) => zones.get(id))
-      if (members.some((z) => !z)) return false
-      return Boolean(bestCombo(members as NonNullable<(typeof members)[number]>[], [combo]))
-    })
-    .map((combo) => ({
-      name: sanitizeCatalogField(combo.name) ?? combo.name,
-      zoneNames: combo.zoneIds.map((id) => sanitizeCatalogField(zones.get(id)!.name) ?? zones.get(id)!.name),
-      priceCents: combo.priceCents,
-    }))
+/** DEC-080 — combos que valem hoje: a mesma regra da resposta de preço (`catalog-combos.ts`). */
+function combosForAi(service: ServiceRow): NonNullable<AiCatalogService['combos']> {
+  return usableCombos(service).map((combo) => ({
+    name: sanitizeCatalogField(combo.name) ?? combo.name,
+    zoneNames: combo.zones.map((zone) => sanitizeCatalogField(zone.name) ?? zone.name),
+    priceCents: combo.priceCents,
+  }))
 }

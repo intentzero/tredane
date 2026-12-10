@@ -497,7 +497,7 @@ export async function runDialogCase(
         continue
       }
       const said = (perTurn[t.turn] ?? []).join('\n')
-      for (const re of t.matches ?? []) if (!re.test(said)) errors.push(`turno ${t.turn} sem ${re}; saiu «${said.slice(0, 120)}»`)
+      for (const re of t.matches ?? []) if (!re.test(said)) errors.push(`turno ${t.turn} sem ${re}; saiu «${said.slice(0, 400)}»`)
       for (const re of t.excludes ?? []) if (re.test(said)) errors.push(`turno ${t.turn} com ${re}`)
     }
 

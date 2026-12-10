@@ -82,8 +82,16 @@ function useBlock<T>(load: Loader<T> | null, deps: unknown[]) {
     }
   }, [])
 
+  // Ao voltar ao Início (área escondida em `KeptAreas`), o efeito corre de novo com as
+  // mesmas dependências: refaz por cima do que está na tela. Dependências novas apagam.
+  const loadedDeps = useRef<unknown[] | null>(null)
   useEffect(() => {
-    void run(false)
+    const same =
+      loadedDeps.current !== null &&
+      loadedDeps.current.length === deps.length &&
+      loadedDeps.current.every((d, i) => Object.is(d, deps[i]))
+    loadedDeps.current = deps
+    void run(same)
   }, deps)
 
   return { state, reload: (keep = false) => void run(keep) }

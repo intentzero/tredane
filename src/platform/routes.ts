@@ -203,6 +203,8 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
           ownerCount: r.ownerCount,
           memberCount: r.memberCount,
           whatsapp: r.whatsapp,
+          lastInboundAt: r.lastInboundAt,
+          lastAuditAt: r.lastAuditAt,
         })),
       })
     } catch (err) {
@@ -555,6 +557,42 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
     opts.clinicStubFactory?.(env, tenantId) ?? env.CLINIC.get(env.CLINIC.idFromName(clinicDurableObjectName(tenantId)))
 
   // DEC-193: lê o resumo gravado pelo cron; nunca consulta os Durable Objects a cada visita.
+  /**
+   * Owners ativas de todas as clínicas, com nome do Clerk em lote (DEC-247): só a lista PA-02 lê
+   * esta rota, para que a visão geral, o ⌘K e o menu não paguem as chamadas ao Clerk. Uma chamada
+   * `getUserList` por até 100 owners; falha do Clerk → só ids.
+   */
+  routes.get('/api/platform/tenant-owners', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const rows = await healthDb(c.env).all<{ tenant_id: string; clerk_user_id: string }>(
+        `SELECT tenant_id, clerk_user_id FROM tenant_memberships
+          WHERE status = 'active' AND role = 'owner'
+          ORDER BY tenant_id, created_at, clerk_user_id`,
+      )
+      let profiles = new Map<string, { displayName: string | null; email: string | null }>()
+      try {
+        const reader = c.get('authServices').staffProfiles
+        if (reader) profiles = await reader.readStaffProfiles(rows.map((r) => r.clerk_user_id))
+      } catch {
+        profiles = new Map()
+      }
+      const owners: Record<string, Array<{ clerkUserId: string; displayName: string | null; email: string | null }>> = {}
+      for (const r of rows) {
+        const p = profiles.get(r.clerk_user_id)
+        ;(owners[r.tenant_id] ??= []).push({
+          clerkUserId: r.clerk_user_id,
+          displayName: p?.displayName ?? null,
+          email: p?.email ?? null,
+        })
+      }
+      c.header('Cache-Control', 'no-store')
+      return c.json({ owners, clinicalAccess: false })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
   routes.get('/api/platform/health', requireSuperadmin(), async (c) => {
     try {
       requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
@@ -607,10 +645,11 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
   const supportPayload = async (
     c: { env: WorkerBindings; get: (k: 'authServices') => AuthEnv['Variables']['authServices'] },
     items: SupportItemRow[],
+    withPeople = true,
   ) => {
     let profiles = new Map<string, { displayName: string | null; email: string | null }>()
     try {
-      const reader = c.get('authServices').staffProfiles
+      const reader = withPeople ? c.get('authServices').staffProfiles : undefined
       if (reader) profiles = await reader.readStaffProfiles(clerkIdsOf(items))
     } catch {
       profiles = new Map()
@@ -647,7 +686,8 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       requirePlatformPermission(c.get('principal'), 'platform.support.request')
       const items = await listSupportItems(healthDb(c.env), clockNow().nowMs())
       c.header('Cache-Control', 'no-store')
-      return c.json(await supportPayload(c, items))
+      // `?people=0`: só estados, sem nomes do Clerk (contadores do menu, DEC-247; ADR-0006 custo).
+      return c.json(await supportPayload(c, items, c.req.query('people') !== '0'))
     } catch (err) {
       return adminErrorResponse(c, err)
     }

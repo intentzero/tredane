@@ -190,6 +190,8 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 ## Segmento só «estética» (05/12/2026)
 
+> **Revista em 09/12/2026** pela [DEC-253](decisions.md): o segmento passa a «estética e saúde»; ver [a secção de 09/12/2026](#hero-em-três-passos-e-segmento-estética-e-saúde-09122026). O que segue é o registro da decisão anterior.
+
 **Confirmado** (Paulo Santos, 27/11/2026: «do not mention the hair-removal clinics specifically, this is included in small and medium aestethics clinics»; pedido de correção da landing em 05/12/2026: «fix the landing copy to say only estética»). A landing deixa de nomear a depilação como segmento. **Revê** o texto do pill de 19/11/2026 e a frase da imagem de partilha de 23/11/2026.
 
 | Onde | Antes | Agora |
@@ -201,6 +203,58 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 **Não muda:** os exemplos de serviço nas telas ilustrativas («Depilação a laser», axila e meia perna) continuam, porque são um serviço de uma clínica de estética e não o nome do segmento.
 
 **Em aberto** (Paulo, com revisão jurídica; não bloqueia a landing): a política de privacidade em `site/src/legal/privacidade.md` diz «Em clínicas de estética, depilação e similares». É texto jurídico e não foi alterado aqui. Os mocks antigos em `docs/design/landing/` e o [conceito de 23/10/2026](landing-page-concept.md) guardam a redação da época.
+
+## Hero em três passos e segmento «estética e saúde» (09/12/2026)
+
+**Confirmado** ([DEC-253](decisions.md); Paulo Santos, 09/12/2026, respostas ponto a ponto). **Revê** a secção [«Segmento só estética»](#segmento-só-estética-05122026) quanto ao pill, à `description` e à imagem de partilha. A redação final dos textos novos segue **Proposta** até Paulo a ver no site. **Implementado e publicado** no mesmo dia, dentro da [landing redesenhada](#landing-redesenhada-para-estética-e-saúde-09122026).
+
+| Onde | Antes | Agora |
+| --- | --- | --- |
+| Título do hero | «O atendimento da sua clínica no WhatsApp, do «oi» ao horário marcado.» | «Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.» |
+| Frase do hero | «Responde com o seu preço, mostra só horários livres e marca quando a cliente toca em Confirmar.» | «O Tredane é o agente de atendimento da sua clínica no WhatsApp: responde com o seu preço, mostra os horários livres e a cliente marca sozinha. A equipe entra quando precisa.» |
+| Cena do hero | Duas capturas do aplicativo e o aviso «Lívia confirmou» | Três cartões desenhados, numerados 1 a 3: «A cliente pergunta no WhatsApp», «Ela escolhe a hora e confirma», «O horário entra na sua agenda», cada um com uma legenda |
+| Ações do hero | Botão, «Ver na prática», nota do WhatsApp, «Ver planos» e três provas | Um botão, «Quero minha agenda cheia» |
+| Pill do hero | «clínicas de estética» | «Para clínicas de estética e de saúde» |
+| `description` da página e imagem de partilha | «Para clínicas de estética: …» | «Para clínicas de estética e de saúde: …» |
+| Exemplos de serviço nas telas ilustrativas | Só estética | Um exemplo de saúde por sessão ao lado dos de estética (no mock, «Fisioterapia» na agenda) |
+| Seção de confiança e perguntas frequentes | Saúde vai para a equipe, dito só numa resposta | Linha de garantia visível, na direção de «Dúvida de saúde nunca é respondida pela IA: vai para a sua equipe.» |
+| Perguntas frequentes | Sem menção | Convênio, plano de saúde e prontuário não fazem parte do produto (**Fora do MVP**) |
+
+**Segmento:** estética e clínicas de saúde que vendem sessões com preço e duração fixos, em atendimento particular (fisioterapia, nutrição, psicologia, podologia). Consultório médico e odontologia não entram.
+
+**Mock:** canvas [«Hero Tredane»](https://claude.ai/artifact/R5gV8QcBfQNMBh3BH1VScV), direção D, desktop e celular. As direções A, B e C, não escolhidas, estão no canvas [«Hero da landing Tredane»](https://claude.ai/artifact/KD1uLVML2UvzevqyQFM4yZ). A cena segue a DEC-202: o chat informa e encaminha, e quem marca é a cliente, na página.
+
+**Publicação:** Paulo decidiu publicar «e de saúde» antes do parecer jurídico. **Em aberto** (Paulo, com advogado): parecer e política de privacidade para dados de saúde, que a LGPD trata como sensíveis; clínica de saúde para validar no piloto; modelos de catálogo para saúde por sessão. Detalhe na DEC-253.
+
+## Landing redesenhada para estética e saúde (09/12/2026)
+
+**Confirmado** (Paulo Santos, 09/12/2026, America/Sao_Paulo, «Sim, implementar» sobre o canvas privado [«Landing Tredane: estética e saúde»](https://claude.ai/artifact/QVaARhPtMWSkn5tsxNCmTv)). Aplica a [DEC-253](decisions.md) à página inteira, não só à abertura. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Publicado** em staging (versão `a5409992` do Worker) e em produção em tredane.com (versão `6adeb982`), a 09/12/2026, a partir do branch do PR #1122 com o CI verde, a pedido do Paulo («publica em staging», «publica em produção»), antes da integração em `main`. O PR foi integrado em `main` no mesmo dia (squash `cead87b8`); `site/` em `main` é o que está publicado.
+
+**Substitui** a estrutura das secções «Estrutura enxuta», «Fundos: folhas, luz e ritmo», «O produto em cena», «Uma história só» e «Fundos que se movem» (05/12/2026): `estrutura-dez.css`, `fundos.css` e `produto.css` foram apagados; o estilo da página está em `site/src/styles/landing.css`, com classes `lp-`, carregado só pela página inicial. Paleta violeta e lima, fonte Geist, logo, contato só por WhatsApp, preços e textos legais **não mudam**.
+
+| Ordem | Secção | O que mostra |
+| --- | --- | --- |
+| 1 | Abertura | Hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda) |
+| 2 | Para quem é (nova) | Cartão Estética e cartão Saúde por sessão, com exemplos; linha «O que o Tredane não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia» |
+| 3 | Por que um agente | «Sem agente» e «Com o Tredane» na mesma noite, e «De dia é igual» |
+| 4 | Como funciona | Marcar, remarcar e cancelar na página; tirar dúvidas no chat (DEC-202) |
+| 5 | Sinal por Pix | Sinal na conta da clínica e política à vista |
+| 6 | Feito para equipe | «Precisa de alguém» no topo, agenda com salas, avisos em tempo real |
+| 7 | Confiança | Faixa lima «Dúvida de saúde nunca é respondida pela IA. Vai para a sua equipe.» e três cartões |
+| 8 | Planos | Estúdio, Clínica e Casa com os preços Confirmados |
+| 9 | Piloto | Chamada, citação e foto do Paulo, o que a clínica recebe e o que pedimos |
+| 10 | Perguntas frequentes | As seis anteriores e duas novas: «Funciona para clínica de saúde?» e «Trabalha com convênio, plano de saúde ou prontuário?» |
+
+**Seletor «Estética | Saúde» (Proposto):** troca os exemplos da página inteira (nomes, serviço, «cliente» ou «paciente», a pergunta de saúde no painel). Alterna sozinho a cada 6 s só enquanto a abertura está na tela; para de vez quando a pessoa escolhe, foca o seletor ou rola para baixo, e não alterna com «menos movimento». Sem JavaScript o seletor não aparece e vale Estética. Exemplos de saúde (Rafael Lima, fisioterapia, 50 min) são fictícios.
+
+**O que saiu:** a tira «Na prática» de cinco passos (o hero já conta o fluxo), as capturas PNG na página (continuam só na imagem de partilha), as animações de fundo e o cabeçalho que muda ao rolar. «Uma parceira que joga do seu lado» passou a «Um agente que joga do seu lado». **Em aberto (Paulo):** o prazo do sinal Pix. O site dizia «Pague em até 2 horas» e o resumo do MVP fala em 15 ou 30 minutos; a página nova não cita prazo até isto ser confirmado.
+
+**Imagem de partilha:** `site/public/og-image.png` gerada de novo a partir de `site/capturas/og-image.html` com o título novo e «Para clínicas de estética e de saúde. Em piloto.»; `?v=20261209` no `Base.astro`.
+
+**Verificado em local (09/12/2026):** `astro check` sem erros, build, e a página vista a 1440 e a 375 px de largura, sem rolagem horizontal e sem erros no console, com o seletor a trocar os textos. **Medido em produção (tredane.com, 09/12/2026, depois da publicação):**
+- **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, Chromium do Playwright, menos movimento): **0 violações** a 390 e a 1440 px, com o seletor em Estética e em Saúde. O único item «a rever» é o contraste do texto do hero, que o axe não calcula sobre o degradê; calculado à mão contra as duas pontas (`#1A0E30` e `#3B1F7A`), o pior caso é `#DCCBFF` sobre `#3B1F7A`, 8,4:1.
+- **Lighthouse** 12: celular 98 em desempenho e 100 em acessibilidade, boas práticas e SEO (LCP 2,0 s, CLS 0, TBT 0 ms); computador 100 nas quatro (LCP 0,6 s, CLS 0,038). Cumpre o LP-AC-06.
+- **Em aberto:** teste manual com leitor de tela.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
@@ -312,7 +366,7 @@ Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmico
 - **LP-AC-03:** painel mantém [tokens.json](../design/tokens.json); a landing usa a paleta Coral & Menta aprovada em 16/11/2026 (revisão DEC-044), em `site/src/styles/coral-menta.css`, com contraste de texto ≥ 4,5:1. Validar também foco, hover e header fixo após rolar.
 - **LP-AC-04:** a página não carrega recursos de terceiros (fontes, scripts, rastreadores).
 - **LP-AC-05:** nenhum texto `[A DEFINIR]`, `[A PUBLICAR]` ou endereço `.example` existe na versão publicada.
-- **LP-AC-06:** verificador automático de acessibilidade (axe, regras WCAG 2.0 a 2.2 AA e boas práticas) sem violações em 390px e 1440px, e Lighthouse com 100 em acessibilidade, SEO e boas práticas e pelo menos 95 em desempenho (**Confirmado**, 24/10/2026; exigir 100 foi descartado). Medido em 24/10/2026 na v7 com marcadores: axe 0 violações; Lighthouse 100 em acessibilidade, SEO e boas práticas e 99 em desempenho; repetir antes de publicar. Repetido em 05/12/2026 na estrutura enxuta: axe 0 violações e Lighthouse 100 nas quatro categorias, em local (ver «Estrutura enxuta e planos em seção própria»); de novo no mesmo dia com os fundos novos: axe 0 violações, Lighthouse 99 em desempenho no celular e 100 no resto (ver «Fundos: folhas, luz e ritmo»), e fazer teste manual com leitor de tela (**Em aberto**).
+- **LP-AC-06:** verificador automático de acessibilidade (axe, regras WCAG 2.0 a 2.2 AA e boas práticas) sem violações em 390px e 1440px, e Lighthouse com 100 em acessibilidade, SEO e boas práticas e pelo menos 95 em desempenho (**Confirmado**, 24/10/2026; exigir 100 foi descartado). Medido em 24/10/2026 na v7 com marcadores: axe 0 violações; Lighthouse 100 em acessibilidade, SEO e boas práticas e 99 em desempenho; repetir antes de publicar. Repetido em 05/12/2026 na estrutura enxuta: axe 0 violações e Lighthouse 100 nas quatro categorias, em local (ver «Estrutura enxuta e planos em seção própria»); de novo no mesmo dia com os fundos novos: axe 0 violações, Lighthouse 99 em desempenho no celular e 100 no resto (ver «Fundos: folhas, luz e ritmo»), de novo a 09/12/2026 em produção, na landing de estética e saúde: axe 0 violações a 390 e 1440 px e Lighthouse 98 em desempenho no celular e 100 no resto (ver «Landing redesenhada para estética e saúde»); e fazer teste manual com leitor de tela (**Em aberto**).
 - **LP-AC-07 (SEO):** cada página tem título único, descrição, `lang`, URL canônica, Open Graph com imagem de 1200×630, ícone, `robots.txt`, mapa do site e dados estruturados `Organization` sem informações inventadas.
 
 ## Em aberto (bloqueia a publicação, não o desenvolvimento)

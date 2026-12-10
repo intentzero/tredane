@@ -1,4 +1,6 @@
 import { Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import { useAgendaNovelties } from '../agendaNovelties'
+import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
 import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
@@ -43,6 +45,10 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
       ? [...BASE_AREAS, 'clinica']
       : BASE_AREAS
 
+  const { api } = useAuthSession()
+  // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
+  const novelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
+
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length
 
@@ -69,8 +75,20 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
               navigatePanel(route)
             }}
           >
-            <Icon aria-hidden="true" size={24} strokeWidth={2} />
+            <span className="panel-nav-icon">
+              <Icon aria-hidden="true" size={24} strokeWidth={2} />
+              {area === 'agenda' && novelties > 0 ? (
+                <span className="panel-nav-badge" aria-hidden="true">
+                  {novelties > 9 ? '9+' : novelties}
+                </span>
+              ) : null}
+            </span>
             {areaNavLabel(area)}
+            {area === 'agenda' && novelties > 0 ? (
+              <span className="panel-sr-only">
+                {novelties === 1 ? ', 1 novidade' : `, ${novelties} novidades`}
+              </span>
+            ) : null}
           </a>
         )
       })}

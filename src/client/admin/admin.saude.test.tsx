@@ -67,10 +67,11 @@ type Server = {
   overviewFails: number
   audit: AuditEvent[]
   refreshResult: ClinicHealth | { status: number; error: string } | null
+  tenantsGate: Promise<void> | null
 }
 
 function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN): Server {
-  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null }
+  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null, tenantsGate: null }
   const j = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
@@ -105,8 +106,36 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
         return j(overview)
       }
       if (url.startsWith('/api/platform/audit')) return j({ events: server.audit, nextCursor: null, clinicalAccess: false })
-      if (url === '/api/platform/support') return j({ items: [], clinicalAccess: false })
+      if (url === '/api/platform/support' || url === '/api/platform/support?people=0') return j({ items: [], clinicalAccess: false })
+      if (url === '/api/platform/tenant-owners') {
+        return j({
+          owners: {
+            lume: [
+              { clerkUserId: 'u_ana', displayName: 'Ana Souza', email: 'ana@exemplo.test' },
+              { clerkUserId: 'u_bia', displayName: null, email: 'bia@exemplo.test' },
+            ],
+            vila: [{ clerkUserId: 'u_caio', displayName: null, email: null }],
+          },
+          clinicalAccess: false,
+        })
+      }
+      if (url.startsWith('/api/platform/quality/metrics')) {
+        return j({
+          metrics: {
+            bookingRate: { episodesWithIntent: 40, confirmed: 26, rate: 0.65 },
+            falseConfirmations: { count: 1, ids: ['x'] },
+            attendantCalls: { episodesWithRequest: 6, episodesTotal: 48, rate: 0.125 },
+            abandonedConversations: { count: 3 },
+            messagesToBook: { median: 7, samples: 26, baseline: 9 },
+            misunderstandingsPerConversation: { mean: 0.4, totalTurns: 300, episodes: 48 },
+            attendance: { aiBooked: 20, fulfilled: 15, fulfillmentRate: 0.75, note: '' },
+            blindSpots: [],
+          },
+          clinicalAccess: false,
+        })
+      }
       if (url === '/api/platform/tenants') {
+        if (server.tenantsGate) await server.tenantsGate
         return j({
           tenants: server.clinics.map((c, i) => ({
             id: c.tenantId,
@@ -120,6 +149,8 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
             ownerCount: c.tenantId === 'jardim' ? 0 : 1,
             memberCount: i,
             whatsapp: c.whatsapp,
+            lastInboundAt: c.tenantId === 'lume' ? NOW - 12 * MIN : null,
+            lastAuditAt: c.tenantId === 'lume' || c.tenantId === 'vila' ? NOW - 3 * 24 * 60 * MIN : null,
           })),
         })
       }
@@ -266,38 +297,203 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
   })
 
   describe('PA-01 visão geral', () => {
-    it('contadores por estado, clínicas que precisam de atenção com os sinais, e links', async () => {
+    it('fila «Precisa de ação» por gravidade, clínicas por estado com filtro e links', async () => {
       mount(seed())
       const user = userEvent.setup()
       const { container } = await open('/admin')
-      const table = await screen.findByRole('table')
-      const stat = (label: string) => screen.getByText(label, { selector: '.admin-stat span' }).previousElementSibling!.textContent
-      expect(stat('Clínicas ativas')).toBe('4')
-      expect(stat('Em configuração')).toBe('1')
-      expect(stat('Suspensas')).toBe('1')
-      const rows = within(table).getAllByRole('row').slice(1)
-      expect(rows.map((r) => r.textContent)).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('WhatsApp interrompido pela Meta'),
-          expect.stringContaining('Envios com estado incerto (5)'),
-          expect.stringContaining('4 job(s) de IA falhado(s) na última hora'),
-        ]),
-      )
-      expect(rows).toHaveLength(3)
-      expect(within(table).queryByText('Bem Estar Centro')).toBeNull()
-      expect(within(table).queryByText('Pele Nova')).toBeNull()
-      expect(screen.getByText('Nenhum pedido em aberto.')).toBeTruthy()
+      const queue = (await screen.findByRole('heading', { name: 'Precisa de ação' })).closest('section')!
+      const items = within(queue).getAllByRole('listitem')
+      // Crítico primeiro; depois a clínica sem owner; depois as em atenção, por nome. Suspensa e sem resposta ficam fora.
+      expect(items.map((i) => within(i).getAllByRole('link')[0]!.textContent)).toEqual([
+        'Espaço Lume',
+        'Clínica Jardim Sul',
+        'Clínica Aurora',
+        'Studio Vila Nova',
+      ])
+      expect(items[0]!.textContent).toContain('WhatsApp interrompido pela Meta')
+      expect(items[1]!.textContent).toContain('Clínica sem owner ativa')
+      expect(items[2]!.textContent).toContain('4 job(s) de IA falhado(s) na última hora')
+      expect(items[3]!.textContent).toContain('Envios com estado incerto (5)')
+      expect(within(queue).queryByText('Bem Estar Centro')).toBeNull()
+      expect(within(queue).queryByText('Pele Nova')).toBeNull()
+      expect(screen.getByText(/4 coisas pedem ação/)).toBeTruthy()
+
+      // Filtro por tipo: só saúde.
+      await user.click(within(queue).getByRole('button', { name: 'Saúde 3' }))
+      expect(within(queue).getAllByRole('listitem')).toHaveLength(3)
+      await user.click(within(queue).getByRole('button', { name: 'Suporte 0' }))
+      expect(within(queue).getByText('Nada deste tipo pede ação agora.')).toBeTruthy()
+
+      const states = (await screen.findByRole('heading', { name: 'Clínicas' })).closest('section')!
+      const count = (label: string) => within(states).getByText(label).nextElementSibling!.textContent
+      expect(count('Ativa')).toBe('4')
+      expect(count('Em configuração')).toBe('1')
+      expect(count('Suspensa')).toBe('1')
       expect(screen.getByText('Ainda não há atividade registada.')).toBeTruthy()
       await checkA11y(container)
-      await user.click(screen.getByRole('link', { name: 'Ver a saúde de todas as clínicas' }))
-      expect(window.location.pathname).toBe('/admin/saude')
+
+      await user.click(within(states).getByRole('link', { name: /Suspensa/ }))
+      expect(window.location.pathname).toBe('/admin/clinicas')
+      expect(window.location.search).toBe('?estado=suspended')
+      expect(await screen.findByRole('button', { name: 'Suspensas 1', pressed: true })).toBeTruthy()
     })
 
-    it('sem sinais de problema diz isso em vez de uma tabela vazia', async () => {
+    it('a ação de um item crítico leva à aba Saúde da clínica', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await user.click(await screen.findByRole('link', { name: 'Ver saúde · Espaço Lume' }))
+      expect(window.location.pathname).toBe('/admin/clinicas/lume/saude')
+    })
+
+    it('menu: contadores da mesma fila em Visão geral e Saúde; Qualidade IA com os números de 7 dias (DEC-247)', async () => {
+      const server = mount(seed())
+      await open('/admin')
+      const nav = await screen.findByRole('navigation', { name: 'Platform Admin' })
+      expect(await within(nav).findByRole('link', { name: 'Visão geral, 4 pedem ação' })).toBeTruthy()
+      expect(within(nav).getByRole('link', { name: 'Saúde, 3 pedem ação' })).toBeTruthy()
+      // Sem suporte em aberto, sem número; Clínicas nunca tem contador.
+      expect(within(nav).getByRole('link', { name: 'Suporte' })).toBeTruthy()
+      expect(within(nav).getByRole('link', { name: 'Clínicas' })).toBeTruthy()
+      // O menu pede o suporte sem nomes (sem Clerk).
+      expect(server.requests.some((r) => r.url === '/api/platform/support?people=0')).toBe(true)
+
+      const quality = (await screen.findByRole('heading', { name: 'Qualidade IA' })).closest('section')!
+      await waitFor(() => expect(within(quality).getByText('65 %')).toBeTruthy())
+      expect(within(quality).getByText('48')).toBeTruthy()
+      expect(within(quality).getByText('13 %')).toBeTruthy()
+      expect(within(quality).getByRole('link', { name: 'Abrir Qualidade IA' }).getAttribute('href')).toBe('/admin/qualidade-ia')
+      expect(server.requests.some((r) => r.url === '/api/platform/quality/metrics?sinceHours=168')).toBe(true)
+    })
+
+    it('sem nada a fazer diz isso em vez de uma lista vazia', async () => {
       mount([clinic({ tenantId: 'a', name: 'Só Normal' })])
       await open('/admin')
-      expect(await screen.findByText(/Nenhuma clínica ativa com sinais de problema/)).toBeTruthy()
+      expect(await screen.findByText(/Nada pede ação agora/)).toBeTruthy()
       expect(screen.queryByRole('table')).toBeNull()
+    })
+  })
+
+  describe('saúde na lista (PA-02) e no detalhe (PA-04), revisto 09/12/2026', () => {
+    it('a lista mostra a saúde, põe quem tem problemas primeiro e filtra «Com problemas»', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      const { container } = await open('/admin/clinicas')
+      const table = await screen.findByRole('table')
+      await waitFor(() => expect(within(rowOf(table, 'Espaço Lume')).getByText('Crítico')).toBeTruthy())
+      const names = () => within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('link')[0]!.textContent)
+      expect(names().slice(0, 3)).toEqual(['Espaço Lume', 'Clínica Aurora', 'Studio Vila Nova'])
+      expect(within(rowOf(table, 'Espaço Lume')).getByText('WhatsApp interrompido pela Meta')).toBeTruthy()
+      expect(within(rowOf(table, 'Studio Vila Nova')).getByText('Atenção')).toBeTruthy()
+      expect(screen.getByText(/3 com problemas de saúde/)).toBeTruthy()
+      await checkA11y(container)
+
+      await user.click(screen.getByRole('button', { name: 'Com problemas 3' }))
+      expect(within(screen.getByRole('table')).getAllByRole('row').slice(1)).toHaveLength(3)
+      expect(window.location.search).toBe('?estado=problems')
+    })
+
+    it('«Última atividade»: o mais recente entre mensagem recebida e auditoria; «Sem atividade» sem nenhum (DEC-247)', async () => {
+      mount(seed())
+      await open('/admin/clinicas')
+      const table = await screen.findByRole('table')
+      expect(within(table).getByRole('columnheader', { name: 'Última atividade' })).toBeTruthy()
+      const lume = rowOf(table, 'Espaço Lume')
+      expect(within(lume).getByText('há 12 min')).toBeTruthy()
+      expect(within(lume).getByText('mensagem recebida')).toBeTruthy()
+      const vila = rowOf(table, 'Studio Vila Nova')
+      expect(within(vila).getByText('há 3 dias')).toBeTruthy()
+      expect(within(vila).getByText('evento na auditoria')).toBeTruthy()
+      expect(within(rowOf(table, 'Clínica Aurora')).getByText('Sem atividade')).toBeTruthy()
+    })
+
+    it('nome da owner sob a clínica: nome, senão e-mail, senão id; «+N» com mais de uma (DEC-247)', async () => {
+      mount(seed())
+      await open('/admin/clinicas')
+      const table = await screen.findByRole('table')
+      expect(await within(rowOf(table, 'Espaço Lume')).findByText('Ana Souza +1')).toBeTruthy()
+      expect(within(rowOf(table, 'Studio Vila Nova')).getByText('u_caio')).toBeTruthy()
+      // Sem owner ativa (Jardim): nada sob o nome.
+      expect(rowOf(table, 'Clínica Jardim Sul').querySelector('.admin-owner-line')).toBeNull()
+    })
+
+    it('a busca também encontra pelo id', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin/clinicas')
+      await user.type(await screen.findByRole('searchbox', { name: 'Buscar por nome ou id' }), 'vila')
+      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]!.textContent).toContain('Studio Vila Nova')
+    })
+
+    it('o detalhe mostra o alerta de saúde em todas as abas e um ponto na aba Saúde', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin/clinicas/lume/membros')
+      const alert = await screen.findByText(/WhatsApp interrompido pela Meta/)
+      expect(alert.closest('[role="status"]')!.textContent).toContain('Crítico')
+      expect(screen.getByText('Saúde: crítico')).toBeTruthy()
+      const tabs = screen.getByRole('navigation', { name: 'Seções da clínica' })
+      const tab = within(tabs).getByRole('link', { name: /Saúde/ })
+      expect(within(tab).getByRole('img', { name: 'com alerta' })).toBeTruthy()
+      await user.click(screen.getByRole('link', { name: 'Ver na aba Saúde' }))
+      expect(window.location.pathname).toBe('/admin/clinicas/lume/saude')
+      expect(screen.queryByRole('link', { name: 'Ver na aba Saúde' })).toBeNull()
+    })
+
+    it('clínica sem problemas não mostra alerta nem ponto', async () => {
+      mount([clinic({ tenantId: 'a', name: 'Só Normal' })])
+      await open('/admin/clinicas/a')
+      expect(await screen.findByRole('heading', { level: 1, name: 'Só Normal' })).toBeTruthy()
+      const tabs = screen.getByRole('navigation', { name: 'Seções da clínica' })
+      await waitFor(() => expect(within(tabs).getByRole('link', { name: 'Saúde' })).toBeTruthy())
+      expect(screen.queryByRole('img', { name: 'com alerta' })).toBeNull()
+      expect(screen.queryByText('Ver na aba Saúde')).toBeNull()
+    })
+  })
+
+  describe('ir para clínica (⌘K)', () => {
+    it('Ctrl+K abre a busca; Enter abre a primeira clínica encontrada', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await screen.findByRole('heading', { name: 'Precisa de ação' })
+      await user.keyboard('{Control>}k{/Control}')
+      const dialog = await screen.findByRole('dialog', { name: 'Ir para clínica' })
+      const input = within(dialog).getByRole('searchbox', { name: 'Nome ou id da clínica' })
+      await within(dialog).findByText('Espaço Lume')
+      await user.type(input, 'aurora{Enter}')
+      expect(window.location.pathname).toBe('/admin/clinicas/aurora')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ir para clínica' })).toBeNull())
+    })
+
+    it('Enter carregado antes de a lista chegar abre a primeira clínica quando ela chega', async () => {
+      const server = mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await screen.findByRole('heading', { name: 'Precisa de ação' })
+      let release!: () => void
+      server.tenantsGate = new Promise((r) => (release = r))
+      await user.keyboard('{Control>}k{/Control}')
+      const dialog = await screen.findByRole('dialog', { name: 'Ir para clínica' })
+      expect(within(dialog).getByText('Carregando…')).toBeTruthy()
+      await user.type(within(dialog).getByRole('searchbox', { name: 'Nome ou id da clínica' }), 'aurora{Enter}')
+      expect(window.location.pathname).toBe('/admin')
+      release()
+      await waitFor(() => expect(window.location.pathname).toBe('/admin/clinicas/aurora'))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ir para clínica' })).toBeNull())
+    })
+
+    it('sem resultado diz isso', async () => {
+      mount(seed())
+      const user = userEvent.setup()
+      await open('/admin')
+      await user.click(await screen.findByRole('button', { name: /Ir para clínica/ }))
+      const dialog = await screen.findByRole('dialog', { name: 'Ir para clínica' })
+      await within(dialog).findByText('Espaço Lume')
+      await user.type(within(dialog).getByRole('searchbox'), 'zzz')
+      expect(within(dialog).getByText('Nenhuma clínica com esse nome ou id.')).toBeTruthy()
     })
   })
 
