@@ -3,17 +3,33 @@
  * O endereço muda antes; só a atualização do React corre dentro da transição.
  * Sem suporte do navegador, com «reduzir movimento» ou em `replace`, a troca é seca.
  * O voltar do navegador não passa por aqui: o iOS já anima o gesto.
+ *
+ * Troca de área com direção (DEC-238, extensão **Proposta** de 09/12/2026): a tela nova vem
+ * do lado da aba escolhida na ordem da barra (`next` / `prev`); o CSS decide o eixo
+ * (horizontal na barra inferior, vertical no rail).
  */
 import { flushSync } from 'react-dom'
 
-export type NavKind = 'forward' | 'back' | 'tab'
+export type NavKind = 'forward' | 'back' | 'next' | 'prev' | 'tab'
 
-/** Largura a partir da qual o painel tem colunas; aí só a troca de área esmaece. */
+/** Ordem das áreas na barra inferior e no rail (BottomNav, DEC-240). */
+const AREA_ORDER = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes', 'clinica']
+
+/** Largura a partir da qual o painel tem colunas; aí só a troca de área anima. */
 const WIDE_QUERY = '(min-width: 768px)'
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 
 function segments(pathname: string): string[] {
   return pathname.split('/').filter(Boolean)
+}
+
+/** Troca entre duas áreas da mesma clínica: lado da aba nova na barra; `tab` sem ordem. */
+function areaStep(from: string[], to: string[]): NavKind {
+  if (from[0] !== 'c' || to[0] !== 'c' || from[1] !== to[1]) return 'tab'
+  const a = AREA_ORDER.indexOf(from[2] ?? '')
+  const b = AREA_ORDER.indexOf(to[2] ?? '')
+  if (a < 0 || b < 0 || a === b) return 'tab'
+  return b > a ? 'next' : 'prev'
 }
 
 /** Tipo de movimento entre dois caminhos; `null` quando a tela é a mesma. */
@@ -23,7 +39,7 @@ export function navKind(fromPath: string, toPath: string): NavKind | null {
   const to = segments(toPath)
   const sameArea =
     from[0] === 'c' && to[0] === 'c' && from[1] === to[1] && from[2] !== undefined && from[2] === to[2]
-  if (!sameArea) return 'tab'
+  if (!sameArea) return areaStep(from, to)
   if (to.length > from.length) return 'forward'
   if (to.length < from.length) return 'back'
   return 'tab'
@@ -45,7 +61,7 @@ export function runNavTransition(fromPath: string, toPath: string, update: () =>
     !kind ||
     typeof doc.startViewTransition !== 'function' ||
     matches(REDUCED_QUERY) ||
-    (kind !== 'tab' && matches(WIDE_QUERY))
+    ((kind === 'forward' || kind === 'back') && matches(WIDE_QUERY))
   ) {
     update()
     return
