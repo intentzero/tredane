@@ -145,7 +145,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CHECK_ENV_SECRET_NAMES: ${{ vars.CHECK_ENV_SECRET_NAMES }}
+          # A lista real vem de `wrangler secret list`; a variable é só reserva se o wrangler falhar.
+          CHECK_ENV_SECRET_NAMES_FALLBACK: ${{ vars.CHECK_ENV_SECRET_NAMES }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
         run: |
           set -euo pipefail
@@ -255,7 +256,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CHECK_ENV_SECRET_NAMES: ${{ vars.CHECK_ENV_SECRET_NAMES }}
+          # A lista real vem de `wrangler secret list`; a variable é só reserva se o wrangler falhar.
+          CHECK_ENV_SECRET_NAMES_FALLBACK: ${{ vars.CHECK_ENV_SECRET_NAMES }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
         run: |
           set -euo pipefail
