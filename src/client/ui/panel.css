@@ -18201,3 +18201,48 @@ button.panel-auth-inline-link {
 .panel-root .agenda-next-chat {
   align-self: flex-start;
 }
+
+/* DEC-249 (09/12/2026): no dia, os cabeçalhos das colunas ficam dentro da superfície da
+   grade, como a primeira linha dela, e cada coluna tem uma linha à esquerda. */
+.panel-root .agenda-grid-frame {
+  --agenda-gutter: 52px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  overflow: hidden;
+}
+
+.panel-root .agenda-grid-frame > .agenda-grid {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel-root .agenda-grid-frame > .agenda-grid-heads {
+  margin: 0;
+  padding-left: var(--agenda-gutter);
+  border-bottom: var(--size-border-width) solid var(--color-line-border);
+}
+
+.panel-root .agenda-grid-frame .agenda-grid-head {
+  padding: var(--space-3);
+  border-bottom: 0;
+  border-left: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.panel-root .agenda-grid-frame .agenda-grid-head.is-self {
+  border-radius: 0;
+}
+
+.agenda-grid-coldiv {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--size-border-width);
+  background: var(--color-line-divider);
+  pointer-events: none;
+}

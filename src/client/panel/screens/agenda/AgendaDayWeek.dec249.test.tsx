@@ -142,6 +142,17 @@ describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
     expect(legend.querySelectorAll('.agenda-room-dot')).toHaveLength(3)
   })
 
+  it('os cabeçalhos ficam na mesma superfície da grade e cada coluna tem a sua linha', async () => {
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+    await screen.findByText(/Gabi Torres/)
+    const frame = document.querySelector('.agenda-grid-frame') as HTMLElement
+    expect(frame.querySelector(':scope > .agenda-grid-heads')).toBeTruthy()
+    expect(frame.querySelector(':scope > .agenda-grid')).toBeTruthy()
+    const lines = [...frame.querySelectorAll('.agenda-grid-coldiv')] as HTMLElement[]
+    expect(lines).toHaveLength(3)
+    expect(lines[1]?.style.left).toContain('0.3333')
+  })
+
   it('com duas profissionais, as colunas continuam a ser as profissionais (DEC-165)', async () => {
     render(
       <AgendaDayWeek
