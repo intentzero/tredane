@@ -267,7 +267,8 @@
         "AUTH_MODE": "clerk",
         // DEC-248(1) / #1106: Web Push real. Exige secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY e
         // VAPID_SUBJECT (wrangler secret put --env production) ANTES do deploy; sem eles o painel
-        // diz «avisos não configurados» e a fila regista queue.push_*_failed.
+        // diz «avisos não configurados» e a fila regista queue.push_*_failed. check:env recusa o
+        // deploy sem VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY.
         "PUSH_MODE": "live",
         // Publishable key é pública por desenho (instância Clerk de produção). Paulo, 18/11/2026.
         "CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsudHJlZGFuZS5jb20k",
@@ -282,7 +283,15 @@
         // App ID Meta é público (não é segredo).
         "META_APP_ID": "3651532788318487",
         // Embedded Signup Configuration ID (não é segredo; Meta App Dashboard → ES Builder).
-        "META_CONFIG_ID": "1876604960374955"
+        "META_CONFIG_ID": "1876604960374955",
+        // Paridade com staging (09/12/2026): sem AI_MODE o runtime corre o simulado.
+        // check:env exige CF_ACCOUNT_ID, AI_GATEWAY_ID e AI_GATEWAY_TOKEN (+ ANTHROPIC_API_KEY se BYOK).
+        // Gateway de produção com payload desligado: GATE-06.
+        "AI_MODE": "gateway",
+        // DEC-188: Claude do autodraft no Worker via fila tredane-llm-production. Produção não tem
+        // tenant demo, por isso «demo» equivaleria a desligado; «on» aplica a DEC-188 ao piloto.
+        "LLM_OUT_OF_DO": "on"
+        // INTENT_LLM_ENABLED fica omisso até D5 (intent-llm-producao.md); decisão do Paulo.
       },
       "send_email": [
         {

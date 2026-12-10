@@ -12,10 +12,19 @@ import { resolve } from 'node:path'
 export const REQUIRED_VARS = ['CLERK_PUBLISHABLE_KEY', 'CLERK_AUTHORIZED_PARTIES']
 /** Secrets obrigatórios sempre em staging/production (A1/A4). */
 export const REQUIRED_SECRETS = ['CLERK_SECRET_KEY', 'ATTACHMENT_TOKEN_SECRET', 'TOKEN_ENCRYPTION_KEY']
-/** Secrets exigidos quando o modo correspondente é `live` (C3/C4). */
+/**
+ * Secrets exigidos por valor de modo (C3/C4). Sem eles o runtime cai em silêncio no
+ * simulado (AI_MODE: `isSyntheticFallback`) ou rebenta no envio (PUSH_MODE: `vapid_keys_required`);
+ * o deploy recusa antes.
+ */
 export const MODE_SECRETS = {
-  META_MODE: ['META_APP_SECRET', 'META_VERIFY_TOKEN', 'META_TOKEN_SECRET'],
-  PIX_MODE: ['PIX_TOKEN_SECRET'],
+  META_MODE: { live: ['META_APP_SECRET', 'META_VERIFY_TOKEN', 'META_TOKEN_SECRET'] },
+  PIX_MODE: { live: ['PIX_TOKEN_SECRET'] },
+  AI_MODE: {
+    gateway: ['CF_ACCOUNT_ID', 'AI_GATEWAY_ID', 'AI_GATEWAY_TOKEN'],
+    live: ['CF_ACCOUNT_ID', 'AI_GATEWAY_ID', 'AI_GATEWAY_TOKEN'],
+  },
+  PUSH_MODE: { live: ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'] },
 }
 /** Vars exigidas quando EMAIL_TRANSPORT=cloudflare (Email Sending; EMAIL_FROM é var, não secret). */
 export const EMAIL_CLOUDFLARE_VARS = ['APP_BASE_URL', 'EMAIL_FROM']
@@ -119,8 +128,11 @@ if ((vars.EMAIL_TRANSPORT ?? '').trim().toLowerCase() === 'cloudflare') {
 
 // Secrets: nomes apenas (nunca valores). Fonte: CHECK_ENV_SECRET_NAMES (CI/testes) ou `wrangler secret list`.
 const requiredSecrets = [...REQUIRED_SECRETS]
-for (const [modeVar, names] of Object.entries(MODE_SECRETS)) {
-  if (vars[modeVar] === 'live') requiredSecrets.push(...names)
+for (const [modeVar, byValue] of Object.entries(MODE_SECRETS)) {
+  const value = typeof vars[modeVar] === 'string' ? vars[modeVar].trim().toLowerCase() : ''
+  for (const name of byValue[value] ?? []) {
+    if (!requiredSecrets.includes(name)) requiredSecrets.push(name)
+  }
 }
 let secretNames = null
 if (process.env.CHECK_ENV_SECRET_NAMES !== undefined) {

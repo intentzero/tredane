@@ -231,7 +231,7 @@ Prontuário ou registro clínico, pagamentos além do sinal por Pix, estoque, in
 
 ## Decisões pendentes antes de integrar serviços reais
 
-1. Registro do Tredane como Tech Provider na Meta, custos e modelos de mensagem do WhatsApp (fluxo definido em DEC-009). Bloqueio atual: o Tredane não tem CNPJ para a verificação do negócio na Meta (VAL-13). Rastreio: [pilot-gates.md](product/pilot-gates.md) (GATE-01/02/10).
+1. Registro do Tredane como Tech Provider na Meta, custos e modelos de mensagem do WhatsApp (fluxo definido em DEC-009). Atualização 09/12/2026: business verification, App Review e Tech Provider concluídos; faltam publicar a app, encaminhar os webhooks de produção e subscrever a WABA da clínica no onboarding ([go-live-meta.md](implementation/runbooks/go-live-meta.md)). Rastreio: [pilot-gates.md](product/pilot-gates.md) (GATE-01/02/10).
 2. Valores reais de serviços, durações e jornadas da clínica piloto (regras definidas em DEC-008). Checklist: [pilot-gates.md](product/pilot-gates.md) §5.
 3. Definido: Clerk sem Organizations, memberships N:N e opção B para gestão de membros (owner gere attendants; superadmin gere owners). Revogação por tenant (DEC-026) com protocolo F1 em [#23](https://github.com/intentzero/tredane/issues/23) / [f1-realtime-ws.md](implementation/f1-realtime-ws.md); em aberto integrações e medidas adicionais de antiabuso; MFA fora do MVP (DEC-028). Pré-go-live Clerk (plano/DPA/região): DEC-043 e GATE-05.
 4. Revisão jurídica e AI Gateway sem registro de conteúdo (provedor definido em DEC-011); como definir controles de acesso, auditoria e aprovação da sessão de suporte implementada no Tredane? GATE-04/06.
