@@ -20,7 +20,7 @@ import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayTeam } from './AgendaDayTeam'
-import { defaultLayout, layoutHint, lineRowsOf, readLayout, writeLayout, type LayoutMode, type LineRow } from './lineRows'
+import { LAYOUT_PREF, asLayout, defaultLayout, layoutHint, lineRowsOf, readLayout, writeLayout, type LayoutMode, type LineRow } from './lineRows'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
@@ -157,11 +157,36 @@ export function AgendaDayWeek({
       }
       return !cur
     })
-  // DEC-264: «Linhas» ou «Grade», escolhido à parte no Dia e na Semana e lembrado neste aparelho.
+  // DEC-264: «Linhas» ou «Grade», escolhido à parte no Dia e na Semana e guardado na conta
+  // (por clínica). O aparelho guarda uma cópia para abrir logo na vista certa; a conta manda.
   const [layoutPref, setLayoutPref] = useState<Record<'day' | 'week', LayoutMode | null>>(() => ({
-    day: readLayout('day'),
-    week: readLayout('week'),
+    day: readLayout('day', tenantId),
+    week: readLayout('week', tenantId),
   }))
+  const layoutTouched = useRef(false)
+  useEffect(() => {
+    layoutTouched.current = false
+    setLayoutPref({ day: readLayout('day', tenantId), week: readLayout('week', tenantId) })
+    let live = true
+    // Dentro de uma promessa: qualquer falha (também síncrona) cai no catch e fica a cópia do aparelho.
+    Promise.resolve()
+      .then(() => api.getMemberPreferences(tenantId))
+      .then((prefs) => {
+        // Uma escolha feita antes de a resposta chegar ganha.
+        if (!live || layoutTouched.current) return
+        const day = asLayout(prefs[LAYOUT_PREF.day])
+        const week = asLayout(prefs[LAYOUT_PREF.week])
+        if (day) writeLayout('day', tenantId, day)
+        if (week) writeLayout('week', tenantId, week)
+        setLayoutPref((cur) => ({ day: day ?? cur.day, week: week ?? cur.week }))
+      })
+      .catch(() => {
+        /* sem resposta: fica a cópia do aparelho */
+      })
+    return () => {
+      live = false
+    }
+  }, [api, tenantId])
   const [visibleMonth, setVisibleMonth] = useState(() => date.slice(0, 7))
   const [monthData, setMonthData] = useState<AgendaViewResponse | null>(null)
   const onViewMonth = useCallback((month: string) => {
@@ -479,8 +504,14 @@ export function AgendaDayWeek({
     else if (row.roomId) setSelectedRooms([row.roomId])
   }
   const chooseLayout = (mode: LayoutMode) => {
-    writeLayout(view, mode)
+    layoutTouched.current = true
+    writeLayout(view, tenantId, mode)
     setLayoutPref((cur) => ({ ...cur, [view]: mode }))
+    void Promise.resolve()
+      .then(() => api.setMemberPreference(tenantId, LAYOUT_PREF[view], mode))
+      .catch(() => {
+        /* fica no aparelho; a conta grava na próxima escolha */
+      })
   }
   const soloPro = !narrow && professionals.length > 1 && shownPros.length === 1 ? shownPros[0]! : null
   // DEC-249: a próxima marcação de hoje (vista do dia, desktop), com os filtros.

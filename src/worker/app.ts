@@ -1,4 +1,5 @@
 import { createClientWebRoutes, type ClientWebRouteOptions } from '../clientweb/routes'
+import { createPreferenceRoutes } from '../preferences/routes'
 import { createClientWebShellRoutes, type ClientWebShellOptions } from '../clientweb/shell'
 import { createClinicResetRoutes, type ClinicResetRouteOptions } from '../clinic-reset/routes'
 import { stripInternalHeaders } from '../realtime/protocol'
@@ -331,6 +332,15 @@ export function createApp(opts: CreateAppOptions = {}) {
     clockFactory: opts.push?.clockFactory ?? opts.clockFactory,
   }
   app.route('/', createPushRoutes(pushOpts))
+
+  // DEC-264: preferências da pessoa nesta clínica (vista da Agenda).
+  app.route(
+    '/',
+    createPreferenceRoutes({
+      syncAdminDbFactory: opts.push?.syncAdminDbFactory ?? opts.syncAdminDbFactory,
+      clockFactory: opts.clockFactory,
+    }),
+  )
 
   const retentionOpts: RetentionRouteOptions = {
     syncAdminDbFactory:

@@ -666,6 +666,11 @@ export async function d1RemoveOwner(
   if (!updated.meta.changes || updated.meta.changes < 1) {
     throw new NotFoundError('owner_not_found', 'Owner ativo inexistente')
   }
+  // DEC-264: sem acesso, as preferências dela nesta clínica saem.
+  await db
+    .prepare(`DELETE FROM member_preferences WHERE tenant_id = ? AND clerk_user_id = ?`)
+    .bind(input.tenantId, input.clerkUserId)
+    .run()
   await audit(db, {
     actorClerkUserId: input.actorClerkUserId,
     subjectClerkUserId: input.clerkUserId,

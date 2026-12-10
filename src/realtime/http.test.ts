@@ -61,6 +61,12 @@ describe('HTTP — revogação e realtime (#23)', () => {
   it('owner revoga attendant em A; B do multi preservado; Clerk não é logout', async () => {
     const { app, boot, close, auth } = testApp()
     try {
+      // DEC-264: a vista da Agenda guardada pela pessoa nesta clínica sai com o acesso.
+      boot.raw
+        .prepare(
+          `INSERT INTO member_preferences (tenant_id, clerk_user_id, key, value, updated_at) VALUES (?, ?, ?, ?, ?)`,
+        )
+        .run('clinic-demo-a', 'user_synth_attendant_a', 'agenda.layout.day', 'lines', 1)
       const res = await app.request(
         'http://localhost/api/tenants/clinic-demo-a/members/user_synth_attendant_a/revoke',
         auth('user_synth_owner_a', { method: 'POST' }),
@@ -81,6 +87,11 @@ describe('HTTP — revogação e realtime (#23)', () => {
       expect(
         getMembership(boot.db, 'clinic-demo-b', 'user_synth_multi')?.status,
       ).toBe('active')
+      expect(
+        boot.raw
+          .prepare(`SELECT COUNT(*) AS n FROM member_preferences WHERE tenant_id = ? AND clerk_user_id = ?`)
+          .get('clinic-demo-a', 'user_synth_attendant_a'),
+      ).toEqual({ n: 0 })
 
       // Sessão Clerk sintética continua autenticável.
       const me = await app.request('http://localhost/api/me', auth('user_synth_attendant_a'))

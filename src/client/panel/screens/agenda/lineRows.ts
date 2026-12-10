@@ -63,20 +63,25 @@ export function defaultLayout(shownCount: number): LayoutMode {
   return shownCount > 1 ? 'lines' : 'grid'
 }
 
-export const LAYOUT_KEY = { day: 'tredane.agenda.layout.day', week: 'tredane.agenda.layout.week' } as const
+/** Chave da preferência na conta (a mesma no servidor, `member_preferences`). */
+export const LAYOUT_PREF = { day: 'agenda.layout.day', week: 'agenda.layout.week' } as const
 
-export function readLayout(view: 'day' | 'week'): LayoutMode | null {
+/** Cópia neste aparelho, por clínica, só para abrir já na vista certa; a conta manda. */
+export const layoutCacheKey = (view: 'day' | 'week', tenantId: string) => `tredane.${LAYOUT_PREF[view]}:${tenantId}`
+
+export const asLayout = (v: unknown): LayoutMode | null => (v === 'lines' || v === 'grid' ? v : null)
+
+export function readLayout(view: 'day' | 'week', tenantId: string): LayoutMode | null {
   try {
-    const v = window.localStorage.getItem(LAYOUT_KEY[view])
-    return v === 'lines' || v === 'grid' ? v : null
+    return asLayout(window.localStorage.getItem(layoutCacheKey(view, tenantId)))
   } catch {
     return null
   }
 }
 
-export function writeLayout(view: 'day' | 'week', mode: LayoutMode): void {
+export function writeLayout(view: 'day' | 'week', tenantId: string, mode: LayoutMode): void {
   try {
-    window.localStorage.setItem(LAYOUT_KEY[view], mode)
+    window.localStorage.setItem(layoutCacheKey(view, tenantId), mode)
   } catch {
     /* sem armazenamento: vale só nesta sessão */
   }
