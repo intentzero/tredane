@@ -2564,6 +2564,8 @@ export type InboxConversation = {
   tenantId: string
   contactId: string
   status: 'new' | 'open' | 'closed'
+  /** DEC-254: motivo do encerramento (`null` aberta ou encerrada antes da migração 86). */
+  closedReason?: 'idle' | 'client' | 'staff' | 'blocked' | null
   assigneeClerkUserId: string | null
   assigneeDisplayName: string | null
   assignmentVersion: number

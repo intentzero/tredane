@@ -5,7 +5,7 @@ papel: [equipe, responsavel]
 telas: [TEL-01, M-66, M-85]
 jornadas: [JRN-02]
 estado: confirmado
-revisado: 2026-12-05
+revisado: 2026-12-09
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -25,6 +25,17 @@ A lista agrupa as conversas pela urgência:
 O tempo de espera («espera há 12 min») fica em destaque só quando a cliente já esperou **15 minutos com a clínica aberta**. Antes disso, ou fora do horário de atendimento, aparece em cor normal: uma mensagem que chegou de madrugada só começa a contar quando a clínica abre.
 
 Conversas em negrito com um número têm mensagens da cliente que ninguém leu e ainda ficaram sem resposta. Uma etiqueta só aparece quando a conversa pede ação. Quando a assistente está atendendo sozinha, a linha mostra <span class="ui">IA atendendo</span>.
+
+## Conversas encerradas
+
+Uma conversa encerrada diz porquê:
+
+- <span class="ui">Encerrada · sem resposta</span> — a cliente ficou 30 minutos sem responder e recebeu a mensagem de encerramento.
+- <span class="ui">Encerrada pela cliente</span> — ela tocou em <span class="ui">Terminar</span> ou se despediu enquanto a assistente atendia.
+- <span class="ui">Encerrada pela equipe</span> — alguém tocou em <span class="ui">Encerrar</span>.
+- <span class="ui">Contato bloqueado</span> — o contato foi bloqueado.
+
+Se a cliente escrever de novo, a conversa reabre sozinha e a assistente volta a atender. As encerradas aparecem no filtro <span class="ui">Encerradas</span>.
 
 ## Filtros e busca
 

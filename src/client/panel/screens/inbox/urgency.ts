@@ -1,4 +1,5 @@
 import type { InboxConversation } from '../../api'
+import { attendanceOf } from '../../../../clinic/inbox/attendance'
 
 /**
  * DEC-162 (Paulo, 11/11/2026): a lista de Conversas agrupa por urgência.
@@ -49,7 +50,7 @@ export const AI_ASSIGNEE_ID = 'system:ai-autodraft'
 
 /** DEC-231 (4): a IA está a atender — etiqueta da linha, não grupo. */
 export function isAiAttending(c: InboxConversation): boolean {
-  return c.status !== 'closed' && c.assigneeClerkUserId === AI_ASSIGNEE_ID && c.needsPerson !== true
+  return attendanceOf(c) === 'ai'
 }
 
 /** DEC-231 (1): minutos de horário aberto até a espera ficar em âmbar. */

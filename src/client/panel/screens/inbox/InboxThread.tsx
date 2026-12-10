@@ -62,8 +62,7 @@ import {
   deliveryLabel,
   initials,
   sameDay,
-  statusTone,
-  statusLabel,
+  conversationBadge,
 } from "./format";
 import { waitingLabel } from "./urgency";
 import { friendlyError } from "../../copy/errors";
@@ -1104,6 +1103,8 @@ export function InboxThread({
     detail.assigneeClerkUserId != null &&
     detail.assigneeClerkUserId === viewerClerkUserId;
   const blocked = detail.contact?.blockedAt != null;
+  // DEC-254: estado de atendimento do mesmo cálculo da lista e do servidor.
+  const headerBadge = conversationBadge(detail);
   // Confirmado (Paulo, 04/11/2026, Opção A): sem «Reservar bloco» no ⋮ —
   // agendamento a partir da conversa é só «Agendar» no cabeçalho.
   // Resumo da IA continua só no Contato / Detalhes.
@@ -1365,11 +1366,12 @@ export function InboxThread({
                   {detail.opportunity.label}
                 </span>
               ) : (
-                <Badge tone={statusTone(detail.status)}>
-                  {statusLabel(detail.status)}
-                </Badge>
+                <Badge tone={headerBadge.tone}>{headerBadge.label}</Badge>
               )}
-              <span>{assigneeLine(detail, viewerClerkUserId)}</span>
+              {/* DEC-254: encerrada não diz quem «atende»; «IA atendendo» já diz que é a IA. */}
+              {detail.status !== "closed" && headerBadge.kind !== "ai" ? (
+                <span>{assigneeLine(detail, viewerClerkUserId)}</span>
+              ) : null}
               {waitingSince != null ? (
                 <span className="inbox-thread-wait">{waitingLabel(waitingSince)}</span>
               ) : null}

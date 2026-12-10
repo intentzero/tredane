@@ -12,9 +12,8 @@ import {
   filterLabel,
   initials,
   previewLine,
+  conversationBadge,
   relativeTime,
-  statusTone,
-  statusLabel,
 } from './format'
 import {
   eventConversationId,
@@ -26,9 +25,9 @@ import { Badge } from '../../states/Badge'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { applyAppBadge } from '../../badge'
 import { AI_DRAFTING_SR_LABEL, draftingFlagFromAiDraftState } from './aiDrafting'
+import { isClosedAttendance } from '../../../../clinic/inbox/attendance'
 import {
   groupByUrgency,
-  isAiAttending,
   isWaitOverdue,
   isWaitingOnTeam,
   urgencyGroupLabel,
@@ -234,6 +233,11 @@ export function InboxList({
     const overdue = isWaitOverdue(c, now)
     // DEC-160: círculo só dual-unread (humano + IA); prévia «IA: …» limpa o badge.
     const attentionUnread = dualUnreadCount(c)
+    // DEC-254: um só selo de estado, do mesmo cálculo do servidor.
+    const badge = conversationBadge(c)
+    const showBadge = badge.kind !== 'staff' && badge.kind !== 'unassigned'
+    const showAssignee =
+      !isClosedAttendance(badge.kind) && badge.kind !== 'ai' && c.assigneeClerkUserId != null
     return (
       <li key={c.id}>
         <button
@@ -272,14 +276,9 @@ export function InboxList({
             </span>
             {/* DEC-162: etiqueta só quando pede ação; o responsável aparece fora do grupo «Sem responsável». */}
             <span className="inbox-row-meta">
-              {c.status !== 'open' ? (
-                <Badge tone={statusTone(c.status)}>{statusLabel(c.status)}</Badge>
-              ) : null}
-              {c.needsPerson ? <Badge tone="wait">Precisa de alguém</Badge> : null}
+              {showBadge ? <Badge tone={badge.tone}>{badge.label}</Badge> : null}
               {drafting ? <InboxAiDraftingIndicator /> : null}
-              {isAiAttending(c) ? (
-                <Badge tone="ai">IA atendendo</Badge>
-              ) : c.assigneeClerkUserId ? (
+              {showAssignee ? (
                 <span className="inbox-row-assignee">
                   {assigneeLine(c, viewerClerkUserId)}
                 </span>

@@ -11,6 +11,7 @@
  * (ex. pós-cancelamento DEC-092 → Em atendimento): fecha em Perdido (DEC-087).
  * Badge de não lidas zera no Terminar.
  */
+import { closeAttendance } from '../inbox/close-attendance'
 import type { Clock } from '../../db/clock'
 import { clientWebOfferInteractive } from '../../clientweb/offer'
 import { writeOperationalAudit } from '../audit'
@@ -365,6 +366,14 @@ export function handlePostBookingButtonClick(
       clock,
     )
     outbox.push(...thanks.outbox)
+    // DEC-254: depois do adeus — encerrada pela cliente.
+    outbox.push(
+      ...closeAttendance(
+        db,
+        { tenantId: input.tenantId, conversationId: input.conversationId, reason: 'client' },
+        clock,
+      ),
+    )
 
     writeOperationalAudit(
       db,
@@ -501,6 +510,14 @@ export function handlePriceFollowupButtonClick(
       clock,
     )
     outbox.push(...sent.outbox)
+    // DEC-254: depois do adeus — encerrada pela cliente.
+    outbox.push(
+      ...closeAttendance(
+        db,
+        { tenantId: input.tenantId, conversationId: input.conversationId, reason: 'client' },
+        clock,
+      ),
+    )
     return { handled: true, action: 'end', outbox }
   }
 
