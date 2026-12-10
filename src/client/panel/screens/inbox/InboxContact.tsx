@@ -12,7 +12,7 @@ import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { DeleteContactDialog } from './DeleteContactDialog'
-import { contactLabel, initials, maskPhone, relativeTime, statusTone, statusLabel } from './format'
+import { contactLabel, conversationBadge, initials, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
 
@@ -510,8 +510,8 @@ export function InboxContactScreen({
             <div>
               <dt>Conversa</dt>
               <dd>
-                <Badge tone={statusTone(focusConversation.status)}>
-                  {statusLabel(focusConversation.status)}
+                <Badge tone={conversationBadge(focusConversation).tone}>
+                  {conversationBadge(focusConversation).label}
                 </Badge>
               </dd>
             </div>
@@ -674,7 +674,7 @@ export function InboxContactScreen({
                 >
                   <span className="inbox-row-main">
                     <span className="inbox-row-top">
-                      <Badge tone={statusTone(c.status)}>{statusLabel(c.status)}</Badge>
+                      <Badge tone={conversationBadge(c).tone}>{conversationBadge(c).label}</Badge>
                       <span className="inbox-row-time">{relativeTime(c.lastMessageAt)}</span>
                     </span>
                     <span className="inbox-row-preview">{c.lastMessagePreview ?? '—'}</span>

@@ -8,7 +8,7 @@ import { setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config
 import { setClinicAiAssistEnabled } from '../config/settings'
 import { upsertContact } from '../contacts'
 import { queueCaller, workerCaller } from '../index'
-import { createConversation } from '../inbox/conversations'
+import { createConversation, touchConversationMessage } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
 import {
   ensureOpenOpportunity,
@@ -110,6 +110,16 @@ function seed() {
       },
       clock,
     )
+    // Como a ingestão: a mensagem da cliente reabre a conversa encerrada (DEC-254).
+    touchConversationMessage(db, {
+      tenantId,
+      conversationId: cnv.id,
+      preview: body,
+      direction: 'inbound',
+      at: t,
+      bumpUnread: true,
+      reopenIfClosed: true,
+    })
     t += 1_000
     return m
   }
@@ -356,6 +366,24 @@ describe('P24 — client_request falso', () => {
         },
         s.clock,
       )
+
+      touchConversationMessage(s.db, {
+
+        tenantId: s.tenantId,
+
+        conversationId: s.cnv.id,
+
+        preview: 'Tchau',
+
+        direction: 'inbound',
+
+        at: s.clock.nowMs(),
+
+        bumpUnread: true,
+
+        reopenIfClosed: true,
+
+      })
       enqueueAutoDraft(
         s.db,
         s.tenantId,
@@ -469,6 +497,13 @@ describe('P24 — client_request falso', () => {
       })
       expect(ended[0]?.reason).toBe('post_booking_farewell')
       expect(readAiReplyPause(s.db, s.tenantId, s.cnv.id)).toBeNull()
+      // DEC-254: a despedida encerra a conversa (encerrada pela cliente).
+      expect(
+        s.db.get<{ st: string; r: string | null }>(
+          `SELECT status AS st, closed_reason AS r FROM conversations WHERE id = ?`,
+          s.cnv.id,
+        ),
+      ).toEqual({ st: 'closed', r: 'client' })
 
       s.clock.advance(1_000)
       const joke = insertMessage(
@@ -483,6 +518,15 @@ describe('P24 — client_request falso', () => {
         },
         s.clock,
       )
+      touchConversationMessage(s.db, {
+        tenantId: s.tenantId,
+        conversationId: s.cnv.id,
+        preview: 'Boa noite me conta uma piada',
+        direction: 'inbound',
+        at: s.clock.nowMs(),
+        bumpUnread: true,
+        reopenIfClosed: true,
+      })
       enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.cnv.id, messageId: joke.id }, s.clock)
       s.clock.advance(7_000)
       const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {

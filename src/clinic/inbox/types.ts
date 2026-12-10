@@ -1,4 +1,5 @@
 import type {
+  ConversationClosedReason,
   ConversationStatus,
   InboxFilter,
   MessageDeliveryState,
@@ -11,6 +12,8 @@ export type ConversationRow = {
   tenantId: string
   contactId: string
   status: ConversationStatus
+  /** DEC-254: motivo do encerramento; `null` enquanto aberta. */
+  closedReason: ConversationClosedReason | null
   assigneeClerkUserId: string | null
   assigneeDisplayName: string | null
   assignmentVersion: number

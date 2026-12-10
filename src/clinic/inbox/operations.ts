@@ -716,6 +716,7 @@ export function blockContactOp(
           tenantId: meta.tenantId,
           conversationId: row.id,
           status: 'closed',
+          closedReason: 'blocked',
           updatedAt: now,
         })
         const systemMessage = insertMessage(
@@ -872,6 +873,7 @@ export function closeConversationOp(
       tenantId: meta.tenantId,
       conversationId: input.conversationId,
       status: 'closed',
+      closedReason: 'staff',
       updatedAt: now,
     })
     const systemBody = `${input.actorDisplayName} encerrou a conversa`

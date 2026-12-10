@@ -16,6 +16,7 @@ import {
 } from './timezone'
 import { serviceOfferingAllows } from './occupancy'
 import { earliestBookableStartsAt } from './booking-lead'
+import { bookingLeadForService } from '../pix/signal-deadline'
 import { activeRoomsForService, placementBlockers } from './query'
 import { currentRoomBlockSex, type BlockSex } from './sex-block'
 import type {
@@ -65,7 +66,12 @@ export function checkSlotAvailability(
   // Passado ou antes da antecedência mínima (coerente com queryAvailability).
   if (
     startsAt <
-    earliestBookableStartsAt(asOf, input.applyBookingLead === false ? 0 : settings.bookingLeadMinutes)
+    earliestBookableStartsAt(
+      asOf,
+      input.applyBookingLead === false
+        ? 0
+        : bookingLeadForService(settings.bookingLeadMinutes, service.requiresSignal),
+    )
   ) {
     reasons.push('past_slot')
   }

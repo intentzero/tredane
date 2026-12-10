@@ -468,7 +468,7 @@ export function seedDemoClinicOp(
         })
       }
       if (c.status === 'closed') {
-        setConversationStatus(db, { tenantId, conversationId: cnvId, status: 'closed', updatedAt: t0 })
+        setConversationStatus(db, { tenantId, conversationId: cnvId, status: 'closed', closedReason: 'staff', updatedAt: t0 })
       }
       conversationsCreated += 1
 

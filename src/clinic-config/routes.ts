@@ -37,6 +37,7 @@ import {
 } from '../clinic/config'
 
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
+import { parseServiceComboInputs } from '../clinic/config/combo-input'
 type ConfigEnv = {
   Bindings: WorkerBindings
   Variables: AuthEnv['Variables']
@@ -384,31 +385,7 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
       const ctx = c.get('tenantContext')!
       requireClinicPermission(ctx, 'clinic.config.write')
       const body = await c.req.json<{ combos?: unknown }>()
-      if (!Array.isArray(body.combos)) {
-        throw new ValidationError('invalid_combos', 'combos deve ser uma lista')
-      }
-      const combos = body.combos.map((raw) => {
-        if (!raw || typeof raw !== 'object') {
-          throw new ValidationError('invalid_combos', 'combo inválido')
-        }
-        const k = raw as Record<string, unknown>
-        if (typeof k.name !== 'string') {
-          throw new ValidationError('invalid_combos', 'o nome do combo é obrigatório')
-        }
-        if (typeof k.priceCents !== 'number') {
-          throw new ValidationError('invalid_combo_price', 'o preço do combo é obrigatório')
-        }
-        if (!Array.isArray(k.zoneIds) || k.zoneIds.some((id) => typeof id !== 'string')) {
-          throw new ValidationError('invalid_combos', 'zoneIds deve ser uma lista de ids')
-        }
-        return {
-          id: typeof k.id === 'string' ? k.id : undefined,
-          name: k.name,
-          priceCents: k.priceCents,
-          zoneIds: k.zoneIds as string[],
-          active: typeof k.active === 'boolean' ? k.active : undefined,
-        }
-      })
+      const combos = parseServiceComboInputs(body.combos)
       const gw = await resolveGateway(c.env, ctx.tenantId, opts)
       const row = await gw.replaceServiceCombos(
         callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),

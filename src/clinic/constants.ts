@@ -1,5 +1,5 @@
 /** Versão alvo do schema SQLite por instância do Clinic DO (issue #20…#43 / #174 / #175 / abuse UI / #421). */
-export const CLINIC_SCHEMA_VERSION = 87
+export const CLINIC_SCHEMA_VERSION = 88
 
 /** Nome da migração fundação — distinto das migrations de classe Wrangler. */
 export const CLINIC_MIGRATION_NAMES = {
@@ -336,6 +336,15 @@ export type ScheduleHoldStatus = (typeof SCHEDULE_HOLD_STATUSES)[number]
 export const CONVERSATION_STATUSES = ['new', 'open', 'closed'] as const
 
 export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number]
+
+/**
+ * DEC-254: porque a conversa foi encerrada. `idle` = 30 min sem actividade (DEC-208);
+ * `client` = Terminar ou despedida da cliente com a IA a atender; `staff` = Encerrar no
+ * painel; `blocked` = contato bloqueado. NULL enquanto aberta ou em encerradas antigas.
+ */
+export const CONVERSATION_CLOSED_REASONS = ['idle', 'client', 'staff', 'blocked'] as const
+
+export type ConversationClosedReason = (typeof CONVERSATION_CLOSED_REASONS)[number]
 
 export const MESSAGE_DIRECTIONS = ['inbound', 'outbound', 'system'] as const
 

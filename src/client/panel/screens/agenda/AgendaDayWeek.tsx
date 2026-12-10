@@ -454,6 +454,7 @@ export function AgendaDayWeek({
     (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
   )
   const countOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.professionalId === id).length
+  const roomCountOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.roomResourceId === id).length
   // DEC-235 (1): barra do expediente por profissional nas faixas do celular.
   const laneRange = visibleHours(byDay.get(date) ?? [], timezone)
   const lanes = new Map(
@@ -899,6 +900,7 @@ export function AgendaDayWeek({
         selectedPros={selected}
         selectedRooms={selectedRooms}
         countOf={countOf}
+        roomCountOf={roomCountOf}
         monthMarks={agendaMonthMarks(
           monthData?.appointments ?? [],
           monthData?.holds ?? [],
@@ -1040,8 +1042,9 @@ function DayGrid({
     && (attendanceForProfessionalId == null
       || item.professionalId === attendanceForProfessionalId)
 
+  // DEC-249: cabeçalhos e grade na mesma superfície, com linha entre colunas.
   return (
-    <>
+    <div className="agenda-grid-frame">
     {nCols > 1 ? (
       <div
         className="agenda-grid-heads"
@@ -1083,6 +1086,14 @@ function DayGrid({
         <div key={h} className="agenda-hour" style={{ top: i * HOUR_HEIGHT }} aria-hidden>
           <span className="agenda-hour-label">{h}:00</span>
         </div>
+      ))}
+      {Array.from({ length: nCols }, (_, i) => (
+        <div
+          key={`col-${i}`}
+          className="agenda-grid-coldiv"
+          style={{ left: `calc(var(--agenda-gutter) + (100% - var(--agenda-gutter)) * ${i / nCols})` }}
+          aria-hidden
+        />
       ))}
       {nowTop != null ? (
         <div className="agenda-now" style={{ top: nowTop }} aria-hidden>
@@ -1174,6 +1185,6 @@ function DayGrid({
         )
       })}
     </div>
-    </>
+    </div>
   )
 }

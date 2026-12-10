@@ -250,6 +250,7 @@ export function seedSyntheticInboxOp(
       tenantId: meta.tenantId,
       conversationId: cnvRenata.id,
       status: 'closed',
+      closedReason: 'staff',
       updatedAt: t0 - 3 * 86_400_000,
     })
     const msgR = insertMessage(

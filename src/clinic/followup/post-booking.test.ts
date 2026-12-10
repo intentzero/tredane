@@ -173,8 +173,12 @@ describe('DEC-086 post-booking follow-up', () => {
         conversationId,
       )
       expect(unread?.unread_count).toBe(0)
-      // Encerrar conversa (status closed) fica fora deste recorte — só o badge some.
-      expect(unread?.status).not.toBe('closed')
+      // DEC-254: Terminar com a IA a atender encerra a conversa, com motivo «client».
+      expect(unread?.status).toBe('closed')
+      expect(
+        db.get<{ r: string | null }>(`SELECT closed_reason AS r FROM conversations WHERE id = ?`, conversationId)
+          ?.r,
+      ).toBe('client')
 
       const closed = db.get<{ stage: string; status: string }>(
         `SELECT stage, status FROM opportunities WHERE id = ?`,
