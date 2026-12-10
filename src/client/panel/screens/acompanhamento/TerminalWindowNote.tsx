@@ -32,7 +32,11 @@ export function TerminalWindowNote({ tenantId, stage, archivedCount }: Props) {
           type="button"
           className="panel-link"
           onClick={() =>
-            navigatePanel({ kind: 'area', area: 'clientes', tenantId, section: 'lista' })
+            navigatePanel(
+              stage === 'concluido'
+                ? { kind: 'area', area: 'clientes', tenantId, section: 'lista', filter: 'concluded' }
+                : { kind: 'area', area: 'clientes', tenantId, section: 'lista' },
+            )
           }
         >
           Ver em Clientes

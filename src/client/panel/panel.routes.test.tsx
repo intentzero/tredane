@@ -273,6 +273,24 @@ describe('panel routes (#22)', () => {
     ).toBe('/c/clinic-demo-a/clinica/whatsapp/dev-sync')
   })
 
+  it('Clientes em «Concluídos» vai e volta pelo endereço (DEC-251)', () => {
+    const route = {
+      kind: 'area' as const,
+      area: 'clientes' as const,
+      tenantId: 'clinic-demo-a',
+      section: 'lista' as const,
+      filter: 'concluded' as const,
+    }
+    expect(panelHref(route)).toBe('/c/clinic-demo-a/clientes?filtro=concluidos')
+    expect(resolvePanelRoute('/c/clinic-demo-a/clientes', '?filtro=concluidos')).toEqual(route)
+    expect(resolvePanelRoute('/c/clinic-demo-a/clientes', '?filtro=outro')).toEqual({
+      kind: 'area',
+      area: 'clientes',
+      tenantId: 'clinic-demo-a',
+      section: 'lista',
+    })
+  })
+
   it('resolve Clientes lista e ficha (Opção C)', () => {
     expect(resolvePanelRoute('/c/clinic-demo-a/clientes')).toEqual({
       kind: 'area',

@@ -233,7 +233,12 @@ function renderArea(route: ShellAreaRoute) {
       )
     case 'clientes':
       return (
-        <ClientesArea tenantId={route.tenantId} section={route.section} contactId={route.contactId} />
+        <ClientesArea
+          tenantId={route.tenantId}
+          section={route.section}
+          contactId={route.contactId}
+          filter={route.filter}
+        />
       )
     case 'agenda':
       return (

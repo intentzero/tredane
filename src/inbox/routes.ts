@@ -21,6 +21,7 @@ import {
 } from '../clinic'
 import type { InboxFilter } from '../clinic/constants'
 import { INBOX_FILTERS } from '../clinic/constants'
+import { isContactDirectoryFilter } from '../clinic/inbox/conversations'
 import { getMembership } from '../db/admin/memberships'
 import type { AdminDb } from '../db/admin/store'
 import type { WorkerBindings } from '../worker/bindings'
@@ -267,11 +268,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
       const tenantId = c.req.param('tenantId')
       const gw = await resolveGateway(c.env, tenantId, opts)
       const filterRaw = c.req.query('filter') ?? 'all'
-      if (
-        filterRaw !== 'all' &&
-        filterRaw !== 'blocked' &&
-        filterRaw !== 'with_appointment'
-      ) {
+      if (!isContactDirectoryFilter(filterRaw)) {
         throw new ValidationError('invalid_filter', `Filtro inválido: ${filterRaw}`)
       }
       const limitRaw = c.req.query('limit')

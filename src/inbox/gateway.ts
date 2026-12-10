@@ -1,3 +1,4 @@
+import type { ContactDirectoryFilter } from '../clinic/inbox'
 import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
 import type { Clock } from '../db/clock'
 import type { WorkerBindings } from '../worker/bindings'
@@ -78,7 +79,7 @@ export type InboxGateway = {
     caller: ClinicCaller,
     input: {
       q?: string | null
-      filter?: 'all' | 'blocked' | 'with_appointment'
+      filter?: ContactDirectoryFilter
       limit?: number
     },
   ): Promise<{
