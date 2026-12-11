@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 11/12/2026 — M-113 a M-118: agenda do contato na conversa e aviso de transferência (**Proposto**, DEC-274)
+
+- Seis mocks novos em `mobile/` (390×844): `ConversaAgendaContato`, `AgendaContatoFolha`, `EnviarAbrirAgenda`, `CancelarHorarioEquipe`, `AssumirDevolverAviso` e `AvisoTransferenciaContato`, exportados do canvas «Conversa assumida: telas melhoradas (v2)». Entradas no `canvas.json`, previews novos; `check_mocks.py` verde. Nenhum mock existente mudou.
+
 ## 11/12/2026 — PA-29 e PA-30: mês aberto e infra «não medido» (**Proposto**, DEC-269)
 
 - Novos `admin/CustosMesAberto` e `admin/ClinicaCustosMesAberto` (1440×900): dezembro aberto, infra à espera da fatura, sobra e comparação com a premissa adiadas. Previews em `admin/previews/`; `check_mocks.py` verde.

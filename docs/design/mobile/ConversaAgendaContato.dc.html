@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conversa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBF9FF; font-family: Roboto, system-ui, sans-serif; color: #211339; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 4px; padding: 6px 4px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+    <button aria-label="Voltar às conversas" style="width: 44px; height: 44px; border: 0; background: transparent; color: #211339; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div style="width: 36px; height: 36px; border-radius: 999px; background: #ECE6DA; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 13px; flex: none">RA</div>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 6px">
+      <span style="font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Rafael</span>
+      <span style="font-size: 12px; color: #1B6F45; font-weight: 500">Agendado</span>
+    </div>
+    <button style="height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid #211339; background: #D5FF55; color: #211339; font-size: 14px; font-weight: 500; flex: none">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8M3 10h18M16 19h6M19 16v6"/></svg>
+      Agendar
+    </button>
+    <button aria-label="Mais ações" style="width: 44px; height: 44px; border: 0; background: transparent; color: #211339; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+    </button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #EDE4FF; border-bottom: 1px solid #B9A2F0">
+    <span style="flex: 1; font-size: 13px; color: #4C259E"><span style="font-weight: 500">Você atende.</span> A IA está pausada.</span>
+    <button style="height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500">Devolver à IA</button>
+  </div>
+  <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 14px 12px; overflow: hidden">
+    <div style="align-self: flex-start; max-width: 78%; background: #FFFFFF; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35; box-shadow: 0 1px 2px rgba(20,38,37,.10)">Quero agendar <span style="font-size: 12px; color: #6A5A7A">12:31</span></div>
+    <div style="align-self: flex-end; max-width: 86%; background: #EAF7F2; border: 1px solid #D6F4E8; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
+      <div style="font-size: 12px; font-weight: 500; color: #00665F">Assistente IA</div>
+      Para agendar, toque em «Abrir agenda» e escolha o dia e a hora. <span style="font-size: 12px; color: #6A5A7A">12:40</span>
+    </div>
+    <div style="align-self: center; font-size: 12px; color: #6E4200; background: #FFF7EA; border-radius: 999px; padding: 4px 12px">Você assumiu a conversa · 12:40</div>
+    <div style="align-self: flex-start; max-width: 78%; background: #FFFFFF; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35; box-shadow: 0 1px 2px rgba(20,38,37,.10)">Queria mudar o da semana que vem e marcar mais um. <span style="font-size: 12px; color: #6A5A7A">12:43</span></div>
+    <div style="align-self: flex-end; width: 82%; background: #EDE4FF; border-radius: 12px; overflow: hidden">
+      <div style="padding: 8px 12px; font-size: 15px; line-height: 1.35">
+        <div style="font-size: 12px; font-weight: 500; color: #4C259E">Você</div>
+        Para remarcar o horário de qui, 17 dez às 10:00, toque em «Abrir agenda» e escolha o novo dia e hora. <span style="font-size: 12px; color: #6A5A7A">12:44</span>
+      </div>
+      <div style="border-top: 1px solid #B9A2F0; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #4C259E; font-size: 13px; font-weight: 500">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        Abrir agenda · botão enviado
+      </div>
+    </div>
+  </div>
+  <div style="background: #FFFFFF; border-top: 1px solid #DFD5EF; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px">
+    <a href="AgendaContatoFolha.dc.html" aria-label="Agenda de Rafael: próximo horário hoje às 13:15, Depilação a laser, e mais 2" style="min-height: 56px; box-sizing: border-box; padding: 8px 8px 8px 10px; display: flex; align-items: center; gap: 10px; border-radius: 12px; border: 1px solid #B9A2F0; background: #F6F2FF; color: #211339">
+      <span style="width: 36px; height: 36px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DFD5EF; color: #4C259E; display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"></rect></svg>
+      </span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 14px; font-weight: 500">Próximo: hoje, 13:15</span>
+        <span style="font-size: 13px; color: #544364; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Depilação a laser · com Gi</span>
+      </span>
+      <span style="font-size: 12px; font-weight: 500; color: #4C259E; background: #FFFFFF; border: 1px solid #B9A2F0; border-radius: 999px; padding: 3px 9px; flex: none">+2</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4C259E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 18l6-6-6-6"/></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <label style="flex: 1; display: flex">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Mensagem</span>
+        <input placeholder="Escreva uma mensagem" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 999px; border: 1px solid #8E7FA8; padding: 0 16px; font-size: 15px; font-family: inherit; background: #FBF9FF; color: #211339">
+      </label>
+      <button aria-label="Enviar mensagem" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #4C259E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
