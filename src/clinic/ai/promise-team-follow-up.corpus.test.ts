@@ -39,6 +39,12 @@ const PROMISES = [
   'Deixei seu pedido com a equipe.',
   'Passei para a equipe, em breve te respondemos.',
   'A primeira parte é sim; o resto a equipe confirma em breve.',
+  // A IA promete levar à equipe, na primeira pessoa (laboratório 11/12/2026).
+  'Se ela é indicada para pele oleosa, quem avalia é a profissional. Vou pedir para confirmarem certinho pra você!',
+  'Vou passar sua pergunta para a equipe.',
+  'Já encaminhei para a equipe.',
+  'Vou verificar com a profissional e te falo.',
+  'Pedi para a recepção te chamar.',
   // Com oferta numa frase e promessa noutra: a promessa conta.
   'Se preferir, chamo a equipe. A equipe vai te explicar os detalhes.',
 ]
@@ -66,6 +72,9 @@ const NOT_PROMISES = [
   'O procedimento é feito com luvas e material descartável.',
   'Para marcar, toque em «Abrir agenda».',
   'A recepção fica no térreo.',
+  'Quer que eu te passe as informações de reserva?',
+  'Se quiser, posso passar sua pergunta para a equipe.',
+  'Vou te explicar: a sessão tem três etapas.',
   'Nossa equipe atende de segunda a sábado.',
 ]
 
