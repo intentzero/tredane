@@ -136,8 +136,9 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     const { scroller, onAnchorChange } = renderGrid(TODAY)
     // Hoje é o 8.º dia da faixa: 7 colunas para a esquerda.
     expect(scroller.scrollLeft).toBe(7 * COL)
-    // Passada a rolagem da própria grade, conta a da pessoa.
+    // Conta a rolagem que vem da pessoa (roda, toque, ponteiro, tecla na grade).
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
+    fireEvent.wheel(scroller, { deltaX: 280 })
     scroller.scrollLeft = 9 * COL
     fireEvent.scroll(scroller)
     expect(onAnchorChange).toHaveBeenLastCalledWith('2026-12-12')
@@ -148,6 +149,12 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     scroller.scrollLeft = 9 * COL + 80
     fireEvent.scroll(scroller)
     expect(onAnchorChange).toHaveBeenLastCalledWith('2026-12-13')
+    // Sem a pessoa (passada a janela dela), a posição que muda por si não escolhe o primeiro dia.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+    onAnchorChange.mockClear()
+    scroller.scrollLeft = 12 * COL
+    fireEvent.scroll(scroller)
+    expect(onAnchorChange).not.toHaveBeenCalled()
   })
 
   it('um primeiro dia que muda por fora (mês pequeno, Hoje) leva a grade até ele', () => {
@@ -194,6 +201,7 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     // A rolagem da própria grade (posicionar em hoje) não conta como a pessoa ter rolado.
     expect(screen.getByText('Role para os lados para ver outros dias')).toBeTruthy()
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
+    fireEvent.wheel(scroller, { deltaX: 140 })
     scroller.scrollLeft = 8 * COL
     act(() => {
       fireEvent.scroll(scroller)
