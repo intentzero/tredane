@@ -4730,6 +4730,18 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result
   }
 
+  /** «Lembrar» da fila do Início (DEC-269(a)): reenvia a cobrança à espera. */
+  async remindPixCharge(caller: ClinicCaller, input: { chargeId: string; authorDisplayName?: string | null }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock)
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
+    return result
+  }
+
   async cancelUnpaidPixCharge(
     caller: ClinicCaller,
     input: CancelUnpaidChargeInput,

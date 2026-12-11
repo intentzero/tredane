@@ -12,7 +12,8 @@
 import type { Clock } from '../../db/clock'
 import { AI_ACTOR_ID } from '../ai-actor'
 import { ensureClinicSettings } from '../config/settings'
-import { NEEDS_PERSON_SQL } from '../inbox/conversations'
+import { DUAL_UNREAD_SQL, NEEDS_PERSON_SQL } from '../inbox/conversations'
+import { makeWaitAlertCalculator } from '../inbox/wait-alert'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { assertClinicSchemaReady } from '../migrations'
@@ -40,6 +41,12 @@ export type HomeSummary = {
     presenceAwaiting: number
     /** A presença com o prazo mais próximo: quem, horário e prazo. */
     nextPresence: HomePresenceItem | null
+    /**
+     * Fila única (DEC-269(a)): uma linha por pessoa, as mais urgentes primeiro; as conversas
+     * de quem está logada numa linha só. No máximo `HOME_QUEUE_LIMIT` linhas; `total` conta tudo.
+     */
+    queue: HomeQueueItem[]
+    total: number
   }
   assistantToday: {
     /** Conversas com ao menos uma mensagem da assistente desde a meia-noite. */
@@ -79,6 +86,53 @@ export type HomePresenceItem = {
   startsAt: number
   deadlineAt: number | null
 }
+
+export const HOME_QUEUE_LIMIT = 12
+
+/** Pix que vence dentro deste tempo sobe na fila e fica em âmbar. */
+export const HOME_PIX_SOON_MS = 60 * 60_000
+
+export type HomeQueueItem =
+  | {
+      kind: 'unassigned'
+      key: string
+      conversationId: string
+      contactLabel: string
+      /** Última mensagem da cliente. */
+      since: number
+      /** DEC-231(1): a espera fica em âmbar a partir daqui. */
+      waitAlertAt: number | null
+      /** IA pausada ou alerta à equipe aberto. */
+      needsPerson: boolean
+      assignmentVersion: number
+    }
+  | {
+      kind: 'pix'
+      key: string
+      chargeId: string
+      conversationId: string | null
+      contactLabel: string
+      amountCents: number
+      startsAt: number | null
+      expiresAt: number | null
+    }
+  | {
+      kind: 'presence'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      startsAt: number
+      deadlineAt: number | null
+    }
+  | {
+      kind: 'mine'
+      key: 'mine'
+      count: number
+      /** A mensagem mais antiga à espera de quem está logada. */
+      since: number | null
+      /** Com uma só conversa, a linha leva direto a ela. */
+      single: { conversationId: string; contactLabel: string } | null
+    }
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -241,11 +295,13 @@ export function homeSummaryOp(
     tenantId,
   )
 
+  const queue = buildHomeQueue(db, tenantId, caller.actorId ?? null, clock, now)
+
   return {
     timezone,
     today,
     weekStart,
-    needsYou: { pendingPix, nextPix, presenceAwaiting, nextPresence },
+    needsYou: { pendingPix, nextPix, presenceAwaiting, nextPresence, ...queue },
     assistantToday: { conversationsAnswered, webBookings, handlingNow },
     week: {
       signalsPaidCount: Number(paid?.n ?? 0),
@@ -258,4 +314,167 @@ export function homeSummaryOp(
       presenceAskEnabled: presence?.presence_ask_enabled === 1,
     },
   }
+}
+
+type QueueCandidate = { item: HomeQueueItem; urgentAt: number; late: boolean }
+
+function label(name: string | null | undefined, waId?: string | null): string {
+  return name?.trim() || (waId ? `+${waId}` : 'Cliente')
+}
+
+/**
+ * Ordem da fila: primeiro o que já está em âmbar (espera passou do prazo, Pix vence em
+ * menos de 1 h), depois pelo instante que vence primeiro. Uma linha por pessoa: a mesma
+ * cliente com conversa sem responsável e Pix aparece nas duas, porque pedem ações diferentes.
+ */
+function buildHomeQueue(
+  db: ClinicDb,
+  tenantId: string,
+  viewerId: string | null,
+  clock: Clock,
+  now: number,
+): { queue: HomeQueueItem[]; total: number } {
+  const waitAlertAt = makeWaitAlertCalculator(db, tenantId, clock)
+  const candidates: QueueCandidate[] = []
+
+  const unassigned = db.all<{
+    id: string
+    last_message_at: number | null
+    assignment_version: number
+    display_name: string | null
+    wa_id: string
+    needs_person: number
+  }>(
+    `SELECT c.id, c.last_message_at, c.assignment_version, ct.display_name, ct.wa_id,
+            CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person
+       FROM conversations c
+       JOIN contacts ct ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
+      WHERE c.tenant_id = ? AND c.assignee_clerk_user_id IS NULL AND ${DUAL_UNREAD_SQL}
+      ORDER BY c.last_message_at, c.id`,
+    tenantId,
+  )
+  for (const r of unassigned) {
+    const since = r.last_message_at ?? now
+    const alertAt = waitAlertAt(since)
+    candidates.push({
+      item: {
+        kind: 'unassigned',
+        key: `conv:${r.id}`,
+        conversationId: r.id,
+        contactLabel: label(r.display_name, r.wa_id),
+        since,
+        waitAlertAt: alertAt,
+        needsPerson: r.needs_person === 1,
+        assignmentVersion: r.assignment_version,
+      },
+      urgentAt: alertAt ?? since,
+      late: r.needs_person === 1 || (alertAt != null && now >= alertAt),
+    })
+  }
+
+  const pix = db.all<{
+    id: string
+    conversation_id: string | null
+    amount_cents: number
+    starts_at: number | null
+    expires_at: number | null
+    display_name: string | null
+    wa_id: string | null
+  }>(
+    `SELECT p.id, p.conversation_id, p.amount_cents, p.starts_at, p.expires_at,
+            ct.display_name, ct.wa_id
+       FROM pix_charges p
+       LEFT JOIN contacts ct ON ct.tenant_id = p.tenant_id AND ct.id = p.contact_id
+      WHERE p.tenant_id = ? AND p.status = 'awaiting_payment'
+        AND (p.expires_at IS NULL OR p.expires_at > ?)
+      ORDER BY p.expires_at IS NULL, p.expires_at, p.id`,
+    tenantId,
+    now,
+  )
+  for (const r of pix) {
+    candidates.push({
+      item: {
+        kind: 'pix',
+        key: `pix:${r.id}`,
+        chargeId: r.id,
+        conversationId: r.conversation_id,
+        contactLabel: label(r.display_name, r.wa_id),
+        amountCents: Number(r.amount_cents),
+        startsAt: r.starts_at,
+        expiresAt: r.expires_at,
+      },
+      urgentAt: r.expires_at ?? r.starts_at ?? Number.MAX_SAFE_INTEGER,
+      late: r.expires_at != null && r.expires_at - now <= HOME_PIX_SOON_MS,
+    })
+  }
+
+  const presence = db.all<{
+    id: string
+    contact_label: string | null
+    starts_at: number
+    presence_deadline_at: number | null
+  }>(
+    `SELECT id, contact_label, starts_at, presence_deadline_at FROM appointments
+      WHERE tenant_id = ? AND status = 'confirmed'
+        AND presence_state = 'asked' AND starts_at > ?
+      ORDER BY presence_deadline_at IS NULL, presence_deadline_at, starts_at, id`,
+    tenantId,
+    now,
+  )
+  for (const r of presence) {
+    candidates.push({
+      item: {
+        kind: 'presence',
+        key: `presence:${r.id}`,
+        appointmentId: r.id,
+        contactLabel: label(r.contact_label),
+        startsAt: r.starts_at,
+        deadlineAt: r.presence_deadline_at,
+      },
+      urgentAt: r.presence_deadline_at ?? r.starts_at,
+      late: false,
+    })
+  }
+
+  if (viewerId) {
+    const mine = db.all<{
+      id: string
+      last_message_at: number | null
+      display_name: string | null
+      wa_id: string
+    }>(
+      `SELECT c.id, c.last_message_at, ct.display_name, ct.wa_id
+         FROM conversations c
+         JOIN contacts ct ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
+        WHERE c.tenant_id = ? AND c.assignee_clerk_user_id = ? AND ${DUAL_UNREAD_SQL}
+        ORDER BY c.last_message_at, c.id`,
+      tenantId,
+      viewerId,
+    )
+    if (mine.length > 0) {
+      const first = mine[0]!
+      const since = first.last_message_at
+      const alertAt = since != null ? waitAlertAt(since) : null
+      candidates.push({
+        item: {
+          kind: 'mine',
+          key: 'mine',
+          count: mine.length,
+          since,
+          single:
+            mine.length === 1
+              ? { conversationId: first.id, contactLabel: label(first.display_name, first.wa_id) }
+              : null,
+        },
+        urgentAt: alertAt ?? since ?? now,
+        late: alertAt != null && now >= alertAt,
+      })
+    }
+  }
+
+  candidates.sort((a, b) =>
+    a.late !== b.late ? (a.late ? -1 : 1) : a.urgentAt - b.urgentAt || a.item.key.localeCompare(b.item.key),
+  )
+  const total = candidates.reduce((n, c) => n + (c.item.kind === 'mine' ? c.item.count : 1), 0)
+  return { queue: candidates.slice(0, HOME_QUEUE_LIMIT).map((c) => c.item), total }
 }

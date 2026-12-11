@@ -6,7 +6,6 @@ import type {
   AgendaAppointmentItem,
   ClinicConfigSnapshot,
   HomeSummary,
-  InboxListResponse,
   PanelApi,
 } from '../../api'
 import { homeRoute, panelHref, resolvePanelRoute } from '../../routes'
@@ -44,38 +43,54 @@ function summary(over: Partial<HomeSummary> = {}): HomeSummary {
         startsAt: Date.UTC(2026, 11, 11, 12, 0),
         deadlineAt: Date.UTC(2026, 11, 10, 21, 0),
       },
+      // M-109: uma linha por pessoa, as atrasadas primeiro.
+      queue: [
+        {
+          kind: 'unassigned',
+          key: 'conv:c1',
+          conversationId: 'c1',
+          contactLabel: 'João Pedro Almeida',
+          since: NOW - 42 * MIN,
+          waitAlertAt: NOW - 27 * MIN,
+          needsPerson: false,
+          assignmentVersion: 3,
+        },
+        {
+          kind: 'pix',
+          key: 'pix:px1',
+          chargeId: 'px1',
+          conversationId: 'c9',
+          contactLabel: 'Camila Rocha',
+          amountCents: 5000,
+          startsAt: Date.UTC(2026, 11, 12, 13, 0),
+          expiresAt: NOW + 18 * MIN,
+        },
+        {
+          kind: 'unassigned',
+          key: 'conv:c2',
+          conversationId: 'c2',
+          contactLabel: 'Maria Conceição Souza',
+          since: NOW - 12 * MIN,
+          waitAlertAt: NOW + 3 * MIN,
+          needsPerson: false,
+          assignmentVersion: 1,
+        },
+        {
+          kind: 'presence',
+          key: 'presence:a7',
+          appointmentId: 'a7',
+          contactLabel: 'Renata Dias',
+          startsAt: Date.UTC(2026, 11, 11, 12, 0),
+          deadlineAt: Date.UTC(2026, 11, 10, 21, 0),
+        },
+        { kind: 'mine', key: 'mine', count: 3, since: Date.UTC(2026, 11, 10, 16, 47), single: null },
+      ],
+      total: 7,
     },
     assistantToday: { conversationsAnswered: 14, webBookings: 4, handlingNow: 5 },
     week: { signalsPaidCount: 7, signalsPaidCents: 35000, noShows: 2 },
     clinic: { whatsapp: 'connected', pix: 'connected', presenceAskEnabled: false },
     ...over,
-  }
-}
-
-function inbox(unassigned = 2, mine = 3): InboxListResponse {
-  const conv = (id: string, name: string, at: number) => ({
-    id,
-    tenantId: 't',
-    contactId: `ct_${id}`,
-    status: 'new' as const,
-    assigneeClerkUserId: null,
-    assigneeDisplayName: null,
-    assignmentVersion: 1,
-    lastMessageAt: at,
-    lastMessagePreview: 'Oi',
-    lastMessageDirection: 'inbound' as const,
-    unreadCount: 1,
-    createdAt: at,
-    updatedAt: at,
-    contact: { id: `ct_${id}`, waId: '5511900000000', displayName: name, createdAt: at },
-  })
-  return {
-    conversations:
-      unassigned > 0
-        ? [conv('c1', 'João Pedro', NOW - 42 * MIN), conv('c2', 'Maria Conceição', NOW - 10 * MIN)]
-        : [],
-    nextBefore: null,
-    counts: { all: unassigned + mine, new: unassigned, mine, unassigned, closed: 0 },
   }
 }
 
@@ -116,7 +131,6 @@ function config(missing: string[] = []): ClinicConfigSnapshot {
 function makeApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
   return {
     getHomeSummary: vi.fn(async () => summary()),
-    listInboxConversations: vi.fn(async () => inbox()),
     queryAgenda: vi.fn(async () => ({
       appointments: [
         appt({ id: 'a0', startsAt: NOW - 80 * MIN, endsAt: NOW - 20 * MIN, attendance: 'arrived' }),
@@ -177,18 +191,31 @@ function renderInicio(api: PanelApi, isOwner = true) {
 describe('Início (TEL-14 / DEC-240)', () => {
   it('mostra o que precisa de você, a agenda de hoje, a assistente e a semana', async () => {
     renderInicio(makeApi())
-    expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
+    expect(await screen.findByText('precisam de você')).toBeTruthy()
     expect(screen.getByText('7')).toBeTruthy()
-    expect(screen.getByText('2 conversas sem responsável')).toBeTruthy()
-    expect(screen.getByText('João Pedro e Maria Conceição')).toBeTruthy()
     expect(screen.getByText('A mais antiga espera há 42 min.')).toBeTruthy()
-    expect(screen.getByText('3 esperam a sua resposta')).toBeTruthy()
-    expect(screen.getByText('1 sinal aguarda o Pix')).toBeTruthy()
-    expect(screen.getByText(/Camila Rocha · R\$\s?50 · sábado 10:00/)).toBeTruthy()
-    expect(screen.getByText('vence em 18 min')).toBeTruthy()
-    expect(screen.getByText('1 presença sem resposta')).toBeTruthy()
-    expect(screen.getByText('Renata Dias · amanhã 9:00')).toBeTruthy()
+    const rows = screen.getAllByRole('listitem').filter((li) => li.classList.contains('inicio-queue-row'))
+    expect(rows.map((r) => r.querySelector('.inicio-queue-who')?.textContent)).toEqual([
+      'João Pedro Almeida',
+      'Camila Rocha',
+      'Maria Conceição Souza',
+      'Renata Dias',
+      '3 conversas com você',
+    ])
+    // Âmbar só no que já passou do prazo ou no Pix que vence em menos de 1 h.
+    expect(rows.map((r) => r.getAttribute('data-late'))).toEqual(['true', 'true', null, null, null])
+    expect(screen.getByText('espera há 42 min')).toBeTruthy()
+    expect(screen.getByText(/Sinal de R\$\s?50 · sábado 10:00/)).toBeTruthy()
+    expect(screen.getByText('Pix vence em 18 min')).toBeTruthy()
+    expect(screen.getByText('Presença amanhã 9:00', { exact: false })).toBeTruthy()
     expect(screen.getByText('prazo 18:00')).toBeTruthy()
+    expect(screen.getByText('desde 13:47')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Assumir: João Pedro Almeida' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir: Renata Dias' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Renata Dias/ }).getAttribute('href')).toBe(
+      '/c/t/agenda/compromisso/a7',
+    )
 
     expect(screen.getByText('Boa tarde, Larissa')).toBeTruthy()
     expect(screen.getByText('Quinta, 10 de dezembro · 14:20')).toBeTruthy()
@@ -220,10 +247,16 @@ describe('Início (TEL-14 / DEC-240)', () => {
   it('sem nada à espera mostra «Tudo em dia»', async () => {
     renderInicio(
       makeApi({
-        listInboxConversations: vi.fn(async () => inbox(0, 0)),
         getHomeSummary: vi.fn(async () =>
           summary({
-            needsYou: { pendingPix: 0, nextPix: null, presenceAwaiting: 0, nextPresence: null },
+            needsYou: {
+              pendingPix: 0,
+              nextPix: null,
+              presenceAwaiting: 0,
+              nextPresence: null,
+              queue: [],
+              total: 0,
+            },
           }),
         ),
       }),
@@ -236,7 +269,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
 
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
     renderInicio(makeApi({ getClinicConfig: vi.fn(async () => config(['whatsapp'])) }), false)
-    expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
+    expect(await screen.findByText('precisam de você')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'A clínica' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Configurar a clínica' })).toBeNull()
     // A configuração por acabar não substitui o bloco para a atendente.
@@ -259,7 +292,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     ).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('4')
     expect(screen.getByRole('link', { name: 'Conectar WhatsApp' })).toBeTruthy()
-    expect(screen.queryByText('coisas precisam de você')).toBeNull()
+    expect(screen.queryByText('precisam de você')).toBeNull()
     // Sem WhatsApp conectado, Assistente e Esta semana ficam escondidos.
     await waitFor(() => expect(screen.queryByText('Assistente hoje')).toBeNull())
     expect(screen.queryByText('Esta semana')).toBeNull()
@@ -272,9 +305,70 @@ describe('Início (TEL-14 / DEC-240)', () => {
       .mockResolvedValue({ appointments: [] })
     renderInicio(makeApi({ queryAgenda }))
     expect(await screen.findByText('Não foi possível carregar a agenda de hoje.')).toBeTruthy()
-    expect(screen.getByText('coisas precisam de você')).toBeTruthy()
+    expect(screen.getByText('precisam de você')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByText('Nenhuma marcação hoje.')).toBeTruthy()
+  })
+})
+
+describe('fila única do Início (DEC-269(a))', () => {
+  it('Assumir atribui com a versão da linha e abre a conversa', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const assignInboxConversation = vi.fn(async () => ({
+      conversation: { assigneeDisplayName: 'Larissa' },
+      systemMessage: null,
+      versionMatched: true,
+    }))
+    renderInicio(makeApi({ assignInboxConversation }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Assumir: João Pedro Almeida' }))
+    expect(assignInboxConversation).toHaveBeenCalledWith(
+      't',
+      'c1',
+      { expectedAssignmentVersion: 3 },
+      expect.anything(),
+    )
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'c1' }),
+      ),
+    )
+    spy.mockRestore()
+  })
+
+  it('Assumir tarde demais diz quem assumiu e não abre nada', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const assignInboxConversation = vi.fn(async () => ({
+      conversation: { assigneeDisplayName: 'Bia' },
+      systemMessage: null,
+      versionMatched: false,
+    }))
+    renderInicio(makeApi({ assignInboxConversation }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Assumir: João Pedro Almeida' }))
+    expect(await screen.findByText('Bia assumiu antes de você.')).toBeTruthy()
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('Lembrar reenvia a cobrança uma vez e avisa quando foi há pouco', async () => {
+    const remindPixCharge = vi
+      .fn()
+      .mockResolvedValueOnce({ messageId: 'm1', viaTemplate: false })
+    renderInicio(makeApi({ remindPixCharge }))
+    const btn = await screen.findByRole('button', { name: 'Lembrar: Camila Rocha' })
+    await userEvent.click(btn)
+    expect(remindPixCharge).toHaveBeenCalledWith('t', 'px1', expect.anything())
+    expect(await screen.findByText('Lembrete enviado.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' }).textContent).toBe('Enviado')
+
+    cleanup()
+    const tooSoon = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { code: 'reminder_too_soon' }))
+    renderInicio(makeApi({ remindPixCharge: tooSoon }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Lembrar: Camila Rocha' }))
+    expect(
+      await screen.findByText('O lembrete acabou de sair. Dá para lembrar de novo daqui a 10 min.'),
+    ).toBeTruthy()
   })
 })
 

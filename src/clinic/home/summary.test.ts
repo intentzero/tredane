@@ -33,6 +33,8 @@ describe('resumo do Início', () => {
         nextPix: null,
         presenceAwaiting: 0,
         nextPresence: null,
+        queue: [],
+        total: 0,
       })
       expect(empty.assistantToday.handlingNow).toBeNull() // IA desligada
       expect(empty.clinic).toEqual({
@@ -168,6 +170,29 @@ describe('resumo do Início', () => {
         handlingNow: 1,
       })
       expect(s.week).toEqual({ signalsPaidCount: 2, signalsPaidCents: 12000, noShows: 1 })
+
+      // DEC-269(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
+      expect(s.needsYou.total).toBe(5)
+      expect(s.needsYou.queue[0]).toMatchObject({ kind: 'pix', amountCents: 4000, expiresAt: now + H })
+      expect(s.needsYou.queue.map((q) => q.kind).sort()).toEqual([
+        'mine',
+        'pix',
+        'pix',
+        'presence',
+        'unassigned',
+      ])
+      expect(s.needsYou.queue.find((q) => q.kind === 'mine')).toMatchObject({
+        count: 1,
+        single: { conversationId: convs[1]!.id },
+      })
+      expect(s.needsYou.queue.find((q) => q.kind === 'unassigned')).toMatchObject({
+        conversationId: convs[0]!.id,
+        needsPerson: false,
+      })
+      // Quem não é a dona das conversas não vê a linha «com você».
+      const other = homeSummaryOp(db, workerCaller(tenantId, 'user_synth_attendant_a'), clock)
+      expect(other.needsYou.queue.some((q) => q.kind === 'mine')).toBe(false)
+      expect(other.needsYou.total).toBe(4)
     } finally {
       close()
     }

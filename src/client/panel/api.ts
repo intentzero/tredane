@@ -2008,6 +2008,22 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as DeleteContactResponse
     },
 
+    /** «Lembrar» da fila do Início (DEC-269(a)): reenvia a cobrança Pix à espera. */
+    async remindPixCharge(
+      tenantId: string,
+      chargeId: string,
+      opts?: FetchOpts,
+    ): Promise<{ messageId: string; viaTemplate: boolean }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/pix/charges/${encodeURIComponent(chargeId)}/remind`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { messageId: string; viaTemplate: boolean }
+    },
+
     async assignInboxConversation(
       tenantId: string,
       conversationId: string,
@@ -3674,6 +3690,43 @@ export type AgendaProfessionalAvailability = {
 }
 
 /** Resumo do Início (TEL-14 / DEC-240); espelha `src/clinic/home/summary.ts`. */
+export type HomeQueueItem =
+  | {
+      kind: 'unassigned'
+      key: string
+      conversationId: string
+      contactLabel: string
+      since: number
+      waitAlertAt: number | null
+      needsPerson: boolean
+      assignmentVersion: number
+    }
+  | {
+      kind: 'pix'
+      key: string
+      chargeId: string
+      conversationId: string | null
+      contactLabel: string
+      amountCents: number
+      startsAt: number | null
+      expiresAt: number | null
+    }
+  | {
+      kind: 'presence'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      startsAt: number
+      deadlineAt: number | null
+    }
+  | {
+      kind: 'mine'
+      key: 'mine'
+      count: number
+      since: number | null
+      single: { conversationId: string; contactLabel: string } | null
+    }
+
 export type HomeSummary = {
   timezone: string
   today: string
@@ -3685,6 +3738,10 @@ export type HomeSummary = {
     presenceAwaiting: number
     /** A presença com o prazo mais próximo. */
     nextPresence: { contactLabel: string; startsAt: number; deadlineAt: number | null } | null
+    /** Fila única (DEC-269(a)): uma linha por pessoa, as mais urgentes primeiro. */
+    queue?: HomeQueueItem[]
+    /** Tudo o que precisa de alguém, também o que não cabe na fila. */
+    total?: number
   }
   assistantToday: {
     conversationsAnswered: number

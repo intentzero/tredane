@@ -80,7 +80,7 @@ function requireClientRequestId(id: string): string {
   return trimmed
 }
 
-function formatBrl(cents: number): string {
+export function formatBrl(cents: number): string {
   const reais = Math.trunc(cents / 100)
   const rest = Math.abs(cents % 100)
     .toString()
@@ -88,7 +88,7 @@ function formatBrl(cents: number): string {
   return `R$ ${reais},${rest}`
 }
 
-function formatSlotLocal(startsAt: number, timezone: string): string {
+export function formatSlotLocal(startsAt: number, timezone: string): string {
   try {
     return new Intl.DateTimeFormat('pt-BR', {
       timeZone: timezone,
@@ -108,7 +108,7 @@ function formatSlotLocal(startsAt: number, timezone: string): string {
  * Texto do prazo na mensagem. DEC-256: quando o início do horário encurtou o prazo configurado
  * (ou a cobrança é reenviada com o prazo já a correr), diz a hora local em vez da duração.
  */
-function formatDeadlineLabel(
+export function formatDeadlineLabel(
   expiresAt: number,
   deadlineSeconds: number,
   nowMs: number,
@@ -161,6 +161,67 @@ function buildFreeTextBody(input: {
     `Pix copia-e-cola:\n${input.pixCopyPaste}\n` +
     `O horário só fica reservado após o pagamento.`
   )
+}
+
+/**
+ * A mensagem da cobrança, igual na criação e no lembrete (DEC-269(a)): texto livre com a
+ * janela de 24 h aberta, modelo `tredane_cobranca_sinal_pix` com ela fechada.
+ */
+export function chargeMessageSendInput(input: {
+  windowOpen: boolean
+  conversationId: string
+  clientRequestId: string
+  contactName: string
+  serviceName: string
+  totalLabel: string | null
+  slotLabel: string
+  amountLabel: string
+  deadlineLabel: string
+  policy: string
+  pixCopyPaste: string
+  authorClerkUserId: string
+  authorDisplayName: string
+}) {
+  const base = {
+    conversationId: input.conversationId,
+    clientRequestId: input.clientRequestId,
+    authorClerkUserId: input.authorClerkUserId,
+    authorDisplayName: input.authorDisplayName,
+  }
+  if (input.windowOpen) {
+    return {
+      ...base,
+      body: buildFreeTextBody({
+        contactName: input.contactName,
+        clinicName: 'clínica',
+        serviceName: input.serviceName,
+        slotLabel: input.slotLabel,
+        amountLabel: input.amountLabel,
+        deadlineLabel: input.deadlineLabel,
+        policy: input.policy,
+        pixCopyPaste: input.pixCopyPaste,
+        totalLabel: input.totalLabel,
+      }),
+    }
+  }
+  return {
+    ...base,
+    template: {
+      name: 'tredane_cobranca_sinal_pix',
+      language: 'pt_BR',
+      params: {
+        nome_contato: input.contactName,
+        nome_clinica: 'clínica',
+        servico: input.totalLabel
+          ? `${input.serviceName} (total ${input.totalLabel})`
+          : input.serviceName,
+        data_hora: input.slotLabel,
+        valor_sinal: input.amountLabel,
+        prazo_pagamento: input.deadlineLabel,
+        link_ou_codigo_pix: input.pixCopyPaste,
+      },
+    },
+  }
 }
 
 /**
@@ -637,45 +698,21 @@ export async function createSignalChargeAndSendOp(
       const pixCode = charge.pixCopyPaste ?? ''
 
       try {
-        const sendInput = window.open
-          ? {
-              conversationId: prepared.intent.conversationId,
-              clientRequestId: waRequestId,
-              body: buildFreeTextBody({
-                contactName: prepared.contactName,
-                clinicName: 'clínica',
-                serviceName: prepared.serviceName,
-                slotLabel,
-                amountLabel,
-                deadlineLabel,
-                policy: prepared.cancellationPolicy,
-                pixCopyPaste: pixCode,
-                totalLabel: prepared.totalLabel,
-              }),
-              authorClerkUserId: actorId,
-              authorDisplayName: input.authorDisplayName ?? 'Atendente',
-            }
-          : {
-              conversationId: prepared.intent.conversationId,
-              clientRequestId: waRequestId,
-              template: {
-                name: 'tredane_cobranca_sinal_pix',
-                language: 'pt_BR',
-                params: {
-                  nome_contato: prepared.contactName,
-                  nome_clinica: 'clínica',
-                  servico: prepared.totalLabel
-                    ? `${prepared.serviceName} (total ${prepared.totalLabel})`
-                    : prepared.serviceName,
-                  data_hora: slotLabel,
-                  valor_sinal: amountLabel,
-                  prazo_pagamento: deadlineLabel,
-                  link_ou_codigo_pix: pixCode,
-                },
-              },
-              authorClerkUserId: actorId,
-              authorDisplayName: input.authorDisplayName ?? 'Atendente',
-            }
+        const sendInput = chargeMessageSendInput({
+          windowOpen: window.open,
+          conversationId: prepared.intent.conversationId,
+          clientRequestId: waRequestId,
+          contactName: prepared.contactName,
+          serviceName: prepared.serviceName,
+          totalLabel: prepared.totalLabel,
+          slotLabel,
+          amountLabel,
+          deadlineLabel,
+          policy: prepared.cancellationPolicy,
+          pixCopyPaste: pixCode,
+          authorClerkUserId: actorId,
+          authorDisplayName: input.authorDisplayName ?? 'Atendente',
+        })
 
         const sent = sendOutboundMessageOp(db, caller, sendInput, clock)
         outbox.push(...sent.outbox)

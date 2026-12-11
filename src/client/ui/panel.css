@@ -19266,3 +19266,78 @@ button.panel-auth-inline-link {
     padding-inline: var(--space-4);
   }
 }
+
+/*
+ * Fila única do Início (DEC-269(a), mock M-109): uma linha por pessoa, o nome leva ao
+ * sítio da coisa e o botão age ali. Âmbar só no prazo vencido ou no Pix que vence em
+ * menos de 1 h (DEC-231(1), DEC-259); o texto diz o mesmo que a cor.
+ */
+.inicio-queue {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-queue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: var(--size-border-width) solid var(--color-line-border);
+}
+
+.inicio-queue-row:first-child {
+  border-top: 0;
+}
+
+.inicio-queue-main {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-queue-who {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.inicio-queue-what,
+.inicio-queue-note {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.inicio-queue-row[data-late] .inicio-queue-due {
+  color: var(--color-attention-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-queue-note {
+  color: var(--color-text-primary);
+}
+
+.inicio-queue-action {
+  flex: none;
+  min-height: var(--size-touch);
+}
+
+.inicio-queue-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+}
