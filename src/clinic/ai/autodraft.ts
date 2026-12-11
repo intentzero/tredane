@@ -1642,6 +1642,7 @@ export async function runDueAutoDrafts(
           suggestionId: suggestion.id,
           text: draftText,
           kind: redactorKind,
+          turnText,
         })
         const body = sent.body
         replyOutbox = [...(replyOutbox ?? []), ...sent.outbox]

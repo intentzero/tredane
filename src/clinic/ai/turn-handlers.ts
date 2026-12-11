@@ -601,10 +601,38 @@ export function finalizeFarewellState(
  * `despedida` do classificador (ADR-0020 §3.6): limpa o estado, despede-se sem CTA e encerra.
  */
 export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
-  const farewell = pickTerminarFarewell({
+  const replyOutbox = closeWithFarewell(ctx.db, ctx.caller, ctx.clock, {
+    conversationId: ctx.conversationId,
+    messageId: ctx.messageId,
     timezone: timezoneOf(ctx),
+  })
+  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+}
+
+/**
+ * DEC-272 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
+ * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
+ */
+export function farewellVetoedByQuestion(turnText: string): boolean {
+  return turnText.includes('?')
+}
+
+/**
+ * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
+ * `despedida` do redator (DEC-272): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ */
+export function closeWithFarewell(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  input: { conversationId: string; messageId: string; timezone: string; aiSuggestionId?: string },
+): OutboxRow[] {
+  const tenantId = caller.tenantId
+  const { conversationId, messageId } = input
+  const farewell = pickTerminarFarewell({
+    timezone: input.timezone,
     nowMs: clock.nowMs(),
     avoid: lastOutboundBody(db, tenantId, conversationId),
     hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, conversationId, clock.nowMs()),
@@ -628,6 +656,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
         clientRequestId: `ai-post-booking-farewell:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
         authorDisplayName: AI_ACTOR_NAME,
+        ...(input.aiSuggestionId ? { aiSuggestionId: input.aiSuggestionId } : {}),
       },
       clock,
     )
@@ -636,11 +665,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
     if (!(err instanceof ClinicError)) throw err
   }
   // DEC-254: depois do adeus — encerrada pela cliente.
-  replyOutbox = [
-    ...replyOutbox,
-    ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock),
-  ]
-  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+  return [...replyOutbox, ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock)]
 }
 
 /**
