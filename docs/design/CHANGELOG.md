@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 10/12/2026 — PA-22 e PA-23: custos por clínica na Platform Admin (**Proposto**, DEC-269)
+
+- Dois mocks novos em `admin/` (1440×900): `Custos` (PA-22, todas as clínicas no mês, com medido e premissa do estudo por plano) e `ClinicaCustos` (PA-23, aba Custos do detalhe, linha a linha, últimos seis meses e tempo lançado). Só estes dois mostram o item «Custos» no menu e a aba Custos. Valores fictícios. Previews em `admin/previews/`; `check_mocks.py` verde.
+
 ## 10/12/2026 — C-28 a C-36: página web da cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
 
 - Nove mocks novos em `cliente/` (390×844), exportados do canvas «Telas da cliente: agenda, agendar, remarcar e cancelar»: Início, agendar em três passos (serviço, zonas, quando, confirmar), Feito com sinal, Remarcar, Cancelar sem sinal e com sinal pago. Previews em `cliente/previews/`; `check_mocks.py` verde. C-01 a C-27 ficam como estão.

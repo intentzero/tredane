@@ -1,6 +1,6 @@
 # Platform Admin — especificação do dashboard interno
 
-**Estado:** recorte, topologia e ordem de trabalho **Confirmados** ([DEC-192](decisions.md), Paulo, 16/11/2026). Mocks PA-01 a PA-11 **Confirmados** (Paulo, 16/11/2026, «aprovado»); PA-01, PA-02 e PA-04 revistos e PA-20 (celular) acrescentado pela [DEC-247](decisions.md) (Paulo, 09/12/2026). Jornadas e requisitos seguem **Propostos** até virarem issues; Q-PA-03 e Q-PA-04 decididas em 17/11/2026 (ver a tabela de perguntas). Custos por clínica (JRN-27, REQ-124, PA-22) **Propostos** pela [DEC-269](decisions.md), sem mock e sem código. **Data:** 16 de novembro de 2026.
+**Estado:** recorte, topologia e ordem de trabalho **Confirmados** ([DEC-192](decisions.md), Paulo, 16/11/2026). Mocks PA-01 a PA-11 **Confirmados** (Paulo, 16/11/2026, «aprovado»); PA-01, PA-02 e PA-04 revistos e PA-20 (celular) acrescentado pela [DEC-247](decisions.md) (Paulo, 09/12/2026). Jornadas e requisitos seguem **Propostos** até virarem issues; Q-PA-03 e Q-PA-04 decididas em 17/11/2026 (ver a tabela de perguntas). Custos por clínica (JRN-27, REQ-124, mocks PA-22 e PA-23) **Propostos** pela [DEC-269](decisions.md), sem código; os mocks ainda não foram revistos pelo Paulo. **Data:** 16 de novembro de 2026.
 
 Este documento especifica a interface da Platform Admin (ACT-05). A capacidade e as regras de segurança já estão confirmadas em [ADR-0006](../adr/0006-clerk-platform-admin.md), [ADR-0007](../adr/0007-support-impersonation.md), [ADR-0011](../adr/0011-owner-approval-for-support.md) e DEC-018 a DEC-037; este documento não as repete, só liga cada tela a elas. A spec do painel das clínicas ([ux-ui.md](ux-ui.md)) não se aplica aqui, exceto tokens, componentes e acessibilidade.
 
@@ -96,12 +96,12 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 
 ### JRN-27 — Ver o custo de uma clínica e rever o preço
 
-- **Estado:** **Proposto** (DEC-269). Sem mock.
+- **Estado:** **Proposto** (DEC-269). Mocks PA-22 e PA-23 **Propostos**.
 - **Ator:** ACT-05, superadmin.
 - **Objetivo:** saber quanto cada clínica custa por mês e comparar com as premissas de [unit-economics-assinatura.md](unit-economics-assinatura.md), para rever o modelo de preços com números medidos.
 - **Gatilho:** fecho do mês, revisão do estudo de preços ou clínica com uso fora do esperado.
 - **Pré-condições:** razão de uso a receber dados; tabela de preços com pelo menos uma vigência.
-- **Fluxo:** menu **Custos** → mês → lista das clínicas com custo, mensalidade e sobra → linha da clínica → PA-04 aba Custos (custo por linha, premissa ao lado, custo por conversa e por marcação) → opcional: lançar minutos de onboarding ou de suporte por chat; Exportar CSV.
+- **Fluxo:** menu **Custos** → mês → lista das clínicas com custo, mensalidade e sobra → linha da clínica → PA-23, aba Custos da PA-04 (custo por linha, premissa ao lado, custo por conversa e por marcação) → opcional: lançar minutos de onboarding ou de suporte por chat; Exportar CSV.
 - **Alternativas e erros:** mês em curso mostra «parcial até» com a data da última leitura; linha sem medição mostra «não medido», nunca zero; clínica sem resposta do DO mantém o último total com a hora; sem preço vigente para um modelo, a linha mostra a quantidade e «sem preço», e o total avisa que está incompleto.
 - **Resultado:** custo medido por clínica e por mês; nenhuma mudança na clínica.
 - **Dados afetados:** razão de uso e lançamentos de tempo no D1 central; tabela de preços. Não lê o DO a pedido nem abre sessão de suporte.
@@ -120,7 +120,7 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 | REQ-110 | MVP interno | Qualidade da IA com métricas agregadas e relatório sombra, pelas mesmas funções que o Review MCP usa, sem duplicar cálculo. **Aceite:** AC-86. |
 | REQ-123 | MVP interno | Avaliações das clientes (DEC-252): tela PA-21 só para superadmin, lida da cópia no D1 central (`GET /api/platform/client-feedback` e `.../summary`), com filtro por clínica e período, contagens por resposta, por propósito e por versão da página, e comentários paginados com filtro por resposta e pesquisa; Exportar CSV; abrir e exportar ficam na auditoria. A mesma função serve `list_client_feedback` no Review MCP. Nunca mostra nome nem telefone; o texto some aos 90 dias. **Aceite:** AC-107. |
 
-| REQ-124 | Interno, **Proposto** (DEC-269) | Custos por clínica: razão de uso no D1 central com uma linha por clínica, dia, métrica e modelo, só com quantidades; tabela de preços com vigência; custo calculado na leitura. Tela PA-22 e aba Custos na PA-04, só para superadmin, por mês, com custo por linha, mensalidade, sobra, custo por conversa e por marcação e a premissa do estudo ao lado. Lançamento manual de minutos de onboarding e de suporte; Exportar CSV; lançar, corrigir e exportar ficam na auditoria. Nunca mostra nem guarda texto, nome, telefone ou id de conversa. **Aceite:** AC-108. |
+| REQ-124 | Interno, **Proposto** (DEC-269) | Custos por clínica: razão de uso no D1 central com uma linha por clínica, dia, métrica e modelo, só com quantidades; tabela de preços com vigência; custo calculado na leitura. Tela PA-22 e aba Custos na PA-04 (PA-23), só para superadmin, por mês, com custo por linha, mensalidade, sobra, custo por conversa e por marcação e a premissa do estudo ao lado. Lançamento manual de minutos de onboarding e de suporte; Exportar CSV; lançar, corrigir e exportar ficam na auditoria. Nunca mostra nem guarda texto, nome, telefone ou id de conversa. **Aceite:** AC-108. |
 
 Toda rota nova fica sob `/api/platform/*` com `requireSuperadmin()` e é somente leitura, exceto as já existentes e, se a DEC-269 for confirmada, o lançamento de tempo e a tabela de preços de REQ-124.
 
@@ -140,7 +140,7 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 | PA-07, PA-12 | Qualidade IA e amostra aberta | `GET /api/platform/quality/{metrics,shadow,samples,samples/:id}` — as mesmas funções do Review MCP (DEC-159) | — (implementado em #834) |
 | PA-21 | Avaliações das clientes (DEC-252, mock **Confirmado**) | — | Tabela central no D1 com cópia de cada resposta e limpeza do texto aos 90 dias por cron; `GET /api/platform/client-feedback` (+ `summary`, `export.csv`); tool `list_client_feedback` no Review MCP; evento de auditoria ao abrir e ao exportar |
 | PA-08 a PA-11 | Abas Membros, Saúde, Suporte e Auditoria do detalhe | ver 6.1 | ver 6.1 |
-| PA-22 | Custos e aba Custos do detalhe (DEC-269, **Proposto**, sem mock) | — | ver 6.2 |
+| PA-22, PA-23 | Custos e aba Custos do detalhe (DEC-269, mocks **Propostos**) | — | ver 6.2 |
 
 Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão expirada; PA-04 e PA-06 também «clínica sem resposta». **Desenhados em PA-13 a PA-19 (#835, Confirmados, Paulo 17/11/2026)**: estados transversais, página não encontrada, diálogos de suspender/reativar, excluir, pedir suporte e substituir owner, e a clínica em configuração.
 
@@ -180,9 +180,9 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
 - Linha expande para mostrar `metadata_json` como lista chave–valor, sem texto clínico (a auditoria não guarda conteúdo, ADR-0006).
 - Só leitura; «Carregar mais» em blocos de 50; sem exportar neste corte.
 
-### 6.2 Custos por clínica (PA-22 e aba Custos da PA-04)
+### 6.2 Custos por clínica (PA-22 e PA-23, aba Custos da PA-04)
 
-**Estado:** **Proposto** (DEC-269). Sem mock, sem código. Nada aqui é requisito de implementação até o Paulo decidir a DEC e as perguntas Q-PA-05 a Q-PA-08.
+**Estado:** **Proposto** (DEC-269). Mocks PA-22 `Custos` e PA-23 `ClinicaCustos` em [`docs/design/admin/`](../design/admin/) (**Propostos**, 10/12/2026, com dados fictícios); sem código. Nada aqui é requisito de implementação até o Paulo decidir a DEC e as perguntas Q-PA-05 a Q-PA-08.
 
 **O que se mede.** Cada linha de custo do estudo ganha uma quantidade medida por clínica:
 
@@ -206,8 +206,9 @@ O custo não se grava: calcula-se na leitura com o preço vigente no dia de cada
 
 **Tela.**
 
-- **Custos (PA-22):** mês (padrão: o anterior fechado), tabela com uma linha por clínica: plano e mensalidade, custo total, sobra em reais e em percentagem, custo por conversa, custo por marcação, minutos de gente. Ordena por sobra. Total da plataforma no topo. Exportar CSV.
-- **Aba Custos da PA-04:** os mesmos números da clínica, linha a linha, com três colunas: medido, premissa do estudo, diferença. Série dos últimos seis meses. Lista dos lançamentos de tempo com «Lançar tempo» (data, tipo, minutos, nota).
+- **Custos (PA-22):** item «Custos» no menu, depois de Avaliações. Mês (padrão: o anterior fechado); cinco cartões com o total da plataforma (mensalidades, custo medido, sobra, tempo de gente e a parte dele no custo, custo por conversa); tabela com uma linha por clínica: plano e profissionais, mensalidade, IA, infra, remessa, gente (reais e tempo), custo, sobra em percentagem e em reais, conversas e custo por conversa. Abre pela menor sobra; filtro por plano. Segunda tabela «Medido e premissa do estudo, por plano». «Preços e câmbio» abre a tabela de preços com vigência (por desenhar). Exportar CSV. O custo por marcação fica só na PA-23.
+- **Sobra:** mensalidade menos o imposto da nota (alíquota na tabela de preços) menos o custo medido, como na fórmula do estudo. Cor: vermelho abaixo de zero, âmbar abaixo de 20 %, verde acima; a percentagem aparece sempre escrita.
+- **Aba Custos da PA-04 (PA-23):** entre Suporte e Auditoria. Os mesmos números da clínica, linha a linha, com quantidade medida, medido, premissa do estudo e diferença; o WhatsApp aparece por baixo do total, só com a contagem, por ser pago pela clínica. Últimos seis meses com custo, barra do custo sobre a mensalidade e sobra. Tempo lançado no mês, com a sessão de suporte marcada «automático», e «Lançar tempo» (data, tipo, minutos, nota; diálogo por desenhar). O cabeçalho mostra o plano, o que depende de Q-PA-08.
 - **Estados:** carregando, vazio («Ainda não há uso medido neste mês»), erro com repetir, mês parcial, linha «não medido», linha «sem preço».
 - Desktop primeiro, como o resto da Platform Admin (DEC-192).
 
@@ -234,4 +235,4 @@ O custo não se grava: calcula-se na leitura com o preço vigente no dia de cada
 1. Spec (este documento) e DEC-192.
 2. Mocks PA-01 a PA-07, desktop 1440×900 — **Confirmados** (Paulo, 16/11/2026); faltam os estados listados em screens.md. O PA-07 aprovado mostra amostras só por id; isso não decide a Q-PA-01.
 3. Épico [intentzero/tredane#827](https://github.com/intentzero/tredane/issues/827) com as issues #828 a #835 (criadas 16/11/2026): shell e gate → clínicas → suporte → saúde → qualidade IA. Código em `src/client/admin/`, reaproveitando `src/client/ui/` e o padrão de rotas de `src/client/panel/routes.ts`.
-4. Custos por clínica (DEC-269, **Proposto**): só depois de o Paulo decidir a DEC e Q-PA-05 a Q-PA-08. Ordem sugerida: ler os tokens de cache e somar o uso de IA por clínica → lançamento de tempo → tela → rateio da infra. Mock PA-22 antes do código.
+4. Custos por clínica (DEC-269, **Proposto**): só depois de o Paulo decidir a DEC e Q-PA-05 a Q-PA-08. Ordem sugerida: ler os tokens de cache e somar o uso de IA por clínica → lançamento de tempo → tela → rateio da infra. Mocks PA-22 e PA-23 revistos pelo Paulo antes do código.

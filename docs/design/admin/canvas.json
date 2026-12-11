@@ -172,6 +172,22 @@
       "h": 1040,
       "title": "PA-21 Avaliações das clientes (Confirmado DEC-252)",
       "expand": "fill"
+    },
+    "Custos.dc.html": {
+      "x": 0,
+      "y": 8560,
+      "w": 1440,
+      "h": 1190,
+      "title": "PA-22 Custos por clínica (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "ClinicaCustos.dc.html": {
+      "x": 1520,
+      "y": 8560,
+      "w": 1440,
+      "h": 1380,
+      "title": "PA-23 Clínica · aba Custos (Proposto DEC-269)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -183,6 +199,8 @@
     "DialogoOwner.dc.html",
     "ClinicaEmConfiguracao.dc.html",
     "AdminCelular.dc.html",
-    "AvaliacoesClientes.dc.html"
+    "AvaliacoesClientes.dc.html",
+    "Custos.dc.html",
+    "ClinicaCustos.dc.html"
   ]
 }
