@@ -56,6 +56,7 @@ import {
 } from './human-handoff'
 import { locationMapOfferInteractive } from './location-map-offer'
 import { buildOpeningHoursReply } from './opening-hours-reply'
+import { buildCancellationPolicyReply } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
@@ -700,6 +701,46 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
 }
 
 /**
+ * Pergunta sobre as regras de remarcar, cancelar, faltar ou do sinal (CF-04, DEC-210): o texto
+ * cadastrado (sinal + regras gerais) e a oferta de equipe. Um só handler para o léxico
+ * (`sensivel.politica`) e para a etiqueta `politica` do classificador (DEC-239). Sem regras
+ * cadastradas, a frase de falta de detalhe com alerta à equipe, sem pausar (DEC-241).
+ *
+ * Classe (laboratório de 11/12/2026): «Se eu precisar mudar o dia depois de marcar, como
+ * funciona?» recebia «Não encontrei marcações futuras»: o verbo decidia o turno como pedido sobre
+ * a própria marcação e esta classe só existia para quem acertasse a expressão regular.
+ */
+export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
+  const policy = buildCancellationPolicyReply(db, tenantId, clock)
+  if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  await ctx.signalTyping?.()
+  let replyOutbox: OutboxRow[] = []
+  let outcome: TurnHandlerOutcome = 'catalog'
+  try {
+    const buttons = humanTeamOfferButtons(db, tenantId, clock)
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        body: policy,
+        interactive: buttons.length > 0 ? { buttons } : undefined,
+        clientRequestId: `ai-policy:${messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      clock,
+    )
+    replyOutbox = sent.outbox
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+    outcome = 'send_refused'
+  }
+  return { reason: 'catalog_reply', replyOutbox, outcome }
+}
+
+/**
  * DEC-221: etiqueta fechada do classificador → o mesmo handler que o léxico usa para essa classe.
  * A etiqueta diz só a classe; serviço, dia, marcação futura e teto de links são lidos pelo código
  * no texto e na base, como no caminho do léxico.
@@ -729,6 +770,7 @@ export async function handleClosedIntentLabel(
   // ADR-0020 §3.6: classes que só o léxico tinha passam a ter etiqueta, com o mesmo handler.
   if (label === 'despedida') return handleFarewell(ctx)
   if (label === 'conversa') return handleSmallTalk(ctx)
+  if (label === 'politica') return handlePolicyQuestion(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)

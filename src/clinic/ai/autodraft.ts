@@ -116,6 +116,7 @@ import {
   hasSoftDeclineRequest,
   hasStopRequest,
   rescheduleCue,
+  isQuestionForm,
 } from './nlu/sensitive'
 import { isConversationPaused } from './protection'
 import { filledSlots, getBookingFrame } from './schedule-session'
@@ -147,6 +148,7 @@ import {
   handleFarewell,
   handleLinkRoute,
   handleSmallTalk,
+  handlePolicyQuestion,
   finalizeFarewellState,
   lastOutboundBody,
   handleTeamOffer,
@@ -470,8 +472,12 @@ function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string 
   switch (turnClass.kind) {
     case 'link_early':
       if (turnClass.route.purpose === 'home') return 'ordem.inicio.cumprimento'
-      if (isCancelRequest(text)) return 'ordem.inicio.cancelar'
-      return `ordem.inicio.remarcar.${rescheduleCue(text) ?? 'verbo'}`
+      {
+        const cue = isCancelRequest(text) ? 'cancelar' : `remarcar.${rescheduleCue(text) ?? 'verbo'}`
+        // Verbo de remarcar/cancelar em pergunta ou condição: pode ser pergunta sobre as regras.
+        if (cue !== 'remarcar.ausencia' && isQuestionForm(text)) return 'ordem.inicio.pergunta'
+        return `ordem.inicio.${cue}`
+      }
     case 'handoff':
       return handoffDecisionPoint((turnClass.reason as HandoffVerdict).cause)
     case 'farewell':
@@ -1065,42 +1071,17 @@ export async function runDueAutoDrafts(
         progressAt: clock.nowMs(),
       })
     }
-    if (hasPolicyQuestion(sensitiveHits)) {
-      // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos.
-      const policy = buildCancellationPolicyReply(db, tenantId, clock)
-      if (policy) {
+    // ADR-0019: `sensivel.politica` é pista (a mesma forma «posso remarcar…?» é pergunta sobre as
+    // regras ou pedido). Com classificador, cede-lhe o turno (etiquetas `politica`, `remarcar`,
+    // `cancelar`); sem ele (produção até D5) decide como antes.
+    const policyDefers =
+      deps.llmOutOfDo === true && deps.intentLlmEnabled === true && isPista('sensivel.politica')
+    if (hasPolicyQuestion(sensitiveHits) && !policyDefers) {
+      // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos. Mesmo handler da etiqueta
+      // `politica` (DEC-239). Sem regras cadastradas, o léxico não decide e a ordem segue.
+      if (buildCancellationPolicyReply(db, tenantId, clock)) {
         decisionPoint = 'sensivel.politica'
-        await signalTyping()
-        let replyOutbox: OutboxRow[] = []
-        try {
-          const sent = sendOutboundMessageOp(
-            db,
-            caller,
-            {
-              conversationId: job.conversationId,
-              body: policy,
-              interactive: (() => {
-                const buttons = humanTeamOfferButtons(db, tenantId, clock)
-                return buttons.length > 0 ? { buttons } : undefined
-              })(),
-              clientRequestId: `ai-policy:${job.messageId}`,
-              authorClerkUserId: AUTODRAFT_ACTOR_ID,
-              authorDisplayName: AUTODRAFT_ACTOR_NAME,
-            },
-            clock,
-          )
-          replyOutbox = sent.outbox
-        } catch (err) {
-          if (!(err instanceof ClinicError)) throw err
-        }
-        cancelAutoDraft(db, tenantId, job.conversationId)
-        record({
-          ...job,
-          status: 'skipped',
-          suggestion: null,
-          reason: 'catalog_reply',
-          replyOutbox,
-        })
+        finishHandled(await handlePolicyQuestion(handlerCtx))
         continue
       }
     }

@@ -29,6 +29,7 @@ import type { AiAssistDeps } from './types'
 import type { IntentModelResult } from './llm-snapshot'
 import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT, OFF_TOPIC_SMALL_TALK_TEXT } from './human-handoff'
 import { isIdleSuppressed } from '../followup/idle-state'
+import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import { replaceServiceZonesOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
@@ -48,7 +49,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   })
 
   it('gate do redator (DEC-239): decide a etiqueta fechada; a confiança declarada não decide', () => {
-    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic', 'humano', 'despedida', 'conversa'] as const) {
+    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic', 'humano', 'despedida', 'conversa', 'politica'] as const) {
       expect(closedIntentLabel({ label })).toBe(label)
       expect(isClosedIntent({ label })).toBe(true)
     }
@@ -198,6 +199,68 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       } finally {
         s.close()
       }
+    }
+  })
+
+  // Laboratório de 11/12/2026: «Se eu precisar mudar o dia depois de marcar, como funciona?»
+  // recebia «Não encontrei marcações futuras». A etiqueta `politica` responde as regras cadastradas.
+  it('etiqueta `politica` responde as regras cadastradas com a oferta de equipe, nunca «sem marcações»', async () => {
+    const s = await setup({ classify: true })
+    try {
+      s.db.run(
+        `UPDATE clinic_settings SET reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+        'Pode remarcar ou cancelar até 24 h antes sem custo.',
+        s.tenantId,
+      )
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-policy:%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.body).toContain('Pode remarcar ou cancelar até 24 h antes sem custo.')
+      expect(sent[0]!.body).not.toMatch(/Não encontrei marcações/)
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('etiqueta `politica` sem regras cadastradas: falta de detalhe com alerta, sem pausa (DEC-241)', async () => {
+    const s = await setup({ classify: true })
+    try {
+      s.db.run(
+        `UPDATE clinic_settings SET reschedule_policy = '', signal_enabled = 0 WHERE id = 1 AND tenant_id = ?`,
+        s.tenantId,
+      )
+      await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+      })
+      const bodies = s.db
+        .all<{ body: string }>(
+          `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+          s.tenantId,
+          s.convId,
+        )
+        .map((r) => r.body)
+      expect(bodies).toContain(FAQ_MISSING_DETAIL_BODY)
+      const paused = s.db.get<{ ai_reply_paused_at: number | null }>(
+        `SELECT ai_reply_paused_at FROM conversations WHERE tenant_id = ? AND id = ?`,
+        s.tenantId,
+        s.convId,
+      )
+      expect(paused?.ai_reply_paused_at ?? null).toBeNull()
+    } finally {
+      s.close()
     }
   })
 
