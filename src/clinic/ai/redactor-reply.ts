@@ -10,10 +10,11 @@
  * - `despedida`: a prosa do modelo não sai; o fecho é o da classe despedida (`closeWithFarewell`,
  *   DEC-272), salvo veto por pergunta no turno, que o trata como `resposta`.
  *
- * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Os fatos
- * usados só se registam (`logRedactorOutput`): ainda não mudam o efeito. Uma regra que tratava
- * `resposta` sem fato como `nao_sei` abriu alertas falsos em respostas só de cortesia («De nada!»,
- * laboratório de 11/12/2026) e saiu até se medir a frequência (ADR-0020 §5.1).
+ * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Desde as
+ * §5.10 a §5.12, quando o redator cita factos da clínica (ou diz `nao_sei`), quem escreve é o
+ * código, a partir do cadastro (`writeOpenTurnReply`, `redactorVerdictOnFacts`). `resposta` sem
+ * facto continua a sair em prosa: tratá-la como `nao_sei` abriu alertas falsos em respostas só de
+ * cortesia («De nada!», laboratório de 11/12/2026, ADR-0020 §5.1).
  *
  * A leitura de prosa que resta é só recusa: uma mensagem que promete a equipe sem `nao_sei`, ou
  * que traz um link, é rejeitada e sai a frase DEC-107 com o alerta.
@@ -36,7 +37,8 @@ import { sendOutboundMessageOp } from '../inbox/operations'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { humanTeamOfferButtons } from './human-handoff'
-import { isWritableClinicFact } from './fact-reply'
+import { clinicFactsPlan, isWritableClinicFact } from './fact-reply'
+import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
 import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
 import { validateClientOutbound } from './outbound-validate'
 import { textPromisesOwnFollowUp } from './promise-own-follow-up'
@@ -88,6 +90,39 @@ export function redactorVerdictOnFacts(
   const facts = guarded.factsUsed.filter(isWritableClinicFact)
   if (guarded.kind === 'localizacao' && !facts.includes('localizacao')) facts.push('localizacao')
   return facts.length > 0 ? { verdict, facts } : { verdict: 'falta' }
+}
+
+/**
+ * ADR-0020 §5.12: o mesmo no turno aberto, sem etiqueta (classificador `informacao`/`outro`, ou
+ * produção sem classificador até D5). Quando o redator diz que a resposta são factos da clínica,
+ * ou que não sabe, quem escreve é o código; a prosa do modelo só sai em `resposta` sem facto
+ * citado (cortesia, conversa: DEC-104 como está).
+ * - `resposta`/`parcial` com factos que o código sabe escrever → o texto do cadastro (`parcial`
+ *   com a frase fixa do resto); facto citado mas vazio no cadastro → frase de falta.
+ * - `nao_sei`, ou `parcial` sem facto → frase de falta (DEC-241); o `tipo` abre o alerta no envio.
+ * - `localizacao`, `despedida`, envelope inválido, ou turno com a descrição de um serviço
+ *   (`computedFacts`) → `null`: segue o caminho de antes.
+ * Decide pelo envelope antes do validador da prosa: a prosa não sai, por isso não se valida.
+ */
+export function writeOpenTurnReply(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+  input: { conversationId: string; raw: string; context: AiContextPayload; computedFacts?: string },
+): { text: string; kind: ReplyKind; factsUsed: string[]; map: boolean } | null {
+  if (input.computedFacts) return null
+  const guarded = guardRedactorOutput(input.raw, exceptionFactKeys(input.context))
+  if (!guarded.ok) return null
+  const missing = { text: FAQ_MISSING_DETAIL_BODY, kind: 'nao_sei' as const, factsUsed: [], map: false }
+  if (guarded.kind === 'nao_sei') return missing
+  if (guarded.kind !== 'resposta' && guarded.kind !== 'parcial') return null
+  const facts = guarded.factsUsed.filter(isWritableClinicFact)
+  if (facts.length === 0) return guarded.kind === 'parcial' ? missing : null
+  const plan = clinicFactsPlan(db, tenantId, clock, input.conversationId, input.context, facts)
+  if (!plan) return missing
+  return guarded.kind === 'parcial'
+    ? { text: `${plan.text}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, kind: 'parcial', factsUsed: facts, map: plan.kind === 'mapa' }
+    : { text: plan.text, kind: 'resposta', factsUsed: facts, map: plan.kind === 'mapa' }
 }
 
 export function decideRedactorOutput(
@@ -164,6 +199,11 @@ export async function sendRedactorReply(
     kind: ReplyKind
     /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-272). */
     turnText: string
+    /**
+     * ADR-0020 §5.12: o texto foi escrito pelo código (`writeOpenTurnReply`); `map` junta o botão
+     * do mapa sem trocar o texto.
+     */
+    written?: { map: boolean }
   },
 ): Promise<{ outbox: OutboxRow[]; body: string }> {
   const tenantId = caller.tenantId
@@ -184,10 +224,10 @@ export async function sendRedactorReply(
     return { outbox, body }
   }
   const mapsUrl =
-    input.kind === 'localizacao'
+    input.kind === 'localizacao' || input.written?.map
       ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
       : ''
-  const body = mapsUrl ? locationMapOfferBody(input.conversationId, mapsUrl) : input.text
+  const body = mapsUrl && !input.written ? locationMapOfferBody(input.conversationId, mapsUrl) : input.text
   const mapInteractive = mapsUrl ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock) : null
   // Preferência 21/11 (DEC-220): redator → cta_url Abrir agenda (home) quando possível; senão só
   // Equipe (nunca reply Abrir agenda + Equipe). O mapa tem cta próprio.

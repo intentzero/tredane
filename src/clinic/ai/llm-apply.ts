@@ -30,6 +30,7 @@ import {
   logRedactorOutput,
   redactorVerdictOnFacts,
   sendRedactorReply,
+  writeOpenTurnReply,
 } from './redactor-reply'
 import { clinicFactsPlan } from './fact-reply'
 import type { CatalogReplyPlan } from './reply-plan'
@@ -247,7 +248,22 @@ export async function applyLlmResultOp(
   let notes = ''
   let kind: ReplyKind = 'resposta'
   let factsUsed: string[] = []
-  if (!result.ok || !result.text.trim()) {
+  // ADR-0020 §5.12: turno aberto, sem etiqueta. Se o redator diz que a resposta são factos da
+  // clínica, ou que não sabe, o texto é do código; a prosa só sai em `resposta` sem facto.
+  const written =
+    !reopenedLabel && result.ok && result.text.trim()
+      ? writeOpenTurnReply(db, tenantId, clock, {
+          conversationId: job.conversationId,
+          raw: result.text,
+          context: snapshot.context as AiContextPayload,
+          computedFacts: snapshot.computedFacts,
+        })
+      : null
+  if (written) {
+    suggestedText = written.text
+    kind = written.kind
+    factsUsed = written.factsUsed
+  } else if (!result.ok || !result.text.trim()) {
     rejection = result.code ?? 'provider_error'
   } else {
     const decision = decideRedactorOutput(result.text, {
@@ -341,7 +357,7 @@ export async function applyLlmResultOp(
     }
   }
 
-  markLlmJobDone(db, tenantId, { jobId: job.id, result }, clock)
+  markLlmJobDone(db, tenantId, { jobId: job.id, result: written ? { ...result, writtenBy: 'code' } : result }, clock)
   const suggestion = insertSuggestion(db, {
     tenantId,
     conversationId: job.conversationId,
@@ -378,6 +394,7 @@ export async function applyLlmResultOp(
     text: suggestedText,
     kind,
     turnText: snapshot.question,
+    ...(written ? { written: { map: written.map } } : {}),
   })
 
   return {

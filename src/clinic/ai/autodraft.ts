@@ -1384,6 +1384,7 @@ export async function runDueAutoDrafts(
     let suggestion: AiSuggestionRow | null = null
     // DEC-239: `tipo` fechado do redator; decide o botão e o alerta no envio.
     let redactorKind: ReplyKind = 'resposta'
+    let redactorWritten: { map: boolean } | undefined
     let modelCalled = false
     let modelCalls = 0
     const liveTurn = turn
@@ -1492,6 +1493,7 @@ export async function runDueAutoDrafts(
         }
         if (exception.ok && exception.text.trim()) {
           redactorKind = exception.kind ?? 'resposta'
+          redactorWritten = exception.written
           suggestion = insertSuggestion(db, {
             tenantId,
             conversationId: job.conversationId,
@@ -1644,6 +1646,7 @@ export async function runDueAutoDrafts(
           text: draftText,
           kind: redactorKind,
           turnText,
+          ...(redactorWritten ? { written: redactorWritten } : {}),
         })
         const body = sent.body
         replyOutbox = [...(replyOutbox ?? []), ...sent.outbox]
