@@ -3,10 +3,26 @@
 # Não corre em PR nem em push. Usa os segredos do environment `staging` (os mesmos do antigo
 # shadow-replay): AI_GATEWAY_ID, AI_GATEWAY_TOKEN, CLOUDFLARE_ACCOUNT_ID e, se existir, ANTHROPIC_API_KEY.
 # Dados: só frases fictícias de `src/clinic/ai/evals/intent/corpus.ts`; nada de clientes reais.
+# ADR-0021 passo 5: com `l2: true` corre também a bateria L2 live (diálogos fictícios, teto US$ 10,
+# DEC-117) e guarda os relatórios JSON para `npm run eval:compare`. `agent_model` e `judge_model`
+# medem um candidato; vazios = os modelos de hoje (linha de base).
 name: Avaliação de intenção (LLM)
 
 on:
   workflow_dispatch:
+    inputs:
+      l2:
+        description: 'Correr também a L2 live (teto US$ 10)'
+        type: boolean
+        default: false
+      agent_model:
+        description: 'EVAL_AGENT_MODEL (vazio = o de hoje)'
+        type: string
+        default: ''
+      judge_model:
+        description: 'EVAL_JUDGE_MODEL (vazio = o de hoje)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -18,7 +34,7 @@ concurrency:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     environment: staging
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +69,7 @@ jobs:
           # BYOK: o gateway sem Unified Billing exige a chave da Anthropic (erro 2044 sem ela).
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_GATEWAY_BYOK_ALIAS: staging
+          EVAL_AGENT_MODEL: ${{ inputs.agent_model }}
         run: npx vitest run src/clinic/ai/evals/intent/intent.llm.eval.test.ts
       - name: Serviço fora do cadastro com o modelo real (DEC-246)
         if: always()
@@ -64,16 +81,35 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_GATEWAY_BYOK_ALIAS: staging
         run: npx vitest run src/clinic/ai/evals/intent/service.llm.eval.test.ts
+      - name: Bateria L2 com o modelo real (ADR-0021)
+        if: always() && inputs.l2
+        env:
+          EVAL_L2_MODE: live
+          EVAL_REPORT_OUT: .eval/l2.json
+          AI_MODE: gateway
+          AI_GATEWAY_ID: ${{ secrets.AI_GATEWAY_ID }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_GATEWAY_BYOK_ALIAS: staging
+          EVAL_AGENT_MODEL: ${{ inputs.agent_model }}
+          EVAL_JUDGE_MODEL: ${{ inputs.judge_model }}
+        run: mkdir -p .eval && npx vitest run src/clinic/ai/evals/l2/cli.test.ts 2>&1 | tee .eval/l2.txt
       - name: Relatório no resumo do job
         if: always()
         run: |
           if [ -f .eval/intent-llm.md ]; then cat .eval/intent-llm.md >> "$GITHUB_STEP_SUMMARY"; fi
           if [ -f .eval/service-llm.md ]; then cat .eval/service-llm.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f .eval/l2.txt ]; then { echo '### L2'; echo '```'; grep -A12 '^L2 live' .eval/l2.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Guardar relatório
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: intent-llm
-          path: .eval/intent-llm.md
+          path: |
+            .eval/intent-llm.md
+            .eval/intent-llm.json
+            .eval/l2.json
+            .eval/l2.txt
           if-no-files-found: ignore
           retention-days: 14

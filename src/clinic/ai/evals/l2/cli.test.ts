@@ -92,6 +92,7 @@ describe(`eval L2 (${MODE})`, () => {
         expect(report.budget.spentUsd).toBeLessThanOrEqual(report.budget.ceilingUsd)
       }
     },
-    FULL || MODE === 'live' ? 600_000 : 180_000,
+    // Live: 153 casos × N=3 com juiz; o dry-run da matriz toda já leva ~5 min.
+    MODE === 'live' ? 2_700_000 : FULL ? 600_000 : 180_000,
   )
 })
