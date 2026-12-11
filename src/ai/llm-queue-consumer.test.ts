@@ -262,15 +262,17 @@ describe('processLlmJob (redator de exceção)', () => {
     await processLlmJob(msg, {
       env: {
         AI_MODE: 'synthetic',
+        // Os dois recusados: o Sonnet 5.5 não aceita ferramenta forçada, e o classificador e o
+        // redator (ADR-0020 §3.4) forçam-na. Fica o Haiku, com um aviso por papel.
         AI_MODEL_REDATOR: 'claude-sonnet-5-5',
-        // Recusado: o Sonnet 5.5 não aceita ferramenta forçada. Fica o Haiku, com aviso.
         AI_MODEL_CLASSIFICADOR: 'claude-sonnet-5-5',
       } as unknown as WorkerBindings,
       clinicStub: () => stub,
     })
     expect(classify.mock.calls[0]?.[3]).toBe('claude-haiku-5-5')
     const applied = applyLlmResult.mock.calls[0]?.[1] as { result: { model?: string } }
-    expect(applied.result.model).toBe('claude-sonnet-5-5')
-    expect(warn.mock.calls.map((c) => String(c[0])).join('\n')).toContain('ai.role_model_rejected')
+    expect(applied.result.model).toBe('claude-haiku-5-5')
+    const rejected = warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('ai.role_model_rejected'))
+    expect(rejected.map((l) => JSON.parse(l).role).sort()).toEqual(['classificador', 'redator'])
   })
 })

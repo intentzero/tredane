@@ -60,9 +60,9 @@ describe('papéis de modelo (ADR-0021, passo 2)', () => {
   })
 
   it('troca o modelo de um papel pelo ambiente, sem tocar nos outros', () => {
-    const { models, issues } = resolveRoleModels({ AI_MODEL_REDATOR: ' claude-sonnet-5-5 ' })
+    const { models, issues } = resolveRoleModels({ AI_MODEL_SUGESTAO_PAINEL: ' claude-haiku-5-5 ' })
     expect(issues).toEqual([])
-    expect(models.redator).toBe('claude-sonnet-5-5')
+    expect(models.sugestao_painel).toBe('claude-haiku-5-5')
     expect(models.classificador).toBe(DEFAULT_ROLE_MODELS.classificador)
     // Prefixo de fornecedor aceite e normalizado.
     expect(resolveRoleModels({ AI_MODEL_RESUMO: 'anthropic/claude-sonnet-5-5' }).models.resumo).toBe(
@@ -80,6 +80,10 @@ describe('papéis de modelo (ADR-0021, passo 2)', () => {
       AI_MODEL_CLASSIFICADOR: 'claude-sonnet-5-5',
     })
     expect(models).toEqual(DEFAULT_ROLE_MODELS)
+    // O redator também força a ferramenta (ADR-0020 §3.4).
+    expect(resolveRoleModels({ AI_MODEL_REDATOR: 'claude-sonnet-5-5' }).issues).toEqual([
+      { role: 'redator', value: 'claude-sonnet-5-5', reason: 'sem_capacidade', capability: 'forcedToolChoice' },
+    ])
     expect(issues).toEqual([
       { role: 'classificador', value: 'claude-sonnet-5-5', reason: 'sem_capacidade', capability: 'forcedToolChoice' },
       { role: 'redator', value: 'gpt-qualquer', reason: 'desconhecido' },
@@ -112,9 +116,9 @@ describe('papéis de modelo (ADR-0021, passo 2)', () => {
     const rpc = rpcDepsFromEnv({
       AI_MODE: 'synthetic',
       AI_MODEL_SUGESTAO_PAINEL: 'claude-haiku-5-5',
-      AI_MODEL_REDATOR: 'claude-sonnet-5-5',
+      AI_MODEL_RESUMO: 'claude-sonnet-5-5',
     })
-    expect(rpc.roleModels?.redator).toBe('claude-sonnet-5-5')
+    expect(rpc.roleModels?.resumo).toBe('claude-sonnet-5-5')
     // Objeto simples: atravessa o RPC Worker → DO.
     expect(JSON.parse(JSON.stringify(rpc.roleModels))).toEqual(rpc.roleModels)
     const deps = toAiAssistDeps({
@@ -122,7 +126,7 @@ describe('papéis de modelo (ADR-0021, passo 2)', () => {
       mode: 'gateway',
       gateway: { accountId: 'a', gatewayId: 'g', gatewayToken: 't' },
     })
-    expect(deps.roleModels?.redator).toBe('claude-sonnet-5-5')
+    expect(deps.roleModels?.resumo).toBe('claude-sonnet-5-5')
   })
 
   it('o classificador pede o modelo do seu papel', async () => {

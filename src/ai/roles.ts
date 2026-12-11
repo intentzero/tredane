@@ -41,6 +41,8 @@ export const DEFAULT_ROLE_MODELS: RoleModels = Object.freeze({
 /** Capacidades sem as quais o papel não funciona (cache é só economia: não entra aqui). */
 const ROLE_REQUIRES: Readonly<Partial<Record<AiRole, ReadonlyArray<keyof ModelEntry['capabilities']>>>> = {
   classificador: ['forcedToolChoice'],
+  // ADR-0020 §3.4: o redator responde por ferramenta forçada (`redigir_resposta`).
+  redator: ['forcedToolChoice'],
 }
 
 /** Papéis que só correm nas avaliações: aceitam modelos `avaliacao` mesmo em runtime. */

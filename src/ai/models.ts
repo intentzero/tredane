@@ -65,8 +65,8 @@ export const AI_MODELS: readonly ModelEntry[] = [
     // Leitura de cache publicada: US$ 0,10 (0,05× a entrada, não 0,1×).
     rates: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
     ratesSource: ANTHROPIC_RATES_SOURCE,
-    // A referência diz que a ferramenta forçada dá 400 no Sonnet 5.5. Hoje só o redator e o
-    // painel o usam, sem ferramenta forçada; o registo recusa a combinação no passo 2.
+    // A referência diz que a ferramenta forçada dá 400 no Sonnet 5.5. O classificador e, desde o
+    // ADR-0020 §3.4, o redator forçam-na: o Sonnet só serve a sugestão do painel e o resumo.
     capabilities: { forcedToolChoice: false, promptCache: true, reasoningCountsInOutput: true },
     status: 'producao',
   },
