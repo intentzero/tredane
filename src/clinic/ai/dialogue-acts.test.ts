@@ -73,6 +73,7 @@ describe('#414 dialogue acts', () => {
       ['informar_preco_soma', { preço: 'R$ 160,00', duração: '45' }],
       ['informar_preco_tabela', { serviço: 'Depilação', lista: 'Axila — R$ 50,00 (15 min)\nPernas — R$ 140,00 (30 min)' }],
       ['informar_preco_faixa', { serviço: 'Depilação', mínimo: 'R$ 25,00', máximo: 'R$ 140,00' }],
+      ['informar_preco_unico', { serviço: 'Depilação', preço: 'R$ 30,00' }],
       ['informar_combos', { lista: 'Combo Verão (Axila + Buço) — R$ 55,00 (25 min)' }],
       ['informar_preco_soma_combo', { combo: 'Verão (Axila + Buço)', preço: 'R$ 55,00', duração: '25' }],
       ['recusar_mistura', {}],
@@ -95,6 +96,27 @@ describe('#414 dialogue acts', () => {
         // Sem buracos nem pontuação partida por variável em falta.
         expect(text, `${act}: ${text}`).not.toMatch(/[{}]|,\s*[.!?]|\s[,.!?]|\.\.|:\s*$/)
       }
+    }
+  })
+
+  it('nenhum ato diz uma faixa com as duas pontas iguais (ADR-0020 §5.8)', () => {
+    // Propriedade sobre o catálogo inteiro: qualquer redação com {mínimo} e {máximo}, hoje ou futura.
+    const RANGE_ACTS = ALL_ACTS.filter((act) =>
+      DIALOGUE_ACTS[act].some((t) => t.includes('{mínimo}') && t.includes('{máximo}')),
+    )
+    expect(RANGE_ACTS.length).toBeGreaterThan(0)
+    const SAME = /\b(?:de|entre)\s+(R\$\s?[\d.,]+|\d+)\s+(?:a|e)\s+\1(?!\d)/
+    for (const act of RANGE_ACTS) {
+      for (const valor of ['R$ 30,00', '45']) {
+        const vars = { serviço: 'Depilação', mínimo: valor, máximo: valor, preço: valor, duração: valor }
+        for (const text of renderEveryVariant(act, vars)) expect(text, `${act}: ${text}`).not.toMatch(SAME)
+        for (let n = 0; n < 8; n++) {
+          expect(sayAct(act, `cnv_faixa_${n}`, vars, 'literal'), act).not.toMatch(SAME)
+        }
+      }
+      // Pontas diferentes continuam a sair como faixa.
+      const differ = renderEveryVariant(act, { serviço: 'Depilação', mínimo: '15', máximo: '35' })
+      expect(differ.length, act).toBeGreaterThan(0)
     }
   })
 

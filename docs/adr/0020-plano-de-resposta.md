@@ -122,7 +122,7 @@ Implementados a pedido do Paulo («Start steps 1 to 3 of the ADR plan»), num ra
 - Prova: durante a mudança, a decisão tipada foi comparada com a leitura antiga do corpo em toda a suíte, sem diferença; fica a matriz permanente pedido × sujeito × redação em `catalog-info-table.test.ts` e a guarda de estrutura em `reply-plan.test.ts`.
 - **Muda:** texto escrito pela owner (FAQ, política) que diga «a equipe confirma» deixa de abrir alerta por coincidência; horário não cadastrado abre sempre o alerta, qualquer que seja a redação do ato.
 - **Fica por fazer:** `autodraft.ts` ainda reconhece a lista de serviços pelo corpo da última mensagem enviada. Tipar isso pede gravar estado, que a DEC-202 não prevê para a lista.
-- **Achado:** uma redação de `informar_preco_faixa` escreve «os valores vão de R$ 30,00 a R$ 30,00» quando todas as opções custam o mesmo. Não corrigido aqui.
+- **Achado:** uma redação de `informar_preco_faixa` escreve «os valores vão de R$ 30,00 a R$ 30,00» quando todas as opções custam o mesmo. Corrigido na §5.8.
 
 **Passo 2, envelope fechado no redator.** O redator responde pela ferramenta forçada `redigir_resposta` (`exception-prompt.ts`), com os fatos por chave e `fatos_usados`. A leitura da saída é estrita (`guardRedactorOutput`): o objeto exato, sem recuperar JSON de dentro de prosa. `fatos_usados` só aceita chaves enviadas no pedido.
 - **Retirado depois do laboratório (11/12/2026):** a primeira versão tratava uma `resposta` sem nenhum fato usado como `nao_sei` (alerta à equipe). Em staging, «obrigada!» recebeu «De nada!…», sem fato e corretamente, e a regra abriu um alerta falso, cuja nota dizia que a IA prometera a equipe. A regra saiu. Os fatos usados ficam só no registo (`ai.redactor_output`: tipo, chaves usadas, chaves enviadas, motivo de recusa) até se medir com que frequência uma `resposta` sem fato informa de facto algo do cadastro. O efeito continua a ser o `tipo` declarado, como antes do passo 2. Caso L1 CC-37b.
@@ -274,6 +274,21 @@ Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §
 - **Perguntas compostas.** Aparelho e dor, anestesia e duração do efeito, retorno e unidades, como é feita e produtos: cada uma deu a parte que a descrição responde e disse que a equipe confirma o resto. Numa delas (aparelho e dor) verifiquei o estado: alerta aberto com a nota «respondeu a uma parte», IA não pausada.
 - **«preciso de quantas sessões de depilação a laser das axilas?»** (o caso da §5.6): agora recebe «de 8 a 10 sessões, feitas com laser de diodo», como resposta completa.
 - **Controlos.** «o que é» saiu do catálogo; «marcas» deu `nao_sei`; «é com anestesia?» deu «inclui anestesia tópica».
+
+### 5.8 Faixa com pontas iguais e oferta da equipe sem alerta (11/12/2026)
+
+Dois achados do laboratório da §5.7. **Proposto** (correção no PR #1167; as redações novas esperam a revisão da owner).
+
+**Faixa com pontas iguais.**
+- **Classe:** um ato de faixa (`{mínimo}` e `{máximo}`) preenchido com o mesmo valor nas duas pontas («os valores vão de R$ 30,00 a R$ 30,00»). **Camada:** o catálogo de redações (`dialogue-acts.ts`). O call-site já tratava o caso igual, mas passava `máximo = mínimo` ao mesmo ato, e o literal certo só saía se o ato falhasse.
+- **Correção:** nenhuma redação com `{mínimo}` e `{máximo}` se usa quando as pontas são iguais, em qualquer ato de faixa, presente ou futuro. O preço único tem o seu ato, `informar_preco_unico` («Para {serviço}, o valor é {preço}.»). A redação perdida «Somando tudo…» saiu de `informar_duracao_faixa`, onde nunca se usava.
+- **Prova:** propriedade sobre todo o catálogo de atos (cada ato de faixa, com preço e com minutos, em todas as redações e por `sayAct`) e a matriz da tabela de catálogo, que já tinha um serviço com opções do mesmo preço mas contava os valores sem repetição e escondia o defeito. Contra o código anterior, os dois testes falham.
+
+**Oferta da equipe sem alerta.**
+- **Classe:** uma mensagem do redator que diz que a equipe vai responder, orientar ou confirmar nesta conversa, declarada `resposta`. Nenhum alerta abre e ninguém da equipe vem. **Camada:** o leitor que recusa (`textPromisesTeamFollowUp`, DEC-239: a prosa só pode recusar). Ele conhecia uma lista de frases (TR-487); «a equipe pode te orientar por aqui» passava.
+- **Correção:** a regra passa a ser de estrutura: a equipe, a recepção ou as atendentes como sujeito de um verbo de responder à cliente, frase a frase. Ficam de fora a lacuna DEC-090 («a equipe confirma o valor»), a oferta que espera a cliente («se preferir, chamo a equipe», «quer falar com a equipe?») e o que acontece no atendimento presencial («a equipe explica na avaliação»). O prompt do redator diz que «a equipe pode te orientar» já é promessa e pede `parcial`.
+- **Prova:** corpus `promise-team-follow-up.corpus.test.ts`, 27 promessas e 22 frases que não o são, 100% nos dois lados. A lista antiga falhava 16 das 27 promessas.
+- **Com franqueza:** é uma regra por palavras que só recusa; uma paráfrase fora do corpus pode passar. Reconhecer mais promessas também recusa mais saídas: se o modelo continuar a declarar `resposta`, a cliente recebe a frase da DEC-107 (com alerta à equipe) em vez de uma resposta parcial. O laboratório abaixo mede isso.
 
 ## 6. O que este ADR não afirma
 

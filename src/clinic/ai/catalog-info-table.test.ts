@@ -276,7 +276,8 @@ describe('tabela de catálogo: a célula declara o que a resposta é (ADR-0020)'
           const answer = answerCatalogInfo(ask as CatalogAsk, subject, cnv)
           if (!answer.text) continue
           const text = answer.text
-          // Preços distintos: «de R$ 30,00 a R$ 30,00» mostra um só valor.
+          // Faixa com as pontas iguais nunca sai (ADR-0020 §5.8): um só valor.
+          expect(text, `faixa igual: ${text}`).not.toMatch(/\b(?:de|entre)\s+(R\$\s?[\d.,]+|\d+)\s+(?:a|e)\s+\1(?!\d)/)
           const prices = new Set(text.match(/R\$\s?[\d.]+,\d{2}/g) ?? []).size
           const showsNumber = /R\$\s*\d|\b\d+\s*min\b/i.test(text)
           expect(answer.several === true, `several: ${text}`).toBe(prices > 1)
