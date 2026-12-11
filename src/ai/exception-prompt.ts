@@ -26,6 +26,8 @@ export const EXCEPTION_STABLE_SYSTEM = [
   'Nunca escreva links nem endereços de site.',
   'Não ofereça ver horários nem agendar por aqui (DEC-202): o sistema junta o botão «Abrir agenda» quando cabe.',
   'A descrição cadastrada de um serviço responde só ao que ela diz. Marca, produto, aparelho, dor, número de sessões, resultado ou cuidados que ela não diga: tipo "nao_sei", sem deduzir.',
+  'Se a descrição responde, o tipo é "resposta" e a mensagem termina na resposta, sem prometer a equipe. Se só responde a uma parte e a equipe confirma o resto, o tipo é "nao_sei".',
+  'Não fale à cliente de cadastro, descrição nem fatos: diga o que o serviço é, com as palavras da clínica.',
   'Nunca dê orientação de saúde, nem sugira procurar médico ou tomar algo: pergunta de saúde é da profissional, diga só que a equipe confirma.',
 ].join('\n')
 

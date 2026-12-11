@@ -188,6 +188,8 @@ Pedido do Paulo («item 1 and then wrong-fact answers»), no mesmo ramo. **Propo
 - **Antecipa a §7(4).** Esta secção manda ao redator as descrições do cadastro, que a §7(4) deixa Em aberto. Se o Paulo decidir de outra forma, a alternativa é uma etiqueta fechada de aspecto no classificador («o que é» × outro aspecto), sem descrição para o modelo.
 - **Fora desta classe.** «o resultado da limpeza de pele dura quanto tempo?», pelo léxico, responde a duração da sessão.
 
+**Laboratório (11/12/2026, 5 turnos):** «Quais marcas…», «a limpeza de pele dói?», «tem limpeza de pele com produto vegano?» e «Como é a depilação e a massagem?» responderam certo; os três primeiros com `nao_sei` (alerta à equipe), o último com as duas descrições. «o que é a limpeza de pele?» recebeu a frase DEC-107. O redator respondeu com a descrição, juntou «a equipe confirma» e usou o tipo `resposta`; o envelope recusou-a com `team_promise_without_kind`, e recusar está certo (DEC-239). Duas respostas falavam à cliente da «descrição cadastrada». Correção no prompt: o tipo de uma resposta parcial, e a proibição de falar de cadastro à cliente. É instrução ao modelo, não prova; o laboratório mede-a.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
