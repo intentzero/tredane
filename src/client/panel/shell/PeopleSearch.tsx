@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { CornerDownLeft, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog, Input, Modal, ModalOverlay, SearchField } from 'react-aria-components'
 import type { PanelApi, PersonSearchItem } from '../api'
@@ -8,6 +8,7 @@ import { friendlyError } from '../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../routes'
 import { contactLabel, initials, maskPhone } from '../screens/inbox/format'
 import { OPPORTUNITY_STAGE_LABELS } from '../../../clinic/constants'
+import { matchScreens, searchScreens } from './searchScreens'
 
 /** Igual ao servidor (`PEOPLE_SEARCH_MIN_CHARS`): uma letra acharia meia clínica. */
 const MIN_CHARS = 2
@@ -95,28 +96,71 @@ function stageLabel(p: PersonSearchItem): string | null {
  * Busca única do painel (DEC-269(c)): uma lupa em todas as áreas; o resultado é a
  * pessoa, com conversa, próxima marcação, última visita e etapa, e três caminhos:
  * Conversa, Agendar e Ficha. Só para quem lê Conversas (a profissional não vê).
+ * DEC-269(f): a mesma busca acha telas («Ir para») e abre com ⌘K / Ctrl+K; sem ações.
  */
-export function PeopleSearchButton({ tenantId }: { tenantId: string }) {
+export function PeopleSearchButton({
+  tenantId,
+  isOwner = false,
+}: {
+  tenantId: string
+  isOwner?: boolean
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button
         className="panel-icon-btn"
-        aria-label="Buscar cliente"
+        aria-label="Buscar cliente ou tela"
+        aria-keyshortcuts="Meta+K Control+K"
         onPress={() => setOpen(true)}
       >
         <Search aria-hidden="true" size={20} strokeWidth={2} />
       </Button>
-      {open ? <PeopleSearchDialog tenantId={tenantId} onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <PeopleSearchDialog tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />
+      ) : null}
     </>
   )
 }
 
+/** ⌘K no Mac, Ctrl+K no resto; sem Shift nem Alt, para não roubar outros atalhos. */
+export function isSearchShortcut(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>): boolean {
+  return (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'
+}
+
+/**
+ * DEC-269(f): um só dono do atalho em todo o painel (a lupa existe duas vezes, no
+ * cabeçalho e no menu lateral). Com a busca já aberta, o atalho volta a pôr o cursor no campo.
+ */
+export function SearchShortcut({ tenantId, isOwner }: { tenantId: string; isOwner: boolean }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isSearchShortcut(e)) return
+      e.preventDefault()
+      const field = document.querySelector<HTMLInputElement>('.people-search-input')
+      if (field) {
+        field.focus()
+        field.select()
+        return
+      }
+      setOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  return open ? (
+    <PeopleSearchDialog tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />
+  ) : null
+}
+
 export function PeopleSearchDialog({
   tenantId,
+  isOwner = false,
   onClose,
 }: {
   tenantId: string
+  isOwner?: boolean
   onClose: () => void
 }) {
   const { api, clerkUserId } = useAuthSession()
@@ -130,11 +174,12 @@ export function PeopleSearchDialog({
       className="people-search-overlay"
     >
       <Modal className="people-search-modal">
-        <Dialog className="people-search" aria-label="Buscar cliente">
+        <Dialog className="people-search" aria-label="Buscar cliente ou tela">
           {api ? (
             <PeopleSearchBody
               api={api}
               tenantId={tenantId}
+              isOwner={isOwner}
               viewerId={clerkUserId ?? null}
               onClose={onClose}
             />
@@ -148,11 +193,13 @@ export function PeopleSearchDialog({
 function PeopleSearchBody({
   api,
   tenantId,
+  isOwner,
   viewerId,
   onClose,
 }: {
   api: PanelApi
   tenantId: string
+  isOwner: boolean
   viewerId: string | null
   onClose: () => void
 }) {
@@ -193,22 +240,30 @@ function PeopleSearchBody({
 
   const now = Date.now()
   const timeZone = getClinicTimezone()
+  const screens = matchScreens(searchScreens(tenantId, isOwner), text)
+  const goScreen = (route: PanelRoute) => {
+    onClose()
+    navigatePanel(route)
+  }
 
   return (
     <>
       <div className="people-search-head">
         <SearchField
           className="people-search-field"
-          aria-label="Buscar cliente por nome ou telefone"
+          aria-label="Buscar cliente ou tela"
           value={text}
           onChange={setText}
-          onSubmit={() => undefined}
+          // Enter vai à primeira tela de «Ir para»; clientes abrem-se pelos botões.
+          onSubmit={() => {
+            if (screens[0]) goScreen(screens[0].route)
+          }}
           autoFocus
         >
           <Search aria-hidden size={18} strokeWidth={2} className="people-search-icon" />
           <Input
             className="people-search-input"
-            placeholder="Nome ou telefone"
+            placeholder="Cliente ou tela"
             maxLength={100}
             autoComplete="off"
             enterKeyHint="search"
@@ -220,9 +275,40 @@ function PeopleSearchBody({
       </div>
 
       <div className="people-search-body">
+        {screens.length > 0 ? (
+          <section className="people-search-goto" aria-labelledby="people-search-goto-t">
+            <h2 id="people-search-goto-t" className="people-search-group">
+              Ir para
+            </h2>
+            <ul className="people-search-goto-list">
+              {screens.map((sc, i) => (
+                <li key={sc.id}>
+                  <a
+                    className="people-search-goto-link"
+                    href={panelHref(sc.route)}
+                    onClick={go(sc.route)}
+                    aria-keyshortcuts={i === 0 ? 'Enter' : undefined}
+                  >
+                    <span className="people-search-goto-label">{sc.label}</span>
+                    {sc.where ? <span className="people-search-goto-where">{sc.where}</span> : null}
+                    {i === 0 ? (
+                      <CornerDownLeft
+                        aria-hidden="true"
+                        size={16}
+                        className="people-search-goto-enter"
+                      />
+                    ) : null}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {phase.kind === 'idle' ? (
           <p className="people-search-hint">
-            Escreva pelo menos 2 letras do nome ou números do telefone.
+            {text.trim()
+              ? 'Para achar uma cliente, escreva pelo menos 2 letras do nome ou números do telefone.'
+              : 'Escreva pelo menos 2 letras do nome ou números do telefone de uma cliente, ou o nome de uma tela.'}
           </p>
         ) : null}
         {phase.kind === 'loading' ? (
@@ -238,7 +324,8 @@ function PeopleSearchBody({
             </Button>
           </div>
         ) : null}
-        {phase.kind === 'ready' ? (
+        {/* Sem clientes mas com telas, «Ninguém encontrado» seria ruído: a tela é a resposta. */}
+        {phase.kind === 'ready' && (phase.people.length > 0 || screens.length === 0) ? (
           <>
             <h2 className="people-search-count" role="status">
               {phase.people.length === 0

@@ -111,6 +111,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
         tenantId={tenantId}
         accountPlacement="top"
         showSearch={!agendaOnly}
+        isOwner={showClinica}
       />
     </nav>
   )

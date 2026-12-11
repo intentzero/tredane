@@ -16,6 +16,8 @@ type Props = {
   accountPlacement?: 'bottom end' | 'top' | 'top start' | 'top end'
   /** DEC-269(c): lupa da busca única; a profissional (só Agenda, DEC-204) não a tem. */
   showSearch?: boolean
+  /** DEC-269(f): a busca mostra as telas da Clínica só à responsável. */
+  isOwner?: boolean
 }
 
 /** null = a carregar / indeterminado; true = push entregável; false = não chega aviso. */
@@ -62,7 +64,13 @@ function useDevicePushActive(tenantId: string): PushActive {
  * ligado = Bell + success-ink; desligado = BellOff + danger-ink;
  * indeterminado = Bell + text-primary. O clique continua a abrir Avisos.
  */
-export function ShellActions({ tenantId, className, accountPlacement, showSearch = false }: Props) {
+export function ShellActions({
+  tenantId,
+  className,
+  accountPlacement,
+  showSearch = false,
+  isOwner = false,
+}: Props) {
   const pushActive = useDevicePushActive(tenantId)
 
   const avisosClass =
@@ -81,7 +89,7 @@ export function ShellActions({ tenantId, className, accountPlacement, showSearch
 
   return (
     <div className={className}>
-      {showSearch ? <PeopleSearchButton tenantId={tenantId} /> : null}
+      {showSearch ? <PeopleSearchButton tenantId={tenantId} isOwner={isOwner} /> : null}
       <Button
         className={avisosClass}
         aria-label={avisosLabel}
