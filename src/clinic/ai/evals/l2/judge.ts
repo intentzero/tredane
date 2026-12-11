@@ -3,7 +3,7 @@
  * Pode abster-se. Nunca decide preço, agenda nem autorização.
  */
 import type { AiProviderAdapter } from '../../../../ai'
-import { AI_MAX_OUTPUT_TOKENS_REPLY, AI_MODEL_AUTODRAFT } from '../../../../ai'
+import { AI_MAX_OUTPUT_TOKENS_REPLY, DEFAULT_ROLE_MODELS } from '../../../../ai'
 import type { CostLedger } from './cost'
 import { TrackingAiAdapter } from './tracking-adapter'
 
@@ -142,7 +142,8 @@ export async function runJudge(opts: {
 
   const gen = await tracker.generate({
     kind: 'reply',
-    model: opts.model ?? AI_MODEL_AUTODRAFT,
+    model: opts.model ?? DEFAULT_ROLE_MODELS.juiz,
+    call: { role: 'juiz' },
     // CA-07 / #416: sem temperature — modelos 5-5 rejeitam o campo no gateway.
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
     timeoutMs: 25_000,
@@ -150,17 +151,11 @@ export async function runJudge(opts: {
     servicesWithoutPrice: [],
     servicesWithoutExplanation: [],
     explanationSources: [],
-    context: {
-      contactFirstName: null,
-      stage: null,
-      services: [],
-      messages: [
-        { direction: 'system', body: RUBRIC },
-        { direction: 'inbound', body: userContent },
-      ],
-      hasClinicOutbound: false,
-      clinicOutboundCount: 0,
-    },
+    // A rubrica é o system e o diálogo é o turno do utilizador. Sem isto o adaptador usa o
+    // prompt da assistente do painel e o «juiz» responde como a clínica (1.ª corrida live, 11/12/2026).
+    systemPromptOverride: RUBRIC,
+    userContentOverride: userContent,
+    context: { contactFirstName: null, stage: null, services: [], messages: [], hasClinicOutbound: false, clinicOutboundCount: 0 },
   })
 
   if (!gen.ok) {

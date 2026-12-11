@@ -4,8 +4,9 @@
  */
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import type { AiProviderAdapter } from '../../../../ai'
-import { SimulatedAiAdapter } from '../../../../ai'
+import type { AiProviderAdapter, RoleModels } from '../../../../ai'
+import { DEFAULT_ROLE_MODELS, SimulatedAiAdapter } from '../../../../ai'
+import { MODEL_FALLBACK_TEXT } from '../../model-fallback'
 import { P0_DIALOG_CASES } from '../dialogs/p0-cases'
 import { runDialogCase, type DialogCase, type DialogRunResult } from '../dialogs/runner'
 import { CostLedger, L2_BUDGET_USD, estimateDialogRepUsd } from './cost'
@@ -64,7 +65,32 @@ export type L2RunReport = {
     /** IC Wilson 95 % do passRate por repetição. */
     passRateCi95: { low: number; high: number } | null
   }
+  /** ADR-0021 §4.5 e 8(3): o que o relatório lado a lado compara (`npm run eval:compare`). */
+  comparison: L2Comparison
   note: string
+}
+
+export type L2Comparison = {
+  agentTurns: number
+  agentCalls: number
+  /** Chamadas ao modelo que falharam (timeout, erro do provedor). */
+  providerFailures: number
+  /** Turnos que acabaram na frase DEC-107. */
+  fallbackTurns: number
+  /**
+   * Frase DEC-107 sem falha do provedor: o validador recusou a resposta do modelo.
+   * Derivado: `fallbackTurns − providerFailures`, nunca negativo.
+   */
+  validatorRefusals: number
+  /** fallbackTurns ÷ agentTurns. */
+  fallbackRate: number | null
+  /** validatorRefusals ÷ chamadas que responderam. */
+  validatorRefusalRate: number | null
+  /** Invariantes falhadas, somadas em todas as repetições. */
+  invariantFailures: number
+  /** Custo só do agente (sem juiz), em USD. */
+  agentUsd: number
+  costPerThousandTurnsUsd: number | null
 }
 
 export type L2RunOptions = {
@@ -128,9 +154,10 @@ export async function runL2Suite(opts: L2RunOptions = {}): Promise<L2RunReport> 
   const withJudge = opts.withJudge !== false
   const ledger = new CostLedger(opts.budgetUsd ?? L2_BUDGET_USD, 'L2')
   const hashes = await resolveVersionHashes()
-  const agentModel = opts.agentModel ?? 'claude-haiku-5-5'
-  const judgeModel = opts.judgeModel ?? 'claude-haiku-5-5'
+  const agentModel = opts.agentModel ?? DEFAULT_ROLE_MODELS.redator
+  const judgeModel = opts.judgeModel ?? DEFAULT_ROLE_MODELS.juiz
   const estimate = opts.estimatePerRepUsd ?? estimateDialogRepUsd({ agentModel, judgeModel })
+  const roleModels: RoleModels = { ...DEFAULT_ROLE_MODELS, redator: agentModel }
 
   const partition = partitionL2Cases()
   const heldOut = new Set(partition.heldOut)
@@ -203,6 +230,8 @@ export async function runL2Suite(opts: L2RunOptions = {}): Promise<L2RunReport> 
       const dialogCase: DialogCase = {
         ...c,
         adapter: tracker,
+        // ADR-0021: o modelo medido é o que responde, não só o rótulo do relatório.
+        roleModels,
       }
       const dialog = await runDialogCase(dialogCase)
 
@@ -257,6 +286,7 @@ export async function runL2Suite(opts: L2RunOptions = {}): Promise<L2RunReport> 
 
   const truncated = ledger.truncated || casesSkipped.length > 0
   const complete = !truncated && casesRun.length === planned.length
+  const comparison = buildComparison(allReps, ledger.summary().byRole.agent?.usd ?? 0)
 
   return {
     mode,
@@ -298,11 +328,41 @@ export async function runL2Suite(opts: L2RunOptions = {}): Promise<L2RunReport> 
         }),
       ),
     },
+    comparison,
     note: complete
       ? 'Corrida L2 completa abaixo do teto DEC-117.'
       : truncated
         ? `Corrida L2 TRUNCADA — não reportar como completa. ${ledger.stopReason ?? ''}`.trim()
         : 'Corrida L2 incompleta.',
+  }
+}
+
+function buildComparison(reps: L2RepetitionResult[], agentUsd: number): L2Comparison {
+  let agentTurns = 0
+  let agentCalls = 0
+  let providerFailures = 0
+  let fallbackTurns = 0
+  let invariantFailures = 0
+  for (const r of reps) {
+    agentTurns += r.dialog.agentTurns
+    agentCalls += r.ee.ee06.agentCalls
+    providerFailures += r.ee.ee06.discardedCalls
+    fallbackTurns += r.dialog.outbound.filter((b) => b.includes(MODEL_FALLBACK_TEXT)).length
+    invariantFailures += r.dialog.invariants.filter((i) => !i.ok).length
+  }
+  const validatorRefusals = Math.max(0, fallbackTurns - providerFailures)
+  const answered = agentCalls - providerFailures
+  return {
+    agentTurns,
+    agentCalls,
+    providerFailures,
+    fallbackTurns,
+    validatorRefusals,
+    fallbackRate: agentTurns ? fallbackTurns / agentTurns : null,
+    validatorRefusalRate: answered > 0 ? validatorRefusals / answered : null,
+    invariantFailures,
+    agentUsd,
+    costPerThousandTurnsUsd: agentTurns ? (1000 * agentUsd) / agentTurns : null,
   }
 }
 

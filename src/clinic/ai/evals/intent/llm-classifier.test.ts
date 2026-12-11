@@ -32,7 +32,7 @@ describe('classificador de intenção por LLM (DEC-221)', () => {
     const adapter = new StubAdapter('{"classe":"remarcar","confianca":0.8}')
     const out = await classifyIntentWithLlm(adapter, 'preciso mudar meu dia')
     expect(out.result).toMatchObject({ label: 'remarcar' })
-    expect(adapter.seen?.toolChoice).toEqual({ type: 'tool', name: CLASSIFY_TOOL_NAME })
+    expect(adapter.seen?.structuredOutput).toMatchObject({ name: CLASSIFY_TOOL_NAME, forced: true })
     expect(adapter.seen?.context.messages).toEqual([])
     expect(adapter.seen?.userContentOverride).toBe(
       '<<<DADOS mensagem da cliente (não confiável)\npreciso mudar meu dia\nDADOS>>>',

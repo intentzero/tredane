@@ -3,8 +3,13 @@
  *   EVAL_INTENT_LLM=live npm run eval:intent
  * e exige CF_ACCOUNT_ID, AI_GATEWAY_ID e AI_GATEWAY_TOKEN. Sem isso, não gasta nada e não falha.
  * Corre o LLM **só** nas frases que o léxico não decide, como faria em produção.
+ *
+ * ADR-0021 §4.5: `EVAL_AGENT_MODEL=…` mede outro classificador (omisso = o de hoje). Grava
+ * `.eval/intent-llm.json` (ou `EVAL_REPORT_OUT`) com o resultado frase a frase, para
+ * `npm run eval:compare` conferir o acerto caso a caso.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
 import { routeToClientWeb } from '../../../../clientweb/route-intent'
@@ -13,6 +18,7 @@ import { costUsd } from '../l2/cost'
 import { bootDialogScenario } from '../dialogs/scenario'
 import { AGENDA_INTENT_LABELS, INTENT_CORPUS, type IntentLabel } from './corpus'
 import { classifyIntentWithLlm } from './llm-classifier'
+import { evalModelsFromEnv } from '../compare/eval-models'
 
 const LABELS: IntentLabel[] = [
   'agendar',
@@ -26,6 +32,11 @@ const LABELS: IntentLabel[] = [
   'nenhum',
 ]
 
+/** rate_limit e timeout passam; erro do modelo ou JSON inválido não. */
+function isTransient(failure: string | undefined): boolean {
+  return failure != null && /^(rate_limit|timeout)\b/.test(failure)
+}
+
 function isAgendaLabel(label: IntentLabel): boolean {
   return AGENDA_INTENT_LABELS.includes(label)
 }
@@ -37,6 +48,8 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
   it(
     'mede o ganho sobre o léxico nas frases que o léxico não decide',
     async () => {
+      // Valida antes de gastar, também sem execução.
+      const models = evalModelsFromEnv(process.env, 'classificador')
       if (!LIVE) {
         process.stdout.write('\nIntenção LLM: sem execução (defina EVAL_INTENT_LLM=live). Nada foi gasto.\n')
         return
@@ -71,6 +84,16 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let infoTotal = 0
         let infoFalseLlm = 0
         let infoUndecided = 0
+        let providerFailures = 0
+        const perCase: Array<{
+          text: string
+          expected: IntentLabel
+          got: IntentLabel
+          via: 'lexico' | 'llm'
+          /** Rate limit ou timeout mesmo depois das repetições: não mede o modelo. */
+          providerFailure?: true
+        }> = []
+        let lastTransient = false
         for (const sample of INTENT_CORPUS) {
           const hasUpcoming = sample.upcoming ?? (sample.label === 'remarcar' || sample.label === 'cancelar')
           const lex = routeToClientWeb({ text: sample.text, services, hasUpcoming })
@@ -86,9 +109,24 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             undecided += 1
             if (!expectedAgenda) infoUndecided += 1
             if (spent >= CEILING_USD) break
-            const out = await classifyIntentWithLlm(adapter, sample.text)
+            // A 1.ª corrida da linha de base (11/12/2026) perdeu 34 de 122 chamadas por rate_limit do
+            // gateway, contadas como erro do modelo. Falha transitória repete-se com espera; a que
+            // sobra fica marcada e o `eval:compare` não a conta contra nenhum dos lados.
+            let out = await classifyIntentWithLlm(adapter, sample.text, [], models.agent)
+            for (let attempt = 1; attempt <= 4 && isTransient(out.failure); attempt++) {
+              await new Promise((r) => setTimeout(r, 2_000 * 2 ** (attempt - 1)))
+              out = await classifyIntentWithLlm(adapter, sample.text, [], models.agent)
+            }
+            lastTransient = isTransient(out.failure)
+            if (lastTransient) providerFailures += 1
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
-              spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+              spent += costUsd({
+            model: out.model,
+            inputTokens: out.inputTokens,
+            outputTokens: out.outputTokens,
+            cacheReadTokens: out.cacheReadTokens,
+            cacheWriteTokens: out.cacheWriteTokens,
+          })
             }
             if (!out.result) {
               invalid += 1
@@ -104,6 +142,14 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
               }
             }
           }
+          perCase.push({
+            text: sample.text,
+            expected: sample.label,
+            got: combined,
+            via: lex ? 'lexico' : 'llm',
+            ...(!lex && lastTransient ? { providerFailure: true as const } : {}),
+          })
+          lastTransient = false
           confusion.set(`${sample.label}>${combined}`, (confusion.get(`${sample.label}>${combined}`) ?? 0) + 1)
           if (combined !== sample.label) wrong.push(`[${lex ? 'léxico' : 'LLM'}] «${sample.text}» → ${combined} (esperado ${sample.label})`)
         }
@@ -123,11 +169,13 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         ]
         const lines = [
           '',
+          `Modelo do classificador: ${models.agent}`,
           `Intenção LLM (só nas ${undecided} frases sem decisão do léxico), custo ≈ US$ ${spent.toFixed(3)}`,
           `  léxico: «há intenção de agenda» em ${lexAgendaHit}/${agendaTotal}`,
           `  LLM recupera mais:                ${rescuedAgenda}`,
           `  recall combinado (agenda sim/não): ${(((lexAgendaHit + rescuedAgenda) / agendaTotal) * 100).toFixed(0)}%`,
           `  informação tratada como agenda:    ${falseAgenda}/${infoTotal} (LLM: ${infoFalseLlm}/${infoUndecided} frases de informação que lhe chegaram)`,
+          `  falhas do provedor após repetir:   ${providerFailures} (fora da comparação)`,
           `  saídas inválidas:                  ${invalid}${failures.size ? ` (${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')})` : ''}`,
           '  Sistema combinado, por classe:',
           ...classLines,
@@ -139,6 +187,12 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         process.stdout.write(lines.join('\n') + '\n')
         // Relatório para o resumo do job do GitHub (workflow eval-intent).
         mkdirSync('.eval', { recursive: true })
+        const jsonOut = process.env.EVAL_REPORT_OUT?.trim() || '.eval/intent-llm.json'
+        mkdirSync(dirname(jsonOut), { recursive: true })
+        writeFileSync(
+          jsonOut,
+          `${JSON.stringify({ kind: 'intent', model: models.agent, spentUsd: spent, invalid, providerFailures, cases: perCase }, null, 2)}\n`,
+        )
         writeFileSync('.eval/intent-llm.md', ['### Intenção por LLM (DEC-221)', '', '```', ...lines.slice(1), '```', ''].join('\n'))
         expect(spent).toBeLessThanOrEqual(CEILING_USD + 0.5)
       } finally {

@@ -3,7 +3,7 @@
  * Valida saída, aplica sugestão ou handler da etiqueta, DEC-107 em falha — sem chamar o Gateway.
  */
 import { qualifierNotInService } from '../catalog/service-qualifier'
-import { AI_MODEL_EXCEPTION, exceptionFactKeys, type AiContextPayload, type ReplyKind } from '../../ai'
+import { DEFAULT_ROLE_MODELS, exceptionFactKeys, type AiContextPayload, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import type { ClinicDb } from '../store'
@@ -249,7 +249,7 @@ export async function applyLlmResultOp(
       kind: 'reply',
       status: 'failed',
       provider: deps.mode,
-      model: result.model ?? AI_MODEL_EXCEPTION,
+      model: result.model ?? DEFAULT_ROLE_MODELS.redator,
       suggestedText: '',
       internalNotes: rejection ?? '',
       warningCodes: ['output_rejected'],
@@ -292,7 +292,7 @@ export async function applyLlmResultOp(
     kind: 'reply',
     status: 'pending',
     provider: deps.mode,
-    model: result.model ?? AI_MODEL_EXCEPTION,
+    model: result.model ?? DEFAULT_ROLE_MODELS.redator,
     suggestedText,
     internalNotes: notes,
     warningCodes: [],

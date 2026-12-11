@@ -75,6 +75,8 @@ export class TrackingAiAdapter implements AiProviderAdapter {
     const result = await this.#inner.generate(input)
     const inputTokens = result.ok ? (result.inputTokens ?? 0) : 0
     const outputTokens = result.ok ? (result.outputTokens ?? 0) : 0
+    const cacheReadTokens = result.ok ? (result.cacheReadTokens ?? 0) : 0
+    const cacheWriteTokens = result.ok ? (result.cacheWriteTokens ?? 0) : 0
     const model = result.model
 
     if (result.ok || inputTokens > 0 || outputTokens > 0) {
@@ -82,6 +84,8 @@ export class TrackingAiAdapter implements AiProviderAdapter {
         model,
         inputTokens,
         outputTokens,
+        cacheReadTokens,
+        cacheWriteTokens,
         role: this.#role,
         caseId: this.#caseId,
         repetition: this.#repetition,

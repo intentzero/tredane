@@ -120,6 +120,15 @@ export type WorkerBindings = {
   /** Alias da chave Anthropic guardada no AI Gateway (BYOK). Opcional; omisso = `default`. */
   AI_GATEWAY_BYOK_ALIAS?: string
   /**
+   * ADR-0021: modelo de um papel (`AI_MODEL_CLASSIFICADOR`, `AI_MODEL_REDATOR`,
+   * `AI_MODEL_SUGESTAO_PAINEL`, `AI_MODEL_RESUMO`). Omisso = o modelo por omissão de
+   * `src/ai/roles.ts`. Valor fora do registo ou só de avaliação: ignorado, com aviso no log.
+   */
+  AI_MODEL_CLASSIFICADOR?: string
+  AI_MODEL_REDATOR?: string
+  AI_MODEL_SUGESTAO_PAINEL?: string
+  AI_MODEL_RESUMO?: string
+  /**
    * Web Push / PWA (#42): `synthetic` (default) | `live`.
    * Live exige VAPID_*; CI e local usam synthetic sem HTTP a FCM/APNs.
    */

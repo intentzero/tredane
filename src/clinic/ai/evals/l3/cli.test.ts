@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { buildAiAdapter, missingGatewayKeys, resolveAiMode } from '../../../../ai'
 import { formatL3Report, runL3Suite } from './runner'
 import { L3_PERSONA_IDS } from './personas'
+import { evalModelsFromEnv } from '../compare/eval-models'
 
 const MODE = (process.env.EVAL_L3_MODE ?? 'dry-run').toLowerCase() === 'live' ? 'live' : 'dry-run'
 const FULL = process.env.EVAL_L3_FULL === '1'
@@ -15,6 +16,8 @@ describe(`eval L3 (${MODE})`, () => {
   it(
     FULL || MODE === 'live' ? 'bateria L3 personas' : 'amostra dry-run (EVAL_L3_FULL=1 = P-01..P-10)',
     async () => {
+      // ADR-0021 §4.5: EVAL_AGENT_MODEL, EVAL_JUDGE_MODEL, EVAL_CLIENT_MODEL (omissos = os de hoje).
+      const models = evalModelsFromEnv(process.env, 'redator')
       let adapter = undefined as ReturnType<typeof buildAiAdapter> | undefined
       if (MODE === 'live') {
         const gateway = {
@@ -39,6 +42,9 @@ describe(`eval L3 (${MODE})`, () => {
         adapter,
         personaIds: FULL || MODE === 'live' ? L3_PERSONA_IDS : ['P-01', 'P-06', 'P-10'],
         withJudge: process.env.EVAL_L3_JUDGE !== '0',
+        agentModel: models.agent,
+        judgeModel: models.judge,
+        clientModel: models.client,
       })
       process.stdout.write(`\n${formatL3Report(report)}\n`)
       if (MODE === 'dry-run') expect(report.complete || report.truncated).toBe(true)

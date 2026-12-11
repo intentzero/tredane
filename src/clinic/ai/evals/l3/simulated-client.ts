@@ -2,7 +2,7 @@
  * Cliente simulada (LLM) para L3 — gera a próxima mensagem da persona (#417).
  */
 import type { AiProviderAdapter } from '../../../../ai'
-import { AI_MAX_OUTPUT_TOKENS_REPLY, AI_MODEL_AUTODRAFT } from '../../../../ai'
+import { AI_MAX_OUTPUT_TOKENS_REPLY, DEFAULT_ROLE_MODELS } from '../../../../ai'
 import type { CostLedger } from '../l2/cost'
 import { TrackingAiAdapter } from '../l2/tracking-adapter'
 import type { L3Persona } from './personas'
@@ -72,7 +72,8 @@ export async function nextClientMessage(opts: {
 
   const gen = await tracker.generate({
     kind: 'reply',
-    model: opts.model ?? AI_MODEL_AUTODRAFT,
+    model: opts.model ?? DEFAULT_ROLE_MODELS.cliente_simulada,
+    call: { role: 'cliente_simulada' },
     // CA-07 / #416: sem temperature — modelos 5-5 rejeitam o campo no gateway.
     maxOutputTokens: Math.min(256, AI_MAX_OUTPUT_TOKENS_REPLY),
     timeoutMs: 25_000,
@@ -80,17 +81,11 @@ export async function nextClientMessage(opts: {
     servicesWithoutPrice: [],
     servicesWithoutExplanation: [],
     explanationSources: [],
-    context: {
-      contactFirstName: null,
-      stage: null,
-      services: [],
-      messages: [
-        { direction: 'system', body: CLIENT_SYSTEM },
-        { direction: 'inbound', body: user },
-      ],
-      hasClinicOutbound: false,
-      clinicOutboundCount: 0,
-    },
+    // Instruções da persona no system: sem isto o adaptador usa o prompt da assistente do painel
+    // e a «cliente» responde como a clínica (mesmo defeito do juiz, 11/12/2026).
+    systemPromptOverride: CLIENT_SYSTEM,
+    userContentOverride: user,
+    context: { contactFirstName: null, stage: null, services: [], messages: [], hasClinicOutbound: false, clinicOutboundCount: 0 },
   })
 
   if (!gen.ok) {

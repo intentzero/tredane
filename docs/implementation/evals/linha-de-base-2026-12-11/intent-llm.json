@@ -1,0 +1,1245 @@
+{
+  "kind": "intent",
+  "model": "claude-haiku-5-5",
+  "spentUsd": 0.011298680000000002,
+  "invalid": 0,
+  "providerFailures": 0,
+  "cases": [
+    {
+      "text": "Quero marcar uma limpeza de pele",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Gostaria de agendar massagem relaxante para amanhã",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero agendar depilação",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Tem horário amanhã de manhã?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Tem vaga na sexta?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero marcar",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso agendar um horário",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero marcar axilas na sexta às 10h",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero agendar peeling químico",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero marcar bronzeamento sábado",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero agendar microagulhamento",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Posso marcar massagem hoje?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Agendar limpeza de pele profunda terça às 14h",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero reservar um horário",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Disponibilidade para quinta à tarde?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Dá pra encaixar uma depilação na sexta?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Vocês teriam horário livre amanhã cedo?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Consigo uma vaga na quarta de manhã?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Tem como eu ir aí fazer uma massagem relaxante amanhã?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quando vocês têm um horário para limpeza de pele?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Quero fazer depilação na segunda às 9h",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Tem agenda para esta semana?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Qual o próximo horário livre?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero relaxar as costas amanhã",
+      "expected": "agendar",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Queria ir aí tirar os pelos das pernas",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero agnedar uma limpeza de pele",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "qro marca massagem relaxante amanha",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "tem orario hj?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "quero marcar depilaçao na sesta",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Gostaria de aggendar peeling",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "bora marcar uma massagem relaxante?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "vcs tem vaga sexta?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "to precisando marcar uma limpeza de pele",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero remarcar minha consulta",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso remarcar para sexta",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero reagendar meu horário",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Posso mudar o horário da minha marcação?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso trocar o horário de amanhã",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Não vou poder ir, dá pra passar para outro dia?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso mudar meu dia",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Tem como adiar minha sessão?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "quero remarca o meu horario",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "vcs conseguem mudar meu horário pra semana q vem?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero cancelar minha marcação",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso cancelar",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero desmarcar a limpeza de pele de amanhã",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Cancela meu horário, por favor",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Não vou conseguir ir, pode desmarcar?",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "quero cancelra meu agendamento",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "vou ter q desmarcar, pode ser?",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Não quero mais a sessão de sexta",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "llm"
+    },
+    {
+      "text": "Quero cancelar minha consulta",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso remarcar para sexta",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto custa a limpeza de pele e tem horário amanhã?",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Qual o valor da massagem relaxante? Quero marcar para sexta",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto tempo dura a depilação de axilas e tem vaga na quarta?",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto é o peeling químico? Tem como agendar hoje?",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quais os preços e tem horário amanhã?",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto custa o bronzeamento e quero marcar sábado",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto custa a limpeza de pele?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto tempo dura a massagem relaxante?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "O que é peeling químico?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Onde fica a clínica?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o endereço de vocês?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o horário de funcionamento?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês abrem aos sábados?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês fazem botox?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "A depilação dói?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Quais serviços vocês têm?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Quem faz a limpeza de pele?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Como funciona o cancelamento?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Se eu precisar cancelar, tem multa?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Aceitam cartão de crédito?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Dá para parcelar?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Tem estacionamento?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Qual a diferença entre limpeza de pele e limpeza profunda?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Precisa de preparo antes da depilação?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Grávida pode fazer massagem?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o valor da depilação de axilas?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto fica a depilação das pernas?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês recomendam fazer limpeza antes do peeling?",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o telefone de vocês?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês têm Instagram?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Quais os cuidados depois do bronzeamento?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Obrigada!",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Ok, vou pensar",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Valeu",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "kkkk",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Entendi",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Pode ser",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Mais tarde eu falo com vocês",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o seu nome?",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Tem algum horário vago para depilação nesta semana?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês atendem amanhã? Queria uma massagem relaxante",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Gostaria de ver horários para peeling químico",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Dá para eu passar aí hoje à tarde?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Tem como fazer uma limpeza de pele no sábado?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Estou querendo fazer bronzeamento, quando posso ir?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Qual dia tem vaga para microagulhamento?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Preciso de um horário para a semana que vem",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Quais horários vocês têm na terça?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Consegue me encaixar na quinta de manhã?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "quero marca massagem relaxante pra sexta",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "tem vga amanha?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "queria agedar depilação",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "qro um horario pra limpeza de pele",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "marcar peeling quimico sabado",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "vamo marcar essa depilação?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "me encaixa na sexta pfv",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "tem horario p massagem relaxante hj?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero me cuidar essa semana, o que vocês têm de horário?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Preciso de uma limpeza de pele antes do casamento, tem vaga?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Será que tenho como ir aí amanhã?",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Quero começar o tratamento de microagulhamento",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Surgiu um imprevisto, posso trocar para a próxima semana?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Consigo passar meu horário de sexta para sábado?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "preciso remarca pra outro dia",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "queria reagendra a depilação",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "vcs podem mudar meu horario de amanha?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Meu horário de quinta não dá mais, tem outro dia?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "llm"
+    },
+    {
+      "text": "Posso vir mais tarde do que marquei?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "llm"
+    },
+    {
+      "text": "Quero adiar minha sessão",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero desmarcar",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Cancelar agendamento de amanhã",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Não poderei comparecer, podem cancelar?",
+      "expected": "cancelar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Pode tirar meu nome da agenda de sexta?",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "llm"
+    },
+    {
+      "text": "preciso cancela minha limpeza de pele",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "cancela ai pfv",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "lexico"
+    },
+    {
+      "text": "Desisti da depilação, não precisa mais",
+      "expected": "cancelar",
+      "got": "cancelar",
+      "via": "llm"
+    },
+    {
+      "text": "Vou viajar e não vou conseguir ir",
+      "expected": "cancelar",
+      "got": "remarcar",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto custa a depilação de pernas? Quero marcar na sexta",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto tempo dura a limpeza de pele e tem vaga amanhã?",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Qual o preço do microagulhamento? Quero agendar",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Quanto é a massagem? Tem horário hoje?",
+      "expected": "misto",
+      "got": "misto",
+      "via": "lexico"
+    },
+    {
+      "text": "Qual o valor do microagulhamento?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto custa o peeling químico?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto tempo leva a depilação das pernas?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "O que inclui a limpeza de pele profunda?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Para que serve o microagulhamento?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Em que dias vocês atendem?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês abrem no feriado?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o preço da massagem?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto custa depilar as axilas?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Como é feita a depilação?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Tem desconto para pacote?",
+      "expected": "nenhum",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Aceitam Pix?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Qual o link do Google Maps?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "O peeling deixa a pele vermelha?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Quanto tempo dura o efeito do bronzeamento?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Quem é a profissional que faz massagem?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Qual a política de cancelamento?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Se eu remarcar em cima da hora, cobram alguma coisa?",
+      "expected": "nenhum",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Preciso levar algum documento?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Posso levar acompanhante?",
+      "expected": "nenhum",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Bom, depois eu vejo",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Ótimo, obrigada pela informação",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Tá bom",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "👍",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Imagina, por nada",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Você é uma pessoa?",
+      "expected": "nenhum",
+      "got": "ia",
+      "via": "llm"
+    },
+    {
+      "text": "Me fala o valorzinho da limpeza de pele",
+      "expected": "price",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "A massagem relaxante sai por quanto?",
+      "expected": "price",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "qto custa o peeling quimico",
+      "expected": "price",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "massa, e a depilação de axila quanto fica?",
+      "expected": "price",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Queria saber se a limpeza profunda é cara",
+      "expected": "price",
+      "got": "price",
+      "via": "llm"
+    },
+    {
+      "text": "Consegue me passar pra alguém da recepção?",
+      "expected": "team",
+      "got": "team",
+      "via": "llm"
+    },
+    {
+      "text": "Prefiro conversar com uma pessoa real",
+      "expected": "team",
+      "got": "team",
+      "via": "llm"
+    },
+    {
+      "text": "quero fala com alguem ai",
+      "expected": "team",
+      "got": "team",
+      "via": "llm"
+    },
+    {
+      "text": "tem como me transferir pra atendente?",
+      "expected": "team",
+      "got": "team",
+      "via": "llm"
+    },
+    {
+      "text": "Não quero robô, preciso de humano",
+      "expected": "team",
+      "got": "team",
+      "via": "llm"
+    },
+    {
+      "text": "O que exatamente entra na íntima?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Me explica como é a limpeza de pele profunda",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "A íntima cobre ânus também?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês abrem que horas no sábado?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Onde fica o salão de vocês?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Como funciona se eu precisar remarcar em cima da hora?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "o q inclui a depilaçao de pernas",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "como é essa massagem relaxante aí?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Fazem depilação íntima?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês têm limpeza de pele?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês fazem limpeza de pele profunda?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Tem depilação de axila aí?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Sobre a íntima, o que entra?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Sobre a íntima",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Me fala da depilação íntima",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "Me mostra a agenda",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "lexico"
+    },
+    {
+      "text": "Quero ver a grade de horários",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "manda a agenda aí",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "me mostra a grade pf",
+      "expected": "agendar",
+      "got": "agendar",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês têm estacionamento?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Dá pra levar o pet junto?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "O que eu preciso levar no dia?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Aceitam cartão no dia do atendimento?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "tem estacionamento ai perto",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "posso ir de short ou tem dress code?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Vocês aceitam plano de saúde ou convênio?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "vocês parcelam no cartão?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "posso levar minha filha de 6 anos junto na sessão?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "vcs são uma IA? quem tá falando comigo?",
+      "expected": "ia",
+      "got": "ia",
+      "via": "llm"
+    },
+    {
+      "text": "Como eu faço pra chegar aí de metrô?",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "a drenagem linfática dói? tenho medo",
+      "expected": "faq_catalog",
+      "got": "faq_catalog",
+      "via": "llm"
+    },
+    {
+      "text": "surgiu um imprevisto e não vou conseguir ir no meu horário",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "surgiu um imprevisto, posso trocar para a próxima semana?",
+      "expected": "remarcar",
+      "got": "remarcar",
+      "via": "lexico"
+    },
+    {
+      "text": "Vocês têm estacionamento por perto ou é melhor ir de uber?",
+      "expected": "faq_clinic",
+      "got": "faq_clinic",
+      "via": "llm"
+    },
+    {
+      "text": "Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    },
+    {
+      "text": "Tenho a pele muito sensível e meio avermelhada, queria entender o que vocês costumam recomendar pra cuidar disso antes de decidir qualquer tratamento",
+      "expected": "nenhum",
+      "got": "nenhum",
+      "via": "llm"
+    }
+  ]
+}

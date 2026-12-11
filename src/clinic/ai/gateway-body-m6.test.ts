@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_ROLE_MODELS,
   AiGatewayAnthropicAdapter,
   EXCEPTION_STABLE_SYSTEM,
   buildExceptionUserContent,
@@ -263,6 +264,59 @@ describe('M6b-2 gateway body (#490 / DEC-109 · 118 · 120)', () => {
       for (const t of leakedSlotTimes) {
         expect(scrubbed).not.toContain(t)
       }
+    } finally {
+      close()
+    }
+  })
+
+  it('ADR-0021: o redator no DO pede o modelo do papel `redator`', async () => {
+    const { db, close, clock, cnv, caller } = seedClinicWithAgenda()
+    try {
+      const bodies: CapturedBody[] = []
+      const adapter = makeExceptionCapturingAdapter(bodies)
+      await generateExceptionReply(db, caller, clock, { mode: 'gateway', adapter }, {
+        conversationId: cnv.id,
+        question: COLLOQUIAL,
+      })
+      await generateExceptionReply(
+        db,
+        caller,
+        clock,
+        { mode: 'gateway', adapter, roleModels: { ...DEFAULT_ROLE_MODELS, redator: 'claude-sonnet-5-5' } },
+        { conversationId: cnv.id, question: COLLOQUIAL },
+      )
+      expect(bodies.map((b) => b.model)).toEqual([DEFAULT_ROLE_MODELS.redator, 'claude-sonnet-5-5'])
+    } finally {
+      close()
+    }
+  })
+
+  it('ADR-0021 passo 4: o corpo do redator no DO é o de antes do pedido neutro, byte a byte', async () => {
+    const { db, close, clock, cnv, caller } = seedClinicWithAgenda()
+    try {
+      const raw: string[] = []
+      const adapter = new AiGatewayAnthropicAdapter({
+        accountId: 'acc',
+        gatewayId: 'gw',
+        gatewayToken: 'test-token',
+        fetchImpl: (async (_url: string, init: RequestInit) => {
+          raw.push(String(init.body))
+          return new Response(
+            JSON.stringify({
+              content: [{ type: 'text', text: '{"mensagem":"Combinado, a equipe confirma.","notas":""}' }],
+              usage: { input_tokens: 80, output_tokens: 20 },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          )
+        }) as unknown as typeof fetch,
+      })
+      await generateExceptionReply(db, caller, clock, { mode: 'gateway', adapter, clinicName: 'Clínica Golden' }, {
+        conversationId: cnv.id,
+        question: COLLOQUIAL,
+      })
+      expect(raw).toHaveLength(1)
+      // Gravado antes do passo 4 (ver src/ai/gateway/request-body.golden.test.ts).
+      await expect(`${raw[0]}\n`).toMatchFileSnapshot('../../ai/gateway/__golden__/redator-do.txt')
     } finally {
       close()
     }

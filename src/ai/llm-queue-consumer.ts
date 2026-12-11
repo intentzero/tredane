@@ -4,9 +4,9 @@
  * Nunca lê SQLite de outra clínica; o snapshot vem no job.
  */
 import {
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
+  roleModelsFromEnv,
   EXCEPTION_STABLE_SYSTEM,
   REDACT_TOOL_REQUEST,
   buildAiAdapter,
@@ -82,6 +82,14 @@ async function callRedact(
   meta: { tenantId: string; jobId: string },
 ): Promise<RedactModelResult> {
   const mode = resolveAiMode(env.AI_MODE)
+  // ADR-0021: modelo por papel, trocável por `AI_MODEL_<PAPEL>` sem deploy de código.
+  const models = roleModelsFromEnv(env as unknown as Record<string, unknown>)
+  const callMeta = {
+    tenantId: meta.tenantId,
+    conversationId: snapshot.conversationId,
+    messageId: snapshot.messageId,
+    jobId: meta.jobId,
+  }
   const adapter = buildAiAdapter({
     mode,
     gateway: {
@@ -105,6 +113,8 @@ async function callRedact(
         adapter,
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
+        models.classificador,
+        callMeta,
       )
       if (c.result) {
         intent = {
@@ -183,11 +193,12 @@ async function callRedact(
     explanationSources: [],
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model: models.redator,
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
-    promptCache: true,
+    cacheStablePrefix: true,
     ...REDACT_TOOL_REQUEST,
+    call: { role: 'redator', ...callMeta },
   })
   modelCalls += 1
   if (!gen.ok) {
