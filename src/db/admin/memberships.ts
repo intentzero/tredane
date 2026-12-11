@@ -359,6 +359,12 @@ export function revokeMembership(
     if (result.changes !== 1) {
       throw new ConflictError('membership_revoke_conflict', 'Revogação não aplicada')
     }
+    // DEC-264: sem acesso, as preferências da pessoa nesta clínica saem.
+    db.run(
+      `DELETE FROM member_preferences WHERE tenant_id = ? AND clerk_user_id = ?`,
+      input.tenantId,
+      input.clerkUserId,
+    )
     writeAudit(db, clock, {
       actorClerkUserId: input.actorClerkUserId,
       subjectClerkUserId: input.clerkUserId,

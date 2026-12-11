@@ -908,6 +908,11 @@ export async function d1LinkProfessionalLogin(
         )
         .bind(input.now, input.tenantId, previous.clerkUserId)
         .run()
+      // DEC-264: sem acesso, as preferências dela nesta clínica saem.
+      await db
+        .prepare(`DELETE FROM member_preferences WHERE tenant_id = ? AND clerk_user_id = ?`)
+        .bind(input.tenantId, previous.clerkUserId)
+        .run()
     } else if (old?.status === 'active' && old.role === 'attendant' && previous.alsoAttendant) {
       const otherLink = await db
         .prepare(
@@ -923,6 +928,10 @@ export async function d1LinkProfessionalLogin(
              WHERE tenant_id = ? AND clerk_user_id = ? AND status = 'active' AND role = 'attendant'`,
           )
           .bind(input.now, input.tenantId, previous.clerkUserId)
+          .run()
+        await db
+          .prepare(`DELETE FROM member_preferences WHERE tenant_id = ? AND clerk_user_id = ?`)
+          .bind(input.tenantId, previous.clerkUserId)
           .run()
       }
     }

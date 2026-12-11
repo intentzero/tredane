@@ -324,6 +324,25 @@ export function createPanelApi(getToken: TokenGetter) {
       if (!res.ok) throw await parseError(res)
     },
 
+    /** DEC-264: preferências da pessoa nesta clínica (hoje a vista da Agenda). */
+    async getMemberPreferences(tenantId: string, opts?: FetchOpts): Promise<Record<string, string>> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/me/preferences`, {}, opts)
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      const body = (await res.json()) as { preferences: Record<string, string> }
+      assertGeneration(opts)
+      return body.preferences
+    },
+
+    async setMemberPreference(tenantId: string, key: string, value: string): Promise<void> {
+      const res = await authFetch(`/api/tenants/${encodeURIComponent(tenantId)}/me/preferences`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, value }),
+      })
+      if (!res.ok) throw await parseError(res)
+    },
+
     async getClinicConfig(tenantId: string, opts?: FetchOpts): Promise<ClinicConfigSnapshot> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/config`,
@@ -2369,7 +2388,7 @@ export function createPanelApi(getToken: TokenGetter) {
         `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/block`,
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         },
         opts,
@@ -2405,7 +2424,7 @@ export function createPanelApi(getToken: TokenGetter) {
         `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/signal-waive`,
         {
           method: 'PATCH',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         },
         opts,

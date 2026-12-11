@@ -552,6 +552,11 @@ async function revokeMembershipViaD1(
       )
       .bind(input.tenantId, input.targetUserId)
       .run()
+    // DEC-264 — e as preferências dele nesta clínica.
+    await db
+      .prepare(`DELETE FROM member_preferences WHERE tenant_id = ? AND clerk_user_id = ?`)
+      .bind(input.tenantId, input.targetUserId)
+      .run()
     await centralAuditStatement(db, {
       id: newId('aud'),
       occurredAt: now,

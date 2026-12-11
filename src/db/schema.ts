@@ -322,6 +322,18 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
   ),
 ])
 
+/**
+ * Preferências da pessoa nesta clínica (DEC-264): chave fechada e valor curto.
+ * Escopo tenant + utilizador; apagada ao revogar o membro e na purga da clínica.
+ */
+export const memberPreferences = sqliteTable('member_preferences', {
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  clerkUserId: text('clerk_user_id').notNull(),
+  key: text('key').notNull(),
+  value: text('value').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [primaryKey({ columns: [table.tenantId, table.clerkUserId, table.key] })])
+
 /** Fila de entrega de e-mail (#25/#26). Sem token/handoff em claro. */
 export const EMAIL_DELIVERY_STATUSES = [
   'pending',

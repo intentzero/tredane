@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgendaAppointmentItem, PanelApi } from '../../api'
-import { LAYOUT_KEY, defaultLayout, itemsOfRow, layoutHint, lineRowsOf } from './lineRows'
+import { defaultLayout, layoutCacheKey, itemsOfRow, layoutHint, lineRowsOf } from './lineRows'
 
 const navigatePanel = vi.fn()
 vi.mock('../../routes', () => ({ navigatePanel: (...a: unknown[]) => navigatePanel(...a) }))
@@ -51,8 +51,15 @@ const day = (date: string, d: number) => ({
   blocks: [],
 })
 
+const saved: Array<[string, string]> = []
+let accountPrefs: Record<string, string> = {}
+
 function mockApi(pros = [{ id: 'p_gi', name: 'Gi' }]): PanelApi {
   return {
+    getMemberPreferences: vi.fn(async () => accountPrefs),
+    setMemberPreference: vi.fn(async (_t: string, key: string, value: string) => {
+      saved.push([key, value])
+    }),
     listAgendaNovelties: vi.fn(async () => ({ count: 0, items: [] })),
     markAgendaSeen: vi.fn(async () => ({ ok: true })),
     queryAgenda: vi.fn(async () => ({
@@ -82,6 +89,8 @@ function mockApi(pros = [{ id: 'p_gi', name: 'Gi' }]): PanelApi {
 
 beforeEach(() => {
   localStorage.clear()
+  saved.length = 0
+  accountPrefs = {}
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(FIXED_NOW)
   vi.stubGlobal('matchMedia', (q: string) => ({
@@ -144,7 +153,7 @@ describe('DEC-264 — seletor «Linhas · Grade» no painel', () => {
     expect(document.querySelector('.agenda-dteam')).toBeNull()
 
     fireEvent.click(within(sw).getByRole('radio', { name: 'Linhas' }))
-    expect(localStorage.getItem(LAYOUT_KEY.day)).toBe('lines')
+    expect(localStorage.getItem(layoutCacheKey('day', 't'))).toBe('lines')
     expect(await screen.findByText(/^Linhas: a linha da profissional e uma por sala/)).toBeTruthy()
     const gi = await screen.findByRole('list', { name: 'Horários de Gi' })
     // A linha da profissional tem o livre e o «+»; os blocos ficam nas salas.
@@ -162,7 +171,7 @@ describe('DEC-264 — seletor «Linhas · Grade» no painel', () => {
   })
 
   it('a escolha guardada vale ao voltar, à parte no Dia e na Semana', async () => {
-    localStorage.setItem(LAYOUT_KEY.week, 'lines')
+    localStorage.setItem(layoutCacheKey('week', 't'), 'lines')
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
     expect(await screen.findByRole('button', { name: 'Ver só a semana de Sala de Massagem' })).toBeTruthy()
     // A sala diz os horários; o livre fica na linha da profissional.
@@ -179,8 +188,39 @@ describe('DEC-264 — seletor «Linhas · Grade» no painel', () => {
     await screen.findByRole('list', { name: 'Horários de Ana' })
     const sw = screen.getByRole('radiogroup', { name: 'Ver em' })
     fireEvent.click(within(sw).getByRole('radio', { name: 'Grade' }))
-    expect(localStorage.getItem(LAYOUT_KEY.day)).toBe('grid')
+    expect(localStorage.getItem(layoutCacheKey('day', 't'))).toBe('grid')
     await waitFor(() => expect(document.querySelector('.agenda-grid')).toBeTruthy())
+    expect(document.querySelector('.agenda-dteam')).toBeNull()
+  })
+})
+
+describe('DEC-264 — a escolha fica na conta', () => {
+  it('abre na vista guardada na conta, mesmo num aparelho sem cópia', async () => {
+    accountPrefs = { 'agenda.layout.day': 'lines' }
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+    expect(await screen.findByRole('list', { name: 'Horários de Sala de Massagem' })).toBeTruthy()
+    expect(localStorage.getItem(layoutCacheKey('day', 't'))).toBe('lines')
+  })
+
+  it('a conta manda sobre a cópia do aparelho', async () => {
+    localStorage.setItem(layoutCacheKey('day', 't'), 'lines')
+    accountPrefs = { 'agenda.layout.day': 'grid' }
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+    await waitFor(() => expect(document.querySelector('.agenda-dteam')).toBeNull())
+    expect(localStorage.getItem(layoutCacheKey('day', 't'))).toBe('grid')
+  })
+
+  it('trocar grava na conta, à parte no Dia', async () => {
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+    const sw = await screen.findByRole('radiogroup', { name: 'Ver em' })
+    fireEvent.click(within(sw).getByRole('radio', { name: 'Linhas' }))
+    await waitFor(() => expect(saved).toEqual([['agenda.layout.day', 'lines']]))
+  })
+
+  it('a cópia do aparelho é por clínica', async () => {
+    localStorage.setItem(layoutCacheKey('day', 'outra'), 'lines')
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
+    await screen.findByText(/Elisa Prado/)
     expect(document.querySelector('.agenda-dteam')).toBeNull()
   })
 })

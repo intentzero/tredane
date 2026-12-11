@@ -14,6 +14,8 @@ export function deleteAllPushSubscriptionsForTenant(
 ): number {
   assertAdminSchemaReady(db)
   const result = db.run(`DELETE FROM push_subscriptions WHERE tenant_id = ?`, tenantId)
+  // DEC-264: as preferências dos membros saem no mesmo passo.
+  db.run(`DELETE FROM member_preferences WHERE tenant_id = ?`, tenantId)
   return result.changes ?? 0
 }
 
