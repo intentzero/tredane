@@ -4,12 +4,6 @@ export {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   AI_MAX_OUTPUT_TOKENS_SUMMARY,
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_MODEL_AUTODRAFT,
-  AI_MODEL_REGENERATE,
-  AI_MODEL_EXTRACT,
-  AI_MODEL_EXCEPTION,
   AI_AUTODRAFT_DEBOUNCE_MS,
   AI_DAILY_DRAFT_CAP,
   AI_PROVIDER_ANTHROPIC,
@@ -53,6 +47,26 @@ export {
   type AiGatewayConfig,
 } from './gateway/anthropic'
 export type * from './types'
+export {
+  AI_ROLES,
+  DEFAULT_ROLE_MODELS,
+  checkRoleModel,
+  modelForRole,
+  resolveRoleModels,
+  roleEnvVar,
+  roleModelsFromEnv,
+  type AiRole,
+  type RoleModelIssue,
+  type RoleModels,
+} from './roles'
+export {
+  AI_MODELS,
+  UnknownModelError,
+  callCostUsd,
+  findModel,
+  requireModel,
+  type ModelEntry,
+} from './models'
 
 import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'

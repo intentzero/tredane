@@ -10,8 +10,8 @@
  */
 import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
+  DEFAULT_ROLE_MODELS,
   type AiProviderAdapter,
 } from './index'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
@@ -205,10 +205,14 @@ export async function classifyIntentWithLlm(
   adapter: AiProviderAdapter,
   text: string,
   choices: readonly ClassifierServiceChoice[] = [],
+  /** Papel `classificador` (ADR-0021); omisso = o modelo por omissão do papel. */
+  model: string = DEFAULT_ROLE_MODELS.classificador,
 ): Promise<{
   result: LlmClassification | null
   inputTokens: number | null
   outputTokens: number | null
+  cacheReadTokens?: number | null
+  cacheWriteTokens?: number | null
   model: string | null
   /** Só para medição: porque não houve resultado (falha do gateway ou saída que não valida). */
   failure?: string
@@ -230,7 +234,7 @@ export async function classifyIntentWithLlm(
     explanationSources: [],
     maxOutputTokens: Math.min(128, AI_MAX_OUTPUT_TOKENS_REPLY),
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model,
     systemPromptOverride: CLASSIFIER_SYSTEM,
     userContentOverride: classifierUserContent(text, choices),
     tools: [CLASSIFY_TOOL],
@@ -252,6 +256,8 @@ export async function classifyIntentWithLlm(
     ...(result ? {} : { failure: 'parse' }),
     inputTokens: gen.inputTokens,
     outputTokens: gen.outputTokens,
+    cacheReadTokens: gen.cacheReadTokens ?? null,
+    cacheWriteTokens: gen.cacheWriteTokens ?? null,
     model: gen.model,
   }
 }

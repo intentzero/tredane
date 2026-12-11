@@ -53,6 +53,12 @@ CLERK_AUTHORIZED_PARTIES=http://localhost:5173
 #   AI_GATEWAY_ID=...
 #   AI_GATEWAY_TOKEN=...   # wrangler secret
 #   ANTHROPIC_API_KEY=...  # opcional BYOK
+# Modelo por papel (ADR-0021), opcional; omisso = src/ai/roles.ts. Só modelos do registo
+# (src/ai/models.ts) com status producao; outro valor é ignorado com aviso no log.
+#   AI_MODEL_CLASSIFICADOR=claude-haiku-5-5
+#   AI_MODEL_REDATOR=claude-haiku-5-5
+#   AI_MODEL_SUGESTAO_PAINEL=claude-sonnet-5-5
+#   AI_MODEL_RESUMO=claude-haiku-5-5
 # Nunca versionar tokens. Dados reais só após revisão jurídica (GATE-04/06).
 
 # #42 — PWA / Web Push (DEC-040). Default synthetic até VAPID em staging/prod:
