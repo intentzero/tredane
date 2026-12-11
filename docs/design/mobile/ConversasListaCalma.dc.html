@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conversas, lista calma</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43">
+<header style="height: 60px; box-sizing: border-box; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+<span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 8px; background: #211339; color: #D5FF55; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px">T</span>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em">Conversas</div>
+<div style="font-size: 12px; color: #544364">Clínica Bella Pele (demo)</div>
+</div>
+<button aria-label="Buscar cliente" style="width: 44px; height: 44px; border: 0; background: none; color: #211339; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+<button aria-label="Conta, Clínica e Avisos" style="width: 44px; height: 44px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center"><span style="width: 32px; height: 32px; border-radius: 999px; background: #EDE4FF; color: #4C259E; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">LA</span></button>
+</header>
+<div role="toolbar" aria-label="Filtros" style="height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 8px; overflow: hidden; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+<button aria-pressed="true" style="flex: none; height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid #211339; background: #211339; color: #FFFFFF; font-size: 13px; font-weight: 600">Todas</button>
+<button style="flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500">Novas · 2</button>
+<button style="flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500">Minhas · 3</button>
+<button style="flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500; white-space: nowrap">Precisa de alguém · 1</button>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section>
+<h2 style="margin: 0; height: 32px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{g.ink}}; background: {{g.bg}}"><span style="flex: 1">{{g.label}}</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">{{g.hint}}</span></h2>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<div style="height: 64px; box-sizing: border-box; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #F0E9FF; color: #544364; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.ini}}</span>
+<a href="#conversa" style="flex: 1; min-width: 0; color: #211339">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: {{r.nameW}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="font-size: 12px; color: {{r.timeInk}}; font-weight: {{r.timeW}}">{{r.time}}</span></div>
+<div style="font-size: 13px; color: #544364; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: {{r.stageInk}}; font-weight: 600">{{r.stage}}</span>{{r.msg}}</div>
+</a>
+<sc-if value="{{r.take}}" hint-placeholder-val="{{false}}"><button style="flex: none; height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #4C259E; background: #4C259E; color: #FFFFFF; font-size: 14px; font-weight: 600">Assumir</button></sc-if>
+<sc-if value="{{r.pad}}" hint-placeholder-val="{{true}}"><span style="width: 8px"></span></sc-if>
+</div>
+</sc-for>
+</section>
+</sc-for>
+<nav aria-label="Áreas" style="position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #DFD5EF">
+<sc-for list="{{tabs}}" as="tab" hint-placeholder-count="5">
+<a href="#area" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: {{tab.weight}}; color: {{tab.color}}">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{tab.d}}"></path></svg>
+{{tab.label}}
+<sc-if value="{{tab.badge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 4px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #F4CA7B; color: #352B18; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{tab.badge}}</span></sc-if>
+</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+function row(ini, name, stage, stageInk, msg, time, o) {
+o = o || {};
+return { ini: ini, name: name, stage: stage ? stage + ' · ' : '', stageInk: stageInk, msg: msg, time: time, take: !!o.take, pad: !o.take, nameW: o.unread ? 600 : 500, timeInk: o.late ? '#724500' : '#544364', timeW: o.late ? 600 : 400 };
+}
+var groups = [
+{ label: 'Sem responsável · 2', hint: 'a mais antiga há 42 min', ink: '#724500', bg: '#FFF7EA', rows: [
+row('JP', 'João Pedro Almeida', 'Nova', '#544364', 'Vocês fazem depilação a laser?', '42 min', { take: true, unread: true, late: true }),
+row('MC', 'Maria Conceição Souza', 'Nova', '#544364', 'Quanto custa a limpeza de pele?', '12 min', { take: true, unread: true }) ] },
+{ label: 'Esperam sua resposta · 3', hint: '', ink: '#544364', bg: '#FBF9FF', rows: [
+row('ST', 'Sérgio Teixeira', 'Em atendimento', '#544364', 'E qual o valor da sessão?', '13:47', { unread: true }),
+row('LF', 'Luíza Fernandes', 'Em atendimento', '#544364', 'Tem horário na quinta à tarde?', '13:20', { unread: true }),
+row('FA', 'Fernanda Araújo', 'Em atendimento', '#544364', 'Deixa eu ver e já te falo.', 'ontem') ] },
+{ label: 'Em dia · 3', hint: '', ink: '#544364', bg: '#FBF9FF', rows: [
+row('LB', 'Letícia Barbosa', 'Agendado', '#544364', 'Perfeito, obrigada!', 'ter'),
+row('GN', 'Gabriela Nóbrega', 'Agendado', '#544364', 'Você: Deixo reservado.', 'ter'),
+row('CP', 'Camila Prado', '', '#544364', 'IA: Fico por aqui quando decidir.', 'seg') ] }
+];
+var names = ['Início', 'Conversas', 'Acompanhar', 'Agenda', 'Clientes'];
+var icons = ['M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M7.9 20A9 9 0 1 0 4 16.1L2 22z', 'M6 5v11M12 5v6M18 5v14', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'];
+var active = 1;
+var tabs = names.map(function (n, i) {
+return { label: n, d: icons[i], color: i === active ? '#4C259E' : '#544364', weight: i === active ? 600 : 400, badge: i === 0 ? '5' : '' };
+});
+
+return { groups: groups, tabs: tabs };
+}
+}
+</script>
+</body>
+</html>

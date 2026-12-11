@@ -933,57 +933,93 @@
       "is_interactive": false,
       "radius": 32
     },
-    "ConversaAgendaContato.dc.html": {
+    "InicioFilaUnica.dc.html": {
       "x": 0,
-      "y": 26552,
+      "y": 26352,
       "w": 390,
       "h": 844,
-      "title": "M-113 Conversa: próximo horário e Agendar com texto (DEC-274, Proposto)",
+      "title": "M-109 Início: fila única com a ação na linha (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversasListaCalma.dc.html": {
+      "x": 470,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-110 Conversas: lista calma, urgência no grupo (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "BuscaCliente.dc.html": {
+      "x": 940,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-111 Busca única por cliente (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AcompanharEtapas.dc.html": {
+      "x": 1410,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-112 Acompanhar: cabeçalho comum e etapas fixas (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversaAgendaContato.dc.html": {
+      "x": 0,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-113 Conversa: próximo horário e Agendar com texto (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
     "AgendaContatoFolha.dc.html": {
       "x": 470,
-      "y": 26552,
+      "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-114 Agenda do contato: remarcar, cancelar, marcar, enviar link (DEC-274, Proposto)",
+      "title": "M-114 Agenda do contato: remarcar, cancelar, marcar, enviar link (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
     "EnviarAbrirAgenda.dc.html": {
       "x": 940,
-      "y": 26552,
+      "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-115 Enviar «Abrir agenda» pela equipe (DEC-274, Proposto)",
+      "title": "M-115 Enviar «Abrir agenda» pela equipe (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
     "CancelarHorarioEquipe.dc.html": {
       "x": 1410,
-      "y": 26552,
+      "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-116 Cancelar horário pela equipe (DEC-274, Proposto)",
+      "title": "M-116 Cancelar horário pela equipe (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
     "AssumirDevolverAviso.dc.html": {
       "x": 1880,
-      "y": 26552,
+      "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-117 Assumir e devolver com aviso ao contato (DEC-274, Proposto)",
+      "title": "M-117 Assumir e devolver com aviso ao contato (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
     "AvisoTransferenciaContato.dc.html": {
       "x": 2350,
-      "y": 26552,
+      "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-118 Avisos de transferência no WhatsApp do contato (DEC-274, Proposto)",
+      "title": "M-118 Avisos de transferência no WhatsApp do contato (DEC-274, Confirmado)",
       "is_interactive": false,
       "radius": 32
     }
@@ -1094,6 +1130,10 @@
     "PipelineConcluido.dc.html",
     "AssistenteAvaliacoes.dc.html",
     "AssistenteAvaliacoesPoucas.dc.html",
+    "InicioFilaUnica.dc.html",
+    "ConversasListaCalma.dc.html",
+    "BuscaCliente.dc.html",
+    "AcompanharEtapas.dc.html",
     "ConversaAgendaContato.dc.html",
     "AgendaContatoFolha.dc.html",
     "EnviarAbrirAgenda.dc.html",
@@ -1216,8 +1256,8 @@
     },
     "row17": {
       "x": 0,
-      "y": 26290,
-      "text": "Conversa assumida: agenda do contato e avisos de transferência (DEC-274, Proposto)",
+      "y": 27396,
+      "text": "Conversa assumida: agenda do contato e avisos de transferência (DEC-274, Confirmado)",
       "kind": "title1",
       "maxW": 2740
     }

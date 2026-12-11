@@ -32,6 +32,7 @@ import { createChannelLogger } from '../ops/log'
 import {
   serializeContact,
   serializeDirectoryContact,
+  serializePersonSearchItem,
   serializeConversation,
   serializeConversationDetail,
   serializeCounts,
@@ -282,6 +283,25 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
         contacts: result.contacts.map(serializeDirectoryContact),
         nextBefore: result.nextBefore,
       })
+    } catch (err) {
+      return inboxErrorResponse(c, err)
+    }
+  })
+
+  // Busca única do painel (DEC-271(c)): mesma permissão do directório Clientes.
+  app.get('/api/tenants/:tenantId/inbox/search', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      const principal = c.get('principal')
+      requireClinicPermission(ctx, 'clinic.inbox.read')
+      const tenantId = c.req.param('tenantId')
+      const q = c.req.query('q') ?? ''
+      if (q.length > 100) {
+        throw new ValidationError('invalid_query', 'Busca longa demais')
+      }
+      const gw = await resolveGateway(c.env, tenantId, opts)
+      const result = await gw.searchPeople(workerCaller(tenantId, principal.clerkUserId), { q })
+      return c.json({ people: result.people.map(serializePersonSearchItem) })
     } catch (err) {
       return inboxErrorResponse(c, err)
     }
