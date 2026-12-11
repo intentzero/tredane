@@ -477,7 +477,7 @@ describe('handleFaqCatalog (TRE-113)', () => {
       mode: 'clarification',
       force: true,
     })
-    expect(r).toEqual({ handled: true, replyText: FAQ_MISSING_DETAIL_BODY })
+    expect(r).toEqual({ handled: true, replyText: FAQ_MISSING_DETAIL_BODY, replyKind: 'missing' })
   })
 
   it('oferta sem serviço → handled false (caminho inexistente)', () => {

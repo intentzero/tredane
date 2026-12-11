@@ -26,6 +26,8 @@ export type IntentLabel =
   | 'faq_catalog'
   | 'faq_clinic'
   | 'humano'
+  | 'despedida'
+  | 'conversa'
   | 'nenhum'
 
 /** Rótulos de agenda (link); o resto fechado ou aberto não conta no recall «há intenção de agenda». */
@@ -276,4 +278,19 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('parafrase', 'faq_clinic', 'Vocês têm estacionamento por perto ou é melhor ir de uber?'),
   S('indireto', 'nenhum', 'Vou a um casamento daqui a duas semanas e quero chegar com a pele ótima, o que faz mais sentido fazer até lá?'),
   S('indireto', 'nenhum', 'Tenho a pele muito sensível e meio avermelhada, queria entender o que vocês costumam recomendar pra cuidar disso antes de decidir qualquer tratamento'),
+  // — ADR-0020 §3.6: classes que só o léxico tinha (despedida, conversa fiada) com paráfrases que
+  // ele não cobre. Agradecimento sozinho continua aberto: é ambíguo durante o atendimento (DEC-254).
+  S('direto', 'despedida', 'era só isso, tchau'),
+  S('parafrase', 'despedida', 'acho que vou deixar pra outra hora, obrigada'),
+  S('parafrase', 'despedida', 'por enquanto não vou querer nada, até mais'),
+  S('gíria', 'despedida', 'blz, fica pra próxima então, flw'),
+  S('indireto', 'despedida', 'vou ver com meu marido primeiro e qualquer coisa eu volto a falar'),
+  S('escrita', 'despedida', 'n quero mais nao, brigada'),
+  S('direto', 'conversa', 'qual seu time do coração?'),
+  S('parafrase', 'conversa', 'tá calor demais hoje né, você aguenta?'),
+  S('gíria', 'conversa', 'conta uma piada aí pra animar'),
+  S('indireto', 'conversa', 'você viu o jogo ontem? que final'),
+  S('escrita', 'conversa', 'sabe alguma receita de bolo de cenoura'),
+  S('ruido', 'nenhum', 'obrigada!'),
+  S('ruido', 'nenhum', 'valeu, ajudou muito'),
 ]

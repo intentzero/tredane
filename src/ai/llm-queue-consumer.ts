@@ -8,6 +8,7 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
+  REDACT_TOOL_REQUEST,
   buildAiAdapter,
   buildExceptionUserContent,
   resolveAiMode,
@@ -186,6 +187,7 @@ async function callRedact(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
+    ...REDACT_TOOL_REQUEST,
   })
   modelCalls += 1
   if (!gen.ok) {

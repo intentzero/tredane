@@ -25,6 +25,10 @@ export type IntentLlmOutcome =
   | 'team'
   /** Fechado → frase de transparência sobre IA (DEC-115). */
   | 'transparency'
+  /** Fechado → despedida e fim de atendimento (DEC-254). */
+  | 'farewell'
+  /** Fechado → conversa fiada redirecionada (P24). */
+  | 'redirect'
   /** Fechado sem copy → handoff / teto / pausa. */
   | 'handoff'
   /** Classificador abriu ou falhou → redator. */

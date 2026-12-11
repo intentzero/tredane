@@ -64,10 +64,14 @@ class TimeoutAdapter extends SimulatedAiAdapter {
 
 /** Redator de exceção que devolve sempre o mesmo texto. */
 class FixedExceptionAdapter extends SimulatedAiAdapter {
-  /** `tipo` omitido = o modelo não o declarou (o guard assume `resposta`). */
+  /**
+   * Saída da ferramenta `redigir_resposta` (ADR-0020 §3.4). `tipo` omitido = `resposta`.
+   * `fatos` = chaves que o modelo diz ter usado; sem nenhuma, o código trata como falta de detalhe.
+   */
   constructor(
     private readonly mensagem: string,
     private readonly tipo?: 'resposta' | 'nao_sei' | 'localizacao',
+    private readonly fatos: readonly string[] = [],
   ) {
     super()
   }
@@ -79,7 +83,8 @@ class FixedExceptionAdapter extends SimulatedAiAdapter {
       text: JSON.stringify({
         mensagem: this.mensagem,
         notas: '',
-        ...(this.tipo ? { tipo: this.tipo } : {}),
+        tipo: this.tipo ?? 'resposta',
+        fatos_usados: this.fatos,
       }),
     }
   }
@@ -1535,11 +1540,12 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-37',
-    title: 'Redator responde com `tipo: resposta` — mensagem sai e não abre alerta (DEC-239)',
+    title: 'Redator responde com `tipo: resposta` e um fato usado — mensagem sai e não abre alerta (DEC-239)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'Temos pacotes para ocasiões especiais durante o ano todo.',
       'resposta',
+      ['nome'],
     ),
     turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
     expect: {
@@ -1548,6 +1554,21 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       notPaused: true,
       turns: [{ turn: 0, matches: [/pacotes para ocasiões especiais/i] }],
       assert: (s) => (openTeamAlert(s) ? ['CC-37: `resposta` não devia abrir alter_awaiting_team'] : []),
+    },
+  },
+  {
+    id: 'CC-37b',
+    title: 'Redator diz `resposta` sem usar nenhum fato — a mensagem sai e o código abre o alerta (ADR-0020 §3.4)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Não tenho essa informação por aqui.', 'resposta'),
+    turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/não tenho essa informação/i] }],
+      assert: (s) =>
+        openTeamAlert(s) ? [] : ['CC-37b: `resposta` sem fato usado devia abrir alter_awaiting_team'],
     },
   },
   {

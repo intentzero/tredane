@@ -407,6 +407,8 @@ export type HandleFaqCatalogResult =
   | {
       handled: true
       replyText: string
+      /** ADR-0020: o que a resposta é, dito por quem a montou (o handler não relê o corpo). */
+      replyKind?: 'missing' | 'which_service'
       /** Ambiguidade entre serviços — limpar sujeito activo. */
       clearSubject?: true
       /** Serviço/variante da resposta (gravar ActiveCatalogSubject). */
@@ -456,7 +458,7 @@ export function handleFaqCatalog(input: {
         },
       }
     }
-    return { handled: true, replyText: FAQ_WHICH_SERVICE_BODY, clearSubject: true }
+    return { handled: true, replyText: FAQ_WHICH_SERVICE_BODY, replyKind: 'which_service', clearSubject: true }
   }
   const svc =
     distinctNamed[0] ??
@@ -465,9 +467,9 @@ export function handleFaqCatalog(input: {
     (input.allowSoleServiceFallback ? input.soleService : null) ??
     null
   if (!svc) {
-    if (force) return { handled: true, replyText: FAQ_MISSING_DETAIL_BODY }
+    if (force) return { handled: true, replyText: FAQ_MISSING_DETAIL_BODY, replyKind: 'missing' }
     if (input.mode === 'offer') return { handled: false }
-    return { handled: true, replyText: FAQ_MISSING_DETAIL_BODY }
+    return { handled: true, replyText: FAQ_MISSING_DETAIL_BODY, replyKind: 'missing' }
   }
   const active = svc.zones.filter((zone) => zone.active)
   const mixed = needsAudienceLine(active)
@@ -492,6 +494,7 @@ export function handleFaqCatalog(input: {
   return {
     handled: true,
     replyText: faq.replyText,
+    ...(faq.kind === 'missing' ? { replyKind: 'missing' as const } : {}),
     subject: {
       serviceId: svc.id,
       variantIds,

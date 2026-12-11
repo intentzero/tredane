@@ -191,6 +191,7 @@ export async function applyLlmResultOp(
   } else {
     const decision = decideRedactorOutput(result.text, {
       context: snapshot.context as AiContextPayload,
+      computedFacts: snapshot.computedFacts,
     })
     if (!decision.ok) {
       rejection = decision.rejection

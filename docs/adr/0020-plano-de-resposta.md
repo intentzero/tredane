@@ -16,7 +16,7 @@ A DEC-239 diz que o modelo só conversa e que toda decisão é do código. A seg
 3. **O redator certifica a própria resposta.** O `tipo` (`resposta` | `nao_sei` | `localizacao`) é declarado pelo modelo. O código confere preços, horas, afirmação de reserva, palavras de saúde, links e identificadores (`outbound-validate.ts`, `reply-facts.ts`). Um fato inventado sem número («temos estacionamento») passa. Um «não sei» escrito sem a palavra «equipe» sai como `resposta`, sem alerta: o ADR-0019 §5.2 registou um («não tenho essa informação»).
 4. **A saída do redator é JSON em prosa com recuperação tolerante.** `guardReplyOutput` e `parseReplyOutput` (`src/ai/reply-output.ts`) recuperam JSON truncado, aceitam prosa solta e dão `resposta` ao `tipo` em falta. O classificador já usa ferramenta forçada com enumeração (`intent-classifier.ts`).
 5. **O código relê a própria prosa para decidir efeitos.** `handleCatalogInfo` (`turn-handlers.ts`) decide botões por expressões regulares sobre o texto que `catalogReply` devolveu (`R$`, «No total, ficam», a frase do mapa, «De qual serviço?»). `autodraft.ts` reconhece a lista de serviços pelo corpo da última mensagem enviada. A [referência](../architecture/referencia.md) já proíbe esse padrão para a pergunta pendente.
-6. **As classes do léxico são mais do que as etiquetas do classificador.** Despedida, agradecimento e conversa fiada têm ramos próprios em `autodraft.ts` e nenhuma etiqueta. Uma paráfrase que o léxico não apanha vira `outro`, vai ao redator, recebe «Abrir agenda» e o atendimento não é encerrado (DEC-254). A regra «um handler por classe» (DEC-239 (iii)) não vale para estas classes.
+6. **As classes do léxico são mais do que as etiquetas do classificador.** Despedida e conversa fiada têm ramos próprios em `autodraft.ts` e nenhuma etiqueta. (Correção de 10/12/2026: o agradecimento sozinho não é classe do léxico durante o atendimento; a DEC-254 trata-o como ambíguo de propósito.) Uma paráfrase que o léxico não apanha vira `outro`, vai ao redator, recebe «Abrir agenda» e o atendimento não é encerrado (DEC-254). A regra «um handler por classe» (DEC-239 (iii)) não vale para estas classes.
 7. **As frases fixas repetem-se.** A redação de um ato é escolhida por hash da conversa e do ato (`dialogueActIndex`, `dialogue-acts.ts`): dentro da mesma conversa, o mesmo ato sai sempre igual, e nenhuma frase responde ao que a cliente acabou de dizer.
 8. **O texto do modelo não segue as regras de voz das frases.** O redator corre com a regra de uma pergunta por mensagem desligada e com o limite subido para 1000 caracteres (`decideRedactorOutput`); o padrão do validador para texto do modelo é 300 (J-07).
 
@@ -113,6 +113,27 @@ Cada passo é um PR com scorecard. Os passos 1 a 3 não mudam nenhuma mensagem e
 4. **Redação em sombra:** o modelo redige, o validador confere, **sai a frase fixa**. Regista-se taxa de recusa por passo do validador, latência e custo, sem corpo de mensagem.
 5. **Ligar em staging** para atos de baixo risco (preço, duração, expediente, encaminhar para a agenda), com L2 ao vivo e juiz.
 6. **Alargar** ato a ato, pela medida.
+
+### 5.1 Estado dos passos 1 a 3 (10/12/2026)
+
+Implementados a pedido do Paulo («Start steps 1 to 3 of the ADR plan»), num ramo por cima do #1165. O resto do ADR continua **Proposto**. Nenhuma frase fixa mudou; o que mudou de comportamento está assinalado.
+
+**Passo 1, resposta tipada do catálogo.** `catalogReplyPlan` (`catalog-reply.ts`) devolve o texto e o que ele é (`reply-plan.ts`: facto do serviço, total, mapa, «De qual serviço?», falta de facto, vários preços), dito por quem monta a frase. `handleCatalogInfo` decide botões e alerta pelo plano e já não relê o corpo.
+- Prova: durante a mudança, a decisão tipada foi comparada com a leitura antiga do corpo em toda a suíte, sem diferença; fica a matriz permanente pedido × sujeito × redação em `catalog-info-table.test.ts` e a guarda de estrutura em `reply-plan.test.ts`.
+- **Muda:** texto escrito pela owner (FAQ, política) que diga «a equipe confirma» deixa de abrir alerta por coincidência; horário não cadastrado abre sempre o alerta, qualquer que seja a redação do ato.
+- **Fica por fazer:** `autodraft.ts` ainda reconhece a lista de serviços pelo corpo da última mensagem enviada. Tipar isso pede gravar estado, que a DEC-202 não prevê para a lista.
+- **Achado:** uma redação de `informar_preco_faixa` escreve «os valores vão de R$ 30,00 a R$ 30,00» quando todas as opções custam o mesmo. Não corrigido aqui.
+
+**Passo 2, envelope fechado no redator.** O redator responde pela ferramenta forçada `redigir_resposta` (`exception-prompt.ts`), com os fatos por chave e `fatos_usados`. A leitura da saída é estrita (`guardRedactorOutput`): o objeto exato, sem recuperar JSON de dentro de prosa. `fatos_usados` só aceita chaves enviadas no pedido.
+- **Muda:** uma `resposta` que não usa nenhum fato é tratada como `nao_sei`: **a mensagem sai igual e abre-se o alerta à equipe**, sem pausar. É mais brando do que o 3.4 propõe (trocar pela frase da DEC-241). Pode aumentar os alertas; por medir no laboratório.
+- **Fica por fazer:** o `tipo` continua no esquema. Em produção não há classificador, e `tipo: localizacao` é o único caminho das paráfrases de «onde fica?»; sai com o D5 do ADR-0019. O redator continua sem catálogo nem respostas publicadas (decisão 7(4)).
+- `fatos_usados` é declarado pelo modelo. O código confere que as chaves existem, não que o texto dependa delas.
+- Prova: matriz fatos enviados × fatos declarados × tipo, e as formas recusadas pela leitura estrita, em `redactor-reply.test.ts`; caso L1 CC-37b.
+
+**Passo 3, etiquetas em falta.** O classificador ganha `despedida` e `conversa`. `handleFarewell` e `handleSmallTalk` (`turn-handlers.ts`) servem o léxico e a etiqueta.
+- **Em aberto (Paulo):** a etiqueta `despedida` encerra o atendimento e fecha a oportunidade sem marcação futura, como o léxico, só com a palavra do classificador. A pausa pede duas confirmações (ADR-0019 §3.2); o encerramento hoje não. Só vale em staging (classificador desligado em produção).
+- Agradecimento sozinho fica sem etiqueta (DEC-254).
+- Prova: paráfrases no corpus de intenção e testes dos dois handlers pela etiqueta. O prompt do classificador mudou e **não foi medido com o modelo real**.
 
 ## 6. O que este ADR não afirma
 

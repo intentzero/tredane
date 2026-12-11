@@ -14,6 +14,7 @@ import {
   AI_PROVIDER_SYNTHETIC,
 } from '../budgets'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
+import { EXCEPTION_FACT_KEYS, REDACT_TOOL_NAME } from '../exception-prompt'
 import {
   variantAudiencesConflict,
   type AiGenerateInput,
@@ -111,6 +112,26 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
       }
     }
 
+    // Redator por ferramenta (ADR-0020 §3.4): a mesma resposta simulada, no esquema da ferramenta.
+    // O simulado declara como usados os fatos que recebeu; o caminho «sem fatos» tem testes próprios.
+    if (input.tools?.[0]?.name === REDACT_TOOL_NAME) {
+      const text = JSON.stringify({
+        mensagem: this.#buildReply(input),
+        notas: '',
+        tipo: 'resposta',
+        fatos_usados: EXCEPTION_FACT_KEYS.filter((key) => userContent.includes(`\n[${key}] `)),
+      })
+      return {
+        ok: true,
+        text,
+        provider: this.providerId,
+        model,
+        latencyMs: latency,
+        inputTokens: Math.ceil((systemPrompt.length + userContent.length) / 4),
+        outputTokens: Math.ceil(text.length / 4),
+        toolName: REDACT_TOOL_NAME,
+      }
+    }
     if (input.profile === 'extract' || (input.tools && input.tools.length > 0)) {
       const text = this.#buildExtract(input, userContent)
       return {

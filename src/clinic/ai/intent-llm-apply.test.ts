@@ -27,7 +27,8 @@ import { getLlmJobByIdempotency, llmJobIdempotencyKey } from './llm-jobs'
 import type { LlmQueueEnvelope } from './llm-queue-types'
 import type { AiAssistDeps } from './types'
 import type { IntentModelResult } from './llm-snapshot'
-import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT } from './human-handoff'
+import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT, OFF_TOPIC_SMALL_TALK_TEXT } from './human-handoff'
+import { isIdleSuppressed } from '../followup/idle-state'
 import { replaceServiceZonesOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
@@ -47,7 +48,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   })
 
   it('gate do redator (DEC-239): decide a etiqueta fechada; a confiança declarada não decide', () => {
-    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic'] as const) {
+    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic', 'humano', 'despedida', 'conversa'] as const) {
       expect(closedIntentLabel({ label })).toBe(label)
       expect(isClosedIntent({ label })).toBe(true)
     }
@@ -197,6 +198,60 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       } finally {
         s.close()
       }
+    }
+  })
+
+  // ADR-0020 §3.6: as classes que só o léxico tinha usam o mesmo handler pela etiqueta.
+  it('etiqueta `conversa` redireciona com a frase fixa, sem botão, sem alerta e sem pausa', async () => {
+    const s = await setup({ classify: true })
+    try {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('conversa', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-off-topic:%'`,
+        s.tenantId,
+      )
+      expect(sent.map((row) => row.body)).toEqual([OFF_TOPIC_SMALL_TALK_TEXT])
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl/)
+      const alerts = s.db.all<{ id: string }>(
+        `SELECT id FROM pending_communications WHERE tenant_id = ? AND conversation_id = ?`,
+        s.tenantId,
+        s.convId,
+      )
+      expect(alerts).toHaveLength(0)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('etiqueta `despedida` despede-se sem CTA e encerra o atendimento, como o léxico', async () => {
+    const s = await setup({ classify: true })
+    try {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('despedida', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-post-booking-farewell:%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.body.trim().length).toBeGreaterThan(3)
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl|Abrir agenda/)
+      // DEC-254: fim de atendimento marca a supressão do fecho por inatividade.
+      expect(isIdleSuppressed(s.db, s.tenantId, s.convId)).toBe(true)
+    } finally {
+      s.close()
     }
   })
 

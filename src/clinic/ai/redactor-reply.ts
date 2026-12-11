@@ -8,12 +8,16 @@
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
  *
+ * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. `resposta`
+ * sem nenhum fato usado é tratada como `nao_sei`: o modelo não certifica a própria resposta.
+ *
  * A leitura de prosa que resta é só recusa: uma mensagem que promete a equipe sem `nao_sei`, ou
  * que traz um link, é rejeitada e sai a frase DEC-107 com o alerta.
  */
 import {
   applyDraftContinuity,
-  guardReplyOutput,
+  exceptionFactKeys,
+  guardRedactorOutput,
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   type AiAgendaFacts,
   type AiContextPayload,
@@ -34,7 +38,16 @@ import { agendaHomeCta } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 
 export type RedactorDecision =
-  | { ok: true; text: string; notes: string; kind: ReplyKind }
+  | {
+      ok: true
+      text: string
+      notes: string
+      /** O efeito que o código executa: `resposta` sem nenhum fato usado vale `nao_sei`. */
+      kind: ReplyKind
+      /** O que o modelo declarou, só para registo. */
+      declaredKind: ReplyKind
+      factsUsed: string[]
+    }
   | { ok: false; rejection: string }
 
 /** Motivo de recusa: promessa de equipe numa mensagem que não se declarou `nao_sei`. */
@@ -46,9 +59,9 @@ export const TEAM_PROMISE_WITHOUT_KIND = 'team_promise_without_kind'
  */
 export function decideRedactorOutput(
   raw: string,
-  opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null },
+  opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null; computedFacts?: string },
 ): RedactorDecision {
-  const guarded = guardReplyOutput(raw)
+  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
   if (!guarded.ok) return { ok: false, rejection: guarded.reason }
   const out = validateClientOutbound(guarded.message, {
     source: 'llm',
@@ -65,7 +78,12 @@ export function decideRedactorOutput(
     ok: true,
     text: applyDraftContinuity(guarded.message, opts.context.messages ?? []),
     notes: guarded.notes,
-    kind: guarded.kind,
+    // ADR-0020 §3.4: quem diz se a mensagem respondeu é o código, pelos fatos de que ela depende.
+    // Uma «resposta» que não usa nenhum fato da clínica não informou nada do cadastro: abre o
+    // alerta à equipe como o `nao_sei` (a mensagem sai igual, a IA não pausa).
+    kind: guarded.kind === 'resposta' && guarded.factsUsed.length === 0 ? 'nao_sei' : guarded.kind,
+    declaredKind: guarded.kind,
+    factsUsed: guarded.factsUsed,
   }
 }
 

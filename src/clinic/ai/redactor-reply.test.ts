@@ -3,7 +3,7 @@
  * prosa que resta só recusa.
  */
 import { describe, expect, it } from 'vitest'
-import type { AiContextPayload } from '../../ai'
+import { exceptionFactKeys, type AiContextPayload } from '../../ai'
 import { URL_IN_TEXT_RE, validateClientOutbound } from './outbound-validate'
 import { TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput } from './redactor-reply'
 
@@ -16,40 +16,126 @@ const context: AiContextPayload = {
   clinicOutboundCount: 0,
 }
 
-const raw = (mensagem: string, tipo?: string) =>
-  JSON.stringify({ mensagem, notas: '', ...(tipo ? { tipo } : {}) })
+const withFacts: AiContextPayload = {
+  ...context,
+  clinic: {
+    name: 'Clínica Fictícia',
+    timezone: 'America/Sao_Paulo',
+    nowLabel: 'quinta-feira, 10/12/2026 10:00',
+    today: '2026-12-10',
+    openingHours: ['segunda a sexta: 09:00–18:00'],
+    reschedulePolicy: 'Remarque até 24 horas antes.',
+    cancellationPolicy: null,
+  },
+}
+
+const raw = (mensagem: string, tipo: string = 'resposta', fatos_usados: unknown = ['nome']) =>
+  JSON.stringify({ mensagem, notas: '', tipo, fatos_usados })
 
 describe('decideRedactorOutput', () => {
-  it('resposta simples passa com o tipo declarado', () => {
-    const d = decideRedactorOutput(raw('Temos pacotes o ano todo.', 'resposta'), { context })
-    expect(d).toEqual({ ok: true, text: 'Temos pacotes o ano todo.', notes: '', kind: 'resposta' })
-  })
-
-  it('sem `tipo` vale resposta', () => {
-    const d = decideRedactorOutput(raw('Temos pacotes o ano todo.'), { context })
-    expect(d.ok && d.kind).toBe('resposta')
+  it('resposta com um fato usado passa como resposta', () => {
+    const d = decideRedactorOutput(raw('Temos pacotes o ano todo.'), { context: withFacts })
+    expect(d).toEqual({
+      ok: true,
+      text: 'Temos pacotes o ano todo.',
+      notes: '',
+      kind: 'resposta',
+      declaredKind: 'resposta',
+      factsUsed: ['nome'],
+    })
   })
 
   it('promessa de equipe só passa com `nao_sei`', () => {
     const promise = 'Não tenho essa informação, a equipe confirma.'
-    const ok = decideRedactorOutput(raw(promise, 'nao_sei'), { context })
+    const ok = decideRedactorOutput(raw(promise, 'nao_sei', []), { context: withFacts })
     expect(ok.ok && ok.kind).toBe('nao_sei')
-    for (const tipo of [undefined, 'resposta', 'localizacao']) {
-      const d = decideRedactorOutput(raw(promise, tipo), { context })
+    for (const tipo of ['resposta', 'localizacao']) {
+      const d = decideRedactorOutput(raw(promise, tipo), { context: withFacts })
       expect(d).toEqual({ ok: false, rejection: TEAM_PROMISE_WITHOUT_KIND })
     }
   })
 
   it('`tipo` fora da lista é rejeitado antes de qualquer efeito', () => {
-    const d = decideRedactorOutput(raw('Oi!', 'handoff'), { context })
+    const d = decideRedactorOutput(raw('Oi!', 'handoff'), { context: withFacts })
     expect(d).toEqual({ ok: false, rejection: 'invalid_types' })
   })
 
   it('link no texto do modelo é rejeitado, qualquer que seja o tipo', () => {
     for (const tipo of ['resposta', 'nao_sei', 'localizacao']) {
-      const d = decideRedactorOutput(raw('Veja em https://maps.app.goo.gl/x', tipo), { context })
+      const d = decideRedactorOutput(raw('Veja em https://maps.app.goo.gl/x', tipo), { context: withFacts })
       expect(d).toEqual({ ok: false, rejection: 'contains_url' })
     }
+  })
+})
+
+/**
+ * ADR-0020 passo 2. Classe: o modelo certifica a própria resposta (declara `resposta` e o código
+ * acredita) e a saída é recuperada de dentro de prosa. Camada: a fronteira da saída do redator.
+ * Prova: matriz fatos enviados × fatos declarados × tipo declarado → efeito; e a leitura estrita
+ * recusa toda forma que não seja o objeto exato da ferramenta.
+ */
+describe('o código decide se a mensagem respondeu (ADR-0020 §3.4)', () => {
+  const SENT = ['nome', 'localizacao', 'agora', 'expediente', 'remarcacao'] as const
+  const text = 'Abrimos de segunda a sexta, das 09:00 às 18:00.'
+
+  it('as chaves enviadas são as dos fatos presentes no contexto', () => {
+    expect(exceptionFactKeys(withFacts)).toEqual([...SENT])
+    expect(exceptionFactKeys(withFacts, 'R$ 150,00')).toEqual([...SENT, 'calculado'])
+    expect(exceptionFactKeys(context)).toEqual([])
+  })
+
+  for (const tipo of ['resposta', 'nao_sei', 'localizacao'] as const) {
+    it(`${tipo} sem nenhum fato usado`, () => {
+      const d = decideRedactorOutput(raw(text, tipo, []), { context: withFacts })
+      // `resposta` sem fato vale `nao_sei`; os outros dois ficam como estão.
+      expect(d.ok && d.kind).toBe(tipo === 'resposta' ? 'nao_sei' : tipo)
+      expect(d.ok && d.declaredKind).toBe(tipo)
+    })
+    for (const key of SENT) {
+      it(`${tipo} com o fato «${key}»`, () => {
+        const d = decideRedactorOutput(raw(text, tipo, [key]), { context: withFacts })
+        expect(d.ok && d.kind).toBe(tipo)
+        expect(d.ok && d.factsUsed).toEqual([key])
+      })
+    }
+  }
+
+  it.each([
+    ['chave que não foi enviada neste pedido', ['cancelamento']],
+    ['chave que só existe com fatos calculados', ['calculado']],
+    ['chave inventada', ['preco_promocional']],
+    ['uma certa e uma inventada', ['nome', 'catalogo']],
+    ['não é lista', 'nome'],
+    ['lista com não-texto', [1]],
+  ])('fatos_usados recusado: %s', (_name, used) => {
+    const d = decideRedactorOutput(raw(text, 'resposta', used), { context: withFacts })
+    expect(d).toEqual({ ok: false, rejection: 'invalid_types' })
+  })
+
+  it('sem contexto de clínica nenhuma chave vale, e a resposta sem fato abre o alerta', () => {
+    expect(decideRedactorOutput(raw('Oi!', 'resposta', ['nome']), { context })).toEqual({
+      ok: false,
+      rejection: 'invalid_types',
+    })
+    const d = decideRedactorOutput(raw('Oi!', 'resposta', []), { context })
+    expect(d.ok && d.kind).toBe('nao_sei')
+  })
+
+  const obj = { mensagem: text, notas: '', tipo: 'resposta', fatos_usados: ['nome'] }
+  it.each([
+    ['prosa solta', text],
+    ['JSON dentro de prosa', `Claro! ${JSON.stringify(obj)}`],
+    ['JSON entre cercas de código', '```json\n' + JSON.stringify(obj) + '\n```'],
+    ['JSON truncado', JSON.stringify(obj).slice(0, -8)],
+    ['formato antigo sem fatos_usados', JSON.stringify({ mensagem: text, notas: '', tipo: 'resposta' })],
+    ['formato antigo sem tipo', JSON.stringify({ mensagem: text, notas: '' })],
+    ['sinónimo de campo', JSON.stringify({ message: text, notas: '', tipo: 'resposta', fatos_usados: [] })],
+    ['campo a mais', JSON.stringify({ ...obj, acao: 'pausar' })],
+    ['lista no topo', JSON.stringify([obj])],
+    ['mensagem vazia', JSON.stringify({ ...obj, mensagem: '   ' })],
+    ['notas como lista', JSON.stringify({ ...obj, notas: ['x'] })],
+  ])('leitura estrita recusa: %s', (_name, output) => {
+    expect(decideRedactorOutput(output, { context: withFacts }).ok).toBe(false)
   })
 })
 

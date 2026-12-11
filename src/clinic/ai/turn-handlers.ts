@@ -43,21 +43,29 @@ import { isCatalogInfoAsk } from './booking-intent-text'
 import { catalogListReply } from './catalog-list'
 import { catalogMissHint } from './booking-object'
 import { recordUnmatchedTerm } from '../config/unmatched-terms'
-import { CATALOG_FACT_EXITS, catalogReply } from './catalog-reply'
+import { CATALOG_FACT_EXITS, catalogReply, catalogReplyPlan } from './catalog-reply'
+import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { ownAppointmentRoute } from './classify-turn'
-import { FAQ_MISSING_DETAIL_BODY, isFaqWhichServiceBody } from './faq-clarification'
+import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import {
   AI_TRANSPARENCY_TEXT,
+  OFF_TOPIC_SMALL_TALK_TEXT,
   humanTeamOfferButtons,
   notifyHumanHandoff,
   replyHumanTeamOffer,
 } from './human-handoff'
-import { isLocationMapOfferReply, locationMapOfferInteractive } from './location-map-offer'
+import { locationMapOfferInteractive } from './location-map-offer'
 import { buildOpeningHoursReply } from './opening-hours-reply'
-import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
+import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
-import { loadUpcomingAppointments, pickRescheduleAppointment } from './upcoming'
+import { conversationHasUpcomingVisit, loadUpcomingAppointments, pickRescheduleAppointment } from './upcoming'
+import { closeAttendance } from '../inbox/close-attendance'
+import { pickTerminarFarewell } from '../followup/terminar-farewell'
+import { suppressFollowupsAfterClientEnd } from '../followup/suppress-after-end'
+import { closeOpenOpportunityIfNoFuture } from '../followup/terminar-close-opportunity'
+import { clearBookingFrame } from './schedule-session'
+import { retireActiveProposal } from '../proposals/proposals'
 
 export type TurnHandlerCtx = {
   db: ClinicDb
@@ -88,6 +96,8 @@ export type TurnHandlerOutcome =
   | 'catalog_missing'
   | 'team'
   | 'transparency'
+  | 'farewell'
+  | 'redirect'
   | 'handoff'
   | 'send_refused'
 
@@ -415,15 +425,16 @@ export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): 
  */
 export async function handleCatalogInfo(
   ctx: TurnHandlerCtx,
-  catalogText: string,
-  opts: { agendaCta?: boolean; missing?: boolean } = {},
+  plan: CatalogReplyPlan,
+  opts: { agendaCta?: boolean } = {},
 ): Promise<TurnHandlerResult> {
+  const catalogText = plan.text
   const { db, caller, clock, deps, tenantId, conversationId, messageId, turnText, turn } = ctx
   const wantsAgendaCta = opts.agendaCta !== false
   // Lab 05/12/2026: uma frase do cadastro que diz «a equipe confirma» (falta o detalhe, a
   // localização, o horário…) saía sem alerta, e ninguém confirmava. A mesma regra do redator
   // `nao_sei` (TR-487): a promessa abre o alerta à equipe, sem pausar a IA.
-  const promisesTeam = opts.missing === true || textPromisesTeamFollowUp(catalogText)
+  const promisesTeam = plan.missing
   const cited = servicesCitedInText(turn.catalog.services as readonly RouteServiceHint[], turnText)
   // DEC-246(3): sem nome reconhecido pelo léxico, o serviço do classificador (já validado no DO)
   // é o mesmo serviço da resposta: a frase de encaminhamento nomeia-o como faria o léxico (DEC-239,
@@ -446,9 +457,8 @@ export async function handleCatalogInfo(
     const answer = catalogText.trim()
     // TRE-94: tabela/faixa de preço também junta Abrir agenda (vários R$).
     const isServiceFact =
-      /R\$\s*\d|\b\d+\s*min\b/i.test(answer) &&
-      !answer.includes('?') &&
-      ((answer.match(/R\$/g) ?? []).length <= 1 || isCatalogInfoAsk(turnText))
+      (plan.kind === 'facto_servico' || plan.kind === 'preco_total') &&
+      (!plan.severalPrices || isCatalogInfoAsk(turnText))
     if (single && isServiceFact) {
       const today = clinicCivilDateFromUtc(timezoneOf(ctx), clock.nowMs())
       const linkFields = clientWebLinkFieldsFromText(
@@ -471,13 +481,12 @@ export async function handleCatalogInfo(
 
   await ctx.signalTyping?.()
   // T3 (Paulo 09/11/2026): após preço total → Marcar outro | Terminar.
-  const isPriceTotal =
-    /\bNo total, ficam\b/i.test(catalogText) || /\bSomando tudo, ficam\b/i.test(catalogText)
+  const isPriceTotal = plan.kind === 'preco_total'
   // Preferência 21/11 (DEC-220): informação → cta_url Abrir agenda (home); sem reply Equipe nesta bolha.
   // Localização (DEC-211): com URL Maps → só cta_url «Abrir mapa» (um toque; Meta não mistura reply).
   // TRE-77 / TRE-94 / TRE-100: FAQ de expediente / preço / clarificação DEC-177 — mesmo cta_url home.
-  const locationOffer = isLocationMapOfferReply(catalogText)
-  const whichService = isFaqWhichServiceBody(catalogText)
+  const locationOffer = plan.kind === 'mapa'
+  const whichService = plan.kind === 'qual_servico'
   const mapsUrl = locationOffer ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl : ''
   const locationInteractive = locationOffer
     ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock, { serviceId: single?.id ?? null })
@@ -492,7 +501,7 @@ export async function handleCatalogInfo(
         [openAgendaReplyButton()]
       : null
   let replyOutbox: OutboxRow[] = []
-  let outcome: TurnHandlerOutcome = opts.missing ? 'catalog_missing' : agendaCta ? 'cta' : 'catalog'
+  let outcome: TurnHandlerOutcome = plan.missing ? 'catalog_missing' : agendaCta ? 'cta' : 'catalog'
   try {
     const sent = sendOutboundMessageOp(
       db,
@@ -536,6 +545,125 @@ export async function handleCatalogInfo(
     if (outcome !== 'cta') outcome = 'catalog_missing'
   }
   return { reason: 'catalog_reply', replyOutbox, outcome }
+}
+
+/** Última mensagem enviada à cliente (DEC-254: a despedida não a repete, INV-08). */
+export function lastOutboundBody(db: ClinicDb, tenantId: string, conversationId: string): string | null {
+  return (
+    db.get<{ body: string }>(
+      `SELECT body FROM messages
+       WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'
+       ORDER BY created_at DESC LIMIT 1`,
+      tenantId,
+      conversationId,
+    )?.body ?? null
+  )
+}
+
+/** DEC-228: todo fecho por despedida limpa estado e fecha o ciclo sem CTA. */
+export function finalizeFarewellState(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  tenantId: string,
+  conversationId: string,
+  clock: Clock,
+  note: string,
+): OutboxRow[] {
+  const outbox = suppressFollowupsAfterClientEnd(
+    db,
+    tenantId,
+    conversationId,
+    clock,
+  )
+  const closed = closeOpenOpportunityIfNoFuture(
+    db,
+    caller,
+    tenantId,
+    conversationId,
+    clock,
+    note,
+  )
+  outbox.push(...closed.outbox)
+  retireActiveProposal(db, tenantId, conversationId, clock)
+  const frameOutbox = clearBookingFrame(db, tenantId, conversationId, clock)
+  if (frameOutbox) outbox.push(frameOutbox)
+  return outbox
+}
+
+/**
+ * Despedida: «Terminar», desistência educada, adeus depois de um fim de atendimento (DEC-147,
+ * DEC-152, DEC-228, DEC-254). Um só handler para o léxico (`ordem.despedida`) e para a etiqueta
+ * `despedida` do classificador (ADR-0020 §3.6): limpa o estado, despede-se sem CTA e encerra.
+ */
+export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
+  await ctx.signalTyping?.()
+  const farewell = pickTerminarFarewell({
+    timezone: timezoneOf(ctx),
+    nowMs: clock.nowMs(),
+    avoid: lastOutboundBody(db, tenantId, conversationId),
+    hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, conversationId, clock.nowMs()),
+  })
+  let replyOutbox = finalizeFarewellState(
+    db,
+    caller,
+    tenantId,
+    conversationId,
+    clock,
+    'Cliente: despedida determinística',
+  )
+  try {
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        body: farewell,
+        omitHumanTeamAugment: true,
+        clientRequestId: `ai-post-booking-farewell:${messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      clock,
+    )
+    replyOutbox = [...replyOutbox, ...sent.outbox]
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  // DEC-254: depois do adeus — encerrada pela cliente.
+  replyOutbox = [
+    ...replyOutbox,
+    ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock),
+  ]
+  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+}
+
+/**
+ * P24: piada e conversa fiada redirecionam para o que a clínica faz; não pausam nem abrem alerta.
+ * Um só handler para o léxico (`sensivel.conversa_fiada`) e para a etiqueta `conversa`.
+ */
+export async function handleSmallTalk(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const { db, caller, clock, conversationId, messageId } = ctx
+  await ctx.signalTyping?.()
+  let replyOutbox: OutboxRow[] = []
+  try {
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        body: OFF_TOPIC_SMALL_TALK_TEXT,
+        clientRequestId: `ai-off-topic:${messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      clock,
+    )
+    replyOutbox = sent.outbox
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { reason: 'off_topic_redirect', replyOutbox, outcome: 'redirect' }
 }
 
 /**
@@ -598,6 +726,9 @@ export async function handleClosedIntentLabel(
   // `humano` sem candidato a pausa (as palavras não o sugeriram) é pedido de pessoa: só oferece (DEC-239).
   if (label === 'team' || label === 'humano') return handleTeamOffer(ctx)
   if (label === 'ia') return handleAiTransparency(ctx)
+  // ADR-0020 §3.6: classes que só o léxico tinha passam a ter etiqueta, com o mesmo handler.
+  if (label === 'despedida') return handleFarewell(ctx)
+  if (label === 'conversa') return handleSmallTalk(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)
@@ -635,7 +766,7 @@ export async function handleClosedIntentLabel(
     const list = catalogListReply(turnText, turn.catalog.services)
     if (list) return handleCatalogList(ctx, list)
   }
-  const body = catalogReply(db, tenantId, turnText, clock, {
+  const body = catalogReplyPlan(db, tenantId, turnText, clock, {
     forceFaqCatalog: label === 'faq_catalog',
     conversationId,
     turn,
@@ -652,5 +783,5 @@ export async function handleClosedIntentLabel(
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
   // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a
   // saber que não havia resposta («aceitam convênio?», lab 05/12/2026). DEC-241.
-  return handleCatalogInfo(ctx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta })
+  return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta })
 }

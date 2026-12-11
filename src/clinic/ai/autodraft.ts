@@ -32,8 +32,6 @@ import {
 } from '../followup/idle-state'
 import { POST_BOOKING_BODY } from '../followup/post-booking'
 import { pickTerminarFarewell } from '../followup/terminar-farewell'
-import { suppressFollowupsAfterClientEnd } from '../followup/suppress-after-end'
-import { closeOpenOpportunityIfNoFuture } from '../followup/terminar-close-opportunity'
 import { needsAudienceLine } from './variant-line'
 import { getConversation } from '../inbox/conversations'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
@@ -59,7 +57,8 @@ import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { classifyTurn, type TurnClass } from './classify-turn'
 import { handoffDecisionPoint, isPista } from './decision-points'
-import { catalogReply } from './catalog-reply'
+import { catalogReplyPlan } from './catalog-reply'
+import { catalogPlan } from './reply-plan'
 import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import {
   autodraftDebounceMs,
@@ -67,7 +66,6 @@ import {
   shouldEnqueueTypingDuringDebounce,
 } from './debounce'
 import {
-  OFF_TOPIC_SMALL_TALK_TEXT,
   handoffVerdict,
   type HandoffVerdict,
   type PauseCandidate,
@@ -120,8 +118,7 @@ import {
   rescheduleCue,
 } from './nlu/sensitive'
 import { isConversationPaused } from './protection'
-import { clearBookingFrame, filledSlots, getBookingFrame } from './schedule-session'
-import { retireActiveProposal } from '../proposals/proposals'
+import { filledSlots, getBookingFrame } from './schedule-session'
 import { getSuggestion, insertSuggestion, markSuggestionSuperseded } from './suggestions'
 import type { AiAssistDeps, AiSuggestionRow } from './types'
 import {
@@ -147,7 +144,11 @@ import {
   handleCatalogList,
   handleAiTransparency,
   handleCatalogInfo,
+  handleFarewell,
   handleLinkRoute,
+  handleSmallTalk,
+  finalizeFarewellState,
+  lastOutboundBody,
   handleTeamOffer,
   sendWebRoute as sendWebRouteHandler,
   type TurnHandlerCtx,
@@ -458,49 +459,6 @@ function conversationAwaitingPostBookingFarewell(
     if (/^(?:Agendado|Remarcado):/i.test(b)) sawAgendado = true
   }
   return sawPostBooking && sawAgendado
-}
-
-/** Última mensagem enviada à cliente (DEC-254: a despedida não a repete, INV-08). */
-function lastOutboundBody(db: ClinicDb, tenantId: string, conversationId: string): string | null {
-  return (
-    db.get<{ body: string }>(
-      `SELECT body FROM messages
-       WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'
-       ORDER BY created_at DESC LIMIT 1`,
-      tenantId,
-      conversationId,
-    )?.body ?? null
-  )
-}
-
-/** DEC-228: todo fecho por despedida limpa estado e fecha o ciclo sem CTA. */
-function finalizeFarewellState(
-  db: ClinicDb,
-  caller: ClinicCaller,
-  tenantId: string,
-  conversationId: string,
-  clock: Clock,
-  note: string,
-): OutboxRow[] {
-  const outbox = suppressFollowupsAfterClientEnd(
-    db,
-    tenantId,
-    conversationId,
-    clock,
-  )
-  const closed = closeOpenOpportunityIfNoFuture(
-    db,
-    caller,
-    tenantId,
-    conversationId,
-    clock,
-    note,
-  )
-  outbox.push(...closed.outbox)
-  retireActiveProposal(db, tenantId, conversationId, clock)
-  const frameOutbox = clearBookingFrame(db, tenantId, conversationId, clock)
-  if (frameOutbox) outbox.push(frameOutbox)
-  return outbox
 }
 
 /** Processa os jobs vencidos. Chamado pelo alarme do DO. */
@@ -1217,7 +1175,7 @@ export async function runDueAutoDrafts(
     if (!wantsHumanPause(sensitiveHits) && isConditionCareQuestion(turnText)) {
       decisionPoint = 'sensivel.cuidado'
       finishHandled(
-        await handleCatalogInfo(handlerCtx, FAQ_MISSING_DETAIL_BODY, { missing: true, agendaCta: false }),
+        await handleCatalogInfo(handlerCtx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false }),
       )
       continue
     }
@@ -1248,33 +1206,7 @@ export async function runDueAutoDrafts(
     // P24: piada e conversa fiada redirecionam; não pausam. Injeção forte continua handoff.
     if (isOffTopicSmallTalk(turnText) && !wantsHumanPause(sensitiveHits)) {
       decisionPoint = 'sensivel.conversa_fiada'
-      await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      try {
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: OFF_TOPIC_SMALL_TALK_TEXT,
-            clientRequestId: `ai-off-topic:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = sent.outbox
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({
-        ...job,
-        status: 'skipped',
-        suggestion: null,
-        reason: 'off_topic_redirect',
-        replyOutbox,
-      })
+      finishHandled(await handleSmallTalk(handlerCtx))
       continue
     }
     // DEC-202 / P3 (Proposto): a ordem de decisão vive em `classifyTurn` (classify-turn.ts, TURN_ORDER).
@@ -1357,58 +1289,7 @@ export async function runDueAutoDrafts(
     // de um agendamento também.
     if (turnClass.kind === 'farewell') {
       decisionPoint = turnPoint ?? decisionPoint
-      await signalTyping()
-      const settings = ensureClinicSettings(db, tenantId, clock)
-      const tz = settings.timezone || 'America/Sao_Paulo'
-      const farewell = pickTerminarFarewell({
-        timezone: tz,
-        nowMs: clock.nowMs(),
-        avoid: lastOutboundBody(db, tenantId, job.conversationId),
-        hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, job.conversationId, clock.nowMs()),
-      })
-      let replyOutbox = finalizeFarewellState(
-        db,
-        caller,
-        tenantId,
-        job.conversationId,
-        clock,
-        'Cliente: despedida determinística',
-      )
-      try {
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: farewell,
-            omitHumanTeamAugment: true,
-            clientRequestId: `ai-post-booking-farewell:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = [...replyOutbox, ...sent.outbox]
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      // DEC-254: depois do adeus — encerrada pela cliente.
-      replyOutbox = [
-        ...replyOutbox,
-        ...closeAttendance(
-          db,
-          { tenantId, conversationId: job.conversationId, reason: 'client' },
-          clock,
-        ),
-      ]
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({
-        ...job,
-        status: 'skipped',
-        suggestion: null,
-        reason: 'post_booking_farewell',
-        replyOutbox,
-      })
+      finishHandled(await handleFarewell(handlerCtx))
       continue
     }
     // TRE-74 / DEC-202: «meus agendamentos» → link da página (purpose home), sem lista em texto
@@ -1442,7 +1323,7 @@ export async function runDueAutoDrafts(
     // Informação: horário, endereço, preço, duração, quem faz, FAQ (DEC-104). Marcar já saiu acima.
     const catalogText = deferTurn
       ? null
-      : catalogReply(db, tenantId, turnText, clock, {
+      : catalogReplyPlan(db, tenantId, turnText, clock, {
           conversationId: job.conversationId,
           turn,
           onExit: (exit, deferred) => {
@@ -1476,7 +1357,7 @@ export async function runDueAutoDrafts(
           finishHandled(
             await handleCatalogInfo(
               handlerCtx,
-              offeredServiceDisambiguation(pick.services.map((service) => service.name)),
+              catalogPlan(offeredServiceDisambiguation(pick.services.map((service) => service.name))),
               { agendaCta: false },
             ),
           )

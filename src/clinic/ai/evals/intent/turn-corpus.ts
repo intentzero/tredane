@@ -58,6 +58,8 @@ const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   team: 'team',
   humano: 'pausa',
   ia: 'ia',
+  despedida: 'despedida',
+  conversa: 'conversa',
   nenhum: 'modelo',
 }
 
