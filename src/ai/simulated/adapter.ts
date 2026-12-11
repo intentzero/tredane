@@ -1,3 +1,4 @@
+import { GATEWAY_PRIVACY_HEADERS } from '../gateway/headers'
 import type { AiProviderAdapter } from '../contract'
 import { priceVisit } from '../../clinic/catalog/combo'
 import { explicitAudienceLine } from '../../clinic/catalog/audience'
@@ -8,11 +9,8 @@ import {
   variantListQuestion,
   zonesForAudienceLine,
 } from '../../clinic/ai/variant-line'
-import {
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_PROVIDER_SYNTHETIC,
-} from '../budgets'
+import { AI_PROVIDER_SYNTHETIC } from '../budgets'
+import { DEFAULT_ROLE_MODELS } from '../roles'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
 import { EXCEPTION_FACT_KEYS, REDACT_TOOL_NAME } from '../exception-prompt'
 import {
@@ -57,7 +55,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
 
   async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
     const model =
-      input.model ?? (input.kind === 'summary' ? AI_MODEL_SUMMARY_PROPOSED : AI_MODEL_REPLY_PROPOSED)
+      input.model ?? (input.kind === 'summary' ? DEFAULT_ROLE_MODELS.resumo : DEFAULT_ROLE_MODELS.sugestao_painel)
     const systemPrompt = input.systemPromptOverride ?? buildSystemPrompt(input)
     const userContent = input.userContentOverride ?? buildUserContent(input)
     this.#last = {
@@ -67,11 +65,10 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
       userContent,
       maxTokens: input.maxOutputTokens,
       profile: input.profile,
-      tools: input.tools,
-      promptCache: input.promptCache,
+      structuredOutput: input.structuredOutput,
+      cacheStablePrefix: input.cacheStablePrefix,
       headers: {
-        'cf-aig-collect-log-payload': 'false',
-        'cf-aig-skip-cache': 'true',
+        ...GATEWAY_PRIVACY_HEADERS,
         'x-tredane-ai-mode': 'synthetic',
       },
       context: input.context,
@@ -114,7 +111,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
 
     // Redator por ferramenta (ADR-0020 §3.4): a mesma resposta simulada, no esquema da ferramenta.
     // O simulado declara como usados os fatos que recebeu; o caminho «sem fatos» tem testes próprios.
-    if (input.tools?.[0]?.name === REDACT_TOOL_NAME) {
+    if (input.structuredOutput?.name === REDACT_TOOL_NAME) {
       const text = JSON.stringify({
         mensagem: this.#buildReply(input),
         notas: '',
@@ -132,7 +129,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
         toolName: REDACT_TOOL_NAME,
       }
     }
-    if (input.profile === 'extract' || (input.tools && input.tools.length > 0)) {
+    if (input.profile === 'extract' || input.structuredOutput) {
       const text = this.#buildExtract(input, userContent)
       return {
         ok: true,
@@ -142,7 +139,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
         latencyMs: latency,
         inputTokens: Math.ceil((systemPrompt.length + userContent.length) / 4),
         outputTokens: Math.ceil(text.length / 4),
-        toolName: input.tools?.[0]?.name ?? 'extract_turn_slots',
+        toolName: input.structuredOutput?.name ?? 'extract_turn_slots',
       }
     }
 

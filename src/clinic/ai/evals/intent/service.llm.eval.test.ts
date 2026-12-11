@@ -29,6 +29,8 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
         gatewayId: process.env.AI_GATEWAY_ID ?? '',
         gatewayToken: process.env.AI_GATEWAY_TOKEN ?? '',
         anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+        openaiApiKey: process.env.OPENAI_API_KEY,
+        ...(process.env.AI_GATEWAY_OPENAI_BYOK_ALIAS ? { openaiByokAlias: process.env.AI_GATEWAY_OPENAI_BYOK_ALIAS } : {}),
         ...(process.env.AI_GATEWAY_BYOK_ALIAS ? { byokAlias: process.env.AI_GATEWAY_BYOK_ALIAS } : {}),
       }
       const missing = missingGatewayKeys(gateway)
@@ -36,7 +38,7 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
         process.stdout.write(`\nServiço por LLM bloqueado: segredos em falta (${missing.join(', ')}).\n`)
         return
       }
-      const adapter = buildAiAdapter({ mode: 'gateway', gateway })
+      const adapter = buildAiAdapter({ mode: 'gateway', gateway, allowEvaluationModels: true })
       let spent = 0
       let asked = 0
       let invalid = 0
@@ -59,7 +61,13 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
           services.map((s) => ({ name: s.name })),
         )
         if (out.model && out.inputTokens != null && out.outputTokens != null) {
-          spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+          spent += costUsd({
+            model: out.model,
+            inputTokens: out.inputTokens,
+            outputTokens: out.outputTokens,
+            cacheReadTokens: out.cacheReadTokens,
+            cacheWriteTokens: out.cacheWriteTokens,
+          })
         }
         if (!out.result) {
           invalid += 1

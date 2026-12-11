@@ -2,8 +2,8 @@
  * Runner L3 — cliente simulada com persona até ao fim (#417 · DEC-126).
  * Orçamento próprio US$ 10; parada automática ao atingir o teto.
  */
-import type { AiProviderAdapter } from '../../../../ai'
-import { SimulatedAiAdapter } from '../../../../ai'
+import type { AiProviderAdapter, RoleModels } from '../../../../ai'
+import { DEFAULT_ROLE_MODELS, SimulatedAiAdapter } from '../../../../ai'
 import { enqueueAutoDraft, runDueAutoDrafts } from '../../autodraft'
 import { checkInvariants } from '../dialogs/invariants'
 import { bootDialogScenario } from '../dialogs/scenario'
@@ -58,8 +58,8 @@ export async function runL3Suite(opts: L3RunOptions = {}): Promise<L3RunReport> 
   const estimate = estimateDialogRepUsd({
     agentCalls: 4,
     judgeCalls: withJudge ? 1 : 0,
-    agentModel: opts.agentModel ?? 'claude-haiku-5-5',
-    judgeModel: opts.judgeModel ?? 'claude-haiku-5-5',
+    agentModel: opts.agentModel ?? DEFAULT_ROLE_MODELS.redator,
+    judgeModel: opts.judgeModel ?? DEFAULT_ROLE_MODELS.juiz,
   })
 
   const planned = (opts.personaIds ?? L3_PERSONAS.map((p) => p.id)).filter((id) =>
@@ -91,6 +91,7 @@ export async function runL3Suite(opts: L3RunOptions = {}): Promise<L3RunReport> 
       ledger,
       mode,
       withJudge,
+      roleModels: { ...DEFAULT_ROLE_MODELS, redator: opts.agentModel ?? DEFAULT_ROLE_MODELS.redator },
       clientModel: opts.clientModel,
       judgeModel: opts.judgeModel,
     })
@@ -127,6 +128,8 @@ async function runOnePersona(opts: {
   ledger: CostLedger
   mode: L3Mode
   withJudge: boolean
+  /** ADR-0021: o redator da persona responde com o modelo medido. */
+  roleModels: RoleModels
   clientModel?: string
   judgeModel?: string
 }): Promise<L3PersonaResult> {
@@ -170,6 +173,7 @@ async function runOnePersona(opts: {
       await runDueAutoDrafts(s.db, s.caller, s.clock, {
         mode: 'synthetic',
         adapter: agentTracker,
+        roleModels: opts.roleModels,
       })
 
       const latestOut = s.outboundBodies().slice(history.filter((h) => h.role === 'clinic').length)

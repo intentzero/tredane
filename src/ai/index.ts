@@ -4,12 +4,6 @@ export {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   AI_MAX_OUTPUT_TOKENS_SUMMARY,
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_MODEL_AUTODRAFT,
-  AI_MODEL_REGENERATE,
-  AI_MODEL_EXTRACT,
-  AI_MODEL_EXCEPTION,
   AI_AUTODRAFT_DEBOUNCE_MS,
   AI_DAILY_DRAFT_CAP,
   AI_PROVIDER_ANTHROPIC,
@@ -53,10 +47,39 @@ export {
   type AiGatewayConfig,
 } from './gateway/anthropic'
 export type * from './types'
+export {
+  AI_ROLES,
+  DEFAULT_ROLE_MODELS,
+  checkRoleModel,
+  modelForRole,
+  resolveRoleModels,
+  roleEnvVar,
+  roleModelsFromEnv,
+  type AiRole,
+  type RoleModelIssue,
+  type RoleModels,
+} from './roles'
+export {
+  CallLoggingAdapter,
+  buildAiCallEvent,
+  type AiCallEvent,
+  type AiCallMeta,
+} from './call-log'
+export {
+  AI_MODELS,
+  UnknownModelError,
+  callCostUsd,
+  findModel,
+  requireModel,
+  type ModelEntry,
+} from './models'
 
 import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
+import { CallLoggingAdapter } from './call-log'
+import { AiGatewayOpenAiAdapter } from './gateway/openai'
+import { VendorRouterAdapter } from './gateway/vendor-router'
 import type { AiMode } from './types'
 
 export type BuildAiAdapterInput = {
@@ -65,6 +88,11 @@ export type BuildAiAdapterInput = {
   simulated?: SimulatedAiOptions
   /** Injecção de testes. */
   override?: AiProviderAdapter
+  /**
+   * Só as avaliações: deixa passar modelos `status: 'avaliacao'` (Haiku 4.5, OpenAI).
+   * Nunca em produção (DEC-271 (2) e (6)).
+   */
+  allowEvaluationModels?: boolean
 }
 
 export function resolveAiMode(raw: string | undefined | null): AiMode {
@@ -101,7 +129,18 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       )
       return new SimulatedAiAdapter(input.simulated)
     }
-    return new AiGatewayAnthropicAdapter(input.gateway!)
+    // ADR-0021 §4.3: um adaptador por fornecedor, escolhido pelo registo de modelos.
+    // §4.4: um evento `ai.call` (sem texto, com custo) por chamada real.
+    const router = new VendorRouterAdapter(
+      {
+        anthropic: new AiGatewayAnthropicAdapter(input.gateway!),
+        // DEC-271 (2): só em avaliação; o roteador recusa os modelos dela fora das avaliações.
+        openai: new AiGatewayOpenAiAdapter(input.gateway!),
+      },
+      'anthropic',
+      { allowEvaluation: input.allowEvaluationModels === true },
+    )
+    return new CallLoggingAdapter(router)
   }
   return new SimulatedAiAdapter(input.simulated)
 }

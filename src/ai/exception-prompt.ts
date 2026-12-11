@@ -3,7 +3,7 @@
  * Só perguntas abertas fora do catálogo; fatos já calculados; sem freeSlots/upcoming.
  */
 import { REPLY_KINDS } from './reply-output'
-import type { AiContextPayload, AiGenerateInput, AiToolDefinition } from './types'
+import type { AiContextPayload, AiGenerateInput, AiStructuredOutput } from './types'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
 
 const u = (t: string | null | undefined, max?: number) => sanitizeUntrusted(t, max)
@@ -91,10 +91,10 @@ export const REDACT_TOOL_NAME = 'redigir_resposta'
  * Saída do redator por ferramenta forçada (ADR-0020 §3.4): o provedor valida o esquema, e o
  * código deixa de recuperar JSON de dentro de prosa.
  */
-export const REDACT_TOOL: AiToolDefinition = {
+export const REDACT_TOOL: AiStructuredOutput = {
   name: REDACT_TOOL_NAME,
   description: 'Entrega a próxima mensagem à cliente e diz de que fatos ela depende.',
-  input_schema: {
+  schema: {
     type: 'object',
     additionalProperties: false,
     required: ['mensagem', 'notas', 'tipo', 'fatos_usados'],
@@ -109,12 +109,12 @@ export const REDACT_TOOL: AiToolDefinition = {
       },
     },
   },
+  forced: true,
 }
 
 /** Campos de ferramenta do pedido do redator: os mesmos no DO e na fila. */
-export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'tools' | 'toolChoice'> = {
-  tools: [REDACT_TOOL],
-  toolChoice: { type: 'tool', name: REDACT_TOOL_NAME },
+export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'structuredOutput'> = {
+  structuredOutput: REDACT_TOOL,
 }
 
 export function buildExceptionUserContent(input: {

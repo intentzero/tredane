@@ -1,33 +1,32 @@
 /**
  * Contabilidade de custo L2/L3 (#417 · DEC-117 · DEC-126).
- * Taxas **Propostas** a partir da tabela Anthropic (platform.claude.com/docs, nov/2026).
+ * As taxas vêm do registo de modelos (`src/ai/models.ts`, ADR-0021). Modelo fora do registo
+ * é erro: a corrida não arranca nem conta a um preço adivinhado.
  * O teto de aplicação é transacional neste ledger; o limite do AI Gateway pode
  * ser eventualmente consistente — por isso paramos aqui, não só no gateway.
  */
+import { callCostUsd, ratesFor, requireModel } from '../../../../ai/models'
+import { DEFAULT_ROLE_MODELS } from '../../../../ai/roles'
 
 export const L2_BUDGET_USD = 10
 export const L3_BUDGET_USD = 10
 
-/** USD por milhão de tokens (entrada / saída). */
+/** USD por milhão de tokens (entrada / saída), no escalão de prompt curto. */
 export type ModelRate = { inputPerMTok: number; outputPerMTok: number }
 
-/**
- * Mapa dos IDs usados no Tredane → taxa de lista Anthropic.
- * Desconhecido: trata como Sonnet 5.5 (conservador).
- */
-export const MODEL_RATES_USD: Record<string, ModelRate> = {
-  'claude-haiku-5-5': { inputPerMTok: 0.1, outputPerMTok: 0.5 },
-  'claude-haiku-4-5': { inputPerMTok: 1, outputPerMTok: 5 },
-  'claude-sonnet-5-5': { inputPerMTok: 2, outputPerMTok: 10 },
-  'claude-sonnet-4-5': { inputPerMTok: 3, outputPerMTok: 15 },
+/** Taxa de entrada e saída do registo. Modelo desconhecido: `UnknownModelError`. */
+export function rateForModel(model: string): ModelRate {
+  const entry = requireModel(model)
+  const r = ratesFor(entry, { model, inputTokens: 0, outputTokens: 0 })
+  return { inputPerMTok: r.input, outputPerMTok: r.output }
 }
-
-const FALLBACK_RATE: ModelRate = MODEL_RATES_USD['claude-sonnet-5-5']!
 
 export type TokenUsage = {
   model: string
   inputTokens: number
   outputTokens: number
+  cacheReadTokens?: number
+  cacheWriteTokens?: number
   /** agent | judge | simulated_client */
   role: 'agent' | 'judge' | 'simulated_client'
   caseId?: string
@@ -39,18 +38,14 @@ export type CostEntry = TokenUsage & {
   atMs: number
 }
 
-export function rateForModel(model: string): ModelRate {
-  const bare = model.replace(/^anthropic\//, '').replace(/^synthetic\//, '')
-  return MODEL_RATES_USD[bare] ?? FALLBACK_RATE
-}
-
 export function costUsd(usage: {
   model: string
   inputTokens: number
   outputTokens: number
+  cacheReadTokens?: number | null
+  cacheWriteTokens?: number | null
 }): number {
-  const rate = rateForModel(usage.model)
-  return (usage.inputTokens / 1_000_000) * rate.inputPerMTok + (usage.outputTokens / 1_000_000) * rate.outputPerMTok
+  return callCostUsd(usage)
 }
 
 export class CostLedger {
@@ -165,8 +160,8 @@ export function estimateDialogRepUsd(opts: {
   const judgeCalls = opts.judgeCalls ?? 1
   const avgIn = opts.avgInput ?? 2_500
   const avgOut = opts.avgOutput ?? 200
-  const agentModel = opts.agentModel ?? 'claude-haiku-5-5'
-  const judgeModel = opts.judgeModel ?? 'claude-haiku-5-5'
+  const agentModel = opts.agentModel ?? DEFAULT_ROLE_MODELS.redator
+  const judgeModel = opts.judgeModel ?? DEFAULT_ROLE_MODELS.juiz
   return (
     agentCalls * costUsd({ model: agentModel, inputTokens: avgIn, outputTokens: avgOut }) +
     judgeCalls * costUsd({ model: judgeModel, inputTokens: 1_200, outputTokens: 250 })
