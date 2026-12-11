@@ -81,17 +81,11 @@ export async function nextClientMessage(opts: {
     servicesWithoutPrice: [],
     servicesWithoutExplanation: [],
     explanationSources: [],
-    context: {
-      contactFirstName: null,
-      stage: null,
-      services: [],
-      messages: [
-        { direction: 'system', body: CLIENT_SYSTEM },
-        { direction: 'inbound', body: user },
-      ],
-      hasClinicOutbound: false,
-      clinicOutboundCount: 0,
-    },
+    // Instruções da persona no system: sem isto o adaptador usa o prompt da assistente do painel
+    // e a «cliente» responde como a clínica (mesmo defeito do juiz, 11/12/2026).
+    systemPromptOverride: CLIENT_SYSTEM,
+    userContentOverride: user,
+    context: { contactFirstName: null, stage: null, services: [], messages: [], hasClinicOutbound: false, clinicOutboundCount: 0 },
   })
 
   if (!gen.ok) {

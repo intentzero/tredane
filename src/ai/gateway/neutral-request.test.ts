@@ -74,6 +74,27 @@ describe('pedido neutro (ADR-0021, passo 4)', () => {
     expect(offenders).toEqual([])
   })
 
+  it('só o painel usa o prompt da assistente: os outros papéis trazem o seu system', () => {
+    // 1.ª corrida live (11/12/2026): o juiz e a cliente simulada iam com o prompt do painel e
+    // respondiam como a clínica. Um papel sem prompt próprio é o mesmo defeito.
+    const panelRoles = new Set(['sugestao_painel', 'resumo'])
+    const missing: string[] = []
+    for (const file of sourceFiles(SRC)) {
+      const rel = relative(SRC, file).split('\\').join('/')
+      const text = readFileSync(file, 'utf8')
+      for (const m of text.matchAll(/\.generate\(\{/g)) {
+        const start = m.index ?? 0
+        const end = text.indexOf('\n  })', start)
+        const body = text.slice(start, end === -1 ? undefined : end)
+        const role = /\bcall:\s*\{\s*role:\s*'([a-z_]+)'/.exec(body)?.[1]
+        if (role && !panelRoles.has(role) && !/\bsystemPromptOverride\s*:/.test(body)) {
+          missing.push(`${rel}:${text.slice(0, start).split('\n').length} (${role})`)
+        }
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
   it('saída estruturada vira ferramenta; só a forçada leva tool_choice', async () => {
     const bodies: Array<Record<string, unknown>> = []
     const adapter = new AiGatewayAnthropicAdapter({ accountId: 'a', gatewayId: 'g', gatewayToken: 't', fetchImpl: capture(bodies) })

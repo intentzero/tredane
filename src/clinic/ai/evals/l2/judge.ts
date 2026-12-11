@@ -151,17 +151,11 @@ export async function runJudge(opts: {
     servicesWithoutPrice: [],
     servicesWithoutExplanation: [],
     explanationSources: [],
-    context: {
-      contactFirstName: null,
-      stage: null,
-      services: [],
-      messages: [
-        { direction: 'system', body: RUBRIC },
-        { direction: 'inbound', body: userContent },
-      ],
-      hasClinicOutbound: false,
-      clinicOutboundCount: 0,
-    },
+    // A rubrica é o system e o diálogo é o turno do utilizador. Sem isto o adaptador usa o
+    // prompt da assistente do painel e o «juiz» responde como a clínica (1.ª corrida live, 11/12/2026).
+    systemPromptOverride: RUBRIC,
+    userContentOverride: userContent,
+    context: { contactFirstName: null, stage: null, services: [], messages: [], hasClinicOutbound: false, clinicOutboundCount: 0 },
   })
 
   if (!gen.ok) {
