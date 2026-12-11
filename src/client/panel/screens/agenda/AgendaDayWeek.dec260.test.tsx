@@ -148,11 +148,12 @@ describe('DEC-260 — a Semana começa hoje', () => {
     // DEC-261: a grade traz dias antes e depois; o de hoje é o primeiro à vista.
     const current = document.querySelector('.agenda-wgrid-head[aria-current="date"]') as HTMLElement
     expect(current.dataset.wday).toBe('2026-10-28')
-    expect(within(summary).getByText('Ocupação nos próximos 7 dias')).toBeTruthy()
+    // DEC-265: uma linha; o detalhe de cada número fica para leitor de tela.
+    expect(within(summary).getByText('Nos próximos 7 dias')).toBeTruthy()
     // 60 de 340 + 6 × 480 = 3220 min de expediente que falta.
     expect(within(summary).getByText('2%')).toBeTruthy()
     expect(within(summary).getByText(/Ocupado: 1 h de 53 h 40 de expediente, de agora até ter 03/)).toBeTruthy()
-    expect(within(summary).getByText('Livre nos próximos 7 dias')).toBeTruthy()
+    expect(within(summary).getByText(/livres$/)).toBeTruthy()
   })
 })
 
