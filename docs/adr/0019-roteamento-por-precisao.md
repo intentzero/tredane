@@ -228,6 +228,26 @@ A investigação achou outra classe. O nome popular («botox» → toxina) vivia
 
 **Implementação da DEC-246 (09/12/2026, Paulo: «implementa a DEC-246»).** A tabela saiu do reconhecimento: o léxico só usa o nome e os sinónimos gravados pela owner, e a ficha do serviço sugere os nomes populares conhecidos. Sem serviço reconhecido, o turno que vai ao classificador leva a lista numerada dos serviços ativos (só nomes); o classificador devolve a posição, o DO traduz para o id guardado no job e revalida que o serviço está ativo. O id só é sujeito da resposta do cadastro e da frase de encaminhamento; o «Abrir agenda» abre a home sem serviço (DEC-220, mantida pelo Paulo a 09/12/2026 na DEC-239(b)). O «Qual serviço?» a um preço sem serviço reconhecido passou a pista (`catalogo.preco_sem_servico`), senão o classificador nunca via «Quanto custa o botox?». **Limites, com franqueza:** em produção, sem classificador até à D5, uma clínica com «Toxina botulínica» que não grave «botox» deixa de o reconhecer (antes a tabela fazia-o); o cartão M-63 e a sugestão na ficha são o caminho. A primeira medição real (09/12/2026) deu 11/11 certos e um errado da classe «mesma família, técnica diferente» («peeling de diamante» → Peeling químico). Correção da classe em duas camadas: regra geral no classificador, medida sobre um corpus alargado a essa classe, e uma resposta que limita o dano do erro que sobrar — com serviço inferido, nunca «sim»; o nome do cadastro vem antes do facto, e a cliente vê o que foi entendido. O «Abrir agenda» não pré-escolhe serviço (DEC-220), por isso um erro do classificador não chega à página da cliente. **Verificação no código (Paulo, 09/12/2026):** a segunda medição mostrou que a regra no texto do classificador reduz mas não fecha a classe («cristal» → Peeling químico). O DO passou a recusar a escolha quando uma palavra da cliente é da família do serviço e a palavra de conteúdo seguinte não está no nome, nos sinónimos nem nas variantes (`service-qualifier.ts`). A prova é estrutural: no corpus, nenhum vizinho da mesma família passa. O custo é cobertura: 4 de 11 nomes certos deixam de ser reconhecidos até a owner gravar o sinónimo. O limite que fica é o nome sem palavra da família («harmonização facial» com toxina no catálogo): aí só o modelo decide, e a resposta sem «sim» limita o dano.
 
+### 5.7 Pergunta sobre as regras de remarcar e cancelar (11/12/2026)
+
+Pedido do Paulo («Fix the policy questions answered as no bookings»), no ramo do [#1167](https://github.com/intentzero/tredane/pull/1167), depois do laboratório de staging do mesmo dia. **Proposto** até revisão do PR.
+
+**Defeito:** «Se eu precisar mudar o dia depois de marcar, como funciona?» e «Se eu pagar o sinal e depois cancelar em cima da hora, perco o dinheiro?» recebiam «Não encontrei marcações futuras no seu nome». As regras estavam cadastradas.
+
+**Classe e camada:** a classe «pergunta sobre as regras» (CF-04, DEC-210) só existia para quem acertasse `POLICY_QUESTION_RE`. O classificador não tinha etiqueta para ela. Fora da expressão, o verbo decidia o turno em `ordem.inicio.remarcar.*` ou `ordem.inicio.cancelar`, como pedido sobre a própria marcação. No sentido inverso, a mesma ambiguidade fazia a regra das regras responder a um pedido: «Posso remarcar meu horário de amanhã para sexta?» recebia as regras.
+
+**Correção:**
+1. Etiqueta fechada `politica` no classificador e um só handler, `handlePolicyQuestion` (`turn-handlers.ts`), para o léxico e para a etiqueta. Sem regras cadastradas, sai a frase da DEC-241 com alerta, sem pausar. A descrição de `faq_catalog` deixa de incluir a política.
+2. Forma da frase, não a frase: um verbo de remarcar ou cancelar numa pergunta ou condição («…?», «se…», «caso…») passa a ser o ponto `ordem.inicio.pergunta`, do tipo **pista**. Um pedido afirmativo («quero cancelar meu horário») continua a decidir.
+3. `sensivel.politica` passa a **pista**: decidia 83 % no corpus.
+
+**Prova:** 12 paráfrases de `politica` no corpus de intenção e 7 amostras só da ordem completa, com e sem marcação futura, incluindo pedidos em forma de pergunta. O corpus da ordem completa passa o gate: 275 amostras, o léxico decide 138 com 100 % de precisão e 137 vão ao classificador. Há testes da etiqueta com e sem regras cadastradas em `intent-llm-apply.test.ts`.
+
+**Com franqueza:**
+- **Produção** (sem classificador até D5) continua como antes: as pistas decidem sozinhas, logo a pergunta sobre as regras com verbo ainda recebe «sem marcações» lá.
+- Em staging, os pedidos em forma de pergunta («Posso mudar o horário da minha marcação?») passam a custar uma chamada ao classificador.
+- A precisão da etiqueta `politica` com o modelo real não foi medida (`npm run eval:intent`). Só o laboratório a vê.
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).

@@ -1,6 +1,6 @@
 # Platform Admin — especificação do dashboard interno
 
-**Estado:** recorte, topologia e ordem de trabalho **Confirmados** ([DEC-192](decisions.md), Paulo, 16/11/2026). Mocks PA-01 a PA-11 **Confirmados** (Paulo, 16/11/2026, «aprovado»); PA-01, PA-02 e PA-04 revistos e PA-20 (celular) acrescentado pela [DEC-247](decisions.md) (Paulo, 09/12/2026). Jornadas e requisitos seguem **Propostos** até virarem issues; Q-PA-03 e Q-PA-04 decididas em 17/11/2026 (ver a tabela de perguntas). **Data:** 16 de novembro de 2026.
+**Estado:** recorte, topologia e ordem de trabalho **Confirmados** ([DEC-192](decisions.md), Paulo, 16/11/2026). Mocks PA-01 a PA-11 **Confirmados** (Paulo, 16/11/2026, «aprovado»); PA-01, PA-02 e PA-04 revistos e PA-20 (celular) acrescentado pela [DEC-247](decisions.md) (Paulo, 09/12/2026). Jornadas e requisitos seguem **Propostos** até virarem issues; Q-PA-03 e Q-PA-04 decididas em 17/11/2026 (ver a tabela de perguntas). Custos por clínica (JRN-27, REQ-124, mocks PA-22 a PA-30) **Propostos** pela [DEC-269](decisions.md), sem código; os mocks ainda não foram revistos pelo Paulo. **Data:** 16 de novembro de 2026.
 
 Este documento especifica a interface da Platform Admin (ACT-05). A capacidade e as regras de segurança já estão confirmadas em [ADR-0006](../adr/0006-clerk-platform-admin.md), [ADR-0007](../adr/0007-support-impersonation.md), [ADR-0011](../adr/0011-owner-approval-for-support.md) e DEC-018 a DEC-037; este documento não as repete, só liga cada tela a elas. A spec do painel das clínicas ([ux-ui.md](ux-ui.md)) não se aplica aqui, exceto tokens, componentes e acessibilidade.
 
@@ -21,6 +21,7 @@ Este documento especifica a interface da Platform Admin (ACT-05). A capacidade e
 - **Confirmado (DEC-192):** desktop primeiro (referência 1440×900). No celular a área só precisa funcionar (leitura e ações sem layout quebrado). É exceção à DEC-039 apenas para a Platform Admin.
 - **Confirmado (DEC-192):** spec e mocks antes do código.
 - **Confirmado (DEC-018, ADR-0006 §6):** a flag não dá acesso ao conteúdo da clínica. A Platform Admin mostra **metadados e contagens** (estado, membros, integrações, filas, métricas agregadas). Mensagens, contatos e agenda só aparecem dentro de uma sessão de suporte aprovada (DEC-029), na Clinic App, nunca na Platform Admin.
+- **Proposto (DEC-269):** a Platform Admin mostra o custo medido de cada clínica a partir de quantidades de uso, nunca de conteúdo; o preço aplica-se na leitura. Ver 6.2.
 - **Proposto:** sem WebSocket no primeiro corte; as telas recarregam por ação e por intervalo (30 s na visão geral e no suporte). Motivo: o volume é de um operador; o DO por clínica não tem canal de plataforma. Rever se o pedido de suporte precisar de aviso imediato de aprovação.
 
 ## 3. Ator e permissões
@@ -93,6 +94,19 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 - **Erros e estados:** sem respostas no filtro, «Nenhuma resposta neste período»; erro de leitura com «Tentar de novo» (PA-13).
 - **Requisitos:** REQ-123.
 
+### JRN-27 — Ver o custo de uma clínica e rever o preço
+
+- **Estado:** **Proposto** (DEC-269). Mocks PA-22 a PA-30 **Propostos**.
+- **Ator:** ACT-05, superadmin.
+- **Objetivo:** saber quanto cada clínica custa por mês e comparar com as premissas de [unit-economics-assinatura.md](unit-economics-assinatura.md), para rever o modelo de preços com números medidos.
+- **Gatilho:** fecho do mês, revisão do estudo de preços ou clínica com uso fora do esperado.
+- **Pré-condições:** razão de uso a receber dados; tabela de preços com pelo menos uma vigência.
+- **Fluxo:** menu **Custos** → mês → lista das clínicas com custo, mensalidade e sobra → linha da clínica → PA-23, aba Custos da PA-04 (custo por linha, premissa ao lado, custo por conversa e por marcação) → opcional: lançar minutos de onboarding ou de suporte por chat; Exportar CSV.
+- **Alternativas e erros:** mês em curso mostra «parcial até» com a data da última leitura; linha sem medição mostra «não medido», nunca zero; clínica sem resposta do DO mantém o último total com a hora; sem preço vigente para um modelo, a linha mostra a quantidade e «sem preço», e o total avisa que está incompleto.
+- **Resultado:** custo medido por clínica e por mês; nenhuma mudança na clínica.
+- **Dados afetados:** razão de uso e lançamentos de tempo no D1 central; tabela de preços. Não lê o DO a pedido nem abre sessão de suporte.
+- **Requisitos:** REQ-124.
+
 ## 5. Requisitos
 
 | ID | Prioridade | Comportamento e aceite |
@@ -106,7 +120,9 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 | REQ-110 | MVP interno | Qualidade da IA com métricas agregadas e relatório sombra, pelas mesmas funções que o Review MCP usa, sem duplicar cálculo. **Aceite:** AC-86. |
 | REQ-123 | MVP interno | Avaliações das clientes (DEC-252): tela PA-21 só para superadmin, lida da cópia no D1 central (`GET /api/platform/client-feedback` e `.../summary`), com filtro por clínica e período, contagens por resposta, por propósito e por versão da página, e comentários paginados com filtro por resposta e pesquisa; Exportar CSV; abrir e exportar ficam na auditoria. A mesma função serve `list_client_feedback` no Review MCP. Nunca mostra nome nem telefone; o texto some aos 90 dias. **Aceite:** AC-107. |
 
-Toda rota nova fica sob `/api/platform/*` com `requireSuperadmin()` e é somente leitura, exceto as já existentes.
+| REQ-124 | Interno, **Proposto** (DEC-269) | Custos por clínica: razão de uso no D1 central com uma linha por clínica, dia, métrica e modelo, só com quantidades; tabela de preços com vigência; custo calculado na leitura. Tela PA-22 e aba Custos na PA-04 (PA-23), só para superadmin, por mês, com custo por linha, mensalidade, sobra, custo por conversa e por marcação e a premissa do estudo ao lado. Lançamento manual de minutos de onboarding e de suporte; Exportar CSV; lançar, corrigir e exportar ficam na auditoria. Nunca mostra nem guarda texto, nome, telefone ou id de conversa. **Aceite:** AC-108. |
+
+Toda rota nova fica sob `/api/platform/*` com `requireSuperadmin()` e é somente leitura, exceto as já existentes e, se a DEC-269 for confirmada, o lançamento de tempo e a tabela de preços de REQ-124.
 
 ## 6. Telas
 
@@ -124,6 +140,7 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 | PA-07, PA-12 | Qualidade IA e amostra aberta | `GET /api/platform/quality/{metrics,shadow,samples,samples/:id}` — as mesmas funções do Review MCP (DEC-159) | — (implementado em #834) |
 | PA-21 | Avaliações das clientes (DEC-252, mock **Confirmado**) | — | Tabela central no D1 com cópia de cada resposta e limpeza do texto aos 90 dias por cron; `GET /api/platform/client-feedback` (+ `summary`, `export.csv`); tool `list_client_feedback` no Review MCP; evento de auditoria ao abrir e ao exportar |
 | PA-08 a PA-11 | Abas Membros, Saúde, Suporte e Auditoria do detalhe | ver 6.1 | ver 6.1 |
+| PA-22 a PA-28 | Custos, aba Custos do detalhe, Preços e câmbio, diálogos «Lançar tempo», «Lançar fatura», «Novo preço» e «Mudar um valor», e o mês aberto (DEC-269, mocks **Propostos**) | — | ver 6.2 |
 
 Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão expirada; PA-04 e PA-06 também «clínica sem resposta». **Desenhados em PA-13 a PA-19 (#835, Confirmados, Paulo 17/11/2026)**: estados transversais, página não encontrada, diálogos de suspender/reativar, excluir, pedir suporte e substituir owner, e a clínica em configuração.
 
@@ -163,6 +180,46 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
 - Linha expande para mostrar `metadata_json` como lista chave–valor, sem texto clínico (a auditoria não guarda conteúdo, ADR-0006).
 - Só leitura; «Carregar mais» em blocos de 50; sem exportar neste corte.
 
+### 6.2 Custos por clínica (PA-22 e PA-23, aba Custos da PA-04)
+
+**Estado:** **Proposto** (DEC-269). Mocks PA-22 `Custos`, PA-23 `ClinicaCustos` PA-24 `DialogoLancarTempo`, PA-25 `PrecosCambio`, PA-26 `DialogoLancarFatura`, PA-27 `DialogoNovoPreco`, PA-28 `DialogoMudarValor`, PA-29 `CustosMesAberto` e PA-30 `ClinicaCustosMesAberto` em [`docs/design/admin/`](../design/admin/) (**Propostos**, 10/12/2026, com dados fictícios); sem código. Nada aqui é requisito de implementação até o Paulo decidir a DEC e as perguntas Q-PA-05 a Q-PA-08.
+
+**O que se mede.** Cada linha de custo do estudo ganha uma quantidade medida por clínica:
+
+| Linha do estudo | Quantidade na razão | Onde se captura | O que existe hoje |
+| --- | --- | --- | --- |
+| IA | tokens por modelo: entrada, saída, escrita de cache, leitura de cache | Worker, ao terminar o job da fila `tredane-llm-*` (DEC-188); DO da clínica para `suggestReply`, levado ao D1 pelo cron do resumo de saúde (DEC-193) | `input_tokens` e `output_tokens` lidos por chamada em `src/ai/gateway/anthropic.ts`, sem soma por clínica; tokens de cache não lidos |
+| Suporte e onboarding | minutos, por tipo (onboarding, suporte por chat, sessão de suporte) | Duração da sessão de suporte (ADR-0017), automática; o resto lançado à mão na aba Custos | Sessões com início e fim; nenhum lançamento manual |
+| WhatsApp | mensagens enviadas por categoria (serviço, utilidade, modelo) | Caminho de envio, na confirmação de aceite pela Meta | Não contado por categoria. Quem paga é a clínica (premissa **Proposta** do estudo); a contagem serve para testar essa premissa |
+| Infra Cloudflare | pedidos ao DO, mensagens em fila, bytes no R2, tamanho do SQLite | Cron do resumo de saúde | Volume de contatos, mensagens, marcações e anexos já vai no resumo (Q-PA-04) |
+| Volume (divisor) | conversas, marcações, profissionais com coluna na agenda (DEC-230) | Cron do resumo de saúde | Parte no resumo de saúde |
+
+**Dados.** Proposta de três tabelas no D1 central, todas com `tenant_id`:
+
+- `tenant_usage_daily (tenant_id, day, metric, model, quantity)`: chave nas quatro primeiras colunas; escrita por soma, para a reentrega de uma mensagem da fila não contar duas vezes é preciso idempotência por job (o consumidor já conhece o id do job).
+- `tenant_time_entries (id, tenant_id, day, kind, minutes, note, actor)`: lançamentos manuais; `note` é texto livre curto do superadmin e não pode conter dados de clientes da clínica.
+- `cost_rates (metric, model, unit_price, currency, valid_from)`: preços com vigência, mais câmbio, tributo da remessa e hora interna. Sem `tenant_id`: é da plataforma.
+
+O custo não se grava: calcula-se na leitura com o preço vigente no dia de cada linha.
+
+**Isolamento.** As leituras filtram sempre por `tenant_id`; a área só existe sob `/api/platform/*` com `requireSuperadmin()`. A owner e a equipe da clínica não veem custos. O DO da clínica só envia contadores no resumo que já envia; a Platform Admin continua sem ler o DO a pedido (Q-PA-02).
+
+**Tela.**
+
+- **Custos (PA-22):** item «Custos» no menu, depois de Avaliações. Mês (padrão: o anterior fechado); cinco cartões com o total da plataforma (mensalidades, custo medido, sobra, tempo de gente e a parte dele no custo, custo por conversa); tabela com uma linha por clínica: plano e profissionais, mensalidade, IA, infra, remessa, gente (reais e tempo), custo, sobra em percentagem e em reais, conversas e custo por conversa. Abre pela menor sobra; filtro por plano. Segunda tabela «Medido e premissa do estudo, por plano». «Preços e câmbio» abre a PA-25. Exportar CSV. O custo por marcação fica só na PA-23.
+- **Sobra:** mensalidade menos o imposto da nota (alíquota na tabela de preços) menos o custo medido, como na fórmula do estudo. Cor: vermelho abaixo de zero, âmbar abaixo de 20 %, verde acima; a percentagem aparece sempre escrita.
+- **Aba Custos da PA-04 (PA-23):** entre Suporte e Auditoria. Os mesmos números da clínica, linha a linha, com quantidade medida, medido, premissa do estudo e diferença; o WhatsApp aparece por baixo do total, só com a contagem, por ser pago pela clínica. Últimos seis meses com custo, barra do custo sobre a mensalidade e sobra. Tempo lançado no mês, com a sessão de suporte marcada «automático», e «Lançar tempo».
+- **Lançar tempo (PA-24):** diálogo sobre a PA-23 com dia (padrão hoje; não aceita dia futuro nem anterior à criação da clínica), minutos (1 a 600), tipo Onboarding ou Suporte por chat (a sessão de suporte não se lança: entra sozinha) e nota opcional até 120 caracteres, com o lembrete de não pôr nome nem dados de clientes da clínica. Mostra o custo do lançamento à hora vigente no dia. Com Onboarding, o aviso troca para «diluído em 12 meses a partir deste mês». O lançamento entra no mês do dia escolhido; corrigir ou apagar recalcula esse mês, mesmo fechado, e fica na auditoria com quem e quando. O cabeçalho mostra o plano, o que depende de Q-PA-08.
+- **Preços e câmbio (PA-25):** aberta pela PA-22. Cartões «Em vigor hoje» com câmbio do dólar, tributos da remessa, hora interna, imposto da nota e diluição do onboarding, cada um com a data de início; tabela dos modelos de IA (US$ por milhão de tokens de entrada, saída, escrita e leitura de cache, com «Novo preço»); faturas mensais da Cloudflare em dólar e em reais, com «Lançar fatura»; histórico de todas as mudanças (vale desde, antes, depois, quem, quando). Um modelo com uso e sem preço aparece em vermelho com «Definir preço», e um aviso no topo diz que o custo do mês fica incompleto. **Regras propostas:** um preço novo só começa hoje ou depois, por isso meses fechados não mudam; nada se apaga; cada mudança vai para a auditoria. A fatura da Cloudflare é a exceção: chega depois de o mês fechar, e até ser lançada a linha Infra desse mês mostra «não medido»; o valor em reais usa o câmbio do último dia do mês. **Em aberto:** como corrigir um preço lançado com erro para um mês já fechado (hoje a regra não deixa).
+- **Mudar um valor (PA-28):** diálogo sobre a PA-25, aberto em «Mudar um valor». Escolhe um dos valores da plataforma (câmbio do dólar, tributos da remessa, hora interna, imposto da nota, diluição do onboarding), o novo valor com o de hoje por baixo, a data de início (hoje ou depois; o atual vale até à véspera) e a fonte opcional. Mostra uma simulação com o uso do último mês fechado, que não muda esse mês. O câmbio converte a IA ao valor de cada dia e a fatura da Cloudflare ao do último dia do mês.
+- **Novo preço (PA-27):** diálogo sobre a PA-25, aberto em «Novo preço» de um modelo. Data de início (hoje ou depois; o preço atual vale até à véspera), os quatro preços em US$ por milhão de tokens, cada um com o valor de hoje por baixo e o campo alterado destacado, e fonte opcional. Mostra uma simulação com o uso do último mês fechado (antes → depois e a diferença), que não muda esse mês. **Regra proposta para «Definir preço»** (modelo com uso e sem preço): abre o mesmo diálogo sem valores de hoje e a data pode recuar até ao primeiro dia de uso sem preço, porque não há preço anterior a reescrever; se esse dia estiver num mês fechado, esse mês deixa de ficar incompleto e a mudança fica na auditoria.
+- **Lançar fatura (PA-26):** diálogo sobre a PA-25. Mês (só meses fechados sem fatura), valor em US$ e referência opcional; mostra o câmbio do último dia do mês tirado da tabela, o valor em reais e que o rateio é pelos pedidos ao DO desse mês. **Regra proposta:** a fatura não se edita; lançar de novo para o mesmo mês substitui o valor, e as duas ficam no histórico e na auditoria. É a única forma de mudar um mês fechado, e só na linha Infra.
+- **Mês aberto e «não medido» (PA-29, PA-30):** o mês corrente aparece como «Dezembro de 2026 · aberto», com a hora da última leitura e uma faixa âmbar que explica o que ainda falta (fatura da Cloudflare; modelo sem preço, quando houver). Até a fatura ser lançada, a infra mostra «não medido» em cada clínica e na linha a linha, mas a quantidade (pedidos, anexos) já aparece; a remessa conta só a parte da IA («só IA»). O custo diz «até agora, sem infra». A sobra, a comparação com a premissa e a diferença por linha ficam em «—» até o mês fechar, porque dez dias contra um mês inteiro induzem em erro. Com o mês aberto, a PA-22 ordena pelo maior custo em vez da menor sobra. Nos últimos seis meses, o mês aberto tem a barra tracejada. A coluna Gente da PA-22 soma suporte e a parte diluída do onboarding; a PA-23 separa as duas linhas.
+- **Estados:** carregando, vazio («Ainda não há uso medido neste mês»), erro com repetir, mês parcial, linha «não medido», linha «sem preço».
+- Desktop primeiro, como o resto da Platform Admin (DEC-192).
+
+**Limites.** O rateio da infra é uma estimativa: a tela diz «rateado» nessa linha. Clínica demo e laboratório aparecem à parte e não entram nas médias. A mensalidade vem do plano registado para a clínica; hoje o plano não está no cadastro do tenant (ver Q-PA-08).
+
 ## 7. Em aberto
 
 | ID | Pergunta | Opções | Decide | Bloqueia |
@@ -172,10 +229,16 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
 | Q-PA-03 | Aviso de aprovação de suporte em tempo real para o superadmin | polling 30 s (proposto) ou canal próprio | Paulo | Não bloqueia o primeiro corte. **Decidido (Paulo, 17/11/2026): canal em tempo real**, na issue [#880](https://github.com/intentzero/tredane/issues/880) (fora do #853) |
 | Q-PA-04 | A aba Saúde pode mostrar volume (contatos, mensagens, marcações, anexos) da clínica? | **Decidido (Paulo, 17/11/2026): (a) sim, só números**, como o snapshot já faz. Descartada: (b) só sinais de falha. O PR #851 (#833) ainda não mostra volume. | Paulo | Mock PA-09. Issue [#881](https://github.com/intentzero/tredane/issues/881); o mock PA-09 passa a mostrar o volume |
 
-**Fora deste recorte:** purga física e retenção LGPD (#43, VAL-09); MFA (DEC-028); edição do catálogo ou da agenda de uma clínica pela Platform Admin; faturação de clínicas.
+| Q-PA-05 | (DEC-269) Tempo de gente lançado à mão na Platform Admin durante o piloto? | (a) sim, onboarding e suporte por chat à mão, sessão de suporte automática (**proposto**: é a linha que manda no custo e a mais barata de construir); (b) só o automático | Paulo | REQ-124: sem (a) a linha de suporte fica quase vazia |
+| Q-PA-06 | (DEC-269) O que acontece à razão de uso quando a clínica é excluída e purgada? | (a) apagar com a clínica; (b) guardar os totais mensais sem `tenant_id`, só com o plano, para o histórico de preços (**proposto**); (c) guardar tudo | Paulo, com o parecer jurídico pendente | A purga (#43, VAL-09) e a política de retenção |
+| Q-PA-07 | (DEC-269) Infra Cloudflare: rateio da fatura ou medição por clínica? | (a) rateio pela proporção de pedidos ao DO (**proposto** enquanto a infra for poucos reais por clínica); (b) Analytics Engine por clínica | Paulo | Não bloqueia o primeiro corte |
+| Q-PA-08 | (DEC-269) De onde vem a mensalidade da clínica para calcular a sobra? | (a) campo «plano» no cadastro do tenant, preenchido pelo superadmin (**proposto**); (b) valor digitado por clínica; (c) sem mensalidade, só custo | Paulo | A coluna «sobra»; (a) acrescenta um campo ao tenant sem criar faturação |
+
+**Fora deste recorte:** purga física e retenção LGPD (#43, VAL-09); MFA (DEC-028); edição do catálogo ou da agenda de uma clínica pela Platform Admin; faturação de clínicas (medir o custo pela DEC-269 não cobra nem emite nada).
 
 ## 8. Ordem de entrega
 
 1. Spec (este documento) e DEC-192.
 2. Mocks PA-01 a PA-07, desktop 1440×900 — **Confirmados** (Paulo, 16/11/2026); faltam os estados listados em screens.md. O PA-07 aprovado mostra amostras só por id; isso não decide a Q-PA-01.
 3. Épico [intentzero/tredane#827](https://github.com/intentzero/tredane/issues/827) com as issues #828 a #835 (criadas 16/11/2026): shell e gate → clínicas → suporte → saúde → qualidade IA. Código em `src/client/admin/`, reaproveitando `src/client/ui/` e o padrão de rotas de `src/client/panel/routes.ts`.
+4. Custos por clínica (DEC-269, **Proposto**): só depois de o Paulo decidir a DEC e Q-PA-05 a Q-PA-08. Ordem sugerida: ler os tokens de cache e somar o uso de IA por clínica → lançamento de tempo → tela → rateio da infra. Mocks PA-22 a PA-30 revistos pelo Paulo antes do código.

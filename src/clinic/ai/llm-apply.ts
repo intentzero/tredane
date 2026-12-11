@@ -3,7 +3,7 @@
  * Valida saída, aplica sugestão ou handler da etiqueta, DEC-107 em falha — sem chamar o Gateway.
  */
 import { qualifierNotInService } from '../catalog/service-qualifier'
-import { AI_MODEL_EXCEPTION, type AiContextPayload, type ReplyKind } from '../../ai'
+import { AI_MODEL_EXCEPTION, exceptionFactKeys, type AiContextPayload, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import type { ClinicDb } from '../store'
@@ -18,18 +18,22 @@ import {
   markLlmJobDone,
   markLlmJobFailed,
   parseSnapshot,
+  reopenLlmJobForOpenReply,
   type ClaimLlmJobResult,
   type LlmJobRow,
 } from './llm-jobs'
 import { type RedactModelResult, type RedactSnapshot, frameVersionOf, modelCallsOf } from './llm-snapshot'
 import { confirmPauseCandidate } from './human-handoff'
 import { notifyModelFallback } from './model-fallback'
-import { decideRedactorOutput, sendRedactorReply } from './redactor-reply'
+import { decideRedactorOutput, logRedactorOutput, sendRedactorReply } from './redactor-reply'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
 import { handleClosedIntentLabel } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 import { recordModelCallTowardDailyCap } from './usage'
+
+/** Etiquetas que pedem um facto do cadastro; sem facto pelo texto, o redator responde (ADR-0020 §5.2). */
+const INFORMATION_LABELS: ReadonlySet<string> = new Set(['price', 'faq_catalog', 'faq_clinic'])
 
 export type ApplyLlmResultInput = {
   jobId: string
@@ -186,11 +190,13 @@ export async function applyLlmResultOp(
   let rejection: string | null = null
   let notes = ''
   let kind: ReplyKind = 'resposta'
+  let factsUsed: string[] = []
   if (!result.ok || !result.text.trim()) {
     rejection = result.code ?? 'provider_error'
   } else {
     const decision = decideRedactorOutput(result.text, {
       context: snapshot.context as AiContextPayload,
+      computedFacts: snapshot.computedFacts,
     })
     if (!decision.ok) {
       rejection = decision.rejection
@@ -198,8 +204,19 @@ export async function applyLlmResultOp(
       suggestedText = decision.text
       notes = decision.notes
       kind = decision.kind
+      factsUsed = decision.factsUsed
     }
   }
+  // ADR-0020 §5.1: mede o que o redator declara antes de qualquer efeito depender disso.
+  logRedactorOutput({
+    tenantId,
+    conversationId: job.conversationId,
+    jobId: job.id,
+    kind: rejection ? null : kind,
+    factsUsed,
+    factsSent: exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts),
+    rejection,
+  })
 
   cancelAutoDraft(db, tenantId, job.conversationId)
 
@@ -423,7 +440,10 @@ export async function applyClosedIntentOp(
   }
   for (let i = 0; i < modelCallsOf(input.result); i++) recordModelCallTowardDailyCap(db, tenantId, clock)
   markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...input.result, intentOrigin: 'llm' } }, clock)
-  cancelAutoDraft(db, tenantId, job.conversationId)
+  // ADR-0020 §5.2: numa etiqueta de informação o turno pode ainda seguir ao redator; o autodraft
+  // só se cancela depois do handler, para o apply do redator não o ver como obsoleto.
+  const informational = INFORMATION_LABELS.has(label)
+  if (!informational) cancelAutoDraft(db, tenantId, job.conversationId)
 
   // ADR-0019 §3.2: `humano` + palavras sugeriram a pausa → pausa. `humano` sozinho nunca pausa
   // (o modelo só conversa, DEC-239): cai na oferta «Falar com a equipe» do handler.
@@ -481,7 +501,18 @@ export async function applyClosedIntentOp(
       classifierServiceId,
     },
     label,
+    { openReplyOnMissingFact: informational },
   )
+  if (handled.outcome === 'open_reply') {
+    reopenLlmJobForOpenReply(
+      db,
+      tenantId,
+      { jobId: job.id, snapshot: { ...snapshot, classify: false, classifyShadow: false, openAfterLabel: label } },
+      clock,
+    )
+  } else if (informational) {
+    cancelAutoDraft(db, tenantId, job.conversationId)
+  }
   logIntentLlm({
     tenantId,
     conversationId: job.conversationId,

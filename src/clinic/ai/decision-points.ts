@@ -40,7 +40,11 @@ export const DECISION_POINTS = {
   'inativo.texto': { kind: 'decide', proof: 'contexto', why: 'Responde ao lembrete «Prosseguir | Terminar» (DEC-087).' },
 
   // — Guardas sensíveis (`classifySensitive`). As que pausam passam a duas confirmações no passo 4.
-  'sensivel.politica': { kind: 'decide', proof: 'corpus', why: 'Pergunta condicional sobre cancelar ou faltar → política (CF-04, DEC-210).' },
+  'sensivel.politica': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Pergunta sobre as regras de cancelar ou faltar (CF-04, DEC-210). Pista desde 11/12/2026: «Posso remarcar meu horário de amanhã para sexta?» é pedido e a regra respondia as regras (83 % no corpus). O classificador tem `politica`.',
+  },
   'sensivel.parar': { kind: 'decide', proof: 'corpus', why: 'Pedido para parar (DEC-114).' },
   'sensivel.ia': { kind: 'decide', proof: 'corpus', why: 'Pergunta de transparência (DEC-115).' },
   'sensivel.como_terminar': { kind: 'decide', proof: 'corpus', why: '«Como termino?» ensina o comando (DEC-152).' },
@@ -61,6 +65,11 @@ export const DECISION_POINTS = {
   'ordem.inicio.cancelar': { kind: 'decide', proof: 'corpus', why: 'Verbo de cancelar sobre a marcação própria (DEC-202).' },
   'ordem.inicio.remarcar.verbo': { kind: 'decide', proof: 'corpus', why: 'Verbo de remarcar (DEC-202).' },
   'ordem.inicio.remarcar.mudanca': { kind: 'decide', proof: 'corpus', why: 'Mudar o dia da marcação própria (DEC-241).' },
+  'ordem.inicio.pergunta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Verbo de remarcar ou cancelar numa pergunta ou condição («Se eu precisar mudar o dia, como funciona?», «Dá pra remarcar sem pagar de novo?»): pedido ou pergunta sobre as regras (DEC-210). O laboratório de 11/12/2026 viu-o responder «Não encontrei marcações futuras»; o classificador tem `remarcar`, `cancelar` e `politica`.',
+  },
   'ordem.inicio.remarcar.ausencia': {
     kind: 'pista',
     proof: 'corpus',

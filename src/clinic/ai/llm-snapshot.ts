@@ -2,6 +2,7 @@
  * Snapshots mínimos para jobs LLM (DEC-188).
  * Só o que DEC-011/118/120/185 autorizam; cópia imutável no job.
  */
+import type { IntentLabel } from '../../ai/intent-classifier'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import type { ClinicDb } from '../store'
@@ -44,6 +45,8 @@ export type RedactSnapshot = {
    * Só sombra: classificar e logar, sem desviar o redator para o handler fechado.
    * `classify` continua true; o consumer ignora o early-return de intent fechado.
    */
+  /** ADR-0020 §5.2: o job voltou ao redator porque esta etiqueta de informação não achou facto. */
+  openAfterLabel?: string
   classifyShadow?: boolean
   /**
    * ADR-0019 §3.2: pausa que as palavras sugeriram e só a etiqueta `humano` confirma. Sem este
@@ -62,18 +65,7 @@ export type RedactSnapshot = {
  * posição numa lista fechada (DEC-246), validada no DO.
  */
 export type IntentModelResult = {
-  label:
-    | 'agendar'
-    | 'remarcar'
-    | 'cancelar'
-    | 'misto'
-    | 'price'
-    | 'team'
-    | 'ia'
-    | 'faq_catalog'
-    | 'faq_clinic'
-    | 'humano'
-    | 'nenhum'
+  label: IntentLabel
   raw: string
   confidence: number
   /** DEC-246: posição em `RedactSnapshot.serviceChoices`, ou null. */

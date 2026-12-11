@@ -8,6 +8,7 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
+  REDACT_TOOL_REQUEST,
   buildExceptionUserContent,
   type ReplyKind,
 } from '../../ai'
@@ -76,6 +77,7 @@ export async function generateExceptionReply(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
+    ...REDACT_TOOL_REQUEST,
   })
 
   if (!gen.ok) {
@@ -95,6 +97,7 @@ export async function generateExceptionReply(
   const decision = decideRedactorOutput(gen.text, {
     context: contextInspection.payload,
     agendaFacts: contextInspection.agendaFacts,
+    computedFacts: input.computedFacts,
   })
   if (!decision.ok) {
     return {

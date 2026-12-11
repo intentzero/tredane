@@ -16,7 +16,7 @@ A DEC-239 diz que o modelo só conversa e que toda decisão é do código. A seg
 3. **O redator certifica a própria resposta.** O `tipo` (`resposta` | `nao_sei` | `localizacao`) é declarado pelo modelo. O código confere preços, horas, afirmação de reserva, palavras de saúde, links e identificadores (`outbound-validate.ts`, `reply-facts.ts`). Um fato inventado sem número («temos estacionamento») passa. Um «não sei» escrito sem a palavra «equipe» sai como `resposta`, sem alerta: o ADR-0019 §5.2 registou um («não tenho essa informação»).
 4. **A saída do redator é JSON em prosa com recuperação tolerante.** `guardReplyOutput` e `parseReplyOutput` (`src/ai/reply-output.ts`) recuperam JSON truncado, aceitam prosa solta e dão `resposta` ao `tipo` em falta. O classificador já usa ferramenta forçada com enumeração (`intent-classifier.ts`).
 5. **O código relê a própria prosa para decidir efeitos.** `handleCatalogInfo` (`turn-handlers.ts`) decide botões por expressões regulares sobre o texto que `catalogReply` devolveu (`R$`, «No total, ficam», a frase do mapa, «De qual serviço?»). `autodraft.ts` reconhece a lista de serviços pelo corpo da última mensagem enviada. A [referência](../architecture/referencia.md) já proíbe esse padrão para a pergunta pendente.
-6. **As classes do léxico são mais do que as etiquetas do classificador.** Despedida, agradecimento e conversa fiada têm ramos próprios em `autodraft.ts` e nenhuma etiqueta. Uma paráfrase que o léxico não apanha vira `outro`, vai ao redator, recebe «Abrir agenda» e o atendimento não é encerrado (DEC-254). A regra «um handler por classe» (DEC-239 (iii)) não vale para estas classes.
+6. **As classes do léxico são mais do que as etiquetas do classificador.** Despedida e conversa fiada têm ramos próprios em `autodraft.ts` e nenhuma etiqueta. (Correção de 10/12/2026: o agradecimento sozinho não é classe do léxico durante o atendimento; a DEC-254 trata-o como ambíguo de propósito.) Uma paráfrase que o léxico não apanha vira `outro`, vai ao redator, recebe «Abrir agenda» e o atendimento não é encerrado (DEC-254). A regra «um handler por classe» (DEC-239 (iii)) não vale para estas classes.
 7. **As frases fixas repetem-se.** A redação de um ato é escolhida por hash da conversa e do ato (`dialogueActIndex`, `dialogue-acts.ts`): dentro da mesma conversa, o mesmo ato sai sempre igual, e nenhuma frase responde ao que a cliente acabou de dizer.
 8. **O texto do modelo não segue as regras de voz das frases.** O redator corre com a regra de uma pergunta por mensagem desligada e com o limite subido para 1000 caracteres (`decideRedactorOutput`); o padrão do validador para texto do modelo é 300 (J-07).
 
@@ -113,6 +113,61 @@ Cada passo é um PR com scorecard. Os passos 1 a 3 não mudam nenhuma mensagem e
 4. **Redação em sombra:** o modelo redige, o validador confere, **sai a frase fixa**. Regista-se taxa de recusa por passo do validador, latência e custo, sem corpo de mensagem.
 5. **Ligar em staging** para atos de baixo risco (preço, duração, expediente, encaminhar para a agenda), com L2 ao vivo e juiz.
 6. **Alargar** ato a ato, pela medida.
+
+### 5.1 Estado dos passos 1 a 3 (10/12/2026)
+
+Implementados a pedido do Paulo («Start steps 1 to 3 of the ADR plan»), num ramo por cima do #1165. O resto do ADR continua **Proposto**. Nenhuma frase fixa mudou; o que mudou de comportamento está assinalado.
+
+**Passo 1, resposta tipada do catálogo.** `catalogReplyPlan` (`catalog-reply.ts`) devolve o texto e o que ele é (`reply-plan.ts`: facto do serviço, total, mapa, «De qual serviço?», falta de facto, vários preços), dito por quem monta a frase. `handleCatalogInfo` decide botões e alerta pelo plano e já não relê o corpo.
+- Prova: durante a mudança, a decisão tipada foi comparada com a leitura antiga do corpo em toda a suíte, sem diferença; fica a matriz permanente pedido × sujeito × redação em `catalog-info-table.test.ts` e a guarda de estrutura em `reply-plan.test.ts`.
+- **Muda:** texto escrito pela owner (FAQ, política) que diga «a equipe confirma» deixa de abrir alerta por coincidência; horário não cadastrado abre sempre o alerta, qualquer que seja a redação do ato.
+- **Fica por fazer:** `autodraft.ts` ainda reconhece a lista de serviços pelo corpo da última mensagem enviada. Tipar isso pede gravar estado, que a DEC-202 não prevê para a lista.
+- **Achado:** uma redação de `informar_preco_faixa` escreve «os valores vão de R$ 30,00 a R$ 30,00» quando todas as opções custam o mesmo. Não corrigido aqui.
+
+**Passo 2, envelope fechado no redator.** O redator responde pela ferramenta forçada `redigir_resposta` (`exception-prompt.ts`), com os fatos por chave e `fatos_usados`. A leitura da saída é estrita (`guardRedactorOutput`): o objeto exato, sem recuperar JSON de dentro de prosa. `fatos_usados` só aceita chaves enviadas no pedido.
+- **Retirado depois do laboratório (11/12/2026):** a primeira versão tratava uma `resposta` sem nenhum fato usado como `nao_sei` (alerta à equipe). Em staging, «obrigada!» recebeu «De nada!…», sem fato e corretamente, e a regra abriu um alerta falso, cuja nota dizia que a IA prometera a equipe. A regra saiu. Os fatos usados ficam só no registo (`ai.redactor_output`: tipo, chaves usadas, chaves enviadas, motivo de recusa) até se medir com que frequência uma `resposta` sem fato informa de facto algo do cadastro. O efeito continua a ser o `tipo` declarado, como antes do passo 2. Caso L1 CC-37b.
+- **Fica por fazer:** o `tipo` continua no esquema. Em produção não há classificador, e `tipo: localizacao` é o único caminho das paráfrases de «onde fica?»; sai com o D5 do ADR-0019. O redator continua sem catálogo nem respostas publicadas (decisão 7(4)).
+- `fatos_usados` é declarado pelo modelo. O código confere que as chaves existem, não que o texto dependa delas.
+- Prova: as formas recusadas pela leitura estrita e as chaves de `fatos_usados` em `redactor-reply.test.ts`.
+
+**Passo 3, etiquetas em falta.** O classificador ganha `despedida` e `conversa`. `handleFarewell` e `handleSmallTalk` (`turn-handlers.ts`) servem o léxico e a etiqueta.
+- **Em aberto (Paulo):** a etiqueta `despedida` encerra o atendimento e fecha a oportunidade sem marcação futura, como o léxico, só com a palavra do classificador. A pausa pede duas confirmações (ADR-0019 §3.2); o encerramento hoje não. Só vale em staging (classificador desligado em produção).
+- Agradecimento sozinho fica sem etiqueta (DEC-254).
+- Prova: paráfrases no corpus de intenção e testes dos dois handlers pela etiqueta. O prompt do classificador mudou e **não foi medido com o modelo real**.
+
+### 5.2 Pergunta de informação sem facto escolhido pelo texto (11/12/2026)
+
+Pedido do Paulo («sim» a corrigir as perguntas sobre factos cadastrados respondidas como em falta), no ramo do [#1167](https://github.com/intentzero/tredane/pull/1167). **Proposto** até revisão do PR.
+
+**Defeito (laboratório de staging, 11/12/2026):** «Vocês estão abertos agora?» e «Qual é o nome da clínica?» recebiam «Não tenho esse detalhe no cadastro; a equipe confirma.» e um alerta à equipe. O nome e o expediente estavam cadastrados.
+
+**Classe e camada:** a etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) entrega o turno ao handler do catálogo. Esse handler escolhe o facto pelas palavras da pergunta e, quando nenhuma palavra o escolhe, conclui a falta (DEC-241). Quem conclui a falta não vê todos os factos. Quem os vê é o redator (`nome`, `localizacao`, `agora`, `expediente`, regras), mas uma etiqueta fechada nunca chegava a ele.
+
+**Correção:** quando a etiqueta de informação não escolhe facto pelo texto (sem plano, ou um plano que só diz que falta), o handler devolve `open_reply` sem efeito nenhum. O DO reabre o mesmo job sem classificador (`reopenLlmJobForOpenReply`), e o consumer chama o redator logo a seguir, uma só vez. O redator responde com o envelope fechado e o validador (preços, horários e factos usados conferidos contra os cadastrados). A falta só se conclui se ele devolver `nao_sei`: aí sai a resposta dele e abre-se o alerta, sem pausar, como na DEC-241. Quando o texto escolhe um facto, nada muda e o redator não é chamado.
+
+**Prova:** em `intent-llm-apply.test.ts`, as 13 paráfrases de 05/12 (convênio, estacionamento, Instagram, documentos, preço fora do cadastro) passam pelo redator e, com `nao_sei`, mantêm a frase de falta com alerta. As frases do laboratório e paráfrases («como chama o lugar de vocês?», «tá aberto agora?») recebem a resposta do redator sem alerta. Uma pergunta de preço com facto cadastrado não chama o redator. Em `llm-queue-consumer.test.ts`, o consumer faz o segundo passo uma só vez, sem classificador.
+
+**Com franqueza:**
+- **Custo:** cada pergunta de informação sem facto pelo texto custa uma chamada a mais ao modelo (classificador e redator) e mais um ou dois segundos.
+- **Produção** não tem classificador até D5: o léxico decide e o caminho aberto já chegava ao redator, por isso lá nada muda.
+- O caso L1 não cobre isto: o runner L1 não corre o caminho do classificador. A prova são os testes de integração acima e o laboratório.
+- Fora desta correção: «Quais marcas de produto na limpeza de pele?» recebe a descrição do serviço. O texto escolhe um facto, só que o errado; é outra classe.
+
+### 5.3 O validador lia o expediente pelas palavras (11/12/2026)
+
+Pedido do Paulo («fix the open-now fallback too»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório, depois da §5.2):** «tá aberto agora?» e «vcs tão funcionando agora?» recebiam a frase DEC-107 («Não consegui entender bem…»). «Vocês estão abertos agora?» passava, porque a resposta dizia «funcionamos das 09:00 às 19:00». Os logs do DO não chegaram à consulta; a causa provável vem da reprodução local abaixo e o laboratório confirma-a ou não.
+
+**Classe e camada:** o validador do redator (`validateReplyFacts`) só aceitava uma hora do expediente se a frase tivesse uma palavra de uma lista curta (`funciona…`, `abre`, `fecha`, `atendemos`, `expediente`). «Estamos abertos até as 18h» não tem nenhuma. A hora era lida como oferta de vaga não livre, e a resposta certa era recusada.
+
+**Correção:** uma hora do expediente escrita como intervalo («das 9h às 18h», «09:00–18:00», «até as 18h», «a partir das 9h») é expediente, qualquer que seja a redação. Um ponto solto («às 09:00», «09:00 e 13:00 livres») continua a ser oferta. É a parte da classe. Também entram `abert…` e `encerr…` na lista de palavras, para «Abertos agora! Encerramos às 18h.», que não tem intervalo; isto é extensão léxica, não classe.
+
+**Prova:** em `reply-facts.test.ts`, 10 redações do expediente passam (antes, 7 eram recusadas) e 4 ofertas continuam recusadas.
+
+**Segunda volta no laboratório:** «vcs tão funcionando agora?» passou a responder certo; «tá aberto agora?» continuou recusado com `time_not_free` (confirmado nos logs, 4 turnos). O redator recebe o facto «Agora: … 10:40» e repete a hora; o validador não a contava entre as horas que se podem repetir. Correção da classe «hora que o próprio código deu ao redator»: a hora de agora pode ser repetida numa frase sobre agora (`agora`, a palavra do próprio facto). Uma oferta noutro dia à mesma hora continua recusada. Prova: 3 redações passam, 2 ofertas continuam recusadas, e os testes existentes de ofertas às 10:00 seguem verdes.
+
+**Com franqueza:** uma oferta escrita como intervalo numa hora de abertura («tenho vaga a partir das 09:00») passa a ser aceite. O chat não marca (DEC-202) e a página decide a disponibilidade, por isso o risco é baixo, mas existe.
 
 ## 6. O que este ADR não afirma
 

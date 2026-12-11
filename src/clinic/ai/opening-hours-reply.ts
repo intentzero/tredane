@@ -157,6 +157,8 @@ export function buildOpeningHoursReply(
   clock: Clock,
   text: string,
   conversationId: string,
+  /** ADR-0020: avisa quando a resposta é «não tenho o horário cadastrado» (falta de facto). */
+  onMissing?: () => void,
 ): string | null {
   const body = text.trim()
   if (!body || !isOpeningHoursFaqAsk(body)) return null
@@ -165,6 +167,7 @@ export function buildOpeningHoursReply(
   const windows = clinicProfessionalWindows(db, tenantId, clock)
   const lines = formatOpeningHours(windows)
   if (lines.length === 0) {
+    onMissing?.()
     return sayAct(
       'informar_expediente',
       conversationId,

@@ -21,10 +21,16 @@ export type IntentLlmOutcome =
   | 'catalog'
   /** faq_catalog sem facto → frase missing fixa. */
   | 'catalog_missing'
+  /** Informação sem facto pelo texto → o redator responde com os factos cadastrados (ADR-0020 §5.2). */
+  | 'open_reply'
   /** Fechado → oferta «Falar com a equipe». */
   | 'team'
   /** Fechado → frase de transparência sobre IA (DEC-115). */
   | 'transparency'
+  /** Fechado → despedida e fim de atendimento (DEC-254). */
+  | 'farewell'
+  /** Fechado → conversa fiada redirecionada (P24). */
+  | 'redirect'
   /** Fechado sem copy → handoff / teto / pausa. */
   | 'handoff'
   /** Classificador abriu ou falhou → redator. */
