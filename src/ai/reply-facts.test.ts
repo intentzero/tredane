@@ -204,3 +204,23 @@ describe('expediente cadastrado em qualquer redação (lab 11/12/2026)', () => {
     expect(validateReplyFacts(m, now, null)).toEqual({ ok: false, violation: 'time_not_free' })
   })
 })
+
+// Lab 11/12/2026 (segunda volta): «tá aberto agora?» continuou recusado com `time_not_free`. O
+// redator recebe «Agora: quinta-feira, 05/11/2026 10:00» como facto e repete a hora; o validador
+// só aceitava as horas da cliente e as do expediente. Classe: hora que o próprio código deu.
+describe('hora de agora, dada pelo código, pode ser repetida (lab 11/12/2026)', () => {
+  const now = ctx({}, 'tá aberto agora?')
+  it.each([
+    'Tá sim! Agora são 10:00 e ficamos abertos até as 18h.',
+    'Sim, abertos! São 10h agora, vamos até 12h e depois das 13h às 18h.',
+    'Agora (10:00) estamos atendendo normalmente.',
+  ])('passa: %s', (m) => {
+    expect(validateReplyFacts(m, now, null)).toEqual({ ok: true })
+  })
+  it.each(['Agora são 10:00; tenho vaga às 11:00.', 'Posso te encaixar às 14:30.'])(
+    'continua recusada (oferta): %s',
+    (m) => {
+      expect(validateReplyFacts(m, now, null)).toEqual({ ok: false, violation: 'time_not_free' })
+    },
+  )
+})
