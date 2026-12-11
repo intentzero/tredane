@@ -13,6 +13,7 @@ import {
   AI_TIMEOUT_MS,
   DEFAULT_ROLE_MODELS,
   type AiCallMeta,
+  type AiStructuredOutput,
   type AiProviderAdapter,
 } from './index'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
@@ -111,10 +112,12 @@ export const CLASSIFIER_SYSTEM = [
   'O nome da família («depilação», «peeling», «massagem», «preenchimento», «laser») não basta. Se a mensagem diz uma técnica, aparelho ou indicação que o nome do serviço da lista não diz, ou que diz outra coisa, devolva nenhum. Exemplo: pede depilação com linha e a lista só tem depilação a laser → nenhum. Só escolha quando o que ela pede é o que o nome do serviço descreve, mesmo dito com outras palavras.',
 ].join('\n')
 
-export const CLASSIFY_TOOL = {
+/** Saída fechada do classificador (ADR-0021 §4.3): forçada, porque o papel depende dela. */
+export const CLASSIFY_OUTPUT: AiStructuredOutput = {
   name: CLASSIFY_TOOL_NAME,
   description: 'Regista a classe da mensagem e a confiança.',
-  input_schema: {
+  forced: true,
+  schema: {
     type: 'object',
     properties: {
       classe: { type: 'string', enum: [...INTENT_CLASSES] },
@@ -240,9 +243,8 @@ export async function classifyIntentWithLlm(
     model,
     systemPromptOverride: CLASSIFIER_SYSTEM,
     userContentOverride: classifierUserContent(text, choices),
-    tools: [CLASSIFY_TOOL],
-    toolChoice: { type: 'tool', name: CLASSIFY_TOOL_NAME },
-    promptCache: true,
+    structuredOutput: CLASSIFY_OUTPUT,
+    cacheStablePrefix: true,
     call: { role: 'classificador', ...meta },
   })
   if (!gen.ok) {

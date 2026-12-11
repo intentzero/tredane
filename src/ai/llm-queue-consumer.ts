@@ -196,7 +196,7 @@ async function callRedact(
     model: models.redator,
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
-    promptCache: true,
+    cacheStablePrefix: true,
     ...REDACT_TOOL_REQUEST,
     call: { role: 'redator', ...callMeta },
   })

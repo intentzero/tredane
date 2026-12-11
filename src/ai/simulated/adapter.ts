@@ -1,3 +1,4 @@
+import { GATEWAY_PRIVACY_HEADERS } from '../gateway/headers'
 import type { AiProviderAdapter } from '../contract'
 import { priceVisit } from '../../clinic/catalog/combo'
 import { explicitAudienceLine } from '../../clinic/catalog/audience'
@@ -64,11 +65,10 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
       userContent,
       maxTokens: input.maxOutputTokens,
       profile: input.profile,
-      tools: input.tools,
-      promptCache: input.promptCache,
+      structuredOutput: input.structuredOutput,
+      cacheStablePrefix: input.cacheStablePrefix,
       headers: {
-        'cf-aig-collect-log-payload': 'false',
-        'cf-aig-skip-cache': 'true',
+        ...GATEWAY_PRIVACY_HEADERS,
         'x-tredane-ai-mode': 'synthetic',
       },
       context: input.context,
@@ -111,7 +111,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
 
     // Redator por ferramenta (ADR-0020 §3.4): a mesma resposta simulada, no esquema da ferramenta.
     // O simulado declara como usados os fatos que recebeu; o caminho «sem fatos» tem testes próprios.
-    if (input.tools?.[0]?.name === REDACT_TOOL_NAME) {
+    if (input.structuredOutput?.name === REDACT_TOOL_NAME) {
       const text = JSON.stringify({
         mensagem: this.#buildReply(input),
         notas: '',
@@ -129,7 +129,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
         toolName: REDACT_TOOL_NAME,
       }
     }
-    if (input.profile === 'extract' || (input.tools && input.tools.length > 0)) {
+    if (input.profile === 'extract' || input.structuredOutput) {
       const text = this.#buildExtract(input, userContent)
       return {
         ok: true,
@@ -139,7 +139,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
         latencyMs: latency,
         inputTokens: Math.ceil((systemPrompt.length + userContent.length) / 4),
         outputTokens: Math.ceil(text.length / 4),
-        toolName: input.tools?.[0]?.name ?? 'extract_turn_slots',
+        toolName: input.structuredOutput?.name ?? 'extract_turn_slots',
       }
     }
 

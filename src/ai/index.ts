@@ -78,6 +78,7 @@ import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
 import { CallLoggingAdapter } from './call-log'
+import { VendorRouterAdapter } from './gateway/vendor-router'
 import type { AiMode } from './types'
 
 export type BuildAiAdapterInput = {
@@ -122,8 +123,10 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       )
       return new SimulatedAiAdapter(input.simulated)
     }
-    // ADR-0021 §4.4: um evento `ai.call` (sem texto, com custo) por chamada real.
-    return new CallLoggingAdapter(new AiGatewayAnthropicAdapter(input.gateway!))
+    // ADR-0021 §4.3: um adaptador por fornecedor, escolhido pelo registo de modelos.
+    // §4.4: um evento `ai.call` (sem texto, com custo) por chamada real.
+    const router = new VendorRouterAdapter({ anthropic: new AiGatewayAnthropicAdapter(input.gateway!) }, 'anthropic')
+    return new CallLoggingAdapter(router)
   }
   return new SimulatedAiAdapter(input.simulated)
 }
