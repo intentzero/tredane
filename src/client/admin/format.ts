@@ -251,6 +251,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'cost_time.create': 'Lançou tempo de gente',
   'cost_time.update': 'Corrigiu tempo de gente',
   'cost_time.delete': 'Apagou tempo de gente',
+  'tenant.plan_set': 'Mudou o plano da clínica',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

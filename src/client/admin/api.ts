@@ -225,7 +225,11 @@ export type PlatformCostMetric =
   | 'internal_hour_brl'
   | 'onboarding_dilution_months'
 export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
-export type CostMetric = PlatformCostMetric | ModelCostMetric
+/** Mensalidade de um plano (passo 5); `model` é `plano:ciclo`. */
+export type PlanCostMetric = 'plan_fee_brl'
+export type CostMetric = PlatformCostMetric | ModelCostMetric | PlanCostMetric
+export type PlanId = 'estudio' | 'clinica' | 'casa'
+export type BillingCycle = 'mensal' | 'anual'
 export type ModelPriceField = 'input' | 'output' | 'cacheWrite' | 'cacheRead'
 
 export type RateCell = { value: number; validFrom: string } | null
@@ -236,6 +240,7 @@ export type CostRates = {
   timeZone: string
   models: Array<{ model: string; prices: Record<ModelPriceField, RateCell>; unpriced: boolean }>
   platform: Record<PlatformCostMetric, RateCell>
+  plans: Array<{ plan: PlanId; cycle: BillingCycle; fee: RateCell }>
   /** Mais recente primeiro. */
   history: Array<{
     id: string
@@ -291,6 +296,50 @@ export type PeopleCostMonth = {
   missing: CostMissing[]
   complete: boolean
 }
+
+/** Mensalidade e imposto da nota por clínica (DEC-269, passo 5). */
+export type RevenueTenant = {
+  tenantId: string
+  plan: PlanId
+  cycle: BillingCycle
+  planSince: string
+  feeBrl: number | null
+  invoiceTaxBrl: number | null
+}
+
+export type RevenueMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  /** Dia que decide plano, preço e alíquota: o último do mês, ou hoje no mês aberto. */
+  refDay: string
+  tenants: RevenueTenant[]
+  totals: { feeBrl: number; invoiceTaxBrl: number }
+  missing: CostMissing[]
+  complete: boolean
+}
+
+export type TenantPlanRow = {
+  id: string
+  tenantId: string
+  plan: PlanId | 'none'
+  cycle: BillingCycle | null
+  validFrom: string
+  createdAt: number
+  actorClerkUserId: string
+  feeBrl: number | null
+}
+
+export type TenantPlan = {
+  today: string
+  createdDay: string
+  timeZone: string
+  current: TenantPlanRow | null
+  /** Mais recente primeiro (inclui mudanças marcadas para depois de hoje). */
+  history: TenantPlanRow[]
+}
+
+export type TenantPlanInput = { plan: PlanId | 'none'; cycle: BillingCycle | null; validFrom: string }
 
 export type TimeKind = 'onboarding' | 'support_chat'
 
@@ -457,6 +506,24 @@ export function createAdminApi(getToken: TokenGetter) {
     },
     async getPeopleCost(month: string, opts?: FetchOpts): Promise<PeopleCostMonth> {
       return request(`/api/platform/people-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getRevenue(month: string, opts?: FetchOpts): Promise<RevenueMonth> {
+      return request(`/api/platform/revenue?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getTenantPlan(tenantId: string, opts?: FetchOpts): Promise<TenantPlan> {
+      return request(`${tenantPath(tenantId)}/plan`, {}, opts)
+    },
+    async setTenantPlan(tenantId: string, input: TenantPlanInput): Promise<void> {
+      await request(`${tenantPath(tenantId)}/plan`, { method: 'POST', body: JSON.stringify(input) })
+    },
+    async setPlanFee(input: {
+      plan: PlanId
+      cycle: BillingCycle
+      value: number
+      validFrom: string
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/plans', { method: 'POST', body: JSON.stringify(input) })
     },
     async getTenantTime(tenantId: string, month: string, opts?: FetchOpts): Promise<TenantTime> {
       return request(`${tenantPath(tenantId)}/time?month=${encodeURIComponent(month)}`, {}, opts)
@@ -728,6 +795,10 @@ export function adminErrorMessage(err: unknown): string {
       return 'Escolha Onboarding ou Suporte por chat.'
     case 'invalid_note':
       return 'A nota tem uma linha e no máximo 120 caracteres.'
+    case 'invalid_plan':
+      return 'Escolha um plano.'
+    case 'invalid_cycle':
+      return 'Escolha mensal ou anual.'
     case 'time_entry_not_found':
       return 'Este lançamento já não existe. Atualize a página.'
     case 'permission_denied':
