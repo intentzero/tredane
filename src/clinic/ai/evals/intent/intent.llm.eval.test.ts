@@ -3,8 +3,13 @@
  *   EVAL_INTENT_LLM=live npm run eval:intent
  * e exige CF_ACCOUNT_ID, AI_GATEWAY_ID e AI_GATEWAY_TOKEN. Sem isso, não gasta nada e não falha.
  * Corre o LLM **só** nas frases que o léxico não decide, como faria em produção.
+ *
+ * ADR-0021 §4.5: `EVAL_AGENT_MODEL=…` mede outro classificador (omisso = o de hoje). Grava
+ * `.eval/intent-llm.json` (ou `EVAL_REPORT_OUT`) com o resultado frase a frase, para
+ * `npm run eval:compare` conferir o acerto caso a caso.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
 import { routeToClientWeb } from '../../../../clientweb/route-intent'
@@ -13,6 +18,7 @@ import { costUsd } from '../l2/cost'
 import { bootDialogScenario } from '../dialogs/scenario'
 import { AGENDA_INTENT_LABELS, INTENT_CORPUS, type IntentLabel } from './corpus'
 import { classifyIntentWithLlm } from './llm-classifier'
+import { evalModelsFromEnv } from '../compare/eval-models'
 
 const LABELS: IntentLabel[] = [
   'agendar',
@@ -37,6 +43,8 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
   it(
     'mede o ganho sobre o léxico nas frases que o léxico não decide',
     async () => {
+      // Valida antes de gastar, também sem execução.
+      const models = evalModelsFromEnv(process.env, 'classificador')
       if (!LIVE) {
         process.stdout.write('\nIntenção LLM: sem execução (defina EVAL_INTENT_LLM=live). Nada foi gasto.\n')
         return
@@ -71,6 +79,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let infoTotal = 0
         let infoFalseLlm = 0
         let infoUndecided = 0
+        const perCase: Array<{ text: string; expected: IntentLabel; got: IntentLabel; via: 'lexico' | 'llm' }> = []
         for (const sample of INTENT_CORPUS) {
           const hasUpcoming = sample.upcoming ?? (sample.label === 'remarcar' || sample.label === 'cancelar')
           const lex = routeToClientWeb({ text: sample.text, services, hasUpcoming })
@@ -86,7 +95,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             undecided += 1
             if (!expectedAgenda) infoUndecided += 1
             if (spent >= CEILING_USD) break
-            const out = await classifyIntentWithLlm(adapter, sample.text)
+            const out = await classifyIntentWithLlm(adapter, sample.text, [], models.agent)
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
               spent += costUsd({
             model: out.model,
@@ -110,6 +119,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
               }
             }
           }
+          perCase.push({ text: sample.text, expected: sample.label, got: combined, via: lex ? 'lexico' : 'llm' })
           confusion.set(`${sample.label}>${combined}`, (confusion.get(`${sample.label}>${combined}`) ?? 0) + 1)
           if (combined !== sample.label) wrong.push(`[${lex ? 'léxico' : 'LLM'}] «${sample.text}» → ${combined} (esperado ${sample.label})`)
         }
@@ -129,6 +139,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         ]
         const lines = [
           '',
+          `Modelo do classificador: ${models.agent}`,
           `Intenção LLM (só nas ${undecided} frases sem decisão do léxico), custo ≈ US$ ${spent.toFixed(3)}`,
           `  léxico: «há intenção de agenda» em ${lexAgendaHit}/${agendaTotal}`,
           `  LLM recupera mais:                ${rescuedAgenda}`,
@@ -145,6 +156,12 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         process.stdout.write(lines.join('\n') + '\n')
         // Relatório para o resumo do job do GitHub (workflow eval-intent).
         mkdirSync('.eval', { recursive: true })
+        const jsonOut = process.env.EVAL_REPORT_OUT?.trim() || '.eval/intent-llm.json'
+        mkdirSync(dirname(jsonOut), { recursive: true })
+        writeFileSync(
+          jsonOut,
+          `${JSON.stringify({ kind: 'intent', model: models.agent, spentUsd: spent, invalid, cases: perCase }, null, 2)}\n`,
+        )
         writeFileSync('.eval/intent-llm.md', ['### Intenção por LLM (DEC-221)', '', '```', ...lines.slice(1), '```', ''].join('\n'))
         expect(spent).toBeLessThanOrEqual(CEILING_USD + 0.5)
       } finally {
