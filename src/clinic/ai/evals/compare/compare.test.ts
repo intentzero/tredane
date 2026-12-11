@@ -10,6 +10,7 @@ import { DEFAULT_ROLE_MODELS, SimulatedAiAdapter, type AiGenerateInput } from '.
 import { partitionL2Cases } from '../l2/held-out'
 import { runL2Suite, type L2RunReport } from '../l2/runner'
 import { evalModelsFromEnv } from './eval-models'
+import { AI_MODELS } from '../../../../ai/models'
 
 const SCRIPT = resolve(__dirname, '../../../../../scripts/eval-compare.mjs')
 
@@ -36,6 +37,11 @@ describe('modelos da corrida pela linha de comando', () => {
   it('aceita um modelo só de avaliação como candidato, com juiz e cliente noutro modelo', () => {
     const m = evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-haiku-4-5' }, 'redator')
     expect(m).toMatchObject({ agent: 'claude-haiku-4-5', judge: DEFAULT_ROLE_MODELS.juiz, candidate: true })
+    // DEC-271 (2): o candidato OpenAI serve os dois papéis medidos.
+    const luna = AI_MODELS.find((x) => x.vendor === 'openai')!.id
+    for (const role of ['classificador', 'redator'] as const) {
+      expect(evalModelsFromEnv({ EVAL_AGENT_MODEL: luna }, role)).toMatchObject({ agent: luna, candidate: true })
+    }
   })
 
   it('recusa juiz ou cliente simulada iguais ao candidato, e modelos que não servem o papel', () => {

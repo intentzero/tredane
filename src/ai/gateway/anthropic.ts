@@ -2,6 +2,7 @@ import type { AiProviderAdapter } from '../contract'
 import { AI_PROVIDER_ANTHROPIC, AI_TIMEOUT_MS } from '../budgets'
 import { findModel } from '../models'
 import { DEFAULT_ROLE_MODELS } from '../roles'
+import { raceFetch } from './fetch'
 import { GATEWAY_PRIVACY_HEADERS, gatewayHeaders } from './headers'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
 import type {
@@ -17,6 +18,10 @@ export type AiGatewayConfig = {
   gatewayToken: string
   /** BYOK Anthropic opcional; se ausente, Unified Billing. */
   anthropicApiKey?: string
+  /** Chave OpenAI opcional (só avaliações, DEC-271 (2)); se ausente, a guardada no gateway. */
+  openaiApiKey?: string
+  /** Alias da chave OpenAI guardada no gateway, se diferente de `byokAlias`. */
+  openaiByokAlias?: string
   /**
    * Alias da chave Anthropic guardada no gateway (BYOK). Sem alias o gateway usa `default`.
    * Omisso = comportamento anterior (nenhum cabeçalho).
@@ -208,42 +213,6 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
       }
     }
   }
-}
-
-/**
- * Resolve com a resposta ou rejeita `AbortError` ao fim de `timeoutMs`,
- * mesmo que o `fetch` ignore o abort.
- */
-function raceFetch(
-  pending: Promise<Response>,
-  timeoutMs: number,
-  controller: AbortController,
-): Promise<Response> {
-  let settled = false
-  return new Promise<Response>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      if (settled) return
-      settled = true
-      controller.abort()
-      const err = new Error('AI Gateway timeout')
-      err.name = 'AbortError'
-      reject(err)
-    }, timeoutMs)
-    pending.then(
-      (value) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (err: unknown) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timer)
-        reject(err)
-      },
-    )
-  })
 }
 
 function extractAnthropicText(data: unknown): string | null {

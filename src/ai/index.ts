@@ -78,6 +78,7 @@ import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
 import { CallLoggingAdapter } from './call-log'
+import { AiGatewayOpenAiAdapter } from './gateway/openai'
 import { VendorRouterAdapter } from './gateway/vendor-router'
 import type { AiMode } from './types'
 
@@ -87,6 +88,11 @@ export type BuildAiAdapterInput = {
   simulated?: SimulatedAiOptions
   /** Injecção de testes. */
   override?: AiProviderAdapter
+  /**
+   * Só as avaliações: deixa passar modelos `status: 'avaliacao'` (Haiku 4.5, OpenAI).
+   * Nunca em produção (DEC-271 (2) e (6)).
+   */
+  allowEvaluationModels?: boolean
 }
 
 export function resolveAiMode(raw: string | undefined | null): AiMode {
@@ -125,7 +131,15 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
     }
     // ADR-0021 §4.3: um adaptador por fornecedor, escolhido pelo registo de modelos.
     // §4.4: um evento `ai.call` (sem texto, com custo) por chamada real.
-    const router = new VendorRouterAdapter({ anthropic: new AiGatewayAnthropicAdapter(input.gateway!) }, 'anthropic')
+    const router = new VendorRouterAdapter(
+      {
+        anthropic: new AiGatewayAnthropicAdapter(input.gateway!),
+        // DEC-271 (2): só em avaliação; o roteador recusa os modelos dela fora das avaliações.
+        openai: new AiGatewayOpenAiAdapter(input.gateway!),
+      },
+      'anthropic',
+      { allowEvaluation: input.allowEvaluationModels === true },
+    )
     return new CallLoggingAdapter(router)
   }
   return new SimulatedAiAdapter(input.simulated)

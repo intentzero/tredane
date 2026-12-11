@@ -42,6 +42,8 @@ describe(`eval L2 (${MODE})`, () => {
           gatewayId: process.env.AI_GATEWAY_ID ?? '',
           gatewayToken: process.env.AI_GATEWAY_TOKEN ?? '',
           anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+          openaiApiKey: process.env.OPENAI_API_KEY,
+          ...(process.env.AI_GATEWAY_OPENAI_BYOK_ALIAS ? { openaiByokAlias: process.env.AI_GATEWAY_OPENAI_BYOK_ALIAS } : {}),
           ...(process.env.AI_GATEWAY_BYOK_ALIAS ? { byokAlias: process.env.AI_GATEWAY_BYOK_ALIAS } : {}),
         }
         const missing = missingGatewayKeys(gateway)
@@ -60,7 +62,7 @@ describe(`eval L2 (${MODE})`, () => {
           expect(why.length).toBeGreaterThan(0)
           return
         }
-        adapter = buildAiAdapter({ mode: 'gateway', gateway })
+        adapter = buildAiAdapter({ mode: 'gateway', gateway, allowEvaluationModels: true })
       }
 
       const partition = partitionL2Cases()

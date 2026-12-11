@@ -8,7 +8,11 @@
  * Um identificador fora do registo é erro (`UnknownModelError`), nunca um preço adivinhado.
  */
 
-export type AiVendor = 'anthropic'
+/**
+ * Fornecedores com adaptador. `openai` só em avaliação (DEC-271 (2)): nenhum modelo dele pode
+ * ter `status: 'producao'` (DEC-271 (6) pede decisão própria que reveja a DEC-011).
+ */
+export type AiVendor = 'anthropic' | 'openai'
 
 /** USD por milhão de tokens. */
 export type ModelRates = {
@@ -78,6 +82,26 @@ export const AI_MODELS: readonly ModelEntry[] = [
     capabilities: { forcedToolChoice: true, promptCache: true, reasoningCountsInOutput: false },
     status: 'avaliacao',
   },
+  {
+    // ADR-0021 passo 6 (DEC-271 (2)): o candidato OpenAI, escolhido por ter as mesmas taxas do
+    // Haiku 5.5 e ser o modelo pequeno atual da OpenAI (substitui gpt-5-nano, retirado a 11/12/2026).
+    id: 'gpt-6-luna',
+    vendor: 'openai',
+    rates: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+    // «2x input and cache rates and 1.5x output for the full request» acima de 272K de entrada.
+    longPrompt: {
+      aboveInputTokens: 272_000,
+      rates: { input: 0.2, output: 0.75, cacheRead: 0.02, cacheWrite: 0.25 },
+    },
+    ratesSource:
+      'developers.openai.com/api/docs/pricing e /models/gpt-6-luna, lidos a 11/12/2026 ' +
+      '(cache de prompt automática; escrita a 1,25× com vida de 30 min).',
+    // Raciocínio: com `reasoning_effort: none` a ferramenta forçada funciona nas Chat Completions
+    // (página do modelo). A forma exata do `tool_choice` não foi lida na referência: confirma-a a
+    // primeira corrida live.
+    capabilities: { forcedToolChoice: true, promptCache: true, reasoningCountsInOutput: true },
+    status: 'avaliacao',
+  },
 ]
 
 const BY_ID = new Map(AI_MODELS.map((m) => [m.id, m]))
@@ -93,7 +117,7 @@ export class UnknownModelError extends Error {
 
 /** Tira o prefixo de fornecedor que aparece nas inspeções (`anthropic/…`, `synthetic/…`). */
 export function bareModelId(id: string): string {
-  return id.replace(/^(anthropic|synthetic)\//, '')
+  return id.replace(/^(anthropic|openai|synthetic)\//, '')
 }
 
 export function findModel(id: string): ModelEntry | null {

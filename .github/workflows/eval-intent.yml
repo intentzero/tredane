@@ -68,6 +68,9 @@ jobs:
           CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           # BYOK: o gateway sem Unified Billing exige a chave da Anthropic (erro 2044 sem ela).
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # ADR-0021 passo 6: candidato OpenAI, só em avaliação (DEC-271 (2)).
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_GATEWAY_OPENAI_BYOK_ALIAS: ${{ vars.AI_GATEWAY_OPENAI_BYOK_ALIAS }}
           AI_GATEWAY_BYOK_ALIAS: staging
           EVAL_AGENT_MODEL: ${{ inputs.agent_model }}
         run: npx vitest run src/clinic/ai/evals/intent/intent.llm.eval.test.ts
@@ -79,6 +82,9 @@ jobs:
           AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
           CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # ADR-0021 passo 6: candidato OpenAI, só em avaliação (DEC-271 (2)).
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_GATEWAY_OPENAI_BYOK_ALIAS: ${{ vars.AI_GATEWAY_OPENAI_BYOK_ALIAS }}
           AI_GATEWAY_BYOK_ALIAS: staging
         run: npx vitest run src/clinic/ai/evals/intent/service.llm.eval.test.ts
       - name: Bateria L2 com o modelo real (ADR-0021)
@@ -91,6 +97,9 @@ jobs:
           AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
           CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # ADR-0021 passo 6: candidato OpenAI, só em avaliação (DEC-271 (2)).
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_GATEWAY_OPENAI_BYOK_ALIAS: ${{ vars.AI_GATEWAY_OPENAI_BYOK_ALIAS }}
           AI_GATEWAY_BYOK_ALIAS: staging
           EVAL_AGENT_MODEL: ${{ inputs.agent_model }}
           EVAL_JUDGE_MODEL: ${{ inputs.judge_model }}

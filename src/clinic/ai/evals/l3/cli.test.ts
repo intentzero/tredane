@@ -25,6 +25,8 @@ describe(`eval L3 (${MODE})`, () => {
           gatewayId: process.env.AI_GATEWAY_ID ?? '',
           gatewayToken: process.env.AI_GATEWAY_TOKEN ?? '',
           anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+          openaiApiKey: process.env.OPENAI_API_KEY,
+          ...(process.env.AI_GATEWAY_OPENAI_BYOK_ALIAS ? { openaiByokAlias: process.env.AI_GATEWAY_OPENAI_BYOK_ALIAS } : {}),
         }
         const missing = missingGatewayKeys(gateway)
         if (missing.length > 0 || resolveAiMode(process.env.AI_MODE ?? 'gateway') !== 'gateway') {
@@ -34,7 +36,7 @@ describe(`eval L3 (${MODE})`, () => {
           expect(true).toBe(true)
           return
         }
-        adapter = buildAiAdapter({ mode: 'gateway', gateway })
+        adapter = buildAiAdapter({ mode: 'gateway', gateway, allowEvaluationModels: true })
       }
 
       const report = await runL3Suite({
