@@ -77,6 +77,7 @@ import { buildOpeningHoursReply } from './opening-hours-reply'
 import { isLocationAsk } from './location-map-offer'
 import { isOpeningDayAsk } from './opening-day-ask'
 import { servicesNamedInText } from '../../clientweb/route-intent'
+import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import {
   handleFaqCatalog,
   inferredServiceLine as inferredServiceText,
@@ -369,8 +370,39 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
   'catalogo_mudou',
 ])
 
+type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
+type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices'>>
+
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
+  db: ClinicDb,
+  tenantId: string,
+  text: string,
+  clock: Clock,
+  opts: CatalogReplyOpts = {},
+): string | null {
+  return catalogReplyCore(db, tenantId, text, clock, opts)
+}
+
+/**
+ * A mesma resposta com o que ela é (ADR-0020 §3.1): o handler escolhe botões e alertas por este
+ * plano, nunca pelo corpo.
+ */
+export function catalogReplyPlan(
+  db: ClinicDb,
+  tenantId: string,
+  text: string,
+  clock: Clock,
+  opts: CatalogReplyOpts = {},
+): CatalogReplyPlan | null {
+  let traits: (PlanTraits & { exit: CatalogExit }) | null = null
+  const reply = catalogReplyCore(db, tenantId, text, clock, opts, (exit, t) => {
+    traits = { exit, ...t }
+  })
+  return reply ? catalogPlan(reply, traits ?? {}) : null
+}
+
+function catalogReplyCore(
   db: ClinicDb,
   tenantId: string,
   text: string,
@@ -414,6 +446,7 @@ export function catalogReply(
      */
     subjectServiceId?: string | null
   } = {},
+  planSink?: (exit: CatalogExit, traits: PlanTraits) => void,
 ): string | null {
   const body = text.trim()
   if (!body) return null
@@ -424,8 +457,11 @@ export function catalogReply(
     return true
   }
   /** Regista a saída que respondeu. */
-  const exit = (id: CatalogExit, reply: string | null): string | null => {
-    if (reply) opts.onExit?.(id, false)
+  const exit = (id: CatalogExit, reply: string | null, traits: PlanTraits = {}): string | null => {
+    if (reply) {
+      opts.onExit?.(id, false)
+      planSink?.(id, traits)
+    }
     return reply
   }
   const deferred = opts.deferredFrame
@@ -456,17 +492,22 @@ export function catalogReply(
       return exit(
         'local',
         sayAct('informar_local_sem_cadastro', cnv, {}, 'Não tenho a localização cadastrada; a equipe confirma.'),
+        { missing: true },
       )
     }
     // DEC-211: corpo sem URL; o envio anexa cta_url «Abrir mapa» (um toque).
     return exit(
       'local',
       sayAct('informar_local_link', cnv, { link }, 'Estamos aqui — abra o mapa para ver o caminho.'),
+      { kind: 'mapa' },
     )
   }
   if (!isCatalogInfoAsk(body)) {
-    const hoursReply = buildOpeningHoursReply(db, tenantId, clock, body, cnv)
-    if (hoursReply) return defers('expediente') ? null : exit('expediente', hoursReply)
+    let hoursMissing = false
+    const hoursReply = buildOpeningHoursReply(db, tenantId, clock, body, cnv, () => {
+      hoursMissing = true
+    })
+    if (hoursReply) return defers('expediente') ? null : exit('expediente', hoursReply, { missing: hoursMissing })
   }
 
   const bookingIntentCold = hasSchedulingAvailabilityIntent(body) && !isCatalogInfoAsk(body)
@@ -673,7 +714,15 @@ export function catalogReply(
           })
         }
       }
-      return exit(faqExit, faq.replyText)
+      return exit(
+        faqExit,
+        faq.replyText,
+        faq.replyKind === 'missing'
+          ? { missing: true }
+          : faq.replyKind === 'which_service'
+            ? { kind: 'qual_servico' }
+            : {},
+      )
     }
     if (faq.handled) return null
   }
@@ -814,6 +863,7 @@ export function catalogReply(
       sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
         requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
       }),
+      { kind: 'facto_servico', severalPrices: lines.length > 1 },
     )
   }
 
@@ -831,7 +881,11 @@ export function catalogReply(
       classifierSubject && raw.text
         ? { ...raw, text: inferredServiceText(cnv, classifierSubject.name, raw.text) }
         : raw
-    if (!opts.conversationId || !answer.text) return exit(exitId, answer.text)
+    const traits: PlanTraits =
+      answer.pending || answer.refusal || answer.unpriced
+        ? {}
+        : { kind: answer.total ? 'preco_total' : 'facto_servico', severalPrices: answer.several === true }
+    if (!opts.conversationId || !answer.text) return exit(exitId, answer.text, traits)
     if (answer.pending) {
       setCatalogPendingAsk(
         db,
@@ -857,7 +911,7 @@ export function catalogReply(
         source: 'price',
       })
     }
-    return exit(exitId, answer.text)
+    return exit(exitId, answer.text, traits)
   }
   if (ask) {
     // Vários serviços em jogo: nomeados neste turno («quanto custa a depilação a laser?») ou, sem

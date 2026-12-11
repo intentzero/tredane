@@ -356,6 +356,17 @@ export function isRescheduleText(text: string): boolean {
  * Qual das três regras de `isRescheduleText` reconheceu o texto (ADR-0019): o verbo explícito, a
  * ausência à própria marcação ou a mudança de dia. Cada uma tem a sua precisão no corpus.
  */
+/**
+ * Forma da frase, não o assunto (ADR-0019 §3.1, laboratório de 11/12/2026): um verbo de remarcar
+ * ou cancelar dentro de uma pergunta («…?») ou de uma condição («se eu…», «caso…») pode ser pedido
+ * ou pergunta sobre as regras; um pedido afirmativo («quero cancelar meu horário») não.
+ */
+const QUESTION_FORM_RE = /\?|(?:^|[\s,;(])(?:se|caso)\s+\p{L}/iu
+
+export function isQuestionForm(text: string): boolean {
+  return QUESTION_FORM_RE.test(text)
+}
+
 export function rescheduleCue(text: string): 'verbo' | 'ausencia' | 'mudanca' | null {
   if (RESCHEDULE_RE.test(text)) return 'verbo'
   if (isOwnAppointmentAbsence(text)) return 'ausencia'

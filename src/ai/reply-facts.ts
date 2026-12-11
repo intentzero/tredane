@@ -202,7 +202,35 @@ function daysInText(text: string, today: string): DayHit[] {
 }
 
 /** Frase que descreve o expediente («funcionamos das 9:00 às 18:00», «fechamos às 12:00»). */
-const HOURS_SENTENCE = /\b(funcion\w*|abr(e|imos)|fech(a|amos)|atendemos|expediente|almoco)\b/
+const HOURS_SENTENCE = /\b(funcion\w*|abr(e|imos)|abert\w*|fech(a|amos)|encerr\w*|atendemos|expediente|almoco)\b/
+
+/**
+ * Lab 11/12/2026: a frase sobre o expediente não depende das palavras. Uma hora do expediente
+ * escrita como intervalo («das 9h às 18h», «09:00–18:00», «até as 18h», «a partir das 9h») é
+ * expediente; um ponto solto («às 09:00», «09:00 e 13:00 livres») continua a ser oferta.
+ */
+const INTERVAL_BEFORE = /(?:\bd[ae]s?|\bdesde|\ba\s+partir\s+d[ae]s?|\bate(?:\s+[ao]s?)?)\s*$/
+const INTERVAL_JOIN = /^\s*(?:-|–|—|a|as|ate|ate\s+as)\s*$/
+const TIME_TOKEN = /^(?:[01]?\d|2[0-3])(?::[0-5]\d|h(?:s|rs)?\s?(?:[0-5]\d)?)/
+
+/** Índices (no texto dobrado) das horas do expediente escritas como limite de um intervalo. */
+function hoursIntervalHits(folded: string, hits: readonly TimeHit[], hoursTimes: ReadonlySet<string>): Set<number> {
+  const out = new Set<number>()
+  hits.forEach((hit, i) => {
+    if (!hoursTimes.has(hit.time)) return
+    if (INTERVAL_BEFORE.test(folded.slice(Math.max(0, hit.index - 20), hit.index))) out.add(hit.index)
+    const next = hits[i + 1]
+    const token = TIME_TOKEN.exec(folded.slice(hit.index))
+    if (next && token && hoursTimes.has(next.time)) {
+      const between = folded.slice(hit.index + token[0].length, next.index)
+      if (INTERVAL_JOIN.test(between)) {
+        out.add(hit.index)
+        out.add(next.index)
+      }
+    }
+  })
+  return out
+}
 
 type Period = 'manha' | 'tarde' | 'noite'
 
@@ -266,6 +294,9 @@ export function validateReplyFacts(
   const hoursTimes = new Set<string>()
   for (const line of clinic.openingHours) for (const h of timesInText(line)) hoursTimes.add(h.time)
   for (const a of upcoming) for (const h of timesInText(a.when)) repeatable.add(h.time)
+  // A hora de agora vem do facto `agora` que o próprio código dá ao redator (lab 11/12/2026); só
+  // numa frase sobre agora, para uma oferta noutro dia à mesma hora continuar recusada.
+  const nowTimes = new Set(timesInText(clinic.nowLabel).map((h) => h.time))
 
   // Horários da lista local, restritos ao serviço quando a mensagem (ou a sessão) o identifica.
   const folded = fold(message)
@@ -303,9 +334,12 @@ export function validateReplyFacts(
     return fold(message.slice(start, end))
   }
 
+  const intervalHits = hoursIntervalHits(folded, offered, hoursTimes)
   for (const hit of offered) {
     if (repeatable.has(hit.time)) continue
     if (hoursTimes.has(hit.time) && HOURS_SENTENCE.test(sentenceText(hit.index))) continue
+    if (intervalHits.has(hit.index)) continue
+    if (nowTimes.has(hit.time) && /\bagora\b/.test(sentenceText(hit.index))) continue
     const own = days.filter((d) => d.index < hit.index && sentenceOf(d.index) === sentenceOf(hit.index)).at(-1)
     const day = own?.date ?? clientDay
     const free = day ? (byDay.get(day) ?? new Set<string>()) : anyDay

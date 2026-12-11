@@ -23,11 +23,14 @@ import { syncWhatsappChannel } from '../whatsapp/channel'
 import { enqueueAutoDraft, runDueAutoDrafts } from './autodraft'
 import { applyClosedIntentOp, applyLlmResultOp } from './llm-apply'
 import { getAiDailyUsage } from './usage'
-import { getLlmJobByIdempotency, llmJobIdempotencyKey } from './llm-jobs'
+import { getLlmJob,
+  getLlmJobByIdempotency, llmJobIdempotencyKey } from './llm-jobs'
 import type { LlmQueueEnvelope } from './llm-queue-types'
 import type { AiAssistDeps } from './types'
 import type { IntentModelResult } from './llm-snapshot'
-import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT } from './human-handoff'
+import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT, OFF_TOPIC_SMALL_TALK_TEXT } from './human-handoff'
+import { isIdleSuppressed } from '../followup/idle-state'
+import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import { replaceServiceZonesOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
@@ -47,7 +50,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   })
 
   it('gate do redator (DEC-239): decide a etiqueta fechada; a confiança declarada não decide', () => {
-    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic'] as const) {
+    for (const label of ['agendar', 'remarcar', 'cancelar', 'misto', 'price', 'team', 'ia', 'faq_catalog', 'faq_clinic', 'humano', 'despedida', 'conversa', 'politica'] as const) {
       expect(closedIntentLabel({ label })).toBe(label)
       expect(isClosedIntent({ label })).toBe(true)
     }
@@ -197,6 +200,122 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       } finally {
         s.close()
       }
+    }
+  })
+
+  // Laboratório de 11/12/2026: «Se eu precisar mudar o dia depois de marcar, como funciona?»
+  // recebia «Não encontrei marcações futuras». A etiqueta `politica` responde as regras cadastradas.
+  it('etiqueta `politica` responde as regras cadastradas com a oferta de equipe, nunca «sem marcações»', async () => {
+    const s = await setup({ classify: true })
+    try {
+      s.db.run(
+        `UPDATE clinic_settings SET reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+        'Pode remarcar ou cancelar até 24 h antes sem custo.',
+        s.tenantId,
+      )
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-policy:%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.body).toContain('Pode remarcar ou cancelar até 24 h antes sem custo.')
+      expect(sent[0]!.body).not.toMatch(/Não encontrei marcações/)
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('etiqueta `politica` sem regras cadastradas: falta de detalhe com alerta, sem pausa (DEC-241)', async () => {
+    const s = await setup({ classify: true })
+    try {
+      s.db.run(
+        `UPDATE clinic_settings SET reschedule_policy = '', signal_enabled = 0 WHERE id = 1 AND tenant_id = ?`,
+        s.tenantId,
+      )
+      await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+      })
+      const bodies = s.db
+        .all<{ body: string }>(
+          `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+          s.tenantId,
+          s.convId,
+        )
+        .map((r) => r.body)
+      expect(bodies).toContain(FAQ_MISSING_DETAIL_BODY)
+      const paused = s.db.get<{ ai_reply_paused_at: number | null }>(
+        `SELECT ai_reply_paused_at FROM conversations WHERE tenant_id = ? AND id = ?`,
+        s.tenantId,
+        s.convId,
+      )
+      expect(paused?.ai_reply_paused_at ?? null).toBeNull()
+    } finally {
+      s.close()
+    }
+  })
+
+  // ADR-0020 §3.6: as classes que só o léxico tinha usam o mesmo handler pela etiqueta.
+  it('etiqueta `conversa` redireciona com a frase fixa, sem botão, sem alerta e sem pausa', async () => {
+    const s = await setup({ classify: true })
+    try {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('conversa', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-off-topic:%'`,
+        s.tenantId,
+      )
+      expect(sent.map((row) => row.body)).toEqual([OFF_TOPIC_SMALL_TALK_TEXT])
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl/)
+      const alerts = s.db.all<{ id: string }>(
+        `SELECT id FROM pending_communications WHERE tenant_id = ? AND conversation_id = ?`,
+        s.tenantId,
+        s.convId,
+      )
+      expect(alerts).toHaveLength(0)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('etiqueta `despedida` despede-se sem CTA e encerra o atendimento, como o léxico', async () => {
+    const s = await setup({ classify: true })
+    try {
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('despedida', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-post-booking-farewell:%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.body.trim().length).toBeGreaterThan(3)
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl|Abrir agenda/)
+      // DEC-254: fim de atendimento marca a supressão do fecho por inatividade.
+      expect(isIdleSuppressed(s.db, s.tenantId, s.convId)).toBe(true)
+    } finally {
+      s.close()
     }
   })
 
@@ -568,7 +687,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['faq_catalog', 'precisa levar alguma coisa pra sessão?'],
     ['price', 'vocês cobram estacionamento?'],
   ] as const) {
-    it(`lab 05/12: ${label} sem facto («${question}») → diz que falta o detalhe e abre o alerta, sem pausar`, async () => {
+    it(`lab 05/12: ${label} sem facto («${question}») → o redator responde; com «nao_sei», falta o detalhe e abre o alerta, sem pausar`, async () => {
       const s = await setup({ classify: true })
       try {
         // Com catálogo: sem serviços o catálogo nunca devolvia o eco, e o teste não o provava.
@@ -578,18 +697,41 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
         const out = await applyLabel(s, label)
         expect(out.status).toBe('applied')
-        const bodies = s.db
-          .all<{ body: string }>(
-            `SELECT m.body AS body FROM outbound_messages o
-             JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-             WHERE o.tenant_id = ?`,
-            s.tenantId,
-          )
-          .map((r) => r.body)
-        expect(bodies).toHaveLength(1)
-        expect(bodies[0]).not.toBe(HUMAN_TEAM_OFFER_TEXT)
-        expect(bodies[0]).toMatch(/a equipe confirma/i)
-        expect(bodies[0]).not.toMatch(/Não entendi|Qual serviço/i)
+        // ADR-0020 §5.2: a etiqueta não conclui a falta; o job volta ao redator, sem nada enviado.
+        const bodies = () =>
+          s.db
+            .all<{ body: string }>(
+              `SELECT m.body AS body FROM outbound_messages o
+               JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+               WHERE o.tenant_id = ?`,
+              s.tenantId,
+            )
+            .map((r) => r.body)
+        if (out.reason === 'open_reply') {
+          expect(bodies()).toHaveLength(0)
+          const reopened = getLlmJob(s.db, s.tenantId, s.job.id)!
+          expect(reopened.state).toBe('claimed')
+          expect(JSON.parse(reopened.snapshotJson).classify).toBe(false)
+          await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+            jobId: s.job.id,
+            idempotencyKey: s.job.idempotencyKey,
+            result: {
+              ok: true,
+              model: 'm',
+              inputTokens: 1,
+              outputTokens: 1,
+              latencyMs: null,
+              text: JSON.stringify({ mensagem: FAQ_MISSING_DETAIL_BODY, notas: '', tipo: 'nao_sei', fatos_usados: [] }),
+              intent: null,
+              modelCalls: 1,
+            },
+          })
+        }
+        const sent = bodies()
+        expect(sent).toHaveLength(1)
+        expect(sent[0]).not.toBe(HUMAN_TEAM_OFFER_TEXT)
+        expect(sent[0]).toMatch(/a equipe confirma/i)
+        expect(sent[0]).not.toMatch(/Não entendi|Qual serviço/i)
         expect(teamAlertOpen(s)).toBe(true)
         expect(aiPaused(s)).toBe(false)
       } finally {
@@ -597,6 +739,69 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       }
     })
   }
+
+  // Laboratório de 11/12/2026: «Qual é o nome da clínica?» e «Vocês estão abertos agora?» com a
+  // etiqueta `faq_catalog` recebiam «Não tenho esse detalhe no cadastro» com nome e horário
+  // cadastrados. A classe: etiqueta de informação cujo texto não escolhe facto (ADR-0020 §5.2).
+  for (const [label, question, reply, facts] of [
+    ['faq_catalog', 'Qual é o nome da clínica?', 'A clínica se chama Demo.', ['nome']],
+    ['faq_catalog', 'Vocês estão abertos agora?', 'Sim, estamos abertos agora.', ['agora']],
+    ['faq_clinic', 'como chama o lugar de vocês?', 'A clínica se chama Demo.', ['nome']],
+    ['faq_clinic', 'tá aberto agora?', 'Sim, estamos abertos agora.', ['agora']],
+    ['faq_clinic', 'vocês têm wifi aí?', 'Não tenho esse detalhe no cadastro; a equipe confirma.', []],
+  ] as const) {
+    it(`lab 11/12: ${label} «${question}» sem facto pelo texto → o redator responde com os factos, sem alerta falso`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedLimpeza(s)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = await applyLabel(s, label)
+        expect(out.reason).toBe('open_reply')
+        const nao = /a equipe confirma/.test(reply)
+        await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: {
+            ok: true,
+            model: 'm',
+            inputTokens: 1,
+            outputTokens: 1,
+            latencyMs: null,
+            text: JSON.stringify({ mensagem: reply, notas: '', tipo: nao ? 'nao_sei' : 'resposta', fatos_usados: [...facts] }),
+            intent: null,
+            modelCalls: 1,
+          },
+        })
+        const sent = s.db
+          .all<{ body: string }>(
+            `SELECT m.body AS body FROM outbound_messages o
+             JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+             WHERE o.tenant_id = ?`,
+            s.tenantId,
+          )
+          .map((r) => r.body)
+        expect(sent.join('\n')).toContain(reply)
+        expect(teamAlertOpen(s)).toBe(nao)
+        expect(aiPaused(s)).toBe(false)
+        expect(getLlmJob(s.db, s.tenantId, s.job.id)!.state).toBe('done')
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  it('etiqueta de informação com facto pelo texto não chama o redator (preço cadastrado)', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedLimpeza(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Quanto custa a limpeza de pele?')
+      const out = await applyLabel(s, 'price')
+      expect(out.reason).not.toBe('open_reply')
+      expect(getLlmJob(s.db, s.tenantId, s.job.id)!.state).toBe('done')
+    } finally {
+      s.close()
+    }
+  })
 
   for (const question of ['Quais serviços vocês têm?', 'quais tratamentos vocês fazem?', 'quero ver os procedimentos']) {
     it(`lab 06/12: faq_catalog «${question}» → a lista de serviços, o mesmo handler do léxico (DEC-239)`, async () => {

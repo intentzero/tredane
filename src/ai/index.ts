@@ -23,8 +23,15 @@ export {
   buildExtractorUserContent,
 } from './extractor-prompt'
 export {
+  EXCEPTION_FACT_KEYS,
   EXCEPTION_STABLE_SYSTEM,
+  REDACT_TOOL,
+  REDACT_TOOL_NAME,
+  REDACT_TOOL_REQUEST,
   buildExceptionClinicFacts,
+  buildExceptionFacts,
+  exceptionFactKeys,
+  type ExceptionFactKey,
   buildExceptionUserContent,
 } from './exception-prompt'
 export {
@@ -114,6 +121,7 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
   return new SimulatedAiAdapter(input.simulated)
 }
 export {
+  guardRedactorOutput,
   guardReplyOutput,
   guardSummaryOutput,
   parseReplyOutput,
@@ -121,6 +129,7 @@ export {
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   REPLY_OUTPUT_MAX_NOTES_CHARS,
   REPLY_KINDS,
+  type GuardedRedactorReply,
   type GuardedReply,
   type ReplyKind,
   type GuardedSummary,

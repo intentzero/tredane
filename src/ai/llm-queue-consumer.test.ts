@@ -69,6 +69,68 @@ describe('processLlmJob (redator de exceção)', () => {
     expect(applied?.result.modelCalls).toBe(1)
   })
 
+  it('ADR-0020 §5.2: etiqueta de informação sem facto → o DO reabre o job e o redator responde, sem classificador', async () => {
+    const conversationId = 'cnv_open_1'
+    const msg: LlmQueueMessage = {
+      source: 'llm_job',
+      tenantId: 'tenant_dec0de000000000000000001',
+      jobId: 'llm_open',
+      conversationId,
+      messageId: 'msg_open',
+      purpose: 'redact',
+      idempotencyKey: 'ik_open',
+    }
+    const classify = vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
+      result: { label: 'faq_catalog', confidence: 0.9, raw: 'faq_catalog', serviceIndex: null },
+      inputTokens: 10,
+      outputTokens: 5,
+      model: 'test-model',
+    })
+    const applyLlmResult = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'applied', resumeAutodraft: false, conversationId, reason: 'open_reply' })
+      .mockResolvedValueOnce({ status: 'applied', resumeAutodraft: false, conversationId })
+    const stub: LlmClinicStub = {
+      claimLlmJob: vi.fn().mockResolvedValue({
+        status: 'claimed',
+        job: {
+          id: 'llm_open',
+          purpose: 'redact',
+          state: 'claimed',
+          snapshotJson: JSON.stringify({
+            purpose: 'redact',
+            conversationId,
+            messageId: 'msg_open',
+            question: 'Qual é o nome da clínica?',
+            frameVersion: 0,
+            classify: true,
+            context: {
+              contactFirstName: null,
+              stage: null,
+              services: [],
+              messages: [],
+              hasClinicOutbound: false,
+              clinicOutboundCount: 0,
+            },
+          }),
+        },
+      }),
+      applyLlmResult,
+      failLlmJob: vi.fn().mockResolvedValue({ status: 'failed' }),
+      runAutoDrafts: vi.fn(),
+    }
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    await processLlmJob(msg, { env: { AI_MODE: 'synthetic' } as unknown as WorkerBindings, clinicStub: () => stub })
+    // Classificador uma vez; dois applies: a etiqueta e, a seguir, o redator (sem etiqueta).
+    expect(classify).toHaveBeenCalledTimes(1)
+    expect(applyLlmResult).toHaveBeenCalledTimes(2)
+    const first = applyLlmResult.mock.calls[0]![1].result
+    const second = applyLlmResult.mock.calls[1]![1].result
+    expect(first.intent?.label).toBe('faq_catalog')
+    expect(second.intent).toBeNull()
+    expect(second.modelCalls).toBe(1)
+  })
+
   it('sombra: classifica fechado, loga shadow_would_close e ainda redige (não desvia)', async () => {
     const conversationId = 'cnv_shadow_1'
     const msg: LlmQueueMessage = {

@@ -58,6 +58,9 @@ const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   team: 'team',
   humano: 'pausa',
   ia: 'ia',
+  despedida: 'despedida',
+  conversa: 'conversa',
+  politica: 'info',
   nenhum: 'modelo',
 }
 
@@ -116,6 +119,15 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'direto', expected: 'remarcar', text: 'Não vou conseguir ir no meu horário de amanhã', upcoming: true },
   { kind: 'gíria', expected: 'remarcar', text: 'surgiu um imprevisto e não vou poder comparecer', upcoming: true },
   { kind: 'direto', expected: 'cancelar', text: 'Não vou poder comparecer, quero cancelar', upcoming: true },
+  // Laboratório de 11/12/2026: regras de remarcar/cancelar com uma marcação futura também são
+  // pergunta (DEC-210), não pedido; e o pedido em forma de pergunta continua a ser pedido.
+  { kind: 'direto', expected: 'info', text: 'Se eu precisar mudar o dia depois de marcar, como funciona?', upcoming: true },
+  { kind: 'parafrase', expected: 'info', text: 'Se eu cancelar em cima da hora, perco o sinal?', upcoming: true },
+  { kind: 'parafrase', expected: 'info', text: 'Dá pra remarcar depois sem pagar de novo?', upcoming: true },
+  { kind: 'direto', expected: 'remarcar', text: 'Posso remarcar meu horário de amanhã para sexta?', upcoming: true },
+  { kind: 'gíria', expected: 'cancelar', text: 'consegue cancelar meu horário de quinta?', upcoming: true },
+  { kind: 'direto', expected: 'cancelar', text: 'Quero cancelar meu horário de quinta', upcoming: true },
+  { kind: 'direto', expected: 'remarcar', text: 'Quero mudar o dia da minha marcação', upcoming: true },
 ]
 
 /**

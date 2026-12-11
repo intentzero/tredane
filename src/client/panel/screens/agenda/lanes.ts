@@ -108,6 +108,37 @@ export function buildLane(
   return { professionalId, busy, off, pastPct, nowPct, status, freeNow }
 }
 
+/**
+ * DEC-270: linha de uma sala («Ver por · Salas»). Ocupado = as marcações da sala, de
+ * qualquer profissional; sem expediente (o expediente e o livre são da profissional).
+ */
+export function buildRoomLane(
+  appointments: readonly AgendaAppointmentItem[],
+  timezone: string,
+  range: LaneRange,
+  now: number,
+  isToday: boolean,
+): Lane {
+  const busy: LaneSegment[] = []
+  for (const apt of appointments) {
+    if (apt.status === 'cancelled') continue
+    const s = segment(apt.startsAt, apt.endsAt, timezone, range)
+    if (s) busy.push(s)
+  }
+  busy.sort((x, y) => x.left - y.left)
+  const nowMin = isToday ? minutesOfDay(now, timezone) : null
+  const inRange = nowMin != null && nowMin >= range.startHour * 60 && nowMin <= range.endHour * 60
+  return {
+    professionalId: '',
+    busy,
+    off: [],
+    pastPct: nowMin != null ? pct(nowMin, range) : null,
+    nowPct: inRange ? pct(nowMin!, range) : null,
+    status: null,
+    freeNow: false,
+  }
+}
+
 export type LaneTick = { hour: number; pct: number }
 
 /**

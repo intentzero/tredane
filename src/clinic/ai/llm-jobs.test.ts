@@ -120,6 +120,8 @@ describe('llm_jobs claim/apply/fail (DEC-188)', () => {
           text: JSON.stringify({
             mensagem: 'Abrimos de segunda a sábado, das 9 às 18. Domingo estamos fechados.',
             notas: '',
+            tipo: 'resposta',
+            fatos_usados: [],
           }),
           model: 'test',
           inputTokens: 10,

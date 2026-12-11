@@ -8,12 +8,18 @@
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
  *
+ * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Os fatos
+ * usados só se registam (`logRedactorOutput`): ainda não mudam o efeito. Uma regra que tratava
+ * `resposta` sem fato como `nao_sei` abriu alertas falsos em respostas só de cortesia («De nada!»,
+ * laboratório de 11/12/2026) e saiu até se medir a frequência (ADR-0020 §5.1).
+ *
  * A leitura de prosa que resta é só recusa: uma mensagem que promete a equipe sem `nao_sei`, ou
  * que traz um link, é rejeitada e sai a frase DEC-107 com o alerta.
  */
 import {
   applyDraftContinuity,
-  guardReplyOutput,
+  exceptionFactKeys,
+  guardRedactorOutput,
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   type AiAgendaFacts,
   type AiContextPayload,
@@ -34,7 +40,14 @@ import { agendaHomeCta } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 
 export type RedactorDecision =
-  | { ok: true; text: string; notes: string; kind: ReplyKind }
+  | {
+      ok: true
+      text: string
+      notes: string
+      /** O efeito que o código executa: o `tipo` declarado. */
+      kind: ReplyKind
+      factsUsed: string[]
+    }
   | { ok: false; rejection: string }
 
 /** Motivo de recusa: promessa de equipe numa mensagem que não se declarou `nao_sei`. */
@@ -46,9 +59,9 @@ export const TEAM_PROMISE_WITHOUT_KIND = 'team_promise_without_kind'
  */
 export function decideRedactorOutput(
   raw: string,
-  opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null },
+  opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null; computedFacts?: string },
 ): RedactorDecision {
-  const guarded = guardReplyOutput(raw)
+  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
   if (!guarded.ok) return { ok: false, rejection: guarded.reason }
   const out = validateClientOutbound(guarded.message, {
     source: 'llm',
@@ -66,7 +79,38 @@ export function decideRedactorOutput(
     text: applyDraftContinuity(guarded.message, opts.context.messages ?? []),
     notes: guarded.notes,
     kind: guarded.kind,
+    // Só registo por agora: decidir pelo efeito com estes fatos espera medição (ADR-0020 §5.1).
+    factsUsed: guarded.factsUsed,
   }
+}
+
+/**
+ * Registo de cada saída do redator: o tipo declarado, as chaves dos fatos que diz ter usado e,
+ * quando recusada, o motivo. Só códigos e chaves fechadas; nem a pergunta nem a mensagem entram.
+ */
+export function logRedactorOutput(entry: {
+  tenantId: string
+  conversationId: string
+  jobId: string
+  kind: ReplyKind | null
+  factsUsed: string[]
+  factsSent: string[]
+  rejection: string | null
+}): void {
+  console.log(
+    JSON.stringify({
+      level: 'info',
+      event: 'ai.redactor_output',
+      tenantId: entry.tenantId,
+      conversationId: entry.conversationId,
+      jobId: entry.jobId,
+      kind: entry.kind,
+      factsUsed: entry.factsUsed.join(','),
+      factsUsedCount: entry.factsUsed.length,
+      factsSent: entry.factsSent.join(','),
+      rejection: entry.rejection,
+    }),
+  )
 }
 
 /** Envia a mensagem aceite do redator e executa o efeito que o `tipo` pede. */

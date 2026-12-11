@@ -132,25 +132,23 @@ describe('DEC-249 — de quem é a cor', () => {
 })
 
 describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
-  it('com uma só profissional, uma coluna por sala, cada bloco na sua coluna e com a cor da sala', async () => {
+  it('com uma só profissional, uma coluna larga (DEC-270), com a sala no cartão e a cor da sala', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const block = (await screen.findByText(/Gabi Torres/)).closest('.agenda-block') as HTMLElement
-    const heads = [...document.querySelectorAll('.agenda-grid-head')].map((h) => h.textContent)
-    expect(heads).toEqual(['Sala de Massagem1', 'Sala Depilação1', 'Solário1'])
+    // DEC-270 revê a coluna por sala: as salas não são colunas ao lado da profissional.
+    expect(document.querySelector('.agenda-grid-heads')).toBeNull()
+    expect(document.querySelectorAll('.agenda-grid-coldiv')).toHaveLength(1)
+    expect(block.textContent).toContain('Bronzeamento · Solário')
     expect(block.className).toContain('agenda-card--tone-2')
     const legend = screen.getByRole('group', { name: 'Filtrar por sala' })
     expect(legend.querySelectorAll('.agenda-room-dot')).toHaveLength(3)
   })
 
-  it('os cabeçalhos ficam na mesma superfície da grade e cada coluna tem a sua linha', async () => {
+  it('a marcação curta (40 min) cabe numa linha inteira: a hora cresce', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByText(/Gabi Torres/)
-    const frame = document.querySelector('.agenda-grid-frame') as HTMLElement
-    expect(frame.querySelector(':scope > .agenda-grid-heads')).toBeTruthy()
-    expect(frame.querySelector(':scope > .agenda-grid')).toBeTruthy()
-    const lines = [...frame.querySelectorAll('.agenda-grid-coldiv')] as HTMLElement[]
-    expect(lines).toHaveLength(3)
-    expect(lines[1]?.style.left).toContain('0.3333')
+    const wrap = (screen.getByText(/Gabi Torres/).closest('.agenda-block-wrap') as HTMLElement)
+    expect(parseFloat(wrap.style.height)).toBeGreaterThanOrEqual(28)
   })
 
   it('com duas profissionais, uma linha por profissional, não por sala (DEC-262)', async () => {
