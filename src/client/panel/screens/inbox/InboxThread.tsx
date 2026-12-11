@@ -14,7 +14,7 @@ import {
   MousePointerClick,
   SendHorizontal,
 } from "lucide-react";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   eventConversationId,
   eventDeletesConversation,
@@ -406,7 +406,19 @@ export function InboxThread({
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  /**
+   * Aviso por cima do compositor. Só o aviso de quem assumiu antes oferece «Assumir mesmo
+   * assim»: os outros (cancelamento, link, aviso de troca de mãos…) não são sobre assumir.
+   */
+  const [noticeState, setNoticeState] = useState<{ text: string; offerAssume: boolean } | null>(
+    null,
+  );
+  const notice = noticeState?.text ?? null;
+  const setNotice = useCallback(
+    (text: string | null, opts: { offerAssume?: boolean } = {}) =>
+      setNoticeState(text == null ? null : { text, offerAssume: opts.offerAssume === true }),
+    [],
+  );
   const [confirmClose, setConfirmClose] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -772,6 +784,7 @@ export function InboxThread({
       if (res.versionMatched === false) {
         setNotice(
           `${res.conversation.assigneeDisplayName ?? "Outra pessoa"} assumiu esta conversa antes de você.`,
+          { offerAssume: true },
         );
       } else {
         setNotice(handoverNoticeMessage(res.handoverNotice));
@@ -1681,7 +1694,7 @@ export function InboxThread({
       {notice ? (
         <div className="inbox-notice" role="status">
           {notice}
-          {!isMine && detail.status !== "closed" ? (
+          {noticeState?.offerAssume && !isMine && detail.status !== "closed" ? (
             <Button
               className="panel-btn-secondary"
               onPress={() => void assume()}

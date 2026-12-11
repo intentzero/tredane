@@ -19207,11 +19207,6 @@ button.panel-auth-inline-link {
   color: var(--color-primary-ink);
 }
 
-.contact-agenda-segment > .react-aria-Radio[data-disabled] {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
 .contact-agenda-segment > .react-aria-Radio[data-focus-visible],
 .contact-agenda-option[data-focus-visible],
 .contact-agenda-check[data-focus-visible] {

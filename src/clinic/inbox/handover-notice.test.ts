@@ -14,8 +14,10 @@ import {
   assignConversationOp,
   closeConversationOp,
   returnConversationToAiOp,
+  sendOutboundMessageOp,
   STAFF_CLOSE_CLIENT_BODY,
 } from './operations'
+import { getConversationWithContact, listConversations } from './conversations'
 import {
   HANDOVER_NOTICE_ACTOR,
   HANDOVER_RETURNED_TO_AI_TEXT,
@@ -156,6 +158,34 @@ describe('assignConversationOp — aviso ao contato', () => {
       expect(res.value.conversation.lastMessagePreview).toBe('oi')
       expect(res.value.conversation.lastMessageDirection).toBe('inbound')
       expect(readAiReplyPause(ctx.db, TENANT, ctx.conversationId)).not.toBeNull()
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('a lista continua a dar a prévia à IA depois de assumir (o aviso não é autor)', () => {
+    const ctx = setup()
+    try {
+      sendOutboundMessageOp(
+        ctx.db,
+        workerCaller(TENANT, 'system:ai-autodraft'),
+        {
+          conversationId: ctx.conversationId,
+          body: 'Fazemos limpeza de pele, sim.',
+          clientRequestId: 'ai:dec274-preview',
+          authorClerkUserId: 'system:ai-autodraft',
+          authorDisplayName: 'IA',
+        },
+        ctx.clock,
+      )
+      ctx.clock.advance(60_000)
+      assign(ctx, { id: OWNER, name: 'Marina Costa' })
+      const item = listConversations(ctx.db, TENANT).items.find((c) => c.id === ctx.conversationId)!
+      expect(item.lastMessagePreview).toBe('Fazemos limpeza de pele, sim.')
+      expect(item.lastOutboundAuthorClerkUserId).toBe('system:ai-autodraft')
+      expect(item.lastOutboundAuthorDisplayName).toBe('IA')
+      const detail = getConversationWithContact(ctx.db, TENANT, ctx.conversationId)!
+      expect(detail.lastOutboundAuthorClerkUserId).toBe('system:ai-autodraft')
     } finally {
       ctx.close()
     }

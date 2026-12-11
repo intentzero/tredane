@@ -477,16 +477,16 @@ export function assignConversationOp(
       updatedAt: now,
     })
 
+    // Quem passa a ser responsável por si mesmo assume, viesse a conversa da IA, de outra
+    // pessoa ou de ninguém (nunca «Paulo transferiu para Paulo»); a mesma regra decide o
+    // aviso ao contato (`handoverKindForAssignment`).
     let systemBody: string
     if (!input.assigneeClerkUserId) {
       systemBody = `${actorLabel} removeu o responsável`
-    } else if (
-      before.assigneeClerkUserId &&
-      before.assigneeClerkUserId !== input.assigneeClerkUserId
-    ) {
-      systemBody = `${actorLabel} transferiu para ${assigneeLabel}`
     } else if (input.assigneeClerkUserId === input.actorClerkUserId) {
       systemBody = `${actorLabel} assumiu a conversa`
+    } else if (before.assigneeClerkUserId) {
+      systemBody = `${actorLabel} transferiu para ${assigneeLabel}`
     } else {
       systemBody = `${actorLabel} atribuiu a ${assigneeLabel}`
     }

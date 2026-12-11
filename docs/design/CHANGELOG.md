@@ -3,6 +3,7 @@
 ## 11/12/2026 — DEC-274 implementada no painel (**Confirmado**)
 
 - `InboxThread.tsx` e `ContactAgendaSheet.tsx` seguem M-113 a M-117: Agendar com texto no celular (também encerrada), faixa «Próximo» ou «Sem horários marcados · Marcar», agenda do contato em folha, enviar «Abrir agenda» com propósito e horário, cancelar com «Avisar {nome} pelo WhatsApp». O aviso de troca de mãos aparece tracejado (`.inbox-msg-bubble--notice`). Diferenças: «Horários anteriores (N)» ainda não está na folha; com sinal pago a folha leva a «Abrir compromisso» em vez de mostrar a regra do mock. CSS só com tokens (`check_css_vars.py` verde); mocks sem mudança.
+- Depois do teste em staging: sem horários marcados, «Enviar «Abrir agenda»» não mostra Remarcar nem Cancelar (saiu o estilo `[data-disabled]` do segmento); «Assumir mesmo assim» só acompanha o aviso «X assumiu esta conversa antes de você»; a prévia da lista prefixa pelo autor da mensagem.
 
 ## 11/12/2026 — M-113 a M-118: agenda do contato na conversa e aviso de transferência (**Proposto**, DEC-274)
 
