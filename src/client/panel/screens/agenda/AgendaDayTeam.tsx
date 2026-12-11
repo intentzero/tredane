@@ -6,21 +6,27 @@ import { layoutDay, minutesOfDay, visibleHours } from './dayGrid'
 import { shortName } from './dayList'
 import { formatSlotTime } from './format'
 import { freeSlotsOfDay } from './freeSlots'
-import { buildLane } from './lanes'
-import { itemsOfRow, type LineRow } from './lineRows'
+import { buildLane, buildRoomLane } from './lanes'
+import { hourWidthFor, itemsOfRow, type LineRow } from './lineRows'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { PresenceDot, presenceMark } from './presence'
 
-/** Largura de uma hora na linha do tempo; abaixo disso a grade rola para os lados. */
-const HOUR_WIDTH = 80
-/** Um bloco mais estreito que isto (≈ 30 min) mostra só a hora; o nome fica no rótulo. */
-const NARROW_PCT = 4.2
 const QUARTER = 15 * 60_000
+/** Largura aproximada de um carácter na legenda (12 px) e o recheio do bloco. */
+const CHAR_PX = 7
+const PAD_PX = 16
+/** «Fora do expediente» só se escreve numa faixa com pelo menos isto de largura. */
+const OFF_LABEL_PX = 140
+
+/** O texto cabe no bloco sem cortar? (estimativa; o CSS nunca põe reticências). */
+const fits = (text: string, px: number) => text.length * CHAR_PX + PAD_PX <= px
 
 type Props = {
-  /** DEC-264: as linhas (profissionais, ou a profissional e as salas). */
+  /** DEC-270: as linhas, todas de profissionais ou todas de salas. */
   rows: LineRow[]
+  /** DEC-249: com uma só profissional ativa, a cor do cartão é a da sala. */
+  toneOfItem?: (item: AgendaAppointmentItem) => number | null
   /** Marcações não canceladas do dia, já com os filtros. */
   items: AgendaAppointmentItem[]
   availability: AgendaProfessionalAvailability[] | undefined
@@ -55,6 +61,7 @@ function markOf(item: AgendaAppointmentItem, now: number): Mark | null {
  */
 export function AgendaDayTeam({
   rows,
+  toneOfItem,
   items,
   availability,
   pendingPix,
@@ -68,9 +75,11 @@ export function AgendaDayTeam({
   highlightProfessionalId = null,
 }: Props) {
   const newIds = useAgendaNewIds()
-  const ids = [...new Set(rows.map((r) => r.professionalId))]
-  // Com salas, a linha da profissional leva o livre e o «+»; as das salas, as marcações.
-  const byRoom = rows.some((r) => r.roomId !== undefined)
+  const byRoom = rows.some((r) => r.kind === 'room')
+  // Por sala, a faixa de horas cobre o expediente de quem atende no dia.
+  const ids = byRoom
+    ? [...new Set(items.map((a) => a.professionalId))]
+    : rows.flatMap((r) => (r.id ? [r.id] : []))
   const windows = (availability ?? [])
     .filter((p) => ids.includes(p.professionalId))
     .flatMap((p) =>
@@ -94,18 +103,22 @@ export function AgendaDayTeam({
   const nowPct = isToday && nowMin >= range.startHour * 60 && nowMin <= range.endHour * 60 ? pct(nowMin) : null
   // Hoje, o livre começa no próximo quarto de hora: o «+» nunca marca no passado.
   const from = isToday ? Math.ceil(now / QUARTER) * QUARTER : 0
-  const free = onScheduleAt
+  const free = onScheduleAt && !byRoom
     ? freeSlotsOfDay(availability, date, ids, pendingPix)
         .map((f) => (f.startsAt < from ? { ...f, startsAt: from } : f))
         .filter((f) => f.endsAt - f.startsAt >= QUARTER)
     : []
+  // DEC-270: a hora alarga até a marcação mais curta ter espaço para a hora e o nome.
+  const hourWidth = hourWidthFor(items)
+  const trackPx = hours.length * hourWidth
+  const pxOf = (widthPct: number) => (widthPct / 100) * trackPx
   const style = {
-    ['--dteam-min' as string]: `${hours.length * HOUR_WIDTH}px`,
+    ['--dteam-min' as string]: `${trackPx}px`,
     ['--dteam-hours' as string]: String(hours.length),
   } as CSSProperties
 
   return (
-    <div className="agenda-dteam" style={style} role="region" aria-label="Agenda do dia, uma linha por profissional" tabIndex={0}>
+    <div className="agenda-dteam" style={style} role="region" aria-label={`Agenda do dia, uma linha por ${byRoom ? 'sala' : 'profissional'}`} tabIndex={0}>
       <div className="agenda-dteam-inner">
         <div className="agenda-dteam-ruler" aria-hidden>
           <span className="agenda-dteam-corner" />
@@ -123,14 +136,21 @@ export function AgendaDayTeam({
           </span>
         </div>
 
-        {rows.map((row) => {
-          const isRoom = row.roomId !== undefined
+        {rows.map((row, rowIndex) => {
+          const isRoom = row.kind === 'room'
           const own = itemsOfRow(row, items)
-          const lane = buildLane(row.professionalId, own, availability, date, timezone, range, now, isToday)
-          const day = availability?.find((a) => a.professionalId === row.professionalId)?.days.find((d) => d.date === date)
+          const lane =
+            isRoom || !row.id
+              ? buildRoomLane(own, timezone, range, now, isToday)
+              : buildLane(row.id, own, availability, date, timezone, range, now, isToday)
+          const day = isRoom
+            ? undefined
+            : availability?.find((a) => a.professionalId === row.id)?.days.find((d) => d.date === date)
           const blocks = (day?.blocks ?? []).map((b) => ({ id: b.id, ...place(b.startsAt, b.endsAt) }))
-          const placed = byRoom && !isRoom ? [] : layoutDay(own, timezone, range.startHour)
-          const mine = isRoom ? [] : free.filter((f) => f.professionalId === row.professionalId)
+          // Sobreposição pelos minutos reais (1 px = 1 min, sem altura mínima): na linha
+          // horizontal, uma marcação curta não empurra a seguinte para outra sub-linha.
+          const placed = layoutDay(own, timezone, range.startHour, 60, 0)
+          const mine = isRoom ? [] : free.filter((f) => f.professionalId === row.id)
           const freeMs = mine.reduce((sum, f) => sum + (f.endsAt - f.startsAt), 0)
           const count = `${own.length} ${own.length === 1 ? 'horário' : 'horários'}`
           const status =
@@ -145,7 +165,7 @@ export function AgendaDayTeam({
           return (
             <section
               key={row.key}
-              className={`agenda-dteam-row ${toneClass(row.tone)}${!isRoom && row.professionalId === highlightProfessionalId ? ' is-self' : ''}`}
+              className={`agenda-dteam-row ${toneClass(row.tone)}${!isRoom && row.id === highlightProfessionalId ? ' is-self' : ''}`}
               aria-label={`${row.name}, ${count}${status === count ? '' : `, ${status}`}`}
             >
               <button type="button" className="agenda-dteam-name" aria-label={`Ver só ${row.name}`} onClick={() => onPickRow(row)}>
@@ -160,13 +180,20 @@ export function AgendaDayTeam({
                 {nowPct != null ? <span className="agenda-dteam-past" style={{ width: `${nowPct}%` }} aria-hidden /> : null}
                 {lane.off.map((s, k) => (
                   <span key={`o${k}`} className="agenda-dteam-off" style={{ left: `${s.left}%`, width: `${s.width}%` }} aria-hidden>
-                    {s.width >= 8 ? (day && day.openMinutes <= 0 ? 'Folga' : s.left === 0 ? '' : 'Fora do expediente') : ''}
+                    {/* DEC-270: o rótulo sai uma vez (primeira linha) e só onde cabe inteiro. */}
+                    {rowIndex === 0 && pxOf(s.width) >= OFF_LABEL_PX
+                      ? day && day.openMinutes <= 0
+                        ? 'Folga'
+                        : s.left === 0
+                          ? ''
+                          : 'Fora do expediente'
+                      : ''}
                   </span>
                 ))}
                 {blocks.map((b) =>
                   b.width > 0 ? (
                     <span key={b.id} className="agenda-dteam-off" style={{ left: `${b.left}%`, width: `${b.width}%` }} aria-hidden>
-                      {b.width >= 8 ? 'Bloqueado' : ''}
+                      {pxOf(b.width) >= 90 ? 'Bloqueado' : ''}
                     </span>
                   ) : null,
                 )}
@@ -182,7 +209,7 @@ export function AgendaDayTeam({
                       className={`agenda-dteam-free${pix ? ' agenda-dteam-free--pix' : ''}`}
                       style={{ left: `${at.left}%`, width: `${at.width}%` }}
                       aria-label={`Livre ${time}–${formatSlotTime(f.endsAt, timezone)}, ${durationLabel(f.endsAt - f.startsAt)}, ${row.name}${pix}. Marcar nesse horário`}
-                      onClick={() => onScheduleAt?.(f.startsAt, row.professionalId)}
+                      onClick={() => onScheduleAt?.(f.startsAt, f.professionalId)}
                     >
                       + {time}
                     </button>
@@ -197,12 +224,19 @@ export function AgendaDayTeam({
                       : null
                   const start = formatSlotTime(item.startsAt, timezone)
                   const name = item.contactLabel ?? 'Sem nome'
+                  const px = pxOf(at.width)
+                  // DEC-270: hora e primeiro nome; por sala, também quem atende. Nada cortado:
+                  // o que não cabe inteiro fica de fora do bloco e vai no rótulo.
+                  const who = isRoom ? shortName(item.professionalName) : null
+                  const head = who && fits(`${start} · ${who}`, px) ? `${start} · ${who}` : start
+                  const first = shortName(name)
+                  const showName = fits(first, px)
                   return (
                     <button
                       key={item.id}
                       type="button"
                       role="listitem"
-                      className={`agenda-dteam-block${item.endsAt <= now ? ' agenda-dteam-block--past' : ''}${at.width < NARROW_PCT ? ' agenda-dteam-block--narrow' : ''}`}
+                      className={`agenda-dteam-block${toneOfItem && !isRoom ? ` ${toneClass(toneOfItem(item))}` : ''}${item.endsAt <= now ? ' agenda-dteam-block--past' : ''}`}
                       style={{
                         left: `${at.left}%`,
                         width: `${at.width}%`,
@@ -212,8 +246,8 @@ export function AgendaDayTeam({
                       aria-label={`${start}, ${name}, ${item.serviceName}${item.roomResourceName ? `, ${item.roomResourceName}` : ''}, com ${item.professionalName}${mark ? `, ${mark.text}` : ''}${newIds.has(item.id) ? ', novo' : ''}`}
                       onClick={() => onOpen(item.id)}
                     >
-                      <strong>{start}</strong>
-                      <span className="agenda-dteam-block-name">{shortName(name)}</span>
+                      <strong>{head}</strong>
+                      {showName ? <span className="agenda-dteam-block-name">{first}</span> : null}
                       <NewPill id={item.id} />
                       {presence ? <PresenceDot mark={presence} /> : null}
                       {mark ? <span className={`agenda-dteam-mark agenda-dteam-mark--${mark.cls}`} aria-hidden /> : null}
