@@ -28,9 +28,11 @@ import { notifyModelFallback } from './model-fallback'
 import {
   decideRedactorOutput,
   logRedactorOutput,
-  redactorVerdictOnDescription,
+  redactorVerdictOnFacts,
   sendRedactorReply,
 } from './redactor-reply'
+import { clinicFactsPlan } from './fact-reply'
+import type { CatalogReplyPlan } from './reply-plan'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
 import { handleClosedIntentLabel } from './turn-handlers'
@@ -196,30 +198,40 @@ export async function applyLlmResultOp(
     return applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
   }
 
-  // ADR-0020 §5.8: a descrição foi ao redator como facto. Do redator só conta a decisão (`tipo` e
-  // `fatos_usados`); quem escreve é o handler da etiqueta, com o texto do cadastro. Nenhuma prosa do
-  // modelo sai daqui: nem inferências («então tira cravos»), nem ofertas que o sistema não cumpre.
+  // ADR-0020 §5.8 e §5.9: turno reaberto por uma etiqueta de informação. Do redator só conta a
+  // decisão (`tipo` e `fatos_usados`); quem escreve é o handler da etiqueta, com o cadastro: a
+  // descrição do serviço (§5.8) ou os factos da clínica que ele diz responderem (§5.9). Nenhuma
+  // prosa do modelo sai daqui: nem inferências, nem ofertas que o sistema não cumpre.
+  const reopenedLabel = snapshot.openAfterLabel
   const verdict =
-    snapshot.openAfterLabel === 'faq_catalog' && snapshot.computedFacts && result.ok && result.text.trim()
-      ? redactorVerdictOnDescription(result.text, {
+    reopenedLabel && result.ok && result.text.trim()
+      ? redactorVerdictOnFacts(result.text, {
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
         })
       : null
-  if (verdict) {
-    const handled = await answerFaqCatalogFromVerdict(db, caller, clock, deps, job, snapshot, verdict)
+  if (reopenedLabel && verdict) {
+    let plan: CatalogReplyPlan | undefined
+    let decided: 'responde' | 'parcial' | 'falta' = verdict.verdict
+    if (verdict.verdict !== 'falta' && !snapshot.computedFacts) {
+      plan =
+        clinicFactsPlan(db, tenantId, clock, job.conversationId, snapshot.context as AiContextPayload, verdict.facts) ??
+        undefined
+      if (!plan) decided = 'falta'
+    }
+    const handled = await answerFromRedactorVerdict(db, caller, clock, deps, job, snapshot, reopenedLabel, decided, plan)
     if (handled) {
       logRedactorOutput({
         tenantId,
         conversationId: job.conversationId,
         jobId: job.id,
-        kind: verdict === 'responde' ? 'resposta' : 'nao_sei',
-        factsUsed: verdict === 'responde' ? ['calculado'] : [],
+        kind: decided === 'responde' ? 'resposta' : decided === 'parcial' ? 'parcial' : 'nao_sei',
+        factsUsed: decided !== 'falta' && verdict.verdict !== 'falta' ? verdict.facts : [],
         factsSent: exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts),
         rejection: null,
       })
       cancelAutoDraft(db, tenantId, job.conversationId)
-      markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...result, writtenBy: 'catalog', verdict } }, clock)
+      markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...result, writtenBy: 'catalog', verdict: decided } }, clock)
       return {
         status: 'applied',
         job: getLlmJob(db, tenantId, job.id),
@@ -377,17 +389,19 @@ export async function applyLlmResultOp(
 }
 
 /**
- * ADR-0020 §5.8: depois do redator, o mesmo handler da etiqueta `faq_catalog` (DEC-239) envia a
- * descrição do cadastro ou a frase de falta. `null` = a conversa já não existe.
+ * ADR-0020 §5.8 e §5.9: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
+ * cadastro ou a frase de falta. `null` = a conversa já não existe.
  */
-async function answerFaqCatalogFromVerdict(
+async function answerFromRedactorVerdict(
   db: ClinicDb,
   caller: ClinicCaller,
   clock: Clock,
   deps: AiAssistDeps,
   job: { id: string; conversationId: string; messageId: string },
   snapshot: RedactSnapshot,
-  verdict: 'responde' | 'falta',
+  label: string,
+  verdict: 'responde' | 'parcial' | 'falta',
+  plan: CatalogReplyPlan | undefined,
 ): Promise<Awaited<ReturnType<typeof handleClosedIntentLabel>> | null> {
   const tenantId = caller.tenantId
   const conv = db.get<{ contact_id: string }>(
@@ -419,8 +433,8 @@ async function answerFaqCatalogFromVerdict(
       turn,
       classifierServiceId: snapshot.classifierServiceId ?? null,
     },
-    'faq_catalog',
-    { redactorVerdict: verdict },
+    label as Parameters<typeof handleClosedIntentLabel>[1],
+    { redactorVerdict: verdict, ...(plan ? { redactorPlan: plan } : {}) },
   )
 }
 
