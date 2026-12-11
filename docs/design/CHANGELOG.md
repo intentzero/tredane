@@ -1,5 +1,33 @@
 # Histórico do design
 
+## 11/12/2026 — PA-29 e PA-30: mês aberto e infra «não medido» (**Proposto**, DEC-269)
+
+- Novos `admin/CustosMesAberto` e `admin/ClinicaCustosMesAberto` (1440×900): dezembro aberto, infra à espera da fatura, sobra e comparação com a premissa adiadas. Previews em `admin/previews/`; `check_mocks.py` verde.
+
+## 11/12/2026 — PA-28: diálogo «Mudar um valor» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoMudarValor` (1440×900) sobre a PA-25: valor, novo valor com o de hoje, data de início, fonte e simulação com o uso de novembro. Preview em `admin/previews/`; `check_mocks.py` verde.
+
+## 11/12/2026 — PA-27: diálogo «Novo preço» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoNovoPreco` (1440×900) sobre a PA-25: data de início, quatro preços do modelo, fonte e simulação com o uso de novembro. Preview em `admin/previews/`; `check_mocks.py` verde.
+
+## 11/12/2026 — PA-26: diálogo «Lançar fatura» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoLancarFatura` (1440×900) sobre a PA-25: mês, valor em dólar, referência, câmbio e valor em reais. Preview em `admin/previews/`; `check_mocks.py` verde.
+
+## 10/12/2026 — PA-25: Preços e câmbio (**Proposto**, DEC-269)
+
+- Novo `admin/PrecosCambio` (1440×900): valores em vigor, modelos de IA com um «Sem preço», faturas da Cloudflare e histórico. Preview em `admin/previews/`; `check_mocks.py` verde.
+
+## 10/12/2026 — PA-24: diálogo «Lançar tempo» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoLancarTempo` (1440×900) sobre a PA-23: dia, minutos, tipo, nota opcional e custo do lançamento. Preview em `admin/previews/`; `check_mocks.py` verde.
+
+## 10/12/2026 — PA-22 e PA-23: custos por clínica na Platform Admin (**Proposto**, DEC-269)
+
+- Dois mocks novos em `admin/` (1440×900): `Custos` (PA-22, todas as clínicas no mês, com medido e premissa do estudo por plano) e `ClinicaCustos` (PA-23, aba Custos do detalhe, linha a linha, últimos seis meses e tempo lançado). Só estes dois mostram o item «Custos» no menu e a aba Custos. Valores fictícios. Previews em `admin/previews/`; `check_mocks.py` verde.
+
 ## 10/12/2026 — C-28 a C-36: página web da cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
 
 - Nove mocks novos em `cliente/` (390×844), exportados do canvas «Telas da cliente: agenda, agendar, remarcar e cancelar»: Início, agendar em três passos (serviço, zonas, quando, confirmar), Feito com sinal, Remarcar, Cancelar sem sinal e com sinal pago. Previews em `cliente/previews/`; `check_mocks.py` verde. C-01 a C-27 ficam como estão.
