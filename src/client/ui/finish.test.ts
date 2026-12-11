@@ -198,6 +198,77 @@ describe('acabamento no estilo em linha dos componentes (DEC-272)', () => {
   })
 })
 
+/**
+ * Carregando (DEC-272): um texto «Carregando…» à vista, num parágrafo solto,
+ * fica sem ícone nem anúncio e com um tom diferente em cada tela. Fora de
+ * `states/`, usa-se `InlineLoading`, `ListSkeleton`, `ClinicSkeleton` ou
+ * `LoadingState`; o texto escondido que só o leitor de tela lê pode ficar.
+ */
+const LOOSE_LOADING = /<(p|span|div)\b([^>]*)>\s*Carregando/g
+
+function looseLoading(src: string): string[] {
+  const out: string[] = []
+  for (const m of src.matchAll(LOOSE_LOADING)) {
+    if (/visually-hidden|sr-only/.test(m[2] ?? '')) continue
+    out.push(m[0].replace(/\s+/g, ' '))
+  }
+  return out
+}
+
+describe('carregando com o mesmo desenho (DEC-272)', () => {
+  it('nenhum «Carregando…» solto fora dos componentes de estado', () => {
+    const bad: string[] = []
+    for (const file of tsxFiles(join(clientDir, 'panel'))) {
+      if (file.includes(`${join('panel', 'states')}`)) continue
+      for (const hit of looseLoading(readFileSync(file, 'utf8'))) bad.push(`${relative(clientDir, file)}: ${hit}`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('recusa o parágrafo solto e aceita o texto só para leitor de tela', () => {
+    expect(looseLoading('<p className="panel-meta">Carregando…</p>')).toHaveLength(1)
+    expect(looseLoading('<p className="visually-hidden" role="status">\n  Carregando o Início…</p>')).toEqual([])
+  })
+})
+
+/**
+ * Pontos de quebra (DEC-272): cinco larguras para todo o painel — 480 (celular
+ * estreito), 768 (tablet), 1024 (tablet deitado), 1280 (desktop) e 1440
+ * (desktop largo). `min-width: N` abre a faixa e `max-width: N − 0,02` fecha a
+ * de baixo, para não haver um píxel com as duas regras.
+ */
+const BREAKPOINTS = [480, 768, 1024, 1280, 1440]
+
+function badBreakpoints(src: string): string[] {
+  const out: string[] = []
+  for (const m of src.matchAll(/\((min|max)-width:\s*([0-9.]+)px\)/g)) {
+    const n = Number(m[2])
+    const ok = m[1] === 'min' ? BREAKPOINTS.includes(n) : BREAKPOINTS.some((b) => Math.abs(b - 0.02 - n) < 1e-6)
+    if (!ok) out.push(m[0])
+  }
+  return out
+}
+
+describe('pontos de quebra (DEC-272)', () => {
+  it('@media do CSS e matchMedia do código só nas cinco larguras', () => {
+    const bad: string[] = []
+    for (const file of files) {
+      const css = readFileSync(file, 'utf8')
+      for (const rule of css.match(/@media[^{]*/g) ?? []) for (const b of badBreakpoints(rule)) bad.push(`${relative(clientDir, file)}: ${b}`)
+    }
+    for (const file of tsxFiles(join(clientDir, 'panel'))) {
+      for (const b of badBreakpoints(readFileSync(file, 'utf8'))) bad.push(`${relative(clientDir, file)}: ${b}`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('recusa a largura fora da escala e a borda que se sobrepõe', () => {
+    expect(badBreakpoints('@media (min-width: 900px)')).toEqual(['(min-width: 900px)'])
+    expect(badBreakpoints('@media (max-width: 1279px)')).toEqual(['(max-width: 1279px)'])
+    expect(badBreakpoints('@media (min-width: 768px) and (max-width: 1023.98px)')).toEqual([])
+  })
+})
+
 describe('regras do acabamento recusam o valor solto', () => {
   it('sombra', () => {
     expect(shadowLayerOk('0 8px 24px rgba(33, 19, 57, 0.14)')).toBe(false)

@@ -4201,6 +4201,63 @@ button.panel-auth-inline-link {
   cursor: not-allowed;
 }
 
+/*
+ * Seis estados em todo botão (DEC-272): padrão, ponteiro por cima, foco do
+ * teclado (anel global em .panel-root :focus-visible), pressionado, enviando
+ * (aria-busy: mesma largura, cursor de espera) e desativado. O ponteiro só
+ * em aparelhos com ponteiro, para o toque não ficar «preso» no estado.
+ */
+@media (hover: hover) {
+  .panel-btn-primary:not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-primary-fill) 90%, black);
+  }
+
+  :is(.panel-btn-secondary, .panel-btn):not(.panel-btn-primary, .panel-btn-accent, .panel-btn-ghost, .panel-btn-danger):not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface-card));
+  }
+
+  .panel-btn-ghost:not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-primary-tint) 60%, transparent);
+  }
+
+  .panel-btn-danger:not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-danger-tint) 60%, var(--color-surface-card));
+  }
+
+  .panel-chip:not([aria-selected='true'], [aria-pressed='true'], [data-selected], :disabled, [data-disabled]):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface-card));
+  }
+}
+
+.panel-btn-primary:is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
+  background: color-mix(in srgb, var(--color-primary-fill) 80%, black);
+}
+
+.panel-chip:is(:active, [data-pressed]):not([aria-selected='true'], [aria-pressed='true'], [data-selected], :disabled, [data-disabled]) {
+  background: var(--color-surface-sunken);
+}
+
+:is(.panel-btn, .panel-btn-primary, .panel-btn-secondary, .panel-btn-ghost, .panel-btn-danger, .panel-btn-accent, .panel-chip)[aria-busy='true'] {
+  cursor: progress;
+}
+
+.panel-btn-spinner {
+  flex: none;
+  animation: panel-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-btn-spinner {
+    animation: none;
+  }
+}
+
+.panel-chip:disabled,
+.panel-chip[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Chip de filtro, com contador. Selecionado = text.primary (spec v0.2; cor da marca só com decisão nova). */
 .panel-chip {
   flex: none;
@@ -10233,7 +10290,7 @@ button.panel-auth-inline-link {
   font-weight: var(--font-weight-semibold);
 }
 
-@media (max-width: 1279px) {
+@media (max-width: 1279.98px) {
   .clinic-context {
     display: none;
   }
@@ -15236,7 +15293,7 @@ button.panel-auth-inline-link {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .support-columns {
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   }
@@ -18188,13 +18245,7 @@ button.panel-auth-inline-link {
 
 @media (prefers-reduced-motion: no-preference) {
   .inicio-skel {
-    animation: inicio-pulse 1.4s ease-in-out infinite;
-  }
-
-  @keyframes inicio-pulse {
-    50% {
-      opacity: 0.55;
-    }
+    animation: panel-pulse 1.4s ease-in-out infinite;
   }
 }
 
@@ -19900,4 +19951,92 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
+}
+
+/*
+ * Aviso com Desfazer (DEC-272): um só desenho em todas as áreas. Fica por
+ * cima da barra inferior no celular e no canto inferior no desktop, na camada
+ * --layer-toast; some sozinho e para de contar com o ponteiro ou o foco nele.
+ */
+.panel-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--size-bottom-nav) + 2 * var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--layer-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: min(calc(100vw - var(--space-6)), 480px);
+  min-height: var(--size-touch);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
+  background: var(--color-nav-base);
+  color: var(--color-nav-icon-active);
+  box-shadow: var(--elevation-e2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  transform: translateX(-50%);
+  animation: panel-toast-in var(--motion-duration-base) var(--motion-easing-standard);
+}
+
+.panel-toast-text {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+
+.panel-toast-action {
+  flex: none;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-accent-fill);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .panel-toast-action:is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-accent-fill) 14%, transparent);
+  }
+}
+
+.panel-toast-action:focus-visible {
+  outline-color: var(--color-accent-fill);
+}
+
+@media (min-width: 1280px) {
+  .panel-toast {
+    bottom: var(--space-6);
+  }
+}
+
+@keyframes panel-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-toast {
+    animation: none;
+  }
+}
+
+/* Carregando dentro de uma folha, de um campo ou de uma lista curta (DEC-272). */
+.panel-inline-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
 }
