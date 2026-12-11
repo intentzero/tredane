@@ -184,7 +184,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     )
   }
 
-  /** Linha sob o nome: serviço e o estado em texto neutro (DEC-269(d)). */
+  /** Linha sob o nome: serviço e o estado em texto neutro (DEC-271(d)). */
   function whatLine(card: PipelineOpportunity): string {
     const parts: string[] = []
     const svc = serviceLine(card)
@@ -316,7 +316,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   return (
     <div className="acomp-root">
       <header className="acomp-header acomp-header--grid">
-        {/* DEC-269(d): as cinco etapas numa grade fixa, com a contagem; a escolhida cheia na tinta do texto. */}
+        {/* DEC-271(d): as cinco etapas numa grade fixa, com a contagem; a escolhida cheia na tinta do texto. */}
         <Tabs
           selectedKey={stage}
           onSelectionChange={(key) => {

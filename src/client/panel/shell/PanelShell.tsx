@@ -225,7 +225,7 @@ export function PanelShell({
         <ShellSlotProvider value={slotEl}>{children}</ShellSlotProvider>
       </main>
 
-      {/* DEC-269(f): ⌘K / Ctrl+K abre a busca única de qualquer área (não a profissional). */}
+      {/* DEC-271(f): ⌘K / Ctrl+K abre a busca única de qualquer área (não a profissional). */}
       {!isProfessional ? <SearchShortcut tenantId={ctx.tenantId} isOwner={isOwner} /> : null}
 
       {!avisosOnly ? (

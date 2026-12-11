@@ -640,7 +640,7 @@ export function createPixAccountRoutes(opts: PixAccountRouteOptions = {}) {
   )
 
   /** Cancelar cobrança não paga (#40 / REQ-081). */
-  /** «Lembrar» (DEC-269(a)): reenvia a mesma cobrança à cliente; um por 10 min. */
+  /** «Lembrar» (DEC-271(a)): reenvia a mesma cobrança à cliente; um por 10 min. */
   app.post(
     '/api/tenants/:tenantId/pix/charges/:chargeId/remind',
     ...tenant,

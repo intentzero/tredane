@@ -42,7 +42,7 @@ export type HomeSummary = {
     /** A presença com o prazo mais próximo: quem, horário e prazo. */
     nextPresence: HomePresenceItem | null
     /**
-     * Fila única (DEC-269(a)): uma linha por pessoa, as mais urgentes primeiro; as conversas
+     * Fila única (DEC-271(a)): uma linha por pessoa, as mais urgentes primeiro; as conversas
      * de quem está logada numa linha só. No máximo `HOME_QUEUE_LIMIT` linhas; `total` conta tudo.
      */
     queue: HomeQueueItem[]

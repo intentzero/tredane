@@ -171,7 +171,7 @@ describe('resumo do Início', () => {
       })
       expect(s.week).toEqual({ signalsPaidCount: 2, signalsPaidCents: 12000, noShows: 1 })
 
-      // DEC-269(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
+      // DEC-271(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
       expect(s.needsYou.total).toBe(5)
       expect(s.needsYou.queue[0]).toMatchObject({ kind: 'pix', amountCents: 4000, expiresAt: now + H })
       expect(s.needsYou.queue.map((q) => q.kind).sort()).toEqual([

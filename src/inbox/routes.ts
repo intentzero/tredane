@@ -288,7 +288,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
     }
   })
 
-  // Busca única do painel (DEC-269(c)): mesma permissão do directório Clientes.
+  // Busca única do painel (DEC-271(c)): mesma permissão do directório Clientes.
   app.get('/api/tenants/:tenantId/inbox/search', ...tenant, async (c) => {
     try {
       const ctx = c.get('tenantContext')!

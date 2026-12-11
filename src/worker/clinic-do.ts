@@ -2381,7 +2381,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicInbox.listContactsDirectoryOp(this.#db, caller, input, this.#clock)
   }
 
-  /** Busca única do painel (DEC-269(c)): pessoa + conversa, etapa e visitas. */
+  /** Busca única do painel (DEC-271(c)): pessoa + conversa, etapa e visitas. */
   async searchInboxPeople(caller: ClinicCaller, input: { q?: string | null; limit?: number }) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -4730,7 +4730,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result
   }
 
-  /** «Lembrar» da fila do Início (DEC-269(a)): reenvia a cobrança à espera. */
+  /** «Lembrar» da fila do Início (DEC-271(a)): reenvia a cobrança à espera. */
   async remindPixCharge(caller: ClinicCaller, input: { chargeId: string; authorDisplayName?: string | null }) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)

@@ -126,7 +126,7 @@ export function useClinicNames(api: PanelApi, tenantId: string, generation: numb
   }
 }
 
-/** DEC-269(d): nomes curtos da grade fixa das cinco etapas no celular. */
+/** DEC-271(d): nomes curtos da grade fixa das cinco etapas no celular. */
 export const STAGE_GRID_LABELS: Record<OpportunityStage, string> = {
   novo_contato: 'Novo',
   em_atendimento: 'Em atend.',
@@ -148,7 +148,7 @@ export function stayLabel(since: number, now = Date.now()): string {
 }
 
 /**
- * DEC-269(d): o próximo passo de cada linha numa etapa aberta.
+ * DEC-271(d): o próximo passo de cada linha numa etapa aberta.
  * - quem precisa de alguém, o Pix à espera, a assistente a atender e o atendimento
  *   em curso → abrir a conversa;
  * - Agendado com horário ligado → ver o horário na Agenda;
@@ -184,7 +184,7 @@ export function sortOpenCards(cards: PipelineOpportunity[]): PipelineOpportunity
 }
 
 /**
- * DEC-269(g) (Paulo, 11/12/2026): no quadro largo arrasta-se só entre as etapas em andamento.
+ * DEC-271(g) (Paulo, 11/12/2026): no quadro largo arrasta-se só entre as etapas em andamento.
  * Concluído e Perdido fecham o ciclo: chegam-se pelo menu do cartão ou pelo detalhe, nunca
  * soltando. Agendado nunca muda a etapa sozinho: abre o Agendar e a etapa só muda quando o
  * horário é confirmado (DEC-062).

@@ -27,7 +27,7 @@ export function serializeContact(c: ContactSummary) {
   }
 }
 
-/** Busca única (DEC-269(c)): o contato do directório + conversa e etapa. */
+/** Busca única (DEC-271(c)): o contato do directório + conversa e etapa. */
 export function serializePersonSearchItem(p: PersonSearchItem) {
   return {
     ...serializeDirectoryContact(p),

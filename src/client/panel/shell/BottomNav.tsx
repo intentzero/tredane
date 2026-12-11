@@ -49,7 +49,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
   const novelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
-  // DEC-269(a): o total da fila do Início vira o selo da aba.
+  // DEC-271(a): o total da fila do Início vira o selo da aba.
   const homeQueue = useHomeQueueCount(tenantId)
 
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).

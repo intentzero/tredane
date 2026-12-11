@@ -164,7 +164,7 @@ function buildFreeTextBody(input: {
 }
 
 /**
- * A mensagem da cobrança, igual na criação e no lembrete (DEC-269(a)): texto livre com a
+ * A mensagem da cobrança, igual na criação e no lembrete (DEC-271(a)): texto livre com a
  * janela de 24 h aberta, modelo `tredane_cobranca_sinal_pix` com ela fechada.
  */
 export function chargeMessageSendInput(input: {

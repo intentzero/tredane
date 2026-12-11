@@ -93,10 +93,10 @@ function stageLabel(p: PersonSearchItem): string | null {
 }
 
 /**
- * Busca única do painel (DEC-269(c)): uma lupa em todas as áreas; o resultado é a
+ * Busca única do painel (DEC-271(c)): uma lupa em todas as áreas; o resultado é a
  * pessoa, com conversa, próxima marcação, última visita e etapa, e três caminhos:
  * Conversa, Agendar e Ficha. Só para quem lê Conversas (a profissional não vê).
- * DEC-269(f): a mesma busca acha telas («Ir para») e abre com ⌘K / Ctrl+K; sem ações.
+ * DEC-271(f): a mesma busca acha telas («Ir para») e abre com ⌘K / Ctrl+K; sem ações.
  */
 export function PeopleSearchButton({
   tenantId,
@@ -129,7 +129,7 @@ export function isSearchShortcut(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctr
 }
 
 /**
- * DEC-269(f): um só dono do atalho em todo o painel (a lupa existe duas vezes, no
+ * DEC-271(f): um só dono do atalho em todo o painel (a lupa existe duas vezes, no
  * cabeçalho e no menu lateral). Com a busca já aberta, o atalho volta a pôr o cursor no campo.
  */
 export function SearchShortcut({ tenantId, isOwner }: { tenantId: string; isOwner: boolean }) {

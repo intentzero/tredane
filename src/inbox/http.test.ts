@@ -257,7 +257,7 @@ describe('HTTP — caixa de entrada (#29)', () => {
     }
   })
 
-  it('busca única: pessoa com conversa e etapa, só na clínica do pedido (DEC-269(c))', async () => {
+  it('busca única: pessoa com conversa e etapa, só na clínica do pedido (DEC-271(c))', async () => {
     const { app, close, auth } = testInboxApp()
     try {
       await app.request(

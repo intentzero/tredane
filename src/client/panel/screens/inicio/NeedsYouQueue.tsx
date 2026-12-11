@@ -1,5 +1,5 @@
 /**
- * Fila única do Início (DEC-269(a), mock M-109): uma linha por pessoa, as mais urgentes
+ * Fila única do Início (DEC-271(a), mock M-109): uma linha por pessoa, as mais urgentes
  * primeiro, e a ação na própria linha. **Assumir** atribui a conversa e abre-a; **Lembrar**
  * reenvia a cobrança Pix que ainda espera; **Abrir** leva ao sítio onde a coisa se resolve.
  * O âmbar só marca o que já passou do prazo (DEC-231(1)) ou o Pix que vence em menos de 1 h.
@@ -123,7 +123,7 @@ export function NeedsYouQueue({
   onChanged: () => void
   /** Primeiro nome de quem está logada: assina o «Lembrar» (como o envio em Conversas, DEC-088). */
   authorName?: string | null
-  /** DEC-269(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
+  /** DEC-271(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
   selectedKey?: string | null
   onSelect?: (item: HomeQueueItem) => void
 }) {

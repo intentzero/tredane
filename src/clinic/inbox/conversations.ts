@@ -445,7 +445,7 @@ export function listConversations(
   )
 
   const page = rows.slice(0, limit)
-  // DEC-269(b): a etapa em texto neutro na linha; uma consulta para a página toda.
+  // DEC-271(b): a etapa em texto neutro na linha; uma consulta para a página toda.
   const stages = latestStageByContact(db, tenantId, [...new Set(page.map((r) => r.contact_id))])
   const items: ConversationListItem[] = page.map((row) => ({
     ...mapConversation(row),
@@ -792,7 +792,7 @@ export function listContactsDirectory(
   }
 }
 
-/** Etapa do ciclo mais recente por contato (aberto primeiro). Usado na busca e na lista de Conversas (DEC-269(b)). */
+/** Etapa do ciclo mais recente por contato (aberto primeiro). Usado na busca e na lista de Conversas (DEC-271(b)). */
 export function latestStageByContact(
   db: ClinicDb,
   tenantId: string,

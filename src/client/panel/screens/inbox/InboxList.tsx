@@ -35,14 +35,14 @@ import {
 import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
 
-/** DEC-269(b): etapa do ciclo aberto em texto neutro antes da prévia. */
+/** DEC-271(b): etapa do ciclo aberto em texto neutro antes da prévia. */
 export function rowStageLabel(c: InboxConversation): string | null {
   if (!c.stage?.open) return null
   return STAGE_TAB_LABELS[c.stage.stage] ?? null
 }
 
 /**
- * DEC-269(b): a urgência do grupo vai para o cabeçalho — a espera mais antiga
+ * DEC-271(b): a urgência do grupo vai para o cabeçalho — a espera mais antiga
  * entre as linhas em que a cliente falou por último.
  */
 export function oldestWaitSince(rows: InboxConversation[]): number | null {
@@ -176,7 +176,7 @@ export function InboxList({
   const [draftingById, setDraftingById] = useState<Record<string, boolean>>({})
   /** DEC-155: reforço aos 5 min — destaque até Assumir / refetch. */
   const [escalatedById, setEscalatedById] = useState<Record<string, boolean>>({})
-  /** DEC-269(b): estado do «Assumir» por linha (a ocupar, ou quem assumiu antes). */
+  /** DEC-271(b): estado do «Assumir» por linha (a ocupar, ou quem assumiu antes). */
   const [takeById, setTakeById] = useState<Record<string, TakeState>>({})
 
   async function take(c: InboxConversation) {
@@ -327,7 +327,7 @@ export function InboxList({
     const showBadge = badge.kind !== 'staff' && badge.kind !== 'unassigned'
     const showAssignee =
       !isClosedAttendance(badge.kind) && badge.kind !== 'ai' && c.assigneeClerkUserId != null
-    // DEC-269(b): «Assumir» na própria linha quando a conversa está sem responsável.
+    // DEC-271(b): «Assumir» na própria linha quando a conversa está sem responsável.
     const canTake = c.status !== 'closed' && !c.assigneeClerkUserId
     const takeState = takeById[c.id]
     const stage = rowStageLabel(c)
@@ -501,7 +501,7 @@ export function InboxList({
   )
 }
 
-/** DEC-269(b): «a mais antiga há N» no cabeçalho; âmbar só pela DEC-231(1). */
+/** DEC-271(b): «a mais antiga há N» no cabeçalho; âmbar só pela DEC-231(1). */
 function GroupWaitHint({ rows, now }: { rows: InboxConversation[]; now: number }) {
   const since = oldestWaitSince(rows)
   if (since == null) return null

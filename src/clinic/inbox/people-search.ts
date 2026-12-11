@@ -46,7 +46,7 @@ export function normalizePeopleQuery(raw: string | null | undefined): string {
 }
 
 /**
- * Busca única do painel (DEC-269(c)): a pessoa, com a conversa, a etapa, a próxima
+ * Busca única do painel (DEC-271(c)): a pessoa, com a conversa, a etapa, a próxima
  * marcação e a última visita. Só leitura; tudo vem do SQLite desta clínica.
  */
 export function searchPeopleOp(

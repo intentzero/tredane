@@ -526,7 +526,7 @@ describe('AcompanhamentoWideBoard — cartões ao vivo', () => {
   })
 })
 
-describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-269(g))', () => {
+describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-271(g))', () => {
   beforeEach(() => navigatePanel.mockReset())
   afterEach(cleanup)
 

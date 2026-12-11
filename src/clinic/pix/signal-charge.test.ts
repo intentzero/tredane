@@ -587,7 +587,7 @@ describe('sinal Pix na conversa sem reservar (#38)', () => {
   })
 })
 
-describe('Lembrar a cobrança da fila do Início (DEC-269(a))', () => {
+describe('Lembrar a cobrança da fila do Início (DEC-271(a))', () => {
   async function chargeFor(
     db: ReturnType<typeof bootClinicDb>['db'],
     clock: ReturnType<typeof createControllableClock>,

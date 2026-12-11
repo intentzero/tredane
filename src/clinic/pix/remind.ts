@@ -1,5 +1,5 @@
 /**
- * «Lembrar» da fila do Início (DEC-269(a)): reenvia à cliente a mesma mensagem da cobrança
+ * «Lembrar» da fila do Início (DEC-271(a)): reenvia à cliente a mesma mensagem da cobrança
  * Pix ainda à espera, com o mesmo código e o prazo que já corre. Não cria cobrança nova,
  * não muda o prazo e não reserva horário (DEC-047).
  */

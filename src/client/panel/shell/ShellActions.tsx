@@ -14,9 +14,9 @@ type Props = {
   className: string
   /** Menu da conta: no rail desktop abre para cima. */
   accountPlacement?: 'bottom end' | 'top' | 'top start' | 'top end'
-  /** DEC-269(c): lupa da busca única; a profissional (só Agenda, DEC-204) não a tem. */
+  /** DEC-271(c): lupa da busca única; a profissional (só Agenda, DEC-204) não a tem. */
   showSearch?: boolean
-  /** DEC-269(f): a busca mostra as telas da Clínica só à responsável. */
+  /** DEC-271(f): a busca mostra as telas da Clínica só à responsável. */
   isOwner?: boolean
 }
 

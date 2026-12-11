@@ -26,7 +26,7 @@ type Props = {
   section: ConversasSection
   conversationId?: string
   contactId?: string
-  /** `?filtro=minhas` (DEC-269(a)): a lista abre em «Minhas». */
+  /** `?filtro=minhas` (DEC-271(a)): a lista abre em «Minhas». */
   filter?: 'mine'
 }
 
@@ -262,7 +262,7 @@ export function ConversasThreeCol({
   isOwner: boolean
   /** DEC-088: nome de apresentação para o prefixo WhatsApp. */
   staffDisplayName?: string | null
-  /** `?filtro=minhas` (DEC-269(a)). */
+  /** `?filtro=minhas` (DEC-271(a)). */
   filter?: 'mine'
 }) {
   const roomy = useMediaQuery(CONTACT_INLINE_QUERY)

@@ -44,7 +44,7 @@ function person(over: Partial<PersonSearchItem> = {}): PersonSearchItem {
   } as PersonSearchItem
 }
 
-describe('busca única (DEC-269(c))', () => {
+describe('busca única (DEC-271(c))', () => {
   afterEach(() => {
     cleanup()
     navigatePanel.mockReset()
@@ -130,7 +130,7 @@ describe('busca única (DEC-269(c))', () => {
     expect(conversationLine(mine, NOW, tz, 'user_me').text).toMatch(/· com você$/)
   })
 
-  describe('Ir para (DEC-269(f))', () => {
+  describe('Ir para (DEC-271(f))', () => {
     it('acha telas sem acento nem maiúsculas e Enter vai à primeira', async () => {
       searchPeople.mockResolvedValue({ people: [] })
       const user = userEvent.setup()

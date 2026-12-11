@@ -235,7 +235,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
       screen.getByRole('link', { name: 'Marcar às 16:30 com Gi' }).getAttribute('href'),
     ).toBe('/c/t/agenda/agendar?date=2026-12-10&time=16%3A30&professionalId=pro_gi')
 
-    // DEC-269(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada.
+    // DEC-271(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada.
     const ai = await screen.findByRole('link', { name: /Assistente ligada/ })
     expect(ai.textContent).toMatch(/Assistente ligada · 14 respostas · 4 marcações/)
     expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
@@ -249,7 +249,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
   })
 
-  it('DEC-269(a): a partir de 1280 px ficam os cartões da assistente e da semana', async () => {
+  it('DEC-271(a): a partir de 1280 px ficam os cartões da assistente e da semana', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
       matches: q.includes('1280'),
@@ -278,7 +278,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
-  it('DEC-269(a): para a equipe a linha da assistente não abre a Clínica', async () => {
+  it('DEC-271(a): para a equipe a linha da assistente não abre a Clínica', async () => {
     renderInicio(makeApi(), false)
     const lines = await screen.findByRole('region', { name: 'Resumo de hoje e da semana' })
     expect(lines.textContent).toMatch(/Assistente ligada · 14 respostas · 4 marcações/)
@@ -353,7 +353,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
   })
 })
 
-describe('fila única do Início (DEC-269(a))', () => {
+describe('fila única do Início (DEC-271(a))', () => {
   it('Assumir atribui com a versão da linha e abre a conversa', async () => {
     const navigate = await import('../../routes')
     const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
@@ -423,7 +423,7 @@ describe('rota do Início (DEC-240)', () => {
   })
 })
 
-describe('Início no desktop: fila e pré-visualização (DEC-269(e))', () => {
+describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
   const original = window.matchMedia
   beforeEach(() => {
     window.matchMedia = ((q: string) => ({

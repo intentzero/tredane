@@ -1,7 +1,7 @@
 import type { PanelRoute } from '../routes'
 
 /**
- * Telas que a busca única oferece em «Ir para» (DEC-269(f), Paulo 11/12/2026): só ir a
+ * Telas que a busca única oferece em «Ir para» (DEC-271(f), Paulo 11/12/2026): só ir a
  * telas, nunca ações (agendar, enviar link, bloquear). A lista segue o que o papel já
  * vê no menu: a Clínica e as suas telas só para a responsável (DEC-042); a profissional
  * não tem busca (DEC-204).

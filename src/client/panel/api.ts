@@ -1961,7 +1961,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as InboxContactListResponse
     },
 
-    /** Busca única do painel (DEC-269(c)): pessoa + conversa, etapa e visitas. */
+    /** Busca única do painel (DEC-271(c)): pessoa + conversa, etapa e visitas. */
     async searchPeople(tenantId: string, q: string, opts?: FetchOpts): Promise<PeopleSearchResponse> {
       const params = new URLSearchParams({ q })
       const res = await authFetch(
@@ -2008,7 +2008,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as DeleteContactResponse
     },
 
-    /** «Lembrar» da fila do Início (DEC-269(a)): reenvia a cobrança Pix à espera. */
+    /** «Lembrar» da fila do Início (DEC-271(a)): reenvia a cobrança Pix à espera. */
     async remindPixCharge(
       tenantId: string,
       chargeId: string,
@@ -2696,7 +2696,7 @@ export type InboxConversation = {
   needsPerson?: boolean
   /** Rascunho automático em curso — spinner na lista (WS `conversation.ai_draft`). */
   aiDrafting?: boolean
-  /** DEC-269(b): etapa do ciclo mais recente da cliente; null sem ciclo. */
+  /** DEC-271(b): etapa do ciclo mais recente da cliente; null sem ciclo. */
   stage?: { stage: OpportunityStage; open: boolean } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
@@ -3745,7 +3745,7 @@ export type HomeSummary = {
     presenceAwaiting: number
     /** A presença com o prazo mais próximo. */
     nextPresence: { contactLabel: string; startsAt: number; deadlineAt: number | null } | null
-    /** Fila única (DEC-269(a)): uma linha por pessoa, as mais urgentes primeiro. */
+    /** Fila única (DEC-271(a)): uma linha por pessoa, as mais urgentes primeiro. */
     queue?: HomeQueueItem[]
     /** Tudo o que precisa de alguém, também o que não cabe na fila. */
     total?: number

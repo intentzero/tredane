@@ -100,7 +100,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     expect(screen.queryByRole('button', { name: 'Ver em Clientes' })).toBeNull()
   })
 
-  it('DEC-269(d): as cinco etapas numa grade fixa, com a contagem', async () => {
+  it('DEC-271(d): as cinco etapas numa grade fixa, com a contagem', async () => {
     const list = vi.fn(async () => ({
       opportunities: [],
       counts: [
@@ -144,7 +144,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
 })
 
 describe('AcompanhamentoBoard — visual DEC-251', () => {
-  it('DEC-269(d): uma linha por pessoa, quem precisa de você primeiro, tempo na etapa e próximo passo', async () => {
+  it('DEC-271(d): uma linha por pessoa, quem precisa de você primeiro, tempo na etapa e próximo passo', async () => {
     const now = Date.now()
     const list = vi.fn(async () => ({
       opportunities: [
@@ -177,7 +177,7 @@ describe('AcompanhamentoBoard — visual DEC-251', () => {
     expect(await screen.findByText('Link da agenda enviado.')).toBeTruthy()
   })
 
-  it('DEC-269(d): Agendado com horário leva ao compromisso na Agenda', async () => {
+  it('DEC-271(d): Agendado com horário leva ao compromisso na Agenda', async () => {
     const navigate = await import('../../routes')
     const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
     const list = vi.fn(async () => ({

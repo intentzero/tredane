@@ -19026,7 +19026,7 @@ button.panel-auth-inline-link {
 .cf-comments q { font-size: var(--font-size-body); line-height: var(--line-height-body); quotes: '«' '»'; }
 
 /*
- * Busca única (DEC-269(c), mocks M-111 e BuscaComandos): a lupa do cabeçalho abre
+ * Busca única (DEC-271(c), mocks M-111 e BuscaComandos): a lupa do cabeçalho abre
  * a busca por pessoa. No celular ocupa a tela; a partir do tablet é uma caixa
  * no topo, por cima da área. O âmbar só marca a espera (DEC-231(1), DEC-259).
  */
@@ -19268,7 +19268,7 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Fila única do Início (DEC-269(a), mock M-109): uma linha por pessoa, o nome leva ao
+ * Fila única do Início (DEC-271(a), mock M-109): uma linha por pessoa, o nome leva ao
  * sítio da coisa e o botão age ali. Âmbar só no prazo vencido ou no Pix que vence em
  * menos de 1 h (DEC-231(1), DEC-259); o texto diz o mesmo que a cor.
  */
@@ -19342,7 +19342,7 @@ button.panel-auth-inline-link {
   color: var(--color-primary-ink);
 }
 
-/* ——— DEC-269(b) (Paulo, 11/12/2026): lista calma de Conversas ———
+/* ——— DEC-271(b) (Paulo, 11/12/2026): lista calma de Conversas ———
  * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável,
  * os avatares têm um só tom e a etapa é texto neutro antes da prévia. */
 .inbox-row-wrap {
@@ -19407,7 +19407,7 @@ button.panel-auth-inline-link {
   color: var(--color-attention-ink);
 }
 
-/* ——— DEC-269(d) (Paulo, 11/12/2026): Acompanhar no celular ———
+/* ——— DEC-271(d) (Paulo, 11/12/2026): Acompanhar no celular ———
  * As cinco etapas numa grade fixa com a contagem (a escolhida cheia na tinta do texto,
  * DEC-259(a)); uma linha por pessoa com o tempo na etapa e o próximo passo; âmbar só
  * para quem precisa de você (DEC-259(c)). */
@@ -19554,7 +19554,7 @@ button.panel-auth-inline-link {
   padding-inline: var(--space-3);
 }
 
-/* ——— DEC-269(a) (Paulo, 11/12/2026): Assistente e Esta semana numa linha cada abaixo de 1280 px ——— */
+/* ——— DEC-271(a) (Paulo, 11/12/2026): Assistente e Esta semana numa linha cada abaixo de 1280 px ——— */
 .inicio-lines {
   display: flex;
   flex-direction: column;
@@ -19596,7 +19596,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-/* ——— DEC-269(f) (Paulo, 11/12/2026): «Ir para» na busca única (⌘K) ——— */
+/* ——— DEC-271(f) (Paulo, 11/12/2026): «Ir para» na busca única (⌘K) ——— */
 .people-search-goto {
   display: flex;
   flex-direction: column;
@@ -19660,7 +19660,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-/* ——— DEC-269(g) (Paulo, 11/12/2026): arrastar no quadro largo, com «Mover» e a tecla M ——— */
+/* ——— DEC-271(g) (Paulo, 11/12/2026): arrastar no quadro largo, com «Mover» e a tecla M ——— */
 .acomp-card-wrap {
   position: relative;
   flex: none;
@@ -19720,7 +19720,7 @@ button.panel-auth-inline-link {
   opacity: 0.55;
 }
 
-/* ——— DEC-269(e) (Paulo, 11/12/2026): Início no desktop, fila à esquerda e pré-visualização ——— */
+/* ——— DEC-271(e) (Paulo, 11/12/2026): Início no desktop, fila à esquerda e pré-visualização ——— */
 @media (min-width: 1280px) {
   .inicio-grid {
     grid-template-columns: minmax(0, 1fr) minmax(420px, 1.1fr);
@@ -19877,7 +19877,7 @@ button.panel-auth-inline-link {
 }
 
 /*
- * DEC-269(a) — correção: a fila única é um cartão claro (mocks M-109 e
+ * DEC-271(a) — correção: a fila única é um cartão claro (mocks M-109 e
  * `desktop/InicioFilaPrevia`), com o total numa pastilha lima. As linhas usam a tinta do
  * tema; o fundo escuro de `.inicio-card--needs` era do cartão antigo (M-96) e deixava os
  * nomes sem contraste. «Tudo em dia» continua no cartão escuro.

@@ -58,7 +58,7 @@ describe('InboxList — conversa aberta', () => {
     expect(document.querySelector('[aria-current="page"]')).toBeNull()
   })
 
-  it('com ?filtro=minhas abre já em «Minhas» (DEC-269(a))', async () => {
+  it('com ?filtro=minhas abre já em «Minhas» (DEC-271(a))', async () => {
     const listInboxConversations = vi.fn(api.listInboxConversations)
     render(
       <InboxList

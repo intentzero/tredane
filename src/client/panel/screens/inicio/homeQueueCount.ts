@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Selo da aba Início (DEC-269(a)): quantas coisas precisam de alguém, por clínica.
+ * Selo da aba Início (DEC-271(a)): quantas coisas precisam de alguém, por clínica.
  * O Início publica o total cada vez que carrega o resumo; a barra só lê. Sem Início
  * carregado nesta sessão, não há selo.
  */

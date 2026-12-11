@@ -73,7 +73,7 @@ export type PanelRoute =
       section: ConversasSection
       conversationId?: string
       contactId?: string
-      /** DEC-269(a): «N conversas com você» do Início abre a lista já em «Minhas» (`?filtro=minhas`). */
+      /** DEC-271(a): «N conversas com você» do Início abre a lista já em «Minhas» (`?filtro=minhas`). */
       filter?: 'mine'
     }
   | {

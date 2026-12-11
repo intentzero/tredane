@@ -938,7 +938,7 @@
       "y": 26352,
       "w": 390,
       "h": 844,
-      "title": "M-109 Início: fila única com a ação na linha (Proposto, DEC-269)",
+      "title": "M-109 Início: fila única com a ação na linha (Proposto, DEC-271)",
       "is_interactive": false,
       "radius": 32
     },
@@ -947,7 +947,7 @@
       "y": 26352,
       "w": 390,
       "h": 844,
-      "title": "M-110 Conversas: lista calma, urgência no grupo (Proposto, DEC-269)",
+      "title": "M-110 Conversas: lista calma, urgência no grupo (Proposto, DEC-271)",
       "is_interactive": false,
       "radius": 32
     },
@@ -956,7 +956,7 @@
       "y": 26352,
       "w": 390,
       "h": 844,
-      "title": "M-111 Busca única por cliente (Proposto, DEC-269)",
+      "title": "M-111 Busca única por cliente (Proposto, DEC-271)",
       "is_interactive": false,
       "radius": 32
     },
@@ -965,7 +965,7 @@
       "y": 26352,
       "w": 390,
       "h": 844,
-      "title": "M-112 Acompanhar: cabeçalho comum e etapas fixas (Proposto, DEC-269)",
+      "title": "M-112 Acompanhar: cabeçalho comum e etapas fixas (Proposto, DEC-271)",
       "is_interactive": false,
       "radius": 32
     }

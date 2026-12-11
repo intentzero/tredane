@@ -197,7 +197,7 @@ export function InicioContent({
     [tenantId, generation],
   )
 
-  // DEC-269(e): a pré-visualização relê a cada evento aceite, como os blocos.
+  // DEC-271(e): a pré-visualização relê a cada evento aceite, como os blocos.
   const [refreshKey, setRefreshKey] = useState(0)
   const [picked, setPicked] = useState<HomeQueueItem | null>(null)
   const realtime = useInboxRealtime((signals) => {
@@ -220,7 +220,7 @@ export function InicioContent({
   // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
   const wide = useMediaQuery('(min-width: 1280px)')
 
-  // DEC-269(e): a escolha segue a versão nova da mesma linha; se a linha saiu da fila (ex.: depois
+  // DEC-271(e): a escolha segue a versão nova da mesma linha; se a linha saiu da fila (ex.: depois
   // de enviar), a pré-visualização fica com ela até escolher outra. Sem escolha, a primeira.
   const queue = summary.state.phase === 'ready' ? (summary.state.data.needsYou.queue ?? []) : []
   const previewItem = wide
@@ -320,7 +320,7 @@ export function InicioContent({
             />
           ) : null}
           {whatsappConnected && !wide ? (
-            // DEC-269(a): no celular e no tablet, Assistente e Esta semana numa linha cada.
+            // DEC-271(a): no celular e no tablet, Assistente e Esta semana numa linha cada.
             <SummaryLines
               tenantId={tenantId}
               isOwner={isOwner}
@@ -701,7 +701,7 @@ function AssistantCard({
 }
 
 /**
- * DEC-269(a) (Paulo, 11/12/2026): abaixo de 1280 px, Assistente hoje e Esta semana numa
+ * DEC-271(a) (Paulo, 11/12/2026): abaixo de 1280 px, Assistente hoje e Esta semana numa
  * linha cada — a mesma informação dos cartões, com menos altura; a fila fica no centro.
  */
 function SummaryLines({

@@ -52,7 +52,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('lista calma de Conversas (DEC-269(b))', () => {
+describe('lista calma de Conversas (DEC-271(b))', () => {
   it('etapa só do ciclo aberto, no nome curto do Acompanhar', () => {
     expect(rowStageLabel(conv('a', 'A'))).toBe('Novo')
     expect(rowStageLabel(conv('a', 'A', { stage: { stage: 'horario_proposto', open: true } }))).toBe(

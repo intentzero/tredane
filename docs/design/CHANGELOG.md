@@ -1,6 +1,6 @@
 # Histórico do design
 
-## 10/12/2026 — M-109 a M-112 e três telas largas: fila única, busca única, lista calma e Acompanhar (**Proposto**, DEC-269)
+## 10/12/2026 — M-109 a M-112 e três telas largas: fila única, busca única, lista calma e Acompanhar (**Proposto**, DEC-271)
 
 - Quatro mocks novos em `mobile/` (390×844): `InicioFilaUnica` (M-109), `ConversasListaCalma` (M-110), `BuscaCliente` (M-111) e `AcompanharEtapas` (M-112). Três em `desktop/` (1440×900): `InicioFilaPrevia`, `BuscaComandos` e `AcompanharArrastar`. Exportados do canvas «Tredane: análise e propostas de UI/UX»; no repositório, o Acompanhar e a lista seguem a DEC-228 (sem «Horário proposto») e a DEC-259 (etapas neutras). Entradas nos dois `canvas.json`; previews novos; `check_mocks.py` verde (os três desktop conferidos com as mesmas regras). Nenhum mock existente mudou.
 

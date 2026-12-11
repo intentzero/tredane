@@ -6,7 +6,7 @@ import { ingestContactMessage } from '../operations'
 import { normalizePeopleQuery, searchPeopleOp } from './people-search'
 import { listConversations } from './conversations'
 
-/** DEC-269(c): a busca única devolve a pessoa com conversa, etapa e visitas. */
+/** DEC-271(c): a busca única devolve a pessoa com conversa, etapa e visitas. */
 describe('busca única por pessoa', () => {
   const tenantId = 'clinic-demo-people-search'
   const caller = workerCaller(tenantId, 'user_synth_owner_a')
@@ -107,7 +107,7 @@ describe('busca única por pessoa', () => {
   })
 })
 
-/** DEC-269(b): a lista de Conversas leva a etapa do ciclo mais recente da cliente. */
+/** DEC-271(b): a lista de Conversas leva a etapa do ciclo mais recente da cliente. */
 describe('etapa nas linhas de Conversas', () => {
   const tenantId = 'clinic-demo-list-stage'
   const caller = workerCaller(tenantId, 'user_synth_owner_a')

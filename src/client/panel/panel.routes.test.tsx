@@ -291,7 +291,7 @@ describe('panel routes (#22)', () => {
     })
   })
 
-  it('Conversas em «Minhas» vai e volta pelo endereço (DEC-269(a))', () => {
+  it('Conversas em «Minhas» vai e volta pelo endereço (DEC-271(a))', () => {
     const route = {
       kind: 'area' as const,
       area: 'conversas' as const,

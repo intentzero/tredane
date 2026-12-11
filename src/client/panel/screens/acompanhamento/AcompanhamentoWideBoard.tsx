@@ -54,7 +54,7 @@ type Props = {
 /**
  * Acompanhar no desktop largo (≥ 1280 px): quadro com uma coluna por etapa em largura total,
  * barra de busca e filtros por cima e contato num painel que desliza da direita.
- * DEC-269(g) (Paulo, 11/12/2026; revê o «sem arrastar» da DEC-072): o cartão arrasta-se entre
+ * DEC-271(g) (Paulo, 11/12/2026; revê o «sem arrastar» da DEC-072): o cartão arrasta-se entre
  * Novo, Em atendimento e Agendado; soltar em Agendado abre o Agendar (a etapa só muda quando o
  * horário é confirmado, DEC-062); Concluído e Perdido só pelo menu do cartão («Mover», ou a
  * tecla M no cartão) ou pelo detalhe. Arrastar nunca é o único caminho (§3.1).
@@ -201,7 +201,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
     })
   }
 
-  /** Mesmo caminho para soltar e para o menu (DEC-269(g)); o servidor decide conflitos. */
+  /** Mesmo caminho para soltar e para o menu (DEC-271(g)); o servidor decide conflitos. */
   async function moveCard(card: PipelineOpportunity, to: OpportunityStage, via: 'drop' | 'menu') {
     const intent = moveIntent(card, to, via)
     if (intent === 'none') return

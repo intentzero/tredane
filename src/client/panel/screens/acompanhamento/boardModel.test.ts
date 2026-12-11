@@ -38,7 +38,7 @@ describe('boardModel (DEC-251)', () => {
   })
 })
 
-describe('moveIntent (DEC-269(g))', () => {
+describe('moveIntent (DEC-271(g))', () => {
   const c = (stage: OpportunityStage, cardKind: 'cycle' | 'open_attendance' = 'cycle') => ({ stage, cardKind })
   const ALL: OpportunityStage[] = ['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido']
 

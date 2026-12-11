@@ -97,7 +97,7 @@ export type ConversationListItem = ConversationRow & {
    * Alimenta o spinner da lista; o WS `conversation.ai_draft` actualiza em tempo real.
    */
   aiDrafting: boolean
-  /** DEC-269(b): etapa do ciclo mais recente da cliente (aberto primeiro); null sem ciclo. */
+  /** DEC-271(b): etapa do ciclo mais recente da cliente (aberto primeiro); null sem ciclo. */
   stage?: PersonSearchStage | null
   /** DEC-157 — marcada para revisão humana (não pausa a IA). */
   forReview: boolean

@@ -1,5 +1,5 @@
 /**
- * Pré-visualização do Início no desktop (DEC-269(e), Paulo 11/12/2026; mock
+ * Pré-visualização do Início no desktop (DEC-271(e), Paulo 11/12/2026; mock
  * `desktop/InicioFilaPrevia`): à direita da fila, a conversa ou o horário da linha escolhida.
  * Na conversa responde-se ali mesmo: **Assumir e enviar** quando não tem responsável (ou está
  * com a assistente), **Enviar** quando já é de quem está logada. Usa os mesmos pedidos da
