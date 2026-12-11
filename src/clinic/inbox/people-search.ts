@@ -1,12 +1,12 @@
 import type { Clock } from '../../db/clock'
-import type { ConversationStatus, MessageDirection, OpportunityStage } from '../constants'
+import type { ConversationStatus, MessageDirection } from '../constants'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { assertClinicSchemaReady } from '../migrations'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
-import { listContactsDirectory, NEEDS_PERSON_SQL } from './conversations'
-import type { ContactDirectoryItem } from './types'
+import { latestStageByContact, listContactsDirectory, NEEDS_PERSON_SQL } from './conversations'
+import type { ContactDirectoryItem, PersonSearchStage } from './types'
 import { makeWaitAlertCalculator } from './wait-alert'
 
 /** Abaixo disto a busca não consulta nada: uma letra acha meia clínica. */
@@ -28,7 +28,7 @@ export type PersonSearchConversation = {
 }
 
 /** Etapa do ciclo mais recente; `open` false = ciclo já fechado (Concluído ou Perdido). */
-export type PersonSearchStage = { stage: OpportunityStage; open: boolean }
+export type { PersonSearchStage } from './types'
 
 export type PersonSearchItem = ContactDirectoryItem & {
   conversation: PersonSearchConversation | null
@@ -137,25 +137,3 @@ function latestConversationByContact(
   return map
 }
 
-function latestStageByContact(
-  db: ClinicDb,
-  tenantId: string,
-  contactIds: string[],
-): Map<string, PersonSearchStage> {
-  const rows = db.all<{ contact_id: string; stage: OpportunityStage; status: 'open' | 'closed' }>(
-    `SELECT o.contact_id, o.stage, o.status
-     FROM opportunities o
-     WHERE o.tenant_id = ? AND o.contact_id IN (${placeholders(contactIds.length)})
-     ORDER BY CASE WHEN o.status = 'open' THEN 0 ELSE 1 END, o.updated_at DESC, o.id`,
-    tenantId,
-    ...contactIds,
-  )
-  const map = new Map<string, PersonSearchStage>()
-  for (const r of rows) {
-    if (map.has(r.contact_id)) continue
-    // DEC-228: «Horário proposto» lê-se como Em atendimento.
-    const stage: OpportunityStage = r.stage === 'horario_proposto' ? 'em_atendimento' : r.stage
-    map.set(r.contact_id, { stage, open: r.status === 'open' })
-  }
-  return map
-}

@@ -63,6 +63,7 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
     updatedAt: c.updatedAt,
     needsPerson: 'needsPerson' in c ? c.needsPerson : false,
     aiDrafting: 'aiDrafting' in c ? c.aiDrafting === true : false,
+    stage: 'stage' in c ? (c.stage ?? null) : null,
     forReview: 'forReview' in c ? c.forReview === true : false,
     reviewFlaggedAt: 'reviewFlaggedAt' in c ? (c.reviewFlaggedAt ?? null) : null,
     reviewFlaggedSource:

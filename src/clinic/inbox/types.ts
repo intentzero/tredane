@@ -85,6 +85,9 @@ export type ContactDirectoryItem = ContactSummary & {
   lastVisit: ContactVisit | null
 }
 
+/** Etapa do ciclo mais recente da cliente (DEC-228: horário proposto lê-se Em atendimento). */
+export type PersonSearchStage = { stage: OpportunityStage; open: boolean }
+
 export type ConversationListItem = ConversationRow & {
   contact: ContactSummary
   /** IA pausada ou alerta de equipe ainda aberto (DEC-083, 31/10/2026). */
@@ -94,6 +97,8 @@ export type ConversationListItem = ConversationRow & {
    * Alimenta o spinner da lista; o WS `conversation.ai_draft` actualiza em tempo real.
    */
   aiDrafting: boolean
+  /** DEC-269(b): etapa do ciclo mais recente da cliente (aberto primeiro); null sem ciclo. */
+  stage?: PersonSearchStage | null
   /** DEC-157 — marcada para revisão humana (não pausa a IA). */
   forReview: boolean
   reviewFlaggedAt: number | null

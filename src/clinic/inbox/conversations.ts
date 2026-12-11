@@ -4,6 +4,7 @@ import type {
   ConversationStatus,
   InboxFilter,
   MessageDirection,
+  OpportunityStage,
 } from '../constants'
 import { NotFoundError } from '../errors'
 import { newId } from '../ids'
@@ -15,6 +16,7 @@ import type {
   ContactSummary,
   ContactVisit,
   ConversationListItem,
+  PersonSearchStage,
   ConversationRow,
   InboxCounts,
   ListConversationsInput,
@@ -443,6 +445,8 @@ export function listConversations(
   )
 
   const page = rows.slice(0, limit)
+  // DEC-269(b): a etapa em texto neutro na linha; uma consulta para a página toda.
+  const stages = latestStageByContact(db, tenantId, [...new Set(page.map((r) => r.contact_id))])
   const items: ConversationListItem[] = page.map((row) => ({
     ...mapConversation(row),
     contact: mapContactSummary({
@@ -456,6 +460,7 @@ export function listConversations(
     }),
     needsPerson: row.needs_person === 1,
     aiDrafting: row.ai_drafting === 1,
+    stage: stages.get(row.contact_id) ?? null,
     ...reviewFieldsFromRow(row),
   }))
   const nextBefore =
@@ -785,4 +790,29 @@ export function listContactsDirectory(
     })),
     nextBefore: null,
   }
+}
+
+/** Etapa do ciclo mais recente por contato (aberto primeiro). Usado na busca e na lista de Conversas (DEC-269(b)). */
+export function latestStageByContact(
+  db: ClinicDb,
+  tenantId: string,
+  contactIds: string[],
+): Map<string, PersonSearchStage> {
+  const map = new Map<string, PersonSearchStage>()
+  if (contactIds.length === 0) return map
+  const rows = db.all<{ contact_id: string; stage: OpportunityStage; status: 'open' | 'closed' }>(
+    `SELECT o.contact_id, o.stage, o.status
+     FROM opportunities o
+     WHERE o.tenant_id = ? AND o.contact_id IN (${contactIds.map(() => '?').join(', ')})
+     ORDER BY CASE WHEN o.status = 'open' THEN 0 ELSE 1 END, o.updated_at DESC, o.id`,
+    tenantId,
+    ...contactIds,
+  )
+  for (const r of rows) {
+    if (map.has(r.contact_id)) continue
+    // DEC-228: «Horário proposto» lê-se como Em atendimento.
+    const stage: OpportunityStage = r.stage === 'horario_proposto' ? 'em_atendimento' : r.stage
+    map.set(r.contact_id, { stage, open: r.status === 'open' })
+  }
+  return map
 }

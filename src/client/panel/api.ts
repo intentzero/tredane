@@ -2691,6 +2691,8 @@ export type InboxConversation = {
   needsPerson?: boolean
   /** Rascunho automático em curso — spinner na lista (WS `conversation.ai_draft`). */
   aiDrafting?: boolean
+  /** DEC-269(b): etapa do ciclo mais recente da cliente; null sem ciclo. */
+  stage?: { stage: OpportunityStage; open: boolean } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
   reviewFlaggedAt?: number | null

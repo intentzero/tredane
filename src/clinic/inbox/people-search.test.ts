@@ -4,6 +4,7 @@ import { bootClinicDb } from '../test-db'
 import { workerCaller } from '../envelopes'
 import { ingestContactMessage } from '../operations'
 import { normalizePeopleQuery, searchPeopleOp } from './people-search'
+import { listConversations } from './conversations'
 
 /** DEC-269(c): a busca única devolve a pessoa com conversa, etapa e visitas. */
 describe('busca única por pessoa', () => {
@@ -103,5 +104,44 @@ describe('busca única por pessoa', () => {
   it('normaliza só o que parece telefone', () => {
     expect(normalizePeopleQuery('+55 (11) 9-8765')).toBe('551198765')
     expect(normalizePeopleQuery(' Luiza 2 ')).toBe('Luiza 2')
+  })
+})
+
+/** DEC-269(b): a lista de Conversas leva a etapa do ciclo mais recente da cliente. */
+describe('etapa nas linhas de Conversas', () => {
+  const tenantId = 'clinic-demo-list-stage'
+  const caller = workerCaller(tenantId, 'user_synth_owner_a')
+
+  it('traz a etapa aberta, lê «Horário proposto» como Em atendimento e marca o ciclo fechado', () => {
+    const { db, close } = bootClinicDb()
+    try {
+      const ingest = (n: number, name: string) =>
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: `wa:evt:ls-${n}`, waId: `55119876511${10 + n}`, displayName: name, body: 'Oi' },
+          systemClock,
+        )
+      const a = ingest(1, 'Ana Souza')
+      const b = ingest(2, 'Bia Lopes')
+      const c = ingest(3, 'Carla Dias')
+      db.run(
+        `UPDATE opportunities SET stage = 'horario_proposto' WHERE tenant_id = ? AND contact_id = ?`,
+        tenantId,
+        b.contact!.id,
+      )
+      db.run(
+        `UPDATE opportunities SET stage = 'perdido', status = 'closed' WHERE tenant_id = ? AND contact_id = ?`,
+        tenantId,
+        c.contact!.id,
+      )
+      const { items } = listConversations(db, tenantId, { filter: 'all', limit: 10 })
+      const byId = new Map(items.map((i) => [i.id, i.stage]))
+      expect(byId.get(a.conversation!.id)).toEqual({ stage: 'novo_contato', open: true })
+      expect(byId.get(b.conversation!.id)).toEqual({ stage: 'em_atendimento', open: true })
+      expect(byId.get(c.conversation!.id)).toEqual({ stage: 'perdido', open: false })
+    } finally {
+      close()
+    }
   })
 })

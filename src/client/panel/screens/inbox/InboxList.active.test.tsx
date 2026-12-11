@@ -45,8 +45,8 @@ describe('InboxList — conversa aberta', () => {
         activeConversationId="cnv_b"
       />,
     )
-    const bruno = await waitFor(() => screen.getByRole('button', { name: /Bruno Lima/ }))
-    const ana = screen.getByRole('button', { name: /Ana Souza/ })
+    const bruno = await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
+    const ana = screen.getByRole('button', { name: /^Ana Souza/ })
     expect(bruno.getAttribute('aria-current')).toBe('page')
     expect(bruno.className).toContain('inbox-row--active')
     expect(ana.getAttribute('aria-current')).toBeNull()
@@ -54,7 +54,7 @@ describe('InboxList — conversa aberta', () => {
 
   it('sem conversa aberta nenhuma linha fica marcada', async () => {
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
-    await waitFor(() => screen.getByRole('button', { name: /Bruno Lima/ }))
+    await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
     expect(document.querySelector('[aria-current="page"]')).toBeNull()
   })
 })
