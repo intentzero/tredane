@@ -34,23 +34,22 @@ describe('modelos da corrida pela linha de comando', () => {
   })
 
   it('aceita um modelo só de avaliação como candidato, com juiz e cliente noutro modelo', () => {
-    const m = evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-sonnet-5-5' }, 'redator')
-    expect(m).toMatchObject({ agent: 'claude-sonnet-5-5', judge: DEFAULT_ROLE_MODELS.juiz, candidate: true })
-    expect(evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-haiku-4-5' }, 'redator').agent).toBe('claude-haiku-4-5')
+    const m = evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-haiku-4-5' }, 'redator')
+    expect(m).toMatchObject({ agent: 'claude-haiku-4-5', judge: DEFAULT_ROLE_MODELS.juiz, candidate: true })
   })
 
   it('recusa juiz ou cliente simulada iguais ao candidato, e modelos que não servem o papel', () => {
     expect(() =>
-      evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-sonnet-5-5', EVAL_JUDGE_MODEL: 'claude-sonnet-5-5' }, 'redator'),
+      evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-haiku-4-5', EVAL_JUDGE_MODEL: 'claude-haiku-4-5' }, 'redator'),
     ).toThrow(/juiz não pode ser o candidato/)
     expect(() =>
-      evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-sonnet-5-5', EVAL_CLIENT_MODEL: 'claude-sonnet-5-5' }, 'redator'),
+      evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-haiku-4-5', EVAL_CLIENT_MODEL: 'claude-haiku-4-5' }, 'redator'),
     ).toThrow(/cliente simulada não pode ser o candidato/)
     expect(() => evalModelsFromEnv({ EVAL_AGENT_MODEL: 'gpt-qualquer' }, 'redator')).toThrow(/não está no registo/)
-    // O classificador precisa de saída forçada; o Sonnet 5.5 não a tem.
-    expect(() => evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-sonnet-5-5' }, 'classificador')).toThrow(
-      /forcedToolChoice/,
-    )
+    // O classificador e o redator (ADR-0020 §3.4) precisam de saída forçada; o Sonnet 5.5 não a tem.
+    for (const role of ['classificador', 'redator'] as const) {
+      expect(() => evalModelsFromEnv({ EVAL_AGENT_MODEL: 'claude-sonnet-5-5' }, role)).toThrow(/forcedToolChoice/)
+    }
   })
 })
 
