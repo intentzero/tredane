@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 10/12/2026 — PA-25: Preços e câmbio (**Proposto**, DEC-269)
+
+- Novo `admin/PrecosCambio` (1440×900): valores em vigor, modelos de IA com um «Sem preço», faturas da Cloudflare e histórico. Preview em `admin/previews/`; `check_mocks.py` verde.
+
 ## 10/12/2026 — PA-24: diálogo «Lançar tempo» (**Proposto**, DEC-269)
 
 - Novo `admin/DialogoLancarTempo` (1440×900) sobre a PA-23: dia, minutos, tipo, nota opcional e custo do lançamento. Preview em `admin/previews/`; `check_mocks.py` verde.

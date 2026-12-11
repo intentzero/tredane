@@ -196,6 +196,14 @@
       "h": 1380,
       "title": "PA-24 Diálogo Lançar tempo (Proposto DEC-269)",
       "expand": "fill"
+    },
+    "PrecosCambio.dc.html": {
+      "x": 4560,
+      "y": 8560,
+      "w": 1440,
+      "h": 1460,
+      "title": "PA-25 Preços e câmbio (Proposto DEC-269)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -210,6 +218,7 @@
     "AvaliacoesClientes.dc.html",
     "Custos.dc.html",
     "ClinicaCustos.dc.html",
-    "DialogoLancarTempo.dc.html"
+    "DialogoLancarTempo.dc.html",
+    "PrecosCambio.dc.html"
   ]
 }
