@@ -236,3 +236,58 @@ describe('tabela de catálogo: combos (DEC-080)', () => {
     expect(text).not.toMatch(/combo/i)
   })
 })
+
+/**
+ * ADR-0020 passo 1. Classe: o handler escolhia botões relendo o corpo que o próprio código
+ * escreveu («No total, ficam», contagem de «R$», «?»). Agora cada célula diz o que a resposta é.
+ * Prova: em todas as células × sujeitos (com e sem preço, faixa de um só valor, combos, mistura,
+ * soma) × redações do ato, o que a célula declara coincide com o que o texto mostra. O texto só é
+ * lido aqui, no teste; em produção ninguém o relê.
+ */
+describe('tabela de catálogo: a célula declara o que a resposta é (ADR-0020)', () => {
+  const SEM_PRECO = service('Peeling', { priceCents: null })
+  const Z_SEM_PRECO = [zone('Costas', 'ambos', 30, null), zone('Rosto', 'ambos', 20, null)]
+  const LINHA_SEM_PRECO = service('Laser', { variantKind: 'zona', variantKindPlural: 'zonas', zones: Z_SEM_PRECO })
+  const Z_IGUAIS = [zone('Buço', 'feminino', 10, 3_000), zone('Queixo', 'masculino', 10, 3_000)]
+  const LINHA_IGUAL = service('Cera', { variantKind: 'zona', variantKindPlural: 'zonas', zones: Z_IGUAIS })
+  const Z_UMA = [zone('Sola', 'ambos', 40, 9_000)]
+  const UMA_OPCAO = service('Reflexologia', { variantKind: 'tipo', variantKindPlural: 'tipos', variantSelection: 'uma', zones: Z_UMA })
+
+  const CASES: CatalogInfoSubject[] = [
+    ...Object.values(SUBJECTS),
+    { kind: 'services', services: [BRONZE, SEM_PRECO] },
+    { kind: 'simple', service: SEM_PRECO },
+    { kind: 'variants_need_line', service: LINHA_SEM_PRECO, zones: Z_SEM_PRECO },
+    { kind: 'variants_need_line', service: LINHA_IGUAL, zones: Z_IGUAIS },
+    { kind: 'variants', service: LINHA_SEM_PRECO, zones: Z_SEM_PRECO },
+    { kind: 'variants', service: UMA_OPCAO, zones: Z_UMA },
+    { kind: 'named_variants', service: MASSAGEM, zones: MASSAGEM_ZONES, mixesAudiences: false },
+    { kind: 'named_variants', service: DEPIL, zones: DEPIL_ZONES, mixesAudiences: true },
+    { kind: 'named_variants', service: LINHA_SEM_PRECO, zones: [Z_SEM_PRECO[0]!], mixesAudiences: false },
+    { kind: 'named_variants', service: LINHA_SEM_PRECO, zones: Z_SEM_PRECO, mixesAudiences: false },
+  ]
+  // Várias conversas: a redação do ato muda com a conversa, o que a resposta é não pode mudar.
+  const CONVERSATIONS = Array.from({ length: 12 }, (_, i) => `cnv_plano_${i}`)
+
+  CASES.forEach((subject, index) => {
+    for (const ask of CATALOG_ASKS) {
+      it(`${index} · ${subject.kind} × ${ask}`, () => {
+        for (const cnv of CONVERSATIONS) {
+          const answer = answerCatalogInfo(ask as CatalogAsk, subject, cnv)
+          if (!answer.text) continue
+          const text = answer.text
+          // Preços distintos: «de R$ 30,00 a R$ 30,00» mostra um só valor.
+          const prices = new Set(text.match(/R\$\s?[\d.]+,\d{2}/g) ?? []).size
+          const showsNumber = /R\$\s*\d|\b\d+\s*min\b/i.test(text)
+          expect(answer.several === true, `several: ${text}`).toBe(prices > 1)
+          expect(answer.total === true, `total: ${text}`).toBe(/\b(No total|Somando tudo), ficam\b/i.test(text))
+          if (answer.pending) expect(text).toContain('?')
+          if (answer.unpriced) expect(showsNumber, `unpriced: ${text}`).toBe(false)
+          // Facto do serviço = nem pergunta, nem recusa, nem «a equipe confirma o valor» sozinho.
+          const fact = !answer.pending && !answer.refusal && !answer.unpriced
+          expect(fact, `facto: ${text}`).toBe(showsNumber && !text.includes('?'))
+        }
+      })
+    }
+  })
+})

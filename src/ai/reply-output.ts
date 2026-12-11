@@ -228,6 +228,50 @@ export function guardReplyOutput(raw: string): GuardedReply {
   return { ok: true, message: parsed.message, notes: parsed.notes, kind }
 }
 
+/**
+ * Saída do redator automático (ADR-0020 §3.4): o JSON de entrada da ferramenta `redigir_resposta`.
+ * Leitura estrita: o texto inteiro é o objeto, com os quatro campos e mais nenhum. Não há
+ * recuperação de JSON truncado nem de prosa solta — isso fica para a sugestão do painel, que uma
+ * pessoa revê. `fatos_usados` só pode citar chaves enviadas neste pedido.
+ */
+export type GuardedRedactorReply =
+  | { ok: true; message: string; notes: string; kind: ReplyKind; factsUsed: string[] }
+  | { ok: false; reason: ReplyOutputRejection; notes: string }
+
+const REDACTOR_KEYS = new Set(['mensagem', 'notas', 'tipo', 'fatos_usados'])
+
+export function guardRedactorOutput(raw: string, providedFactKeys: readonly string[]): GuardedRedactorReply {
+  const fail = (reason: ReplyOutputRejection): GuardedRedactorReply => ({ ok: false, reason, notes: '' })
+  let obj: unknown
+  try {
+    obj = JSON.parse(raw)
+  } catch {
+    return fail('malformed')
+  }
+  if (obj == null || typeof obj !== 'object' || Array.isArray(obj)) return fail('invalid_types')
+  const record = obj as Record<string, unknown>
+  for (const key of Object.keys(record)) {
+    if (!REDACTOR_KEYS.has(key)) return fail('extra_fields')
+  }
+  const { mensagem, notas, tipo, fatos_usados: used } = record
+  if (typeof mensagem !== 'string' || typeof notas !== 'string') return fail('invalid_types')
+  if (typeof tipo !== 'string' || !(REPLY_KINDS as readonly string[]).includes(tipo)) return fail('invalid_types')
+  if (!Array.isArray(used) || !used.every((key) => typeof key === 'string')) return fail('invalid_types')
+  const provided = new Set(providedFactKeys)
+  if (!(used as string[]).every((key) => provided.has(key))) return fail('invalid_types')
+  const message = stripMarkdown(mensagem)
+  const notes = stripMarkdown(notas)
+  if (!message) return fail('malformed')
+  if (message.length > REPLY_OUTPUT_MAX_MESSAGE_CHARS || notes.length > REPLY_OUTPUT_MAX_NOTES_CHARS) {
+    return fail('too_long')
+  }
+  const both = `${message}\n${notes}`
+  if (OUT_ROLE_MARKER_RE.test(both)) return fail('role_marker')
+  if (OUT_PRIVILEGED_RE.test(both)) return fail('privileged_content')
+  if (OUT_CLAIMS_BOOKING_RE.test(message)) return fail('claims_booking')
+  return { ok: true, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])] }
+}
+
 /* Resumo interno: prosa simples, sem o schema {mensagem, notas}. */
 export type SummaryOutputRejection = 'empty' | 'role_marker' | 'tool_call' | 'claims_action'
 

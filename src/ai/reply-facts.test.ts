@@ -174,3 +174,53 @@ describe('clientTimes — meio dia e meia', () => {
     expect(clientTimes('meio dia')).not.toContain('12:30')
   })
 })
+
+// Laboratório de 11/12/2026: «tá aberto agora?» recebia a frase DEC-107. O redator dizia o
+// expediente cadastrado com palavras fora da lista (`abertos`, `até as 18h`) e o validador lia a
+// hora como oferta de vaga. Classe: frase sobre o expediente, qualquer redação; a hora de
+// abertura ou fecho como intervalo é expediente, um ponto solto continua a ser oferta.
+describe('expediente cadastrado em qualquer redação (lab 11/12/2026)', () => {
+  const now = ctx({}, 'tá aberto agora?')
+  it.each([
+    'Sim, estamos abertos agora até as 18h.',
+    'Estamos abertos sim! Hoje vai até as 18:00.',
+    'Sim! Hoje estamos atendendo das 09:00 às 12:00 e das 13:00 às 18:00.',
+    'Agora sim, aberto até 12h, e à tarde das 13h às 18h.',
+    'Tá aberto sim 😊 Hoje é das 9h às 18h, com pausa das 12h às 13h.',
+    'Sim, estamos funcionando: 09:00–12:00 e 13:00–18:00.',
+    'Abertos agora! Encerramos às 18h.',
+    'Sim, abrimos às 09:00 e o atendimento vai até 18:00.',
+    'Estamos aqui até 18h hoje.',
+    'Funcionamos de segunda a sexta, das 9h às 18h.',
+  ])('passa: %s', (m) => {
+    expect(validateReplyFacts(m, now, null)).toEqual({ ok: true })
+  })
+  it.each([
+    'Tenho um horário às 09:00, quer?',
+    'Posso te encaixar às 18:00.',
+    'Temos 09:00 e 13:00 livres.',
+    'Às 13:00 tem vaga.',
+  ])('continua recusada (oferta, não expediente): %s', (m) => {
+    expect(validateReplyFacts(m, now, null)).toEqual({ ok: false, violation: 'time_not_free' })
+  })
+})
+
+// Lab 11/12/2026 (segunda volta): «tá aberto agora?» continuou recusado com `time_not_free`. O
+// redator recebe «Agora: quinta-feira, 05/11/2026 10:00» como facto e repete a hora; o validador
+// só aceitava as horas da cliente e as do expediente. Classe: hora que o próprio código deu.
+describe('hora de agora, dada pelo código, pode ser repetida (lab 11/12/2026)', () => {
+  const now = ctx({}, 'tá aberto agora?')
+  it.each([
+    'Tá sim! Agora são 10:00 e ficamos abertos até as 18h.',
+    'Sim, abertos! São 10h agora, vamos até 12h e depois das 13h às 18h.',
+    'Agora (10:00) estamos atendendo normalmente.',
+  ])('passa: %s', (m) => {
+    expect(validateReplyFacts(m, now, null)).toEqual({ ok: true })
+  })
+  it.each(['Agora são 10:00; tenho vaga às 11:00.', 'Posso te encaixar às 14:30.'])(
+    'continua recusada (oferta): %s',
+    (m) => {
+      expect(validateReplyFacts(m, now, null)).toEqual({ ok: false, violation: 'time_not_free' })
+    },
+  )
+})

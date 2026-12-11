@@ -1,0 +1,40 @@
+/**
+ * Plano de resposta do catálogo (ADR-0020 §3.1, passo 1).
+ *
+ * Quem monta a frase sabe o que ela é: falta de facto, total de preços, oferta do mapa, pergunta
+ * «De qual serviço?». Esse saber viaja com o texto, tipado. O handler escolhe botões e alertas
+ * pelo plano e nunca relê o corpo para o adivinhar: uma frase reescrita no catálogo de atos não
+ * muda o efeito, e um texto da owner que por acaso diga «a equipe confirma» não abre alerta.
+ */
+
+/** O que a resposta é para efeitos de botões. Só um por resposta. */
+export type CatalogReplyKind =
+  /** Preço ou duração de um serviço, afirmado (não é pergunta). */
+  | 'facto_servico'
+  /** Soma de várias opções («No total, ficam…»): oferece Marcar outro | Terminar. */
+  | 'preco_total'
+  /** Localização com link no cadastro: botão «Abrir mapa». */
+  | 'mapa'
+  /** «De qual serviço?»: só esclarece, sem «Abrir agenda». */
+  | 'qual_servico'
+  /** Qualquer outra informação ou pergunta. */
+  | 'outro'
+
+export interface CatalogReplyPlan {
+  /** Frase à cliente, já escolhida (ato de diálogo ou texto do cadastro). */
+  text: string
+  kind: CatalogReplyKind
+  /** O cadastro não tem o facto e a frase diz que a equipe confirma: abre o alerta, sem pausar. */
+  missing: boolean
+  /** A resposta mostra mais de um preço (tabela, faixa, lista). */
+  severalPrices: boolean
+  /** Saída do catálogo que respondeu; null quando o plano vem de outro handler. */
+  exit: string | null
+}
+
+export function catalogPlan(
+  text: string,
+  over: Partial<Omit<CatalogReplyPlan, 'text'>> = {},
+): CatalogReplyPlan {
+  return { text, kind: over.kind ?? 'outro', missing: over.missing === true, severalPrices: over.severalPrices === true, exit: over.exit ?? null }
+}

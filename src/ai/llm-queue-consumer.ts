@@ -8,6 +8,7 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
+  REDACT_TOOL_REQUEST,
   buildAiAdapter,
   buildExceptionUserContent,
   resolveAiMode,
@@ -186,6 +187,7 @@ async function callRedact(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
+    ...REDACT_TOOL_REQUEST,
   })
   modelCalls += 1
   if (!gen.ok) {
@@ -285,11 +287,25 @@ export async function processLlmJob(
       tenantId: msg.tenantId,
       jobId: msg.jobId,
     })
-    const applied = await stub.applyLlmResult(caller, {
+    let applied = await stub.applyLlmResult(caller, {
       jobId: msg.jobId,
       idempotencyKey: msg.idempotencyKey,
       result,
     })
+    // ADR-0020 §5.2: etiqueta de informação sem facto pelo texto → o DO reabriu o job e o redator
+    // responde com os factos cadastrados (validador e envelope). Uma só vez: sem classificador.
+    if (applied.reason === 'open_reply') {
+      const open = await callRedact(
+        deps.env,
+        { ...snapshot, classify: false, classifyShadow: false },
+        { tenantId: msg.tenantId, jobId: msg.jobId },
+      )
+      applied = await stub.applyLlmResult(caller, {
+        jobId: msg.jobId,
+        idempotencyKey: msg.idempotencyKey,
+        result: open,
+      })
+    }
     log({
       level: 'info',
       event: 'llm.job_applied',

@@ -55,6 +55,14 @@ export type CatalogInfoAnswer = {
   text: string | null
   /** A resposta é uma pergunta: o turno seguinte responde-lhe (grava em `catalog_pending_asks`). */
   pending?: { expects: CatalogPendingExpects; serviceId: string | null }
+  /** Soma de várias opções sem combo (ato `informar_preco_soma`): o handler oferece Marcar outro | Terminar. */
+  total?: true
+  /** Recusa (mistura de linhas): não é facto do serviço. */
+  refusal?: true
+  /** Só «a equipe confirma o valor»: nenhum preço nem duração na resposta. */
+  unpriced?: true
+  /** Mais de um preço na resposta (tabela, faixa, lista de serviços, combos). */
+  several?: true
 }
 
 type Cell<K extends CatalogInfoSubjectKind> = (
@@ -74,6 +82,20 @@ function zonePriceText(zone: Pick<Zone, 'priceCents'>): string {
 function variantPriceTableLine(zone: Zone): string {
   return `${zone.name} — ${zonePriceText(zone)} (${zone.durationMinutes} min)`
 }
+
+/** Nenhuma opção com preço: a resposta de preço é só «a equipe confirma o valor». */
+function noPricedZone(zones: readonly Zone[]): boolean {
+  return activeNamed(zones).every((zone) => zone.priceCents == null)
+}
+
+/** Preços distintos que a faixa mostra: 0, 1 (mínimo = máximo) ou 2. */
+function rangePriceCount(zones: readonly Zone[], namedOnly = true): number {
+  const cents = (namedOnly ? activeNamed(zones) : [...zones]).flatMap((zone) => (zone.priceCents == null ? [] : [zone.priceCents]))
+  if (cents.length === 0) return 0
+  return Math.min(...cents) === Math.max(...cents) ? 1 : 2
+}
+
+const severalIf = (count: number): { several?: true } => (count > 1 ? { several: true } : {})
 
 function activeNamed(zones: readonly Zone[]): Zone[] {
   return zones.filter((zone) => zone.name.trim().length > 0)
@@ -190,6 +212,13 @@ function combosReply(combos: readonly UsableCombo[], conversationId: string): st
   return sayAct('informar_combos', conversationId, { lista }, `Também temos combos:\n${lista}`)
 }
 
+/** Preços distintos que `servicePriceLines` mostra para um serviço: a linha dele e os combos. */
+function servicePriceCount(service: ServiceRow): number {
+  const zones = service.zones.filter((zone) => zone.active)
+  const own = zones.length > 0 ? rangePriceCount(zones, false) : service.priceCents == null ? 0 : 1
+  return own + usableCombos(service).length
+}
+
 /** Linhas de preço de um serviço numa lista de vários: a linha do serviço e os seus combos. */
 function servicePriceLines(service: ServiceRow): string[] {
   return [servicePriceLine(service), ...usableCombos(service).map((combo) => `${service.name} · ${comboPriceLine(combo)}`)]
@@ -229,23 +258,36 @@ const none: Row<'none'> = {
 }
 
 const services: Row<'services'> = {
-  price: (s) => ({ text: `Os valores são:\n${s.services.flatMap(servicePriceLines).join('\n')}` }),
+  price: (s) => ({
+    text: `Os valores são:\n${s.services.flatMap(servicePriceLines).join('\n')}`,
+    ...severalIf(s.services.reduce((sum, service) => sum + servicePriceCount(service), 0)),
+  }),
   duration: (s) => ({ text: `As durações são:\n${s.services.map(serviceDurationLine).join('\n')}` }),
   // A linha de preço de um serviço simples já traz os minutos.
   price_duration: (s) => services.price(s, ''),
 }
 
 const simple: Row<'simple'> = {
-  price: (s, cnv) => ({ text: simplePriceReply(s.service, cnv) }),
+  price: (s, cnv) => ({
+    text: simplePriceReply(s.service, cnv),
+    ...(s.service.priceCents == null ? { unpriced: true as const } : {}),
+  }),
   duration: (s, cnv) => ({ text: durationReply(s.service.durationMinutes, cnv) }),
-  price_duration: (s, cnv) => ({ text: simplePriceReply(s.service, cnv) }),
+  price_duration: (s, cnv) => simple.price(s, cnv),
 }
 
 const variantsNeedLine: Row<'variants_need_line'> = {
   // FAQ de preço: faixa do catálogo; só pergunta a linha se nem a faixa existir.
   price: (s, cnv) => {
     const range = replyVariantPriceRange(s.service, s.zones, cnv)
-    if (range) return { text: joinAnswers(range, combosReply(usableCombos(s.service), cnv)) }
+    if (range) {
+      const combos = combosReply(usableCombos(s.service), cnv)
+      return {
+        text: joinAnswers(range, combos),
+        ...(!combos && noPricedZone(s.zones) ? { unpriced: true as const } : {}),
+        ...severalIf(rangePriceCount(s.zones) + usableCombos(s.service).length),
+      }
+    }
     return { text: audienceLineQuestion(s.service.name, cnv), pending: { expects: 'line', serviceId: s.service.id } }
   },
   duration: (s, cnv) => {
@@ -260,7 +302,7 @@ const variantsNeedLine: Row<'variants_need_line'> = {
       replyVariantDurationRange(s.service, s.zones, cnv),
       range ? combosReply(usableCombos(s.service), cnv) : null,
     )
-    if (text) return { text }
+    if (text) return { text, ...severalIf(rangePriceCount(s.zones) + (range ? usableCombos(s.service).length : 0)) }
     return variantsNeedLine.price(s, cnv)
   },
 }
@@ -269,7 +311,14 @@ const variants: Row<'variants'> = {
   // Tabela com preço e minutos de cada opção; sem nenhuma, pergunta a opção.
   price: (s, cnv) => {
     const table = replyVariantPriceTable(s.service, s.zones, cnv)
-    if (table) return { text: table }
+    if (table) {
+      if (noPricedZone(s.zones)) return { text: table, unpriced: true }
+      const active = activeNamed(s.zones)
+      const lines =
+        active.filter((zone) => zone.priceCents != null).length +
+        combosWithin(usableCombos(s.service), active.map((zone) => zone.id)).length
+      return { text: table, ...severalIf(lines) }
+    }
     const question = variantListQuestion(s.service.name, variantKindForAsk(s.service), s.zones, cnv, {
       selectionMode: s.service.variantSelection,
     })
@@ -282,7 +331,7 @@ const variants: Row<'variants'> = {
 const namedVariants: Row<'named_variants'> = {
   price: (s, cnv) => namedVariantsAnswer(s, cnv),
   duration: (s, cnv) => {
-    if (s.mixesAudiences) return { text: mixedAudienceReply(cnv) }
+    if (s.mixesAudiences) return { text: mixedAudienceReply(cnv), refusal: true }
     const minutes = s.zones.reduce((sum, zone) => sum + zone.durationMinutes, 0)
     return { text: durationReply(minutes, cnv) }
   },
@@ -290,7 +339,7 @@ const namedVariants: Row<'named_variants'> = {
 }
 
 function namedVariantsAnswer(s: Extract<CatalogInfoSubject, { kind: 'named_variants' }>, cnv: string): CatalogInfoAnswer {
-  if (s.mixesAudiences) return { text: mixedAudienceReply(cnv) }
+  if (s.mixesAudiences) return { text: mixedAudienceReply(cnv), refusal: true }
   const combos = usableCombos(s.service)
   if (s.zones.length === 1) {
     const zone = s.zones[0]!
@@ -303,7 +352,11 @@ function namedVariantsAnswer(s: Extract<CatalogInfoSubject, { kind: 'named_varia
       `${zone.name} custa ${preço} e dura ${duração} min.`,
     )
     // Os combos que incluem esta opção (DEC-080 (4)).
-    return { text: joinAnswers(own, combosReply(combosTouching(combos, [zone.id]), cnv)) }
+    const touching = combosTouching(combos, [zone.id])
+    return {
+      text: joinAnswers(own, combosReply(touching, cnv)),
+      ...severalIf((zone.priceCents == null ? 0 : 1) + touching.length),
+    }
   }
   const minutes = s.zones.reduce((sum, zone) => sum + zone.durationMinutes, 0)
   // O total é o que o servidor cobraria: com o combo de maior desconto, se as opções o formam.
@@ -327,6 +380,7 @@ function namedVariantsAnswer(s: Extract<CatalogInfoSubject, { kind: 'named_varia
     }
   }
   return {
+    total: true,
     text: sayAct('informar_preco_soma', cnv, { preço, duração }, `No total, ficam ${preço} e ${duração} min de atendimento.`),
   }
 }
