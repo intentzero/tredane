@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   AgendaAppointmentItem,
   ClinicConfigSnapshot,
@@ -254,7 +254,13 @@ describe('Início (TEL-14 / DEC-240)', () => {
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia
     try {
-      renderInicio(makeApi())
+      renderInicio(
+        makeApi({
+          getInboxConversation: vi.fn(async () => ({
+            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+          })),
+        }),
+      )
       expect(await screen.findByRole('heading', { name: /Assistente hoje/ })).toBeTruthy()
       expect(screen.getByText('conversas respondidas')).toBeTruthy()
       expect(screen.getByText('Ligada')).toBeTruthy()
@@ -410,5 +416,178 @@ describe('rota do Início (DEC-240)', () => {
     expect(panelHref(homeRoute('t', 'owner'))).toBe('/c/t/inicio')
     expect(panelHref(homeRoute('t', 'attendant'))).toBe('/c/t/inicio')
     expect(panelHref(homeRoute('t', 'professional'))).toBe('/c/t/agenda')
+  })
+})
+
+describe('Início no desktop: fila e pré-visualização (DEC-269(e))', () => {
+  const original = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => {
+    window.matchMedia = original
+  })
+
+  function conv(id: string, over: Record<string, unknown> = {}) {
+    return {
+      id,
+      status: 'open',
+      assigneeClerkUserId: null,
+      assigneeDisplayName: null,
+      assignmentVersion: 3,
+      needsPerson: true,
+      contact: { id: `ct_${id}`, waId: '5511900000000', displayName: 'João Pedro Almeida', blockedAt: null },
+      messagingWindow: { open: true },
+      pendingCommunications: [
+        { id: 'pc1', kind: 'team_followup', status: 'alerted', detailText: 'A IA prometeu retorno da equipe', startedAt: 1, alertAfterAt: 1, alertedAt: 1, proposalId: null },
+      ],
+      messages: [
+        { id: 'm1', direction: 'inbound', body: 'Vocês fazem depilação a laser masculina?', authorDisplayName: null, createdAt: NOW - 42 * MIN },
+        { id: 'm2', direction: 'outbound', body: 'Fazemos, sim.', authorDisplayName: 'IA', createdAt: NOW - 42 * MIN },
+        { id: 'm3', direction: 'system', body: 'Conversa pausada', authorDisplayName: null, createdAt: NOW - 41 * MIN },
+      ],
+      ...over,
+    }
+  }
+
+  function previewApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
+    return makeApi({
+      getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id)),
+      assignInboxConversation: vi.fn(async () => ({
+        versionMatched: true,
+        conversation: { assigneeClerkUserId: 'user_me', assigneeDisplayName: 'Larissa', assignmentVersion: 4 },
+      })),
+      sendInboxMessage: vi.fn(async (_t: string, _c: string, body: { body: string }) => ({
+        duplicate: false,
+        conversation: {},
+        message: { id: 'm9', direction: 'outbound', body: body.body, authorDisplayName: 'Larissa', createdAt: NOW },
+      })),
+      getAppointment: vi.fn(async () => ({
+        id: 'a7',
+        serviceName: 'Limpeza de pele',
+        professionalName: 'Gi',
+        roomResourceName: 'Sala 1',
+        startsAt: Date.UTC(2026, 11, 11, 12, 0),
+      })),
+      ...over,
+    })
+  }
+
+  function renderWide(api: PanelApi) {
+    return render(
+      <InicioContent api={api} tenantId="t" generation={1} isOwner firstName="Larissa" viewerId="user_me" now={NOW} />,
+    )
+  }
+
+  it('abre com a primeira linha à direita: mensagens, motivo e Assumir e enviar', async () => {
+    const api = previewApi()
+    renderWide(api)
+    const preview = await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
+    expect(await within(preview).findByText('Vocês fazem depilação a laser masculina?')).toBeTruthy()
+    expect(within(preview).getByText('IA')).toBeTruthy()
+    // Mensagens de sistema não entram na pré-visualização.
+    expect(within(preview).queryByText('Conversa pausada')).toBeNull()
+    expect(within(preview).getByText('A IA prometeu retorno da equipe')).toBeTruthy()
+    expect(within(preview).getByRole('button', { name: 'Assumir e enviar' })).toBeTruthy()
+    expect(within(preview).getByRole('link', { name: 'Abrir em Conversas' }).getAttribute('href')).toBe(
+      '/c/t/conversas/c1',
+    )
+    const first = screen
+      .getAllByRole('link', { name: /João Pedro Almeida/ })
+      .find((a) => a.classList.contains('inicio-queue-main'))!
+    expect(first.getAttribute('aria-current')).toBe('true')
+  })
+
+  it('Assumir e enviar atribui com a versão da conversa e envia com o nome de quem escreve', async () => {
+    const api = previewApi()
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi, João! Sou a Larissa.')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    await waitFor(() =>
+      expect(api.sendInboxMessage).toHaveBeenCalledWith(
+        't',
+        'c1',
+        expect.objectContaining({ body: 'Oi, João! Sou a Larissa.', authorDisplayName: 'Larissa' }),
+        expect.anything(),
+      ),
+    )
+    expect(api.assignInboxConversation).toHaveBeenCalledWith(
+      't',
+      'c1',
+      { expectedAssignmentVersion: 3 },
+      expect.anything(),
+    )
+    expect(await screen.findByText('Oi, João! Sou a Larissa.')).toBeTruthy()
+    expect(screen.getByText('Enviada.')).toBeTruthy()
+  })
+
+  it('se outra pessoa assumiu antes, não envia e o texto fica no campo', async () => {
+    const api = previewApi({
+      assignInboxConversation: vi.fn(async () => ({
+        versionMatched: false,
+        conversation: { assigneeClerkUserId: 'user_ana', assigneeDisplayName: 'Ana', assignmentVersion: 4 },
+      })),
+    })
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi!')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    expect(await screen.findByText('Ana assumiu antes de você. A mensagem não foi enviada.')).toBeTruthy()
+    expect(api.sendInboxMessage).not.toHaveBeenCalled()
+  })
+
+  it('já com você é só Enviar; com outra pessoa, fechada ou fora das 24 h leva a Conversas', async () => {
+    for (const [over, text] of [
+      [{ assigneeClerkUserId: 'user_ana', assigneeDisplayName: 'Ana' }, 'Está com Ana.'],
+      [{ status: 'closed' }, 'A conversa está encerrada.'],
+      [{ messagingWindow: { open: false } }, /24 h/],
+    ] as const) {
+      const api = previewApi({ getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id, over)) })
+      const { unmount } = renderWide(api)
+      expect(await screen.findByText(text)).toBeTruthy()
+      expect(screen.queryByRole('textbox', { name: /Resposta para/ })).toBeNull()
+      unmount()
+    }
+    const api = previewApi({
+      getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id, { assigneeClerkUserId: 'user_me' })),
+    })
+    renderWide(api)
+    expect(await screen.findByRole('button', { name: 'Enviar' })).toBeTruthy()
+  })
+
+  it('tocar noutra linha troca a pré-visualização sem sair do Início; presença mostra o horário', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const api = previewApi()
+    const user = userEvent.setup()
+    renderWide(api)
+    await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
+    await user.click(screen.getByRole('link', { name: /Renata Dias/ }))
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+    const preview = await screen.findByRole('region', { name: 'Pré-visualização: Renata Dias' })
+    expect(await within(preview).findByText('Limpeza de pele')).toBeTruthy()
+    expect(within(preview).getByText('Gi · Sala 1')).toBeTruthy()
+    expect(within(preview).getByRole('link', { name: 'Abrir na Agenda' }).getAttribute('href')).toBe(
+      '/c/t/agenda/compromisso/a7',
+    )
+    expect(api.getAppointment).toHaveBeenCalledWith('t', 'a7', expect.anything())
+  })
+
+  it('abaixo de 1280 px não há pré-visualização e tocar na linha abre a conversa', async () => {
+    window.matchMedia = original
+    const api = previewApi()
+    renderWide(api)
+    await screen.findByText('precisam de você')
+    expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
+    expect(api.getInboxConversation).not.toHaveBeenCalled()
   })
 })

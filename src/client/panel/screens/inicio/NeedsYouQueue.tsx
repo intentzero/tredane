@@ -109,6 +109,8 @@ export function NeedsYouQueue({
   timezone,
   now,
   onChanged,
+  selectedKey = null,
+  onSelect,
 }: {
   api: PanelApi
   tenantId: string
@@ -118,6 +120,9 @@ export function NeedsYouQueue({
   now: number
   /** Depois de uma ação, refaz o resumo. */
   onChanged: () => void
+  /** DEC-269(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
+  selectedKey?: string | null
+  onSelect?: (item: HomeQueueItem) => void
 }) {
   const [states, setStates] = useState<Record<string, RowState>>({})
   const queue = summary.needsYou.queue ?? []
@@ -212,7 +217,7 @@ export function NeedsYouQueue({
   }
 
   return (
-    <section className="inicio-card inicio-card--needs" aria-labelledby="inicio-precisa">
+    <section className="inicio-card inicio-card--queue" aria-labelledby="inicio-precisa">
       <div className="inicio-needs-head">
         <span className="inicio-needs-count">{total}</span>
         <h2 id="inicio-precisa" className="inicio-card-title">
@@ -227,14 +232,22 @@ export function NeedsYouQueue({
           const st = states[row.key]
           const solid = row.action.kind === 'assume'
           return (
-            <li key={row.key} className="inicio-queue-row" data-late={row.late ? 'true' : undefined}>
+            <li
+              key={row.key}
+              className="inicio-queue-row"
+              data-late={row.late ? 'true' : undefined}
+              data-selected={onSelect && selectedKey === row.key ? 'true' : undefined}
+            >
               <a
                 className="inicio-queue-main"
                 href={panelHref(row.route)}
+                aria-current={onSelect && selectedKey === row.key ? 'true' : undefined}
+                aria-controls={onSelect ? 'inicio-preview' : undefined}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
                   e.preventDefault()
-                  navigatePanel(row.route)
+                  if (onSelect) onSelect(item)
+                  else navigatePanel(row.route)
                 }}
               >
                 <strong className="inicio-queue-who">{row.who}</strong>

@@ -19719,3 +19719,183 @@ button.panel-auth-inline-link {
 .acomp-col[data-drop='no'] {
   opacity: 0.55;
 }
+
+/* ——— DEC-269(e) (Paulo, 11/12/2026): Início no desktop, fila à esquerda e pré-visualização ——— */
+@media (min-width: 1280px) {
+  .inicio-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 1.1fr);
+  }
+
+  .inicio-queue-row[data-selected='true'] {
+    background: var(--color-primary-tint);
+    border-radius: var(--radius-md);
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+  }
+}
+
+.inicio-preview {
+  gap: var(--space-3);
+}
+
+.inicio-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-preview-who {
+  min-width: 0;
+}
+
+.inicio-preview-head .inicio-card-sub[data-late='true'] {
+  color: var(--color-warning-ink);
+}
+
+.inicio-preview-msgs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-preview-msg {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+}
+
+.inicio-preview-msg--out {
+  align-self: flex-end;
+  background: var(--color-primary-tint);
+}
+
+.inicio-preview-msg-who {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-msg-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inicio-preview-msg-time {
+  align-self: flex-end;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.inicio-preview-reason,
+.inicio-preview-blocker,
+.inicio-preview-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-reason {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+}
+
+.inicio-preview-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.inicio-preview-field {
+  align-self: stretch;
+  display: flex;
+}
+
+.inicio-preview-input {
+  flex: 1;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  resize: vertical;
+}
+
+.inicio-preview-input[data-focused] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 1px;
+}
+
+.inicio-preview-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.inicio-preview-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-facts dd {
+  margin: 0;
+}
+
+.inicio-preview-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.inicio-preview-plain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/*
+ * DEC-269(a) — correção: a fila única é um cartão claro (mocks M-109 e
+ * `desktop/InicioFilaPrevia`), com o total numa pastilha lima. As linhas usam a tinta do
+ * tema; o fundo escuro de `.inicio-card--needs` era do cartão antigo (M-96) e deixava os
+ * nomes sem contraste. «Tudo em dia» continua no cartão escuro.
+ */
+.inicio-card--queue .inicio-needs-head {
+  align-items: center;
+}
+
+.inicio-card--queue .inicio-needs-count {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}

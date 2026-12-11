@@ -14,6 +14,7 @@ import type {
   AgendaAppointmentItem,
   AgendaViewResponse,
   ClinicConfigSnapshot,
+  HomeQueueItem,
   HomeSummary,
   PanelApi,
   PipelineListResponse,
@@ -38,7 +39,8 @@ import { useTenant } from '../../tenant/TenantContext'
 import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { publishHomeQueueCount } from './homeQueueCount'
-import { NeedsYouQueue } from './NeedsYouQueue'
+import { HomePreview } from './HomePreview'
+import { NeedsYouQueue, queueRow } from './NeedsYouQueue'
 import {
   agendaHeadline,
   appointmentTag,
@@ -130,6 +132,7 @@ export function InicioScreen({ tenantId }: { tenantId: string }) {
       generation={generation}
       isOwner={role === 'owner'}
       firstName={name}
+      viewerId={clerkUserId ?? null}
     />
   )
   return (
@@ -154,12 +157,15 @@ export function InicioContent({
   generation,
   isOwner,
   firstName = null,
+  viewerId = null,
   now: nowProp,
 }: {
   api: PanelApi
   tenantId: string
   generation: number
   isOwner: boolean
+  /** Quem está logada: decide «Enviar» ou «Assumir e enviar» na pré-visualização. */
+  viewerId?: string | null
   /** Primeiro nome de quem está logada; sem nome, a saudação fica só «Boa tarde». */
   firstName?: string | null
   /** Testes: relógio fixo. */
@@ -191,8 +197,12 @@ export function InicioContent({
     [tenantId, generation],
   )
 
+  // DEC-269(e): a pré-visualização relê a cada evento aceite, como os blocos.
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [picked, setPicked] = useState<HomeQueueItem | null>(null)
   const realtime = useInboxRealtime((signals) => {
     if (signals.length === 0) return
+    setRefreshKey((n) => n + 1)
     if (nowProp === undefined) setNow(Date.now())
     summary.reload(true)
     agenda.reload(true)
@@ -209,6 +219,13 @@ export function InicioContent({
 
   // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
   const wide = useMediaQuery('(min-width: 1280px)')
+
+  // DEC-269(e): a escolha segue a versão nova da mesma linha; se a linha saiu da fila (ex.: depois
+  // de enviar), a pré-visualização fica com ela até escolher outra. Sem escolha, a primeira.
+  const queue = summary.state.phase === 'ready' ? (summary.state.data.needsYou.queue ?? []) : []
+  const previewItem = wide
+    ? ((picked && (queue.find((i) => i.key === picked.key) ?? picked)) ?? queue[0] ?? null)
+    : null
 
   const allLoading =
     summary.state.phase === 'loading' && agenda.state.phase === 'loading'
@@ -270,6 +287,8 @@ export function InicioContent({
               now={now}
               onRetry={() => summary.reload()}
               onChanged={() => summary.reload(true)}
+              selectedKey={previewItem?.key ?? null}
+              onSelect={wide ? setPicked : undefined}
             />
           )}
           <AgendaCard
@@ -284,6 +303,21 @@ export function InicioContent({
         </div>
 
         <div className="inicio-col inicio-col--side">
+          {previewItem && !setupIncomplete ? (
+            <HomePreview
+              api={api}
+              tenantId={tenantId}
+              generation={generation}
+              item={previewItem}
+              row={queueRow(previewItem, tenantId, timezone, now)}
+              viewerId={viewerId}
+              authorName={firstName}
+              timezone={timezone}
+              now={now}
+              refreshKey={refreshKey}
+              onChanged={() => summary.reload(true)}
+            />
+          ) : null}
           {whatsappConnected && !wide ? (
             // DEC-269(a): no celular e no tablet, Assistente e Esta semana numa linha cada.
             <SummaryLines
@@ -371,6 +405,8 @@ function NeedsYouBlock({
   now,
   onRetry,
   onChanged,
+  selectedKey,
+  onSelect,
 }: {
   api: PanelApi
   tenantId: string
@@ -380,6 +416,8 @@ function NeedsYouBlock({
   now: number
   onRetry: () => void
   onChanged: () => void
+  selectedKey: string | null
+  onSelect?: (item: HomeQueueItem) => void
 }) {
   if (summary.phase === 'error') {
     return (
@@ -410,6 +448,8 @@ function NeedsYouBlock({
       timezone={timezone}
       now={now}
       onChanged={onChanged}
+      selectedKey={selectedKey}
+      onSelect={onSelect}
     />
   )
 }
