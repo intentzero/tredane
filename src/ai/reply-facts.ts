@@ -294,6 +294,9 @@ export function validateReplyFacts(
   const hoursTimes = new Set<string>()
   for (const line of clinic.openingHours) for (const h of timesInText(line)) hoursTimes.add(h.time)
   for (const a of upcoming) for (const h of timesInText(a.when)) repeatable.add(h.time)
+  // A hora de agora vem do facto `agora` que o próprio código dá ao redator (lab 11/12/2026); só
+  // numa frase sobre agora, para uma oferta noutro dia à mesma hora continuar recusada.
+  const nowTimes = new Set(timesInText(clinic.nowLabel).map((h) => h.time))
 
   // Horários da lista local, restritos ao serviço quando a mensagem (ou a sessão) o identifica.
   const folded = fold(message)
@@ -336,6 +339,7 @@ export function validateReplyFacts(
     if (repeatable.has(hit.time)) continue
     if (hoursTimes.has(hit.time) && HOURS_SENTENCE.test(sentenceText(hit.index))) continue
     if (intervalHits.has(hit.index)) continue
+    if (nowTimes.has(hit.time) && /\bagora\b/.test(sentenceText(hit.index))) continue
     const own = days.filter((d) => d.index < hit.index && sentenceOf(d.index) === sentenceOf(hit.index)).at(-1)
     const day = own?.date ?? clientDay
     const free = day ? (byDay.get(day) ?? new Set<string>()) : anyDay

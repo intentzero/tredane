@@ -165,6 +165,8 @@ Pedido do Paulo («fix the open-now fallback too»), no mesmo ramo. **Proposto**
 
 **Prova:** em `reply-facts.test.ts`, 10 redações do expediente passam (antes, 7 eram recusadas) e 4 ofertas continuam recusadas.
 
+**Segunda volta no laboratório:** «vcs tão funcionando agora?» passou a responder certo; «tá aberto agora?» continuou recusado com `time_not_free` (confirmado nos logs, 4 turnos). O redator recebe o facto «Agora: … 10:40» e repete a hora; o validador não a contava entre as horas que se podem repetir. Correção da classe «hora que o próprio código deu ao redator»: a hora de agora pode ser repetida numa frase sobre agora (`agora`, a palavra do próprio facto). Uma oferta noutro dia à mesma hora continua recusada. Prova: 3 redações passam, 2 ofertas continuam recusadas, e os testes existentes de ofertas às 10:00 seguem verdes.
+
 **Com franqueza:** uma oferta escrita como intervalo numa hora de abertura («tenho vaga a partir das 09:00») passa a ser aceite. O chat não marca (DEC-202) e a página decide a disponibilidade, por isso o risco é baixo, mas existe.
 
 ## 6. O que este ADR não afirma
