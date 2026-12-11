@@ -269,6 +269,12 @@ Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §
 - **Prova:** testes do envelope (`parcial` aceita a promessa; `resposta` com a mesma mensagem é recusada) e do efeito (a mensagem sai, abre o alerta, a IA não pausa). O laboratório fica abaixo.
 - **Com franqueza:** a escolha entre `resposta` e `parcial` continua a ser do modelo. O tipo novo tira a recusa do caminho, mas um `resposta` com promessa de equipe ainda dá DEC-107.
 
+**Laboratório (11/12/2026, 8 turnos):**
+- **Sem recusas.** Nenhum turno recebeu a frase da DEC-107. Tipos declarados nos registos: `resposta`, `parcial` e `nao_sei`.
+- **Perguntas compostas.** Aparelho e dor, anestesia e duração do efeito, retorno e unidades, como é feita e produtos: cada uma deu a parte que a descrição responde e disse que a equipe confirma o resto. Numa delas (aparelho e dor) verifiquei o estado: alerta aberto com a nota «respondeu a uma parte», IA não pausada.
+- **«preciso de quantas sessões de depilação a laser das axilas?»** (o caso da §5.6): agora recebe «de 8 a 10 sessões, feitas com laser de diodo», como resposta completa.
+- **Controlos.** «o que é» saiu do catálogo; «marcas» deu `nao_sei`; «é com anestesia?» deu «inclui anestesia tópica».
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
