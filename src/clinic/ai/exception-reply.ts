@@ -4,8 +4,8 @@
  * Falha → frase DEC-107 + alerta à equipe (IA continua activa; #489).
  */
 import {
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
+  modelForRole,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
   REDACT_TOOL_REQUEST,
@@ -73,7 +73,7 @@ export async function generateExceptionReply(
     explanationSources: [],
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model: modelForRole(deps.roleModels, 'redator'),
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,

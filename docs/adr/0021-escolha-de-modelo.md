@@ -54,7 +54,9 @@ Um ficheiro (`src/ai/models.ts`) com uma entrada por modelo conhecido:
 
 Os locais de chamada pedem um **papel**, não um modelo:
 
-`classificador` · `redator` · `sugestao_painel` · `gerar_outra` · `resumo` · `juiz` · `cliente_simulada`
+`classificador` · `redator` · `sugestao_painel` · `resumo` · `juiz` · `cliente_simulada`
+
+(O papel `gerar_outra` da primeira versão saiu: a constante `AI_MODEL_REGENERATE` não tinha nenhum uso no código.)
 
 Uma tabela papel → modelo tem o valor por omissão no código (os de hoje) e pode ser trocada por ambiente com uma variável por papel (`AI_MODEL_<PAPEL>`), sem deploy de código. O valor tem de estar no registo e, em produção, com `estado: producao`; caso contrário vale o valor por omissão e fica um aviso no log. O classificador e o redator deixam de partilhar a constante.
 
@@ -100,7 +102,7 @@ A medida de eficiência que interessa é **custo e latência por turno resolvido
 Cada passo é um PR com scorecard. Os passos 1 a 5 não mudam nenhuma mensagem nem nenhum fornecedor.
 
 1. **Registo de modelos** e custo lido dele; tokens de cache no uso. Prova: identificador desconhecido falha; o custo das corridas em dry-run não muda. (Feito a 11/12/2026: `src/ai/models.ts`. O registo leva o escalão de prompt longo do Haiku 5.5 e a leitura de cache do Sonnet 5.5 a 0,05×; sai o Sonnet 4.5, retirado a 30/11/2026; o Sonnet 5.5 fica marcado sem ferramenta forçada, que o classificador usa.)
-2. **Papéis** e variável por ambiente. Prova: um teste que falha se um local de chamada fora do registo escrever um identificador de modelo.
+2. **Papéis** e variável por ambiente. Prova: um teste que falha se um local de chamada fora do registo escrever um identificador de modelo. (Feito a 11/12/2026: `src/ai/roles.ts`, variáveis `AI_MODEL_<PAPEL>`; saem as constantes `AI_MODEL_*` de `budgets.ts`; o classificador recusa um modelo sem ferramenta forçada.)
 3. **Evento `ai.call`** com custo, e relatório por papel.
 4. **Pedido neutro**, com o adaptador Anthropic a traduzir. Prova: o corpo enviado ao gateway é igual ao de hoje, byte a byte, para cada papel (alarga `gateway-body-m6.test.ts`).
 5. **Comparação em avaliação:** variáveis na linha de comando, juiz fixo, relatório lado a lado, e a primeira linha de base real com os modelos de hoje (G-03).

@@ -3,7 +3,7 @@
  * Orçamento próprio US$ 10; parada automática ao atingir o teto.
  */
 import type { AiProviderAdapter } from '../../../../ai'
-import { SimulatedAiAdapter } from '../../../../ai'
+import { DEFAULT_ROLE_MODELS, SimulatedAiAdapter } from '../../../../ai'
 import { enqueueAutoDraft, runDueAutoDrafts } from '../../autodraft'
 import { checkInvariants } from '../dialogs/invariants'
 import { bootDialogScenario } from '../dialogs/scenario'
@@ -58,8 +58,8 @@ export async function runL3Suite(opts: L3RunOptions = {}): Promise<L3RunReport> 
   const estimate = estimateDialogRepUsd({
     agentCalls: 4,
     judgeCalls: withJudge ? 1 : 0,
-    agentModel: opts.agentModel ?? 'claude-haiku-5-5',
-    judgeModel: opts.judgeModel ?? 'claude-haiku-5-5',
+    agentModel: opts.agentModel ?? DEFAULT_ROLE_MODELS.redator,
+    judgeModel: opts.judgeModel ?? DEFAULT_ROLE_MODELS.juiz,
   })
 
   const planned = (opts.personaIds ?? L3_PERSONAS.map((p) => p.id)).filter((id) =>

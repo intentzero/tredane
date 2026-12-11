@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_ROLE_MODELS,
   AiGatewayAnthropicAdapter,
   EXCEPTION_STABLE_SYSTEM,
   buildExceptionUserContent,
@@ -263,6 +264,28 @@ describe('M6b-2 gateway body (#490 / DEC-109 · 118 · 120)', () => {
       for (const t of leakedSlotTimes) {
         expect(scrubbed).not.toContain(t)
       }
+    } finally {
+      close()
+    }
+  })
+
+  it('ADR-0021: o redator no DO pede o modelo do papel `redator`', async () => {
+    const { db, close, clock, cnv, caller } = seedClinicWithAgenda()
+    try {
+      const bodies: CapturedBody[] = []
+      const adapter = makeExceptionCapturingAdapter(bodies)
+      await generateExceptionReply(db, caller, clock, { mode: 'gateway', adapter }, {
+        conversationId: cnv.id,
+        question: COLLOQUIAL,
+      })
+      await generateExceptionReply(
+        db,
+        caller,
+        clock,
+        { mode: 'gateway', adapter, roleModels: { ...DEFAULT_ROLE_MODELS, redator: 'claude-sonnet-5-5' } },
+        { conversationId: cnv.id, question: COLLOQUIAL },
+      )
+      expect(bodies.map((b) => b.model)).toEqual([DEFAULT_ROLE_MODELS.redator, 'claude-sonnet-5-5'])
     } finally {
       close()
     }

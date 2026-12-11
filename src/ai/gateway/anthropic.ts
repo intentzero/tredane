@@ -1,10 +1,6 @@
 import type { AiProviderAdapter } from '../contract'
-import {
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_PROVIDER_ANTHROPIC,
-  AI_TIMEOUT_MS,
-} from '../budgets'
+import { AI_PROVIDER_ANTHROPIC, AI_TIMEOUT_MS } from '../budgets'
+import { DEFAULT_ROLE_MODELS } from '../roles'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
 import type {
   AiGenerateInput,
@@ -25,7 +21,9 @@ export type AiGatewayConfig = {
    */
   byokAlias?: string
   fetchImpl?: typeof fetch
+  /** Papel `sugestao_painel` quando o pedido não nomeia modelo (ADR-0021). */
   replyModel?: string
+  /** Papel `resumo` quando o pedido não nomeia modelo. */
   summaryModel?: string
 }
 
@@ -54,8 +52,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
     const model =
       input.model ??
       (input.kind === 'summary'
-        ? (this.#cfg.summaryModel ?? AI_MODEL_SUMMARY_PROPOSED)
-        : (this.#cfg.replyModel ?? AI_MODEL_REPLY_PROPOSED))
+        ? (this.#cfg.summaryModel ?? DEFAULT_ROLE_MODELS.resumo)
+        : (this.#cfg.replyModel ?? DEFAULT_ROLE_MODELS.sugestao_painel))
     const systemPrompt = input.systemPromptOverride ?? buildSystemPrompt(input)
     const userContent = input.userContentOverride ?? buildUserContent(input)
     const urlPath = `/v1/${this.#cfg.accountId}/${this.#cfg.gatewayId}/anthropic/v1/messages`

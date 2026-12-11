@@ -6,6 +6,7 @@
  * ser eventualmente consistente — por isso paramos aqui, não só no gateway.
  */
 import { callCostUsd, ratesFor, requireModel } from '../../../../ai/models'
+import { DEFAULT_ROLE_MODELS } from '../../../../ai/roles'
 
 export const L2_BUDGET_USD = 10
 export const L3_BUDGET_USD = 10
@@ -159,8 +160,8 @@ export function estimateDialogRepUsd(opts: {
   const judgeCalls = opts.judgeCalls ?? 1
   const avgIn = opts.avgInput ?? 2_500
   const avgOut = opts.avgOutput ?? 200
-  const agentModel = opts.agentModel ?? 'claude-haiku-5-5'
-  const judgeModel = opts.judgeModel ?? 'claude-haiku-5-5'
+  const agentModel = opts.agentModel ?? DEFAULT_ROLE_MODELS.redator
+  const judgeModel = opts.judgeModel ?? DEFAULT_ROLE_MODELS.juiz
   return (
     agentCalls * costUsd({ model: agentModel, inputTokens: avgIn, outputTokens: avgOut }) +
     judgeCalls * costUsd({ model: judgeModel, inputTokens: 1_200, outputTokens: 250 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import * as budgets from './budgets'
+import { DEFAULT_ROLE_MODELS } from './roles'
 import {
   AI_MODELS,
   UnknownModelError,
@@ -10,14 +10,10 @@ import {
 } from './models'
 
 describe('registo de modelos (ADR-0021, passo 1)', () => {
-  it('todo modelo nomeado em budgets.ts está no registo e pode servir produção', () => {
-    const ids = Object.entries(budgets)
-      .filter(([name]) => name.startsWith('AI_MODEL_'))
-      .map(([, value]) => value as string)
-    expect(ids.length).toBeGreaterThan(0)
-    for (const id of ids) {
-      expect(findModel(id), id).not.toBeNull()
-      expect(requireModel(id).status, id).toBe('producao')
+  it('todo modelo por omissão dos papéis está no registo e pode servir produção', () => {
+    for (const [role, id] of Object.entries(DEFAULT_ROLE_MODELS)) {
+      expect(findModel(id), role).not.toBeNull()
+      expect(requireModel(id).status, role).toBe('producao')
     }
   })
 
