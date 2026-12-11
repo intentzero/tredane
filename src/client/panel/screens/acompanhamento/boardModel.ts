@@ -125,3 +125,60 @@ export function useClinicNames(api: PanelApi, tenantId: string, generation: numb
     professional: (id) => (id ? (maps.people.get(id) ?? null) : null),
   }
 }
+
+/** DEC-269(d): nomes curtos da grade fixa das cinco etapas no celular. */
+export const STAGE_GRID_LABELS: Record<OpportunityStage, string> = {
+  novo_contato: 'Novo',
+  em_atendimento: 'Em atend.',
+  horario_proposto: 'Em atend.',
+  agendado: 'Agendado',
+  concluido: 'Concluído',
+  perdido: 'Perdido',
+}
+
+/** «há 5 min», «há 3 h», «há 2 dias» — quanto tempo o cartão está na etapa. */
+export function stayLabel(since: number, now = Date.now()): string {
+  const min = Math.max(0, Math.floor((now - since) / 60_000))
+  if (min < 1) return 'agora'
+  if (min < 60) return `há ${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `há ${h} h`
+  const d = Math.floor(h / 24)
+  return d === 1 ? 'há 1 dia' : `há ${d} dias`
+}
+
+/**
+ * DEC-269(d): o próximo passo de cada linha numa etapa aberta.
+ * - quem precisa de alguém, o Pix à espera, a assistente a atender e o atendimento
+ *   em curso → abrir a conversa;
+ * - Agendado com horário ligado → ver o horário na Agenda;
+ * - com a equipe, sem horário → enviar o link da agenda (DEC-202).
+ */
+export type NextStep = 'conversation' | 'appointment' | 'agenda_link'
+
+export function nextStepOf(card: PipelineOpportunity): NextStep {
+  if (card.cardKind === 'open_attendance') return 'conversation'
+  if (isUrgent(card)) return 'conversation'
+  if (card.stage === 'agendado') {
+    return card.linkedAppointmentId && !card.missingAppointment ? 'appointment' : 'conversation'
+  }
+  if (isAiActorId(card.assigneeClerkUserId)) return 'conversation'
+  return 'agenda_link'
+}
+
+export const NEXT_STEP_LABEL: Record<NextStep, string> = {
+  conversation: 'Abrir conversa',
+  appointment: 'Ver horário',
+  agenda_link: 'Enviar agenda',
+}
+
+/** Ordem da lista: quem precisa de você primeiro, depois quem está há mais tempo na etapa. */
+export function sortOpenCards(cards: PipelineOpportunity[]): PipelineOpportunity[] {
+  const since = (c: PipelineOpportunity) => c.stageEnteredAt ?? c.lastInteractionAt ?? c.updatedAt
+  return [...cards].sort((a, b) => {
+    const ua = isUrgent(a) ? 0 : 1
+    const ub = isUrgent(b) ? 0 : 1
+    if (ua !== ub) return ua - ub
+    return since(a) - since(b)
+  })
+}

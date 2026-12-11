@@ -1,6 +1,5 @@
 import { avatarTone, initials } from '../inbox/format'
-import { CalendarDays, CircleAlert, MessageCircle } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Button, Tab, TabList, Tabs } from 'react-aria-components'
 import type {
   OpportunityStage,
@@ -9,7 +8,6 @@ import type {
   PipelineStageCount,
 } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
-import { PanelApiError } from '../../api'
 import { navigatePanel } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import {
@@ -17,17 +15,18 @@ import {
   STAGE_TAB_LABELS,
   appointmentLine,
   contactLabel,
-  relativeTime,
 } from './format'
-import { MoveSheet } from './MoveSheet'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
 import {
-  OPEN_GROUP_LABEL,
+  NEXT_STEP_LABEL,
+  STAGE_GRID_LABELS,
   groupByDay,
-  groupOpenCards,
+  isUrgent,
+  nextStepOf,
   shortDate,
   shortTime,
-  stageSegments,
+  sortOpenCards,
+  stayLabel,
   useClinicNames,
 } from './boardModel'
 import { isAiActorId } from '../../../../clinic/ai-actor'
@@ -47,11 +46,12 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [movingCard, setMovingCard] = useState<PipelineOpportunity | null>(null)
-  const [moveBusy, setMoveBusy] = useState(false)
-  const [moveError, setMoveError] = useState<string | null>(null)
-  const [tabsScrolled, setTabsScrolled] = useState(false)
-  const tabListRef = useRef<HTMLDivElement | null>(null)
+  /** Relógio de 1 min: «há N nesta etapa» avança sem refetch. */
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
   // Datas no fuso da clínica (Agenda → Horários).
   useClinicTimezone(api, tenantId, generation)
   const names = useClinicNames(api, tenantId, generation)
@@ -80,31 +80,6 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
       setSendingId(null)
     }
   }
-
-  // Pin da etapa activa ao início da faixa (TR-310 / mock Acompanhar mobile).
-  useEffect(() => {
-    const list = tabListRef.current
-    if (!list) return
-    const active = list.querySelector<HTMLElement>(
-      '[data-selected="true"], [aria-selected="true"]',
-    )
-    if (!active) return
-    const listPad = parseFloat(getComputedStyle(list).paddingInlineStart) || 0
-    const nextLeft = active.offsetLeft - listPad
-    if (Math.abs(list.scrollLeft - nextLeft) > 1) {
-      list.scrollLeft = Math.max(0, nextLeft)
-    }
-    setTabsScrolled(list.scrollLeft > 0)
-  }, [stage, counts])
-
-  useEffect(() => {
-    const list = tabListRef.current
-    if (!list) return
-    const onScroll = () => setTabsScrolled(list.scrollLeft > 0)
-    onScroll()
-    list.addEventListener('scroll', onScroll, { passive: true })
-    return () => list.removeEventListener('scroll', onScroll)
-  }, [counts])
 
   async function load(opts?: { keep?: boolean }) {
     if (!opts?.keep) setLoading(true)
@@ -136,36 +111,6 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     void load({ keep: true })
   }, 400)
 
-  async function handleMove(toStage: OpportunityStage) {
-    if (!movingCard || !items) return
-    const card = movingCard
-    setMoveBusy(true)
-    setMoveError(null)
-    // Optimistic: cartão some da lista atual («Movendo…»).
-    const previous = items
-    setItems(items.filter((o) => o.id !== card.id))
-    try {
-      await api.movePipelineStage(
-        tenantId,
-        card.id,
-        { toStage, expectedUpdatedAt: card.updatedAt },
-        { generation, expectGeneration: () => generation },
-      )
-      setMovingCard(null)
-      await load({ keep: true })
-    } catch (err) {
-      // Falha preserva estado anterior visível (AC).
-      setItems(previous)
-      const msg =
-        err instanceof PanelApiError && err.status === 409
-          ? 'Outra sessão atualizou este contato. Estado anterior restaurado.'
-          : friendlyError(err, 'Não foi possível mover. Tente de novo.')
-      setMoveError(msg)
-    } finally {
-      setMoveBusy(false)
-    }
-  }
-
   if (loading && !items) {
     return <ListSkeleton label="Carregando acompanhamento…" />
   }
@@ -186,12 +131,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   const stageTotal = countMap.get(stage) ?? 0
   const archivedCount = (counts ?? []).find((c) => c.stage === stage)?.archivedCount
   const windowLabel = TERMINAL_WINDOW_LABEL[stage]
-  // Soma de cartões (DEC-187: gémeo de atendimento conta na coluna cedo).
-  const totalOpen = (counts ?? [])
-    .filter((c) => c.stage !== 'concluido' && c.stage !== 'perdido')
-    .reduce((n, c) => n + c.count, 0)
-  const segments = stageSegments(counts, STAGE_ORDER)
-  const segmentTotal = segments.reduce((n, s) => n + s.count, 0)
+  const urgentCount = windowLabel ? 0 : list.filter(isUrgent).length
 
   const openDetail = (card: PipelineOpportunity) =>
     navigatePanel({
@@ -209,10 +149,14 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
       section: 'thread',
       conversationId: card.conversationId,
     })
-  const startMove = (card: PipelineOpportunity) => {
-    setMoveError(null)
-    setMovingCard(card)
-  }
+  const openAppointment = (card: PipelineOpportunity) =>
+    navigatePanel({
+      kind: 'area',
+      area: 'agenda',
+      tenantId,
+      section: 'compromisso',
+      appointmentId: card.linkedAppointmentId as string,
+    })
 
   /** Linha sob o nome: serviço e horário quando há; em atendimento sem horário, nada a repetir. */
   function serviceLine(card: PipelineOpportunity): string | null {
@@ -240,113 +184,90 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     )
   }
 
-  function urgentCard(card: PipelineOpportunity) {
-    const name = contactLabel(card.contact.displayName, card.contact.waId)
-    const pendingPix = card.stage === 'em_atendimento' && card.hasPendingPix === true
-    const isTwin = card.cardKind === 'open_attendance'
-    return (
-      <article className="acomp-m-card acomp-m-card--urgent" data-card-kind={card.cardKind ?? 'cycle'}>
-        <div className="acomp-m-top">
-          {avatar(name, 'md')}
-          <div className="acomp-m-body">
-            <div className="acomp-m-titleline">
-              <button type="button" className="acomp-m-name" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
-                {name}
-              </button>
-              <span className="acomp-m-time acomp-m-time--warn">{relativeTime(card.lastInteractionAt)}</span>
-            </div>
-            {serviceLine(card) ? <span className="acomp-m-meta">{serviceLine(card)}</span> : null}
-          </div>
-        </div>
-        <div className="acomp-m-flags">
-          {card.needsPerson ? <span className="acomp-chip-needs-person">Precisa de alguém</span> : null}
-          {pendingPix ? <span className="acomp-chip-pix">Aguardando Pix</span> : null}
-          {card.missingAppointment ? (
-            <span className="acomp-warn">
-              <CircleAlert aria-hidden size={14} strokeWidth={2.4} />
-              Sem compromisso vinculado
-            </span>
-          ) : null}
-        </div>
-        <div className="acomp-m-actions">
-          <Button
-            className="panel-btn-primary acomp-m-primary"
-            aria-label={`Abrir conversa de ${name}`}
-            onPress={() => openConversation(card)}
-          >
-            Abrir conversa
-          </Button>
-          {isTwin ? null : (
-            <Button className="panel-move" aria-label={`Mover ${name}`} onPress={() => startMove(card)}>
-              Mover
-            </Button>
-          )}
-        </div>
-      </article>
-    )
-  }
-
-  function compactCard(card: PipelineOpportunity) {
-    const name = contactLabel(card.contact.displayName, card.contact.waId)
-    const isTwin = card.cardKind === 'open_attendance'
-    const aptCount = card.futureAppointmentCount ?? 0
-    const booked =
-      !isTwin &&
+  /** Linha sob o nome: serviço e o estado em texto neutro (DEC-269(d)). */
+  function whatLine(card: PipelineOpportunity): string {
+    const parts: string[] = []
+    const svc = serviceLine(card)
+    if (svc) parts.push(svc)
+    // O motivo da urgência (Pix, precisa de alguém) já está na linha do tempo, em âmbar.
+    if (card.missingAppointment) parts.push('sem compromisso vinculado')
+    else if (
       card.stage === 'agendado' &&
       card.linkedAppointment?.startsAt != null &&
-      !card.missingAppointment &&
       card.linkedAppointment.changeReason !== 'nao_compareceu'
-    const owner = isAiActorId(card.assigneeClerkUserId) ? (
-      <span className="acomp-chip-ai">IA</span>
-    ) : card.assigneeDisplayName ? (
-      <span className="acomp-m-owner">{card.assigneeDisplayName}</span>
-    ) : (
-      <span className="acomp-m-owner acomp-m-owner--none">Sem responsável</span>
-    )
+    ) {
+      parts.push(appointmentLine(card.linkedAppointment.startsAt, false))
+    } else if (card.cardKind !== 'open_attendance') {
+      parts.push(
+        isAiActorId(card.assigneeClerkUserId)
+          ? 'com a assistente'
+          : card.assigneeDisplayName
+            ? `com ${card.assigneeDisplayName}`
+            : 'sem responsável',
+      )
+    }
+    return parts.join(' · ')
+  }
+
+  /** Tempo na etapa; o âmbar fica só para quem precisa de você (DEC-259(c)). */
+  function ageLine(card: PipelineOpportunity): { text: string; late: boolean } {
+    if (card.needsPerson) return { text: 'Precisa de alguém agora', late: true }
+    if (card.stage === 'em_atendimento' && card.hasPendingPix === true) {
+      return { text: 'Aguardando Pix', late: true }
+    }
+    const since = card.stageEnteredAt ?? card.lastInteractionAt
+    if (since == null) return { text: '', late: false }
+    const label = stayLabel(since, now)
+    return { text: label === 'agora' ? 'chegou agora nesta etapa' : `${label} nesta etapa`, late: false }
+  }
+
+  function openRow(card: PipelineOpportunity) {
+    const name = contactLabel(card.contact.displayName, card.contact.waId)
+    const step = nextStepOf(card)
+    const age = ageLine(card)
+    const sendState = linkSent[card.id]
+    const aptCount = card.futureAppointmentCount ?? 0
+    const onNext = () => {
+      if (step === 'appointment') openAppointment(card)
+      else if (step === 'agenda_link') void sendAgenda(card)
+      else openConversation(card)
+    }
     return (
-      <article className="acomp-m-card" data-card-kind={card.cardKind ?? 'cycle'}>
-        <div className="acomp-m-top">
-          {avatar(name, 'sm')}
-          <div className="acomp-m-body">
-            <div className="acomp-m-titleline">
-              <button type="button" className="acomp-m-name" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
-                {name}
-              </button>
-              {aptCount > 1 && card.stage === 'agendado' && !isTwin ? (
-                <span className="acomp-apt-count" title={`${aptCount} horários confirmados`} aria-label={`${aptCount} horários confirmados`}>
-                  {aptCount}
-                </span>
-              ) : null}
-              <span className="acomp-m-time">{relativeTime(card.lastInteractionAt)}</span>
-            </div>
-            {serviceLine(card) ? <span className="acomp-m-meta">{serviceLine(card)}</span> : null}
-            {booked ? (
-              <span className="acomp-card-when">
-                <CalendarDays aria-hidden size={13} strokeWidth={2.2} />
-                {appointmentLine(card.linkedAppointment!.startsAt, false)}
+      <article
+        className="acomp-m-line"
+        data-card-kind={card.cardKind ?? 'cycle'}
+        data-urgent={age.late ? 'true' : undefined}
+      >
+        <div className="acomp-m-line-body">
+          <span className="acomp-m-line-top">
+            <button type="button" className="acomp-m-name" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
+              {name}
+            </button>
+            {aptCount > 1 && card.stage === 'agendado' ? (
+              <span className="acomp-apt-count" aria-label={`${aptCount} horários confirmados`}>
+                {aptCount}
               </span>
             ) : null}
-          </div>
+          </span>
+          <span className="acomp-m-what">{whatLine(card)}</span>
+          {sendState ? (
+            <span className="acomp-m-sent" role="status">
+              {sendState}
+            </span>
+          ) : age.text ? (
+            <span className={`acomp-m-age${age.late ? ' acomp-m-age--late' : ''}`}>{age.text}</span>
+          ) : null}
         </div>
-        <div className="acomp-m-foot">
-          <div className="acomp-m-flags">
-              {owner}
-              {card.missingAppointment ? (
-                <span className="acomp-warn">
-                  <CircleAlert aria-hidden size={14} strokeWidth={2.4} />
-                  Sem compromisso vinculado
-                </span>
-              ) : null}
-          </div>
-          <Button className="acomp-m-icon-btn" aria-label={`Abrir conversa de ${name}`} onPress={() => openConversation(card)}>
-            <MessageCircle aria-hidden size={18} strokeWidth={2} />
+        {step === 'agenda_link' && sendState ? null : (
+          <Button
+            className="panel-btn-secondary acomp-m-next"
+            aria-label={`${NEXT_STEP_LABEL[step]}: ${name}`}
+            isDisabled={step === 'agenda_link' && sendingId === card.id}
+            onPress={onNext}
+          >
+            {NEXT_STEP_LABEL[step]}
           </Button>
-          {isTwin ? null : (
-            <Button className="panel-move" aria-label={`Mover ${name}`} onPress={() => startMove(card)}>
-              Mover
-            </Button>
-          )}
-        </div>
+        )}
       </article>
     )
   }
@@ -394,59 +315,41 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
 
   return (
     <div className="acomp-root">
-      <header className="panel-header-root acomp-header">
-        {segmentTotal > 0 ? (
-          // DEC-259: total em número grande e uma barra só em tons neutros; a etapa escolhida fica escura.
-          <section className="acomp-strip" aria-label="Contatos por etapa">
-            <p className="acomp-strip-head">
-              <span className="acomp-strip-total">{totalOpen}</span>{' '}
-              <span className="acomp-strip-label">em andamento</span>
-            </p>
-            <div className="acomp-strip-bar" aria-hidden>
-              {segments
-                .filter((s) => s.count > 0)
-                .map((s) => (
-                  <span
-                    key={s.stage}
-                    className="acomp-strip-seg"
-                    data-current={s.stage === stage ? 'true' : undefined}
-                    style={{ flexGrow: s.count }}
-                  />
-                ))}
-            </div>
-          </section>
-        ) : null}
-        <span className="panel-subtitle">
-          {windowLabel ? `${stageTotal} · ${windowLabel.toLowerCase()}` : `${stageTotal} nesta etapa`}
-        </span>
+      <header className="acomp-header acomp-header--grid">
+        {/* DEC-269(d): as cinco etapas numa grade fixa, com a contagem; a escolhida cheia na tinta do texto. */}
         <Tabs
           selectedKey={stage}
           onSelectionChange={(key) => {
             if (typeof key === 'string') setStage(key as OpportunityStage)
           }}
         >
-          <TabList
-            ref={tabListRef}
-            className={`panel-tabs acomp-tabs${tabsScrolled ? ' is-scrolled' : ''}`}
-            aria-label="Etapas"
-          >
-            {STAGE_ORDER.map((id) => (
-              <Tab key={id} id={id} className="panel-chip">
-                {STAGE_TAB_LABELS[id]}
-                <span className="panel-chip-count">{countMap.get(id) ?? 0}</span>
-              </Tab>
-            ))}
+          <TabList className="acomp-stage-grid" aria-label="Etapas">
+            {STAGE_ORDER.map((id) => {
+              const n = countMap.get(id) ?? 0
+              return (
+                <Tab key={id} id={id} className="acomp-stage-cell" aria-label={`${STAGE_TAB_LABELS[id]}: ${n}`}>
+                  <span className="acomp-stage-n">{n}</span>
+                  <span className="acomp-stage-label">{STAGE_GRID_LABELS[id]}</span>
+                </Tab>
+              )
+            })}
           </TabList>
         </Tabs>
       </header>
 
-      {moveError ? (
-        <p className="acomp-banner-error" role="alert">
-          {moveError}
-        </p>
-      ) : null}
-
       <div className="panel-scroll-sm acomp-list" role="tabpanel">
+        <div className="acomp-stage-head">
+          <h1 className="acomp-stage-title">
+            {STAGE_TAB_LABELS[stage]} · {stageTotal}
+          </h1>
+          {windowLabel ? (
+            <span className="acomp-stage-hint">{windowLabel.toLowerCase()}</span>
+          ) : urgentCount > 0 ? (
+            <span className="acomp-stage-hint acomp-stage-hint--late">
+              {urgentCount === 1 ? '1 precisa de você' : `${urgentCount} precisam de você`}
+            </span>
+          ) : null}
+        </div>
         {list.length === 0 ? (
           <EmptyState
             title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
@@ -462,39 +365,13 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
             </section>
           ))
         ) : (
-          groupOpenCards(list).map((g) => (
-            <section key={g.group} className="acomp-m-group" data-group={g.group} aria-label={OPEN_GROUP_LABEL[g.group]}>
-              <h2 className="acomp-m-group-title" data-group={g.group}>
-                <span className="acomp-m-group-dot" aria-hidden />
-                {OPEN_GROUP_LABEL[g.group]} · {g.cards.length}
-              </h2>
-              {g.cards.map((card) =>
-                g.group === 'needs_you' ? (
-                  <Fragment key={card.boardKey ?? card.id}>{urgentCard(card)}</Fragment>
-                ) : (
-                  <Fragment key={card.boardKey ?? card.id}>{compactCard(card)}</Fragment>
-                ),
-              )}
-            </section>
+          sortOpenCards(list).map((card) => (
+            <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
           ))
         )}
         <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archivedCount} />
       </div>
 
-      <MoveSheet
-        open={movingCard !== null}
-        contactName={
-          movingCard
-            ? contactLabel(movingCard.contact.displayName, movingCard.contact.waId)
-            : 'contato'
-        }
-        currentStage={movingCard?.stage ?? stage}
-        busy={moveBusy}
-        onClose={() => {
-          if (!moveBusy) setMovingCard(null)
-        }}
-        onMove={(to) => void handleMove(to)}
-      />
     </div>
   )
 }

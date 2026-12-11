@@ -19406,3 +19406,150 @@ button.panel-auth-inline-link {
   font-weight: var(--font-weight-semibold);
   color: var(--color-attention-ink);
 }
+
+/* ——— DEC-269(d) (Paulo, 11/12/2026): Acompanhar no celular ———
+ * As cinco etapas numa grade fixa com a contagem (a escolhida cheia na tinta do texto,
+ * DEC-259(a)); uma linha por pessoa com o tempo na etapa e o próximo passo; âmbar só
+ * para quem precisa de você (DEC-259(c)). */
+.acomp-header--grid {
+  padding: var(--space-3) 0;
+  background: transparent;
+}
+
+.acomp-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.acomp-stage-cell {
+  min-height: var(--size-touch);
+  padding: var(--space-2) 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: var(--size-border-width) solid var(--color-stage-concluido-tint);
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.acomp-stage-cell[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.acomp-stage-cell[data-selected] {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-surface-card);
+}
+
+.acomp-stage-n {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.acomp-stage-label {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.acomp-stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.acomp-stage-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.acomp-stage-hint {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-stage-hint--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+.acomp-root .acomp-list {
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-4);
+}
+
+.acomp-m-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-divider);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.acomp-m-line-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.acomp-m-line-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.acomp-m-line .acomp-m-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.acomp-m-what {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-age {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-age--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+.acomp-m-next {
+  flex: none;
+  width: auto;
+  min-height: var(--size-touch);
+  padding-inline: var(--space-3);
+}
