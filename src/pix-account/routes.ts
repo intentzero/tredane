@@ -125,6 +125,7 @@ function createDoGateway(env: WorkerBindings, tenantId: string): PixAccountGatew
       stub.listConversationPixCharges(caller, conversationId),
     listOpenPaymentAlerts: (caller, conversationId) =>
       stub.listOpenPixPaymentAlerts(caller, conversationId),
+    remindCharge: (caller, input) => stub.remindPixCharge(caller, input),
     cancelUnpaidCharge: (caller, input, deps) =>
       stub.cancelUnpaidPixCharge(caller, input, deps),
     resolveAlertAltSlot: (caller, input) =>
@@ -639,6 +640,35 @@ export function createPixAccountRoutes(opts: PixAccountRouteOptions = {}) {
   )
 
   /** Cancelar cobrança não paga (#40 / REQ-081). */
+  /** «Lembrar» (DEC-271(a)): reenvia a mesma cobrança à cliente; um por 10 min. */
+  app.post(
+    '/api/tenants/:tenantId/pix/charges/:chargeId/remind',
+    ...tenant,
+    async (c) => {
+      try {
+        const ctx = c.get('tenantContext')!
+        const principal = c.get('principal')
+        requireClinicPermission(ctx, 'clinic.agenda.operate')
+        const body = (await c.req.json().catch(() => ({}))) as { authorDisplayName?: string }
+        const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+        if (!gw.remindCharge) {
+          throw new ValidationError('not_supported', 'Gateway sem remindCharge')
+        }
+        const result = await gw.remindCharge(
+          workerCaller(ctx.tenantId, principal.clerkUserId),
+          {
+            chargeId: c.req.param('chargeId'),
+            authorDisplayName:
+              typeof body.authorDisplayName === 'string' ? body.authorDisplayName.slice(0, 80) : null,
+          },
+        )
+        return c.json({ messageId: result.messageId, viaTemplate: result.viaTemplate })
+      } catch (err) {
+        return pixErrorResponse(c, err)
+      }
+    },
+  )
+
   app.post(
     '/api/tenants/:tenantId/pix/charges/:chargeId/cancel',
     ...tenant,

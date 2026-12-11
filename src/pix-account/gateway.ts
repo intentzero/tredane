@@ -97,6 +97,10 @@ export type PixAccountGateway = {
     caller: ClinicCaller,
     input: ProcessPixPaymentInput,
   ): Promise<ProcessPixPaymentResult>
+  remindCharge?(
+    caller: ClinicCaller,
+    input: import('../clinic/pix').RemindPixChargeInput,
+  ): Promise<import('../clinic/pix').RemindPixChargeResult>
   cancelUnpaidCharge?(
     caller: ClinicCaller,
     input: CancelUnpaidChargeInput,
@@ -205,6 +209,9 @@ export function createMemoryPixAccountGateway(
     },
     async processPixPayment(caller, input) {
       return clinicPix.processPixPaymentOp(db, caller, input, clock)
+    },
+    async remindCharge(caller, input) {
+      return clinicPix.remindPixChargeOp(db, caller, input, clock)
     },
     async cancelUnpaidCharge(caller, input, deps) {
       const adapter = deps?.simulatedAdapter ?? defaultAdapter

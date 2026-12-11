@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   AgendaAppointmentItem,
   ClinicConfigSnapshot,
   HomeSummary,
-  InboxListResponse,
   PanelApi,
 } from '../../api'
 import { homeRoute, panelHref, resolvePanelRoute } from '../../routes'
@@ -44,38 +43,54 @@ function summary(over: Partial<HomeSummary> = {}): HomeSummary {
         startsAt: Date.UTC(2026, 11, 11, 12, 0),
         deadlineAt: Date.UTC(2026, 11, 10, 21, 0),
       },
+      // M-109: uma linha por pessoa, as atrasadas primeiro.
+      queue: [
+        {
+          kind: 'unassigned',
+          key: 'conv:c1',
+          conversationId: 'c1',
+          contactLabel: 'João Pedro Almeida',
+          since: NOW - 42 * MIN,
+          waitAlertAt: NOW - 27 * MIN,
+          needsPerson: false,
+          assignmentVersion: 3,
+        },
+        {
+          kind: 'pix',
+          key: 'pix:px1',
+          chargeId: 'px1',
+          conversationId: 'c9',
+          contactLabel: 'Camila Rocha',
+          amountCents: 5000,
+          startsAt: Date.UTC(2026, 11, 12, 13, 0),
+          expiresAt: NOW + 18 * MIN,
+        },
+        {
+          kind: 'unassigned',
+          key: 'conv:c2',
+          conversationId: 'c2',
+          contactLabel: 'Maria Conceição Souza',
+          since: NOW - 12 * MIN,
+          waitAlertAt: NOW + 3 * MIN,
+          needsPerson: false,
+          assignmentVersion: 1,
+        },
+        {
+          kind: 'presence',
+          key: 'presence:a7',
+          appointmentId: 'a7',
+          contactLabel: 'Renata Dias',
+          startsAt: Date.UTC(2026, 11, 11, 12, 0),
+          deadlineAt: Date.UTC(2026, 11, 10, 21, 0),
+        },
+        { kind: 'mine', key: 'mine', count: 3, since: Date.UTC(2026, 11, 10, 16, 47), single: null },
+      ],
+      total: 7,
     },
     assistantToday: { conversationsAnswered: 14, webBookings: 4, handlingNow: 5 },
     week: { signalsPaidCount: 7, signalsPaidCents: 35000, noShows: 2 },
     clinic: { whatsapp: 'connected', pix: 'connected', presenceAskEnabled: false },
     ...over,
-  }
-}
-
-function inbox(unassigned = 2, mine = 3): InboxListResponse {
-  const conv = (id: string, name: string, at: number) => ({
-    id,
-    tenantId: 't',
-    contactId: `ct_${id}`,
-    status: 'new' as const,
-    assigneeClerkUserId: null,
-    assigneeDisplayName: null,
-    assignmentVersion: 1,
-    lastMessageAt: at,
-    lastMessagePreview: 'Oi',
-    lastMessageDirection: 'inbound' as const,
-    unreadCount: 1,
-    createdAt: at,
-    updatedAt: at,
-    contact: { id: `ct_${id}`, waId: '5511900000000', displayName: name, createdAt: at },
-  })
-  return {
-    conversations:
-      unassigned > 0
-        ? [conv('c1', 'João Pedro', NOW - 42 * MIN), conv('c2', 'Maria Conceição', NOW - 10 * MIN)]
-        : [],
-    nextBefore: null,
-    counts: { all: unassigned + mine, new: unassigned, mine, unassigned, closed: 0 },
   }
 }
 
@@ -116,7 +131,6 @@ function config(missing: string[] = []): ClinicConfigSnapshot {
 function makeApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
   return {
     getHomeSummary: vi.fn(async () => summary()),
-    listInboxConversations: vi.fn(async () => inbox()),
     queryAgenda: vi.fn(async () => ({
       appointments: [
         appt({ id: 'a0', startsAt: NOW - 80 * MIN, endsAt: NOW - 20 * MIN, attendance: 'arrived' }),
@@ -177,18 +191,35 @@ function renderInicio(api: PanelApi, isOwner = true) {
 describe('Início (TEL-14 / DEC-240)', () => {
   it('mostra o que precisa de você, a agenda de hoje, a assistente e a semana', async () => {
     renderInicio(makeApi())
-    expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
+    expect(await screen.findByText('precisam de você')).toBeTruthy()
     expect(screen.getByText('7')).toBeTruthy()
-    expect(screen.getByText('2 conversas sem responsável')).toBeTruthy()
-    expect(screen.getByText('João Pedro e Maria Conceição')).toBeTruthy()
     expect(screen.getByText('A mais antiga espera há 42 min.')).toBeTruthy()
-    expect(screen.getByText('3 esperam a sua resposta')).toBeTruthy()
-    expect(screen.getByText('1 sinal aguarda o Pix')).toBeTruthy()
-    expect(screen.getByText(/Camila Rocha · R\$\s?50 · sábado 10:00/)).toBeTruthy()
-    expect(screen.getByText('vence em 18 min')).toBeTruthy()
-    expect(screen.getByText('1 presença sem resposta')).toBeTruthy()
-    expect(screen.getByText('Renata Dias · amanhã 9:00')).toBeTruthy()
+    const rows = screen.getAllByRole('listitem').filter((li) => li.classList.contains('inicio-queue-row'))
+    expect(rows.map((r) => r.querySelector('.inicio-queue-who')?.textContent)).toEqual([
+      'João Pedro Almeida',
+      'Camila Rocha',
+      'Maria Conceição Souza',
+      'Renata Dias',
+      '3 conversas com você',
+    ])
+    // Âmbar só no que já passou do prazo ou no Pix que vence em menos de 1 h.
+    expect(rows.map((r) => r.getAttribute('data-late'))).toEqual(['true', 'true', null, null, null])
+    expect(screen.getByText('espera há 42 min')).toBeTruthy()
+    expect(screen.getByText(/Sinal de R\$\s?50 · sábado 10:00/)).toBeTruthy()
+    expect(screen.getByText('Pix vence em 18 min')).toBeTruthy()
+    expect(screen.getByText('Presença amanhã 9:00', { exact: false })).toBeTruthy()
     expect(screen.getByText('prazo 18:00')).toBeTruthy()
+    expect(screen.getByText('desde 13:47')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Assumir: João Pedro Almeida' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir: Renata Dias' })).toBeTruthy()
+    // Várias conversas com você abrem Conversas já em «Minhas».
+    expect(
+      rows[4]!.querySelector('a.inicio-queue-main')?.getAttribute('href') ?? rows[4]!.querySelector('a')?.getAttribute('href'),
+    ).toBe('/c/t/conversas?filtro=minhas')
+    expect(screen.getByRole('link', { name: /Renata Dias/ }).getAttribute('href')).toBe(
+      '/c/t/agenda/compromisso/a7',
+    )
 
     expect(screen.getByText('Boa tarde, Larissa')).toBeTruthy()
     expect(screen.getByText('Quinta, 10 de dezembro · 14:20')).toBeTruthy()
@@ -204,26 +235,70 @@ describe('Início (TEL-14 / DEC-240)', () => {
       screen.getByRole('link', { name: 'Marcar às 16:30 com Gi' }).getAttribute('href'),
     ).toBe('/c/t/agenda/agendar?date=2026-12-10&time=16%3A30&professionalId=pro_gi')
 
-    expect(screen.getByText('conversas respondidas')).toBeTruthy()
-    expect(screen.getByText('14')).toBeTruthy()
-    expect(screen.getByText('Ligada')).toBeTruthy()
-    expect(
-      await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
-    ).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Novo 9, Em atendimento 6, Proposto 4, Agendado 11' })).toBeTruthy()
+    // DEC-271(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada.
+    const ai = await screen.findByRole('link', { name: /Assistente ligada/ })
+    expect(ai.textContent).toMatch(/Assistente ligada · 14 respostas · 4 marcações/)
+    expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
+    const week = screen.getByRole('link', { name: /Esta semana/ })
+    expect(week.textContent).toMatch(/Esta semana · 30 em andamento · R\$\s?350 em sinais · 2 faltas/)
+    expect(week.getAttribute('href')).toBe('/c/t/acompanhamento')
+    expect(screen.queryByRole('heading', { name: 'Assistente hoje' })).toBeNull()
 
     // A clínica (desktop) e o ícone do cabeçalho são da responsável.
     expect(screen.getByRole('heading', { name: 'A clínica' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
   })
 
+  it('DEC-271(a): a partir de 1280 px ficam os cartões da assistente e da semana', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderInicio(
+        makeApi({
+          getInboxConversation: vi.fn(async () => ({
+            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+          })),
+        }),
+      )
+      expect(await screen.findByRole('heading', { name: /Assistente hoje/ })).toBeTruthy()
+      expect(screen.getByText('conversas respondidas')).toBeTruthy()
+      expect(screen.getByText('Ligada')).toBeTruthy()
+      expect(
+        await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
+      ).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Novo 9, Em atendimento 6, Proposto 4, Agendado 11' })).toBeTruthy()
+      expect(screen.queryByRole('region', { name: 'Resumo de hoje e da semana' })).toBeNull()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('DEC-271(a): para a equipe a linha da assistente não abre a Clínica', async () => {
+    renderInicio(makeApi(), false)
+    const lines = await screen.findByRole('region', { name: 'Resumo de hoje e da semana' })
+    expect(lines.textContent).toMatch(/Assistente ligada · 14 respostas · 4 marcações/)
+    expect(screen.queryByRole('link', { name: /Assistente/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Esta semana/ })).toBeTruthy()
+  })
+
   it('sem nada à espera mostra «Tudo em dia»', async () => {
     renderInicio(
       makeApi({
-        listInboxConversations: vi.fn(async () => inbox(0, 0)),
         getHomeSummary: vi.fn(async () =>
           summary({
-            needsYou: { pendingPix: 0, nextPix: null, presenceAwaiting: 0, nextPresence: null },
+            needsYou: {
+              pendingPix: 0,
+              nextPix: null,
+              presenceAwaiting: 0,
+              nextPresence: null,
+              queue: [],
+              total: 0,
+            },
           }),
         ),
       }),
@@ -236,7 +311,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
 
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
     renderInicio(makeApi({ getClinicConfig: vi.fn(async () => config(['whatsapp'])) }), false)
-    expect(await screen.findByText('coisas precisam de você')).toBeTruthy()
+    expect(await screen.findByText('precisam de você')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'A clínica' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Configurar a clínica' })).toBeNull()
     // A configuração por acabar não substitui o bloco para a atendente.
@@ -259,7 +334,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     ).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('4')
     expect(screen.getByRole('link', { name: 'Conectar WhatsApp' })).toBeTruthy()
-    expect(screen.queryByText('coisas precisam de você')).toBeNull()
+    expect(screen.queryByText('precisam de você')).toBeNull()
     // Sem WhatsApp conectado, Assistente e Esta semana ficam escondidos.
     await waitFor(() => expect(screen.queryByText('Assistente hoje')).toBeNull())
     expect(screen.queryByText('Esta semana')).toBeNull()
@@ -272,9 +347,70 @@ describe('Início (TEL-14 / DEC-240)', () => {
       .mockResolvedValue({ appointments: [] })
     renderInicio(makeApi({ queryAgenda }))
     expect(await screen.findByText('Não foi possível carregar a agenda de hoje.')).toBeTruthy()
-    expect(screen.getByText('coisas precisam de você')).toBeTruthy()
+    expect(screen.getByText('precisam de você')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByText('Nenhuma marcação hoje.')).toBeTruthy()
+  })
+})
+
+describe('fila única do Início (DEC-271(a))', () => {
+  it('Assumir atribui com a versão da linha e abre a conversa', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const assignInboxConversation = vi.fn(async () => ({
+      conversation: { assigneeDisplayName: 'Larissa' },
+      systemMessage: null,
+      versionMatched: true,
+    }))
+    renderInicio(makeApi({ assignInboxConversation }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Assumir: João Pedro Almeida' }))
+    expect(assignInboxConversation).toHaveBeenCalledWith(
+      't',
+      'c1',
+      { expectedAssignmentVersion: 3 },
+      expect.anything(),
+    )
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'c1' }),
+      ),
+    )
+    spy.mockRestore()
+  })
+
+  it('Assumir tarde demais diz quem assumiu e não abre nada', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const assignInboxConversation = vi.fn(async () => ({
+      conversation: { assigneeDisplayName: 'Bia' },
+      systemMessage: null,
+      versionMatched: false,
+    }))
+    renderInicio(makeApi({ assignInboxConversation }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Assumir: João Pedro Almeida' }))
+    expect(await screen.findByText('Bia assumiu antes de você.')).toBeTruthy()
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('Lembrar reenvia a cobrança uma vez e avisa quando foi há pouco', async () => {
+    const remindPixCharge = vi
+      .fn()
+      .mockResolvedValueOnce({ messageId: 'm1', viaTemplate: false })
+    renderInicio(makeApi({ remindPixCharge }))
+    const btn = await screen.findByRole('button', { name: 'Lembrar: Camila Rocha' })
+    await userEvent.click(btn)
+    expect(remindPixCharge).toHaveBeenCalledWith('t', 'px1', { authorDisplayName: 'Larissa' }, expect.anything())
+    expect(await screen.findByText('Lembrete enviado.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' }).textContent).toBe('Enviado')
+
+    cleanup()
+    const tooSoon = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { code: 'reminder_too_soon' }))
+    renderInicio(makeApi({ remindPixCharge: tooSoon }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Lembrar: Camila Rocha' }))
+    expect(
+      await screen.findByText('O lembrete acabou de sair. Dá para lembrar de novo daqui a 10 min.'),
+    ).toBeTruthy()
   })
 })
 
@@ -284,5 +420,222 @@ describe('rota do Início (DEC-240)', () => {
     expect(panelHref(homeRoute('t', 'owner'))).toBe('/c/t/inicio')
     expect(panelHref(homeRoute('t', 'attendant'))).toBe('/c/t/inicio')
     expect(panelHref(homeRoute('t', 'professional'))).toBe('/c/t/agenda')
+  })
+})
+
+describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
+  const original = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => {
+    window.matchMedia = original
+  })
+
+  function conv(id: string, over: Record<string, unknown> = {}) {
+    return {
+      id,
+      status: 'open',
+      assigneeClerkUserId: null,
+      assigneeDisplayName: null,
+      assignmentVersion: 3,
+      needsPerson: true,
+      contact: { id: `ct_${id}`, waId: '5511900000000', displayName: 'João Pedro Almeida', blockedAt: null },
+      messagingWindow: { open: true },
+      pendingCommunications: [
+        // Outro tipo pendente vem antes: o motivo é só o do alerta à equipe.
+        { id: 'pc0', kind: 'presence_reply', status: 'open', detailText: 'Resposta de presença', startedAt: 1, alertAfterAt: 1, alertedAt: null, proposalId: null },
+        { id: 'pc1', kind: 'alter_awaiting_team', status: 'alerted', detailText: 'A IA prometeu retorno da equipe', startedAt: 1, alertAfterAt: 1, alertedAt: 1, proposalId: null },
+      ],
+      messages: [
+        { id: 'm1', direction: 'inbound', body: 'Vocês fazem depilação a laser masculina?', authorDisplayName: null, createdAt: NOW - 42 * MIN },
+        { id: 'm2', direction: 'outbound', body: 'Fazemos, sim.', authorDisplayName: 'IA', createdAt: NOW - 42 * MIN },
+        { id: 'm3', direction: 'system', body: 'Conversa pausada', authorDisplayName: null, createdAt: NOW - 41 * MIN },
+      ],
+      ...over,
+    }
+  }
+
+  function previewApi(over: Partial<Record<keyof PanelApi, unknown>> = {}) {
+    return makeApi({
+      getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id)),
+      assignInboxConversation: vi.fn(async () => ({
+        versionMatched: true,
+        conversation: { assigneeClerkUserId: 'user_me', assigneeDisplayName: 'Larissa', assignmentVersion: 4 },
+      })),
+      sendInboxMessage: vi.fn(async (_t: string, _c: string, body: { body: string }) => ({
+        duplicate: false,
+        conversation: {},
+        message: { id: 'm9', direction: 'outbound', body: body.body, authorDisplayName: 'Larissa', createdAt: NOW },
+      })),
+      getAppointment: vi.fn(async () => ({
+        id: 'a7',
+        serviceName: 'Limpeza de pele',
+        professionalName: 'Gi',
+        roomResourceName: 'Sala 1',
+        startsAt: Date.UTC(2026, 11, 11, 12, 0),
+      })),
+      ...over,
+    })
+  }
+
+  function renderWide(api: PanelApi) {
+    return render(
+      <InicioContent api={api} tenantId="t" generation={1} isOwner firstName="Larissa" viewerId="user_me" now={NOW} />,
+    )
+  }
+
+  it('abre com a primeira linha à direita: mensagens, motivo e Assumir e enviar', async () => {
+    const api = previewApi()
+    renderWide(api)
+    const preview = await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
+    expect(await within(preview).findByText('Vocês fazem depilação a laser masculina?')).toBeTruthy()
+    expect(within(preview).getByText('IA')).toBeTruthy()
+    // Mensagens de sistema não entram na pré-visualização.
+    expect(within(preview).queryByText('Conversa pausada')).toBeNull()
+    expect(within(preview).getByText('A IA prometeu retorno da equipe')).toBeTruthy()
+    expect(within(preview).queryByText('Resposta de presença')).toBeNull()
+    expect(within(preview).getByRole('button', { name: 'Assumir e enviar' })).toBeTruthy()
+    expect(within(preview).getByRole('link', { name: 'Abrir em Conversas' }).getAttribute('href')).toBe(
+      '/c/t/conversas/c1',
+    )
+    const first = screen
+      .getAllByRole('link', { name: /João Pedro Almeida/ })
+      .find((a) => a.classList.contains('inicio-queue-main'))!
+    expect(first.getAttribute('aria-current')).toBe('true')
+  })
+
+  it('Assumir e enviar atribui com a versão da conversa e envia com o nome de quem escreve', async () => {
+    const api = previewApi()
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi, João! Sou a Larissa.')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    await waitFor(() =>
+      expect(api.sendInboxMessage).toHaveBeenCalledWith(
+        't',
+        'c1',
+        expect.objectContaining({ body: 'Oi, João! Sou a Larissa.', authorDisplayName: 'Larissa' }),
+        expect.anything(),
+      ),
+    )
+    expect(api.assignInboxConversation).toHaveBeenCalledWith(
+      't',
+      'c1',
+      { expectedAssignmentVersion: 3 },
+      expect.anything(),
+    )
+    expect(await screen.findByText('Oi, João! Sou a Larissa.')).toBeTruthy()
+    expect(screen.getByText('Enviada.')).toBeTruthy()
+  })
+
+  it('se o envio falha depois de assumir, a nova tentativa só envia (não reatribui nem acusa a própria pessoa)', async () => {
+    let calls = 0
+    const api = previewApi({
+      sendInboxMessage: vi.fn(async (_t: string, _c: string, body: { body: string }) => {
+        calls += 1
+        if (calls === 1) throw new Error('rede')
+        return {
+          duplicate: false,
+          conversation: {},
+          message: { id: 'm9', direction: 'outbound', body: body.body, authorDisplayName: 'Larissa', createdAt: NOW },
+        }
+      }),
+    })
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi!')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    expect(await screen.findByText('A mensagem não foi enviada. Tente de novo.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(await screen.findByText('Enviada.')).toBeTruthy()
+    expect(api.assignInboxConversation).toHaveBeenCalledTimes(1)
+    expect(api.sendInboxMessage).toHaveBeenCalledTimes(2)
+  })
+
+  it('se a conversa já ficou com a própria pessoa noutra versão, envia em vez de dizer que ela assumiu antes', async () => {
+    const api = previewApi({
+      assignInboxConversation: vi.fn(async () => ({
+        versionMatched: false,
+        conversation: { assigneeClerkUserId: 'user_me', assigneeDisplayName: 'Larissa', assignmentVersion: 5 },
+      })),
+    })
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi!')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    expect(await screen.findByText('Enviada.')).toBeTruthy()
+    expect(screen.queryByText(/assumiu antes de você/)).toBeNull()
+  })
+
+  it('se outra pessoa assumiu antes, não envia e o texto fica no campo', async () => {
+    const api = previewApi({
+      assignInboxConversation: vi.fn(async () => ({
+        versionMatched: false,
+        conversation: { assigneeClerkUserId: 'user_ana', assigneeDisplayName: 'Ana', assignmentVersion: 4 },
+      })),
+    })
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi!')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    expect(await screen.findByText('Ana assumiu antes de você. A mensagem não foi enviada.')).toBeTruthy()
+    expect(api.sendInboxMessage).not.toHaveBeenCalled()
+  })
+
+  it('já com você é só Enviar; com outra pessoa, fechada ou fora das 24 h leva a Conversas', async () => {
+    for (const [over, text] of [
+      [{ assigneeClerkUserId: 'user_ana', assigneeDisplayName: 'Ana' }, 'Está com Ana.'],
+      [{ status: 'closed' }, 'A conversa está encerrada.'],
+      [{ messagingWindow: { open: false } }, /24 h/],
+    ] as const) {
+      const api = previewApi({ getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id, over)) })
+      const { unmount } = renderWide(api)
+      expect(await screen.findByText(text)).toBeTruthy()
+      expect(screen.queryByRole('textbox', { name: /Resposta para/ })).toBeNull()
+      unmount()
+    }
+    const api = previewApi({
+      getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id, { assigneeClerkUserId: 'user_me' })),
+    })
+    renderWide(api)
+    expect(await screen.findByRole('button', { name: 'Enviar' })).toBeTruthy()
+  })
+
+  it('tocar noutra linha troca a pré-visualização sem sair do Início; presença mostra o horário', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const api = previewApi()
+    const user = userEvent.setup()
+    renderWide(api)
+    await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
+    await user.click(screen.getByRole('link', { name: /Renata Dias/ }))
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+    const preview = await screen.findByRole('region', { name: 'Pré-visualização: Renata Dias' })
+    expect(await within(preview).findByText('Limpeza de pele')).toBeTruthy()
+    expect(within(preview).getByText('Gi · Sala 1')).toBeTruthy()
+    expect(within(preview).getByRole('link', { name: 'Abrir na Agenda' }).getAttribute('href')).toBe(
+      '/c/t/agenda/compromisso/a7',
+    )
+    expect(api.getAppointment).toHaveBeenCalledWith('t', 'a7', expect.anything())
+  })
+
+  it('abaixo de 1280 px não há pré-visualização e tocar na linha abre a conversa', async () => {
+    window.matchMedia = original
+    const api = previewApi()
+    renderWide(api)
+    await screen.findByText('precisam de você')
+    expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
+    expect(api.getInboxConversation).not.toHaveBeenCalled()
   })
 })
