@@ -260,6 +260,15 @@ Pedido do Paulo («Yes, fix those»), no mesmo ramo. **Proposto** até revisão 
 
 **Defeito em aberto (outra classe):** uma resposta parcial (o facto responde a uma parte, a equipe confirma o resto) não tem tipo no envelope. O modelo escolhe `resposta` ou `nao_sei`; com `resposta`, o envelope recusa, com razão (DEC-239: o efeito vem do tipo, não da prosa), e a cliente recebe DEC-107. A instrução no prompt da §5.4 não chegou: 2 recusas em cerca de 40 turnos do redator hoje. A correção da classe seria um quarto tipo fechado, `parcial` (responde e abre o alerta, sem pausar). Isso revê o tipo fechado da DEC-239 (Confirmado), por isso a decisão é do Paulo.
 
+### 5.7 Tipo `parcial` (11/12/2026, DEC-271)
+
+Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §5.6. **Confirmado** (DEC-271).
+
+- **Classe:** a resposta parcial não tinha tipo no envelope. **Camada:** o contrato da saída do redator.
+- **Correção:** quarto tipo fechado, `parcial`. A mensagem dá a parte respondida e diz que a equipe confirma o resto. O código envia e abre o alerta sem pausar, como `nao_sei`. A promessa de equipe continua recusada com `resposta`.
+- **Prova:** testes do envelope (`parcial` aceita a promessa; `resposta` com a mesma mensagem é recusada) e do efeito (a mensagem sai, abre o alerta, a IA não pausa). O laboratório fica abaixo.
+- **Com franqueza:** a escolha entre `resposta` e `parcial` continua a ser do modelo. O tipo novo tira a recusa do caminho, mas um `resposta` com promessa de equipe ainda dá DEC-107.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
