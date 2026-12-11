@@ -1028,43 +1028,66 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  for (const [reply, tipo, alert] of [
-    ['Não tenho esse detalhe no cadastro; a equipe confirma.', 'nao_sei', true],
-    ['A limpeza de pele é uma higienização profunda, com extração de cravos e máscara calmante.', 'resposta', false],
-  ] as const) {
-    it(`§5.4: o redator com a descrição devolve «${tipo}» → ${alert ? 'alerta à equipe, sem pausar' : 'resposta, sem alerta'}`, async () => {
-      const s = await setup({ classify: true })
-      try {
-        seedDescribed(s)
-        patchSnapshotQuestion(
-          s.db,
-          s.tenantId,
-          s.job.id,
-          alert ? 'Quais marcas de produto na limpeza de pele?' : 'o que é limpeza de pele?',
-        )
-        const out = await applyLabel(s, 'faq_catalog')
-        expect(out.reason).toBe('open_reply')
-        await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
-          jobId: s.job.id,
-          idempotencyKey: s.job.idempotencyKey,
-          result: {
-            ok: true,
-            model: 'm',
-            inputTokens: 1,
-            outputTokens: 1,
-            latencyMs: null,
-            text: JSON.stringify({ mensagem: reply, notas: '', tipo, fatos_usados: alert ? [] : ['calculado'] }),
-            intent: null,
-            modelCalls: 1,
-          },
-        })
-        expect(sentBodies(s).join('\n')).toContain(reply)
-        expect(teamAlertOpen(s)).toBe(alert)
-        expect(aiPaused(s)).toBe(false)
-      } finally {
-        s.close()
-      }
-    })
+  // ADR-0020 §5.8: o redator só decide se a descrição responde (`tipo` e `fatos_usados`); quem
+  // escreve é o handler, com o cadastro. Nenhuma prosa do modelo sai: nem inferência, nem oferta
+  // que o sistema não cumpre, nem elogio. Matriz: pergunta × redação × decisão.
+  const VERDICT_QUESTIONS = [
+    { question: 'A limpeza de pele tira cravo?', expected: [LIMPEZA_DESC] },
+    { question: 'Quantas sessões de limpeza de pele eu preciso?', expected: [LIMPEZA_DESC] },
+    { question: 'Quais marcas de produto na limpeza de pele?', expected: [LIMPEZA_DESC] },
+    { question: 'Como é a depilação e a limpeza de pele?', expected: [LIMPEZA_DESC, 'cera depilatória'] },
+  ]
+  const VERDICT_PROSE = [
+    'A limpeza de pele inclui extração, então ela trabalha a remoção de cravos. Para o seu caso, a equipe confirma os detalhes 😊',
+    'Oi! Depende do seu caso. Quer que eu registre sua pergunta para retornarem? 😊',
+    'É ótima e o resultado dura semanas! Higienização profunda com extração de cravos e máscara calmante.',
+  ]
+  const ADDED = ['então', 'registre', 'semanas', 'ótima', 'Depende']
+  for (const { question, expected } of VERDICT_QUESTIONS) {
+    for (const [tipo, fatos, verdict] of [
+      ['resposta', ['calculado'], 'responde'],
+      ['resposta', [], 'falta'],
+      ['nao_sei', [], 'falta'],
+      ['nao_sei', ['calculado'], 'falta'],
+    ] as const) {
+      it(`§5.8: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+        for (const prose of VERDICT_PROSE) {
+          const s = await setup({ classify: true })
+          try {
+            seedDescribed(s)
+            patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+            const out = await applyLabel(s, 'faq_catalog')
+            expect(out.reason).toBe('open_reply')
+            await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+              jobId: s.job.id,
+              idempotencyKey: s.job.idempotencyKey,
+              result: {
+                ok: true,
+                model: 'm',
+                inputTokens: 1,
+                outputTokens: 1,
+                latencyMs: null,
+                text: JSON.stringify({ mensagem: prose, notas: '', tipo, fatos_usados: fatos }),
+                intent: null,
+                modelCalls: 1,
+              },
+            })
+            const sent = sentBodies(s).join('\n')
+            if (verdict === 'responde') {
+              for (const part of expected) expect(sent, prose).toContain(part)
+              expect(teamAlertOpen(s)).toBe(false)
+            } else {
+              expect(sent, prose).toContain(FAQ_MISSING_DETAIL_BODY)
+              expect(teamAlertOpen(s)).toBe(true)
+            }
+            for (const word of ADDED) expect(sent, prose).not.toContain(word)
+            expect(aiPaused(s)).toBe(false)
+          } finally {
+            s.close()
+          }
+        }
+      })
+    }
   }
 
   function aiOutbound(s: Awaited<ReturnType<typeof setup>>) {
