@@ -1,0 +1,132 @@
+# ADR-0020 — Plano de resposta: o código decide o ato e os fatos, o modelo redige
+
+- **Estado:** **Proposto.** Nada neste ADR está decidido. Escrito a pedido do Paulo a 10/12/2026 («Draft the ADR»), depois da revisão do motor conversacional do mesmo dia. As decisões que faltam estão na secção 7 (DEC-267).
+- **Origem:** leitura do código de `main` a 10/12/2026 (`src/ai/`, `src/clinic/ai/`). **Não** houve reprodução no laboratório de staging nem corrida com o modelo real; os números de latência citados são os do [ADR-0019](0019-roteamento-por-precisao.md) §4.
+- **Relacionados:** DEC-104, DEC-107, DEC-122, DEC-123, DEC-202, DEC-221, DEC-239, DEC-244, DEC-246; [ADR-0019](0019-roteamento-por-precisao.md); [copy dos atos de diálogo](../product/copy-dialogo-atos.md); [metodologia de avaliação](../implementation/metodologia-avaliacao-conversacional.md); [referência de arquitetura](../architecture/referencia.md); PR [#1165](https://github.com/intentzero/tredane/pull/1165) (correções de segurança da mesma revisão).
+- **Escopo:** como se escreve a mensagem que sai à cliente depois de o código saber a classe do turno. **Não** muda quem decide a classe (ADR-0019), o que cada classe faz (botões, alertas, pausa), a DEC-202 (o chat não marca) nem a DEC-239 (o modelo só conversa).
+
+## 1. Problema
+
+A DEC-239 diz que o modelo só conversa e que toda decisão é do código. A segunda metade está quase cumprida. A primeira está cumprida de um modo que deixa a conversa rígida: o modelo quase não fala, e quando fala o código não confere o que ele afirma.
+
+**Confirmado (código em `main`, 10/12/2026):**
+
+1. **O modelo só escreve no caminho residual.** Toda classe fechada (preço, horário, lista de serviços, remarcar, cancelar, equipe, transparência) sai com frase fixa do backend (DEC-104). O redator só é chamado quando nenhuma classe fecha (`autodraft.ts`, `llm-apply.ts`).
+2. **O redator quase não tem o que dizer.** Recebe o nome da clínica, o expediente e as políticas (`buildExceptionClinicFacts`, `src/ai/exception-prompt.ts`). Não recebe o catálogo, as explicações dos serviços nem as respostas publicadas da clínica (DEC-185). O campo `computedFacts` existe e nunca é preenchido no caminho automático. A pergunta aberta acaba quase sempre em «a equipe confirma».
+3. **O redator certifica a própria resposta.** O `tipo` (`resposta` | `nao_sei` | `localizacao`) é declarado pelo modelo. O código confere preços, horas, afirmação de reserva, palavras de saúde, links e identificadores (`outbound-validate.ts`, `reply-facts.ts`). Um fato inventado sem número («temos estacionamento») passa. Um «não sei» escrito sem a palavra «equipe» sai como `resposta`, sem alerta: o ADR-0019 §5.2 registou um («não tenho essa informação»).
+4. **A saída do redator é JSON em prosa com recuperação tolerante.** `guardReplyOutput` e `parseReplyOutput` (`src/ai/reply-output.ts`) recuperam JSON truncado, aceitam prosa solta e dão `resposta` ao `tipo` em falta. O classificador já usa ferramenta forçada com enumeração (`intent-classifier.ts`).
+5. **O código relê a própria prosa para decidir efeitos.** `handleCatalogInfo` (`turn-handlers.ts`) decide botões por expressões regulares sobre o texto que `catalogReply` devolveu (`R$`, «No total, ficam», a frase do mapa, «De qual serviço?»). `autodraft.ts` reconhece a lista de serviços pelo corpo da última mensagem enviada. A [referência](../architecture/referencia.md) já proíbe esse padrão para a pergunta pendente.
+6. **As classes do léxico são mais do que as etiquetas do classificador.** Despedida, agradecimento e conversa fiada têm ramos próprios em `autodraft.ts` e nenhuma etiqueta. Uma paráfrase que o léxico não apanha vira `outro`, vai ao redator, recebe «Abrir agenda» e o atendimento não é encerrado (DEC-254). A regra «um handler por classe» (DEC-239 (iii)) não vale para estas classes.
+7. **As frases fixas repetem-se.** A redação de um ato é escolhida por hash da conversa e do ato (`dialogueActIndex`, `dialogue-acts.ts`): dentro da mesma conversa, o mesmo ato sai sempre igual, e nenhuma frase responde ao que a cliente acabou de dizer.
+8. **O texto do modelo não segue as regras de voz das frases.** O redator corre com a regra de uma pergunta por mensagem desligada e com o limite subido para 1000 caracteres (`decideRedactorOutput`); o padrão do validador para texto do modelo é 300 (J-07).
+
+**Classe e camada (DEC-244).** Os pontos 3 a 6 são uma classe: *o que chega à cliente depende de prosa que ninguém tipou* — a do modelo (3, 4) ou a do próprio código (5, 6). A camada é a fronteira entre «decidir a resposta» e «escrever a resposta», que hoje é uma `string`. Os pontos 1, 2, 7 e 8 são a consequência para a voz: como a única forma segura de escrever é a frase fixa, tudo o que é seguro soa a formulário, e o pouco que é livre não é conferido.
+
+## 2. Opções
+
+| Opção | Resumo | Estado |
+| --- | --- | --- |
+| (a) Mais redações por ato | Aumentar de 3–5 para mais redações e variar por turno. | **Descartada pelo agente:** não responde ao que a cliente disse, não fecha os pontos 3 a 6, e cada redação continua a pedir aprovação (DEC-104) |
+| **(b) Plano de resposta** | O handler produz um plano tipado (ato, fatos, efeito, frase de reserva). O modelo redige a partir do plano. O validador confere o texto contra o plano. Se falhar, sai a frase de reserva. | **Proposto** |
+| (c) Modelo com ferramentas | O modelo conduz a conversa e chama ferramentas (preço, agenda, equipe). | **Descartada pelo agente:** o modelo passaria a escolher efeitos, contra a DEC-239 e a DEC-202 |
+
+## 3. Desenho (Proposto)
+
+### 3.1 O plano de resposta
+
+Cada handler deixa de devolver uma `string` e passa a devolver um plano:
+
+| Campo | Quem preenche | O que é |
+| --- | --- | --- |
+| `ato` | código | Identificador fechado do ato (os de `DialogueActId`, mais os que faltarem) |
+| `fatos` | código | Pares chave → valor lidos do cadastro e da agenda: preço, duração, nome do serviço, expediente, política. Cada chave é de uma lista fechada |
+| `efeito` | código | Botão, alerta à equipe, encerramento: o que o handler faz hoje, sem mudança |
+| `reserva` | código | A frase fixa de hoje para este ato (`sayAct`), já validada |
+| `fixo` | código | Verdadeiro quando o ato nunca vai ao modelo (3.5) |
+
+`catalogReply` devolve o plano com a saída (`CatalogExit`, que já existe) e o sujeito. `handleCatalogInfo` lê `ato` e `fatos`, não o corpo. Isto fecha o ponto 5 sem mudar nenhuma mensagem.
+
+### 3.2 A redação
+
+Com o plano na mão e o ato não fixo, o código pede ao modelo a frase, por ferramenta forçada:
+
+- **Entra:** o ato, os fatos (chave e valor), as últimas mensagens da conversa (redigidas e cercadas, como no #1165), as regras de voz do catálogo de atos e se é o primeiro contato.
+- **Sai:** `{ mensagem, fatos_usados: [chave, …] }`. Nada mais. O modelo não devolve ato, botão nem tipo.
+
+O modelo não escolhe o que responder. Escolhe as palavras para dizer o que o código já decidiu.
+
+### 3.3 O validador de fecho
+
+O texto só sai se passar, por esta ordem:
+
+1. os vetos que já existem (reserva afirmada, jargão, saúde, link, contato, identificador, convite a marcar no chat);
+2. **fecho sobre os fatos:** todo preço, hora, duração, data e nome de serviço que aparece no texto está em `fatos`. Um número que não está no plano recusa o texto;
+3. **presença:** os fatos que o ato exige aparecem no texto (o ato `informar_preco` sem o preço é recusado);
+4. as regras de voz do ato: tamanho, uma pergunta, pergunta só quando o ato pergunta;
+5. `fatos_usados` é subconjunto das chaves do plano.
+
+Se qualquer passo falhar, ou o provedor falhar, sai `reserva` com o mesmo `efeito`. **A falha deste caminho é o comportamento de hoje.** A frase DEC-107 continua só para o turno em que o código não tem resposta.
+
+### 3.4 A pergunta aberta passa a usar o mesmo envelope
+
+O redator de exceção deixa de ter um caminho à parte:
+
+- recebe fatos com chave (clínica, catálogo, respostas publicadas da DEC-185), não um bloco de texto;
+- responde por ferramenta forçada com `fatos_usados`. A enumeração `tipo` deixa de ser declarada pelo modelo;
+- **`fatos_usados` vazio = o código trata como falta de detalhe:** sai a frase aprovada da DEC-241 e abre-se o alerta à equipe. Quem decide «sei» ou «não sei» é o código, pela presença de fatos, não o modelo pela palavra «equipe»;
+- a localização já é uma classe do código (botão do mapa), não um `tipo` do modelo.
+
+Isto fecha os pontos 3 e 4. `parseReplyOutput` tolerante fica só para a sugestão do painel, que uma pessoa revê.
+
+### 3.5 Atos que ficam sempre fixos
+
+Não vão ao modelo, por risco ou porque a frase é ela própria a decisão: a linha de segurança de sintoma (DEC-245), a frase de pausa e de passagem à equipe (DEC-083, DEC-113), o pedido para parar (DEC-114), a transparência sobre IA (DEC-115), a frase DEC-107, a confirmação «Agendado» e tudo o que fala de Pix ou sinal (DEC-047, DEC-233), a confirmação de presença (DEC-234) e o texto de política publicado pela owner (DEC-210). A lista final é decisão do Paulo (7(2)).
+
+### 3.6 Uma etiqueta para cada classe que o léxico já tem
+
+Despedida, agradecimento e conversa fiada passam a ter etiqueta no classificador e handler em `turn-handlers.ts`, usado pelas duas vias. Fecha o ponto 6 e é independente do resto.
+
+### 3.7 O que não muda
+
+- DEC-202: o chat não marca, não remarca e não cancela.
+- DEC-239: o modelo não chega a nenhum efeito. Com este ADR chega a **menos** do que hoje: perde o `tipo`.
+- ADR-0019: quem decide a classe do turno, e o gate do corpus.
+- DEC-011, DEC-118: o que pode ir ao provedor. Horários livres continuam fora.
+- Isolamento por clínica: o plano é montado no Durable Object da clínica; à fila vai o plano, não um acesso.
+
+## 4. Consequências
+
+- **Revê a DEC-104.** «A mensagem à cliente é uma frase determinística do backend» passa a «o conteúdo é determinado pelo backend; a redação pode ser do modelo, conferida contra o plano». É a decisão principal deste ADR.
+- **A aprovação de copy muda de objeto.** Hoje o Paulo aprova cada redação (DEC-104, DEC-122). Com (b) aprova as regras de voz, a lista de atos redigidos e a frase de reserva de cada um. Como se aprova uma voz, e não frases, está **Em aberto** (7(5)).
+- **Latência e custo.** Cada turno redigido custa uma chamada ao modelo a mais. O ADR-0019 mediu 1,5–2 s para o classificador e cerca de 5 s para o redator, contra menos de 0,5 s do léxico. Um «Quanto custa X?» que hoje sai sem modelo passaria a esperar. O teto diário é de 300 chamadas por clínica. Sem teto de latência e de custo decidido (7(3), e ADR-0019 6(4)), este caminho não deve ligar.
+- **Mais fatos no provedor.** O redator passaria a receber o catálogo e as respostas publicadas. Os dois já vão ao provedor na sugestão do painel; no atendimento automático é novo e pede confirmação (7(4)).
+- **A medição que falta passa a bloquear.** O L2 com o modelo real nunca correu (metodologia, G-03) e o juiz não está calibrado. Naturalidade não se prova no L1. Ligar a redação sem L2 ao vivo seria ligar sem medida.
+- **Produção sem classificador.** A redação não depende do classificador, mas a classe errada redigida com naturalidade engana mais do que a classe errada em frase fixa. A ordem recomendada é o D5 do ADR-0019 antes de ligar a redação em produção.
+
+## 5. Plano (Proposto)
+
+Cada passo é um PR com scorecard. Os passos 1 a 3 não mudam nenhuma mensagem e cabem nas decisões que já existem; do 4 em diante dependem da DEC-267.
+
+1. **Resposta tipada do catálogo** (3.1): `catalogReply` devolve plano; os handlers deixam de ler o corpo. Prova: as mesmas mensagens no L1 e na matriz de catálogo, e um teste que falha se um handler voltar a decidir por expressão regular sobre o corpo.
+2. **Envelope fechado no redator** (3.4): ferramenta forçada, `fatos_usados`, falta de detalhe decidida pelo código. Prova: matriz fato fornecido × fato usado × texto.
+3. **Etiquetas em falta** (3.6): despedida, agradecimento, conversa fiada. Prova: amostras com paráfrases no corpus do ADR-0019.
+4. **Redação em sombra:** o modelo redige, o validador confere, **sai a frase fixa**. Regista-se taxa de recusa por passo do validador, latência e custo, sem corpo de mensagem.
+5. **Ligar em staging** para atos de baixo risco (preço, duração, expediente, encaminhar para a agenda), com L2 ao vivo e juiz.
+6. **Alargar** ato a ato, pela medida.
+
+## 6. O que este ADR não afirma
+
+- Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
+- Que o fecho sobre os fatos apanha tudo. Apanha números e nomes do cadastro. Uma afirmação falsa sem número nem nome («é indolor») só é limitada pela regra de presença e pelos vetos; esse resto fica por medir.
+- Que os defeitos da secção 1 foram vistos em produção. Foram lidos no código.
+
+## 7. Decisões do Paulo (Em aberto, DEC-267)
+
+1. Aprovar a opção (b) e a revisão da DEC-104 que ela implica.
+2. A lista de atos sempre fixos (3.5) e a de atos que podem ser redigidos.
+3. Teto de latência e de custo por turno redigido (junto com o ADR-0019 6(4)).
+4. Que fatos o redator recebe no atendimento automático: catálogo, explicações, respostas publicadas (DEC-185).
+5. Como se aprova a voz: regras e exemplos em vez de frase a frase.
+6. Se a redação só liga em produção depois do classificador (D5).
+
+Os passos 1 a 3 do plano podem começar sem estas decisões, se o Paulo o disser.

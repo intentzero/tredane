@@ -95,6 +95,18 @@ export type RedactModelResult = {
   httpStatus?: number
   /** Só presente quando `snapshot.classify`; registada no resultado do job (origem = LLM). */
   intent?: IntentModelResult | null
+  /**
+   * Chamadas ao modelo feitas neste job (classificador e redator contam uma cada). O teto diário
+   * conta chamadas (#491); sem este campo o job contava sempre uma.
+   */
+  modelCalls?: number
+}
+
+/** Chamadas a registar no teto: o que o consumer contou, entre 1 e 2; sem o campo, 1. */
+export function modelCallsOf(result: Pick<RedactModelResult, 'modelCalls'>): number {
+  const n = result.modelCalls
+  if (typeof n !== 'number' || !Number.isInteger(n)) return 1
+  return Math.min(2, Math.max(1, n))
 }
 
 export function frameVersionOf(

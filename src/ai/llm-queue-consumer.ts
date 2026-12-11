@@ -95,7 +95,10 @@ async function callRedact(
   // (salvo sombra); a confiança declarada só se regista. Falha do classificador = segue o redator.
   let intent: RedactModelResult['intent'] = null
   const shadowOnly = snapshot.classifyShadow === true
+  // Cada chamada ao modelo conta no teto diário da clínica (#491), tenha ou não dado etiqueta.
+  let modelCalls = 0
   if (snapshot.classify) {
+    modelCalls += 1
     try {
       const c = await classifyIntentWithLlm(
         adapter,
@@ -140,6 +143,7 @@ async function callRedact(
             outputTokens: c.outputTokens,
             latencyMs: null,
             intent,
+            modelCalls,
           }
         }
       } else if (shadowOnly) {
@@ -183,6 +187,7 @@ async function callRedact(
     userContentOverride: userContent,
     promptCache: true,
   })
+  modelCalls += 1
   if (!gen.ok) {
     return {
       ok: false,
@@ -194,6 +199,7 @@ async function callRedact(
       code: gen.code,
       ...(gen.httpStatus !== undefined ? { httpStatus: gen.httpStatus } : {}),
       intent,
+      modelCalls,
     }
   }
   return {
@@ -204,6 +210,7 @@ async function callRedact(
     outputTokens: gen.outputTokens,
     latencyMs: gen.latencyMs,
     intent,
+    modelCalls,
   }
 }
 

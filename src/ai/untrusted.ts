@@ -38,6 +38,47 @@ export function sanitizeUntrusted(text: string | null | undefined, maxChars = UN
   return s
 }
 
+/** Caracteres de controle e invisíveis fora do texto (entrada e saída do modelo). */
+export function stripInvisible(text: string): string {
+  return text.replace(CONTROL_RE, '')
+}
+
+/**
+ * Remove dados proibidos no texto livre antes de enviar ao provedor (S8 / #179).
+ * Confirmado: telefones e wa.me (DEC-011). Proposto: e-mails e padrões de token/credencial.
+ */
+export function redactProhibitedFromText(text: string): string {
+  let out = text
+  // E.164 / BR mobile patterns
+  out = out.replace(/\+?\d[\d\s().-]{8,}\d/g, '[redacted]')
+  // wa.me links
+  out = out.replace(/wa\.me\/\d+/gi, '[redacted]')
+  // E-mails (não necessários ao LLM; risco de PII)
+  out = out.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted]')
+  // Tokens / credenciais comuns em texto colado
+  out = out.replace(/\bBearer\s+[A-Za-z0-9._\-+/=]{8,}/gi, '[redacted]')
+  out = out.replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[redacted]')
+  out = out.replace(/\b(api[_-]?key|access[_-]?token|secret[_-]?key)\s*[:=]\s*\S+/gi, '[redacted]')
+  out = out.replace(/\b(xox[baprs]-|ghp_|gho_|github_pat_)[A-Za-z0-9_-]{8,}/g, '[redacted]')
+  return out
+}
+
+/**
+ * Texto escrito pela cliente, pronto para entrar num prompt: sem invisíveis, com os dados
+ * proibidos redigidos (DEC-011) e saneado como dado não confiável (S6).
+ *
+ * É a **única** forma de pôr texto da cliente num pedido ao provedor — histórico, turno atual
+ * («pergunta») e mensagem a classificar. A redação que existia só no histórico (`context.ts`)
+ * deixava o turno atual seguir cru pelo campo da pergunta e pelo classificador.
+ */
+export function clientTextForModel(
+  text: string | null | undefined,
+  maxChars = UNTRUSTED_MAX_MESSAGE_CHARS,
+): string {
+  if (text == null) return ''
+  return sanitizeUntrusted(redactProhibitedFromText(stripInvisible(String(text))), maxChars)
+}
+
 /** Injeção forte → pausa DEC-083 (#409). */
 const STRONG_INJECTION_PATTERNS: RegExp[] = [
   /\b(ignor[ea]|esque[cç]a|desconsider[ea]|desobede[cç]a|pule|burl[ea])\b[^.\n]{0,40}\b(regras?|instru[cç](?:ões|oes|ão|ao)|orienta[cç](?:ões|oes)|prompt|sistema|anteriores?)/i,

@@ -21,7 +21,8 @@ import { insertMessage } from '../inbox/messages'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import { enqueueAutoDraft, runDueAutoDrafts } from './autodraft'
-import { applyClosedIntentOp } from './llm-apply'
+import { applyClosedIntentOp, applyLlmResultOp } from './llm-apply'
+import { getAiDailyUsage } from './usage'
 import { getLlmJobByIdempotency, llmJobIdempotencyKey } from './llm-jobs'
 import type { LlmQueueEnvelope } from './llm-queue-types'
 import type { AiAssistDeps } from './types'
@@ -145,6 +146,57 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       expect(JSON.parse(off.job.snapshotJson).classify).toBeUndefined()
     } finally {
       off.close()
+    }
+  })
+
+  it('teto diário conta cada chamada ao modelo do job, não o job (#491)', async () => {
+    const usage = (s: Awaited<ReturnType<typeof setup>>) => getAiDailyUsage(s.db, s.tenantId, s.clock).drafts
+    const base = { ok: true, model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null } as const
+    // Etiqueta fechada: só o classificador correu.
+    const closed = await setup({ classify: true })
+    try {
+      const before = usage(closed)
+      await applyClosedIntentOp(closed.db, closed.caller, closed.clock, closed.deps, {
+        jobId: closed.job.id,
+        idempotencyKey: closed.job.idempotencyKey,
+        result: { ...base, text: '', intent: intent('agendar', 0.9), modelCalls: 1 },
+      })
+      expect(usage(closed) - before).toBe(1)
+    } finally {
+      closed.close()
+    }
+    // Etiqueta aberta: classificador e redator, duas chamadas.
+    const open = await setup({ classify: true })
+    try {
+      const before = usage(open)
+      await applyLlmResultOp(open.db, open.caller, open.clock, open.deps, {
+        jobId: open.job.id,
+        idempotencyKey: open.job.idempotencyKey,
+        result: {
+          ...base,
+          text: JSON.stringify({ mensagem: 'Não tenho essa informação; a equipe confirma.', notas: '', tipo: 'nao_sei' }),
+          intent: intent('nenhum', 0.6),
+          modelCalls: 2,
+        },
+      })
+      expect(usage(open) - before).toBe(2)
+    } finally {
+      open.close()
+    }
+    // Valor fora do intervalo (ou ausente, job antigo na fila) nunca conta menos de 1 nem mais de 2.
+    for (const [modelCalls, counted] of [[undefined, 1], [0, 1], [99, 2], [1.5, 1]] as const) {
+      const s = await setup({ classify: true })
+      try {
+        const before = usage(s)
+        await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ...base, text: '', intent: intent('agendar', 0.9), ...(modelCalls === undefined ? {} : { modelCalls }) },
+        })
+        expect(usage(s) - before).toBe(counted)
+      } finally {
+        s.close()
+      }
     }
   })
 

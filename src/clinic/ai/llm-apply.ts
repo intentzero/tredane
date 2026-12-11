@@ -21,7 +21,7 @@ import {
   type ClaimLlmJobResult,
   type LlmJobRow,
 } from './llm-jobs'
-import { type RedactModelResult, type RedactSnapshot, frameVersionOf } from './llm-snapshot'
+import { type RedactModelResult, type RedactSnapshot, frameVersionOf, modelCallsOf } from './llm-snapshot'
 import { confirmPauseCandidate } from './human-handoff'
 import { notifyModelFallback } from './model-fallback'
 import { decideRedactorOutput, sendRedactorReply } from './redactor-reply'
@@ -174,7 +174,7 @@ export async function applyLlmResultOp(
     }
   }
 
-  recordModelCallTowardDailyCap(db, tenantId, clock)
+  for (let i = 0; i < modelCallsOf(result); i++) recordModelCallTowardDailyCap(db, tenantId, clock)
 
   // Pausa por pista: o classificador não deu etiqueta (falhou ou não respondeu) → falha segura.
   if (snapshot.pauseCandidate && snapshot.classify && !snapshot.classifyShadow && !result.intent) {
@@ -421,7 +421,7 @@ export async function applyClosedIntentOp(
     markLlmJobFailed(db, tenantId, { jobId: job.id, errorCode: 'bad_snapshot' }, clock)
     return { status: 'failed', job: getLlmJob(db, tenantId, job.id), outbox: [], resumeAutodraft: false, reason: 'bad_snapshot' }
   }
-  recordModelCallTowardDailyCap(db, tenantId, clock)
+  for (let i = 0; i < modelCallsOf(input.result); i++) recordModelCallTowardDailyCap(db, tenantId, clock)
   markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...input.result, intentOrigin: 'llm' } }, clock)
   cancelAutoDraft(db, tenantId, job.conversationId)
 

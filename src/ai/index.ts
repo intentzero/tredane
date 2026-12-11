@@ -115,7 +115,9 @@ export {
 export {
   detectInjectionSignals,
   detectStrongInjectionSignals,
+  clientTextForModel,
   detectWeakInjectionSignals,
   sanitizeUntrusted,
+  stripInvisible,
 } from './untrusted'
 export { validateReplyFacts, type ReplyFactsResult, type ReplyFactsViolation } from './reply-facts'
