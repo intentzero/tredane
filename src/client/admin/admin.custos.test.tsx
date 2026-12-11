@@ -1,0 +1,350 @@
+/**
+ * DEC-269 (passo 3) — PA-22/PA-29 Custos por clínica, PA-23/PA-30 aba Custos, PA-25 Preços e câmbio,
+ * PA-27 Novo preço e PA-28 Mudar um valor. Dados fictícios.
+ */
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import axe from 'axe-core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import '../ui/panel.css'
+import { writeSynthUserId } from '../panel/auth/session'
+import type { AiCostMonth, CostRates } from './api'
+import { AdminApp } from './AdminApp'
+import { costToday, shiftMonth } from './custos/costFormat'
+
+const TODAY = costToday()
+const CURRENT = TODAY.slice(0, 7)
+const PREVIOUS = shiftMonth(CURRENT, -1)
+const T0 = Date.UTC(2026, 9, 20)
+
+const tokens = (i: number, o: number, w: number, r: number) => ({
+  ai_input: i,
+  ai_output: o,
+  ai_cache_write: w,
+  ai_cache_read: r,
+})
+
+function costMonth(month: string, opts: { empty?: boolean; missing?: boolean } = {}): AiCostMonth {
+  if (opts.empty) {
+    return {
+      month,
+      timeZone: 'America/Sao_Paulo',
+      closed: true,
+      tenants: [],
+      totals: { calls: 0, usd: 0, brl: 0, remittanceBrl: 0 },
+      missing: [],
+      complete: true,
+    }
+  }
+  return {
+    month,
+    timeZone: 'America/Sao_Paulo',
+    closed: month !== CURRENT,
+    tenants: [
+      {
+        tenantId: 'aurora',
+        calls: 22,
+        usd: 0.0042,
+        brl: 0.02,
+        remittanceBrl: 0.01,
+        complete: true,
+        models: [{ model: 'claude-haiku-5-5', calls: 22, tokens: tokens(10_999, 3_247, 9_028, 33_659), usd: 0.0042 }],
+      },
+      {
+        tenantId: 'lume',
+        calls: 300,
+        usd: 0.5,
+        brl: 2.87,
+        remittanceBrl: 0.18,
+        complete: !opts.missing,
+        models: [
+          { model: 'claude-haiku-5-5', calls: 280, tokens: tokens(600_000, 70_000, 0, 1_000_000), usd: 0.5 },
+          ...(opts.missing
+            ? [{ model: 'claude-opus-5-5', calls: 20, tokens: tokens(12_000, 500, 0, 0), usd: 0 }]
+            : []),
+        ],
+      },
+    ],
+    totals: { calls: 322, usd: 0.5042, brl: 2.89, remittanceBrl: 0.19 },
+    missing: opts.missing
+      ? [
+          { metric: 'ai_input', model: 'claude-opus-5-5', firstDay: `${CURRENT}-03` },
+          { metric: 'remittance_tax', model: null, firstDay: `${CURRENT}-01` },
+        ]
+      : [],
+    complete: !opts.missing,
+  }
+}
+
+function rates(): CostRates {
+  const cell = (value: number) => ({ value, validFrom: '2026-12-11' })
+  return {
+    today: TODAY,
+    timeZone: 'America/Sao_Paulo',
+    models: [
+      {
+        model: 'claude-haiku-5-5',
+        prices: { input: cell(0.1), output: cell(0.5), cacheWrite: cell(0.125), cacheRead: cell(0.01) },
+        unpriced: false,
+      },
+      {
+        model: 'claude-opus-5-5',
+        prices: { input: null, output: null, cacheWrite: null, cacheRead: null },
+        unpriced: true,
+      },
+    ],
+    platform: {
+      fx_usd_brl: cell(5.7344),
+      remittance_tax: null,
+      invoice_tax: null,
+      internal_hour_brl: null,
+      onboarding_dilution_months: null,
+    },
+    history: [
+      {
+        id: 'r2',
+        metric: 'fx_usd_brl',
+        model: null,
+        value: 5.7344,
+        validFrom: '2026-12-11',
+        source: 'PTAX venda do Banco Central',
+        createdAt: T0 + 2,
+        actorClerkUserId: 'agent:claude-code',
+      },
+      {
+        id: 'r1',
+        metric: 'fx_usd_brl',
+        model: null,
+        value: 5.4,
+        validFrom: '2026-11-01',
+        source: null,
+        createdAt: T0 + 1,
+        actorClerkUserId: 'user_superadmin',
+      },
+    ],
+  }
+}
+
+type Server = { missing: boolean; previousEmpty: boolean; posts: Array<{ url: string; body: unknown }>; postError?: string }
+
+function mount(server: Server) {
+  const requests: string[] = []
+  const j = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/api/auth/client-config')) return j({ authMode: 'synthetic', clerkPublishableKey: null })
+      if (url.endsWith('/api/me')) return j({ kind: 'human', clerkUserId: 'u', sessionId: 's', isSuperadmin: true })
+      if (url === '/api/platform/tenants') {
+        return j({
+          tenants: [
+            { id: 'aurora', name: 'Clínica Aurora' },
+            { id: 'lume', name: 'Espaço Lume' },
+          ],
+        })
+      }
+      if (url === '/api/platform/tenants/lume') {
+        return j({
+          tenant: {
+            id: 'lume',
+            name: 'Espaço Lume',
+            timezone: 'America/Sao_Paulo',
+            status: 'active',
+            createdAt: T0,
+            updatedAt: T0,
+            suspendedAt: null,
+            pendingDeletionAt: null,
+          },
+          members: [],
+          owners: [],
+          integration: {
+            whatsapp: { status: 'connected', note: '' },
+            pix: { status: 'not_configured', note: '' },
+          },
+          deletionCommand: null,
+          invitations: [],
+          clinicalAccess: false,
+        })
+      }
+      requests.push(url)
+      if (url.startsWith('/api/platform/ai-cost?month=')) {
+        const month = decodeURIComponent(url.split('month=')[1]!)
+        const empty = month !== CURRENT && server.previousEmpty
+        return j({ ...costMonth(month, { empty, missing: server.missing }), clinicalAccess: false })
+      }
+      if (url === '/api/platform/cost-rates' && (!init?.method || init.method === 'GET')) return j(rates())
+      if (url.startsWith('/api/platform/cost-rates/') && init?.method === 'POST') {
+        server.posts.push({ url, body: JSON.parse(String(init.body)) })
+        if (server.postError) return j({ error: server.postError }, 400)
+        return j({ ids: ['x'] }, 201)
+      }
+      return j({ error: 'not_found' }, 404)
+    }),
+  )
+  return requests
+}
+
+describe('Platform Admin — custos (DEC-269, passo 3)', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    writeSynthUserId('user_synth_superadmin')
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('área Custos: abre no mês fechado e, sem uso nele, passa ao mês aberto', async () => {
+    const server: Server = { missing: false, previousEmpty: true, posts: [] }
+    const requests = mount(server)
+    window.history.replaceState(null, '', '/admin/custos')
+    const { container } = render(<AdminApp />)
+
+    expect(await screen.findByRole('link', { name: 'Espaço Lume' })).toBeTruthy()
+    expect(requests.filter((r) => r.startsWith('/api/platform/ai-cost'))).toEqual([
+      `/api/platform/ai-cost?month=${PREVIOUS}`,
+      `/api/platform/ai-cost?month=${CURRENT}`,
+    ])
+    // Mês aberto: a faixa diz o que ainda não é medido; sem zeros inventados.
+    expect(screen.getByText(/está aberto: os números vão até/)).toBeTruthy()
+    expect(screen.getAllByText('não medido').length).toBe(4)
+    expect(screen.getByText('Custo até agora, só IA e remessa')).toBeTruthy()
+    expect(screen.getByText('R$ 3,08')).toBeTruthy()
+    // Maior custo primeiro.
+    const links = screen.getAllByRole('link', { name: /Clínica Aurora|Espaço Lume/ })
+    expect(links.map((a) => a.textContent)).toEqual(['Espaço Lume', 'Clínica Aurora'])
+    expect(links[0]!.getAttribute('href')).toBe('/admin/clinicas/lume/custos')
+    expect(screen.getByRole('link', { name: /Custos/, current: 'page' })).toBeTruthy()
+
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('preço em falta: faixa vermelha e a clínica fica incompleta', async () => {
+    mount({ missing: true, previousEmpty: false, posts: [] })
+    window.history.replaceState(null, '', '/admin/custos')
+    render(<AdminApp />)
+    expect(
+      await screen.findByText(/Sem valor na tabela: Opus 5\.5 desde 03\/\d\d; Tributos da remessa desde 01\/\d\d\./),
+    ).toBeTruthy()
+    expect(screen.getByText('incompleto: falta preço')).toBeTruthy()
+    // Sem tributo na tabela, a remessa não é zero: falta o valor.
+    expect(screen.getAllByText('sem valor').length).toBe(2)
+    expect(screen.getByText('Remessa: falta o tributo na tabela')).toBeTruthy()
+  })
+
+  it('mês escolhido vai ao servidor', async () => {
+    const requests = mount({ missing: false, previousEmpty: false, posts: [] })
+    window.history.replaceState(null, '', '/admin/custos')
+    render(<AdminApp />)
+    await screen.findByRole('link', { name: 'Espaço Lume' })
+    const costReads = () => requests.filter((r) => r.startsWith('/api/platform/ai-cost'))
+    expect(costReads()).toEqual([`/api/platform/ai-cost?month=${PREVIOUS}`])
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mês' }), CURRENT)
+    await waitFor(() => expect(costReads().at(-1)).toBe(`/api/platform/ai-cost?month=${CURRENT}`))
+  })
+
+  it('aba Custos da clínica: linha a linha, só IA e remessa medidas', async () => {
+    mount({ missing: false, previousEmpty: true, posts: [] })
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    const { container } = render(<AdminApp />)
+    expect(await screen.findByText('Linha a linha')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Custos', current: 'page' })).toBeTruthy()
+    expect(screen.getByText('600 mil de entrada · 70 mil de saída · 1 M lidos do cache')).toBeTruthy()
+    expect(screen.getAllByText('não medido').length).toBe(3)
+    expect(screen.getByText('Custo até agora')).toBeTruthy()
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('Preços e câmbio: em vigor, modelo sem preço e histórico com o valor anterior', async () => {
+    mount({ missing: true, previousEmpty: false, posts: [] })
+    window.history.replaceState(null, '', '/admin/custos/precos')
+    const { container } = render(<AdminApp />)
+    const today = await screen.findByRole('region', { name: 'Em vigor hoje' })
+    expect(within(today).getByText('R$ 5,7344')).toBeTruthy()
+    expect(within(today).getAllByText('—').length).toBe(4)
+    expect(screen.getByText(/Um modelo usado não tem preço/)).toBeTruthy()
+    const opus = screen.getByRole('row', { name: /Opus 5\.5/ })
+    expect(within(opus).getAllByText('sem preço').length).toBe(4)
+    expect(within(opus).getByText('12,5 mil tokens neste mês fora do custo')).toBeTruthy()
+    const changed = screen.getByRole('row', { name: /PTAX venda do Banco Central/ })
+    expect(within(changed).getByText('R$ 5,40')).toBeTruthy()
+    expect(within(changed).getByText('Agente (D1 direto)')).toBeTruthy()
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('Definir preço: pode recuar ao primeiro dia sem preço e envia os quatro preços', async () => {
+    const server: Server = { missing: true, previousEmpty: false, posts: [] }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/custos/precos')
+    render(<AdminApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Definir preço de Opus 5.5' }))
+    const dialog = await screen.findByRole('dialog', { name: /Definir preço · Opus 5\.5/ })
+    expect((within(dialog).getByLabelText('Vale a partir de') as HTMLInputElement).value).toBe(`${CURRENT}-03`)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar preço' }))
+    expect(within(dialog).getAllByText('Escreva um número.').length).toBe(4)
+    expect(server.posts).toEqual([])
+
+    const fill = async (label: string, v: string) => {
+      const input = within(dialog).getByLabelText(`${label}, US$ por milhão de tokens`)
+      await userEvent.clear(input)
+      await userEvent.type(input, v)
+    }
+    await fill('Entrada', '4')
+    await fill('Saída', '20')
+    await fill('Escrita de cache', '5')
+    await fill('Leitura de cache', '0,2')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar preço' }))
+    await waitFor(() => expect(server.posts.length).toBe(1))
+    expect(server.posts[0]).toEqual({
+      url: '/api/platform/cost-rates/models',
+      body: {
+        model: 'claude-opus-5-5',
+        validFrom: `${CURRENT}-03`,
+        prices: { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
+      },
+    })
+    expect(await screen.findByText('Preço de Opus 5.5 guardado.')).toBeTruthy()
+  })
+
+  it('Novo preço de um modelo com preço: começa hoje e mostra o que muda', async () => {
+    const server: Server = { missing: false, previousEmpty: false, posts: [], postError: 'date_in_past' }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/custos/precos')
+    render(<AdminApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Novo preço de Haiku 5.5' }))
+    const dialog = await screen.findByRole('dialog', { name: /Novo preço · Haiku 5\.5/ })
+    expect((within(dialog).getByLabelText('Vale a partir de') as HTMLInputElement).value).toBe(TODAY)
+    const output = within(dialog).getByLabelText('Saída, US$ por milhão de tokens')
+    expect((output as HTMLInputElement).value).toBe('0,50')
+    await userEvent.clear(output)
+    await userEvent.type(output, '0,4')
+    expect(within(dialog).getByText('hoje 0,50 · muda')).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar preço' }))
+    // O erro do servidor fica no diálogo, em palavras.
+    expect(await within(dialog).findByText(/Um valor novo começa hoje ou depois/)).toBeTruthy()
+  })
+
+  it('Mudar um valor: a percentagem vai como fração', async () => {
+    const server: Server = { missing: false, previousEmpty: false, posts: [] }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/custos/precos')
+    render(<AdminApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Mudar um valor' }))
+    const dialog = await screen.findByRole('dialog', { name: /Mudar um valor/ })
+    expect((within(dialog).getByLabelText('Novo valor de câmbio do dólar') as HTMLInputElement).value).toBe('5,7344')
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Valor' }), 'remittance_tax')
+    const input = within(dialog).getByLabelText('Novo valor de tributos da remessa')
+    await userEvent.type(input, '6,38')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar valor' }))
+    await waitFor(() => expect(server.posts.length).toBe(1))
+    expect(server.posts[0]).toEqual({
+      url: '/api/platform/cost-rates/values',
+      body: { metric: 'remittance_tax', value: 0.0638, validFrom: TODAY },
+    })
+  })
+})

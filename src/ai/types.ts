@@ -201,6 +201,18 @@ export type AiGenerateInput = {
   promptCache?: boolean
 }
 
+/**
+ * Tokens cobrados por uma chamada (DEC-269). `inputTokens` é a entrada sem cache;
+ * a escrita e a leitura de cache vêm à parte porque têm preço próprio.
+ * `null` = o provedor não devolveu o campo.
+ */
+export type AiUsage = {
+  inputTokens: number | null
+  outputTokens: number | null
+  cacheWriteTokens: number | null
+  cacheReadTokens: number | null
+}
+
 export type AiGenerateSuccess = {
   ok: true
   text: string
@@ -210,6 +222,8 @@ export type AiGenerateSuccess = {
   /** Métricas sem conteúdo pessoal. */
   inputTokens: number | null
   outputTokens: number | null
+  /** Uso completo, com cache (DEC-269). Ausente no adaptador simulado. */
+  usage?: AiUsage
   /** Nome da ferramenta quando a saída veio de tool_use (extrator). */
   toolName?: string | null
 }
@@ -226,6 +240,8 @@ export type AiGenerateFailure = {
   retryable: boolean
   /** Estado HTTP do AI Gateway quando houve resposta; ausente em rede ou timeout. */
   httpStatus?: number
+  /** Tokens cobrados mesmo sem resposta útil (ex.: `invalid_response`). DEC-269. */
+  usage?: AiUsage
   latencyMs: number
   provider: string
   model: string

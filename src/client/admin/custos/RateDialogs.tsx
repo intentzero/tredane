@@ -1,0 +1,400 @@
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
+import { adminErrorMessage, type CostRates, type ModelPriceField, type PlatformCostMetric } from '../api'
+import { useAdminApi } from '../useAdminApi'
+import {
+  PLATFORM_METRICS,
+  PLATFORM_METRIC_LABEL,
+  PLATFORM_UNIT,
+  PRICE_FIELDS,
+  formatDay,
+  formatMetricValue,
+  formatModelPrice,
+  formatShortDay,
+  metricInputValue,
+  metricValueFromInput,
+  modelLabel,
+  modelPriceError,
+  parseDecimal,
+  platformValueError,
+} from './costFormat'
+
+const MAX_SOURCE = 200
+
+/** Véspera de um dia AAAA-MM-DD, para dizer até quando vale o valor atual. */
+function dayBefore(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y!, m! - 1, d! - 1)).toISOString().slice(0, 10)
+}
+
+function RateDialog({
+  title,
+  sub,
+  busy,
+  error,
+  onClose,
+  onSubmit,
+  submitLabel,
+  children,
+}: {
+  title: string
+  sub: string
+  busy: boolean
+  error: string | null
+  onClose: () => void
+  onSubmit: () => void
+  submitLabel: string
+  children: ReactNode
+}) {
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!busy) onSubmit()
+  }
+  return (
+    <ModalOverlay
+      isOpen
+      onOpenChange={(next) => {
+        if (!next && !busy) onClose()
+      }}
+      isDismissable={!busy}
+      className="admin-overlay"
+    >
+      <Modal className="admin-modal">
+        <Dialog className="admin-dialog" aria-labelledby="admin-rate-title">
+          <form onSubmit={submit} noValidate>
+            <Heading slot="title" id="admin-rate-title" className="admin-dialog-title">
+              {title}
+            </Heading>
+            <p className="admin-muted">{sub}</p>
+            {children}
+            {error ? (
+              <p className="admin-dialog-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <p className="admin-muted">A mudança fica no histórico e na auditoria; não se apaga.</p>
+            <div className="admin-dialog-actions">
+              <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>
+                {busy ? 'Guardando…' : submitLabel}
+              </button>
+              <button type="button" className="admin-btn" onClick={onClose} disabled={busy}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  )
+}
+
+function SourceField({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled: boolean }) {
+  const tooLong = value.trim().length > MAX_SOURCE
+  return (
+    <label className="admin-field">
+      Fonte (opcional)
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={MAX_SOURCE + 20}
+        placeholder="Página de preços do provedor, lida a…"
+        aria-invalid={tooLong ? true : undefined}
+        disabled={disabled}
+      />
+      {tooLong ? (
+        <span className="admin-field-error" role="alert">
+          A fonte pode ter no máximo {MAX_SOURCE} caracteres.
+        </span>
+      ) : null}
+    </label>
+  )
+}
+
+function DateField({
+  value,
+  onChange,
+  min,
+  hint,
+  error,
+  disabled,
+}: {
+  value: string
+  onChange: (v: string) => void
+  min?: string
+  hint: string
+  error: string | null
+  disabled: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="admin-field">
+      <label htmlFor={`${id}-date`}>Vale a partir de</label>
+      <input
+        id={`${id}-date`}
+        type="date"
+        value={value}
+        min={min}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${id}-hint`}
+        disabled={disabled}
+      />
+      <span id={`${id}-hint`} className="admin-field-meta admin-cost-hint">
+        {hint}
+      </span>
+      {error ? (
+        <span className="admin-field-error" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+type ModelTarget = CostRates['models'][number]
+
+/**
+ * PA-27 — Novo preço de um modelo; com o modelo sem preço é «Definir preço» e a data pode recuar
+ * até ao primeiro dia de uso (o servidor só deixa se nunca houve preço antes de hoje).
+ */
+export function NovoPrecoDialog({
+  target,
+  today,
+  firstMissingDay,
+  onClose,
+  onSaved,
+}: {
+  target: ModelTarget
+  today: string
+  firstMissingDay: string | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const api = useAdminApi()
+  const defining = target.unpriced
+  const [validFrom, setValidFrom] = useState(defining && firstMissingDay ? firstMissingDay : today)
+  const [values, setValues] = useState<Record<ModelPriceField, string>>(() => {
+    const out = {} as Record<ModelPriceField, string>
+    for (const { field } of PRICE_FIELDS) {
+      const cell = target.prices[field]
+      out[field] = cell ? formatModelPrice(cell.value) : ''
+    }
+    return out
+  })
+  const [source, setSource] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const parsed = Object.fromEntries(PRICE_FIELDS.map(({ field }) => [field, parseDecimal(values[field])])) as Record<
+    ModelPriceField,
+    number | null
+  >
+  const fieldErrors = Object.fromEntries(
+    PRICE_FIELDS.map(({ field }) => [field, modelPriceError(parsed[field])]),
+  ) as Record<ModelPriceField, string | null>
+  const dateError = !validFrom
+    ? 'Escolha a data.'
+    : !defining && validFrom < today
+      ? 'Hoje ou depois: os meses fechados não mudam.'
+      : null
+  const invalid = Boolean(dateError) || Object.values(fieldErrors).some(Boolean) || source.trim().length > MAX_SOURCE
+
+  const save = async () => {
+    setTouched(true)
+    if (invalid) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setModelPrices({
+        model: target.model,
+        validFrom,
+        prices: parsed as Record<ModelPriceField, number>,
+        source: source.trim() || undefined,
+      })
+      onSaved()
+    } catch (err) {
+      setError(adminErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const dateHint = defining
+    ? firstMissingDay
+      ? `Sem preço desde ${formatDay(firstMissingDay)}: pode começar nesse dia, porque não há preço anterior a reescrever.`
+      : 'Hoje ou depois.'
+    : `Hoje ou depois. O preço de hoje vale até ${formatShortDay(validFrom > today ? dayBefore(validFrom) : today)}.`
+
+  return (
+    <RateDialog
+      title={`${defining ? 'Definir preço' : 'Novo preço'} · ${modelLabel(target.model)}`}
+      sub="US$ por milhão de tokens. Copie da tabela do provedor."
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      submitLabel="Guardar preço"
+    >
+      <DateField
+        value={validFrom}
+        onChange={setValidFrom}
+        min={defining ? undefined : today}
+        hint={dateHint}
+        error={touched ? dateError : null}
+        disabled={busy}
+      />
+      <div className="admin-cost-fields">
+        {PRICE_FIELDS.map(({ field, label }) => {
+          const current = target.prices[field]
+          const changed = current != null && parsed[field] != null && parsed[field] !== current.value
+          return (
+            <label key={field} className="admin-field">
+              {label}
+              <span className="admin-cost-input">
+                <span aria-hidden="true">US$</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={values[field]}
+                  onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))}
+                  aria-label={`${label}, US$ por milhão de tokens`}
+                  aria-invalid={touched && fieldErrors[field] ? true : undefined}
+                  disabled={busy}
+                />
+              </span>
+              <span className={changed ? 'admin-field-meta admin-cost-hint admin-cost-changed' : 'admin-field-meta admin-cost-hint'}>
+                {current ? `hoje ${formatModelPrice(current.value)}${changed ? ' · muda' : ''}` : 'sem preço hoje'}
+              </span>
+              {touched && fieldErrors[field] ? (
+                <span className="admin-field-error" role="alert">
+                  {fieldErrors[field]}
+                </span>
+              ) : null}
+            </label>
+          )
+        })}
+      </div>
+      <SourceField value={source} onChange={setSource} disabled={busy} />
+    </RateDialog>
+  )
+}
+
+/** PA-28 — Mudar um valor da plataforma (câmbio, tributos, hora interna, diluição). */
+export function MudarValorDialog({
+  platform,
+  today,
+  initialMetric,
+  onClose,
+  onSaved,
+}: {
+  platform: CostRates['platform']
+  today: string
+  initialMetric: PlatformCostMetric
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const api = useAdminApi()
+  const [metric, setMetric] = useState<PlatformCostMetric>(initialMetric)
+  const [text, setText] = useState('')
+  const [validFrom, setValidFrom] = useState(today)
+  const [source, setSource] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const current = platform[metric]
+  // Um valor nunca definido pode recuar, como o preço de um modelo sem preço.
+  const canBackdate = current == null
+
+  useEffect(() => {
+    setText(current ? metricInputValue(metric, current.value) : '')
+    setTouched(false)
+    setError(null)
+  }, [metric, current])
+
+  const value = metricValueFromInput(metric, text)
+  const valueError = platformValueError(metric, value)
+  const dateError = !validFrom
+    ? 'Escolha a data.'
+    : !canBackdate && validFrom < today
+      ? 'Hoje ou depois: os meses fechados não mudam.'
+      : null
+  const unit = PLATFORM_UNIT[metric]
+
+  const save = async () => {
+    setTouched(true)
+    if (valueError || dateError || source.trim().length > MAX_SOURCE) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setPlatformValue({ metric, value: value!, validFrom, source: source.trim() || undefined })
+      onSaved()
+    } catch (err) {
+      setError(adminErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <RateDialog
+      title="Mudar um valor"
+      sub="O valor novo entra no histórico; o atual vale até à véspera."
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      submitLabel="Guardar valor"
+    >
+      <label className="admin-field">
+        Valor
+        <select value={metric} onChange={(e) => setMetric(e.target.value as PlatformCostMetric)} disabled={busy}>
+          {PLATFORM_METRICS.map((m) => (
+            <option key={m} value={m}>
+              {PLATFORM_METRIC_LABEL[m]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="admin-cost-fields">
+        <label className="admin-field">
+          Novo valor
+          <span className="admin-cost-input">
+            {unit.prefix ? <span aria-hidden="true">{unit.prefix}</span> : null}
+            <input
+              type="text"
+              inputMode={unit.integer ? 'numeric' : 'decimal'}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label={`Novo valor de ${PLATFORM_METRIC_LABEL[metric].toLowerCase()}`}
+              aria-invalid={touched && valueError ? true : undefined}
+              disabled={busy}
+            />
+            {unit.suffix ? <span aria-hidden="true">{unit.suffix}</span> : null}
+          </span>
+          <span className="admin-field-meta admin-cost-hint">
+            {current
+              ? `hoje ${formatMetricValue(metric, current.value)} · desde ${formatShortDay(current.validFrom)}`
+              : 'sem valor hoje'}
+          </span>
+          {touched && valueError ? (
+            <span className="admin-field-error" role="alert">
+              {valueError}
+            </span>
+          ) : null}
+        </label>
+        <DateField
+          value={validFrom}
+          onChange={setValidFrom}
+          min={canBackdate ? undefined : today}
+          hint={canBackdate ? 'Nunca definido: pode começar antes de hoje.' : 'Hoje ou depois'}
+          error={touched ? dateError : null}
+          disabled={busy}
+        />
+      </div>
+      <SourceField value={source} onChange={setSource} disabled={busy} />
+    </RateDialog>
+  )
+}
