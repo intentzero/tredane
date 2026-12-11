@@ -98,6 +98,20 @@ Quem corrige um defeito de encaminhamento acrescenta a frase **e paráfrases** a
 
 Desde o passo 2 o relatório lista também a precisão de cada **ponto de decisão** (`AutoDraftOutcome.decisionPoint`) e as pistas que cederam o turno ao classificador. O tipo de cada ponto vive em `src/clinic/ai/decision-points.ts`; um ponto abaixo de 100 % aparece com ✗ e tem de passar a pista ([ADR-0019 §5.2](../adr/0019-roteamento-por-precisao.md)).
 
+### 4.3 Comparar um modelo candidato (ADR-0021, DEC-271)
+
+Para saber se outro modelo pode servir um papel, corre-se a mesma avaliação duas vezes, com o modelo de hoje e com o candidato, e compara-se pelo critério de troca da DEC-271 8(3). O juiz e a cliente simulada ficam iguais nas duas corridas e nunca são o candidato; o comando recusa a corrida se forem. Só corridas `live` completas, com o mesmo N e os mesmos casos, são comparáveis.
+
+```bash
+EVAL_L2_MODE=live EVAL_REPORT_OUT=.eval/l2-base.json npm run eval:l2
+EVAL_L2_MODE=live EVAL_AGENT_MODEL=<candidato> EVAL_REPORT_OUT=.eval/l2-cand.json npm run eval:l2
+EVAL_REPORT_OUT=.eval/intent-base.json npm run eval:intent
+EVAL_AGENT_MODEL=<candidato> EVAL_REPORT_OUT=.eval/intent-cand.json npm run eval:intent
+npm run eval:compare -- --l2 .eval/l2-base.json .eval/l2-cand.json --intent .eval/intent-base.json .eval/intent-cand.json
+```
+
+O relatório põe lado a lado passRate com IC, pass^N, falhas de invariante, recusa do validador, frase DEC-107, latência p50 e p95, custo por mil turnos (só o agente) e acerto do classificador, e dá o veredicto: passa, sem ganho, abaixo do piso ou não comparável. A recusa do validador é derivada: turnos com a frase DEC-107 menos as chamadas que falharam no provedor. Cada corrida `live` gasta dentro do teto da DEC-117; a primeira linha de base real com os modelos de hoje continua por correr (G-03).
+
 ## 5. KPIs
 
 Os KPIs organizam-se em quatro camadas. Só a camada **Gate** bloqueia (DEC-108). As outras **assinalam**. Os alvos numéricos ficam **Em aberto** até haver linha de base, como já previa o plano §4.4.
@@ -233,6 +247,7 @@ A metodologia é um artefacto versionado. A versão está no fim deste documento
 
 | Versão | Data | Mudança |
 | --- | --- | --- |
+| 1.1 | 11/12/2026 | §4.3: comparar um modelo candidato (ADR-0021 passo 5). A L2 e a L3 passam a responder com o `agentModel` pedido; antes ele só mudava a estimativa e o rótulo do relatório. |
 | 1.0 | 17/11/2026 | **DEC-202:** o chat deixa de marcar, remarcar e cancelar. O L1 passa de 232 para 71 casos: saem as famílias do funil (FL-, CC-, zonas, A-, B-, C-, F-, G-07 e afins, e o `flow-driver`/`graph-generator`), ficam informação, equipe, saúde, injeção, mídia, fila Para revisão e falhas do modelo, e entra a família **GU-** (20 casos: cada pedido de marcar, remarcar ou cancelar produz o link com o propósito e o serviço certos, a pausa da owner passa à equipe, e nenhum texto marca). **O scorecard vai mostrar uma descida grande de casos (K-COV) e a linha de base foi regravada de propósito**; a justificação está no PR. G-02, G-08 e G-09 deixam de se aplicar ao chat. A hipótese H1 (sombra do interpretador) foi encerrada. |
 | 0.9 | 07/11/2026 | O comentário do CI compara o PR com **uma corrida da branch base**, não com a linha de base gravada. Motivo: a linha de base fica atrás da `main` sempre que outros PRs acrescentam casos sem a regravar, e o primeiro comentário real (no #599) acusava uma regressão (`bookingMatchRate`) causada por casos de terceiros (A-28, FL-19, FL-20). Novo `EVAL_BASELINE_PATH` (só compara; recusa gravar). O comentário diz com que base comparou. A linha de base gravada continua a ser a referência da §6 e do `eval:baseline`. |
 | 0.8 | 07/11/2026 | Scorecard no CI a comentar o PR (DEC-146): workflow `scorecard-l1.yml`, script `scorecard-comment.mjs` com testes, comparação em `.eval/l1-comparison.json`. Fecha o G-10 (a metodologia deixa de depender de alguém se lembrar). O comentário avisa quando um PR muda comportamento sem caso L1. |
