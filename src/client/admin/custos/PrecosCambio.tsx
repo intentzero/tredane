@@ -1,10 +1,12 @@
 import { CircleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { AiCostMonth, CostRates, PlatformCostMetric } from '../api'
+import type { AiCostMonth, BillingCycle, CostRates, PlanId, PlatformCostMetric } from '../api'
 import { AdminLoadError, AdminLoading } from '../AdminUi'
 import { adminHref, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
 import {
+  PLAN_IDS,
+  PLAN_LABEL,
   PLATFORM_METRICS,
   PLATFORM_METRIC_LABEL,
   PLATFORM_METRIC_NOTE,
@@ -13,23 +15,31 @@ import {
   formatChangedAt,
   formatDay,
   formatMetricValue,
+  formatBrl,
   formatModelPrice,
+  formatShortDay,
   formatTokens,
   metricLabel,
   modelLabel,
   monthName,
+  planLabel,
 } from './costFormat'
-import { MudarValorDialog, NovoPrecoDialog } from './RateDialogs'
+import { MensalidadeDialog, MudarValorDialog, NovoPrecoDialog } from './RateDialogs'
 
 type Load =
   | { phase: 'loading' }
   | { phase: 'error' }
   | { phase: 'ready'; rates: CostRates; month: AiCostMonth | null }
 
-type Open = { kind: 'model'; model: string } | { kind: 'value'; metric: PlatformCostMetric } | null
+type Open =
+  | { kind: 'model'; model: string }
+  | { kind: 'value'; metric: PlatformCostMetric }
+  | { kind: 'plan'; plan: PlanId; cycle: BillingCycle }
+  | null
 
 /**
- * PA-25 — Preços e câmbio (DEC-269). Em vigor hoje, preços dos modelos de IA e histórico. Nada se
+ * PA-25 — Preços e câmbio (DEC-269). Em vigor hoje, mensalidades dos planos (passo 5), preços dos
+ * modelos de IA e histórico. Nada se
  * apaga: cada mudança acrescenta uma linha e vai para a auditoria. A fatura da Cloudflare (PA-26)
  * ainda não existe no servidor e fica de fora deste corte.
  */
@@ -100,6 +110,7 @@ export function PrecosCambio() {
     setAttempt((n) => n + 1)
   }
   const target = open?.kind === 'model' ? rates.models.find((m) => m.model === open.model) : undefined
+  const planTarget = open?.kind === 'plan' ? rates.plans.find((p) => p.plan === open.plan && p.cycle === open.cycle) : undefined
 
   return (
     <>
@@ -138,6 +149,7 @@ export function PrecosCambio() {
         </div>
       </section>
 
+      <PlanTable rates={rates} onOpen={(plan, cycle) => setOpen({ kind: 'plan', plan, cycle })} />
       <ModelTable rates={rates} month={month} onOpen={(model) => setOpen({ kind: 'model', model })} />
       <History rates={rates} />
 
@@ -148,6 +160,14 @@ export function PrecosCambio() {
           firstMissingDay={firstMissingDay(month, target.model)}
           onClose={() => setOpen(null)}
           onSaved={() => saved(`Preço de ${modelLabel(target.model)} guardado.`)}
+        />
+      ) : null}
+      {planTarget ? (
+        <MensalidadeDialog
+          target={planTarget}
+          today={rates.today}
+          onClose={() => setOpen(null)}
+          onSaved={() => saved(`Mensalidade ${planLabel(planTarget.plan, planTarget.cycle)} guardada.`)}
         />
       ) : null}
       {open?.kind === 'value' ? (
@@ -351,6 +371,58 @@ function History({ rates }: { rates: CostRates }) {
         </div>
       )}
       <p className="admin-muted">Nada se apaga. Cada mudança fica também na auditoria.</p>
+    </section>
+  )
+}
+
+/** Mensalidades dos planos (passo 5): mensal e anual (mensal equivalente) por plano. */
+function PlanTable({ rates, onOpen }: { rates: CostRates; onOpen: (plan: PlanId, cycle: BillingCycle) => void }) {
+  return (
+    <section className="admin-card" aria-labelledby="adm-precos-planos">
+      <h2 id="adm-precos-planos" className="admin-card-title">
+        Mensalidades dos planos
+      </h2>
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Plano</th>
+              <th scope="col" className="admin-num">Mensal</th>
+              <th scope="col" className="admin-num">No anual, por mês</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PLAN_IDS.map((plan) => (
+              <tr key={plan}>
+                <th scope="row">{PLAN_LABEL[plan]}</th>
+                {(['mensal', 'anual'] as BillingCycle[]).map((cycle) => {
+                  const fee = rates.plans.find((p) => p.plan === plan && p.cycle === cycle)?.fee ?? null
+                  return (
+                    <td key={cycle} className="admin-num admin-nowrap">
+                      {fee ? formatBrl(fee.value) : <span className="admin-cost-missing">sem valor</span>}
+                      <div className="admin-muted">
+                        {fee ? `desde ${formatShortDay(fee.validFrom)} · ` : null}
+                        <button
+                          type="button"
+                          className="admin-link-btn"
+                          aria-label={`Mudar a mensalidade ${planLabel(plan, cycle)}`}
+                          onClick={() => onOpen(plan, cycle)}
+                        >
+                          Mudar
+                        </button>
+                      </div>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="admin-muted">
+        A mensalidade de cada clínica sai do plano no cadastro dela (aba Custos da clínica), ao preço em vigor no último
+        dia do mês.
+      </p>
     </section>
   )
 }

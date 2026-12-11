@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EmptyState } from '../../panel/states/StatusScreens'
-import type { AiCostTenant, PeopleCostTenant, SupportSessionTime, TenantTime, TimeEntry } from '../api'
+import type { AiCostTenant, PeopleCostTenant, RevenueTenant, SupportSessionTime, TenantPlan, TenantTime, TimeEntry } from '../api'
 import { AdminLoadError, AdminLoading } from '../AdminUi'
 import { CUSTOS_PRECOS_HREF, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
@@ -20,23 +20,28 @@ import {
   actorLabel,
   formatBrl,
   formatMinutes,
+  formatDay,
   formatShortDay,
   formatUsd,
   modelLabel,
   monthName,
   onboardingSentence,
+  planLabel,
   supportSentence,
   tokensSentence,
 } from './costFormat'
+import { MudarPlanoDialog } from './PlanDialog'
 import { ApagarTempoDialog, LancarTempoDialog, TIME_KIND_LABEL } from './TimeDialogs'
 
 /**
- * PA-23 e PA-30 — aba Custos da clínica (DEC-269, passos 3 e 4): os números da clínica linha a linha
- * e o tempo lançado no mês, com «Lançar tempo» (PA-24). A infra e a mensalidade ainda não se medem.
+ * PA-23 e PA-30 — aba Custos da clínica (DEC-269, passos 3 a 5): o plano e a mensalidade, os números
+ * da clínica linha a linha e o tempo lançado no mês, com «Lançar tempo» (PA-24). A infra ainda não
+ * se mede, por isso a sobra é antes da infra.
  */
 export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicName: string }) {
   const { today, month, setMonth, load, retry } = useCostMonth(tenantId)
   const [timeVersion, setTimeVersion] = useState(0)
+  const [planVersion, setPlanVersion] = useState(0)
   const ready = load.phase === 'ready' ? load : null
   const open = ready ? !ready.data.ai.closed : false
   const row = ready ? costRows(ready.data).find((r) => r.tenantId === tenantId) : undefined
@@ -60,6 +65,16 @@ export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicNa
         <MonthSelect today={today} month={month} onChange={setMonth} />
       </div>
 
+      <PlanCard
+        key={planVersion}
+        tenantId={tenantId}
+        clinicName={clinicName}
+        onSaved={() => {
+          setPlanVersion((n) => n + 1)
+          retry()
+        }}
+      />
+
       {load.phase === 'loading' ? <AdminLoading label="Carregando os custos…" /> : null}
       {load.phase === 'error' ? <AdminLoadError what="os custos" onRetry={retry} /> : null}
       {ready ? (
@@ -70,6 +85,8 @@ export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicNa
             <Lines
               ai={row.ai}
               people={row.people}
+              revenue={row.revenue}
+              margin={row.margin}
               total={row.total}
               complete={row.complete}
               open={open}
@@ -79,7 +96,7 @@ export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicNa
           ) : (
             <EmptyState
               title="Ainda não há uso medido neste mês"
-              description={`Esta clínica não chamou o modelo nem tem tempo lançado em ${monthName(ready.month)}.`}
+              description={`Esta clínica não chamou o modelo, não tem tempo lançado nem plano pago em ${monthName(ready.month)}.`}
             />
           )}
           <TimeSection
@@ -101,6 +118,8 @@ const NO_ONBOARDING: PeopleCostTenant['onboarding'] = { brl: 0, minutesInMonth: 
 function Lines({
   ai,
   people,
+  revenue,
+  margin,
   total,
   complete,
   open,
@@ -109,6 +128,8 @@ function Lines({
 }: {
   ai: AiCostTenant | null
   people: PeopleCostTenant | null
+  revenue: RevenueTenant | null
+  margin: number | null
   total: number
   complete: boolean
   open: boolean
@@ -131,9 +152,23 @@ function Lines({
   return (
     <>
       <div className="admin-stats">
-        <Stat value="—" label="Mensalidade: o plano ainda não está no cadastro" />
+        <Stat
+          value={revenue?.feeBrl != null ? formatBrl(revenue.feeBrl) : '—'}
+          label={
+            !revenue
+              ? 'Mensalidade: sem plano pago neste mês'
+              : revenue.feeBrl == null
+                ? `Mensalidade: falta o preço de ${planLabel(revenue.plan, revenue.cycle)}`
+                : revenue.invoiceTaxBrl == null
+                  ? `${planLabel(revenue.plan, revenue.cycle)} · falta a alíquota do imposto da nota`
+                  : `${planLabel(revenue.plan, revenue.cycle)} · imposto da nota ${formatBrl(revenue.invoiceTaxBrl)}`
+          }
+        />
         <Stat value={formatBrl(total)} label={`Custo ${open ? 'até agora' : 'do mês'}: IA, remessa e gente`} />
-        <Stat value="—" label="Sobra: falta a mensalidade" />
+        <Stat
+          value={margin == null ? '—' : formatBrl(margin)}
+          label={margin == null ? (revenue ? 'Sobra: falta valor na tabela' : 'Sobra: sem plano pago') : 'Sobra antes da infra'}
+        />
         <Stat value={formatMinutes(support.minutes + onboarding.minutesInMonth)} label="Tempo de gente lançado neste mês" />
         <Stat value={formatUsd(ai?.usd ?? 0)} label="IA em dólar, antes do câmbio" />
       </div>
@@ -389,5 +424,78 @@ function TimeLine({
         ) : null}
       </td>
     </tr>
+  )
+}
+
+type PlanLoad = { phase: 'loading' } | { phase: 'error' } | { phase: 'ready'; plan: TenantPlan }
+
+/** Plano da clínica (passo 5): o de hoje, uma mudança marcada para depois e «Mudar plano». */
+function PlanCard({ tenantId, clinicName, onSaved }: { tenantId: string; clinicName: string; onSaved: () => void }) {
+  const api = useAdminApi()
+  const [load, setLoad] = useState<PlanLoad>({ phase: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [editing, setEditing] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoad({ phase: 'loading' })
+    api
+      .getTenantPlan(tenantId, { signal: controller.signal })
+      .then((plan) => {
+        if (!controller.signal.aborted) setLoad({ phase: 'ready', plan })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoad({ phase: 'error' })
+      })
+    return () => controller.abort()
+  }, [api, tenantId, attempt])
+
+  if (load.phase === 'loading') return <AdminLoading label="Carregando o plano…" />
+  if (load.phase === 'error') return <AdminLoadError what="o plano" onRetry={() => setAttempt((n) => n + 1)} />
+  const { plan } = load
+  const current = plan.current
+  const next = plan.history.filter((p) => p.validFrom > plan.today).at(-1)
+
+  return (
+    <section className="admin-card admin-cost-plan" aria-labelledby="adm-custos-plano">
+      <div className="admin-cost-section-head">
+        <div>
+          <h2 id="adm-custos-plano" className="admin-card-title">
+            Plano
+          </h2>
+          {current ? (
+            <p>
+              <strong>{planLabel(current.plan, current.cycle)}</strong>
+              {current.plan === 'none' ? null : (
+                <> · {current.feeBrl == null ? <MissingValue /> : `${formatBrl(current.feeBrl)} por mês`}</>
+              )}
+              <span className="admin-muted"> · desde {formatDay(current.validFrom)}</span>
+            </p>
+          ) : (
+            <p className="admin-muted">Sem plano no cadastro: a clínica fica fora das mensalidades e da sobra.</p>
+          )}
+          {next ? (
+            <p className="admin-muted">
+              Muda para {planLabel(next.plan, next.cycle)} em {formatDay(next.validFrom)}.
+            </p>
+          ) : null}
+        </div>
+        <button type="button" className="admin-btn" onClick={() => setEditing(true)}>
+          {current ? 'Mudar plano' : 'Definir plano'}
+        </button>
+      </div>
+      {editing ? (
+        <MudarPlanoDialog
+          tenantId={tenantId}
+          clinicName={clinicName}
+          plan={plan}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false)
+            onSaved()
+          }}
+        />
+      ) : null}
+    </section>
   )
 }

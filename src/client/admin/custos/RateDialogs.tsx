@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { adminErrorMessage, type CostRates, type ModelPriceField, type PlatformCostMetric } from '../api'
+import { formatBrl, planLabel } from './costFormat'
 import { useAdminApi } from '../useAdminApi'
 import {
   PLATFORM_METRICS,
@@ -383,6 +384,100 @@ export function MudarValorDialog({
             {current
               ? `hoje ${formatMetricValue(metric, current.value)} · desde ${formatShortDay(current.validFrom)}`
               : 'sem valor hoje'}
+          </span>
+          {touched && valueError ? (
+            <span className="admin-field-error" role="alert">
+              {valueError}
+            </span>
+          ) : null}
+        </label>
+        <DateField
+          value={validFrom}
+          onChange={setValidFrom}
+          min={canBackdate ? undefined : today}
+          hint={canBackdate ? 'Nunca definido: pode começar antes de hoje.' : 'Hoje ou depois'}
+          error={touched ? dateError : null}
+          disabled={busy}
+        />
+      </div>
+      <SourceField value={source} onChange={setSource} disabled={busy} />
+    </CostDialog>
+  )
+}
+
+/** Mensalidade de um plano num ciclo (passo 5): a mesma regra de vigência dos outros valores. */
+export function MensalidadeDialog({
+  target,
+  today,
+  onClose,
+  onSaved,
+}: {
+  target: CostRates['plans'][number]
+  today: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const api = useAdminApi()
+  const [text, setText] = useState(target.fee ? String(target.fee.value).replace('.', ',') : '')
+  const [validFrom, setValidFrom] = useState(today)
+  const [source, setSource] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const label = planLabel(target.plan, target.cycle)
+  const canBackdate = target.fee == null
+  const value = parseDecimal(text)
+  const valueError = value == null ? 'Escreva um valor em reais.' : value > 0 && value <= 100_000 ? null : 'A mensalidade fica entre R$ 0,01 e R$ 100 000.'
+  const dateError = !validFrom
+    ? 'Escolha a data.'
+    : !canBackdate && validFrom < today
+      ? 'Hoje ou depois: os meses fechados não mudam.'
+      : null
+
+  const save = async () => {
+    setTouched(true)
+    if (valueError || dateError || source.trim().length > MAX_SOURCE) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setPlanFee({ plan: target.plan, cycle: target.cycle, value: value!, validFrom, source: source.trim() || undefined })
+      onSaved()
+    } catch (err) {
+      setError(adminErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <CostDialog
+      title={`Mensalidade ${label}`}
+      sub="O valor novo entra no histórico; o atual vale até à véspera. No anual, o mensal equivalente."
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      submitLabel="Guardar valor"
+    >
+      <div className="admin-cost-fields">
+        <label className="admin-field">
+          Novo valor
+          <span className="admin-cost-input">
+            <span aria-hidden="true">R$</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label={`Nova mensalidade de ${label}`}
+              aria-invalid={touched && valueError ? true : undefined}
+              disabled={busy}
+            />
+            <span aria-hidden="true">por mês</span>
+          </span>
+          <span className="admin-field-meta admin-cost-hint">
+            {target.fee ? `hoje ${formatBrl(target.fee.value)} · desde ${formatShortDay(target.fee.validFrom)}` : 'sem valor hoje'}
           </span>
           {touched && valueError ? (
             <span className="admin-field-error" role="alert">

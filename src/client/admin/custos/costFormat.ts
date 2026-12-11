@@ -2,7 +2,7 @@
  * Formatação da área Custos (DEC-269, PA-22 a PA-30). Os valores chegam como o servidor os guarda:
  * preços em US$ por milhão de tokens, câmbio em reais por dólar, tributos como fração (0,0638 = 6,38 %).
  */
-import type { CostMetric, ModelCostMetric, ModelPriceField, PlatformCostMetric } from '../api'
+import type { BillingCycle, CostMetric, ModelCostMetric, ModelPriceField, PlanId, PlatformCostMetric } from '../api'
 
 /** Fuso em que o mês e o dia de custo se contam (o mesmo do servidor). */
 export const COST_TIME_ZONE = 'America/Sao_Paulo'
@@ -82,9 +82,26 @@ const MODEL_METRIC_LABEL: Record<ModelCostMetric, string> = {
 
 const isPlatform = (m: CostMetric): m is PlatformCostMetric => m in PLATFORM_METRIC_LABEL
 
-/** «Câmbio do dólar» ou «Haiku 5.5 · leitura de cache». */
+/** Nomes dos planos (unit-economics-assinatura.md, Confirmados a 19/11/2026). */
+export const PLAN_LABEL: Record<PlanId, string> = { estudio: 'Estúdio', clinica: 'Clínica', casa: 'Casa' }
+export const CYCLE_LABEL: Record<BillingCycle, string> = { mensal: 'mensal', anual: 'anual' }
+export const PLAN_IDS: readonly PlanId[] = ['estudio', 'clinica', 'casa']
+
+/** «Clínica · anual»; `estudio:mensal` vem da tabela de preços. */
+export function planLabel(plan: PlanId | 'none', cycle: BillingCycle | null): string {
+  if (plan === 'none') return 'Sem mensalidade'
+  return cycle ? `${PLAN_LABEL[plan]} · ${CYCLE_LABEL[cycle]}` : PLAN_LABEL[plan]
+}
+
+function planKeyLabel(key: string | null): string {
+  const [plan, cycle] = (key ?? '').split(':')
+  return plan && plan in PLAN_LABEL ? planLabel(plan as PlanId, (cycle as BillingCycle) || null) : key ?? ''
+}
+
+/** «Câmbio do dólar», «Haiku 5.5 · leitura de cache» ou «Mensalidade Clínica · mensal». */
 export function metricLabel(metric: CostMetric, model: string | null): string {
   if (isPlatform(metric)) return PLATFORM_METRIC_LABEL[metric]
+  if (metric === 'plan_fee_brl') return `Mensalidade ${planKeyLabel(model)}`
   return `${modelLabel(model ?? '')} · ${MODEL_METRIC_LABEL[metric]}`
 }
 
@@ -103,6 +120,7 @@ const isPercent = (m: PlatformCostMetric) => m === 'remittance_tax' || m === 'in
 
 /** Valor guardado → texto: «R$ 5,7344», «6,38 %», «R$ 80,00», «12 meses». */
 export function formatMetricValue(metric: CostMetric, value: number): string {
+  if (metric === 'plan_fee_brl') return formatBrl(value)
   if (!isPlatform(metric)) return formatUsd(value)
   switch (metric) {
     case 'fx_usd_brl':
@@ -234,8 +252,9 @@ export function actorLabel(actorClerkUserId: string): string {
 export function missingLabels(missing: ReadonlyArray<{ metric: CostMetric; model: string | null; firstDay: string }>): string[] {
   const first = new Map<string, { label: string; day: string }>()
   for (const m of missing) {
-    const key = m.model ? `model|${m.model}` : `value|${m.metric}`
-    const label = m.model ? modelLabel(m.model) : metricLabel(m.metric, null)
+    const isModel = m.model != null && m.metric !== 'plan_fee_brl'
+    const key = isModel ? `model|${m.model}` : `value|${m.metric}|${m.model ?? ''}`
+    const label = isModel ? modelLabel(m.model ?? '') : metricLabel(m.metric, m.model)
     const prev = first.get(key)
     if (!prev || m.firstDay < prev.day) first.set(key, { label, day: m.firstDay })
   }

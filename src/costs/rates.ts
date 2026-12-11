@@ -27,7 +27,39 @@ export const PLATFORM_METRICS = [
 ] as const
 export type PlatformMetric = (typeof PLATFORM_METRICS)[number]
 
-export type CostMetric = ModelMetric | PlatformMetric
+/**
+ * Preço de um plano, em reais por mês (DEC-269, passo 5). `model` guarda o plano e o ciclo,
+ * `estudio:mensal`, `clinica:anual`…; no anual, o valor é o mensal equivalente.
+ */
+export const PLAN_METRIC = 'plan_fee_brl' as const
+export type PlanMetric = typeof PLAN_METRIC
+
+export const PLANS = ['estudio', 'clinica', 'casa'] as const
+export type Plan = (typeof PLANS)[number]
+export const BILLING_CYCLES = ['mensal', 'anual'] as const
+export type BillingCycle = (typeof BILLING_CYCLES)[number]
+
+export function planKey(plan: Plan, cycle: BillingCycle): string {
+  return `${plan}:${cycle}`
+}
+export function isPlan(v: unknown): v is Plan {
+  return typeof v === 'string' && (PLANS as readonly string[]).includes(v)
+}
+export function isBillingCycle(v: unknown): v is BillingCycle {
+  return typeof v === 'string' && (BILLING_CYCLES as readonly string[]).includes(v)
+}
+
+/** Teto de sanidade da mensalidade de um plano, em reais. */
+const PLAN_FEE_MAX = 100_000
+
+export function validatePlanFee(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > PLAN_FEE_MAX) {
+    throw new CostRateError('invalid_value', 'Mensalidade entre R$ 0,01 e R$ 100 000.')
+  }
+  return value
+}
+
+export type CostMetric = ModelMetric | PlatformMetric | PlanMetric
 
 const PLATFORM_RANGE: Record<PlatformMetric, { min: number; max: number; minExclusive: boolean; integer?: boolean }> = {
   fx_usd_brl: { min: 0, max: 100, minExclusive: true },
@@ -73,7 +105,10 @@ export class CostRateError extends Error {
       | 'day_before_clinic'
       | 'invalid_minutes'
       | 'invalid_kind'
-      | 'invalid_note',
+      | 'invalid_note'
+      // Plano da clínica (passo 5, `plans.ts`).
+      | 'invalid_plan'
+      | 'invalid_cycle',
     message: string,
   ) {
     super(message)
@@ -236,7 +271,7 @@ export async function listCostRates(db: AsyncAdminDb): Promise<CostRateRow[]> {
        FROM cost_rates ORDER BY valid_from, created_at, id`,
   )
   return rows
-    .filter((r) => isModelMetric(r.metric) || isPlatformMetric(r.metric))
+    .filter((r) => isModelMetric(r.metric) || isPlatformMetric(r.metric) || r.metric === PLAN_METRIC)
     .map((r) => ({
       id: r.id,
       metric: r.metric as CostMetric,

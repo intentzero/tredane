@@ -348,6 +348,22 @@ export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
 ])
 
 /**
+ * Plano da clínica com vigência (DEC-269, passo 5). `plan = 'none'`: sem mensalidade a partir
+ * dessa data. Só se acrescentam linhas; vale a de maior `valid_from` (e, no mesmo dia, a última).
+ */
+export const tenantPlans = sqliteTable('tenant_plans', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  plan: text('plan', { enum: ['estudio', 'clinica', 'casa', 'none'] }).notNull(),
+  cycle: text('cycle', { enum: ['mensal', 'anual'] }),
+  validFrom: text('valid_from').notNull(),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('tenant_plans_lookup_idx').on(table.tenantId, table.validFrom, table.createdAt),
+])
+
+/**
  * Tempo de gente lançado à mão por clínica (DEC-269, passo 4): onboarding e suporte por chat.
  * A sessão de suporte não se lança. Apagar grava `deleted_at`; a linha deixa de contar.
  */

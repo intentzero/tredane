@@ -1384,3 +1384,13 @@
 .admin-cost-kind-option {
   white-space: nowrap;
 }
+
+/* Plano da clínica (passo 5): o texto ocupa a linha e o botão fica à direita. */
+.admin-cost-plan .admin-cost-section-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-cost-plan p {
+  margin: var(--space-1) 0 0;
+}
