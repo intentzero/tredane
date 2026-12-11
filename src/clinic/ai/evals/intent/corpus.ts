@@ -330,6 +330,26 @@ export const INTENT_CORPUS: IntentSample[] = [
   // Negativos da mesma pergunta: começam por «não» ou «obrigada», mas pedem alguma coisa.
   D('parafrase', 'agendar', 'não, quero marcar outro horário'),
   D('misto', 'price', 'Obrigada! E quanto custa a limpeza de pele?'),
+  // — ADR-0019 §5.8: serviço nomeado com «preciso/posso fazer/quero» ou um dia não é pedido de
+  //   marcar quando a frase pergunta sobre o serviço (faq_catalog, aspecto «outro», ADR-0020 §5.5).
+  //   Laboratório de 11/12/2026: «Quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
+  S('informacao', 'faq_catalog', 'Quantas sessões de limpeza de pele eu preciso?'),
+  S('informacao', 'faq_catalog', 'Preciso raspar antes da depilação?'),
+  S('informacao', 'faq_catalog', 'Preciso ir de jejum pra massagem relaxante?'),
+  S('informacao', 'faq_catalog', 'Preciso levar alguma coisa pra limpeza de pele?'),
+  S('informacao', 'faq_catalog', 'Posso fazer limpeza de pele grávida?'),
+  S('informacao', 'faq_catalog', 'Posso fazer depilação menstruada?'),
+  S('informacao', 'faq_catalog', 'Depois do peeling químico posso tomar sol amanhã?'),
+  S('informacao', 'faq_catalog', 'Se eu fizer limpeza de pele hoje posso me maquiar à noite?'),
+  S('informacao', 'faq_catalog', 'Quero saber se o microagulhamento ajuda com manchas'),
+  S('escrita', 'faq_catalog', 'gostaria de saber se a limpeza de pele tira cravo'),
+  S('gíria', 'faq_catalog', 'preciso fazer quantas sessões de microagulhamento?'),
+  //   contraste: o mesmo serviço com vontade de marcar continua pedido de marcar.
+  S('direto', 'agendar', 'Quero fazer limpeza de pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Preciso de uma limpeza de pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Gostaria de fazer microagulhamento', 'Microagulhamento'),
+  S('parafrase', 'agendar', 'Limpeza de pele sexta à tarde', 'Limpeza de pele'),
+  S('parafrase', 'agendar', 'Queria uma massagem relaxante amanhã', 'Massagem relaxante'),
 ]
 
 /**
