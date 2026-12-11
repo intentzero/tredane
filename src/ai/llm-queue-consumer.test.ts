@@ -210,4 +210,76 @@ describe('processLlmJob (redator de exceção)', () => {
     // Classificador e redator correram: duas chamadas contam no teto diário (#491).
     expect((applied.result as { modelCalls?: number }).modelCalls).toBe(2)
   })
+
+  it('ADR-0021: o redator e o classificador usam o modelo do seu papel, lido do ambiente', async () => {
+    const conversationId = 'cnv_roles'
+    const msg: LlmQueueMessage = {
+      source: 'llm_job',
+      tenantId: 'tenant_dec0de000000000000000001',
+      jobId: 'llm_roles',
+      conversationId,
+      messageId: 'msg_roles',
+      purpose: 'redact',
+      idempotencyKey: 'ik_roles',
+    }
+    const classify = vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
+      result: null,
+      inputTokens: null,
+      outputTokens: null,
+      model: null,
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const applyLlmResult = vi.fn().mockResolvedValue({ status: 'applied', resumeAutodraft: false, conversationId })
+    const stub: LlmClinicStub = {
+      claimLlmJob: vi.fn().mockResolvedValue({
+        status: 'claimed',
+        job: {
+          id: 'llm_roles',
+          purpose: 'redact',
+          state: 'claimed',
+          snapshotJson: JSON.stringify({
+            purpose: 'redact',
+            conversationId,
+            messageId: 'msg_roles',
+            question: 'Tem estacionamento?',
+            frameVersion: 0,
+            classify: true,
+            context: {
+              contactFirstName: null,
+              stage: null,
+              services: [],
+              messages: [],
+              hasClinicOutbound: false,
+              clinicOutboundCount: 0,
+            },
+          }),
+        },
+      }),
+      applyLlmResult,
+      failLlmJob: vi.fn().mockResolvedValue({ status: 'failed' }),
+      runAutoDrafts: vi.fn(),
+    }
+    await processLlmJob(msg, {
+      env: {
+        AI_MODE: 'synthetic',
+        // Os dois recusados: o Sonnet 5.5 não aceita ferramenta forçada, e o classificador e o
+        // redator (ADR-0020 §3.4) forçam-na. Fica o Haiku, com um aviso por papel.
+        AI_MODEL_REDATOR: 'claude-sonnet-5-5',
+        AI_MODEL_CLASSIFICADOR: 'claude-sonnet-5-5',
+      } as unknown as WorkerBindings,
+      clinicStub: () => stub,
+    })
+    expect(classify.mock.calls[0]?.[3]).toBe('claude-haiku-5-5')
+    // ADR-0021 §4.4: o evento ai.call liga-se ao turno por estes ids.
+    expect(classify.mock.calls[0]?.[4]).toEqual({
+      tenantId: 'tenant_dec0de000000000000000001',
+      conversationId,
+      messageId: 'msg_roles',
+      jobId: 'llm_roles',
+    })
+    const applied = applyLlmResult.mock.calls[0]?.[1] as { result: { model?: string } }
+    expect(applied.result.model).toBe('claude-haiku-5-5')
+    const rejected = warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('ai.role_model_rejected'))
+    expect(rejected.map((l) => JSON.parse(l).role).sort()).toEqual(['classificador', 'redator'])
+  })
 })

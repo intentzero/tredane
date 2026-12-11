@@ -1,10 +1,6 @@
 import type { AiProviderAdapter } from '../contract'
-import {
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_PROVIDER_ANTHROPIC,
-  AI_TIMEOUT_MS,
-} from '../budgets'
+import { AI_PROVIDER_ANTHROPIC, AI_TIMEOUT_MS } from '../budgets'
+import { DEFAULT_ROLE_MODELS } from '../roles'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
 import type {
   AiGenerateInput,
@@ -25,7 +21,9 @@ export type AiGatewayConfig = {
    */
   byokAlias?: string
   fetchImpl?: typeof fetch
+  /** Papel `sugestao_painel` quando o pedido não nomeia modelo (ADR-0021). */
   replyModel?: string
+  /** Papel `resumo` quando o pedido não nomeia modelo. */
   summaryModel?: string
 }
 
@@ -54,8 +52,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
     const model =
       input.model ??
       (input.kind === 'summary'
-        ? (this.#cfg.summaryModel ?? AI_MODEL_SUMMARY_PROPOSED)
-        : (this.#cfg.replyModel ?? AI_MODEL_REPLY_PROPOSED))
+        ? (this.#cfg.summaryModel ?? DEFAULT_ROLE_MODELS.resumo)
+        : (this.#cfg.replyModel ?? DEFAULT_ROLE_MODELS.sugestao_painel))
     const systemPrompt = input.systemPromptOverride ?? buildSystemPrompt(input)
     const userContent = input.userContentOverride ?? buildUserContent(input)
     const urlPath = `/v1/${this.#cfg.accountId}/${this.#cfg.gatewayId}/anthropic/v1/messages`
@@ -195,6 +193,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
         latencyMs,
         inputTokens: usage.input,
         outputTokens: usage.output,
+        cacheReadTokens: usage.cacheRead,
+        cacheWriteTokens: usage.cacheWrite,
         toolName: tool?.name ?? null,
       }
     } catch (err) {
@@ -295,13 +295,25 @@ function extractAnthropicToolUse(
   return null
 }
 
-function extractUsage(data: unknown): { input: number | null; output: number | null } {
-  if (!data || typeof data !== 'object') return { input: null, output: null }
-  const usage = (data as { usage?: { input_tokens?: unknown; output_tokens?: unknown } })
-    .usage
-  if (!usage) return { input: null, output: null }
+type UsageCounts = {
+  input: number | null
+  output: number | null
+  /** `cache_read_input_tokens`: fora de `input_tokens`, cobrado à taxa de leitura. */
+  cacheRead: number | null
+  /** `cache_creation_input_tokens`: fora de `input_tokens`, cobrado à taxa de escrita. */
+  cacheWrite: number | null
+}
+
+function extractUsage(data: unknown): UsageCounts {
+  const none: UsageCounts = { input: null, output: null, cacheRead: null, cacheWrite: null }
+  if (!data || typeof data !== 'object') return none
+  const usage = (data as { usage?: Record<string, unknown> }).usage
+  if (!usage || typeof usage !== 'object') return none
+  const num = (v: unknown): number | null => (typeof v === 'number' ? v : null)
   return {
-    input: typeof usage.input_tokens === 'number' ? usage.input_tokens : null,
-    output: typeof usage.output_tokens === 'number' ? usage.output_tokens : null,
+    input: num(usage.input_tokens),
+    output: num(usage.output_tokens),
+    cacheRead: num(usage.cache_read_input_tokens),
+    cacheWrite: num(usage.cache_creation_input_tokens),
   }
 }

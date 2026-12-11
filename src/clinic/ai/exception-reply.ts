@@ -4,8 +4,8 @@
  * Falha → frase DEC-107 + alerta à equipe (IA continua activa; #489).
  */
 import {
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
+  modelForRole,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
   REDACT_TOOL_REQUEST,
@@ -48,6 +48,8 @@ export async function generateExceptionReply(
     question: string
     turn?: TurnContext
     computedFacts?: string
+    /** Só para o evento `ai.call` (ADR-0021). */
+    messageId?: string | null
   },
 ): Promise<ExceptionReplyResult> {
   const tenantId = caller.tenantId
@@ -73,11 +75,17 @@ export async function generateExceptionReply(
     explanationSources: [],
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model: modelForRole(deps.roleModels, 'redator'),
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
     ...REDACT_TOOL_REQUEST,
+    call: {
+      role: 'redator',
+      tenantId,
+      conversationId: input.conversationId,
+      messageId: input.messageId ?? null,
+    },
   })
 
   if (!gen.ok) {

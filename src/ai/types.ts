@@ -199,6 +199,8 @@ export type AiGenerateInput = {
   userContentOverride?: string
   /** Anthropic prompt caching no bloco estável (CA-05). */
   promptCache?: boolean
+  /** Papel e ids para o evento `ai.call` (ADR-0021 §4.4). Nunca vai ao provedor. */
+  call?: import('./call-log').AiCallMeta
 }
 
 export type AiGenerateSuccess = {
@@ -210,6 +212,10 @@ export type AiGenerateSuccess = {
   /** Métricas sem conteúdo pessoal. */
   inputTokens: number | null
   outputTokens: number | null
+  /** Tokens lidos da cache de prompt (fora de `inputTokens`). Ausente no simulado. */
+  cacheReadTokens?: number | null
+  /** Tokens escritos na cache de prompt (fora de `inputTokens`). Ausente no simulado. */
+  cacheWriteTokens?: number | null
   /** Nome da ferramenta quando a saída veio de tool_use (extrator). */
   toolName?: string | null
 }

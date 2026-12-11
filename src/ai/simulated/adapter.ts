@@ -8,11 +8,8 @@ import {
   variantListQuestion,
   zonesForAudienceLine,
 } from '../../clinic/ai/variant-line'
-import {
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_PROVIDER_SYNTHETIC,
-} from '../budgets'
+import { AI_PROVIDER_SYNTHETIC } from '../budgets'
+import { DEFAULT_ROLE_MODELS } from '../roles'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
 import { EXCEPTION_FACT_KEYS, REDACT_TOOL_NAME } from '../exception-prompt'
 import {
@@ -57,7 +54,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
 
   async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
     const model =
-      input.model ?? (input.kind === 'summary' ? AI_MODEL_SUMMARY_PROPOSED : AI_MODEL_REPLY_PROPOSED)
+      input.model ?? (input.kind === 'summary' ? DEFAULT_ROLE_MODELS.resumo : DEFAULT_ROLE_MODELS.sugestao_painel)
     const systemPrompt = input.systemPromptOverride ?? buildSystemPrompt(input)
     const userContent = input.userContentOverride ?? buildUserContent(input)
     this.#last = {

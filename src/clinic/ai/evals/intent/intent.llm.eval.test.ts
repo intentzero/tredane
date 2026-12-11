@@ -88,7 +88,13 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             if (spent >= CEILING_USD) break
             const out = await classifyIntentWithLlm(adapter, sample.text)
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
-              spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+              spent += costUsd({
+            model: out.model,
+            inputTokens: out.inputTokens,
+            outputTokens: out.outputTokens,
+            cacheReadTokens: out.cacheReadTokens,
+            cacheWriteTokens: out.cacheWriteTokens,
+          })
             }
             if (!out.result) {
               invalid += 1
