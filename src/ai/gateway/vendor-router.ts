@@ -41,6 +41,20 @@ export class VendorRouterAdapter implements AiProviderAdapter {
           model: input.model,
         }
       }
+      // A lista de exigências dos papéis (roles.ts) é escrita à mão e fica velha quando um local
+      // de chamada passa a forçar a saída (ADR-0020 §3.4 fez isso ao redator). Aqui decide o
+      // próprio pedido: saída forçada num modelo sem a capacidade não sai, em vez de um 400.
+      if (input.structuredOutput?.forced && !entry.capabilities.forcedToolChoice) {
+        return {
+          ok: false,
+          code: 'provider_error',
+          message: 'Modelo sem saída forçada (src/ai/models.ts)',
+          retryable: false,
+          latencyMs: 0,
+          provider: this.providerId,
+          model: input.model,
+        }
+      }
       vendor = entry.vendor
     }
     const adapter = this.#adapters[vendor]

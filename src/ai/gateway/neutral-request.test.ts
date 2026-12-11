@@ -9,6 +9,7 @@ import type { AiProviderAdapter } from '../contract'
 import type { AiGenerateInput, AiGenerateResult } from '../types'
 import { AiGatewayAnthropicAdapter } from './anthropic'
 import { VendorRouterAdapter } from './vendor-router'
+import { AI_MODELS } from '../models'
 
 const SRC = resolve(__dirname, '../..')
 
@@ -100,5 +101,24 @@ describe('pedido neutro (ADR-0021, passo 4)', () => {
     const refused = await router.generate(input({ model: 'gpt-qualquer' }))
     expect(refused).toMatchObject({ ok: false, code: 'provider_error', retryable: false, model: 'gpt-qualquer' })
     expect(anthropic.generate).toHaveBeenCalledTimes(2)
+  })
+
+  it('saída forçada num modelo sem essa capacidade não sai, venha de que papel vier', async () => {
+    const generate = vi.fn()
+    const router = new VendorRouterAdapter(
+      { anthropic: { providerId: 'anthropic', mode: 'gateway', generate, lastInspection: () => null } },
+      'anthropic',
+    )
+    const forced = { name: 'f', description: 'd', schema: { type: 'object' }, forced: true }
+    const noForced = AI_MODELS.filter((m) => !m.capabilities.forcedToolChoice)
+    expect(noForced.length).toBeGreaterThan(0)
+    for (const m of noForced) {
+      expect(await router.generate(input({ model: m.id, structuredOutput: forced })), m.id).toMatchObject({
+        ok: false,
+        message: 'Modelo sem saída forçada (src/ai/models.ts)',
+      })
+      await router.generate(input({ model: m.id, structuredOutput: { ...forced, forced: false } }))
+    }
+    expect(generate).toHaveBeenCalledTimes(noForced.length)
   })
 })
