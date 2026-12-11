@@ -47,6 +47,7 @@ export type DialogueActId =
   | 'informar_preco_soma'
   | 'informar_preco_tabela'
   | 'informar_preco_faixa'
+  | 'informar_preco_unico'
   | 'informar_combos'
   | 'informar_preco_soma_combo'
   | 'recusar_mistura'
@@ -195,6 +196,11 @@ export const DIALOGUE_ACTS: Record<DialogueActId, readonly string[]> = {
     '{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.',
     'Os valores de {serviço} vão de {mínimo} a {máximo}.',
   ],
+  // Serviço com opções que custam todas o mesmo: um só valor, nunca «de R$ 30,00 a R$ 30,00».
+  informar_preco_unico: [
+    'Para {serviço}, o valor é {preço}.',
+    'O valor de {serviço} é {preço}.',
+  ],
   // DEC-080 (4): combos que valem hoje, junto da resposta de preço (uma linha por combo).
   informar_combos: ['Também temos combos:\n{lista}', 'Em combo:\n{lista}'],
   // DEC-080 (1): as opções escolhidas formam um combo; o total já leva o desconto.
@@ -278,9 +284,19 @@ function requiredVars(template: string): string[] {
  * exemplo, o eco `{assunto}` ou o `{link}`) fica de fora: nunca sai uma frase com buraco.
  * Se `{quando}` veio preenchido (período pedido), preferimos as redações que o ecoam.
  */
+/**
+ * Faixa com as duas pontas iguais («de R$ 30,00 a R$ 30,00», «de 30 a 30 min») não é faixa:
+ * nenhuma redação que leve `{mínimo}` e `{máximo}` se usa. Sem outra redação o ato lança e o
+ * call-site cai no literal, que diz um só valor. Vale para qualquer ato de faixa, presente ou futuro.
+ */
+function isDegenerateRange(template: string, vars: DialogueVars): boolean {
+  if (!template.includes('{mínimo}') || !template.includes('{máximo}')) return false
+  return (vars.mínimo ?? '').trim() === (vars.máximo ?? '').trim()
+}
+
 function usableTemplates(act: DialogueActId, vars: DialogueVars): string[] {
-  const base = DIALOGUE_ACTS[act].filter((t) =>
-    requiredVars(t).every((k) => (vars[k] ?? '').trim() !== ''),
+  const base = DIALOGUE_ACTS[act].filter(
+    (t) => requiredVars(t).every((k) => (vars[k] ?? '').trim() !== '') && !isDegenerateRange(t, vars),
   )
   const quando = (vars.quando ?? '').trim()
   if (!quando) return base

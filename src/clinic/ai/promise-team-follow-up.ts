@@ -11,8 +11,41 @@ import type { ClinicDb } from '../store'
 import { readAiReplyPause } from './human-handoff'
 
 /**
- * Texto à cliente que afirma acção/retorno da equipe (não só lacuna DEC-090
- * «confirma o valor / quem atende»).
+ * Quem, na frase, fala pela clínica: a equipe, a recepção, as atendentes, «alguém da equipe».
+ * A profissional fica de fora: «a profissional avalia na sessão» descreve o atendimento.
+ */
+const TEAM_SUBJECT = String.raw`(?:(?:a|nossa|uma pessoa da|alguem da|o pessoal da)\s+equipe|(?:a|nossa)\s+recepcao|(?:a|as|nossa|nossas)\s+atendentes?)`
+
+/** Verbos de responder à cliente: confirmar, responder, retornar, orientar, explicar, informar… */
+const ANSWER_VERB = String.raw`(?:confirm|respond|retorn|orient|explic|inform|esclarec|verific|consult|chec|ajud|entr\w*\s+em\s+contato|tir\w*\s+(?:sua|suas|essa|essas|a|as)\s+duvidas?|pass\w*\s+(?:os\s+detalhes|as\s+informacoes|mais\s+detalhes)|te\s+(?:chama|escreve|manda|envia|diz|fala|conta|responde|retorna|orienta|explica|confirma|ajuda|passa|informa))`
+
+/**
+ * Promessa: a equipe é sujeito de um verbo de responder, no presente, no futuro ou com
+ * «pode», «vai», «consegue» («a equipe pode te orientar», «nossa recepção te passa os detalhes»).
+ * Até 6 palavras entre o sujeito e o verbo («a equipe da clínica já te confirma»).
+ */
+const TEAM_ANSWERS_RE = new RegExp(String.raw`\b${TEAM_SUBJECT}\b(?:\s+\S+){0,6}?\s+${ANSWER_VERB}`)
+
+/**
+ * Oferta que espera a resposta da cliente: «se preferir, chamo a equipe», «quer falar com a
+ * equipe?». Quem age é o código quando ela responde (classificador ou botão); não é promessa.
+ */
+const CLIENT_DECIDES_RE = /\b(se\s+(preferir|quiser)|quer\s+(que|falar)|prefere|posso\s+(chamar|pedir)|chamo\s+a\s+equipe|fale\s+com|pergunte|converse\s+com)\b/
+
+/** Lacuna de cadastro DEC-090: diz quem confirma um dado, não promete retorno. */
+const DEC_090_RE = /\ba equipe confirma (o valor|quem atende)\b|\bhorario de funcionamento:\s*a equipe confirma\b/g
+
+/** O que se diz da equipe acontece no atendimento presencial, não na conversa. */
+const IN_PERSON_RE = /\b(na|no|durante a|durante o)\s+(avaliacao|sessao|consulta|atendimento|dia|procedimento)\b|\bpessoalmente\b/
+
+/** Promessa de retorno sem sujeito («deixei seu pedido», «já te retornamos», «em breve»). */
+const IMPLIED_FOLLOW_UP_RE = /\b(ja\s+te\s+retorna\w*|vai\s+te\s+responder|te\s+respondemos|em\s+seguida|em\s+breve|vai\s+verificar|envia\s+outra\s+opcao|deixei\s+seu\s+pedido|passei\s+(seu\s+pedido|para\s+a\s+equipe))\b/
+
+/**
+ * Texto à cliente que afirma acção ou retorno da equipe nesta conversa. Lê a frase só para
+ * recusar (DEC-239): o redator que a escreve com `tipo` «resposta» é recusado, e as métricas
+ * contam-na. Classe (ADR-0020 §5.8): a equipe como sujeito de um verbo de responder, não só a
+ * lista de frases de TR-487. Corpus em `promise-team-follow-up.corpus.test.ts`, 100%.
  */
 export function textPromisesTeamFollowUp(text: string): boolean {
   const folded = text
@@ -20,23 +53,20 @@ export function textPromisesTeamFollowUp(text: string): boolean {
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .trim()
-  if (!folded || !/\bequipe\b/.test(folded)) return false
-  // Honestidade de cadastro (DEC-090 / Informações) — sem «já te retorna».
-  if (
-    /\ba equipe confirma (o valor|quem atende)\b/.test(folded) ||
-    /\bhorario de funcionamento:\s*a equipe confirma\b/.test(folded)
-  ) {
-    return false
-  }
-  if (
-    /\b(ja\s+te\s+retorna|vai\s+te\s+responder|te\s+responde|em\s+seguida|vai\s+verificar|envia\s+outra\s+opcao|em\s+breve|deixei\s+seu\s+pedido)\b/.test(
-      folded,
-    )
-  ) {
+  if (!folded) return false
+  // Uma frase de cada vez: a oferta condicional de uma frase não desculpa a promessa de outra.
+  for (const raw of folded.split(/(?<=[.!?;\n])\s*|,\s*(?=mas\b|e\s+a\s+equipe\b)/)) {
+    // A lacuna DEC-090 sai da frase; o resto dela («… e já te retorna») ainda conta.
+    const clause = raw.replace(DEC_090_RE, ' ').trim()
+    if (!clause) continue
+    if (/\b(equipe|recepcao|atendentes?)\b/.test(clause) || /\bretorn|respond/.test(clause)) {
+      if (IMPLIED_FOLLOW_UP_RE.test(clause) && !CLIENT_DECIDES_RE.test(clause)) return true
+    }
+    if (!TEAM_ANSWERS_RE.test(clause)) continue
+    if (CLIENT_DECIDES_RE.test(clause)) continue
+    if (IN_PERSON_RE.test(clause)) continue
     return true
   }
-  // «a equipe confirma» genérico (redator de exceção) — sem qualificadores DEC-090.
-  if (/\ba equipe confirma\b/.test(folded)) return true
   return false
 }
 
