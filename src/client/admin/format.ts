@@ -248,6 +248,9 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'clinic.operational_reset': 'Limpou os dados operacionais (staging)',
   'clinic.appointments_cleared': 'Limpou a agenda (staging)',
   'cost_rate.set': 'Mudou um preço ou valor de custo',
+  'cost_time.create': 'Lançou tempo de gente',
+  'cost_time.update': 'Corrigiu tempo de gente',
+  'cost_time.delete': 'Apagou tempo de gente',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

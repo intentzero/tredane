@@ -267,9 +267,68 @@ export type AiCostMonth = {
   closed: boolean
   tenants: AiCostTenant[]
   totals: { calls: number; usd: number; brl: number; remittanceBrl: number }
-  missing: Array<{ metric: CostMetric; model: string | null; firstDay: string }>
+  missing: CostMissing[]
   complete: boolean
 }
+
+export type CostMissing = { metric: CostMetric; model: string | null; firstDay: string }
+
+/** Tempo de gente por clínica no mês (DEC-269, passo 4). */
+export type PeopleCostTenant = {
+  tenantId: string
+  support: { minutes: number; brl: number; sessions: number; sessionMinutes: number; chatEntries: number; chatMinutes: number }
+  onboarding: { brl: number; minutesInMonth: number; sources: Array<{ month: string; minutes: number; months: number }> }
+  brl: number
+  complete: boolean
+}
+
+export type PeopleCostMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  tenants: PeopleCostTenant[]
+  totals: { supportMinutes: number; onboardingMinutesInMonth: number; supportBrl: number; onboardingBrl: number; brl: number }
+  missing: CostMissing[]
+  complete: boolean
+}
+
+export type TimeKind = 'onboarding' | 'support_chat'
+
+export type TimeEntry = {
+  id: string
+  tenantId: string
+  day: string
+  kind: TimeKind
+  minutes: number
+  note: string | null
+  createdAt: number
+  actorClerkUserId: string
+  updatedAt: number | null
+  updatedByClerkUserId: string | null
+}
+
+export type SupportSessionTime = {
+  id: string
+  tenantId: string
+  day: string
+  minutes: number
+  inProgress: boolean
+  actorClerkUserId: string
+}
+
+export type RateStep = { validFrom: string; value: number | null }
+
+export type TenantTime = {
+  month: string
+  timeZone: string
+  today: string
+  createdDay: string
+  entries: TimeEntry[]
+  sessions: SupportSessionTime[]
+  rates: { internalHourBrl: RateStep[]; onboardingDilutionMonths: RateStep[] }
+}
+
+export type TimeEntryInput = { day: string; minutes: number; kind: TimeKind; note: string | null }
 
 export type InviteResult = { invitation: AdminInvitation; emailSent: boolean }
 
@@ -395,6 +454,26 @@ export function createAdminApi(getToken: TokenGetter) {
     },
     async getAiCost(month: string, opts?: FetchOpts): Promise<AiCostMonth> {
       return request(`/api/platform/ai-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getPeopleCost(month: string, opts?: FetchOpts): Promise<PeopleCostMonth> {
+      return request(`/api/platform/people-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getTenantTime(tenantId: string, month: string, opts?: FetchOpts): Promise<TenantTime> {
+      return request(`${tenantPath(tenantId)}/time?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async createTimeEntry(tenantId: string, input: TimeEntryInput): Promise<TimeEntry> {
+      return (await request<{ entry: TimeEntry }>(`${tenantPath(tenantId)}/time`, { method: 'POST', body: JSON.stringify(input) })).entry
+    },
+    async updateTimeEntry(tenantId: string, id: string, input: TimeEntryInput): Promise<TimeEntry> {
+      return (
+        await request<{ entry: TimeEntry }>(`${tenantPath(tenantId)}/time/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(input),
+        })
+      ).entry
+    },
+    async deleteTimeEntry(tenantId: string, id: string): Promise<void> {
+      await request(`${tenantPath(tenantId)}/time/${encodeURIComponent(id)}`, { method: 'DELETE' })
     },
     async getCostRates(opts?: FetchOpts): Promise<CostRates> {
       return request('/api/platform/cost-rates', {}, opts)
@@ -637,6 +716,20 @@ export function adminErrorMessage(err: unknown): string {
       return 'A fonte pode ter no máximo 200 caracteres.'
     case 'invalid_month':
       return 'O mês escolhido não é válido.'
+    case 'invalid_day':
+      return 'Escolha um dia válido.'
+    case 'day_in_future':
+      return 'O dia não pode ser futuro.'
+    case 'day_before_clinic':
+      return 'O dia é anterior à criação da clínica.'
+    case 'invalid_minutes':
+      return 'Os minutos vão de 1 a 600.'
+    case 'invalid_kind':
+      return 'Escolha Onboarding ou Suporte por chat.'
+    case 'invalid_note':
+      return 'A nota tem uma linha e no máximo 120 caracteres.'
+    case 'time_entry_not_found':
+      return 'Este lançamento já não existe. Atualize a página.'
     case 'permission_denied':
     case 'superadmin_required':
       return 'Sem permissão para esta ação.'

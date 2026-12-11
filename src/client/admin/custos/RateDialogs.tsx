@@ -27,7 +27,8 @@ function dayBefore(day: string): string {
   return new Date(Date.UTC(y!, m! - 1, d! - 1)).toISOString().slice(0, 10)
 }
 
-function RateDialog({
+/** Diálogo dos custos: título, campos, erro do servidor, nota de rodapé, ação principal e Cancelar. */
+export function CostDialog({
   title,
   sub,
   busy,
@@ -35,6 +36,8 @@ function RateDialog({
   onClose,
   onSubmit,
   submitLabel,
+  footnote = 'A mudança fica no histórico e na auditoria; não se apaga.',
+  destructive = false,
   children,
 }: {
   title: string
@@ -44,7 +47,9 @@ function RateDialog({
   onClose: () => void
   onSubmit: () => void
   submitLabel: string
-  children: ReactNode
+  footnote?: string
+  destructive?: boolean
+  children?: ReactNode
 }) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -72,9 +77,9 @@ function RateDialog({
                 {error}
               </p>
             ) : null}
-            <p className="admin-muted">A mudança fica no histórico e na auditoria; não se apaga.</p>
+            <p className="admin-muted">{footnote}</p>
             <div className="admin-dialog-actions">
-              <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>
+              <button type="submit" className={`admin-btn ${destructive ? 'admin-btn--danger-fill' : 'admin-btn--primary'}`} disabled={busy}>
                 {busy ? 'Guardando…' : submitLabel}
               </button>
               <button type="button" className="admin-btn" onClick={onClose} disabled={busy}>
@@ -228,7 +233,7 @@ export function NovoPrecoDialog({
     : `Hoje ou depois. O preço de hoje vale até ${formatShortDay(validFrom > today ? dayBefore(validFrom) : today)}.`
 
   return (
-    <RateDialog
+    <CostDialog
       title={`${defining ? 'Definir preço' : 'Novo preço'} · ${modelLabel(target.model)}`}
       sub="US$ por milhão de tokens. Copie da tabela do provedor."
       busy={busy}
@@ -277,7 +282,7 @@ export function NovoPrecoDialog({
         })}
       </div>
       <SourceField value={source} onChange={setSource} disabled={busy} />
-    </RateDialog>
+    </CostDialog>
   )
 }
 
@@ -339,7 +344,7 @@ export function MudarValorDialog({
   }
 
   return (
-    <RateDialog
+    <CostDialog
       title="Mudar um valor"
       sub="O valor novo entra no histórico; o atual vale até à véspera."
       busy={busy}
@@ -395,6 +400,6 @@ export function MudarValorDialog({
         />
       </div>
       <SourceField value={source} onChange={setSource} disabled={busy} />
-    </RateDialog>
+    </CostDialog>
   )
 }

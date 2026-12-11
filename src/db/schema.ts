@@ -348,6 +348,28 @@ export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
 ])
 
 /**
+ * Tempo de gente lançado à mão por clínica (DEC-269, passo 4): onboarding e suporte por chat.
+ * A sessão de suporte não se lança. Apagar grava `deleted_at`; a linha deixa de contar.
+ */
+export const tenantTimeEntries = sqliteTable('tenant_time_entries', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(),
+  kind: text('kind', { enum: ['onboarding', 'support_chat'] }).notNull(),
+  minutes: integer('minutes').notNull(),
+  note: text('note'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+  updatedAt: integer('updated_at'),
+  updatedByClerkUserId: text('updated_by_clerk_user_id'),
+  deletedAt: integer('deleted_at'),
+  deletedByClerkUserId: text('deleted_by_clerk_user_id'),
+}, (table) => [
+  index('tenant_time_entries_tenant_day_idx').on(table.tenantId, table.day),
+  index('tenant_time_entries_day_idx').on(table.day),
+])
+
+/**
  * Tabela de preços com vigência (DEC-269, passo 2). Da plataforma, sem tenant_id;
  * só se acrescentam linhas. `value_micros` = valor × 1 000 000; `valid_from` = AAAA-MM-DD.
  */

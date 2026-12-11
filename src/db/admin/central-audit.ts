@@ -63,6 +63,9 @@ export const CENTRAL_AUDIT_ACTIONS = [
   'clinic.operational_reset',
   'clinic.appointments_cleared',
   'cost_rate.set',
+  'cost_time.create',
+  'cost_time.update',
+  'cost_time.delete',
 ] as const
 
 export type CentralAuditAction = (typeof CENTRAL_AUDIT_ACTIONS)[number]

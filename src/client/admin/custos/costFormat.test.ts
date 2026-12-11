@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatMinutes,
+  onboardingSentence,
+  stepOn,
+  supportSentence,
   formatBrl,
   formatMetricValue,
   formatModelPrice,
@@ -81,5 +85,28 @@ describe('formatação de custos (DEC-269)', () => {
 
   it('CSV com ponto e vírgula e vírgula decimal', () => {
     expect(toCsv([['clinica', 'custo'], ['Aurora; centro', 1.5]])).toBe('clinica;custo\n"Aurora; centro";1,5')
+  })
+
+  it('minutos em horas e minutos', () => {
+    expect(formatMinutes(25)).toBe('25 min')
+    expect(formatMinutes(60)).toBe('1 h')
+    expect(formatMinutes(95)).toBe('1 h 35')
+    expect(formatMinutes(605)).toBe('10 h 05')
+  })
+
+  it('valor em vigor num dia pelos degraus da tabela', () => {
+    const steps = [
+      { validFrom: '2026-10-01', value: 80 },
+      { validFrom: '2026-12-01', value: 100 },
+    ]
+    expect(stepOn(steps, '2026-09-30')).toBeNull()
+    expect(stepOn(steps, '2026-11-30')).toBe(80)
+    expect(stepOn(steps, '2026-12-01')).toBe(100)
+  })
+
+  it('frases do suporte e do onboarding', () => {
+    expect(supportSentence({ minutes: 95, sessions: 2, chatEntries: 3 })).toBe('1 h 35 · 2 sessões de suporte e 3 lançamentos')
+    expect(supportSentence({ minutes: 0, sessions: 0, chatEntries: 0 })).toBe('Nenhum suporte neste mês')
+    expect(onboardingSentence([{ month: '2026-10', minutes: 240, months: 12 }])).toBe('4 h em outubro, diluído em 12 meses')
   })
 })

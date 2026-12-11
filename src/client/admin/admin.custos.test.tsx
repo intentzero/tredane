@@ -1,6 +1,6 @@
 /**
- * DEC-269 (passo 3) — PA-22/PA-29 Custos por clínica, PA-23/PA-30 aba Custos, PA-25 Preços e câmbio,
- * PA-27 Novo preço e PA-28 Mudar um valor. Dados fictícios.
+ * DEC-269 (passos 3 e 4) — PA-22/PA-29 Custos por clínica, PA-23/PA-30 aba Custos, PA-24 Lançar tempo,
+ * PA-25 Preços e câmbio, PA-27 Novo preço e PA-28 Mudar um valor. Dados fictícios.
  */
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +8,7 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../ui/panel.css'
 import { writeSynthUserId } from '../panel/auth/session'
-import type { AiCostMonth, CostRates } from './api'
+import type { AiCostMonth, CostRates, PeopleCostMonth, TenantTime } from './api'
 import { AdminApp } from './AdminApp'
 import { costToday, shiftMonth } from './custos/costFormat'
 
@@ -76,6 +76,58 @@ function costMonth(month: string, opts: { empty?: boolean; missing?: boolean } =
   }
 }
 
+function peopleMonth(month: string, opts: { empty?: boolean } = {}): PeopleCostMonth {
+  const base = { month, timeZone: 'America/Sao_Paulo', closed: month !== CURRENT, missing: [], complete: true }
+  if (opts.empty) {
+    return {
+      ...base,
+      tenants: [],
+      totals: { supportMinutes: 0, onboardingMinutesInMonth: 0, supportBrl: 0, onboardingBrl: 0, brl: 0 },
+    }
+  }
+  return {
+    ...base,
+    tenants: [
+      {
+        tenantId: 'lume',
+        support: { minutes: 60, brl: 80, sessions: 1, sessionMinutes: 35, chatEntries: 1, chatMinutes: 25 },
+        onboarding: { brl: 26.67, minutesInMonth: 0, sources: [{ month: PREVIOUS, minutes: 240, months: 12 }] },
+        brl: 106.67,
+        complete: true,
+      },
+    ],
+    totals: { supportMinutes: 60, onboardingMinutesInMonth: 0, supportBrl: 80, onboardingBrl: 26.67, brl: 106.67 },
+  }
+}
+
+function tenantTime(month: string): TenantTime {
+  return {
+    month,
+    timeZone: 'America/Sao_Paulo',
+    today: TODAY,
+    createdDay: '2026-10-20',
+    entries: [
+      {
+        id: 'te1',
+        tenantId: 'lume',
+        day: `${month}-02`,
+        kind: 'support_chat',
+        minutes: 25,
+        note: 'Dúvida sobre bloqueio de agenda',
+        createdAt: T0,
+        actorClerkUserId: 'user_superadmin',
+        updatedAt: null,
+        updatedByClerkUserId: null,
+      },
+    ],
+    sessions: [{ id: 's1', tenantId: 'lume', day: `${month}-01`, minutes: 35, inProgress: false, actorClerkUserId: 'user_superadmin' }],
+    rates: {
+      internalHourBrl: [{ validFrom: '2026-10-01', value: 80 }],
+      onboardingDilutionMonths: [{ validFrom: '2026-10-01', value: 12 }],
+    },
+  }
+}
+
 function rates(): CostRates {
   const cell = (value: number) => ({ value, validFrom: '2026-12-11' })
   return {
@@ -125,7 +177,12 @@ function rates(): CostRates {
   }
 }
 
-type Server = { missing: boolean; previousEmpty: boolean; posts: Array<{ url: string; body: unknown }>; postError?: string }
+type Server = {
+  missing: boolean
+  previousEmpty: boolean
+  posts: Array<{ url: string; method?: string; body: unknown }>
+  postError?: string
+}
 
 function mount(server: Server) {
   const requests: string[] = []
@@ -174,6 +231,18 @@ function mount(server: Server) {
         const empty = month !== CURRENT && server.previousEmpty
         return j({ ...costMonth(month, { empty, missing: server.missing }), clinicalAccess: false })
       }
+      if (url.startsWith('/api/platform/people-cost?month=')) {
+        const month = decodeURIComponent(url.split('month=')[1]!)
+        return j({ ...peopleMonth(month, { empty: month !== CURRENT && server.previousEmpty }), clinicalAccess: false })
+      }
+      if (url.startsWith('/api/platform/tenants/lume/time?month=')) {
+        return j(tenantTime(decodeURIComponent(url.split('month=')[1]!)))
+      }
+      if (url.startsWith('/api/platform/tenants/lume/time') && init?.method && init.method !== 'GET') {
+        server.posts.push({ url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : null })
+        if (server.postError) return j({ error: server.postError }, 400)
+        return init.method === 'DELETE' ? j({ ok: true }) : j({ entry: { id: 'te2' } }, init.method === 'POST' ? 201 : 200)
+      }
       if (url === '/api/platform/cost-rates' && (!init?.method || init.method === 'GET')) return j(rates())
       if (url.startsWith('/api/platform/cost-rates/') && init?.method === 'POST') {
         server.posts.push({ url, body: JSON.parse(String(init.body)) })
@@ -209,9 +278,12 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     ])
     // Mês aberto: a faixa diz o que ainda não é medido; sem zeros inventados.
     expect(screen.getByText(/está aberto: os números vão até/)).toBeTruthy()
-    expect(screen.getAllByText('não medido').length).toBe(4)
-    expect(screen.getByText('Custo até agora, só IA e remessa')).toBeTruthy()
-    expect(screen.getByText('R$ 3,08')).toBeTruthy()
+    expect(screen.getAllByText('não medido').length).toBe(2)
+    expect(screen.getByText('Custo até agora: IA, remessa e gente')).toBeTruthy()
+    // IA e remessa (R$ 3,08) mais gente (R$ 106,67).
+    expect(screen.getByText('R$ 109,75')).toBeTruthy()
+    expect(screen.getByText('Tempo de gente, 97 % do custo')).toBeTruthy()
+    expect(screen.getByRole('row', { name: /Espaço Lume/ }).textContent).toContain('R$ 106,67')
     // Maior custo primeiro.
     const links = screen.getAllByRole('link', { name: /Clínica Aurora|Espaço Lume/ })
     expect(links.map((a) => a.textContent)).toEqual(['Espaço Lume', 'Clínica Aurora'])
@@ -229,10 +301,9 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(
       await screen.findByText(/Sem valor na tabela: Opus 5\.5 desde 03\/\d\d; Tributos da remessa desde 01\/\d\d\./),
     ).toBeTruthy()
-    expect(screen.getByText('incompleto: falta preço')).toBeTruthy()
+    expect(screen.getByText('incompleto: falta valor')).toBeTruthy()
     // Sem tributo na tabela, a remessa não é zero: falta o valor.
     expect(screen.getAllByText('sem valor').length).toBe(2)
-    expect(screen.getByText('Remessa: falta o tributo na tabela')).toBeTruthy()
   })
 
   it('mês escolhido vai ao servidor', async () => {
@@ -246,15 +317,20 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     await waitFor(() => expect(costReads().at(-1)).toBe(`/api/platform/ai-cost?month=${CURRENT}`))
   })
 
-  it('aba Custos da clínica: linha a linha, só IA e remessa medidas', async () => {
+  it('aba Custos da clínica: linha a linha com suporte, onboarding diluído e o tempo do mês', async () => {
     mount({ missing: false, previousEmpty: true, posts: [] })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { container } = render(<AdminApp />)
     expect(await screen.findByText('Linha a linha')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Custos', current: 'page' })).toBeTruthy()
     expect(screen.getByText('600 mil de entrada · 70 mil de saída · 1 M lidos do cache')).toBeTruthy()
-    expect(screen.getAllByText('não medido').length).toBe(3)
+    expect(screen.getAllByText('não medido').length).toBe(1)
     expect(screen.getByText('Custo até agora')).toBeTruthy()
+    expect(screen.getByRole('row', { name: /^Suporte/ }).textContent).toContain('1 h · 1 sessão de suporte e 1 lançamento')
+    expect(screen.getByRole('row', { name: /^Onboarding/ }).textContent).toMatch(/4 h em \S+, diluído em 12 meses.*R\$ 26,67/)
+    const time = await screen.findByRole('region', { name: /Tempo lançado em/ })
+    expect(within(time).getByRole('row', { name: /Sessão de suporte/ }).textContent).toContain('automático')
+    expect(within(time).getByRole('row', { name: /Dúvida sobre bloqueio de agenda/ }).textContent).toContain('25 min')
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
   })
@@ -346,5 +422,74 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
       url: '/api/platform/cost-rates/values',
       body: { metric: 'remittance_tax', value: 0.0638, validFrom: TODAY },
     })
+  })
+
+  it('Lançar tempo: custo à hora do dia, onboarding diluído, e o que vai ao servidor', async () => {
+    const server: Server = { missing: false, previousEmpty: true, posts: [] }
+    // O mês fechado tem uso: a aba abre nele, e o lançamento de hoje vai para o mês aberto.
+    server.previousEmpty = false
+    mount(server)
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    const { baseElement } = render(<AdminApp />)
+    await waitFor(() =>
+      expect((screen.getByRole('combobox', { name: 'Mês' }) as HTMLSelectElement).value).toBe(PREVIOUS),
+    )
+    await screen.findByRole('row', { name: /Dúvida sobre bloqueio de agenda/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Lançar tempo' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Lançar tempo' })
+    expect((within(dialog).getByLabelText('Dia') as HTMLInputElement).value).toBe(TODAY)
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lançar' }))
+    expect(within(dialog).getByText('Escreva minutos inteiros, de 1 a 600.')).toBeTruthy()
+    expect(server.posts).toEqual([])
+
+    await userEvent.type(within(dialog).getByLabelText('Minutos'), '40')
+    expect(within(dialog).getByText('R$ 53,33')).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Onboarding' }))
+    expect(within(dialog).getByText(/Diluído em 12 meses a partir de .*: R\$ 4,44 por mês\./)).toBeTruthy()
+    await userEvent.type(within(dialog).getByLabelText('Nota (opcional)'), 'Política de sinal')
+    const results = await axe.run(baseElement, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lançar' }))
+    await waitFor(() => expect(server.posts.length).toBe(1))
+    expect(server.posts[0]).toEqual({
+      url: '/api/platform/tenants/lume/time',
+      method: 'POST',
+      body: { day: TODAY, minutes: 40, kind: 'onboarding', note: 'Política de sinal' },
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // A aba passa ao mês do dia lançado (o de hoje), onde o lançamento conta.
+    await waitFor(() =>
+      expect((screen.getByRole('combobox', { name: 'Mês' }) as HTMLSelectElement).value).toBe(CURRENT),
+    )
+  })
+
+  it('Corrigir e apagar um lançamento; a sessão de suporte não se edita', async () => {
+    const server: Server = { missing: false, previousEmpty: true, posts: [] }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    render(<AdminApp />)
+    const session = await screen.findByRole('row', { name: /Sessão de suporte/ })
+    expect(within(session).queryByRole('button')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Corrigir suporte por chat de/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Corrigir tempo' })
+    const minutes = within(dialog).getByLabelText('Minutos')
+    expect((minutes as HTMLInputElement).value).toBe('25')
+    await userEvent.clear(minutes)
+    await userEvent.type(minutes, '35')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(server.posts.length).toBe(1))
+    expect(server.posts[0]).toMatchObject({
+      url: '/api/platform/tenants/lume/time/te1',
+      method: 'PATCH',
+      body: { minutes: 35, kind: 'support_chat', note: 'Dúvida sobre bloqueio de agenda' },
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Apagar suporte por chat de/ }))
+    const confirm = await screen.findByRole('dialog', { name: 'Apagar este lançamento?' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Apagar' }))
+    await waitFor(() => expect(server.posts.length).toBe(2))
+    expect(server.posts[1]).toMatchObject({ url: '/api/platform/tenants/lume/time/te1', method: 'DELETE' })
   })
 })

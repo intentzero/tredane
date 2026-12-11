@@ -76,7 +76,17 @@ import {
 } from './owner-invite'
 import { startTenantPurgeWorkflow } from '../retention/workflow-start'
 import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds, sumAiUsageByTenant } from '../ai/usage-store'
-import { getAiCost, getCostRates, postModelPrices, postPlatformValue } from '../costs/routes-handlers'
+import {
+  getAiCost,
+  getCostRates,
+  getPeopleCost,
+  getTenantTime,
+  patchTimeEntry,
+  postModelPrices,
+  postPlatformValue,
+  postTimeEntry,
+  removeTimeEntry,
+} from '../costs/routes-handlers'
 import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import {
   d1AssignOwner,
@@ -913,6 +923,71 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
     try {
       requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
       const out = await getAiCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 4): tempo de gente — lançado à mão (PA-24) e sessões de suporte pela duração.
+  routes.get('/api/platform/people-cost', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getPeopleCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/tenants/:tenantId/time', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getTenantTime(healthDb(c.env), clockNow().nowMs(), c.req.param('tenantId'), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  const timeCtx = (c: { get(k: 'principal'): { clerkUserId: string } }, tenantId: string) => ({
+    tenantId,
+    actorClerkUserId: c.get('principal').clerkUserId,
+    nowMs: clockNow().nowMs(),
+    newId: () => crypto.randomUUID(),
+  })
+
+  routes.post('/api/platform/tenants/:tenantId/time', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postTimeEntry(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.patch('/api/platform/tenants/:tenantId/time/:entryId', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await patchTimeEntry(healthDb(c.env), c.req.param('entryId'), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.delete('/api/platform/tenants/:tenantId/time/:entryId', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const out = await removeTimeEntry(healthDb(c.env), c.req.param('entryId'), timeCtx(c, c.req.param('tenantId')))
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {

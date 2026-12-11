@@ -7,6 +7,7 @@ import type { AsyncAdminDb } from '../db/admin/async-store'
 import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds } from '../ai/usage-store'
 import { clinicCivilDateFromUtc, getTimeZoneOffsetMs, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import { computeAiCostMonth } from './ai-cost'
+import { MAX_DILUTION_MONTHS, computePeopleCostMonth, monthStartBefore } from './people-cost'
 import {
   CostRateError,
   MODEL_METRICS,
@@ -20,7 +21,17 @@ import {
   validateModelPrice,
   validatePlatformValue,
   type ModelMetric,
+  type PlatformMetric,
 } from './rates'
+import {
+  createTimeEntry,
+  deleteTimeEntry,
+  listSupportSessionTime,
+  listTimeEntries,
+  tenantCreatedDay,
+  updateTimeEntry,
+  validateTimeEntry,
+} from './time-entries'
 
 export const COST_TIMEZONE = AI_USAGE_MONTH_TIMEZONE
 
@@ -35,7 +46,7 @@ const PRICE_FIELD: Record<ModelMetric, 'input' | 'output' | 'cacheWrite' | 'cach
   ai_cache_read: 'cacheRead',
 }
 
-export type HandlerResult = { status: 200 | 201 | 400; body: Record<string, unknown> }
+export type HandlerResult = { status: 200 | 201 | 400 | 404; body: Record<string, unknown> }
 
 const bad = (err: unknown): HandlerResult | null =>
   err instanceof CostRateError ? { status: 400, body: { error: err.code, message: err.message } } : null
@@ -156,4 +167,113 @@ export async function getAiCost(db: AsyncAdminDb, nowMs: number, monthParam: str
     status: 200,
     body: { month, timeZone: COST_TIMEZONE, closed: nowMs >= bounds.toMs, ...cost, clinicalAccess: false },
   }
+}
+
+type MonthWindow = { month: string; fromMs: number; toMs: number; lastDay: string }
+
+function monthWindow(nowMs: number, monthParam: string | undefined): MonthWindow | null {
+  const month = monthParam?.trim() || costToday(nowMs).slice(0, 7)
+  const bounds = aiUsageMonthBounds(month, (y, m, d) => zonedCivilToUtc(COST_TIMEZONE, y, m, d, 0, 0, 0))
+  if (!bounds) return null
+  return { month, ...bounds, lastDay: clinicCivilDateFromUtc(COST_TIMEZONE, bounds.toMs - 1) }
+}
+
+/** Custo de gente por clínica no mês (suporte e onboarding diluído), passo 4. */
+export async function getPeopleCost(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const [rows, entries, sessions] = await Promise.all([
+    listCostRates(db),
+    listTimeEntries(db, { fromDay: monthStartBefore(w.month, MAX_DILUTION_MONTHS - 1), toDay: w.lastDay }),
+    listSupportSessionTime(db, { fromMs: w.fromMs, toMs: w.toMs, nowMs, timeZone: COST_TIMEZONE }),
+  ])
+  const cost = computePeopleCostMonth(new RateBook(rows), { month: w.month, entries, sessions })
+  return {
+    status: 200,
+    body: { month: w.month, timeZone: COST_TIMEZONE, closed: nowMs >= w.toMs, ...cost, clinicalAccess: false },
+  }
+}
+
+/** Valores de um dia em diante, para o diálogo mostrar o custo do lançamento no dia escolhido. */
+function rateSteps(book: RateBook, rows: { metric: string; validFrom: string }[], metric: PlatformMetric) {
+  const days = [...new Set(rows.filter((r) => r.metric === metric).map((r) => r.validFrom))].sort()
+  return days.map((validFrom) => ({ validFrom, value: book.valueOn(metric, '', validFrom) }))
+}
+
+/** PA-23 e PA-24: tempo lançado e sessões de suporte da clínica no mês. */
+export async function getTenantTime(
+  db: AsyncAdminDb,
+  nowMs: number,
+  tenantId: string,
+  monthParam: string | undefined,
+): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const createdDay = await tenantCreatedDay(db, tenantId, COST_TIMEZONE)
+  if (!createdDay) return { status: 404, body: { error: 'tenant_not_found' } }
+  const [rows, entries, sessions] = await Promise.all([
+    listCostRates(db),
+    listTimeEntries(db, { fromDay: `${w.month}-01`, toDay: w.lastDay, tenantId }),
+    listSupportSessionTime(db, { fromMs: w.fromMs, toMs: w.toMs, nowMs, timeZone: COST_TIMEZONE, tenantId }),
+  ])
+  const book = new RateBook(rows)
+  return {
+    status: 200,
+    body: {
+      month: w.month,
+      timeZone: COST_TIMEZONE,
+      today: costToday(nowMs),
+      createdDay,
+      entries,
+      sessions,
+      rates: {
+        internalHourBrl: rateSteps(book, rows, 'internal_hour_brl'),
+        onboardingDilutionMonths: rateSteps(book, rows, 'onboarding_dilution_months'),
+      },
+    },
+  }
+}
+
+type TimeCtx = { tenantId: string; actorClerkUserId: string; nowMs: number; newId: () => string }
+
+async function timeBounds(db: AsyncAdminDb, ctx: TimeCtx) {
+  const createdDay = await tenantCreatedDay(db, ctx.tenantId, COST_TIMEZONE)
+  return createdDay ? { today: costToday(ctx.nowMs), createdDay } : null
+}
+
+const tenantMissing: HandlerResult = { status: 404, body: { error: 'tenant_not_found' } }
+const entryMissing: HandlerResult = { status: 404, body: { error: 'time_entry_not_found' } }
+
+/** PA-24 «Lançar». */
+export async function postTimeEntry(db: AsyncAdminDb, body: unknown, ctx: TimeCtx): Promise<HandlerResult> {
+  try {
+    const bounds = await timeBounds(db, ctx)
+    if (!bounds) return tenantMissing
+    const entry = await createTimeEntry(db, { ...ctx, entry: validateTimeEntry(body, bounds) })
+    return { status: 201, body: { entry } }
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
+/** Corrigir um lançamento (o mês, mesmo fechado, recalcula-se na leitura). */
+export async function patchTimeEntry(db: AsyncAdminDb, id: string, body: unknown, ctx: TimeCtx): Promise<HandlerResult> {
+  try {
+    const bounds = await timeBounds(db, ctx)
+    if (!bounds) return tenantMissing
+    const entry = await updateTimeEntry(db, { ...ctx, id, entry: validateTimeEntry(body, bounds) })
+    return entry ? { status: 200, body: { entry } } : entryMissing
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
+/** Apagar um lançamento. */
+export async function removeTimeEntry(db: AsyncAdminDb, id: string, ctx: TimeCtx): Promise<HandlerResult> {
+  if (!(await timeBounds(db, ctx))) return tenantMissing
+  return (await deleteTimeEntry(db, { ...ctx, id })) ? { status: 200, body: { ok: true } } : entryMissing
 }

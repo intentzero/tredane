@@ -66,7 +66,14 @@ export class CostRateError extends Error {
       | 'invalid_date'
       | 'date_in_past'
       | 'date_too_far'
-      | 'invalid_source',
+      | 'invalid_source'
+      // Tempo de gente (passo 4, `time-entries.ts`).
+      | 'invalid_day'
+      | 'day_in_future'
+      | 'day_before_clinic'
+      | 'invalid_minutes'
+      | 'invalid_kind'
+      | 'invalid_note',
     message: string,
   ) {
     super(message)
