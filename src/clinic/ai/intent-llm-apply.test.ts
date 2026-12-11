@@ -616,7 +616,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   // Laboratório de 11/12/2026: «Qual é o nome da clínica?» e «Vocês estão abertos agora?» com a
   // etiqueta `faq_catalog` recebiam «Não tenho esse detalhe no cadastro» com nome e horário
   // cadastrados. A classe: etiqueta de informação cujo texto não escolhe facto (ADR-0020 §5.2).
-  // ADR-0020 §5.9: o redator só escolhe os factos que respondem (`fatos_usados`); o texto é do
+  // ADR-0020 §5.11: o redator só escolhe os factos que respondem (`fatos_usados`); o texto é do
   // código, a partir do cadastro. Matriz: pergunta × factos × redação; nenhuma palavra da redação sai.
   function seedClinicFacts(s: Awaited<ReturnType<typeof setup>>) {
     const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Rita' }, s.clock)
@@ -675,7 +675,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['faq_clinic', 'vocês têm wifi aí?', 'nao_sei', [], null],
     ['faq_clinic', 'tem estacionamento?', 'nao_sei', ['nome'], null],
   ] as const) {
-    it(`§5.9: ${label} «${question}» → redator ${tipo} [${facts.join(',')}] → ${expected ? 'o código escreve os factos' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+    it(`§5.11: ${label} «${question}» → redator ${tipo} [${facts.join(',')}] → ${expected ? 'o código escreve os factos' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
       for (const prose of FACT_PROSE) {
         const s = await setup({ classify: true })
         try {
@@ -722,7 +722,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['localizacao', []],
     ['resposta', ['nome', 'localizacao']],
   ] as const) {
-    it(`§5.9: «tem estacionamento?» com mapa cadastrado → redator ${tipo} [${facts.join(',')}] → corpo fixo e botão do mapa, sem prosa`, async () => {
+    it(`§5.11: «tem estacionamento?» com mapa cadastrado → redator ${tipo} [${facts.join(',')}] → corpo fixo e botão do mapa, sem prosa`, async () => {
       const s = await setup({ classify: true })
       try {
         seedLimpeza(s)
@@ -1014,7 +1014,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
-  // DEC-271: resposta parcial do redator → abre o alerta, sem pausar. ADR-0020 §5.8: o texto é do
+  // DEC-271: resposta parcial do redator → abre o alerta, sem pausar. ADR-0020 §5.10: o texto é do
   // código: a descrição do cadastro e a frase fixa de que a equipe confirma o resto.
   it('DEC-271: redator «parcial» → a descrição e a frase do resto saem, abre o alerta à equipe, a IA não pausa', async () => {
     const s = await setup({ classify: true })
@@ -1127,7 +1127,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  // ADR-0020 §5.8: o redator só decide se a descrição responde (`tipo` e `fatos_usados`); quem
+  // ADR-0020 §5.10: o redator só decide se a descrição responde (`tipo` e `fatos_usados`); quem
   // escreve é o handler, com o cadastro. Nenhuma prosa do modelo sai: nem inferência, nem oferta
   // que o sistema não cumpre, nem elogio. Matriz: pergunta × redação × decisão.
   const VERDICT_QUESTIONS = [
@@ -1151,7 +1151,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       ['parcial', ['calculado'], 'parcial'],
       ['parcial', [], 'falta'],
     ] as const) {
-      it(`§5.8: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : verdict === 'parcial' ? 'descrição, frase do resto e alerta' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+      it(`§5.10: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : verdict === 'parcial' ? 'descrição, frase do resto e alerta' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
         for (const prose of VERDICT_PROSE) {
           const s = await setup({ classify: true })
           try {

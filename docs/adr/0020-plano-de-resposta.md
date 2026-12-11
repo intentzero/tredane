@@ -305,7 +305,7 @@ Achado do laboratório da §5.8. **Proposto** (correção no PR #1167).
 - **Prova:** corpus `client-copy.jargon-corpus.test.ts`, 15 frases de sentido interno recusadas e 11 de português comum aceites, 100% nos dois lados. A lista antiga recusava 7 das 11 frases comuns.
 - **Com franqueza:** os sentidos internos são escritos à mão; um uso interno com outra forma pode passar. O redator não recebe salas nem o intervalo da agenda (só os fatos da §3.4), por isso o risco que sobra é de vocabulário, não de dado.
 
-### 5.8 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
+### 5.10 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
 
 Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167», «Sim, aplica»), no [#1174](https://github.com/intentzero/tredane/pull/1174) sobre este ramo. **Proposto** até revisão do PR.
 
@@ -325,15 +325,15 @@ Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167�
 **Com franqueza:**
 - **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
 - **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
-- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.9.
+- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.11.
 
-### 5.9 Na pergunta de informação sem facto pelo texto, o redator escolhe os factos e o código escreve (11/12/2026)
+### 5.11 Na pergunta de informação sem facto pelo texto, o redator escolhe os factos e o código escreve (11/12/2026)
 
 Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
 
-**Classe e camada:** a mesma da §5.8, no caminho da §5.2. A etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) reabre o turno ao redator com os factos da clínica, e a prosa dele saía à cliente. Só o fecho (§3.3(2)) a conferia. A camada é a saída do redator num turno reaberto por uma etiqueta.
+**Classe e camada:** a mesma da §5.10, no caminho da §5.2. A etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) reabre o turno ao redator com os factos da clínica, e a prosa dele saía à cliente. Só o fecho (§3.3(2)) a conferia. A camada é a saída do redator num turno reaberto por uma etiqueta.
 
-**Correção:** num turno reaberto por uma etiqueta (`openAfterLabel`), a regra da §5.8 vale para todos os factos.
+**Correção:** num turno reaberto por uma etiqueta (`openAfterLabel`), a regra da §5.10 vale para todos os factos.
 - O redator diz que factos respondem (`fatos_usados`). Para cada um, o código escreve a partir do cadastro:
   - nome: «A clínica se chama …»;
   - agora: «Estamos abertos agora. Hoje: …» ou «Agora estamos fechados. Abrimos … às …», pelo expediente e pelos bloqueios;
@@ -343,7 +343,7 @@ Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github
 - Os factos saem nesta ordem, no handler da etiqueta (DEC-239).
 - `nao_sei`, `resposta` sem facto, ou um facto citado que não está no cadastro (mapa por cadastrar) → a frase da DEC-241 com o alerta, sem pausar.
 - O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-272.
-- `parcial` (DEC-271, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.8 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
+- `parcial` (DEC-271, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.10 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
 - O prompt passa a pedir em `fatos_usados` só os factos que respondem, não os que a mensagem só menciona.
 
 **Prova:** matriz em `intent-llm-apply.test.ts`.
