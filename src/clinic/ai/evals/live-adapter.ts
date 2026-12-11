@@ -24,6 +24,8 @@ export function buildEvalLiveAdapter(gateway: AiGatewayConfig, opts: { ceilingUs
   const adapter = buildAiAdapter({
     mode: 'gateway',
     gateway,
+    // DEC-271 (2): as medições podem pedir modelos `status: 'avaliacao'` (Haiku 4.5, OpenAI).
+    allowEvaluationModels: true,
     meter: (event) => {
       spent += costUsd({ model: event.model, inputTokens: event.inputTokens ?? 0, outputTokens: event.outputTokens ?? 0 })
     },

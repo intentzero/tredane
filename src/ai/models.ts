@@ -11,7 +11,11 @@
  * Um identificador fora do registo é erro (`UnknownModelError`).
  */
 
-export type AiVendor = 'anthropic'
+/**
+ * Fornecedores com adaptador. `openai` só em avaliação (DEC-271 (2)): nenhum modelo dele pode
+ * ter `status: 'producao'` (DEC-271 (6) pede decisão própria que reveja a DEC-011).
+ */
+export type AiVendor = 'anthropic' | 'openai'
 
 export type ModelEntry = {
   id: string
@@ -48,6 +52,17 @@ export const AI_MODELS: readonly ModelEntry[] = [
     capabilities: { forcedToolChoice: true, promptCache: true, reasoningCountsInOutput: false },
     status: 'avaliacao',
   },
+  {
+    // ADR-0021 passo 6 (DEC-271 (2)): o candidato OpenAI, escolhido por ter as mesmas taxas do
+    // Haiku 5.5 (preço em `evals/l2/eval-rates.ts`) e ser o modelo pequeno atual da OpenAI (substitui gpt-5-nano, retirado a 11/12/2026).
+    id: 'gpt-6-luna',
+    vendor: 'openai',
+    // Raciocínio: com `reasoning_effort: none` a ferramenta forçada funciona nas Chat Completions
+    // (página do modelo). A forma exata do `tool_choice` não foi lida na referência: confirma-a a
+    // primeira corrida live.
+    capabilities: { forcedToolChoice: true, promptCache: true, reasoningCountsInOutput: true },
+    status: 'avaliacao',
+  },
 ]
 
 const BY_ID = new Map(AI_MODELS.map((m) => [m.id, m]))
@@ -63,7 +78,7 @@ export class UnknownModelError extends Error {
 
 /** Tira o prefixo de fornecedor que aparece nas inspeções (`anthropic/…`, `synthetic/…`). */
 export function bareModelId(id: string): string {
-  return id.replace(/^(anthropic|synthetic)\//, '')
+  return id.replace(/^(anthropic|openai|synthetic)\//, '')
 }
 
 export function findModel(id: string): ModelEntry | null {
