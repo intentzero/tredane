@@ -128,6 +128,16 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'gíria', expected: 'cancelar', text: 'consegue cancelar meu horário de quinta?', upcoming: true },
   { kind: 'direto', expected: 'cancelar', text: 'Quero cancelar meu horário de quinta', upcoming: true },
   { kind: 'direto', expected: 'remarcar', text: 'Quero mudar o dia da minha marcação', upcoming: true },
+  // Laboratório de 11/12/2026 (ADR-0020 §5.6): «quantas sessões … preciso?» é pergunta, não pedido de
+  // marcar; e «quanto tempo dura» tanto pode ser a sessão como o efeito, que só o modelo distingue.
+  { kind: 'direto', expected: 'info', text: 'quantas sessões de limpeza de pele eu preciso?' },
+  { kind: 'parafrase', expected: 'info', text: 'preciso de quantas sessões de depilação a laser?' },
+  { kind: 'parafrase', expected: 'info', text: 'quantas sessões de microagulhamento eu preciso fazer?' },
+  { kind: 'gíria', expected: 'info', text: 'precisa fazer quantas sessões de drenagem?' },
+  { kind: 'direto', expected: 'modelo', text: 'o resultado da limpeza de pele dura quanto tempo?' },
+  { kind: 'direto', expected: 'modelo', text: 'quanto tempo dura o efeito do botox?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'o efeito da drenagem linfática dura quanto?' },
+  { kind: 'gíria', expected: 'modelo', text: 'o preenchimento labial dura quanto tempo na boca?' },
 ]
 
 /**

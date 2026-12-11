@@ -224,6 +224,34 @@ Resta:
 - Duas respostas ainda dizem «o que temos cadastrado é», apesar da instrução no prompt. É tom, não facto errado.
 - A medição com as chaves (`aspect.llm.eval.test.ts`) continua por correr.
 
+### 5.6 Regras por palavras que tiravam a pergunta ao classificador (11/12/2026)
+
+Pedido do Paulo («Yes, fix those»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeitos (laboratório):**
+- «quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
+- «o resultado da limpeza de pele dura quanto tempo?» recebia «60 min.».
+
+**Classe e camada:** uma regra por palavras decidia sozinha um turno em que não é exata (ADR-0019 §3.2), antes do classificador.
+- `ordem.link.agendar` lê «preciso» como pedido de marcar.
+- `catalogo.preco_duracao` lê «dura quanto tempo» como a duração da sessão. As palavras não distinguem a sessão do efeito.
+
+**Medição (corpus da ordem completa):** com 8 amostras novas (4 de sessões, 4 de duração do efeito), `ordem.link.agendar` ficou em 95 % (52/55) e `catalogo.preco_duracao` em 92 % (12/13).
+
+**Correção:**
+- `ordem.link.agendar` passa a pista. Com o classificador, a etiqueta `agendar` dá o mesmo link.
+- A duração sozinha, pedida neste turno, ganha uma saída própria, `catalogo.duracao`, que é pista. O preço, e a duração em resposta a uma pergunta do próprio código, continuam a decidir (100 % no corpus).
+- O classificador aprende que a duração da sessão é `price` e que a duração do efeito e «quantas sessões preciso?» são `faq_catalog` com aspecto `outro`.
+- O facto do serviço para o redator (§5.4) leva a duração da sessão, dita como da sessão e não do efeito. Assim, «quanto tempo dura?» que chegue ao redator tem resposta.
+
+**Prova:**
+- Corpus da ordem completa sem ✗.
+- Testes: o facto leva a duração (a da opção, se for nomeada; nenhuma, se houver várias opções sem nenhuma nomeada); com `price`, a tabela responde os minutos.
+
+**Com franqueza:**
+- **Custo.** No staging, todo pedido de marcar passa pelo classificador: mais uma chamada e mais latência no turno mais comum. Sem classificador (produção até D5), as duas regras continuam a decidir como antes.
+- **Etiqueta errada.** Uma pergunta sobre o efeito etiquetada `price` ainda recebe os minutos da sessão.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

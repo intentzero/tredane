@@ -113,7 +113,11 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
   },
-  'ordem.link.agendar': { kind: 'decide', proof: 'corpus', why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202).' },
+  'ordem.link.agendar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202). Pista desde 11/12/2026 (ADR-0020 §5.6): «quantas sessões de limpeza de pele eu preciso?» é pergunta e recebia só o link (95 % no corpus, 52/55). O classificador tem `agendar`.',
+  },
   'ordem.link.remarcar': {
     kind: 'pista',
     proof: 'corpus',
@@ -161,7 +165,12 @@ export const DECISION_POINTS = {
     why: 'Só esclarece quando a frase já aponta para um serviço («Seria peeling químico?»); «Qual serviço?» sem serviço reconhecido deixou de ser saída (passo 5). Continua pista: «Gostaria de aggendar peeling» é pedido de agenda.',
   },
   'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
-  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
+  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço do cadastro, com ou sem duração, e duração em resposta a uma pergunta do código (DEC-104, P6).' },
+  'catalogo.duracao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Só duração («quanto tempo dura X?»): a sessão ou o efeito, que as palavras não distinguem. «o resultado da limpeza de pele dura quanto tempo?» recebia «60 min.» (ADR-0020 §5.6, 11/12/2026). Com o classificador, decide a etiqueta.',
+  },
   'catalogo.preco_sem_servico': {
     kind: 'pista',
     proof: 'corpus',

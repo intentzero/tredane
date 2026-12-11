@@ -918,6 +918,57 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
+  // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
+  // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
+  it('§5.6: faq_catalog «quanto tempo dura a limpeza de pele?» → o facto leva a duração da sessão', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'quanto tempo dura a limpeza de pele?')
+      const out = await applyLabel(s, 'faq_catalog')
+      expect(out.reason).toBe('open_reply')
+      expect(out.computedFacts).toContain('a sessão dura 60 min (não é a duração do efeito)')
+    } finally {
+      s.close()
+    }
+  })
+
+  it('§5.6: opção nomeada leva a duração da opção; serviço com opções sem nenhuma nomeada não leva duração', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'a íntima dói muito?')
+      const out = await applyLabel(s, 'faq_catalog')
+      expect(out.computedFacts).toContain('opção Intima')
+      expect(out.computedFacts).toContain('a sessão dura 20 min')
+    } finally {
+      s.close()
+    }
+    const t = await setup({ classify: true })
+    try {
+      seedDescribed(t)
+      patchSnapshotQuestion(t.db, t.tenantId, t.job.id, 'a depilação usa cera quente?')
+      const out = await applyLabel(t, 'faq_catalog')
+      expect(out.reason).toBe('open_reply')
+      expect(out.computedFacts).not.toMatch(/a sessão dura/)
+    } finally {
+      t.close()
+    }
+  })
+
+  it('§5.6: price «quanto tempo dura a limpeza de pele?» → os minutos da tabela, sem redator', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'quanto tempo dura a limpeza de pele?')
+      const out = await applyLabel(s, 'price')
+      expect(out.reason).not.toBe('open_reply')
+      expect(sentBodies(s).join('\n')).toMatch(/60 min/)
+    } finally {
+      s.close()
+    }
+  })
+
   it('§5.4: dois serviços nomeados → os dois vão como facto (antes: «De qual serviço?»)', async () => {
     const s = await setup({ classify: true })
     try {
@@ -1022,8 +1073,10 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   ] as const)(
     'DEC-239: etiqueta %s do classificador sai igual à do léxico para o mesmo texto',
     async (label, question) => {
-      // Via léxico: o próprio texto é reconhecido e o autodraft responde sem modelo.
-      const lexical = await setup({ classify: true, body: question })
+      // Via léxico: o próprio texto é reconhecido e o autodraft responde sem modelo. Sem classificador
+      // (como em produção): com ele ligado, as pistas (`ordem.link.agendar`, ADR-0020 §5.6) cedem-lhe o
+      // turno e o léxico não responde.
+      const lexical = await setup({ classify: false, body: question })
       // Via classificador: o turno chegou ao job e a etiqueta veio do modelo.
       const llm = await setup({ classify: true })
       try {

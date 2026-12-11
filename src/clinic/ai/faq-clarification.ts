@@ -818,6 +818,11 @@ export function serviceDescriptionFact(input: {
     : service.clientExplanation?.trim() || ''
   const name = option ? `${service.name}, opção ${option.name}` : service.name
   const said = description ? `descrição cadastrada «${description}»` : 'sem descrição cadastrada'
+  // ADR-0020 §5.6: a duração da sessão, para «quanto tempo dura?» que chega aqui. É a da sessão, não
+  // a do efeito; com várias opções e nenhuma nomeada, não há uma só duração e fica de fora.
+  const activeOptions = service.zones.filter((zone) => zone.active)
+  const minutes = option ? option.durationMinutes : activeOptions.length === 0 ? service.durationMinutes : null
+  const session = minutes != null ? `; a sessão dura ${minutes} min (não é a duração do efeito)` : ''
   const inferred = input.inferred ? ' A cliente não escreveu este nome: diga o nome do cadastro.' : ''
-  return `Serviço do cadastro: ${name}; ${said}.${inferred}`
+  return `Serviço do cadastro: ${name}; ${said}${session}.${inferred}`
 }
