@@ -118,6 +118,14 @@ export function AgendaWeekGrid({
   /** Último primeiro-dia que a grade viu ou levou ao pai: só um `anchor` diferente vem de fora. */
   const reported = useRef<string | null>(null)
   const anchorOffset = useRef<number | null>(null)
+  /**
+   * Até quando uma rolagem conta como da pessoa: só depois de roda, toque, ponteiro ou tecla na
+   * grade. A posição que muda por si (blocos novos à esquerda, corte no fim da faixa, encaixe)
+   * nunca escolhe o primeiro dia.
+   */
+  const personUntil = useRef(0)
+  /** O primeiro dia escolhido não está onde devia (faltavam dias à direita): volta a pô-lo quando chegarem. */
+  const misplaced = useRef(false)
   const programmatic = useRef(0)
   const frame = useRef(0)
   const settle = useRef(0)
@@ -130,7 +138,12 @@ export function AgendaWeekGrid({
     const h = headEl(day)
     if (!el || !h) return false
     // Ainda não há dias que cheguem depois dele: espera pelo bloco seguinte em vez de parar antes.
-    if (h.offsetLeft - gutter > el.scrollWidth - el.clientWidth + 1) return false
+    if (h.offsetLeft - gutter > el.scrollWidth - el.clientWidth + 1) {
+      // Não se mexe até os dias chegarem (DEC-261); fica marcado para voltar a tentar.
+      misplaced.current = true
+      return false
+    }
+    misplaced.current = false
     // Durante a animação os dias do meio não contam; no fim (`scrollend`, ou o prazo) lê-se onde ficou.
     programmatic.current = Date.now() + (smooth ? 1500 : 100)
     window.clearTimeout(settle.current)
@@ -160,7 +173,7 @@ export function AgendaWeekGrid({
         break
       }
     }
-    if (first && first !== reported.current && Date.now() > programmatic.current) {
+    if (first && first !== reported.current && byPerson) {
       reported.current = first
       anchorOffset.current = headEl(first)?.offsetLeft ?? null
       onAnchorChange?.(first)
@@ -182,10 +195,18 @@ export function AgendaWeekGrid({
   }
   const finishRef = useRef(finishProgrammatic)
   finishRef.current = finishProgrammatic
+  const markPerson = () => {
+    personUntil.current = Date.now() + 1500
+    misplaced.current = false
+  }
   // Se a rolagem é da pessoa decide-se no próprio evento, não quando o quadro corre.
   const personScrolled = useRef(false)
   const onScroll = () => {
-    if (Date.now() > programmatic.current) personScrolled.current = true
+    if (Date.now() < personUntil.current) {
+      personScrolled.current = true
+      // A rolagem dela continua (inércia do trackpad ou do toque): a janela acompanha.
+      personUntil.current = Date.now() + 600
+    }
     if (frame.current) return
     frame.current = requestAnimationFrame(() => {
       frame.current = 0
@@ -222,7 +243,10 @@ export function AgendaWeekGrid({
         else el.scrollLeft = h.offsetLeft - gutter
       } else {
         programmatic.current = Date.now() + 100
-        el.scrollLeft += h.offsetLeft - anchorOffset.current
+        const want = el.scrollLeft + h.offsetLeft - anchorOffset.current
+        el.scrollLeft = want
+        // Sem dias que cheguem à direita o navegador corta a rolagem: o dia volta ao sítio quando chegarem.
+        if (want > el.scrollWidth - el.clientWidth + 1) misplaced.current = true
       }
     }
     anchorOffset.current = h.offsetLeft
@@ -232,9 +256,10 @@ export function AgendaWeekGrid({
   const firstDay = weekDays[0]
   const lastDay = weekDays[weekDays.length - 1]
   useEffect(() => {
-    if (!scrolling || !anchor || anchor === reported.current) return
-    const initial = reported.current == null
-    if (scrollToDay(anchor, !initial)) readScroll()
+    if (!scrolling || !anchor || (anchor === reported.current && !misplaced.current)) return
+    // Na primeira vez e ao repor um dia que ficou fora do sítio, vai direto, sem animação.
+    const jump = reported.current == null || anchor === reported.current
+    if (scrollToDay(anchor, !jump)) readScroll()
   }, [anchor, firstDay, lastDay, scrolling])
 
   // Pista de entrada, uma vez por aparelho: a grade espreita o dia seguinte e volta.
@@ -436,6 +461,10 @@ export function AgendaWeekGrid({
       className={`agenda-wgrid-scroll${scrolling ? ' agenda-wgrid-scroll--strip' : ''}`}
       ref={scrollRef}
       onScroll={scrolling ? onScroll : undefined}
+      onWheel={scrolling ? markPerson : undefined}
+      onPointerDown={scrolling ? markPerson : undefined}
+      onTouchStart={scrolling ? markPerson : undefined}
+      onKeyDown={scrolling ? markPerson : undefined}
       tabIndex={scrolling ? 0 : undefined}
       role={scrolling ? 'region' : undefined}
       aria-label={scrolling ? 'Semana: role para os lados para ver outros dias' : undefined}
