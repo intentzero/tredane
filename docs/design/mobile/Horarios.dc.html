@@ -16,7 +16,7 @@ a{color:#5C32C9}a:hover{color:#4C259E}
 button{font-family:inherit}
 </style>
 </helmet>
-<div style="width: 390px; height: 1740px; box-sizing: border-box; background: #FBF9FF; font-family: Inter, system-ui, sans-serif; color: #211339; position: relative; overflow: hidden">
+<div style="width: 390px; height: 1740px; box-sizing: border-box; background: #F3EEFB; font-family: Inter, system-ui, sans-serif; color: #211339; position: relative; overflow: hidden">
 
   <header style="display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 4px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
     <a href="#" aria-label="Voltar para Clínica" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #211339">
@@ -58,7 +58,7 @@ button{font-family:inherit}
                     <span style="font-size: 12px; line-height: 16px; font-weight: 600; color: #6E4200; background: #FFF7EA; border: 1px solid #EBCB94; padding: 1px 6px; border-radius: 999px">Alterado</span>
                   </sc-if>
                 </span>
-                <span aria-hidden="true" style="position: relative; height: 8px; border-radius: 4px; background: #F0E9FF">
+                <span aria-hidden="true" style="position: relative; height: 8px; border-radius: 4px; background: #EBE3FB">
                   <sc-for list="{{d.segs}}" as="s" hint-placeholder-count="2">
                     <span style="position: absolute; top: 0; bottom: 0; left: {{s.l}}%; width: {{s.w}}%; background: {{s.c}}; border-radius: 4px"></span>
                   </sc-for>
@@ -110,7 +110,7 @@ button{font-family:inherit}
           </span>
           <span style="flex: 1; font-size: 13px; line-height: 1.4"><strong style="font-weight: 600">Paula e Tiago</strong> seguem o horário da clínica e mudam junto.</span>
         </div>
-        <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 16px; border-top: 1px solid #F0E9FF; text-decoration: none; color: #211339">
+        <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 16px; border-top: 1px solid #EBE3FB; text-decoration: none; color: #211339">
           <span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #E6F2EA; color: #24603D; display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 16px; font-weight: 600">LÍ</span>
           <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
             <strong style="font-size: 14px; line-height: 20px; font-weight: 600">Lívia · horário próprio</strong>
@@ -162,14 +162,14 @@ class Component extends DCLogic {
     const days = raw.map((d, i) => ({
       ...d,
       changed: !!d.changed,
-      border: i === 0 ? '0' : '1px solid #F0E9FF',
+      border: i === 0 ? '0' : '1px solid #EBE3FB',
       textColor: d.muted ? '#6A5A7A' : '#211339'
     }));
     const offs = [
       { badge: '2/11', who: 'Clínica inteira · Feriado', when: 'Seg, 2 de novembro · dia inteiro', tint: '#FDF1F0', ink: '#B42318' },
       { badge: '6/11', who: 'Tiago · Folga', when: 'Sex, 6 de novembro · 13:00–17:00', tint: '#FBEDE3', ink: '#8A3410' },
       { badge: '10/11', who: 'Lívia · Férias', when: '10 a 20 de novembro · 11 dias', tint: '#E6F2EA', ink: '#24603D' }
-    ].map((o, i) => ({ ...o, border: i === 0 ? '0' : '1px solid #F0E9FF', menuLabel: 'Opções de ' + o.who }));
+    ].map((o, i) => ({ ...o, border: i === 0 ? '0' : '1px solid #EBE3FB', menuLabel: 'Opções de ' + o.who }));
     return { days, offs, dirty };
   }
 }

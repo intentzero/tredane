@@ -13,13 +13,13 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #FBF9FF; font-family: Inter, system-ui, sans-serif; color: #211339; font-size: 13px; line-height: 1.4; position: relative">
+<div style="width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #F3EEFB; font-family: Inter, system-ui, sans-serif; color: #211339; font-size: 13px; line-height: 1.4; position: relative">
   <header style="flex: none; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; padding: 8px 12px 12px 4px">
     <div style="display: flex; align-items: center; gap: 4px; min-height: 36px">
       <a href="ClinicaSemana.dc.html" aria-label="Voltar para a Clínica" style="width: 44px; height: 44px; display: grid; place-items: center; color: #211339; text-decoration: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
       <h1 style="margin: 0; flex: 1; font-size: 16px; line-height: 22px; font-weight: 600">Horário</h1>
     </div>
-    <div role="tablist" aria-label="Visão do horário" style="margin: 4px 0 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 999px; background: #F0E9FF">
+    <div role="tablist" aria-label="Visão do horário" style="margin: 4px 0 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 999px; background: #EBE3FB">
       <button type="button" role="tab" aria-selected="{{emSemana}}" onClick="{{verSemana}}" style="{{tabSemana}}">Semana</button>
       <button type="button" role="tab" aria-selected="{{emCal}}" onClick="{{verCal}}" style="{{tabCal}}">Calendário</button>
     </div>
@@ -40,9 +40,9 @@ body{margin:0}
           <span style="display: flex; justify-content: space-between"><span>08h</span><span>10h</span><span>12h</span><span>14h</span><span>16h</span><span>18h</span><span>20h</span></span>
         </div>
         <sc-for list="{{linhas}}" as="d" hint-placeholder-count="7">
-          <div style="display: grid; grid-template-columns: 40px 1fr; gap: 0 8px; align-items: center; min-height: 44px; border-top: 1px solid #F0E9FF">
+          <div style="display: grid; grid-template-columns: 40px 1fr; gap: 0 8px; align-items: center; min-height: 44px; border-top: 1px solid #EBE3FB">
             <span style="font-weight: 600">{{d.nome}}</span>
-            <div style="position: relative; height: 28px; border-radius: 6px; background: #FBF9FF">
+            <div style="position: relative; height: 28px; border-radius: 6px; background: #F3EEFB">
               <span aria-hidden="true" style="{{d.clinica}}"></span>
               <sc-for list="{{d.pessoas}}" as="p" hint-placeholder-count="1">
                 <span aria-hidden="true" style="{{p.style}}"></span>
@@ -81,7 +81,7 @@ body{margin:0}
       <section aria-labelledby="prox-h" style="border-radius: 12px; background: #FFFFFF; overflow: hidden">
         <h2 id="prox-h" style="margin: 0; padding: 14px 16px 6px; font-size: 14px; line-height: 20px; font-weight: 600">Próximos</h2>
         <sc-for list="{{proximos}}" as="r" hint-placeholder-count="3">
-          <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #F0E9FF">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #EBE3FB">
             <span style="{{r.avatar}}">{{r.ini}}</span>
             <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-weight: 600">{{r.titulo}}</strong><span style="font-size: 12px; line-height: 16px; color: {{r.corSub}}">{{r.sub}}</span></span>
             <button type="button" aria-label="Remover {{r.titulo}}" style="width: 44px; height: 44px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 22px; cursor: pointer">×</button>
