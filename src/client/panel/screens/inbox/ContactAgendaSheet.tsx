@@ -284,23 +284,22 @@ function SendLink(props: Props & { titleId: string; onBack: () => void }) {
           {name} recebe um botão e resolve na própria página. Nada muda na agenda até a
           confirmação.
         </p>
-        <RadioGroup
-          className="contact-agenda-radios"
-          value={purpose}
-          onChange={(v) => setPurpose(v as Purpose)}
-          orientation="horizontal"
-        >
-          <Label className="contact-agenda-section">O botão serve para</Label>
-          <div className="contact-agenda-segment">
-            <Radio value="agendar">Marcar</Radio>
-            <Radio value="remarcar" isDisabled={upcoming.length === 0}>
-              Remarcar
-            </Radio>
-            <Radio value="cancelar" isDisabled={upcoming.length === 0}>
-              Cancelar
-            </Radio>
-          </div>
-        </RadioGroup>
+        {/* Sem horários marcados só há «Marcar»: Remarcar e Cancelar nem aparecem. */}
+        {upcoming.length > 0 ? (
+          <RadioGroup
+            className="contact-agenda-radios"
+            value={purpose}
+            onChange={(v) => setPurpose(v as Purpose)}
+            orientation="horizontal"
+          >
+            <Label className="contact-agenda-section">O botão serve para</Label>
+            <div className="contact-agenda-segment">
+              <Radio value="agendar">Marcar</Radio>
+              <Radio value="remarcar">Remarcar</Radio>
+              <Radio value="cancelar">Cancelar</Radio>
+            </div>
+          </RadioGroup>
+        ) : null}
         {needsAppt && upcoming.length > 1 ? (
           <RadioGroup
             className="contact-agenda-radios"

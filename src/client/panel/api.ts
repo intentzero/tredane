@@ -2672,6 +2672,9 @@ export type InboxConversation = {
   reviewFlagReason?: string | null
   /** DEC-231 (1): a espera fica em âmbar a partir deste instante (15 min de horário aberto). */
   waitAlertAt?: number | null
+  /** Quem escreveu a mensagem enviada da prévia (o prefixo da lista vem daqui, não de quem atende). */
+  lastOutboundAuthorClerkUserId?: string | null
+  lastOutboundAuthorDisplayName?: string | null
   contact: InboxContact
 }
 

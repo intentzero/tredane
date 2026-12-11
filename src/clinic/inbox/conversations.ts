@@ -9,6 +9,7 @@ import { NotFoundError } from '../errors'
 import { newId } from '../ids'
 import { assertClinicSchemaReady } from '../migrations'
 import type { ClinicDb } from '../store'
+import { HANDOVER_NOTICE_ACTOR } from './handover-notice'
 import { mapContactSummary, mapConversation, previewBody } from './rows'
 import type {
   ContactDirectoryItem,
@@ -87,6 +88,32 @@ const CONV_COLS = `c.id, c.tenant_id, c.contact_id, c.status, c.closed_reason,
   c.last_message_at, c.last_message_preview, c.last_message_direction,
   c.unread_count, c.created_at, c.updated_at,
   c.review_flagged_at, c.review_flagged_source, c.review_flag_reason`
+
+/**
+ * Autor da última mensagem enviada que fez a prévia da lista. O aviso de troca de mãos
+ * guarda a prévia anterior (`keepListPreview`), por isso também não conta aqui.
+ */
+const LAST_OUTBOUND_AUTHOR_SQL = (col: 'author_clerk_user_id' | 'author_display_name') =>
+  `(SELECT m.${col} FROM messages m
+     WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id
+       AND m.direction = 'outbound'
+       AND COALESCE(m.author_clerk_user_id, '') != '${HANDOVER_NOTICE_ACTOR}'
+     ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1)`
+
+const LAST_OUTBOUND_AUTHOR_COLS = `${LAST_OUTBOUND_AUTHOR_SQL('author_clerk_user_id')} AS last_outbound_author_id,
+       ${LAST_OUTBOUND_AUTHOR_SQL('author_display_name')} AS last_outbound_author_name`
+
+function lastOutboundAuthorFromRow(row: {
+  last_message_direction: string | null
+  last_outbound_author_id?: string | null
+  last_outbound_author_name?: string | null
+}) {
+  const outbound = row.last_message_direction === 'outbound'
+  return {
+    lastOutboundAuthorClerkUserId: outbound ? (row.last_outbound_author_id ?? null) : null,
+    lastOutboundAuthorDisplayName: outbound ? (row.last_outbound_author_name ?? null) : null,
+  }
+}
 
 type ConvSqlRow = {
   id: string
@@ -412,9 +439,12 @@ export function listConversations(
       contact_blocked_reason: string | null
       needs_person: number
       ai_drafting: number
+      last_outbound_author_id: string | null
+      last_outbound_author_name: string | null
     }
   >(
     `SELECT ${CONV_COLS},
+       ${LAST_OUTBOUND_AUTHOR_COLS},
        CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person,
        CASE WHEN ${AI_DRAFTING_SQL} THEN 1 ELSE 0 END AS ai_drafting,
        ct.wa_id AS contact_wa_id,
@@ -457,6 +487,7 @@ export function listConversations(
     needsPerson: row.needs_person === 1,
     aiDrafting: row.ai_drafting === 1,
     ...reviewFieldsFromRow(row),
+    ...lastOutboundAuthorFromRow(row),
   }))
   const nextBefore =
     rows.length > limit && page.length > 0
@@ -556,9 +587,12 @@ export function getConversationWithContact(
       contact_signal_waived_at: number | null
       needs_person: number
       ai_drafting: number
+      last_outbound_author_id: string | null
+      last_outbound_author_name: string | null
     }
   >(
     `SELECT ${CONV_COLS},
+       ${LAST_OUTBOUND_AUTHOR_COLS},
        CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person,
        CASE WHEN ${AI_DRAFTING_SQL} THEN 1 ELSE 0 END AS ai_drafting,
        ct.wa_id AS contact_wa_id,
@@ -597,6 +631,7 @@ export function getConversationWithContact(
     needsPerson: row.needs_person === 1,
     aiDrafting: row.ai_drafting === 1,
     ...reviewFieldsFromRow(row),
+    ...lastOutboundAuthorFromRow(row),
   }
 }
 

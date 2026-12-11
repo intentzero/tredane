@@ -131,6 +131,35 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     )
   })
 
+  it('sem horário futuro, «Abrir agenda» só serve para marcar: sem Remarcar nem Cancelar', async () => {
+    const api = mockApi([])
+    renderThread(api)
+    fireEvent.click(await screen.findByRole('button', { name: 'Agenda de Cliente: sem horários marcados' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar «Abrir agenda» para Cliente' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Enviar «Abrir agenda»' })
+    expect(within(sheet).queryByRole('radio', { name: 'Remarcar' })).toBeNull()
+    expect(within(sheet).queryByRole('radio', { name: 'Cancelar' })).toBeNull()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Enviar para Cliente' }))
+    await waitFor(() =>
+      expect(api.sendClientWebLink).toHaveBeenCalledWith(
+        'clinic-demo-a',
+        expect.objectContaining({ conversationId: 'cnv_ficticia', purpose: 'agendar' }),
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('o aviso de uma ação na agenda não oferece «Assumir mesmo assim» na conversa da IA', async () => {
+    const api = mockApi([], { assigneeClerkUserId: 'system:ai-autodraft', assigneeDisplayName: 'IA' })
+    renderThread(api)
+    fireEvent.click(await screen.findByRole('button', { name: 'Agenda de Cliente: sem horários marcados' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar «Abrir agenda» para Cliente' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Enviar «Abrir agenda»' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Enviar para Cliente' }))
+    await screen.findByText(/enviado para Cliente/)
+    expect(screen.queryByRole('button', { name: 'Assumir mesmo assim' })).toBeNull()
+  })
+
   it('sem horário futuro: «Sem horários marcados · Marcar» abre a mesma agenda', async () => {
     renderThread(mockApi([]))
     const strip = await screen.findByRole('button', { name: 'Agenda de Cliente: sem horários marcados' })
