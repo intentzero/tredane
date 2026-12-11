@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 10/12/2026 — C-28 a C-36: página web da cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
+
+- Nove mocks novos em `cliente/` (390×844), exportados do canvas «Telas da cliente: agenda, agendar, remarcar e cancelar»: Início, agendar em três passos (serviço, zonas, quando, confirmar), Feito com sinal, Remarcar, Cancelar sem sinal e com sinal pago. Previews em `cliente/previews/`; `check_mocks.py` verde. C-01 a C-27 ficam como estão.
+
 ## 09/12/2026 — PA-01: clínica ativa com WhatsApp por ligar entra na fila (**Confirmado**, DEC-258)
 
 - `admin/VisaoGeral` (PA-01): nova linha «Studio Bem Viver · WhatsApp por ligar há 21 dias» na categoria Configuração, depois de tudo o resto; contadores 6 / Configuração 2; altura 950. Preview regenerado; `check_mocks.py` verde.

@@ -1,6 +1,6 @@
 # ADR-0020 — Plano de resposta: o código decide o ato e os fatos, o modelo redige
 
-- **Estado:** **Proposto.** Nada neste ADR está decidido. Escrito a pedido do Paulo a 10/12/2026 («Draft the ADR»), depois da revisão do motor conversacional do mesmo dia. As decisões que faltam estão na secção 7 (DEC-265).
+- **Estado:** **Proposto.** Nada neste ADR está decidido. Escrito a pedido do Paulo a 10/12/2026 («Draft the ADR»), depois da revisão do motor conversacional do mesmo dia. As decisões que faltam estão na secção 7 (DEC-267).
 - **Origem:** leitura do código de `main` a 10/12/2026 (`src/ai/`, `src/clinic/ai/`). **Não** houve reprodução no laboratório de staging nem corrida com o modelo real; os números de latência citados são os do [ADR-0019](0019-roteamento-por-precisao.md) §4.
 - **Relacionados:** DEC-104, DEC-107, DEC-122, DEC-123, DEC-202, DEC-221, DEC-239, DEC-244, DEC-246; [ADR-0019](0019-roteamento-por-precisao.md); [copy dos atos de diálogo](../product/copy-dialogo-atos.md); [metodologia de avaliação](../implementation/metodologia-avaliacao-conversacional.md); [referência de arquitetura](../architecture/referencia.md); PR [#1165](https://github.com/intentzero/tredane/pull/1165) (correções de segurança da mesma revisão).
 - **Escopo:** como se escreve a mensagem que sai à cliente depois de o código saber a classe do turno. **Não** muda quem decide a classe (ADR-0019), o que cada classe faz (botões, alertas, pausa), a DEC-202 (o chat não marca) nem a DEC-239 (o modelo só conversa).
@@ -105,7 +105,7 @@ Despedida, agradecimento e conversa fiada passam a ter etiqueta no classificador
 
 ## 5. Plano (Proposto)
 
-Cada passo é um PR com scorecard. Os passos 1 a 3 não mudam nenhuma mensagem e cabem nas decisões que já existem; do 4 em diante dependem da DEC-265.
+Cada passo é um PR com scorecard. Os passos 1 a 3 não mudam nenhuma mensagem e cabem nas decisões que já existem; do 4 em diante dependem da DEC-267.
 
 1. **Resposta tipada do catálogo** (3.1): `catalogReply` devolve plano; os handlers deixam de ler o corpo. Prova: as mesmas mensagens no L1 e na matriz de catálogo, e um teste que falha se um handler voltar a decidir por expressão regular sobre o corpo.
 2. **Envelope fechado no redator** (3.4): ferramenta forçada, `fatos_usados`, falta de detalhe decidida pelo código. Prova: matriz fato fornecido × fato usado × texto.
@@ -141,7 +141,7 @@ Implementados a pedido do Paulo («Start steps 1 to 3 of the ADR plan»), num ra
 - Que o fecho sobre os fatos apanha tudo. Apanha números e nomes do cadastro. Uma afirmação falsa sem número nem nome («é indolor») só é limitada pela regra de presença e pelos vetos; esse resto fica por medir.
 - Que os defeitos da secção 1 foram vistos em produção. Foram lidos no código.
 
-## 7. Decisões do Paulo (Em aberto, DEC-265)
+## 7. Decisões do Paulo (Em aberto, DEC-267)
 
 1. Aprovar a opção (b) e a revisão da DEC-104 que ela implica.
 2. A lista de atos sempre fixos (3.5) e a de atos que podem ser redigidos.
