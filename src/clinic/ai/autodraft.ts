@@ -487,6 +487,7 @@ function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string 
     case 'catalog_list':
       return 'ordem.lista_servicos'
     case 'link_route':
+      if (turnClass.route.purpose === 'agendar') return `ordem.link.agendar.${turnClass.route.rule ?? 'verbo'}`
       return `ordem.link.${turnClass.route.purpose}`
     case 'info':
       return null
