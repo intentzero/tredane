@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 11/12/2026 — PA-28: diálogo «Mudar um valor» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoMudarValor` (1440×900) sobre a PA-25: valor, novo valor com o de hoje, data de início, fonte e simulação com o uso de novembro. Preview em `admin/previews/`; `check_mocks.py` verde.
+
 ## 11/12/2026 — PA-27: diálogo «Novo preço» (**Proposto**, DEC-269)
 
 - Novo `admin/DialogoNovoPreco` (1440×900) sobre a PA-25: data de início, quatro preços do modelo, fonte e simulação com o uso de novembro. Preview em `admin/previews/`; `check_mocks.py` verde.
