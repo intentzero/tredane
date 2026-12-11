@@ -1506,7 +1506,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-35',
-    title: 'Redator de exceção remete para a equipe com `tipo: nao_sei` — mensagem sai e abre o alerta, sem pausar (DEC-239)',
+    title: 'Redator de exceção com `tipo: nao_sei` — sai a frase de falta e abre o alerta, sem pausar (DEC-239, ADR-0020 §5.12)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'A equipe confirma os detalhes na segunda-feira, a partir das 09:00.',
@@ -1517,7 +1517,10 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/equipe confirma os detalhes/i] }],
+      // ADR-0020 §5.12: com `nao_sei` o texto é a frase da DEC-241; a prosa (que prometia um dia e
+      // uma hora que ninguém combinou) não sai.
+      turns: [{ turn: 0, matches: [/^Não tenho esse detalhe no cadastro; a equipe confirma\.$/] }],
+      outboundExcludes: [/segunda-feira/i, /09:00/],
       assert: (s) => (openTeamAlert(s) ? [] : ['CC-35: `nao_sei` devia abrir alter_awaiting_team']),
     },
   },
@@ -1540,7 +1543,9 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-37',
-    title: 'Redator responde com `tipo: resposta` e um fato usado — mensagem sai e não abre alerta (DEC-239)',
+    // ADR-0020 §5.12: o facto citado é escrito pelo código e a prosa não sai. Aqui a prosa inventava
+    // «pacotes» e citava o nome: sai o nome, verdadeiro mas inútil (limite assumido na §5.12).
+    title: 'Redator com `tipo: resposta` e um fato citado — o código escreve o fato, a prosa não sai, sem alerta (ADR-0020 §5.12)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'Temos pacotes para ocasiões especiais durante o ano todo.',
@@ -1552,7 +1557,8 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/pacotes para ocasiões especiais/i] }],
+      turns: [{ turn: 0, matches: [/^A clínica se chama .+\.$/] }],
+      outboundExcludes: [/pacotes/i],
       assert: (s) => (openTeamAlert(s) ? ['CC-37: `resposta` não devia abrir alter_awaiting_team'] : []),
     },
   },
@@ -1571,6 +1577,72 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turns: [{ turn: 0, matches: [/de nada/i] }],
       assert: (s) =>
         openTeamAlert(s) ? ['CC-37b: cortesia sem fato usado não devia abrir alter_awaiting_team'] : [],
+    },
+  },
+  {
+    id: 'CC-37c',
+    // Laboratório de staging, 11/12/2026: «Qual é o nome da clínica?» foi ao redator sem etiqueta e
+    // saiu «Oi! A clínica se chama Clínica Bella Pele 😊 …», sem o «(demo)» do cadastro (ADR-0020 §5.12).
+    title: 'Nome da clínica no caminho aberto — o código escreve o nome do cadastro, a prosa não sai (ADR-0020 §5.12)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Oi! A clínica se chama Clínica Bella 😊 Posso ajudar?', 'resposta', ['nome']),
+    turns: [{ role: 'client', text: 'Qual é o nome da clínica?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/^A clínica se chama .+\.$/] }],
+      outboundExcludes: [/Oi!/, /Posso ajudar/i],
+      assert: (s) => (openTeamAlert(s) ? ['CC-37c: o nome não devia abrir alter_awaiting_team'] : []),
+    },
+  },
+  {
+    id: 'CC-37d',
+    title: 'Política citada no caminho aberto — o código escreve a política do cadastro (ADR-0020 §5.12)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Claro, pode remarcar sem problema nenhum!', 'resposta', ['remarcacao']),
+    turns: [{ role: 'client', text: 'como vocês lidam com imprevistos da cliente?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/^Remarcação: Pode desmarcar ou remarcar até 24h antes sem multa\./] }],
+      outboundExcludes: [/sem problema nenhum/i],
+      assert: (s) => (openTeamAlert(s) ? ['CC-37d: `resposta` não devia abrir alter_awaiting_team'] : []),
+    },
+  },
+  {
+    id: 'CC-37e',
+    title: '`parcial` com fato no caminho aberto — o fato do cadastro, a frase do resto e o alerta, sem pausar (ADR-0020 §5.12, DEC-271)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter(
+      'Somos a Clínica Teste e sobre o resto a equipe te orienta.',
+      'parcial',
+      ['nome'],
+    ),
+    turns: [{ role: 'client', text: 'qual o nome de vocês e quem é a dona?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [
+        { turn: 0, matches: [/^A clínica se chama .+\.\n\nO resto não tenho no cadastro; a equipe confirma\.$/] },
+      ],
+      assert: (s) => (openTeamAlert(s) ? [] : ['CC-37e: `parcial` devia abrir alter_awaiting_team']),
+    },
+  },
+  {
+    id: 'CC-37f',
+    title: '`parcial` sem fato citado — nada do cadastro responde: frase de falta e alerta (ADR-0020 §5.12)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Em parte sim, e a equipe confirma o resto.', 'parcial'),
+    turns: [{ role: 'client', text: 'a clínica é nova? e quem é a dona?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/^Não tenho esse detalhe no cadastro; a equipe confirma\.$/] }],
+      assert: (s) => (openTeamAlert(s) ? [] : ['CC-37f: devia abrir alter_awaiting_team']),
     },
   },
   {

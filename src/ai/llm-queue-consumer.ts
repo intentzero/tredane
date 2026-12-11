@@ -27,7 +27,7 @@ import {
   type LlmQueueMessage,
 } from '../clinic/ai/llm-queue-types'
 import type { RedactModelResult, RedactSnapshot } from '../clinic/ai/llm-snapshot'
-import { classifyIntentWithLlm, isClosedIntent } from './intent-classifier'
+import { classifyIntentWithLlm, isClosedIntent, lastClinicMessageOf } from './intent-classifier'
 import { logIntentLlm } from './intent-llm-log'
 
 export type LlmProcessOutcome = 'ack' | { retryDelaySeconds: number }
@@ -125,6 +125,7 @@ async function callRedactWith(
         adapter,
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
+        lastClinicMessageOf(snapshot.context as AiContextPayload),
       )
       if (c.result) {
         intent = {

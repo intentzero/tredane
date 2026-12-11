@@ -47,6 +47,11 @@ export type RedactSnapshot = {
    */
   /** ADR-0020 §5.2: o job voltou ao redator porque esta etiqueta de informação não achou facto. */
   openAfterLabel?: string
+  /**
+   * ADR-0020 §5.10: o serviço que o classificador escolheu (DEC-246(3)) no turno reaberto, para o
+   * handler montar a mesma descrição depois do redator.
+   */
+  classifierServiceId?: string | null
   classifyShadow?: boolean
   /**
    * ADR-0019 §3.2: pausa que as palavras sugeriram e só a etiqueta `humano` confirma. Sem este

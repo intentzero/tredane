@@ -487,6 +487,7 @@ function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string 
     case 'catalog_list':
       return 'ordem.lista_servicos'
     case 'link_route':
+      if (turnClass.route.purpose === 'agendar') return `ordem.link.agendar.${turnClass.route.rule ?? 'verbo'}`
       return `ordem.link.${turnClass.route.purpose}`
     case 'info':
       return null
@@ -1383,6 +1384,7 @@ export async function runDueAutoDrafts(
     let suggestion: AiSuggestionRow | null = null
     // DEC-239: `tipo` fechado do redator; decide o botão e o alerta no envio.
     let redactorKind: ReplyKind = 'resposta'
+    let redactorWritten: { map: boolean } | undefined
     let modelCalled = false
     let modelCalls = 0
     const liveTurn = turn
@@ -1491,6 +1493,7 @@ export async function runDueAutoDrafts(
         }
         if (exception.ok && exception.text.trim()) {
           redactorKind = exception.kind ?? 'resposta'
+          redactorWritten = exception.written
           suggestion = insertSuggestion(db, {
             tenantId,
             conversationId: job.conversationId,
@@ -1642,6 +1645,8 @@ export async function runDueAutoDrafts(
           suggestionId: suggestion.id,
           text: draftText,
           kind: redactorKind,
+          turnText,
+          ...(redactorWritten ? { written: redactorWritten } : {}),
         })
         const body = sent.body
         replyOutbox = [...(replyOutbox ?? []), ...sent.outbox]
