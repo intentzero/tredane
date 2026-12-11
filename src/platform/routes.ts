@@ -76,6 +76,7 @@ import {
 } from './owner-invite'
 import { startTenantPurgeWorkflow } from '../retention/workflow-start'
 import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds, sumAiUsageByTenant } from '../ai/usage-store'
+import { getAiCost, getCostRates, postModelPrices, postPlatformValue } from '../costs/routes-handlers'
 import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import {
   d1AssignOwner,
@@ -857,6 +858,63 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
         rows,
         clinicalAccess: false,
       })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 2): tabela de preços com vigência e custo do modelo calculado na leitura.
+  routes.get('/api/platform/cost-rates', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getCostRates(healthDb(c.env), clockNow().nowMs())
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/models', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postModelPrices(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/values', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postPlatformValue(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/ai-cost', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getAiCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
     } catch (err) {
       return adminErrorResponse(c, err)
     }

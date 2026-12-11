@@ -247,6 +247,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'support.retention.purge': 'Apagou registos de suporte antigos',
   'clinic.operational_reset': 'Limpou os dados operacionais (staging)',
   'clinic.appointments_cleared': 'Limpou a agenda (staging)',
+  'cost_rate.set': 'Mudou um preço ou valor de custo',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */
