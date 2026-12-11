@@ -36,6 +36,11 @@ export interface CatalogReplyPlan {
    * texto; sem redator, sai o texto.
    */
   redactorFact: string | null
+  /**
+   * Com `redactorFact` de vários serviços: o texto que o código envia se o redator disser que as
+   * descrições respondem. Com um só serviço, esse texto é `text`.
+   */
+  descriptionText: string | null
 }
 
 export function catalogPlan(
@@ -49,5 +54,6 @@ export function catalogPlan(
     severalPrices: over.severalPrices === true,
     exit: over.exit ?? null,
     redactorFact: over.redactorFact ?? null,
+    descriptionText: over.descriptionText ?? null,
   }
 }

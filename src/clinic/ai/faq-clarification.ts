@@ -423,6 +423,11 @@ export type HandleFaqCatalogResult =
        * responde à pergunta. Com o redator disponível, este facto vai a ele em vez do texto fixo.
        */
       redactorFact?: string
+      /**
+       * Com vários serviços: o texto que o código envia se o redator disser que as descrições
+       * respondem (uma linha por serviço com descrição). Com um só, a resposta é `replyText`.
+       */
+      descriptionText?: string
     }
   | { handled: false }
 
@@ -456,11 +461,17 @@ export function handleFaqCatalog(input: {
     // «Vocês fazem depilação a laser?» com «— axilas» e «— pernas inteiras» no cadastro: a
     // resposta é sim, com os nomes; os dois ficam como sujeito para o preço seguinte (DEC-223).
     const redactorFact = distinctNamed.map((service) => serviceDescriptionFact({ service })).join(' ')
+    const described = distinctNamed
+      .map((service) => ({ name: service.name, text: service.clientExplanation?.trim() ?? '' }))
+      .filter((service) => service.text)
+    const descriptionText =
+      described.length > 0 ? described.map((service) => `${service.name}: ${service.text}`).join('\n') : undefined
     if (input.mode === 'offer') {
       const [first, ...rest] = distinctNamed
       return {
         handled: true,
         redactorFact,
+        ...(descriptionText ? { descriptionText } : {}),
         replyText: faqOfferManyBody(distinctNamed.map((service) => service.name)),
         subject: {
           serviceId: first!.id,
@@ -476,6 +487,7 @@ export function handleFaqCatalog(input: {
       replyKind: 'which_service',
       clearSubject: true,
       redactorFact,
+      ...(descriptionText ? { descriptionText } : {}),
     }
   }
   const svc =

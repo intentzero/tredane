@@ -269,6 +269,28 @@ Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §
 - **Prova:** testes do envelope (`parcial` aceita a promessa; `resposta` com a mesma mensagem é recusada) e do efeito (a mensagem sai, abre o alerta, a IA não pausa). O laboratório fica abaixo.
 - **Com franqueza:** a escolha entre `resposta` e `parcial` continua a ser do modelo. O tipo novo tira a recusa do caminho, mas um `resposta` com promessa de equipe ainda dá DEC-107.
 
+### 5.8 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
+
+Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167», «Sim, aplica»), no [#1174](https://github.com/intentzero/tredane/pull/1174) sobre este ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório de staging, 11/12/2026):**
+- «A limpeza de pele tira cravo?» (`outro`) recebeu a descrição mais «então ela trabalha a remoção de cravos». A descrição diz «extração», não que tira cravos.
+- «Quantas sessões de limpeza de pele eu preciso?» recebeu «Quer que eu registre sua pergunta para retornarem?». O alerta já estava aberto e não havia botão.
+
+**Classe e camada:** no caminho da §5.4, a prosa do redator sai à cliente e só o fecho sobre números, horas e nomes (§3.3(2)) a confere. Inferências, ofertas que o sistema não cumpre e elogios passam. A camada é a mesma da §5.4: o redator recebe a descrição como facto, e a sua prosa é o que sai.
+
+**Correção:** neste caminho (etiqueta `faq_catalog` reaberta com a descrição em `calculado`), do redator só conta a decisão:
+- `resposta` com `calculado` em `fatos_usados` → **responde**: o handler da etiqueta (o mesmo do léxico, DEC-239) envia a descrição do cadastro; com dois serviços, uma linha por serviço com descrição.
+- `nao_sei`, ou `resposta` sem `calculado` (afirmação que nenhum facto sustenta) → **falta**: a frase da DEC-241 com o alerta à equipe, sem pausar.
+- A prosa não é lida nem enviada, por isso não se valida (um «a equipe confirma» junto de `resposta` deixa de ser recusa). O envelope continua a ser conferido: marcadores de papel, conteúdo privilegiado, chaves e tipos.
+
+**Prova:** matriz em `intent-llm-apply.test.ts`: 4 perguntas (tira cravo, sessões, marcas, dois serviços) × 4 decisões (`resposta` com e sem `calculado`, `nao_sei` com e sem) × 3 redações com inferência, oferta indevida e elogio. Em todas sai só a descrição do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
+
+**Com franqueza:**
+- **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
+- **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
+- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continua a enviar a prosa do modelo.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

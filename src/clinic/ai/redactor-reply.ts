@@ -60,6 +60,23 @@ export const TEAM_PROMISE_WITHOUT_KIND = 'team_promise_without_kind'
  * Valida a saída crua do modelo. Uma só função para o redator no DO e para o da fila, para as
  * duas vias recusarem o mesmo.
  */
+/**
+ * ADR-0020 §5.8: com a descrição do serviço como facto (`calculado`), o que conta do redator é só a
+ * decisão. `responde` quando diz `resposta` apoiada nesse facto; `falta` quando diz `nao_sei` ou
+ * responde sem o usar (afirmação que nenhum facto sustenta). A prosa não é lida nem enviada, por
+ * isso não se valida aqui. `null` = envelope inválido (segue a recusa normal) ou outro `tipo`.
+ */
+export function redactorVerdictOnDescription(
+  raw: string,
+  opts: { context: AiContextPayload; computedFacts: string },
+): 'responde' | 'falta' | null {
+  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
+  if (!guarded.ok) return null
+  if (guarded.kind === 'nao_sei') return 'falta'
+  if (guarded.kind !== 'resposta') return null
+  return guarded.factsUsed.includes('calculado') ? 'responde' : 'falta'
+}
+
 export function decideRedactorOutput(
   raw: string,
   opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null; computedFacts?: string },

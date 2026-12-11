@@ -802,6 +802,12 @@ export async function handleClosedIntentLabel(
      * ao redator, que responde aos dois.
      */
     descriptionAnswers?: boolean
+    /**
+     * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
+     * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
+     * modelo não sai (ADR-0020 §5.8).
+     */
+    redactorVerdict?: 'responde' | 'falta'
   } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
@@ -865,6 +871,19 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
+  // ADR-0020 §5.8: o redator decidiu se a descrição responde; o texto é do cadastro.
+  if (opts.redactorVerdict === 'falta') {
+    return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta })
+  }
+  if (opts.redactorVerdict === 'responde' && body?.redactorFact) {
+    if (body.kind === 'qual_servico' || body.descriptionText) {
+      const text = body.descriptionText
+      return text
+        ? handleCatalogInfo(ctx, catalogPlan(text, { exit: body.exit }), { agendaCta })
+        : handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta })
+    }
+    return handleCatalogInfo(ctx, { ...body, redactorFact: null }, { agendaCta })
+  }
   // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {
