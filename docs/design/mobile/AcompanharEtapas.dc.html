@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Acompanhar com etapas fixas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43">
+<header style="height: 60px; box-sizing: border-box; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+<span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 8px; background: #211339; color: #D5FF55; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px">T</span>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em">Acompanhar</div>
+<div style="font-size: 12px; color: #544364">Clínica Bella Pele (demo)</div>
+</div>
+<button aria-label="Buscar cliente" style="width: 44px; height: 44px; border: 0; background: none; color: #211339; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+<button aria-label="Conta, Clínica e Avisos" style="width: 44px; height: 44px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center"><span style="width: 32px; height: 32px; border-radius: 999px; background: #EDE4FF; color: #4C259E; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">LA</span></button>
+</header>
+<div role="tablist" aria-label="Etapas" style="padding: 12px 16px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{s.sel}}" style="height: 56px; padding: 0; border-radius: 8px; border: 2px solid {{s.border}}; background: {{s.bg}}; color: {{s.ink}}; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2"><span style="font-size: 20px; font-weight: 600">{{s.n}}</span><span style="font-size: 12px; font-weight: 500">{{s.label}}</span></button>
+</sc-for>
+</div>
+<div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 8px">
+<h1 style="margin: 0; flex: 1; font-size: 16px; font-weight: 600">Em atendimento · 6</h1>
+<span style="font-size: 12px; color: #544364">2 precisam de você</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="min-height: 72px; box-sizing: border-box; padding: 8px 8px 8px 14px; display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px">
+<a href="#detalhe" style="flex: 1; min-width: 0; color: #211339">
+<div style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</div>
+<div style="font-size: 13px; color: #544364; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.what}}</div>
+<div style="font-size: 12px; color: {{r.ageInk}}; font-weight: {{r.ageW}}">{{r.age}}</div>
+</a>
+<button style="flex: none; height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 14px; font-weight: 600">{{r.next}}</button>
+</div>
+</sc-for>
+<a href="#mais" style="min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500">Ver os outros 2
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+</div>
+<nav aria-label="Áreas" style="position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #DFD5EF">
+<sc-for list="{{tabs}}" as="tab" hint-placeholder-count="5">
+<a href="#area" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: {{tab.weight}}; color: {{tab.color}}">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{tab.d}}"></path></svg>
+{{tab.label}}
+<sc-if value="{{tab.badge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 4px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #F4CA7B; color: #352B18; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{tab.badge}}</span></sc-if>
+</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+function st(label, n, sel) { return { label: label, n: n, ink: sel ? '#FFFFFF' : '#211339', bg: sel ? '#211339' : '#F0E9FF', border: sel ? '#211339' : '#F0E9FF', sel: sel ? 'true' : 'false' }; }
+var stages = [ st('Novo', 2), st('Em atend.', 6, true), st('Agendado', 11), st('Concluído', 4), st('Perdido', 2) ];
+function pr(name, what, age, late, next) { return { name: name, what: what, age: age, ageInk: late ? '#724500' : '#544364', ageW: late ? 600 : 400, next: next }; }
+var rows = [
+pr('Rafael Alves', 'Massagem · sinal de R$ 50 aguarda Pix', 'Pix vence em 18 min', true, 'Abrir conversa'),
+pr('Sérgio Teixeira', 'Depilação a laser · perguntou o valor', 'há 3 dias sem resposta da equipe', true, 'Enviar agenda'),
+pr('Fernanda Araújo', 'Limpeza de pele · vai ver com o trabalho', 'há 2 dias nesta etapa', false, 'Enviar agenda'),
+pr('Mariana Souza', 'Toxina botulínica · com a assistente', 'há 5 min nesta etapa', false, 'Abrir conversa') ];
+var names = ['Início', 'Conversas', 'Acompanhar', 'Agenda', 'Clientes'];
+var icons = ['M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M7.9 20A9 9 0 1 0 4 16.1L2 22z', 'M6 5v11M12 5v6M18 5v14', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'];
+var active = 2;
+var tabs = names.map(function (n, i) {
+return { label: n, d: icons[i], color: i === active ? '#4C259E' : '#544364', weight: i === active ? 600 : 400, badge: i === 0 ? '5' : '' };
+});
+
+return { stages: stages, rows: rows, tabs: tabs };
+}
+}
+</script>
+</body>
+</html>

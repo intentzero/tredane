@@ -262,6 +262,30 @@
       "h": 1080,
       "title": "TEL-04 desktop: coluna de contexto da Agenda — mês em círculos e filtros em linhas (Proposto)",
       "is_interactive": true
+    },
+    "InicioFilaPrevia.dc.html": {
+      "x": 0,
+      "y": 18644,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-14 desktop: Início com a fila e a pré-visualização ao lado (Proposto, DEC-269)",
+      "expand": "fill"
+    },
+    "BuscaComandos.dc.html": {
+      "x": 1520,
+      "y": 18644,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop: busca ⌘K com clientes, ações e atalhos de teclado (Proposto, DEC-269)",
+      "expand": "fill"
+    },
+    "AcompanharArrastar.dc.html": {
+      "x": 3040,
+      "y": 18644,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-03 desktop: quadro com arrastar e colunas iguais (Proposto, DEC-269)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -297,7 +321,10 @@
     "AgendaSemanaGrade.dc.html",
     "Inicio.dc.html",
     "AgendaDiaPorSala.dc.html",
-    "AgendaColunaContexto.dc.html"
+    "AgendaColunaContexto.dc.html",
+    "InicioFilaPrevia.dc.html",
+    "BuscaComandos.dc.html",
+    "AcompanharArrastar.dc.html"
   ],
   "notes": {
     "row1": {

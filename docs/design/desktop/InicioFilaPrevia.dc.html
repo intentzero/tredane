@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início no desktop, fila e pré-visualização</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #FBF9FF; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43">
+<nav aria-label="Áreas" style="flex: 0 0 84px; box-sizing: border-box; padding: 12px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; background: #211339">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 40px; margin-bottom: 12px; border-radius: 12px; background: #D5FF55; color: #211339; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px">T</span>
+<a href="#area" aria-current="page" style="position: relative; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: #FFFFFF; background: #3A2560"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Início<span style="position: absolute; top: 4px; right: 14px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #F4CA7B; color: #352B18; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">5</span></a>
+<a href="#area" style="position: relative; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 400; color: #CBBFE0; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"></path></svg>Conversas</a>
+<a href="#area" style="position: relative; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 400; color: #CBBFE0; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v11M12 5v6M18 5v14"></path></svg>Acompanhar</a>
+<a href="#area" style="position: relative; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 400; color: #CBBFE0; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg>Agenda</a>
+<a href="#area" style="position: relative; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 400; color: #CBBFE0; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Clientes</a>
+<a href="#area" style="position: relative; height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 400; color: #CBBFE0; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"></path></svg>Clínica</a>
+<span style="flex: 1"></span><button aria-label="Conta e avisos" style="align-self: center; width: 44px; height: 44px; border: 0; padding: 0; background: none"><span style="width: 36px; height: 36px; margin: auto; border-radius: 999px; background: #EDE4FF; color: #4C259E; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">LA</span></button></nav>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="min-height: 64px; box-sizing: border-box; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+<div style="flex: 1 1 200px; min-width: 0"><h1 style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em">Início</h1><div style="font-size: 12px; color: #544364">Clínica Bella Pele (demo) · qui, 10 dez · 14:20</div></div>
+<button style="flex: 0 1 320px; height: 40px; padding: 0 10px 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 8px; border: 1px solid #DFD5EF; background: #F0E9FF; color: #544364; font-size: 14px; text-align: left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg><span style="flex: 1">Buscar cliente ou ação</span><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 12px; font-weight: 500; font-family: inherit">⌘K</kbd></button>
+
+</header>
+<div style="padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; overflow: hidden">
+<div style="padding: 10px 16px; display: flex; align-items: center; gap: 10px; background: #211339; color: #FFFFFF">
+<span style="min-width: 28px; height: 28px; border-radius: 999px; background: #D5FF55; color: #211339; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">5</span>
+<h2 style="margin: 0; flex: 1; font-size: 16px; font-weight: 600">precisam de você</h2>
+<span style="font-size: 12px; color: #CBBFE0">a mais antiga há 42 min</span>
+</div>
+<sc-for list="{{queue}}" as="item" hint-placeholder-count="5">
+<div style="min-height: 56px; box-sizing: border-box; padding: 6px 10px 6px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #DFD5EF; background: {{item.bg}}">
+<a href="#item" style="flex: 1; min-width: 0; color: #211339">
+<div style="font-weight: 600">{{item.who}}</div>
+<div style="font-size: 12px; color: #544364">{{item.what}} · <span style="color: {{item.dueColor}}; font-weight: {{item.dueWeight}}">{{item.due}}</span></div>
+</a>
+<button style="height: 36px; min-width: 88px; padding: 0 14px; border-radius: 8px; border: 1px solid {{item.btnBorder}}; background: {{item.btnBg}}; color: {{item.btnColor}}; font-size: 14px; font-weight: 600">{{item.action}}</button>
+</div>
+</sc-for>
+<div style="padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; border-top: 1px solid #DFD5EF; background: #FBF9FF; font-size: 12px; color: #544364">
+<span><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 12px; font-weight: 500; font-family: inherit">↑</kbd> <kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 12px; font-weight: 500; font-family: inherit">↓</kbd> escolher</span><span><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 12px; font-weight: 500; font-family: inherit">Enter</kbd> abrir</span><span><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 12px; font-weight: 500; font-family: inherit">A</kbd> assumir</span><span><kbd style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 12px; font-weight: 500; font-family: inherit">R</kbd> responder</span>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; overflow: hidden">
+<div style="padding: 10px 16px; display: flex; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; flex: 1; font-size: 16px; font-weight: 600">A seguir na agenda</h2>
+<a href="#agenda" style="font-size: 13px; font-weight: 500">Ver agenda</a>
+</div>
+<sc-for list="{{agenda}}" as="a" hint-placeholder-count="3">
+<div style="min-height: 48px; box-sizing: border-box; padding: 6px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #DFD5EF">
+<span style="width: 44px; font-weight: 600">{{a.time}}</span>
+<div style="flex: 1; min-width: 0"><span style="font-weight: 600">{{a.who}}</span> <span style="font-size: 13px; color: #544364">{{a.what}}</span></div>
+<span style="padding: 2px 8px; border-radius: 999px; background: {{a.tagBg}}; color: {{a.tagInk}}; font-size: 12px; font-weight: 600; white-space: nowrap">{{a.tag}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+
+<div style="flex: 1.4 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section aria-label="Pré-visualização" style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; overflow: hidden">
+<div style="padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-bottom: 1px solid #DFD5EF">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: #F0E9FF; color: #544364; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">JP</span>
+<div style="flex: 1 1 200px; min-width: 0">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">João Pedro Almeida</h2>
+<div style="font-size: 12px"><span style="color: #2B5BA8; font-weight: 600">Nova</span> <span style="color: #544364">· sem responsável ·</span> <span style="color: #724500; font-weight: 600">espera há 42 min</span></div>
+</div>
+<a href="#conversa" style="height: 36px; padding: 0 14px; box-sizing: border-box; border-radius: 8px; border: 1px solid #8E7FA8; color: #211339; font-weight: 600; display: flex; align-items: center">Abrir em Conversas</a>
+</div>
+<div style="padding: 16px; min-height: 360px; display: flex; flex-direction: column; gap: 8px; background: #FBF9FF">
+<div style="align-self: flex-start; max-width: 70%; padding: 8px 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DFD5EF; font-size: 15px">Olá, vocês fazem depilação a laser masculina? <span style="font-size: 12px; color: #544364">13:38</span></div>
+<div style="align-self: flex-end; max-width: 70%; padding: 8px 12px; border-radius: 12px; background: #EAF7F2; font-size: 15px"><div style="font-size: 12px; font-weight: 600; color: #00665F">IA</div>Fazemos, sim. Costas, peito e barba. Quer ver os horários? <span style="font-size: 12px; color: #544364">13:38</span></div>
+<div style="align-self: flex-start; max-width: 70%; padding: 8px 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DFD5EF; font-size: 15px">Antes queria falar com alguém sobre um problema de pele. <span style="font-size: 12px; color: #544364">13:40</span></div>
+<div style="align-self: center; padding: 4px 10px; border-radius: 999px; background: #FFF7EA; border: 1px solid #EBCB94; color: #6E4200; font-size: 12px; font-weight: 500">A IA prometeu retorno da equipe · 13:40</div>
+</div>
+<div style="padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-top: 1px solid #DFD5EF">
+<label style="flex: 1 1 220px; height: 40px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; border: 1px solid #8E7FA8; background: #FFFFFF"><input aria-label="Responder a João Pedro" placeholder="Escreva para assumir e responder" style="flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: #211339"></label>
+<button style="height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: #4C259E; color: #FFFFFF; font-size: 14px; font-weight: 600">Assumir e enviar</button>
+</div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px">
+<a href="#assistente" style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; overflow: hidden; padding: 12px 16px; color: #211339"><div style="font-weight: 600; color: #00665F">Assistente ligada</div><div style="font-size: 13px; color: #544364">14 respostas · 4 marcações pela página hoje</div></a>
+<a href="#semana" style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; overflow: hidden; padding: 12px 16px; color: #211339"><div style="font-weight: 600">Esta semana</div><div style="font-size: 13px; color: #544364">30 em andamento · R$ 350 em sinais recebidos</div></a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+var solid = { btnBg: '#4C259E', btnColor: '#FFFFFF', btnBorder: '#4C259E' };
+var soft = { btnBg: '#FFFFFF', btnColor: '#211339', btnBorder: '#8E7FA8' };
+var late = { dueColor: '#724500', dueWeight: 600 };
+var calm = { dueColor: '#544364', dueWeight: 400 };
+var queue = [
+Object.assign({ who: 'João Pedro Almeida', what: 'Sem responsável', due: 'espera há 42 min', action: 'Assumir', bg: '#EDE4FF' }, solid, late),
+Object.assign({ who: 'Maria Conceição Souza', what: 'Sem responsável', due: 'espera há 12 min', action: 'Assumir', bg: '#FFFFFF' }, solid, calm),
+Object.assign({ who: 'Camila Rocha', what: 'Sinal de R$ 50', due: 'Pix vence em 18 min', action: 'Lembrar', bg: '#FFFFFF' }, soft, late),
+Object.assign({ who: 'Renata Dias', what: 'Presença amanhã 9:00', due: 'prazo 18:00', action: 'Abrir', bg: '#FFFFFF' }, soft, calm),
+Object.assign({ who: '3 conversas com você', what: 'Esperam a sua resposta', due: 'desde 13:47', action: 'Abrir', bg: '#FFFFFF' }, soft, calm)
+];
+var agenda = [
+{ time: '15:00', who: 'Luíza Fernandes', what: 'Limpeza de pele · Gi · Sala 1', tag: 'em 40 min', tagBg: '#EDE4FF', tagInk: '#4C259E' },
+{ time: '16:00', who: 'João Pedro Almeida', what: 'Depilação a laser · Bia · Sala 2', tag: 'Confirmou', tagBg: '#EAF5EF', tagInk: '#1F7A4D' },
+{ time: '16:30', who: 'Livre até 18:00', what: 'Gi', tag: '+ Marcar', tagBg: '#F0E9FF', tagInk: '#211339' }
+];
+return { queue: queue, agenda: agenda };
+}
+}
+</script>
+</body>
+</html>
