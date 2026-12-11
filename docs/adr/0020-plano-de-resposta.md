@@ -213,6 +213,45 @@ Pedido do Paulo («Yes, add the label»), resposta à alternativa da §5.4. **Pr
 - Handler: 5 perguntas «o que é» com `o_que_e` saem do catálogo sem alerta; `outro` e a falta do campo vão ao redator; dois serviços vão ao redator.
 - Classificador: medição em `evals/intent/aspect.llm.eval.test.ts`, com 8 perguntas «o que é» e 16 de outro aspecto. Falha se alguma das 16 sair `o_que_e`. Só corre com as chaves do gateway (`EVAL_INTENT_LLM=live`); não corri aqui, por falta das chaves. A medição feita é a do laboratório, abaixo.
 
+**Laboratório (11/12/2026, 24 turnos, classificador real em staging):**
+
+| Grupo | Turnos | Resultado |
+|---|---|---|
+| «o que é» | 8 | 8 certos. 5 receberam a descrição do catálogo, sem redator e sem alerta. Os outros 3 (íntima ×2, massagem relaxante) não têm descrição no demo e receberam «a equipe confirma» pela §5.2, como devem. |
+| Outro aspecto | 16 | Nenhum recebeu a descrição como resposta. 15 foram ao redator: respondeu só com o que a descrição diz («laser de diodo», «inclui anestesia tópica», «inclui extração») ou disse que a equipe confirma. O 16.º («o resultado da limpeza de pele dura quanto tempo?») não chegou ao classificador: a regra de preço e duração respondeu «60 min.», defeito já registado na §5.4 como fora desta classe. |
+
+Resta:
+- Duas respostas ainda dizem «o que temos cadastrado é», apesar da instrução no prompt. É tom, não facto errado.
+- A medição com as chaves (`aspect.llm.eval.test.ts`) continua por correr.
+
+### 5.6 Regras por palavras que tiravam a pergunta ao classificador (11/12/2026)
+
+Pedido do Paulo («Yes, fix those»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeitos (laboratório):**
+- «quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
+- «o resultado da limpeza de pele dura quanto tempo?» recebia «60 min.».
+
+**Classe e camada:** uma regra por palavras decidia sozinha um turno em que não é exata (ADR-0019 §3.2), antes do classificador.
+- `ordem.link.agendar` lê «preciso» como pedido de marcar.
+- `catalogo.preco_duracao` lê «dura quanto tempo» como a duração da sessão. As palavras não distinguem a sessão do efeito.
+
+**Medição (corpus da ordem completa):** com 8 amostras novas (4 de sessões, 4 de duração do efeito), `ordem.link.agendar` ficou em 95 % (52/55) e `catalogo.preco_duracao` em 92 % (12/13).
+
+**Correção:**
+- `ordem.link.agendar` passa a pista. Com o classificador, a etiqueta `agendar` dá o mesmo link.
+- A duração sozinha, pedida neste turno, ganha uma saída própria, `catalogo.duracao`, que é pista. O preço, e a duração em resposta a uma pergunta do próprio código, continuam a decidir (100 % no corpus).
+- O classificador aprende que a duração da sessão é `price` e que a duração do efeito e «quantas sessões preciso?» são `faq_catalog` com aspecto `outro`.
+- O facto do serviço para o redator (§5.4) leva a duração da sessão, dita como da sessão e não do efeito. Assim, «quanto tempo dura?» que chegue ao redator tem resposta.
+
+**Prova:**
+- Corpus da ordem completa sem ✗.
+- Testes: o facto leva a duração (a da opção, se for nomeada; nenhuma, se houver várias opções sem nenhuma nomeada); com `price`, a tabela responde os minutos.
+
+**Com franqueza:**
+- **Custo.** No staging, todo pedido de marcar passa pelo classificador: mais uma chamada e mais latência no turno mais comum. Sem classificador (produção até D5), as duas regras continuam a decidir como antes.
+- **Etiqueta errada.** Uma pergunta sobre o efeito etiquetada `price` ainda recebe os minutos da sessão.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

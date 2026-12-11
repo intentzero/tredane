@@ -90,7 +90,7 @@ export const CLASSIFIER_SYSTEM = [
   '- remarcar: quer mudar o dia ou a hora de uma marcação que já tem.',
   '- cancelar: quer desmarcar ou desistir de uma marcação que já tem.',
   '- misto: pergunta informação (preço, duração, o que é) E quer marcar, na mesma mensagem.',
-  '- price: pergunta só preço ou valor de um serviço/procedimento (sem pedir marcar).',
+  '- price: pergunta só preço ou valor de um serviço/procedimento, ou quanto tempo dura a sessão (sem pedir marcar).',
   '- team: quer falar com uma pessoa, atendente ou a equipe (não é dúvida de catálogo).',
   '- ia: pergunta se está a falar com um robô, uma IA ou uma pessoa, ou quem está a responder.',
   '- faq_catalog: clarificação ou oferta de serviço/variante (o que inclui / como é / o que cobre / dói? / fazem X? / têm X?); também expediente, lista de serviços ou localização da clínica (endereço, como chegar, metrô, ônibus).',
@@ -101,6 +101,7 @@ export const CLASSIFIER_SYSTEM = [
   '- conversa: piada, conversa fiada ou assunto que não é da clínica (futebol, tempo, receita), sem nenhum pedido.',
   '- politica: pergunta sobre as regras de remarcar, cancelar, faltar, atrasar ou do sinal (prazo, multa, se perde ou recupera o valor, como funciona), em geral ou «e se eu…», sem pedir para remarcar ou cancelar agora. «Se eu precisar mudar o dia, como funciona?» é politica; «quero mudar o dia da minha marcação» é remarcar.',
   '- outro: agradecimento sozinho, ou nada disto.',
+  'Quanto tempo dura o efeito ou o resultado («o botox dura quanto tempo?», «o resultado dura quanto?») é faq_catalog com aspecto outro, não price. «Quantas sessões eu preciso?» é faq_catalog com aspecto outro, não agendar.',
   'Perguntar sobre a política de cancelar ou remarcar («tem multa?», «cobram?») é faq_catalog, não cancelar nem remarcar.',
   '«O que inclui a íntima?», «como é a depilação?», «inclui ânus?», «Fazem depilação íntima?» são faq_catalog, não faq_clinic nem informacao.',
   // Oferta nomeada: alinhado a TRE-112 / #1020 (cue léxico + mesma etiqueta no classificador).

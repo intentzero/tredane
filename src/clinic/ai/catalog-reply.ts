@@ -342,6 +342,8 @@ export type CatalogExit =
   | 'perguntar_servico'
   | 'servicos_disponiveis'
   | 'preco_duracao'
+  /** ADR-0020 §5.6: só duração, pedida neste turno («quanto tempo dura…»): sessão ou efeito? */
+  | 'duracao'
   | 'preco_sem_servico'
   | 'perguntar_linha'
   | 'perguntar_variantes'
@@ -361,6 +363,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
   'faq_clarificacao',
   'servicos_disponiveis',
   'preco_duracao',
+  'duracao',
   // DEC-246: «Qual serviço?» a um pedido de preço é esclarecer a pergunta de informação; com a
   // etiqueta `price` e sem serviço escolhido pelo classificador, continua a ser a resposta.
   'preco_sem_servico',
@@ -873,7 +876,15 @@ function catalogReplyCore(
   const respond = (subject: CatalogInfoSubject): string | null => {
     // DEC-246: sem serviço reconhecido, «Qual serviço?» é pista — o nome pode ser popular ou
     // comercial («botox») e o classificador, com a lista dos serviços, pode reconhecê-lo.
-    const exitId: CatalogExit = subject.kind === 'none' ? 'preco_sem_servico' : 'preco_duracao'
+    // ADR-0020 §5.6: «quanto tempo dura X?» tanto pede a sessão como o efeito («o resultado dura
+    // quanto tempo?»); as palavras não os distinguem. Só duração, pedida neste turno, é a sua saída
+    // (pista). Preço, e duração em resposta a uma pergunta do próprio código, continuam a decidir.
+    const exitId: CatalogExit =
+      subject.kind === 'none'
+        ? 'preco_sem_servico'
+        : ask === 'duration' && !askFromPending
+          ? 'duracao'
+          : 'preco_duracao'
     if (defers(exitId)) return null
     const raw = answerCatalogInfo(ask!, subject, cnv)
     // DEC-246(3): com o serviço escolhido pelo classificador, a resposta diz o nome do cadastro
