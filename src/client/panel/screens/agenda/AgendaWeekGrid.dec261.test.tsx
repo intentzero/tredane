@@ -195,6 +195,9 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     expect(onStep).toHaveBeenCalledWith(7)
     fireEvent.click(screen.getByRole('button', { name: 'Ver os 7 dias antes' }))
     expect(onStep).toHaveBeenCalledWith(-7)
+    // DEC-266: as setas ficam na linha do cabeçalho — ‹ no canto das horas, › na ponta direita.
+    expect(screen.getByRole('button', { name: 'Ver os 7 dias antes' }).closest('.agenda-wgrid-month')).toBeTruthy()
+    expect(document.querySelector('.agenda-wgrid-edge--start button')).toBeNull()
     // DEC-265: sem régua por baixo; o mês do primeiro dia à vista fica no canto das horas.
     expect(document.querySelector('.agenda-wgrid-pos')).toBeNull()
     expect(document.querySelector('.agenda-wgrid-month')?.textContent).toBe('dez')

@@ -504,7 +504,15 @@ export function AgendaWeekGrid({
     >
       <div className="agenda-wgrid" style={gutterStyle}>
         <div className="agenda-wgrid-heads" style={{ gridTemplateColumns: template }}>
-          <span className="agenda-wgrid-month">{monthName(firstShown, team ? 'long' : 'short')}</span>
+          <span className="agenda-wgrid-month">
+            {/* DEC-266: as setas vivem na linha do cabeçalho, onde nunca tapam um horário. */}
+            {scrolling && edges.left ? (
+              <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias antes" onClick={() => onStep?.(-7)}>
+                <ChevronLeft aria-hidden size={16} strokeWidth={2.2} />
+              </button>
+            ) : null}
+            <span>{monthName(firstShown, team ? 'long' : 'short')}</span>
+          </span>
           {weekDays.map((day) => {
             const label = formatDayLabel(day, timezone)
             const items = byDay.get(day) ?? []
@@ -667,13 +675,7 @@ export function AgendaWeekGrid({
     <div className="agenda-wgrid-strip" style={gutterStyle}>
       <div className="agenda-wgrid-frame">
         {grid}
-        {edges.left ? (
-          <span className="agenda-wgrid-edge agenda-wgrid-edge--start">
-            <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias antes" onClick={() => onStep?.(-7)}>
-              <ChevronLeft aria-hidden size={16} strokeWidth={2.2} />
-            </button>
-          </span>
-        ) : null}
+        {edges.left ? <span className="agenda-wgrid-edge agenda-wgrid-edge--start" aria-hidden /> : null}
         {edges.right ? (
           <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
             <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>

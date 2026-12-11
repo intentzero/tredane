@@ -16841,6 +16841,9 @@ button.panel-auth-inline-link {
 .agenda-wgrid-edge--end {
   right: 1px;
   width: 96px;
+  /* DEC-266: a seta fica na linha do cabeçalho, sobre o dia que espreita, nunca sobre um horário. */
+  align-items: flex-start;
+  padding-top: var(--space-3);
   justify-content: flex-end;
   padding-right: var(--space-2);
   border-start-end-radius: var(--radius-xl);
@@ -16866,6 +16869,11 @@ button.panel-auth-inline-link {
   transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
+.panel-root .agenda-wgrid-month .agenda-wgrid-edge-btn {
+  width: 28px;
+  height: 28px;
+}
+
 .panel-root .agenda-wgrid-edge-btn:hover {
   opacity: 1;
 }
@@ -16878,7 +16886,10 @@ button.panel-auth-inline-link {
 /* DEC-265: o mês do primeiro dia à vista, no canto das horas; rola com os dias (sem régua por baixo). */
 .agenda-wgrid-month {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 2px;
   padding: var(--space-2);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
