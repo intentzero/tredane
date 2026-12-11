@@ -217,6 +217,60 @@ export type SampleMessage = {
 
 export type SampleDetail = SampleItem & { messages: SampleMessage[] }
 
+/** DEC-269 — valores da plataforma na tabela de preços (PA-25, PA-28). */
+export type PlatformCostMetric =
+  | 'fx_usd_brl'
+  | 'remittance_tax'
+  | 'invoice_tax'
+  | 'internal_hour_brl'
+  | 'onboarding_dilution_months'
+export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
+export type CostMetric = PlatformCostMetric | ModelCostMetric
+export type ModelPriceField = 'input' | 'output' | 'cacheWrite' | 'cacheRead'
+
+export type RateCell = { value: number; validFrom: string } | null
+
+export type CostRates = {
+  /** Dia de hoje no fuso de referência (`America/Sao_Paulo`), AAAA-MM-DD. */
+  today: string
+  timeZone: string
+  models: Array<{ model: string; prices: Record<ModelPriceField, RateCell>; unpriced: boolean }>
+  platform: Record<PlatformCostMetric, RateCell>
+  /** Mais recente primeiro. */
+  history: Array<{
+    id: string
+    metric: CostMetric
+    model: string | null
+    value: number
+    validFrom: string
+    source: string | null
+    createdAt: number
+    actorClerkUserId: string
+  }>
+}
+
+export type AiCostModelLine = { model: string; calls: number; tokens: Record<ModelCostMetric, number>; usd: number }
+
+export type AiCostTenant = {
+  tenantId: string
+  calls: number
+  usd: number
+  brl: number
+  remittanceBrl: number
+  complete: boolean
+  models: AiCostModelLine[]
+}
+
+export type AiCostMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  tenants: AiCostTenant[]
+  totals: { calls: number; usd: number; brl: number; remittanceBrl: number }
+  missing: Array<{ metric: CostMetric; model: string | null; firstDay: string }>
+  complete: boolean
+}
+
 export type InviteResult = { invitation: AdminInvitation; emailSent: boolean }
 
 export type AdminTenantDetail = {
@@ -338,6 +392,28 @@ export function createAdminApi(getToken: TokenGetter) {
       }
       if (!res.ok) throw new PanelApiError(res.status, res.status === 403 ? 'permission_denied' : 'unknown')
       return res.blob()
+    },
+    async getAiCost(month: string, opts?: FetchOpts): Promise<AiCostMonth> {
+      return request(`/api/platform/ai-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getCostRates(opts?: FetchOpts): Promise<CostRates> {
+      return request('/api/platform/cost-rates', {}, opts)
+    },
+    async setModelPrices(input: {
+      model: string
+      validFrom: string
+      prices: Record<ModelPriceField, number>
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/models', { method: 'POST', body: JSON.stringify(input) })
+    },
+    async setPlatformValue(input: {
+      metric: PlatformCostMetric
+      value: number
+      validFrom: string
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/values', { method: 'POST', body: JSON.stringify(input) })
     },
     async listTenants(opts?: FetchOpts): Promise<AdminTenantRow[]> {
       return (await request<{ tenants: AdminTenantRow[] }>('/api/platform/tenants', {}, opts)).tenants
@@ -549,6 +625,18 @@ export function adminErrorMessage(err: unknown): string {
     case 'handoff_clerk_session_mismatch':
     case 'handoff_actor_mismatch':
       return 'Não foi possível abrir a sessão neste navegador. A sessão já começou: encerre-a e faça novo pedido.'
+    case 'date_in_past':
+      return 'Um valor novo começa hoje ou depois: os meses fechados não mudam.'
+    case 'date_too_far':
+      return 'A data de início fica a mais de um ano.'
+    case 'invalid_date':
+      return 'Escolha uma data válida.'
+    case 'invalid_value':
+      return 'O valor está fora do intervalo aceito.'
+    case 'invalid_source':
+      return 'A fonte pode ter no máximo 200 caracteres.'
+    case 'invalid_month':
+      return 'O mês escolhido não é válido.'
     case 'permission_denied':
     case 'superadmin_required':
       return 'Sem permissão para esta ação.'

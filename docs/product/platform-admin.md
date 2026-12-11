@@ -182,7 +182,7 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
 
 ### 6.2 Custos por clínica (PA-22 e PA-23, aba Custos da PA-04)
 
-**Estado:** **Proposto** (DEC-269). Mocks PA-22 `Custos`, PA-23 `ClinicaCustos` PA-24 `DialogoLancarTempo`, PA-25 `PrecosCambio`, PA-26 `DialogoLancarFatura`, PA-27 `DialogoNovoPreco`, PA-28 `DialogoMudarValor`, PA-29 `CustosMesAberto` e PA-30 `ClinicaCustosMesAberto` em [`docs/design/admin/`](../design/admin/) (**Propostos**, 10/12/2026, com dados fictícios); sem código. Nada aqui é requisito de implementação até o Paulo decidir a DEC e as perguntas Q-PA-05 a Q-PA-08.
+**Estado:** **Proposto** (DEC-269). Mocks PA-22 `Custos`, PA-23 `ClinicaCustos` PA-24 `DialogoLancarTempo`, PA-25 `PrecosCambio`, PA-26 `DialogoLancarFatura`, PA-27 `DialogoNovoPreco`, PA-28 `DialogoMudarValor`, PA-29 `CustosMesAberto` e PA-30 `ClinicaCustosMesAberto` em [`docs/design/admin/`](../design/admin/) (**Propostos**, 10/12/2026, com dados fictícios). Passos 1 a 3 implementados (ver abaixo e DEC-269); o resto não é requisito de implementação até o Paulo decidir a DEC e as perguntas Q-PA-05 a Q-PA-08.
 
 **O que se mede.** Cada linha de custo do estudo ganha uma quantidade medida por clínica:
 
@@ -203,6 +203,14 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
 - **Custo do modelo na leitura — implementado (passo 2):** `GET /api/platform/ai-cost?month=AAAA-MM` soma o uso de cada dia de São Paulo ao preço do modelo, ao câmbio e ao tributo da remessa em vigor nesse dia (`src/costs/ai-cost.ts`): US$, reais e remessa por clínica e modelo. Um dia com uso e sem preço não entra no custo e aparece em `missing` com o primeiro dia em falta; a clínica e o mês ficam incompletos. A fatura da Cloudflare (PA-26), a hora interna e o imposto da nota guardam-se já, mas só entram no custo com o tempo de gente e a infra.
 
 O custo não se grava: calcula-se na leitura com o preço vigente no dia de cada linha.
+
+**Tela — implementada com o que já se mede (passo 3, ver DEC-269).** Código em `src/client/admin/custos/`; rotas `/admin/custos`, `/admin/custos/precos` e a aba `/admin/clinicas/:id/custos`. O que entrou e como difere dos mocks:
+
+- **Área Custos (PA-22, PA-29):** abre no último mês fechado; se esse mês não tiver uso, passa ao mês aberto. Cartões: custo (só IA e remessa), IA em dólar, remessa, chamadas ao modelo e sobra «—». Tabela: clínica (com os modelos usados), IA, infra «não medido», remessa «só IA», gente «não medido», custo e chamadas, pelo maior custo (sem mensalidade não há sobra para ordenar). Exportar CSV gera o ficheiro no navegador. Mensalidade, conversas, custo por conversa, filtro por plano e a tabela «Medido e premissa do estudo» ficam de fora até haver mensalidade (Q-PA-08) e o divisor de volume.
+- **Aba Custos (PA-23, PA-30):** abre pela mesma regra do mês, olhando só para o uso desta clínica; cartões e linha a linha (IA com os tokens e os modelos, infra, remessa, suporte e onboarding, custo). Sem diferença da premissa, sem WhatsApp, sem últimos seis meses e sem «Lançar tempo» neste corte.
+- **Faixas:** mês aberto (âmbar) com a hora da leitura; valor em falta na tabela (vermelho) com o primeiro dia, e «incompleto: falta preço» na clínica.
+- **Preços e câmbio (PA-25):** «Em vigor hoje» com os cinco valores da plataforma (ou «sem valor»), modelos de IA com «Novo preço» e, sem preço, a linha em vermelho com os tokens do mês fora do custo e «Definir preço»; histórico com antes, depois, fonte, quem e quando. «Quem» diz «Superadmin» ou, para linhas gravadas direto no D1 por um agente, «Agente (D1 direto)»; o nome da pessoa fica na auditoria. A secção da fatura da Cloudflare fica de fora até a PA-26 existir.
+- **Diálogos (PA-27, PA-28):** data, valores com o de hoje por baixo e o campo alterado marcado, fonte opcional; a percentagem escreve-se em pontos e guarda-se como fração. «Definir preço» abre com a data no primeiro dia sem preço; um valor da plataforma nunca definido também pode recuar. O servidor continua a decidir (`date_in_past`). **Sem simulação** neste corte: precisa do uso do último mês fechado com preço.
 
 **Isolamento.** As leituras filtram sempre por `tenant_id`; a área só existe sob `/api/platform/*` com `requireSuperadmin()`. A owner e a equipe da clínica não veem custos. O DO da clínica só envia contadores no resumo que já envia; a Platform Admin continua sem ler o DO a pedido (Q-PA-02).
 

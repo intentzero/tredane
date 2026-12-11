@@ -1244,3 +1244,66 @@
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
 }
+
+/* ---------- Custos (DEC-269, PA-22 a PA-30) ---------- */
+
+.admin-cost-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+/* Campo com a unidade dentro da caixa: «US$ 0,10», «6,38 %». */
+.admin-cost-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+}
+
+.admin-cost-input:focus-within {
+  outline: 2px solid var(--color-primary-ink);
+  outline-offset: 1px;
+}
+
+.admin-field .admin-cost-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+
+.admin-cost-changed {
+  color: var(--color-primary-ink);
+}
+
+.admin-cost-row--bad > td {
+  background: var(--color-danger-tint);
+}
+
+.admin-cost-missing {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-danger-ink);
+}
+
+.admin-cost-empty b {
+  color: var(--color-text-muted);
+}
+
+.admin-cost-unmeasured {
+  white-space: nowrap;
+}
+
+/* A dica «hoje 0,50» lê-se com o campo, à esquerda (o contador de caracteres fica à direita). */
+.admin-cost-hint {
+  align-self: flex-start;
+}

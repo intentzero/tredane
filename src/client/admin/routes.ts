@@ -1,14 +1,16 @@
 /** Rotas da Platform Admin (DEC-192, #828). Sem React Router — pathname + history, como o painel. */
 
-export type AdminArea = 'visao-geral' | 'clinicas' | 'suporte' | 'saude' | 'qualidade-ia' | 'avaliacoes'
+export type AdminArea = 'visao-geral' | 'clinicas' | 'suporte' | 'saude' | 'qualidade-ia' | 'avaliacoes' | 'custos'
 
-export type ClinicaTab = 'resumo' | 'membros' | 'saude' | 'suporte' | 'auditoria'
+export type ClinicaTab = 'resumo' | 'membros' | 'saude' | 'suporte' | 'custos' | 'auditoria'
 
 export const CLINICA_TABS: ReadonlyArray<{ tab: ClinicaTab; label: string }> = [
   { tab: 'resumo', label: 'Resumo' },
   { tab: 'membros', label: 'Membros' },
   { tab: 'saude', label: 'Saúde' },
   { tab: 'suporte', label: 'Suporte' },
+  // PA-23 (DEC-269): entre Suporte e Auditoria.
+  { tab: 'custos', label: 'Custos' },
   { tab: 'auditoria', label: 'Auditoria' },
 ]
 
@@ -18,6 +20,8 @@ export type AdminRoute =
   | { kind: 'clinica'; tenantId: string; tab: ClinicaTab }
   /** PA-03: nova clínica com convite de owner (DEC-194). */
   | { kind: 'clinica-nova' }
+  /** PA-25 (DEC-269): preços dos modelos e valores da plataforma, aberta pela área Custos. */
+  | { kind: 'custos-precos' }
   | { kind: 'not-found' }
 
 export const ADMIN_AREAS: ReadonlyArray<{ area: AdminArea; label: string; href: string }> = [
@@ -27,7 +31,10 @@ export const ADMIN_AREAS: ReadonlyArray<{ area: AdminArea; label: string; href: 
   { area: 'saude', label: 'Saúde', href: '/admin/saude' },
   { area: 'qualidade-ia', label: 'Qualidade IA', href: '/admin/qualidade-ia' },
   { area: 'avaliacoes', label: 'Avaliações', href: '/admin/avaliacoes' },
+  { area: 'custos', label: 'Custos', href: '/admin/custos' },
 ]
+
+export const CUSTOS_PRECOS_HREF = '/admin/custos/precos'
 
 function normalize(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
@@ -46,6 +53,7 @@ export function resolveAdminRoute(pathname: string): AdminRoute | null {
   const hit = ADMIN_AREAS.find((a) => a.href === path)
   if (hit) return { kind: 'area', area: hit.area }
   if (path === '/admin/clinicas/nova') return { kind: 'clinica-nova' }
+  if (path === CUSTOS_PRECOS_HREF) return { kind: 'custos-precos' }
   const m = /^\/admin\/clinicas\/([^/]+)(?:\/([^/]+))?$/.exec(path)
   if (m) {
     let tenantId: string
