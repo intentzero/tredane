@@ -287,8 +287,14 @@ Dois achados do laboratório da §5.7. **Proposto** (correção no PR #1167; as 
 **Oferta da equipe sem alerta.**
 - **Classe:** uma mensagem do redator que diz que a equipe vai responder, orientar ou confirmar nesta conversa, declarada `resposta`. Nenhum alerta abre e ninguém da equipe vem. **Camada:** o leitor que recusa (`textPromisesTeamFollowUp`, DEC-239: a prosa só pode recusar). Ele conhecia uma lista de frases (TR-487); «a equipe pode te orientar por aqui» passava.
 - **Correção:** a regra passa a ser de estrutura: a equipe, a recepção ou as atendentes como sujeito de um verbo de responder à cliente, frase a frase. Ficam de fora a lacuna DEC-090 («a equipe confirma o valor»), a oferta que espera a cliente («se preferir, chamo a equipe», «quer falar com a equipe?») e o que acontece no atendimento presencial («a equipe explica na avaliação»). O prompt do redator diz que «a equipe pode te orientar» já é promessa e pede `parcial`.
-- **Prova:** corpus `promise-team-follow-up.corpus.test.ts`, 27 promessas e 22 frases que não o são, 100% nos dois lados. A lista antiga falhava 16 das 27 promessas.
+- **Prova:** corpus `promise-team-follow-up.corpus.test.ts`, 32 promessas e 25 frases que não o são, 100% nos dois lados. A lista antiga falhava 16 das 27 promessas da primeira versão do corpus. O laboratório acrescentou a promessa da IA na primeira pessoa («Vou pedir para confirmarem»), que a regra passou a ler.
 - **Com franqueza:** é uma regra por palavras que só recusa; uma paráfrase fora do corpus pode passar. Reconhecer mais promessas também recusa mais saídas: se o modelo continuar a declarar `resposta`, a cliente recebe a frase da DEC-107 (com alerta à equipe) em vez de uma resposta parcial. O laboratório abaixo mede isso.
+
+**Laboratório (11/12/2026, 8 turnos):**
+- **Faixas.** «quanto custa a massagem?» deu a tabela dos quatro tipos (dois preços distintos); «quanto tempo dura a massagem?», com os quatro tipos de 60 min, deu «A sessão dura 60 min.», um só valor. A clínica demo não tem serviço com opções todas do mesmo preço; esse caso fica provado pela propriedade e pela matriz, não pelo laboratório.
+- **Ofertas da equipe.** Cinco perguntas abertas (limpeza para acne, vermelhidão do microagulhamento, peeling no verão, retorno e efeito da toxina, drenagem no pós-operatório) saíram com `parcial` ou `nao_sei`; nenhuma como `resposta`. Numa delas verifiquei o estado: alerta aberto com a nota de `parcial`, IA não pausada.
+- **Recusa nova, de outra classe.** «quantas sessões… e qual o intervalo entre elas?» deu a frase da DEC-107 com a recusa `intervalo`: o validador proíbe a palavra «intervalo» (o intervalo interno entre marcações), mesmo quando é a cliente que pergunta pelo intervalo entre sessões. Não é desta correção; fica em aberto.
+- **Tom.** Uma resposta terminou em «Quer que eu te passe as informações de reserva?», que oferece reserva pelo chat (DEC-202). É uma oferta, não uma promessa da equipe; fica para a revisão do tom.
 
 ## 6. O que este ADR não afirma
 

@@ -42,6 +42,12 @@ const IN_PERSON_RE = /\b(na|no|durante a|durante o)\s+(avaliacao|sessao|consulta
 const IMPLIED_FOLLOW_UP_RE = /\b(ja\s+te\s+retorna\w*|vai\s+te\s+responder|te\s+respondemos|em\s+seguida|em\s+breve|vai\s+verificar|envia\s+outra\s+opcao|deixei\s+seu\s+pedido|passei\s+(seu\s+pedido|para\s+a\s+equipe))\b/
 
 /**
+ * A IA promete levar o pedido à equipe, na primeira pessoa («vou pedir para confirmarem»,
+ * «vou passar para a equipe», «já encaminhei»). Laboratório 11/12/2026.
+ */
+const AI_RELAYS_RE = /\b(vou|irei|ja\s+vou)\s+(pedir|passar|encaminhar|repassar|verificar|confirmar|checar|consultar|perguntar|levar)\b|\b(pedi|passei|encaminhei|repassei|avisei)\s+(para|a|pra|à|o\s+seu|seu|sua)\b/
+
+/**
  * Texto à cliente que afirma acção ou retorno da equipe nesta conversa. Lê a frase só para
  * recusar (DEC-239): o redator que a escreve com `tipo` «resposta» é recusado, e as métricas
  * contam-na. Classe (ADR-0020 §5.8): a equipe como sujeito de um verbo de responder, não só a
@@ -62,6 +68,7 @@ export function textPromisesTeamFollowUp(text: string): boolean {
     if (/\b(equipe|recepcao|atendentes?)\b/.test(clause) || /\bretorn|respond/.test(clause)) {
       if (IMPLIED_FOLLOW_UP_RE.test(clause) && !CLIENT_DECIDES_RE.test(clause)) return true
     }
+    if (AI_RELAYS_RE.test(clause) && !CLIENT_DECIDES_RE.test(clause)) return true
     if (!TEAM_ANSWERS_RE.test(clause)) continue
     if (CLIENT_DECIDES_RE.test(clause)) continue
     if (IN_PERSON_RE.test(clause)) continue
