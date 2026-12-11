@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 10/12/2026 — PA-24: diálogo «Lançar tempo» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoLancarTempo` (1440×900) sobre a PA-23: dia, minutos, tipo, nota opcional e custo do lançamento. Preview em `admin/previews/`; `check_mocks.py` verde.
+
 ## 10/12/2026 — PA-22 e PA-23: custos por clínica na Platform Admin (**Proposto**, DEC-269)
 
 - Dois mocks novos em `admin/` (1440×900): `Custos` (PA-22, todas as clínicas no mês, com medido e premissa do estudo por plano) e `ClinicaCustos` (PA-23, aba Custos do detalhe, linha a linha, últimos seis meses e tempo lançado). Só estes dois mostram o item «Custos» no menu e a aba Custos. Valores fictícios. Previews em `admin/previews/`; `check_mocks.py` verde.
