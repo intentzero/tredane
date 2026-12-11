@@ -13,6 +13,8 @@ import {
   resolveAiMode,
   type AiContextPayload,
 } from './index'
+import { D1AiUsageRecorder } from './usage-store'
+import { fromD1 } from '../db/admin/async-store'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { queueCaller } from '../clinic'
 import { systemClock, type Clock } from '../db/clock'
@@ -80,9 +82,25 @@ async function callRedact(
   snapshot: RedactSnapshot,
   meta: { tenantId: string; jobId: string },
 ): Promise<RedactModelResult> {
+  // DEC-269: cada chamada ao gateway entra na razão de uso da clínica antes de a mensagem terminar.
+  const usage = env.DB ? new D1AiUsageRecorder(fromD1(env.DB), meta.tenantId, 'worker_queue') : null
+  try {
+    return await callRedactWith(env, snapshot, meta, usage)
+  } finally {
+    await usage?.flush()
+  }
+}
+
+async function callRedactWith(
+  env: WorkerBindings,
+  snapshot: RedactSnapshot,
+  meta: { tenantId: string; jobId: string },
+  usage: D1AiUsageRecorder | null,
+): Promise<RedactModelResult> {
   const mode = resolveAiMode(env.AI_MODE)
   const adapter = buildAiAdapter({
     mode,
+    ...(usage ? { meter: usage.sink } : {}),
     gateway: {
       accountId: env.CF_ACCOUNT_ID ?? '',
       gatewayId: env.AI_GATEWAY_ID ?? 'default',
