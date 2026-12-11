@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica · Custos · mês aberto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5C32C9}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ics{width:16px;height:16px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:8px;font-size:14px; line-height: 20px;color:#CBBFE0;text-decoration:none}
+.nav a[aria-current]{background:#3A2560;color:#FFFFFF;font-weight:500}
+.nav .n{margin-left:auto;font-size:12px; line-height: 16px;font-weight:600;background:#F4CA7B;color:#352B18;border-radius:999px;padding:2px 8px}
+h1{margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600}
+.sub{font-size:13px; line-height: 18px;color:#6A5A7A}
+.card{background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ch{margin:0;font-size:16px; line-height: 22px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:8px;font-size:14px; line-height: 20px;font-weight:500;border:1px solid #DFD5EF;background:#FFFFFF;color:#211339;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn.pri{background:#5C32C9;border-color:#5C32C9;color:#FFFFFF}
+.btn.dan{color:#B42318;border-color:#F1B8B2}
+.btn.sm{height:28px;padding:0 12px;font-size:13px; line-height: 18px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px; line-height: 16px;font-weight:600;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:999px;background:currentColor}
+.ok{color:#1F7A4D;background:#EAF5EF}
+.warn{color:#6E4200;background:#FFF7EA}
+.bad{color:#B42318;background:#FDF1F0}
+.neu{color:#544364;background:#F0E9FF}
+.info{color:#4C259E;background:#EDE4FF}
+.ai{color:#00665F;background:#EAF7F2}
+table{width:100%;border-collapse:collapse;font-size:14px; line-height: 20px}
+th{text-align:left;font-size:12px; line-height: 16px;font-weight: 500;letter-spacing: 0.06em;text-transform:uppercase;color:#6A5A7A;padding:8px 12px;border-bottom:1px solid #DFD5EF;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #F0E9FF;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td small{display:block;font-size:13px; line-height: 18px;color:#6A5A7A}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;gap:4px}
+.stat b{font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px; line-height: 18px;color:#6A5A7A}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px; line-height: 18px;color:#544364}
+.input{height:36px;border:1px solid #8E7FA8;border-radius:8px;padding:0 12px;font-size:14px; line-height: 20px;color:#211339;background:#FFFFFF;display:flex;align-items:center;font-family:inherit}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #DFD5EF}
+.tabs a{padding:10px 12px;font-size:14px; line-height: 20px;color:#544364;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-selected=true]{color:#4C259E;border-bottom-color:#5C32C9;font-weight:500}
+.kv{display:grid;grid-template-columns:160px 1fr;gap:8px 16px;font-size:14px; line-height: 20px;margin:0}
+.kv dt{color:#6A5A7A}
+.kv dd{margin:0}
+.note{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:12px;font-size:14px; line-height: 20px}
+.seg{display:flex;border:1px solid #DFD5EF;border-radius:8px;overflow:hidden}
+.seg span{padding:0 12px;height:32px;display:flex;align-items:center;font-size:13px; line-height: 18px;color:#544364;border-right:1px solid #DFD5EF}
+.seg span:last-child{border-right:0}
+.seg span[aria-pressed=true]{background:#EDE4FF;color:#4C259E;font-weight:500}
+.bar{height:8px;border-radius:999px;background:#F0E9FF;overflow:hidden}
+.bar i{display:block;height:100%;background:#5C32C9;border-radius:999px}
+</style>
+</helmet>
+<div style="min-height:900px;background:#FBF9FF;font-family:Roboto, 'Helvetica Neue', Arial, sans-serif;color:#211339;display:flex;flex-wrap:wrap">
+  <nav class="nav" aria-label="Platform Admin" style="flex:1 1 240px;max-width:280px;background:#211339;padding:20px 12px;display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 12px 16px">
+      <span style="width:32px;height:32px;border-radius:8px;background:#211339;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px; line-height: 22px">T</span>
+      <span style="display:flex;flex-direction:column"><b style="color:#FFFFFF;font-size:14px; line-height: 20px;font-weight:600">Tredane</b><span style="color:#CBBFE0;font-size:12px; line-height: 16px;font-weight: 500;letter-spacing: 0.06em;text-transform:uppercase">Platform Admin</span></span>
+    </div>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Visão geral</a>
+<a href="#" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>Clínicas</a>
+<a href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg>Suporte<span class="n" aria-label="2 pendentes">2</span></a>
+<a href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Saúde</a>
+<a href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 14.06 4 20"/><path d="m12 2 1.9 5.8a2 2 0 0 0 1.3 1.3L21 11l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 20l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 11l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/></svg>Qualidade IA</a>
+<a href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Avaliações</a>
+<a href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>Custos</a>
+
+    <div style="margin-top:auto;padding:12px;border-top:1px solid #211339;display:flex;flex-direction:column;gap:2px">
+      <span style="color:#FFFFFF;font-size:13px; line-height: 18px">Operador Tredane</span>
+      <span style="color:#CBBFE0;font-size:12px; line-height: 16px">superadmin · sem acesso a conversas</span>
+    </div>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:20px;max-width:1200px">
+    <a href="#" style="display:flex;align-items:center;gap:4px;font-size:14px; line-height: 20px;text-decoration:none"><svg class="ic ics" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Clínicas</a>
+    <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:12px;align-items:center"><h1>Espaço Lume</h1><span class="pill ok"><i></i>Ativa</span><span class="pill neu">Plano Clínica</span></div><span class="sub">Criada em 20/10/2026 · America/Sao_Paulo · id t_8f2c…</span></div>
+      <a href="#" class="btn">Pedir suporte</a><button class="btn">Suspender</button><button class="btn dan">Excluir</button>
+    </div>
+    <div class="tabs" role="tablist"><a href="#" role="tab" aria-selected="false">Resumo</a><a href="#" role="tab" aria-selected="false">Membros 4</a><a href="#" role="tab" aria-selected="false">Saúde</a><a href="#" role="tab" aria-selected="false">Suporte</a><a href="#" role="tab" aria-selected="true">Custos</a><a href="#" role="tab" aria-selected="false">Auditoria</a></div>
+    <div style="display:flex;align-items:center;gap:12px"><span class="sub" style="flex:1">Mês aberto, até 10/12, 14:00 · só quantidades, nenhuma mensagem é lida</span><span class="input" style="width:220px;justify-content:space-between">Dezembro de 2026 · aberto<svg class="ic ics" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><button class="btn pri"><svg class="ic ics" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Lançar tempo</button></div>
+    <div class="note" style="background:#FFF7EA;color:#6E4200"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span style="flex:1">Dezembro está aberto: os números vão até 10/12, 14:00 e mudam até o mês fechar. A infra fica «não medido» até a fatura da Cloudflare de 01/01 ser lançada.</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+      <div class="card stat"><b>R$ 247</b><span>Mensalidade de dezembro</span></div><div class="card stat"><b>R$ 61,58</b><span>Custo até agora, sem infra</span></div><div class="card stat"><b style="color:#6A5A7A">—</b><span>Sobra só no fim do mês</span></div><div class="card stat"><b>R$ 0,87</b><span>Por conversa até agora (71)</span></div><div class="card stat"><b>31</b><span>Marcações até agora</span></div>
+    </div>
+    <section class="card"><h2 class="ch">Linha a linha</h2>
+      <table><thead><tr><th>Linha</th><th>Quantidade medida</th><th class="num">Medido</th><th class="num">Diferença da premissa</th></tr></thead><tbody>
+<tr><td>IA</td><td>0,63 M de entrada · 0,07 M de saída · 1,0 M lidos do cache<small>Haiku 5.5 no atendimento, Sonnet 5.5 em «Gerar outra»</small></td><td class="num">R$ 1,05</td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td>Infra Cloudflare</td><td>14 mil pedidos · 0,6 GB em anexos<small>Custo só com a fatura de 01/01</small></td><td class="num"><span class="pill neu">não medido</span></td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td>Tributos da remessa</td><td>Sobre a IA; a parte da infra entra com a fatura</td><td class="num">R$ 0,53</td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td>Suporte</td><td>25 min · 1 lançamento</td><td class="num">R$ 33,33</td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td>Onboarding</td><td>4 h em outubro, diluídas em 12 meses</td><td class="num">R$ 26,67</td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td><b style="font-weight:600">Custo até agora</b><small>sem infra</small></td><td></td><td class="num"><b style="font-weight:600">R$ 61,58</b></td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td style="color:#6A5A7A">WhatsApp<small>Pago pela clínica, fora do custo</small></td><td style="color:#6A5A7A">71 de serviço · 12 de utilidade</td><td class="num" style="color:#6A5A7A">—</td><td></td></tr>
+      </tbody></table>
+      <span class="sub">A premissa do estudo é de um mês inteiro: a diferença aparece quando dezembro fechar.</span>
+    </section>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start">
+      <section class="card"><h2 class="ch">Últimos seis meses</h2>
+        <table><thead><tr><th>Mês</th><th class="num">Custo</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden">Custo sobre a mensalidade</span></th><th class="num">Sobra</th></tr></thead><tbody>
+<tr><td>Dezembro<small>aberto</small></td><td class="num" style="white-space:nowrap">R$ 61,58<small>sem infra</small></td><td style="width:38%"><div class="bar" style="background:repeating-linear-gradient(90deg,#F0E9FF 0 6px,#FFFFFF 6px 9px)"><i style="width:25%"></i></div></td><td class="num" style="color:#6A5A7A">—</td></tr><tr><td>Novembro</td><td class="num" style="white-space:nowrap">R$ 165,03</td><td style="width:38%"><div class="bar"><i style="width:67%"></i></div></td><td class="num"><span class="pill warn"><i></i>18 %</span></td></tr><tr><td>Outubro<small>parcial, desde 20/10</small></td><td class="num" style="white-space:nowrap">R$ 134,25</td><td style="width:38%"><div class="bar"><i style="width:54%"></i></div></td><td class="num"><span class="pill ok"><i></i>30 %</span></td></tr>
+        </tbody></table>
+        <span class="sub">A barra tracejada é o mês aberto.</span>
+      </section>
+      <section class="card"><h2 class="ch">Tempo lançado em dezembro</h2>
+        <table><thead><tr><th>Dia</th><th>Tipo</th><th class="num">Tempo</th><th>Nota</th><th>Quem</th></tr></thead><tbody>
+<tr><td style="white-space:nowrap">04/12</td><td>Suporte por chat</td><td class="num">25 min</td><td>Ajuda a configurar a política de sinal</td><td>Operador Tredane</td></tr>
+        </tbody></table>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
