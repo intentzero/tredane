@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 11/12/2026 — PA-29 e PA-30: mês aberto e infra «não medido» (**Proposto**, DEC-269)
+
+- Novos `admin/CustosMesAberto` e `admin/ClinicaCustosMesAberto` (1440×900): dezembro aberto, infra à espera da fatura, sobra e comparação com a premissa adiadas. Previews em `admin/previews/`; `check_mocks.py` verde.
+
 ## 11/12/2026 — PA-28: diálogo «Mudar um valor» (**Proposto**, DEC-269)
 
 - Novo `admin/DialogoMudarValor` (1440×900) sobre a PA-25: valor, novo valor com o de hoje, data de início, fonte e simulação com o uso de novembro. Preview em `admin/previews/`; `check_mocks.py` verde.

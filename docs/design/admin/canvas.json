@@ -228,6 +228,22 @@
       "h": 1460,
       "title": "PA-28 Diálogo Mudar um valor (Proposto DEC-269)",
       "expand": "fill"
+    },
+    "CustosMesAberto.dc.html": {
+      "x": 0,
+      "y": 10100,
+      "w": 1440,
+      "h": 990,
+      "title": "PA-29 Custos · mês aberto (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "ClinicaCustosMesAberto.dc.html": {
+      "x": 1520,
+      "y": 10100,
+      "w": 1440,
+      "h": 1320,
+      "title": "PA-30 Clínica · Custos, mês aberto (Proposto DEC-269)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -246,6 +262,8 @@
     "PrecosCambio.dc.html",
     "DialogoLancarFatura.dc.html",
     "DialogoNovoPreco.dc.html",
-    "DialogoMudarValor.dc.html"
+    "DialogoMudarValor.dc.html",
+    "CustosMesAberto.dc.html",
+    "ClinicaCustosMesAberto.dc.html"
   ]
 }
