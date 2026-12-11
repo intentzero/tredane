@@ -347,6 +347,8 @@ async function runEnvStep(
       const pushDeleted = result.meta.changes ?? 0
       // DEC-264: as preferências dos membros saem no mesmo passo.
       await db.prepare(`DELETE FROM member_preferences WHERE tenant_id = ?`).bind(tenantId).run()
+      // DEC-269: o uso do modelo sai com a clínica até a Q-PA-06 decidir outra retenção.
+      await db.prepare(`DELETE FROM tenant_ai_usage WHERE tenant_id = ?`).bind(tenantId).run()
       await markStep(db, cmd, step, actorClerkUserId, { pushDeleted })
       return { pushDeleted }
     }
