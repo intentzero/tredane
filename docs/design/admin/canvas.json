@@ -212,6 +212,14 @@
       "h": 1400,
       "title": "PA-26 Diálogo Lançar fatura (Proposto DEC-269)",
       "expand": "fill"
+    },
+    "DialogoNovoPreco.dc.html": {
+      "x": 7600,
+      "y": 8560,
+      "w": 1440,
+      "h": 1460,
+      "title": "PA-27 Diálogo Novo preço (Proposto DEC-269)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -228,6 +236,7 @@
     "ClinicaCustos.dc.html",
     "DialogoLancarTempo.dc.html",
     "PrecosCambio.dc.html",
-    "DialogoLancarFatura.dc.html"
+    "DialogoLancarFatura.dc.html",
+    "DialogoNovoPreco.dc.html"
   ]
 }

@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 11/12/2026 — PA-27: diálogo «Novo preço» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoNovoPreco` (1440×900) sobre a PA-25: data de início, quatro preços do modelo, fonte e simulação com o uso de novembro. Preview em `admin/previews/`; `check_mocks.py` verde.
+
 ## 11/12/2026 — PA-26: diálogo «Lançar fatura» (**Proposto**, DEC-269)
 
 - Novo `admin/DialogoLancarFatura` (1440×900) sobre a PA-25: mês, valor em dólar, referência, câmbio e valor em reais. Preview em `admin/previews/`; `check_mocks.py` verde.
