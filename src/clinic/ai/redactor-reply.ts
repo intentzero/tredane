@@ -7,6 +7,8 @@
  * - `resposta`: a mensagem sai com «Abrir agenda»;
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
+ * - `despedida`: a prosa do modelo não sai; o fecho é o da classe despedida (`closeWithFarewell`,
+ *   DEC-272), salvo veto por pergunta no turno, que o trata como `resposta`.
  *
  * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Os fatos
  * usados só se registam (`logRedactorOutput`): ainda não mudam o efeito. Uma regra que tratava
@@ -37,7 +39,7 @@ import { humanTeamOfferButtons } from './human-handoff'
 import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
 import { validateClientOutbound } from './outbound-validate'
 import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
-import { agendaHomeCta } from './turn-handlers'
+import { agendaHomeCta, closeWithFarewell, farewellVetoedByQuestion } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 
 export type RedactorDecision =
@@ -126,9 +128,27 @@ export async function sendRedactorReply(
     suggestionId: string
     text: string
     kind: ReplyKind
+    /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-272). */
+    turnText: string
   },
 ): Promise<{ outbox: OutboxRow[]; body: string }> {
   const tenantId = caller.tenantId
+  if (input.kind === 'despedida' && !farewellVetoedByQuestion(input.turnText)) {
+    const outbox = closeWithFarewell(db, caller, clock, {
+      conversationId: input.conversationId,
+      messageId: input.messageId,
+      timezone: ensureClinicSettings(db, tenantId, clock).timezone || 'America/Sao_Paulo',
+      aiSuggestionId: input.suggestionId,
+    })
+    const body =
+      db.get<{ body: string }>(
+        `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'
+         ORDER BY created_at DESC LIMIT 1`,
+        tenantId,
+        input.conversationId,
+      )?.body ?? ''
+    return { outbox, body }
+  }
   const mapsUrl =
     input.kind === 'localizacao'
       ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()

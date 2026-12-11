@@ -326,6 +326,7 @@ export async function applyLlmResultOp(
     suggestionId: suggestion.id,
     text: suggestedText,
     kind,
+    turnText: snapshot.question,
   })
 
   return {
