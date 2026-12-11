@@ -2381,6 +2381,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicInbox.listContactsDirectoryOp(this.#db, caller, input, this.#clock)
   }
 
+  /** Busca única do painel (DEC-271(c)): pessoa + conversa, etapa e visitas. */
+  async searchInboxPeople(caller: ClinicCaller, input: { q?: string | null; limit?: number }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicInbox.searchPeopleOp(this.#db, caller, input, this.#clock)
+  }
+
   async getInboxContact(caller: ClinicCaller, contactId: string) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -4720,6 +4727,18 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#drain(caller)
     }
     await this.#scheduleNextPixExpiry(caller)
+    return result
+  }
+
+  /** «Lembrar» da fila do Início (DEC-271(a)): reenvia a cobrança à espera. */
+  async remindPixCharge(caller: ClinicCaller, input: { chargeId: string; authorDisplayName?: string | null }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock)
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
     return result
   }
 

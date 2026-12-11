@@ -28,6 +28,10 @@
 
 - Dois mocks novos em `admin/` (1440×900): `Custos` (PA-22, todas as clínicas no mês, com medido e premissa do estudo por plano) e `ClinicaCustos` (PA-23, aba Custos do detalhe, linha a linha, últimos seis meses e tempo lançado). Só estes dois mostram o item «Custos» no menu e a aba Custos. Valores fictícios. Previews em `admin/previews/`; `check_mocks.py` verde.
 
+## 10/12/2026 — M-109 a M-112 e três telas largas: fila única, busca única, lista calma e Acompanhar (**Proposto**, DEC-271)
+
+- Quatro mocks novos em `mobile/` (390×844): `InicioFilaUnica` (M-109), `ConversasListaCalma` (M-110), `BuscaCliente` (M-111) e `AcompanharEtapas` (M-112). Três em `desktop/` (1440×900): `InicioFilaPrevia`, `BuscaComandos` e `AcompanharArrastar`. Exportados do canvas «Tredane: análise e propostas de UI/UX»; no repositório, o Acompanhar e a lista seguem a DEC-228 (sem «Horário proposto») e a DEC-259 (etapas neutras). Entradas nos dois `canvas.json`; previews novos; `check_mocks.py` verde (os três desktop conferidos com as mesmas regras). Nenhum mock existente mudou.
+
 ## 10/12/2026 — C-28 a C-36: página web da cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
 
 - Nove mocks novos em `cliente/` (390×844), exportados do canvas «Telas da cliente: agenda, agendar, remarcar e cancelar»: Início, agendar em três passos (serviço, zonas, quando, confirmar), Feito com sinal, Remarcar, Cancelar sem sinal e com sinal pago. Previews em `cliente/previews/`; `check_mocks.py` verde. C-01 a C-27 ficam como estão.

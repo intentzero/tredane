@@ -118,6 +118,13 @@ export {
   markChargePaidWithoutSlot,
 } from './charges'
 export {
+  PIX_REMINDED_AUDIT_ACTION,
+  PIX_REMINDER_COOLDOWN_MS,
+  remindPixChargeOp,
+  type RemindPixChargeInput,
+  type RemindPixChargeResult,
+} from './remind'
+export {
   expireDueChargesOp,
   cancelUnpaidChargeOp,
   processPixLifecycleExpireCancelOp,

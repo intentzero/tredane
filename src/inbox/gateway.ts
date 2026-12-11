@@ -17,6 +17,7 @@ import type {
   ContactAppointmentItem,
   ContactDirectoryItem,
   ConversationDetail,
+  PersonSearchItem,
   ConversationListItem,
   InboxCounts,
   ListConversationsInput,
@@ -43,6 +44,7 @@ export function createClinicDoInboxGateway(
     listConversations: (caller, input) => stub.listInboxConversations(caller, input),
     getConversation: (caller, input) => stub.getInboxConversation(caller, input),
     listContacts: (caller, input) => stub.listInboxContacts(caller, input),
+    searchPeople: (caller, input) => stub.searchInboxPeople(caller, input),
     getContact: (caller, contactId) => stub.getInboxContact(caller, contactId),
     assign: (caller, input) => stub.assignInboxConversation(caller, input),
     resumeAiReply: (caller, conversationId) => stub.resumeInboxAiReply(caller, conversationId),
@@ -86,6 +88,10 @@ export type InboxGateway = {
     contacts: ContactDirectoryItem[]
     nextBefore: null
   }>
+  searchPeople(
+    caller: ClinicCaller,
+    input: { q?: string | null; limit?: number },
+  ): Promise<{ people: PersonSearchItem[] }>
   getContact(
     caller: ClinicCaller,
     contactId: string,
@@ -251,6 +257,9 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
     },
     async listContacts(caller, input) {
       return clinicInbox.listContactsDirectoryOp(db, caller, input, clock)
+    },
+    async searchPeople(caller, input) {
+      return clinicInbox.searchPeopleOp(db, caller, input, clock)
     },
     async getContact(caller, contactId) {
       return clinicInbox.getContactDetailOp(db, caller, contactId, clock)

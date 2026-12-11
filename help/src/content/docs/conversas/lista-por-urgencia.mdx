@@ -2,10 +2,10 @@
 title: Saber qual conversa atender primeiro
 description: Como a lista de conversas se organiza por urgência e o que significam os números e filtros.
 papel: [equipe, responsavel]
-telas: [TEL-01, M-66, M-85]
+telas: [TEL-01, M-66, M-85, M-110]
 jornadas: [JRN-02]
 estado: confirmado
-revisado: 2026-12-09
+revisado: 2026-12-11
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -18,11 +18,13 @@ Sempre que abrir a aba <span class="ui">Conversas</span>.
 
 A lista agrupa as conversas pela urgência:
 
-1. **Sem responsável** — ninguém está atendendo.
+1. **Sem responsável** — ninguém está atendendo. O título do grupo diz há quanto tempo espera a cliente mais antiga («a mais antiga há 42 min»), e cada linha tem <span class="ui">Assumir</span>: a conversa passa para você e abre. Se alguém assumiu antes, a linha diz quem.
 2. **Esperando sua resposta** — a cliente falou por último; a linha mostra há quanto tempo ela espera.
 3. **Em dia** — nada a fazer agora.
 
 O tempo de espera («espera há 12 min») fica em destaque só quando a cliente já esperou **15 minutos com a clínica aberta**. Antes disso, ou fora do horário de atendimento, aparece em cor normal: uma mensagem que chegou de madrugada só começa a contar quando a clínica abre.
+
+Antes da última mensagem, a linha diz em que etapa do Acompanhar a cliente está (<span class="ui">Novo</span>, <span class="ui">Em atendimento</span>, <span class="ui">Agendado</span>). As iniciais têm todas a mesma cor: a cor fica para o que pede atenção.
 
 Conversas em negrito com um número têm mensagens da cliente que ninguém leu e ainda ficaram sem resposta. Uma etiqueta só aparece quando a conversa pede ação. Quando a assistente está atendendo sozinha, a linha mostra <span class="ui">IA atendendo</span>.
 

@@ -19020,3 +19020,878 @@ button.panel-auth-inline-link {
 .cf-comment-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
 .cf-comment-meta strong { color: var(--color-text-primary); }
 .cf-comments q { font-size: var(--font-size-body); line-height: var(--line-height-body); quotes: '«' '»'; }
+
+/*
+ * Busca única (DEC-271(c), mocks M-111 e BuscaComandos): a lupa do cabeçalho abre
+ * a busca por pessoa. No celular ocupa a tela; a partir do tablet é uma caixa
+ * no topo, por cima da área. O âmbar só marca a espera (DEC-231(1), DEC-259).
+ */
+.people-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(20, 20, 22, 0.45);
+}
+
+.people-search-modal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.people-search {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--color-surface-app);
+  outline: none;
+}
+
+.people-search-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--color-surface-card);
+  border-bottom: var(--size-border-width) solid var(--color-line-border);
+}
+
+.people-search-field {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.people-search-icon {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.people-search-input {
+  width: 100%;
+  min-height: var(--size-control-default);
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 26px);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.people-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.people-search-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+
+.people-search-hint {
+  margin: var(--space-4) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.people-search-hint p {
+  margin: 0;
+}
+
+.people-search-count {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.people-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.people-search-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.people-search-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.people-search-avatar {
+  flex: none;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.people-search-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.people-search-name h3 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people-search-name span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+/* DEC-259: a etapa não tem cor própria. */
+.people-search-stage {
+  flex: none;
+  padding: 2px var(--space-2);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.people-search-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.people-search-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.people-search-facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  min-width: 0;
+}
+
+.people-search-facts dd[data-late] {
+  color: var(--color-attention-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.people-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.people-search-actions > a {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: var(--size-control-md);
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .people-search-modal {
+    padding: var(--space-8) var(--space-4);
+    align-items: flex-start;
+  }
+
+  .people-search {
+    width: min(640px, 100%);
+    height: auto;
+    max-height: calc(100dvh - 2 * var(--space-8));
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: var(--color-surface-card);
+  }
+
+  .people-search-head {
+    padding-top: var(--space-3);
+  }
+
+  .people-search-actions > a {
+    flex: 0 0 auto;
+    padding-inline: var(--space-4);
+  }
+}
+
+/*
+ * Fila única do Início (DEC-271(a), mock M-109): uma linha por pessoa, o nome leva ao
+ * sítio da coisa e o botão age ali. Âmbar só no prazo vencido ou no Pix que vence em
+ * menos de 1 h (DEC-231(1), DEC-259); o texto diz o mesmo que a cor.
+ */
+.inicio-queue {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-queue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: var(--size-border-width) solid var(--color-line-border);
+}
+
+.inicio-queue-row:first-child {
+  border-top: 0;
+}
+
+.inicio-queue-main {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-queue-who {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.inicio-queue-what,
+.inicio-queue-note {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.inicio-queue-row[data-late] .inicio-queue-due {
+  color: var(--color-attention-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-queue-note {
+  color: var(--color-text-primary);
+}
+
+.inicio-queue-action {
+  flex: none;
+  min-height: var(--size-touch);
+}
+
+.inicio-queue-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+}
+
+/* ——— DEC-271(b) (Paulo, 11/12/2026): lista calma de Conversas ———
+ * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável,
+ * os avatares têm um só tom e a etapa é texto neutro antes da prévia. */
+.inbox-row-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.inbox-row-wrap > .inbox-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.inbox-row-wrap--take > .inbox-row {
+  padding-right: var(--space-2);
+}
+
+.inbox-row-take {
+  flex: none;
+  width: auto;
+  min-height: var(--size-touch);
+  margin-right: var(--space-4);
+  padding-inline: var(--space-4);
+}
+
+.inbox-row-take-note {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.inbox-avatar--neutral {
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-secondary);
+}
+
+.inbox-row-stage {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.inbox-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.inbox-group-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.inbox-group-hint {
+  flex: none;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.inbox-group-hint--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+/* ——— DEC-271(d) (Paulo, 11/12/2026): Acompanhar no celular ———
+ * As cinco etapas numa grade fixa com a contagem (a escolhida cheia na tinta do texto,
+ * DEC-259(a)); uma linha por pessoa com o tempo na etapa e o próximo passo; âmbar só
+ * para quem precisa de você (DEC-259(c)). */
+.acomp-header--grid {
+  padding: var(--space-3) 0;
+  background: transparent;
+}
+
+.acomp-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.acomp-stage-cell {
+  min-height: var(--size-touch);
+  padding: var(--space-2) 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: var(--size-border-width) solid var(--color-stage-concluido-tint);
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.acomp-stage-cell[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.acomp-stage-cell[data-selected] {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-surface-card);
+}
+
+.acomp-stage-n {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.acomp-stage-label {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.acomp-stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.acomp-stage-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.acomp-stage-hint {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-stage-hint--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+.acomp-root .acomp-list {
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-4);
+}
+
+.acomp-m-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-divider);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.acomp-m-line-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.acomp-m-line-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.acomp-m-line .acomp-m-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.acomp-m-what {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-age {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-age--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+.acomp-m-next {
+  flex: none;
+  width: auto;
+  min-height: var(--size-touch);
+  padding-inline: var(--space-3);
+}
+
+/* ——— DEC-271(a) (Paulo, 11/12/2026): Assistente e Esta semana numa linha cada abaixo de 1280 px ——— */
+.inicio-lines {
+  display: flex;
+  flex-direction: column;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  overflow: hidden;
+}
+
+.inicio-line {
+  margin: 0;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-line + .inicio-line {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.inicio-line strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.inicio-line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.inicio-line-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* ——— DEC-271(f) (Paulo, 11/12/2026): «Ir para» na busca única (⌘K) ——— */
+.people-search-goto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.people-search-group {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.people-search-goto-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.people-search-goto-link {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.people-search-goto-link:hover,
+.people-search-goto-link:focus-visible {
+  background: var(--color-surface-sunken);
+}
+
+.people-search-goto-link:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: -2px;
+}
+
+.people-search-goto-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.people-search-goto-where {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.people-search-goto-enter {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* ——— DEC-271(g) (Paulo, 11/12/2026): arrastar no quadro largo, com «Mover» e a tecla M ——— */
+.acomp-card-wrap {
+  position: relative;
+  flex: none;
+}
+
+.acomp-card-wrap[draggable='true'] > .acomp-card {
+  cursor: grab;
+}
+
+.acomp-card-wrap[data-dragging='true'] {
+  opacity: 0.5;
+}
+
+.acomp-card-move {
+  position: absolute;
+  /* Em baixo à direita: em cima ficaria por cima da hora do cartão. */
+  bottom: var(--space-2);
+  right: var(--space-2);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.acomp-card-wrap:hover .acomp-card-move,
+.acomp-card-wrap:focus-within .acomp-card-move,
+.acomp-card-move[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.acomp-card-move[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.acomp-col[data-drop='ok'] .acomp-col-list,
+.acomp-col[data-drop='over'] .acomp-col-list {
+  outline: var(--size-border-width) dashed var(--color-line-border);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.acomp-col[data-drop='over'] .acomp-col-list {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  background: var(--color-surface-sunken);
+}
+
+.acomp-col[data-drop='no'] {
+  opacity: 0.55;
+}
+
+/* ——— DEC-271(e) (Paulo, 11/12/2026): Início no desktop, fila à esquerda e pré-visualização ——— */
+@media (min-width: 1280px) {
+  .inicio-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 1.1fr);
+  }
+
+  .inicio-queue-row[data-selected='true'] {
+    background: var(--color-primary-tint);
+    border-radius: var(--radius-md);
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+  }
+}
+
+.inicio-preview {
+  gap: var(--space-3);
+}
+
+.inicio-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-preview-who {
+  min-width: 0;
+}
+
+.inicio-preview-head .inicio-card-sub[data-late='true'] {
+  color: var(--color-warning-ink);
+}
+
+.inicio-preview-msgs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-preview-msg {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+}
+
+.inicio-preview-msg--out {
+  align-self: flex-end;
+  background: var(--color-primary-tint);
+}
+
+.inicio-preview-msg-who {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-msg-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inicio-preview-msg-time {
+  align-self: flex-end;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.inicio-preview-reason,
+.inicio-preview-blocker,
+.inicio-preview-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-reason {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+}
+
+.inicio-preview-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.inicio-preview-field {
+  align-self: stretch;
+  display: flex;
+}
+
+.inicio-preview-input {
+  flex: 1;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  resize: vertical;
+}
+
+.inicio-preview-input[data-focused] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 1px;
+}
+
+.inicio-preview-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.inicio-preview-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-facts dd {
+  margin: 0;
+}
+
+.inicio-preview-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.inicio-preview-plain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/*
+ * DEC-271(a) — correção: a fila única é um cartão claro (mocks M-109 e
+ * `desktop/InicioFilaPrevia`), com o total numa pastilha lima. As linhas usam a tinta do
+ * tema; o fundo escuro de `.inicio-card--needs` era do cartão antigo (M-96) e deixava os
+ * nomes sem contraste. «Tudo em dia» continua no cartão escuro.
+ */
+.inicio-card--queue .inicio-needs-head {
+  align-items: center;
+}
+
+.inicio-card--queue .inicio-needs-count {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}

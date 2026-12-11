@@ -127,7 +127,7 @@ describe('InboxList — spinner IA a preparar sugestão', () => {
 
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
 
-    const paulo = await waitFor(() => screen.getByRole('button', { name: /Paulo/ }))
+    const paulo = await waitFor(() => screen.getByRole('button', { name: /^Paulo/ }))
     expect(paulo.querySelector('.inbox-row-ai-spinner')).toBeTruthy()
     expect(paulo.querySelector('[aria-busy="true"]')).toBeTruthy()
     expect(paulo.querySelector('.inbox-row-ai-label')).toBeNull()
@@ -135,7 +135,7 @@ describe('InboxList — spinner IA a preparar sugestão', () => {
     // Sem assignee «IA»: o indicador de drafting não mostra «IA» visível (só spinner + sr-only).
     expect(paulo.querySelector('.inbox-row-assignee')?.textContent ?? '').not.toContain('IA')
 
-    const bruno = screen.getByRole('button', { name: /Bruno Lima/ })
+    const bruno = screen.getByRole('button', { name: /^Bruno Lima/ })
     expect(bruno.querySelector('.inbox-row-ai')).toBeNull()
   })
 
@@ -156,7 +156,7 @@ describe('InboxList — spinner IA a preparar sugestão', () => {
 
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
 
-    const paulo = await waitFor(() => screen.getByRole('button', { name: /Paulo/ }))
+    const paulo = await waitFor(() => screen.getByRole('button', { name: /^Paulo/ }))
     expect(paulo.querySelector('.inbox-row-ai-spinner')).toBeTruthy()
     expect(paulo.querySelector('[aria-busy="true"]')).toBeTruthy()
     expect(paulo.querySelector('.inbox-row-ai-label')).toBeNull()
@@ -173,7 +173,7 @@ describe('InboxList — spinner IA a preparar sugestão', () => {
     } as unknown as PanelApi
 
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
-    await waitFor(() => screen.getByRole('button', { name: /Ana Souza/ }))
+    await waitFor(() => screen.getByRole('button', { name: /^Ana Souza/ }))
     expect(document.querySelector('.inbox-row-ai')).toBeNull()
     expect(screen.queryByText(AI_DRAFTING_SR_LABEL)).toBeNull()
   })
@@ -195,7 +195,7 @@ describe('InboxList — spinner IA a preparar sugestão', () => {
     } as unknown as PanelApi
 
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
-    const paulo = await waitFor(() => screen.getByRole('button', { name: /Paulo/ }))
+    const paulo = await waitFor(() => screen.getByRole('button', { name: /^Paulo/ }))
     expect(paulo.querySelector('.inbox-unread')).toBeNull()
     expect(paulo.className).not.toContain('inbox-row--unread')
     expect(paulo.textContent).toContain('IA:')
@@ -210,7 +210,7 @@ describe('InboxList — spinner IA a preparar sugestão', () => {
     } as unknown as PanelApi
 
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
-    const paulo = await waitFor(() => screen.getByRole('button', { name: /Paulo/ }))
+    const paulo = await waitFor(() => screen.getByRole('button', { name: /^Paulo/ }))
     expect(paulo.querySelector('.inbox-unread')?.textContent).toBe('2')
     expect(paulo.className).toContain('inbox-row--unread')
   })
