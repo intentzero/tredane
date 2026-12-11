@@ -114,6 +114,7 @@ async function callRedact(
           raw: c.result.raw,
           confidence: c.result.confidence,
           serviceIndex: c.result.serviceIndex,
+          aspect: c.result.aspect,
           model: c.model,
           inputTokens: c.inputTokens,
           outputTokens: c.outputTokens,

@@ -33,6 +33,13 @@ export type IntentLabel =
   | 'politica'
   | 'nenhum'
 
+/**
+ * ADR-0020 §5.5: o que uma pergunta `faq_catalog` sobre um serviço pede. Só `o_que_e` deixa a
+ * descrição cadastrada sair sem redator; `outro` (e a falta do campo) vai ao redator com ela.
+ */
+export const CATALOG_ASPECTS = ['o_que_e', 'outro'] as const
+export type CatalogAspect = (typeof CATALOG_ASPECTS)[number]
+
 export const CLASSIFY_TOOL_NAME = 'classificar_intencao'
 
 /** Classes pedidas ao modelo (inclui abertas; o parse mapeia abertas → `nenhum`). */
@@ -107,6 +114,7 @@ export const CLASSIFIER_SYSTEM = [
   '«Vocês são uma IA?», «é um robô?», «quem tá falando comigo?» são ia, não team.',
   '«Não vou conseguir ir no meu horário», «tive um imprevisto, não posso comparecer» são remarcar.',
   'Serviço (só quando vier uma lista numerada de serviços da clínica): se a mensagem fala de um procedimento que é um serviço da lista, mesmo com outro nome (nome comercial, popular ou abreviado), devolva o número desse serviço em servico. Se não há lista, se a mensagem não fala de um procedimento, ou se nenhum serviço da lista é esse mesmo procedimento, devolva nenhum. Não escolha um serviço só parecido ou da mesma área: tem de ser o mesmo procedimento.',
+  'Aspecto (só quando a classe é faq_catalog e a pergunta é sobre um serviço ou opção): o_que_e se ela só pergunta o que é, como funciona, o que inclui ou se a clínica faz esse serviço; outro se pergunta qualquer outra coisa sobre ele (marca, produto, aparelho, dor, número de sessões, resultado, cuidados antes ou depois, para quem é indicado, «fazem X com Y?»), se pergunta mais de uma coisa, ou na dúvida. Noutras classes, omita.',
   'O nome da família («depilação», «peeling», «massagem», «preenchimento», «laser») não basta. Se a mensagem diz uma técnica, aparelho ou indicação que o nome do serviço da lista não diz, ou que diz outra coisa, devolva nenhum. Exemplo: pede depilação com linha e a lista só tem depilação a laser → nenhum. Só escolha quando o que ela pede é o que o nome do serviço descreve, mesmo dito com outras palavras.',
 ].join('\n')
 
@@ -121,6 +129,11 @@ export const CLASSIFY_TOOL = {
       servico: {
         type: 'string',
         description: 'Número do serviço da lista de que a mensagem fala, ou «nenhum».',
+      },
+      aspecto: {
+        type: 'string',
+        enum: [...CATALOG_ASPECTS],
+        description: 'Só com faq_catalog: o_que_e (o que é, como funciona, o que inclui, se fazem) ou outro.',
       },
     },
     required: ['classe', 'confianca'],
@@ -137,6 +150,11 @@ export type LlmClassification = {
    * lista; o id real e o estado ativo são validados no DO, contra o snapshot.
    */
   serviceIndex: number | null
+  /**
+   * ADR-0020 §5.5: com `faq_catalog`, se a pergunta só pede o que o serviço é. `null` em qualquer
+   * outro caso (outra classe, `outro`, ausente ou inválido): o código trata-o como `outro`.
+   */
+  aspect: CatalogAspect | null
 }
 
 /** Serviço oferecido ao classificador (só o nome; nem id, nem preço, nem dados da cliente). */
@@ -198,6 +216,7 @@ export function parseClassification(text: string, choiceCount = 0): LlmClassific
     confidence: conf,
     raw: typed,
     serviceIndex: parseServiceIndex(o.servico, choiceCount),
+    aspect: typed === 'faq_catalog' && o.aspecto === 'o_que_e' ? 'o_que_e' : null,
   }
 }
 

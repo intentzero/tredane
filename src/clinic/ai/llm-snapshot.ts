@@ -70,6 +70,8 @@ export type IntentModelResult = {
   confidence: number
   /** DEC-246: posição em `RedactSnapshot.serviceChoices`, ou null. */
   serviceIndex?: number | null
+  /** ADR-0020 §5.5: `o_que_e` só com `faq_catalog`; ausente ou null = outro. */
+  aspect?: 'o_que_e' | 'outro' | null
   model: string | null
   inputTokens: number | null
   outputTokens: number | null
