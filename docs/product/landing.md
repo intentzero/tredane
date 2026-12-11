@@ -234,7 +234,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 | Ordem | Secção | O que mostra |
 | --- | --- | --- |
-| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026) |
+| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026); desde 11/12/2026, [«Hero com molduras de iPhone»](#hero-com-molduras-de-iphone-11122026) |
 | 2 | Para quem é (nova) | Cartão Estética e cartão Saúde por sessão, com exemplos; linha «O que o Tredane não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia» |
 | 3 | Por que um agente | «Sem agente» e «Com o Tredane» na mesma noite, e «De dia é igual» |
 | 4 | Como funciona | Marcar, remarcar e cancelar na página; tirar dúvidas no chat (DEC-202) |
@@ -287,6 +287,27 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 **Em aberto:**
 - Paulo: ver a redação nova no site (título, aviso «Já está na agenda. Ninguém parou para responder.» e rótulo do seletor).
 - Teste manual com leitor de tela; o canvas do mock não foi exportado para `docs/design/landing`.
+
+## Hero com molduras de iPhone (11/12/2026)
+
+**Confirmado** (Paulo Santos, 11/12/2026, America/Sao_Paulo, «implementa» sobre o canvas privado [«Hero da landing com frames de iPhone»](https://claude.ai/artifact/9BZkniSa32BhGL9ZXq9qWF)). Origem: «quero melhorar o hero da landing page, podemos criar frames de iphone nas conversas de whatsapp?», com três pedidos de ajuste no canvas: trazer de volta a animação e a marcação passo a passo; no celular, um aparelho só e sem precisar rolar para ver a cena («dois celulares lado a lado não funcionam bem em vista de celular»); legendas em balão, ao lado do aparelho no celular e por cima no computador. **Revê** a cena da secção [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026); título, linha de apoio, botão, benefícios, paleta e DEC-253 não mudam. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Ainda não publicado.**
+
+| Onde | Antes (10/12/2026) | Agora |
+| --- | --- | --- |
+| Cena | Cartão da conversa, com «A equipe: Em atendimento» e «O agente Tredane: Respondendo…» por cima | A conversa e a página da agenda em molduras de iPhone desenhadas em CSS (sem barra de estado nem imagem). Os dois estados «A equipe» e «O agente» saíram; quem fica parado é dito no aviso final |
+| Marcação | Implícita no toque em «Abrir agenda» | Mostrada na página da clínica: escolhe sexta, escolhe 10:00, toca em «Confirmar sexta, 10:00» e vê «Horário marcado». Segue a DEC-202: o chat só encaminha, quem marca é a cliente na página |
+| Legendas | Nenhuma | Balões lima numerados: 1 «Lívia pergunta o preço», 2 «O agente responde na hora», 3 «Lívia toca em «Abrir agenda»», 4 «Escolhe o dia e o horário», 5 «Pronto: horário marcado» (Rafael no exemplo de saúde) |
+| Celular e tablet (até 1000 px) | Cartão da conversa | Um aparelho, cortado na base (336 px à vista), cuja tela passa da conversa à página; o balão fica à esquerda e acompanha a altura do passo. Título 32 px e linha de apoio 17 px até 600 px |
+| Computador | Texto à esquerda, cartão à direita (até 440 px), seletor abaixo do cartão | Dois aparelhos lado a lado (até 608 px), cada um com o seu balão; a página fica esbatida até ser aberta; seletor «Estética \| Saúde» abaixo do botão |
+
+**Movimento:** laço de cerca de 14 s (16 passos de 900 ms) com as mesmas regras de antes: só enquanto a abertura está na tela, para no estado final ao rolar para fora, e sem JavaScript ou com «menos movimento» fica parado no estado final (página marcada, legenda 5, aviso visível). O seletor alterna a cada recomeço, como antes.
+
+**Verificado em local (11/12/2026):** `astro check` sem erros e build. No navegador, a 1440 px os dois aparelhos e as legendas; a 375 × 812 a cena acaba a 511 px e o seletor a 544 px, tudo na primeira tela; a 360 × 740 sem rolagem horizontal, balão e aparelho sem se sobrepor (aparelho com 228 px), cena a tocar e console sem erros. Lima `#D5FF55` com texto `#211339` nos balões: 15,0:1; «Escolha um horário» (`#544364` sobre `#DFD5EF`) 6,3:1; branco sobre o violeta da hora escolhida 7,6:1.
+
+**Em aberto:**
+- Paulo: ver no site a redação das legendas e das telas da página («Escolha o horário», «Escolha um horário», «Horário marcado»).
+- axe e Lighthouse sobre a versão nova; teste com leitor de tela.
+- A tela da página no hero é simplificada e não segue os mocks `docs/design/cliente/` (DEC-268, **Proposto**); a imagem de partilha não muda.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
