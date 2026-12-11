@@ -757,6 +757,97 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     })
   }
 
+  // Laboratório de 11/12/2026 (bateria do caminho aberto): sem etiqueta de informação (classificador
+  // `informacao`/`outro`, ou produção sem classificador), «Qual é o nome da clínica?» saía em prosa
+  // e 2 de 3 vezes sem o «(demo)» do cadastro. ADR-0020 §5.12: a mesma regra da §5.11 no turno
+  // aberto. Matriz: pergunta × tipo × factos × redação; a prosa só sai em `resposta` sem facto.
+  for (const [question, tipo, facts, expected] of [
+    ['Qual é o nome da clínica?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
+    ['vocês tão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
+    ['que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
+    ['e com imprevisto, como fica?', 'resposta', ['remarcacao'], 'Remarcação: Até 24 h antes, sem custo.'],
+    ['qual o nome e quem é a dona?', 'parcial', ['nome'], 'A clínica se chama Clínica Exemplo.'],
+    // A falta, com alerta: `nao_sei` (com ou sem facto citado), `parcial` sem facto, facto vazio.
+    ['quem é a dona da clínica?', 'nao_sei', [], 'missing'],
+    ['a clínica é nova?', 'nao_sei', ['nome'], 'missing'],
+    ['a clínica é nova? e quem é a dona?', 'parcial', [], 'missing'],
+    ['me conta um pouco de vocês', 'resposta', ['localizacao'], 'missing'],
+    // Cortesia e conversa: `resposta` sem facto, a prosa sai como hoje (DEC-104).
+    ['obrigada!', 'resposta', [], 'prose'],
+  ] as const) {
+    it(`§5.12: caminho aberto «${question}» → redator ${tipo} [${facts.join(',')}] → ${expected === 'prose' ? 'a prosa sai' : expected === 'missing' ? 'frase de falta e alerta' : 'o código escreve os factos'}`, async () => {
+      const proses =
+        expected === 'prose' ? ['De nada! Qualquer dúvida é só escrever aqui.'] : FACT_PROSE
+      for (const prose of proses) {
+        const s = await setup({ classify: false, body: question })
+        try {
+          seedClinicFacts(s)
+          await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+            jobId: s.job.id,
+            idempotencyKey: s.job.idempotencyKey,
+            result: {
+              ok: true,
+              model: 'm',
+              inputTokens: 1,
+              outputTokens: 1,
+              latencyMs: null,
+              text: JSON.stringify({ mensagem: prose, notas: '', tipo, fatos_usados: [...facts] }),
+              intent: null,
+              modelCalls: 1,
+            },
+          })
+          const sent = sentBodies(s).join('\n')
+          if (expected === 'prose') {
+            expect(sent).toBe(prose)
+            expect(teamAlertOpen(s)).toBe(false)
+          } else if (expected === 'missing') {
+            expect(sent, prose).toBe(FAQ_MISSING_DETAIL_BODY)
+            expect(teamAlertOpen(s)).toBe(true)
+          } else {
+            expect(sent, prose).toContain(expected)
+            expect(sent.endsWith(FAQ_PARTIAL_DETAIL_SUFFIX), prose).toBe(tipo === 'parcial')
+            expect(teamAlertOpen(s)).toBe(tipo === 'parcial')
+            for (const word of FACT_ADDED) expect(sent, prose).not.toContain(word)
+          }
+          expect(aiPaused(s)).toBe(false)
+          expect(getLlmJob(s.db, s.tenantId, s.job.id)!.state).toBe('done')
+        } finally {
+          s.close()
+        }
+      }
+    })
+  }
+
+  it('§5.12: caminho aberto com mapa cadastrado e `localizacao` citada → texto do código e botão do mapa', async () => {
+    const s = await setup({ classify: false, body: 'me conta um pouco de vocês' })
+    try {
+      seedClinicFacts(s)
+      setAiProfileOp(s.db, s.caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-exemplo' }, s.clock)
+      await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: {
+          ok: true,
+          model: 'm',
+          inputTokens: 1,
+          outputTokens: 1,
+          latencyMs: null,
+          text: JSON.stringify({ mensagem: FACT_PROSE[1], notas: '', tipo: 'resposta', fatos_usados: ['nome', 'localizacao'] }),
+          intent: null,
+          modelCalls: 1,
+        },
+      })
+      const rows = aiOutbound(s)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]!.body).toContain('A clínica se chama Clínica Exemplo.')
+      expect(rows[0]!.interactive_json ?? '').toContain('maps.app.goo.gl/clinica-exemplo')
+      for (const word of FACT_ADDED) expect(rows[0]!.body).not.toContain(word)
+      expect(teamAlertOpen(s)).toBe(false)
+    } finally {
+      s.close()
+    }
+  })
+
   it('etiqueta de informação com facto pelo texto não chama o redator (preço cadastrado)', async () => {
     const s = await setup({ classify: true })
     try {

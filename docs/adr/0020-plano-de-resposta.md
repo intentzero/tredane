@@ -354,7 +354,35 @@ Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github
 **Com franqueza:**
 - **O facto certo, a pergunta errada:** se o redator citar um facto que não responde («tem wifi?» com `nome`), sai um facto verdadeiro mas inútil. É menos grave do que a invenção que este caminho deixava passar, e o prompt pede só os factos que respondem. A medição é o laboratório.
 - **Respostas mais secas:** «tá aberto agora?» recebe a frase do código, sem «Sim!». A cortesia do modelo não sai.
-- **Fora desta correção:** o caminho aberto sem etiqueta (produção, sem classificador até D5, ADR-0019) continua a enviar a prosa do redator com o validador. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
+- **Fora desta correção:** o caminho aberto sem etiqueta (produção, sem classificador até D5, ADR-0019) continua a enviar a prosa do redator com o validador. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267. A §5.12 fecha a parte deste caminho em que a resposta são factos.
+
+### 5.12 No turno aberto, sem etiqueta, os factos citados também são escritos pelo código (11/12/2026)
+
+Pedido do Paulo («Sim, aplica», depois da investigação do caminho aberto), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
+
+**Achado (laboratório de staging, 11/12/2026, uma cliente nova por pergunta):**
+- «Qual é o nome da clínica?» (2×) e «como chama aí a clínica de vocês?» saíram em prosa; 2 das 3 tiraram o «(demo)» ao nome do cadastro.
+- «vocês tão abertos agora?»: prosa com os factos certos, escritos pelo modelo.
+- «quem é a dona da clínica?», «a clínica é nova?», «melhor época pra laser?»: prosa «Vou pedir para a equipe confirmar…», com o alerta pelo `tipo`.
+- «funcionando hoje?» e «até que horas…?»: o léxico respondeu com o texto fixo.
+
+**Classe e camada:** a mesma da §5.11, num turno que não leva etiqueta de informação. O classificador não tem classe para o nome nem para «aberto agora», e manda essas perguntas para `informacao`; em produção, sem classificador até D5, todo turno que o léxico não decide vem para aqui. A camada é a mesma: quem escreve a resposta. Acrescentar «nome» e «agora» à classe `faq_clinic` seria uma lista por frase e só corrigia o staging.
+
+**Correção:** `writeOpenTurnReply` (em `redactor-reply.ts`), chamada pelos dois caminhos que enviam a saída do redator (a fila, `llm-apply.ts`, e o autodraft no DO, `exception-reply.ts`). Decide pelo envelope, antes do validador da prosa:
+- `resposta` ou `parcial` com factos que o código sabe escrever → o texto do cadastro, como na §5.11 (`parcial` com a frase fixa do resto e o alerta); com `localizacao` e mapa cadastrado, junta o botão do mapa;
+- `nao_sei`, `parcial` sem facto, ou facto citado vazio no cadastro → a frase da DEC-241, com o alerta, sem pausar;
+- `resposta` sem facto (cortesia, conversa, pergunta que nenhum facto responde e que o modelo julga saber) → a prosa sai, com o validador, como hoje (DEC-104);
+- `localizacao`, `despedida`, envelope inválido ou turno com a descrição de um serviço → o caminho de antes.
+
+**Prova:**
+- Matriz em `intent-llm-apply.test.ts`: 10 combinações de pergunta, `tipo` e factos, com 2 redações cada (a cortesia com a sua), mais o mapa com dois factos.
+- L1: CC-35 (o `nao_sei` que prometia «segunda-feira, a partir das 09:00» passa à frase de falta), CC-37 (facto citado, a prosa inventada não sai), CC-37c a CC-37f (nome, política, `parcial` com e sem facto).
+- O simulador do harness deixa de citar todos os factos que recebe: a sua mensagem não sai de nenhum, e citar factos passou a mudar o texto.
+
+**Com franqueza:**
+- **A pergunta errada:** CC-37 mostra o limite. Se o redator inventa («temos pacotes») e cita um facto que não responde (`nome`), sai «A clínica se chama …»: verdadeiro e inútil, em vez de uma invenção. Só a medição no laboratório diz com que frequência.
+- **A prosa que resta:** `resposta` sem facto continua a ser texto do modelo. É onde fica a cortesia («De nada!») e também qualquer resposta de conhecimento geral; fechar isso é a §3.4 e espera a DEC-267.
+- **Mais secas:** «Oi!», «Sim!» e o emoji deixam de sair nestas respostas.
 
 ## 6. O que este ADR não afirma
 
