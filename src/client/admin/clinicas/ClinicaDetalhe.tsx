@@ -439,7 +439,7 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
       ) : tab === 'saude' ? (
         <SaudeTab tenantId={tenant.id} tenantStatus={tenant.status} whatsapp={detail.integration.whatsapp} />
       ) : tab === 'custos' ? (
-        <CustosTab tenantId={tenant.id} />
+        <CustosTab tenantId={tenant.id} clinicName={tenant.name} />
       ) : (
         <AuditoriaTab tenantId={tenant.id} />
       )}

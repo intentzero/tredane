@@ -274,6 +274,20 @@
       "when": 1797100000000,
       "tag": "0039_cost_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1797200000000,
+      "tag": "0040_tenant_time_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1797300000000,
+      "tag": "0041_tenant_plans",
+      "breakpoints": true
     }
   ]
 }

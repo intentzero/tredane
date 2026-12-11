@@ -1,20 +1,35 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { AdminTenantRow, AiCostMonth } from '../api'
+import type { AdminTenantRow } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader } from '../AdminUi'
 import { CUSTOS_PRECOS_HREF, clinicaHref, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
 import { EmptyState } from '../../panel/states/StatusScreens'
-import { MissingRatesNote, MissingValue, MonthSelect, NotMeasured, OpenMonthNote, Stat, remittanceMissing, useAiCost } from './CostParts'
-import { formatBrl, formatUsd, modelLabel, monthLabel, toCsv } from './costFormat'
+import {
+  MissingRatesNote,
+  MissingValue,
+  MonthSelect,
+  NotMeasured,
+  OpenMonthNote,
+  PeopleValue,
+  Stat,
+  costMissing,
+  costRows,
+  costTotals,
+  remittanceMissing,
+  useCostMonth,
+  type CostMonthData,
+} from './CostParts'
+import { formatBrl, formatMinutes, formatUsd, modelLabel, monthLabel, planLabel, toCsv } from './costFormat'
 
 /**
- * PA-22 e PA-29 — Custos por clínica (DEC-269, passo 3). Neste corte só a IA e a remessa são medidas:
- * a infra, o tempo de gente e a mensalidade aparecem como «não medido» ou ficam de fora, sem zeros
- * inventados. Lê só quantidades do D1 central; nenhuma conversa é lida.
+ * PA-22 e PA-29 — Custos por clínica (DEC-269, passos 3 a 5). Medidos: IA, remessa e tempo de gente
+ * (suporte e onboarding diluído); a mensalidade vem do plano no cadastro (Q-PA-08) e a sobra é
+ * antes da infra, que aparece «não medido» até a fatura da Cloudflare entrar, sem zeros inventados.
+ * Lê só quantidades do D1 central; nenhuma conversa é lida.
  */
 export function CustosGlobal() {
   const api = useAdminApi()
-  const { today, month, setMonth, load, retry } = useAiCost()
+  const { today, month, setMonth, load, retry } = useCostMonth()
   const [clinics, setClinics] = useState<AdminTenantRow[]>([])
 
   useEffect(() => {
@@ -31,31 +46,54 @@ export function CustosGlobal() {
   const names = useMemo(() => new Map(clinics.map((c) => [c.id, c.name])), [clinics])
   const openPrices = () => navigateAdmin(CUSTOS_PRECOS_HREF)
 
-  const exportCsv = (data: AiCostMonth) => {
+  const exportCsv = (data: CostMonthData) => {
     const rows: Array<Array<string | number>> = [
-      ['clinica', 'tenant_id', 'chamadas', 'ia_usd', 'ia_brl', 'remessa_brl', 'custo_brl', 'completo'],
-      ...data.tenants.map((t) => [
-        names.get(t.tenantId) ?? t.tenantId,
-        t.tenantId,
-        t.calls,
-        t.usd,
-        t.brl,
-        t.remittanceBrl,
-        Math.round((t.brl + t.remittanceBrl) * 100) / 100,
-        t.complete ? 'sim' : 'não',
+      [
+        'clinica',
+        'tenant_id',
+        'plano',
+        'mensalidade_brl',
+        'imposto_nota_brl',
+        'chamadas',
+        'ia_usd',
+        'ia_brl',
+        'remessa_brl',
+        'suporte_min',
+        'suporte_brl',
+        'onboarding_brl',
+        'custo_brl',
+        'sobra_antes_infra_brl',
+        'completo',
+      ],
+      ...costRows(data).map((r) => [
+        names.get(r.tenantId) ?? r.tenantId,
+        r.tenantId,
+        r.revenue ? `${r.revenue.plan}:${r.revenue.cycle}` : '',
+        r.revenue?.feeBrl ?? '',
+        r.revenue?.invoiceTaxBrl ?? '',
+        r.ai?.calls ?? 0,
+        r.ai?.usd ?? 0,
+        r.ai?.brl ?? 0,
+        r.ai?.remittanceBrl ?? 0,
+        r.people?.support.minutes ?? 0,
+        r.people?.support.brl ?? 0,
+        r.people?.onboarding.brl ?? 0,
+        r.total,
+        r.margin ?? '',
+        r.complete ? 'sim' : 'não',
       ]),
     ]
     const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `custos-${data.month}.csv`
+    a.download = `custos-${data.ai.month}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
 
   const ready = load.phase === 'ready' ? load : null
-  const open = ready ? !ready.data.closed : false
+  const open = ready ? !ready.data.ai.closed : false
 
   return (
     <>
@@ -71,7 +109,7 @@ export function CustosGlobal() {
             <button
               type="button"
               className="admin-btn"
-              disabled={!ready || ready.data.tenants.length === 0}
+              disabled={!ready || costRows(ready.data).length === 0}
               onClick={() => ready && exportCsv(ready.data)}
             >
               Exportar CSV
@@ -85,11 +123,11 @@ export function CustosGlobal() {
       {ready ? (
         <>
           {open ? <OpenMonthNote month={ready.month} readAt={ready.readAt} /> : null}
-          <MissingRatesNote missing={ready.data.missing} onOpenPrices={openPrices} />
-          {ready.data.tenants.length === 0 ? (
+          <MissingRatesNote missing={costMissing(ready.data)} onOpenPrices={openPrices} />
+          {costRows(ready.data).length === 0 ? (
             <EmptyState
               title="Ainda não há uso medido neste mês"
-              description={`Nenhuma chamada ao modelo foi registada em ${monthLabel(ready.month).toLowerCase()}.`}
+              description={`Nenhuma chamada ao modelo, tempo de gente nem plano pago em ${monthLabel(ready.month).toLowerCase()}.`}
             />
           ) : (
             <Ready data={ready.data} names={names} open={open} />
@@ -100,24 +138,43 @@ export function CustosGlobal() {
   )
 }
 
-function Ready({ data, names, open }: { data: AiCostMonth; names: Map<string, string>; open: boolean }) {
-  const total = data.totals.brl + data.totals.remittanceBrl
-  // Sem mensalidade (Q-PA-08) não há sobra: ordena pelo maior custo, aberto ou fechado.
-  const rows = [...data.tenants].sort((a, b) => b.brl + b.remittanceBrl - (a.brl + a.remittanceBrl))
-  const tenantsLabel = `${data.tenants.length} ${data.tenants.length === 1 ? 'clínica' : 'clínicas'}`
+function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, string>; open: boolean }) {
+  // PA-22: pela menor sobra; sem sobra (sem plano pago ou sem valor), no fim, pelo maior custo.
+  const rows = costRows(data).sort((a, b) => {
+    if (a.margin != null && b.margin != null) return a.margin - b.margin
+    if (a.margin != null) return -1
+    if (b.margin != null) return 1
+    return b.total - a.total
+  })
+  const totals = costTotals(rows)
+  const people = data.people.totals
+  const peopleShare = totals.cost > 0 ? Math.round((people.brl / totals.cost) * 100) : 0
+  const tenantsLabel = `${rows.length} ${rows.length === 1 ? 'clínica' : 'clínicas'}`
+  const payingLabel = `${totals.paying} ${totals.paying === 1 ? 'clínica paga' : 'clínicas pagam'}`
   const noRemittance = remittanceMissing(data)
 
   return (
     <>
       <div className="admin-stats">
-        <Stat value={formatBrl(total)} label={`Custo ${open ? 'até agora' : 'do mês'}, só IA e remessa`} />
-        <Stat value={formatUsd(data.totals.usd)} label="IA em dólar, antes do câmbio" />
+        <Stat value={formatBrl(totals.fee)} label={`Mensalidades: ${payingLabel}`} />
+        <Stat value={formatBrl(totals.cost)} label={`Custo ${open ? 'até agora' : 'do mês'}: IA, remessa e gente`} />
         <Stat
-          value={noRemittance ? '—' : formatBrl(data.totals.remittanceBrl)}
-          label={noRemittance ? 'Remessa: falta o tributo na tabela' : 'Tributos da remessa sobre a IA'}
+          value={totals.margin == null ? '—' : formatBrl(totals.margin)}
+          label={
+            totals.paying === 0
+              ? 'Sobra: nenhuma clínica com plano pago'
+              : totals.margin == null
+                ? 'Sobra: falta valor na tabela ou o custo está incompleto'
+                : totals.withMargin < totals.paying
+                  ? `Sobra antes da infra de ${totals.withMargin} de ${totals.paying} clínicas; as outras têm valor em falta`
+                  : 'Sobra antes da infra, já sem o imposto da nota'
+          }
         />
-        <Stat value={data.totals.calls.toLocaleString('pt-BR')} label={`Chamadas ao modelo em ${tenantsLabel}`} />
-        <Stat value="—" label="Sobra: falta a mensalidade no cadastro" />
+        <Stat
+          value={formatMinutes(people.supportMinutes + people.onboardingMinutesInMonth)}
+          label={`Tempo de gente, ${peopleShare} % do custo`}
+        />
+        <Stat value={formatUsd(data.ai.totals.usd)} label={`IA em dólar, ${data.ai.totals.calls.toLocaleString('pt-BR')} chamadas`} />
       </div>
 
       <section className="admin-card" aria-labelledby="adm-custos-clinicas">
@@ -129,22 +186,25 @@ function Ready({ data, names, open }: { data: AiCostMonth; names: Map<string, st
             <thead>
               <tr>
                 <th scope="col">Clínica</th>
+                <th scope="col" className="admin-num">Mensalidade</th>
                 <th scope="col" className="admin-num">IA</th>
                 <th scope="col" className="admin-num">Infra</th>
                 <th scope="col" className="admin-num">Remessa</th>
                 <th scope="col" className="admin-num">Gente</th>
-                <th scope="col" className="admin-num" aria-sort="descending">
-                  Custo ↓
+                <th scope="col" className="admin-num">Custo</th>
+                <th scope="col" className="admin-num" aria-sort="ascending">
+                  Sobra ↑
                 </th>
                 <th scope="col" className="admin-num">Chamadas</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => {
-                const name = names.get(t.tenantId) ?? t.tenantId
-                const href = clinicaHref(t.tenantId, 'custos')
+              {rows.map((r) => {
+                const name = names.get(r.tenantId) ?? r.tenantId
+                const href = clinicaHref(r.tenantId, 'custos')
+                const minutes = (r.people?.support.minutes ?? 0) + (r.people?.onboarding.minutesInMonth ?? 0)
                 return (
-                  <tr key={t.tenantId}>
+                  <tr key={r.tenantId}>
                     <td>
                       <a
                         href={href}
@@ -156,24 +216,34 @@ function Ready({ data, names, open }: { data: AiCostMonth; names: Map<string, st
                       >
                         {name}
                       </a>
-                      <div className="admin-muted">{t.models.map((m) => modelLabel(m.model)).join(', ')}</div>
+                      <div className="admin-muted">
+                        {r.ai ? r.ai.models.map((m) => modelLabel(m.model)).join(', ') : 'sem uso do modelo'}
+                      </div>
                     </td>
-                    <td className="admin-num admin-nowrap">{formatBrl(t.brl)}</td>
+                    <td className="admin-num admin-nowrap">
+                      <FeeValue row={r} />
+                    </td>
+                    <td className="admin-num admin-nowrap">{formatBrl(r.ai?.brl ?? 0)}</td>
                     <td className="admin-num">
                       <NotMeasured />
                     </td>
                     <td className="admin-num admin-nowrap">
-                      {noRemittance ? <MissingValue /> : formatBrl(t.remittanceBrl)}
+                      {noRemittance ? <MissingValue /> : formatBrl(r.ai?.remittanceBrl ?? 0)}
                       <div className="admin-muted">só IA</div>
                     </td>
-                    <td className="admin-num">
-                      <NotMeasured />
+                    <td className="admin-num admin-nowrap">
+                      <PeopleValue people={r.people} />
+                      {minutes > 0 ? <div className="admin-muted">{formatMinutes(minutes)}</div> : null}
                     </td>
                     <td className="admin-num admin-nowrap">
-                      <strong>{formatBrl(t.brl + t.remittanceBrl)}</strong>
-                      <div className="admin-muted">{t.complete ? 'sem infra nem gente' : 'incompleto: falta preço'}</div>
+                      <strong>{formatBrl(r.total)}</strong>
+                      <div className="admin-muted">{r.complete ? 'sem infra' : 'incompleto: falta valor'}</div>
                     </td>
-                    <td className="admin-num">{t.calls.toLocaleString('pt-BR')}</td>
+                    <td className="admin-num admin-nowrap">
+                      {r.margin == null ? '—' : <strong>{formatBrl(r.margin)}</strong>}
+                      <div className="admin-muted">{r.margin == null ? (r.revenue ? 'falta valor' : 'sem plano') : 'antes da infra'}</div>
+                    </td>
+                    <td className="admin-num">{(r.ai?.calls ?? 0).toLocaleString('pt-BR')}</td>
                   </tr>
                 )
               })}
@@ -181,11 +251,23 @@ function Ready({ data, names, open }: { data: AiCostMonth; names: Map<string, st
           </table>
         </div>
         <p className="admin-muted">
-          {tenantsLabel} com uso · maior custo primeiro · a mensalidade e a sobra aparecem quando o plano estiver no
-          cadastro da clínica (Q-PA-08, em aberto); a infra, com a fatura da Cloudflare; a gente, com o lançamento de
-          tempo.
+          {tenantsLabel} com uso, tempo ou plano · menor sobra primeiro · mensalidade = plano em vigor{' '}
+          {open ? 'hoje' : 'no último dia do mês'} · sobra = mensalidade − imposto da nota − custo, antes da infra, que
+          entra com a fatura da Cloudflare · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída
+          neste mês.
         </p>
       </section>
+    </>
+  )
+}
+
+/** Mensalidade da clínica e o plano por baixo; «sem plano» quando não há plano pago em vigor. */
+function FeeValue({ row }: { row: ReturnType<typeof costRows>[number] }) {
+  if (!row.revenue) return <span className="admin-muted">sem plano</span>
+  return (
+    <>
+      {row.revenue.feeBrl == null ? <MissingValue /> : formatBrl(row.revenue.feeBrl)}
+      <div className="admin-muted">{planLabel(row.revenue.plan, row.revenue.cycle)}</div>
     </>
   )
 }

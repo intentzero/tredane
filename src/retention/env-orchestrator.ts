@@ -349,6 +349,8 @@ async function runEnvStep(
       await db.prepare(`DELETE FROM member_preferences WHERE tenant_id = ?`).bind(tenantId).run()
       // DEC-269: o uso do modelo sai com a clínica até a Q-PA-06 decidir outra retenção.
       await db.prepare(`DELETE FROM tenant_ai_usage WHERE tenant_id = ?`).bind(tenantId).run()
+      await db.prepare(`DELETE FROM tenant_time_entries WHERE tenant_id = ?`).bind(tenantId).run()
+      await db.prepare(`DELETE FROM tenant_plans WHERE tenant_id = ?`).bind(tenantId).run()
       await markStep(db, cmd, step, actorClerkUserId, { pushDeleted })
       return { pushDeleted }
     }

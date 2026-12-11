@@ -108,7 +108,8 @@ describe('regra da data de início (DEC-269)', () => {
       )
       expect(audit).toHaveLength(2)
       expect(JSON.parse(audit[1]!.metadata_json)).toMatchObject({ rates: [{ metric: 'fx_usd_brl', value: 5.45 }] })
-      expect(await listCostRates(db)).toHaveLength(2)
+      // A migração 0041 já traz os seis preços de referência dos planos.
+      expect((await listCostRates(db)).filter((r) => r.metric !== 'plan_fee_brl')).toHaveLength(2)
     }),
   )
 })
@@ -261,12 +262,12 @@ describe('rotas de preços e custo (DEC-269)', () => {
       const rates = (await (await t.call(SUPER, '/api/platform/cost-rates')).json()) as {
         models: Array<{ prices: Record<string, { value: number; validFrom: string } | null>; unpriced: boolean }>
         platform: Record<string, { value: number } | null>
-        history: unknown[]
+        history: Array<{ metric: string }>
       }
       expect(rates.models[0]).toMatchObject({ unpriced: false, prices: { input: { value: 1, validFrom: '2026-11-01' } } })
       expect(rates.platform.fx_usd_brl).toMatchObject({ value: 5 })
       expect(rates.platform.internal_hour_brl).toBeNull()
-      expect(rates.history).toHaveLength(6)
+      expect(rates.history.filter((h) => h.metric !== 'plan_fee_brl')).toHaveLength(6)
 
       const cost = (await (await t.call(SUPER, '/api/platform/ai-cost?month=2026-11')).json()) as Record<string, unknown>
       expect(cost).toMatchObject({
@@ -292,7 +293,7 @@ describe('rotas de preços e custo (DEC-269)', () => {
         validFrom: '2026-12-11',
       })
       expect([403, 404]).toContain(post.status)
-      expect(await listCostRates(t.db)).toHaveLength(0)
+      expect((await listCostRates(t.db)).filter((r) => r.metric !== 'plan_fee_brl')).toHaveLength(0)
     } finally {
       t.boot.close()
     }

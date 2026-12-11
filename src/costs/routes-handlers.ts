@@ -7,11 +7,20 @@ import type { AsyncAdminDb } from '../db/admin/async-store'
 import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds } from '../ai/usage-store'
 import { clinicCivilDateFromUtc, getTimeZoneOffsetMs, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import { computeAiCostMonth } from './ai-cost'
+import { MAX_DILUTION_MONTHS, computePeopleCostMonth, monthStartBefore } from './people-cost'
+import { computeRevenueMonth, listTenantPlans, planOn, setTenantPlan, validatePlanInput } from './plans'
 import {
   CostRateError,
+  BILLING_CYCLES,
   MODEL_METRICS,
+  PLANS,
+  PLAN_METRIC,
   PLATFORM_METRICS,
   RateBook,
+  isBillingCycle,
+  isPlan,
+  planKey,
+  validatePlanFee,
   fromMicros,
   isPlatformMetric,
   listCostRates,
@@ -20,7 +29,17 @@ import {
   validateModelPrice,
   validatePlatformValue,
   type ModelMetric,
+  type PlatformMetric,
 } from './rates'
+import {
+  createTimeEntry,
+  deleteTimeEntry,
+  listSupportSessionTime,
+  listTimeEntries,
+  tenantCreatedDay,
+  updateTimeEntry,
+  validateTimeEntry,
+} from './time-entries'
 
 export const COST_TIMEZONE = AI_USAGE_MONTH_TIMEZONE
 
@@ -35,7 +54,7 @@ const PRICE_FIELD: Record<ModelMetric, 'input' | 'output' | 'cacheWrite' | 'cach
   ai_cache_read: 'cacheRead',
 }
 
-export type HandlerResult = { status: 200 | 201 | 400; body: Record<string, unknown> }
+export type HandlerResult = { status: 200 | 201 | 400 | 404; body: Record<string, unknown> }
 
 const bad = (err: unknown): HandlerResult | null =>
   err instanceof CostRateError ? { status: 400, body: { error: err.code, message: err.message } } : null
@@ -65,6 +84,9 @@ export async function getCostRates(db: AsyncAdminDb, nowMs: number): Promise<Han
         }
       }),
       platform: Object.fromEntries(PLATFORM_METRICS.map((m) => [m, cell(m, '')])),
+      plans: PLANS.flatMap((plan) =>
+        BILLING_CYCLES.map((cycle) => ({ plan, cycle, fee: cell(PLAN_METRIC, planKey(plan, cycle)) })),
+      ),
       history: rows
         .slice()
         .reverse()
@@ -142,6 +164,33 @@ export async function postPlatformValue(
   }
 }
 
+/** Mensalidade de um plano num ciclo (PA-28, passo 5); a mesma regra de vigência dos outros valores. */
+export async function postPlanFee(
+  db: AsyncAdminDb,
+  body: unknown,
+  ctx: { actorClerkUserId: string; nowMs: number; newId: () => string },
+): Promise<HandlerResult> {
+  try {
+    const b = (body ?? {}) as { plan?: unknown; cycle?: unknown; value?: unknown; validFrom?: unknown; source?: unknown }
+    if (!isPlan(b.plan)) throw new CostRateError('invalid_plan', 'Plano inválido.')
+    if (!isBillingCycle(b.cycle)) throw new CostRateError('invalid_cycle', 'Escolha mensal ou anual.')
+    const rows = await setCostRates(db, {
+      actorClerkUserId: ctx.actorClerkUserId,
+      validFrom: typeof b.validFrom === 'string' ? b.validFrom.trim() : '',
+      source: b.source,
+      rates: [{ metric: PLAN_METRIC, model: planKey(b.plan, b.cycle), value: validatePlanFee(b.value) }],
+      nowMs: ctx.nowMs,
+      today: costToday(ctx.nowMs),
+      newId: ctx.newId,
+    })
+    return { status: 201, body: { ids: rows.map((r) => r.id) } }
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
 /** Custo do modelo por clínica no mês (padrão: o mês corrente). */
 export async function getAiCost(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
   const month = monthParam?.trim() || costToday(nowMs).slice(0, 7)
@@ -155,5 +204,167 @@ export async function getAiCost(db: AsyncAdminDb, nowMs: number, monthParam: str
   return {
     status: 200,
     body: { month, timeZone: COST_TIMEZONE, closed: nowMs >= bounds.toMs, ...cost, clinicalAccess: false },
+  }
+}
+
+type MonthWindow = { month: string; fromMs: number; toMs: number; lastDay: string }
+
+function monthWindow(nowMs: number, monthParam: string | undefined): MonthWindow | null {
+  const month = monthParam?.trim() || costToday(nowMs).slice(0, 7)
+  const bounds = aiUsageMonthBounds(month, (y, m, d) => zonedCivilToUtc(COST_TIMEZONE, y, m, d, 0, 0, 0))
+  if (!bounds) return null
+  return { month, ...bounds, lastDay: clinicCivilDateFromUtc(COST_TIMEZONE, bounds.toMs - 1) }
+}
+
+/** Custo de gente por clínica no mês (suporte e onboarding diluído), passo 4. */
+export async function getPeopleCost(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const [rows, entries, sessions] = await Promise.all([
+    listCostRates(db),
+    listTimeEntries(db, { fromDay: monthStartBefore(w.month, MAX_DILUTION_MONTHS - 1), toDay: w.lastDay }),
+    listSupportSessionTime(db, { fromMs: w.fromMs, toMs: w.toMs, nowMs, timeZone: COST_TIMEZONE }),
+  ])
+  const cost = computePeopleCostMonth(new RateBook(rows), { month: w.month, entries, sessions })
+  return {
+    status: 200,
+    body: { month: w.month, timeZone: COST_TIMEZONE, closed: nowMs >= w.toMs, ...cost, clinicalAccess: false },
+  }
+}
+
+/** Valores de um dia em diante, para o diálogo mostrar o custo do lançamento no dia escolhido. */
+function rateSteps(book: RateBook, rows: { metric: string; validFrom: string }[], metric: PlatformMetric) {
+  const days = [...new Set(rows.filter((r) => r.metric === metric).map((r) => r.validFrom))].sort()
+  return days.map((validFrom) => ({ validFrom, value: book.valueOn(metric, '', validFrom) }))
+}
+
+/** PA-23 e PA-24: tempo lançado e sessões de suporte da clínica no mês. */
+export async function getTenantTime(
+  db: AsyncAdminDb,
+  nowMs: number,
+  tenantId: string,
+  monthParam: string | undefined,
+): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const createdDay = await tenantCreatedDay(db, tenantId, COST_TIMEZONE)
+  if (!createdDay) return { status: 404, body: { error: 'tenant_not_found' } }
+  const [rows, entries, sessions] = await Promise.all([
+    listCostRates(db),
+    listTimeEntries(db, { fromDay: `${w.month}-01`, toDay: w.lastDay, tenantId }),
+    listSupportSessionTime(db, { fromMs: w.fromMs, toMs: w.toMs, nowMs, timeZone: COST_TIMEZONE, tenantId }),
+  ])
+  const book = new RateBook(rows)
+  return {
+    status: 200,
+    body: {
+      month: w.month,
+      timeZone: COST_TIMEZONE,
+      today: costToday(nowMs),
+      createdDay,
+      entries,
+      sessions,
+      rates: {
+        internalHourBrl: rateSteps(book, rows, 'internal_hour_brl'),
+        onboardingDilutionMonths: rateSteps(book, rows, 'onboarding_dilution_months'),
+      },
+    },
+  }
+}
+
+type TimeCtx = { tenantId: string; actorClerkUserId: string; nowMs: number; newId: () => string }
+
+async function timeBounds(db: AsyncAdminDb, ctx: TimeCtx) {
+  const createdDay = await tenantCreatedDay(db, ctx.tenantId, COST_TIMEZONE)
+  return createdDay ? { today: costToday(ctx.nowMs), createdDay } : null
+}
+
+const tenantMissing: HandlerResult = { status: 404, body: { error: 'tenant_not_found' } }
+const entryMissing: HandlerResult = { status: 404, body: { error: 'time_entry_not_found' } }
+
+/** PA-24 «Lançar». */
+export async function postTimeEntry(db: AsyncAdminDb, body: unknown, ctx: TimeCtx): Promise<HandlerResult> {
+  try {
+    const bounds = await timeBounds(db, ctx)
+    if (!bounds) return tenantMissing
+    const entry = await createTimeEntry(db, { ...ctx, entry: validateTimeEntry(body, bounds) })
+    return { status: 201, body: { entry } }
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
+/** Corrigir um lançamento (o mês, mesmo fechado, recalcula-se na leitura). */
+export async function patchTimeEntry(db: AsyncAdminDb, id: string, body: unknown, ctx: TimeCtx): Promise<HandlerResult> {
+  try {
+    const bounds = await timeBounds(db, ctx)
+    if (!bounds) return tenantMissing
+    const entry = await updateTimeEntry(db, { ...ctx, id, entry: validateTimeEntry(body, bounds) })
+    return entry ? { status: 200, body: { entry } } : entryMissing
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
+/** Apagar um lançamento. */
+export async function removeTimeEntry(db: AsyncAdminDb, id: string, ctx: TimeCtx): Promise<HandlerResult> {
+  if (!(await timeBounds(db, ctx))) return tenantMissing
+  return (await deleteTimeEntry(db, { ...ctx, id })) ? { status: 200, body: { ok: true } } : entryMissing
+}
+
+/** Mensalidade e imposto da nota por clínica no mês (passo 5). */
+export async function getRevenue(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const today = costToday(nowMs)
+  const refDay = w.lastDay < today ? w.lastDay : today
+  const [rows, plans] = await Promise.all([listCostRates(db), listTenantPlans(db)])
+  const revenue = computeRevenueMonth(new RateBook(rows), { refDay, plans })
+  return { status: 200, body: { month: w.month, timeZone: COST_TIMEZONE, closed: nowMs >= w.toMs, ...revenue } }
+}
+
+/** Plano da clínica: o de hoje, os que vêm e o histórico (mais recente primeiro). */
+export async function getTenantPlan(db: AsyncAdminDb, nowMs: number, tenantId: string): Promise<HandlerResult> {
+  const createdDay = await tenantCreatedDay(db, tenantId, COST_TIMEZONE)
+  if (!createdDay) return tenantMissing
+  const today = costToday(nowMs)
+  const [plans, rows] = await Promise.all([listTenantPlans(db, tenantId), listCostRates(db)])
+  const book = new RateBook(rows)
+  const current = planOn(plans, today)
+  const fee = (p: { plan: string; cycle: string | null } | null, day: string) =>
+    p && p.plan !== 'none' && p.cycle ? book.valueOn(PLAN_METRIC, `${p.plan}:${p.cycle}`, day) : null
+  return {
+    status: 200,
+    body: {
+      today,
+      createdDay,
+      timeZone: COST_TIMEZONE,
+      current: current ? { ...current, feeBrl: fee(current, today) } : null,
+      history: plans
+        .slice()
+        .reverse()
+        .map((p) => ({ ...p, feeBrl: fee(p, p.validFrom < today ? today : p.validFrom) })),
+    },
+  }
+}
+
+/** Mudar o plano da clínica: acrescenta uma linha com a data em que começa. */
+export async function postTenantPlan(db: AsyncAdminDb, body: unknown, ctx: TimeCtx): Promise<HandlerResult> {
+  try {
+    const createdDay = await tenantCreatedDay(db, ctx.tenantId, COST_TIMEZONE)
+    if (!createdDay) return tenantMissing
+    const today = costToday(ctx.nowMs)
+    const plans = await listTenantPlans(db, ctx.tenantId)
+    const input = validatePlanInput(body, { today, createdDay, hasPlanBeforeToday: plans.some((p) => p.validFrom < today) })
+    const plan = await setTenantPlan(db, { ...ctx, plan: input, today })
+    return { status: 201, body: { plan } }
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
   }
 }

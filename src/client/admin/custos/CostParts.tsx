@@ -1,39 +1,120 @@
 import { CircleAlert, Clock } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { AiCostMonth } from '../api'
+import type { AiCostMonth, AiCostTenant, CostMissing, PeopleCostMonth, PeopleCostTenant, RevenueMonth, RevenueTenant } from '../api'
 import { useAdminApi } from '../useAdminApi'
-import { costToday, formatReadAt, missingLabels, monthLabel, monthName, recentMonths, shiftMonth } from './costFormat'
+import { costToday, formatBrl, formatReadAt, missingLabels, monthLabel, monthName, recentMonths, shiftMonth } from './costFormat'
 
-export type AiCostLoad =
+/** IA e remessa (passo 2), tempo de gente (passo 4) e mensalidade (passo 5) do mesmo mês. */
+export type CostMonthData = { ai: AiCostMonth; people: PeopleCostMonth; revenue: RevenueMonth }
+
+export type CostLoad =
   | { phase: 'loading' }
   | { phase: 'error' }
-  | { phase: 'ready'; data: AiCostMonth; month: string; readAt: number }
+  | { phase: 'ready'; data: CostMonthData; month: string; readAt: number }
+
+/** Uma clínica com o que se mede dela no mês: IA, remessa e gente. */
+export type CostRow = {
+  tenantId: string
+  ai: AiCostTenant | null
+  people: PeopleCostTenant | null
+  revenue: RevenueTenant | null
+  /** IA + remessa + gente, em reais. */
+  total: number
+  complete: boolean
+  /**
+   * Mensalidade − imposto da nota − custo; `null` sem plano pago, sem preço ou sem alíquota.
+   * Sem a infra: a sobra é «antes da infra» até a fatura da Cloudflare entrar (PA-26).
+   */
+  margin: number | null
+}
+
+export function costRows(data: CostMonthData): CostRow[] {
+  const ids = new Set([
+    ...data.ai.tenants.map((t) => t.tenantId),
+    ...data.people.tenants.map((t) => t.tenantId),
+    ...data.revenue.tenants.map((t) => t.tenantId),
+  ])
+  return [...ids]
+    .map((tenantId) => {
+      const ai = data.ai.tenants.find((t) => t.tenantId === tenantId) ?? null
+      const people = data.people.tenants.find((t) => t.tenantId === tenantId) ?? null
+      const revenue = data.revenue.tenants.find((t) => t.tenantId === tenantId) ?? null
+      const total = round2((ai ? ai.brl + ai.remittanceBrl : 0) + (people?.brl ?? 0))
+      return {
+        tenantId,
+        ai,
+        people,
+        revenue,
+        total,
+        complete: (ai?.complete ?? true) && (people?.complete ?? true),
+        // Com o custo incompleto, a sobra sairia maior do que é: fica sem valor.
+        margin: (ai?.complete ?? true) && (people?.complete ?? true) ? marginOf(revenue, total) : null,
+      }
+    })
+    .sort((a, b) => b.total - a.total)
+}
+
+const round2 = (v: number) => Math.round(v * 100) / 100
+
+function marginOf(revenue: RevenueTenant | null, cost: number): number | null {
+  if (!revenue || revenue.feeBrl == null || revenue.invoiceTaxBrl == null) return null
+  return round2(revenue.feeBrl - revenue.invoiceTaxBrl - cost)
+}
+
+/** Somas da plataforma: mensalidades, imposto, custo e sobra das clínicas que pagam. */
+export function costTotals(rows: readonly CostRow[]) {
+  const withMargin = rows.filter((r) => r.margin != null)
+  return {
+    fee: round2(rows.reduce((a, r) => a + (r.revenue?.feeBrl ?? 0), 0)),
+    cost: round2(rows.reduce((a, r) => a + r.total, 0)),
+    /** Clínicas com plano pago em vigor. */
+    paying: rows.filter((r) => r.revenue != null).length,
+    /** Das que pagam, quantas têm sobra (custo completo e valores na tabela). */
+    withMargin: withMargin.length,
+    margin: withMargin.length > 0 ? round2(withMargin.reduce((a, r) => a + (r.margin ?? 0), 0)) : null,
+  }
+}
+
+/** O que falta na tabela: IA, gente e mensalidade juntas. */
+export function costMissing(data: CostMonthData): CostMissing[] {
+  return [...data.ai.missing, ...data.people.missing, ...data.revenue.missing]
+}
 
 /**
- * Custo do modelo num mês. Sem mês escolhido, abre no último mês fechado (spec §6.2); se esse mês
- * não tiver uso medido, passa ao mês aberto, para a primeira leitura não ser uma tela vazia.
+ * Custo do mês. Sem mês escolhido, abre no último mês fechado (spec §6.2); se esse mês não tiver
+ * uso medido nem tempo, passa ao mês aberto, para a primeira leitura não ser uma tela vazia.
+ * Com `tenantId` (aba da clínica), o «tem uso» do mês fechado é só desta clínica.
  */
-/** Com `tenantId` (aba da clínica), o «tem uso» do mês fechado é só desta clínica. */
-export function useAiCost(tenantId?: string) {
+export function useCostMonth(tenantId?: string) {
   const api = useAdminApi()
   const today = costToday()
   // Escolha do operador; `null` até ele escolher (o mês mostrado vem da leitura).
   const [chosen, setChosen] = useState<string | null>(null)
-  const [load, setLoad] = useState<AiCostLoad>({ phase: 'loading' })
+  const [load, setLoad] = useState<CostLoad>({ phase: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
     const opts = { signal: controller.signal }
     setLoad({ phase: 'loading' })
-    const read = async (): Promise<{ data: AiCostMonth; month: string }> => {
-      if (chosen) return { data: await api.getAiCost(chosen, opts), month: chosen }
+    const readMonth = async (m: string): Promise<CostMonthData> => {
+      const [ai, people, revenue] = await Promise.all([
+        api.getAiCost(m, opts),
+        api.getPeopleCost(m, opts),
+        api.getRevenue(m, opts),
+      ])
+      return { ai, people, revenue }
+    }
+    const read = async (): Promise<{ data: CostMonthData; month: string }> => {
+      if (chosen) return { data: await readMonth(chosen), month: chosen }
       const previous = shiftMonth(today.slice(0, 7), -1)
-      const data = await api.getAiCost(previous, opts)
-      const used = tenantId ? data.tenants.some((t) => t.tenantId === tenantId) : data.tenants.length > 0
+      const data = await readMonth(previous)
+      const rows = costRows(data)
+      // Uso medido ou tempo; só ter plano não faz um mês fechado «com uso».
+      const used = rows.some((r) => (r.ai || r.people) && (!tenantId || r.tenantId === tenantId))
       if (used) return { data, month: previous }
       const current = today.slice(0, 7)
-      return { data: await api.getAiCost(current, opts), month: current }
+      return { data: await readMonth(current), month: current }
     }
     read()
       .then(({ data, month: m }) => {
@@ -84,7 +165,7 @@ export function OpenMonthNote({ month, readAt }: { month: string; readAt: number
       <Clock aria-hidden="true" size={20} strokeWidth={2} />
       <span className="admin-note-text">
         {name.charAt(0).toUpperCase() + name.slice(1)} está aberto: os números vão até {formatReadAt(readAt)} e mudam até
-        o mês fechar. A infra, o tempo de gente e a mensalidade ainda não são medidos: o custo é só IA e remessa.
+        o mês fechar. A infra ainda não é medida: o custo é IA, remessa e gente, e a sobra fica antes da infra.
       </span>
     </div>
   )
@@ -95,7 +176,7 @@ export function MissingRatesNote({
   missing,
   onOpenPrices,
 }: {
-  missing: AiCostMonth['missing']
+  missing: CostMissing[]
   onOpenPrices?: () => void
 }) {
   if (missing.length === 0) return null
@@ -130,8 +211,15 @@ export function NotMeasured() {
 }
 
 /** Sem tributo da remessa na tabela, a remessa não é zero: falta o valor. */
-export function remittanceMissing(data: AiCostMonth): boolean {
-  return data.missing.some((m) => m.metric === 'remittance_tax')
+export function remittanceMissing(data: CostMonthData): boolean {
+  return data.ai.missing.some((m) => m.metric === 'remittance_tax')
+}
+
+/** Gente: o valor em reais, ou «sem valor» quando há tempo e falta a hora interna. */
+export function PeopleValue({ people }: { people: PeopleCostTenant | null }) {
+  if (!people) return <>{formatBrl(0)}</>
+  if (!people.complete && people.brl === 0) return <MissingValue />
+  return <>{formatBrl(people.brl)}</>
 }
 
 export function MissingValue() {

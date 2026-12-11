@@ -18,6 +18,8 @@ export function deleteAllPushSubscriptionsForTenant(
   db.run(`DELETE FROM member_preferences WHERE tenant_id = ?`, tenantId)
   // DEC-269: o uso do modelo sai com a clínica até a Q-PA-06 decidir outra retenção.
   db.run(`DELETE FROM tenant_ai_usage WHERE tenant_id = ?`, tenantId)
+  db.run(`DELETE FROM tenant_time_entries WHERE tenant_id = ?`, tenantId)
+  db.run(`DELETE FROM tenant_plans WHERE tenant_id = ?`, tenantId)
   return result.changes ?? 0
 }
 

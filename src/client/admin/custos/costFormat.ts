@@ -2,7 +2,7 @@
  * Formatação da área Custos (DEC-269, PA-22 a PA-30). Os valores chegam como o servidor os guarda:
  * preços em US$ por milhão de tokens, câmbio em reais por dólar, tributos como fração (0,0638 = 6,38 %).
  */
-import type { CostMetric, ModelCostMetric, ModelPriceField, PlatformCostMetric } from '../api'
+import type { BillingCycle, CostMetric, ModelCostMetric, ModelPriceField, PlanId, PlatformCostMetric } from '../api'
 
 /** Fuso em que o mês e o dia de custo se contam (o mesmo do servidor). */
 export const COST_TIME_ZONE = 'America/Sao_Paulo'
@@ -54,8 +54,8 @@ export const PLATFORM_METRIC_NOTE: Record<PlatformCostMetric, string> = {
   fx_usd_brl: 'Converte a IA ao câmbio de cada dia',
   remittance_tax: 'Sobre a IA convertida em reais',
   invoice_tax: 'Entra com a mensalidade',
-  internal_hour_brl: 'Entra com o tempo de gente',
-  onboarding_dilution_months: 'Entra com o tempo de gente',
+  internal_hour_brl: 'Custo do suporte e do onboarding',
+  onboarding_dilution_months: 'Meses em que o onboarding se reparte',
 }
 
 export const PLATFORM_METRICS: readonly PlatformCostMetric[] = [
@@ -82,9 +82,26 @@ const MODEL_METRIC_LABEL: Record<ModelCostMetric, string> = {
 
 const isPlatform = (m: CostMetric): m is PlatformCostMetric => m in PLATFORM_METRIC_LABEL
 
-/** «Câmbio do dólar» ou «Haiku 5.5 · leitura de cache». */
+/** Nomes dos planos (unit-economics-assinatura.md, Confirmados a 19/11/2026). */
+export const PLAN_LABEL: Record<PlanId, string> = { estudio: 'Estúdio', clinica: 'Clínica', casa: 'Casa' }
+export const CYCLE_LABEL: Record<BillingCycle, string> = { mensal: 'mensal', anual: 'anual' }
+export const PLAN_IDS: readonly PlanId[] = ['estudio', 'clinica', 'casa']
+
+/** «Clínica · anual»; `estudio:mensal` vem da tabela de preços. */
+export function planLabel(plan: PlanId | 'none', cycle: BillingCycle | null): string {
+  if (plan === 'none') return 'Sem mensalidade'
+  return cycle ? `${PLAN_LABEL[plan]} · ${CYCLE_LABEL[cycle]}` : PLAN_LABEL[plan]
+}
+
+function planKeyLabel(key: string | null): string {
+  const [plan, cycle] = (key ?? '').split(':')
+  return plan && plan in PLAN_LABEL ? planLabel(plan as PlanId, (cycle as BillingCycle) || null) : key ?? ''
+}
+
+/** «Câmbio do dólar», «Haiku 5.5 · leitura de cache» ou «Mensalidade Clínica · mensal». */
 export function metricLabel(metric: CostMetric, model: string | null): string {
   if (isPlatform(metric)) return PLATFORM_METRIC_LABEL[metric]
+  if (metric === 'plan_fee_brl') return `Mensalidade ${planKeyLabel(model)}`
   return `${modelLabel(model ?? '')} · ${MODEL_METRIC_LABEL[metric]}`
 }
 
@@ -103,6 +120,7 @@ const isPercent = (m: PlatformCostMetric) => m === 'remittance_tax' || m === 'in
 
 /** Valor guardado → texto: «R$ 5,7344», «6,38 %», «R$ 80,00», «12 meses». */
 export function formatMetricValue(metric: CostMetric, value: number): string {
+  if (metric === 'plan_fee_brl') return formatBrl(value)
   if (!isPlatform(metric)) return formatUsd(value)
   switch (metric) {
     case 'fx_usd_brl':
@@ -234,8 +252,9 @@ export function actorLabel(actorClerkUserId: string): string {
 export function missingLabels(missing: ReadonlyArray<{ metric: CostMetric; model: string | null; firstDay: string }>): string[] {
   const first = new Map<string, { label: string; day: string }>()
   for (const m of missing) {
-    const key = m.model ? `model|${m.model}` : `value|${m.metric}`
-    const label = m.model ? modelLabel(m.model) : metricLabel(m.metric, null)
+    const isModel = m.model != null && m.metric !== 'plan_fee_brl'
+    const key = isModel ? `model|${m.model}` : `value|${m.metric}|${m.model ?? ''}`
+    const label = isModel ? modelLabel(m.model ?? '') : metricLabel(m.metric, m.model)
     const prev = first.get(key)
     if (!prev || m.firstDay < prev.day) first.set(key, { label, day: m.firstDay })
   }
@@ -260,4 +279,37 @@ export function toCsv(rows: ReadonlyArray<ReadonlyArray<string | number>>): stri
     return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   return rows.map((r) => r.map(cell).join(';')).join('\n')
+}
+
+/** «25 min», «1 h», «1 h 35». */
+export function formatMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
+}
+
+/** Valor em vigor num dia a partir dos degraus `{ validFrom, value }` ordenados. */
+export function stepOn(steps: ReadonlyArray<{ validFrom: string; value: number | null }>, day: string): number | null {
+  let found: number | null = null
+  for (const s of steps) {
+    if (s.validFrom <= day) found = s.value
+    else break
+  }
+  return found
+}
+
+/** «4 h em outubro, diluído em 12 meses» (o onboarding) para cada mês que ainda conta. */
+export function onboardingSentence(sources: ReadonlyArray<{ month: string; minutes: number; months: number }>): string {
+  return sources
+    .map((s) => `${formatMinutes(s.minutes)} em ${monthName(s.month)}, diluído em ${s.months} ${s.months === 1 ? 'mês' : 'meses'}`)
+    .join(' · ')
+}
+
+/** «2 sessões de suporte e 3 lançamentos», como na PA-23. */
+export function supportSentence(s: { minutes: number; sessions: number; chatEntries: number }): string {
+  const parts: string[] = []
+  if (s.sessions > 0) parts.push(`${s.sessions} ${s.sessions === 1 ? 'sessão de suporte' : 'sessões de suporte'}`)
+  if (s.chatEntries > 0) parts.push(`${s.chatEntries} ${s.chatEntries === 1 ? 'lançamento' : 'lançamentos'}`)
+  return parts.length ? `${formatMinutes(s.minutes)} · ${parts.join(' e ')}` : 'Nenhum suporte neste mês'
 }
