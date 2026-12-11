@@ -103,7 +103,7 @@ Cada passo é um PR com scorecard. Os passos 1 a 5 não mudam nenhuma mensagem n
 
 1. **Registo de modelos** e custo lido dele; tokens de cache no uso. Prova: identificador desconhecido falha; o custo das corridas em dry-run não muda. (Feito a 11/12/2026: `src/ai/models.ts`. O registo leva o escalão de prompt longo do Haiku 5.5 e a leitura de cache do Sonnet 5.5 a 0,05×; sai o Sonnet 4.5, retirado a 30/11/2026; o Sonnet 5.5 fica marcado sem ferramenta forçada, que o classificador usa.)
 2. **Papéis** e variável por ambiente. Prova: um teste que falha se um local de chamada fora do registo escrever um identificador de modelo. (Feito a 11/12/2026: `src/ai/roles.ts`, variáveis `AI_MODEL_<PAPEL>`; saem as constantes `AI_MODEL_*` de `budgets.ts`; o classificador e, desde o ADR-0020 §3.4, o redator recusam um modelo sem ferramenta forçada.)
-3. **Evento `ai.call`** com custo, e relatório por papel.
+3. **Evento `ai.call`** com custo, e relatório por papel. (Feito a 11/12/2026: `src/ai/call-log.ts` envolve o adaptador do gateway e emite um evento por chamada, sem texto; `npm run report:ai-call -- eventos.ndjson` soma por papel, modelo, clínica e modo, com custo por mil turnos e latência p50/p95. O modo simulado não emite.)
 4. **Pedido neutro**, com o adaptador Anthropic a traduzir. Prova: o corpo enviado ao gateway é igual ao de hoje, byte a byte, para cada papel (alarga `gateway-body-m6.test.ts`).
 5. **Comparação em avaliação:** variáveis na linha de comando, juiz fixo, relatório lado a lado, e a primeira linha de base real com os modelos de hoje (G-03).
 6. **Segundo adaptador (OpenAI)**, usado só em avaliação, depois da linha de base do passo 5.

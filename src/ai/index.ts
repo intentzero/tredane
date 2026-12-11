@@ -60,6 +60,12 @@ export {
   type RoleModels,
 } from './roles'
 export {
+  CallLoggingAdapter,
+  buildAiCallEvent,
+  type AiCallEvent,
+  type AiCallMeta,
+} from './call-log'
+export {
   AI_MODELS,
   UnknownModelError,
   callCostUsd,
@@ -71,6 +77,7 @@ export {
 import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
+import { CallLoggingAdapter } from './call-log'
 import type { AiMode } from './types'
 
 export type BuildAiAdapterInput = {
@@ -115,7 +122,8 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       )
       return new SimulatedAiAdapter(input.simulated)
     }
-    return new AiGatewayAnthropicAdapter(input.gateway!)
+    // ADR-0021 §4.4: um evento `ai.call` (sem texto, com custo) por chamada real.
+    return new CallLoggingAdapter(new AiGatewayAnthropicAdapter(input.gateway!))
   }
   return new SimulatedAiAdapter(input.simulated)
 }

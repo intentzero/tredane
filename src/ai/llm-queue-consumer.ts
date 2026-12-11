@@ -84,6 +84,12 @@ async function callRedact(
   const mode = resolveAiMode(env.AI_MODE)
   // ADR-0021: modelo por papel, trocável por `AI_MODEL_<PAPEL>` sem deploy de código.
   const models = roleModelsFromEnv(env as unknown as Record<string, unknown>)
+  const callMeta = {
+    tenantId: meta.tenantId,
+    conversationId: snapshot.conversationId,
+    messageId: snapshot.messageId,
+    jobId: meta.jobId,
+  }
   const adapter = buildAiAdapter({
     mode,
     gateway: {
@@ -108,6 +114,7 @@ async function callRedact(
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
         models.classificador,
+        callMeta,
       )
       if (c.result) {
         intent = {
@@ -191,6 +198,7 @@ async function callRedact(
     userContentOverride: userContent,
     promptCache: true,
     ...REDACT_TOOL_REQUEST,
+    call: { role: 'redator', ...callMeta },
   })
   modelCalls += 1
   if (!gen.ok) {
