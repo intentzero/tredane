@@ -18,6 +18,7 @@ import {
   markLlmJobDone,
   markLlmJobFailed,
   parseSnapshot,
+  reopenLlmJobForOpenReply,
   type ClaimLlmJobResult,
   type LlmJobRow,
 } from './llm-jobs'
@@ -30,6 +31,9 @@ import { loadTurnContext } from './turn-context'
 import { handleClosedIntentLabel } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 import { recordModelCallTowardDailyCap } from './usage'
+
+/** Etiquetas que pedem um facto do cadastro; sem facto pelo texto, o redator responde (ADR-0020 §5.2). */
+const INFORMATION_LABELS: ReadonlySet<string> = new Set(['price', 'faq_catalog', 'faq_clinic'])
 
 export type ApplyLlmResultInput = {
   jobId: string
@@ -436,7 +440,10 @@ export async function applyClosedIntentOp(
   }
   for (let i = 0; i < modelCallsOf(input.result); i++) recordModelCallTowardDailyCap(db, tenantId, clock)
   markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...input.result, intentOrigin: 'llm' } }, clock)
-  cancelAutoDraft(db, tenantId, job.conversationId)
+  // ADR-0020 §5.2: numa etiqueta de informação o turno pode ainda seguir ao redator; o autodraft
+  // só se cancela depois do handler, para o apply do redator não o ver como obsoleto.
+  const informational = INFORMATION_LABELS.has(label)
+  if (!informational) cancelAutoDraft(db, tenantId, job.conversationId)
 
   // ADR-0019 §3.2: `humano` + palavras sugeriram a pausa → pausa. `humano` sozinho nunca pausa
   // (o modelo só conversa, DEC-239): cai na oferta «Falar com a equipe» do handler.
@@ -494,7 +501,18 @@ export async function applyClosedIntentOp(
       classifierServiceId,
     },
     label,
+    { openReplyOnMissingFact: informational },
   )
+  if (handled.outcome === 'open_reply') {
+    reopenLlmJobForOpenReply(
+      db,
+      tenantId,
+      { jobId: job.id, snapshot: { ...snapshot, classify: false, classifyShadow: false, openAfterLabel: label } },
+      clock,
+    )
+  } else if (informational) {
+    cancelAutoDraft(db, tenantId, job.conversationId)
+  }
   logIntentLlm({
     tenantId,
     conversationId: job.conversationId,

@@ -21,6 +21,8 @@ export type IntentLlmOutcome =
   | 'catalog'
   /** faq_catalog sem facto → frase missing fixa. */
   | 'catalog_missing'
+  /** Informação sem facto pelo texto → o redator responde com os factos cadastrados (ADR-0020 §5.2). */
+  | 'open_reply'
   /** Fechado → oferta «Falar com a equipe». */
   | 'team'
   /** Fechado → frase de transparência sobre IA (DEC-115). */

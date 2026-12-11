@@ -45,6 +45,8 @@ export type RedactSnapshot = {
    * Só sombra: classificar e logar, sem desviar o redator para o handler fechado.
    * `classify` continua true; o consumer ignora o early-return de intent fechado.
    */
+  /** ADR-0020 §5.2: o job voltou ao redator porque esta etiqueta de informação não achou facto. */
+  openAfterLabel?: string
   classifyShadow?: boolean
   /**
    * ADR-0019 §3.2: pausa que as palavras sugeriram e só a etiqueta `humano` confirma. Sem este

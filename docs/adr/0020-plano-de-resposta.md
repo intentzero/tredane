@@ -135,6 +135,24 @@ Implementados a pedido do Paulo («Start steps 1 to 3 of the ADR plan»), num ra
 - Agradecimento sozinho fica sem etiqueta (DEC-254).
 - Prova: paráfrases no corpus de intenção e testes dos dois handlers pela etiqueta. O prompt do classificador mudou e **não foi medido com o modelo real**.
 
+### 5.2 Pergunta de informação sem facto escolhido pelo texto (11/12/2026)
+
+Pedido do Paulo («sim» a corrigir as perguntas sobre factos cadastrados respondidas como em falta), no ramo do [#1167](https://github.com/intentzero/tredane/pull/1167). **Proposto** até revisão do PR.
+
+**Defeito (laboratório de staging, 11/12/2026):** «Vocês estão abertos agora?» e «Qual é o nome da clínica?» recebiam «Não tenho esse detalhe no cadastro; a equipe confirma.» e um alerta à equipe. O nome e o expediente estavam cadastrados.
+
+**Classe e camada:** a etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) entrega o turno ao handler do catálogo. Esse handler escolhe o facto pelas palavras da pergunta e, quando nenhuma palavra o escolhe, conclui a falta (DEC-241). Quem conclui a falta não vê todos os factos. Quem os vê é o redator (`nome`, `localizacao`, `agora`, `expediente`, regras), mas uma etiqueta fechada nunca chegava a ele.
+
+**Correção:** quando a etiqueta de informação não escolhe facto pelo texto (sem plano, ou um plano que só diz que falta), o handler devolve `open_reply` sem efeito nenhum. O DO reabre o mesmo job sem classificador (`reopenLlmJobForOpenReply`), e o consumer chama o redator logo a seguir, uma só vez. O redator responde com o envelope fechado e o validador (preços, horários e factos usados conferidos contra os cadastrados). A falta só se conclui se ele devolver `nao_sei`: aí sai a resposta dele e abre-se o alerta, sem pausar, como na DEC-241. Quando o texto escolhe um facto, nada muda e o redator não é chamado.
+
+**Prova:** em `intent-llm-apply.test.ts`, as 13 paráfrases de 05/12 (convênio, estacionamento, Instagram, documentos, preço fora do cadastro) passam pelo redator e, com `nao_sei`, mantêm a frase de falta com alerta. As frases do laboratório e paráfrases («como chama o lugar de vocês?», «tá aberto agora?») recebem a resposta do redator sem alerta. Uma pergunta de preço com facto cadastrado não chama o redator. Em `llm-queue-consumer.test.ts`, o consumer faz o segundo passo uma só vez, sem classificador.
+
+**Com franqueza:**
+- **Custo:** cada pergunta de informação sem facto pelo texto custa uma chamada a mais ao modelo (classificador e redator) e mais um ou dois segundos.
+- **Produção** não tem classificador até D5: o léxico decide e o caminho aberto já chegava ao redator, por isso lá nada muda.
+- O caso L1 não cobre isto: o runner L1 não corre o caminho do classificador. A prova são os testes de integração acima e o laboratório.
+- Fora desta correção: «Quais marcas de produto na limpeza de pele?» recebe a descrição do serviço. O texto escolhe um facto, só que o errado; é outra classe.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

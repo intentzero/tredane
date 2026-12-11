@@ -101,6 +101,8 @@ export type TurnHandlerOutcome =
   | 'redirect'
   | 'handoff'
   | 'send_refused'
+  /** Etiqueta de informação sem facto pelo texto: o redator responde com os factos cadastrados. */
+  | 'open_reply'
 
 export type TurnHandlerResult = {
   /** Motivo gravado no turno (`ai.turn_decided`). */
@@ -759,6 +761,12 @@ function suggestTermForService(ctx: TurnHandlerCtx, serviceId: string): void {
 export async function handleClosedIntentLabel(
   ctx: TurnHandlerCtx,
   label: ClosedIntentLabel,
+  /**
+   * ADR-0020 §5.2: etiqueta de informação cujo texto não escolhe nenhum facto. `true` devolve
+   * `open_reply` sem efeito nenhum, para o redator responder com todos os factos cadastrados
+   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`.
+   */
+  opts: { openReplyOnMissingFact?: boolean } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
   const hasUpcoming = Boolean(turn.upcoming)
@@ -821,6 +829,11 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
+  // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
+  // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
+  if (opts.openReplyOnMissingFact && (!body || body.missing)) {
+    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply' }
+  }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
   // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a

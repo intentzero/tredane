@@ -287,11 +287,25 @@ export async function processLlmJob(
       tenantId: msg.tenantId,
       jobId: msg.jobId,
     })
-    const applied = await stub.applyLlmResult(caller, {
+    let applied = await stub.applyLlmResult(caller, {
       jobId: msg.jobId,
       idempotencyKey: msg.idempotencyKey,
       result,
     })
+    // ADR-0020 §5.2: etiqueta de informação sem facto pelo texto → o DO reabriu o job e o redator
+    // responde com os factos cadastrados (validador e envelope). Uma só vez: sem classificador.
+    if (applied.reason === 'open_reply') {
+      const open = await callRedact(
+        deps.env,
+        { ...snapshot, classify: false, classifyShadow: false },
+        { tenantId: msg.tenantId, jobId: msg.jobId },
+      )
+      applied = await stub.applyLlmResult(caller, {
+        jobId: msg.jobId,
+        idempotencyKey: msg.idempotencyKey,
+        result: open,
+      })
+    }
     log({
       level: 'info',
       event: 'llm.job_applied',

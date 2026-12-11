@@ -258,6 +258,31 @@ export function markLlmJobDone(
   return getLlmJob(db, tenantId, input.jobId)
 }
 
+/**
+ * ADR-0020 §5.2: a etiqueta de informação não encontrou facto pelo texto. O mesmo job volta a
+ * `claimed`, com o snapshot sem classificador, para o consumer chamar o redator a seguir. Só a
+ * partir de `done` (acabado de marcar pelo apply da etiqueta): nunca reabre um job antigo.
+ */
+export function reopenLlmJobForOpenReply(
+  db: ClinicDb,
+  tenantId: string,
+  input: { jobId: string; snapshot: unknown },
+  clock: Clock,
+): LlmJobRow | null {
+  const now = clock.nowMs()
+  db.run(
+    `UPDATE llm_jobs SET state = 'claimed', result_json = NULL, error_code = NULL, snapshot_json = ?,
+       claimed_at = ?, updated_at = ?
+     WHERE tenant_id = ? AND id = ? AND state = 'done'`,
+    JSON.stringify(input.snapshot),
+    now,
+    now,
+    tenantId,
+    input.jobId,
+  )
+  return getLlmJob(db, tenantId, input.jobId)
+}
+
 export function markLlmJobFailed(
   db: ClinicDb,
   tenantId: string,
