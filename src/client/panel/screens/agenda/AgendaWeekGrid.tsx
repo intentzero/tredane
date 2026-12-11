@@ -5,7 +5,7 @@ import { attendancePending } from './AttendanceBar'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { attendanceSummary } from './AgendaWeekCards'
 import { layoutDay, minutesOfDay } from './dayGrid'
-import { buildLane, laneTicks, type LaneRange } from './lanes'
+import { buildLane, buildRoomLane, laneTicks, type LaneRange } from './lanes'
 import { LaneTrack } from './LaneTrack'
 import { itemsOfRow, type LineRow } from './lineRows'
 import { PROFESSIONAL_TONES, shortName } from './dayList'
@@ -77,6 +77,8 @@ type Props = {
   onPickRow?: (row: LineRow) => void
   /** DEC-262: tocar na barra de um dia abre o Dia dessa profissional. */
   onOpenProDay?: (day: string, professionalId: string) => void
+  /** DEC-269: «Ver por · Salas»: abre o dia só com essa sala (`null` = «Sem sala»). */
+  onOpenRoomDay?: (day: string, roomId: string | null) => void
 }
 
 const monthOf = (day: string) => day.slice(0, 7)
@@ -118,6 +120,7 @@ export function AgendaWeekGrid({
   lineRows,
   onPickRow,
   onOpenProDay,
+  onOpenRoomDay,
 }: Props) {
   const gutter = team ? TEAM_GUTTER : GUTTER
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
@@ -426,7 +429,8 @@ export function AgendaWeekGrid({
     (selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals).map((p) => ({
       key: p.id,
       name: p.name,
-      professionalId: p.id,
+      kind: 'professional' as const,
+      id: p.id,
       tone: toneOf(p.id),
     }))
   /** Livre que ainda serve: hoje conta de agora para a frente; no passado não há livre. */
@@ -439,7 +443,7 @@ export function AgendaWeekGrid({
   const teamBody = (
     <div className="agenda-wgrid-team" style={{ gridTemplateColumns: template }}>
       {rows.map((row) => {
-        const isRoom = row.roomId !== undefined
+        const isRoom = row.kind === 'room'
         const tone = toneClass(row.tone)
         return (
         <Fragment key={row.key}>
@@ -455,10 +459,10 @@ export function AgendaWeekGrid({
           {weekDays.map((day) => {
             if (closed(day)) return <span key={day} className="agenda-wgrid-team-cell agenda-wgrid-team-cell--closed" aria-hidden />
             const items = itemsOfRow(row, byDay.get(day) ?? [])
-            const info = availability?.find((a) => a.professionalId === row.professionalId)?.days.find((d) => d.date === day)
+            const info = isRoom ? undefined : availability?.find((a) => a.professionalId === row.id)?.days.find((d) => d.date === day)
             const n = items.length
             const count = n === 0 ? 'Nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`
-            const free = freeAhead(row.professionalId, day)
+            const free = isRoom || !row.id ? 0 : freeAhead(row.id, day)
             // Numa sala o livre é o da profissional (fica na linha dela); a sala diz os horários.
             const text =
               day < today || (isRoom && !(info && info.openMinutes <= 0 && n === 0))
@@ -468,7 +472,10 @@ export function AgendaWeekGrid({
                   : free > 0
                     ? `${durationLabel(free)} livres`
                     : 'Sem livres'
-            const lane = buildLane(row.professionalId, items, availability, day, timezone, range, now, day === today)
+            const lane =
+              isRoom || !row.id
+                ? buildRoomLane(items, timezone, range, now, day === today)
+                : buildLane(row.id, items, availability, day, timezone, range, now, day === today)
             const who = isRoom ? row.name : shortName(row.name)
             return (
               <button
@@ -476,7 +483,7 @@ export function AgendaWeekGrid({
                 type="button"
                 className={`agenda-wgrid-team-cell ${tone}${day === today ? ' agenda-wgrid-team-cell--today' : ''}${day < today ? ' agenda-wgrid-team-cell--past' : ''}`}
                 aria-label={`${row.name}, ${formatLongDate(day, timezone)}: ${count}${day < today || text === count ? '' : `, ${text}`}. Abrir o dia de ${who}`}
-                onClick={() => onOpenProDay?.(day, row.professionalId)}
+                onClick={() => (isRoom ? onOpenRoomDay?.(day, row.id) : row.id ? onOpenProDay?.(day, row.id) : undefined)}
               >
                 <LaneTrack lane={lane} ticks={ticks} />
                 <span className="agenda-wgrid-team-text">{text}</span>

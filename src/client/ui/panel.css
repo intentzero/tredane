@@ -5495,6 +5495,18 @@ button.panel-auth-inline-link {
   white-space: nowrap;
 }
 
+/*
+ * DEC-269: marcação curta numa coluna larga — hora, cliente, serviço e sala numa só linha,
+ * sem reticências (a coluna única tem largura para o texto inteiro).
+ */
+.agenda-block--line {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  padding-block: 2px;
+}
+
 .agenda-block-time,
 .agenda-block-meta {
   font-size: var(--font-size-caption);
@@ -9949,17 +9961,6 @@ button.panel-auth-inline-link {
 }
 
 /* Título de secção da coluna: rótulo em caixa alta (DEC-238). */
-/* DEC-264: o que a vista «Linhas» ou «Grade» mostra, por baixo da coluna da esquerda. */
-.agenda-context-hint {
-  margin: 0;
-  padding: var(--space-3) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-tint);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
-
 .agenda-context-label {
   margin: 0;
   padding-inline: var(--space-1);
@@ -17309,14 +17310,9 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
+/* DEC-269: nada de reticências; o componente só escreve o nome quando ele cabe inteiro. */
 .agenda-dteam-block-name {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.agenda-dteam-block--narrow .agenda-dteam-block-name {
-  display: none;
 }
 
 .panel-root .agenda-dteam-block--past {

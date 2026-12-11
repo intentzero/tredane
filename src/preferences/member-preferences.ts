@@ -10,9 +10,13 @@ import { ADMIN_SCHEMA_VERSION } from '../db/admin/constants'
 import { SchemaNotReadyError } from '../db/admin/errors'
 import type { AsyncAdminDb } from '../db/admin/async-store'
 
+/**
+ * DEC-269: «Ver por» da agenda (uma chave para o Dia e a Semana). As chaves da DEC-264
+ * (`agenda.layout.day` / `.week`) saíram: as linhas que ficaram no D1 deixam de chegar
+ * ao painel (ver `listMemberPreferences`) e saem com a pessoa ou na purga.
+ */
 export const MEMBER_PREFERENCE_VALUES = {
-  'agenda.layout.day': ['lines', 'grid'],
-  'agenda.layout.week': ['lines', 'grid'],
+  'agenda.groupBy': ['professional', 'room'],
 } as const
 
 export type MemberPreferenceKey = keyof typeof MEMBER_PREFERENCE_VALUES

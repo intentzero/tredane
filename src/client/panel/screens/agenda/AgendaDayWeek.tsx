@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, DoorOpen, Plus, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
@@ -20,7 +20,7 @@ import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayTeam } from './AgendaDayTeam'
-import { LAYOUT_PREF, asLayout, defaultLayout, layoutHint, lineRowsOf, readLayout, writeLayout, type LayoutMode, type LineRow } from './lineRows'
+import { GROUP_BY_PREF, asGroupBy, hourWidthFor, layoutOf, lineRowsOf, readGroupBy, writeGroupBy, type GroupBy, type LineRow } from './lineRows'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
@@ -157,28 +157,24 @@ export function AgendaDayWeek({
       }
       return !cur
     })
-  // DEC-264: «Linhas» ou «Grade», escolhido à parte no Dia e na Semana e guardado na conta
-  // (por clínica). O aparelho guarda uma cópia para abrir logo na vista certa; a conta manda.
-  const [layoutPref, setLayoutPref] = useState<Record<'day' | 'week', LayoutMode | null>>(() => ({
-    day: readLayout('day', tenantId),
-    week: readLayout('week', tenantId),
-  }))
-  const layoutTouched = useRef(false)
+  // DEC-269: «Ver por» (Profissionais ou Salas), guardado na conta por clínica. O aparelho
+  // guarda uma cópia para abrir logo na vista certa; a conta manda.
+  const [groupByPref, setGroupByPref] = useState<GroupBy | null>(() => readGroupBy(tenantId))
+  const groupByTouched = useRef(false)
   useEffect(() => {
-    layoutTouched.current = false
-    setLayoutPref({ day: readLayout('day', tenantId), week: readLayout('week', tenantId) })
+    groupByTouched.current = false
+    setGroupByPref(readGroupBy(tenantId))
     let live = true
     // Dentro de uma promessa: qualquer falha (também síncrona) cai no catch e fica a cópia do aparelho.
     Promise.resolve()
       .then(() => api.getMemberPreferences(tenantId))
       .then((prefs) => {
         // Uma escolha feita antes de a resposta chegar ganha.
-        if (!live || layoutTouched.current) return
-        const day = asLayout(prefs[LAYOUT_PREF.day])
-        const week = asLayout(prefs[LAYOUT_PREF.week])
-        if (day) writeLayout('day', tenantId, day)
-        if (week) writeLayout('week', tenantId, week)
-        setLayoutPref((cur) => ({ day: day ?? cur.day, week: week ?? cur.week }))
+        if (!live || groupByTouched.current) return
+        const value = asGroupBy(prefs[GROUP_BY_PREF])
+        if (!value) return
+        writeGroupBy(tenantId, value)
+        setGroupByPref(value)
       })
       .catch(() => {
         /* sem resposta: fica a cópia do aparelho */
@@ -490,25 +486,27 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
-  // DEC-262/264: no tablet e no desktop, «Linhas» (uma linha por profissional; com uma só,
-  // a dela e uma por sala) ou «Grade» (horas na vertical). Sem escolha guardada: Linhas com
-  // mais de uma profissional à vista, senão Grade. O celular não muda.
+  // DEC-269: no tablet e no desktop, «Ver por» escolhe o tipo de linha — profissionais ou
+  // salas, nunca os dois. Com uma só linha à vista, horas na vertical numa coluna larga;
+  // com mais, uma linha por profissional ou por sala. O celular não muda (DEC-250).
   const shownPros = selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
   const shownRooms = selectedRooms.length > 0 ? rooms.filter((r) => selectedRooms.includes(r.id)) : rooms
-  const layout = layoutPref[view] ?? defaultLayout(shownPros.length)
-  const showLayoutSwitch = !narrow && !(view === 'day' && readOnly)
-  const teamView = showLayoutSwitch && layout === 'lines'
+  const wideView = !narrow && !(view === 'day' && readOnly)
+  const showGroupBy = wideView && rooms.length > 0
+  const groupBy: GroupBy = showGroupBy ? (groupByPref ?? 'professional') : 'professional'
+  const layout = layoutOf(groupBy === 'room' ? shownRooms.length : shownPros.length)
+  const teamView = wideView && layout === 'lines'
   const dayTeam = view === 'day' && teamView
   const pickRow = (row: LineRow) => {
-    if (row.roomId === undefined) setSelected([row.professionalId])
-    else if (row.roomId) setSelectedRooms([row.roomId])
+    if (row.kind === 'professional' && row.id) setSelected([row.id])
+    else if (row.kind === 'room' && row.id) setSelectedRooms([row.id])
   }
-  const chooseLayout = (mode: LayoutMode) => {
-    layoutTouched.current = true
-    writeLayout(view, tenantId, mode)
-    setLayoutPref((cur) => ({ ...cur, [view]: mode }))
+  const chooseGroupBy = (value: GroupBy) => {
+    groupByTouched.current = true
+    writeGroupBy(tenantId, value)
+    setGroupByPref(value)
     void Promise.resolve()
-      .then(() => api.setMemberPreference(tenantId, LAYOUT_PREF[view], mode))
+      .then(() => api.setMemberPreference(tenantId, GROUP_BY_PREF, value))
       .catch(() => {
         /* fica no aparelho; a conta grava na próxima escolha */
       })
@@ -595,7 +593,7 @@ export function AgendaDayWeek({
     ? new Map(gridDays.map((d) => [d, stripByDay.get(d) ?? []] as const))
     : new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
   const lineItems = view === 'day' ? (byDay.get(date) ?? []).filter(passesFilters) : [...weekItems.values()].flat()
-  const lineRows = lineRowsOf(shownPros, professionals, shownRooms, lineItems)
+  const lineRows = lineRowsOf(groupBy, shownPros, professionals, shownRooms, rooms, lineItems)
   // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
   const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
   const summary = (() => {
@@ -642,26 +640,26 @@ export function AgendaDayWeek({
     </ToggleButtonGroup>
   )
 
-  // DEC-264: «Linhas» ou «Grade», ao lado de Dia/Semana (só tablet e desktop).
-  const layoutSwitch = (
+  // DEC-269: «Ver por», ao lado de Dia/Semana (só tablet e desktop, e só com salas).
+  const groupBySwitch = (
     <ToggleButtonGroup
       className="panel-segmented agenda-layout-toggle"
-      aria-label="Ver em"
+      aria-label="Ver por"
       selectionMode="single"
       disallowEmptySelection
-      selectedKeys={[layout]}
+      selectedKeys={[groupBy]}
       onSelectionChange={(keys) => {
-        const next = [...keys][0]
-        if (next === 'lines' || next === 'grid') chooseLayout(next)
+        const next = asGroupBy([...keys][0])
+        if (next) chooseGroupBy(next)
       }}
     >
-      <ToggleButton id="lines" className="panel-segmented-item agenda-layout-item">
-        <Rows3 aria-hidden size={16} strokeWidth={2} />
-        Linhas
+      <ToggleButton id="professional" className="panel-segmented-item agenda-layout-item">
+        <UsersRound aria-hidden size={16} strokeWidth={2} />
+        Profissionais
       </ToggleButton>
-      <ToggleButton id="grid" className="panel-segmented-item agenda-layout-item">
-        <LayoutGrid aria-hidden size={16} strokeWidth={2} />
-        Grade
+      <ToggleButton id="room" className="panel-segmented-item agenda-layout-item">
+        <DoorOpen aria-hidden size={16} strokeWidth={2} />
+        Salas
       </ToggleButton>
     </ToggleButtonGroup>
   )
@@ -704,7 +702,7 @@ export function AgendaDayWeek({
             {onToday ? <span className="agenda-bar-badge">Hoje</span> : null}
             <span className="agenda-bar-spacer" />
             {viewToggle}
-            {showLayoutSwitch ? layoutSwitch : null}
+            {showGroupBy ? groupBySwitch : null}
             {readOnly && highlightProfessionalId ? (
             <Button
               className="panel-btn-secondary panel-btn-compact agenda-add"
@@ -870,6 +868,7 @@ export function AgendaDayWeek({
         ) : dayTeam ? (
           <AgendaDayTeam
             rows={lineRows}
+            toneOfItem={tones === 'room' ? toneOfItem : undefined}
             items={lineItems}
             availability={data?.availability}
             pendingPix={data?.pendingPix}
@@ -885,23 +884,23 @@ export function AgendaDayWeek({
         ) : view === 'day' ? (
           <DayGrid
             items={(byDay.get(date) ?? []).filter(passesFilters)}
-            professionals={
-              selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
-            }
+            professionals={shownPros}
             timezone={timezone}
             isToday={date === today}
             now={now}
             onOpen={(id) => openAppointment(id)}
             free={
-              readOnly || selectedRooms.length > 0 ? [] : freeSlotsOfDay(data?.availability, date, selected, data?.pendingPix)
+              readOnly || selectedRooms.length > 0 || groupBy === 'room' ? [] : freeSlotsOfDay(data?.availability, date, selected, data?.pendingPix)
             }
             onScheduleAt={readOnly ? undefined : goScheduleAt}
             highlightProfessionalId={highlightProfessionalId}
             canMarkAttendance={canMarkAttendance}
             attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
             onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
-            rooms={rooms}
-            mode={tones}
+            rooms={shownRooms}
+            allRooms={rooms}
+            mode={groupBy}
+            toneOfItem={tones === 'room' ? toneOfItem : undefined}
           />
         ) : narrow ? (
           <AgendaWeekCards
@@ -955,6 +954,10 @@ export function AgendaDayWeek({
               onPickRow={pickRow}
               onOpenProDay={(day, id) => {
                 setSelected([id])
+                openDayView(day)
+              }}
+              onOpenRoomDay={(day, id) => {
+                setSelectedRooms(id ? [id] : [])
                 openDayView(day)
               }}
               professionals={professionals}
@@ -1087,11 +1090,6 @@ export function AgendaDayWeek({
           setSelectedRooms([])
         }}
         onOpen={(id) => openAppointment(id)}
-        layoutHint={
-          showLayoutSwitch
-            ? layoutHint(view, layout, shownPros.length === 1 && (layout === 'lines' ? shownRooms.length > 0 : tones === 'room'))
-            : undefined
-        }
         onOpenHold={(h) =>
           navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })
         }
@@ -1121,6 +1119,9 @@ export function AgendaDayWeek({
   )
 }
 
+/** DEC-269: altura de uma marcação curta numa linha (hora, cliente, serviço e sala). */
+const LINE_BLOCK_HEIGHT = 28
+
 function DayGrid({
   items,
   professionals,
@@ -1135,12 +1136,18 @@ function DayGrid({
   attendanceForProfessionalId = null,
   onSetAttendance,
   rooms = [],
+  allRooms = rooms,
   mode = 'professional',
+  toneOfItem,
 }: {
   items: AgendaAppointmentItem[]
-  /** DEC-249: com uma só profissional, uma coluna por sala e a cor da sala. */
+  /** DEC-269: «Ver por · Salas» — uma coluna por sala (as salas à vista). */
   rooms?: AgendaRoom[]
+  /** Todas as salas ativas, para a cor da sala não mudar com o filtro. */
+  allRooms?: AgendaRoom[]
   mode?: ToneMode
+  /** DEC-249: com uma só profissional ativa, a cor do cartão é a da sala. */
+  toneOfItem?: (item: AgendaAppointmentItem) => number | null
   /** DEC-235 (2): livres de cada profissional a partir de agora, na coluna dela. */
   free?: FreeSlot[]
   onScheduleAt?: (startsAt: number, professionalId: string) => void
@@ -1157,7 +1164,10 @@ function DayGrid({
 }) {
   const { startHour, endHour } = visibleHours([...items, ...free.map((f) => ({ id: f.key, startsAt: f.startsAt, endsAt: f.endsAt }))], timezone)
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
-  const nowTop = isToday ? nowOffset(now, timezone, startHour, endHour) : null
+  // DEC-269: a hora cresce até a marcação mais curta ter uma linha inteira (28 px).
+  const hourHeight = hourWidthFor(items, HOUR_HEIGHT, LINE_BLOCK_HEIGHT, 128)
+  const nowRaw = isToday ? nowOffset(now, timezone, startHour, endHour) : null
+  const nowTop = nowRaw == null ? null : (nowRaw / HOUR_HEIGHT) * hourHeight
 
   // DEC-165 (tela 16): uma coluna por profissional, cada uma com a sua cor; dentro da
   // coluna, sobreposições continuam lado a lado. Quem aparece no dia sem estar na lista
@@ -1179,7 +1189,7 @@ function DayGrid({
   const nCols = Math.max(1, columns.length)
   const colOf = (it: AgendaAppointmentItem) => (byRoom ? (it.roomResourceId ?? NO_ROOM) : it.professionalId)
   const toneOf = (id: string): number | null => {
-    if (byRoom) return roomTone(rooms, id)
+    if (byRoom) return roomTone(allRooms, id)
     const i = professionals.findIndex((p) => p.id === id)
     return (i < 0 ? columns.findIndex((c) => c.id === id) : i) % 4
   }
@@ -1188,6 +1198,8 @@ function DayGrid({
       items.filter((it) => colOf(it) === col.id),
       timezone,
       startHour,
+      hourHeight,
+      LINE_BLOCK_HEIGHT,
     ).map((p) => ({ ...p, col: ci })),
   )
   const freePlaced = free.flatMap((f) => {
@@ -1198,8 +1210,8 @@ function DayGrid({
     const a = minutesOfDay(f.startsAt, timezone)
     let b = minutesOfDay(f.endsAt, timezone)
     if (b <= a) b = 24 * 60
-    const top = ((a - startHour * 60) / 60) * HOUR_HEIGHT
-    const height = ((b - a) / 60) * HOUR_HEIGHT
+    const top = ((a - startHour * 60) / 60) * hourHeight
+    const height = ((b - a) / 60) * hourHeight
     return [{ slot: f, col, span, top, height }]
   })
   const showAttendanceFor = (item: AgendaAppointmentItem) =>
@@ -1245,12 +1257,12 @@ function DayGrid({
     ) : null}
     <div
       className="agenda-grid"
-      style={{ height: hours.length * HOUR_HEIGHT }}
+      style={{ height: hours.length * hourHeight }}
       role="list"
       aria-label="Horários do dia"
     >
       {hours.map((h, i) => (
-        <div key={h} className="agenda-hour" style={{ top: i * HOUR_HEIGHT }} aria-hidden>
+        <div key={h} className="agenda-hour" style={{ top: i * hourHeight }} aria-hidden>
           <span className="agenda-hour-label">{h}:00</span>
         </div>
       ))}
@@ -1323,7 +1335,7 @@ function DayGrid({
           >
             <button
               type="button"
-              className={`agenda-block ${toneClass(toneOf(colOf(item)))}${item.endsAt <= now ? ' agenda-block--past' : ''}`}
+              className={`agenda-block ${toneClass(toneOfItem && !byRoom ? toneOfItem(item) : toneOf(colOf(item)))}${height < 48 ? ' agenda-block--line' : ''}${item.endsAt <= now ? ' agenda-block--past' : ''}`}
               onClick={() => onOpen(item.id)}
             >
               {/* O bloco começa pela cliente; serviço e sala na linha de baixo. */}
