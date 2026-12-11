@@ -121,4 +121,40 @@ describe('AiGatewayAnthropicAdapter', () => {
     expect(seen[1]!['cf-aig-byok-alias']).toBe('staging')
     expect(seen[1]!['x-api-key']).toBeUndefined()
   })
+
+  it('lê os tokens de cache do uso, fora da entrada (ADR-0021)', async () => {
+    const withCache = adapter(async () =>
+      new Response(
+        JSON.stringify({
+          content: [{ type: 'text', text: 'ok' }],
+          usage: {
+            input_tokens: 12,
+            output_tokens: 3,
+            cache_read_input_tokens: 900,
+            cache_creation_input_tokens: 40,
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+    const result = await withCache.generate(input(1_000))
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.inputTokens).toBe(12)
+      expect(result.cacheReadTokens).toBe(900)
+      expect(result.cacheWriteTokens).toBe(40)
+    }
+
+    const without = adapter(async () =>
+      new Response(
+        JSON.stringify({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+    const plain = await without.generate(input(1_000))
+    if (plain.ok) {
+      expect(plain.cacheReadTokens).toBeNull()
+      expect(plain.cacheWriteTokens).toBeNull()
+    }
+  })
 })

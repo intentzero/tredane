@@ -210,6 +210,10 @@ export type AiGenerateSuccess = {
   /** Métricas sem conteúdo pessoal. */
   inputTokens: number | null
   outputTokens: number | null
+  /** Tokens lidos da cache de prompt (fora de `inputTokens`). Ausente no simulado. */
+  cacheReadTokens?: number | null
+  /** Tokens escritos na cache de prompt (fora de `inputTokens`). Ausente no simulado. */
+  cacheWriteTokens?: number | null
   /** Nome da ferramenta quando a saída veio de tool_use (extrator). */
   toolName?: string | null
 }
