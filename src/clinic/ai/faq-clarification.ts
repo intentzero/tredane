@@ -27,6 +27,12 @@ import {
   zonesForAudienceLine,
 } from './variant-line'
 
+/**
+ * DEC-271 com ADR-0020 §5.8–5.9: a parte que o cadastro responde vem antes; esta frase fecha a
+ * resposta parcial e abre o alerta à equipe, sem pausar.
+ */
+export const FAQ_PARTIAL_DETAIL_SUFFIX = 'O resto não tenho no cadastro; a equipe confirma.'
+
 export const FAQ_MISSING_DETAIL_BODY =
   'Não tenho esse detalhe no cadastro; a equipe confirma.'
 
