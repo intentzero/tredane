@@ -19553,3 +19553,45 @@ button.panel-auth-inline-link {
   min-height: var(--size-touch);
   padding-inline: var(--space-3);
 }
+
+/* ——— DEC-269(a) (Paulo, 11/12/2026): Assistente e Esta semana numa linha cada abaixo de 1280 px ——— */
+.inicio-lines {
+  display: flex;
+  flex-direction: column;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  overflow: hidden;
+}
+
+.inicio-line {
+  margin: 0;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-line + .inicio-line {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.inicio-line strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.inicio-line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.inicio-line-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}

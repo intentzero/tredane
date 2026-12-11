@@ -7,7 +7,7 @@
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
 import { useUser } from '@clerk/react'
-import { RotateCw, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
@@ -36,6 +36,7 @@ import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useTenant } from '../../tenant/TenantContext'
 import { clinicSetupSteps } from '../clinic/setupSteps'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 import { publishHomeQueueCount } from './homeQueueCount'
 import { NeedsYouQueue } from './NeedsYouQueue'
 import {
@@ -206,6 +207,9 @@ export function InicioContent({
     return () => clearInterval(t)
   }, [nowProp])
 
+  // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
+  const wide = useMediaQuery('(min-width: 1280px)')
+
   const allLoading =
     summary.state.phase === 'loading' && agenda.state.phase === 'loading'
 
@@ -232,6 +236,8 @@ export function InicioContent({
   const setupIncomplete = setupSteps !== null && setupSteps.some((s) => !s.ok)
   const whatsappConnected =
     summary.state.phase === 'ready' ? summary.state.data.clinic.whatsapp === 'connected' : true
+  const aiOn =
+    config.state.phase === 'ready' ? config.state.data.settings.aiAssistEnabled === true : null
 
   return (
     <div className="inicio">
@@ -278,15 +284,25 @@ export function InicioContent({
         </div>
 
         <div className="inicio-col inicio-col--side">
-          {whatsappConnected ? (
+          {whatsappConnected && !wide ? (
+            // DEC-269(a): no celular e no tablet, Assistente e Esta semana numa linha cada.
+            <SummaryLines
+              tenantId={tenantId}
+              isOwner={isOwner}
+              summary={summary.state}
+              pipeline={pipeline.state}
+              aiOn={aiOn}
+              onRetry={() => {
+                summary.reload()
+                pipeline.reload()
+              }}
+            />
+          ) : null}
+          {whatsappConnected && wide ? (
             <>
               <AssistantCard
                 summary={summary.state}
-                aiOn={
-                  config.state.phase === 'ready'
-                    ? config.state.data.settings.aiAssistEnabled === true
-                    : null
-                }
+                aiOn={aiOn}
                 onRetry={() => summary.reload()}
               />
               <WeekCard
@@ -636,6 +652,78 @@ function AssistantCard({
         ) : null}
       </div>
       {body}
+    </section>
+  )
+}
+
+/**
+ * DEC-269(a) (Paulo, 11/12/2026): abaixo de 1280 px, Assistente hoje e Esta semana numa
+ * linha cada — a mesma informação dos cartões, com menos altura; a fila fica no centro.
+ */
+function SummaryLines({
+  tenantId,
+  isOwner,
+  summary,
+  pipeline,
+  aiOn,
+  onRetry,
+}: {
+  tenantId: string
+  isOwner: boolean
+  summary: Block<HomeSummary>
+  pipeline: Block<PipelineListResponse>
+  aiOn: boolean | null
+  onRetry: () => void
+}) {
+  if (summary.phase === 'error' || pipeline.phase === 'error') {
+    return <BlockError what="o resumo da assistente e da semana" onRetry={onRetry} />
+  }
+  if (summary.phase === 'loading' || pipeline.phase === 'loading') return <CardSkeleton />
+  const a = summary.data.assistantToday
+  const w = summary.data.week
+  const open = OPEN_STAGES.reduce(
+    (t, st) => t + (pipeline.data.counts.find((c) => c.stage === st.stage)?.count ?? 0),
+    0,
+  )
+  const aiTitle = aiOn === null ? 'Assistente hoje' : aiOn ? 'Assistente ligada' : 'Assistente desligada'
+  const aiText = [
+    a.conversationsAnswered === 1 ? '1 resposta' : `${a.conversationsAnswered} respostas`,
+    a.webBookings === 1 ? '1 marcação' : `${a.webBookings} marcações`,
+  ].join(' · ')
+  const weekText = [
+    `${open} em andamento`,
+    `${formatBrl(w.signalsPaidCents)} em sinais`,
+    ...(w.noShows > 0 ? [w.noShows === 1 ? '1 falta' : `${w.noShows} faltas`] : []),
+  ].join(' · ')
+  // Só a responsável abre a Clínica (DEC-042); para a equipe a linha é só leitura.
+  const aiRoute: PanelRoute | null = isOwner
+    ? { kind: 'area', area: 'clinica', tenantId, section: 'assistente' }
+    : null
+  const weekRoute: PanelRoute = { kind: 'area', area: 'acompanhamento', tenantId, section: 'quadro' }
+  const aiBody = (
+    <>
+      <span className="inicio-ai-dot" aria-hidden="true" />
+      <span className="inicio-line-text">
+        <strong>{aiTitle}</strong> · {aiText}
+      </span>
+    </>
+  )
+  return (
+    <section className="inicio-lines" aria-label="Resumo de hoje e da semana">
+      {aiRoute ? (
+        <a className="inicio-line" href={panelHref(aiRoute)} onClick={go(aiRoute)}>
+          {aiBody}
+          <ChevronRight aria-hidden="true" size={18} className="inicio-line-chevron" />
+        </a>
+      ) : (
+        <p className="inicio-line">{aiBody}</p>
+      )}
+      <a className="inicio-line" href={panelHref(weekRoute)} onClick={go(weekRoute)}>
+        <span className="inicio-line-text">
+          <strong>Esta semana</strong> · {weekText}
+        </span>
+        <ChevronRight aria-hidden="true" size={18} className="inicio-line-chevron" />
+      </a>
     </section>
   )
 }

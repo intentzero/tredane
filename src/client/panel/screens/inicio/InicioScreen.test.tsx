@@ -231,17 +231,49 @@ describe('Início (TEL-14 / DEC-240)', () => {
       screen.getByRole('link', { name: 'Marcar às 16:30 com Gi' }).getAttribute('href'),
     ).toBe('/c/t/agenda/agendar?date=2026-12-10&time=16%3A30&professionalId=pro_gi')
 
-    expect(screen.getByText('conversas respondidas')).toBeTruthy()
-    expect(screen.getByText('14')).toBeTruthy()
-    expect(screen.getByText('Ligada')).toBeTruthy()
-    expect(
-      await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
-    ).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Novo 9, Em atendimento 6, Proposto 4, Agendado 11' })).toBeTruthy()
+    // DEC-269(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada.
+    const ai = await screen.findByRole('link', { name: /Assistente ligada/ })
+    expect(ai.textContent).toMatch(/Assistente ligada · 14 respostas · 4 marcações/)
+    expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
+    const week = screen.getByRole('link', { name: /Esta semana/ })
+    expect(week.textContent).toMatch(/Esta semana · 30 em andamento · R\$\s?350 em sinais · 2 faltas/)
+    expect(week.getAttribute('href')).toBe('/c/t/acompanhamento')
+    expect(screen.queryByRole('heading', { name: 'Assistente hoje' })).toBeNull()
 
     // A clínica (desktop) e o ícone do cabeçalho são da responsável.
     expect(screen.getByRole('heading', { name: 'A clínica' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
+  })
+
+  it('DEC-269(a): a partir de 1280 px ficam os cartões da assistente e da semana', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderInicio(makeApi())
+      expect(await screen.findByRole('heading', { name: /Assistente hoje/ })).toBeTruthy()
+      expect(screen.getByText('conversas respondidas')).toBeTruthy()
+      expect(screen.getByText('Ligada')).toBeTruthy()
+      expect(
+        await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
+      ).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Novo 9, Em atendimento 6, Proposto 4, Agendado 11' })).toBeTruthy()
+      expect(screen.queryByRole('region', { name: 'Resumo de hoje e da semana' })).toBeNull()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('DEC-269(a): para a equipe a linha da assistente não abre a Clínica', async () => {
+    renderInicio(makeApi(), false)
+    const lines = await screen.findByRole('region', { name: 'Resumo de hoje e da semana' })
+    expect(lines.textContent).toMatch(/Assistente ligada · 14 respostas · 4 marcações/)
+    expect(screen.queryByRole('link', { name: /Assistente/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Esta semana/ })).toBeTruthy()
   })
 
   it('sem nada à espera mostra «Tudo em dia»', async () => {
