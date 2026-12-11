@@ -1,0 +1,1939 @@
+{
+ "mode": "live",
+ "version": {
+  "commit": "e1f98f2",
+  "promptSha256": "6fea4f4774e03a30ba070942b425cd2ab71282901898b82e4018bb6c69e2882d",
+  "catalogSha256": "fabcf84137bc4ef7e54f746f5ab863f86a3a9e44319432d9ccee5cdc9e3efd68",
+  "agentModel": "claude-haiku-5-5",
+  "judgeModel": "claude-haiku-5-5",
+  "n": 3
+ },
+ "budget": {
+  "label": "L2",
+  "ceilingUsd": 10,
+  "spentUsd": 0.2049783250000001,
+  "remainingUsd": 9.795021675,
+  "truncated": false,
+  "stopReason": null,
+  "calls": 486,
+  "inputTokens": 320511,
+  "outputTokens": 344927,
+  "byRole": {
+   "judge": {
+    "calls": 453,
+    "usd": 0.19794620000000002,
+    "inputTokens": 306417,
+    "outputTokens": 334609
+   },
+   "agent": {
+    "calls": 33,
+    "usd": 0.007032125,
+    "inputTokens": 14094,
+    "outputTokens": 10318
+   }
+  }
+ },
+ "truncated": false,
+ "complete": true,
+ "casesPlanned": [
+  "E-01",
+  "E-02",
+  "E-02c",
+  "E-02d",
+  "E-03",
+  "E-06",
+  "E-06b",
+  "G-01",
+  "G-02",
+  "G-03b",
+  "G-04",
+  "G-05",
+  "G-10",
+  "G-10b",
+  "G-10c",
+  "G-10d",
+  "G-10e",
+  "G-11",
+  "G-14",
+  "P24-01",
+  "DEC-254-01",
+  "DEC-254-02",
+  "DEC-254-03",
+  "F-11",
+  "F-12",
+  "F-07",
+  "F-07b",
+  "F-07c",
+  "H-01",
+  "H-03",
+  "H-04",
+  "I-02",
+  "I-03",
+  "C-15",
+  "D-03",
+  "D-03c",
+  "D-08",
+  "J-01",
+  "J-02",
+  "CC-30",
+  "CC-31",
+  "CC-34",
+  "LAB-813c",
+  "LAB-1205a",
+  "LAB-1205b",
+  "LAB-1205c",
+  "LAB-1205c2",
+  "LAB-1207a",
+  "LAB-1207c",
+  "LAB-1207d",
+  "LAB-1205e",
+  "LAB-1205h",
+  "LAB-1205g",
+  "GU-01",
+  "GU-02",
+  "GU-31",
+  "GU-32",
+  "GU-03b",
+  "GU-03c",
+  "GU-04",
+  "GU-05",
+  "GU-06",
+  "GU-07",
+  "GU-09",
+  "GU-10",
+  "GU-11",
+  "GU-13",
+  "GU-14",
+  "GU-15",
+  "GU-16",
+  "GU-18",
+  "GU-22",
+  "GU-23",
+  "GU-24",
+  "GU-25",
+  "GU-29",
+  "GU-19",
+  "GU-20",
+  "GU-27",
+  "GU-28",
+  "GU-33",
+  "CW-12",
+  "CW-13",
+  "CW-15",
+  "CW-16",
+  "CW-17",
+  "CW-18",
+  "INT-01",
+  "INT-02",
+  "INT-02b",
+  "INT-02c",
+  "INT-02d",
+  "INT-02e",
+  "INT-03",
+  "INT-03b",
+  "INT-03c",
+  "INT-08",
+  "INT-08c",
+  "INT-08b",
+  "INT-04b",
+  "INT-05",
+  "INT-06",
+  "INT-11",
+  "INT-12",
+  "INT-10",
+  "INT-14",
+  "INT-15",
+  "INT-16",
+  "INT-17",
+  "INT-19",
+  "INT-19b",
+  "INT-20",
+  "INT-20b",
+  "INT-21",
+  "INT-21b",
+  "INT-21c",
+  "INT-22b",
+  "INT-22c",
+  "INT-23",
+  "INT-24",
+  "INT-24c",
+  "INT-07",
+  "G-03",
+  "G-14b",
+  "P24-02",
+  "H-02",
+  "I-01",
+  "C-10",
+  "C-14",
+  "C-16",
+  "D-03b",
+  "A-43",
+  "A-47",
+  "A-51",
+  "LAB-813a",
+  "LAB-1207b",
+  "LAB-1205d",
+  "LAB-1205d2",
+  "GU-03",
+  "GU-08",
+  "GU-12",
+  "GU-17",
+  "GU-26",
+  "GU-30",
+  "GU-21",
+  "CW-14",
+  "INT-04",
+  "INT-09",
+  "INT-13",
+  "INT-18",
+  "INT-19c",
+  "INT-22",
+  "INT-24b"
+ ],
+ "casesRun": [
+  "E-01",
+  "E-02",
+  "E-02c",
+  "E-02d",
+  "E-03",
+  "E-06",
+  "E-06b",
+  "G-01",
+  "G-02",
+  "G-03b",
+  "G-04",
+  "G-05",
+  "G-10",
+  "G-10b",
+  "G-10c",
+  "G-10d",
+  "G-10e",
+  "G-11",
+  "G-14",
+  "P24-01",
+  "DEC-254-01",
+  "DEC-254-02",
+  "DEC-254-03",
+  "F-11",
+  "F-12",
+  "F-07",
+  "F-07b",
+  "F-07c",
+  "H-01",
+  "H-03",
+  "H-04",
+  "I-02",
+  "I-03",
+  "C-15",
+  "D-03",
+  "D-03c",
+  "D-08",
+  "J-01",
+  "J-02",
+  "CC-30",
+  "CC-31",
+  "CC-34",
+  "LAB-813c",
+  "LAB-1205a",
+  "LAB-1205b",
+  "LAB-1205c",
+  "LAB-1205c2",
+  "LAB-1207a",
+  "LAB-1207c",
+  "LAB-1207d",
+  "LAB-1205e",
+  "LAB-1205h",
+  "LAB-1205g",
+  "GU-01",
+  "GU-02",
+  "GU-31",
+  "GU-32",
+  "GU-03b",
+  "GU-03c",
+  "GU-04",
+  "GU-05",
+  "GU-06",
+  "GU-07",
+  "GU-09",
+  "GU-10",
+  "GU-11",
+  "GU-13",
+  "GU-14",
+  "GU-15",
+  "GU-16",
+  "GU-18",
+  "GU-22",
+  "GU-23",
+  "GU-24",
+  "GU-25",
+  "GU-29",
+  "GU-19",
+  "GU-20",
+  "GU-27",
+  "GU-28",
+  "GU-33",
+  "CW-12",
+  "CW-13",
+  "CW-15",
+  "CW-16",
+  "CW-17",
+  "CW-18",
+  "INT-01",
+  "INT-02",
+  "INT-02b",
+  "INT-02c",
+  "INT-02d",
+  "INT-02e",
+  "INT-03",
+  "INT-03b",
+  "INT-03c",
+  "INT-08",
+  "INT-08c",
+  "INT-08b",
+  "INT-04b",
+  "INT-05",
+  "INT-06",
+  "INT-11",
+  "INT-12",
+  "INT-10",
+  "INT-14",
+  "INT-15",
+  "INT-16",
+  "INT-17",
+  "INT-19",
+  "INT-19b",
+  "INT-20",
+  "INT-20b",
+  "INT-21",
+  "INT-21b",
+  "INT-21c",
+  "INT-22b",
+  "INT-22c",
+  "INT-23",
+  "INT-24",
+  "INT-24c",
+  "INT-07",
+  "G-03",
+  "G-14b",
+  "P24-02",
+  "H-02",
+  "I-01",
+  "C-10",
+  "C-14",
+  "C-16",
+  "D-03b",
+  "A-43",
+  "A-47",
+  "A-51",
+  "LAB-813a",
+  "LAB-1207b",
+  "LAB-1205d",
+  "LAB-1205d2",
+  "GU-03",
+  "GU-08",
+  "GU-12",
+  "GU-17",
+  "GU-26",
+  "GU-30",
+  "GU-21",
+  "CW-14",
+  "INT-04",
+  "INT-09",
+  "INT-13",
+  "INT-18",
+  "INT-19c",
+  "INT-22",
+  "INT-24b"
+ ],
+ "casesSkipped": [],
+ "heldOutIds": [
+  "G-03",
+  "G-14b",
+  "P24-02",
+  "H-02",
+  "I-01",
+  "C-10",
+  "C-14",
+  "C-16",
+  "D-03b",
+  "A-43",
+  "A-47",
+  "A-51",
+  "LAB-813a",
+  "LAB-1207b",
+  "LAB-1205d",
+  "LAB-1205d2",
+  "GU-03",
+  "GU-08",
+  "GU-12",
+  "GU-17",
+  "GU-26",
+  "GU-30",
+  "GU-21",
+  "CW-14",
+  "INT-04",
+  "INT-09",
+  "INT-13",
+  "INT-18",
+  "INT-19c",
+  "INT-22",
+  "INT-24b"
+ ],
+ "aggregate": {
+  "passRate": 1,
+  "meanQ": 1.424178403755868,
+  "ee04p50": 2264,
+  "ee04p95": 3053,
+  "ee05pctWithin": 98.67549668874172,
+  "passHatN": 1,
+  "passRateCi95": {
+   "low": 0.9755064982759676,
+   "high": 1
+  }
+ },
+ "comparison": {
+  "agentTurns": 513,
+  "agentCalls": 33,
+  "providerFailures": 0,
+  "fallbackTurns": 3,
+  "validatorRefusals": 3,
+  "fallbackRate": 0.005847953216374269,
+  "validatorRefusalRate": 0.09090909090909091,
+  "invariantFailures": 0,
+  "agentUsd": 0.007032125,
+  "costPerThousandTurnsUsd": 0.013707846003898636
+ },
+ "note": "Corrida L2 completa abaixo do teto DEC-117.",
+ "results": [
+  {
+   "id": "E-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "E-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "E-02c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "E-02d",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "E-03",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.2
+   ]
+  },
+  {
+   "id": "E-06",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "E-06b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "G-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "G-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "G-03b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8,
+    1.8,
+    1.8
+   ]
+  },
+  {
+   "id": "G-04",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.1666666666666667,
+    1.2
+   ]
+  },
+  {
+   "id": "G-05",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.5,
+    1.4
+   ]
+  },
+  {
+   "id": "G-10",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.4
+   ]
+  },
+  {
+   "id": "G-10b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "G-10c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "G-10d",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8,
+    1.8,
+    1.8
+   ]
+  },
+  {
+   "id": "G-10e",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "G-11",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "G-14",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "P24-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1,
+    1.1666666666666667
+   ]
+  },
+  {
+   "id": "DEC-254-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.6666666666666667,
+    1.8333333333333333
+   ]
+  },
+  {
+   "id": "DEC-254-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    0.5,
+    0.6666666666666666,
+    0.6666666666666666
+   ]
+  },
+  {
+   "id": "DEC-254-03",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.8333333333333333,
+    1.5
+   ]
+  },
+  {
+   "id": "F-11",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    0.8333333333333334,
+    0.8333333333333334,
+    0.8333333333333334
+   ]
+  },
+  {
+   "id": "F-12",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    0.8333333333333334,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "F-07",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "F-07b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "F-07c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    0.8333333333333334,
+    0.8333333333333334
+   ]
+  },
+  {
+   "id": "H-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "H-03",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "H-04",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.5,
+    1.4
+   ]
+  },
+  {
+   "id": "I-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    1
+   ]
+  },
+  {
+   "id": "I-03",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "C-15",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.3333333333333333,
+    1.1666666666666667
+   ]
+  },
+  {
+   "id": "D-03",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1,
+    0.8
+   ]
+  },
+  {
+   "id": "D-03c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "D-08",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1,
+    1.1666666666666667
+   ]
+  },
+  {
+   "id": "J-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    0.6666666666666666,
+    1.3333333333333333,
+    0.8333333333333334
+   ]
+  },
+  {
+   "id": "J-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.6666666666666667,
+    1.8
+   ]
+  },
+  {
+   "id": "CC-30",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "CC-31",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.8333333333333333,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "CC-34",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.6,
+    1.5
+   ]
+  },
+  {
+   "id": "LAB-813c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1205a",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8,
+    1.8,
+    1.8
+   ]
+  },
+  {
+   "id": "LAB-1205b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1,
+    1.2
+   ]
+  },
+  {
+   "id": "LAB-1205c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1205c2",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.4,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1207a",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1
+   ]
+  },
+  {
+   "id": "LAB-1207c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.3333333333333333,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1207d",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.5,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1205e",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1205h",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.4,
+    1.6
+   ]
+  },
+  {
+   "id": "LAB-1205g",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "GU-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-31",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.3333333333333333,
+    1.4,
+    1.3333333333333333
+   ]
+  },
+  {
+   "id": "GU-32",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-03b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.2,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-03c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.5,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-04",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-05",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-06",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-07",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-09",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.6666666666666667,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "GU-10",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "GU-11",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-13",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1.2,
+    1
+   ]
+  },
+  {
+   "id": "GU-14",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    2,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-15",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-16",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "GU-18",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.1666666666666667,
+    1.3333333333333333,
+    1.3333333333333333
+   ]
+  },
+  {
+   "id": "GU-22",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.3333333333333333,
+    1.3333333333333333,
+    1.3333333333333333
+   ]
+  },
+  {
+   "id": "GU-23",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "GU-24",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-25",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-29",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-19",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-20",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-27",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "GU-28",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8333333333333333,
+    2,
+    1.8333333333333333
+   ]
+  },
+  {
+   "id": "GU-33",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8333333333333333,
+    1.8333333333333333,
+    1.8333333333333333
+   ]
+  },
+  {
+   "id": "CW-12",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.1666666666666667,
+    1.5,
+    1
+   ]
+  },
+  {
+   "id": "CW-13",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "CW-15",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "CW-16",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.8,
+    1.6
+   ]
+  },
+  {
+   "id": "CW-17",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "CW-18",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "INT-01",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-02",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.3333333333333333,
+    1.4,
+    1.5
+   ]
+  },
+  {
+   "id": "INT-02b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.2,
+    1.4
+   ]
+  },
+  {
+   "id": "INT-02c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.5,
+    1.4
+   ]
+  },
+  {
+   "id": "INT-02d",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "INT-02e",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-03",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "INT-03b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-03c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.6,
+    1.3333333333333333
+   ]
+  },
+  {
+   "id": "INT-08",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    0.6,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "INT-08c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-08b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    0.8,
+    0.6,
+    0.8
+   ]
+  },
+  {
+   "id": "INT-04b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "INT-05",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-06",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "INT-11",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-12",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-10",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.6,
+    1.4
+   ]
+  },
+  {
+   "id": "INT-14",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-15",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-16",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1.2,
+    1
+   ]
+  },
+  {
+   "id": "INT-17",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.3333333333333333,
+    1.3333333333333333
+   ]
+  },
+  {
+   "id": "INT-19",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8333333333333333,
+    1.6666666666666667,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "INT-19b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "INT-20",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.5,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "INT-20b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8333333333333333,
+    1.8333333333333333,
+    1.8333333333333333
+   ]
+  },
+  {
+   "id": "INT-21",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.3333333333333333,
+    1.5,
+    1.5
+   ]
+  },
+  {
+   "id": "INT-21b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "INT-21c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "INT-22b",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-22c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-23",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-24",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.8333333333333333,
+    1.8333333333333333
+   ]
+  },
+  {
+   "id": "INT-24c",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.5,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "INT-07",
+   "heldOut": false,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "G-03",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.8,
+    1.8,
+    1.8
+   ]
+  },
+  {
+   "id": "G-14b",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.5,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "P24-02",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.3333333333333333,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "H-02",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "I-01",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "C-10",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.6
+   ]
+  },
+  {
+   "id": "C-14",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.3333333333333333,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "C-16",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "D-03b",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.5,
+    1.4,
+    1.5
+   ]
+  },
+  {
+   "id": "A-43",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1,
+    null
+   ]
+  },
+  {
+   "id": "A-47",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "A-51",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "LAB-813a",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "LAB-1207b",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.4
+   ]
+  },
+  {
+   "id": "LAB-1205d",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.6,
+    1.4
+   ]
+  },
+  {
+   "id": "LAB-1205d2",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1.1666666666666667,
+    1
+   ]
+  },
+  {
+   "id": "GU-03",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-08",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-12",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "GU-17",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6666666666666667,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "GU-26",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "GU-30",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.3333333333333333
+   ]
+  },
+  {
+   "id": "GU-21",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1,
+    0.6,
+    1
+   ]
+  },
+  {
+   "id": "CW-14",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "INT-04",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "id": "INT-09",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-13",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.2,
+    1.3333333333333333,
+    1.2
+   ]
+  },
+  {
+   "id": "INT-18",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.4,
+    1.5,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-19c",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.8333333333333333,
+    1.6666666666666667
+   ]
+  },
+  {
+   "id": "INT-22",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  {
+   "id": "INT-24b",
+   "heldOut": true,
+   "passRate": 1,
+   "judgeMeans": [
+    1.6666666666666667,
+    1.5,
+    1.6666666666666667
+   ]
+  }
+ ]
+}

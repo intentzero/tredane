@@ -150,6 +150,23 @@ describe('relatório lado a lado e critério 8(3)', () => {
     expect(r.regressions).toHaveLength(1)
   })
 
+  it('frase repetida no corpus compara-se por ocorrência, não só pelo texto', async () => {
+    const { compareRuns } = (await import(SCRIPT)) as CompareModule
+    const twice = (model: string) => ({
+      kind: 'intent',
+      model,
+      cases: [
+        { text: 'Preciso remarcar para sexta', expected: 'remarcar', got: 'remarcar', via: 'lexico' },
+        { text: 'Preciso remarcar para sexta', expected: 'remarcar', got: 'agendar', via: 'lexico' },
+      ],
+    })
+    const r = compareRuns({
+      l2: [base, l2({ model: 'claude-haiku-4-5', costPerThousandTurnsUsd: 0.1 })],
+      intent: [twice('claude-haiku-5-5'), twice('claude-haiku-4-5')],
+    })
+    expect(r.regressions).toHaveLength(0)
+  })
+
   it('frase com falha do provedor num dos lados não conta como regressão', async () => {
     const { compareRuns } = (await import(SCRIPT)) as CompareModule
     const cand = intent('claude-haiku-4-5', ['team', 'price', 'team'])
