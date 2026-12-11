@@ -182,3 +182,30 @@ export function sortOpenCards(cards: PipelineOpportunity[]): PipelineOpportunity
     return since(a) - since(b)
   })
 }
+
+/**
+ * DEC-269(g) (Paulo, 11/12/2026): no quadro largo arrasta-se só entre as etapas em andamento.
+ * Concluído e Perdido fecham o ciclo: chegam-se pelo menu do cartão ou pelo detalhe, nunca
+ * soltando. Agendado nunca muda a etapa sozinho: abre o Agendar e a etapa só muda quando o
+ * horário é confirmado (DEC-062).
+ */
+export const DRAG_STAGES: readonly OpportunityStage[] = ['novo_contato', 'em_atendimento', 'agendado']
+
+/** O que acontece ao levar o cartão a uma etapa, por arrastar ou pelo menu. */
+export type MoveIntent = 'none' | 'move' | 'schedule'
+
+/** Cartões que se arrastam e têm menu: um ciclo numa etapa em andamento (o gémeo de atendimento não). */
+export function canMoveCard(card: Pick<PipelineOpportunity, 'stage' | 'cardKind'>): boolean {
+  return card.cardKind !== 'open_attendance' && DRAG_STAGES.includes(card.stage)
+}
+
+export function moveIntent(
+  card: Pick<PipelineOpportunity, 'stage' | 'cardKind'>,
+  to: OpportunityStage,
+  via: 'drop' | 'menu',
+): MoveIntent {
+  if (!canMoveCard(card) || to === card.stage) return 'none'
+  if (to === 'agendado') return 'schedule'
+  if (via === 'drop' && !DRAG_STAGES.includes(to)) return 'none'
+  return 'move'
+}

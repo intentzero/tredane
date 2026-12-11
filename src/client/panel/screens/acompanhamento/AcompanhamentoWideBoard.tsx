@@ -1,6 +1,6 @@
-import { CalendarDays, Search } from 'lucide-react'
+import { ArrowRightLeft, CalendarDays, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Button, Input, SearchField } from 'react-aria-components'
+import { Button, Input, Menu, MenuItem, MenuTrigger, Popover, SearchField } from 'react-aria-components'
 import type { OpportunityStage, PanelApi, PipelineOpportunity } from '../../api'
 import { getClinicTimezone, useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
@@ -14,7 +14,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone, initials } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
-import { shortDate, useClinicNames } from './boardModel'
+import { canMoveCard, moveIntent, shortDate, useClinicNames } from './boardModel'
 
 /** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
 const COLUMN_PREVIEW = 8
@@ -53,8 +53,11 @@ type Props = {
 
 /**
  * Acompanhar no desktop largo (≥ 1280 px): quadro com uma coluna por etapa em largura total,
- * barra de busca e filtros por cima e contato num painel que desliza da direita. Os cartões
- * não se arrastam: a etapa muda pela conversa (DEC-062).
+ * barra de busca e filtros por cima e contato num painel que desliza da direita.
+ * DEC-269(g) (Paulo, 11/12/2026; revê o «sem arrastar» da DEC-072): o cartão arrasta-se entre
+ * Novo, Em atendimento e Agendado; soltar em Agendado abre o Agendar (a etapa só muda quando o
+ * horário é confirmado, DEC-062); Concluído e Perdido só pelo menu do cartão («Mover», ou a
+ * tecla M no cartão) ou pelo detalhe. Arrastar nunca é o único caminho (§3.1).
  */
 export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: Props) {
   useClinicTimezone(api, tenantId, generation)
@@ -72,6 +75,12 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   const panelRef = useRef<HTMLElement | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
   const { captureBeforeUpdate } = useKanbanFlip(boardRef, byStage)
+  const [dragging, setDragging] = useState<PipelineOpportunity | null>(null)
+  const [overStage, setOverStage] = useState<OpportunityStage | null>(null)
+  const [moveNote, setMoveNote] = useState<string | null>(null)
+  // ux-ui TEL-03 «Tempo real»: o cartão arrastado não se move por evento remoto até soltar.
+  const dragActive = useRef(false)
+  const reloadAfterDrag = useRef(false)
   useOutsideClose(panelRef, () => closePanel(), openId != null)
 
   async function load(opts?: { keep?: boolean }) {
@@ -112,8 +121,21 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   // Debounce maior no wide (várias colunas): coalescer rajadas sem jitter.
   useInboxRealtime((signals) => {
     if (signals.length === 0) return
+    if (dragActive.current) {
+      reloadAfterDrag.current = true
+      return
+    }
     void load({ keep: true })
   }, 400)
+
+  function endDrag(dropped: boolean) {
+    dragActive.current = false
+    setDragging(null)
+    setOverStage(null)
+    // Soltar já relê pelo moveCard; largar fora relê aqui o que chegou entretanto.
+    if (reloadAfterDrag.current && !dropped) void load({ keep: true })
+    reloadAfterDrag.current = false
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -177,6 +199,49 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       section: 'detalhe',
       opportunityId: card.id,
     })
+  }
+
+  /** Mesmo caminho para soltar e para o menu (DEC-269(g)); o servidor decide conflitos. */
+  async function moveCard(card: PipelineOpportunity, to: OpportunityStage, via: 'drop' | 'menu') {
+    const intent = moveIntent(card, to, via)
+    if (intent === 'none') return
+    const name = contactLabel(card.contact.displayName, card.contact.waId)
+    if (intent === 'schedule') {
+      navigatePanel({
+        kind: 'area',
+        area: 'agenda',
+        tenantId,
+        section: 'agendar',
+        conversationId: card.conversationId,
+        contactId: card.contactId,
+        opportunityId: card.id,
+      })
+      return
+    }
+    setError(null)
+    setMoveNote(null)
+    // Otimista: o cartão já aparece na coluna nova; se o servidor recusar, a releitura repõe-no.
+    captureBeforeUpdate()
+    setByStage((cur) => {
+      if (!cur) return cur
+      const from = (cur[card.stage] ?? []).filter((c) => c.id !== card.id || c.cardKind === 'open_attendance')
+      return { ...cur, [card.stage]: from, [to]: [{ ...card, stage: to }, ...(cur[to] ?? [])] }
+    })
+    let failure: string | null = null
+    try {
+      await api.movePipelineStage(
+        tenantId,
+        card.id,
+        { toStage: to, expectedUpdatedAt: card.updatedAt },
+        { generation, expectGeneration: () => generation },
+      )
+      setMoveNote(`${name} foi para ${STAGE_LABELS[to]}.`)
+    } catch (err) {
+      failure = friendlyError(err, `Não foi possível mover ${name}. Continua em ${STAGE_LABELS[card.stage]}.`)
+    }
+    // A releitura repõe o quadro do servidor (e limpa o erro); o aviso de falha vem depois dela.
+    await load({ keep: true })
+    if (failure) setError(failure)
   }
 
   function closePanel() {
@@ -319,6 +384,11 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
           {error}
         </p>
       ) : null}
+      {moveNote ? (
+        <p className="visually-hidden" role="status">
+          {moveNote}
+        </p>
+      ) : null}
 
       <div ref={boardRef} className="acomp-wide-board" role="group" aria-label="Quadro por etapa">
           {MAIN_STAGES.map((stage) => {
@@ -331,14 +401,47 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
               key={stage}
               className="acomp-col"
               data-stage={stage}
+              data-drop={
+                dragging == null || dragging.stage === stage
+                  ? undefined
+                  : moveIntent(dragging, stage, 'drop') === 'none'
+                    ? 'no'
+                    : overStage === stage
+                      ? 'over'
+                      : 'ok'
+              }
               aria-label={`${STAGE_LABELS[stage]}, ${cards.length}`}
+              onDragOver={(e) => {
+                if (!dragging || moveIntent(dragging, stage, 'drop') === 'none') return
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'move'
+                if (overStage !== stage) setOverStage(stage)
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setOverStage((cur) => (cur === stage ? null : cur))
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                const card = dragging
+                const intent = card ? moveIntent(card, stage, 'drop') : 'none'
+                endDrag(intent === 'move')
+                if (card) void moveCard(card, stage, 'drop')
+              }}
             >
               <h2 className="acomp-col-head">
                 {STAGE_LABELS[stage]}
                 <span className="acomp-col-count">{cards.length}</span>
               </h2>
               <p className="acomp-col-sub" data-tone={sub.tone}>
-                {sub.text}
+                {dragging && dragging.stage !== stage
+                  ? moveIntent(dragging, stage, 'drop') === 'schedule'
+                    ? 'Solte para agendar'
+                    : moveIntent(dragging, stage, 'drop') === 'move'
+                      ? 'Solte para mover'
+                      : 'Pelo menu ou pelo detalhe'
+                  : sub.text}
               </p>
               <div className="acomp-col-list">
                 {shown.map((card) => {
@@ -348,17 +451,43 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                   const needsPerson = card.needsPerson === true
                   const pendingPix = card.stage === 'em_atendimento' && card.hasPendingPix === true
                   const terminal = card.stage === 'concluido' || card.stage === 'perdido'
+                  const movable = canMoveCard(card)
+                  const cardKey = card.boardKey ?? card.id
                   return (
+                    <div
+                      key={cardKey}
+                      className="acomp-card-wrap"
+                      data-flip-key={cardKey}
+                      data-dragging={dragging?.id === card.id && movable ? 'true' : undefined}
+                      draggable={movable}
+                      onDragStart={(e) => {
+                        if (!movable) return
+                        e.dataTransfer.effectAllowed = 'move'
+                        e.dataTransfer.setData('text/plain', name)
+                        dragActive.current = true
+                        setDragging(card)
+                      }}
+                      onDragEnd={() => endDrag(false)}
+                    >
                     <button
-                      key={card.boardKey ?? card.id}
                       type="button"
-                      data-flip-key={card.boardKey ?? card.id}
                       className={`acomp-card${openId === card.id ? ' acomp-card--open' : ''}${needsPerson || pendingPix ? ' acomp-card--needs-person' : ''}`}
                       aria-label={`Abrir ${name}${needsPerson ? '. Precisa de alguém' : ''}`}
                       aria-expanded={openId === card.id}
                       aria-controls="acomp-panel"
                       data-card-kind={card.cardKind ?? 'cycle'}
+                      aria-keyshortcuts={movable ? 'M' : undefined}
                       onClick={(e) => openCard(card, e.currentTarget)}
+                      onKeyDown={(e) => {
+                        if (!movable || e.metaKey || e.ctrlKey || e.altKey) return
+                        if (e.key === 'm' || e.key === 'M') {
+                          e.preventDefault()
+                          // O mesmo botão «Mover»: o menu abre com o foco dentro, como por teclado.
+                          e.currentTarget.parentElement
+                            ?.querySelector<HTMLButtonElement>('.acomp-card-move')
+                            ?.click()
+                        }
+                      }}
                     >
                       <span className="acomp-card-top">
                         <span
@@ -422,6 +551,32 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : null}
                       </span>
                     </button>
+                    {movable ? (
+                      <MenuTrigger>
+                        <Button className="acomp-card-move" aria-label={`Mover ${name}`}>
+                          <ArrowRightLeft aria-hidden size={16} strokeWidth={2} />
+                        </Button>
+                        <Popover className="panel-popover" placement="bottom end">
+                          <Menu
+                            className="panel-menu"
+                            aria-label={`Mover ${name} para`}
+                            autoFocus="first"
+                            onAction={(key) => void moveCard(card, key as OpportunityStage, 'menu')}
+                          >
+                            {MAIN_STAGES.filter((st) => st !== card.stage).map((st) => (
+                              <MenuItem
+                                key={st}
+                                id={st}
+                                className={`panel-menu-item${st === 'perdido' ? ' panel-menu-item--danger' : ''}`}
+                              >
+                                {st === 'agendado' ? 'Agendar horário…' : `Mover para ${STAGE_LABELS[st]}`}
+                              </MenuItem>
+                            ))}
+                          </Menu>
+                        </Popover>
+                      </MenuTrigger>
+                    ) : null}
+                    </div>
                   )
                 })}
                 {hidden > 0 ? (

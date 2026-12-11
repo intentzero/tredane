@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { PipelineOpportunity } from '../../api'
-import { dayLabel, groupByDay, groupOpenCards } from './boardModel'
+import type { OpportunityStage, PipelineOpportunity } from '../../api'
+import { canMoveCard, dayLabel, groupByDay, groupOpenCards, moveIntent } from './boardModel'
 
 const base = { id: 'x', updatedAt: 0, stage: 'em_atendimento' } as PipelineOpportunity
 
@@ -35,5 +35,34 @@ describe('boardModel (DEC-251)', () => {
       [dayLabel(now - 3 * 86_400_000, now), ['old']],
     ])
     expect(dayLabel(now - 3 * 86_400_000, now)).toMatch(/06\/12$/)
+  })
+})
+
+describe('moveIntent (DEC-269(g))', () => {
+  const c = (stage: OpportunityStage, cardKind: 'cycle' | 'open_attendance' = 'cycle') => ({ stage, cardKind })
+  const ALL: OpportunityStage[] = ['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido']
+
+  it('matriz: soltar só entre as etapas em andamento; Agendado agenda; finais só pelo menu', () => {
+    for (const from of ALL) {
+      for (const to of ALL) {
+        const drop = moveIntent(c(from), to, 'drop')
+        const menu = moveIntent(c(from), to, 'menu')
+        if (!canMoveCard(c(from)) || from === to) {
+          expect([drop, menu]).toEqual(['none', 'none'])
+        } else if (to === 'agendado') {
+          expect([drop, menu]).toEqual(['schedule', 'schedule'])
+        } else if (to === 'concluido' || to === 'perdido') {
+          expect([drop, menu]).toEqual(['none', 'move'])
+        } else {
+          expect([drop, menu]).toEqual(['move', 'move'])
+        }
+      }
+    }
+  })
+
+  it('o gémeo de atendimento nunca se move pelo quadro', () => {
+    for (const to of ALL) {
+      expect(moveIntent(c('agendado', 'open_attendance'), to, 'menu')).toBe('none')
+    }
   })
 })

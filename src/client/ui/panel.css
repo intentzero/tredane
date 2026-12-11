@@ -19659,3 +19659,63 @@ button.panel-auth-inline-link {
   flex: none;
   color: var(--color-text-muted);
 }
+
+/* ——— DEC-269(g) (Paulo, 11/12/2026): arrastar no quadro largo, com «Mover» e a tecla M ——— */
+.acomp-card-wrap {
+  position: relative;
+  flex: none;
+}
+
+.acomp-card-wrap[draggable='true'] > .acomp-card {
+  cursor: grab;
+}
+
+.acomp-card-wrap[data-dragging='true'] {
+  opacity: 0.5;
+}
+
+.acomp-card-move {
+  position: absolute;
+  /* Em baixo à direita: em cima ficaria por cima da hora do cartão. */
+  bottom: var(--space-2);
+  right: var(--space-2);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.acomp-card-wrap:hover .acomp-card-move,
+.acomp-card-wrap:focus-within .acomp-card-move,
+.acomp-card-move[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.acomp-card-move[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.acomp-col[data-drop='ok'] .acomp-col-list,
+.acomp-col[data-drop='over'] .acomp-col-list {
+  outline: var(--size-border-width) dashed var(--color-line-border);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.acomp-col[data-drop='over'] .acomp-col-list {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  background: var(--color-surface-sunken);
+}
+
+.acomp-col[data-drop='no'] {
+  opacity: 0.55;
+}
