@@ -189,6 +189,7 @@ export function PanelShell({
             className="panel-shell-actions"
             tenantId={ctx.tenantId}
             accountPlacement="bottom end"
+            showSearch={!isProfessional}
           />
         </header>
       ) : null}

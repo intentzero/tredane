@@ -1961,6 +1961,19 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as InboxContactListResponse
     },
 
+    /** Busca única do painel (DEC-269(c)): pessoa + conversa, etapa e visitas. */
+    async searchPeople(tenantId: string, q: string, opts?: FetchOpts): Promise<PeopleSearchResponse> {
+      const params = new URLSearchParams({ q })
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/search?${params.toString()}`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as PeopleSearchResponse
+    },
+
     async getInboxContact(
       tenantId: string,
       contactId: string,
@@ -2791,6 +2804,32 @@ export type InboxDirectoryContact = InboxContact & {
   nextVisit?: InboxContactVisit | null
   lastVisit?: InboxContactVisit | null
 }
+
+export type PersonSearchConversation = {
+  id: string
+  status: 'new' | 'open' | 'closed'
+  assigneeClerkUserId: string | null
+  assigneeDisplayName: string | null
+  lastMessageAt: number | null
+  lastMessageDirection: 'inbound' | 'outbound' | 'system' | null
+  unreadCount: number
+  needsPerson: boolean
+  /** DEC-231(1): a espera fica em âmbar a partir deste instante; `null` sem cliente à espera. */
+  waitAlertAt: number | null
+}
+
+export type PersonSearchStage = {
+  stage: 'novo_contato' | 'em_atendimento' | 'horario_proposto' | 'agendado' | 'concluido' | 'perdido'
+  /** false = ciclo já fechado (Concluído ou Perdido). */
+  open: boolean
+}
+
+export type PersonSearchItem = InboxDirectoryContact & {
+  conversation: PersonSearchConversation | null
+  stage: PersonSearchStage | null
+}
+
+export type PeopleSearchResponse = { people: PersonSearchItem[] }
 
 export type InboxContactListResponse = {
   contacts: InboxDirectoryContact[]

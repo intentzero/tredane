@@ -257,6 +257,51 @@ describe('HTTP — caixa de entrada (#29)', () => {
     }
   })
 
+  it('busca única: pessoa com conversa e etapa, só na clínica do pedido (DEC-269(c))', async () => {
+    const { app, close, auth } = testInboxApp()
+    try {
+      await app.request(
+        'http://localhost/api/tenants/clinic-demo-a/inbox/seed-demo',
+        auth('user_synth_owner_a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        }),
+      )
+      const list = await app.request(
+        'http://localhost/api/tenants/clinic-demo-a/inbox/contacts',
+        auth('user_synth_attendant_a'),
+      )
+      const first = ((await list.json()) as { contacts: Array<{ displayName: string | null }> })
+        .contacts.find((c) => (c.displayName ?? '').length >= 3)!
+      const q = first.displayName!.slice(0, 3)
+      const res = await app.request(
+        `http://localhost/api/tenants/clinic-demo-a/inbox/search?q=${encodeURIComponent(q)}`,
+        auth('user_synth_attendant_a'),
+      )
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as {
+        people: Array<{ displayName: string | null; conversation: unknown; stage: unknown }>
+      }
+      expect(body.people.length).toBeGreaterThan(0)
+      expect(body.people.every((p) => 'conversation' in p && 'stage' in p)).toBe(true)
+
+      const tooLong = await app.request(
+        `http://localhost/api/tenants/clinic-demo-a/inbox/search?q=${'a'.repeat(101)}`,
+        auth('user_synth_attendant_a'),
+      )
+      expect(tooLong.status).toBe(400)
+
+      const otherTenant = await app.request(
+        `http://localhost/api/tenants/clinic-demo-b/inbox/search?q=${encodeURIComponent(q)}`,
+        auth('user_synth_attendant_a'),
+      )
+      expect(otherTenant.status).toBe(403)
+    } finally {
+      close()
+    }
+  })
+
   it('lista Clientes por clínica + detalhe com appointments (fase 1)', async () => {
     const { app, close, auth } = testInboxApp()
     try {

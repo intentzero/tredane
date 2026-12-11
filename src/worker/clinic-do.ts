@@ -2381,6 +2381,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicInbox.listContactsDirectoryOp(this.#db, caller, input, this.#clock)
   }
 
+  /** Busca única do painel (DEC-269(c)): pessoa + conversa, etapa e visitas. */
+  async searchInboxPeople(caller: ClinicCaller, input: { q?: string | null; limit?: number }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicInbox.searchPeopleOp(this.#db, caller, input, this.#clock)
+  }
+
   async getInboxContact(caller: ClinicCaller, contactId: string) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
