@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 11/12/2026 — PA-26: diálogo «Lançar fatura» (**Proposto**, DEC-269)
+
+- Novo `admin/DialogoLancarFatura` (1440×900) sobre a PA-25: mês, valor em dólar, referência, câmbio e valor em reais. Preview em `admin/previews/`; `check_mocks.py` verde.
+
 ## 10/12/2026 — PA-25: Preços e câmbio (**Proposto**, DEC-269)
 
 - Novo `admin/PrecosCambio` (1440×900): valores em vigor, modelos de IA com um «Sem preço», faturas da Cloudflare e histórico. Preview em `admin/previews/`; `check_mocks.py` verde.
