@@ -86,7 +86,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             undecided += 1
             if (!expectedAgenda) infoUndecided += 1
             if (spent >= CEILING_USD) break
-            const out = await classifyIntentWithLlm(adapter, sample.text)
+            const out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null)
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
               spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
             }
