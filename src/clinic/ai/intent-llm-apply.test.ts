@@ -30,8 +30,8 @@ import type { AiAssistDeps } from './types'
 import type { IntentModelResult } from './llm-snapshot'
 import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT, OFF_TOPIC_SMALL_TALK_TEXT } from './human-handoff'
 import { isIdleSuppressed } from '../followup/idle-state'
-import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
-import { replaceServiceZonesOp, upsertResourceOp, upsertServiceOp } from '../config'
+import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
+import { replaceServiceZonesOp, setAiProfileOp, setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
 
@@ -616,21 +616,121 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   // Laboratório de 11/12/2026: «Qual é o nome da clínica?» e «Vocês estão abertos agora?» com a
   // etiqueta `faq_catalog` recebiam «Não tenho esse detalhe no cadastro» com nome e horário
   // cadastrados. A classe: etiqueta de informação cujo texto não escolhe facto (ADR-0020 §5.2).
-  for (const [label, question, reply, facts] of [
-    ['faq_catalog', 'Qual é o nome da clínica?', 'A clínica se chama Demo.', ['nome']],
-    ['faq_catalog', 'Vocês estão abertos agora?', 'Sim, estamos abertos agora.', ['agora']],
-    ['faq_clinic', 'como chama o lugar de vocês?', 'A clínica se chama Demo.', ['nome']],
-    ['faq_clinic', 'tá aberto agora?', 'Sim, estamos abertos agora.', ['agora']],
-    ['faq_clinic', 'vocês têm wifi aí?', 'Não tenho esse detalhe no cadastro; a equipe confirma.', []],
+  // ADR-0020 §5.9: o redator só escolhe os factos que respondem (`fatos_usados`); o texto é do
+  // código, a partir do cadastro. Matriz: pergunta × factos × redação; nenhuma palavra da redação sai.
+  function seedClinicFacts(s: Awaited<ReturnType<typeof setup>>) {
+    const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Rita' }, s.clock)
+    setWeeklyWindowsOp(
+      s.db,
+      s.caller,
+      {
+        resourceId: pro.id,
+        windows: [1, 2, 3, 4, 5].flatMap((d) => [
+          { dayOfWeek: d, startMinute: 9 * 60, endMinute: 12 * 60 },
+          { dayOfWeek: d, startMinute: 13 * 60, endMinute: 18 * 60 },
+        ]),
+      },
+      s.clock,
+    )
+    const row = s.db.get<{ snapshot_json: string }>(
+      `SELECT snapshot_json FROM llm_jobs WHERE tenant_id = ? AND id = ?`,
+      s.tenantId,
+      s.job.id,
+    )
+    const snap = JSON.parse(row!.snapshot_json) as { context: { clinic: Record<string, unknown> } }
+    snap.context.clinic = {
+      ...snap.context.clinic,
+      name: 'Clínica Exemplo',
+      openingHours: ['segunda: 09:00–12:00 e 13:00–18:00', 'sábado: fechado'],
+      reschedulePolicy: 'Até 24 h antes, sem custo.',
+      cancellationPolicy: null,
+    }
+    s.db.run(
+      `UPDATE llm_jobs SET snapshot_json = ? WHERE tenant_id = ? AND id = ?`,
+      JSON.stringify(snap),
+      s.tenantId,
+      s.job.id,
+    )
+  }
+  const FACT_PROSE = [
+    'Oi! A Demo está aberta sim 😊 Quer que eu registre seu interesse?',
+    'Claro! Funcionamos todos os dias, inclusive feriados, e o estacionamento é grátis.',
+  ]
+  const FACT_ADDED = ['Oi', 'Demo', 'registre', 'feriados', 'estacionamento', 'Claro']
+  for (const [label, question, tipo, facts, expected] of [
+    ['faq_catalog', 'Qual é o nome da clínica?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
+    ['faq_clinic', 'como chama o lugar de vocês?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
+    ['faq_catalog', 'Vocês estão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
+    ['faq_clinic', 'tá aberto agora?', 'resposta', ['agora', 'expediente'], 'Estamos abertos agora.'],
+    ['faq_clinic', 'que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
+    ['faq_clinic', 'dá pra remarcar se eu precisar?', 'resposta', ['remarcacao'], 'Remarcação: Até 24 h antes, sem custo.'],
+    // DEC-271: parte respondida pelo cadastro, e a frase fixa do resto com alerta.
+    ['faq_clinic', 'tá aberto agora? e tem estacionamento?', 'parcial', ['agora'], 'Estamos abertos agora.'],
+    ['faq_clinic', 'tem estacionamento e wifi?', 'parcial', [], null],
+    // Facto enviado sem nada no cadastro (mapa por cadastrar), resposta sem facto, e `nao_sei`: a
+    // falta, com alerta.
+    ['faq_clinic', 'onde fica a clínica?', 'resposta', ['localizacao'], null],
+    ['faq_clinic', 'me manda a localização', 'localizacao', [], null],
+    ['faq_clinic', 'vocês têm wifi aí?', 'resposta', [], null],
+    ['faq_clinic', 'vocês têm wifi aí?', 'nao_sei', [], null],
+    ['faq_clinic', 'tem estacionamento?', 'nao_sei', ['nome'], null],
   ] as const) {
-    it(`lab 11/12: ${label} «${question}» sem facto pelo texto → o redator responde com os factos, sem alerta falso`, async () => {
+    it(`§5.9: ${label} «${question}» → redator ${tipo} [${facts.join(',')}] → ${expected ? 'o código escreve os factos' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+      for (const prose of FACT_PROSE) {
+        const s = await setup({ classify: true })
+        try {
+          seedLimpeza(s)
+          seedClinicFacts(s)
+          patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+          const out = await applyLabel(s, label)
+          expect(out.reason).toBe('open_reply')
+          await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+            jobId: s.job.id,
+            idempotencyKey: s.job.idempotencyKey,
+            result: {
+              ok: true,
+              model: 'm',
+              inputTokens: 1,
+              outputTokens: 1,
+              latencyMs: null,
+              text: JSON.stringify({ mensagem: prose, notas: '', tipo, fatos_usados: [...facts] }),
+              intent: null,
+              modelCalls: 1,
+            },
+          })
+          const sent = sentBodies(s).join('\n')
+          if (expected) {
+            expect(sent, prose).toContain(expected)
+            expect(sent.includes(FAQ_PARTIAL_DETAIL_SUFFIX), prose).toBe(tipo === 'parcial')
+            expect(teamAlertOpen(s)).toBe(tipo === 'parcial')
+          } else {
+            expect(sent, prose).toContain(FAQ_MISSING_DETAIL_BODY)
+            expect(teamAlertOpen(s)).toBe(true)
+          }
+          for (const word of FACT_ADDED) expect(sent, prose).not.toContain(word)
+          expect(aiPaused(s)).toBe(false)
+          expect(getLlmJob(s.db, s.tenantId, s.job.id)!.state).toBe('done')
+        } finally {
+          s.close()
+        }
+      }
+    })
+  }
+
+  for (const [tipo, facts] of [
+    ['resposta', ['localizacao']],
+    ['localizacao', []],
+    ['resposta', ['nome', 'localizacao']],
+  ] as const) {
+    it(`§5.9: «tem estacionamento?» com mapa cadastrado → redator ${tipo} [${facts.join(',')}] → corpo fixo e botão do mapa, sem prosa`, async () => {
       const s = await setup({ classify: true })
       try {
         seedLimpeza(s)
-        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
-        const out = await applyLabel(s, label)
+        seedClinicFacts(s)
+        setAiProfileOp(s.db, s.caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-exemplo' }, s.clock)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'tem estacionamento?')
+        const out = await applyLabel(s, 'faq_clinic')
         expect(out.reason).toBe('open_reply')
-        const nao = /a equipe confirma/.test(reply)
         await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
           jobId: s.job.id,
           idempotencyKey: s.job.idempotencyKey,
@@ -640,23 +740,17 @@ describe('classe de intenção por LLM (DEC-221)', () => {
             inputTokens: 1,
             outputTokens: 1,
             latencyMs: null,
-            text: JSON.stringify({ mensagem: reply, notas: '', tipo: nao ? 'nao_sei' : 'resposta', fatos_usados: [...facts] }),
+            text: JSON.stringify({ mensagem: FACT_PROSE[0], notas: '', tipo, fatos_usados: [...facts] }),
             intent: null,
             modelCalls: 1,
           },
         })
-        const sent = s.db
-          .all<{ body: string }>(
-            `SELECT m.body AS body FROM outbound_messages o
-             JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-             WHERE o.tenant_id = ?`,
-            s.tenantId,
-          )
-          .map((r) => r.body)
-        expect(sent.join('\n')).toContain(reply)
-        expect(teamAlertOpen(s)).toBe(nao)
-        expect(aiPaused(s)).toBe(false)
-        expect(getLlmJob(s.db, s.tenantId, s.job.id)!.state).toBe('done')
+        const rows = aiOutbound(s)
+        expect(rows).toHaveLength(1)
+        expect(rows[0]!.interactive_json ?? '').toContain('maps.app.goo.gl/clinica-exemplo')
+        for (const word of FACT_ADDED) expect(rows[0]!.body).not.toContain(word)
+        if (facts.includes('nome' as never)) expect(rows[0]!.body).toContain('A clínica se chama Clínica Exemplo.')
+        expect(teamAlertOpen(s)).toBe(false)
       } finally {
         s.close()
       }
@@ -977,8 +1071,9 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
-  // DEC-271: resposta parcial do redator → sai a mensagem e abre o alerta, sem pausar.
-  it('DEC-271: redator «parcial» → a mensagem sai, abre o alerta à equipe, a IA não pausa', async () => {
+  // DEC-271: resposta parcial do redator → abre o alerta, sem pausar. ADR-0020 §5.8: o texto é do
+  // código: a descrição do cadastro e a frase fixa de que a equipe confirma o resto.
+  it('DEC-271: redator «parcial» → a descrição e a frase do resto saem, abre o alerta à equipe, a IA não pausa', async () => {
     const s = await setup({ classify: true })
     try {
       seedDescribed(s)
@@ -1000,7 +1095,11 @@ describe('classe de intenção por LLM (DEC-221)', () => {
           modelCalls: 1,
         },
       })
-      expect(sentBodies(s)).toEqual([text])
+      const sent = sentBodies(s)
+      expect(sent).toHaveLength(1)
+      expect(sent[0]).toContain(LIMPEZA_DESC)
+      expect(sent[0]!.endsWith(`\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`)).toBe(true)
+      expect(sent[0]).not.toContain('higienização e extração; o número')
       expect(teamAlertOpen(s)).toBe(true)
       expect(aiPaused(s)).toBe(false)
     } finally {
@@ -1106,8 +1205,10 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       ['resposta', [], 'falta'],
       ['nao_sei', [], 'falta'],
       ['nao_sei', ['calculado'], 'falta'],
+      ['parcial', ['calculado'], 'parcial'],
+      ['parcial', [], 'falta'],
     ] as const) {
-      it(`§5.8: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+      it(`§5.8: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : verdict === 'parcial' ? 'descrição, frase do resto e alerta' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
         for (const prose of VERDICT_PROSE) {
           const s = await setup({ classify: true })
           try {
@@ -1130,9 +1231,10 @@ describe('classe de intenção por LLM (DEC-221)', () => {
               },
             })
             const sent = sentBodies(s).join('\n')
-            if (verdict === 'responde') {
+            if (verdict !== 'falta') {
               for (const part of expected) expect(sent, prose).toContain(part)
-              expect(teamAlertOpen(s)).toBe(false)
+              expect(sent.includes(FAQ_PARTIAL_DETAIL_SUFFIX), prose).toBe(verdict === 'parcial')
+              expect(teamAlertOpen(s)).toBe(verdict === 'parcial')
             } else {
               expect(sent, prose).toContain(FAQ_MISSING_DETAIL_BODY)
               expect(teamAlertOpen(s)).toBe(true)

@@ -46,7 +46,7 @@ import { recordUnmatchedTerm } from '../config/unmatched-terms'
 import { CATALOG_FACT_EXITS, catalogReply, catalogReplyPlan } from './catalog-reply'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { ownAppointmentRoute } from './classify-turn'
-import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
+import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
 import {
   AI_TRANSPARENCY_TEXT,
   OFF_TOPIC_SMALL_TALK_TEXT,
@@ -807,7 +807,9 @@ export async function handleClosedIntentLabel(
      * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
      * modelo não sai (ADR-0020 §5.8).
      */
-    redactorVerdict?: 'responde' | 'falta'
+    redactorVerdict?: 'responde' | 'parcial' | 'falta'
+    /** §5.9: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    redactorPlan?: CatalogReplyPlan
   } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
@@ -871,18 +873,27 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
-  // ADR-0020 §5.8: o redator decidiu se a descrição responde; o texto é do cadastro.
-  if (opts.redactorVerdict === 'falta') {
-    return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta })
-  }
-  if (opts.redactorVerdict === 'responde' && body?.redactorFact) {
-    if (body.kind === 'qual_servico' || body.descriptionText) {
-      const text = body.descriptionText
-      return text
-        ? handleCatalogInfo(ctx, catalogPlan(text, { exit: body.exit }), { agendaCta })
-        : handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta })
+  // ADR-0020 §5.8–5.9: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // `parcial` (DEC-271), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
+  if (opts.redactorVerdict) {
+    const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })
+    let answer: CatalogReplyPlan | null = null
+    if (opts.redactorVerdict !== 'falta') {
+      if (opts.redactorPlan) answer = opts.redactorPlan
+      else if (body?.redactorFact) {
+        answer =
+          body.kind === 'qual_servico' || body.descriptionText
+            ? body.descriptionText
+              ? catalogPlan(body.descriptionText, { exit: body.exit })
+              : null
+            : { ...body, redactorFact: null }
+      }
     }
-    return handleCatalogInfo(ctx, { ...body, redactorFact: null }, { agendaCta })
+    if (!answer) return handleCatalogInfo(ctx, missing, { agendaCta })
+    if (opts.redactorVerdict === 'parcial') {
+      answer = { ...answer, text: `${answer.text}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, missing: true }
+    }
+    return handleCatalogInfo(ctx, answer, { agendaCta })
   }
   // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.

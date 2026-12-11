@@ -36,6 +36,7 @@ import { sendOutboundMessageOp } from '../inbox/operations'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { humanTeamOfferButtons } from './human-handoff'
+import { isWritableClinicFact } from './fact-reply'
 import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
 import { validateClientOutbound } from './outbound-validate'
 import { textPromisesOwnFollowUp } from './promise-own-follow-up'
@@ -65,20 +66,28 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  * duas vias recusarem o mesmo.
  */
 /**
- * ADR-0020 §5.8: com a descrição do serviço como facto (`calculado`), o que conta do redator é só a
- * decisão. `responde` quando diz `resposta` apoiada nesse facto; `falta` quando diz `nao_sei` ou
- * responde sem o usar (afirmação que nenhum facto sustenta). A prosa não é lida nem enviada, por
- * isso não se valida aqui. `null` = envelope inválido (segue a recusa normal) ou outro `tipo`.
+ * ADR-0020 §5.8 e §5.9: no turno reaberto por uma etiqueta de informação, do redator só conta a
+ * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
+ * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela.
+ * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
+ *   redator diz usar (`localizacao` também pelo `tipo`); sem nenhum, `falta`.
+ * - `parcial` (DEC-271): o mesmo, com a frase fixa de que a equipe confirma o resto e o alerta.
+ * - `nao_sei` é sempre `falta`. `despedida` e envelope inválido → `null` (caminho normal).
  */
-export function redactorVerdictOnDescription(
+export function redactorVerdictOnFacts(
   raw: string,
-  opts: { context: AiContextPayload; computedFacts: string },
-): 'responde' | 'falta' | null {
+  opts: { context: AiContextPayload; computedFacts?: string },
+): { verdict: 'responde' | 'parcial'; facts: string[] } | { verdict: 'falta' } | null {
   const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
-  if (!guarded.ok) return null
-  if (guarded.kind === 'nao_sei') return 'falta'
-  if (guarded.kind !== 'resposta') return null
-  return guarded.factsUsed.includes('calculado') ? 'responde' : 'falta'
+  if (!guarded.ok || guarded.kind === 'despedida') return null
+  if (guarded.kind === 'nao_sei') return { verdict: 'falta' }
+  const verdict = guarded.kind === 'parcial' ? 'parcial' : 'responde'
+  if (opts.computedFacts) {
+    return guarded.factsUsed.includes('calculado') ? { verdict, facts: ['calculado'] } : { verdict: 'falta' }
+  }
+  const facts = guarded.factsUsed.filter(isWritableClinicFact)
+  if (guarded.kind === 'localizacao' && !facts.includes('localizacao')) facts.push('localizacao')
+  return facts.length > 0 ? { verdict, facts } : { verdict: 'falta' }
 }
 
 export function decideRedactorOutput(
