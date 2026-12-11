@@ -287,6 +287,7 @@ export function InicioContent({
               now={now}
               onRetry={() => summary.reload()}
               onChanged={() => summary.reload(true)}
+              authorName={firstName}
               selectedKey={previewItem?.key ?? null}
               onSelect={wide ? setPicked : undefined}
             />
@@ -405,6 +406,7 @@ function NeedsYouBlock({
   now,
   onRetry,
   onChanged,
+  authorName,
   selectedKey,
   onSelect,
 }: {
@@ -416,6 +418,7 @@ function NeedsYouBlock({
   now: number
   onRetry: () => void
   onChanged: () => void
+  authorName: string | null
   selectedKey: string | null
   onSelect?: (item: HomeQueueItem) => void
 }) {
@@ -448,6 +451,7 @@ function NeedsYouBlock({
       timezone={timezone}
       now={now}
       onChanged={onChanged}
+      authorName={authorName}
       selectedKey={selectedKey}
       onSelect={onSelect}
     />

@@ -57,4 +57,20 @@ describe('InboxList — conversa aberta', () => {
     await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
     expect(document.querySelector('[aria-current="page"]')).toBeNull()
   })
+
+  it('com ?filtro=minhas abre já em «Minhas» (DEC-269(a))', async () => {
+    const listInboxConversations = vi.fn(api.listInboxConversations)
+    render(
+      <InboxList
+        tenantId="t"
+        api={{ listInboxConversations } as unknown as PanelApi}
+        generation={1}
+        viewerClerkUserId="u"
+        initialFilter="mine"
+      />,
+    )
+    await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
+    expect(listInboxConversations.mock.calls.every((c) => (c as unknown[])[1] && (c as { 1: { filter?: string } })[1].filter === 'mine')).toBe(true)
+    expect(screen.getByRole('button', { name: /^Minhas/, pressed: true })).toBeTruthy()
+  })
 })

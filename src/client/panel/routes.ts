@@ -73,6 +73,8 @@ export type PanelRoute =
       section: ConversasSection
       conversationId?: string
       contactId?: string
+      /** DEC-269(a): «N conversas com você» do Início abre a lista já em «Minhas» (`?filtro=minhas`). */
+      filter?: 'mine'
     }
   | {
       kind: 'area'
@@ -247,6 +249,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
   }
   if (area === 'conversas') {
     const parsed = parseConversasRest(match[3])
+    const filtro = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('filtro')
     return {
       kind: 'area',
       area: 'conversas',
@@ -254,6 +257,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
       section: parsed.section,
       conversationId: parsed.conversationId,
       contactId: parsed.contactId,
+      ...(parsed.section === 'lista' && filtro === 'minhas' ? { filter: 'mine' as const } : {}),
     }
   }
   if (area === 'acompanhamento') {
@@ -346,7 +350,7 @@ export function panelHref(route: PanelRoute): string {
       const base = `/c/${encodeURIComponent(route.tenantId)}/${AREA_PATH[route.area]}`
       if (route.area === 'avisos' || route.area === 'inicio') return base
       if (route.area === 'conversas') {
-        if (route.section === 'lista') return base
+        if (route.section === 'lista') return route.filter === 'mine' ? `${base}?filtro=minhas` : base
         if (route.section === 'contato' && route.contactId && !route.conversationId) {
           return `${base}/contato/${encodeURIComponent(route.contactId)}`
         }

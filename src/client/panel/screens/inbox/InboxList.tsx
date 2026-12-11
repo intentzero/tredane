@@ -81,6 +81,8 @@ type Props = {
   viewerClerkUserId: string
   /** Conversa aberta ao lado (desktop): a linha fica marcada. */
   activeConversationId?: string
+  /** Filtro pedido pelo endereço (`?filtro=minhas`); a área fica montada entre navegações. */
+  initialFilter?: 'mine'
 }
 
 /** Aplica sinais WS ao mapa de drafting (imutável se nada mudar). */
@@ -141,8 +143,24 @@ export function InboxList({
   generation,
   viewerClerkUserId,
   activeConversationId,
+  initialFilter,
 }: Props) {
-  const [filter, setFilter] = useState<InboxFilter>('all')
+  const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? 'all')
+  // A área não remonta ao voltar a Conversas: um novo link com filtro aplica-o.
+  useEffect(() => {
+    if (initialFilter) setFilter(initialFilter)
+  }, [initialFilter])
+  function chooseFilter(f: InboxFilter) {
+    setFilter(f)
+    // O endereço acompanha «Minhas», para o mesmo link do Início voltar a aplicá-lo.
+    if (!activeConversationId && (f === 'mine') !== (initialFilter === 'mine')) {
+      navigatePanel(
+        f === 'mine'
+          ? { kind: 'area', area: 'conversas', tenantId, section: 'lista', filter: 'mine' }
+          : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
+      )
+    }
+  }
   const [q, setQ] = useState('')
   const [items, setItems] = useState<InboxConversation[] | null>(null)
   const [counts, setCounts] = useState<InboxCounts | null>(null)
@@ -428,7 +446,7 @@ export function InboxList({
               key={f}
               className={`panel-chip${f === 'needs_person' && count != null && count > 0 ? ' panel-chip--warn' : ''}`}
               aria-pressed={selected}
-              onPress={() => setFilter(f)}
+              onPress={() => chooseFilter(f)}
             >
               {filterLabel(f)}
               {/* DEC-161: contador 0 não aparece (menos ruído); «Encerradas» nunca leva contador quente. */}
@@ -450,7 +468,7 @@ export function InboxList({
           description="Escolha outro filtro ou limpe a busca."
           actionLabel="Limpar filtro"
           onAction={() => {
-            setFilter('all')
+            chooseFilter('all')
             setQ('')
           }}
         />

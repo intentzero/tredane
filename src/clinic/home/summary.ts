@@ -349,9 +349,20 @@ function buildHomeQueue(
             CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person
        FROM conversations c
        JOIN contacts ct ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
-      WHERE c.tenant_id = ? AND c.assignee_clerk_user_id IS NULL AND ${DUAL_UNREAD_SQL}
+      WHERE c.tenant_id = ?
+        AND (
+          (c.assignee_clerk_user_id IS NULL AND ${DUAL_UNREAD_SQL})
+          -- «Precisa de alguém» entra mesmo depois da frase fixa da IA (última mensagem nossa)
+          -- ou com a conversa na assistente: é o mesmo critério da faixa e do chip de Conversas.
+          OR (
+            (c.assignee_clerk_user_id IS NULL OR c.assignee_clerk_user_id = ?)
+            AND c.status != 'closed'
+            AND ${NEEDS_PERSON_SQL}
+          )
+        )
       ORDER BY c.last_message_at, c.id`,
     tenantId,
+    AI_ACTOR_ID,
   )
   for (const r of unassigned) {
     const since = r.last_message_at ?? now

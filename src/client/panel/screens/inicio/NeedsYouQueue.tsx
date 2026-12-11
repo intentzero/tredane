@@ -93,7 +93,7 @@ export function queueRow(
         late: false,
         route: item.single
           ? thread(item.single.conversationId)
-          : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
+          : { kind: 'area', area: 'conversas', tenantId, section: 'lista', filter: 'mine' },
         action: { kind: 'open', label: 'Abrir' },
       }
   }
@@ -109,6 +109,7 @@ export function NeedsYouQueue({
   timezone,
   now,
   onChanged,
+  authorName = null,
   selectedKey = null,
   onSelect,
 }: {
@@ -120,6 +121,8 @@ export function NeedsYouQueue({
   now: number
   /** Depois de uma ação, refaz o resumo. */
   onChanged: () => void
+  /** Primeiro nome de quem está logada: assina o «Lembrar» (como o envio em Conversas, DEC-088). */
+  authorName?: string | null
   /** DEC-269(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
   selectedKey?: string | null
   onSelect?: (item: HomeQueueItem) => void
@@ -189,7 +192,7 @@ export function NeedsYouQueue({
         navigatePanel(row.route)
         onChanged()
       } else if (item.kind === 'pix') {
-        const res = await api.remindPixCharge(tenantId, item.chargeId, opts)
+        const res = await api.remindPixCharge(tenantId, item.chargeId, { authorDisplayName: authorName }, opts)
         set(row.key, {
           busy: false,
           done: true,

@@ -291,6 +291,23 @@ describe('panel routes (#22)', () => {
     })
   })
 
+  it('Conversas em «Minhas» vai e volta pelo endereço (DEC-269(a))', () => {
+    const route = {
+      kind: 'area' as const,
+      area: 'conversas' as const,
+      tenantId: 'clinic-demo-a',
+      section: 'lista' as const,
+      filter: 'mine' as const,
+    }
+    expect(panelHref(route)).toBe('/c/clinic-demo-a/conversas?filtro=minhas')
+    expect(resolvePanelRoute('/c/clinic-demo-a/conversas', '?filtro=minhas')).toEqual(route)
+    expect(resolvePanelRoute('/c/clinic-demo-a/conversas/c1', '?filtro=minhas')).toMatchObject({
+      section: 'thread',
+      conversationId: 'c1',
+    })
+    expect(resolvePanelRoute('/c/clinic-demo-a/conversas/c1', '?filtro=minhas')).not.toHaveProperty('filter')
+  })
+
   it('resolve Clientes lista e ficha (Opção C)', () => {
     expect(resolvePanelRoute('/c/clinic-demo-a/clientes')).toEqual({
       kind: 'area',

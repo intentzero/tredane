@@ -213,6 +213,10 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(screen.getByRole('button', { name: 'Assumir: João Pedro Almeida' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Abrir: Renata Dias' })).toBeTruthy()
+    // Várias conversas com você abrem Conversas já em «Minhas».
+    expect(
+      rows[4]!.querySelector('a.inicio-queue-main')?.getAttribute('href') ?? rows[4]!.querySelector('a')?.getAttribute('href'),
+    ).toBe('/c/t/conversas?filtro=minhas')
     expect(screen.getByRole('link', { name: /Renata Dias/ }).getAttribute('href')).toBe(
       '/c/t/agenda/compromisso/a7',
     )
@@ -396,7 +400,7 @@ describe('fila única do Início (DEC-269(a))', () => {
     renderInicio(makeApi({ remindPixCharge }))
     const btn = await screen.findByRole('button', { name: 'Lembrar: Camila Rocha' })
     await userEvent.click(btn)
-    expect(remindPixCharge).toHaveBeenCalledWith('t', 'px1', expect.anything())
+    expect(remindPixCharge).toHaveBeenCalledWith('t', 'px1', { authorDisplayName: 'Larissa' }, expect.anything())
     expect(await screen.findByText('Lembrete enviado.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' }).textContent).toBe('Enviado')
 
@@ -444,7 +448,9 @@ describe('Início no desktop: fila e pré-visualização (DEC-269(e))', () => {
       contact: { id: `ct_${id}`, waId: '5511900000000', displayName: 'João Pedro Almeida', blockedAt: null },
       messagingWindow: { open: true },
       pendingCommunications: [
-        { id: 'pc1', kind: 'team_followup', status: 'alerted', detailText: 'A IA prometeu retorno da equipe', startedAt: 1, alertAfterAt: 1, alertedAt: 1, proposalId: null },
+        // Outro tipo pendente vem antes: o motivo é só o do alerta à equipe.
+        { id: 'pc0', kind: 'presence_reply', status: 'open', detailText: 'Resposta de presença', startedAt: 1, alertAfterAt: 1, alertedAt: null, proposalId: null },
+        { id: 'pc1', kind: 'alter_awaiting_team', status: 'alerted', detailText: 'A IA prometeu retorno da equipe', startedAt: 1, alertAfterAt: 1, alertedAt: 1, proposalId: null },
       ],
       messages: [
         { id: 'm1', direction: 'inbound', body: 'Vocês fazem depilação a laser masculina?', authorDisplayName: null, createdAt: NOW - 42 * MIN },
@@ -493,6 +499,7 @@ describe('Início no desktop: fila e pré-visualização (DEC-269(e))', () => {
     // Mensagens de sistema não entram na pré-visualização.
     expect(within(preview).queryByText('Conversa pausada')).toBeNull()
     expect(within(preview).getByText('A IA prometeu retorno da equipe')).toBeTruthy()
+    expect(within(preview).queryByText('Resposta de presença')).toBeNull()
     expect(within(preview).getByRole('button', { name: 'Assumir e enviar' })).toBeTruthy()
     expect(within(preview).getByRole('link', { name: 'Abrir em Conversas' }).getAttribute('href')).toBe(
       '/c/t/conversas/c1',
@@ -526,6 +533,47 @@ describe('Início no desktop: fila e pré-visualização (DEC-269(e))', () => {
     )
     expect(await screen.findByText('Oi, João! Sou a Larissa.')).toBeTruthy()
     expect(screen.getByText('Enviada.')).toBeTruthy()
+  })
+
+  it('se o envio falha depois de assumir, a nova tentativa só envia (não reatribui nem acusa a própria pessoa)', async () => {
+    let calls = 0
+    const api = previewApi({
+      sendInboxMessage: vi.fn(async (_t: string, _c: string, body: { body: string }) => {
+        calls += 1
+        if (calls === 1) throw new Error('rede')
+        return {
+          duplicate: false,
+          conversation: {},
+          message: { id: 'm9', direction: 'outbound', body: body.body, authorDisplayName: 'Larissa', createdAt: NOW },
+        }
+      }),
+    })
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi!')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    expect(await screen.findByText('A mensagem não foi enviada. Tente de novo.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(await screen.findByText('Enviada.')).toBeTruthy()
+    expect(api.assignInboxConversation).toHaveBeenCalledTimes(1)
+    expect(api.sendInboxMessage).toHaveBeenCalledTimes(2)
+  })
+
+  it('se a conversa já ficou com a própria pessoa noutra versão, envia em vez de dizer que ela assumiu antes', async () => {
+    const api = previewApi({
+      assignInboxConversation: vi.fn(async () => ({
+        versionMatched: false,
+        conversation: { assigneeClerkUserId: 'user_me', assigneeDisplayName: 'Larissa', assignmentVersion: 5 },
+      })),
+    })
+    const user = userEvent.setup()
+    renderWide(api)
+    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
+    await user.type(field, 'Oi!')
+    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    expect(await screen.findByText('Enviada.')).toBeTruthy()
+    expect(screen.queryByText(/assumiu antes de você/)).toBeNull()
   })
 
   it('se outra pessoa assumiu antes, não envia e o texto fica no campo', async () => {

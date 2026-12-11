@@ -193,6 +193,26 @@ describe('resumo do Início', () => {
       const other = homeSummaryOp(db, workerCaller(tenantId, 'user_synth_attendant_a'), clock)
       expect(other.needsYou.queue.some((q) => q.kind === 'mine')).toBe(false)
       expect(other.needsYou.total).toBe(4)
+
+      // «Precisa de alguém» entra na fila mesmo com a última mensagem nossa (frase fixa da IA, DEC-083)
+      // e com a conversa na assistente — o mesmo critério da faixa e do chip de Conversas.
+      db.run(
+        `UPDATE conversations SET unread_count = 0, last_message_direction = 'outbound',
+                assignee_clerk_user_id = 'system:ai-autodraft', ai_reply_paused_at = ?
+          WHERE tenant_id = ? AND id = ?`,
+        now - H,
+        tenantId,
+        convs[0]!.id,
+      )
+      const paused = homeSummaryOp(db, caller, clock)
+      expect(paused.needsYou.queue.find((q) => q.kind === 'unassigned')).toMatchObject({
+        conversationId: convs[0]!.id,
+        needsPerson: true,
+      })
+      // Sem pausa nem alerta, a conversa respondida pela assistente sai da fila.
+      db.run(`UPDATE conversations SET ai_reply_paused_at = NULL WHERE tenant_id = ? AND id = ?`, tenantId, convs[0]!.id)
+      const handled = homeSummaryOp(db, caller, clock)
+      expect(handled.needsYou.queue.some((q) => q.kind === 'unassigned')).toBe(false)
     } finally {
       close()
     }

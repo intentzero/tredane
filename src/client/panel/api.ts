@@ -2012,11 +2012,16 @@ export function createPanelApi(getToken: TokenGetter) {
     async remindPixCharge(
       tenantId: string,
       chargeId: string,
+      body: { authorDisplayName?: string | null },
       opts?: FetchOpts,
     ): Promise<{ messageId: string; viaTemplate: boolean }> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/pix/charges/${encodeURIComponent(chargeId)}/remind`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body.authorDisplayName ? { authorDisplayName: body.authorDisplayName } : {}),
+        },
         opts,
       )
       assertGeneration(opts)

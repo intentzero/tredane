@@ -157,7 +157,9 @@ function ConversationPreview({
   const blocked = d.contact?.blockedAt != null
   const windowOpen = d.messagingWindow?.open !== false
   const reason = d.needsPerson
-    ? ((d.pendingCommunications ?? []).find((c) => c.status === 'alerted' || c.status === 'open')
+    ? ((d.pendingCommunications ?? []).find(
+        (c) => c.kind === 'alter_awaiting_team' && (c.status === 'alerted' || c.status === 'open'),
+      )
         ?.detailText ?? null)
     : null
   const messages = d.messages.filter((m) => m.direction !== 'system' && m.body.trim() !== '').slice(-PREVIEW_MESSAGES)
@@ -188,7 +190,10 @@ function ConversationPreview({
           { expectedAssignmentVersion: d.assignmentVersion },
           opts,
         )
-        if (res.versionMatched === false) {
+        // Quem «chegou primeiro» foi a própria pessoa (tentativa anterior assumiu e o envio falhou):
+        // segue para o envio em vez de a nomear a ela.
+        const mineNow = res.conversation.assigneeClerkUserId != null && res.conversation.assigneeClerkUserId === viewerId
+        if (res.versionMatched === false && !mineNow) {
           // Não envia por cima de quem chegou primeiro: o texto fica no campo.
           setNote(`${res.conversation.assigneeDisplayName ?? 'Outra pessoa'} assumiu antes de você. A mensagem não foi enviada.`)
           setState({ phase: 'ready', data: { ...d, ...res.conversation } })
@@ -196,6 +201,8 @@ function ConversationPreview({
           return
         }
         current = { ...d, ...res.conversation }
+        // Guarda já a conversa assumida: se o envio falhar, a próxima tentativa só envia.
+        setState({ phase: 'ready', data: current })
         const { closeConversationNotifications } = await import('../../notifications')
         void closeConversationNotifications(tenantId, conversationId)
       }
