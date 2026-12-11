@@ -432,7 +432,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { baseElement } = render(<AdminApp />)
     await waitFor(() =>
-      expect((screen.getByRole('combobox', { name: 'Mês' }) as HTMLSelectElement).value).toBe(PREVIOUS),
+      expect((screen.getByRole('combobox', { name: 'Mês' }) as unknown as { value: string }).value).toBe(PREVIOUS),
     )
     await screen.findByRole('row', { name: /Dúvida sobre bloqueio de agenda/ })
     await userEvent.click(screen.getByRole('button', { name: 'Lançar tempo' }))
@@ -460,7 +460,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // A aba passa ao mês do dia lançado (o de hoje), onde o lançamento conta.
     await waitFor(() =>
-      expect((screen.getByRole('combobox', { name: 'Mês' }) as HTMLSelectElement).value).toBe(CURRENT),
+      expect((screen.getByRole('combobox', { name: 'Mês' }) as unknown as { value: string }).value).toBe(CURRENT),
     )
   })
 
