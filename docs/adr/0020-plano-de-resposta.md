@@ -213,6 +213,17 @@ Pedido do Paulo («Yes, add the label»), resposta à alternativa da §5.4. **Pr
 - Handler: 5 perguntas «o que é» com `o_que_e` saem do catálogo sem alerta; `outro` e a falta do campo vão ao redator; dois serviços vão ao redator.
 - Classificador: medição em `evals/intent/aspect.llm.eval.test.ts`, com 8 perguntas «o que é» e 16 de outro aspecto. Falha se alguma das 16 sair `o_que_e`. Só corre com as chaves do gateway (`EVAL_INTENT_LLM=live`); não corri aqui, por falta das chaves. A medição feita é a do laboratório, abaixo.
 
+**Laboratório (11/12/2026, 24 turnos, classificador real em staging):**
+
+| Grupo | Turnos | Resultado |
+|---|---|---|
+| «o que é» | 8 | 8 certos. 5 receberam a descrição do catálogo, sem redator e sem alerta. Os outros 3 (íntima ×2, massagem relaxante) não têm descrição no demo e receberam «a equipe confirma» pela §5.2, como devem. |
+| Outro aspecto | 16 | Nenhum recebeu a descrição como resposta. 15 foram ao redator: respondeu só com o que a descrição diz («laser de diodo», «inclui anestesia tópica», «inclui extração») ou disse que a equipe confirma. O 16.º («o resultado da limpeza de pele dura quanto tempo?») não chegou ao classificador: a regra de preço e duração respondeu «60 min.», defeito já registado na §5.4 como fora desta classe. |
+
+Resta:
+- Duas respostas ainda dizem «o que temos cadastrado é», apesar da instrução no prompt. É tom, não facto errado.
+- A medição com as chaves (`aspect.llm.eval.test.ts`) continua por correr.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
