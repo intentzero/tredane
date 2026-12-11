@@ -195,6 +195,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
         latencyMs,
         inputTokens: usage.input,
         outputTokens: usage.output,
+        cacheReadTokens: usage.cacheRead,
+        cacheWriteTokens: usage.cacheWrite,
         toolName: tool?.name ?? null,
       }
     } catch (err) {
@@ -295,13 +297,25 @@ function extractAnthropicToolUse(
   return null
 }
 
-function extractUsage(data: unknown): { input: number | null; output: number | null } {
-  if (!data || typeof data !== 'object') return { input: null, output: null }
-  const usage = (data as { usage?: { input_tokens?: unknown; output_tokens?: unknown } })
-    .usage
-  if (!usage) return { input: null, output: null }
+type UsageCounts = {
+  input: number | null
+  output: number | null
+  /** `cache_read_input_tokens`: fora de `input_tokens`, cobrado à taxa de leitura. */
+  cacheRead: number | null
+  /** `cache_creation_input_tokens`: fora de `input_tokens`, cobrado à taxa de escrita. */
+  cacheWrite: number | null
+}
+
+function extractUsage(data: unknown): UsageCounts {
+  const none: UsageCounts = { input: null, output: null, cacheRead: null, cacheWrite: null }
+  if (!data || typeof data !== 'object') return none
+  const usage = (data as { usage?: Record<string, unknown> }).usage
+  if (!usage || typeof usage !== 'object') return none
+  const num = (v: unknown): number | null => (typeof v === 'number' ? v : null)
   return {
-    input: typeof usage.input_tokens === 'number' ? usage.input_tokens : null,
-    output: typeof usage.output_tokens === 'number' ? usage.output_tokens : null,
+    input: num(usage.input_tokens),
+    output: num(usage.output_tokens),
+    cacheRead: num(usage.cache_read_input_tokens),
+    cacheWrite: num(usage.cache_creation_input_tokens),
   }
 }

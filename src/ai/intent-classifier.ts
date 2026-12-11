@@ -209,6 +209,8 @@ export async function classifyIntentWithLlm(
   result: LlmClassification | null
   inputTokens: number | null
   outputTokens: number | null
+  cacheReadTokens?: number | null
+  cacheWriteTokens?: number | null
   model: string | null
   /** Só para medição: porque não houve resultado (falha do gateway ou saída que não valida). */
   failure?: string
@@ -252,6 +254,8 @@ export async function classifyIntentWithLlm(
     ...(result ? {} : { failure: 'parse' }),
     inputTokens: gen.inputTokens,
     outputTokens: gen.outputTokens,
+    cacheReadTokens: gen.cacheReadTokens ?? null,
+    cacheWriteTokens: gen.cacheWriteTokens ?? null,
     model: gen.model,
   }
 }
