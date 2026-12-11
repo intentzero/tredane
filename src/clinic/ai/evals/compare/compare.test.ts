@@ -150,6 +150,15 @@ describe('relatório lado a lado e critério 8(3)', () => {
     expect(r.regressions).toHaveLength(1)
   })
 
+  it('frase com falha do provedor num dos lados não conta como regressão', async () => {
+    const { compareRuns } = (await import(SCRIPT)) as CompareModule
+    const cand = intent('claude-haiku-4-5', ['team', 'price', 'team'])
+    ;(cand.cases[0] as { providerFailure?: true }).providerFailure = true
+    const r = compareRuns({ l2: [base, l2({ model: 'claude-haiku-4-5', costPerThousandTurnsUsd: 0.1 })], intent: [baseIntent, cand] })
+    expect(r.regressions).toHaveLength(0)
+    expect(r.verdict).toBe('passa')
+  })
+
   it('não comparável: juiz diferente, corrida truncada, dry-run ou sem o classificador', async () => {
     const { compareRuns } = (await import(SCRIPT)) as CompareModule
     const cand = l2({ model: 'claude-haiku-4-5', costPerThousandTurnsUsd: 0.1 })

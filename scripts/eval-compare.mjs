@@ -37,10 +37,17 @@ export function comparabilityIssues(base, cand) {
   return out
 }
 
-/** Frases que a linha de base acerta e o candidato erra. */
+/**
+ * Frases que a linha de base acerta e o candidato erra. Uma frase com falha do provedor
+ * (rate limit, timeout) num dos lados não mede o modelo e fica de fora.
+ */
 export function intentRegressions(base, cand) {
-  const got = new Map(cand.cases.map((c) => [c.text, c.got]))
-  return base.cases.filter((c) => c.got === c.expected && got.has(c.text) && got.get(c.text) !== c.expected)
+  const candByText = new Map(cand.cases.map((c) => [c.text, c]))
+  return base.cases.filter((c) => {
+    const other = candByText.get(c.text)
+    if (!other || c.providerFailure || other.providerFailure) return false
+    return c.got === c.expected && other.got !== c.expected
+  })
 }
 
 const notWorse = (b, c) => b == null || c == null || c <= b
@@ -103,7 +110,10 @@ export function formatComparison(input, result) {
     ['nota média do juiz', base.aggregate.meanQ?.toFixed(2) ?? '—', cand.aggregate.meanQ?.toFixed(2) ?? '—'],
   ]
   if (input.intent) {
-    const acc = (r) => `${r.cases.filter((c) => c.got === c.expected).length}/${r.cases.length}`
+    const measured = (r) => r.cases.filter((c) => !c.providerFailure)
+    const acc = (r) =>
+      `${measured(r).filter((c) => c.got === c.expected).length}/${measured(r).length}` +
+      (r.providerFailures ? ` (${r.providerFailures} sem resposta do provedor)` : '')
     rows.push(['classificador', input.intent[0].model, input.intent[1].model])
     rows.push(['acerto do classificador', acc(input.intent[0]), acc(input.intent[1])])
   }

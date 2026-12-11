@@ -62,6 +62,11 @@ const LABEL_OF_OUTCOME: Record<TurnOutcome | 'info_agenda', IntentLabel> = {
   modelo: 'nenhum',
 }
 
+/** rate_limit e timeout passam; erro do modelo ou JSON inválido não. */
+function isTransient(failure: string | undefined): boolean {
+  return failure != null && /^(rate_limit|timeout)\b/.test(failure)
+}
+
 function isAgendaLabel(label: IntentLabel): boolean {
   return AGENDA_INTENT_LABELS.includes(label)
 }
@@ -111,7 +116,15 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let infoTotal = 0
         let infoFalseLlm = 0
         let infoUndecided = 0
-        const perCase: Array<{ text: string; expected: IntentLabel; got: IntentLabel; via: 'lexico' | 'llm' }> = []
+        let providerFailures = 0
+        const perCase: Array<{
+          text: string
+          expected: IntentLabel
+          got: IntentLabel
+          via: 'lexico' | 'llm'
+          /** Rate limit ou timeout mesmo depois das repetições: não mede o modelo. */
+          providerFailure?: true
+        }> = []
         for (const sample of INTENT_CORPUS) {
           // A ordem real do turno decide primeiro; só o que ela entrega ao modelo é classificado.
           const turnSample = fromIntent(sample)
@@ -139,11 +152,11 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             undecided += 1
             if (!expectedAgenda) infoUndecided += 1
             if (spent >= CEILING_USD) break
-            // Limite de pedidos do provedor não é resposta do modelo: espera e tenta de novo; se ainda
+            // Limite de pedidos ou timeout do provedor não é resposta do modelo: espera e tenta de novo; se ainda
             // falhar, a frase fica fora da contagem (lista «não medidas»), em vez de contar como nenhum.
             let out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming, models.agent)
             for (const waitMs of [2_000, 5_000, 10_000, 20_000]) {
-              if (out.result || !out.failure?.startsWith('rate_limit')) break
+              if (out.result || !isTransient(out.failure)) break
               await new Promise((r) => setTimeout(r, waitMs))
               out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming, models.agent)
             }
@@ -156,8 +169,11 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             cacheWriteTokens: out.usage?.cacheWriteTokens,
           })
             }
-            if (!out.result && out.failure?.startsWith('rate_limit')) {
+            if (!out.result && isTransient(out.failure)) {
+              // Fica marcada: o `eval:compare` não a conta contra nenhum dos lados.
               unmeasured.push(sample.text)
+              providerFailures += 1
+              perCase.push({ text: sample.text, expected: sample.label, got: 'nenhum', via: 'llm', providerFailure: true })
               continue
             }
             if (!out.result) {
@@ -227,7 +243,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         mkdirSync(dirname(jsonOut), { recursive: true })
         writeFileSync(
           jsonOut,
-          `${JSON.stringify({ kind: 'intent', model: models.agent, spentUsd: spent, invalid, cases: perCase }, null, 2)}\n`,
+          `${JSON.stringify({ kind: 'intent', model: models.agent, spentUsd: spent, invalid, providerFailures, cases: perCase }, null, 2)}\n`,
         )
         writeFileSync('.eval/intent-llm.md', ['### Intenção por LLM (DEC-221)', '', '```', ...lines.slice(1), '```', ''].join('\n'))
         expect(spent).toBeLessThanOrEqual(CEILING_USD + 0.5)
