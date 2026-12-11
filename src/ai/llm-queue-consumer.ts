@@ -51,6 +51,8 @@ export type LlmClinicStub = {
     conversationId?: string | null
     /** Código da recusa ou da falha (enumeração do validador; nunca o texto da mensagem). */
     reason?: string
+    /** Com `open_reply`: facto do cadastro para o redator (ADR-0020 §5.4). */
+    computedFacts?: string
   }>
   failLlmJob: (
     caller: ReturnType<typeof queueCaller>,
@@ -297,7 +299,13 @@ export async function processLlmJob(
     if (applied.reason === 'open_reply') {
       const open = await callRedact(
         deps.env,
-        { ...snapshot, classify: false, classifyShadow: false },
+        {
+          ...snapshot,
+          classify: false,
+          classifyShadow: false,
+          // ADR-0020 §5.4: a descrição do serviço que o DO escolheu como facto.
+          ...(applied.computedFacts ? { computedFacts: applied.computedFacts } : {}),
+        },
         { tenantId: msg.tenantId, jobId: msg.jobId },
       )
       applied = await stub.applyLlmResult(caller, {

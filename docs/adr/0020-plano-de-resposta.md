@@ -169,6 +169,25 @@ Pedido do Paulo («fix the open-now fallback too»), no mesmo ramo. **Proposto**
 
 **Com franqueza:** uma oferta escrita como intervalo numa hora de abertura («tenho vaga a partir das 09:00») passa a ser aceite. O chat não marca (DEC-202) e a página decide a disponibilidade, por isso o risco é baixo, mas existe.
 
+### 5.4 A descrição do serviço respondia a qualquer pergunta sobre ele (11/12/2026)
+
+Pedido do Paulo («item 1 and then wrong-fact answers»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório):** «Quais marcas de produto na limpeza de pele?» recebia a descrição cadastrada da limpeza de pele.
+
+**Classe e camada:** com a etiqueta `faq_catalog`, o handler do catálogo (`answerFaqFromCatalog`) resolve o serviço e devolve a descrição, seja qual for o aspecto perguntado. A descrição diz o que o serviço é. Não diz a marca, o produto, o aparelho, a dor, o número de sessões, o resultado nem os cuidados, e o código não sabe se ela responde. A forma de oferta tem o mesmo defeito: «tem limpeza de pele com produto vegano?» recebia «Sim, fazemos limpeza de pele», que afirmava o aspecto. Pelo léxico, a palavra «como é feita» também decidia sozinha em «como é feita a limpeza de pele e quais produtos usam?».
+
+**Correção:** no caminho da etiqueta, a descrição (do serviço ou da opção nomeada) e a afirmação de oferta deixam de sair do catálogo. O plano leva-as como facto (`redactorFact`), o turno volta ao redator (o mesmo `open_reply` da §5.2), e o redator responde só com o que a descrição diz, ou devolve `nao_sei` (alerta à equipe, sem pausar). O mesmo vale com dois serviços nomeados, que antes recebiam «De qual serviço?»: os dois vão como facto. Com o serviço escolhido pelo classificador (DEC-246(3)), o facto pede que o redator diga o nome do cadastro. Continua a sair do catálogo, sem redator, só o que o código prova: a cobertura por sinónimo da opção («A íntima inclui virilha?»). `catalogo.faq_clarificacao` passa a pista: com o classificador ligado, cede-lhe o turno.
+
+**Prova:** matriz em `intent-llm-apply.test.ts` com 22 perguntas: 15 sobre um aspecto que a descrição não diz (paráfrases, forma de oferta, opção nomeada) e 7 de controlo. Em todas nada sai do catálogo, e o facto enviado tem a descrição. A cobertura por sinónimo continua sem redator. `nao_sei` abre o alerta; `resposta` com `calculado` sai sem alerta. Antes da correção, as 15 recebiam a descrição.
+
+**Com franqueza:**
+- **Custo.** As perguntas a que a descrição responde («o que é limpeza de pele?») também passam pelo redator: mais uma chamada e mais latência no caminho do classificador.
+- **Só staging.** Sem classificador (produção até D5), o léxico continua a responder com a descrição quando reconhece a palavra.
+- **Instrução, não prova.** A frase DEC-246(3) com o nome do cadastro passa a depender de o redator obedecer ao facto; antes era texto fixo.
+- **Antecipa a §7(4).** Esta secção manda ao redator as descrições do cadastro, que a §7(4) deixa Em aberto. Se o Paulo decidir de outra forma, a alternativa é uma etiqueta fechada de aspecto no classificador («o que é» × outro aspecto), sem descrição para o modelo.
+- **Fora desta classe.** «o resultado da limpeza de pele dura quanto tempo?», pelo léxico, responde a duração da sessão.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
