@@ -9,7 +9,7 @@
 import { PRICE_RE, claimsBooking, validateReplyFacts } from '../../ai/reply-facts'
 import { stripInvisible } from '../../ai/untrusted'
 import type { AiAgendaFacts, AiContextPayload } from '../../ai/types'
-import { forbiddenClientTermsIn } from './client-copy'
+import { forbiddenClientTermsIn, roomNameIn } from './client-copy'
 
 export type OutboundSource = 'phrase' | 'llm'
 
@@ -180,9 +180,13 @@ export function validateClientOutbound(
     }
   }
 
-  const jargon = forbiddenClientTermsIn(text)
+  const jargon = forbiddenClientTermsIn(text, source === 'llm' ? 'llm' : 'phrase')
   if (jargon.length > 0) {
     return { ok: false, reason: 'forbidden_terms', detail: jargon.join(',') }
+  }
+  if (source === 'llm' && opts.context) {
+    const rooms = (opts.context.services ?? []).flatMap((service) => service.roomNames ?? [])
+    if (roomNameIn(text, rooms)) return { ok: false, reason: 'forbidden_terms', detail: 'sala' }
   }
   if (claimsBooking(text)) {
     return { ok: false, reason: 'claims_booking' }

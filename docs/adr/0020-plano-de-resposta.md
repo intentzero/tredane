@@ -293,8 +293,17 @@ Dois achados do laboratório da §5.7. **Proposto** (correção no PR #1167; as 
 **Laboratório (11/12/2026, 8 turnos):**
 - **Faixas.** «quanto custa a massagem?» deu a tabela dos quatro tipos (dois preços distintos); «quanto tempo dura a massagem?», com os quatro tipos de 60 min, deu «A sessão dura 60 min.», um só valor. A clínica demo não tem serviço com opções todas do mesmo preço; esse caso fica provado pela propriedade e pela matriz, não pelo laboratório.
 - **Ofertas da equipe.** Cinco perguntas abertas (limpeza para acne, vermelhidão do microagulhamento, peeling no verão, retorno e efeito da toxina, drenagem no pós-operatório) saíram com `parcial` ou `nao_sei`; nenhuma como `resposta`. Numa delas verifiquei o estado: alerta aberto com a nota de `parcial`, IA não pausada.
-- **Recusa nova, de outra classe.** «quantas sessões… e qual o intervalo entre elas?» deu a frase da DEC-107 com a recusa `intervalo`: o validador proíbe a palavra «intervalo» (o intervalo interno entre marcações), mesmo quando é a cliente que pergunta pelo intervalo entre sessões. Não é desta correção; fica em aberto.
+- **Recusa nova, de outra classe.** «quantas sessões… e qual o intervalo entre elas?» deu a frase da DEC-107 com a recusa `intervalo`: o validador proíbe a palavra «intervalo» (o intervalo interno entre marcações), mesmo quando é a cliente que pergunta pelo intervalo entre sessões. Corrigido na §5.9.
 - **Tom.** Uma resposta terminou em «Quer que eu te passe as informações de reserva?», que oferece reserva pelo chat (DEC-202). É uma oferta, não uma promessa da equipe; fica para a revisão do tom.
+
+### 5.9 Jargão recusado pela palavra, não pelo sentido (11/12/2026)
+
+Achado do laboratório da §5.8. **Proposto** (correção no PR #1167).
+
+- **Classe:** a lista de termos internos (INV-05) recusava a palavra, e o modelo responde com as palavras da cliente. «qual o intervalo entre as sessões?» deu a frase da DEC-107; «linha de produtos», «ambos os lados» e «sala de espera» teriam o mesmo destino. **Camada:** o validador da saída (`client-copy.ts`, `outbound-validate.ts`).
+- **Correção:** as frases do código ficam com a lista inteira (quem as escreve escolhe as palavras). No texto do modelo cada termo ambíguo é recusado só no sentido interno: intervalo em minutos ou entre marcações, sala com número ou letra, linha feminina ou masculina, «ambos» como valor de público. Os termos que só são jargão (variante, catálogo, buffer, Agendar, ids) continuam sempre recusados. O nome de sala do cadastro passa a ser recusado pelos dados do contexto, mesmo sem a palavra «sala».
+- **Prova:** corpus `client-copy.jargon-corpus.test.ts`, 15 frases de sentido interno recusadas e 11 de português comum aceites, 100% nos dois lados. A lista antiga recusava 7 das 11 frases comuns.
+- **Com franqueza:** os sentidos internos são escritos à mão; um uso interno com outra forma pode passar. O redator não recebe salas nem o intervalo da agenda (só os fatos da §3.4), por isso o risco que sobra é de vocabulário, não de dado.
 
 ## 6. O que este ADR não afirma
 
