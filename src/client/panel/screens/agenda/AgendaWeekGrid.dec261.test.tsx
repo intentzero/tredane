@@ -186,7 +186,7 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     expect(scroller.scrollLeft).toBe(0)
   })
 
-  it('pistas: borda com seta para cada lado com dias, etiqueta até a pessoa rolar, barra de posição', () => {
+  it('pistas: borda com seta para cada lado com dias, etiqueta até a pessoa rolar, mês no cabeçalho', () => {
     const { scroller, onStep } = renderGrid(TODAY)
     act(() => {
       fireEvent.scroll(scroller)
@@ -195,8 +195,9 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     expect(onStep).toHaveBeenCalledWith(7)
     fireEvent.click(screen.getByRole('button', { name: 'Ver os 7 dias antes' }))
     expect(onStep).toHaveBeenCalledWith(-7)
-    expect(document.querySelector('.agenda-wgrid-pos-thumb')).toBeTruthy()
-    expect(document.querySelector('.agenda-wgrid-pos-months')?.textContent).toContain('dezembro')
+    // DEC-265: sem régua por baixo; o mês do primeiro dia à vista fica no canto das horas.
+    expect(document.querySelector('.agenda-wgrid-pos')).toBeNull()
+    expect(document.querySelector('.agenda-wgrid-month')?.textContent).toBe('dez')
 
     // A rolagem da própria grade (posicionar em hoje) não conta como a pessoa ter rolado.
     expect(screen.getByText('Role para os lados para ver outros dias')).toBeTruthy()
@@ -248,5 +249,29 @@ describe('DEC-261 — o mês pequeno marca a semana à vista também no mês viz
     expect(document.querySelectorAll('.agenda-month-cell--range')).toHaveLength(7)
     const janFirst = [...document.querySelectorAll('.agenda-month-out')].find((e) => e.textContent === '1')!
     expect(janFirst.parentElement!.className).toContain('agenda-month-cell--range')
+  })
+})
+
+describe('DEC-265 — o mês vive no cabeçalho dos dias', () => {
+  it('mostra o mês do primeiro dia no canto das horas e o novo mês no dia 1', () => {
+    render(
+      <AgendaWeekGrid
+        weekDays={days('2026-12-28', 7)}
+        today={TODAY}
+        timezone={TZ}
+        now={NOW}
+        byDay={new Map()}
+        availability={undefined}
+        professionals={[]}
+        selected={[]}
+        range={{ startHour: 8, endHour: 19 }}
+        onOpen={() => {}}
+        onOpenDay={() => {}}
+      />,
+    )
+    expect(document.querySelector('.agenda-wgrid-month')?.textContent).toBe('dez')
+    const marks = [...document.querySelectorAll('.agenda-wgrid-head-month')]
+    expect(marks.map((m) => m.textContent)).toEqual(['janeiro'])
+    expect(marks[0]!.closest('[data-wday]')?.getAttribute('data-wday')).toBe('2027-01-01')
   })
 })

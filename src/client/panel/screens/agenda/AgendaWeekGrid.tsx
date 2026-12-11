@@ -14,10 +14,16 @@ import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
-import { civilDiff, shiftCivil } from './weekStrip'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
+/**
+ * DEC-265: a hora encolhe até este mínimo para o expediente caber na altura da janela,
+ * sem rolar na vertical; abaixo disto a página rola como antes.
+ */
+const MIN_WEEK_HOUR_HEIGHT = 44
+/** Espaço por baixo da grade: margem da faixa, barra de rolagem nativa e a borda. */
+const FIT_BOTTOM = 32
 /** O «+ Marcar» ao passar o rato salta de meia em meia hora. */
 const SNAP_MIN = 30
 /** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
@@ -26,9 +32,6 @@ const GUTTER = 56
 const TEAM_GUTTER = 136
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
-/** Janela da barra de posição: quatro semanas para trás e oito para a frente de hoje. */
-const BAR_BEFORE = 28
-const BAR_DAYS = 84
 
 function readSeen(): boolean {
   try {
@@ -74,6 +77,11 @@ type Props = {
   onPickRow?: (row: LineRow) => void
   /** DEC-262: tocar na barra de um dia abre o Dia dessa profissional. */
   onOpenProDay?: (day: string, professionalId: string) => void
+}
+
+const monthOf = (day: string) => day.slice(0, 7)
+function monthName(day: string, style: 'long' | 'short'): string {
+  return new Intl.DateTimeFormat('pt-BR', { month: style, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)).replace('.', '')
 }
 
 function hhmm(min: number): string {
@@ -281,8 +289,34 @@ export function AgendaWeekGrid({
   const newIds = useAgendaNewIds()
   const { startHour, endHour } = range
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
-  const height = hours.length * WEEK_HOUR_HEIGHT
-  const px = (min: number) => ((min - startHour * 60) / 60) * WEEK_HOUR_HEIGHT
+
+  // DEC-265: o expediente inteiro cabe na altura da janela; a hora encolhe até ao mínimo.
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [hourH, setHourH] = useState(WEEK_HOUR_HEIGHT)
+  useLayoutEffect(() => {
+    if (team) return
+    const fit = () => {
+      const el = bodyRef.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      // Sem layout (testes) ou com a página já rolada para baixo da grade: fica como está.
+      if (r.height === 0 || r.top < 0) return
+      const avail = window.innerHeight - r.top - FIT_BOTTOM
+      const h = Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, Math.floor(avail / hours.length)))
+      setHourH((cur) => (cur === h ? cur : h))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+    ro?.observe(document.body)
+    return () => {
+      window.removeEventListener('resize', fit)
+      ro?.disconnect()
+    }
+  }, [team, hours.length])
+
+  const height = hours.length * hourH
+  const px = (min: number) => ((min - startHour * 60) / 60) * hourH
   const clamp = (min: number) => Math.min(endHour * 60, Math.max(startHour * 60, min))
   const toneOf = (id: string) => Math.max(0, professionals.findIndex((p) => p.id === id)) % PROFESSIONAL_TONES
   const pros = (availability ?? []).filter((p) => selected.length === 0 || selected.includes(p.professionalId))
@@ -361,7 +395,7 @@ export function AgendaWeekGrid({
 
   const minAt = (e: MouseEvent<HTMLDivElement>) => {
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top
-    const raw = startHour * 60 + (y / WEEK_HOUR_HEIGHT) * 60
+    const raw = startHour * 60 + (y / hourH) * 60
     return Math.min(endHour * 60 - SNAP_MIN, Math.max(startHour * 60, Math.floor(raw / SNAP_MIN) * SNAP_MIN))
   }
   const canSchedule = (day: string, min: number) =>
@@ -370,21 +404,20 @@ export function AgendaWeekGrid({
   const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : scrolling ? 'var(--wgrid-col)' : 'minmax(0, 1fr)')).join(' ')}`
   const showNow = weekDays.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
 
-  const bar = (() => {
-    if (!scrolling || !anchor) return null
-    const start = shiftCivil(today, -BAR_BEFORE)
-    const pct = (n: number) => `${(Math.min(BAR_DAYS, Math.max(0, n)) / BAR_DAYS) * 100}%`
-    const at = civilDiff(start, anchor)
-    const months: Array<{ left: string; label: string }> = []
-    for (let i = 0; i < BAR_DAYS; i++) {
-      const d = shiftCivil(start, i)
-      // O nome do mês precisa de espaço até ao fim da barra.
-      if (d.endsWith('-01') && i <= BAR_DAYS - 10) {
-        months.push({ left: pct(i), label: new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)) })
+  // DEC-265: o mês vive no cabeçalho — o do primeiro dia à vista no canto das horas e, onde o mês
+  // muda, o nome do novo mês no primeiro dia aberto dele. Rola com os dias.
+  const firstShown = scrolling && anchor && weekDays.includes(anchor) ? anchor : weekDays[0]!
+  const newMonthAt = new Map<string, string>()
+  {
+    let pending = false
+    weekDays.forEach((day, i) => {
+      if (i > 0 && monthOf(day) !== monthOf(weekDays[i - 1]!)) pending = true
+      if (pending && !closed(day)) {
+        newMonthAt.set(day, monthName(day, 'long'))
+        pending = false
       }
-    }
-    return { thumbLeft: pct(at), thumbWidth: pct(Math.min(7.4, BAR_DAYS - Math.max(0, at))), todayLeft: pct(BAR_BEFORE + 0.5), months }
-  })()
+    })
+  }
 
   const gutterStyle = { ['--agenda-gutter' as string]: `${gutter}px` } as CSSProperties
   const ticks = laneTicks(range)
@@ -471,7 +504,7 @@ export function AgendaWeekGrid({
     >
       <div className="agenda-wgrid" style={gutterStyle}>
         <div className="agenda-wgrid-heads" style={{ gridTemplateColumns: template }}>
-          <span />
+          <span className="agenda-wgrid-month">{monthName(firstShown, team ? 'long' : 'short')}</span>
           {weekDays.map((day) => {
             const label = formatDayLabel(day, timezone)
             const items = byDay.get(day) ?? []
@@ -501,6 +534,7 @@ export function AgendaWeekGrid({
                   <span className="agenda-wgrid-head-wd">{label.weekday}</span>
                   <span className="agenda-wgrid-head-n">{label.day}</span>
                   {isToday ? <span className="agenda-wgrid-head-today">Hoje</span> : null}
+                  {newMonthAt.has(day) ? <span className="agenda-wgrid-head-month">{newMonthAt.get(day)}</span> : null}
                 </span>
                 <span className="agenda-wgrid-head-count">{line1}</span>
                 <span className="agenda-wgrid-head-free">{line2 || ' '}</span>
@@ -510,10 +544,10 @@ export function AgendaWeekGrid({
         </div>
 
         {team ? teamBody : (
-        <div className="agenda-wgrid-body" style={{ gridTemplateColumns: template, height, ['--wgrid-hour' as string]: `${WEEK_HOUR_HEIGHT}px` }}>
+        <div ref={bodyRef} className="agenda-wgrid-body" style={{ gridTemplateColumns: template, height, ['--wgrid-hour' as string]: `${hourH}px` }}>
           <div className="agenda-wgrid-gutter" aria-hidden>
             {hours.map((h, i) => (
-              <span key={h} className="agenda-wgrid-hour" style={{ top: i * WEEK_HOUR_HEIGHT }}>
+              <span key={h} className="agenda-wgrid-hour" style={{ top: i * hourH }}>
                 {String(h).padStart(2, '0')}:00
               </span>
             ))}
@@ -532,7 +566,7 @@ export function AgendaWeekGrid({
               )
             }
             const items = byDay.get(day) ?? []
-            const placed = layoutDay(items, timezone, startHour, WEEK_HOUR_HEIGHT)
+            const placed = layoutDay(items, timezone, startHour, hourH)
             const g = ghost?.day === day ? ghost : null
             return (
               <div
@@ -562,7 +596,7 @@ export function AgendaWeekGrid({
                 ))}
                 {day === today && showNow ? <span className="agenda-wgrid-now" style={{ top: px(nowMin) }} aria-hidden /> : null}
                 {g ? (
-                  <span className="agenda-wgrid-ghost" style={{ top: px(g.min), height: WEEK_HOUR_HEIGHT - 2 }} aria-hidden>
+                  <span className="agenda-wgrid-ghost" style={{ top: px(g.min), height: hourH - 2 }} aria-hidden>
                     <strong>+ Marcar {hhmm(g.min)}</strong>
                     <span>{freeNames(day, g.min)}</span>
                   </span>
@@ -645,30 +679,13 @@ export function AgendaWeekGrid({
             </button>
           </span>
         ) : null}
+        {!seen ? (
+          <span className="agenda-wgrid-hint">
+            <MoveHorizontal aria-hidden size={14} strokeWidth={2} />
+            Role para os lados para ver outros dias
+          </span>
+        ) : null}
       </div>
-      {bar ? (
-        <div className="agenda-wgrid-pos">
-          <div className="agenda-wgrid-pos-bar" aria-hidden>
-            <span className="agenda-wgrid-pos-track">
-              <span className="agenda-wgrid-pos-thumb" style={{ left: bar.thumbLeft, width: bar.thumbWidth }} />
-              <span className="agenda-wgrid-pos-today" style={{ left: bar.todayLeft }} />
-            </span>
-            <span className="agenda-wgrid-pos-months">
-              {bar.months.map((m) => (
-                <span key={m.left} style={{ left: m.left }}>
-                  {m.label}
-                </span>
-              ))}
-            </span>
-          </div>
-          {!seen ? (
-            <span className="agenda-wgrid-hint">
-              <MoveHorizontal aria-hidden size={14} strokeWidth={2} />
-              Role para os lados para ver outros dias
-            </span>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   )
 }

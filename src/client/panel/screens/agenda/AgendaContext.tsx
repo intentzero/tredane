@@ -201,7 +201,7 @@ export function AgendaContext({
 
       {needsCount > 0 ? (
         <section className="agenda-context-block agenda-needs" aria-labelledby="agenda-ctx-needs">
-          <h2 id="agenda-ctx-needs" className="agenda-context-label">
+          <h2 id="agenda-ctx-needs" className="agenda-context-label" tabIndex={-1}>
             Precisa de você · {needsCount}
           </h2>
           <NeedsYouList
