@@ -968,6 +968,15 @@
       "title": "M-112 Acompanhar: cabeçalho comum e etapas fixas (Proposto, DEC-271)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ClinicaEstadoUnicoEscuro.dc.html": {
+      "x": 1880,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-113 Clínica: início com estado único (Proposto, DEC-272)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1079,7 +1088,8 @@
     "InicioFilaUnica.dc.html",
     "ConversasListaCalma.dc.html",
     "BuscaCliente.dc.html",
-    "AcompanharEtapas.dc.html"
+    "AcompanharEtapas.dc.html",
+    "ClinicaEstadoUnicoEscuro.dc.html"
   ],
   "notes": {
     "row1": {
