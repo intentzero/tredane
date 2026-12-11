@@ -23,7 +23,7 @@ const OFF_LABEL_PX = 140
 const fits = (text: string, px: number) => text.length * CHAR_PX + PAD_PX <= px
 
 type Props = {
-  /** DEC-269: as linhas, todas de profissionais ou todas de salas. */
+  /** DEC-270: as linhas, todas de profissionais ou todas de salas. */
   rows: LineRow[]
   /** DEC-249: com uma só profissional ativa, a cor do cartão é a da sala. */
   toneOfItem?: (item: AgendaAppointmentItem) => number | null
@@ -108,7 +108,7 @@ export function AgendaDayTeam({
         .map((f) => (f.startsAt < from ? { ...f, startsAt: from } : f))
         .filter((f) => f.endsAt - f.startsAt >= QUARTER)
     : []
-  // DEC-269: a hora alarga até a marcação mais curta ter espaço para a hora e o nome.
+  // DEC-270: a hora alarga até a marcação mais curta ter espaço para a hora e o nome.
   const hourWidth = hourWidthFor(items)
   const trackPx = hours.length * hourWidth
   const pxOf = (widthPct: number) => (widthPct / 100) * trackPx
@@ -180,7 +180,7 @@ export function AgendaDayTeam({
                 {nowPct != null ? <span className="agenda-dteam-past" style={{ width: `${nowPct}%` }} aria-hidden /> : null}
                 {lane.off.map((s, k) => (
                   <span key={`o${k}`} className="agenda-dteam-off" style={{ left: `${s.left}%`, width: `${s.width}%` }} aria-hidden>
-                    {/* DEC-269: o rótulo sai uma vez (primeira linha) e só onde cabe inteiro. */}
+                    {/* DEC-270: o rótulo sai uma vez (primeira linha) e só onde cabe inteiro. */}
                     {rowIndex === 0 && pxOf(s.width) >= OFF_LABEL_PX
                       ? day && day.openMinutes <= 0
                         ? 'Folga'
@@ -225,7 +225,7 @@ export function AgendaDayTeam({
                   const start = formatSlotTime(item.startsAt, timezone)
                   const name = item.contactLabel ?? 'Sem nome'
                   const px = pxOf(at.width)
-                  // DEC-269: hora e primeiro nome; por sala, também quem atende. Nada cortado:
+                  // DEC-270: hora e primeiro nome; por sala, também quem atende. Nada cortado:
                   // o que não cabe inteiro fica de fora do bloco e vai no rótulo.
                   const who = isRoom ? shortName(item.professionalName) : null
                   const head = who && fits(`${start} · ${who}`, px) ? `${start} · ${who}` : start

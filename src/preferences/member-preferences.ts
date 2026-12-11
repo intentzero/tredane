@@ -11,7 +11,7 @@ import { SchemaNotReadyError } from '../db/admin/errors'
 import type { AsyncAdminDb } from '../db/admin/async-store'
 
 /**
- * DEC-269: «Ver por» da agenda (uma chave para o Dia e a Semana). As chaves da DEC-264
+ * DEC-270: «Ver por» da agenda (uma chave para o Dia e a Semana). As chaves da DEC-264
  * (`agenda.layout.day` / `.week`) saíram: as linhas que ficaram no D1 deixam de chegar
  * ao painel (ver `listMemberPreferences`) e saem com a pessoa ou na purga.
  */

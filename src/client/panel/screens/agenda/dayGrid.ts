@@ -54,7 +54,7 @@ export function layoutDay<T extends GridItem>(
   startHour: number,
   /** Altura de uma hora em px; a semana usa uma grade própria. */
   hourHeight: number = HOUR_HEIGHT,
-  /** Altura mínima de um bloco; a coluna larga do Dia (DEC-269) usa uma linha (28 px). */
+  /** Altura mínima de um bloco; a coluna larga do Dia (DEC-270) usa uma linha (28 px). */
   minHeight: number = MIN_BLOCK_HEIGHT,
 ): PlacedItem<T>[] {
   const sorted = [...items].sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt)

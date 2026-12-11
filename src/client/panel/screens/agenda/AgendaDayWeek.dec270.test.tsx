@@ -111,7 +111,7 @@ afterEach(() => {
 const GI = [{ id: 'p_gi', name: 'Gi' }]
 const TWO = [...GI, { id: 'p_ana', name: 'Ana' }]
 
-describe('DEC-269 — cada linha é de um só tipo', () => {
+describe('DEC-270 — cada linha é de um só tipo', () => {
   const items = [apt('a1', 'Elisa', 9, 'r_mass'), apt('a2', 'Bia', 10, 'r_mass', 'p_ana'), apt('a3', 'Gabi', 16, null)]
 
   it('Profissionais: só profissionais; a marcação fica na linha de quem atende, seja qual for a sala', () => {
@@ -149,7 +149,7 @@ describe('DEC-269 — cada linha é de um só tipo', () => {
   })
 })
 
-describe('DEC-269 — «Ver por» no painel', () => {
+describe('DEC-270 — «Ver por» no painel', () => {
   it('uma profissional: grade de uma coluna com a sala no cartão; não há linha de sala', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const sw = await screen.findByRole('radiogroup', { name: 'Ver por' })
@@ -202,7 +202,7 @@ describe('DEC-269 — «Ver por» no painel', () => {
   })
 })
 
-describe('DEC-269 — a escolha fica na conta, por clínica', () => {
+describe('DEC-270 — a escolha fica na conta, por clínica', () => {
   it('abre no que a conta guardou, mesmo num aparelho sem cópia', async () => {
     accountPrefs = { 'agenda.groupBy': 'room' }
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
@@ -233,7 +233,7 @@ describe('DEC-269 — a escolha fica na conta, por clínica', () => {
   })
 })
 
-describe('DEC-269 — linhas: só o que se sobrepõe no tempo vai para outra sub-linha', () => {
+describe('DEC-270 — linhas: só o que se sobrepõe no tempo vai para outra sub-linha', () => {
   it('10:30–10:50 e 11:00 ficam na mesma sub-linha', async () => {
     const { AgendaDayTeam } = await import('./AgendaDayTeam')
     const short = { ...apt('s1', 'Júlia', 10, 'r_dep'), startsAt: at(10, 30), endsAt: at(10, 50) }

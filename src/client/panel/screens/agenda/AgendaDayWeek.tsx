@@ -157,7 +157,7 @@ export function AgendaDayWeek({
       }
       return !cur
     })
-  // DEC-269: «Ver por» (Profissionais ou Salas), guardado na conta por clínica. O aparelho
+  // DEC-270: «Ver por» (Profissionais ou Salas), guardado na conta por clínica. O aparelho
   // guarda uma cópia para abrir logo na vista certa; a conta manda.
   const [groupByPref, setGroupByPref] = useState<GroupBy | null>(() => readGroupBy(tenantId))
   const groupByTouched = useRef(false)
@@ -486,7 +486,7 @@ export function AgendaDayWeek({
   const passesFilters = (a: AgendaAppointmentItem) =>
     (selected.length === 0 || selected.includes(a.professionalId)) &&
     (selectedRooms.length === 0 || (a.roomResourceId != null && selectedRooms.includes(a.roomResourceId)))
-  // DEC-269: no tablet e no desktop, «Ver por» escolhe o tipo de linha — profissionais ou
+  // DEC-270: no tablet e no desktop, «Ver por» escolhe o tipo de linha — profissionais ou
   // salas, nunca os dois. Com uma só linha à vista, horas na vertical numa coluna larga;
   // com mais, uma linha por profissional ou por sala. O celular não muda (DEC-250).
   const shownPros = selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals
@@ -640,7 +640,7 @@ export function AgendaDayWeek({
     </ToggleButtonGroup>
   )
 
-  // DEC-269: «Ver por», ao lado de Dia/Semana (só tablet e desktop, e só com salas).
+  // DEC-270: «Ver por», ao lado de Dia/Semana (só tablet e desktop, e só com salas).
   const groupBySwitch = (
     <ToggleButtonGroup
       className="panel-segmented agenda-layout-toggle"
@@ -1119,7 +1119,7 @@ export function AgendaDayWeek({
   )
 }
 
-/** DEC-269: altura de uma marcação curta numa linha (hora, cliente, serviço e sala). */
+/** DEC-270: altura de uma marcação curta numa linha (hora, cliente, serviço e sala). */
 const LINE_BLOCK_HEIGHT = 28
 
 function DayGrid({
@@ -1141,7 +1141,7 @@ function DayGrid({
   toneOfItem,
 }: {
   items: AgendaAppointmentItem[]
-  /** DEC-269: «Ver por · Salas» — uma coluna por sala (as salas à vista). */
+  /** DEC-270: «Ver por · Salas» — uma coluna por sala (as salas à vista). */
   rooms?: AgendaRoom[]
   /** Todas as salas ativas, para a cor da sala não mudar com o filtro. */
   allRooms?: AgendaRoom[]
@@ -1164,7 +1164,7 @@ function DayGrid({
 }) {
   const { startHour, endHour } = visibleHours([...items, ...free.map((f) => ({ id: f.key, startsAt: f.startsAt, endsAt: f.endsAt }))], timezone)
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
-  // DEC-269: a hora cresce até a marcação mais curta ter uma linha inteira (28 px).
+  // DEC-270: a hora cresce até a marcação mais curta ter uma linha inteira (28 px).
   const hourHeight = hourWidthFor(items, HOUR_HEIGHT, LINE_BLOCK_HEIGHT, 128)
   const nowRaw = isToday ? nowOffset(now, timezone, startHour, endHour) : null
   const nowTop = nowRaw == null ? null : (nowRaw / HOUR_HEIGHT) * hourHeight

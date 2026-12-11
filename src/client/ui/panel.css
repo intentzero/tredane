@@ -5496,7 +5496,7 @@ button.panel-auth-inline-link {
 }
 
 /*
- * DEC-269: marcação curta numa coluna larga — hora, cliente, serviço e sala numa só linha,
+ * DEC-270: marcação curta numa coluna larga — hora, cliente, serviço e sala numa só linha,
  * sem reticências (a coluna única tem largura para o texto inteiro).
  */
 .agenda-block--line {
@@ -17310,7 +17310,7 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
-/* DEC-269: nada de reticências; o componente só escreve o nome quando ele cabe inteiro. */
+/* DEC-270: nada de reticências; o componente só escreve o nome quando ele cabe inteiro. */
 .agenda-dteam-block-name {
   max-width: 100%;
 }

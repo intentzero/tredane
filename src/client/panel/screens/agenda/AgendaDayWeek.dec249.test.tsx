@@ -132,10 +132,10 @@ describe('DEC-249 — de quem é a cor', () => {
 })
 
 describe('DEC-249 — dia por sala e «Próxima» no desktop', () => {
-  it('com uma só profissional, uma coluna larga (DEC-269), com a sala no cartão e a cor da sala', async () => {
+  it('com uma só profissional, uma coluna larga (DEC-270), com a sala no cartão e a cor da sala', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const block = (await screen.findByText(/Gabi Torres/)).closest('.agenda-block') as HTMLElement
-    // DEC-269 revê a coluna por sala: as salas não são colunas ao lado da profissional.
+    // DEC-270 revê a coluna por sala: as salas não são colunas ao lado da profissional.
     expect(document.querySelector('.agenda-grid-heads')).toBeNull()
     expect(document.querySelectorAll('.agenda-grid-coldiv')).toHaveLength(1)
     expect(block.textContent).toContain('Bronzeamento · Solário')

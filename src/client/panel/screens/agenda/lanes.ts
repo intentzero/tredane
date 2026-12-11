@@ -109,7 +109,7 @@ export function buildLane(
 }
 
 /**
- * DEC-269: linha de uma sala («Ver por · Salas»). Ocupado = as marcações da sala, de
+ * DEC-270: linha de uma sala («Ver por · Salas»). Ocupado = as marcações da sala, de
  * qualquer profissional; sem expediente (o expediente e o livre são da profissional).
  */
 export function buildRoomLane(

@@ -108,7 +108,7 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
     expect(parseFloat(renata.style.width)).toBeCloseTo(100 / 11, 1)
     expect(renata.textContent).toContain('Renata')
     expect(renata.textContent).not.toContain('Lima')
-    // O que já acabou fica em cinza; DEC-269: a hora alarga e o curto (15 min) mostra a hora e o nome.
+    // O que já acabou fica em cinza; DEC-270: a hora alarga e o curto (15 min) mostra a hora e o nome.
     expect(within(gi).getByRole('listitem', { name: /^08:00, Carla Mendes/ }).className).toContain('agenda-dteam-block--past')
     expect(within(gi).getByRole('listitem', { name: /^16:00, Bia Rocha/ }).textContent).toContain('Bia')
     expect(document.querySelector<HTMLElement>('.agenda-dteam')!.style.getPropertyValue('--dteam-min')).toBe(`${11 * 256}px`)

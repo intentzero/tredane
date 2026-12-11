@@ -1,5 +1,5 @@
 /**
- * DEC-269 — «Ver por» da agenda (Dia e Semana, tablet e desktop), puro.
+ * DEC-270 — «Ver por» da agenda (Dia e Semana, tablet e desktop), puro.
  *
  * Cada linha é sempre do mesmo tipo: ou profissionais, ou salas, nunca as duas juntas
  * (revê a DEC-264 (2), que punha a linha da profissional e uma por sala na mesma grade e

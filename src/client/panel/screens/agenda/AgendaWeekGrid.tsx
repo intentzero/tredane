@@ -77,7 +77,7 @@ type Props = {
   onPickRow?: (row: LineRow) => void
   /** DEC-262: tocar na barra de um dia abre o Dia dessa profissional. */
   onOpenProDay?: (day: string, professionalId: string) => void
-  /** DEC-269: «Ver por · Salas»: abre o dia só com essa sala (`null` = «Sem sala»). */
+  /** DEC-270: «Ver por · Salas»: abre o dia só com essa sala (`null` = «Sem sala»). */
   onOpenRoomDay?: (day: string, roomId: string | null) => void
 }
 

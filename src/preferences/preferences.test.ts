@@ -43,7 +43,7 @@ function testApp() {
   return { boot, call, put, get }
 }
 
-describe('DEC-264 / DEC-269 — «Ver por» da Agenda guardado na conta', () => {
+describe('DEC-264 / DEC-270 — «Ver por» da Agenda guardado na conta', () => {
   it('chaves fechadas: só «Ver por», só «professional» ou «room»; as chaves da DEC-264 saíram', () => {
     expect(isMemberPreference('agenda.groupBy', 'professional')).toBe(true)
     expect(isMemberPreference('agenda.groupBy', 'room')).toBe(true)
