@@ -920,6 +920,37 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
+  // DEC-271: resposta parcial do redator → sai a mensagem e abre o alerta, sem pausar.
+  it('DEC-271: redator «parcial» → a mensagem sai, abre o alerta à equipe, a IA não pausa', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'quantas sessões de limpeza de pele eu preciso?')
+      const out = await applyLabel(s, 'faq_catalog')
+      expect(out.reason).toBe('open_reply')
+      const text = 'A limpeza de pele inclui higienização e extração; o número de sessões a equipe confirma.'
+      await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: {
+          ok: true,
+          model: 'm',
+          inputTokens: 1,
+          outputTokens: 1,
+          latencyMs: null,
+          text: JSON.stringify({ mensagem: text, notas: '', tipo: 'parcial', fatos_usados: ['calculado'] }),
+          intent: null,
+          modelCalls: 1,
+        },
+      })
+      expect(sentBodies(s)).toEqual([text])
+      expect(teamAlertOpen(s)).toBe(true)
+      expect(aiPaused(s)).toBe(false)
+    } finally {
+      s.close()
+    }
+  })
+
   it('§5.6: faq_catalog «quanto tempo dura a limpeza de pele?» → o facto leva a duração da sessão', async () => {
     const s = await setup({ classify: true })
     try {

@@ -129,6 +129,7 @@ export {
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   REPLY_OUTPUT_MAX_NOTES_CHARS,
   REPLY_KINDS,
+  replyKindDefersToTeam,
   type GuardedRedactorReply,
   type GuardedReply,
   type ReplyKind,

@@ -24,6 +24,7 @@ import {
   type AiAgendaFacts,
   type AiContextPayload,
   type ReplyKind,
+  replyKindDefersToTeam,
 } from '../../ai'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import type { Clock } from '../../db/clock'
@@ -71,7 +72,7 @@ export function decideRedactorOutput(
     maxChars: REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   })
   if (!out.ok) return { ok: false, rejection: out.detail ?? out.reason }
-  if (guarded.kind !== 'nao_sei' && textPromisesTeamFollowUp(guarded.message)) {
+  if (!replyKindDefersToTeam(guarded.kind) && textPromisesTeamFollowUp(guarded.message)) {
     return { ok: false, rejection: TEAM_PROMISE_WITHOUT_KIND }
   }
   return {
@@ -157,14 +158,17 @@ export async function sendRedactorReply(
     },
     clock,
   )
-  const defersToTeam = input.kind === 'nao_sei' || (input.kind === 'localizacao' && !mapsUrl)
+  const defersToTeam = replyKindDefersToTeam(input.kind) || (input.kind === 'localizacao' && !mapsUrl)
   if (defersToTeam) {
     promiseTeamFollowUp(
       db,
       tenantId,
       {
         conversationId: input.conversationId,
-        detailText: 'A IA não tinha a resposta e disse que a equipe confirma. A conversa continua aberta à IA.',
+        detailText:
+          input.kind === 'parcial'
+            ? 'A IA respondeu a uma parte e disse que a equipe confirma o resto. A conversa continua aberta à IA.'
+            : 'A IA não tinha a resposta e disse que a equipe confirma. A conversa continua aberta à IA.',
         messageId: input.messageId,
       },
       clock,
