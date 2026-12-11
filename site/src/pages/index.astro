@@ -91,20 +91,53 @@ const faq = [
 <a class="lp-btn lp-btn-lime" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
 </div>
 
-<div class="lp-scene-col">
-<div class="lp-scene is-answered is-pressed is-booked" data-scene role="group" aria-label="Exemplo de um atendimento feito pelo agente">
-<div class="lp-duo">
-<p><small>A equipe</small><b>Em atendimento</b></p>
-<p class="is-agent"><small><i></i>O agente Tredane</small><b><span class="lp-agent-now">Respondendo…</span><span class="lp-agent-done">Respondeu na hora</span></b></p>
-</div>
-<div class="lp-chat">
+<div class="lp-scene is-asked is-answered is-pressed is-paging is-day is-slot is-done is-booked" data-scene data-cap="5" role="group" aria-label="Exemplo de um atendimento feito pelo agente">
+<div class="lp-phones">
+<div class="lp-phone-col lp-phone-col-chat">
+<p class="lp-cap lp-cap-a">
+<span data-n="1"><i>1</i><Seg e="Lívia pergunta o preço" s="Rafael pergunta o preço" /></span>
+<span data-n="2"><i>2</i>O agente responde na hora</span>
+<span data-n="3"><i>3</i><Seg e="Lívia toca em «Abrir agenda»" s="Rafael toca em «Abrir agenda»" /></span>
+</p>
+<div class="lp-phone">
+<div class="lp-screen lp-screen-chat">
+<span class="lp-island" aria-hidden="true"></span>
 <p class="lp-chat-head"><span><Icon name="message" size={16} stroke={2.4} /></span><span><b>WhatsApp da clínica</b><small><Seg e="Lívia, agora" s="Rafael, agora" /></small></span></p>
 <div class="lp-thread">
+<p class="lp-day">Hoje</p>
 <p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna?" s="Oi! Quanto custa a sessão de fisioterapia?" /></p>
 <p class="lp-typing" aria-hidden="true"><i></i><i></i><i></i></p>
 <div class="lp-answer">
 <p class="lp-bubble-out"><Seg e="Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span class="lp-open">Abrir agenda</span></p>
 <small>Atendimento automático</small>
+</div>
+</div>
+<p class="lp-compose" aria-hidden="true"><span>Mensagem</span><span><Icon name="arrow" size={16} stroke={2.4} /></span></p>
+</div>
+</div>
+</div>
+<div class="lp-phone-col lp-phone-col-page">
+<p class="lp-cap lp-cap-b">
+<span data-n="4"><i>4</i>Escolhe o dia e o horário</span>
+<span data-n="5"><i>5</i>Pronto: horário marcado</span>
+</p>
+<div class="lp-phone">
+<div class="lp-screen lp-screen-page">
+<span class="lp-island" aria-hidden="true"></span>
+<div class="lp-pick">
+<p class="lp-pick-head"><small><Seg e="Axila e meia perna · 40 min" s="Sessão de fisioterapia · 50 min" /></small><b>Escolha o horário</b></p>
+<p class="lp-days"><span>Quinta</span><span class="lp-day-on">Sexta</span><span>Sábado</span></p>
+<p class="lp-slots"><span>08:30</span><span class="lp-slot-on">10:00</span><span>11:30</span><span>14:00</span><span>15:30</span><span>17:00</span></p>
+<small class="lp-pick-note">Só aparecem horários que cabem na agenda.</small>
+<p class="lp-confirm"><span class="lp-confirm-wait">Escolha um horário</span><span class="lp-confirm-go">Confirmar sexta, 10:00</span></p>
+</div>
+<div class="lp-done">
+<span><Icon name="check" size={26} stroke={3} /></span>
+<b>Horário marcado</b>
+<p>Sexta, 10:00</p>
+<small><Seg e="Axila e meia perna" s="Sessão de fisioterapia" /><br /><Seg e="cerca de 40 min" s="cerca de 50 min" /></small>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -115,7 +148,6 @@ const faq = [
 <div class="lp-seg" role="group" aria-label="Ver o exemplo de uma clínica de">
 <button type="button" data-pick="e" aria-pressed="true">Estética</button>
 <button type="button" data-pick="s" aria-pressed="false">Saúde</button>
-</div>
 </div>
 </div>
 </div>
@@ -405,7 +437,7 @@ const faq = [
 </div>
 
 <script>
-// Abertura (10/12/2026): a cena do agente toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
+// Abertura (10/12/2026; aparelhos e legendas, 11/12/2026): a cena do agente toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
 // Sem script, a cena fica no estado final, o seletor fica escondido e vale Estética.
 // O exemplo alterna sozinho a cada recomeço da cena, só enquanto a abertura está na tela e ninguém escolheu;
 // para de vez ao escolher, ao focar o seletor ou ao rolar para fora. Com menos movimento, nada se move.
@@ -423,16 +455,26 @@ if (root && picker && scene && hero) {
   let auto = true
   buttons.forEach((b) => b.addEventListener('click', () => { auto = false; set(b.dataset.pick ?? 'e') }))
   picker.addEventListener('focusin', () => { auto = false })
-  // Passos da cena, 900 ms cada: 0 pergunta, 1 digitando, 2 resposta, 4 toque em «Abrir agenda», 5 a 10 marcado.
-  const END = 10
+  // Passos da cena, 900 ms cada: 1 pergunta, 2 digitando, 3 resposta, 5 toque em «Abrir agenda»,
+  // 6 abre a página, 7 dia, 8 hora, 9 toque em Confirmar, 10 marcado, 11 a 15 aviso «marcou».
+  // data-cap diz qual legenda (1 a 5) acompanha o passo.
+  const END = 15
   let t = END
   let first = true
   let timer: number | undefined
+  const cap = () => (t <= 1 ? 1 : t <= 4 ? 2 : t === 5 ? 3 : t < 10 ? 4 : 5)
   const paint = () => {
-    scene.classList.toggle('is-typing', t === 1)
-    scene.classList.toggle('is-answered', t >= 2)
-    scene.classList.toggle('is-pressed', t >= 4)
-    scene.classList.toggle('is-booked', t >= 5)
+    scene.classList.toggle('is-asked', t >= 1)
+    scene.classList.toggle('is-typing', t === 2)
+    scene.classList.toggle('is-answered', t >= 3)
+    scene.classList.toggle('is-pressed', t >= 5)
+    scene.classList.toggle('is-paging', t >= 6)
+    scene.classList.toggle('is-day', t >= 7)
+    scene.classList.toggle('is-slot', t >= 8)
+    scene.classList.toggle('is-confirming', t === 9)
+    scene.classList.toggle('is-done', t >= 10)
+    scene.classList.toggle('is-booked', t >= 11)
+    scene.dataset.cap = String(cap())
   }
   const tick = () => {
     t = t >= END ? 0 : t + 1
