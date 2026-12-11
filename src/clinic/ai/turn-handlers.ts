@@ -769,7 +769,15 @@ export async function handleClosedIntentLabel(
    * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`. §5.4: o mesmo quando
    * o catálogo só tem a descrição do serviço (`redactorFact`), que vai ao redator como facto.
    */
-  opts: { openReplyOnMissingFact?: boolean } = {},
+  opts: {
+    openReplyOnMissingFact?: boolean
+    /**
+     * ADR-0020 §5.5: o classificador disse que a pergunta só pede o que o serviço é (`aspecto:
+     * o_que_e`). A descrição responde, e sai sem redator. Com dois serviços nomeados continua a ir
+     * ao redator, que responde aos dois.
+     */
+    descriptionAnswers?: boolean
+  } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
   const hasUpcoming = Boolean(turn.upcoming)
@@ -840,7 +848,8 @@ export async function handleClosedIntentLabel(
   // ADR-0020 §5.4: a descrição de um serviço diz o que ele é, não a marca, a dor ou as sessões. O
   // código não sabe se ela responde ao que foi perguntado; o redator recebe-a como facto, responde
   // só com o que ela diz e, se ela não responde, devolve `nao_sei` (alerta à equipe, sem pausar).
-  if (opts.openReplyOnMissingFact && body?.redactorFact) {
+  const descriptionAnswers = opts.descriptionAnswers === true && body?.kind !== 'qual_servico'
+  if (opts.openReplyOnMissingFact && body?.redactorFact && !descriptionAnswers) {
     return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply', redactorFact: body.redactorFact }
   }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })

@@ -190,6 +190,29 @@ Pedido do Paulo («item 1 and then wrong-fact answers»), no mesmo ramo. **Propo
 
 **Laboratório (11/12/2026, 5 turnos):** «Quais marcas…», «a limpeza de pele dói?», «tem limpeza de pele com produto vegano?» e «Como é a depilação e a massagem?» responderam certo; os três primeiros com `nao_sei` (alerta à equipe), o último com as duas descrições. «o que é a limpeza de pele?» recebeu a frase DEC-107. O redator respondeu com a descrição, juntou «a equipe confirma» e usou o tipo `resposta`; o envelope recusou-a com `team_promise_without_kind`, e recusar está certo (DEC-239). Duas respostas falavam à cliente da «descrição cadastrada». Correção no prompt: o tipo de uma resposta parcial, e a proibição de falar de cadastro à cliente. É instrução ao modelo, não prova; o laboratório mede-a.
 
+**Segunda volta (prompt novo, 6 turnos):**
+- Sem recusa nos 6 turnos.
+- «Quais marcas…» e «a limpeza de pele dói?» responderam `nao_sei` sem inventar; «vocês fazem limpeza de pele?» respondeu sim com a descrição.
+- **Novo defeito:** «o que é a limpeza de pele?» e «como funciona…?» responderam com a descrição e acrescentaram «a equipe confirma mais detalhes» com `nao_sei`, o que abriu um alerta à equipe que ninguém precisava (`review_flagged`, 1 verificado). «como funciona» juntou ainda uma frase que a descrição não diz («ajuda a deixar a pele mais limpa e uniforme»).
+- **Fora desta classe:** «quantas sessões de limpeza de pele eu preciso?» não chegou ao classificador. `ordem.link.agendar` leu «preciso» como pedido de marcar e mandou só «Abrir agenda».
+
+Conclusão: a classe «descrição dada como resposta a qualquer pergunta» fechou nas 6 perguntas de aspecto. O preço é um alerta falso nas perguntas a que a descrição responde, porque o modelo prefere prometer a equipe. Mais instruções no prompt não dão prova. A alternativa da §5.4 resolve isto no código: uma etiqueta de aspecto no classificador («o que é» × outro), com a descrição dada sem redator quando a etiqueta for «o que é». Decisão do Paulo.
+
+### 5.5 Etiqueta de aspecto no classificador (11/12/2026)
+
+Pedido do Paulo («Yes, add the label»), resposta à alternativa da §5.4. **Proposto** até revisão do PR.
+
+**Problema:** depois da §5.4, «o que é a limpeza de pele?» passava pelo redator. Ele respondia com a descrição e juntava «a equipe confirma», o que abria um alerta à equipe sem motivo.
+
+**Desenho:** o classificador devolve um campo fechado `aspecto` (`o_que_e` | `outro`), só com `faq_catalog`. `o_que_e` quer dizer que a pergunta só pede o que o serviço é, como funciona, o que inclui ou se a clínica o faz. Com `o_que_e`, o código manda a descrição do catálogo sem redator, como antes da §5.4. Com `outro`, sem o campo ou com um valor inválido, a descrição vai ao redator como facto (§5.4). Dois serviços nomeados vão sempre ao redator. O modelo só etiqueta; quem decide é o código (DEC-239).
+
+**Assimetria:** o único erro que repõe o defeito da §5.4 é uma pergunta de outro aspecto marcada `o_que_e`. Na dúvida, o prompt pede `outro`, e o parser só aceita o valor exato com `faq_catalog`. O erro contrário só custa uma chamada ao redator.
+
+**Prova:**
+- Parser: `o_que_e` só vale com `faq_catalog`.
+- Handler: 5 perguntas «o que é» com `o_que_e` saem do catálogo sem alerta; `outro` e a falta do campo vão ao redator; dois serviços vão ao redator.
+- Classificador: medição em `evals/intent/aspect.llm.eval.test.ts`, com 8 perguntas «o que é» e 16 de outro aspecto. Falha se alguma das 16 sair `o_que_e`. Só corre com as chaves do gateway (`EVAL_INTENT_LLM=live`); não corri aqui, por falta das chaves. A medição feita é a do laboratório, abaixo.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

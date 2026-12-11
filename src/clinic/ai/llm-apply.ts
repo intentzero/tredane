@@ -506,7 +506,11 @@ export async function applyClosedIntentOp(
       classifierServiceId,
     },
     label,
-    { openReplyOnMissingFact: informational },
+    {
+      openReplyOnMissingFact: informational,
+      // ADR-0020 §5.5: a etiqueta diz que a pergunta só pede o que o serviço é.
+      descriptionAnswers: input.result.intent?.aspect === 'o_que_e',
+    },
   )
   if (handled.outcome === 'open_reply') {
     reopenLlmJobForOpenReply(

@@ -850,6 +850,74 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     })
   }
 
+  // ADR-0020 §5.5: o classificador marca `aspecto: o_que_e` quando a pergunta só pede o que o
+  // serviço é. A descrição responde e sai do catálogo, sem redator e sem alerta (o lab de 11/12 viu
+  // o redator juntar «a equipe confirma» a estas respostas e abrir alertas sem motivo).
+  const applyAspect = (s: Awaited<ReturnType<typeof setup>>, aspect: 'o_que_e' | 'outro' | null) =>
+    applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+      jobId: s.job.id,
+      idempotencyKey: s.job.idempotencyKey,
+      result: {
+        ok: true,
+        text: '',
+        model: 'm',
+        inputTokens: 1,
+        outputTokens: 1,
+        latencyMs: null,
+        intent: { ...intent('faq_catalog', 0.9), aspect },
+      },
+    })
+  for (const [question, desc] of [
+    ['o que é limpeza de pele?', LIMPEZA_DESC],
+    ['como funciona a limpeza de pele?', LIMPEZA_DESC],
+    ['vocês fazem limpeza de pele?', LIMPEZA_DESC],
+    ['O que inclui a íntima?', INTIMA_DESC],
+    ['Sobre a íntima', INTIMA_DESC],
+  ] as const) {
+    it(`§5.5: aspecto o_que_e «${question}» → a descrição sai do catálogo, sem redator nem alerta`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedDescribed(s)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = await applyAspect(s, 'o_que_e')
+        expect(out.reason).not.toBe('open_reply')
+        expect(sentBodies(s).join('\n')).toContain(desc)
+        expect(teamAlertOpen(s)).toBe(false)
+        expect(getLlmJob(s.db, s.tenantId, s.job.id)!.state).toBe('done')
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  for (const aspect of ['outro', null] as const) {
+    it(`§5.5: aspecto ${aspect ?? 'ausente'} → a descrição vai ao redator (a dúvida nunca a dá como resposta)`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedDescribed(s)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Quais marcas de produto na limpeza de pele?')
+        const out = await applyAspect(s, aspect)
+        expect(out.reason).toBe('open_reply')
+        expect(sentBodies(s)).toHaveLength(0)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  it('§5.5: o_que_e com dois serviços nomeados continua no redator, que responde aos dois', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Como é a depilação e a limpeza de pele?')
+      const out = await applyAspect(s, 'o_que_e')
+      expect(out.reason).toBe('open_reply')
+      expect(sentBodies(s)).toHaveLength(0)
+    } finally {
+      s.close()
+    }
+  })
+
   it('§5.4: dois serviços nomeados → os dois vão como facto (antes: «De qual serviço?»)', async () => {
     const s = await setup({ classify: true })
     try {
