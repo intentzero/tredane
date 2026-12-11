@@ -252,6 +252,14 @@ Pedido do Paulo («Yes, fix those»), no mesmo ramo. **Proposto** até revisão 
 - **Custo.** No staging, todo pedido de marcar passa pelo classificador: mais uma chamada e mais latência no turno mais comum. Sem classificador (produção até D5), as duas regras continuam a decidir como antes.
 - **Etiqueta errada.** Uma pergunta sobre o efeito etiquetada `price` ainda recebe os minutos da sessão.
 
+**Laboratório (11/12/2026, 8 turnos):**
+- «quantas sessões de limpeza de pele eu preciso?» e as duas perguntas sobre o efeito receberam «a equipe confirma». A do resultado juntou «A sessão em si dura 60 min.».
+- «quanto tempo dura a limpeza de pele?» recebeu «60 min.», e «quanto custa…» recebeu «R$ 180,00, 60 min.».
+- Os dois pedidos de marcar receberam «Abrir agenda» (agora pelo classificador).
+- «preciso de quantas sessões de depilação a laser das axilas?» recebeu a frase DEC-107, recusada com `team_promise_without_kind`. A descrição diz «Recomendamos de 8 a 10 sessões». O redator respondeu com ela, juntou «a equipe confirma o ideal» e declarou `resposta`.
+
+**Defeito em aberto (outra classe):** uma resposta parcial (o facto responde a uma parte, a equipe confirma o resto) não tem tipo no envelope. O modelo escolhe `resposta` ou `nao_sei`; com `resposta`, o envelope recusa, com razão (DEC-239: o efeito vem do tipo, não da prosa), e a cliente recebe DEC-107. A instrução no prompt da §5.4 não chegou: 2 recusas em cerca de 40 turnos do redator hoje. A correção da classe seria um quarto tipo fechado, `parcial` (responde e abre o alerta, sem pausar). Isso revê o tipo fechado da DEC-239 (Confirmado), por isso a decisão é do Paulo.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
