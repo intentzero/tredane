@@ -153,6 +153,20 @@ Pedido do Paulo («sim» a corrigir as perguntas sobre factos cadastrados respon
 - O caso L1 não cobre isto: o runner L1 não corre o caminho do classificador. A prova são os testes de integração acima e o laboratório.
 - Fora desta correção: «Quais marcas de produto na limpeza de pele?» recebe a descrição do serviço. O texto escolhe um facto, só que o errado; é outra classe.
 
+### 5.3 O validador lia o expediente pelas palavras (11/12/2026)
+
+Pedido do Paulo («fix the open-now fallback too»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório, depois da §5.2):** «tá aberto agora?» e «vcs tão funcionando agora?» recebiam a frase DEC-107 («Não consegui entender bem…»). «Vocês estão abertos agora?» passava, porque a resposta dizia «funcionamos das 09:00 às 19:00». Os logs do DO não chegaram à consulta; a causa provável vem da reprodução local abaixo e o laboratório confirma-a ou não.
+
+**Classe e camada:** o validador do redator (`validateReplyFacts`) só aceitava uma hora do expediente se a frase tivesse uma palavra de uma lista curta (`funciona…`, `abre`, `fecha`, `atendemos`, `expediente`). «Estamos abertos até as 18h» não tem nenhuma. A hora era lida como oferta de vaga não livre, e a resposta certa era recusada.
+
+**Correção:** uma hora do expediente escrita como intervalo («das 9h às 18h», «09:00–18:00», «até as 18h», «a partir das 9h») é expediente, qualquer que seja a redação. Um ponto solto («às 09:00», «09:00 e 13:00 livres») continua a ser oferta. É a parte da classe. Também entram `abert…` e `encerr…` na lista de palavras, para «Abertos agora! Encerramos às 18h.», que não tem intervalo; isto é extensão léxica, não classe.
+
+**Prova:** em `reply-facts.test.ts`, 10 redações do expediente passam (antes, 7 eram recusadas) e 4 ofertas continuam recusadas.
+
+**Com franqueza:** uma oferta escrita como intervalo numa hora de abertura («tenho vaga a partir das 09:00») passa a ser aceite. O chat não marca (DEC-202) e a página decide a disponibilidade, por isso o risco é baixo, mas existe.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
