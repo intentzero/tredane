@@ -41,13 +41,22 @@ export function comparabilityIssues(base, cand) {
  * Frases que a linha de base acerta e o candidato erra. Uma frase com falha do provedor
  * (rate limit, timeout) num dos lados não mede o modelo e fica de fora.
  */
+/** Chave por frase e ocorrência: o corpus repete frases (com e sem marcação futura). */
+function keyed(cases) {
+  const seen = new Map()
+  return cases.map((c) => {
+    const n = seen.get(c.text) ?? 0
+    seen.set(c.text, n + 1)
+    return [`${n}:${c.text}`, c]
+  })
+}
+
 export function intentRegressions(base, cand) {
-  const candByText = new Map(cand.cases.map((c) => [c.text, c]))
-  return base.cases.filter((c) => {
-    const other = candByText.get(c.text)
+  const candByKey = new Map(keyed(cand.cases))
+  return keyed(base.cases).map(([key, c]) => [candByKey.get(key), c]).filter(([other, c]) => {
     if (!other || c.providerFailure || other.providerFailure) return false
     return c.got === c.expected && other.got !== c.expected
-  })
+  }).map(([, c]) => c)
 }
 
 const notWorse = (b, c) => b == null || c == null || c <= b
