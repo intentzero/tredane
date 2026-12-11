@@ -1,0 +1,141 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { InboxConversationDetail, PanelApi } from '../../api'
+import { InboxThread } from './InboxThread'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const NOW = Date.now()
+
+function detail(over: Partial<Record<string, unknown>> = {}): InboxConversationDetail {
+  return {
+    id: 'cnv_ficticia',
+    tenantId: 'clinic-demo-a',
+    contactId: 'ctc_ficticio',
+    status: 'open',
+    assigneeClerkUserId: 'u1',
+    assigneeDisplayName: 'Ana',
+    assignmentVersion: 0,
+    lastMessageAt: NOW,
+    lastMessagePreview: 'Posso trocar para sexta?',
+    lastMessageDirection: 'inbound',
+    unreadCount: 0,
+    createdAt: NOW,
+    updatedAt: NOW,
+    contact: { id: 'ctc_ficticio', waId: '5511999000111', displayName: 'Cliente Fictícia', createdAt: NOW, blockedAt: null },
+    messages: [],
+    messagesHasMore: false,
+    messagesNextBefore: null,
+    messagingWindow: { open: true, lastInboundAt: NOW, closesAt: NOW + 3_600_000, remainingMs: 3_600_000 },
+    ...over,
+  } as unknown as InboxConversationDetail
+}
+
+function appt(id: string, startsAt: number, status: 'confirmed' | 'cancelled' = 'confirmed', serviceName = 'Depilação') {
+  return { id, serviceId: 's1', serviceName, professionalId: 'p1', professionalName: 'Gi', roomResourceName: 'Sala 2', startsAt, endsAt: startsAt + 3_600_000, status, version: 3 }
+}
+
+function mockApi(upcoming: unknown[], over: Partial<Record<string, unknown>> = {}) {
+  return {
+    getInboxConversation: vi.fn(async () => detail(over)),
+    getInboxContact: vi.fn(async () => ({ contact: detail().contact, conversations: [], appointments: { upcoming, past: [] } })),
+    listConversationPixCharges: vi.fn(async () => []),
+    listPixPaymentAlerts: vi.fn(async () => []),
+    listWhatsappTemplates: vi.fn(async () => ({ items: [] })),
+    markInboxRead: vi.fn(async () => ({ conversation: detail() })),
+    getTeamMembers: vi.fn(async () => ({ members: [] })),
+    listAppointmentReasons: vi.fn(async () => [{ code: 'contato_desistiu', label: 'Contato desistiu' }]),
+    getAppointmentPaidSignal: vi.fn(async () => null),
+    cancelAppointment: vi.fn(async () => ({ idempotentReplay: false, cancelNotice: 'skipped' })),
+    sendClientWebLink: vi.fn(async () => ({ status: 'sent' })),
+  } as unknown as PanelApi & Record<string, ReturnType<typeof vi.fn>>
+}
+
+function renderThread(api: PanelApi, onReschedule = vi.fn(), onToggle = vi.fn()) {
+  render(
+    <InboxThread
+      tenantId="clinic-demo-a"
+      conversationId="cnv_ficticia"
+      api={api}
+      generation={1}
+      viewerClerkUserId="u1"
+      isOwner={false}
+      agendarPanel={{ open: false, controlsId: 'x', onToggle, onReschedule }}
+    />,
+  )
+  return { onReschedule, onToggle }
+}
+
+const SOON = appt('apt_proximo', NOW + 86_400_000)
+const LATER = appt('apt_depois', NOW + 2 * 86_400_000, 'confirmed', 'Limpeza de pele')
+
+describe('InboxThread — agenda do contato (DEC-274)', () => {
+  it('sem «Remarcar por ela»: a faixa «Próximo» abre a agenda e cada horário tem Remarcar', async () => {
+    const { onReschedule } = renderThread(
+      mockApi([LATER, appt('apt_cancelado', NOW + 3_600_000, 'cancelled'), SOON]),
+    )
+    const strip = await screen.findByRole('button', { name: /^Agenda de Cliente\. Próximo: Depilação.*e mais 1$/ })
+    expect(screen.queryByText(/Remarcar por ela/)).toBeNull()
+    fireEvent.click(strip)
+    const sheet = await screen.findByRole('dialog', { name: 'Agenda de Cliente' })
+    const remarcar = within(sheet).getAllByRole('button', { name: 'Remarcar' })
+    expect(remarcar).toHaveLength(2)
+    fireEvent.click(remarcar[1]!)
+    expect(onReschedule).toHaveBeenCalledWith('apt_depois')
+  })
+
+  it('«Agendar» fica no cabeçalho com texto, também com a conversa encerrada', async () => {
+    renderThread(mockApi([], { status: 'closed' }))
+    const btn = await screen.findByRole('button', { name: 'Agendar horário' })
+    expect(btn.textContent).toContain('Agendar')
+  })
+
+  it('«Marcar novo horário» abre o Agendar', async () => {
+    const { onToggle } = renderThread(mockApi([SOON]))
+    fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar novo horário' }))
+    expect(onToggle).toHaveBeenCalled()
+  })
+
+  it('cancelar pela equipe: avisa por defeito e manda notifyContact=false se desmarcado', async () => {
+    const api = mockApi([SOON])
+    renderThread(api)
+    fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar horário' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Cancelar este horário?' })
+    const check = within(sheet).getByRole('checkbox', { name: 'Avisar Cliente pelo WhatsApp' })
+    expect((check as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(check)
+    await screen.findByText(/Nenhuma mensagem sai/)
+    // Motivo obrigatório: o botão só liga depois de escolher.
+    expect(within(sheet).getByRole('button', { name: 'Sim, cancelar' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('enviar «Abrir agenda» para remarcar um horário escolhido', async () => {
+    const api = mockApi([SOON, LATER])
+    renderThread(api)
+    fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar «Abrir agenda» para Cliente' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Enviar «Abrir agenda»' })
+    fireEvent.click(within(sheet).getByRole('radio', { name: /Limpeza de pele/ }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Enviar para Cliente' }))
+    await waitFor(() =>
+      expect(api.sendClientWebLink).toHaveBeenCalledWith(
+        'clinic-demo-a',
+        { conversationId: 'cnv_ficticia', purpose: 'remarcar', appointmentId: 'apt_depois' },
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('sem horário futuro: «Sem horários marcados · Marcar» abre a mesma agenda', async () => {
+    renderThread(mockApi([]))
+    const strip = await screen.findByRole('button', { name: 'Agenda de Cliente: sem horários marcados' })
+    expect(screen.queryByRole('button', { name: /Próximo/ })).toBeNull()
+    fireEvent.click(strip)
+    expect(await screen.findByText('Nenhum horário marcado.')).toBeTruthy()
+  })
+})

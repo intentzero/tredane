@@ -32,6 +32,7 @@ import {
 } from "react-aria-components";
 import type {
   ContactAppointmentItem,
+  HandoverNoticeStatus,
   InboxConversationDetail,
   InboxMessage,
   PanelApi,
@@ -49,6 +50,7 @@ import {
   type ThreadAction,
 } from "./ThreadActionsSheet";
 import { TransferSheet } from "./TransferSheet";
+import { ContactAgendaSheet, type ContactAgendaView } from "./ContactAgendaSheet";
 import { PixPendingBar, PixPendingSheet } from "./PixPendingSheet";
 import { useMediaQuery } from "../../ui/useMediaQuery";
 import { navigatePanel } from "../../routes";
@@ -66,6 +68,7 @@ import {
 } from "./format";
 import { waitingLabel } from "./urgency";
 import { friendlyError } from "../../copy/errors";
+import { HANDOVER_NOTICE_ACTOR } from "../../../../clinic/inbox/handover-notice";
 import { Badge } from "../../states/Badge";
 import { Banner } from "../../states/Banner";
 import {
@@ -93,10 +96,19 @@ type Props = {
     open: boolean;
     controlsId: string;
     onToggle: () => void;
-    /** DEC-231 (2): «Remarcar por ela» abre a mesma folha em modo remarcar. */
+    /** DEC-274(3): «Remarcar» na agenda do contato abre a mesma folha em modo remarcar. */
     onReschedule?: (appointmentId: string) => void;
   };
 };
+
+/** DEC-274(6): a troca de mãos aconteceu; diz só quando o aviso ao contato não saiu. */
+function handoverNoticeMessage(status: HandoverNoticeStatus | undefined): string | null {
+  if (status === "window_closed") {
+    return "Passaram 24 horas: o aviso da troca não foi enviado ao contato.";
+  }
+  if (status === "failed") return "O aviso da troca não saiu no WhatsApp.";
+  return null;
+}
 
 function deleteContactErrorMessage(err: unknown): string {
   if (err instanceof PanelApiError) {
@@ -189,7 +201,7 @@ function MessageBubble({
   busy,
   showReadBy = false,
   first = true,
-  contactName = "A cliente",
+  contactName = "O contato",
 }: {
   m: InboxMessage;
   onRetry?: (m: InboxMessage) => void;
@@ -234,12 +246,14 @@ function MessageBubble({
         ? " inbox-delivery-read"
         : "";
   const sender = outbound && first ? senderLabel(m.authorDisplayName) : null;
+  // DEC-274(6): aviso de troca de mãos — tracejado, para não parecer resposta.
+  const handover = outbound && m.authorClerkUserId === HANDOVER_NOTICE_ACTOR;
   return (
     <div
       className={`inbox-msg ${outbound ? "inbox-msg-out" : "inbox-msg-in"}${first ? " inbox-msg--first" : ""}`}
     >
       <div
-        className={`inbox-msg-bubble${failed ? " inbox-msg-bubble--failed" : ""}${booked ? " inbox-msg-bubble--booked" : ""}${isCard ? " inbox-msg-bubble--card" : ""}`}
+        className={`inbox-msg-bubble${handover ? " inbox-msg-bubble--notice" : ""}${failed ? " inbox-msg-bubble--failed" : ""}${booked ? " inbox-msg-bubble--booked" : ""}${isCard ? " inbox-msg-bubble--card" : ""}`}
       >
         {sender ? (
           <span
@@ -503,13 +517,17 @@ export function InboxThread({
     void load();
   }, [tenantId, conversationId, generation]);
 
-  // DEC-231 (2): próximo compromisso confirmado do contato, para «Remarcar por ela».
-  const [nextAppointment, setNextAppointment] = useState<ContactAppointmentItem | null>(null);
+  // DEC-274(2): próximos horários confirmados do contato — faixa «Próximo» e agenda do contato.
+  const [upcoming, setUpcoming] = useState<ContactAppointmentItem[]>([]);
+  const [upcomingLoaded, setUpcomingLoaded] = useState(false);
+  const nextAppointment = upcoming[0] ?? null;
+  const [agendaSheet, setAgendaSheet] = useState<ContactAgendaView | null>(null);
+  const [agendaRefresh, setAgendaRefresh] = useState(0);
   const nextApptContactId = detail?.contactId ?? null;
   const nextApptRefresh = detail?.updatedAt ?? null;
   useEffect(() => {
     if (!nextApptContactId) {
-      setNextAppointment(null);
+      setUpcoming([]);
       return;
     }
     let cancelled = false;
@@ -523,19 +541,20 @@ export function InboxThread({
       .then((res) => {
         if (cancelled) return;
         const now = Date.now();
-        const next =
+        setUpcomingLoaded(true);
+        setUpcoming(
           (res.appointments?.upcoming ?? [])
             .filter((a) => a.status === "confirmed" && a.startsAt > now)
-            .sort((a, b) => a.startsAt - b.startsAt)[0] ?? null;
-        setNextAppointment(next);
+            .sort((a, b) => a.startsAt - b.startsAt),
+        );
       })
       .catch(() => {
-        if (!cancelled) setNextAppointment(null);
+        if (!cancelled) setUpcoming([]);
       });
     return () => {
       cancelled = true;
     };
-  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh]);
+  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh, agendaRefresh]);
 
   // Como no WhatsApp: ao abrir, vai para a primeira não lida (com a faixa) ou
   // para o fim; mensagem nova rola até ela se a pessoa já estava no fim ou se
@@ -659,7 +678,7 @@ export function InboxThread({
         setPixAlerts((prev) => prev.filter((x) => x.id !== a.id));
       } else if (result.uncertain) {
         setNotice(
-          "Pedido de devolução enviado. O dinheiro ainda não voltou para a cliente; o status muda aqui quando voltar.",
+          "Pedido de devolução enviado. O dinheiro ainda não voltou para o contato; o status muda aqui quando voltar.",
         );
       } else {
         setNotice(
@@ -715,10 +734,11 @@ export function InboxThread({
     setBusy(true);
     setNotice(null);
     try {
-      await api.resumeInboxAi(tenantId, conversationId, {
+      const res = await api.resumeInboxAi(tenantId, conversationId, {
         generation,
         expectGeneration: () => generation,
       });
+      setNotice(handoverNoticeMessage(res.handoverNotice));
       setDetail((prev) =>
         prev
           ? {
@@ -753,6 +773,8 @@ export function InboxThread({
         setNotice(
           `${res.conversation.assigneeDisplayName ?? "Outra pessoa"} assumiu esta conversa antes de você.`,
         );
+      } else {
+        setNotice(handoverNoticeMessage(res.handoverNotice));
       }
       setDetail((prev) => {
         if (!prev) return prev
@@ -858,6 +880,7 @@ export function InboxThread({
         }
       });
       setTransferOpen(false);
+      setNotice(handoverNoticeMessage(res.handoverNotice));
     } catch (err) {
       setNotice(
         friendlyError(
@@ -1038,7 +1061,7 @@ export function InboxThread({
   async function retryLocal(o: LocalOutbound) {
     if (!detail?.messagingWindow?.open) {
       setNotice(
-        "Passaram 24 horas desde a última mensagem da cliente. Espere ela escrever de novo para reabrir a conversa.",
+        "Passaram 24 horas desde a última mensagem do contato. Espere uma nova mensagem para reabrir a conversa.",
       );
       return;
     }
@@ -1053,7 +1076,7 @@ export function InboxThread({
     if (!body || !detail) return;
     if (!detail.messagingWindow?.open) {
       setNotice(
-        "Passaram 24 horas desde a última mensagem da cliente. Espere ela escrever de novo para reabrir a conversa.",
+        "Passaram 24 horas desde a última mensagem do contato. Espere uma nova mensagem para reabrir a conversa.",
       );
       return;
     }
@@ -1066,7 +1089,7 @@ export function InboxThread({
       await sendPayload({ body: m.body });
     } else {
       setNotice(
-        "Passaram 24 horas desde a última mensagem da cliente. Espere ela escrever de novo para reabrir a conversa.",
+        "Passaram 24 horas desde a última mensagem do contato. Espere uma nova mensagem para reabrir a conversa.",
       );
     }
   }
@@ -1113,6 +1136,10 @@ export function InboxThread({
   const threadActions: ThreadAction[] = [
     // Folha mobile: atalho à ficha (no desktop a ficha abre pelo nome, DEC-161).
     { id: "contact", label: "Ver contato", group: "contato" },
+    // DEC-274(3): agenda do contato (horários, enviar «Abrir agenda») também sem horário marcado.
+    ...(!blocked
+      ? [{ id: "agenda", label: "Agenda do contato", group: "contato" as const }]
+      : []),
     // DEC-062/228: a etapa muda sozinha; só Perdido permanece como correção manual.
     ...(detail.opportunity && detail.status !== "closed" && !blocked
       ? [
@@ -1178,6 +1205,7 @@ export function InboxThread({
         contactId: detail!.contactId,
       });
     }
+    if (id === "agenda") setAgendaSheet({ kind: "list" });
     if (id === "stage-lost") void correctStage("perdido");
     if (id === "transfer") setTransferOpen(true);
     if (id === "close") setConfirmClose(true);
@@ -1378,8 +1406,9 @@ export function InboxThread({
             </span>
           </span>
         </button>
-        {/* DEC-064: um único «Agendar», no cabeçalho, ao lado do ⋮. */}
-        {detail.status !== "closed" && !blocked ? (
+        {/* DEC-064: um único «Agendar», no cabeçalho, ao lado do ⋮. DEC-274(1): com texto
+            no celular e também com a conversa encerrada; some só com o contato bloqueado. */}
+        {!blocked ? (
           <Button
             className={`panel-header-action panel-header-action--primary${agendarPanel ? " panel-header-action--toggle" : ""}`}
             aria-label="Agendar horário"
@@ -1453,7 +1482,7 @@ export function InboxThread({
       {confirmClose ? (
         <div className="inbox-confirm">
           <Banner tone="warn" title="Encerrar esta conversa?" role="alert">
-            <p>Se a cliente escrever de novo, a conversa abre outra vez.</p>
+            <p>Se o contato escrever de novo, a conversa abre outra vez.</p>
             <div className="inbox-confirm-actions">
               <Button
                 className="panel-btn-primary panel-btn-compact"
@@ -1481,7 +1510,7 @@ export function InboxThread({
         <div className="inbox-signal-waive-banner" role="status">
           <Info aria-hidden size={18} strokeWidth={2} style={{ flex: "none", marginTop: 1 }} />
           <div>
-            <strong>Sinal dispensado nesta cliente</strong>
+            <strong>Sinal dispensado para este contato</strong>
             <span>
               Motivo: {detail.contact.signalWaiveReason ?? "—"}
               {detail.contact.signalWaivedByDisplayName
@@ -1519,7 +1548,13 @@ export function InboxThread({
 
       {detail.aiReplyPause ? (
         <div className="inbox-assign" role="status">
-          <p>A IA está pausada. Uma pessoa continua esta conversa.</p>
+          <p>
+            {`A IA está pausada. Uma pessoa continua esta conversa.${
+              windowOpen && detail.status !== "closed"
+                ? ` Ao devolver, ${contactFirstName} recebe um aviso.`
+                : ""
+            }`}
+          </p>
           <Button
             className="panel-btn-secondary panel-btn-compact"
             onPress={() => void resumeAi()}
@@ -1530,7 +1565,11 @@ export function InboxThread({
         </div>
       ) : aiAttending && canAssume ? (
         <div className="inbox-assign" role="status" data-testid="ai-attending-banner">
-          <p>A IA está atendendo esta conversa.</p>
+          <p>
+            {`A IA está atendendo esta conversa.${
+              windowOpen ? ` Ao assumir, ${contactFirstName} recebe um aviso.` : ""
+            }`}
+          </p>
           <Button
             className="panel-btn-secondary panel-btn-compact"
             onPress={() => void assume()}
@@ -1542,6 +1581,59 @@ export function InboxThread({
       ) : null}
 
 
+      <ContactAgendaSheet
+        open={agendaSheet != null}
+        initialView={agendaSheet ?? { kind: "list" }}
+        tenantId={tenantId}
+        conversationId={conversationId}
+        api={api}
+        generation={generation}
+        timezone={timezone}
+        contactFirstName={contactFirstName}
+        upcoming={upcoming}
+        pendingPix={pendingPix}
+        windowOpen={windowOpen}
+        busy={busy}
+        onClose={() => setAgendaSheet(null)}
+        onBookNew={() => {
+          setAgendaSheet(null);
+          if (agendarPanel) {
+            if (!agendarPanel.open) agendarPanel.onToggle();
+          } else {
+            navigatePanel({
+              kind: "area",
+              area: "agenda",
+              tenantId,
+              section: "agendar",
+              conversationId,
+              contactId: detail.contactId,
+            });
+          }
+        }}
+        onReschedule={(appointmentId) => {
+          setAgendaSheet(null);
+          if (agendarPanel?.onReschedule) agendarPanel.onReschedule(appointmentId);
+          else
+            navigatePanel({
+              kind: "area",
+              area: "agenda",
+              tenantId,
+              section: "agendar",
+              rescheduleAppointmentId: appointmentId,
+              conversationId,
+              contactId: detail.contactId,
+            });
+        }}
+        onOpenPix={(chargeId) => {
+          setAgendaSheet(null);
+          setPixSheetId(chargeId);
+        }}
+        onChanged={(message) => {
+          setNotice(message);
+          setAgendaRefresh((n) => n + 1);
+          void load({ quiet: true });
+        }}
+      />
       <ThreadActionsSheet
         open={actionsOpen && narrow && hasMenuActions}
         title={`Conversa com ${label}`}
@@ -1794,8 +1886,8 @@ export function InboxThread({
               Ninguém respondeu · janela de 24 h fechada
             </strong>
             <p>
-              Para voltar a falar com {contactFirstName}, espere ela escrever de
-              novo. No MVP não enviamos modelos de mensagem.
+              Para voltar a falar com {contactFirstName}, espere uma nova mensagem
+              de {contactFirstName}. No MVP não enviamos modelos de mensagem.
             </p>
           </div>
           <Button
@@ -1830,28 +1922,40 @@ export function InboxThread({
           <div className="inbox-dock">
             {handoffStrip}
             <div className="inbox-dock-pills">
-              {/* DEC-231 (2): a equipe remarca pela cliente; o chat continua sem remarcar (DEC-202). */}
+              {/* DEC-274(2): «Próximo» abre a agenda do contato (Remarcar / Cancelar por horário). */}
               {nextAppointment ? (
                 <Button
-                  className="inbox-reschedule-chip"
+                  className="inbox-next-appt"
                   isDisabled={busy}
-                  aria-label={`Remarcar por ela: ${nextAppointment.serviceName}, ${formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)}, ${formatSlotTime(nextAppointment.startsAt, timezone)}`}
-                  onPress={() =>
-                    agendarPanel?.onReschedule
-                      ? agendarPanel.onReschedule(nextAppointment.id)
-                      : navigatePanel({
-                          kind: "area",
-                          area: "agenda",
-                          tenantId,
-                          section: "agendar",
-                          rescheduleAppointmentId: nextAppointment.id,
-                          conversationId,
-                          contactId: detail.contactId,
-                        })
-                  }
+                  aria-label={`Agenda de ${contactFirstName}. Próximo: ${nextAppointment.serviceName}, ${formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)}, ${formatSlotTime(nextAppointment.startsAt, timezone)}${upcoming.length > 1 ? `, e mais ${upcoming.length - 1}` : ""}`}
+                  onPress={() => setAgendaSheet({ kind: "list" })}
                 >
-                  <CalendarClock aria-hidden size={14} strokeWidth={2} />
-                  Remarcar por ela
+                  <CalendarClock aria-hidden size={18} strokeWidth={2} />
+                  <span className="inbox-next-appt-text">
+                    <strong>
+                      Próximo: {formatShortDate(civilDateInZone(nextAppointment.startsAt, timezone), timezone)},{" "}
+                      {formatSlotTime(nextAppointment.startsAt, timezone)}
+                    </strong>
+                    <span>
+                      {nextAppointment.serviceName} · com {nextAppointment.professionalName}
+                    </span>
+                  </span>
+                  {upcoming.length > 1 ? (
+                    <span className="inbox-next-appt-more">+{upcoming.length - 1}</span>
+                  ) : null}
+                </Button>
+              ) : upcomingLoaded ? (
+                <Button
+                  className="inbox-next-appt"
+                  isDisabled={busy}
+                  aria-label={`Agenda de ${contactFirstName}: sem horários marcados`}
+                  onPress={() => setAgendaSheet({ kind: "list" })}
+                >
+                  <CalendarPlus aria-hidden size={18} strokeWidth={2} />
+                  <span className="inbox-next-appt-text">
+                    <span>Sem horários marcados</span>
+                  </span>
+                  <span className="inbox-next-appt-more">Marcar</span>
                 </Button>
               ) : null}
               {!windowOpen ? (
@@ -1860,7 +1964,7 @@ export function InboxThread({
                   role="status"
                 >
                   <Clock aria-hidden size={14} strokeWidth={2} />
-                  Passaram 24 horas: espere a cliente escrever de novo
+                  Passaram 24 horas: espere {contactFirstName} escrever de novo
                 </p>
               ) : null}
             </div>
@@ -1929,7 +2033,7 @@ export function InboxThread({
         </div>
       ) : (
         <p className="inbox-composer-closed">
-          Conversa encerrada. Se a cliente escrever de novo, a conversa abre
+          Conversa encerrada. Se o contato escrever de novo, a conversa abre
           outra vez.
         </p>
       )}

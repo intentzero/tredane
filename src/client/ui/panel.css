@@ -11372,38 +11372,56 @@ button.panel-auth-inline-link {
   font-size: 0.78rem;
 }
 
-/* DEC-231 (2): «Remarcar por ela» — pílula com área de toque de 44 px (UX-08). */
-.inbox-dock-pills > .inbox-reschedule-chip {
+/* DEC-274(2): faixa «Próximo» — abre a agenda do contato (substitui «Remarcar por ela»). */
+.inbox-dock-pills > .inbox-next-appt {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-touch);
   margin: 0;
   padding: 0 var(--space-3);
   border: var(--size-border-width) solid var(--color-primary-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--color-primary-tint);
   color: var(--color-primary-ink);
   font: inherit;
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
-  font-weight: var(--font-weight-medium);
+  text-align: left;
   cursor: pointer;
 }
 
-.inbox-dock-pills > .inbox-reschedule-chip::after {
-  content: "";
-  position: absolute;
-  inset: -6px 0;
+.inbox-next-appt-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
-.inbox-dock-pills > .inbox-reschedule-chip[data-focus-visible] {
+.inbox-next-appt-text > strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-next-appt-text > span {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-next-appt-more {
+  flex: none;
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-dock-pills > .inbox-next-appt[data-focus-visible] {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
 
-.inbox-dock-pills > .inbox-reschedule-chip[data-disabled] {
+.inbox-dock-pills > .inbox-next-appt[data-disabled] {
   opacity: 0.6;
   cursor: default;
 }
@@ -12263,23 +12281,15 @@ button.panel-auth-inline-link {
   border-color: var(--color-text-primary);
 }
 
-/* Celular: Agendar vira ícone primário de 44 px no cabeçalho (sem faixa de contexto). */
+/* DEC-274(1): no celular, Agendar mantém o texto (revê o só-ícone da DEC-161(3)). */
 @media (max-width: 767.98px) {
   .inbox-thread-header .panel-header-action--primary {
-    width: var(--size-touch);
     height: var(--size-touch);
     min-height: var(--size-touch);
-    padding: 0;
+    padding: 0 var(--space-3);
+    gap: var(--space-1);
     justify-content: center;
-  }
-
-  .inbox-thread-header .panel-header-action--primary > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    flex: none;
   }
 }
 
@@ -19020,3 +19030,266 @@ button.panel-auth-inline-link {
 .cf-comment-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
 .cf-comment-meta strong { color: var(--color-text-primary); }
 .cf-comments q { font-size: var(--font-size-body); line-height: var(--line-height-body); quotes: '«' '»'; }
+
+/* DEC-274 (M-114 a M-116): agenda do contato aberta da conversa. */
+.contact-agenda-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.contact-agenda-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.contact-agenda-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.contact-agenda-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.contact-agenda-section {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.contact-agenda-list,
+.contact-agenda-effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-agenda-effects {
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.contact-agenda-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.contact-agenda-item--pix {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-tint);
+}
+
+.contact-agenda-when,
+.contact-agenda-what,
+.contact-agenda-who {
+  margin: 0;
+}
+
+.contact-agenda-when {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.contact-agenda-what {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.contact-agenda-who {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.contact-agenda-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.contact-agenda-actions > .panel-btn-secondary {
+  flex: 1;
+}
+
+.contact-agenda-danger {
+  color: var(--color-danger-ink);
+}
+
+.contact-agenda-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.contact-agenda-foot--row {
+  flex-direction: row;
+}
+
+.contact-agenda-foot > [class^='panel-btn'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+}
+
+.contact-agenda-foot--row > [class^='panel-btn'] {
+  flex: 1;
+}
+
+.contact-agenda-radios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contact-agenda-segment {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.contact-agenda-segment > .react-aria-Radio,
+.contact-agenda-option {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.contact-agenda-segment > .react-aria-Radio {
+  align-items: center;
+}
+
+.contact-agenda-segment > .react-aria-Radio[data-selected],
+.contact-agenda-option[data-selected] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.contact-agenda-segment > .react-aria-Radio[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.contact-agenda-segment > .react-aria-Radio[data-focus-visible],
+.contact-agenda-option[data-focus-visible],
+.contact-agenda-check[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.contact-agenda-preview {
+  align-self: flex-start;
+  max-width: 90%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+}
+
+.contact-agenda-preview > p {
+  margin: 0 0 var(--space-2);
+}
+
+.contact-agenda-preview-cta {
+  display: block;
+  padding-top: var(--space-2);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
+.contact-agenda-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--size-border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.contact-agenda-rule > p {
+  margin: 0;
+}
+
+.contact-agenda-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.contact-agenda-check-box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
+}
+
+.contact-agenda-check[data-selected] .contact-agenda-check-box {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-base);
+  box-shadow: inset 0 0 0 3px var(--color-surface-card);
+}
+
+.contact-agenda-check[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* DEC-274(6): aviso automático de troca de mãos — tracejado, não é resposta. */
+.inbox-msg-bubble.inbox-msg-bubble--notice {
+  border: var(--size-border-width) dashed var(--color-line-control);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+}

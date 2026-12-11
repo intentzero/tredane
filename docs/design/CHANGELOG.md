@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 11/12/2026 — DEC-274 implementada no painel (**Confirmado**)
+
+- `InboxThread.tsx` e `ContactAgendaSheet.tsx` seguem M-113 a M-117: Agendar com texto no celular (também encerrada), faixa «Próximo» ou «Sem horários marcados · Marcar», agenda do contato em folha, enviar «Abrir agenda» com propósito e horário, cancelar com «Avisar {nome} pelo WhatsApp». O aviso de troca de mãos aparece tracejado (`.inbox-msg-bubble--notice`). Diferenças: «Horários anteriores (N)» ainda não está na folha; com sinal pago a folha leva a «Abrir compromisso» em vez de mostrar a regra do mock. CSS só com tokens (`check_css_vars.py` verde); mocks sem mudança.
+
 ## 11/12/2026 — M-113 a M-118: agenda do contato na conversa e aviso de transferência (**Proposto**, DEC-274)
 
 - Seis mocks novos em `mobile/` (390×844): `ConversaAgendaContato`, `AgendaContatoFolha`, `EnviarAbrirAgenda`, `CancelarHorarioEquipe`, `AssumirDevolverAviso` e `AvisoTransferenciaContato`, exportados do canvas «Conversa assumida: telas melhoradas (v2)». Entradas no `canvas.json`, previews novos; `check_mocks.py` verde. Nenhum mock existente mudou.

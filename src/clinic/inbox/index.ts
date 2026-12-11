@@ -38,11 +38,15 @@ export {
   listConversationsOp,
   markConversationReadOp,
   reconcileOutboundStatusOp,
+  returnConversationToAiOp,
+  sendHandoverNoticeOp,
   sendOutboundMessageOp,
   unblockContactOp,
   type ContactAppointmentItem,
+  type HandoverNoticeStatus,
   type InboxMutationResult,
 } from './operations'
+export { handoverNoticeText, HANDOVER_NOTICE_ACTOR } from './handover-notice'
 
 export {
   clearConversationReviewFlag,

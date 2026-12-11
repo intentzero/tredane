@@ -106,6 +106,7 @@ export async function cancelPaidAppointmentWithSignalOp(
       reason: input.reason,
       actorClerkUserId: input.actorClerkUserId,
       expectedVersion: input.expectedVersion,
+      skipCancelNotice: input.notifyContact === false,
     },
     clock,
   )

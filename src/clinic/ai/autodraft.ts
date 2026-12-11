@@ -34,6 +34,7 @@ import { POST_BOOKING_BODY } from '../followup/post-booking'
 import { pickTerminarFarewell } from '../followup/terminar-farewell'
 import { needsAudienceLine } from './variant-line'
 import { getConversation } from '../inbox/conversations'
+import { HANDOVER_NOTICE_ACTOR } from '../inbox/handover-notice'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
 import { sendOutboundMessageOp } from '../inbox/operations'
 import {
@@ -371,13 +372,18 @@ export type AutoDraftOutcome = {
  * Direção da última mensagem não-system. Empate em `created_at` → `rowid DESC`
  * (ordem de inserção). Não usar `id DESC`: `msg_*` é UUID aleatório (#638 Deploy
  * falhou em media-ask S3/S4 com `already_answered` flaky).
+ *
+ * O aviso de troca de mãos (DEC-274(6)) não responde ao contato: não conta. Sem isto, o
+ * «Devolver à IA» com uma mensagem do contato por responder calava a IA.
  */
 function lastMessageDirection(db: ClinicDb, tenantId: string, conversationId: string): string | null {
   const r = db.get<{ direction: string }>(
     `SELECT direction FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction != 'system'
+       AND COALESCE(author_clerk_user_id, '') != ?
      ORDER BY created_at DESC, rowid DESC LIMIT 1`,
     tenantId,
     conversationId,
+    HANDOVER_NOTICE_ACTOR,
   )
   return r?.direction ?? null
 }
