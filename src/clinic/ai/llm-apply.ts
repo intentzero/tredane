@@ -50,6 +50,11 @@ export type ApplyLlmResultOutcome = {
   /** Mantido por compatibilidade com o consumer; hoje é sempre falso (sem extrator). */
   resumeAutodraft: boolean
   reason?: string
+  /**
+   * Com `reason: 'open_reply'`: facto do cadastro para o redator (ADR-0020 §5.4). O consumer da
+   * fila chama o redator com o snapshot que tem; este campo leva-lhe o que o DO acrescentou.
+   */
+  computedFacts?: string
 }
 
 export type FailLlmJobInput = {
@@ -507,7 +512,17 @@ export async function applyClosedIntentOp(
     reopenLlmJobForOpenReply(
       db,
       tenantId,
-      { jobId: job.id, snapshot: { ...snapshot, classify: false, classifyShadow: false, openAfterLabel: label } },
+      {
+        jobId: job.id,
+        snapshot: {
+          ...snapshot,
+          classify: false,
+          classifyShadow: false,
+          openAfterLabel: label,
+          // ADR-0020 §5.4: a descrição do serviço vai como facto; o validador conhece a mesma chave.
+          ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
+        },
+      },
       clock,
     )
   } else if (informational) {
@@ -537,5 +552,6 @@ export async function applyClosedIntentOp(
     outbox: handled.replyOutbox,
     resumeAutodraft: false,
     reason: handled.reason,
+    ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
   }
 }

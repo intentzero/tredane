@@ -371,7 +371,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 ])
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
-type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices'>>
+type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact'>>
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
@@ -714,15 +714,16 @@ function catalogReplyCore(
           })
         }
       }
-      return exit(
-        faqExit,
-        faq.replyText,
+      const faqTraits: PlanTraits =
         faq.replyKind === 'missing'
           ? { missing: true }
           : faq.replyKind === 'which_service'
             ? { kind: 'qual_servico' }
-            : {},
-      )
+            : {}
+      return exit(faqExit, faq.replyText, {
+        ...faqTraits,
+        ...(faq.redactorFact ? { redactorFact: faq.redactorFact } : {}),
+      })
     }
     if (faq.handled) return null
   }

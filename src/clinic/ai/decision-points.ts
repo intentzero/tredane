@@ -139,7 +139,11 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«Tem horário para X?» é pedido de agenda e recebia «Sim, fazemos X»: 71 % no corpus de 06/12/2026.',
   },
-  'catalogo.faq_clarificacao': { kind: 'decide', proof: 'corpus', why: 'Pergunta sobre o serviço com nome reconhecido.' },
+  'catalogo.faq_clarificacao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Pergunta sobre o serviço com nome reconhecido: a resposta é a descrição cadastrada. Pista desde 11/12/2026 (ADR-0020 §5.4): «como é feita a limpeza de pele e quais produtos usam?» tem a palavra «como é feita» e recebia só a descrição; o corpus mede a classe da resposta (`info`), não se a descrição responde. Com o classificador, a descrição vai ao redator como facto.',
+  },
   'catalogo.hora_ambigua': { kind: 'decide', proof: 'contexto', why: 'Desfaz «às 2» quando há horário em aberto.' },
   'catalogo.recusa_mistura': { kind: 'decide', proof: 'contexto', why: 'Variantes de géneros incompatíveis na mesma visita (DEC-079).' },
   'catalogo.terceiro': { kind: 'decide', proof: 'contexto', why: 'Marcação para outra pessoa no meio da escolha do serviço (DEC-083).' },

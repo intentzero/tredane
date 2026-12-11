@@ -468,135 +468,8 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  it('etiqueta faq_catalog → client_explanation + cta_url home (sem redator)', async () => {
-    const s = await setup({ classify: true })
-    try {
-      const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Gi' }, s.clock)
-      const depilacao = upsertServiceOp(
-        s.db,
-        s.caller,
-        {
-          name: 'Depilação',
-          durationMinutes: 15,
-          bufferMinutes: 0,
-          priceCents: null,
-          variantKind: 'zona',
-          variantKindPlural: 'zonas',
-          professionalIds: [pro.id],
-          roomRequirement: { mode: 'none' },
-          clientExplanation: 'Remoção dos pelos pela raiz utilizando cera depilatória.',
-        },
-        s.clock,
-      )
-      replaceServiceZonesOp(
-        s.db,
-        s.caller,
-        depilacao.id,
-        [
-          {
-            name: 'Intima',
-            audience: 'feminino' as const,
-            durationMinutes: 20,
-            priceCents: 15_000,
-            clientExplanation: 'Inclui virilha e genital no feminino.',
-          },
-        ],
-        s.clock,
-      )
-      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'O que inclui a íntima?')
-      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
-        jobId: s.job.id,
-        idempotencyKey: s.job.idempotencyKey,
-        result: {
-          ok: true,
-          text: '',
-          model: 'm',
-          inputTokens: 1,
-          outputTokens: 1,
-          latencyMs: null,
-          intent: intent('faq_catalog', 0.93),
-        },
-      })
-      expect(out.status).toBe('applied')
-      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
-        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
-         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-%' OR o.client_request_id LIKE 'ai-catalog:%')`,
-        s.tenantId,
-      )
-      expect(sent).toHaveLength(1)
-      expect(sent[0]!.body).toMatch(/Inclui virilha e genital/i)
-      expect(sent[0]!.body).not.toMatch(/cera depilatória/i)
-      expect(sent[0]!.interactive_json ?? '').toMatch(/ctaUrl|Abrir agenda/)
-    } finally {
-      s.close()
-    }
-  })
-
-  it('TRE-113: faq_catalog sem cue («Sobre a íntima») → cadastro + gate redator', async () => {
-    const s = await setup({ classify: true })
-    try {
-      const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Gi' }, s.clock)
-      const depilacao = upsertServiceOp(
-        s.db,
-        s.caller,
-        {
-          name: 'Depilação',
-          durationMinutes: 15,
-          bufferMinutes: 0,
-          priceCents: null,
-          variantKind: 'zona',
-          variantKindPlural: 'zonas',
-          professionalIds: [pro.id],
-          roomRequirement: { mode: 'none' },
-          clientExplanation: 'Remoção dos pelos pela raiz utilizando cera depilatória.',
-        },
-        s.clock,
-      )
-      replaceServiceZonesOp(
-        s.db,
-        s.caller,
-        depilacao.id,
-        [
-          {
-            name: 'Intima',
-            audience: 'feminino' as const,
-            durationMinutes: 20,
-            priceCents: 15_000,
-            clientExplanation: 'Inclui virilha e genital no feminino.',
-          },
-        ],
-        s.clock,
-      )
-      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Sobre a íntima')
-      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
-        jobId: s.job.id,
-        idempotencyKey: s.job.idempotencyKey,
-        result: {
-          ok: true,
-          text: '',
-          model: 'm',
-          inputTokens: 1,
-          outputTokens: 1,
-          latencyMs: null,
-          intent: intent('faq_catalog', 0.91),
-        },
-      })
-      expect(out.status).toBe('applied')
-      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
-        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
-         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND (o.client_request_id LIKE 'ai-web-%' OR o.client_request_id LIKE 'ai-catalog:%')`,
-        s.tenantId,
-      )
-      expect(sent).toHaveLength(1)
-      expect(sent[0]!.body).toMatch(/Inclui virilha e genital/i)
-      expect(sent[0]!.body).not.toMatch(/cera depilatória|Sobre a íntima/i)
-      expect(sent[0]!.interactive_json ?? '').toMatch(/ctaUrl|Abrir agenda/)
-    } finally {
-      s.close()
-    }
-  })
+  // «O que inclui a íntima?» e «Sobre a íntima» (TRE-113) passaram à matriz §5.4 mais abaixo: a
+  // descrição da variante vai ao redator como facto em vez de sair do catálogo.
 
   it('etiqueta faq_clinic → texto DEC-185 publicado, sem Abrir agenda nem redator', async () => {
     const s = await setup({ classify: true })
@@ -863,6 +736,185 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       },
       s.clock,
     )
+  }
+
+  // ADR-0020 §5.4 (laboratório de 11/12/2026): «Quais marcas de produto na limpeza de pele?» com a
+  // etiqueta `faq_catalog` recebia a descrição cadastrada do serviço. A classe: a descrição diz o
+  // que o serviço é; o código não sabe se ela responde ao aspecto perguntado (marca, produto, dor,
+  // sessões, cuidados, resultado). Matriz: perguntas de aspecto, paráfrases, e as que a descrição
+  // responde (controlo). Em todas, a descrição vai ao redator como facto; nada sai do catálogo.
+  const LIMPEZA_DESC = 'Higienização profunda com extração de cravos e máscara calmante.'
+  const INTIMA_DESC = 'Inclui virilha e genital no feminino.'
+  function seedDescribed(s: Awaited<ReturnType<typeof setup>>) {
+    const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Ana' }, s.clock)
+    upsertServiceOp(
+      s.db,
+      s.caller,
+      {
+        name: 'Limpeza de pele',
+        durationMinutes: 60,
+        bufferMinutes: 0,
+        priceCents: 18_000,
+        professionalIds: [pro.id],
+        roomRequirement: { mode: 'none' },
+        clientExplanation: LIMPEZA_DESC,
+      },
+      s.clock,
+    )
+    const depilacao = upsertServiceOp(
+      s.db,
+      s.caller,
+      {
+        name: 'Depilação',
+        durationMinutes: 15,
+        bufferMinutes: 0,
+        priceCents: null,
+        variantKind: 'zona',
+        variantKindPlural: 'zonas',
+        professionalIds: [pro.id],
+        roomRequirement: { mode: 'none' },
+        clientExplanation: 'Remoção dos pelos pela raiz utilizando cera depilatória.',
+      },
+      s.clock,
+    )
+    replaceServiceZonesOp(
+      s.db,
+      s.caller,
+      depilacao.id,
+      [
+        {
+          name: 'Intima',
+          audience: 'feminino' as const,
+          durationMinutes: 20,
+          priceCents: 15_000,
+          clientExplanation: INTIMA_DESC,
+          synonyms: ['virilha'],
+        },
+      ],
+      s.clock,
+    )
+  }
+  const sentBodies = (s: Awaited<ReturnType<typeof setup>>) =>
+    s.db
+      .all<{ body: string }>(
+        `SELECT m.body AS body FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+         WHERE o.tenant_id = ?`,
+        s.tenantId,
+      )
+      .map((r) => r.body)
+
+  for (const [question, desc] of [
+    // Aspecto que a descrição não diz (lab e paráfrases).
+    ['Quais marcas de produto na limpeza de pele?', LIMPEZA_DESC],
+    ['que produto vocês usam na limpeza de pele?', LIMPEZA_DESC],
+    ['a limpeza de pele dói?', LIMPEZA_DESC],
+    ['quantas sessões de limpeza de pele preciso?', LIMPEZA_DESC],
+    ['depois da limpeza de pele posso tomar sol?', LIMPEZA_DESC],
+    ['limpeza de pele serve pra pele oleosa?', LIMPEZA_DESC],
+    ['a limpeza de pele usa ácido?', LIMPEZA_DESC],
+    ['o resultado da limpeza de pele dura quanto tempo?', LIMPEZA_DESC],
+    ['a limpeza de pele deixa a pele vermelha?', LIMPEZA_DESC],
+    ['qual aparelho vocês usam na limpeza de pele?', LIMPEZA_DESC],
+    ['precisa ir sem maquiagem pra limpeza de pele?', LIMPEZA_DESC],
+    ['como é feita a limpeza de pele e quais produtos usam?', LIMPEZA_DESC],
+    // Forma de oferta com um aspecto: «sim, fazemos» afirmava o aspecto.
+    ['tem limpeza de pele com produto vegano?', LIMPEZA_DESC],
+    ['vocês fazem limpeza de pele com extração?', LIMPEZA_DESC],
+    ['quem tem rosácea pode fazer limpeza de pele?', LIMPEZA_DESC],
+    // Variante nomeada.
+    ['a depilação íntima é com cera quente ou fria?', INTIMA_DESC],
+    ['a íntima dói muito?', INTIMA_DESC],
+    // Controlo: perguntas a que a descrição responde (também vão ao redator, que responde com ela).
+    ['o que é limpeza de pele?', LIMPEZA_DESC],
+    ['como funciona a limpeza de pele?', LIMPEZA_DESC],
+    ['vocês fazem limpeza de pele?', LIMPEZA_DESC],
+    ['O que inclui a íntima?', INTIMA_DESC],
+    ['Sobre a íntima', INTIMA_DESC],
+  ] as const) {
+    it(`§5.4: faq_catalog «${question}» → a descrição vai ao redator como facto, nada sai do catálogo`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedDescribed(s)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = await applyLabel(s, 'faq_catalog')
+        expect(out.reason).toBe('open_reply')
+        expect(sentBodies(s)).toHaveLength(0)
+        expect(out.computedFacts).toContain(`«${desc}»`)
+        const reopened = getLlmJob(s.db, s.tenantId, s.job.id)!
+        expect(reopened.state).toBe('claimed')
+        expect(JSON.parse(reopened.snapshotJson).computedFacts).toBe(out.computedFacts)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  it('§5.4: dois serviços nomeados → os dois vão como facto (antes: «De qual serviço?»)', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Como é a depilação e a limpeza de pele?')
+      const out = await applyLabel(s, 'faq_catalog')
+      expect(out.reason).toBe('open_reply')
+      expect(sentBodies(s)).toHaveLength(0)
+      expect(out.computedFacts).toContain(`«${LIMPEZA_DESC}»`)
+      expect(out.computedFacts).toContain('cera depilatória')
+    } finally {
+      s.close()
+    }
+  })
+
+  it('§5.4: cobertura provada por sinónimo do cadastro continua a sair do catálogo, sem redator', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedDescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'A íntima inclui virilha?')
+      const out = await applyLabel(s, 'faq_catalog')
+      expect(out.reason).not.toBe('open_reply')
+      expect(sentBodies(s).join('\n')).toMatch(/faz parte/)
+    } finally {
+      s.close()
+    }
+  })
+
+  for (const [reply, tipo, alert] of [
+    ['Não tenho esse detalhe no cadastro; a equipe confirma.', 'nao_sei', true],
+    ['A limpeza de pele é uma higienização profunda, com extração de cravos e máscara calmante.', 'resposta', false],
+  ] as const) {
+    it(`§5.4: o redator com a descrição devolve «${tipo}» → ${alert ? 'alerta à equipe, sem pausar' : 'resposta, sem alerta'}`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedDescribed(s)
+        patchSnapshotQuestion(
+          s.db,
+          s.tenantId,
+          s.job.id,
+          alert ? 'Quais marcas de produto na limpeza de pele?' : 'o que é limpeza de pele?',
+        )
+        const out = await applyLabel(s, 'faq_catalog')
+        expect(out.reason).toBe('open_reply')
+        await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: {
+            ok: true,
+            model: 'm',
+            inputTokens: 1,
+            outputTokens: 1,
+            latencyMs: null,
+            text: JSON.stringify({ mensagem: reply, notas: '', tipo, fatos_usados: alert ? [] : ['calculado'] }),
+            intent: null,
+            modelCalls: 1,
+          },
+        })
+        expect(sentBodies(s).join('\n')).toContain(reply)
+        expect(teamAlertOpen(s)).toBe(alert)
+        expect(aiPaused(s)).toBe(false)
+      } finally {
+        s.close()
+      }
+    })
   }
 
   function aiOutbound(s: Awaited<ReturnType<typeof setup>>) {

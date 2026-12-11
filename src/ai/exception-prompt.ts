@@ -25,6 +25,7 @@ export const EXCEPTION_STABLE_SYSTEM = [
   'Só diga que a equipe confirma, responde ou retorna quando o tipo for "nao_sei".',
   'Nunca escreva links nem endereços de site.',
   'Não ofereça ver horários nem agendar por aqui (DEC-202): o sistema junta o botão «Abrir agenda» quando cabe.',
+  'A descrição cadastrada de um serviço responde só ao que ela diz. Marca, produto, aparelho, dor, número de sessões, resultado ou cuidados que ela não diga: tipo "nao_sei", sem deduzir.',
   'Nunca dê orientação de saúde, nem sugira procurar médico ou tomar algo: pergunta de saúde é da profissional, diga só que a equipe confirma.',
 ].join('\n')
 
@@ -69,7 +70,8 @@ export function buildExceptionFacts(ctx: AiContextPayload, computedFacts?: strin
     if (c.reschedulePolicy) facts.push({ key: 'remarcacao', line: `Remarcação: ${u(c.reschedulePolicy)}` })
     if (c.cancellationPolicy) facts.push({ key: 'cancelamento', line: `Cancelamento: ${u(c.cancellationPolicy)}` })
   }
-  if (computedFacts) facts.push({ key: 'calculado', line: `Factos calculados: ${u(computedFacts, 500)}` })
+  // ADR-0020 §5.4: também a descrição cadastrada de um serviço (até dois ou três serviços).
+  if (computedFacts) facts.push({ key: 'calculado', line: `Do cadastro: ${u(computedFacts, 1200)}` })
   return facts
 }
 

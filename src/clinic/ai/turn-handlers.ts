@@ -109,6 +109,8 @@ export type TurnHandlerResult = {
   reason: string
   replyOutbox: OutboxRow[]
   outcome: TurnHandlerOutcome
+  /** Com `open_reply`: facto do cadastro que o redator recebe além dos da clínica (ADR-0020 §5.4). */
+  redactorFact?: string
 }
 
 export type WebRouteInput = {
@@ -764,7 +766,8 @@ export async function handleClosedIntentLabel(
   /**
    * ADR-0020 §5.2: etiqueta de informação cujo texto não escolhe nenhum facto. `true` devolve
    * `open_reply` sem efeito nenhum, para o redator responder com todos os factos cadastrados
-   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`.
+   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`. §5.4: o mesmo quando
+   * o catálogo só tem a descrição do serviço (`redactorFact`), que vai ao redator como facto.
    */
   opts: { openReplyOnMissingFact?: boolean } = {},
 ): Promise<TurnHandlerResult> {
@@ -833,6 +836,12 @@ export async function handleClosedIntentLabel(
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {
     return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply' }
+  }
+  // ADR-0020 §5.4: a descrição de um serviço diz o que ele é, não a marca, a dor ou as sessões. O
+  // código não sabe se ela responde ao que foi perguntado; o redator recebe-a como facto, responde
+  // só com o que ela diz e, se ela não responde, devolve `nao_sei` (alerta à equipe, sem pausar).
+  if (opts.openReplyOnMissingFact && body?.redactorFact) {
+    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply', redactorFact: body.redactorFact }
   }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
