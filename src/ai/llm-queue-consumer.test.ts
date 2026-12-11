@@ -64,6 +64,9 @@ describe('processLlmJob (redator de exceção)', () => {
 
     await processLlmJob(msg, { env, clinicStub: () => stub })
     expect(runAutoDrafts).not.toHaveBeenCalled()
+    // Sem classificador: uma chamada ao modelo (o redator) conta no teto diário.
+    const applied = vi.mocked(stub.applyLlmResult).mock.calls[0]?.[1]
+    expect(applied?.result.modelCalls).toBe(1)
   })
 
   it('sombra: classifica fechado, loga shadow_would_close e ainda redige (não desvia)', async () => {
@@ -142,5 +145,7 @@ describe('processLlmJob (redator de exceção)', () => {
     // Sombra não devolve texto vazio de handler — o redator synthetic ainda corre.
     expect(applied.result.intent?.label).toBe('faq_catalog')
     expect(typeof applied.result.text).toBe('string')
+    // Classificador e redator correram: duas chamadas contam no teto diário (#491).
+    expect((applied.result as { modelCalls?: number }).modelCalls).toBe(2)
   })
 })

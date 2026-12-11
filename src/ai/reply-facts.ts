@@ -66,7 +66,7 @@ export function claimsBooking(message: string): boolean {
 /* Preços                                                              */
 /* ------------------------------------------------------------------ */
 
-const PRICE_RE = /r\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?|(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*reais\b/gi
+export const PRICE_RE = /r\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?|(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*reais\b/gi
 
 export function pricesInText(text: string): number[] {
   const out: number[] = []

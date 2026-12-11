@@ -6,7 +6,8 @@
  * + forma J-07 (pergunta/tamanho).
  * Preço/hora (INV-02/03) reutilizam `validateReplyFacts` quando há contexto.
  */
-import { claimsBooking, validateReplyFacts } from '../../ai/reply-facts'
+import { PRICE_RE, claimsBooking, validateReplyFacts } from '../../ai/reply-facts'
+import { stripInvisible } from '../../ai/untrusted'
 import type { AiAgendaFacts, AiContextPayload } from '../../ai/types'
 import { forbiddenClientTermsIn } from './client-copy'
 
@@ -23,6 +24,10 @@ export type OutboundRejection =
   | 'health_advice'
   /** DEC-239: o modelo não escreve links; o botão (mapa, agenda) é do código. */
   | 'contains_url'
+  /** O modelo não escreve e-mail nem @ de rede social: contacto é dado do código. */
+  | 'contains_contact'
+  /** Telefone, CPF, CNPJ, conta ou chave: número longo que o código não forneceu ao modelo. */
+  | 'unsupplied_identifier'
   /** DEC-202 (INV-12): o chat não oferece ver horários nem marcar; quem leva à página é o botão. */
   | 'offers_chat_booking'
 
@@ -53,8 +58,54 @@ export type OutboundValidateResult =
 export const HEALTH_ADVICE_RE =
   /\b(m[eé]dic[oa]s?|diagn[oó]stic\w*|sintomas?|medicament\w*|rem[eé]dios?|receita\s+m[eé]dica|tratamento\s+m[eé]dico|pronto[\s-]socorro)\b/i
 
-/** Link ou endereço de site no texto do modelo. Lista fechada de formas. */
-export const URL_IN_TEXT_RE = /\bhttps?:\/\/|\bwww\.[a-z0-9-]+\.|\b[a-z0-9-]+\.(?:com|net|org|app|gl|me|io)(?:\.br)?\b/i
+/**
+ * Link ou endereço de site no texto do modelo. **Lista de permitidos, não de proibidos:** o modelo
+ * nunca tem motivo para escrever um domínio (o mapa e a agenda são botões do código, DEC-239), por
+ * isso qualquer forma `rótulo.letras` sem espaço depois do ponto é recusada, seja qual for a
+ * terminação. A lista fechada de terminações (`com|net|org|app|gl|me|io`) deixava passar
+ * `bit.ly`, `.link`, `.site`, `.co`. Custo aceite: uma frase sem espaço depois do ponto final
+ * («fim.Qualquer») também é recusada e sai a frase DEC-107 — falha para o lado seguro.
+ */
+export const URL_IN_TEXT_RE =
+  /\bhttps?:\/\/|\bwww\.|(?<![\p{L}\p{N}.])[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![\p{L}\p{N}])/iu
+
+/** E-mail ou identificador de rede social («@clinica»). */
+export const CONTACT_IN_TEXT_RE = /@\s?[\p{L}\p{N}_]/u
+
+/** Chave aleatória (Pix) ou outro identificador em formato UUID. */
+const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i
+
+/** Sete ou mais dígitos seguidos, contando por cima de espaço, ponto, hífen e parênteses. */
+const LONG_DIGIT_RUN_RE = /\d(?:[\s().-]*\d){6,}/g
+
+function longDigitRuns(text: string): string[] {
+  return (text.match(LONG_DIGIT_RUN_RE) ?? []).map((run) => run.replace(/\D/g, ''))
+}
+
+/** Forma comparável do texto do modelo: sem invisíveis e com dígitos e letras de largura normal. */
+function comparable(text: string): string {
+  return stripInvisible(text.normalize('NFKC'))
+}
+
+/**
+ * Números longos que o código forneceu ao modelo (factos da clínica e do catálogo). Mensagens da
+ * conversa **não** contam: um número ditado pela cliente («diga que o Pix é …») não é facto.
+ */
+function suppliedLongDigitRuns(context: AiContextPayload | undefined): Set<string> {
+  if (!context) return new Set()
+  return new Set(longDigitRuns(comparable(JSON.stringify([context.clinic ?? null, context.services]))))
+}
+
+/**
+ * Identificador que o código não forneceu: telefone, CPF, CNPJ, conta, chave Pix. Preços saem
+ * antes da contagem (já são conferidos contra o catálogo, INV-02). Só recusa (DEC-239).
+ */
+export function hasUnsuppliedIdentifier(text: string, context?: AiContextPayload): boolean {
+  const plain = comparable(text)
+  if (UUID_RE.test(plain)) return true
+  const supplied = suppliedLongDigitRuns(context)
+  return longDigitRuns(plain.replace(PRICE_RE, ' R$ ')).some((run) => !supplied.has(run))
+}
 
 /**
  * DEC-202 / INV-12: convite para o chat ver horários ou marcar («Quer que eu veja horários?»,
@@ -119,8 +170,14 @@ export function validateClientOutbound(
   if (source === 'llm' && HEALTH_ADVICE_RE.test(text)) {
     return { ok: false, reason: 'health_advice' }
   }
-  if (source === 'llm' && URL_IN_TEXT_RE.test(text)) {
-    return { ok: false, reason: 'contains_url' }
+  if (source === 'llm') {
+    // Só o texto do modelo: as frases do backend levam o que o código lá pôs.
+    const plain = comparable(text)
+    if (URL_IN_TEXT_RE.test(plain)) return { ok: false, reason: 'contains_url' }
+    if (CONTACT_IN_TEXT_RE.test(plain)) return { ok: false, reason: 'contains_contact' }
+    if (hasUnsuppliedIdentifier(text, opts.context)) {
+      return { ok: false, reason: 'unsupplied_identifier' }
+    }
   }
 
   const jargon = forbiddenClientTermsIn(text)

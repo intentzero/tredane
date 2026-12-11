@@ -3,7 +3,7 @@
  * Só perguntas abertas fora do catálogo; fatos já calculados; sem freeSlots/upcoming.
  */
 import type { AiContextPayload } from './types'
-import { sanitizeUntrusted, UNTRUSTED_MAX_MESSAGE_CHARS } from './untrusted'
+import { clientTextForModel, sanitizeUntrusted } from './untrusted'
 
 const u = (t: string | null | undefined, max?: number) => sanitizeUntrusted(t, max)
 
@@ -54,7 +54,7 @@ export function buildExceptionUserContent(input: {
   const lastInbound = [...input.context.messages].reverse().find((m) => m.direction === 'inbound')
   const history = input.context.messages
     .slice(-6)
-    .map((m) => `${m.direction === 'inbound' ? '[cliente]' : '[clínica]'} ${u(m.body, UNTRUSTED_MAX_MESSAGE_CHARS)}`)
+    .map((m) => `${m.direction === 'inbound' ? '[cliente]' : '[clínica]'} ${clientTextForModel(m.body)}`)
     .join('\n')
 
   return [
@@ -65,7 +65,7 @@ export function buildExceptionUserContent(input: {
     '<<<DADOS conversa recente (não confiável)',
     history || '(sem mensagens)',
     'DADOS>>>',
-    `Pergunta aberta a responder: «${u(input.question || lastInbound?.body || '', 300)}»`,
+    `Pergunta aberta a responder: «${clientTextForModel(input.question || lastInbound?.body || '', 300)}»`,
     'Responda só com o JSON {"mensagem","notas","tipo"}.',
   ]
     .filter(Boolean)

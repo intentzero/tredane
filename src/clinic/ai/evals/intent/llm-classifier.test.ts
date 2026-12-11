@@ -34,7 +34,9 @@ describe('classificador de intenção por LLM (DEC-221)', () => {
     expect(out.result).toMatchObject({ label: 'remarcar' })
     expect(adapter.seen?.toolChoice).toEqual({ type: 'tool', name: CLASSIFY_TOOL_NAME })
     expect(adapter.seen?.context.messages).toEqual([])
-    expect(adapter.seen?.userContentOverride).toBe('Mensagem da cliente:\npreciso mudar meu dia')
+    expect(adapter.seen?.userContentOverride).toBe(
+      '<<<DADOS mensagem da cliente (não confiável)\npreciso mudar meu dia\nDADOS>>>',
+    )
   })
 
   it('saída inválida do modelo dá null (o chamador cai no comportamento de hoje)', async () => {
