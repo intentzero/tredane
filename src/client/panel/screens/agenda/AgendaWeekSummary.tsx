@@ -1,7 +1,9 @@
+import { Check } from 'lucide-react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { durationLabel } from './AgendaDayList'
 import { formatDayLabel } from './format'
 import { freeMsOfDay } from './freeSlots'
+import { needsTitle } from './NeedsYouList'
 
 type Props = {
   weekDays: string[]
@@ -69,10 +71,20 @@ export function weekOccupancy(
 
 const minutes = (min: number) => durationLabel(min * 60_000)
 
+/** Leva à lista «Precisa de você» da coluna da esquerda (DEC-235) e põe-lhe o foco. */
+function goToNeeds() {
+  const el = document.getElementById('agenda-ctx-needs')
+  if (!el) return
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  el.focus({ preventScroll: true })
+}
+
 /**
  * DEC-249 / DEC-260 — resumo por cima da grade (tablet e desktop): marcações, ocupação, tempo livre e
  * «Precisa de você». Ocupação e Livre olham para o mesmo período: de agora até ao fim dos 7 dias à vista.
- * Cada número diz por baixo de quê, de quando e de quem. Só números que a API da Agenda já devolve.
+ * DEC-265: uma só linha, para a grade caber na altura; o detalhe de cada número (de quando e
+ * de quem) fica para leitor de tela e no `title`. Só números que a API da Agenda já devolve.
  */
 export function AgendaWeekSummary({ weekDays, today, timezone, now, byDay, availability, selected, needs }: Props) {
   const first = weekDays[0]!
@@ -119,36 +131,45 @@ export function AgendaWeekSummary({ weekDays, today, timezone, now, byDay, avail
   const who = occ?.professionals ?? []
   const freeWho = who.length > 1 ? `somando ${who.length} profissionais` : who.length === 1 && selected.length > 0 ? `só ${who[0]}` : ''
   const freeDetail = allPast ? period : [period, freeWho].filter(Boolean).join(', ')
+  const freeValue = allPast ? '—' : free > 0 ? durationLabel(free) : null
 
   return (
     <section className="agenda-wsum" aria-label={`Resumo ${scope}`}>
-      <div className="agenda-wsum-tile">
-        <span className="agenda-wsum-label">Marcações {scope}</span>
-        <span className="agenda-wsum-value">{items.length}</span>
-        <span className="agenda-wsum-detail">{countDetail}</span>
-      </div>
-      <div className="agenda-wsum-tile">
-        <span className="agenda-wsum-label">Ocupação {scope}</span>
-        <span className="agenda-wsum-value">{occ == null ? '—' : `${occ.percent}%`}</span>
+      <span className="agenda-wsum-label">{scope.charAt(0).toUpperCase() + scope.slice(1)}</span>
+      <span className="agenda-wsum-item" title={countDetail}>
+        <span className="agenda-wsum-value">{items.length}</span> {items.length === 1 ? 'marcação' : 'marcações'}
+        <span className="visually-hidden">. {countDetail}</span>
+      </span>
+      <span className="agenda-wsum-item" title={occText}>
+        Ocupação <span className="agenda-wsum-value">{occ == null ? '—' : `${occ.percent}%`}</span>
         {occ != null ? (
           <span className="agenda-wsum-track" aria-hidden>
             <span style={{ width: `${occ.percent}%` }} />
           </span>
         ) : null}
-        <span className="agenda-wsum-detail">{occText}</span>
-      </div>
-      <div className="agenda-wsum-tile">
-        <span className="agenda-wsum-label">Livre {scope}</span>
-        <span className="agenda-wsum-value">{allPast ? '—' : free > 0 ? durationLabel(free) : 'Sem livres'}</span>
-        <span className="agenda-wsum-detail">{freeDetail}</span>
-      </div>
-      <div className={`agenda-wsum-tile${needs > 0 ? ' agenda-wsum-tile--warn' : ''}`}>
-        <span className="agenda-wsum-label">Precisa de você</span>
-        <span className="agenda-wsum-value">{needs > 0 ? needs : 'Tudo em dia'}</span>
-        <span className="agenda-wsum-detail">
-          {needs > 0 ? 'Presenças por marcar e Pix pendentes' : 'Nenhuma presença por marcar nem Pix pendente'}
+        <span className="visually-hidden">. {occText}</span>
+      </span>
+      <span className="agenda-wsum-item" title={freeDetail}>
+        {freeValue == null ? (
+          'Sem livres'
+        ) : (
+          <>
+            <span className="agenda-wsum-value">{freeValue}</span> {allPast ? 'livre' : 'livres'}
+          </>
+        )}
+        {freeWho && !allPast ? <span className="agenda-wsum-who"> · {freeWho.replace('somando ', '')}</span> : null}
+        <span className="visually-hidden">. {freeDetail}</span>
+      </span>
+      {needs > 0 ? (
+        <button type="button" className="agenda-wsum-needs" onClick={goToNeeds} title="Presenças por marcar e Pix pendentes">
+          {needsTitle(needs)}
+        </button>
+      ) : (
+        <span className="agenda-wsum-ok" title="Nenhuma presença por marcar nem Pix pendente">
+          <Check aria-hidden size={14} strokeWidth={2.4} />
+          Tudo em dia
         </span>
-      </div>
+      )}
     </section>
   )
 }

@@ -136,8 +136,9 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     const { scroller, onAnchorChange } = renderGrid(TODAY)
     // Hoje é o 8.º dia da faixa: 7 colunas para a esquerda.
     expect(scroller.scrollLeft).toBe(7 * COL)
-    // Passada a rolagem da própria grade, conta a da pessoa.
+    // Conta a rolagem que vem da pessoa (roda, toque, ponteiro, tecla na grade).
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
+    fireEvent.wheel(scroller, { deltaX: 280 })
     scroller.scrollLeft = 9 * COL
     fireEvent.scroll(scroller)
     expect(onAnchorChange).toHaveBeenLastCalledWith('2026-12-12')
@@ -148,6 +149,12 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     scroller.scrollLeft = 9 * COL + 80
     fireEvent.scroll(scroller)
     expect(onAnchorChange).toHaveBeenLastCalledWith('2026-12-13')
+    // Sem a pessoa (passada a janela dela), a posição que muda por si não escolhe o primeiro dia.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+    onAnchorChange.mockClear()
+    scroller.scrollLeft = 12 * COL
+    fireEvent.scroll(scroller)
+    expect(onAnchorChange).not.toHaveBeenCalled()
   })
 
   it('um primeiro dia que muda por fora (mês pequeno, Hoje) leva a grade até ele', () => {
@@ -179,7 +186,7 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     expect(scroller.scrollLeft).toBe(0)
   })
 
-  it('pistas: borda com seta para cada lado com dias, etiqueta até a pessoa rolar, barra de posição', () => {
+  it('pistas: borda com seta para cada lado com dias, etiqueta até a pessoa rolar, mês no cabeçalho', () => {
     const { scroller, onStep } = renderGrid(TODAY)
     act(() => {
       fireEvent.scroll(scroller)
@@ -188,12 +195,17 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     expect(onStep).toHaveBeenCalledWith(7)
     fireEvent.click(screen.getByRole('button', { name: 'Ver os 7 dias antes' }))
     expect(onStep).toHaveBeenCalledWith(-7)
-    expect(document.querySelector('.agenda-wgrid-pos-thumb')).toBeTruthy()
-    expect(document.querySelector('.agenda-wgrid-pos-months')?.textContent).toContain('dezembro')
+    // DEC-266: as setas ficam na linha do cabeçalho — ‹ no canto das horas, › na ponta direita.
+    expect(screen.getByRole('button', { name: 'Ver os 7 dias antes' }).closest('.agenda-wgrid-month')).toBeTruthy()
+    expect(document.querySelector('.agenda-wgrid-edge--start button')).toBeNull()
+    // DEC-265: sem régua por baixo; o mês do primeiro dia à vista fica no canto das horas.
+    expect(document.querySelector('.agenda-wgrid-pos')).toBeNull()
+    expect(document.querySelector('.agenda-wgrid-month')?.textContent).toBe('dez')
 
     // A rolagem da própria grade (posicionar em hoje) não conta como a pessoa ter rolado.
     expect(screen.getByText('Role para os lados para ver outros dias')).toBeTruthy()
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
+    fireEvent.wheel(scroller, { deltaX: 140 })
     scroller.scrollLeft = 8 * COL
     act(() => {
       fireEvent.scroll(scroller)
@@ -240,5 +252,51 @@ describe('DEC-261 — o mês pequeno marca a semana à vista também no mês viz
     expect(document.querySelectorAll('.agenda-month-cell--range')).toHaveLength(7)
     const janFirst = [...document.querySelectorAll('.agenda-month-out')].find((e) => e.textContent === '1')!
     expect(janFirst.parentElement!.className).toContain('agenda-month-cell--range')
+  })
+})
+
+describe('DEC-265 — o mês vive no cabeçalho dos dias', () => {
+  it('mostra o mês do primeiro dia no canto das horas e o novo mês no dia 1', () => {
+    render(
+      <AgendaWeekGrid
+        weekDays={days('2026-12-28', 7)}
+        today={TODAY}
+        timezone={TZ}
+        now={NOW}
+        byDay={new Map()}
+        availability={undefined}
+        professionals={[]}
+        selected={[]}
+        range={{ startHour: 8, endHour: 19 }}
+        onOpen={() => {}}
+        onOpenDay={() => {}}
+      />,
+    )
+    expect(document.querySelector('.agenda-wgrid-month')?.textContent).toBe('dez')
+    const marks = [...document.querySelectorAll('.agenda-wgrid-head-month')]
+    expect(marks.map((m) => m.textContent)).toEqual(['janeiro'])
+    expect(marks[0]!.closest('[data-wday]')?.getAttribute('data-wday')).toBe('2027-01-01')
+  })
+
+  it('cabeçalho do dia em duas linhas: a data e um só detalhe; a contagem fica no nome acessível', () => {
+    render(
+      <AgendaWeekGrid
+        weekDays={days('2026-12-28', 7)}
+        today={TODAY}
+        timezone={TZ}
+        now={NOW}
+        byDay={new Map()}
+        availability={undefined}
+        professionals={[]}
+        selected={[]}
+        range={{ startHour: 8, endHour: 19 }}
+        onOpen={() => {}}
+        onOpenDay={() => {}}
+      />,
+    )
+    const head = document.querySelector('[data-wday="2026-12-28"]') as HTMLElement
+    expect(head.querySelectorAll(':scope > span')).toHaveLength(2)
+    expect(head.textContent).not.toContain('Nenhum horário')
+    expect(head.getAttribute('aria-label')).toContain('Nenhum horário')
   })
 })
