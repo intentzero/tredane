@@ -8,8 +8,10 @@
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
  *
- * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. `resposta`
- * sem nenhum fato usado é tratada como `nao_sei`: o modelo não certifica a própria resposta.
+ * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Os fatos
+ * usados só se registam (`logRedactorOutput`): ainda não mudam o efeito. Uma regra que tratava
+ * `resposta` sem fato como `nao_sei` abriu alertas falsos em respostas só de cortesia («De nada!»,
+ * laboratório de 11/12/2026) e saiu até se medir a frequência (ADR-0020 §5.1).
  *
  * A leitura de prosa que resta é só recusa: uma mensagem que promete a equipe sem `nao_sei`, ou
  * que traz um link, é rejeitada e sai a frase DEC-107 com o alerta.
@@ -42,10 +44,8 @@ export type RedactorDecision =
       ok: true
       text: string
       notes: string
-      /** O efeito que o código executa: `resposta` sem nenhum fato usado vale `nao_sei`. */
+      /** O efeito que o código executa: o `tipo` declarado. */
       kind: ReplyKind
-      /** O que o modelo declarou, só para registo. */
-      declaredKind: ReplyKind
       factsUsed: string[]
     }
   | { ok: false; rejection: string }
@@ -78,13 +78,39 @@ export function decideRedactorOutput(
     ok: true,
     text: applyDraftContinuity(guarded.message, opts.context.messages ?? []),
     notes: guarded.notes,
-    // ADR-0020 §3.4: quem diz se a mensagem respondeu é o código, pelos fatos de que ela depende.
-    // Uma «resposta» que não usa nenhum fato da clínica não informou nada do cadastro: abre o
-    // alerta à equipe como o `nao_sei` (a mensagem sai igual, a IA não pausa).
-    kind: guarded.kind === 'resposta' && guarded.factsUsed.length === 0 ? 'nao_sei' : guarded.kind,
-    declaredKind: guarded.kind,
+    kind: guarded.kind,
+    // Só registo por agora: decidir pelo efeito com estes fatos espera medição (ADR-0020 §5.1).
     factsUsed: guarded.factsUsed,
   }
+}
+
+/**
+ * Registo de cada saída do redator: o tipo declarado, as chaves dos fatos que diz ter usado e,
+ * quando recusada, o motivo. Só códigos e chaves fechadas; nem a pergunta nem a mensagem entram.
+ */
+export function logRedactorOutput(entry: {
+  tenantId: string
+  conversationId: string
+  jobId: string
+  kind: ReplyKind | null
+  factsUsed: string[]
+  factsSent: string[]
+  rejection: string | null
+}): void {
+  console.log(
+    JSON.stringify({
+      level: 'info',
+      event: 'ai.redactor_output',
+      tenantId: entry.tenantId,
+      conversationId: entry.conversationId,
+      jobId: entry.jobId,
+      kind: entry.kind,
+      factsUsed: entry.factsUsed.join(','),
+      factsUsedCount: entry.factsUsed.length,
+      factsSent: entry.factsSent.join(','),
+      rejection: entry.rejection,
+    }),
+  )
 }
 
 /** Envia a mensagem aceite do redator e executa o efeito que o `tipo` pede. */

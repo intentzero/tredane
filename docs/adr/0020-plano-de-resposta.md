@@ -125,10 +125,10 @@ Implementados a pedido do Paulo («Start steps 1 to 3 of the ADR plan»), num ra
 - **Achado:** uma redação de `informar_preco_faixa` escreve «os valores vão de R$ 30,00 a R$ 30,00» quando todas as opções custam o mesmo. Não corrigido aqui.
 
 **Passo 2, envelope fechado no redator.** O redator responde pela ferramenta forçada `redigir_resposta` (`exception-prompt.ts`), com os fatos por chave e `fatos_usados`. A leitura da saída é estrita (`guardRedactorOutput`): o objeto exato, sem recuperar JSON de dentro de prosa. `fatos_usados` só aceita chaves enviadas no pedido.
-- **Muda:** uma `resposta` que não usa nenhum fato é tratada como `nao_sei`: **a mensagem sai igual e abre-se o alerta à equipe**, sem pausar. É mais brando do que o 3.4 propõe (trocar pela frase da DEC-241). Pode aumentar os alertas; por medir no laboratório.
+- **Retirado depois do laboratório (11/12/2026):** a primeira versão tratava uma `resposta` sem nenhum fato usado como `nao_sei` (alerta à equipe). Em staging, «obrigada!» recebeu «De nada!…», sem fato e corretamente, e a regra abriu um alerta falso, cuja nota dizia que a IA prometera a equipe. A regra saiu. Os fatos usados ficam só no registo (`ai.redactor_output`: tipo, chaves usadas, chaves enviadas, motivo de recusa) até se medir com que frequência uma `resposta` sem fato informa de facto algo do cadastro. O efeito continua a ser o `tipo` declarado, como antes do passo 2. Caso L1 CC-37b.
 - **Fica por fazer:** o `tipo` continua no esquema. Em produção não há classificador, e `tipo: localizacao` é o único caminho das paráfrases de «onde fica?»; sai com o D5 do ADR-0019. O redator continua sem catálogo nem respostas publicadas (decisão 7(4)).
 - `fatos_usados` é declarado pelo modelo. O código confere que as chaves existem, não que o texto dependa delas.
-- Prova: matriz fatos enviados × fatos declarados × tipo, e as formas recusadas pela leitura estrita, em `redactor-reply.test.ts`; caso L1 CC-37b.
+- Prova: as formas recusadas pela leitura estrita e as chaves de `fatos_usados` em `redactor-reply.test.ts`.
 
 **Passo 3, etiquetas em falta.** O classificador ganha `despedida` e `conversa`. `handleFarewell` e `handleSmallTalk` (`turn-handlers.ts`) servem o léxico e a etiqueta.
 - **Em aberto (Paulo):** a etiqueta `despedida` encerra o atendimento e fecha a oportunidade sem marcação futura, como o léxico, só com a palavra do classificador. A pausa pede duas confirmações (ADR-0019 §3.2); o encerramento hoje não. Só vale em staging (classificador desligado em produção).

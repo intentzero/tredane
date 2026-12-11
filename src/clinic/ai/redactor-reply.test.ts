@@ -40,7 +40,6 @@ describe('decideRedactorOutput', () => {
       text: 'Temos pacotes o ano todo.',
       notes: '',
       kind: 'resposta',
-      declaredKind: 'resposta',
       factsUsed: ['nome'],
     })
   })
@@ -69,12 +68,12 @@ describe('decideRedactorOutput', () => {
 })
 
 /**
- * ADR-0020 passo 2. Classe: o modelo certifica a própria resposta (declara `resposta` e o código
- * acredita) e a saída é recuperada de dentro de prosa. Camada: a fronteira da saída do redator.
- * Prova: matriz fatos enviados × fatos declarados × tipo declarado → efeito; e a leitura estrita
- * recusa toda forma que não seja o objeto exato da ferramenta.
+ * ADR-0020 passo 2. Classe: a saída do redator é recuperada de dentro de prosa. Camada: a
+ * fronteira da saída do redator. Prova: a leitura estrita recusa toda forma que não seja o objeto
+ * exato da ferramenta, e `fatos_usados` só aceita chaves enviadas. Os fatos usados só se registam:
+ * o efeito continua a ser o `tipo` (a regra «sem fato vale nao_sei» saiu, ADR-0020 §5.1).
  */
-describe('o código decide se a mensagem respondeu (ADR-0020 §3.4)', () => {
+describe('envelope fechado do redator (ADR-0020 §3.4)', () => {
   const SENT = ['nome', 'localizacao', 'agora', 'expediente', 'remarcacao'] as const
   const text = 'Abrimos de segunda a sexta, das 09:00 às 18:00.'
 
@@ -87,9 +86,9 @@ describe('o código decide se a mensagem respondeu (ADR-0020 §3.4)', () => {
   for (const tipo of ['resposta', 'nao_sei', 'localizacao'] as const) {
     it(`${tipo} sem nenhum fato usado`, () => {
       const d = decideRedactorOutput(raw(text, tipo, []), { context: withFacts })
-      // `resposta` sem fato vale `nao_sei`; os outros dois ficam como estão.
-      expect(d.ok && d.kind).toBe(tipo === 'resposta' ? 'nao_sei' : tipo)
-      expect(d.ok && d.declaredKind).toBe(tipo)
+      // Cortesia («De nada!») não usa fato e não é falta de resposta: o efeito é o `tipo`.
+      expect(d.ok && d.kind).toBe(tipo)
+      expect(d.ok && d.factsUsed).toEqual([])
     })
     for (const key of SENT) {
       it(`${tipo} com o fato «${key}»`, () => {
@@ -112,13 +111,13 @@ describe('o código decide se a mensagem respondeu (ADR-0020 §3.4)', () => {
     expect(d).toEqual({ ok: false, rejection: 'invalid_types' })
   })
 
-  it('sem contexto de clínica nenhuma chave vale, e a resposta sem fato abre o alerta', () => {
+  it('sem contexto de clínica nenhuma chave vale; sem fato, o efeito é o tipo declarado', () => {
     expect(decideRedactorOutput(raw('Oi!', 'resposta', ['nome']), { context })).toEqual({
       ok: false,
       rejection: 'invalid_types',
     })
     const d = decideRedactorOutput(raw('Oi!', 'resposta', []), { context })
-    expect(d.ok && d.kind).toBe('nao_sei')
+    expect(d.ok && d.kind).toBe('resposta')
   })
 
   const obj = { mensagem: text, notas: '', tipo: 'resposta', fatos_usados: ['nome'] }

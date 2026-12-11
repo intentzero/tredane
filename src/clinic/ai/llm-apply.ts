@@ -3,7 +3,7 @@
  * Valida saída, aplica sugestão ou handler da etiqueta, DEC-107 em falha — sem chamar o Gateway.
  */
 import { qualifierNotInService } from '../catalog/service-qualifier'
-import { AI_MODEL_EXCEPTION, type AiContextPayload, type ReplyKind } from '../../ai'
+import { AI_MODEL_EXCEPTION, exceptionFactKeys, type AiContextPayload, type ReplyKind } from '../../ai'
 import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import type { ClinicDb } from '../store'
@@ -24,7 +24,7 @@ import {
 import { type RedactModelResult, type RedactSnapshot, frameVersionOf, modelCallsOf } from './llm-snapshot'
 import { confirmPauseCandidate } from './human-handoff'
 import { notifyModelFallback } from './model-fallback'
-import { decideRedactorOutput, sendRedactorReply } from './redactor-reply'
+import { decideRedactorOutput, logRedactorOutput, sendRedactorReply } from './redactor-reply'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
 import { handleClosedIntentLabel } from './turn-handlers'
@@ -186,6 +186,7 @@ export async function applyLlmResultOp(
   let rejection: string | null = null
   let notes = ''
   let kind: ReplyKind = 'resposta'
+  let factsUsed: string[] = []
   if (!result.ok || !result.text.trim()) {
     rejection = result.code ?? 'provider_error'
   } else {
@@ -199,8 +200,19 @@ export async function applyLlmResultOp(
       suggestedText = decision.text
       notes = decision.notes
       kind = decision.kind
+      factsUsed = decision.factsUsed
     }
   }
+  // ADR-0020 §5.1: mede o que o redator declara antes de qualquer efeito depender disso.
+  logRedactorOutput({
+    tenantId,
+    conversationId: job.conversationId,
+    jobId: job.id,
+    kind: rejection ? null : kind,
+    factsUsed,
+    factsSent: exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts),
+    rejection,
+  })
 
   cancelAutoDraft(db, tenantId, job.conversationId)
 

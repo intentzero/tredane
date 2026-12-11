@@ -1558,17 +1558,19 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-37b',
-    title: 'Redator diz `resposta` sem usar nenhum fato — a mensagem sai e o código abre o alerta (ADR-0020 §3.4)',
+    // Laboratório de staging, 11/12/2026: «obrigada!» recebeu «De nada!…» sem fato usado e uma
+    // regra que tratava isso como `nao_sei` abriu um alerta falso à equipe (ADR-0020 §5.1).
+    title: 'Cortesia do redator sem fato usado — a mensagem sai e não abre alerta (ADR-0020 §5.1)',
     turnosIdeais: 1,
-    adapter: new FixedExceptionAdapter('Não tenho essa informação por aqui.', 'resposta'),
+    adapter: new FixedExceptionAdapter('De nada! Qualquer dúvida é só escrever aqui.', 'resposta'),
     turns: [{ role: 'client', text: 'Fazem pacote para noivas no final do ano?' }],
     expect: {
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/não tenho essa informação/i] }],
+      turns: [{ turn: 0, matches: [/de nada/i] }],
       assert: (s) =>
-        openTeamAlert(s) ? [] : ['CC-37b: `resposta` sem fato usado devia abrir alter_awaiting_team'],
+        openTeamAlert(s) ? ['CC-37b: cortesia sem fato usado não devia abrir alter_awaiting_team'] : [],
     },
   },
   {
