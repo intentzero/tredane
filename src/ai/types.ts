@@ -165,10 +165,17 @@ export type AiContextPayload = {
 /** Perfil de geração (#416): reply monolítico (painel), extrator tool-use, redator de exceção. */
 export type AiGenerationProfile = 'reply' | 'summary' | 'extract' | 'exception'
 
-export type AiToolDefinition = {
+/**
+ * Saída estruturada (ADR-0021 §4.3): o modelo responde por um esquema JSON em vez de texto
+ * livre. Cada adaptador traduz para o seu fornecedor (Anthropic: ferramenta e `tool_choice`).
+ */
+export type AiStructuredOutput = {
   name: string
   description: string
-  input_schema: Record<string, unknown>
+  /** JSON Schema do objeto devolvido. */
+  schema: Record<string, unknown>
+  /** O modelo tem de responder por esta saída. O papel que dela depende exige a capacidade no registo. */
+  forced: boolean
 }
 
 export type AiGenerateInput = {
@@ -191,14 +198,18 @@ export type AiGenerateInput = {
    * O caminho automático do autodraft não usa o perfil reply monolítico.
    */
   profile?: AiGenerationProfile
-  /** Tool use (CA-04 / extrator). */
-  tools?: AiToolDefinition[]
-  toolChoice?: { type: 'tool'; name: string } | { type: 'any' } | { type: 'auto' }
+  /** Saída estruturada (ADR-0021 §4.3); sem ela, texto. */
+  structuredOutput?: AiStructuredOutput
   /** System/user override (extrator / redator). */
   systemPromptOverride?: string
   userContentOverride?: string
-  /** Anthropic prompt caching no bloco estável (CA-05). */
-  promptCache?: boolean
+  /**
+   * O prefixo estável (instruções e esquema) pode ser guardado na cache do fornecedor (CA-05).
+   * Só economia: se o modelo não tiver cache, o adaptador segue sem ela.
+   */
+  cacheStablePrefix?: boolean
+  /** Papel e ids para o evento `ai.call` (ADR-0021 §4.4). Nunca vai ao provedor. */
+  call?: import('./call-log').AiCallMeta
 }
 
 export type AiGenerateSuccess = {
@@ -210,6 +221,10 @@ export type AiGenerateSuccess = {
   /** Métricas sem conteúdo pessoal. */
   inputTokens: number | null
   outputTokens: number | null
+  /** Tokens lidos da cache de prompt (fora de `inputTokens`). Ausente no simulado. */
+  cacheReadTokens?: number | null
+  /** Tokens escritos na cache de prompt (fora de `inputTokens`). Ausente no simulado. */
+  cacheWriteTokens?: number | null
   /** Nome da ferramenta quando a saída veio de tool_use (extrator). */
   toolName?: string | null
 }
@@ -242,8 +257,8 @@ export type AiGatewayRequestInspection = {
   maxTokens: number
   temperature?: number
   profile?: AiGenerationProfile
-  tools?: AiToolDefinition[]
-  promptCache?: boolean
+  structuredOutput?: AiStructuredOutput
+  cacheStablePrefix?: boolean
   /** Headers não secretos (ex.: cf-aig-collect-log-payload). */
   headers: Record<string, string>
   context: AiContextPayload

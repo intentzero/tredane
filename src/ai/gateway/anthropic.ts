@@ -1,10 +1,8 @@
 import type { AiProviderAdapter } from '../contract'
-import {
-  AI_MODEL_REPLY_PROPOSED,
-  AI_MODEL_SUMMARY_PROPOSED,
-  AI_PROVIDER_ANTHROPIC,
-  AI_TIMEOUT_MS,
-} from '../budgets'
+import { AI_PROVIDER_ANTHROPIC, AI_TIMEOUT_MS } from '../budgets'
+import { findModel } from '../models'
+import { DEFAULT_ROLE_MODELS } from '../roles'
+import { GATEWAY_PRIVACY_HEADERS, gatewayHeaders } from './headers'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
 import type {
   AiGenerateInput,
@@ -25,14 +23,18 @@ export type AiGatewayConfig = {
    */
   byokAlias?: string
   fetchImpl?: typeof fetch
+  /** Papel `sugestao_painel` quando o pedido não nomeia modelo (ADR-0021). */
   replyModel?: string
+  /** Papel `resumo` quando o pedido não nomeia modelo. */
   summaryModel?: string
 }
 
 /**
  * Claude via Cloudflare AI Gateway (DEC-011 / S8 #179).
  * `cf-aig-collect-log-payload: false` + `cf-aig-skip-cache: true`.
- * #416: tool use (extrator) + cache_control no bloco estável (CA-05).
+ * ADR-0021 §4.3: traduz o pedido neutro. Saída estruturada → ferramenta (+ `tool_choice`
+ * quando forçada); prefixo guardável → `cache_control` no system e na ferramenta (CA-05),
+ * só se o registo disser que o modelo tem cache.
  * Evidência dashboard / contrato = GATE-06 Em aberto.
  */
 export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
@@ -54,21 +56,15 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
     const model =
       input.model ??
       (input.kind === 'summary'
-        ? (this.#cfg.summaryModel ?? AI_MODEL_SUMMARY_PROPOSED)
-        : (this.#cfg.replyModel ?? AI_MODEL_REPLY_PROPOSED))
+        ? (this.#cfg.summaryModel ?? DEFAULT_ROLE_MODELS.resumo)
+        : (this.#cfg.replyModel ?? DEFAULT_ROLE_MODELS.sugestao_painel))
     const systemPrompt = input.systemPromptOverride ?? buildSystemPrompt(input)
     const userContent = input.userContentOverride ?? buildUserContent(input)
     const urlPath = `/v1/${this.#cfg.accountId}/${this.#cfg.gatewayId}/anthropic/v1/messages`
     const url = `https://gateway.ai.cloudflare.com${urlPath}`
 
     const headers: Record<string, string> = {
-      'content-type': 'application/json',
-      'cf-aig-authorization': `Bearer ${this.#cfg.gatewayToken}`,
-      // Confirmado como intenção de produto (DEC-011); evidência GATE-06 Em aberto.
-      'cf-aig-collect-log-payload': 'false',
-      // S8 (#179): respostas personalizadas não devem ser reutilizadas entre pedidos.
-      // Prompt caching Anthropic (cache_control) é independente deste header.
-      'cf-aig-skip-cache': 'true',
+      ...gatewayHeaders(this.#cfg),
       'anthropic-version': '2023-06-01',
     }
     if (this.#cfg.anthropicApiKey) {
@@ -85,18 +81,19 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
       userContent,
       maxTokens: input.maxOutputTokens,
       profile: input.profile,
-      tools: input.tools,
-      promptCache: input.promptCache,
+      structuredOutput: input.structuredOutput,
+      cacheStablePrefix: input.cacheStablePrefix,
       headers: {
-        'cf-aig-collect-log-payload': 'false',
-        'cf-aig-skip-cache': 'true',
+        ...GATEWAY_PRIVACY_HEADERS,
         'anthropic-version': '2023-06-01',
         'x-tredane-ai-mode': 'gateway',
       },
       context: input.context,
     }
 
-    const systemPayload = input.promptCache
+    // Cache é só economia: modelo do registo sem ela segue sem `cache_control`.
+    const cache = input.cacheStablePrefix === true && findModel(model)?.capabilities.promptCache !== false
+    const systemPayload = cache
       ? [
           {
             type: 'text',
@@ -112,18 +109,16 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
       system: systemPayload,
       messages: [{ role: 'user', content: userContent }],
     }
-    if (input.tools && input.tools.length > 0) {
-      const tools: Array<Record<string, unknown>> = input.tools.map((t) => ({
-        name: t.name,
-        description: t.description,
-        input_schema: t.input_schema,
-      }))
-      if (input.promptCache) {
-        const last = tools[tools.length - 1]!
-        last.cache_control = { type: 'ephemeral' }
+    const out = input.structuredOutput
+    if (out) {
+      const tool: Record<string, unknown> = {
+        name: out.name,
+        description: out.description,
+        input_schema: out.schema,
       }
-      body.tools = tools
-      if (input.toolChoice) body.tool_choice = input.toolChoice
+      if (cache) tool.cache_control = { type: 'ephemeral' }
+      body.tools = [tool]
+      if (out.forced) body.tool_choice = { type: 'tool', name: out.name }
     }
 
     const started = Date.now()
@@ -195,6 +190,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
         latencyMs,
         inputTokens: usage.input,
         outputTokens: usage.output,
+        cacheReadTokens: usage.cacheRead,
+        cacheWriteTokens: usage.cacheWrite,
         toolName: tool?.name ?? null,
       }
     } catch (err) {
@@ -295,13 +292,25 @@ function extractAnthropicToolUse(
   return null
 }
 
-function extractUsage(data: unknown): { input: number | null; output: number | null } {
-  if (!data || typeof data !== 'object') return { input: null, output: null }
-  const usage = (data as { usage?: { input_tokens?: unknown; output_tokens?: unknown } })
-    .usage
-  if (!usage) return { input: null, output: null }
+type UsageCounts = {
+  input: number | null
+  output: number | null
+  /** `cache_read_input_tokens`: fora de `input_tokens`, cobrado à taxa de leitura. */
+  cacheRead: number | null
+  /** `cache_creation_input_tokens`: fora de `input_tokens`, cobrado à taxa de escrita. */
+  cacheWrite: number | null
+}
+
+function extractUsage(data: unknown): UsageCounts {
+  const none: UsageCounts = { input: null, output: null, cacheRead: null, cacheWrite: null }
+  if (!data || typeof data !== 'object') return none
+  const usage = (data as { usage?: Record<string, unknown> }).usage
+  if (!usage || typeof usage !== 'object') return none
+  const num = (v: unknown): number | null => (typeof v === 'number' ? v : null)
   return {
-    input: typeof usage.input_tokens === 'number' ? usage.input_tokens : null,
-    output: typeof usage.output_tokens === 'number' ? usage.output_tokens : null,
+    input: num(usage.input_tokens),
+    output: num(usage.output_tokens),
+    cacheRead: num(usage.cache_read_input_tokens),
+    cacheWrite: num(usage.cache_creation_input_tokens),
   }
 }

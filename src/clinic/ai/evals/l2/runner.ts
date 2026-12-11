@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import type { AiProviderAdapter } from '../../../../ai'
-import { SimulatedAiAdapter } from '../../../../ai'
+import { DEFAULT_ROLE_MODELS, SimulatedAiAdapter } from '../../../../ai'
 import { P0_DIALOG_CASES } from '../dialogs/p0-cases'
 import { runDialogCase, type DialogCase, type DialogRunResult } from '../dialogs/runner'
 import { CostLedger, L2_BUDGET_USD, estimateDialogRepUsd } from './cost'
@@ -128,8 +128,8 @@ export async function runL2Suite(opts: L2RunOptions = {}): Promise<L2RunReport> 
   const withJudge = opts.withJudge !== false
   const ledger = new CostLedger(opts.budgetUsd ?? L2_BUDGET_USD, 'L2')
   const hashes = await resolveVersionHashes()
-  const agentModel = opts.agentModel ?? 'claude-haiku-5-5'
-  const judgeModel = opts.judgeModel ?? 'claude-haiku-5-5'
+  const agentModel = opts.agentModel ?? DEFAULT_ROLE_MODELS.redator
+  const judgeModel = opts.judgeModel ?? DEFAULT_ROLE_MODELS.juiz
   const estimate = opts.estimatePerRepUsd ?? estimateDialogRepUsd({ agentModel, judgeModel })
 
   const partition = partitionL2Cases()

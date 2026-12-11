@@ -10,8 +10,10 @@
  */
 import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
+  DEFAULT_ROLE_MODELS,
+  type AiCallMeta,
+  type AiStructuredOutput,
   type AiProviderAdapter,
 } from './index'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
@@ -110,10 +112,12 @@ export const CLASSIFIER_SYSTEM = [
   'O nome da família («depilação», «peeling», «massagem», «preenchimento», «laser») não basta. Se a mensagem diz uma técnica, aparelho ou indicação que o nome do serviço da lista não diz, ou que diz outra coisa, devolva nenhum. Exemplo: pede depilação com linha e a lista só tem depilação a laser → nenhum. Só escolha quando o que ela pede é o que o nome do serviço descreve, mesmo dito com outras palavras.',
 ].join('\n')
 
-export const CLASSIFY_TOOL = {
+/** Saída fechada do classificador (ADR-0021 §4.3): forçada, porque o papel depende dela. */
+export const CLASSIFY_OUTPUT: AiStructuredOutput = {
   name: CLASSIFY_TOOL_NAME,
   description: 'Regista a classe da mensagem e a confiança.',
-  input_schema: {
+  forced: true,
+  schema: {
     type: 'object',
     properties: {
       classe: { type: 'string', enum: [...INTENT_CLASSES] },
@@ -205,10 +209,16 @@ export async function classifyIntentWithLlm(
   adapter: AiProviderAdapter,
   text: string,
   choices: readonly ClassifierServiceChoice[] = [],
+  /** Papel `classificador` (ADR-0021); omisso = o modelo por omissão do papel. */
+  model: string = DEFAULT_ROLE_MODELS.classificador,
+  /** Ids para o evento `ai.call` (ADR-0021 §4.4). */
+  meta: Omit<AiCallMeta, 'role'> = {},
 ): Promise<{
   result: LlmClassification | null
   inputTokens: number | null
   outputTokens: number | null
+  cacheReadTokens?: number | null
+  cacheWriteTokens?: number | null
   model: string | null
   /** Só para medição: porque não houve resultado (falha do gateway ou saída que não valida). */
   failure?: string
@@ -230,12 +240,12 @@ export async function classifyIntentWithLlm(
     explanationSources: [],
     maxOutputTokens: Math.min(128, AI_MAX_OUTPUT_TOKENS_REPLY),
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model,
     systemPromptOverride: CLASSIFIER_SYSTEM,
     userContentOverride: classifierUserContent(text, choices),
-    tools: [CLASSIFY_TOOL],
-    toolChoice: { type: 'tool', name: CLASSIFY_TOOL_NAME },
-    promptCache: true,
+    structuredOutput: CLASSIFY_OUTPUT,
+    cacheStablePrefix: true,
+    call: { role: 'classificador', ...meta },
   })
   if (!gen.ok) {
     return {
@@ -252,6 +262,8 @@ export async function classifyIntentWithLlm(
     ...(result ? {} : { failure: 'parse' }),
     inputTokens: gen.inputTokens,
     outputTokens: gen.outputTokens,
+    cacheReadTokens: gen.cacheReadTokens ?? null,
+    cacheWriteTokens: gen.cacheWriteTokens ?? null,
     model: gen.model,
   }
 }

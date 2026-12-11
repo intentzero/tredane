@@ -1482,6 +1482,7 @@ export async function runDueAutoDrafts(
           conversationId: job.conversationId,
           question: liveTurn.turnText,
           turn: liveTurn,
+          messageId: job.messageId,
         })
         modelCalled = true
         if (exception.modelCalled) {
