@@ -198,9 +198,9 @@ export async function applyLlmResultOp(
     return applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
   }
 
-  // ADR-0020 §5.8 e §5.9: turno reaberto por uma etiqueta de informação. Do redator só conta a
+  // ADR-0020 §5.10 e §5.11: turno reaberto por uma etiqueta de informação. Do redator só conta a
   // decisão (`tipo` e `fatos_usados`); quem escreve é o handler da etiqueta, com o cadastro: a
-  // descrição do serviço (§5.8) ou os factos da clínica que ele diz responderem (§5.9). Nenhuma
+  // descrição do serviço (§5.10) ou os factos da clínica que ele diz responderem (§5.11). Nenhuma
   // prosa do modelo sai daqui: nem inferências, nem ofertas que o sistema não cumpre.
   const reopenedLabel = snapshot.openAfterLabel
   const verdict =
@@ -389,7 +389,7 @@ export async function applyLlmResultOp(
 }
 
 /**
- * ADR-0020 §5.8 e §5.9: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
+ * ADR-0020 §5.10 e §5.11: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
  * cadastro ou a frase de falta. `null` = a conversa já não existe.
  */
 async function answerFromRedactorVerdict(

@@ -66,7 +66,7 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  * duas vias recusarem o mesmo.
  */
 /**
- * ADR-0020 §5.8 e §5.9: no turno reaberto por uma etiqueta de informação, do redator só conta a
+ * ADR-0020 §5.10 e §5.11: no turno reaberto por uma etiqueta de informação, do redator só conta a
  * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
  * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela.
  * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
