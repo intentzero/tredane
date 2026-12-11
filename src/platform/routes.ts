@@ -75,6 +75,8 @@ import {
   type OwnerInviteServices,
 } from './owner-invite'
 import { startTenantPurgeWorkflow } from '../retention/workflow-start'
+import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds, sumAiUsageByTenant } from '../ai/usage-store'
+import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import {
   d1AssignOwner,
   d1CreateTenantWithOwner,
@@ -828,6 +830,33 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       const report = await fetchConversationMetricsReport(healthDb(c.env), window, nowMs)
       c.header('Cache-Control', 'no-store')
       return c.json({ metrics: report, clinicalAccess: false })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 1): tokens por clínica e modelo num mês. Só quantidades; o custo
+  // entra com a tabela de preços (passo 3) e a tela com a PA-22 (passo 4).
+  routes.get('/api/platform/ai-usage', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const nowMs = clockNow().nowMs()
+      const month =
+        c.req.query('month')?.trim() ||
+        clinicCivilDateFromUtc(AI_USAGE_MONTH_TIMEZONE, nowMs).slice(0, 7)
+      const bounds = aiUsageMonthBounds(month, (y, m, d) =>
+        zonedCivilToUtc(AI_USAGE_MONTH_TIMEZONE, y, m, d, 0, 0, 0),
+      )
+      if (!bounds) return c.json({ error: 'invalid_month' }, 400)
+      const rows = await sumAiUsageByTenant(healthDb(c.env), bounds.fromMs, bounds.toMs)
+      c.header('Cache-Control', 'no-store')
+      return c.json({
+        month,
+        timeZone: AI_USAGE_MONTH_TIMEZONE,
+        closed: nowMs >= bounds.toMs,
+        rows,
+        clinicalAccess: false,
+      })
     } catch (err) {
       return adminErrorResponse(c, err)
     }
