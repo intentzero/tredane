@@ -274,4 +274,26 @@ describe('DEC-265 — o mês vive no cabeçalho dos dias', () => {
     expect(marks.map((m) => m.textContent)).toEqual(['janeiro'])
     expect(marks[0]!.closest('[data-wday]')?.getAttribute('data-wday')).toBe('2027-01-01')
   })
+
+  it('cabeçalho do dia em duas linhas: a data e um só detalhe; a contagem fica no nome acessível', () => {
+    render(
+      <AgendaWeekGrid
+        weekDays={days('2026-12-28', 7)}
+        today={TODAY}
+        timezone={TZ}
+        now={NOW}
+        byDay={new Map()}
+        availability={undefined}
+        professionals={[]}
+        selected={[]}
+        range={{ startHour: 8, endHour: 19 }}
+        onOpen={() => {}}
+        onOpenDay={() => {}}
+      />,
+    )
+    const head = document.querySelector('[data-wday="2026-12-28"]') as HTMLElement
+    expect(head.querySelectorAll(':scope > span')).toHaveLength(2)
+    expect(head.textContent).not.toContain('Nenhum horário')
+    expect(head.getAttribute('aria-label')).toContain('Nenhum horário')
+  })
 })

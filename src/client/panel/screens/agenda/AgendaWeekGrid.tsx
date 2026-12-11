@@ -520,6 +520,9 @@ export function AgendaWeekGrid({
             const n = items.length
             const line1 = n === 0 ? 'Nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`
             const line2 = day < today ? attendanceSummary(items) : free > 0 ? `${durationLabel(free)} livres` : 'Sem livres'
+            // DEC-265: duas linhas — a data e uma só linha de detalhe. Os horários veem-se na grade;
+            // a contagem fica no nome acessível e, num dia passado sem presença marcada, no lugar do detalhe.
+            const detail = line2 || line1
             return (
               <button
                 key={day}
@@ -536,8 +539,7 @@ export function AgendaWeekGrid({
                   {isToday ? <span className="agenda-wgrid-head-today">Hoje</span> : null}
                   {newMonthAt.has(day) ? <span className="agenda-wgrid-head-month">{newMonthAt.get(day)}</span> : null}
                 </span>
-                <span className="agenda-wgrid-head-count">{line1}</span>
-                <span className="agenda-wgrid-head-free">{line2 || ' '}</span>
+                <span className="agenda-wgrid-head-free">{detail}</span>
               </button>
             )
           })}
