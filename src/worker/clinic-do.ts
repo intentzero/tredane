@@ -2695,6 +2695,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       resumeAutodraft: outcome.resumeAutodraft,
       conversationId: outcome.job?.conversationId ?? null,
       reason: outcome.reason,
+      ...(outcome.computedFacts ? { computedFacts: outcome.computedFacts } : {}),
     }
   }
 

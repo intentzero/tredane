@@ -169,6 +169,157 @@ Pedido do Paulo («fix the open-now fallback too»), no mesmo ramo. **Proposto**
 
 **Com franqueza:** uma oferta escrita como intervalo numa hora de abertura («tenho vaga a partir das 09:00») passa a ser aceite. O chat não marca (DEC-202) e a página decide a disponibilidade, por isso o risco é baixo, mas existe.
 
+### 5.4 A descrição do serviço respondia a qualquer pergunta sobre ele (11/12/2026)
+
+Pedido do Paulo («item 1 and then wrong-fact answers»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório):** «Quais marcas de produto na limpeza de pele?» recebia a descrição cadastrada da limpeza de pele.
+
+**Classe e camada:** com a etiqueta `faq_catalog`, o handler do catálogo (`answerFaqFromCatalog`) resolve o serviço e devolve a descrição, seja qual for o aspecto perguntado. A descrição diz o que o serviço é. Não diz a marca, o produto, o aparelho, a dor, o número de sessões, o resultado nem os cuidados, e o código não sabe se ela responde. A forma de oferta tem o mesmo defeito: «tem limpeza de pele com produto vegano?» recebia «Sim, fazemos limpeza de pele», que afirmava o aspecto. Pelo léxico, a palavra «como é feita» também decidia sozinha em «como é feita a limpeza de pele e quais produtos usam?».
+
+**Correção:** no caminho da etiqueta, a descrição (do serviço ou da opção nomeada) e a afirmação de oferta deixam de sair do catálogo. O plano leva-as como facto (`redactorFact`), o turno volta ao redator (o mesmo `open_reply` da §5.2), e o redator responde só com o que a descrição diz, ou devolve `nao_sei` (alerta à equipe, sem pausar). O mesmo vale com dois serviços nomeados, que antes recebiam «De qual serviço?»: os dois vão como facto. Com o serviço escolhido pelo classificador (DEC-246(3)), o facto pede que o redator diga o nome do cadastro. Continua a sair do catálogo, sem redator, só o que o código prova: a cobertura por sinónimo da opção («A íntima inclui virilha?»). `catalogo.faq_clarificacao` passa a pista: com o classificador ligado, cede-lhe o turno.
+
+**Prova:** matriz em `intent-llm-apply.test.ts` com 22 perguntas: 15 sobre um aspecto que a descrição não diz (paráfrases, forma de oferta, opção nomeada) e 7 de controlo. Em todas nada sai do catálogo, e o facto enviado tem a descrição. A cobertura por sinónimo continua sem redator. `nao_sei` abre o alerta; `resposta` com `calculado` sai sem alerta. Antes da correção, as 15 recebiam a descrição.
+
+**Com franqueza:**
+- **Custo.** As perguntas a que a descrição responde («o que é limpeza de pele?») também passam pelo redator: mais uma chamada e mais latência no caminho do classificador.
+- **Só staging.** Sem classificador (produção até D5), o léxico continua a responder com a descrição quando reconhece a palavra.
+- **Instrução, não prova.** A frase DEC-246(3) com o nome do cadastro passa a depender de o redator obedecer ao facto; antes era texto fixo.
+- **Antecipa a §7(4).** Esta secção manda ao redator as descrições do cadastro, que a §7(4) deixa Em aberto. Se o Paulo decidir de outra forma, a alternativa é uma etiqueta fechada de aspecto no classificador («o que é» × outro aspecto), sem descrição para o modelo.
+- **Fora desta classe.** «o resultado da limpeza de pele dura quanto tempo?», pelo léxico, responde a duração da sessão.
+
+**Laboratório (11/12/2026, 5 turnos):** «Quais marcas…», «a limpeza de pele dói?», «tem limpeza de pele com produto vegano?» e «Como é a depilação e a massagem?» responderam certo; os três primeiros com `nao_sei` (alerta à equipe), o último com as duas descrições. «o que é a limpeza de pele?» recebeu a frase DEC-107. O redator respondeu com a descrição, juntou «a equipe confirma» e usou o tipo `resposta`; o envelope recusou-a com `team_promise_without_kind`, e recusar está certo (DEC-239). Duas respostas falavam à cliente da «descrição cadastrada». Correção no prompt: o tipo de uma resposta parcial, e a proibição de falar de cadastro à cliente. É instrução ao modelo, não prova; o laboratório mede-a.
+
+**Segunda volta (prompt novo, 6 turnos):**
+- Sem recusa nos 6 turnos.
+- «Quais marcas…» e «a limpeza de pele dói?» responderam `nao_sei` sem inventar; «vocês fazem limpeza de pele?» respondeu sim com a descrição.
+- **Novo defeito:** «o que é a limpeza de pele?» e «como funciona…?» responderam com a descrição e acrescentaram «a equipe confirma mais detalhes» com `nao_sei`, o que abriu um alerta à equipe que ninguém precisava (`review_flagged`, 1 verificado). «como funciona» juntou ainda uma frase que a descrição não diz («ajuda a deixar a pele mais limpa e uniforme»).
+- **Fora desta classe:** «quantas sessões de limpeza de pele eu preciso?» não chegou ao classificador. `ordem.link.agendar` leu «preciso» como pedido de marcar e mandou só «Abrir agenda».
+
+Conclusão: a classe «descrição dada como resposta a qualquer pergunta» fechou nas 6 perguntas de aspecto. O preço é um alerta falso nas perguntas a que a descrição responde, porque o modelo prefere prometer a equipe. Mais instruções no prompt não dão prova. A alternativa da §5.4 resolve isto no código: uma etiqueta de aspecto no classificador («o que é» × outro), com a descrição dada sem redator quando a etiqueta for «o que é». Decisão do Paulo.
+
+### 5.5 Etiqueta de aspecto no classificador (11/12/2026)
+
+Pedido do Paulo («Yes, add the label»), resposta à alternativa da §5.4. **Proposto** até revisão do PR.
+
+**Problema:** depois da §5.4, «o que é a limpeza de pele?» passava pelo redator. Ele respondia com a descrição e juntava «a equipe confirma», o que abria um alerta à equipe sem motivo.
+
+**Desenho:** o classificador devolve um campo fechado `aspecto` (`o_que_e` | `outro`), só com `faq_catalog`. `o_que_e` quer dizer que a pergunta só pede o que o serviço é, como funciona, o que inclui ou se a clínica o faz. Com `o_que_e`, o código manda a descrição do catálogo sem redator, como antes da §5.4. Com `outro`, sem o campo ou com um valor inválido, a descrição vai ao redator como facto (§5.4). Dois serviços nomeados vão sempre ao redator. O modelo só etiqueta; quem decide é o código (DEC-239).
+
+**Assimetria:** o único erro que repõe o defeito da §5.4 é uma pergunta de outro aspecto marcada `o_que_e`. Na dúvida, o prompt pede `outro`, e o parser só aceita o valor exato com `faq_catalog`. O erro contrário só custa uma chamada ao redator.
+
+**Prova:**
+- Parser: `o_que_e` só vale com `faq_catalog`.
+- Handler: 5 perguntas «o que é» com `o_que_e` saem do catálogo sem alerta; `outro` e a falta do campo vão ao redator; dois serviços vão ao redator.
+- Classificador: medição em `evals/intent/aspect.llm.eval.test.ts`, com 8 perguntas «o que é» e 16 de outro aspecto. Falha se alguma das 16 sair `o_que_e`. Só corre com as chaves do gateway (`EVAL_INTENT_LLM=live`); não corri aqui, por falta das chaves. A medição feita é a do laboratório, abaixo.
+
+**Laboratório (11/12/2026, 24 turnos, classificador real em staging):**
+
+| Grupo | Turnos | Resultado |
+|---|---|---|
+| «o que é» | 8 | 8 certos. 5 receberam a descrição do catálogo, sem redator e sem alerta. Os outros 3 (íntima ×2, massagem relaxante) não têm descrição no demo e receberam «a equipe confirma» pela §5.2, como devem. |
+| Outro aspecto | 16 | Nenhum recebeu a descrição como resposta. 15 foram ao redator: respondeu só com o que a descrição diz («laser de diodo», «inclui anestesia tópica», «inclui extração») ou disse que a equipe confirma. O 16.º («o resultado da limpeza de pele dura quanto tempo?») não chegou ao classificador: a regra de preço e duração respondeu «60 min.», defeito já registado na §5.4 como fora desta classe. |
+
+Resta:
+- Duas respostas ainda dizem «o que temos cadastrado é», apesar da instrução no prompt. É tom, não facto errado.
+- A medição com as chaves (`aspect.llm.eval.test.ts`) continua por correr.
+
+### 5.6 Regras por palavras que tiravam a pergunta ao classificador (11/12/2026)
+
+Pedido do Paulo («Yes, fix those»), no mesmo ramo. **Proposto** até revisão do PR.
+
+**Defeitos (laboratório):**
+- «quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
+- «o resultado da limpeza de pele dura quanto tempo?» recebia «60 min.».
+
+**Classe e camada:** uma regra por palavras decidia sozinha um turno em que não é exata (ADR-0019 §3.2), antes do classificador.
+- `ordem.link.agendar` lê «preciso» como pedido de marcar.
+- `catalogo.preco_duracao` lê «dura quanto tempo» como a duração da sessão. As palavras não distinguem a sessão do efeito.
+
+**Medição (corpus da ordem completa):** com 8 amostras novas (4 de sessões, 4 de duração do efeito), `ordem.link.agendar` ficou em 95 % (52/55) e `catalogo.preco_duracao` em 92 % (12/13).
+
+**Correção:**
+- `ordem.link.agendar` passa a pista. Com o classificador, a etiqueta `agendar` dá o mesmo link.
+- A duração sozinha, pedida neste turno, ganha uma saída própria, `catalogo.duracao`, que é pista. O preço, e a duração em resposta a uma pergunta do próprio código, continuam a decidir (100 % no corpus).
+- O classificador aprende que a duração da sessão é `price` e que a duração do efeito e «quantas sessões preciso?» são `faq_catalog` com aspecto `outro`.
+- O facto do serviço para o redator (§5.4) leva a duração da sessão, dita como da sessão e não do efeito. Assim, «quanto tempo dura?» que chegue ao redator tem resposta.
+
+**Prova:**
+- Corpus da ordem completa sem ✗.
+- Testes: o facto leva a duração (a da opção, se for nomeada; nenhuma, se houver várias opções sem nenhuma nomeada); com `price`, a tabela responde os minutos.
+
+**Com franqueza:**
+- **Custo.** No staging, todo pedido de marcar passa pelo classificador: mais uma chamada e mais latência no turno mais comum. Sem classificador (produção até D5), as duas regras continuam a decidir como antes.
+- **Etiqueta errada.** Uma pergunta sobre o efeito etiquetada `price` ainda recebe os minutos da sessão.
+
+**Laboratório (11/12/2026, 8 turnos):**
+- «quantas sessões de limpeza de pele eu preciso?» e as duas perguntas sobre o efeito receberam «a equipe confirma». A do resultado juntou «A sessão em si dura 60 min.».
+- «quanto tempo dura a limpeza de pele?» recebeu «60 min.», e «quanto custa…» recebeu «R$ 180,00, 60 min.».
+- Os dois pedidos de marcar receberam «Abrir agenda» (agora pelo classificador).
+- «preciso de quantas sessões de depilação a laser das axilas?» recebeu a frase DEC-107, recusada com `team_promise_without_kind`. A descrição diz «Recomendamos de 8 a 10 sessões». O redator respondeu com ela, juntou «a equipe confirma o ideal» e declarou `resposta`.
+
+**Defeito em aberto (outra classe):** uma resposta parcial (o facto responde a uma parte, a equipe confirma o resto) não tem tipo no envelope. O modelo escolhe `resposta` ou `nao_sei`; com `resposta`, o envelope recusa, com razão (DEC-239: o efeito vem do tipo, não da prosa), e a cliente recebe DEC-107. A instrução no prompt da §5.4 não chegou: 2 recusas em cerca de 40 turnos do redator hoje. A correção da classe seria um quarto tipo fechado, `parcial` (responde e abre o alerta, sem pausar). Isso revê o tipo fechado da DEC-239 (Confirmado), por isso a decisão é do Paulo.
+
+### 5.7 Tipo `parcial` (11/12/2026, DEC-271)
+
+Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §5.6. **Confirmado** (DEC-271).
+
+- **Classe:** a resposta parcial não tinha tipo no envelope. **Camada:** o contrato da saída do redator.
+- **Correção:** quarto tipo fechado, `parcial`. A mensagem dá a parte respondida e diz que a equipe confirma o resto. O código envia e abre o alerta sem pausar, como `nao_sei`. A promessa de equipe continua recusada com `resposta`.
+- **Prova:** testes do envelope (`parcial` aceita a promessa; `resposta` com a mesma mensagem é recusada) e do efeito (a mensagem sai, abre o alerta, a IA não pausa). O laboratório fica abaixo.
+- **Com franqueza:** a escolha entre `resposta` e `parcial` continua a ser do modelo. O tipo novo tira a recusa do caminho, mas um `resposta` com promessa de equipe ainda dá DEC-107.
+
+### 5.8 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
+
+Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167», «Sim, aplica»), no [#1174](https://github.com/intentzero/tredane/pull/1174) sobre este ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório de staging, 11/12/2026):**
+- «A limpeza de pele tira cravo?» (`outro`) recebeu a descrição mais «então ela trabalha a remoção de cravos». A descrição diz «extração», não que tira cravos.
+- «Quantas sessões de limpeza de pele eu preciso?» recebeu «Quer que eu registre sua pergunta para retornarem?». O alerta já estava aberto e não havia botão.
+
+**Classe e camada:** no caminho da §5.4, a prosa do redator sai à cliente e só o fecho sobre números, horas e nomes (§3.3(2)) a confere. Inferências, ofertas que o sistema não cumpre e elogios passam. A camada é a mesma da §5.4: o redator recebe a descrição como facto, e a sua prosa é o que sai.
+
+**Correção:** neste caminho (etiqueta `faq_catalog` reaberta com a descrição em `calculado`), do redator só conta a decisão:
+- `resposta` com `calculado` em `fatos_usados` → **responde**: o handler da etiqueta (o mesmo do léxico, DEC-239) envia a descrição do cadastro; com dois serviços, uma linha por serviço com descrição.
+- `nao_sei`, ou `resposta` sem `calculado` (afirmação que nenhum facto sustenta) → **falta**: a frase da DEC-241 com o alerta à equipe, sem pausar.
+- A prosa não é lida nem enviada, por isso não se valida (um «a equipe confirma» junto de `resposta` deixa de ser recusa). O envelope continua a ser conferido: marcadores de papel, conteúdo privilegiado, chaves e tipos.
+
+**Prova:** matriz em `intent-llm-apply.test.ts`: 4 perguntas (tira cravo, sessões, marcas, dois serviços) × 6 decisões (com `parcial` da DEC-271, depois do rebase) (`resposta` com e sem `calculado`, `nao_sei` com e sem) × 3 redações com inferência, oferta indevida e elogio. Em todas sai só a descrição do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
+
+**Com franqueza:**
+- **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
+- **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
+- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.9.
+
+### 5.9 Na pergunta de informação sem facto pelo texto, o redator escolhe os factos e o código escreve (11/12/2026)
+
+Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
+
+**Classe e camada:** a mesma da §5.8, no caminho da §5.2. A etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) reabre o turno ao redator com os factos da clínica, e a prosa dele saía à cliente. Só o fecho (§3.3(2)) a conferia. A camada é a saída do redator num turno reaberto por uma etiqueta.
+
+**Correção:** num turno reaberto por uma etiqueta (`openAfterLabel`), a regra da §5.8 vale para todos os factos.
+- O redator diz que factos respondem (`fatos_usados`). Para cada um, o código escreve a partir do cadastro:
+  - nome: «A clínica se chama …»;
+  - agora: «Estamos abertos agora. Hoje: …» ou «Agora estamos fechados. Abrimos … às …», pelo expediente e pelos bloqueios;
+  - expediente: a lista da semana;
+  - remarcação e cancelamento: o texto da owner;
+  - localização: o corpo fixo do mapa e o botão.
+- Os factos saem nesta ordem, no handler da etiqueta (DEC-239).
+- `nao_sei`, `resposta` sem facto, ou um facto citado que não está no cadastro (mapa por cadastrar) → a frase da DEC-241 com o alerta, sem pausar.
+- O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-272.
+- `parcial` (DEC-271, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.8 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
+- O prompt passa a pedir em `fatos_usados` só os factos que respondem, não os que a mensagem só menciona.
+
+**Prova:** matriz em `intent-llm-apply.test.ts`.
+- 12 combinações de pergunta, `tipo` (com `parcial`) e factos, cada uma com 2 redações (inferência, oferta indevida, facto inventado, emoji).
+- 3 combinações com o mapa cadastrado.
+- Em todas sai só o texto do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
+
+**Com franqueza:**
+- **O facto certo, a pergunta errada:** se o redator citar um facto que não responde («tem wifi?» com `nome`), sai um facto verdadeiro mas inútil. É menos grave do que a invenção que este caminho deixava passar, e o prompt pede só os factos que respondem. A medição é o laboratório.
+- **Respostas mais secas:** «tá aberto agora?» recebe a frase do código, sem «Sim!». A cortesia do modelo não sai.
+- **Fora desta correção:** o caminho aberto sem etiqueta (produção, sem classificador até D5, ADR-0019) continua a enviar a prosa do redator com o validador. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

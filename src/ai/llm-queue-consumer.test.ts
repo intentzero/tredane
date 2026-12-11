@@ -81,7 +81,7 @@ describe('processLlmJob (redator de exceção)', () => {
       idempotencyKey: 'ik_open',
     }
     const classify = vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
-      result: { label: 'faq_catalog', confidence: 0.9, raw: 'faq_catalog', serviceIndex: null },
+      result: { label: 'faq_catalog', confidence: 0.9, raw: 'faq_catalog', serviceIndex: null, aspect: null },
       inputTokens: 10,
       outputTokens: 5,
       model: 'test-model',
@@ -143,7 +143,7 @@ describe('processLlmJob (redator de exceção)', () => {
       idempotencyKey: 'ik_shadow',
     }
     vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
-      result: { label: 'faq_catalog', confidence: 0.95, raw: 'faq_catalog', serviceIndex: null },
+      result: { label: 'faq_catalog', confidence: 0.95, raw: 'faq_catalog', serviceIndex: null, aspect: null },
       inputTokens: 10,
       outputTokens: 5,
       model: 'test-model',

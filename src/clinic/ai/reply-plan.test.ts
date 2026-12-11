@@ -31,6 +31,6 @@ describe('handleCatalogInfo não relê o corpo (ADR-0020 §3.1)', () => {
   it('plano sem traços: informação comum, sem alerta', () => {
     // Texto da owner que por acaso diz «a equipe confirma» ou «No total, ficam» não muda o efeito.
     const plan = catalogPlan('Pagamento no dia. No total, ficam duas parcelas; a equipe confirma.')
-    expect(plan).toEqual({ text: plan.text, kind: 'outro', missing: false, severalPrices: false, exit: null })
+    expect(plan).toEqual({ text: plan.text, kind: 'outro', missing: false, severalPrices: false, exit: null, redactorFact: null, descriptionText: null })
   })
 })

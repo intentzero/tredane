@@ -27,7 +27,7 @@ import {
   type LlmQueueMessage,
 } from '../clinic/ai/llm-queue-types'
 import type { RedactModelResult, RedactSnapshot } from '../clinic/ai/llm-snapshot'
-import { classifyIntentWithLlm, isClosedIntent } from './intent-classifier'
+import { classifyIntentWithLlm, isClosedIntent, lastClinicMessageOf } from './intent-classifier'
 import { logIntentLlm } from './intent-llm-log'
 
 export type LlmProcessOutcome = 'ack' | { retryDelaySeconds: number }
@@ -53,6 +53,8 @@ export type LlmClinicStub = {
     conversationId?: string | null
     /** Código da recusa ou da falha (enumeração do validador; nunca o texto da mensagem). */
     reason?: string
+    /** Com `open_reply`: facto do cadastro para o redator (ADR-0020 §5.4). */
+    computedFacts?: string
   }>
   failLlmJob: (
     caller: ReturnType<typeof queueCaller>,
@@ -123,6 +125,7 @@ async function callRedactWith(
         adapter,
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
+        lastClinicMessageOf(snapshot.context as AiContextPayload),
       )
       if (c.result) {
         intent = {
@@ -130,6 +133,7 @@ async function callRedactWith(
           raw: c.result.raw,
           confidence: c.result.confidence,
           serviceIndex: c.result.serviceIndex,
+          aspect: c.result.aspect,
           model: c.model,
           inputTokens: c.inputTokens,
           outputTokens: c.outputTokens,
@@ -315,7 +319,13 @@ export async function processLlmJob(
     if (applied.reason === 'open_reply') {
       const open = await callRedact(
         deps.env,
-        { ...snapshot, classify: false, classifyShadow: false },
+        {
+          ...snapshot,
+          classify: false,
+          classifyShadow: false,
+          // ADR-0020 §5.4: a descrição do serviço que o DO escolheu como facto.
+          ...(applied.computedFacts ? { computedFacts: applied.computedFacts } : {}),
+        },
         { tenantId: msg.tenantId, jobId: msg.jobId },
       )
       applied = await stub.applyLlmResult(caller, {

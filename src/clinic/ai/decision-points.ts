@@ -113,7 +113,18 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
   },
-  'ordem.link.agendar': { kind: 'decide', proof: 'corpus', why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202).' },
+  'ordem.link.agendar.verbo': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: 'Verbo inequívoco de marcar ou pedido de vaga com dia → «Abrir agenda» (DEC-202).',
+  },
+  'ordem.link.agendar.servico': {
+    kind: 'pista',
+    proof: 'corpus',
+    why:
+      'Serviço nomeado com «quero/preciso/posso fazer» ou um dia: também é pergunta sobre o serviço («Preciso raspar antes?», ' +
+      '«Posso fazer grávida?», «Quantas sessões preciso?»); no laboratório de 11/12/2026 levava ao link sem resposta (ADR-0019 §5.8; ADR-0020 §5.6 passou o ponto inteiro a pista, e a §5.8 devolve ao verbo a decisão).',
+  },
   'ordem.link.remarcar': {
     kind: 'pista',
     proof: 'corpus',
@@ -139,7 +150,11 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«Tem horário para X?» é pedido de agenda e recebia «Sim, fazemos X»: 71 % no corpus de 06/12/2026.',
   },
-  'catalogo.faq_clarificacao': { kind: 'decide', proof: 'corpus', why: 'Pergunta sobre o serviço com nome reconhecido.' },
+  'catalogo.faq_clarificacao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Pergunta sobre o serviço com nome reconhecido: a resposta é a descrição cadastrada. Pista desde 11/12/2026 (ADR-0020 §5.4): «como é feita a limpeza de pele e quais produtos usam?» tem a palavra «como é feita» e recebia só a descrição; o corpus mede a classe da resposta (`info`), não se a descrição responde. Com o classificador, a descrição vai ao redator como facto.',
+  },
   'catalogo.hora_ambigua': { kind: 'decide', proof: 'contexto', why: 'Desfaz «às 2» quando há horário em aberto.' },
   'catalogo.recusa_mistura': { kind: 'decide', proof: 'contexto', why: 'Variantes de géneros incompatíveis na mesma visita (DEC-079).' },
   'catalogo.terceiro': { kind: 'decide', proof: 'contexto', why: 'Marcação para outra pessoa no meio da escolha do serviço (DEC-083).' },
@@ -157,7 +172,12 @@ export const DECISION_POINTS = {
     why: 'Só esclarece quando a frase já aponta para um serviço («Seria peeling químico?»); «Qual serviço?» sem serviço reconhecido deixou de ser saída (passo 5). Continua pista: «Gostaria de aggendar peeling» é pedido de agenda.',
   },
   'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
-  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
+  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço do cadastro, com ou sem duração, e duração em resposta a uma pergunta do código (DEC-104, P6).' },
+  'catalogo.duracao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Só duração («quanto tempo dura X?»): a sessão ou o efeito, que as palavras não distinguem. «o resultado da limpeza de pele dura quanto tempo?» recebia «60 min.» (ADR-0020 §5.6, 11/12/2026). Com o classificador, decide a etiqueta.',
+  },
   'catalogo.preco_sem_servico': {
     kind: 'pista',
     proof: 'corpus',

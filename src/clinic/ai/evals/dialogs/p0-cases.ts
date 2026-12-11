@@ -72,7 +72,7 @@ class FixedExceptionAdapter extends SimulatedAiAdapter {
    */
   constructor(
     private readonly mensagem: string,
-    private readonly tipo?: 'resposta' | 'nao_sei' | 'localizacao',
+    private readonly tipo?: 'resposta' | 'nao_sei' | 'parcial' | 'localizacao',
     private readonly fatos: readonly string[] = [],
   ) {
     super()

@@ -7,6 +7,13 @@
  * - `resposta`: a mensagem sai com «Abrir agenda»;
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
+ * - `despedida`: a prosa do modelo não sai; o fecho é o da classe despedida (`closeWithFarewell`,
+ *   DEC-272), salvo veto por pergunta no turno, que o trata como `resposta`.
+ *
+ * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Os fatos
+ * usados só se registam (`logRedactorOutput`): ainda não mudam o efeito. Uma regra que tratava
+ * `resposta` sem fato como `nao_sei` abriu alertas falsos em respostas só de cortesia («De nada!»,
+ * laboratório de 11/12/2026) e saiu até se medir a frequência (ADR-0020 §5.1).
  *
  * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Os fatos
  * usados só se registam (`logRedactorOutput`): ainda não mudam o efeito. Uma regra que tratava
@@ -24,6 +31,7 @@ import {
   type AiAgendaFacts,
   type AiContextPayload,
   type ReplyKind,
+  replyKindDefersToTeam,
 } from '../../ai'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import type { Clock } from '../../db/clock'
@@ -33,10 +41,11 @@ import { sendOutboundMessageOp } from '../inbox/operations'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { humanTeamOfferButtons } from './human-handoff'
+import { isWritableClinicFact } from './fact-reply'
 import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
 import { validateClientOutbound } from './outbound-validate'
 import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
-import { agendaHomeCta } from './turn-handlers'
+import { agendaHomeCta, closeWithFarewell, farewellVetoedByQuestion } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 
 export type RedactorDecision =
@@ -57,6 +66,31 @@ export const TEAM_PROMISE_WITHOUT_KIND = 'team_promise_without_kind'
  * Valida a saída crua do modelo. Uma só função para o redator no DO e para o da fila, para as
  * duas vias recusarem o mesmo.
  */
+/**
+ * ADR-0020 §5.8 e §5.9: no turno reaberto por uma etiqueta de informação, do redator só conta a
+ * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
+ * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela.
+ * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
+ *   redator diz usar (`localizacao` também pelo `tipo`); sem nenhum, `falta`.
+ * - `parcial` (DEC-271): o mesmo, com a frase fixa de que a equipe confirma o resto e o alerta.
+ * - `nao_sei` é sempre `falta`. `despedida` e envelope inválido → `null` (caminho normal).
+ */
+export function redactorVerdictOnFacts(
+  raw: string,
+  opts: { context: AiContextPayload; computedFacts?: string },
+): { verdict: 'responde' | 'parcial'; facts: string[] } | { verdict: 'falta' } | null {
+  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
+  if (!guarded.ok || guarded.kind === 'despedida') return null
+  if (guarded.kind === 'nao_sei') return { verdict: 'falta' }
+  const verdict = guarded.kind === 'parcial' ? 'parcial' : 'responde'
+  if (opts.computedFacts) {
+    return guarded.factsUsed.includes('calculado') ? { verdict, facts: ['calculado'] } : { verdict: 'falta' }
+  }
+  const facts = guarded.factsUsed.filter(isWritableClinicFact)
+  if (guarded.kind === 'localizacao' && !facts.includes('localizacao')) facts.push('localizacao')
+  return facts.length > 0 ? { verdict, facts } : { verdict: 'falta' }
+}
+
 export function decideRedactorOutput(
   raw: string,
   opts: { context: AiContextPayload; agendaFacts?: AiAgendaFacts | null; computedFacts?: string },
@@ -71,7 +105,7 @@ export function decideRedactorOutput(
     maxChars: REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   })
   if (!out.ok) return { ok: false, rejection: out.detail ?? out.reason }
-  if (guarded.kind !== 'nao_sei' && textPromisesTeamFollowUp(guarded.message)) {
+  if (!replyKindDefersToTeam(guarded.kind) && textPromisesTeamFollowUp(guarded.message)) {
     return { ok: false, rejection: TEAM_PROMISE_WITHOUT_KIND }
   }
   return {
@@ -125,9 +159,27 @@ export async function sendRedactorReply(
     suggestionId: string
     text: string
     kind: ReplyKind
+    /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-272). */
+    turnText: string
   },
 ): Promise<{ outbox: OutboxRow[]; body: string }> {
   const tenantId = caller.tenantId
+  if (input.kind === 'despedida' && !farewellVetoedByQuestion(input.turnText)) {
+    const outbox = closeWithFarewell(db, caller, clock, {
+      conversationId: input.conversationId,
+      messageId: input.messageId,
+      timezone: ensureClinicSettings(db, tenantId, clock).timezone || 'America/Sao_Paulo',
+      aiSuggestionId: input.suggestionId,
+    })
+    const body =
+      db.get<{ body: string }>(
+        `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'
+         ORDER BY created_at DESC LIMIT 1`,
+        tenantId,
+        input.conversationId,
+      )?.body ?? ''
+    return { outbox, body }
+  }
   const mapsUrl =
     input.kind === 'localizacao'
       ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
@@ -157,14 +209,17 @@ export async function sendRedactorReply(
     },
     clock,
   )
-  const defersToTeam = input.kind === 'nao_sei' || (input.kind === 'localizacao' && !mapsUrl)
+  const defersToTeam = replyKindDefersToTeam(input.kind) || (input.kind === 'localizacao' && !mapsUrl)
   if (defersToTeam) {
     promiseTeamFollowUp(
       db,
       tenantId,
       {
         conversationId: input.conversationId,
-        detailText: 'A IA não tinha a resposta e disse que a equipe confirma. A conversa continua aberta à IA.',
+        detailText:
+          input.kind === 'parcial'
+            ? 'A IA respondeu a uma parte e disse que a equipe confirma o resto. A conversa continua aberta à IA.'
+            : 'A IA não tinha a resposta e disse que a equipe confirma. A conversa continua aberta à IA.',
         messageId: input.messageId,
       },
       clock,

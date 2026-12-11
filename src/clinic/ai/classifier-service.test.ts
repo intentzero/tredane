@@ -180,14 +180,18 @@ describe('DEC-246: o classificador escolhe o serviço numa lista fechada', () =>
     }
   })
 
-  it('oferta: «Vocês fazem botox?» diz o nome do cadastro e a explicação, sem «sim»', async () => {
+  // ADR-0020 §5.4: com a etiqueta, a descrição vai ao redator como facto (o código não sabe se ela
+  // responde ao que foi perguntado). O facto leva o nome do cadastro e pede que o redator o diga.
+  it('oferta: «Vocês fazem botox?» → o redator recebe o nome do cadastro e a explicação, e o pedido de dizer o nome', async () => {
     const s = await setup('Vocês fazem botox?')
     try {
       const index = choiceIndexOf(s.job!.snapshotJson, s.toxina.id)
-      await s.apply('faq_catalog', index)
-      const out = s.outbound().join('\n')
-      expect(out).toMatch(/(?:Aqui temos|No nosso cadastro está) toxina botulínica \(3 regiões\).*glabela/is)
-      expect(out).not.toMatch(/\bSim\b/)
+      const applied = await s.apply('faq_catalog', index)
+      expect(applied.reason).toBe('open_reply')
+      expect(s.outbound()).toHaveLength(0)
+      expect(applied.computedFacts).toContain('Toxina botulínica (3 regiões)')
+      expect(applied.computedFacts).toContain('«Testa, glabela e pés de galinha.»')
+      expect(applied.computedFacts).toMatch(/diga o nome do cadastro/)
     } finally {
       s.close()
     }

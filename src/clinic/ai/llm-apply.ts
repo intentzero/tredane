@@ -25,7 +25,14 @@ import {
 import { type RedactModelResult, type RedactSnapshot, frameVersionOf, modelCallsOf } from './llm-snapshot'
 import { confirmPauseCandidate } from './human-handoff'
 import { notifyModelFallback } from './model-fallback'
-import { decideRedactorOutput, logRedactorOutput, sendRedactorReply } from './redactor-reply'
+import {
+  decideRedactorOutput,
+  logRedactorOutput,
+  redactorVerdictOnFacts,
+  sendRedactorReply,
+} from './redactor-reply'
+import { clinicFactsPlan } from './fact-reply'
+import type { CatalogReplyPlan } from './reply-plan'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
 import { handleClosedIntentLabel } from './turn-handlers'
@@ -50,6 +57,11 @@ export type ApplyLlmResultOutcome = {
   /** Mantido por compatibilidade com o consumer; hoje é sempre falso (sem extrator). */
   resumeAutodraft: boolean
   reason?: string
+  /**
+   * Com `reason: 'open_reply'`: facto do cadastro para o redator (ADR-0020 §5.4). O consumer da
+   * fila chama o redator com o snapshot que tem; este campo leva-lhe o que o DO acrescentou.
+   */
+  computedFacts?: string
 }
 
 export type FailLlmJobInput = {
@@ -184,6 +196,50 @@ export async function applyLlmResultOp(
   if (snapshot.pauseCandidate && snapshot.classify && !snapshot.classifyShadow && !result.intent) {
     markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...result, pauseConfirmedBy: 'fail_safe' } }, clock)
     return applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
+  }
+
+  // ADR-0020 §5.8 e §5.9: turno reaberto por uma etiqueta de informação. Do redator só conta a
+  // decisão (`tipo` e `fatos_usados`); quem escreve é o handler da etiqueta, com o cadastro: a
+  // descrição do serviço (§5.8) ou os factos da clínica que ele diz responderem (§5.9). Nenhuma
+  // prosa do modelo sai daqui: nem inferências, nem ofertas que o sistema não cumpre.
+  const reopenedLabel = snapshot.openAfterLabel
+  const verdict =
+    reopenedLabel && result.ok && result.text.trim()
+      ? redactorVerdictOnFacts(result.text, {
+          context: snapshot.context as AiContextPayload,
+          computedFacts: snapshot.computedFacts,
+        })
+      : null
+  if (reopenedLabel && verdict) {
+    let plan: CatalogReplyPlan | undefined
+    let decided: 'responde' | 'parcial' | 'falta' = verdict.verdict
+    if (verdict.verdict !== 'falta' && !snapshot.computedFacts) {
+      plan =
+        clinicFactsPlan(db, tenantId, clock, job.conversationId, snapshot.context as AiContextPayload, verdict.facts) ??
+        undefined
+      if (!plan) decided = 'falta'
+    }
+    const handled = await answerFromRedactorVerdict(db, caller, clock, deps, job, snapshot, reopenedLabel, decided, plan)
+    if (handled) {
+      logRedactorOutput({
+        tenantId,
+        conversationId: job.conversationId,
+        jobId: job.id,
+        kind: decided === 'responde' ? 'resposta' : decided === 'parcial' ? 'parcial' : 'nao_sei',
+        factsUsed: decided !== 'falta' && verdict.verdict !== 'falta' ? verdict.facts : [],
+        factsSent: exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts),
+        rejection: null,
+      })
+      cancelAutoDraft(db, tenantId, job.conversationId)
+      markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...result, writtenBy: 'catalog', verdict: decided } }, clock)
+      return {
+        status: 'applied',
+        job: getLlmJob(db, tenantId, job.id),
+        outbox: handled.replyOutbox,
+        resumeAutodraft: false,
+        reason: handled.reason,
+      }
+    }
   }
 
   let suggestedText = ''
@@ -321,6 +377,7 @@ export async function applyLlmResultOp(
     suggestionId: suggestion.id,
     text: suggestedText,
     kind,
+    turnText: snapshot.question,
   })
 
   return {
@@ -329,6 +386,56 @@ export async function applyLlmResultOp(
     outbox: sent.outbox,
     resumeAutodraft: false,
   }
+}
+
+/**
+ * ADR-0020 §5.8 e §5.9: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
+ * cadastro ou a frase de falta. `null` = a conversa já não existe.
+ */
+async function answerFromRedactorVerdict(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  deps: AiAssistDeps,
+  job: { id: string; conversationId: string; messageId: string },
+  snapshot: RedactSnapshot,
+  label: string,
+  verdict: 'responde' | 'parcial' | 'falta',
+  plan: CatalogReplyPlan | undefined,
+): Promise<Awaited<ReturnType<typeof handleClosedIntentLabel>> | null> {
+  const tenantId = caller.tenantId
+  const conv = db.get<{ contact_id: string }>(
+    'SELECT contact_id FROM conversations WHERE tenant_id = ? AND id = ?',
+    tenantId,
+    job.conversationId,
+  )
+  if (!conv) return null
+  const turn = {
+    ...loadTurnContext(
+      db,
+      tenantId,
+      { conversationId: job.conversationId, contactId: conv.contact_id, messageId: job.messageId },
+      clock,
+    ),
+    turnText: snapshot.question,
+  }
+  return handleClosedIntentLabel(
+    {
+      db,
+      caller,
+      clock,
+      deps,
+      tenantId,
+      conversationId: job.conversationId,
+      messageId: job.messageId,
+      contactId: conv.contact_id,
+      turnText: snapshot.question,
+      turn,
+      classifierServiceId: snapshot.classifierServiceId ?? null,
+    },
+    label as Parameters<typeof handleClosedIntentLabel>[1],
+    { redactorVerdict: verdict, ...(plan ? { redactorPlan: plan } : {}) },
+  )
 }
 
 export function failLlmJobOp(
@@ -501,13 +608,28 @@ export async function applyClosedIntentOp(
       classifierServiceId,
     },
     label,
-    { openReplyOnMissingFact: informational },
+    {
+      openReplyOnMissingFact: informational,
+      // ADR-0020 §5.5: a etiqueta diz que a pergunta só pede o que o serviço é.
+      descriptionAnswers: input.result.intent?.aspect === 'o_que_e',
+    },
   )
   if (handled.outcome === 'open_reply') {
     reopenLlmJobForOpenReply(
       db,
       tenantId,
-      { jobId: job.id, snapshot: { ...snapshot, classify: false, classifyShadow: false, openAfterLabel: label } },
+      {
+        jobId: job.id,
+        snapshot: {
+          ...snapshot,
+          classify: false,
+          classifyShadow: false,
+          openAfterLabel: label,
+          classifierServiceId,
+          // ADR-0020 §5.4: a descrição do serviço vai como facto; o validador conhece a mesma chave.
+          ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
+        },
+      },
       clock,
     )
   } else if (informational) {
@@ -537,5 +659,6 @@ export async function applyClosedIntentOp(
     outbox: handled.replyOutbox,
     resumeAutodraft: false,
     reason: handled.reason,
+    ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
   }
 }
