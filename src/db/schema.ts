@@ -350,6 +350,18 @@ export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
 ])
 
 /**
+ * Interruptor de emergência do modelo (DEC-285, Proposto, fase 1). `scope` = `platform` ou o id
+ * da clínica; sem linha = ligado. Lido antes de cada chamada ao provedor (`src/ai/switch.ts`).
+ */
+export const aiSwitches = sqliteTable('ai_switches', {
+  scope: text('scope').primaryKey(),
+  level: text('level').notNull(),
+  reason: text('reason'),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})
+
+/**
  * Mensagens da clínica por mês (DEC-269, passo 6): divisor do rateio da fatura da Cloudflare.
  * O cron do resumo de saúde regrava o mês corrente e o anterior com a contagem do DO.
  */

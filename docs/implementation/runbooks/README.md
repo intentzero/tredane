@@ -13,6 +13,7 @@
 | [Incidentes](incidents.md) | Classificação, correlação, comunicação, três casos de IA |
 | [Preocupação com a IA](ai-concern.md) | Sugestão, resumo ou marcação que alguém contesta; sem falha de fila |
 | [Pausar o botão de agendamento](ai-autobook-kill-switch.md) | Owner pausa novas propostas/Pix do botão; sem auto-cancel |
+| [Pico de custo e interruptor do modelo](custos-emergencia.md) | Gasto anormal com o provedor de IA ou a Cloudflare: desligar o modelo, diagnosticar, religar (DEC-285, **Proposto**) |
 | [Funil booking_session (T4)](booking-session-funnel.md) | Outcomes / dropStep / friction / flowUsed sem transcript — `scripts/booking-session-funnel.mjs` |
 | [Ritual semanal sessão (T5)](booking-session-weekly-ritual.md) | Amostra N + rótulos humanos + backlog stop/synonym só-lista — `scripts/booking-session-weekly-sample.mjs` |
 

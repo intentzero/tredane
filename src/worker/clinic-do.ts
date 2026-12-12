@@ -245,6 +245,8 @@ import {
 import type { SqlInvocationStats } from '../clinic'
 import { fromD1 } from '../db/admin/async-store'
 import { D1AiUsageRecorder } from '../ai/usage-store'
+import { aiGateFor, type AiGate } from '../ai/switch'
+import type { AiUsageSink } from '../ai/usage-meter'
 import { setConversationQualityCentralDb } from '../conversation-metrics/hook'
 import {
   appendRealtimeEvent,
@@ -2704,7 +2706,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(caller)
     const usage = this.#aiUsageRecorder(caller.tenantId)
     const deps = this.#aiAssistDeps(
-      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), usage ? { meter: usage.sink } : {}),
+      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), this.#aiGuards(caller.tenantId, usage)),
     )
     // DEC-239: etiqueta fechada → handler do código; aberta → redator validado.
     const outcome = await (closedIntentLabel(input.result.intent)
@@ -5287,6 +5289,16 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return db ? new D1AiUsageRecorder(fromD1(db), tenantId, 'clinic_do') : null
   }
 
+  /**
+   * DEC-285: medidor e interruptor de emergência para o adaptador. Sem D1 da plataforma (testes
+   * do DO sem binding) não há nenhum dos dois e o gateway real recusa a chamada.
+   */
+  #aiGuards(tenantId: string, usage: D1AiUsageRecorder | null): { meter?: AiUsageSink; gate?: AiGate } {
+    const db = (this.env as WorkerBindings).DB
+    if (!db || !usage) return {}
+    return { meter: usage.sink, gate: aiGateFor(db, fromD1(db), tenantId) }
+  }
+
   async #aiRpcDeps(tenantId: string, rpcDeps?: AiAssistRpcDeps): Promise<AiAssistRpcDeps> {
     const base = rpcDeps ?? this.#aiDepsOverride ?? clinicAi.rpcDepsFromEnv(this.env)
     const env = this.#abuseEnv()
@@ -5406,7 +5418,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const usage = this.#aiUsageRecorder(caller.tenantId)
     try {
       const deps = this.#aiAssistDeps(
-        clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), usage ? { meter: usage.sink } : {}),
+        clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), this.#aiGuards(caller.tenantId, usage)),
       )
       const llmOut = llmOutOfDoEnabled(this.env, caller.tenantId)
       outcomes = await clinicAi.runDueAutoDrafts(

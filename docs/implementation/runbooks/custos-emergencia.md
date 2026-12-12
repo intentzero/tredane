@@ -1,0 +1,68 @@
+# Runbook — Pico de custo e interruptor de emergência do modelo
+
+**Estado:** **Proposto** (DEC-285, fase 1; implementação autorizada por Paulo a 12/12/2026). Ainda não está em produção.
+**Âmbito:** parar depressa o gasto com o provedor de IA e com a Cloudflare, perceber de onde vem e religar.
+**Não** apaga dados, não cancela horários e não pausa conversas.
+
+## Quando usar
+
+- Aviso de gasto do AI Gateway, da Cloudflare ou do provedor.
+- Uso de IA de uma clínica muito acima do normal na área Custos da Platform Admin.
+- Suspeita de ciclo: a mesma conversa a gerar chamadas sem parar, fila `tredane-llm-*` a crescer, reentregas em massa.
+
+## 1. Parar o gasto com o modelo
+
+O interruptor tem dois níveis, `on` e `off`, para a plataforma inteira ou para uma clínica. Vale o mais restritivo. A mudança vale em até 30 segundos, sem publicar o Worker.
+
+**Pela rota (sessão de superadmin):**
+
+- Plataforma: `PUT /api/platform/ai-switch` com `{ "level": "off", "reason": "motivo curto" }`.
+- Uma clínica: `PUT /api/platform/tenants/<tenantId>/ai-switch` com o mesmo corpo.
+- Estado atual: `GET /api/platform/ai-switch`.
+
+Desligar pede o motivo. A mudança fica na auditoria central como «Ligou ou desligou o modelo de IA».
+
+**Pela linha de comando**, se a Platform Admin não abrir (substituir o banco e o ambiente pelos de produção quando for o caso):
+
+```bash
+npx wrangler d1 execute tredane-staging --env staging --remote --command "INSERT INTO ai_switches (scope, level, reason, actor_clerk_user_id, updated_at) VALUES ('platform', 'off', 'emergencia', 'cli', unixepoch() * 1000) ON CONFLICT(scope) DO UPDATE SET level = 'off', reason = excluded.reason, actor_clerk_user_id = excluded.actor_clerk_user_id, updated_at = excluded.updated_at"
+```
+
+Este caminho não grava auditoria: registe no ticket do incidente quem correu e quando.
+
+**Se o nosso código for o defeito** (o interruptor não é respeitado): no painel da Cloudflare, AI Gateway → o gateway do ambiente → Settings → Spend limits, baixar o orçamento; ou revogar o `AI_GATEWAY_TOKEN`. As chamadas passam a falhar no gateway.
+
+### O que acontece com o modelo desligado
+
+- Nenhuma chamada sai para o provedor. No log aparece `ai.switch.blocked` com o âmbito (`platform` ou `tenant`).
+- A cliente continua a receber o que o código responde sozinho: catálogo, preço, horário, política e o botão «Abrir agenda». Marcar, remarcar e cancelar na página web não dependem do modelo.
+- Uma pergunta que só o modelo responderia recebe a frase de reserva (DEC-107) e abre o alerta à equipe, sem pausar a conversa. **Em aberto** (DEC-285, ponto iv): hoje abre um alerta por conversa.
+- A equipe atende pelo painel como sempre.
+
+## 2. Parar o gasto com a Cloudflare
+
+O interruptor só cobre o modelo. Para Workers e Durable Objects: Billing → Spend limits no painel da Cloudflare. Com «Block usage» ligado, ao chegar ao limite a Cloudflare bloqueia o produto até ao fim do ciclo ou até o limite mudar: **isso derruba o atendimento**, por isso é a última medida. O alerta de orçamento da conta é calculado uma vez por dia e chega no dia seguinte.
+
+## 3. Diagnosticar
+
+1. **Quem gasta:** Platform Admin → Custos (mês aberto) → clínica e modelo. A razão de uso tem uma linha por chamada (`tenant_ai_usage`: clínica, origem `worker_queue` ou `clinic_do`, modelo, finalidade, tokens, hora).
+2. **Desde quando:** logs do Worker, eventos `llm.job_applied`, `ai.usage.write_failed`, `ai.unguarded_refused`. Comparar com a hora do último deploy.
+3. **Porquê:** uma clínica só (conversa em ciclo, abuso de um contato: ver [abuse-limits](../../security/abuse-limits.md)) ou todas (deploy, fila a reentregar: ver [reprocess.md](reprocess.md)).
+4. **Cloudflare:** Billing → Billable Usage por produto; métricas do Worker e do namespace de Durable Objects (pedidos, duração, linhas lidas no D1).
+
+`ai.unguarded_refused` no log quer dizer que o adaptador foi montado sem medidor ou sem interruptor e recusou a chamada: é defeito de montagem, não gasto.
+
+## 4. Religar
+
+1. Corrigir a causa ou isolar a clínica (`off` só nela).
+2. `PUT /api/platform/ai-switch` com `{ "level": "on" }`.
+3. Conferir que novas linhas entram em `tenant_ai_usage` ao ritmo normal e que `ai.switch.blocked` deixou de aparecer.
+4. Registar o incidente conforme [incidents.md](incidents.md).
+
+## Tetos a configurar antes de produção (Paulo, nos painéis)
+
+- AI Gateway: uma regra de gasto diário para o gateway de produção.
+- Cloudflare: alerta de e-mail para Workers e Durable Objects em Billing → Spend limits, sem «Block usage» até haver valores de referência.
+- Conta do provedor de IA: limite de gasto mensal.
+
+Os valores estão **Em aberto** (DEC-285, ponto ii).

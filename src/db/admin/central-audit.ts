@@ -69,6 +69,7 @@ export const CENTRAL_AUDIT_ACTIONS = [
   'tenant.plan_set',
   'cost_invoice.set',
   'tenant.test_clinic.set',
+  'ai_switch.set',
 ] as const
 
 export type CentralAuditAction = (typeof CENTRAL_AUDIT_ACTIONS)[number]
