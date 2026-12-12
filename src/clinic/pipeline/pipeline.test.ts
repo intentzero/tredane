@@ -554,4 +554,51 @@ describe('Pipeline / Acompanhamento (#30)', () => {
       close()
     }
   })
+
+  it('contagens da etapa inteira: o quadro carrega até `limit`, os números contam tudo', () => {
+    const { db, clock, close } = bootClinicDb()
+    try {
+      const tenantId = 'clinic-demo-counts'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      for (let i = 0; i < 7; i++) {
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: `wa:counts:${i}`, waId: `55119999900${10 + i}`, body: 'Oi' },
+          clock,
+        )
+      }
+      const convs = db.all<{ id: string }>(
+        `SELECT id FROM conversations WHERE tenant_id = ? ORDER BY id`,
+        tenantId,
+      )
+      // Duas pausadas sem responsável (precisam de alguém), uma comigo, uma com uma colega.
+      db.run(`UPDATE conversations SET ai_reply_paused_at = 1 WHERE id IN (?, ?)`, convs[0]!.id, convs[1]!.id)
+      db.run(
+        `UPDATE opportunities SET assignee_clerk_user_id = 'user_synth_owner_a' WHERE conversation_id = ?`,
+        convs[2]!.id,
+      )
+      db.run(
+        `UPDATE opportunities SET assignee_clerk_user_id = 'user_synth_colega' WHERE conversation_id = ?`,
+        convs[3]!.id,
+      )
+
+      const page = listOpportunitiesOp(db, caller, { stage: 'novo_contato', limit: 2 }, clock)
+      expect(page.items).toHaveLength(2)
+      const novo = page.counts.find((c) => c.stage === 'novo_contato')!
+      expect(novo.count).toBe(7)
+      expect(novo.needsPersonCount).toBe(2)
+      expect(novo.unassignedCount).toBe(5)
+      expect(novo.mineCount).toBe(1)
+      expect(page.activeContactCount).toBe(7)
+      // Etapas finais não ganham estas contagens.
+      expect(page.counts.find((c) => c.stage === 'perdido')?.needsPersonCount).toBeUndefined()
+
+      // Sem quem pede, «Minhas» é zero.
+      const anon = listOpportunitiesOp(db, workerCaller(tenantId), { limit: 1 }, clock)
+      expect(anon.counts.find((c) => c.stage === 'novo_contato')?.mineCount).toBe(0)
+    } finally {
+      close()
+    }
+  })
 })

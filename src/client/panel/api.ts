@@ -3008,11 +3008,17 @@ export type PipelineStageCount = {
   count: number
   /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
   archivedCount?: number
+  /** Etapa inteira (o quadro carrega até 100 cartões): só Novo, Em atendimento e Agendado. */
+  needsPersonCount?: number
+  unassignedCount?: number
+  mineCount?: number
 }
 
 export type PipelineListResponse = {
   opportunities: PipelineOpportunity[]
   counts: PipelineStageCount[]
+  /** DEC-187: contatos distintos em andamento, contados no servidor (não nos cartões carregados). */
+  activeContactCount?: number
 }
 
 /** DEC-082: salas do serviço, ou «Sem espaço definido». */
@@ -3761,6 +3767,8 @@ export type HomeSummary = {
     queue?: HomeQueueItem[]
     /** Tudo o que precisa de alguém, também o que não cabe na fila. */
     total?: number
+    /** Conversas «Precisa de alguém», o mesmo número da faixa e do separador (DEC-156). */
+    needsPersonCount?: number
   }
   assistantToday: {
     conversationsAnswered: number

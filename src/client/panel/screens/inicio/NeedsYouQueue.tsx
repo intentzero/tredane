@@ -227,6 +227,9 @@ export function NeedsYouQueue({
           {total === 1 ? 'precisa de você' : 'precisam de você'}
         </h2>
       </div>
+      {needsPersonPart(total, summary.needsYou.needsPersonCount) ? (
+        <p className="inicio-card-sub">{needsPersonPart(total, summary.needsYou.needsPersonCount)}</p>
+      ) : null}
       {oldest !== null ? (
         <p className="inicio-card-sub">A mais antiga espera há {waitLabel(now - oldest)}.</p>
       ) : null}
@@ -295,4 +298,22 @@ export function NeedsYouQueue({
       ) : null}
     </section>
   )
+}
+
+/**
+ * O cartão conta tudo o que precisa de você; a faixa e o separador contam só as conversas
+ * «Precisa de alguém». Quando os dois números diferem, o cartão diz a parte, para que a
+ * mesma tela nunca mostre dois números sem dizer de quê.
+ */
+export function needsPersonPart(total: number, needsPerson: number | undefined): string | null {
+  if (needsPerson == null || needsPerson <= 0 || needsPerson === total) return null
+  // A faixa conta também as que uma colega já assumiu; a fila do Início não as repete.
+  if (needsPerson > total) {
+    return needsPerson === 1
+      ? '1 conversa pede alguém da equipe e já tem responsável.'
+      : `${needsPerson} conversas pedem alguém da equipe; as que já têm responsável não entram aqui.`
+  }
+  return needsPerson === 1
+    ? 'Uma delas é uma conversa que pede alguém da equipe.'
+    : `${needsPerson} delas são conversas que pedem alguém da equipe.`
 }
