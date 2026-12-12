@@ -158,7 +158,7 @@ export function ResendArea({
 }
 
 /**
- * Aviso do e-mail do convite (DEC-283, Proposto). Com convite pendente, o primeiro envio com
+ * Aviso do e-mail do convite (DEC-283, Confirmado). Com convite pendente, o primeiro envio com
  * um e-mail que não cabe na máscara para e avisa; o segundo, com o mesmo e-mail, segue
  * (a pessoa pode querer entrar noutra clínica). Trocar o e-mail apaga o aviso.
  *
