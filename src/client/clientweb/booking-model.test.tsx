@@ -25,7 +25,7 @@ const svc = (over: Partial<CatalogService> & { id: string }): CatalogService => 
   variantKind: null,
   variantKindPlural: null,
   variantSelection: 'varias',
-  requiresSignal: false,
+  signal: 'none',
   zones: [],
   professionals: [],
   ...over,
