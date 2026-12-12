@@ -55,14 +55,14 @@ const faq = [
   { q: 'Funciona com várias profissionais e salas?', a: 'Funciona. A agenda confere profissional, sala e intervalo antes de mostrar qualquer horário.' },
   { q: 'Funciona para clínica de saúde?', a: 'Sim, para clínicas que atendem por sessão, em atendimento particular: fisioterapia, nutrição, psicologia, podologia. O agente informa preço, duração e horários.' },
   { q: 'Trabalha com convênio, plano de saúde ou prontuário?', a: 'Não. O Tredane cuida do atendimento no WhatsApp e da agenda. Convênio, plano de saúde e prontuário não fazem parte do produto.' },
-  { q: 'Quanto custa?', a: 'A partir de R$ 149/mês para 1 profissional; os três planos estão em «Planos», nesta página. No piloto alinhamos o plano à sua clínica.' },
+  { q: 'Quanto custa?', a: 'O piloto é gratuito. Depois dele, a partir de R$ 149/mês para 1 profissional; os três planos estão em «Planos», nesta página.' },
   { q: 'Isso me ajuda a faturar mais?', a: 'A ideia é responder com o seu preço e mostrar horários livres enquanto a pessoa ainda quer marcar. No piloto medimos junto com a clínica o que muda no dia a dia, sem prometer resultado financeiro.' },
   { q: 'Funciona no computador?', a: 'Sim, no navegador. O desenho foi pensado primeiro para o celular, onde a equipe mais atende.' },
 ]
 ---
 <Base
  title="Tredane — agente de atendimento da clínica no WhatsApp"
- description="Para clínicas de estética e de saúde: cada «oi» respondido na hora, com o preço e a duração cadastrados, só horários que cabem de verdade e a marcação feita pela própria pessoa. Em piloto."
+ description="Para clínicas de estética e de saúde: cada «oi» respondido na hora, com o preço e a duração cadastrados, só horários que cabem de verdade e a marcação feita pela própria pessoa. Piloto gratuito."
 >
 <div class="lp" data-seg="e">
 <a class="lp-skip" href="#conteudo">Ir para o conteúdo</a>
@@ -101,7 +101,7 @@ const faq = [
 </ul>
 </div>
 <a class="lp-btn lp-btn-lime" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
-<p class="lp-cta-note">Abre uma conversa no WhatsApp com o Paulo. Sem formulário.</p>
+<p class="lp-cta-note">O piloto é gratuito. Abre uma conversa no WhatsApp com o Paulo. Sem formulário.</p>
 </div>
 
 <div class="lp-scene is-asked is-answered is-day is-slot" data-scene data-b="11" data-view="agenda" data-note="6" role="group" aria-label="Exemplo de um atendimento: a pergunta às 21:40, a resposta do agente, a marcação na página e o horário na agenda da clínica">
@@ -352,7 +352,7 @@ const faq = [
 <div class="lp-head">
 <p class="lp-eye">Planos</p>
 <h2>Planos de referência</h2>
-<p class="lp-lead">Toda a equipe acessa, em qualquer plano. No piloto alinhamos o plano à sua clínica.</p>
+<p class="lp-lead">O piloto é gratuito; estes são os preços depois dele. Toda a equipe acessa, em qualquer plano.</p>
 </div>
 <ul class="lp-grid3">
 {plans.map((p) => (
@@ -376,7 +376,7 @@ const faq = [
 <div class="lp-split-copy">
 <p class="lp-eye">Em piloto</p>
 <h2>Sua clínica merece crescer. <em>Vamos começar?</em></h2>
-<p class="lp-lead">No piloto, conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos.</p>
+<p class="lp-lead">O piloto é gratuito. Conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos.</p>
 <div class="lp-cta-row">
 <a class="lp-btn lp-btn-lime" href={wa.piloto}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a>
 {hasContact && <a class="lp-link-light" href={`mailto:${contactEmail}?subject=Piloto%20Tredane`}>Prefiro e-mail</a>}
