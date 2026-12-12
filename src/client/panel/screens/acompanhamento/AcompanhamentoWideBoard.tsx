@@ -15,7 +15,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
-import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames, boardColumnCount, type BoardFilter } from './boardModel'
+import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames, boardColumnCount, notLoadedText, type BoardFilter } from './boardModel'
 
 /** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
 const COLUMN_PREVIEW = 8
@@ -26,6 +26,7 @@ import {
   relativeTime,
 } from './format'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
 const MAIN_STAGES: OpportunityStage[] = [
@@ -62,6 +63,7 @@ type Props = {
  * tecla M no cartão) ou pelo detalhe. Arrastar nunca é o único caminho (§3.1).
  */
 export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: Props) {
+  const staffName = useStaffLabel()
   useClinicTimezone(api, tenantId, generation)
   const [byStage, setByStage] = useState<Partial<Record<OpportunityStage, PipelineOpportunity[]>> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -588,8 +590,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : null}
                         {terminal ? null : !needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (
                           <span className="acomp-chip-ai">IA</span>
-                        ) : !needsPerson && !pendingPix && card.assigneeDisplayName ? (
-                          <span>{card.assigneeDisplayName}</span>
+                        ) : !needsPerson && !pendingPix && (card.assigneeClerkUserId || card.assigneeDisplayName) ? (
+                          <span>{staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'Equipe')}</span>
                         ) : !needsPerson && !pendingPix ? (
                           <span className="acomp-card-unassigned">Sem responsável</span>
                         ) : null}
@@ -634,11 +636,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                 ) : null}
                 {notLoaded > 0 && (hidden === 0 || expanded[stage]) ? (
                   <div className="acomp-archive-note" data-stage={stage}>
-                    <p>
-                      {notLoaded === 1
-                        ? 'Mais 1 nesta etapa, mais antigo, fora do quadro.'
-                        : `Mais ${notLoaded} nesta etapa, mais antigos, fora do quadro.`}
-                    </p>
+                    <p>{notLoadedText(notLoaded)}</p>
                   </div>
                 ) : null}
                 <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archived[stage]} />

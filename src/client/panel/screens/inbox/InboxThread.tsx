@@ -76,6 +76,7 @@ import {
   synthStaffFirstName,
 } from "../../auth/staffDisplayName";
 import { AvatarMark } from "../../ui/AvatarMark"
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string;
@@ -399,6 +400,7 @@ export function InboxThread({
   contactPanel,
   agendarPanel,
 }: Props) {
+  const staffName = useStaffLabel()
   const authorDisplayName =
     staffFirstNameFromDisplay(staffDisplayName) ??
     synthStaffFirstName(viewerClerkUserId);
@@ -788,7 +790,7 @@ export function InboxThread({
       );
       if (res.versionMatched === false) {
         setNotice(
-          `${res.conversation.assigneeDisplayName ?? "Outra pessoa"} assumiu esta conversa antes de você.`,
+          `${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, "Outra pessoa")} assumiu esta conversa antes de você.`,
           { offerAssume: true },
         );
       } else {
@@ -1267,7 +1269,7 @@ export function InboxThread({
       ? Math.max(1, Math.round((Date.now() - needsSince) / 60000))
       : null;
   const assignLine = detail.assigneeClerkUserId
-    ? `${detail.assigneeDisplayName ?? "Outra pessoa"} está atendendo esta conversa.`
+    ? `${staffName(detail.assigneeClerkUserId, detail.assigneeDisplayName, "Outra pessoa")} está atendendo esta conversa.`
     : "Ninguém está atendendo esta conversa.";
   const contactFirstName = label.split(" ")[0] || "A cliente";
   // DEC-162: a cliente falou por último — a espera aparece sob o nome.
@@ -1416,7 +1418,7 @@ export function InboxThread({
               )}
               {/* DEC-254: encerrada não diz quem «atende»; «IA atendendo» já diz que é a IA. */}
               {detail.status !== "closed" && headerBadge.kind !== "ai" ? (
-                <span>{assigneeLine(detail, viewerClerkUserId)}</span>
+                <span>{assigneeLine(detail, viewerClerkUserId, staffName)}</span>
               ) : null}
               {waitingSince != null ? (
                 <span className="inbox-thread-wait">{waitingLabel(waitingSince)}</span>

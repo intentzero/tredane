@@ -1,7 +1,6 @@
 export {
   getProposal,
   getActiveProposalForConversation,
-  getActiveProposalForContact,
   createProposal,
   createOrSupersedeProposal,
   expireProposalIfNeeded,
@@ -14,9 +13,6 @@ export {
   retireActiveProposal,
   restoreProposalAuthorization,
   evaluateProposalAuthorization,
-  countProposalsCreated,
-  countPendingProposalsForContact,
-  countProposalsForService,
   linkProposalSend,
   linkProposalResult,
   findProposalBySendOutboundId,
@@ -48,7 +44,6 @@ export {
 export {
   sendProposalToWhatsAppOp,
   reconcileProposalOutboundSend,
-  getConversationProposalPanelView,
   type SendProposalResult,
 } from './send'
 export {
@@ -80,7 +75,6 @@ export {
   PROPOSAL_SEND_SUPERSEDED_SQL,
   sweepPendingCommunicationAlerts,
   listOpenPendingCommunicationsForConversation,
-  listAlertedPendingCommunications,
   findOpenPendingByProposalKind,
   getPendingCommunication,
   type PendingCommunicationRow,

@@ -22,5 +22,10 @@ export function usageMonthWindows(nowMs: number): UsageMonthWindow[] {
   ]
 }
 
-/** Contagem de mensagens de um mês (recebidas e enviadas; as de sistema não contam). */
-export type MonthlyMessageCount = { month: string; messages: number }
+/**
+ * Volume de um mês: mensagens (recebidas e enviadas; as de sistema não contam), divisor do rateio da
+ * infra; conversas (com mensagem da cliente no mês) e marcações (criadas no mês e não canceladas),
+ * divisores do custo por conversa e por marcação (DEC-269, Paulo, 12/12/2026). Opcionais porque um
+ * DO ainda na versão anterior só manda as mensagens.
+ */
+export type MonthlyMessageCount = { month: string; messages: number; conversations?: number; bookings?: number }

@@ -914,7 +914,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       say('outbound', 'Qual zona e qual dia?')
       say('inbound', 'Parte intima e axila')
       expect(getScheduleSession(boot.db, boot.tenantId, boot.conversation.id)).toBeNull()
-      // DEC-135: catálogo não rouba o turno com perguntar_horario — null → tryAiAutoBook + Horários.
+      // DEC-135: catálogo não rouba o turno com perguntar_horario — null → o turno volta ao autodraft.
       expect(catalogReply(boot.db, boot.tenantId, 'Parte intima e axila', boot.clock, opts)).toBeNull()
       const fem = zones
         .filter((zone) => zone.audience === 'feminino' && (zone.name === 'Axila' || zone.name === 'Parte íntima'))

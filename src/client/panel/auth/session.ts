@@ -119,6 +119,30 @@ export function clearPendingInviteToken(): void {
   writePendingInviteToken(null)
 }
 
+const AUTH_EMAIL_HINT_KEY = 'tredane.authEmailHint'
+
+/**
+ * E-mail já digitado, levado entre Entrar e Criar conta quando o convite segue de uma
+ * tela à outra (DEC-280). Lê uma vez e apaga.
+ */
+export function writeAuthEmailHint(email: string): void {
+  try {
+    sessionStorage.setItem(AUTH_EMAIL_HINT_KEY, email)
+  } catch {
+    /* private mode */
+  }
+}
+
+export function takeAuthEmailHint(): string | null {
+  try {
+    const value = sessionStorage.getItem(AUTH_EMAIL_HINT_KEY)
+    sessionStorage.removeItem(AUTH_EMAIL_HINT_KEY)
+    return value
+  } catch {
+    return null
+  }
+}
+
 /**
  * Só caminhos relativos `/authorize` ou `/authorize?…` (mesmo origin).
  * Recusa open redirects (`//`, esquemas, outros paths).

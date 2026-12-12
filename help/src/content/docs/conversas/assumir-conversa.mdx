@@ -9,6 +9,8 @@ revisado: 2026-12-11
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capConversaSemResponsavel from '../../../assets/capturas/conversa-sem-responsavel.png'
 
 ## Quando usar
 
@@ -30,6 +32,8 @@ Também dá para assumir sem abrir: na lista, as conversas do grupo <span class=
 <Aside type="caution">
 **Assumir** não religa a IA. A IA só volta quando você usa [Devolver à IA](/conversas/devolver-a-ia/).
 </Aside>
+
+<Captura src={capConversaSemResponsavel} alt="Conversa sem responsável: a linha «Ninguém está atendendo esta conversa.» com o botão Assumir acima do campo de texto." />
 
 ## Se outra pessoa assumiu antes
 

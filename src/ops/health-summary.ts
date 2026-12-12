@@ -207,28 +207,38 @@ export async function refreshTenantHealth(
 }
 
 /**
- * Mensagens por mês (DEC-269, passo 6): regrava a contagem do DO para o mês corrente e o anterior.
+ * Volume por mês (DEC-269): regrava as mensagens, as conversas e as marcações contadas no DO para o mês
+ * corrente e o anterior.
  * Uma falha aqui não torna a clínica «sem leitura»: só o rateio da infra fica com a contagem anterior.
  */
 async function writeMonthlyMessages(
   db: AsyncAdminDb,
   tenantId: string,
-  months: ReadonlyArray<{ month: string; messages: number }> | undefined,
+  months: ReadonlyArray<{ month: string; messages: number; conversations?: number; bookings?: number }> | undefined,
   nowMs: number,
 ): Promise<void> {
   if (!months?.length) return
   try {
     for (const m of months) {
-      if (!/^\d{4}-\d{2}$/.test(m.month) || !Number.isInteger(m.messages) || m.messages < 0) continue
-      await db.run(
-        `INSERT INTO tenant_usage_monthly (tenant_id, month, metric, quantity, read_at)
-         VALUES (?, ?, 'messages', ?, ?)
-         ON CONFLICT(tenant_id, month, metric) DO UPDATE SET quantity = excluded.quantity, read_at = excluded.read_at`,
-        tenantId,
-        m.month,
-        m.messages,
-        nowMs,
-      )
+      if (!/^\d{4}-\d{2}$/.test(m.month)) continue
+      const counts: Array<[string, number | undefined]> = [
+        ['messages', m.messages],
+        ['conversations', m.conversations],
+        ['bookings', m.bookings],
+      ]
+      for (const [metric, quantity] of counts) {
+        if (quantity === undefined || !Number.isInteger(quantity) || quantity < 0) continue
+        await db.run(
+          `INSERT INTO tenant_usage_monthly (tenant_id, month, metric, quantity, read_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(tenant_id, month, metric) DO UPDATE SET quantity = excluded.quantity, read_at = excluded.read_at`,
+          tenantId,
+          m.month,
+          metric,
+          quantity,
+          nowMs,
+        )
+      }
     }
   } catch {
     // Esquema ainda sem a tabela (deploy a meio) ou D1 indisponível: o resumo de saúde já ficou gravado.

@@ -1266,7 +1266,7 @@
   animation: panel-auth-in var(--motion-duration-slow) var(--motion-easing-standard) both;
 }
 
-/* No cartão o texto alinha à esquerda (DEC-280); fora dele o bloco continua centrado. */
+/* No cartão o texto alinha à esquerda (DEC-281); fora dele o bloco continua centrado. */
 .panel-auth-card .panel-auth-copy,
 .panel-auth-card .panel-auth-error,
 .panel-auth-card .panel-auth-copy .panel-auth-hint {
@@ -1289,7 +1289,7 @@
   }
 }
 
-/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-280). */
+/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-281). */
 .panel-auth-steps {
   margin: 0;
   display: flex;
@@ -1591,7 +1591,7 @@ button.panel-auth-inline-link {
 
   /*
    * Telas com formulário (entrar, código, cadastro): o bloco sobe para o topo, para o
-   * campo e a mensagem ficarem acima do teclado (DEC-280).
+   * campo e a mensagem ficarem acima do teclado (DEC-281).
    */
   .panel-auth--form {
     justify-content: flex-start;
@@ -1636,7 +1636,7 @@ button.panel-auth-inline-link {
 /*
  * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
  * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
- * As seis casas repartem a largura do cartão (DEC-280); a altura é o alvo de
+ * As seis casas repartem a largura do cartão (DEC-281); a altura é o alvo de
  * toque (DEC-168) mais a folga.
  */
 .panel-otp-field {
@@ -1699,7 +1699,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-280). */
+/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-281). */
 .panel-otp-field[data-tone='checking'] .panel-otp-cell {
   border-color: var(--color-primary-border);
   background: var(--color-primary-tint);
@@ -1786,7 +1786,7 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
-/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-280). */
+/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-281). */
 .panel-auth-title--ok {
   display: flex;
   align-items: center;
@@ -1804,7 +1804,7 @@ button.panel-auth-inline-link {
   align-items: center;
 }
 
-/* Reenvio (DEC-280): uma frase e um botão que conta o tempo até poder reenviar. */
+/* Reenvio (DEC-281): uma frase e um botão que conta o tempo até poder reenviar. */
 .panel-auth-resend-area {
   display: flex;
   flex-direction: column;
@@ -13752,9 +13752,14 @@ button.panel-auth-inline-link {
     display: contents;
   }
 
+  /*
+   * O título mais comprido («Acompanhamento», 162 px) tem de caber a 375 px ao lado da
+   * busca, do sino e da conta: os botões de 44 px encostam uns aos outros (a área de toque
+   * não muda) e o logótipo aproxima-se do título.
+   */
   .panel-shell-lead > .brand-swap {
     grid-area: brand;
-    margin-right: var(--space-3);
+    margin-right: var(--space-2);
   }
 
   .panel-shell-titles > .panel-title-lg {
@@ -13777,7 +13782,8 @@ button.panel-auth-inline-link {
 
   .panel-shell-actions {
     grid-area: actions;
-    margin-left: var(--space-1);
+    gap: 0;
+    margin-left: 0;
   }
 
   .panel-clinic-switch {
@@ -16768,7 +16774,8 @@ button.panel-auth-inline-link {
 
 .agenda-wk-bar-name {
   flex: none;
-  width: 56px;
+  /* Do nome mais comprido da lista (`laneNameWidth`); 56 px sem a variável. */
+  width: var(--lane-name-w, 56px);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -19559,6 +19566,11 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
+}
+
+/* O prazo («espera há 6 dias», «vence às 14:00») é uma unidade: muda de linha inteiro. */
+.inicio-queue-due {
+  white-space: nowrap;
 }
 
 .inicio-queue-row[data-late] .inicio-queue-due {

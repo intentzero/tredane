@@ -86,7 +86,7 @@ import {
 } from './faq-clarification'
 
 const WHO = /\b(quem faz|quem atende|qual sala|em qual sala)\b/i
-/** Subconjunto de `asksCatalogPrice` que nomeia o preço (sem «quanto»): basta para perguntar o serviço. */
+/** Palavras que nomeiam o preço (preço, custa, valor, orçamento, tabela), sem «quanto»: basta para perguntar o serviço. */
 const GENERIC_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
 /** `\b` antes de «às» falha no JS (à não é word-char); usar fronteira ASCII. */
 const CLOCK =
@@ -202,10 +202,10 @@ function clientSource(
 
 /**
  * A cliente já nomeou zonas (e a linha, se o serviço a exige) e ainda não disse
- * dia nem horário. Grava a escolha na sessão e devolve null para o autodraft
- * seguir ao `tryAiAutoBook`, que oferece slots reais com a lista interativa
- * **Horários** (DEC-135) — igual ao caminho do toque em Opções/Todas.
- * Antes devolvia só `perguntar_horario` em prosa + «Falar com a equipe».
+ * dia nem horário. Grava a escolha na sessão e devolve null para o turno
+ * voltar ao autodraft. Até à DEC-202 o autodraft seguia para a oferta de
+ * horários no chat (DEC-135, função `tryAiAutoBook`, já removida); hoje o
+ * chat não marca e o pedido de vaga recebe o «Abrir agenda».
  */
 function zoneNameRepeated(zones: readonly { name: string }[]): boolean {
   const seen = new Set<string>()
@@ -284,7 +284,7 @@ function rememberZonesWhenKnown(
         }
         if (line) patch.audienceLine = line
         // Grava já: o catálogo cede com `null` e o deferred do autodraft
-        // não é flushed — o tryAiAutoBook precisa do tipo no quadro.
+        // não é flushed — quem recebe o turno a seguir lê o tipo no quadro.
         saveScheduleSession(db, tenantId, conversationId, patch, clock)
         return true
       }
@@ -300,7 +300,7 @@ function rememberZonesWhenKnown(
     if (deferredFrame) deferredFrame.save(patch)
     else saveScheduleSession(db, tenantId, conversationId, patch, clock)
   }
-  // Cede ao tryAiAutoBook (DEC-135): evita mixedAudienceRefusal sem linha e o
+  // Cede o turno ao autodraft: evita mixedAudienceRefusal sem linha e o
   // perguntar_horario em prosa que só levava «Falar com a equipe».
   return true
 }
@@ -738,8 +738,8 @@ function catalogReplyCore(
   const asksPrice = askIncludesPrice(textAsk)
   const openPeriod = hasPeriod(source) && !CLOCK.test(source)
   const lineOnly = explicit != null && !asksPrice && !hasPeriod(source) && !CLOCK.test(source)
-  // Zonas já ditas, sem dia nem preço: grava a escolha e cede ao autodraft /
-  // tryAiAutoBook (oferta de slots + lista Horários, DEC-135). Sai antes da
+  // Zonas já ditas, sem dia nem preço: grava a escolha e cede ao autodraft
+  // (sem oferta de horários no chat desde a DEC-202). Sai antes da
   // recusa de géneros sem linha (nomes homónimos F/M no catálogo completo).
   // Com preço/duração em jogo (deste turno ou pendente), não roubar o turno para slots.
   if (
@@ -1131,8 +1131,8 @@ function catalogReplyCore(
     return null
   }
 
-  // Texto «Feminina»/«Masculina» (lineOnly): cede ao tryAiAutoBook para a
-  // lista Opções (DEC-133). Se o catálogo devolver a frase aqui, o autodraft
+  // Texto «Feminina»/«Masculina» (lineOnly): cede o turno ao autodraft
+  // (a lista Opções da DEC-133 saiu com a DEC-202). Se o catálogo devolver a frase aqui, o autodraft
   // manda só «Falar com a equipe» — e na race com o toque M5 sai em dobro
   // (staging Paulo 09/11/2026). Grava a linha já: o deferred do catálogo não
   // é flushed quando devolvemos null (mesmo padrão que rememberZonesWhenKnown).

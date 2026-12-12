@@ -1,9 +1,10 @@
 /**
  * Matriz de catálogo (ver generate.ts) sobre a fotografia do catálogo da demo de staging.
  * Cada combinação serviço × forma do nome × intenção é um caso; o relatório final agrupa as
- * falhas por intenção e por forma, para corrigir a classe e não o caso. Um só ficheiro: em
- * paralelo os casos (cada um arranca uma base com todas as migrações) disputam a CPU e ficam
- * dez vezes mais lentos.
+ * falhas por intenção e por forma, para corrigir a classe e não o caso. Um só ficheiro, casos
+ * em série: cada caso é CPU pura (base nova copiada da base migrada, `test-db.ts`, e a
+ * disponibilidade da verificação de invariantes), e correr casos em paralelo no mesmo
+ * worker só os faz disputar a CPU.
  */
 import { afterAll, describe, expect, it } from 'vitest'
 import { runDialogCase } from '../dialogs/runner'
