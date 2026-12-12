@@ -499,6 +499,20 @@ Nenhum turno ofereceu passos da marcação no chat (§5.17).
 - **Prova:** 9 amostras novas no corpus da ordem completa (7 perguntas sobre a reserva ou o sinal, 2 pedidos em forma de pergunta); todos os pontos `decide` voltam a 100 %, e a pista nova mede 34 amostras (27 pedidos, 7 perguntas de regras). Em `intent-llm-apply.test.ts`, as 7 perguntas cedem ao classificador e a etiqueta `politica` responde o sinal; os 2 pedidos com `agendar` recebem o link; sem classificador, a pergunta com «desistir» não encerra. O código antigo falha os 10.
 - **Com franqueza:** sem classificador (produção até D5) a pista decide como antes: as perguntas sobre a reserva continuam a receber o link e «Como funciona o sinal?» a frase de falta de detalhe. Só o veto da despedida muda a produção. Os 27 pedidos em forma de pergunta passam a custar uma chamada ao classificador em staging. A resposta de `politica` só traz o sinal com o sinal ligado (`signal_enabled`); a configuração do laboratório mostra o texto do sinal mas não se ele está ligado na demo, por isso o próximo laboratório confirma o texto que sai.
 
+**Laboratório da correção (12/12/2026, staging com o commit e14a54a0).** Dois deploys anteriores do ramo saíram «superseded» (o workflow saltou a publicação porque outro deploy estava na fila): o laboratório que correu sobre eles não mediu esta correção e não conta.
+
+| Turno | Etiqueta | Resposta |
+|---|---|---|
+| «Como funciona a reserva com sinal? Queria entender antes de decidir.» | `politica` | «Não tenho esse detalhe no cadastro; a equipe confirma.», sem link |
+| «Preciso pagar sinal para reservar?» | `faq_clinic` | «Cancelamento: Para reservar, pague o sinal de R$ 50,00 por Pix…» |
+| «O sinal da reserva é devolvido se eu desistir?» | `politica` | Frase de falta de detalhe; a conversa continua aberta |
+| «Posso marcar uma limpeza de pele para sexta?» | `agendar` | Expediente de sexta e «Abrir agenda» |
+| «Como funciona o sinal?» | `politica` | Frase de falta de detalhe |
+
+A classe desta secção fecha em staging: nenhuma pergunta sobre as regras recebeu o link nem a despedida, e o pedido em forma de pergunta recebeu o link pela etiqueta `agendar`.
+
+**Defeito encontrado (Em aberto, anterior a este PR):** o mesmo facto, o texto do sinal, é lido com duas regras. A resposta de `politica` (`buildCancellationPolicyReply`) só usa o texto com o sinal ligado, como manda a DEC-210 (parte A «só com o sinal ligado»). O contexto das outras respostas (`schedule-context.ts`, que alimenta `faq_clinic` e o redator) usa `effectiveSignalCancellationPolicy`, que devolve o texto gravado mesmo com o sinal desligado. Na demo o texto está gravado e, pelas respostas de `politica`, o sinal está desligado (inferido; a configuração do laboratório não mostra `signal_enabled`). Resultado: perguntas da mesma classe recebem «pague o sinal de R$ 50,00» ou «não tenho esse detalhe» conforme a etiqueta. **Classe:** um facto do cadastro com duas fontes. **Camada:** a leitura do texto do sinal fora da resposta de `politica`. A correção não está escrita.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
