@@ -195,7 +195,7 @@ export function AcceptInviteScreen() {
           onAction={reason.exit === 'retry' ? () => setAttempt((n) => n + 1) : goClinicas}
         />
         {reason === REASON_MISMATCH && inviteMask ? (
-          <p className="panel-auth-note" data-testid="accept-invite-mask">
+          <p className="panel-auth-note panel-auth-accept-mask" data-testid="accept-invite-mask">
             O convite foi enviado para <strong>{inviteMask}</strong>.
           </p>
         ) : null}
