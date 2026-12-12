@@ -1,5 +1,5 @@
 /**
- * ADR-0020 §5.14 — a mensagem oferece fazer no chat um passo da marcação: ver horários, marcar,
+ * ADR-0020 §5.17 — a mensagem oferece fazer no chat um passo da marcação: ver horários, marcar,
  * reservar, segurar uma vaga, passar «as informações de reserva». O chat não marca (DEC-202): esse
  * caminho é a página web, aberta pelo botão «Abrir agenda» que o código junta. Uma oferta destas
  * leva a cliente a responder «sim» a uma coisa que ninguém vai fazer.

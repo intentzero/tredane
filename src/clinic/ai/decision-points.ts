@@ -113,10 +113,17 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
   },
-  'ordem.link.agendar': {
+  'ordem.link.agendar.verbo': {
+    kind: 'decide',
+    proof: 'corpus',
+    why: 'Verbo inequívoco de marcar ou pedido de vaga com dia → «Abrir agenda» (DEC-202).',
+  },
+  'ordem.link.agendar.servico': {
     kind: 'pista',
     proof: 'corpus',
-    why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202). Pista desde 11/12/2026 (ADR-0020 §5.6): «quantas sessões de limpeza de pele eu preciso?» é pergunta e recebia só o link (95 % no corpus, 52/55). O classificador tem `agendar`.',
+    why:
+      'Serviço nomeado com «quero/preciso/posso fazer» ou um dia: também é pergunta sobre o serviço («Preciso raspar antes?», ' +
+      '«Posso fazer grávida?», «Quantas sessões preciso?»); no laboratório de 11/12/2026 levava ao link sem resposta (ADR-0019 §5.8; ADR-0020 §5.6 passou o ponto inteiro a pista, e a §5.8 devolve ao verbo a decisão).',
   },
   'ordem.link.remarcar': {
     kind: 'pista',

@@ -1,5 +1,5 @@
 /**
- * ADR-0020 §5.14 — corpus da oferta de marcar no chat. Frases fictícias. Uma oferta tem de ser
+ * ADR-0020 §5.17 — corpus da oferta de marcar no chat. Frases fictícias. Uma oferta tem de ser
  * recusada; o resto (informação, o caminho certo pelo botão, ofertas que não são da marcação) tem
  * de passar. Todas as redações do catálogo do código passam (a verificação vale para as duas
  * fontes, `phrase` e `llm`).
@@ -56,7 +56,7 @@ const NOT_OFFERS = [
   'Posso ajudar com os serviços e os horários da clínica. O que você gostaria de saber?',
 ]
 
-describe('oferta de marcar no chat (ADR-0020 §5.14)', () => {
+describe('oferta de marcar no chat (ADR-0020 §5.17)', () => {
   it.each(OFFERS)('recusa «%s»', (text) => {
     expect(textOffersChatBooking(text)).toBe(true)
   })

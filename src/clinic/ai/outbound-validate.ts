@@ -114,7 +114,7 @@ export function hasUnsuppliedIdentifier(text: string, context?: AiContextPayload
 }
 
 /**
- * INV-12 (DEC-202): convite a fazer no chat um passo da marcação. Desde a ADR-0020 §5.14 lê-se a
+ * INV-12 (DEC-202): convite a fazer no chat um passo da marcação. Desde a ADR-0020 §5.17 lê-se a
  * estrutura da oração (`chat-booking-offer.ts`), não uma lista de frases.
  */
 export { textOffersChatBooking } from './chat-booking-offer'

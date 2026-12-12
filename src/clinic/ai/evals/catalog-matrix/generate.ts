@@ -42,16 +42,16 @@ export type MatrixCase = DialogCase & {
 }
 
 // INV-12 (DEC-202): nenhuma resposta de catálogo convida a ver horários ou marcar no chat.
-/** A verificação da §5.14 lê a estrutura da oração; o runner só chama `.test()`. */
+/** A verificação da §5.17 lê a estrutura da oração; o runner só chama `.test()`. */
 class ChatBookingOffer extends RegExp {
   override test(text: string): boolean {
     return textOffersChatBooking(text)
   }
   override toString(): string {
-    return '«oferta de marcar no chat» (ADR-0020 §5.14)'
+    return '«oferta de marcar no chat» (ADR-0020 §5.17)'
   }
 }
-const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i, new ChatBookingOffer('§5.14')]
+const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i, new ChatBookingOffer('§5.17')]
 const NOT_ASKED_AGAIN = /Qual serviço/i
 
 function fold(text: string): string {
