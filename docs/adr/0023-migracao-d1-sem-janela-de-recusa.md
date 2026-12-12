@@ -95,6 +95,18 @@ Uma entrega completa não escreve linha, e as fases só aparecem quando a contag
 
 **Primeira leitura em staging (19:49:39 → 19:58, sem migração):** 25 passos do DO na versão nova, todos leituras (`listInboxConversations`, presença no WebSocket, `getWhatsappChannel` e outros). Não houve nenhum fan-out e não há linhas `realtime.fanout`. O DO da versão anterior (`8c4af9bb`, deploy das 19:45:57) ainda registou passos até 19:49:54, cerca de 15 s depois da publicação.
 
+**Linha de base com escritas (19:52, laboratório, sem migração):** duas mensagens de uma cliente fictícia à clínica demo pelo MCP de laboratório (DEC-186), com o painel da demo aberto. Resultado na versão `27480af8`:
+
+| Passo do DO | Passos | Entregas |
+| --- | --- | --- |
+| `labTurn` | 2 | 62 |
+| `applyLlmResult` | 2 | 8 |
+| `applyOutboundSendResult` | 1 | 3 |
+| `markInboxConversationRead` | 1 | 3 |
+| **Total** | **7** | **85** |
+
+Nenhum socket saltado nem revogado, e nenhuma linha `realtime.fanout`. Com tráfego normal, a perda é zero; num deploy com migração, qualquer `skippedUnavailable > 0` vem da janela.
+
 Para essa clínica, a janela real da 0044 foi de **~3 min 12 s** (18:42:04 → ~18:45:16), não de 37 s. **Pelo padrão da Cloudflare, pode chegar a migração + publicação + 300 s.**
 
 **Nem sempre acontece (deploy da 0045, 19:29):** a versão antiga (`6bf97b34…`) deixa de ter eventos poucos segundos depois da publicação das 19:29:44; não há nenhum a partir de 19:29:50. O DO da clínica demo só tinha WebSockets em hibernação, sem trabalho em curso, e passou logo ao código novo. A janela do DO depende da atividade da clínica no momento do deploy. A métrica do #1236 ainda não estava em staging, por isso este deploy não tem a contagem do fan-out.
