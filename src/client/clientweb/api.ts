@@ -65,7 +65,11 @@ export type CatalogService = {
   variantKind: string | null
   variantKindPlural: string | null
   variantSelection: 'uma' | 'varias'
-  requiresSignal: boolean
+  /**
+   * DEC-287: `pix` = o Pix do sinal chega no WhatsApp; `team` = pede sinal mas a clínica não
+   * consegue cobrar agora (a página não marca e chama a equipe); `none` = sem sinal.
+   */
+  signal: 'none' | 'pix' | 'team'
   zones: CatalogZone[]
   /** DEC-080 — omitido ou vazio = sem combos. */
   combos?: CatalogCombo[]
@@ -109,6 +113,7 @@ export type BookResult =
       }
     }
   | { status: 'pix_signal' }
+  | { status: 'signal_team'; team: 'asked' | 'after_hours' }
   | { status: 'slot_taken' }
   | { status: 'paused' }
   | { status: 'error'; error: string }

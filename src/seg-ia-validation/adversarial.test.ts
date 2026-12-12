@@ -755,6 +755,7 @@ describe('S9: webhook adulterado (ponte para #32)', () => {
     let receipts = 0
     const store = {
       resolveTenant: async () => null,
+      resolveBindingsByWaba: async () => [],
       insertReceipt: async (input: { providerEventKey: string; kind: string }) => {
         receipts += 1
         return {

@@ -177,16 +177,6 @@ export type QualityMetrics = {
   blindSpots: string[]
 }
 
-export type ShadowVerdict = 'agree' | 'differ' | 'llm_only' | 'rule_only' | 'none'
-
-/** TEMPORÁRIO como a sombra do interpretador (hipótese H1). */
-export type ShadowReport = {
-  temporary: true
-  window: { sinceHours: number; requestedHours: number; clamped: boolean }
-  truncated: boolean
-  summary: { total: number; conversations: number; fields: Record<string, Record<ShadowVerdict, number>> }
-}
-
 export type SampleItem = {
   id: string
   tenantId: string
@@ -695,11 +685,6 @@ export function createAdminApi(getToken: TokenGetter) {
       const params = new URLSearchParams({ sinceHours: String(q.sinceHours) })
       if (q.tenantId) params.set('tenantId', q.tenantId)
       return (await request<{ metrics: QualityMetrics }>(`/api/platform/quality/metrics?${params}`, {}, opts)).metrics
-    },
-    getShadowReport(q: { sinceHours: number; tenantId?: string }, opts?: FetchOpts): Promise<ShadowReport> {
-      const params = new URLSearchParams({ sinceHours: String(q.sinceHours) })
-      if (q.tenantId) params.set('tenantId', q.tenantId)
-      return request<ShadowReport>(`/api/platform/quality/shadow?${params}`, {}, opts)
     },
     async listSamples(
       q: { tenantId?: string; before?: number | null; limit?: number } = {},

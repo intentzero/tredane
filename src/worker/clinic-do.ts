@@ -281,6 +281,7 @@ import {
   type WsTicketStorage,
 } from '../realtime/ticket'
 import { newId } from '../clinic/ids'
+import { resolveBookingSignal } from '../clinic/pix/booking-signal'
 import type { WorkerBindings } from './bindings'
 import {
   closedIntentLabel,
@@ -1132,10 +1133,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   }
 
   /** Página web da cliente (ADR-0018): catálogo marcável e horizonte. Só leitura. */
-  async clientWebCatalog(input: { tenantId: string }): Promise<ClientWebCatalog | null> {
+  async clientWebCatalog(input: { tenantId: string; contactId?: string | null }): Promise<ClientWebCatalog | null> {
     this.#ensureReady()
     this.#assertInstanceTenant(workerCaller(input.tenantId))
-    return readClientWebCatalog(this.#db, input.tenantId, this.#clock)
+    return readClientWebCatalog(this.#db, input.tenantId, this.#clock, input.contactId ?? null)
   }
 
   /** Página web da cliente: horas livres de um intervalo. O contacto da sessão tem de ser o da conversa. */
@@ -1196,6 +1197,21 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       clinicConfig.clinicAbuseRowFromSettings(settings),
       env,
     )
+    // DEC-287: pede sinal e a clínica não consegue cobrar agora → não marca, chama a equipe.
+    const bookedService = clinicConfig.getService(this.#db, caller.tenantId, input.serviceId)
+    if (
+      bookedService
+      && resolveBookingSignal(
+        this.#db,
+        caller.tenantId,
+        { contactId: input.contactId, service: bookedService },
+        this.#clock,
+      ) === 'team'
+    ) {
+      const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team')
+      return { status: 'signal_team', team }
+    }
+
     const planned = await planWebProposal(
       this.#db,
       caller.tenantId,
@@ -1495,22 +1511,31 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const caller = workerCaller(input.tenantId)
     this.#assertInstanceTenant(caller)
     if (!sessionOwnsConversation(this.#db, input)) return null
-    const clientRequestId = `web-ask-team:${input.conversationId}:${this.#clock.nowMs()}`
+    return { status: await this.#clientWebCallTeam(caller, input.conversationId, 'web-ask-team') }
+  }
+
+  /** Página web da cliente: chama a equipe (fora do horário, explica a próxima abertura, DEC-113). */
+  async #clientWebCallTeam(
+    caller: ClinicCaller,
+    conversationId: string,
+    requestPrefix: string,
+  ): Promise<'asked' | 'after_hours'> {
+    const clientRequestId = `${requestPrefix}:${conversationId}:${this.#clock.nowMs()}`
     if (!isHumanTeamOfferAllowed(this.#db, caller.tenantId, this.#clock)) {
       const afterHours = replyAfterHoursHumanRequest(
         this.#db,
         caller.tenantId,
-        { conversationId: input.conversationId, clientRequestId },
+        { conversationId, clientRequestId },
         this.#clock,
       )
       await this.#fanoutOutboxes(caller, afterHours.outbox, true)
       await this.#drain(caller)
-      return { status: 'after_hours' }
+      return 'after_hours'
     }
     const handoff = notifyHumanHandoff(
       this.#db,
       caller.tenantId,
-      { conversationId: input.conversationId, reason: 'customer_requested', clientRequestId },
+      { conversationId, reason: 'customer_requested', clientRequestId },
       this.#clock,
     )
     if (handoff.outbox.length > 0) {
@@ -1518,7 +1543,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#drain(caller)
     }
     await this.#scheduleNextHandoffTimeout(caller.tenantId)
-    return { status: 'asked' }
+    return 'asked'
   }
 
   /**

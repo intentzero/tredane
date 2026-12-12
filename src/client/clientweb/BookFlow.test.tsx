@@ -29,7 +29,7 @@ const CATALOG = {
       variantKind: null,
       variantKindPlural: null,
       variantSelection: 'varias',
-      requiresSignal: false,
+      signal: 'none',
       zones: [],
       professionals: [
         { id: 'pro-gi', name: 'Gi' },
@@ -37,7 +37,7 @@ const CATALOG = {
       ],
     },
     {
-      id: 'svc-laser', name: 'Depilação a laser', synonyms: [], durationMinutes: 60, priceCents: null, audience: 'qualquer', variantKind: 'Zona', variantKindPlural: 'Zonas', variantSelection: 'varias', requiresSignal: true,
+      id: 'svc-laser', name: 'Depilação a laser', synonyms: [], durationMinutes: 60, priceCents: null, audience: 'qualquer', variantKind: 'Zona', variantKindPlural: 'Zonas', variantSelection: 'varias', signal: 'pix',
       zones: [
         { id: 'z-ax', name: 'Axilas', synonyms: ['sovaco'], audience: 'feminino', durationMinutes: 10, priceCents: 9_000 },
         { id: 'z-vi', name: 'Virilha', synonyms: [], audience: 'feminino', durationMinutes: 20, priceCents: 14_000 },
@@ -496,6 +496,35 @@ describe('agendar pela página (C-02 a C-06)', () => {
       await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
       expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
       expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
+    }
+  })
+
+  it('DEC-287: sinal sem conta Pix — a revisão diz que nada se marca, o botão pede à equipe e o fim diz «A equipe foi avisada»', async () => {
+    const limpeza = CATALOG.services[0]!
+    limpeza.signal = 'team'
+    try {
+      for (const [team, title] of [
+        ['asked', 'A equipe foi avisada'],
+        ['after_hours', 'Pedido recebido'],
+      ] as const) {
+        cleanup()
+        resetExchangesForTest()
+        window.history.replaceState(null, '', '/c/cw1_exemplo')
+        const calls = mockApi({ book: { status: 'signal_team', team } })
+        const user = await openBooking()
+        await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+        await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+        await user.click(await screen.findByRole('button', { name: '14:15' }))
+        expect(screen.getByText(/Nada é marcado por aqui/)).toBeTruthy()
+        expect(screen.queryByText(/Ao confirmar, você marca este horário/)).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+        await user.click(screen.getByRole('button', { name: 'Pedir à equipe' }))
+        expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
+        expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
+        expect(calls.some((c) => c.url.endsWith('/api/c/book'))).toBe(true)
+      }
+    } finally {
+      limpeza.signal = 'none'
     }
   })
 
