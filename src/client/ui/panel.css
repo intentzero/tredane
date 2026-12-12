@@ -21340,8 +21340,10 @@ button.hub-tile:focus-visible {
     font-weight: var(--font-weight-semibold);
   }
 
+  /* Foco do teclado: anel fino por dentro do item, para não parecer um segundo estado «ativo». */
   .panel-nav a:focus-visible {
-    outline-color: var(--color-primary-base);
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: -2px;
   }
 
   /* O ícone, o selo e o nome passam a ser itens da mesma linha: o selo vai para o fim. */
@@ -21517,7 +21519,8 @@ button.hub-tile:focus-visible {
 
 .inicio-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
+  grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
   gap: var(--space-5);
 }
 
@@ -21734,6 +21737,13 @@ button.hub-tile:focus-visible {
     background: var(--color-surface-card);
     box-shadow: var(--elevation-e1);
     overflow: hidden auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Com a fila vazia, o cartão do dia já diz «Tudo em dia»: a faixa de baixo seria a mesma frase outra vez. */
+  .inicio-top ~ .inicio-grid .inicio-card--done {
+    display: none;
   }
 }
 /* ====== PELE E LUZ: FIM ====== */

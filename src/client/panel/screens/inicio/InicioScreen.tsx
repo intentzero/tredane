@@ -318,6 +318,9 @@ export function InicioContent({
                   {` · ${summary.state.data.assistantToday.webBookings} ${
                     summary.state.data.assistantToday.webBookings === 1 ? 'marcação' : 'marcações'
                   } pela página`}
+                  {summary.state.data.assistantToday.handlingNow
+                    ? ` · atende ${summary.state.data.assistantToday.handlingNow} agora`
+                    : ''}
                   {aiOn === false ? ' · desligada' : ''}
                 </p>
               </section>
