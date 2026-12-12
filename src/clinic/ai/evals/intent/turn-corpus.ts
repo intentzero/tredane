@@ -128,6 +128,31 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'gíria', expected: 'cancelar', text: 'consegue cancelar meu horário de quinta?', upcoming: true },
   { kind: 'direto', expected: 'cancelar', text: 'Quero cancelar meu horário de quinta', upcoming: true },
   { kind: 'direto', expected: 'remarcar', text: 'Quero mudar o dia da minha marcação', upcoming: true },
+  // Laboratório de 11/12/2026 (ADR-0020 §5.6): «quantas sessões … preciso?» é pergunta, não pedido de
+  // marcar; e «quanto tempo dura» tanto pode ser a sessão como o efeito, que só o modelo distingue.
+  { kind: 'direto', expected: 'info', text: 'quantas sessões de limpeza de pele eu preciso?' },
+  { kind: 'parafrase', expected: 'info', text: 'preciso de quantas sessões de depilação a laser?' },
+  { kind: 'parafrase', expected: 'info', text: 'quantas sessões de microagulhamento eu preciso fazer?' },
+  { kind: 'gíria', expected: 'info', text: 'precisa fazer quantas sessões de drenagem?' },
+  { kind: 'direto', expected: 'modelo', text: 'o resultado da limpeza de pele dura quanto tempo?' },
+  { kind: 'direto', expected: 'modelo', text: 'quanto tempo dura o efeito do botox?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'o efeito da drenagem linfática dura quanto?' },
+  { kind: 'gíria', expected: 'modelo', text: 'o preenchimento labial dura quanto tempo na boca?' },
+  // Laboratório de 12/12/2026 (ADR-0020 §5.11): «vocês têm» e um nome de serviço na mesma mensagem
+  // não fazem da mensagem a pergunta «fazem X?». O objeto de «têm» pode ser outra coisa, ou a
+  // mensagem pergunta mais; «Sim, temos X: preço» não responde a nenhuma destas.
+  { kind: 'direto', expected: 'modelo', text: 'vocês têm estacionamento? e aceitam cartão na limpeza de pele?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm desconto na limpeza de pele?' },
+  { kind: 'gíria', expected: 'modelo', text: 'vcs tem alguma promoção de massagem esse mês?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm parcelamento no peeling químico?' },
+  { kind: 'direto', expected: 'info', text: 'vocês têm massagem para gestante?' },
+  { kind: 'gíria', expected: 'modelo', text: 'vcs tem vestiário pra trocar de roupa? e a massagem é com óleo?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm maquininha? e o peeling químico tem quantos dias de recuperação?' },
+  { kind: 'direto', expected: 'modelo', text: 'vocês têm acessibilidade para cadeirante? minha mãe quer fazer massagem' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm café na recepção? e a limpeza de pele, dói?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm wi-fi? vou fazer a massagem relaxante e queria trabalhar antes' },
+  { kind: 'gíria', expected: 'modelo', text: 'vcs tem fotos de antes e depois do microagulhamento?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm pacote de 5 sessões de depilação?' },
 ]
 
 /**
