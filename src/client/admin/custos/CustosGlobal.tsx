@@ -161,7 +161,10 @@ export function CustosGlobal() {
   )
 }
 
+type PlanFilter = 'all' | PlanId | 'none'
+
 function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, string>; open: boolean }) {
+  const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
   const all = costRows(data)
   // Clínicas de teste à parte (DEC-269): fora das mensalidades, do custo, da sobra e dos cartões.
   const testRows = all.filter((r) => r.test)
@@ -186,6 +189,13 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
   const marginWhen = measured ? 'Sobra' : 'Sobra antes da infra'
   const fixed = data.infra.fixed
   const conversations = rows.reduce((a, r) => a + r.conversations, 0)
+  // Filtro por plano (PA-22): só a tabela «Clínicas»; os cartões e a tabela por plano são da plataforma toda.
+  const planOf = (r: CostRow): PlanFilter => r.revenue?.plan ?? 'none'
+  const planCount = (f: PlanFilter) => (f === 'all' ? rows.length : rows.filter((r) => planOf(r) === f).length)
+  const filters: PlanFilter[] = ['all', ...PLAN_ORDER, ...(planCount('none') > 0 ? (['none'] as const) : [])]
+  const activeFilter = filters.includes(planFilter) ? planFilter : 'all'
+  const shown = activeFilter === 'all' ? rows : rows.filter((r) => planOf(r) === activeFilter)
+  const shownLabel = `${shown.length} ${shown.length === 1 ? 'clínica' : 'clínicas'}`
   const perConversation = perUnit(totals.cost, conversations)
 
   return (
@@ -217,9 +227,24 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
       </div>
 
       <section className="admin-card" aria-labelledby="adm-custos-clinicas">
-        <h2 id="adm-custos-clinicas" className="admin-card-title">
-          Clínicas
-        </h2>
+        <div className="admin-title-row">
+          <h2 id="adm-custos-clinicas" className="admin-card-title">
+            Clínicas
+          </h2>
+          <span className="admin-toolbar-spacer" />
+          <div className="admin-chips" role="group" aria-label="Plano">
+            {filters.map((f) => (
+              <button key={f} type="button" aria-pressed={activeFilter === f} onClick={() => setPlanFilter(f)}>
+                {f === 'all' ? 'Todos' : f === 'none' ? 'Sem plano' : planLabel(f, null)} ({planCount(f)})
+              </button>
+            ))}
+          </div>
+        </div>
+        {shown.length === 0 ? (
+          <p className="admin-muted" role="status">
+            Nenhuma clínica no plano {planLabel(activeFilter as PlanId, null)} neste mês.
+          </p>
+        ) : (
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>
@@ -238,7 +263,7 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {shown.map((r) => {
                 const name = names.get(r.tenantId) ?? r.tenantId
                 const href = clinicaHref(r.tenantId, 'custos')
                 const minutes = (r.people?.support.minutes ?? 0) + (r.people?.onboarding.minutesInMonth ?? 0)
@@ -297,8 +322,9 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
             </tbody>
           </table>
         </div>
+        )}
         <p className="admin-muted">
-          {tenantsLabel} com uso, tempo ou plano · menor sobra primeiro · mensalidade = plano em vigor{' '}
+          {activeFilter === 'all' ? tenantsLabel : `${shownLabel} de ${rows.length}`} com uso, tempo ou plano · menor sobra primeiro · mensalidade = plano em vigor{' '}
           {open ? 'hoje' : 'no último dia do mês'} · sobra = mensalidade − imposto da nota − custo
           {measured
             ? ' · infra = fatura da Cloudflare menos o mínimo da conta, repartida pelas mensagens de cada clínica no mês'
