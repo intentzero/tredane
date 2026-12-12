@@ -66,12 +66,12 @@ function PanelRouter() {
     if (!authResolved) return
     if (!route) return
 
-    // Link do e-mail: guarda o token e manda para cadastro (conta nova) — DEC-021.
-    // Quem já tem conta usa «Entrar» a partir de /cadastro.
+    // Link do e-mail: guarda o token e manda para Entrar — DEC-021, DEC-280. O e-mail
+    // decide: com conta, recebe o código; sem conta, o Entrar segue ao cadastro.
     if (route.kind === 'invite-accept') {
       captureInviteTokenFromLocation()
       if (!signedIn) {
-        navigatePanel({ kind: 'cadastro' }, true)
+        navigatePanel({ kind: 'entrar' }, true)
         return
       }
     }
