@@ -1,4 +1,4 @@
-import { avatarTone, initials } from '../inbox/format'
+import { avatarTone } from '../inbox/format'
 import { Fragment, useEffect, useState } from 'react'
 import { Button, Tab, TabList, Tabs } from 'react-aria-components'
 import type {
@@ -33,6 +33,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { friendlyError } from '../../copy/errors'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   tenantId: string
@@ -179,7 +180,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
         className={`inbox-avatar inbox-avatar--${size === 'md' ? 'md' : 'sm'} inbox-avatar--${avatarTone(name)} acomp-m-avatar acomp-m-avatar--${size}`}
         aria-hidden
       >
-        {initials(name)}
+        <AvatarMark label={name} />
       </span>
     )
   }

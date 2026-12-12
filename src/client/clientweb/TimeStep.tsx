@@ -3,13 +3,7 @@ import type { Catalog, CatalogProfessional, EmptyDay, PickPage, PickQuery, PickR
 import { AskTimeSheet } from './AskTimeSheet'
 import { CalendarSheet } from './CalendarSheet'
 import { addDays, civilDayLabel, nextFreeWhen, pickHeading } from './booking-model'
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2)
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
-}
+import { avatarInitials } from '../ui/avatarInitials'
 
 function emptyCopy(reason: PickPage['emptyReason']): string {
   if (reason === 'closed') return 'A clínica está fechada neste dia.'
@@ -211,7 +205,7 @@ export function TimeStep({
                 onClick={() => onPreferredProfessionalChange(p.id)}
               >
                 <span className="cw-pref-av" aria-hidden="true">
-                  {initials(p.name)}
+                  {avatarInitials(p.name) || '?'}
                 </span>
                 {p.name}
               </button>

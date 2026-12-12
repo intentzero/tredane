@@ -43,7 +43,6 @@ import {
   defaultNotify,
   formatBrl,
   formatDeadline,
-  initials,
   nearestAlternatives,
   seatsLabel,
   originLabel,
@@ -57,6 +56,7 @@ import {
 import { pendingPixIn } from './freeSlots'
 import './agendar.css'
 import { InlineLoading } from '../../states/InlineLoading'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   tenantId: string
@@ -610,7 +610,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
       </Button>
       {contact?.name ? (
         <span className="agd-avatar" aria-hidden="true">
-          {initials(contact.name)}
+          <AvatarMark label={contact.name} />
         </span>
       ) : null}
       <div className="agd-header-text">

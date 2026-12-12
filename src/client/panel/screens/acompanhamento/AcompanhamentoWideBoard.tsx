@@ -12,7 +12,7 @@ import { ListSkeleton } from '../../states/ListSkeleton'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { isAiActorId } from '../../../../clinic/ai-actor'
-import { avatarTone, initials } from '../inbox/format'
+import { avatarTone } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
 import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames } from './boardModel'
@@ -25,6 +25,7 @@ import {
   contactLabel,
   relativeTime,
 } from './format'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
 const MAIN_STAGES: OpportunityStage[] = [
@@ -513,7 +514,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           className={`inbox-avatar inbox-avatar--sm inbox-avatar--${avatarTone(name)}`}
                           aria-hidden
                         >
-                          {initials(name)}
+                          <AvatarMark label={name} />
                         </span>
                         <span className="acomp-card-name">{name}</span>
                         {!isAttendanceTwin && card.stage === 'agendado' && aptCount > 1 ? (
