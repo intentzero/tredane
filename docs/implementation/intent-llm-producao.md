@@ -1,6 +1,6 @@
 # INTENT_LLM — o que falta para produção
 
-**Estado:** **Proposto** (DEC-221 / DEC-202; D5). Staging já corre com `INTENT_LLM_ENABLED=1` em `wrangler.jsonc` (`env.staging`). Produção **não** define a variável — o classificador fica desligado até esta lista fechar e o Paulo confirmar.
+**Estado:** **Proposto** (DEC-221 / DEC-202; D5). Staging já corre com `INTENT_LLM_ENABLED=1` em `wrangler.jsonc` (`env.staging`). Produção **não** define `INTENT_LLM_ENABLED` — o classificador não decide até esta lista fechar e o Paulo confirmar; desde a DEC-288 (12/12/2026) corre em sombra (`INTENT_LLM_SHADOW=1`).
 
 ## Já em staging (Confirmado no código)
 
@@ -18,7 +18,7 @@
 | Passo | O quê | Onde | Estado |
 | --- | --- | --- | --- |
 | A | Live em staging | `wrangler.jsonc` → `env.staging.vars.INTENT_LLM_ENABLED=1` | **Confirmado** |
-| B | Sombra em produção (opcional, pré-D5) | `env.production.vars.INTENT_LLM_SHADOW=1` (**sem** `INTENT_LLM_ENABLED`) | **Proposto** — mede `shadow_would_close` / `shadow_open` sem mudar UX. Ligar é decisão do Paulo (**Em aberto**). Modelo, teto e uso dos casos: [DEC-288](../product/decisions.md) |
+| B | Sombra em produção (opcional, pré-D5) | `env.production.vars.INTENT_LLM_SHADOW=1` (**sem** `INTENT_LLM_ENABLED`) | **Confirmado** (Paulo, 12/12/2026, [DEC-288](../product/decisions.md)) — mede `shadow_would_close` / `shadow_open` sem mudar UX; modelo, teto e uso dos casos na mesma DEC |
 | C | Amostra + eval live + checklist abaixo | Review MCP / lab / `eval:intent` | **Em aberto** |
 | D | Live em produção (D5) | `INTENT_LLM_ENABLED=1` em `env.production`; remover sombra se ligada | **Fora** até Paulo confirmar |
 
