@@ -43,7 +43,6 @@ export {
 } from './continuity'
 export {
   analyzeContentRules,
-  warningLabel,
   redactProhibitedFromText,
   type ContentRuleHit,
 } from './rules'

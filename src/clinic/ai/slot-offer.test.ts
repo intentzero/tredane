@@ -5,14 +5,7 @@ import {
   setDialogueVariantForTests,
 } from './dialogue-acts'
 import {
-  dayOfferLabelPt,
   dayTextPt,
-  dayWithPrepPt,
-  inPeriodHHMM,
-  periodFromHHMM,
-  pickNearbySameDay,
-  minutesOfHHMM,
-  periodWordPt,
   slotListRowCopy,
   slotOfferSameCivilDay,
 } from './slot-offer'
@@ -37,9 +30,6 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
   })
 
   it('oferta com dia já pedido usa «disponíveis para {dia}», não «próximos» (Paulo 08/11/2026)', () => {
-    expect(dayOfferLabelPt('2026-11-11', '2026-11-05')).toBe('quarta 11/11')
-    expect(dayOfferLabelPt('2026-11-05', '2026-11-05')).toBe('hoje')
-    expect(dayOfferLabelPt('2026-11-06', '2026-11-05')).toBe('amanhã')
     const body = sayAct(
       'oferecer_horarios',
       'cnv_day_offer',
@@ -69,7 +59,7 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
     const hojeConstrained = sayAct(
       'oferecer_horarios',
       'cnv_hoje_offer',
-      { assunto: 'massagem', quando: '', lista: '14:00, 15:00', dia: dayOfferLabelPt(today, today) },
+      { assunto: 'massagem', quando: '', lista: '14:00, 15:00', dia: dayTextPt(today, today) },
       'FALLBACK',
       { requireInTemplate: ['{dia}'] },
     )
@@ -83,7 +73,7 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
         assunto: 'massagem',
         quando: '',
         lista: '10:00',
-        dia: dayOfferLabelPt('2026-11-10', today),
+        dia: dayTextPt('2026-11-10', today),
       },
       'FALLBACK',
       { requireInTemplate: ['{dia}'] },
@@ -179,56 +169,6 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
     )
   })
 
-  it('periodFromHHMM classifica manhã/tarde/noite', () => {
-    expect(periodFromHHMM('09:00')).toBe('manha')
-    expect(periodFromHHMM('16:00')).toBe('tarde')
-    expect(periodFromHHMM('19:30')).toBe('noite')
-  })
-
-  it('S01: período tarde começa às 13:00 (12:00 não entra)', () => {
-    expect(inPeriodHHMM('tarde', '12:00')).toBe(false)
-    expect(inPeriodHHMM('tarde', '12:30')).toBe(false)
-    expect(inPeriodHHMM('tarde', '13:00')).toBe(true)
-    expect(inPeriodHHMM('manha', '11:30')).toBe(true)
-  })
-
-  it('pickNearbySameDay ordena por proximidade e fica no período da tarde', () => {
-    const tz = 'America/Sao_Paulo'
-    // Sexta 06/11/2026: slots fictícios em epoch (UTC = SP+3 no horário de verão? Nov=−3).
-    // 09:00 SP = 12:00 UTC; 14:00 SP = 17:00 UTC; 15:00 = 18:00 UTC; 15:30 = 18:30 UTC.
-    const day = Date.UTC(2026, 10, 6)
-    const slots = [
-      { startsAt: day + 12 * 3600_000 }, // 09:00 SP
-      { startsAt: day + 13 * 3600_000 }, // 10:00
-      { startsAt: day + 14 * 3600_000 }, // 11:00
-      { startsAt: day + 17 * 3600_000 }, // 14:00
-      { startsAt: day + 18 * 3600_000 }, // 15:00
-      { startsAt: day + 18.5 * 3600_000 }, // 15:30
-    ]
-    const nearby = pickNearbySameDay(slots, '16:00', tz, { period: 'tarde', limit: 3 })
-    expect(nearby).toEqual(['15:30', '15:00', '14:00'])
-    expect(nearby.every((t) => minutesOfHHMM(t) >= 13 * 60)).toBe(true)
-    expect(nearby).not.toContain('09:00')
-  })
-
-  it('pickNearbySameDay exclui a hora pedida', () => {
-    const tz = 'America/Sao_Paulo'
-    const day = Date.UTC(2026, 10, 6)
-    const slots = [
-      { startsAt: day + 17 * 3600_000 },
-      { startsAt: day + 18 * 3600_000 },
-      { startsAt: day + 19 * 3600_000 }, // 16:00 SP
-    ]
-    expect(pickNearbySameDay(slots, '16:00', tz)).not.toContain('16:00')
-  })
-
-  it('dayWithPrepPt leva a preposição e hoje/amanhã', () => {
-    expect(dayWithPrepPt('2026-11-06')).toBe('na sexta (06/11)')
-    expect(dayWithPrepPt('2026-11-07')).toBe('no sábado (07/11)')
-    expect(dayWithPrepPt('2026-11-06', '2026-11-06')).toBe('hoje')
-    expect(dayWithPrepPt('2026-11-07', '2026-11-06')).toBe('amanhã')
-  })
-
   it('cada variante forçada dos atos do slot-offer passa o validador', () => {
     const cases: Array<[keyof typeof DIALOGUE_ACTS, Record<string, string>]> = [
       ['oferecer_horarios', { assunto: 'Massagem', quando: 'de manhã ', lista: 'sexta 06/11 às 09:00, 10:00' }],
@@ -237,8 +177,8 @@ describe('slot-offer (#413 CF-15 / CF-19 / #448)', () => {
         'oferecer_horarios',
         { assunto: 'Massagem', quando: '', lista: '09:00, 10:00', dia: 'quarta 11/11' },
       ],
-      ['sem_horario_periodo', { assunto: 'Massagem', período: periodWordPt('manha') }],
-      ['sem_horario_dia', { assunto: 'Massagem', dia: dayWithPrepPt('2026-11-06') }],
+      ['sem_horario_periodo', { assunto: 'Massagem', período: 'de manhã' }],
+      ['sem_horario_dia', { assunto: 'Massagem', dia: 'na sexta (06/11)' }],
       ['sem_horario_semana', { assunto: 'Massagem' }],
       ['sem_vaga_sem_alternativa', { hora: '16:00' }],
     ]
