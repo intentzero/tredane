@@ -21709,4 +21709,31 @@ button.hub-tile:focus-visible {
     padding-inline: var(--space-4);
   }
 }
+
+@media (min-width: 1280px) {
+  /* As faixas de aviso do shell (precisa de alguém, reconexão) alinham com o conteúdo e têm
+   * a forma dos cartões, em vez de uma barra de ponta a ponta colada ao que vem abaixo. */
+  .panel-app > .panel-strip {
+    margin: 0 var(--space-8) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Clientes e Clínica: a coluna da esquerda é um cartão, como a lista de Conversas. */
+  .clientes-2col,
+  .clinic-wide {
+    gap: var(--space-5);
+  }
+
+  .clientes-2col > .clientes-2col-list,
+  .clinic-wide > .clinic-context {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+}
 /* ====== PELE E LUZ: FIM ====== */

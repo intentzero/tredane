@@ -481,8 +481,10 @@ function OccupancyFigure({ state }: { state: Block<AgendaViewResponse | null> })
   if (state.phase === 'ready' && state.data) {
     for (const p of state.data.availability ?? []) {
       for (const d of p.days) {
-        open += d.openMinutes
-        busy += Math.min(d.busyMinutes, d.openMinutes)
+        // DEC-260: só o expediente que ainda não passou, como no resumo da Semana.
+        const o = d.openMinutesAhead ?? d.openMinutes
+        open += o
+        busy += Math.min(d.busyMinutesAhead ?? d.busyMinutes, o)
       }
     }
   }
