@@ -1853,6 +1853,14 @@ button.panel-auth-inline-link {
   flex: none;
 }
 
+/* «O convite foi enviado para …» no aceite: centrado, com a largura do texto do estado. */
+.panel-auth-accept-mask {
+  max-width: 28rem;
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
 /* Aceite com saída por «Sair e entrar com outro e-mail»: primário e, por baixo, o link. */
 .panel-auth-actions {
   display: flex;
