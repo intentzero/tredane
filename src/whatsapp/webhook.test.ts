@@ -5,6 +5,7 @@ import { createControllableClock } from '../db/clock'
 import { createWhatsappService } from './service'
 import { SYNTHETIC_CODES } from './meta'
 import { createMemoryWhatsappChannelSync } from './routes'
+import { getActiveBindingByPhone } from './bindings'
 import {
   computeHubSignature256,
   SYNTHETIC_APP_SECRET,
@@ -668,6 +669,145 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
         },
       )
       expect(retried).toBe(true)
+    } finally {
+      h.close()
+    }
+  })
+})
+
+describe('Webhook Meta — queda ao nível do WABA (PARTNER_REMOVED)', () => {
+  async function ingestAccount(
+    h: ReturnType<typeof harness>,
+    wabaId: string,
+    value: Record<string, unknown>,
+    time: number,
+  ) {
+    const raw = JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [{ id: wabaId, time, changes: [{ field: 'account_update', value }] }],
+    })
+    const sig = await computeHubSignature256(raw, SYNTHETIC_APP_SECRET)
+    return ingestWhatsappWebhook(
+      {
+        store: h.store,
+        clock: h.clock,
+        queue: { send: async (m) => { h.queue.push(m) } },
+        env: { META_MODE: 'synthetic' },
+      },
+      { rawBody: raw, signatureHeader: sig },
+    )
+  }
+
+  async function applyQueue(h: ReturnType<typeof harness>) {
+    const applied: Array<{ tenantId: string; reason: string }> = []
+    await handleInboundQueueBatch(
+      {
+        queue: 'tredane-inbound-dev',
+        messages: h.queue.map((body, i) => ({
+          id: `qa${i}`,
+          timestamp: new Date(),
+          body,
+          attempts: 1,
+          ack: () => undefined,
+          retry: () => undefined,
+        })),
+      } as unknown as MessageBatch<WhatsappWebhookQueueMessage>,
+      {
+        env: {} as never,
+        clock: h.clock,
+        syncAdminDb: h.admin.db,
+        clinicStub: (tenantId: string) => ({
+          ingestMessage: async () => {
+            throw new Error('should_not_ingest_on_account_event')
+          },
+          applyWhatsappInterrupt: async (_caller: unknown, input: { reason: string }) => {
+            applied.push({ tenantId, reason: input.reason })
+            return { status: 'interrupted' }
+          },
+          recordInboundStatus: async () => {
+            throw new Error('should_not_record_status')
+          },
+        }),
+      } as never,
+    )
+    h.queue.length = 0
+    return applied
+  }
+
+  it('interrompe a ligação do número do WABA, com o motivo da coexistência', async () => {
+    const h = harness()
+    try {
+      await h.connect(T_A, OWNER_A, 'pnid_a_coex')
+      await h.connect(T_B, OWNER_B, 'pnid_b_coex')
+      const wabaA = getActiveBindingByPhone(h.admin.db, 'pnid_a_coex')!.wabaId
+
+      const r = await ingestAccount(
+        h,
+        wabaA,
+        {
+          event: 'PARTNER_REMOVED',
+          disconnection_info: { reason: 'PRIMARY_INACTIVITY', initiated_by: 'SYSTEM' },
+        },
+        1765500000,
+      )
+      expect(r.ok && r.enqueued).toBe(1)
+      expect(h.queue).toMatchObject([
+        {
+          kind: 'account_interrupt',
+          tenantId: T_A,
+          phoneNumberId: 'pnid_a_coex',
+          interruptReason: 'wa_coex_primary_inactivity',
+        },
+      ])
+      const applied = await applyQueue(h)
+      expect(applied).toEqual([{ tenantId: T_A, reason: 'wa_coex_primary_inactivity' }])
+
+      const a = getActiveBindingByPhone(h.admin.db, 'pnid_a_coex')!
+      expect(a.status).toBe('interrupted')
+      expect(a.interruptReason).toBe('wa_coex_primary_inactivity')
+      // A outra clínica não é tocada.
+      expect(getActiveBindingByPhone(h.admin.db, 'pnid_b_coex')!.status).toBe('active')
+
+      // Reentrega igual: não volta a enfileirar.
+      const again = await ingestAccount(
+        h,
+        wabaA,
+        {
+          event: 'PARTNER_REMOVED',
+          disconnection_info: { reason: 'PRIMARY_INACTIVITY', initiated_by: 'SYSTEM' },
+        },
+        1765500000,
+      )
+      expect(again.ok && again.enqueued).toBe(0)
+    } finally {
+      h.close()
+    }
+  })
+
+  it('WABA sem ligação e eventos fora da tabela não interrompem nada', async () => {
+    const h = harness()
+    try {
+      await h.connect(T_A, OWNER_A, 'pnid_a_keep')
+      const wabaA = getActiveBindingByPhone(h.admin.db, 'pnid_a_keep')!.wabaId
+
+      const unknown = await ingestAccount(h, 'waba_desconhecido', { event: 'PARTNER_REMOVED' }, 1765500000)
+      expect(unknown.ok && unknown.enqueued).toBe(0)
+      expect(unknown.ok && unknown.discarded).toBe(1)
+
+      for (const value of [
+        { event: 'ACCOUNT_VIOLATION', violation_info: { violation_type: 'ADULT' } },
+        { event: 'ACCOUNT_RECONNECTED' },
+        { event: 'DISABLED_UPDATE', ban_info: { waba_ban_state: 'SCHEDULE_FOR_DISABLE' } },
+        {
+          event: 'ACCOUNT_RESTRICTION',
+          restriction_info: [{ restriction_type: 'RESTRICTED_BIZ_INITIATED_MESSAGING' }],
+        },
+      ]) {
+        const r = await ingestAccount(h, wabaA, value, 1765500000)
+        expect(r.ok && r.enqueued, JSON.stringify(value)).toBe(0)
+      }
+      expect(h.queue).toHaveLength(0)
+      expect(getActiveBindingByPhone(h.admin.db, 'pnid_a_keep')!.status).toBe('active')
     } finally {
       h.close()
     }

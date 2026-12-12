@@ -81,6 +81,19 @@ export function getActiveBindingByPhone(
   return row ? mapBinding(row) : undefined
 }
 
+/** Números com ligação active/interrupted num WABA (eventos de conta sem número). */
+export function listBoundPhoneNumberIdsByWaba(db: AdminDb, wabaId: string): string[] {
+  assertAdminSchemaReady(db)
+  return db
+    .all<{ phone_number_id: string }>(
+      `SELECT phone_number_id FROM whatsapp_phone_bindings
+       WHERE waba_id = ? AND status IN ('active', 'interrupted')
+       ORDER BY phone_number_id`,
+      wabaId,
+    )
+    .map((r) => r.phone_number_id)
+}
+
 /** Resolução para webhooks futuros (#32): só active/interrupted. */
 export function resolveTenantByPhoneNumberId(
   db: AdminDb,

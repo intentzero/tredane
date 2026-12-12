@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PanelApiError } from '../api'
 import { errorDetail, friendlyError, friendlyReason } from './errors'
+import { WHATSAPP_INTERRUPT_REASONS } from '../../../whatsapp/account-events'
 
 describe('friendlyError', () => {
   it('traduz códigos do servidor', () => {
@@ -125,5 +126,15 @@ describe('friendlyReason', () => {
     )
     expect(friendlyReason('codigo_estranho')).toBeNull()
     expect(friendlyReason(null)).toBeNull()
+  })
+
+  it('cada motivo de queda do WhatsApp tem frase; nome cru de evento da Meta não aparece', () => {
+    for (const code of WHATSAPP_INTERRUPT_REASONS) {
+      const text = friendlyReason(code)
+      expect(text, code).toBeTruthy()
+      expect(text).not.toMatch(/^[A-Za-z0-9_]+$/)
+    }
+    expect(friendlyReason('DISABLED_UPDATE')).toBeNull()
+    expect(friendlyReason('ACCOUNT_VIOLATION')).toBeNull()
   })
 })

@@ -67,6 +67,7 @@ export type D1WebhookOps = {
   resolveTenantByPhoneNumberId(
     phoneNumberId: string,
   ): Promise<{ tenantId: string; bindingId: string; status: WhatsappBindingStatus } | null>
+  listBoundPhoneNumberIdsByWaba(wabaId: string): Promise<string[]>
   findReceiptByKey(providerEventKey: string): Promise<WebhookReceiptRow | undefined>
   getReceiptById(id: string): Promise<WebhookReceiptRow | undefined>
   insertReceipt(input: {
@@ -106,6 +107,19 @@ export function createD1WebhookOps(db: D1Database, clock: Clock): D1WebhookOps {
         bindingId: row.id,
         status: row.status as WhatsappBindingStatus,
       }
+    },
+
+    async listBoundPhoneNumberIdsByWaba(wabaId) {
+      await assertSchema(db)
+      const res = await db
+        .prepare(
+          `SELECT phone_number_id FROM whatsapp_phone_bindings
+           WHERE waba_id = ? AND status IN ('active', 'interrupted')
+           ORDER BY phone_number_id`,
+        )
+        .bind(wabaId)
+        .all<{ phone_number_id: string }>()
+      return (res.results ?? []).map((r) => r.phone_number_id)
     },
 
     async findReceiptByKey(providerEventKey) {

@@ -75,6 +75,21 @@ const BY_CODE: Record<string, string> = {
   payment_after_expiry: 'O Pix chegou depois do prazo do sinal.',
 
   // WhatsApp
+  // Motivos da queda (src/whatsapp/account-events.ts). Reconectar repete a conexão com a Meta.
+  wa_partner_removed: 'A conta do WhatsApp deixou de estar ligada ao Tredane na Meta.',
+  wa_coex_account_disconnected:
+    'A conta do WhatsApp foi desligada no app do celular ou apagada. Se foi a Meta, veja os avisos no WhatsApp Manager.',
+  wa_coex_business_downgrade: 'O número passou para o WhatsApp comum.',
+  wa_coex_change_number: 'O número foi trocado no app do celular. Use Trocar número.',
+  wa_coex_companion_inactivity: 'Um aparelho ligado ao número ficou cerca de 30 dias sem uso.',
+  wa_coex_primary_inactivity:
+    'O app WhatsApp Business do celular ficou cerca de 14 dias sem ser aberto.',
+  wa_coex_user_re_registered: 'O WhatsApp foi registrado de novo no celular.',
+  wa_account_offboarded: 'O WhatsApp foi registrado de novo ou mudou de aparelho.',
+  wa_account_deleted: 'A conta do WhatsApp foi apagada na Meta.',
+  wa_account_disabled: 'A Meta desativou a conta do WhatsApp. Veja os avisos no WhatsApp Manager.',
+  wa_account_restricted:
+    'A Meta impediu a conta de responder às clientes. Veja os avisos no WhatsApp Manager.',
   meta_live_missing_credentials: SUPPORT_WHATSAPP,
   webhook_unconfigured: SUPPORT_WHATSAPP,
   not_available_in_live: SUPPORT_WHATSAPP,
@@ -183,6 +198,7 @@ export function friendlyReason(reason: string | null | undefined): string | null
   if (BY_CODE[reason]) return BY_CODE[reason]
   const status = reason.match(/^meta_http_(\d{3})/)
   if (status) return 'A Meta recusou o envio. Fale com o suporte do Tredane se isso se repetir.'
-  if (/^[a-z0-9_]+$/.test(reason)) return null
+  // Código sem tradução (inclui nomes de evento da Meta gravados antes da tabela fechada).
+  if (/^[A-Za-z0-9_]+$/.test(reason)) return null
   return reason
 }

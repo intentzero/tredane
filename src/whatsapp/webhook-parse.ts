@@ -9,6 +9,11 @@ import {
   previewLabelForMedia,
   type WhatsappMediaType,
 } from '../attachments/policy'
+import {
+  classifyAccountEvent,
+  partnerRemovedDetail,
+  type WhatsappInterruptReason,
+} from './account-events'
 
 export type ParsedWebhookMedia = {
   mediaId: string
@@ -104,10 +109,24 @@ export type ParsedWebhookItem =
       providerTimestamp: number | null
     }
 
+/**
+ * Queda ao nível da conta (WABA), sem número no payload: `account_update` vem com
+ * `entry.id` = WABA e sem `phone_number_id`. O ingest resolve os números ligados a
+ * esse WABA e cria um `account_interrupt` por número.
+ */
+export type ParsedWabaInterrupt = {
+  wabaId: string
+  /** Prefixo da chave; o ingest acrescenta `:<phone_number_id>`. */
+  providerEventKeyBase: string
+  interruptReason: WhatsappInterruptReason
+  providerTimestamp: number | null
+}
+
 export type ParseWebhookResult = {
   items: ParsedWebhookItem[]
   /** Entradas sem phone_number_id / estrutura — não entram em clínica. */
   discarded: Array<{ reason: string; providerEventKey: string }>
+  wabaInterrupts: ParsedWabaInterrupt[]
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -170,16 +189,17 @@ function mediaBody(media: ParsedWebhookMedia): string {
 export function parseWhatsappWebhookPayload(rawJson: unknown): ParseWebhookResult {
   const items: ParsedWebhookItem[] = []
   const discarded: ParseWebhookResult['discarded'] = []
+  const wabaInterrupts: ParsedWabaInterrupt[] = []
   const root = asRecord(rawJson)
   if (!root) {
     discarded.push({ reason: 'invalid_json_root', providerEventKey: 'wa:discard:invalid_root' })
-    return { items, discarded }
+    return { items, discarded, wabaInterrupts }
   }
 
   const entries = Array.isArray(root.entry) ? root.entry : []
   if (entries.length === 0) {
     discarded.push({ reason: 'empty_entry', providerEventKey: 'wa:discard:empty_entry' })
-    return { items, discarded }
+    return { items, discarded, wabaInterrupts }
   }
 
   for (const entry of entries) {
@@ -197,33 +217,45 @@ export function parseWhatsappWebhookPayload(rawJson: unknown): ParseWebhookResul
       const field = asString(changeObj.field) ?? 'messages'
 
       if (field === 'account_update' || field === 'account_alerts') {
+        const wabaId = asString(entryObj.id)
         const phoneFromValue =
           phoneNumberId ??
           asString(value.phone_number_id) ??
           asString(asRecord(value.phone_number)?.id)
-        if (!phoneFromValue) {
+        const event = asString(value.event) ?? asString(value.alert_type) ?? field
+        const detail = partnerRemovedDetail(value) ?? '-'
+        // entry.time distingue a mesma queda repetida meses depois (reconectou e caiu de novo).
+        const when =
+          parseUnixSeconds(entryObj.time) ?? parseUnixSeconds(value.timestamp)
+        const target = phoneFromValue ?? wabaId ?? 'unknown'
+        const decision = classifyAccountEvent({ field, value })
+        if (decision.effect === 'ignore') {
           discarded.push({
-            reason: 'account_without_phone',
-            providerEventKey: `wa:discard:account:${asString(entryObj.id) ?? 'unknown'}`,
+            reason: `account_event_ignored:${decision.why}`,
+            providerEventKey: `wa:discard:account:${target}:${event}:${when ?? 'notime'}`,
           })
           continue
         }
-        const event = asString(value.event) ?? asString(value.alert_type) ?? 'account_update'
-        const interruptLike =
-          /BAN|DISABLED|ACCOUNT_VIOLATION|disconnected|RESTRICT|DELETED/i.test(event) ||
-          field === 'account_alerts'
-        if (interruptLike) {
+        const keyBase = `wa:account:${event}:${detail}:${when ?? 'notime'}`
+        if (phoneFromValue) {
           items.push({
             kind: 'account_interrupt',
-            providerEventKey: `wa:account:${phoneFromValue}:${event}:${asString(entryObj.id) ?? 'evt'}`,
+            providerEventKey: `${keyBase}:${phoneFromValue}`,
             phoneNumberId: phoneFromValue,
-            interruptReason: event,
-            providerTimestamp: parseUnixSeconds(value.timestamp),
+            interruptReason: decision.reason,
+            providerTimestamp: when,
+          })
+        } else if (wabaId) {
+          wabaInterrupts.push({
+            wabaId,
+            providerEventKeyBase: keyBase,
+            interruptReason: decision.reason,
+            providerTimestamp: when,
           })
         } else {
           discarded.push({
-            reason: `account_event_ignored:${event}`,
-            providerEventKey: `wa:discard:account:${phoneFromValue}:${event}`,
+            reason: 'account_without_phone_or_waba',
+            providerEventKey: `wa:discard:account:unknown:${event}:${when ?? 'notime'}`,
           })
         }
         continue
@@ -423,7 +455,7 @@ export function parseWhatsappWebhookPayload(rawJson: unknown): ParseWebhookResul
     }
   }
 
-  return { items, discarded }
+  return { items, discarded, wabaInterrupts }
 }
 
 function isWhatsappMessageMedia(type: string): type is WhatsappMediaType {

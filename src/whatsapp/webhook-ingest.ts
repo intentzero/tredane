@@ -4,7 +4,7 @@
  */
 import type { Clock } from '../db/clock'
 import type { AdminDb } from '../db/admin/store'
-import { resolveTenantByPhoneNumberId } from './bindings'
+import { listBoundPhoneNumberIdsByWaba, resolveTenantByPhoneNumberId } from './bindings'
 import {
   parseWhatsappWebhookPayload,
   type ParsedWebhookItem,
@@ -40,6 +40,8 @@ export type WebhookTenantResolve = {
 /** Abstração sync (testes) / async (D1). */
 export type WebhookReceiptStore = {
   resolveTenant(phoneNumberId: string): Promise<WebhookTenantResolve | null>
+  /** Números com ligação ativa ou interrompida neste WABA (eventos de conta sem número). */
+  listPhoneNumberIdsByWaba(wabaId: string): Promise<string[]>
   insertReceipt(input: {
     providerEventKey: string
     phoneNumberId?: string | null
@@ -79,6 +81,9 @@ export function storeFromAdminDb(db: AdminDb, clock: Clock): WebhookReceiptStore
     async resolveTenant(phoneNumberId) {
       return resolveTenantByPhoneNumberId(db, phoneNumberId)
     },
+    async listPhoneNumberIdsByWaba(wabaId) {
+      return listBoundPhoneNumberIdsByWaba(db, wabaId)
+    },
     async insertReceipt(input) {
       return insertWebhookReceipt(db, clock, input)
     },
@@ -91,6 +96,7 @@ export function storeFromAdminDb(db: AdminDb, clock: Clock): WebhookReceiptStore
 export function storeFromD1Ops(ops: D1WebhookOps): WebhookReceiptStore {
   return {
     resolveTenant: (phoneNumberId) => ops.resolveTenantByPhoneNumberId(phoneNumberId),
+    listPhoneNumberIdsByWaba: (wabaId) => ops.listBoundPhoneNumberIdsByWaba(wabaId),
     insertReceipt: (input) => ops.insertReceipt(input),
     markEnqueued: (id) => ops.markEnqueued(id),
   }
@@ -229,7 +235,31 @@ export async function ingestWhatsappWebhook(
     return { ok: false, status: 401, error: 'invalid_json' }
   }
 
-  const { items, discarded: parseDiscarded } = parseWhatsappWebhookPayload(parsedJson)
+  const parsed = parseWhatsappWebhookPayload(parsedJson)
+  const items = [...parsed.items]
+  const parseDiscarded = [...parsed.discarded]
+
+  // Queda ao nível do WABA (ex. PARTNER_REMOVED): um account_interrupt por número ligado.
+  for (const w of parsed.wabaInterrupts) {
+    const phones = await deps.store.listPhoneNumberIdsByWaba(w.wabaId)
+    if (phones.length === 0) {
+      parseDiscarded.push({
+        reason: 'unknown_or_released_waba',
+        providerEventKey: `${w.providerEventKeyBase}:waba:${w.wabaId}`,
+      })
+      continue
+    }
+    for (const phoneNumberId of phones) {
+      items.push({
+        kind: 'account_interrupt',
+        providerEventKey: `${w.providerEventKeyBase}:${phoneNumberId}`,
+        phoneNumberId,
+        interruptReason: w.interruptReason,
+        providerTimestamp: w.providerTimestamp,
+      })
+    }
+  }
+
   let enqueued = 0
   let duplicates = 0
   let discarded = parseDiscarded.length
