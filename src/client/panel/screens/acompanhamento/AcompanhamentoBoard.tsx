@@ -34,6 +34,7 @@ import { friendlyError } from '../../copy/errors'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string
@@ -42,6 +43,7 @@ type Props = {
 }
 
 export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
+  const staffName = useStaffLabel()
   const [stage, setStage] = useState<OpportunityStage>('em_atendimento')
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
@@ -202,8 +204,8 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
       parts.push(
         isAiActorId(card.assigneeClerkUserId)
           ? 'com a assistente'
-          : card.assigneeDisplayName
-            ? `com ${card.assigneeDisplayName}`
+          : card.assigneeClerkUserId || card.assigneeDisplayName
+            ? `com ${staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'a equipe')}`
             : 'sem responsável',
       )
     }

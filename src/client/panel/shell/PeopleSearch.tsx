@@ -10,6 +10,7 @@ import { contactLabel, maskPhone } from '../screens/inbox/format'
 import { OPPORTUNITY_STAGE_LABELS } from '../../../clinic/constants'
 import { matchScreens, searchScreens } from './searchScreens'
 import { AvatarMark } from '../ui/AvatarMark'
+import { useStaffLabel, type StaffLabel } from '../team/TeamDirectory'
 
 /** Igual ao servidor (`PEOPLE_SEARCH_MIN_CHARS`): uma letra acharia meia clínica. */
 const MIN_CHARS = 2
@@ -70,6 +71,7 @@ export function conversationLine(
   now: number,
   timeZone: string,
   viewerId: string | null = null,
+  staffName: StaffLabel = (_id, stored, fallback) => stored?.trim() || fallback,
 ): { text: string; late: boolean } {
   const c = p.conversation
   if (!c) return { text: 'Sem conversa', late: false }
@@ -77,8 +79,8 @@ export function conversationLine(
   const who =
     viewerId != null && c.assigneeClerkUserId === viewerId
       ? 'com você'
-      : c.assigneeDisplayName?.trim()
-        ? `com ${c.assigneeDisplayName.trim()}`
+      : c.assigneeClerkUserId || c.assigneeDisplayName?.trim()
+        ? `com ${staffName(c.assigneeClerkUserId, c.assigneeDisplayName, 'a equipe')}`
         : 'sem responsável'
   if (c.needsPerson) return { text: `Precisa de alguém · ${who}`, late: true }
   if (c.lastMessageDirection === 'inbound' && c.lastMessageAt != null) {
@@ -204,6 +206,7 @@ function PeopleSearchBody({
   viewerId: string | null
   onClose: () => void
 }) {
+  const staffName = useStaffLabel()
   const [text, setText] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [retry, setRetry] = useState(0)
@@ -338,7 +341,7 @@ function PeopleSearchBody({
             <ul className="people-search-list">
               {phase.people.map((p) => {
                 const label = contactLabel(p)
-                const conv = conversationLine(p, now, timeZone, viewerId)
+                const conv = conversationLine(p, now, timeZone, viewerId, staffName)
                 const stage = stageLabel(p)
                 const blocked = p.blockedAt != null
                 const thread: PanelRoute | null = p.conversation

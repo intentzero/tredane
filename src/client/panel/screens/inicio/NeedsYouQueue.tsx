@@ -11,6 +11,7 @@ import type { HomeQueueItem, HomeSummary, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { dayAndTime, dueLabel, formatBrl, formatClock, waitLabel } from './inicioModel'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Igual ao servidor (`HOME_PIX_SOON_MS`). */
 const PIX_SOON_MS = 60 * 60_000
@@ -127,6 +128,7 @@ export function NeedsYouQueue({
   selectedKey?: string | null
   onSelect?: (item: HomeQueueItem) => void
 }) {
+  const staffName = useStaffLabel()
   const [states, setStates] = useState<Record<string, RowState>>({})
   const queue = summary.needsYou.queue ?? []
   const total = summary.needsYou.total ?? queue.length
@@ -183,7 +185,7 @@ export function NeedsYouQueue({
         if (res.versionMatched === false) {
           set(row.key, {
             busy: false,
-            note: `${res.conversation.assigneeDisplayName ?? 'Outra pessoa'} assumiu antes de você.`,
+            note: `${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, 'Outra pessoa')} assumiu antes de você.`,
           })
           onChanged()
           return

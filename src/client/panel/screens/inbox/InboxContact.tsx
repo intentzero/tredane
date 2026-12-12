@@ -18,6 +18,7 @@ import { contactLabel, conversationBadge, maskPhone, relativeTime } from './form
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string
@@ -126,6 +127,7 @@ export function InboxContactScreen({
   origin = 'conversas',
   onAgendar,
 }: Props) {
+  const staffName = useStaffLabel()
   const [data, setData] = useState<InboxContactDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -546,7 +548,11 @@ export function InboxContactScreen({
             {focusConversation.status !== 'closed' ? (
               <div>
                 <dt>Atendendo</dt>
-                <dd>{focusConversation.assigneeDisplayName ?? 'Ninguém assumiu'}</dd>
+                <dd>
+                  {focusConversation.assigneeClerkUserId || focusConversation.assigneeDisplayName
+                    ? staffName(focusConversation.assigneeClerkUserId, focusConversation.assigneeDisplayName, 'Equipe')
+                    : 'Ninguém assumiu'}
+                </dd>
               </div>
             ) : null}
           </>
