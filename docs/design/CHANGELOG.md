@@ -4,7 +4,7 @@
 
 - `mobile/Entrar` redesenhado a partir do canvas «Telas de sign-in OTP»: bloco no topo com o logotipo à esquerda, texto do cartão à esquerda, «Passo N de 2» em duas barras, passo do código «Digite o código» sem botão «Entrar», reenvio como botão que conta o tempo e «Código confirmado» no mesmo cartão. O tweak `inicio` passa de sete para dez estados (novos: e-mail sem convite, conferindo e muitas tentativas).
 - `mobile/EntrarEscuro` (M-93), `desktop/Entrar` e `desktop/EntrarEscuro` acompanham; no desktop o bloco continua centrado na tela. Previews dos quatro regenerados; `check_mocks.py` e `check_contrast.py` verdes.
-- No painel: `ClerkLogin`, `OtpField` (prop `tone`) e `.panel-auth--form` em `panel.css`. Diferença para o canvas: com muitas tentativas o reenvio continua à vista (**Proposto**).
+- No painel: `ClerkLogin`, `OtpField` (prop `tone`) e `.panel-auth--form` em `panel.css`. Com muitas tentativas o reenvio continua à vista (**Confirmado**, Paulo 12/12/2026; o quadro do canvas foi atualizado).
 
 ## 11/12/2026 — DEC-274 implementada no painel (**Confirmado**)
 
