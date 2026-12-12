@@ -7,21 +7,25 @@ import { writeAudit } from '../db/admin/audit'
 import type { AdminDb } from '../db/admin/store'
 import { assertAdminSchemaReady } from '../db/admin/gate'
 import { releaseBinding } from '../whatsapp/bindings'
+import { asyncFromSync } from '../db/admin/async-store'
+import { archiveStatements, costLedgerDeletes } from '../costs/archive'
 
-export function deleteAllPushSubscriptionsForTenant(
+export async function deleteAllPushSubscriptionsForTenant(
   db: AdminDb,
   tenantId: string,
-): number {
+  opts: { nowMs: number; newId: () => string } = { nowMs: Date.now(), newId: () => crypto.randomUUID() },
+): Promise<number> {
   assertAdminSchemaReady(db)
-  const result = db.run(`DELETE FROM push_subscriptions WHERE tenant_id = ?`, tenantId)
-  // DEC-264: as preferências dos membros saem no mesmo passo.
-  db.run(`DELETE FROM member_preferences WHERE tenant_id = ?`, tenantId)
-  // DEC-269: o uso do modelo sai com a clínica até a Q-PA-06 decidir outra retenção.
-  db.run(`DELETE FROM tenant_ai_usage WHERE tenant_id = ?`, tenantId)
-  db.run(`DELETE FROM tenant_time_entries WHERE tenant_id = ?`, tenantId)
-  db.run(`DELETE FROM tenant_plans WHERE tenant_id = ?`, tenantId)
-  db.run(`DELETE FROM tenant_usage_monthly WHERE tenant_id = ?`, tenantId)
-  return result.changes ?? 0
+  // DEC-269, Q-PA-06 (Paulo, 12/12/2026: «Totais sem a clínica»): os totais por mês, sem tenant_id,
+  // ficam em cost_archive; a razão de uso sai na mesma transação.
+  const archive = await archiveStatements(asyncFromSync(db), { tenantId, ...opts })
+  return db.immediate(() => {
+    const result = db.run(`DELETE FROM push_subscriptions WHERE tenant_id = ?`, tenantId)
+    // DEC-264: as preferências dos membros saem no mesmo passo.
+    db.run(`DELETE FROM member_preferences WHERE tenant_id = ?`, tenantId)
+    for (const s of [...archive, ...costLedgerDeletes(tenantId)]) db.run(s.sql, ...s.params)
+    return result.changes ?? 0
+  })
 }
 
 export function revokeAllMembershipsForTenant(
