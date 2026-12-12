@@ -20885,3 +20885,17 @@ button.hub-tile:focus-visible {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
+
+/* DEC-281 — o Sexo é um cartão, como os vizinhos da ficha. */
+.ic-sex {
+  padding: var(--space-3) 0;
+}
+
+.ic-sex .ic-h {
+  margin-top: 0;
+}
+
+.ic-sex .panel-segmented {
+  margin: 0 var(--space-4);
+}
+

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import type { ContactProfile } from '../../api'
+import { isRoleOnlyDisplayName } from '../../../../clinic/inbox/human-prefix'
 import { Badge } from '../../states/Badge'
 
 type Sex = 'feminino' | 'masculino'
@@ -126,6 +127,12 @@ export function ContactSexField({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Registos antigos guardaram o papel («Responsável»); só se mostra um nome de pessoa.
+  const who =
+    sex.setByDisplayName && !isRoleOnlyDisplayName(sex.setByDisplayName) && sex.setByDisplayName !== 'Equipe'
+      ? sex.setByDisplayName
+      : null
+
   async function choose(next: Sex | null) {
     if (busy || next === (sex.source === 'team' ? sex.value : null)) return
     setBusy(true)
@@ -140,7 +147,7 @@ export function ContactSexField({
   }
 
   return (
-    <section className="ic-sec ic-profile" aria-labelledby="ic-perfil-sexo">
+    <section className="ic-card ic-profile ic-sex" aria-labelledby="ic-perfil-sexo">
       <h2 className="ic-h" id="ic-perfil-sexo">
         Sexo
       </h2>
@@ -168,7 +175,7 @@ export function ContactSexField({
         {sex.source === 'bookings'
           ? 'Sugerido pelas marcações anteriores. Para corrigir, escolha o outro.'
           : sex.source === 'team'
-            ? `Escolhido${sex.setByDisplayName ? ` por ${sex.setByDisplayName}` : ''}. Toque de novo para limpar.`
+            ? `Escolhido${who ? ` por ${who}` : ' pela equipe'}. Toque de novo para limpar.`
             : 'Sem escolha.'}{' '}
         Só pré-escolhe «Para quem é?» na próxima marcação.
       </p>

@@ -68,6 +68,23 @@ describe('ContactProfileSection (DEC-281)', () => {
       />,
     )
     expect(screen.getByText(/Escolhido por Ana/)).toBeTruthy()
+    rerender(
+      <ContactSexField
+        sex={{ value: 'masculino', source: 'team', setByDisplayName: 'Responsável', setAt: 1 }}
+        canEdit
+        onSetSex={onSetSex}
+      />,
+    )
+    // O papel nunca aparece como se fosse o nome de quem escolheu.
+    expect(screen.queryByText(/por Responsável/)).toBeNull()
+    expect(screen.getByText(/Escolhido pela equipe/)).toBeTruthy()
+    rerender(
+      <ContactSexField
+        sex={{ value: 'masculino', source: 'team', setByDisplayName: 'Ana', setAt: 1 }}
+        canEdit
+        onSetSex={onSetSex}
+      />,
+    )
     await user.click(screen.getByRole('radio', { name: 'Masculino' }))
     expect(onSetSex).toHaveBeenLastCalledWith(null)
   })

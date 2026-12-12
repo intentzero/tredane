@@ -699,7 +699,8 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
         contactId,
         sex: body.sex,
         actorClerkUserId: principal.clerkUserId,
-        actorDisplayName: displayNameFromAuth(principal.clerkUserId, ctx.role),
+        // O nome da pessoa, nunca o papel: a ficha mostra «Escolhido por …».
+        actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, principal.clerkUserId, null),
       })
       return c.json({ profile: result.profile })
     } catch (err) {
