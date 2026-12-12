@@ -7,6 +7,7 @@
  * Preço/hora (INV-02/03) reutilizam `validateReplyFacts` quando há contexto.
  */
 import { PRICE_RE, claimsBooking, validateReplyFacts } from '../../ai/reply-facts'
+import { textOffersChatBooking } from './chat-booking-offer'
 import { stripInvisible } from '../../ai/untrusted'
 import type { AiAgendaFacts, AiContextPayload } from '../../ai/types'
 import { forbiddenClientTermsIn, roomNameIn } from './client-copy'
@@ -113,23 +114,10 @@ export function hasUnsuppliedIdentifier(text: string, context?: AiContextPayload
 }
 
 /**
- * DEC-202 / INV-12: convite para o chat ver horários ou marcar («Quer que eu veja horários?»,
- * «Posso ajudar a marcar?», «é só pedir aqui»). Lista fechada de formas; vale para frases do
- * backend e para o texto do modelo. Só recusa: nunca dispara efeito (DEC-239).
+ * INV-12 (DEC-202): convite a fazer no chat um passo da marcação. Desde a ADR-0020 §5.17 lê-se a
+ * estrutura da oração (`chat-booking-offer.ts`), não uma lista de frases.
  */
-export const CHAT_BOOKING_OFFER_RE = new RegExp(
-  [
-    String.raw`\bquer\s+que\s+eu\s+(?:veja|verifique|consulte|olhe|procure|marque|agende|reserve)\b`,
-    String.raw`\bquer\s+(?:ver|consultar|olhar)\s+(?:os\s+)?hor[aá]rios\b`,
-    // «Quer agendar?» como oferta; «É limpeza que você quer agendar?» pergunta o serviço.
-    String.raw`(?:^|[.!?]\s*)quer\s+(?:agendar|marcar)\b`,
-    String.raw`\bposso\s+(?:te\s+|lhe\s+)?(?:mostrar|ver|verificar|consultar|olhar|procurar|anotar|encontrar)\b[^.?!\n]*\b(?:hor[aá]rios?|vagas?|agenda)\b`,
-    String.raw`\bposso\s+(?:te\s+|lhe\s+)?(?:ajudar\s+a\s+)?(?:marcar|agendar|reservar)\b`,
-    String.raw`[ée]\s+s[oó]\s+pedir\s+aqui\b`,
-    String.raw`\bajudando\s+com\s+(?:os\s+)?hor[aá]rios\b`,
-  ].join('|'),
-  'i',
-)
+export { textOffersChatBooking } from './chat-booking-offer'
 
 const MARKDOWN_OR_JSON = /```|^\s*\{/m
 /** Conta «?» que não estejam em URLs simples. */
@@ -196,7 +184,7 @@ export function validateClientOutbound(
   if (claimsBooking(text)) {
     return { ok: false, reason: 'claims_booking' }
   }
-  if (CHAT_BOOKING_OFFER_RE.test(text)) {
+  if (textOffersChatBooking(text)) {
     return { ok: false, reason: 'offers_chat_booking' }
   }
 

@@ -17,7 +17,24 @@ export type ClinicDb = {
   transactionSync<T>(fn: () => T): T
 }
 
-/** node:sqlite DatabaseSync → ClinicDb (testes unitários). */
+/**
+ * Teto de parâmetros ligados por consulta no SQLite do Durable Object.
+ * O node:sqlite dos testes aceita milhares; `fromNodeSqlite` aplica o mesmo teto
+ * para que uma consulta que falha em produção falhe também nos testes.
+ * Listas feitas de dados: `allInChunks` em `./sql-in`.
+ */
+export const MAX_BOUND_PARAMS = 100
+
+export function assertBoundParams(sql: string, params: readonly SqlValue[]): void {
+  if (params.length > MAX_BOUND_PARAMS) {
+    const head = sql.replace(/\s+/g, ' ').trim().slice(0, 160)
+    throw new Error(
+      `too many SQL variables: ${params.length} > ${MAX_BOUND_PARAMS} (teto do SQLite do DO): ${head}`,
+    )
+  }
+}
+
+/** node:sqlite DatabaseSync → ClinicDb (testes unitários), com o teto do DO. */
 export function fromNodeSqlite(db: {
   prepare(sql: string): {
     run(...params: SqlValue[]): { changes: number | bigint }
@@ -28,13 +45,16 @@ export function fromNodeSqlite(db: {
 }): ClinicDb {
   return {
     run(sql, ...params) {
+      assertBoundParams(sql, params)
       const result = db.prepare(sql).run(...params)
       return { changes: Number(result.changes) }
     },
     get<T extends Record<string, unknown>>(sql: string, ...params: SqlValue[]) {
+      assertBoundParams(sql, params)
       return db.prepare(sql).get(...params) as T | undefined
     },
     all<T extends Record<string, unknown>>(sql: string, ...params: SqlValue[]) {
+      assertBoundParams(sql, params)
       return db.prepare(sql).all(...params) as T[]
     },
     exec(sql: string) {

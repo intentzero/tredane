@@ -397,6 +397,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
               ? serializeMessage(result.systemMessage)
               : null,
             versionMatched: result.versionMatched,
+            handoverNotice: result.handoverNotice ?? 'skipped',
           },
           status,
         )

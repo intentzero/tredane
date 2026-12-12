@@ -20,6 +20,7 @@ export function deleteAllPushSubscriptionsForTenant(
   db.run(`DELETE FROM tenant_ai_usage WHERE tenant_id = ?`, tenantId)
   db.run(`DELETE FROM tenant_time_entries WHERE tenant_id = ?`, tenantId)
   db.run(`DELETE FROM tenant_plans WHERE tenant_id = ?`, tenantId)
+  db.run(`DELETE FROM tenant_usage_monthly WHERE tenant_id = ?`, tenantId)
   return result.changes ?? 0
 }
 

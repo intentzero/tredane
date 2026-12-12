@@ -348,6 +348,33 @@ export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
 ])
 
 /**
+ * Mensagens da clínica por mês (DEC-269, passo 6): divisor do rateio da fatura da Cloudflare.
+ * O cron do resumo de saúde regrava o mês corrente e o anterior com a contagem do DO.
+ */
+export const tenantUsageMonthly = sqliteTable('tenant_usage_monthly', {
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  month: text('month').notNull(),
+  metric: text('metric', { enum: ['messages'] }).notNull(),
+  quantity: integer('quantity').notNull(),
+  readAt: integer('read_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.tenantId, table.month, table.metric] }),
+  index('tenant_usage_monthly_month_idx').on(table.month, table.metric),
+])
+
+/** Fatura da Cloudflare por mês fechado (PA-26). Lançar de novo acrescenta uma linha; vale a última. */
+export const cloudflareInvoices = sqliteTable('cloudflare_invoices', {
+  id: text('id').primaryKey(),
+  month: text('month').notNull(),
+  amountUsdMicros: integer('amount_usd_micros').notNull(),
+  reference: text('reference'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('cloudflare_invoices_month_idx').on(table.month, table.createdAt),
+])
+
+/**
  * Plano da clínica com vigência (DEC-269, passo 5). `plan = 'none'`: sem mensalidade a partir
  * dessa data. Só se acrescentam linhas; vale a de maior `valid_from` (e, no mesmo dia, a última).
  */

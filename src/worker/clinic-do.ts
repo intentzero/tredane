@@ -1,3 +1,4 @@
+import { formatBookedWhenAt } from '../clinic/scheduling/format-booked-when'
 import type { ContactDirectoryFilter } from '../clinic/inbox'
 import { countUnreadConversations, getConversation, touchConversationMessage } from '../clinic/inbox/conversations'
 import { appointmentPushKindFor } from '../push/appointment-change'
@@ -14,6 +15,7 @@ import { isDevelopmentEnv } from '../security/env-gate'
 import { clinicDurableObjectName, isDemoTenantId, seedDemoClinicOp } from '../clinic/demo'
 import { parseServiceComboInputs } from '../clinic/config/combo-input'
 import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
+import { usageMonthWindows, type MonthlyMessageCount } from '../ops/usage-months'
 import { labMaxTurnsDaily } from '../lab/gate'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
 import {
@@ -147,7 +149,6 @@ import {
   notifyHumanHandoff,
   replyAfterHoursHumanRequest,
   resumeAiAfterClientWebSuccess,
-  resumeAiReply,
   sweepDueHandoffTimeouts,
 } from '../clinic/ai/human-handoff'
 import { parseLegacyFunnelButton } from '../clientweb/legacy-buttons'
@@ -522,6 +523,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     /** DEC-188: jobs de IA abertos (queued/claimed) e falhados na última hora — só contagens. */
     llmJobsOpen: number
     llmJobsFailed1h: number
+    /** DEC-269 (passo 6): mensagens do mês corrente e do anterior, divisor do rateio da infra. */
+    messagesByMonth: MonthlyMessageCount[]
     eventSeq: number
   }> {
     this.#ensureReady()
@@ -570,6 +573,17 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         meta.tenantId,
         this.#clock.nowMs() - 60 * 60 * 1000,
       )?.n ?? 0
+    const messagesByMonth = usageMonthWindows(this.#clock.nowMs()).map((w) => ({
+      month: w.month,
+      messages:
+        this.#db.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM messages
+           WHERE tenant_id = ? AND direction IN ('inbound', 'outbound') AND created_at >= ? AND created_at < ?`,
+          meta.tenantId,
+          w.fromMs,
+          w.toMs,
+        )?.n ?? 0,
+    }))
     return {
       tenantId: meta.tenantId,
       schemaVersion: schema?.version ?? null,
@@ -583,6 +597,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       attachmentMetaCount,
       llmJobsOpen,
       llmJobsFailed1h,
+      messagesByMonth,
       eventSeq: getLastEventSeq(this.#db),
     }
   }
@@ -1037,9 +1052,27 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         })
       : null
     if (!offered) return { status: 'unavailable' }
+    // DEC-274(4): a equipe escolheu o horário — a frase nomeia-o (só se for do contato da conversa).
+    const chosen =
+      deepLink && input.appointmentId
+        ? this.#db.get<{ startsAt: number }>(
+            `SELECT starts_at AS startsAt FROM appointments
+             WHERE tenant_id = ? AND id = ? AND contact_id = ? AND status = 'confirmed'`,
+            tenantId,
+            input.appointmentId,
+            conv.contactId,
+          )
+        : undefined
+    const rescheduleWhen =
+      linkPurpose === 'remarcar' && chosen
+        ? formatBookedWhenAt(
+            clinicConfig.ensureClinicSettings(this.#db, tenantId, this.#clock).timezone,
+            chosen.startsAt,
+          )
+        : null
     const body =
       linkPurpose === 'remarcar' || linkPurpose === 'cancelar'
-        ? clientWebRouteBody({ purpose: linkPurpose })
+        ? clientWebRouteBody({ purpose: linkPurpose, rescheduleWhen })
         : CLIENT_WEB_BOOK_BODY
     const sent = clinicInbox.sendOutboundMessageOp(
       this.#db,
@@ -2409,20 +2442,31 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async resumeInboxAiReply(caller: ClinicCaller, conversationId: string) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
-    const outbox = resumeAiReply(this.#db, caller.tenantId, conversationId, this.#clock)
-    try {
-      const job = clinicAi.enqueueLatestUnansweredInbound(
-        this.#db,
-        caller.tenantId,
-        conversationId,
-        this.#clock,
-      )
-      if (job) {
-        await this.#scheduleAlarmNoLaterThan(job.dueAt)
-        await this.#emitAiDraftEvent(caller, job.conversationId, { state: 'queued' })
-      }
-    } catch {
-      /* a retomada não falha se o rascunho não enfileirar */
+    // DEC-274(6): Devolver à IA avisa o contato; o rascunho da última mensagem do contato
+    // enfileira-se antes de o aviso ficar como a última da conversa.
+    let job: ReturnType<typeof clinicAi.enqueueLatestUnansweredInbound> = null
+    const { outbox, handoverNotice } = clinicInbox.returnConversationToAiOp(
+      this.#db,
+      caller,
+      conversationId,
+      this.#clock,
+      () => {
+        try {
+          job = clinicAi.enqueueLatestUnansweredInbound(
+            this.#db,
+            caller.tenantId,
+            conversationId,
+            this.#clock,
+          )
+        } catch {
+          /* a retomada não falha se o rascunho não enfileirar */
+        }
+      },
+    )
+    const queued = job as ReturnType<typeof clinicAi.enqueueLatestUnansweredInbound>
+    if (queued) {
+      await this.#scheduleAlarmNoLaterThan(queued.dueAt)
+      await this.#emitAiDraftEvent(caller, queued.conversationId, { state: 'queued' })
     }
     if (outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outbox, true)
@@ -2430,7 +2474,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     } else {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
     }
-    return { aiReplyPause: null as null }
+    return { aiReplyPause: null as null, handoverNotice }
   }
 
   async markInboxConversationRead(caller: ClinicCaller, input: MarkReadInput) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaAppointmentItem } from '../../api'
-import { buildDayEntries, initialsOf, shortName } from './dayList'
+import { buildDayEntries, shortName } from './dayList'
+import { avatarInitials as initialsOf } from '../../../ui/avatarInitials'
 
 const H = 3_600_000
 const BASE = Date.UTC(2026, 9, 30, 12, 0, 0)

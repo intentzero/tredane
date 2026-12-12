@@ -72,7 +72,7 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  * ADR-0020 §5.14 e §5.15: no turno reaberto por uma etiqueta de informação, do redator só conta a
  * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
  * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela. A
- *   descrição é um bloco e não se dá a meias (§5.17): `parcial` com ela conta como `falta`, porque
+ *   descrição é um bloco e não se dá a meias (§5.18): `parcial` com ela conta como `falta`, porque
  *   o envelope não diz a que parte da pergunta ela responde e o código enviaria a descrição inteira.
  * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
  *   redator diz usar (`localizacao` também pelo `tipo`); sem nenhum, `falta`.

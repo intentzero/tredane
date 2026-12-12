@@ -344,9 +344,9 @@ Achado do laboratório da §5.11. **Proposto** (correção no PR do ramo `claude
 - **Prova:** matriz em `redactor-reply.test.ts` sobre cada facto que pode levar um valor (cancelamento, remarcação, valor calculado, catálogo). Com o código antigo, os três primeiros eram recusados; agora passam. Três valores que não estão em lado nenhum («O sinal é de R$ 70,00», um desconto, um parcelamento) continuam recusados.
 - **Com franqueza:** o validador confere o número, não a frase. O redator pode citar um valor certo no lugar errado (o sinal como preço do serviço); isso já era assim com os preços do catálogo.
 
-### 5.13 A etiqueta `humano` sem pista deixava a pergunta sem dono (12/12/2026, DEC-274)
+### 5.13 A etiqueta `humano` sem pista deixava a pergunta sem dono (12/12/2026, DEC-279)
 
-Achado (2) do laboratório da §5.10, reproduzido a 12/12/2026. Decisão do Paulo (escolheu «frase fixa e alerta»). **Confirmado** (DEC-274).
+Achado (2) do laboratório da §5.10, reproduzido a 12/12/2026. Decisão do Paulo (escolheu «frase fixa e alerta»). **Confirmado** (DEC-279).
 
 - **Classe:** o classificador marca `humano` quando o assunto é de uma pessoa da equipe. Sem pista das palavras para pausar, o handler tratava-o como pedido de pessoa e mandava só o botão «Falar com a equipe». A cliente não recebia resposta nenhuma, e a equipe não era avisada, porque o alerta só abre quando a cliente toca no botão. «consegue ver pra mim se a Conceição tem experiência com pele negra?» recebeu `humano`. **Camada:** o handler da etiqueta (`handleClosedIntentLabel`).
 - **Correção:** `humano` sem candidato a pausa responde a frase de falta de detalhe da DEC-241 e abre o alerta à equipe, sem pausar. Com candidato, pausa como antes (ADR-0019 §3.2). `team` não muda.
@@ -372,7 +372,7 @@ Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167�
 
 **Com franqueza:**
 - **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
-- **`parcial` com a descrição:** revisto na §5.17; conta como falta.
+- **`parcial` com a descrição:** revisto na §5.18; conta como falta.
 - **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
 - **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.15.
 
@@ -434,7 +434,16 @@ Pedido do Paulo («Sim, aplica», depois da investigação do caminho aberto), n
 - **Mais secas:** «Oi!», «Sim!» e o emoji deixam de sair nestas respostas.
 - **Com a §5.10:** a recusa da promessa de mensagem própria só lê a prosa que sai. Quando o código escreve os factos, a prosa do modelo não sai e não há promessa a recusar.
 
-### 5.17 A descrição não se dá a meias (12/12/2026)
+### 5.17 A IA oferecia passos da marcação com palavras fora da lista (12/12/2026)
+
+Achado de um laboratório anterior («Quer que eu te passe as informações de reserva?»). **Proposto** (correção no PR #1194).
+
+- **Classe:** a mensagem oferece fazer no chat um passo da marcação: ver horários, marcar, reservar, segurar uma vaga, mandar as informações para agendar, perguntar que dia ela prefere. O chat não marca (DEC-202). A cliente responde «sim» a uma coisa que ninguém vai fazer. A verificação era uma lista de frases (`CHAT_BOOKING_OFFER_RE`), e qualquer verbo fora dela passava. **Camada:** o contrato do redator (prompt) e a verificação INV-12 em `outbound-validate.ts`, que vale para as frases do código e para o texto do modelo.
+- **Correção:** `chat-booking-offer.ts` lê a estrutura de cada oração. Recusa quando tem uma forma de oferta («quer que eu», «posso» (não «posso ajudar com»/«posso te explicar»), «se quiser», «é só me dizer», «me diga qual», «vou reservar», «Quer agendar?») e, na mesma oração, um objeto da marcação (agendar, marcar, reservar, horário, vaga, agenda, dia, data). Não recusa uma oração que manda para o botão ou para a página, «posso te explicar», nem «se quiser» no fim da oração. O prompt passa a nomear os passos que não se oferecem. A leitura de prosa só recusa (DEC-239).
+- **Prova:** corpus `chat-booking-offer.corpus.test.ts`, 22 ofertas e 17 frases que não o são, 100 % nos dois lados. Todas as redações do catálogo do código passam, e o scorecard corre as frases do código fora do catálogo: a primeira versão recusava «Posso ajudar com os serviços e os horários da clínica» (redirecionamento P24), que é informação; ficou no corpus. A lista antiga falhava 12 das 21 primeiras ofertas, a do laboratório incluída, e não recusava nenhuma das frases que passam.
+- **Com franqueza:** continua a ser uma regra por palavras que só recusa, agora por estrutura e não por frase. Uma oferta com outra forma pode passar. Quando o modelo ainda a escreve, a cliente recebe DEC-107 com alerta em vez da resposta; o prompt é a defesa principal.
+
+### 5.18 A descrição não se dá a meias (12/12/2026)
 
 Achado do laboratório de staging de 12/12/2026, depois do #1174. Decisão do Paulo («Sim, aplica B», entre B e A). **Proposto** até revisão do PR.
 

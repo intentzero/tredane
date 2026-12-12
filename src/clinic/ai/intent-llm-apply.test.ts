@@ -1162,10 +1162,10 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
-  // DEC-273 com ADR-0020 §5.17: com a descrição, `parcial` conta como falta. A descrição não diz
+  // DEC-273 com ADR-0020 §5.18: com a descrição, `parcial` conta como falta. A descrição não diz
   // quantas sessões; enviá-la inteira com «o resto…» (laboratório de 12/12/2026) não respondia.
   // Sai a frase de falta, abre o alerta à equipe e a IA não pausa.
-  it('§5.17: redator «parcial» com a descrição → frase de falta e alerta, sem a descrição, a IA não pausa', async () => {
+  it('§5.18: redator «parcial» com a descrição → frase de falta e alerta, sem a descrição, a IA não pausa', async () => {
     const s = await setup({ classify: true })
     try {
       seedDescribed(s)
@@ -1298,11 +1298,11 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       ['resposta', [], 'falta'],
       ['nao_sei', [], 'falta'],
       ['nao_sei', ['calculado'], 'falta'],
-      // §5.17: a descrição não se dá a meias; `parcial` com ela é falta.
+      // §5.18: a descrição não se dá a meias; `parcial` com ela é falta.
       ['parcial', ['calculado'], 'falta'],
       ['parcial', [], 'falta'],
     ] as const) {
-      it(`§5.14/§5.17: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+      it(`§5.14/§5.18: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
         for (const prose of VERDICT_PROSE) {
           const s = await setup({ classify: true })
           try {

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { adminErrorMessage, type CostRates, type ModelPriceField, type PlatformCostMetric } from '../api'
-import { formatBrl, planLabel } from './costFormat'
+import { costToday, formatBrl, formatUsd, monthLabel, planLabel } from './costFormat'
 import { useAdminApi } from '../useAdminApi'
 import {
   PLATFORM_METRICS,
@@ -497,4 +497,158 @@ export function MensalidadeDialog({
       <SourceField value={source} onChange={setSource} disabled={busy} />
     </CostDialog>
   )
+}
+
+const REFERENCE_MAX = 120
+
+/** Valor de um valor da plataforma num dia, a partir do histórico (mais recente primeiro). */
+export function historyValueOn(history: CostRates['history'], metric: PlatformCostMetric, day: string): number | null {
+  for (const r of history) if (r.metric === metric && r.validFrom <= day) return r.value
+  return null
+}
+
+/** Último dia de um mês AAAA-MM. */
+function lastDayOf(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10)
+}
+
+/**
+ * PA-26 — Lançar fatura da Cloudflare de um mês fechado. Mostra o câmbio e o mínimo do último dia do
+ * mês e quanto vai para as clínicas. Lançar de novo para o mesmo mês substitui; as duas ficam no histórico.
+ */
+export function LancarFaturaDialog({
+  rates,
+  months,
+  initialMonth,
+  onClose,
+  onSaved,
+}: {
+  rates: CostRates
+  /** Meses fechados que se podem escolher, do mais recente para o mais antigo. */
+  months: readonly string[]
+  initialMonth: string
+  onClose: () => void
+  onSaved: (month: string) => void
+}) {
+  const api = useAdminApi()
+  const [month, setMonth] = useState(initialMonth)
+  const [text, setText] = useState('')
+  const [reference, setReference] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const amount = parseDecimal(text)
+  const amountError =
+    amount == null ? 'Escreva o valor da fatura em dólares.' : amount > 0 && amount <= 100_000 ? null : 'Entre US$ 0,01 e US$ 100 000.'
+  const refTrim = reference.trim()
+  const refError = refTrim.length > REFERENCE_MAX ? `A referência tem no máximo ${REFERENCE_MAX} caracteres.` : null
+  const lastDay = lastDayOf(month)
+  const fx = historyValueOn(rates.history, 'fx_usd_brl', lastDay)
+  const minimum = historyValueOn(rates.history, 'cf_minimum_usd', lastDay)
+  const current = rates.invoices.find((i) => i.month === month)
+  const shared = amount != null && minimum != null ? Math.max(0, amount - minimum) : null
+
+  const save = async () => {
+    setTouched(true)
+    if (amountError || refError) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setCloudflareInvoice({ month, amountUsd: amount!, reference: refTrim || undefined })
+      onSaved(month)
+    } catch (err) {
+      setError(adminErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <CostDialog
+      title="Lançar fatura da Cloudflare"
+      sub="Menos o mínimo da conta, a fatura reparte-se pelas clínicas na proporção das mensagens de cada uma nesse mês."
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      submitLabel="Lançar fatura"
+      footnote="A fatura não se edita: lançar de novo para o mesmo mês substitui o valor, e as duas ficam no histórico e na auditoria."
+    >
+      <div className="admin-cost-fields">
+        <label className="admin-field">
+          Mês
+          <select aria-label="Mês" value={month} onChange={(e) => setMonth(e.target.value)} disabled={busy}>
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m)}
+                {rates.invoices.some((i) => i.month === m) ? ' · já lançada' : ''}
+              </option>
+            ))}
+          </select>
+          <span className="admin-field-meta admin-cost-hint">
+            {current
+              ? `Já lançada: ${formatUsd(current.amountUsd)} em ${formatShortDay(costDayOf(current.createdAt))}. Lançar de novo substitui.`
+              : 'Só meses fechados.'}
+          </span>
+        </label>
+        <label className="admin-field">
+          Valor da fatura
+          <span className="admin-cost-input">
+            <span aria-hidden="true">US$</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label={`Valor da fatura de ${monthLabel(month).toLowerCase()}, em dólares`}
+              aria-invalid={touched && amountError ? true : undefined}
+              disabled={busy}
+            />
+          </span>
+          <span className="admin-field-meta admin-cost-hint">
+            {fx == null ? 'sem câmbio no fim do mês' : `câmbio de ${formatShortDay(lastDay)}: R$ ${formatModelPrice(fx)}`}
+            {minimum == null ? ' · sem mínimo da conta na tabela' : ` · mínimo da conta ${formatUsd(minimum)}`}
+          </span>
+          {touched && amountError ? (
+            <span className="admin-field-error" role="alert">
+              {amountError}
+            </span>
+          ) : null}
+        </label>
+      </div>
+      <label className="admin-field">
+        Referência (opcional)
+        <input
+          type="text"
+          value={reference}
+          onChange={(e) => setReference(e.target.value)}
+          maxLength={REFERENCE_MAX + 20}
+          placeholder="Número da fatura"
+          aria-invalid={refError ? true : undefined}
+          disabled={busy}
+        />
+        {refError ? (
+          <span className="admin-field-error" role="alert">
+            {refError}
+          </span>
+        ) : null}
+      </label>
+      {shared != null ? (
+        <div className="admin-card admin-cost-preview" role="status">
+          <span>
+            Vai para as clínicas: <strong>{formatUsd(shared)}</strong>
+            {fx != null ? ` (${formatBrl(shared * fx)})` : ''}
+          </span>
+          <span className="admin-muted">Fica como custo fixo da plataforma: {formatUsd(Math.min(amount!, minimum!))}.</span>
+        </div>
+      ) : null}
+    </CostDialog>
+  )
+}
+
+/** Dia (AAAA-MM-DD) de um instante no fuso de custo. */
+function costDayOf(ms: number): string {
+  return costToday(ms)
 }
