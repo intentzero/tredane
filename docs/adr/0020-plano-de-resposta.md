@@ -525,6 +525,12 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **Laboratório em staging (a60df4a5, 22:28 UTC):** com o sinal da clínica demo ligado, «Como funciona o sinal?» e «Tem que deixar algum valor adiantado pra marcar?» receberam o texto do sinal pela etiqueta `politica`. «Preciso pagar sinal para reservar?» foi para `faq_clinic`, e o redator recebeu o facto `cancelamento`, mas o provedor devolveu `rate_limit` e saiu a frase da DEC-107. A medição do classificador com o modelo real (corrida 49034095679, na mesma hora) também ficou inválida: 94 das 152 chamadas deram `rate_limit`. As duas voltam a correr.
 - **Laboratório em staging (123ff4a8, 22:55 UTC):** com o sinal da clínica demo ligado, «Preciso pagar sinal para reservar?» (pelo redator) e «Tem que deixar algum valor adiantado pra marcar?» (pela etiqueta `politica`) receberam o mesmo texto do sinal. «Vocês têm estacionamento?» recebeu a frase nova da falta de facto. O caminho com o sinal desligado não corre no laboratório, que não tem ferramenta para desligar o sinal; fica provado só pela matriz. **Defeito encontrado (Em aberto, de §5.15):** pelo redator, o texto sai com o rótulo interno do facto à frente («Cancelamento: Para reservar, pague o sinal…»). A nova medição do classificador (corrida 49035299483) voltou a ficar inválida: 92 das 152 chamadas deram `rate_limit`.
 
+**Rótulo do facto à frente do texto (corrigido):** o defeito acima tinha a classe «o rótulo que o modelo lê para escolher o facto chega à cliente», na camada que escreve os factos citados (`clinicFactsPlan`, `fact-reply.ts`). Só `remarcacao` e `cancelamento` levavam o rótulo; os outros factos já saíam como frase.
+
+- **Correção (Proposto):** o texto das regras é da clínica e está escrito para a cliente, por isso sai como está. Com os dois factos citados, usa a mesma junção da resposta de `politica` (`joinPolicyParts`), e as duas etiquetas passam a dizer o mesmo.
+- **Prova:** `fact-reply.test.ts` corre todos os 128 subconjuntos das chaves que o código escreve, com o sinal ligado e desligado. Exige que nenhum parágrafo comece por um rótulo das linhas de facto que o modelo recebe (tirados de `buildExceptionFacts`, não de uma lista à mão) e que o texto da clínica saia inteiro. O código antigo falha os 3 testes.
+- **Com franqueza:** cobre a classe nesta camada. Se uma chave nova de facto for escrita com rótulo, o teste apanha-a, porque os rótulos vêm do próprio prompt.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

@@ -1674,7 +1674,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/^Remarcação: Pode desmarcar ou remarcar até 24h antes sem multa\./] }],
+      turns: [{ turn: 0, matches: [/^Pode desmarcar ou remarcar até 24h antes sem multa\./] }],
       outboundExcludes: [/sem problema nenhum/i],
       assert: (s) => (openTeamAlert(s) ? ['CC-37d: `resposta` não devia abrir alter_awaiting_team'] : []),
     },
