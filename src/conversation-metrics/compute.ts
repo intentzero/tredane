@@ -89,7 +89,7 @@ export function computeConversationMetrics(
     pending: aiEpisodes.filter((e) => e.aiAppointmentFulfillment === 'pending').length,
     unknown: aiEpisodes.filter((e) => e.aiAppointmentFulfillment === 'unknown').length,
     fulfillmentRate: null as number | null,
-    note: 'Comparecimento deriva de status/cancelamento no DO; no-show só quando change_reason=nao_compareceu.',
+    note: 'Comparecimento deriva de status/cancelamento no DO; no-show quando change_reason=nao_compareceu ou attendance=no_show.',
   }
   const past = attendance.fulfilled + attendance.cancelled + attendance.noShow
   if (past > 0) {

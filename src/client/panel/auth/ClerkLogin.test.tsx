@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   writePendingInviteToken,
@@ -178,9 +178,14 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     render(<ClerkLogin />)
     await goToCode('  ana@exemplo.com.br ')
     expect(signInSendCodeMock).toHaveBeenCalledWith({ emailAddress: 'ana@exemplo.com.br' })
-    expect(screen.getByRole('heading', { name: 'Confira seu e-mail' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Digite o código' })).toBeTruthy()
+    expect(screen.getByText('Passo 2 de 2')).toBeTruthy()
     expect(screen.getByText('ana@exemplo.com.br')).toBeTruthy()
-    expect(screen.getByTestId('signin-resend-wait').textContent).toMatch(/Reenviar código em 0:30/)
+    const resend = screen.getByTestId('signin-resend') as HTMLButtonElement
+    expect(resend.textContent).toBe('Reenviar em 0:30')
+    expect(resend.disabled).toBe(true)
+    // DEC-282: o 6.º dígito confere sozinho; não há botão «Entrar» neste passo.
+    expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Trocar e-mail' }))
     expect(screen.getByTestId('signin-email-form')).toBeTruthy()
     expect(signInResetMock).toHaveBeenCalled()
@@ -198,6 +203,12 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
       expect(signInFinalizeMock).toHaveBeenCalled()
       expect(screen.getByTestId('signin-done')).toBeTruthy()
     })
+    // DEC-282: a confirmação fica no mesmo cartão, com as casas preenchidas.
+    expect(screen.getByRole('heading', { name: 'Código confirmado' })).toBeTruthy()
+    expect(document.querySelector('.panel-otp-field[data-tone="ok"]')).toBeTruthy()
+    expect((screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement).value).toBe('123456')
+    expect(screen.queryByTestId('signin-resend')).toBeNull()
+    expect(screen.queryByText('Sem convite?')).toBeNull()
     expect(signInVerifyCodeMock).toHaveBeenCalledTimes(1)
     // finalize.navigate corre antes da sessão — ainda não pode navegar.
     expect(navigatePanel).not.toHaveBeenCalled()
@@ -288,7 +299,44 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
       expect(signInSendCodeMock).toHaveBeenCalledTimes(2)
       expect(screen.getByText(/Enviamos um novo código/)).toBeTruthy()
     })
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    // Com o código novo, o primário some e volta o reenvio com a contagem.
+    expect(screen.queryByRole('button', { name: 'Enviar novo código' })).toBeNull()
+    expect(screen.getByTestId('signin-resend').textContent).toBe('Reenviar em 0:30')
+  })
+
+  it('Entrar: muitas tentativas trava as casas; o reenvio destrava com código novo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { ClerkLogin } = await import('./ClerkLogin')
+      render(<ClerkLogin />)
+      await goToCode()
+      signInVerifyCodeMock.mockResolvedValueOnce({
+        error: { code: 'too_many_requests', message: 'Too many requests' },
+      })
+      const input = screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement
+      fireEvent.change(input, { target: { value: '111111' } })
+      await waitFor(() => {
+        expect(screen.getByTestId('signin-error').textContent).toMatch(/Muitas tentativas/)
+      })
+      expect(input.disabled).toBe(true)
+      // Travado mostra-se como desativado, não como erro de digitação.
+      expect(document.querySelector('.panel-otp-field[data-invalid]')).toBeNull()
+      expect(document.querySelector('.panel-otp-field[data-disabled]')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Enviar novo código' })).toBeNull()
+      // A contagem desce um segundo por render: avança segundo a segundo.
+      for (let i = 0; i < 31; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000)
+        })
+      }
+      const resend = screen.getByTestId('signin-resend') as HTMLButtonElement
+      await waitFor(() => expect(resend.textContent).toBe('Reenviar código'))
+      fireEvent.click(resend)
+      await waitFor(() => expect(screen.getByText(/Enviamos um novo código/)).toBeTruthy())
+      expect(input.disabled).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('Entrar: sem sessão completa (ex. segundo fator) não finaliza em silêncio', async () => {

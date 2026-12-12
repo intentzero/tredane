@@ -2,6 +2,8 @@
 
 **Estado:** design system **Confirmado**, com a paleta **violeta e lima** (tokens v0.12.0) aprovada por Paulo em 23/11/2026; a v0.13.0 ([DEC-238](../product/decisions.md), 05/12/2026) acrescenta a tipografia por papel e os tokens de movimento, e a v0.14.0 ([DEC-272](../product/decisions.md), 11/12/2026) as camadas com nome, as regras de sombra e movimento e um fundo de área um tom mais escuro no claro; que substitui a Coral & Menta de 16/11/2026 ([revisão visual](../product/decisions.md#revisão-visual-do-painel--coral--menta-16112026)). A escala compacta da v0.4.0 ([DEC-081](../product/decisions.md)) e os tamanhos de toque da v0.8.0 ([DEC-168](../product/decisions.md)) continuam; ver [CHANGELOG.md](CHANGELOG.md). Origem: [DEC-041](../product/decisions.md), identidade [DEC-050](../product/decisions.md), Roboto [DEC-073](../product/decisions.md); biblioteca-base React Aria Components ([DEC-048](../product/decisions.md), [ADR-0013](../adr/0013-design-system-components.md)). Os estados funcionais dos mocks seguem a respectiva decisão, indicada em [screens.md](screens.md). Esta pasta registra os mocks de UI/UX do painel; eles ilustram a [especificação de UI/UX](../product/ux-ui.md), sem a substituir.
 
+**Proposta em aberto:** a direção visual «Pele e luz» ([DEC-284](../product/decisions.md), **Proposto**, 12/12/2026) só existe num canvas privado. Nada neste diretório a usa; até haver decisão, valem os tokens e os mocks daqui.
+
 ## Ordem de autoridade
 
 Quando duas fontes divergirem, vale a mais alta desta lista, e a divergência deve ser registrada (seção [Divergências conhecidas](#divergências-conhecidas-entre-mocks-e-especificação)):
@@ -71,7 +73,7 @@ Registradas para que ninguém as copie como se fossem intencionais. Corrija na i
 | Chips e botões pequenos (altura visual de 28 a 36px, v0.4.0) | Abaixo dos 44px de área clicável (UX-08) | Mesma aparência, com área clicável ≥ 44px (padding ou pseudo-elemento, como no [catálogo](catalog/index.html)) |
 | M-06 Agenda do dia | Não mostra o alternador **Dia / Semana** | Incluir como em M-13 (DEC-040) |
 | M-15 Clínica | O item “WhatsApp” abre M-19 (não conectado) | Abrir M-19, M-23 ou M-24 conforme o estado real da conexão |
-| M-09 Entrar | É um mock do comportamento; composição do bloco centrado **Confirmada** (Paulo 31/10/2026) | A tela real é o Clerk com a identidade do Tredane; layout alinhado ao mock em `.panel-auth` |
+| M-09 Entrar | É um mock do comportamento; composição **Confirmada** (Paulo 31/10/2026; no celular o bloco fica no topo desde a DEC-282, 12/12/2026) | A tela real é o Clerk com a identidade do Tredane; layout alinhado ao mock em `.panel-auth` |
 | M-01 a M-14 | Mostram a barra de 3 abas (visão do Atendente) | O Responsável vê 4 abas, com **Clínica** (M-15) |
 | M-20 | Aba “Salas · 3” abrevia “Salas e equipamentos” | Manter o título completo no cabeçalho e na descrição da aba; o rótulo curto cabe em 360px |
 | Fonte | Os mocks pedem Inter e os previews usam a fonte do sistema | Usar **Roboto** (400/500/600), hospedada pelo Tredane ([DEC-073](../product/decisions.md), [ADR-0013](../adr/0013-design-system-components.md)); conferir as quebras de linha com ela, porque a largura do texto muda com a fonte e linhas que cabem nos previews podem quebrar |

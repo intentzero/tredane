@@ -47,7 +47,7 @@ export function SyntheticLogin() {
   }
 
   return (
-    <div className="panel-auth" lang="pt-BR">
+    <div className="panel-auth panel-auth--form" lang="pt-BR">
       <AuthAtmosphere />
       <div className="panel-auth-stack">
         <div className="panel-auth-hero">
@@ -171,7 +171,7 @@ export function SyntheticLogin() {
         ) : null}
 
         <p className="panel-auth-foot panel-auth-note">
-          <span className="panel-auth-note-lead">Sem convite?</span>
+          <span className="panel-auth-note-lead">Sem convite?</span>{' '}
           Peça ao responsável da sua clínica.
         </p>
       </div>

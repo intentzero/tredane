@@ -1264,13 +1264,45 @@
   backdrop-filter: blur(18px);
   box-shadow: var(--elevation-e3);
   animation: panel-auth-in var(--motion-duration-slow) var(--motion-easing-standard) both;
-  /* As casas do código medem-se pela largura útil do cartão (ver `.panel-otp-field`). */
-  container-type: inline-size;
 }
 
-/* Seis casas + cinco intervalos + folga do meio (6 × var(--space-2)) cabem no cartão a 360 px. */
-.panel-auth-card .panel-otp-field {
-  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch), calc((100cqi - 48px) / 6));
+/* No cartão o texto alinha à esquerda (DEC-282); fora dele o bloco continua centrado. */
+.panel-auth-card .panel-auth-copy,
+.panel-auth-card .panel-auth-error,
+.panel-auth-card .panel-auth-copy .panel-auth-hint {
+  text-align: left;
+}
+
+.panel-auth-card .panel-auth-copy p,
+.panel-auth-card .panel-auth-error {
+  max-width: none;
+}
+
+/* Erro com o ícone à frente, nos dois passos, como no M-09 (DEC-282). */
+.panel-auth-card .panel-auth-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-auth-card .panel-auth-error svg {
+  flex: none;
+}
+
+/* Nota por baixo do cartão numa linha só: a pergunta e a resposta seguidas (DEC-282). */
+.panel-auth--form .panel-auth-note {
+  max-width: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.panel-auth--form .panel-auth-note-lead {
+  display: inline;
+  margin: 0;
+}
+
+.panel-auth-card .panel-control {
+  height: var(--size-control-lg);
 }
 
 @keyframes panel-auth-in {
@@ -1280,13 +1312,27 @@
   }
 }
 
-.panel-auth-copy .panel-auth-step {
+/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-282). */
+.panel-auth-steps {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--letter-spacing-label);
-  text-transform: uppercase;
-  color: var(--color-primary-ink);
+  color: var(--color-text-secondary);
+}
+
+.panel-auth-steps-bar {
+  flex: 1;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-divider);
+}
+
+.panel-auth-steps-bar[data-on] {
+  background: var(--color-primary-base);
 }
 
 /* Abertura em tela cheia (`AppLoading`): marca no lugar da entrada, barra e frase. */
@@ -1565,6 +1611,35 @@ button.panel-auth-inline-link {
   .panel-auth-dots {
     background-size: 24px 24px;
   }
+
+  /*
+   * Telas com formulário (entrar, código, cadastro): o bloco sobe para o topo, para o
+   * campo e a mensagem ficarem acima do teclado (DEC-282).
+   */
+  .panel-auth--form {
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+  }
+
+  .panel-auth--form .panel-auth-hero {
+    align-items: flex-start;
+  }
+
+  .panel-auth--form .panel-auth-brand {
+    padding-inline-start: var(--space-2);
+  }
+
+  .panel-auth--form .panel-auth-brand .brand-horizontal {
+    height: 32px;
+  }
+
+  .panel-auth--form .panel-auth-note {
+    align-self: flex-start;
+    max-width: none;
+    padding-inline: var(--space-2);
+    text-align: left;
+    text-wrap: wrap;
+  }
 }
 
 @media (min-width: 768px) {
@@ -1579,30 +1654,24 @@ button.panel-auth-inline-link {
   .panel-auth-card {
     padding: var(--space-8);
   }
-
-  /* No desktop há largura: casas do código maiores, como no cartão do mock. */
-  .panel-auth-card .panel-otp-field {
-    --panel-otp-digit: min(48px, calc((100cqi - 48px) / 6));
-  }
 }
 
 /*
  * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
  * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
- * Largura da casa: controlLg no desktop (DEC-081) e no máximo o alvo de toque
- * (DEC-168): 6 casas + intervalos + folga do meio cabem em 360 px.
+ * As seis casas repartem a largura do cartão (DEC-282); a altura é o alvo de
+ * toque (DEC-168) mais a folga.
  */
 .panel-otp-field {
-  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch));
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-2);
 }
 
 .panel-otp-label {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
 
@@ -1613,9 +1682,9 @@ button.panel-auth-inline-link {
 }
 
 .panel-otp-cell {
-  flex: none;
-  width: var(--panel-otp-digit);
-  height: calc(var(--panel-otp-digit) + var(--space-3));
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(var(--size-touch) + var(--space-3));
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1649,7 +1718,21 @@ button.panel-auth-inline-link {
 
 .panel-otp-field[data-disabled] .panel-otp-cell {
   border-color: var(--color-line-disabled);
+  background: var(--color-surface-app);
   color: var(--color-text-muted);
+}
+
+/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-282). */
+.panel-otp-field[data-tone='checking'] .panel-otp-cell {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+}
+
+.panel-otp-field[data-tone='ok'] .panel-otp-cell {
+  border-color: var(--color-success-ink);
+  background: var(--color-success-tint);
+  color: var(--color-text-primary);
 }
 
 .panel-otp-caret {
@@ -1678,7 +1761,6 @@ button.panel-auth-inline-link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   column-gap: var(--space-1);
   max-width: 100%;
 }
@@ -1696,7 +1778,6 @@ button.panel-auth-inline-link {
 .panel-auth-msg {
   min-height: calc(2 * var(--font-size-small) * var(--line-height-relaxed));
   display: flex;
-  justify-content: center;
   margin-top: calc(var(--space-3) * -1);
 }
 
@@ -1704,10 +1785,18 @@ button.panel-auth-inline-link {
 .panel-auth-copy .panel-auth-hint,
 .panel-auth-resend {
   margin: 0;
-  max-width: 22rem;
   font-size: var(--font-size-small);
   line-height: var(--line-height-relaxed);
-  text-align: center;
+}
+
+.panel-auth-msg p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-auth-msg svg {
+  flex: none;
 }
 
 .panel-auth-hint,
@@ -1720,32 +1809,50 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
-/* «Código confirmado» enquanto a clínica abre (M-09, DEC-237). */
-.panel-auth-done {
+/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-282). */
+.panel-auth-title--ok {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  text-align: center;
+  gap: var(--space-2);
 }
 
-.panel-auth-done-mark {
-  width: calc(var(--size-avatar-md) + var(--space-6));
-  height: calc(var(--size-avatar-md) + var(--space-6));
-  border-radius: var(--radius-pill);
-  background: var(--color-success-tint);
+.panel-auth-title--ok svg {
+  flex: none;
   color: var(--color-success-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .panel-auth-resend {
-  align-self: center;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+}
+
+/* Reenvio (DEC-282): uma frase e um botão que conta o tempo até poder reenviar. */
+.panel-auth-resend-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.panel-auth-resend-area p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.panel-auth-resend-area .panel-btn-secondary {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A contagem lê-se: sem a opacidade dos outros botões desativados. */
+.panel-auth-resend-area .panel-btn-secondary[data-disabled] {
+  opacity: 1;
+  border-color: var(--color-line-disabled);
+  background: var(--color-surface-app);
+  color: var(--color-text-muted);
 }
 
 .panel-link-btn {
@@ -1991,21 +2098,29 @@ button.panel-auth-inline-link {
     max-width: none;
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    /* Cabeçalho, até duas faixas (sem conexão, «Precisa de alguém», WhatsApp) e o conteúdo. */
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
 
   .panel-shell-header {
     grid-column: 1 / -1;
   }
 
+  /* As faixas ocupam a largura toda por baixo do cabeçalho; sem lugar marcado caíam na coluna
+   * do menu (200 px), com uma palavra por linha. */
+  .panel-strip,
+  .whatsapp-global-banner {
+    grid-column: 1 / -1;
+  }
+
   .panel-shell-main {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 4;
   }
 
   .panel-nav {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 4;
     grid-template-columns: 1fr;
     border-top: 0;
     border-right: var(--size-border-width) solid var(--color-line-border);
@@ -13113,10 +13228,14 @@ button.panel-auth-inline-link {
   white-space: nowrap;
 }
 
+/* Duração, profissionais e sala: até duas linhas antes de cortar (numa só, a 768 px, o nome da
+ * profissional já cortava). */
 .clinic-service-list .clinic-nav-copy > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hours-fallback {
@@ -13781,6 +13900,11 @@ button.panel-auth-inline-link {
 }
 
 @media (max-width: 1439.98px) {
+  /* A forma curta é curta: não encolhe até desaparecer (a 768 px a data ficava com 0 px). */
+  .agenda-bar-title {
+    flex: none;
+  }
+
   .agenda-bar-title-full {
     position: absolute;
     width: 1px;
@@ -13917,8 +14041,12 @@ button.panel-auth-inline-link {
   }
 }
 
-/* 768–1023 px: a barra da Agenda desce para uma segunda linha do cabeçalho. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+/*
+ * 768–1279 px: a barra da Agenda desce para uma segunda linha do cabeçalho. Na mesma linha do
+ * título e das ações (1024–1279 px) passava por baixo da busca, do sino e da conta; e quando nem
+ * a linha inteira chega (768 px), quebra dentro de si em vez de esconder a data ou sair da tela.
+ */
+@media (min-width: 768px) and (max-width: 1279.98px) {
   .panel-shell-header:has(.panel-shell-slot:not(:empty)) {
     flex-wrap: wrap;
   }
@@ -13926,6 +14054,16 @@ button.panel-auth-inline-link {
   .panel-shell-slot:not(:empty) {
     order: 3;
     flex-basis: 100%;
+  }
+
+  .panel-shell-slot .agenda-bar {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  /* Se o Agendar quebrar para a linha de baixo, fica à direita, como na de cima. */
+  .panel-shell-slot .agenda-bar > .agenda-add {
+    margin-left: auto;
   }
 }
 
