@@ -1,0 +1,62 @@
+/**
+ * ADR-0020 §5.20 (laboratório de 12/12/2026): o enum fixo de `fatos_usados` oferecia chaves que o
+ * pedido não levava; com o sinal ligado, a pergunta pelo sinal citou `sinal` e a resposta foi
+ * recusada (`invalid_types`). Prova sobre todas as combinações do que a clínica tem cadastrado: o
+ * enum da ferramenta é exactamente o conjunto de chaves enviadas.
+ */
+import { describe, expect, it } from 'vitest'
+import { EXCEPTION_FACT_KEYS, REDACT_TOOL, exceptionFactKeys, redactToolRequest } from './exception-prompt'
+import type { AiContextPayload } from './types'
+
+type Flags = { signal: boolean | undefined; resched: boolean; cancel: boolean; hours: boolean; maps: boolean; computed: boolean }
+
+function context(f: Flags): AiContextPayload {
+  return {
+    clinic: {
+      name: 'Clínica Exemplo',
+      googleBusinessUrl: f.maps ? 'https://maps.example/x' : null,
+      timezone: 'America/Sao_Paulo',
+      nowLabel: 'quinta, 19/11/2026 09:00',
+      today: '2026-11-19',
+      openingHours: f.hours ? ['Segunda: 09:00–18:00'] : [],
+      reschedulePolicy: f.resched ? 'Até 24 h antes.' : null,
+      cancellationPolicy: f.cancel ? 'Sinal de R$ 50,00.' : null,
+      signalEnabled: f.signal,
+    },
+  } as unknown as AiContextPayload
+}
+
+function enumOf(req: ReturnType<typeof redactToolRequest>): string[] {
+  const schema = req.tools![0]!.input_schema as { properties: { fatos_usados: { items: { enum: string[] } } } }
+  return schema.properties.fatos_usados.items.enum
+}
+
+describe('ferramenta do redator: só os factos enviados (ADR-0020 §5.20)', () => {
+  const combos: Flags[] = []
+  for (const signal of [true, false, undefined])
+    for (const resched of [true, false])
+      for (const cancel of [true, false])
+        for (const hours of [true, false])
+          for (const maps of [true, false])
+            for (const computed of [true, false]) combos.push({ signal, resched, cancel, hours, maps, computed })
+
+  it(`${combos.length} combinações: o enum é o conjunto das chaves enviadas`, () => {
+    for (const f of combos) {
+      const ctx = context(f)
+      const computed = f.computed ? 'A limpeza de pele dura 60 min.' : undefined
+      const sent = exceptionFactKeys(ctx, computed)
+      expect(new Set(enumOf(redactToolRequest(sent))), JSON.stringify(f)).toEqual(new Set(sent))
+      if (f.signal !== false) expect(enumOf(redactToolRequest(sent))).not.toContain('sinal')
+    }
+  })
+
+  it('o resto da ferramenta fica igual à fixa', () => {
+    const req = redactToolRequest(['nome'])
+    const tool = req.tools![0]!
+    expect(tool.name).toBe(REDACT_TOOL.name)
+    const { fatos_usados: _a, ...rest } = (tool.input_schema as { properties: Record<string, unknown> }).properties
+    const { fatos_usados: _b, ...fixed } = (REDACT_TOOL.input_schema as { properties: Record<string, unknown> }).properties
+    expect(rest).toEqual(fixed)
+    expect(enumOf(redactToolRequest([...EXCEPTION_FACT_KEYS]))).toEqual([...EXCEPTION_FACT_KEYS])
+  })
+})

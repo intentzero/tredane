@@ -130,6 +130,33 @@ export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'tools' | 'toolChoice'> 
   toolChoice: { type: 'tool', name: REDACT_TOOL_NAME },
 }
 
+/**
+ * Ferramenta do redator para um pedido: `fatos_usados` só oferece as chaves enviadas neste pedido.
+ * Com o enum fixo, o modelo podia citar um facto que não recebeu (laboratório de 12/12/2026: o
+ * sinal ligado não envia `sinal`, e a pergunta pelo sinal citou-o), e o código recusava a resposta
+ * inteira. A recusa em `guardRedactorOutput` fica como segunda barreira.
+ */
+export function redactToolRequest(sentKeys: readonly ExceptionFactKey[]): Pick<AiGenerateInput, 'tools' | 'toolChoice'> {
+  const keys = EXCEPTION_FACT_KEYS.filter((key) => sentKeys.includes(key))
+  const base = REDACT_TOOL.input_schema as { properties: Record<string, unknown> }
+  const used = base.properties.fatos_usados as { items: Record<string, unknown> }
+  return {
+    tools: [
+      {
+        ...REDACT_TOOL,
+        input_schema: {
+          ...REDACT_TOOL.input_schema,
+          properties: {
+            ...base.properties,
+            fatos_usados: { ...used, items: { ...used.items, enum: [...keys] } },
+          },
+        },
+      },
+    ],
+    toolChoice: { type: 'tool', name: REDACT_TOOL_NAME },
+  }
+}
+
 export function buildExceptionUserContent(input: {
   context: AiContextPayload
   /** Pergunta aberta (turno actual). */

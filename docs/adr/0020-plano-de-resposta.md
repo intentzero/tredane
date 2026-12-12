@@ -531,6 +531,13 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **Prova:** `fact-reply.test.ts` corre todos os 128 subconjuntos das chaves que o código escreve, com o sinal ligado e desligado. Exige que nenhum parágrafo comece por um rótulo das linhas de facto que o modelo recebe (tirados de `buildExceptionFacts`, não de uma lista à mão) e que o texto da clínica saia inteiro. O código antigo falha os 3 testes.
 - **Com franqueza:** cobre a classe nesta camada. Se uma chave nova de facto for escrita com rótulo, o teste apanha-a, porque os rótulos vêm do próprio prompt.
 
+**Laboratório do rótulo (72afefaa, 23:10 UTC) e facto oferecido sem ser enviado:** «dá pra remarcar se eu precisar?», «E se eu precisar desmarcar ou mudar o dia, como funciona?» e «Tem que deixar algum valor adiantado pra marcar?» receberam as regras sem rótulo. «Preciso pagar sinal para reservar?» foi para `faq_clinic`. A resposta do redator foi recusada com `invalid_types` e saiu a frase da DEC-107.
+
+- **Classe e camada:** o enum de `fatos_usados` na ferramenta do redator era fixo (`EXCEPTION_FACT_KEYS`) e oferecia chaves que o pedido não levava. O código recusa, com razão, um facto citado que não enviou, e a resposta inteira perdia-se. A DEC-285 tornou isto mais frequente: com o sinal ligado, a chave `sinal` é oferecida mas não enviada, e a pergunta pelo sinal cita-a. A classe é anterior, porque `remarcacao`, `expediente`, `cancelamento` e `calculado` também podem faltar no pedido.
+- **Correção (Proposto):** `redactToolRequest` (`exception-prompt.ts`) monta a ferramenta de cada pedido com o enum das chaves enviadas. É usada no DO (`exception-reply.ts`) e na fila (`llm-queue-consumer.ts`). A recusa em `guardRedactorOutput` fica como segunda barreira.
+- **Prova:** `redact-tool.test.ts` corre 96 combinações do cadastro (sinal ligado, desligado e sem campo; regras; expediente; mapa; facto calculado) e exige que o enum seja exactamente o conjunto enviado. `gateway-body-m6.test.ts` confere o mesmo no corpo real enviado ao gateway pelo DO. O código antigo oferecia 8 chaves com 5 enviadas e falha.
+- **Com franqueza:** a fila usa a mesma expressão, mas não tem teste de corpo próprio. A ferramenta deixa de ser igual em todos os pedidos, e a cache do prompt passa a ter uma entrada por conjunto de factos; na prática são poucas por clínica, porque o cadastro muda pouco. Não verifiquei o que o modelo citou: o registo da recusa não guarda os factos citados, e a causa vem do enum e dos factos enviados («nome, localizacao, agora, expediente, cancelamento»).
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

@@ -28,6 +28,7 @@ export {
   EXCEPTION_STABLE_SYSTEM,
   REDACT_TOOL,
   REDACT_TOOL_NAME,
+  redactToolRequest,
   REDACT_TOOL_REQUEST,
   buildExceptionClinicFacts,
   buildExceptionFacts,
