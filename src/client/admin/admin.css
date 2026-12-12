@@ -1402,6 +1402,41 @@
   background: var(--color-danger-ink);
 }
 
+/* Diferença para a premissa do estudo: acima (custou mais) em vermelho, abaixo em verde. */
+.admin-cost-diff {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-diff--over {
+  color: var(--color-danger-ink);
+}
+
+.admin-cost-diff--under {
+  color: var(--color-success-ink);
+}
+
+/* Volume e custo por unidade na aba Custos da clínica. */
+.admin-cost-volume {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.admin-cost-volume dt {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+
+.admin-cost-volume dd {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
 .admin-cost-margin {
   display: inline-flex;
   flex-direction: column;

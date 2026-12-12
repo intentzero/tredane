@@ -10,6 +10,8 @@ import {
   PLATFORM_METRICS,
   PLATFORM_METRIC_LABEL,
   PLATFORM_METRIC_NOTE,
+  PREMISE_LINES,
+  PREMISE_LINE_LABEL,
   PRICE_FIELDS,
   actorLabel,
   formatChangedAt,
@@ -27,7 +29,7 @@ import {
   formatUsd,
   monthLabel,
 } from './costFormat'
-import { LancarFaturaDialog, MensalidadeDialog, MudarValorDialog, NovoPrecoDialog } from './RateDialogs'
+import { LancarFaturaDialog, MensalidadeDialog, MudarValorDialog, NovoPrecoDialog, PremissaDialog } from './RateDialogs'
 
 type Load =
   | { phase: 'loading' }
@@ -38,6 +40,7 @@ type Open =
   | { kind: 'model'; model: string }
   | { kind: 'value'; metric: PlatformCostMetric }
   | { kind: 'plan'; plan: PlanId; cycle: BillingCycle }
+  | { kind: 'premise'; plan: PlanId }
   | { kind: 'invoice' }
   | null
 
@@ -113,6 +116,7 @@ export function PrecosCambio() {
     setAttempt((n) => n + 1)
   }
   const target = open?.kind === 'model' ? rates.models.find((m) => m.model === open.model) : undefined
+  const premiseTarget = open?.kind === 'premise' ? rates.premises.find((p) => p.plan === open.plan) : undefined
   const planTarget = open?.kind === 'plan' ? rates.plans.find((p) => p.plan === open.plan && p.cycle === open.cycle) : undefined
 
   return (
@@ -154,6 +158,7 @@ export function PrecosCambio() {
 
       <InvoiceTable rates={rates} onOpen={() => setOpen({ kind: 'invoice' })} />
       <PlanTable rates={rates} onOpen={(plan, cycle) => setOpen({ kind: 'plan', plan, cycle })} />
+      <PremiseTable rates={rates} onOpen={(plan) => setOpen({ kind: 'premise', plan })} />
       <ModelTable rates={rates} month={month} onOpen={(model) => setOpen({ kind: 'model', model })} />
       <History rates={rates} />
 
@@ -172,6 +177,14 @@ export function PrecosCambio() {
           today={rates.today}
           onClose={() => setOpen(null)}
           onSaved={() => saved(`Mensalidade ${planLabel(planTarget.plan, planTarget.cycle)} guardada.`)}
+        />
+      ) : null}
+      {premiseTarget ? (
+        <PremissaDialog
+          target={premiseTarget}
+          today={rates.today}
+          onClose={() => setOpen(null)}
+          onSaved={() => saved(`Premissa de ${PLAN_LABEL[premiseTarget.plan]} guardada.`)}
         />
       ) : null}
       {open?.kind === 'invoice' ? (
@@ -454,6 +467,78 @@ function History({ rates }: { rates: CostRates }) {
         </div>
       )}
       <p className="admin-muted">Nada se apaga. Cada mudança fica também na auditoria.</p>
+    </section>
+  )
+}
+
+/**
+ * Premissas do estudo (DEC-269; Paulo, 12/12/2026): o custo de uma clínica de cada plano no piloto, linha a
+ * linha, ao lado do qual a aba Custos e a vista por plano põem o medido.
+ */
+function PremiseTable({ rates, onOpen }: { rates: CostRates; onOpen: (plan: PlanId) => void }) {
+  return (
+    <section className="admin-card" aria-labelledby="adm-precos-premissas">
+      <h2 id="adm-precos-premissas" className="admin-card-title">
+        Premissas do estudo
+      </h2>
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Plano</th>
+              {PREMISE_LINES.map((line) => (
+                <th key={line} scope="col" className="admin-num">
+                  {PREMISE_LINE_LABEL[line]}
+                </th>
+              ))}
+              <th scope="col" className="admin-num">
+                Total
+              </th>
+              <th scope="col">
+                <span className="admin-visually-hidden">Ações</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {PLAN_IDS.map((plan) => {
+              const p = rates.premises.find((x) => x.plan === plan)
+              const cells = PREMISE_LINES.map((line) => p?.lines[line] ?? null)
+              const total = cells.every((c) => c != null) ? cells.reduce((a, c) => a + c!.value, 0) : null
+              const since = cells.reduce<string | null>((a, c) => (c && (!a || c.validFrom > a) ? c.validFrom : a), null)
+              return (
+                <tr key={plan}>
+                  <th scope="row">
+                    {PLAN_LABEL[plan]}
+                    {since ? <div className="admin-muted">desde {formatShortDay(since)}</div> : null}
+                  </th>
+                  {cells.map((c, i) => (
+                    <td key={PREMISE_LINES[i]} className="admin-num admin-nowrap">
+                      {c ? formatBrl(c.value) : <span className="admin-cost-missing">sem valor</span>}
+                    </td>
+                  ))}
+                  <td className="admin-num admin-nowrap">
+                    <strong>{total == null ? '—' : formatBrl(total)}</strong>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="admin-link-btn"
+                      aria-label={`Mudar a premissa de ${PLAN_LABEL[plan]}`}
+                      onClick={() => onOpen(plan)}
+                    >
+                      Mudar
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="admin-muted">
+        Custo de uma clínica de cada plano no piloto, por mês, no estudo de preços de 18/11/2026. A aba Custos de cada
+        clínica e a vista por plano põem o medido ao lado. O WhatsApp é pago pela clínica e fica de fora.
+      </p>
     </section>
   )
 }

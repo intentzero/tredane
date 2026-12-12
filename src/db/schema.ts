@@ -356,7 +356,7 @@ export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
 export const tenantUsageMonthly = sqliteTable('tenant_usage_monthly', {
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   month: text('month').notNull(),
-  metric: text('metric', { enum: ['messages'] }).notNull(),
+  metric: text('metric', { enum: ['messages', 'conversations', 'bookings'] }).notNull(),
   quantity: integer('quantity').notNull(),
   readAt: integer('read_at').notNull(),
 }, (table) => [
