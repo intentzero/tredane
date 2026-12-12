@@ -1361,6 +1361,18 @@
   outline-offset: 1px;
 }
 
+.admin-cost-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.admin-cost-test p {
+  margin: 0;
+}
+
 .admin-cost-bar-cell {
   width: 38%;
   min-width: 120px;
