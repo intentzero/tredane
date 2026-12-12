@@ -11,6 +11,7 @@ import {
 } from './api'
 import { civilDayLabel } from './booking-model'
 import { FeedbackCard } from './FeedbackCard'
+import { ResultLayout } from './ResultLayout'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 import { TimeStep } from './TimeStep'
 
@@ -48,20 +49,13 @@ function ResultScreen({
   body: string
   tone: 'ok' | 'warn'
   onExit: () => void
+  /** A pergunta «Foi fácil?»: chega depois e fica abaixo do botão (ver ResultLayout). */
   children?: ReactNode
 }) {
   return (
-    <main className="cw-main cw-center" role="status">
-      <span className={`cw-icon ${tone === 'ok' ? 'cw-icon-ok' : 'cw-icon-warning'}`} aria-hidden="true">
-        {tone === 'ok' ? '✓' : '!'}
-      </span>
-      <h1 className="cw-title">{title}</h1>
+    <ResultLayout tone={tone} title={title} onExit={onExit} after={children}>
       <p className="cw-body">{body}</p>
-      {children}
-      <button type="button" className="cw-btn cw-btn-primary" onClick={onExit}>
-        Ver minhas marcações
-      </button>
-    </main>
+    </ResultLayout>
   )
 }
 

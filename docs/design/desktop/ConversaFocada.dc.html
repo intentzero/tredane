@@ -108,7 +108,7 @@ button{font-family:inherit}
   <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: #F5F4EF; position: relative">
     <!-- Cabeçalho: 2 controles -->
     <header style="height: 72px; padding: 0 20px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #EEEDE7">
-      <button onClick="{{togglePanel}}" aria-label="Abrir ficha de Camila Prado" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; padding: 6px 8px; margin-left: -8px; border-radius: 12px; cursor: pointer; text-align: left">
+      <button onClick="{{togglePanel}}" aria-label="Abrir a ficha de Camila Prado" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; padding: 6px 8px; margin-left: -8px; border-radius: 12px; cursor: pointer; text-align: left">
         <div style="width: 44px; height: 44px; border-radius: 50%; background: #FFF7EA; color: #6E4200; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 44px">CP</div>
         <div style="min-width: 0">
           <div style="font-size: 16px; line-height: 22px; font-weight: 600; color: #142625; display: flex; align-items: center; gap: 6px">Camila Prado
@@ -116,6 +116,10 @@ button{font-family:inherit}
           </div>
           <div style="font-size: 13px; line-height: 18px; color: #566160; display: flex; align-items: center; gap: 6px; white-space: nowrap">
             <span style="color: #1F7A4D; font-weight: 500">Agendado</span><span aria-hidden="true">·</span>qui 12 nov, 14:30 com Bia
+          </div>
+          <!-- DEC-281 (Proposto): uma só etiqueta do perfil, com o número ao lado. Só informa; sem etiqueta, a linha não existe. -->
+          <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap">
+            <span style="padding: 1px 8px; border-radius: 999px; background: #FFF7EA; color: #6E4200; font-size: 12px; line-height: 16px; font-weight: 600">Desmarca com frequência</span><span style="font-size: 12px; line-height: 16px; color: #566160">cancelou 3 de 7</span>
           </div>
         </div>
       </button>

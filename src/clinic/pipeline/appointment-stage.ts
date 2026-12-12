@@ -5,6 +5,7 @@
 import type { Clock } from '../../db/clock'
 import type { OpportunityStage } from '../constants'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
+import { isMissedAppointment } from '../scheduling/outcome'
 import type { ClinicDb } from '../store'
 import {
   findOpenOpportunityForConversation,
@@ -322,8 +323,8 @@ export function sweepEndedAppointments(
   clock: Clock,
 ): OutboxRow[] {
   const now = clock.nowMs()
-  const rows = db.all<{ id: string; conversation_id: string }>(
-    `SELECT a.id AS id, a.conversation_id AS conversation_id
+  const rows = db.all<{ id: string; conversation_id: string; attendance: string | null }>(
+    `SELECT a.id AS id, a.conversation_id AS conversation_id, a.attendance AS attendance
      FROM appointments a
      JOIN opportunities o
        ON o.tenant_id = a.tenant_id
@@ -349,7 +350,10 @@ export function sweepEndedAppointments(
           now,
           actorClerkUserId: 'system:appointment-ended',
           actorDisplayName: 'Sistema',
-          endedAppointmentId: row.id,
+          // «Não veio» marcado na Agenda (DEC-205): conclui como falta, não como visita.
+          ...(isMissedAppointment({ attendance: row.attendance })
+            ? { noShowAppointmentId: row.id }
+            : { endedAppointmentId: row.id }),
         },
         clock,
       ),

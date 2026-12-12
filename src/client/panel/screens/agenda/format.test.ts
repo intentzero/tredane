@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateRange, formatLongDate } from './format'
+import { compromissoStatusLabel, formatDateRange, formatLongDate } from './format'
 
 describe('formatLongDate', () => {
   it('escreve a data por extenso, sem «-feira» e com maiúscula', () => {
@@ -17,5 +17,17 @@ describe('formatDateRange', () => {
     expect(formatDateRange('2026-10-26', '2026-11-01', 'America/Sao_Paulo')).toBe(
       '26 de outubro – 1 de novembro',
     )
+  })
+})
+
+describe('compromissoStatusLabel', () => {
+  it.each([
+    [{ status: 'confirmed', attendance: null }, 'Confirmado'],
+    [{ status: 'confirmed', attendance: 'arrived' }, 'Confirmado'],
+    [{ status: 'confirmed', attendance: 'no_show' }, 'Não veio'],
+    [{ status: 'cancelled', changeReason: 'nao_compareceu' }, 'Não veio'],
+    [{ status: 'cancelled', changeReason: 'contato_desistiu' }, 'Cancelado'],
+  ] as const)('%j → %s', (input, label) => {
+    expect(compromissoStatusLabel(input)).toBe(label)
   })
 })

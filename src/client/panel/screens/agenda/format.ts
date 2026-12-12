@@ -1,4 +1,5 @@
 /** Formatação local para Agenda / Agendar (#35). */
+import { isMissedAppointment } from '../../../../clinic/scheduling/outcome'
 
 export function formatSlotTime(ms: number, timeZone: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
@@ -146,4 +147,18 @@ export function reasonLabel(code: string): string {
     default:
       return code
   }
+}
+
+/**
+ * Estado do compromisso na folha: o mesmo que o cartão do dia mostra.
+ * A falta (cancelamento «não compareceu» ou comparecimento «não veio») vem de
+ * `isMissedAppointment`, para a folha não dizer «Confirmado» num horário marcado «Não veio».
+ */
+export function compromissoStatusLabel(a: {
+  status: 'confirmed' | 'cancelled'
+  changeReason?: string | null
+  attendance?: string | null
+}): string {
+  if (isMissedAppointment(a)) return 'Não veio'
+  return a.status === 'confirmed' ? 'Confirmado' : 'Cancelado'
 }
