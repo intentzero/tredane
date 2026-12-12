@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AGENDA_CHANGED_EVENT } from '../agendaNovelties'
 import type { InboxConversationDetail, PanelApi } from '../api'
+import { InboxContactScreen } from '../screens/inbox/InboxContact'
 import { InboxThread } from '../screens/inbox/InboxThread'
 import {
+  eventConcernsContact,
   eventDeletesConversation,
   InboxRealtimeProvider,
   isAcompanhamentoEvent,
@@ -372,5 +374,119 @@ describe('InboxRealtimeProvider + InboxThread', () => {
     })
     await screen.findByText(/Este contato foi excluído/)
     expect(screen.queryByText('antes')).toBeNull()
+  })
+})
+
+describe('eventConcernsContact — o resumo do contato reconhece os eventos dele', () => {
+  const ev = (eventType: string, payload: Record<string, unknown>, entity = { type: 'conversation', id: 'x' }) => ({
+    type: 'event' as const,
+    seq: 1,
+    eventId: 'e',
+    eventType,
+    entity,
+    occurredAt: 1,
+    payload,
+  })
+  // Tipos `conversation.*` que o servidor emite (grep em src/clinic, 12/12/2026);
+  // a maior parte só traz `conversationId`.
+  const conversationTypes = [
+    'conversation.assigned',
+    'conversation.ai_pause',
+    'conversation.ai_draft',
+    'conversation.closed',
+    'conversation.created',
+    'conversation.read',
+    'conversation.review_cleared',
+    'conversation.review_flagged',
+    'conversation.updated',
+    'conversation.needs_person_escalate',
+  ]
+  it.each(conversationTypes)('%s de uma conversa do contato conta; de outra não', (type) => {
+    expect(eventConcernsContact(ev(type, { conversationId: 'c_old' }), 'ct_1', ['c1', 'c_old'])).toBe(true)
+    expect(eventConcernsContact(ev(type, { conversationId: 'c_other' }), 'ct_1', ['c1', 'c_old'])).toBe(false)
+  })
+  it('conversationId só na entidade também conta', () => {
+    expect(eventConcernsContact(ev('conversation.assigned', {}, { type: 'conversation', id: 'c1' }), 'ct_1', ['c1'])).toBe(true)
+  })
+  it('contact.* e etapa pelo contactId contam sem conversa conhecida', () => {
+    expect(eventConcernsContact(ev('contact.updated', {}, { type: 'contact', id: 'ct_1' }), 'ct_1', [])).toBe(true)
+    expect(eventConcernsContact(ev('opportunity.stage_changed', { contactId: 'ct_1' }), 'ct_1', [])).toBe(true)
+    expect(eventConcernsContact(ev('opportunity.stage_changed', { contactId: 'ct_2' }), 'ct_1', [])).toBe(false)
+  })
+})
+
+describe('InboxRealtimeProvider + painel do contato', () => {
+  beforeEach(() => {
+    StubWebSocket.all = []
+    vi.stubGlobal('WebSocket', StubWebSocket)
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  const contact = { id: 'ct_1', waId: '5511900000000', displayName: 'Ana Fictícia', createdAt: 1 }
+  const conv = (id: string, assignee: string | null) => ({
+    id,
+    tenantId: 'clinic-demo-a',
+    contactId: 'ct_1',
+    status: 'open',
+    assigneeClerkUserId: assignee ? 'user_a' : null,
+    assigneeDisplayName: assignee,
+    assignmentVersion: 1,
+    lastMessageAt: 1,
+    lastMessagePreview: 'Olá',
+    lastMessageDirection: 'inbound',
+    unreadCount: 0,
+    createdAt: 1,
+    updatedAt: 1,
+    contact,
+  })
+
+  it('assumir a conversa atualiza «Atendendo» sem recarregar; outra conversa não relê', async () => {
+    const getInboxContact = vi
+      .fn()
+      .mockResolvedValueOnce({ contact, conversations: [conv('cnv_1', null)], appointments: { upcoming: [], past: [] } })
+      .mockResolvedValue({ contact, conversations: [conv('cnv_1', 'Paulo Fictício')], appointments: { upcoming: [], past: [] } })
+    const api = {
+      getRealtimeTicket: vi.fn(async () => ({ ticket: 'wst_t', expiresAt: 0 })),
+      getInboxContact,
+    } as unknown as PanelApi
+    render(
+      <InboxRealtimeProvider tenantId="clinic-demo-a" api={api} generation={1}>
+        <InboxContactScreen
+          tenantId="clinic-demo-a"
+          contactId="ct_1"
+          conversationId="cnv_1"
+          api={api}
+          generation={1}
+          isOwner={false}
+        />
+      </InboxRealtimeProvider>,
+    )
+    await screen.findByRole('heading', { name: 'Ana Fictícia' })
+    await waitFor(() => expect(StubWebSocket.all).toHaveLength(1))
+    expect(screen.queryByText('Paulo Fictício')).toBeNull()
+    const push = (seq: number, conversationId: string) =>
+      act(() => {
+        StubWebSocket.all[0]!.push({
+          v: 1,
+          type: 'event',
+          seq,
+          eventId: `evt_${seq}`,
+          eventType: 'conversation.assigned',
+          entity: { type: 'conversation', id: conversationId },
+          occurredAt: seq,
+          payload: { conversationId, assigneeClerkUserId: 'user_a' },
+        })
+      })
+
+    push(2, 'cnv_other')
+    await new Promise((r) => setTimeout(r, 300))
+    expect(getInboxContact).toHaveBeenCalledTimes(1)
+
+    push(3, 'cnv_1')
+    expect(await screen.findByText('Paulo Fictício')).toBeTruthy()
+    expect(getInboxContact).toHaveBeenCalledTimes(2)
   })
 })

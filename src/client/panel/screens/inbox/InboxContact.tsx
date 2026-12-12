@@ -1,6 +1,7 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, MessageCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAgendaChangedTick } from '../../agendaNovelties'
+import { eventConcernsContact, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { requestAgendarOpen } from './agendarFocus'
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Switch } from 'react-aria-components'
 import {
@@ -165,6 +166,24 @@ export function InboxContactScreen({
 
   // Relê a ficha quando a agenda muda (próximo horário, horários do contato).
   const agendaTick = useAgendaChangedTick()
+  // Relê a ficha no tempo real: (re)ligação ou evento deste contato ou de uma das
+  // conversas dele (assumir, transferir, devolver à IA, etapa, encerrar). Até
+  // 12/12/2026 só relia ao trocar de contato e a situação «Atendendo» ficava velha.
+  // Fora de um InboxRealtimeProvider (Clientes) não faz nada.
+  const [liveTick, setLiveTick] = useState(0)
+  const knownConversations = useRef<string[]>([])
+  knownConversations.current = [
+    ...(conversationId ? [conversationId] : []),
+    ...(data?.contact.id === contactId ? data.conversations.map((c) => c.id) : []),
+  ]
+  useInboxRealtime((signals) => {
+    const relevant = signals.some(
+      (s) =>
+        s.kind === 'resync' ||
+        eventConcernsContact(s.event, contactId, knownConversations.current),
+    )
+    if (relevant) setLiveTick((n) => n + 1)
+  })
   // A releitura pela agenda não apaga o que a pessoa está a editar (isenção do sinal).
   const draftsFor = useRef<string | null>(null)
   useEffect(() => {
@@ -197,7 +216,7 @@ export function InboxContactScreen({
     return () => {
       cancelled = true
     }
-  }, [api, tenantId, contactId, generation, agendaTick])
+  }, [api, tenantId, contactId, generation, agendaTick, liveTick])
 
   if (deleteSuccess) {
     return (

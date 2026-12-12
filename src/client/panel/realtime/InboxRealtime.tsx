@@ -121,6 +121,24 @@ export function eventContactId(event: RealtimeServerEvent): string | null {
 }
 
 /**
+ * O evento diz respeito a este contato: traz o `contactId` dele ou o id de uma
+ * das conversas dele. Os eventos da conversa (`conversation.assigned`,
+ * `conversation.ai_pause`, …) só trazem `conversationId`, por isso quem mostra
+ * um resumo do contato tem de passar as conversas que conhece.
+ */
+export function eventConcernsContact(
+  event: RealtimeServerEvent,
+  contactId: string,
+  conversationIds: Iterable<string>,
+): boolean {
+  if (eventContactId(event) === contactId) return true
+  const conversationId = eventConversationId(event)
+  if (conversationId === null) return false
+  for (const id of conversationIds) if (id === conversationId) return true
+  return false
+}
+
+/**
  * A conversa foi apagada com o contacto (`contact.deleted` com conversationIds).
  * Usado pelo thread para não manter mensagens em cache após exclusão.
  */
