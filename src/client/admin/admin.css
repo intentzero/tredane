@@ -1361,6 +1361,42 @@
   outline-offset: 1px;
 }
 
+.admin-cost-bar-cell {
+  width: 38%;
+  min-width: 120px;
+}
+
+.admin-cost-bar {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  overflow: hidden;
+}
+
+.admin-cost-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-ink);
+}
+
+/* Mês aberto: a barra tracejada (PA-30). */
+.admin-cost-bar--open {
+  background: repeating-linear-gradient(90deg, var(--color-primary-tint) 0 6px, var(--color-surface-card) 6px 9px);
+}
+
+/* Custo acima da mensalidade. */
+.admin-cost-bar--over i {
+  background: var(--color-danger-ink);
+}
+
+.admin-cost-margin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
 .admin-cost-preview {
   display: flex;
   flex-direction: column;

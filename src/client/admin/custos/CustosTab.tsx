@@ -43,6 +43,7 @@ import {
   tokensSentence,
 } from './costFormat'
 import { MudarPlanoDialog } from './PlanDialog'
+import { SixMonths } from './SixMonths'
 import { ApagarTempoDialog, LancarTempoDialog, TIME_KIND_LABEL } from './TimeDialogs'
 
 /**
@@ -50,7 +51,7 @@ import { ApagarTempoDialog, LancarTempoDialog, TIME_KIND_LABEL } from './TimeDia
  * da clínica linha a linha e o tempo lançado no mês, com «Lançar tempo» (PA-24). A infra entra com a
  * fatura da Cloudflare do mês, repartida pelas mensagens (Q-PA-07); sem ela, a sobra é antes da infra.
  */
-export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicName: string }) {
+export function CustosTab({ tenantId, clinicName, createdAt }: { tenantId: string; clinicName: string; createdAt: number }) {
   const { today, month, setMonth, load, retry } = useCostMonth(tenantId)
   const [timeVersion, setTimeVersion] = useState(0)
   const [planVersion, setPlanVersion] = useState(0)
@@ -118,6 +119,7 @@ export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicNa
               description={`Esta clínica não chamou o modelo, não tem tempo lançado nem plano pago em ${monthName(ready.month)}.`}
             />
           )}
+          <SixMonths key={`${timeVersion}-${planVersion}`} tenantId={tenantId} createdAt={createdAt} />
           <TimeSection
             key={`${ready.month}-${timeVersion}`}
             tenantId={tenantId}
