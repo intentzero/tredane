@@ -199,9 +199,9 @@ export async function applyLlmResultOp(
     return applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
   }
 
-  // ADR-0020 §5.13 e §5.14: turno reaberto por uma etiqueta de informação. Do redator só conta a
+  // ADR-0020 §5.14 e §5.15: turno reaberto por uma etiqueta de informação. Do redator só conta a
   // decisão (`tipo` e `fatos_usados`); quem escreve é o handler da etiqueta, com o cadastro: a
-  // descrição do serviço (§5.13) ou os factos da clínica que ele diz responderem (§5.14). Nenhuma
+  // descrição do serviço (§5.14) ou os factos da clínica que ele diz responderem (§5.15). Nenhuma
   // prosa do modelo sai daqui: nem inferências, nem ofertas que o sistema não cumpre.
   const reopenedLabel = snapshot.openAfterLabel
   const verdict =
@@ -248,7 +248,7 @@ export async function applyLlmResultOp(
   let notes = ''
   let kind: ReplyKind = 'resposta'
   let factsUsed: string[] = []
-  // ADR-0020 §5.15: turno aberto, sem etiqueta. Se o redator diz que a resposta são factos da
+  // ADR-0020 §5.16: turno aberto, sem etiqueta. Se o redator diz que a resposta são factos da
   // clínica, ou que não sabe, o texto é do código; a prosa só sai em `resposta` sem facto.
   const written =
     !reopenedLabel && result.ok && result.text.trim()
@@ -406,7 +406,7 @@ export async function applyLlmResultOp(
 }
 
 /**
- * ADR-0020 §5.13 e §5.14: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
+ * ADR-0020 §5.14 e §5.15: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
  * cadastro ou a frase de falta. `null` = a conversa já não existe.
  */
 async function answerFromRedactorVerdict(
@@ -570,7 +570,8 @@ export async function applyClosedIntentOp(
   if (!informational) cancelAutoDraft(db, tenantId, job.conversationId)
 
   // ADR-0019 §3.2: `humano` + palavras sugeriram a pausa → pausa. `humano` sozinho nunca pausa
-  // (o modelo só conversa, DEC-239): cai na oferta «Falar com a equipe» do handler.
+  // (o modelo só conversa, DEC-239): o handler manda a frase de falta de detalhe e abre o alerta
+  // à equipe, sem pausar (ADR-0020 §5.13).
   if (label === 'humano' && snapshot.pauseCandidate) {
     const paused = applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
     logIntentLlm({

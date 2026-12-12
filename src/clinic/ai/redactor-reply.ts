@@ -8,10 +8,10 @@
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
  * - `despedida`: a prosa do modelo não sai; o fecho é o da classe despedida (`closeWithFarewell`,
- *   DEC-274), salvo veto por pergunta no turno, que o trata como `resposta`.
+ *   DEC-275), salvo veto por pergunta no turno, que o trata como `resposta`.
  *
  * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Desde as
- * §5.13 a §5.15, quando o redator cita factos da clínica (ou diz `nao_sei`), quem escreve é o
+ * §5.14 a §5.16, quando o redator cita factos da clínica (ou diz `nao_sei`), quem escreve é o
  * código, a partir do cadastro (`writeOpenTurnReply`, `redactorVerdictOnFacts`). `resposta` sem
  * facto continua a sair em prosa: tratá-la como `nao_sei` abriu alertas falsos em respostas só de
  * cortesia («De nada!», laboratório de 11/12/2026, ADR-0020 §5.1).
@@ -69,7 +69,7 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  * duas vias recusarem o mesmo.
  */
 /**
- * ADR-0020 §5.13 e §5.14: no turno reaberto por uma etiqueta de informação, do redator só conta a
+ * ADR-0020 §5.14 e §5.15: no turno reaberto por uma etiqueta de informação, do redator só conta a
  * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
  * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela.
  * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
@@ -94,7 +94,7 @@ export function redactorVerdictOnFacts(
 }
 
 /**
- * ADR-0020 §5.15: o mesmo no turno aberto, sem etiqueta (classificador `informacao`/`outro`, ou
+ * ADR-0020 §5.16: o mesmo no turno aberto, sem etiqueta (classificador `informacao`/`outro`, ou
  * produção sem classificador até D5). Quando o redator diz que a resposta são factos da clínica,
  * ou que não sabe, quem escreve é o código; a prosa do modelo só sai em `resposta` sem facto
  * citado (cortesia, conversa: DEC-104 como está).
@@ -200,10 +200,10 @@ export async function sendRedactorReply(
     suggestionId: string
     text: string
     kind: ReplyKind
-    /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-274). */
+    /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-275). */
     turnText: string
     /**
-     * ADR-0020 §5.15: o texto foi escrito pelo código (`writeOpenTurnReply`); `map` junta o botão
+     * ADR-0020 §5.16: o texto foi escrito pelo código (`writeOpenTurnReply`); `map` junta o botão
      * do mapa sem trocar o texto.
      */
     written?: { map: boolean }

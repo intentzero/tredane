@@ -611,7 +611,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
 }
 
 /**
- * DEC-274 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * DEC-275 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
  * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
  * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
  */
@@ -621,7 +621,7 @@ export function farewellVetoedByQuestion(turnText: string): boolean {
 
 /**
  * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
- * `despedida` do redator (DEC-274): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ * `despedida` do redator (DEC-275): limpa o estado, envia o adeus fixo sem CTA e encerra.
  */
 export function closeWithFarewell(
   db: ClinicDb,
@@ -805,10 +805,10 @@ export async function handleClosedIntentLabel(
     /**
      * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
      * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
-     * modelo não sai (ADR-0020 §5.13).
+     * modelo não sai (ADR-0020 §5.14).
      */
     redactorVerdict?: 'responde' | 'parcial' | 'falta'
-    /** §5.14: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    /** §5.15: com `responde`, o texto dos factos da clínica que o código escreveu. */
     redactorPlan?: CatalogReplyPlan
   } = {},
 ): Promise<TurnHandlerResult> {
@@ -816,8 +816,16 @@ export async function handleClosedIntentLabel(
   const hasUpcoming = Boolean(turn.upcoming)
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
-  // `humano` sem candidato a pausa (as palavras não o sugeriram) é pedido de pessoa: só oferece (DEC-239).
-  if (label === 'team' || label === 'humano') return handleTeamOffer(ctx)
+  // Pedido de pessoa: só oferece o botão, sem pausar (DEC-219).
+  if (label === 'team') return handleTeamOffer(ctx)
+  // ADR-0020 §5.13 (Paulo, 12/12/2026, revê a DEC-239 só neste caminho): `humano` sem candidato a
+  // pausa diz que o assunto é de uma pessoa, não que a cliente pediu uma. Só o botão deixava a
+  // pergunta sem resposta e sem ninguém avisado («consegue ver se a Conceição tem experiência com
+  // pele negra?»). Sai a frase de falta de detalhe e abre o alerta à equipe, sem pausar (DEC-241);
+  // nenhum modelo redige. Com candidato a pausa, `llm-apply.ts` pausa antes de chegar aqui.
+  if (label === 'humano') {
+    return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  }
   if (label === 'ia') return handleAiTransparency(ctx)
   // ADR-0020 §3.6: classes que só o léxico tinha passam a ter etiqueta, com o mesmo handler.
   if (label === 'despedida') return handleFarewell(ctx)
@@ -873,7 +881,7 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
-  // ADR-0020 §5.13–5.14: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // ADR-0020 §5.14–5.15: o redator decidiu se os factos respondem; o texto é do cadastro. Com
   // `parcial` (DEC-273), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
   if (opts.redactorVerdict) {
     const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })
