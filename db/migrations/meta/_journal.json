@@ -295,6 +295,13 @@
       "when": 1797400000000,
       "tag": "0042_infra_share",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797500000000,
+      "tag": "0043_test_clinics",
+      "breakpoints": true
     }
   ]
 }

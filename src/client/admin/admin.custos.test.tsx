@@ -120,16 +120,41 @@ function revenueMonth(month: string): RevenueMonth {
 }
 
 /** Mensagens do mês: Lume 300, Aurora 100. Com fatura (só mês fechado): US$ 25 − mínimo de US$ 5. */
-function infraMonth(month: string, invoice: boolean): InfraMonth {
+function infraMonth(month: string, invoice: boolean, testIds: string[] = []): InfraMonth {
   const closed = month !== CURRENT
   const messages = [
     { tenantId: 'aurora', messages: 100 },
     { tenantId: 'lume', messages: 300 },
   ]
-  const base = { month, timeZone: 'America/Sao_Paulo', closed, messagesTotal: 400, messages, unallocatedUsd: 0, missing: [] }
-  if (!invoice || !closed) {
-    return { ...base, invoice: null, minimumUsd: null, fxUsdBrl: null, remittanceTax: null, sharedUsd: 0, fixed: null, tenants: [], complete: false }
+  const base = {
+    month,
+    timeZone: 'America/Sao_Paulo',
+    closed,
+    messagesTotal: 400,
+    messages,
+    unallocatedUsd: 0,
+    missing: [],
+    testTenantIds: testIds,
   }
+  if (!invoice || !closed) {
+    return {
+      ...base,
+      invoice: null,
+      minimumUsd: null,
+      fxUsdBrl: null,
+      remittanceTax: null,
+      sharedUsd: 0,
+      fixed: null,
+      tenants: [],
+      test: null,
+      complete: false,
+    }
+  }
+  const shares = [
+    { tenantId: 'aurora', messages: 100, usd: 5, brl: 27.5, remittanceBrl: 4.13 },
+    { tenantId: 'lume', messages: 300, usd: 15, brl: 82.5, remittanceBrl: 12.38 },
+  ]
+  const tests = shares.filter((t) => testIds.includes(t.tenantId))
   return {
     ...base,
     invoice: { id: 'inv1', month, amountUsd: 25, reference: 'INV-1', createdAt: T0, actorClerkUserId: 'user_superadmin' },
@@ -138,15 +163,21 @@ function infraMonth(month: string, invoice: boolean): InfraMonth {
     remittanceTax: 0.15,
     sharedUsd: 20,
     fixed: { usd: 5, brl: 27.5, remittanceBrl: 4.13 },
-    tenants: [
-      { tenantId: 'aurora', messages: 100, usd: 5, brl: 27.5, remittanceBrl: 4.13 },
-      { tenantId: 'lume', messages: 300, usd: 15, brl: 82.5, remittanceBrl: 12.38 },
-    ],
+    tenants: shares.filter((t) => !testIds.includes(t.tenantId)),
+    test:
+      tests.length > 0
+        ? {
+            messages: tests.reduce((a, t) => a + t.messages, 0),
+            usd: tests.reduce((a, t) => a + t.usd, 0),
+            brl: tests.reduce((a, t) => a + t.brl, 0),
+            remittanceBrl: tests.reduce((a, t) => a + t.remittanceBrl, 0),
+          }
+        : null,
     complete: true,
   }
 }
 
-function tenantPlan(): TenantPlan {
+function tenantPlan(testClinic = false): TenantPlan {
   const row = {
     id: 'p1',
     tenantId: 'lume',
@@ -157,7 +188,7 @@ function tenantPlan(): TenantPlan {
     actorClerkUserId: 'user_superadmin',
     feeBrl: 247,
   }
-  return { today: TODAY, createdDay: '2026-10-20', timeZone: 'America/Sao_Paulo', current: row, history: [row] }
+  return { today: TODAY, createdDay: '2026-10-20', timeZone: 'America/Sao_Paulo', testClinic, current: row, history: [row] }
 }
 
 function tenantTime(month: string): TenantTime {
@@ -264,6 +295,8 @@ type Server = {
   postError?: string
   /** Fatura da Cloudflare lançada nos meses fechados. */
   invoice?: boolean
+  /** Clínicas marcadas como de teste. */
+  testIds?: string[]
 }
 
 function mount(server: Server) {
@@ -321,19 +354,25 @@ function mount(server: Server) {
         return j(revenueMonth(decodeURIComponent(url.split('month=')[1]!)))
       }
       if (url.startsWith('/api/platform/infra-cost?month=')) {
-        return j(infraMonth(decodeURIComponent(url.split('month=')[1]!), server.invoice === true))
+        return j(infraMonth(decodeURIComponent(url.split('month=')[1]!), server.invoice === true, server.testIds ?? []))
       }
       if (url === '/api/platform/cloudflare-invoices' && init?.method === 'POST') {
         server.posts.push({ url, method: 'POST', body: JSON.parse(String(init.body)) })
         if (server.postError) return j({ error: server.postError }, 400)
         return j({ invoice: { id: 'inv2' } }, 201)
       }
+      if (url === '/api/platform/tenants/lume/test-clinic' && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as { isTest: boolean }
+        server.posts.push({ url, method: 'POST', body })
+        server.testIds = body.isTest ? [...(server.testIds ?? []), 'lume'] : (server.testIds ?? []).filter((id) => id !== 'lume')
+        return j({ isTest: body.isTest, changed: true })
+      }
       if (url === '/api/platform/tenants/lume/plan') {
         if (init?.method === 'POST') {
           server.posts.push({ url, method: 'POST', body: JSON.parse(String(init.body)) })
           return j({ plan: { id: 'p2' } }, 201)
         }
-        return j(tenantPlan())
+        return j(tenantPlan((server.testIds ?? []).includes('lume')))
       }
       if (url.startsWith('/api/platform/tenants/lume/time?month=')) {
         return j(tenantTime(decodeURIComponent(url.split('month=')[1]!)))
@@ -371,7 +410,9 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     window.history.replaceState(null, '', '/admin/custos')
     const { container } = render(<AdminApp />)
 
-    expect(await screen.findByRole('link', { name: 'Espaço Lume' })).toBeTruthy()
+    // Primeiro teste do ficheiro: o arranque a frio (módulos, react-aria) com a suíte inteira a correr
+    // passa do segundo de espera por defeito; o nome do link depende ainda da lista de clínicas.
+    expect(await screen.findByRole('link', { name: 'Espaço Lume' }, { timeout: 5000 })).toBeTruthy()
     expect(requests.filter((r) => r.startsWith('/api/platform/ai-cost'))).toEqual([
       `/api/platform/ai-cost?month=${PREVIOUS}`,
       `/api/platform/ai-cost?month=${CURRENT}`,
@@ -674,6 +715,40 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(screen.getByText(/custo fixo da plataforma: o mínimo da conta, US\$ 5,00 \(R\$ 31,63 com a remessa\)/)).toBeTruthy()
     expect(screen.queryByText('não medido')).toBeNull()
     expect(screen.queryByText(/Falta a fatura da Cloudflare/)).toBeNull()
+  })
+
+  it('clínica de teste à parte: fora dos cartões e da sobra; a infra dela vai para a plataforma', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true, testIds: ['aurora'] })
+    window.history.replaceState(null, '', '/admin/custos')
+    const { container } = render(<AdminApp />)
+    const clinics = await screen.findByRole('region', { name: 'Clínicas' })
+    const tests = screen.getByRole('region', { name: 'Clínicas de teste' })
+    expect(within(clinics).queryByRole('row', { name: /Clínica Aurora/ })).toBeNull()
+    const aurora = within(tests).getByRole('row', { name: /Clínica Aurora/ })
+    expect(aurora.textContent).toContain('da plataforma')
+    expect(aurora.textContent).toContain('100 mensagens')
+    // A Lume paga a mesma parte que sem a marca: 82,50 pelas suas 300 mensagens; custo 204,60.
+    const lume = within(clinics).getByRole('row', { name: /Espaço Lume/ })
+    expect(lume.textContent).toContain('R$ 82,50')
+    expect(lume.textContent).toContain('R$ 204,60')
+    // O cartão do custo é só da Lume; a parte da Aurora soma-se ao custo fixo da plataforma.
+    expect(screen.getByText('R$ 204,60', { selector: '.admin-stat b' })).toBeTruthy()
+    expect(screen.getByText(/e a parte das clínicas de teste, US\$ 5,00 \(R\$ 31,63 com a remessa\)/)).toBeTruthy()
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('marcar como clínica de teste na aba Custos: vai ao servidor e a aba relê', async () => {
+    const server: Parameters<typeof mount>[0] = { missing: false, previousEmpty: false, posts: [], invoice: true }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    render(<AdminApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como clínica de teste' }))
+    expect(server.posts).toContainEqual({ url: '/api/platform/tenants/lume/test-clinic', method: 'POST', body: { isTest: true } })
+    expect(await screen.findByRole('button', { name: 'Tirar a marca de teste' })).toBeTruthy()
+    expect(await screen.findByText('Sobra: clínica de teste, fora da sobra')).toBeTruthy()
+    const infra = screen.getByRole('row', { name: /^Infra Cloudflare/ })
+    expect(infra.textContent).toContain('da plataforma')
   })
 
   it('mês fechado sem fatura: a faixa pede a fatura e a infra fica por medir', async () => {

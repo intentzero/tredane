@@ -7,6 +7,9 @@
  * estudo. Câmbio, tributo da remessa e mínimo: os valores em vigor no último dia do mês.
  *
  * A fatura não se edita: lançar de novo para o mesmo mês acrescenta uma linha e vale a última.
+ *
+ * Clínicas de teste (`test-clinics.ts`): a parte delas calcula-se pelas mensagens como as outras,
+ * mas sai de `tenants` e vai para `test`, que se soma ao custo fixo da plataforma.
  */
 import type { AsyncAdminDb } from '../db/admin/async-store'
 import { centralAuditInsert } from '../db/admin/central-audit'
@@ -52,7 +55,12 @@ export type InfraMonth = {
   fixed: { usd: number; brl: number; remittanceBrl: number } | null
   /** Sem mensagens no mês, a parte repartida não tem a quem ir. */
   unallocatedUsd: number
+  /** Só as clínicas reais; as de teste vão para `test`. */
   tenants: InfraTenant[]
+  /** Clínicas marcadas como de teste (hoje): à parte na área Custos. */
+  testTenantIds: string[]
+  /** Parte das clínicas de teste na fatura: custo da plataforma, ao lado do mínimo. */
+  test: { messages: number; usd: number; brl: number; remittanceBrl: number } | null
   missing: MissingRate[]
   /** Com fatura e todos os valores na tabela. */
   complete: boolean
@@ -111,13 +119,20 @@ export async function monthlyMessages(db: AsyncAdminDb, month: string): Promise<
 
 export function computeInfraMonth(
   rates: RateBook,
-  input: { lastDay: string; invoice: CloudflareInvoice | null; messages: Array<{ tenantId: string; messages: number }> },
+  input: {
+    lastDay: string
+    invoice: CloudflareInvoice | null
+    messages: Array<{ tenantId: string; messages: number }>
+    testTenantIds?: readonly string[]
+  },
 ): InfraMonth {
   const messagesTotal = input.messages.reduce((a, m) => a + m.messages, 0)
+  const testIds = new Set(input.testTenantIds ?? [])
   const base = {
     invoice: input.invoice,
     messagesTotal,
     messages: input.messages,
+    testTenantIds: [...testIds].sort(),
   }
   if (!input.invoice) {
     return {
@@ -129,6 +144,7 @@ export function computeInfraMonth(
       fixed: null,
       unallocatedUsd: 0,
       tenants: [],
+      test: null,
       missing: [],
       complete: false,
     }
@@ -149,7 +165,7 @@ export function computeInfraMonth(
   const toBrl = (usd: number) => (fx == null ? 0 : usd * fx)
   const remittance = (brl: number) => (tax == null ? 0 : brl * tax)
 
-  const tenants: InfraTenant[] =
+  const shares: InfraTenant[] =
     messagesTotal > 0 && minimumUsd != null
       ? input.messages.map((m) => {
           const usd = (sharedUsd * m.messages) / messagesTotal
@@ -163,6 +179,17 @@ export function computeInfraMonth(
           }
         })
       : []
+  const tenants = shares.filter((t) => !testIds.has(t.tenantId))
+  const testShares = shares.filter((t) => testIds.has(t.tenantId))
+  const test =
+    testShares.length > 0
+      ? {
+          messages: testShares.reduce((a, t) => a + t.messages, 0),
+          usd: round(testShares.reduce((a, t) => a + t.usd, 0), 4),
+          brl: round(testShares.reduce((a, t) => a + t.brl, 0), 2),
+          remittanceBrl: round(testShares.reduce((a, t) => a + t.remittanceBrl, 0), 2),
+        }
+      : null
   const fixedBrl = toBrl(fixedUsd)
   return {
     ...base,
@@ -173,6 +200,7 @@ export function computeInfraMonth(
     fixed: minimumUsd == null ? null : { usd: round(fixedUsd, 4), brl: round(fixedBrl, 2), remittanceBrl: round(remittance(fixedBrl), 2) },
     unallocatedUsd: messagesTotal > 0 || minimumUsd == null ? 0 : round(sharedUsd, 4),
     tenants,
+    test,
     missing,
     complete: missing.length === 0,
   }

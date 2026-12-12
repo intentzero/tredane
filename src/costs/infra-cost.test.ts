@@ -75,6 +75,23 @@ describe('rateio da infra', () => {
     expect(out.complete).toBe(true)
   })
 
+  it('clínica de teste: a parte dela sai das clínicas e vai para a plataforma; as reais pagam o mesmo', () => {
+    const out = computeInfraMonth(BOOK, {
+      lastDay: '2026-11-30',
+      invoice: invoice(25),
+      messages: MESSAGES,
+      testTenantIds: ['clinic-b'],
+    })
+    // A parte da clínica real não muda com a marca: continua 15 de 20, pelas suas mensagens.
+    expect(out.tenants).toEqual([{ tenantId: 'clinic-a', messages: 300, usd: 15, brl: 82.5, remittanceBrl: 12.38 }])
+    expect(out.test).toEqual({ messages: 100, usd: 5, brl: 27.5, remittanceBrl: 4.13 })
+    expect(out.testTenantIds).toEqual(['clinic-b'])
+    expect(out.messagesTotal).toBe(400)
+    // Sem fatura: as marcas seguem na resposta, para a tela pôr as clínicas de teste à parte.
+    const none = computeInfraMonth(BOOK, { lastDay: '2026-11-30', invoice: null, messages: MESSAGES, testTenantIds: ['clinic-b'] })
+    expect(none).toMatchObject({ test: null, testTenantIds: ['clinic-b'], tenants: [] })
+  })
+
   it('uma fatura abaixo do mínimo fica toda como custo fixo; sem mensagens, o resto não tem a quem ir', () => {
     const small = computeInfraMonth(BOOK, { lastDay: '2026-11-30', invoice: invoice(3), messages: MESSAGES })
     expect(small.sharedUsd).toBe(0)
@@ -229,6 +246,53 @@ describe('rotas da infra (DEC-269, passo 6)', () => {
         after: { amountUsd: 25, reference: 'INV-2026-11' },
         before: { amountUsd: 21, reference: null },
       })
+    } finally {
+      t.boot.close()
+    }
+  })
+
+  it('marca de clínica de teste: só o superadmin muda, audita a mudança e a infra põe-na à parte', async () => {
+    const t = testApp()
+    try {
+      const plan = async () => (await (await t.call(SUPER, '/api/platform/tenants/clinic-demo-b/plan')).json()) as { testClinic: boolean }
+      expect((await plan()).testClinic).toBe(false)
+      const bad = await t.call(SUPER, '/api/platform/tenants/clinic-demo-b/test-clinic', 'POST', { isTest: 'sim' })
+      expect(bad.status).toBe(400)
+      const owner = await t.call('user_synth_owner_a', '/api/platform/tenants/clinic-demo-b/test-clinic', 'POST', { isTest: true })
+      expect([403, 404]).toContain(owner.status)
+      const missing = await t.call(SUPER, '/api/platform/tenants/nao-existe/test-clinic', 'POST', { isTest: true })
+      expect(missing.status).toBe(404)
+
+      const on = await t.call(SUPER, '/api/platform/tenants/clinic-demo-b/test-clinic', 'POST', { isTest: true })
+      expect(await on.json()).toEqual({ isTest: true, changed: true })
+      const again = await t.call(SUPER, '/api/platform/tenants/clinic-demo-b/test-clinic', 'POST', { isTest: true })
+      expect(await again.json()).toEqual({ isTest: true, changed: false })
+      expect((await plan()).testClinic).toBe(true)
+
+      const audit = await t.db.all<{ tenant_id: string; metadata_json: string }>(
+        `SELECT tenant_id, metadata_json FROM central_audit_events WHERE action = 'tenant.test_clinic.set'`,
+      )
+      expect(audit).toEqual([{ tenant_id: 'clinic-demo-b', metadata_json: JSON.stringify({ before: false, after: true }) }])
+
+      for (const [metric, value] of [
+        ['fx_usd_brl', 5.5],
+        ['remittance_tax', 0.15],
+      ] as const) {
+        await t.call(SUPER, '/api/platform/cost-rates/values', 'POST', { metric, value, validFrom: '2026-11-01' })
+      }
+      await t.db.run(
+        `INSERT INTO tenant_usage_monthly (tenant_id, month, metric, quantity, read_at) VALUES
+           ('clinic-demo-a', '2026-11', 'messages', 300, 0), ('clinic-demo-b', '2026-11', 'messages', 100, 0)`,
+      )
+      await t.call(SUPER, '/api/platform/cloudflare-invoices', 'POST', { month: '2026-11', amountUsd: 25 })
+      const nov = (await (await t.call(SUPER, '/api/platform/infra-cost?month=2026-11')).json()) as {
+        tenants: Array<{ tenantId: string }>
+        test: { brl: number }
+        testTenantIds: string[]
+      }
+      expect(nov.tenants.map((x) => x.tenantId)).toEqual(['clinic-demo-a'])
+      expect(nov.test.brl).toBe(27.5)
+      expect(nov.testTenantIds).toEqual(['clinic-demo-b'])
     } finally {
       t.boot.close()
     }

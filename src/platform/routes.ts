@@ -90,6 +90,7 @@ import {
   postPlanFee,
   postPlatformValue,
   postTenantPlan,
+  postTestClinic,
   postTimeEntry,
   removeTimeEntry,
 } from '../costs/routes-handlers'
@@ -1075,6 +1076,18 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
       const body: unknown = await c.req.json().catch(() => null)
       const out = await postTenantPlan(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/tenants/:tenantId/test-clinic', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postTestClinic(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {
