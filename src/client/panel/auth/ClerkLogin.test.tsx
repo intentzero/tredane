@@ -184,7 +184,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     const resend = screen.getByTestId('signin-resend') as HTMLButtonElement
     expect(resend.textContent).toBe('Reenviar em 0:30')
     expect(resend.disabled).toBe(true)
-    // DEC-281: o 6.º dígito confere sozinho; não há botão «Entrar» neste passo.
+    // DEC-282: o 6.º dígito confere sozinho; não há botão «Entrar» neste passo.
     expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Trocar e-mail' }))
     expect(screen.getByTestId('signin-email-form')).toBeTruthy()
@@ -203,7 +203,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
       expect(signInFinalizeMock).toHaveBeenCalled()
       expect(screen.getByTestId('signin-done')).toBeTruthy()
     })
-    // DEC-281: a confirmação fica no mesmo cartão, com as casas preenchidas.
+    // DEC-282: a confirmação fica no mesmo cartão, com as casas preenchidas.
     expect(screen.getByRole('heading', { name: 'Código confirmado' })).toBeTruthy()
     expect(document.querySelector('.panel-otp-field[data-tone="ok"]')).toBeTruthy()
     expect((screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement).value).toBe('123456')

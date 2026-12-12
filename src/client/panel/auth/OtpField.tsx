@@ -16,7 +16,7 @@ type OtpFieldProps = {
   /** id do texto de ajuda ou de erro mostrado pelo ecrã. */
   describedBy?: string
   autoFocus?: boolean
-  /** Tom das casas: a conferir o código ou já confirmado (DEC-281). */
+  /** Tom das casas: a conferir o código ou já confirmado (DEC-282). */
   tone?: 'checking' | 'ok'
 }
 

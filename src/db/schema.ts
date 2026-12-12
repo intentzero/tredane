@@ -330,7 +330,7 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
  */
 /**
  * Uso do modelo por clínica (DEC-269, passo 1): um evento por chamada ao provedor,
- * só quantidades. Apagado na purga da clínica (até a Q-PA-06 decidir).
+ * só quantidades. Na purga, os totais por mês passam a `cost_archive` sem tenant_id (Q-PA-06).
  */
 export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
   callId: text('call_id').primaryKey(),
@@ -362,6 +362,39 @@ export const tenantUsageMonthly = sqliteTable('tenant_usage_monthly', {
 }, (table) => [
   primaryKey({ columns: [table.tenantId, table.month, table.metric] }),
   index('tenant_usage_monthly_month_idx').on(table.month, table.metric),
+])
+
+/**
+ * Arquivo de custo de clínicas purgadas (DEC-269, Q-PA-06): plano e quantidades por mês, sem tenant_id.
+ * `archiveId` é aleatório e só junta os meses da mesma clínica.
+ */
+export const costArchive = sqliteTable('cost_archive', {
+  archiveId: text('archive_id').notNull(),
+  month: text('month').notNull(),
+  plan: text('plan', { enum: ['estudio', 'clinica', 'casa', 'none'] }).notNull(),
+  cycle: text('cycle', { enum: ['mensal', 'anual'] }),
+  isTest: integer('is_test', { mode: 'boolean' }).notNull().default(false),
+  metric: text('metric', {
+    enum: [
+      'ai_input',
+      'ai_output',
+      'ai_cache_write',
+      'ai_cache_read',
+      'ai_calls',
+      'support_session_minutes',
+      'support_chat_minutes',
+      'onboarding_minutes',
+      'messages',
+      'conversations',
+      'bookings',
+    ],
+  }).notNull(),
+  model: text('model').notNull().default(''),
+  quantity: integer('quantity').notNull(),
+  archivedAt: integer('archived_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.archiveId, table.month, table.metric, table.model] }),
+  index('cost_archive_month_idx').on(table.month, table.metric),
 ])
 
 /** Fatura da Cloudflare por mês fechado (PA-26). Lançar de novo acrescenta uma linha; vale a última. */

@@ -327,6 +327,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
           upcoming: result.appointments.upcoming,
           past: result.appointments.past,
         },
+        profile: result.profile,
       })
     } catch (err) {
       return inboxErrorResponse(c, err)
@@ -680,6 +681,32 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
       }
     },
   )
+
+  /** DEC-281 — a equipe escolhe ou limpa o sexo do contato (owner + atendente). */
+  app.patch('/api/tenants/:tenantId/inbox/contacts/:contactId/sex', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      const principal = c.get('principal')
+      requireClinicPermission(ctx, 'clinic.inbox.reply')
+      const tenantId = c.req.param('tenantId')
+      const contactId = c.req.param('contactId')
+      const body = (await c.req.json()) as { sex?: unknown }
+      if (body.sex !== null && body.sex !== 'feminino' && body.sex !== 'masculino') {
+        return c.json({ error: 'invalid_sex', message: 'sex tem de ser feminino, masculino ou null' }, 400)
+      }
+      const gw = await resolveGateway(c.env, tenantId, opts)
+      const result = await gw.setContactSex(workerCaller(tenantId, principal.clerkUserId), {
+        contactId,
+        sex: body.sex,
+        actorClerkUserId: principal.clerkUserId,
+        // O nome da pessoa, nunca o papel: a ficha mostra «Escolhido por …».
+        actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, principal.clerkUserId, null),
+      })
+      return c.json({ profile: result.profile })
+    } catch (err) {
+      return inboxErrorResponse(c, err)
+    }
+  })
 
   app.post(
     '/api/tenants/:tenantId/inbox/conversations/:conversationId/messages',

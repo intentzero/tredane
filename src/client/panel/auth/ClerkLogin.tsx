@@ -25,7 +25,7 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
  * Entrar (TEL-08 / M-09, DEC-237): formulário próprio (React Aria) + `useSignIn`,
  * como o cadastro (`ClerkSignUp`). Substitui o `<SignIn />` do Clerk, que não deixava
  * trocar o rótulo «Continuar», agrupar as casas 3 + 3 nem ter um só lugar para as mensagens.
- * DEC-281: o passo do código não tem botão «Entrar» (o 6.º dígito confere sozinho); o
+ * DEC-282: o passo do código não tem botão «Entrar» (o 6.º dígito confere sozinho); o
  * primário só aparece para pedir novo código, o reenvio é um botão que conta o tempo e
  * «Código confirmado» fica no mesmo cartão.
  * Método: e-mail + código (sem senha, sem Organizations, sem MFA no MVP).
@@ -380,7 +380,7 @@ function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-/** Barras do passo e «Passo N de 2» (DEC-281). */
+/** Barras do passo e «Passo N de 2» (DEC-282). */
 function AuthSteps({ current }: { current: 1 | 2 }) {
   return (
     <p className="panel-auth-steps">

@@ -40,6 +40,8 @@ type Props = {
   initialServiceId?: string | null
   /** Linha já dita no chat (DEC-200(3) Proposto). */
   initialAudienceLine?: Line | null
+  /** DEC-281: sexo da ficha ou das marcações anteriores; só ponto de partida. */
+  suggestedLine?: Line | null
   /** Zonas já ditas no chat. */
   initialVariantIds?: string[]
   initialPreferredDate?: string | null
@@ -53,6 +55,7 @@ export function BookFlow({
   locationUrl = null,
   initialServiceId = null,
   initialAudienceLine = null,
+  suggestedLine = null,
   initialVariantIds = [],
   initialPreferredDate = null,
   initialDayPart = null,
@@ -125,6 +128,12 @@ export function BookFlow({
           return
         }
       }
+      // DEC-281: com sugestão, a lista já abre nesse sexo e «Trocar» fica à vista.
+      if (catalogNeedsLine(res) && suggestedLine) {
+        setLine(suggestedLine)
+        setStep('service')
+        return
+      }
       setStep(catalogNeedsLine(res) ? 'line' : 'service')
     })
     return () => {
@@ -134,6 +143,7 @@ export function BookFlow({
     onSessionLost,
     initialServiceId,
     initialAudienceLine,
+    suggestedLine,
     initialVariantIds,
     initialPreferredDate,
     initialDayPart,
@@ -236,7 +246,7 @@ export function BookFlow({
 
       {step === 'line' && (
         <main className="cw-main">
-          <p className="cw-muted">Serve para mostrar os serviços e opções certos. Vale só para esta marcação.</p>
+          <p className="cw-muted">Serve para mostrar os serviços e opções certos.</p>
           <div className="cw-choice-row">
             {(['feminino', 'masculino'] as const).map((l) => (
               <button

@@ -1266,7 +1266,7 @@
   animation: panel-auth-in var(--motion-duration-slow) var(--motion-easing-standard) both;
 }
 
-/* No cartão o texto alinha à esquerda (DEC-281); fora dele o bloco continua centrado. */
+/* No cartão o texto alinha à esquerda (DEC-282); fora dele o bloco continua centrado. */
 .panel-auth-card .panel-auth-copy,
 .panel-auth-card .panel-auth-error,
 .panel-auth-card .panel-auth-copy .panel-auth-hint {
@@ -1289,7 +1289,7 @@
   }
 }
 
-/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-281). */
+/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-282). */
 .panel-auth-steps {
   margin: 0;
   display: flex;
@@ -1591,7 +1591,7 @@ button.panel-auth-inline-link {
 
   /*
    * Telas com formulário (entrar, código, cadastro): o bloco sobe para o topo, para o
-   * campo e a mensagem ficarem acima do teclado (DEC-281).
+   * campo e a mensagem ficarem acima do teclado (DEC-282).
    */
   .panel-auth--form {
     justify-content: flex-start;
@@ -1636,7 +1636,7 @@ button.panel-auth-inline-link {
 /*
  * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
  * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
- * As seis casas repartem a largura do cartão (DEC-281); a altura é o alvo de
+ * As seis casas repartem a largura do cartão (DEC-282); a altura é o alvo de
  * toque (DEC-168) mais a folga.
  */
 .panel-otp-field {
@@ -1699,7 +1699,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-281). */
+/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-282). */
 .panel-otp-field[data-tone='checking'] .panel-otp-cell {
   border-color: var(--color-primary-border);
   background: var(--color-primary-tint);
@@ -1786,7 +1786,7 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
-/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-281). */
+/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-282). */
 .panel-auth-title--ok {
   display: flex;
   align-items: center;
@@ -1804,7 +1804,7 @@ button.panel-auth-inline-link {
   align-items: center;
 }
 
-/* Reenvio (DEC-281): uma frase e um botão que conta o tempo até poder reenviar. */
+/* Reenvio (DEC-282): uma frase e um botão que conta o tempo até poder reenviar. */
 .panel-auth-resend-area {
   display: flex;
   flex-direction: column;
@@ -20879,3 +20879,107 @@ button.hub-tile:focus-visible {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
+
+/* DEC-281 — histórico do contato na ficha. */
+.ic-profile {
+  gap: var(--space-2);
+}
+
+.ic-profile-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-labels li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ic-profile-reason,
+.ic-profile-sub,
+.ic-profile-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-note {
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts > div {
+  min-width: 0;
+}
+
+.ic-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.ic-profile-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-facts dd {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-facts dd .ic-profile-sub {
+  font-weight: var(--font-weight-regular);
+}
+
+.ic-profile-h3 {
+  margin: var(--space-2) var(--space-4) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-procs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-procs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+/* DEC-281 — o Sexo é um cartão, como os vizinhos da ficha. */
+.ic-sex {
+  padding: var(--space-3) 0;
+}
+
+.ic-sex .ic-h {
+  margin-top: 0;
+}
+
+.ic-sex .panel-segmented {
+  margin: 0 var(--space-4);
+}
+
