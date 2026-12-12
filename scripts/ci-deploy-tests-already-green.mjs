@@ -3,7 +3,12 @@
  * Deploy gate helper: should we skip typecheck/lint/npm test/runtime?
  *
  * Prints `skip=true` when this SHA already has a completed CI `verify` job
- * whose «Unit and SQL tests» step concluded **success** (not skipped/lite).
+ * whose «Unit and SQL tests» step concluded **success**, or when it is a
+ * docs/site/help-only commit on main (CI took the lite path, «Lite verify
+ * smoke» success) on top of such a commit: the walk follows first parents over
+ * lite pushes to main, at most CI_LITE_CHAIN_MAX (30), until the commit whose
+ * tests ran. The lite verdict is the CI's own (scope step in ci.yml); there is
+ * no second list of paths here. A panel-only PR verify never counts.
  * Otherwise `skip=false` (run the suite again).
  *
  * The deploy is usually dispatched right after the merge, when the CI run for
@@ -65,52 +70,81 @@ const pollMs = Math.max(1, num('CI_POLL_SECONDS', 15)) * 1000
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const short = sha.slice(0, 7)
 
-/** 'success' | 'skipped' | 'pending' | 'other' for the verify job's unit step of one run. */
-async function unitStep(run) {
-  const jobs = await gh(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=50`)
-  const verify = (jobs.jobs || []).find((j) => j.name === 'verify')
-  if (!verify) return 'pending'
-  const unit = (verify.steps || []).find((s) => s.name === 'Unit and SQL tests')
-  if (unit?.conclusion === 'skipped') return 'skipped'
-  if (verify.status !== 'completed') return 'pending'
-  if (verify.conclusion === 'success' && unit?.conclusion === 'success') return 'success'
-  return 'other'
-}
+const maxLite = num('CI_LITE_CHAIN_MAX', 30)
+const step = (job, name) => (job.steps || []).find((s) => s.name === name)
 
 /**
- * One look at the CI runs of this SHA.
- * → { skip: true, reason } | { skip: false, reason } | { wait: true, reason }
+ * What the CI runs of one commit say about it:
+ *   'green' — a finished run whose verify ran «Unit and SQL tests» with success;
+ *   'lite'  — a finished push run on main that took the lite path («Lite verify
+ *             smoke» success): the push changed only docs/site/help/meta, so the
+ *             tested tree is the parent's;
+ *   'wait'  — a run that may still become one of the two is queued or running;
+ *   'none'  — no CI run at all;
+ *   'no'    — anything else (failed, cancelled, panel-only PR verify, …).
  */
-async function check() {
+async function verdict(commit) {
   const runs = await gh(
-    `/repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${encodeURIComponent(sha)}&per_page=20`,
+    `/repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${encodeURIComponent(commit)}&per_page=20`,
   )
   const all = runs.workflow_runs || []
-  if (!all.length) return { none: true, reason: `no CI workflow run for ${short}` }
+  if (!all.length) return { kind: 'none' }
 
+  let lite = null
   const waiting = []
   for (const run of all) {
-    if (run.status === 'completed') {
-      if (run.conclusion !== 'success') continue
-      const unit = await unitStep(run)
-      if (unit === 'success') {
-        return { skip: true, reason: `CI run ${run.id}: verify «Unit and SQL tests» success` }
-      }
-      if (unit === 'skipped') {
-        console.log(`CI run ${run.id}: Unit and SQL tests skipped (lite/panel verify) — keep looking`)
-      }
+    const done = run.status === 'completed'
+    if (done && run.conclusion !== 'success') continue
+    const onMain = run.event === 'push' && run.head_branch === 'main'
+    const jobs = await gh(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=50`)
+    const verify = (jobs.jobs || []).find((j) => j.name === 'verify')
+    const unit = verify && step(verify, 'Unit and SQL tests')
+    if (done) {
+      if (verify?.conclusion !== 'success') continue
+      if (unit?.conclusion === 'success') return { kind: 'green', run: run.id }
+      if (onMain && step(verify, 'Lite verify smoke')?.conclusion === 'success') lite = run.id
       continue
     }
-    // queued / in_progress / waiting / pending
-    const unit = await unitStep(run)
-    if (unit === 'skipped') {
+    // queued / in_progress: a run that already skipped the unit step can only
+    // end as lite, and that only counts for a push to main.
+    if (unit?.conclusion === 'skipped' && !onMain) {
       console.log(`CI run ${run.id} (${run.status}): Unit and SQL tests skipped — not waiting for it`)
       continue
     }
     waiting.push(run.id)
   }
-  if (waiting.length) return { wait: true, reason: `CI run ${waiting.join(', ')} still running for ${short}` }
-  return { skip: false, reason: `no CI verify with Unit and SQL tests success for ${short}` }
+  if (waiting.length) return { kind: 'wait', run: waiting.join(', ') }
+  if (lite) return { kind: 'lite', run: lite }
+  return { kind: 'no' }
+}
+
+/**
+ * One look at this SHA, walking back over lite commits on main to the commit
+ * whose tests actually ran.
+ * → { skip: true|false, reason } | { wait: true, reason } | { none: true, reason }
+ */
+async function check() {
+  let commit = sha
+  const chain = []
+  for (let depth = 0; depth <= maxLite; depth++) {
+    const at = commit.slice(0, 7)
+    const v = await verdict(commit)
+    const via = chain.length ? ` (same tested tree as ${short}: ${chain.join(' → ')} lite on main)` : ''
+    if (v.kind === 'green') {
+      return { skip: true, reason: `CI run ${v.run} on ${at}: verify «Unit and SQL tests» success${via}` }
+    }
+    if (v.kind === 'wait') return { wait: true, reason: `CI run ${v.run} still running for ${at}${via}` }
+    if (v.kind === 'none' && depth === 0) return { none: true, reason: `no CI workflow run for ${short}` }
+    if (v.kind !== 'lite') {
+      return { skip: false, reason: `no CI verify with Unit and SQL tests success for ${at}${via}` }
+    }
+    console.log(`CI run ${v.run} on ${at}: lite verify on main — looking at its parent`)
+    chain.push(at)
+    const parents = (await gh(`/repos/${repo}/commits/${commit}`)).parents || []
+    if (!parents.length) break
+    commit = parents[0].sha
+  }
+  return { skip: false, reason: `no tested commit within ${maxLite} lite commits before ${short}` }
 }
 
 const started = Date.now()

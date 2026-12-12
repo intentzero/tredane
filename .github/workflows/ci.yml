@@ -177,6 +177,7 @@ jobs:
 
       # EVAL_SCORECARD=1 writes .eval/l1-*.json during the same Vitest run (no second L1).
       # Scorecard workflow reuses the artifact instead of re-running dialogs (~6 min).
+      # Step name is read by scripts/ci-deploy-tests-already-green.mjs. Rename both together.
       - name: Unit and SQL tests
         if: steps.scope.outputs.full == 'true'
         env:
@@ -276,6 +277,8 @@ jobs:
           echo "full=${{ steps.scope.outputs.full }} panel=${{ steps.scope.outputs.panel }} design=${{ steps.scope.outputs.design }} site=${{ steps.scope.outputs.site }} help=${{ steps.scope.outputs.help }}"
           echo "Push to main with the same paths still runs full verify (Unit/SQL + L1)."
 
+      # Step name is read by scripts/ci-deploy-tests-already-green.mjs (lite commit on
+      # main → deploy reuses the parent's tests). Rename both together.
       - name: Lite verify smoke
         if: steps.scope.outputs.full != 'true' && steps.scope.outputs.panel != 'true'
         run: |
