@@ -390,7 +390,7 @@ Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github
   - localização: o corpo fixo do mapa e o botão.
 - Os factos saem nesta ordem, no handler da etiqueta (DEC-239).
 - `nao_sei`, `resposta` sem facto, ou um facto citado que não está no cadastro (mapa por cadastrar) → a frase da DEC-241 com o alerta, sem pausar.
-- O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-275.
+- O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-277.
 - `parcial` (DEC-273, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.14 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
 - O prompt passa a pedir em `fatos_usados` só os factos que respondem, não os que a mensagem só menciona.
 

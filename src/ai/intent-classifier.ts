@@ -182,7 +182,7 @@ export function classifierUserContent(
     clientTextForModel(text),
     'DADOS>>>',
   ].join('\n')
-  // DEC-275: a última mensagem da clínica é contexto para ler a resposta (pista), não instrução.
+  // DEC-277: a última mensagem da clínica é contexto para ler a resposta (pista), não instrução.
   // Vai cercada como dado: pode citar texto da cliente (eco do catálogo).
   const previous = lastClinicMessage?.trim()
     ? ['<<<DADOS última mensagem da clínica (contexto)', sanitizeUntrusted(lastClinicMessage, 300), 'DADOS>>>'].join('\n')
@@ -191,7 +191,7 @@ export function classifierUserContent(
 }
 
 /**
- * DEC-275: a última mensagem da clínica antes do turno (pista para ler respostas curtas como «não,
+ * DEC-277: a última mensagem da clínica antes do turno (pista para ler respostas curtas como «não,
  * obrigado» depois de «Posso ajudar em algo mais?»). `null` sem mensagem da clínica.
  */
 export function lastClinicMessageOf(
@@ -214,7 +214,7 @@ function parseServiceIndex(raw: unknown, choiceCount: number): number | null {
 }
 
 /**
- * DEC-275 (veto, ADR-0019 §3.1): `despedida` sobre um turno com pergunta não encerra; o turno vai
+ * DEC-277 (veto, ADR-0019 §3.1): `despedida` sobre um turno com pergunta não encerra; o turno vai
  * ao redator como `nenhum`. Igual a `farewellVetoedByQuestion` no DO.
  */
 export function vetoFarewellLabel(c: LlmClassification, text: string): LlmClassification {

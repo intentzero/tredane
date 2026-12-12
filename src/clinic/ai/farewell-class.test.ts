@@ -1,5 +1,5 @@
 /**
- * DEC-275 — a despedida dita por outras palavras encerra a conversa, venha do classificador
+ * DEC-277 — a despedida dita por outras palavras encerra a conversa, venha do classificador
  * (etiqueta `despedida`, staging) ou do redator (`tipo` `despedida`, produção sem classificador).
  *
  * Caso de origem (staging, 10/12/2026): «Posso ajudar em algo mais?» → «nao obrigado» → o redator
@@ -35,7 +35,7 @@ import type { AiAssistDeps } from './types'
 
 const NOW = Date.UTC(2026, 11, 10, 2, 55)
 
-/** Recusas educadas à pergunta de fecho (mesmas do corpus de intenção, DEC-275). */
+/** Recusas educadas à pergunta de fecho (mesmas do corpus de intenção, DEC-277). */
 const FAREWELLS = [
   'nao obrigado',
   'Não, obrigada.',
@@ -55,7 +55,7 @@ const NOT_FAREWELL_QUESTIONS = [
   'nao obrigado, mas dá pra ir de maquiagem na sessão?',
 ]
 
-describe('classe despedida (DEC-275): peças puras', () => {
+describe('classe despedida (DEC-277): peças puras', () => {
   it('`despedida` é etiqueta fechada e o veto por pergunta a devolve ao redator', () => {
     const parsed = parseClassification(JSON.stringify({ classe: 'despedida', confianca: 0.9 }))!
     expect(parsed.label).toBe('despedida')
@@ -199,7 +199,7 @@ function expectClosedWithFixedFarewell(s: Awaited<ReturnType<typeof setup>>) {
   expect(last.interactive_json ?? '').not.toMatch(/ctaUrl|Abrir agenda/)
 }
 
-describe('classe despedida (DEC-275): o turno encerra a conversa', () => {
+describe('classe despedida (DEC-277): o turno encerra a conversa', () => {
   it('o léxico não decide a recusa fora de contexto: o turno vai ao modelo', async () => {
     for (const text of FAREWELLS) {
       const s = await setup({ classify: true, body: text })

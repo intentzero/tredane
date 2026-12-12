@@ -145,7 +145,7 @@ const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 
  *   equipe confirma o resto. Mesmo efeito que `nao_sei` (alerta sem pausar).
  * - `localizacao`: a cliente pergunta onde fica ou como chegar.
  * - `despedida`: a cliente encerra e não pede mais nada; o código troca a mensagem pelo adeus
- *   fixo, sem «Abrir agenda», e encerra a conversa (DEC-275).
+ *   fixo, sem «Abrir agenda», e encerra a conversa (DEC-277).
  */
 export const REPLY_KINDS = ['resposta', 'nao_sei', 'parcial', 'localizacao', 'despedida'] as const
 

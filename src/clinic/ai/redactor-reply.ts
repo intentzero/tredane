@@ -8,7 +8,7 @@
  * - `nao_sei`: a mensagem sai e abre-se o alerta à equipe, sem pausar a IA (TR-487);
  * - `localizacao`: com link cadastrado, sai o corpo fixo do mapa e o botão; sem link, vale `nao_sei`.
  * - `despedida`: a prosa do modelo não sai; o fecho é o da classe despedida (`closeWithFarewell`,
- *   DEC-275), salvo veto por pergunta no turno, que o trata como `resposta`.
+ *   DEC-277), salvo veto por pergunta no turno, que o trata como `resposta`.
  *
  * ADR-0020 §3.4: a saída vem por ferramenta forçada, com as chaves dos fatos usados. Desde as
  * §5.14 a §5.16, quando o redator cita factos da clínica (ou diz `nao_sei`), quem escreve é o
@@ -200,7 +200,7 @@ export async function sendRedactorReply(
     suggestionId: string
     text: string
     kind: ReplyKind
-    /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-275). */
+    /** Texto do turno da cliente, para o veto da despedida por pergunta (DEC-277). */
     turnText: string
     /**
      * ADR-0020 §5.16: o texto foi escrito pelo código (`writeOpenTurnReply`); `map` junta o botão

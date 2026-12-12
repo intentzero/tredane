@@ -611,7 +611,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
 }
 
 /**
- * DEC-275 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * DEC-277 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
  * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
  * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
  */
@@ -621,7 +621,7 @@ export function farewellVetoedByQuestion(turnText: string): boolean {
 
 /**
  * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
- * `despedida` do redator (DEC-275): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ * `despedida` do redator (DEC-277): limpa o estado, envia o adeus fixo sem CTA e encerra.
  */
 export function closeWithFarewell(
   db: ClinicDb,

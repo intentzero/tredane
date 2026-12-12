@@ -42,7 +42,7 @@ export type IntentSample = {
   /** A cliente tem marcação futura (relevante em remarcar e cancelar). Padrão: `true` nesses rótulos. */
   upcoming?: boolean
   /**
-   * Última mensagem da clínica antes da frase (pista do classificador, DEC-275). Sem ela, a frase
+   * Última mensagem da clínica antes da frase (pista do classificador, DEC-277). Sem ela, a frase
    * chega sem contexto, como num primeiro turno.
    */
   previous?: string
@@ -312,7 +312,7 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('escrita', 'politica', 'se eu cancelar com 1 dia de antecedencia recebo o sinal de volta'),
   S('ruido', 'nenhum', 'obrigada!'),
   S('ruido', 'nenhum', 'valeu, ajudou muito'),
-  // — DEC-275 (staging, 10–11/12/2026): resposta à oferta de ajuda da clínica. Recusas educadas:
+  // — DEC-277 (staging, 10–11/12/2026): resposta à oferta de ajuda da clínica. Recusas educadas:
   // o léxico não as decide (fora de contexto «não» é ambíguo); a etiqueta `despedida`, com a última
   // mensagem da clínica como pista, ou o `tipo` `despedida` do redator, sim.
   D('escrita', 'despedida', 'nao obrigado'),
@@ -353,7 +353,7 @@ export const INTENT_CORPUS: IntentSample[] = [
 ]
 
 /**
- * Amostra que responde a uma oferta de ajuda da clínica (DEC-086, DEC-275). Por defeito, a
+ * Amostra que responde a uma oferta de ajuda da clínica (DEC-086, DEC-277). Por defeito, a
  * pergunta de fecho do pós-agendamento.
  */
 function D(
