@@ -20,6 +20,7 @@ import { OfflineStrip } from '../states/OfflineStrip'
 import { BrandMark } from '../ui/Brand'
 import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
+import { TeamDirectoryProvider } from '../team/TeamDirectory'
 
 type Props = {
   area: PanelArea
@@ -162,6 +163,8 @@ export function PanelShell({
   const avisosOnly = hideNav || area === 'avisos'
 
   return (
+    // Quem atende aparece pelo nome do cadastro ou e-mail em todo o painel (TeamDirectory).
+    <TeamDirectoryProvider tenantId={ctx.tenantId} api={isProfessional ? null : api} generation={generation}>
     <div
       className={`panel-app${immersiveOnPhone ? ' panel-app--immersive' : ''}`}
       data-area={area}
@@ -237,6 +240,7 @@ export function PanelShell({
         />
       ) : null}
     </div>
+    </TeamDirectoryProvider>
   )
 }
 

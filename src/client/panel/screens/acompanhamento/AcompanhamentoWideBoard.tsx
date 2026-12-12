@@ -26,6 +26,7 @@ import {
   relativeTime,
 } from './format'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
 const MAIN_STAGES: OpportunityStage[] = [
@@ -62,6 +63,7 @@ type Props = {
  * tecla M no cartão) ou pelo detalhe. Arrastar nunca é o único caminho (§3.1).
  */
 export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: Props) {
+  const staffName = useStaffLabel()
   useClinicTimezone(api, tenantId, generation)
   const [byStage, setByStage] = useState<Partial<Record<OpportunityStage, PipelineOpportunity[]>> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -588,8 +590,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : null}
                         {terminal ? null : !needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (
                           <span className="acomp-chip-ai">IA</span>
-                        ) : !needsPerson && !pendingPix && card.assigneeDisplayName ? (
-                          <span>{card.assigneeDisplayName}</span>
+                        ) : !needsPerson && !pendingPix && (card.assigneeClerkUserId || card.assigneeDisplayName) ? (
+                          <span>{staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'Equipe')}</span>
                         ) : !needsPerson && !pendingPix ? (
                           <span className="acomp-card-unassigned">Sem responsável</span>
                         ) : null}

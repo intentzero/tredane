@@ -18,6 +18,7 @@ import type { OpportunityStage } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string
@@ -41,6 +42,7 @@ export function AcompanhamentoDetail({
   onClose,
   onChanged,
 }: Props) {
+  const staffName = useStaffLabel()
   const timezone = useClinicTimezone(api, tenantId, generation)
   const [data, setData] = useState<PipelineOpportunityDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -189,7 +191,11 @@ export function AcompanhamentoDetail({
         </div>
         <div>
           <dt>Responsável</dt>
-          <dd>{data.assigneeDisplayName ?? 'Sem responsável'}</dd>
+          <dd>
+            {data.assigneeClerkUserId || data.assigneeDisplayName
+              ? staffName(data.assigneeClerkUserId, data.assigneeDisplayName, 'Equipe')
+              : 'Sem responsável'}
+          </dd>
         </div>
         <div>
           <dt>Última interação</dt>
