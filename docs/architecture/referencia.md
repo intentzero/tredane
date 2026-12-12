@@ -77,6 +77,8 @@
 
 **Confirmado** (troca de área sem recarregar; Paulo, 09/12/2026, «Yes, confirm it», com o #1124 em produção): cada área visitada fica montada e escondida em `<Activity>` (`src/client/panel/shell/KeptAreas.tsx`). Escondida, os efeitos param, e com eles o WebSocket e os relógios dessa área. Ao voltar, a tela relê a API por cima do que já mostra, sem esqueleto. As áreas guardadas caem ao mudar a clínica, a geração ou o papel (DEC-017). Quem escreve uma tela não volta ao estado «a carregar» no efeito de montagem se as dependências não mudaram.
 
+Regra de implementação (12/12/2026, correção de defeito; não é decisão de produto nova): uma tela que mostra o estado de uma conversa ou de um contato subscreve `useInboxRealtime` e relê quando o evento é dela. Os eventos da conversa (`conversation.assigned`, `conversation.ai_pause`, …) só trazem `conversationId`, por isso um resumo do contato reconhece-os com `eventConcernsContact` (`src/client/panel/realtime/InboxRealtime.tsx`), passando as conversas que conhece. Os horários chegam por `useAgendaChangedTick`, porque `appointment.*` não é evento do inbox. O painel do contato não fazia isto até 12/12/2026 e mostrava «Atendendo» desatualizado depois de assumir ou devolver.
+
 **Confirmado** (DEC-026): revogar um membership corta API e WebSocket desse tenant, incluindo ligações hibernadas, sem encerrar a sessão Clerk nem os outros memberships. **Em aberto** (ADR-0012): o protocolo que prova essa revogação entre D1 e DO. Não o substituas por cache com TTL.
 
 ## Conversa
