@@ -3,6 +3,7 @@ import {
   isSyntheticFallback,
   resolveAiMode,
   type AiGatewayConfig,
+  type AiUsageSink,
   type SimulatedAiOptions,
 } from '../../ai'
 import { abuseLimitsFromEnv, type AbuseLimits } from './abuse-limits'
@@ -40,7 +41,11 @@ export function autoBookCapability(): boolean {
   return true
 }
 
-export function toAiAssistDeps(rpc: AiAssistRpcDeps): AiAssistDeps {
+/**
+ * `meter`: DEC-269 — o DO passa o medidor da clínica para cada chamada ao gateway
+ * (rascunho do painel, autodraft no DO) ficar na razão de uso.
+ */
+export function toAiAssistDeps(rpc: AiAssistRpcDeps, opts: { meter?: AiUsageSink } = {}): AiAssistDeps {
   const gateway: AiGatewayConfig | undefined = rpc.gateway
     ? {
         accountId: rpc.gateway.accountId,
@@ -55,7 +60,7 @@ export function toAiAssistDeps(rpc: AiAssistRpcDeps): AiAssistDeps {
   const build = { mode: rpc.mode, gateway, simulated: rpc.simulated }
   return {
     mode: rpc.mode,
-    adapter: buildAiAdapter(build),
+    adapter: buildAiAdapter({ ...build, ...(opts.meter ? { meter: opts.meter } : {}) }),
     syntheticFallback: isSyntheticFallback(build),
     clinicName: rpc.clinicName ?? null,
     autoBookPaused: rpc.autoBookPaused === true,
