@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AdminTenantRow, PlanId } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader } from '../AdminUi'
-import { CUSTOS_PRECOS_HREF, clinicaHref, navigateAdmin } from '../routes'
+import { CUSTOS_AGORA_HREF, CUSTOS_PRECOS_HREF, clinicaHref, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
 import { EmptyState } from '../../panel/states/StatusScreens'
 import {
@@ -125,6 +125,9 @@ export function CustosGlobal() {
         actions={
           <div className="admin-toolbar">
             <MonthSelect today={today} month={month} onChange={setMonth} />
+            <button type="button" className="admin-btn" onClick={() => navigateAdmin(CUSTOS_AGORA_HREF)}>
+              Custos agora
+            </button>
             <button type="button" className="admin-btn" onClick={openPrices}>
               Preços e câmbio
             </button>

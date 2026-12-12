@@ -1,6 +1,6 @@
 # Runbook — Pico de custo e interruptor de emergência do modelo
 
-**Estado:** **Proposto** (DEC-285, fases 1 a 3; implementação autorizada por Paulo a 12/12/2026; a tela «Custos agora» só tem mock, PA-31). Ainda não está em produção.
+**Estado:** **Proposto** (DEC-285, fases 1 a 3; implementação autorizada por Paulo a 12/12/2026; tela «Custos agora», PA-31, em `/admin/custos/agora`). Ainda não está em produção.
 **Âmbito:** parar depressa o gasto com o provedor de IA e com a Cloudflare, perceber de onde vem e religar.
 **Não** apaga dados, não cancela horários e não pausa conversas.
 
@@ -40,7 +40,9 @@ A cada 10 minutos o Worker lê a API de Analytics da conta (pedidos e CPU dos Wo
 
 O interruptor tem dois níveis, `on` e `off`, para a plataforma inteira ou para uma clínica. Vale o mais restritivo. A mudança vale em até 30 segundos, sem publicar o Worker.
 
-**Pela rota (sessão de superadmin):**
+**Pela tela (primeiro caminho):** Platform Admin → Custos → «Custos agora» (`/admin/custos/agora`). «Desligar em todas…» no cartão do modelo, ou «Desligar…» na linha da clínica; o diálogo pede o motivo. A mesma tela mostra o gasto de hoje, as chamadas em 10 min e os avisos do dia.
+
+**Pela rota (sessão de superadmin; reserva se a tela não abrir):**
 
 - Plataforma: `PUT /api/platform/ai-switch` com `{ "level": "off", "reason": "motivo curto" }`.
 - Uma clínica: `PUT /api/platform/tenants/<tenantId>/ai-switch` com o mesmo corpo.
@@ -83,7 +85,7 @@ Para ver o que o vigia decidiu: eventos `ops.spend_watch` (resumo de cada volta)
 ## 4. Religar
 
 1. Corrigir a causa ou isolar a clínica (`off` só nela).
-2. `PUT /api/platform/ai-switch` com `{ "level": "on" }`.
+2. Em «Custos agora», «Religar…» na clínica ou «Religar em todas…» no cartão do modelo, com o motivo; ou `PUT /api/platform/ai-switch` com `{ "level": "on" }`.
 3. Conferir que novas linhas entram em `tenant_ai_usage` ao ritmo normal e que `ai.switch.blocked` deixou de aparecer.
 4. Registar o incidente conforme [incidents.md](incidents.md).
 
