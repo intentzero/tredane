@@ -20785,3 +20785,93 @@ button.hub-tile:focus-visible {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
+
+/* DEC-279 — histórico do contato na ficha. */
+.ic-profile {
+  gap: var(--space-2);
+}
+
+.ic-profile-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-labels li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ic-profile-reason,
+.ic-profile-sub,
+.ic-profile-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-note {
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts > div {
+  min-width: 0;
+}
+
+.ic-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.ic-profile-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-facts dd {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-facts dd .ic-profile-sub {
+  font-weight: var(--font-weight-regular);
+}
+
+.ic-profile-h3 {
+  margin: var(--space-2) var(--space-4) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-procs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-procs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}

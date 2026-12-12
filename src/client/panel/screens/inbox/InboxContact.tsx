@@ -13,6 +13,7 @@ import {
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
+import { ContactProfileSection } from './ContactProfileSection'
 import { DeleteContactDialog } from './DeleteContactDialog'
 import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
@@ -658,6 +659,20 @@ export function InboxContactScreen({
               : 'Atendente: só esta isenção. A responsável altera as regras em Recebimento.'}
           </p>
         </section>
+      ) : null}
+
+      {data.profile ? (
+        <ContactProfileSection
+          profile={data.profile}
+          canEdit={data.contact.blockedAt == null}
+          onSetSex={async (sex) => {
+            const res = await api.setContactSex(tenantId, contactId, sex, {
+              generation,
+              expectGeneration: () => generation,
+            })
+            setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
+          }}
+        />
       ) : null}
 
       {upcoming.length > 1 || past.length > 0 ? (

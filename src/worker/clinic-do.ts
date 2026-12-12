@@ -2571,6 +2571,17 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result.value
   }
 
+  /** DEC-279 — sexo do contato escolhido pela equipe. */
+  async setInboxContactSex(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-sex').SetContactSexInput,
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const { setContactSexOp } = await import('../clinic/profile/contact-sex')
+    return setContactSexOp(this.#db, caller, input, this.#clock)
+  }
+
   /** DEC-180 — isenção durável do sinal no Contato. */
   async setInboxContactSignalWaive(
     caller: ClinicCaller,

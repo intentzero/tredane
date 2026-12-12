@@ -189,6 +189,7 @@ export function ClientWebApp() {
           locationUrl={view.state.locationUrl ?? null}
           initialServiceId={view.serviceId}
           initialAudienceLine={view.audienceLine}
+          suggestedLine={view.state.suggestedLine ?? null}
           initialVariantIds={view.variantIds}
           initialPreferredDate={view.preferredDate}
           initialDayPart={view.dayPart}

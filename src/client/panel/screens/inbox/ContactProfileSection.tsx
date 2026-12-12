@@ -1,0 +1,172 @@
+import { useState } from 'react'
+import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
+import type { ContactProfile } from '../../api'
+import { Badge } from '../../states/Badge'
+
+type Sex = 'feminino' | 'masculino'
+
+function money(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+function times(n: number): string {
+  return n === 1 ? '1 vez' : `${n} vezes`
+}
+
+/**
+ * DEC-279 — histórico do contato na ficha: presença, cancelamentos, remarcações, gasto e
+ * procedimentos, lidos das marcações. Só informa; o sexo serve para pré-escolher
+ * «Para quem é?» na marcação seguinte.
+ */
+export function ContactProfileSection({
+  profile,
+  canEdit,
+  onSetSex,
+}: {
+  profile: ContactProfile
+  /** Contato bloqueado não muda de sexo pela ficha. */
+  canEdit: boolean
+  onSetSex: (sex: Sex | null) => Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { sex } = profile
+
+  async function choose(next: Sex | null) {
+    if (busy || next === (sex.source === 'team' ? sex.value : null)) return
+    setBusy(true)
+    setError(null)
+    try {
+      await onSetSex(next)
+    } catch {
+      setError('Não foi possível guardar agora. Tente de novo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="ic-sec ic-profile" aria-labelledby="ic-perfil">
+      <h2 id="ic-perfil" className="ic-h">
+        Histórico
+      </h2>
+
+      {profile.booked === 0 ? (
+        <p className="ic-profile-note">Ainda sem horários marcados.</p>
+      ) : (
+        <>
+          {profile.labels.length > 0 ? (
+            <ul className="ic-profile-labels">
+              {profile.labels.map((l) => (
+                <li key={l.id}>
+                  <Badge tone={l.id === 'frequente' ? 'open' : 'wait'}>{l.text}</Badge>
+                  <span className="ic-profile-reason">{l.reason}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <dl className="ic-profile-facts">
+            <div>
+              <dt>Compareceu</dt>
+              <dd>{times(profile.attended)}</dd>
+            </div>
+            <div>
+              <dt>Faltou</dt>
+              <dd>{times(profile.noShows)}</dd>
+            </div>
+            <div>
+              <dt>Cancelou</dt>
+              <dd>
+                {times(profile.cancelled)}
+                {profile.cancelledByClient > 0 ? (
+                  <span className="ic-profile-sub"> · {profile.cancelledByClient} pela página</span>
+                ) : null}
+              </dd>
+            </div>
+            <div>
+              <dt>Remarcou</dt>
+              <dd>
+                {times(profile.rescheduled)}
+                {profile.rescheduledByClient > 0 ? (
+                  <span className="ic-profile-sub"> · {profile.rescheduledByClient} pela página</span>
+                ) : null}
+              </dd>
+            </div>
+            <div className="ic-profile-wide">
+              <dt>Gasto em procedimentos realizados</dt>
+              <dd>
+                {money(profile.spentCents)}
+                {profile.attendedWithoutPrice > 0 ? (
+                  <span className="ic-profile-sub">
+                    {' '}
+                    · {profile.attendedWithoutPrice} sem preço no cadastro
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          </dl>
+
+          {profile.unrecorded > 0 ? (
+            <p className="ic-profile-note">
+              {profile.unrecorded === 1
+                ? '1 horário passado sem registro de presença não entra na conta.'
+                : `${profile.unrecorded} horários passados sem registro de presença não entram na conta.`}
+            </p>
+          ) : null}
+
+          {profile.procedures.length > 0 ? (
+            <>
+              <h3 className="ic-profile-h3">Procedimentos realizados</h3>
+              <ul className="ic-profile-procs">
+                {profile.procedures.map((p) => (
+                  <li key={p.serviceId}>
+                    <span>{p.name}</span>
+                    <span className="ic-profile-sub">{times(p.count)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </>
+      )}
+
+      <h3 className="ic-profile-h3" id="ic-perfil-sexo">
+        Sexo
+      </h3>
+      <ToggleButtonGroup
+        className="panel-segmented"
+        aria-labelledby="ic-perfil-sexo"
+        selectionMode="single"
+        // A sugestão das marcações não se apaga: só se troca. A escolha da equipe pode ser limpa.
+        disallowEmptySelection={sex.source !== 'team'}
+        isDisabled={!canEdit || busy}
+        selectedKeys={sex.value ? [sex.value] : []}
+        onSelectionChange={(keys) => {
+          const next = [...keys][0]
+          void choose(next === 'feminino' || next === 'masculino' ? next : null)
+        }}
+      >
+        <ToggleButton id="feminino" className="panel-segmented-item">
+          Feminino
+        </ToggleButton>
+        <ToggleButton id="masculino" className="panel-segmented-item">
+          Masculino
+        </ToggleButton>
+      </ToggleButtonGroup>
+      <p className="ic-profile-note">
+        {sex.source === 'bookings'
+          ? 'Sugerido pelas marcações anteriores. Para corrigir, escolha o outro.'
+          : sex.source === 'team'
+            ? `Escolhido${sex.setByDisplayName ? ` por ${sex.setByDisplayName}` : ''}. Toque de novo para limpar.`
+            : 'Sem escolha.'}{' '}
+        Só pré-escolhe «Para quem é?» na próxima marcação.
+      </p>
+      {error ? (
+        <p className="inbox-notice" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  )
+}

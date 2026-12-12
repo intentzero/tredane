@@ -58,6 +58,7 @@ export function createClinicDoInboxGateway(
     blockContact: (caller, input) => stub.blockInboxContact(caller, input),
     unblockContact: (caller, input) => stub.unblockInboxContact(caller, input),
     setContactSignalWaive: (caller, input) => stub.setInboxContactSignalWaive(caller, input),
+    setContactSex: (caller, input) => stub.setInboxContactSex(caller, input),
     sendOutbound: (caller, input) => stub.sendInboxOutbound(caller, input),
     seedDemo: (caller, opts) => stub.seedInboxDemo(caller, opts),
   }
@@ -102,6 +103,7 @@ export type InboxGateway = {
       upcoming: ContactAppointmentItem[]
       past: ContactAppointmentItem[]
     }
+    profile: import('../clinic/profile/contact-profile').ContactProfile
   }>
   assign(
     caller: ClinicCaller,
@@ -162,6 +164,10 @@ export type InboxGateway = {
       actorDisplayName: string
     },
   ): Promise<{ contact: ConversationListItem['contact'] }>
+  setContactSex(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-sex').SetContactSexInput,
+  ): Promise<{ profile: import('../clinic/profile/contact-profile').ContactProfile }>
   sendOutbound(
     caller: ClinicCaller,
     input: SendOutboundInput,
@@ -324,6 +330,10 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
     async setContactSignalWaive(caller, input) {
       const { setContactSignalWaiveOp } = await import('../clinic/pix/contact-signal-waive')
       return setContactSignalWaiveOp(db, caller, input, clock)
+    },
+    async setContactSex(caller, input) {
+      const { setContactSexOp } = await import('../clinic/profile/contact-sex')
+      return setContactSexOp(db, caller, input, clock)
     },
     async sendOutbound(caller, input) {
       const result = clinicInbox.sendOutboundMessageOp(db, caller, input, clock)

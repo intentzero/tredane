@@ -1,4 +1,5 @@
 import type { Clock } from '../../db/clock'
+import { readContactProfile, type ContactProfile } from '../profile/contact-profile'
 import { attachSuggestionToOutboundOp } from '../ai/operations'
 import { clearBookingFrame, getBookingFrame, getScheduleSession } from '../ai/schedule-session'
 import { writeOperationalAudit } from '../audit'
@@ -383,6 +384,8 @@ export function getContactDetailOp(
   conversations: ConversationListItem[]
   hasPendingPix: boolean
   appointments: { upcoming: ContactAppointmentItem[]; past: ContactAppointmentItem[] }
+  /** DEC-279: o que as marcações dizem do contato; só informa a equipe. */
+  profile: ContactProfile
 } {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
@@ -399,7 +402,8 @@ export function getContactDetailOp(
   })
   const hasPendingPix = contactHasPendingPix(db, meta.tenantId, contactId, clock.nowMs())
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
-  return { contact, conversations, hasPendingPix, appointments }
+  const profile = readContactProfile(db, meta.tenantId, contactId, clock)!
+  return { contact, conversations, hasPendingPix, appointments, profile }
 }
 
 function timelinePartyLabel(

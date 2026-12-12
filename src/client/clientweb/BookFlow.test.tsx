@@ -81,6 +81,8 @@ function mockApi(
     bookStatus?: number
     slots?: unknown[]
     exchange?: unknown
+    /** DEC-279: sexo da ficha ou das marcações anteriores. */
+    suggestedLine?: 'feminino' | 'masculino'
     pick?: (body: PickBody) => unknown
   } = {},
 ) {
@@ -93,7 +95,7 @@ function mockApi(
       calls.push({ url, method: init?.method ?? 'GET', body })
       const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
       if (url.endsWith('/api/c/exchange')) return json(opts.exchange ?? { ok: true })
-      if (url.endsWith('/api/c/state')) return json(STATE)
+      if (url.endsWith('/api/c/state')) return json({ ...STATE, suggestedLine: opts.suggestedLine ?? null })
       if (url.endsWith('/api/c/catalog')) return json(CATALOG)
       if (url.endsWith('/api/c/availability')) {
         if (body && 'when' in body) return json((opts.pick ?? defaultPick)(body))
@@ -177,6 +179,17 @@ describe('agendar pela página (C-02 a C-06)', () => {
     mockApi({ exchange: { ok: true, purpose: 'agendar', appointmentId: null, serviceId: 'svc-removido' } })
     render(<ClientWebApp />)
     expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+  })
+
+  it('DEC-279: com sexo sugerido, a lista abre nesse sexo e «Trocar» leva a «Para quem é?»', async () => {
+    mockApi({ suggestedLine: 'feminino' })
+    const user = await openBooking()
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Para quem é?' })).toBeNull()
+    expect(screen.getByText('Feminino')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Trocar' }))
+    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Masculino' })).toBeTruthy()
   })
 
   it('serviço sem zonas: escolhe, escolhe a hora, revê e confirma — pedidos só com ids do catálogo', async () => {
