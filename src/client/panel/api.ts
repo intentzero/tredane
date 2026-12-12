@@ -3832,6 +3832,29 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
+  /** DEC-285: tendências em janelas de sete dias. Ausente em servidor antigo. */
+  indicators?: HomeIndicators
+}
+
+/** Uma janela de sete dias dos indicadores do Início (DEC-285). */
+export type HomeTrendWindow = {
+  /** Primeiro dia civil da janela (AAAA-MM-DD). */
+  startsOn: string
+  arrived: number
+  noShows: number
+  /** Horários que já terminaram sem registro de presença. */
+  unrecorded: number
+  /** `null` para quem não é a responsável. */
+  revenueCents: number | null
+  arrivedWithoutPrice: number | null
+  signalsPaidCents: number | null
+}
+
+export type HomeIndicators = {
+  /** Da mais antiga para a atual; a última termina hoje. */
+  windows: HomeTrendWindow[]
+  baselineReady: boolean
+  assistantDaily: Array<{ date: string; conversationsAnswered: number }>
 }
 
 /** DEC-248(2) — novidades da agenda por membro. */

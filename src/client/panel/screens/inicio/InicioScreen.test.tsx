@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -649,5 +649,65 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
     await screen.findByText('precisam de você')
     expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
     expect(api.getInboxConversation).not.toHaveBeenCalled()
+  })
+
+  describe('indicadores (DEC-285)', () => {
+    const windows = [3, 4, 2, 30, 36, 40, 44, 43].map((arrived, i) => ({
+      startsOn: `2026-${i < 2 ? '10' : i < 6 ? '11' : '12'}-0${i + 1}`,
+      arrived,
+      noShows: i === 7 ? 3 : 5,
+      unrecorded: i === 7 ? 2 : 0,
+      revenueCents: i === 7 ? 648000 : 500000,
+      arrivedWithoutPrice: i === 7 ? 1 : 0,
+      signalsPaidCents: i === 7 ? 84000 : 0,
+    }))
+    const conversation = vi.fn(async () => ({
+      id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+    }))
+    const indicators = {
+      windows,
+      baselineReady: true,
+      assistantDaily: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ date: `2026-12-0${n}`, conversationsAnswered: n })),
+    }
+
+    it('a responsável vê comparências, faltas e faturamento estimado, com a comparação em palavras', async () => {
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      const arrived = within(section).getByRole('button', { name: /Comparências/ })
+      expect(arrived.textContent).toContain('43')
+      expect(arrived.textContent).toContain('93% das presenças registradas · 2 sem registro')
+      expect(arrived.textContent).toContain('6 a mais')
+      const noShows = within(section).getByRole('button', { name: /Faltas/ })
+      expect(noShows.textContent).toContain('2 a menos')
+      const revenue = within(section).getByRole('button', { name: /Faturamento estimado/ })
+      expect(revenue.textContent).toContain('R$ 6.480')
+      expect(revenue.textContent).toContain('1 atendimento sem preço ficou de fora')
+      expect(within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' })).toBeTruthy()
+    })
+
+    it('tocar num indicador abre as oito semanas em tabela e tocar de novo fecha', async () => {
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      const noShows = within(section).getByRole('button', { name: /Faltas/ })
+      expect(noShows.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.click(noShows)
+      expect(noShows.getAttribute('aria-expanded')).toBe('true')
+      const detail = within(section).getByRole('region', { name: 'Faltas por semana' })
+      expect(within(detail).getByText('38 faltas registradas em 8 semanas.')).toBeTruthy()
+      expect(within(detail).getAllByRole('columnheader')).toHaveLength(8)
+      fireEvent.click(noShows)
+      expect(within(section).queryByRole('region', { name: 'Faltas por semana' })).toBeNull()
+    })
+
+    it('sem os valores em dinheiro (quem não é a responsável) o faturamento não aparece', async () => {
+      const redacted = {
+        ...indicators,
+        windows: windows.map((w) => ({ ...w, revenueCents: null, arrivedWithoutPrice: null, signalsPaidCents: null })),
+      }
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators: redacted })) }), false)
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      expect(within(section).getByRole('button', { name: /Comparências/ })).toBeTruthy()
+      expect(within(section).queryByRole('button', { name: /Faturamento/ })).toBeNull()
+    })
   })
 })

@@ -15,6 +15,7 @@ import { isAuthError } from '../auth/errors'
 import { ClinicError, workerCaller } from '../clinic'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import type { WorkerBindings } from '../worker/bindings'
+import { withoutIndicatorMoney } from '../clinic/home'
 import type { HomeGateway } from './gateway'
 
 type HomeEnv = {
@@ -66,7 +67,12 @@ export function createHomeRoutes(opts: HomeRouteOptions = {}) {
         const summary = await gw.summary(
           workerCaller(ctx.tenantId, c.get('principal').clerkUserId),
         )
-        return c.json(summary)
+        // DEC-285: o faturamento e os sinais dos indicadores só chegam à responsável.
+        return c.json(
+          ctx.role === 'owner'
+            ? summary
+            : { ...summary, indicators: withoutIndicatorMoney(summary.indicators) },
+        )
       } catch (err) {
         return homeErrorResponse(c, err)
       }

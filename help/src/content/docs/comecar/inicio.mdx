@@ -6,7 +6,7 @@ telas: [TEL-14, M-96, M-97, M-98, M-99, M-100, M-109]
 jornadas: []
 estado: confirmado
 draft: true
-revisado: 2026-12-11
+revisado: 2026-12-12
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -53,9 +53,21 @@ O total do dia e as próximas marcações, cada uma com o estado (<span class="u
 - **Assistente hoje:** quantas conversas a assistente respondeu hoje e quantas marcações a cliente fez pela página. Só contagens, nunca o conteúdo das conversas.
 - **Esta semana:** quantas clientes estão em andamento no Acompanhar, os sinais recebidos (sem os reembolsados) e as faltas que a equipe marcou.
 
-No celular e no tablet, cada um ocupa uma linha só, por baixo da agenda, com o nome por cima dos números: <span class="ui">Assistente ligada</span> com <span class="ui">14 respostas · 4 marcações</span> e <span class="ui">Esta semana</span> com <span class="ui">30 em andamento · R$ 350 em sinais</span>. A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador, o alto do Início tem três blocos: <span class="ui">O dia até agora</span>, que diz quantas clientes precisam de você e quantos horários ainda há hoje, com <span class="ui">Atender a mais antiga</span>; <span class="ui">Ocupação em 7 dias</span>, a parte do expediente dos próximos sete dias que já tem marcação ou bloqueio; e <span class="ui">A assistente hoje</span>, com as conversas respondidas e as marcações pela página. O cartão <span class="ui">Esta semana</span> fica mais abaixo e mostra também quantas clientes há em cada etapa.
+No celular e no tablet, cada um ocupa uma linha só, por baixo da agenda, com o nome por cima dos números: <span class="ui">Assistente ligada</span> com <span class="ui">14 respostas · 4 marcações</span> e <span class="ui">Esta semana</span> com <span class="ui">30 em andamento · R$ 350 em sinais</span>. A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador, o alto do Início tem <span class="ui">O dia até agora</span>, que diz quantas clientes precisam de você e quantos horários ainda há hoje, com <span class="ui">Atender a mais antiga</span>, e por baixo a fila <span class="ui">Como vai a clínica</span>, onde <span class="ui">A assistente hoje</span> mostra as conversas respondidas, as marcações pela página e a linha dos últimos sete dias. O cartão <span class="ui">Esta semana</span> fica mais abaixo e mostra também quantas clientes há em cada etapa.
 
 Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, inclusive quando a responsável liga o WhatsApp, o Pix ou a assistente noutro aparelho. Se a conexão cair, aparece <span class="ui">Reconectando…</span>; ao voltar, o Início relê tudo.
+
+## Como vai a clínica
+
+Uma fila de números dos últimos sete dias, cada um com uma linha que mostra as últimas oito semanas:
+
+- **Ocupação em 7 dias:** a parte do expediente dos próximos sete dias que já tem marcação ou bloqueio.
+- **Comparências** e **Faltas:** os horários em que a equipe marcou <span class="ui">Compareceu</span> ou <span class="ui">Não veio</span>. A percentagem é sobre os horários com presença marcada; os que terminaram sem marcação aparecem como <span class="ui">N sem registro</span> e não entram na conta. Vale a pena marcar sempre, para o número dizer a verdade.
+- **Faturamento estimado:** só a responsável vê. Soma o preço do cadastro dos atendimentos com comparência marcada. É uma estimativa: desconto, pacote ou cortesia não entram, e atendimento sem preço no cadastro fica de fora (a tela diz quantos). A linha de baixo mostra os sinais Pix já recebidos.
+
+A etiqueta por baixo compara os últimos sete dias com a média das quatro semanas anteriores: <span class="ui">3 a mais</span>, <span class="ui">1 a menos</span>, <span class="ui">16% acima</span> ou <span class="ui">na média</span>. Verde quer dizer que melhorou (nas faltas, que desceu). Enquanto a clínica não tem quatro semanas de marcações, a etiqueta diz <span class="ui">sem comparação</span>.
+
+Toque num número para ver as oito semanas uma a uma; toque de novo para fechar.
 
 ## Para a responsável
 

@@ -203,6 +203,24 @@ function asSex(value: string | null | undefined): ContactSex | null {
   return value === 'feminino' || value === 'masculino' ? value : null
 }
 
+/**
+ * Preço de uma visita pelo cadastro: combo, soma das variantes, ou o serviço. `null` quando
+ * falta o preço de alguma parte. Usado pelo perfil do contato e pelos indicadores do Início.
+ */
+export function visitPriceCents(
+  comboCents: number | null | undefined,
+  zones: ReadonlyArray<{ priceCents: number | null }>,
+  serviceCents: number | null,
+): number | null {
+  if (comboCents != null) return comboCents
+  if (zones.length > 0) {
+    return zones.every((z) => z.priceCents != null)
+      ? zones.reduce((n, z) => n + (z.priceCents ?? 0), 0)
+      : null
+  }
+  return serviceCents
+}
+
 function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): ProfileVisit[] {
   const rows = db.all<{
     id: string
@@ -261,13 +279,7 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
     const visitZones = zones.get(row.id) ?? []
     const combo = combos.get(row.id)
     // Mesma regra do cartão da visita na página (visitCardFields): combo, variantes, serviço.
-    let priceCents: number | null
-    if (combo != null) priceCents = combo
-    else if (visitZones.length > 0) {
-      priceCents = visitZones.every((z) => z.priceCents != null)
-        ? visitZones.reduce((n, z) => n + (z.priceCents ?? 0), 0)
-        : null
-    } else priceCents = row.service_price_cents
+    const priceCents = visitPriceCents(combo, visitZones, row.service_price_cents)
 
     let line = asSex(row.service_audience)
     if (!line) {
