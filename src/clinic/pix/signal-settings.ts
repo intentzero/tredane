@@ -148,6 +148,11 @@ export function getPixSignalSettings(
  * sinal está ligado e a coluna ficou vazia (drift). Sem inventar política
  * default com o sinal desligado — isso tapava `reschedulePolicy` no CF-04 (E-06).
  *
+ * Com o sinal desligado devolve sempre vazio, mesmo com texto gravado (DEC-210: a parte do sinal
+ * só sai com o sinal ligado). É a única regra para quem fala com a cliente: antes, a resposta de
+ * `politica` escondia o texto e o contexto do redator mostrava-o, e «pague o sinal de R$ 50,00»
+ * saía ou não conforme a etiqueta (laboratório de 12/12/2026, ADR-0020 §5.20).
+ *
  * Nota: `getPixSignalSettings().cancellationPolicy` regenera sempre que a
  * coluna está vazia (útil na API/Recebimento); não usar esse fallback cego
  * no caminho de atendimento.
@@ -166,9 +171,9 @@ export function effectiveSignalCancellationPolicy(
      FROM clinic_settings WHERE id = 1 AND tenant_id = ?`,
     tenantId,
   )
+  if ((row?.signal_enabled ?? 0) !== 1) return ''
   const stored = (row?.signal_cancellation_policy ?? '').trim()
   if (stored) return stored
-  if ((row?.signal_enabled ?? 0) !== 1) return ''
   return getPixSignalSettings(db, tenantId, clock).cancellationPolicy.trim()
 }
 

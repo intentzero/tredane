@@ -64,7 +64,13 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     expect(closedIntentLabel(openSure)).toBeNull()
   })
 
-  async function setup(opts: { classify: boolean; paused?: boolean; body?: string }) {
+  async function setup(opts: {
+    classify: boolean
+    paused?: boolean
+    body?: string
+    /** Configuração da clínica antes do turno (o snapshot do job lê-a). */
+    before?: (db: ReturnType<typeof bootClinicDb>['db'], tenantId: string) => void
+  }) {
     const clock = createControllableClock(NOW)
     const { db, close } = bootClinicDb({ clock })
     const tenantId = 'clinic-demo-intent'
@@ -84,6 +90,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       clock,
     )
     setClinicAiAssistEnabled(db, tenantId, true, clock)
+    opts.before?.(db, tenantId)
     const contact = upsertContact(db, { tenantId, waId: '5511900000001', displayName: 'Bia' }, clock)
     const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
     const msg = insertMessage(
@@ -314,6 +321,84 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         s.close()
       }
     })
+  }
+
+  // ADR-0020 §5.20 (laboratório de 12/12/2026): o texto do sinal saía com o sinal desligado pela
+  // etiqueta `faq_clinic` e não saía pela `politica`. Um facto, uma regra (DEC-210: só com o sinal
+  // ligado), qualquer que seja a etiqueta.
+  const SIGNAL_ASKS = [
+    'Preciso pagar sinal para reservar?',
+    'Como funciona o sinal?',
+    'Tem que deixar algum valor adiantado pra marcar?',
+  ]
+  for (const signalOn of [true, false]) {
+    for (const label of ['politica', 'faq_clinic'] as const) {
+      for (const body of SIGNAL_ASKS) {
+        it(`§5.20: sinal ${signalOn ? 'ligado' : 'desligado'}, etiqueta \`${label}\`, «${body}» → texto do sinal ${signalOn ? 'sai' : 'não sai'}`, async () => {
+          const s = await setup({
+            classify: true,
+            body,
+            before: (db, tenantId) =>
+              db.run(
+                `UPDATE clinic_settings SET signal_enabled = ?, signal_cancellation_policy = ? WHERE id = 1 AND tenant_id = ?`,
+                signalOn ? 1 : 0,
+                SIGNAL_POLICY,
+                tenantId,
+              ),
+          })
+          try {
+            expect(s.job, 'o turno devia ir ao classificador').toBeTruthy()
+            await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+              jobId: s.job.id,
+              idempotencyKey: s.job.idempotencyKey,
+              result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent(label, 0.9) },
+            })
+            // `faq_clinic` vai ao redator, que escolhe o facto `cancelamento` e o código escreve-o
+            // (§5.15): o caminho que no laboratório disse «pague o sinal» com o sinal desligado.
+            if (label === 'faq_clinic') {
+              await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+                jobId: s.job.id,
+                idempotencyKey: s.job.idempotencyKey,
+                result: {
+                  ok: true,
+                  model: 'm',
+                  inputTokens: 1,
+                  outputTokens: 1,
+                  latencyMs: null,
+                  text: JSON.stringify({ mensagem: 'Sim, tem sinal.', notas: '', tipo: 'resposta', fatos_usados: ['cancelamento'] }),
+                  intent: null,
+                  modelCalls: 1,
+                },
+              })
+            }
+            const text = s.db
+              .all<{ body: string }>(
+                `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+                s.tenantId,
+                s.convId,
+              )
+              .map((r) => r.body)
+              .join('\n')
+            // O que o modelo recebe (snapshot do job) e o que a cliente lê seguem a mesma regra.
+            const snapshot =
+              s.db.get<{ snapshot_json: string }>(
+                `SELECT snapshot_json FROM llm_jobs WHERE tenant_id = ? AND id = ?`,
+                s.tenantId,
+                s.job.id,
+              )?.snapshot_json ?? ''
+            if (signalOn) {
+              expect(text).toContain('R$ 50,00')
+              expect(snapshot).toContain('R$ 50,00')
+            } else {
+              expect(text).not.toMatch(/R\$\s?50|sinal de/)
+              expect(snapshot).not.toContain('R$ 50,00')
+            }
+          } finally {
+            s.close()
+          }
+        })
+      }
+    }
   }
 
   // O pedido em forma de pergunta também cede, e a etiqueta `agendar` dá o mesmo link.

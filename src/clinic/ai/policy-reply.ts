@@ -20,12 +20,8 @@ export {
 
 export function buildCancellationPolicyReply(db: ClinicDb, tenantId: string, clock: Clock): string {
   const settings = ensureClinicSettings(db, tenantId, clock)
-  const signalOn =
-    (db.get<{ signal_enabled: number | null }>(
-      `SELECT signal_enabled FROM clinic_settings WHERE id = 1 AND tenant_id = ?`,
-      tenantId,
-    )?.signal_enabled ?? 0) === 1
-  const a = signalOn ? effectiveSignalCancellationPolicy(db, tenantId, clock).trim() : ''
+  // A regra «só com o sinal ligado» vive em `effectiveSignalCancellationPolicy` (uma fonte).
+  const a = effectiveSignalCancellationPolicy(db, tenantId, clock).trim()
   const b = settings.reschedulePolicy.trim()
   return joinPolicyParts(a, b)
 }
