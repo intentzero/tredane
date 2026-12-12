@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaAppointmentItem } from '../../api'
-import { buildDayEntries, shortName } from './dayList'
+import { buildDayEntries, laneNameWidth, shortName } from './dayList'
 import { avatarInitials as initialsOf } from '../../../ui/avatarInitials'
 
 const H = 3_600_000
@@ -66,5 +66,17 @@ describe('lista do dia', () => {
     const withApt = buildDayEntries([apt('a', 0, 1, null), apt('b', 5, 1, null)], new Map(), null, free)
     expect(withApt.map((e) => e.kind)).toEqual(['apt', 'free', 'apt'])
     expect(buildDayEntries([], new Map(), null, free)).toEqual([])
+  })
+})
+
+describe('largura da coluna de nomes nas faixas', () => {
+  it('cabe o primeiro nome mais comprido, com folga, sem títulos', () => {
+    expect(laneNameWidth(['Conceição Ribeiro', 'Dra. Luíza Andrade', 'Thaís Moreira'])).toBe('11ch')
+    expect(laneNameWidth(['Ana', 'Bia'])).toBe('5ch')
+    expect(laneNameWidth(['Thaís Moreira', 'Dra. Luíza Andrade'])).toBe('7ch')
+    expect(laneNameWidth([])).toBe('5ch')
+  })
+  it('nomes muito compridos param em 11 letras (corta com reticências)', () => {
+    expect(laneNameWidth(['Maximiliana Souza'])).toBe('11ch')
   })
 })
