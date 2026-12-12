@@ -13645,12 +13645,62 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Celular: o que entra no espaço do cabeçalho (o ícone da Clínica no Início) fica na linha do
- * título, alinhado com a busca, o sino e a conta; centrado, descia sobre o nome da clínica.
+ * Celular: a clínica tem a linha toda, por baixo do título e das ações.
+ * Antes partilhava a largura com o espaço livre e as ações; o botão do nome
+ * não encolhia e um nome longo passava por baixo do ícone de Configurar,
+ * da busca ou da conta. Em grade, nada à direita pode cobrir o nome; o que
+ * não couber na linha corta com reticências. O espaço do cabeçalho (o ícone
+ * da Clínica no Início) fica na linha do título, com a busca, o sino e a
+ * conta, como pedia o #1218 (DEC-272).
  */
 @media (max-width: 767.98px) {
+  .panel-shell-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'brand title slot actions'
+      '. clinic clinic clinic';
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0;
+  }
+
+  .panel-shell-lead,
+  .panel-shell-titles {
+    display: contents;
+  }
+
+  .panel-shell-lead > .brand-swap {
+    grid-area: brand;
+    margin-right: var(--space-3);
+  }
+
+  .panel-shell-titles > .panel-title-lg {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-shell-titles > .panel-shell-clinic {
+    grid-area: clinic;
+  }
+
   .panel-shell-slot {
-    align-self: flex-start;
+    grid-area: slot;
+    flex: none;
+    margin-left: var(--space-1);
+  }
+
+  .panel-shell-actions {
+    grid-area: actions;
+    margin-left: var(--space-1);
+  }
+
+  .panel-clinic-switch {
+    min-width: 0;
+    max-width: 100%;
   }
 }
 
@@ -19700,6 +19750,22 @@ button.panel-auth-inline-link {
 .inicio-line-text {
   flex: 1;
   min-width: 0;
+}
+
+/* Título por cima; os dados quebram só entre si (Paulo, 12/12/2026). */
+.inicio-line-title {
+  display: block;
+}
+
+.inicio-line-fact {
+  white-space: nowrap;
+}
+
+/* O ponto da assistente acompanha o título, não o meio das duas linhas. */
+.inicio-line > .inicio-ai-dot {
+  flex: none;
+  align-self: flex-start;
+  margin-top: calc((var(--line-height-small) * 1em - 8px) / 2);
 }
 
 .inicio-line-chevron {
