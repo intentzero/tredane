@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 11/12/2026 — Tokens v0.14.0: acabamento do painel (**Confirmado**, DEC-272)
+
+- Camadas com nome (`--layer-base`, `fixed`, `overlay`, `dialog`, `toast`) e regras de uso de elevação, camada e movimento em `tokens.json`; `build_tokens.py` gera `--layer-*`.
+- Tema claro: `surface.app` `#FBF9FF` → `#F3EEFB` e `surface.sunken` `#F0E9FF` → `#EBE3FB` (três planos: cartão, área, rebaixado). Escuro sem mudança. `check_contrast.py`: 140 pares verdes.
+- Mocks `.dc.html` e `cliente/*.html` passados às cores novas; catálogo e previews regenerados; `check_mocks.py` verde.
+- Seis estados em botões e chips, aviso com **Desfazer** (`UndoToast`), carregando dentro de folha (`InlineLoading`) e cinco pontos de quebra (480, 768, 1024, 1280, 1440), com guardas em `finish.test.ts`.
+
 ## 11/12/2026 — PA-29 e PA-30: mês aberto e infra «não medido» (**Proposto**, DEC-269)
 
 - Novos `admin/CustosMesAberto` e `admin/ClinicaCustosMesAberto` (1440×900): dezembro aberto, infra à espera da fatura, sobra e comparação com a premissa adiadas. Previews em `admin/previews/`; `check_mocks.py` verde.

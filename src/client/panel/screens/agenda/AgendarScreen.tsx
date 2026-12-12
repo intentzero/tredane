@@ -56,6 +56,7 @@ import {
 } from './agendarModel'
 import { pendingPixIn } from './freeSlots'
 import './agendar.css'
+import { InlineLoading } from '../../states/InlineLoading'
 
 type Props = {
   tenantId: string
@@ -977,7 +978,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
 
         <section aria-labelledby="agd-time" aria-busy={loadingSlots}>
           <h2 id="agd-time" className="agd-label">Horário</h2>
-          {loadingSlots && times.length === 0 ? <p className="panel-meta">Carregando horários…</p> : null}
+          {loadingSlots && times.length === 0 ? <InlineLoading label="Carregando horários…" /> : null}
           {availability && availability.date === date && times.length === 0 && !loadingSlots ? (
             <div className="agd-empty" role="status">
               <Clock aria-hidden size={22} strokeWidth={2} />
