@@ -1,5 +1,5 @@
 import { useAuth, useSignIn } from '@clerk/react'
-import { CircleAlert, CircleCheck } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { BrandHorizontal } from '../ui/Brand'
@@ -7,6 +7,19 @@ import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 import { navigatePanel } from '../routes'
 import { OTP_LENGTH, OtpField } from './OtpField'
 import { hasClerkCode } from './clerkErrors'
+import {
+  AuthError,
+  AuthSteps,
+  EMAIL_INCOMPLETE,
+  EMAIL_SHAPE,
+  CodeMessage,
+  InviteEmailNote,
+  ResendArea,
+  SentTo,
+  useInviteEmailGuard,
+  useResendCountdown,
+} from './AuthParts'
+import { useInviteEmailMask } from './invitePreview'
 import {
   captureOAuthReturnFromLocation,
   readPendingInviteToken,
@@ -16,10 +29,8 @@ import {
 
 type Step = 'email' | 'code' | 'done'
 
-/** Segundos até poder pedir outro código (M-09). */
-export const RESEND_WAIT_SECONDS = 30
+export { RESEND_WAIT_SECONDS } from './AuthParts'
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /**
  * Entrar (TEL-08 / M-09, DEC-237): formulário próprio (React Aria) + `useSignIn`,
@@ -29,6 +40,9 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
  * primário só aparece para pedir novo código, o reenvio é um botão que conta o tempo e
  * «Código confirmado» fica no mesmo cartão.
  * Método: e-mail + código (sem senha, sem Organizations, sem MFA no MVP).
+ *
+ * Com convite pendente, o passo do e-mail diz para onde o convite foi enviado (mascarado) e
+ * avisa uma vez antes de pedir o código com outro e-mail (DEC-283, Proposto).
  *
  * Destino depois de entrar: aceite do convite pendente (DEC-021) > retorno do OAuth MCP
  * (`/entrar?return_to=/authorize?…`) > `/clinicas`.
@@ -51,7 +65,10 @@ export function ClerkLogin() {
   /** Muitas tentativas: as casas param até chegar um código novo. */
   const [locked, setLocked] = useState(false)
   const [resent, setResent] = useState(false)
-  const [secondsLeft, setSecondsLeft] = useState(0)
+  const { secondsLeft, restart: restartCountdown } = useResendCountdown(step === 'code')
+  const inviteMask = useInviteEmailMask()
+  const inviteGuard = useInviteEmailGuard(inviteMask)
+  const warnedOther = inviteGuard.warnedFor !== null && inviteGuard.warnedFor === email.trim().toLowerCase()
   /** Destino pós-finalize; só aplica depois de a sessão Clerk estar ativa. */
   const [pendingDest, setPendingDest] = useState<string | null>(null)
   /** Evita verificar duas vezes o mesmo código (auto-envio no 6.º dígito + botão). */
@@ -77,22 +94,15 @@ export function ClerkLogin() {
     setCode('')
   }
 
-  useEffect(() => {
-    if (step !== 'code' || secondsLeft <= 0) return
-    const timer = window.setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
-    return () => window.clearTimeout(timer)
-  }, [step, secondsLeft])
-
   async function sendCode() {
     if (busy || !signIn) return
     const address = email.trim()
     if (!EMAIL_SHAPE.test(address)) {
-      setError(
-        'Falta um pedaço do e-mail. Confira se está como no convite, por exemplo nome@clinica.com.br.',
-      )
+      setError(EMAIL_INCOMPLETE)
       return
     }
     setError(null)
+    if (!inviteGuard.allow(address)) return
     const sent = await signIn.emailCode.sendCode({ emailAddress: address })
     if (sent.error) {
       // Convite (DEC-021, DEC-280): quem abre o link não escolhe entre entrar e criar
@@ -111,7 +121,7 @@ export function ClerkLogin() {
     setExpired(false)
     setLocked(false)
     setResent(false)
-    setSecondsLeft(RESEND_WAIT_SECONDS)
+    restartCountdown()
     setStep('code')
   }
 
@@ -128,7 +138,7 @@ export function ClerkLogin() {
     setExpired(false)
     setLocked(false)
     setResent(true)
-    setSecondsLeft(RESEND_WAIT_SECONDS)
+    restartCountdown()
   }
 
   async function verifyCode(value: string) {
@@ -227,6 +237,7 @@ export function ClerkLogin() {
               onChange={(next) => {
                 setEmail(next)
                 setError(null)
+                inviteGuard.clear()
               }}
               type="email"
               autoComplete="username"
@@ -240,19 +251,15 @@ export function ClerkLogin() {
                 autoCapitalize="none"
                 spellCheck={false}
                 enterKeyHint="send"
-                aria-describedby="signin-email-msg"
+                aria-describedby="signin-email-msg signin-invite-note"
               />
             </TextField>
+            <InviteEmailNote id="signin-invite-note" mask={inviteMask} warned={warnedOther} />
             <div id="signin-email-msg" aria-live="polite">
-              {error ? (
-                <p className="panel-auth-error" role="alert" data-testid="signin-error">
-                  <CircleAlert size={18} aria-hidden="true" />
-                  <span>{error}</span>
-                </p>
-              ) : null}
+              {error ? <AuthError message={error} testId="signin-error" /> : null}
             </div>
             <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
-              {busy ? 'Enviando…' : 'Enviar código'}
+              {busy ? 'Enviando…' : warnedOther ? 'Enviar código mesmo assim' : 'Enviar código'}
             </Button>
           </form>
         ) : null}
@@ -281,18 +288,7 @@ export function ClerkLogin() {
             ) : (
               <div className="panel-auth-copy">
                 <h1 className="panel-auth-title">Digite o código</h1>
-                <p>Enviamos 6 dígitos para</p>
-                <p className="panel-auth-sent-to">
-                  <strong>{email}</strong>
-                  <Button
-                    className="panel-link-btn"
-                    isDisabled={busy}
-                    aria-label="Trocar e-mail"
-                    onPress={backToEmail}
-                  >
-                    Trocar
-                  </Button>
-                </p>
+                <SentTo email={email} busy={busy} onChange={backToEmail} />
               </div>
             )}
             <OtpField
@@ -311,25 +307,13 @@ export function ClerkLogin() {
               autoFocus
             />
             {step === 'done' ? null : (
-              <div id="signin-code-msg" className="panel-auth-msg" aria-live="polite">
-                {busy ? (
-                  <p className="panel-auth-hint">Conferindo o código…</p>
-                ) : error ? (
-                  <p className="panel-auth-error" role="alert" data-testid="signin-error">
-                    <CircleAlert size={18} aria-hidden="true" />
-                    <span>{error}</span>
-                  </p>
-                ) : resent ? (
-                  <p className="panel-auth-ok">
-                    <CircleCheck size={18} aria-hidden="true" />
-                    <span>Enviamos um novo código. O anterior deixou de valer.</span>
-                  </p>
-                ) : (
-                  <p className="panel-auth-hint">
-                    Digite ou cole. Conferimos sozinhos no sexto dígito.
-                  </p>
-                )}
-              </div>
+              <CodeMessage
+                id="signin-code-msg"
+                busy={busy}
+                error={error}
+                resent={resent}
+                errorTestId="signin-error"
+              />
             )}
             {step === 'code' && expired ? (
               <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
@@ -337,19 +321,14 @@ export function ClerkLogin() {
               </Button>
             ) : null}
             {step === 'code' && !expired ? (
-              <div className="panel-auth-resend-area">
-                <p>Não chegou? Veja a caixa de spam.</p>
-                <Button
-                  className="panel-btn-secondary"
-                  isDisabled={busy || secondsLeft > 0}
-                  data-testid="signin-resend"
-                  onPress={() => {
-                    void resendCode()
-                  }}
-                >
-                  {secondsLeft > 0 ? `Reenviar em ${formatClock(secondsLeft)}` : 'Reenviar código'}
-                </Button>
-              </div>
+              <ResendArea
+                secondsLeft={secondsLeft}
+                busy={busy}
+                testId="signin-resend"
+                onResend={() => {
+                  void resendCode()
+                }}
+              />
             ) : null}
           </form>
         ) : null}
@@ -374,25 +353,6 @@ export function ClerkLogin() {
         )}
       </div>
     </div>
-  )
-}
-
-function formatClock(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-/** Barras do passo e «Passo N de 2» (DEC-282). */
-function AuthSteps({ current }: { current: 1 | 2 }) {
-  return (
-    <p className="panel-auth-steps">
-      <span className="panel-auth-steps-bar" data-on aria-hidden="true" />
-      <span
-        className="panel-auth-steps-bar"
-        data-on={current === 2 || undefined}
-        aria-hidden="true"
-      />
-      <span>Passo {current} de 2</span>
-    </p>
   )
 }
 

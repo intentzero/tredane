@@ -102,8 +102,20 @@ vi.mock('../ui/Brand', () => ({
   BrandHorizontal: () => <div data-testid="brand" />,
 }))
 
+/** Resposta de `POST /api/invitations/preview` (DEC-283); `null` = sem convite à vista. */
+let previewEmail: string | null = null
+const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
+  new Response(JSON.stringify({ email: previewEmail }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  }),
+)
+
 describe('ClerkLogin / ClerkSignUp — convite', () => {
   beforeEach(() => {
+    previewEmail = null
+    fetchMock.mockClear()
+    vi.stubGlobal('fetch', fetchMock)
     sessionStorage.clear()
     window.history.replaceState(null, '', '/entrar')
     signInStatus = 'needs_first_factor'
@@ -145,6 +157,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
 
   afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
   })
 
   /** Passo de e-mail → passo do código, com o e-mail dado. */
@@ -433,7 +446,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: 'nova@clinica.com.br' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
 
     await waitFor(() => {
       expect(createMock).toHaveBeenCalledWith({
@@ -448,7 +461,6 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
       target: { value: '123456' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     await waitFor(() => {
       expect(verifyEmailCodeMock).toHaveBeenCalledWith({ code: '123456' })
@@ -476,7 +488,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: 'nova@clinica.com.br' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
     await waitFor(() => {
       expect(createMock).toHaveBeenCalledWith({
         emailAddress: 'nova@clinica.com.br',
@@ -488,7 +500,6 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
       target: { value: '123456' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     await waitFor(() => expect(finalizeMock).toHaveBeenCalled())
     expect(navigatePanel).not.toHaveBeenCalled()
@@ -516,13 +527,12 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: 'paulo@clinica.com.br' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
     await waitFor(() => expect(screen.getByTestId('signup-code-form')).toBeTruthy())
 
     fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
       target: { value: '654321' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     await waitFor(() => {
       expect(updateMock).toHaveBeenCalledWith({ firstName: 'Paulo', lastName: 'Santos' })
@@ -544,7 +554,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: 'nova@clinica.com.br' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
 
     await waitFor(() => {
       expect(screen.getByTestId('signup-error').textContent).toMatch(/Cadastro indisponível/)
@@ -666,7 +676,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: 'ana@clinica.com.br' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
     await waitFor(() => {
       expect(navigatePanel).toHaveBeenCalledWith({ kind: 'entrar' }, true)
     })
@@ -694,7 +704,7 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: 'ana@clinica.com.br' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
     await waitFor(() => {
       expect(screen.getByTestId('signup-error').textContent).toMatch(/já tem conta/)
     })
@@ -721,5 +731,139 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     clerkLoaded = true
     rerender(<ClerkSignUp />)
     expect(screen.getByTestId('signup-email-form')).toBeTruthy()
+  })
+
+  it('SignUp: o mesmo desenho do Entrar — passos, «Digite o código», contagem e 6.º dígito sem botão', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    expect(screen.getByText('Passo 1 de 2')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Maria Silva' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'nova@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => expect(screen.getByTestId('signup-code-form')).toBeTruthy())
+    expect(screen.getByText('Passo 2 de 2')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Digite o código' })).toBeTruthy()
+    expect(screen.getByText('nova@clinica.com.br')).toBeTruthy()
+    const resend = screen.getByTestId('signup-resend') as HTMLButtonElement
+    expect(resend.textContent).toBe('Reenviar em 0:30')
+    expect(resend.disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Criar conta' })).toBeNull()
+    expect(screen.getByText(/Conferimos sozinhos no sexto dígito/)).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
+      target: { value: '12345' },
+    })
+    expect(verifyEmailCodeMock).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), {
+      target: { value: '123456' },
+    })
+    await waitFor(() => expect(screen.getByTestId('signup-done')).toBeTruthy())
+    expect(verifyEmailCodeMock).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: 'Conta criada' })).toBeTruthy()
+  })
+
+  it('SignUp: «Trocar» volta ao primeiro passo e nome vazio não chama o Clerk', async () => {
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'a@clinica.com.br' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    expect(screen.getByTestId('signup-error').textContent).toBe('Informe o seu nome.')
+    expect(createMock).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => expect(screen.getByTestId('signup-code-form')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar e-mail' }))
+    expect(screen.getByTestId('signup-email-form')).toBeTruthy()
+    expect(resetMock).toHaveBeenCalled()
+  })
+
+  it('convite: o Entrar diz para onde foi o convite, sem o token na URL (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'pa•••2@lucimark.com'
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    expect(screen.getByTestId('invite-email-hint').textContent).toBe(
+      'O convite foi enviado para pa•••2@lucimark.com.',
+    )
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe('/api/invitations/preview')
+    expect(url).not.toMatch(/tok_/)
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ token: 'tok_teste_nao_logar' })
+  })
+
+  it('convite: outro e-mail avisa antes do código; o segundo toque segue (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'pa•••2@lucimark.com'
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'paulo@lucimark.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    expect(screen.getByTestId('invite-email-warn').textContent).toMatch(
+      /não é o e-mail do convite, enviado para pa•••2@lucimark.com/,
+    )
+    expect(signInSendCodeMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código mesmo assim' }))
+    await waitFor(() => expect(screen.getByTestId('signin-code-form')).toBeTruthy())
+    expect(signInSendCodeMock).toHaveBeenCalledWith({ emailAddress: 'paulo@lucimark.com' })
+  })
+
+  it('convite: o e-mail certo segue direto; corrigir o e-mail apaga o aviso (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'pa•••2@lucimark.com'
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'outro@gmail.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    expect(screen.getByTestId('invite-email-warn')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'Paulo+Convite-1212@Lucimark.com' },
+    })
+    expect(screen.queryByTestId('invite-email-warn')).toBeNull()
+    await goToCode('Paulo+Convite-1212@Lucimark.com')
+    expect(signInSendCodeMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('convite: o Criar conta também avisa do e-mail do convite (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'pa•••2@lucimark.com'
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Paulo' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'paulo@lucimark.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    expect(screen.getByTestId('invite-email-warn')).toBeTruthy()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it('sem convite pendente, não pede a leitura do convite', async () => {
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('invite-email-hint')).toBeNull()
+  })
+
+  it('emailFitsInviteMask compara as pontas, sem maiúsculas', async () => {
+    const { emailFitsInviteMask } = await import('./invitePreview')
+    const mask = 'pa•••2@lucimark.com'
+    expect(emailFitsInviteMask('paulo+convite-1212@lucimark.com', mask)).toBe(true)
+    expect(emailFitsInviteMask(' PAULO+CONVITE-1212@LUCIMARK.COM ', mask)).toBe(true)
+    expect(emailFitsInviteMask('paulo@lucimark.com', mask)).toBe(false)
+    expect(emailFitsInviteMask('paulo+convite-1212@gmail.com', mask)).toBe(false)
+    expect(emailFitsInviteMask('a@x.com', 'a•••@x.com')).toBe(true)
+    expect(emailFitsInviteMask('qualquer@x.com', 'sem-mascara')).toBe(true)
   })
 })
