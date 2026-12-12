@@ -2476,14 +2476,12 @@ button.panel-auth-inline-link {
   text-decoration: underline;
 }
 
+/* Moldura (recuo, borda, raio, fundo) vem de .ic-card. */
 .ic-signal-waive {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--color-surface-card);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
 }
 
 .ic-signal-waive-head {
@@ -12104,14 +12102,19 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
 }
 
-.ic-now {
-  display: flex;
-  flex-direction: column;
-  margin: 0 var(--space-4);
-  padding: 0 var(--space-4);
+/* Cartão do painel do contato: o mesmo recuo lateral, borda, raio e fundo em todos. Cada cartão
+   só diz o que tem de seu (o bloqueado troca a cor da borda e do fundo). */
+.ic-card {
+  margin-inline: var(--space-4);
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
+}
+
+.ic-now {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-4);
 }
 
 .ic-now > div {
@@ -12222,10 +12225,8 @@ button.panel-auth-inline-link {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border: var(--size-border-width) solid var(--color-danger-border);
-  border-radius: var(--radius-lg);
+  border-color: var(--color-danger-border);
   background: var(--color-danger-tint);
   color: var(--color-danger-ink);
 }
@@ -12872,10 +12873,7 @@ button.panel-auth-inline-link {
 .ic-danger-rows {
   display: flex;
   flex-direction: column;
-  margin: var(--space-4) var(--space-4) var(--space-6);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-card);
+  margin-block: var(--space-4) var(--space-6);
   overflow: hidden;
 }
 
