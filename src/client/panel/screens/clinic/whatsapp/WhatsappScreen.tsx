@@ -28,7 +28,7 @@ import {
 function embeddedSignupUserMessage(kind: EmbeddedSignupErrorKind): string {
   switch (kind) {
     case 'cancelled':
-      return 'Você cancelou a conexão com o WhatsApp. Pode tentar de novo quando quiser.'
+      return 'A conexão não terminou. Se parou por falta de Facebook ou porque o número já usa WhatsApp, veja «O número já usa WhatsApp?» acima. Pode tentar de novo quando quiser.'
     case 'missing_phone':
       return 'Essa conta do Facebook não tem número de WhatsApp. Escolha ou crie um número e tente de novo.'
     case 'missing_code':
@@ -405,16 +405,38 @@ export function WhatsappScreen({
       <div className="clinic-stack whatsapp-stack">
         <Banner tone="info" title="Conectar WhatsApp">
           <p>
-            Conecte o WhatsApp da clínica. Você vai entrar com a conta do Facebook
-            que administra a clínica e escolher o número. O Tredane não vê a sua
-            senha.
+            Você vai entrar com uma conta pessoal do Facebook. Ela só serve para
+            administrar o WhatsApp da clínica: as clientes não veem nada do
+            Facebook. Se a clínica ainda não tem conta empresarial na Meta, ela é
+            criada neste passo. O Tredane não vê a sua senha.
           </p>
           <ol className="whatsapp-steps">
-            <li>Entre com o Facebook da clínica.</li>
-            <li>Escolha o número de WhatsApp.</li>
-            <li>Confirme. As mensagens começam a chegar aqui.</li>
+            <li>Entre com o seu Facebook.</li>
+            <li>Escolha o número de WhatsApp da clínica ou cadastre um.</li>
+            <li>
+              Digite o código que chega por SMS ou ligação. As mensagens começam a
+              chegar aqui.
+            </li>
           </ol>
         </Banner>
+        <details className="clinic-details">
+          <summary>O número já usa WhatsApp?</summary>
+          <ul className="whatsapp-bullets">
+            <li>
+              No app WhatsApp Business: a janela da Meta diz se o número pode
+              continuar no app. Se não puder, apague a conta de WhatsApp desse
+              número no app antes de conectar.
+            </li>
+            <li>
+              No WhatsApp comum: antes, passe o número para o app WhatsApp Business
+              ou apague a conta de WhatsApp desse número.
+            </li>
+            <li>
+              Não tem Facebook? Crie uma conta só para isto, ou peça a alguém de
+              confiança da clínica para conectar.
+            </li>
+          </ul>
+        </details>
         {conn.metaMode === 'synthetic' ? (
           <TestOnly note="Esta conexão é simulada e não usa um número real." />
         ) : null}
