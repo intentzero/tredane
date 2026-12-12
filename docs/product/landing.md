@@ -351,11 +351,21 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Sem JavaScript ou com «menos movimento»:** a cena fica no último momento, a agenda da clínica. Deixa de haver passos tocáveis.
 
-**Verificado em local (12/12/2026):** build sem erros. No navegador, a 1440 × 900, 1024 × 768, 390 × 844 e 320 × 640: a cena passa pela conversa, pela página, pelo horário marcado e pela agenda; a legenda e a etiqueta de dono trocam; o console não mostra erros. A 320 px a página transborda 7 px por causa do botão do cabeçalho, como já acontece em produção.
+**Verificado em local (12/12/2026):** build sem erros. No navegador, a 1440 × 900, 1024 × 768, 390 × 844 e 320 × 640: a cena passa pela conversa, pela página, pelo horário marcado e pela agenda; a legenda e a etiqueta de dono trocam; o console não mostra erros. A 320 px a página transbordava 7 px por causa do botão do cabeçalho (corrigido na secção seguinte).
 
 **Em aberto:**
 - Paulo: a redação das legendas e se a agenda ilustrada basta ou deve seguir a tela real do painel.
 - Não foram feitos: «menos movimento» emulado, tablet a 768 px, axe, Lighthouse e leitor de tela.
+
+## Cabeçalho em todas as larguras (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, corrige»). Classe do defeito: o cabeçalho deixava um item quebrar ou sair da tela quando o conteúdo não cabia na largura. Camada: CSS do cabeçalho em `site/src/styles/landing.css`.
+
+- Os links do menu e «Entrar» nunca quebram em duas linhas; o espaço entre links desce de 28 para 24 px.
+- O menu some até 1100 px (antes, 1000 px), largura em que deixa de caber com «Entrar» e o botão.
+- O logotipo não encolhe. Até 340 px, o botão «Conversar no WhatsApp» usa letra de 13 px e margens menores; continua com 44 px de altura.
+
+**Verificado em local (12/12/2026)**, com «Entrar» presente, em quinze larguras de 320 a 1440 px (incluindo os dois lados de cada ponto de quebra: 340/341, 400/401, 480/481, 1100/1101): a página não transborda em nenhuma, e com o menu à vista nenhum link quebra (62 px livres antes de «Entrar» a 1101 px). Não cobre larguras abaixo de 320 px nem letra ampliada pelo navegador.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
