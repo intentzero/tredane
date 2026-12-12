@@ -684,7 +684,6 @@ export function AgendaWeekGrid({
     <div className="agenda-wgrid-strip" style={gutterStyle}>
       <div className="agenda-wgrid-frame">
         {grid}
-        {edges.left ? <span className="agenda-wgrid-edge agenda-wgrid-edge--start" aria-hidden /> : null}
         {edges.right ? (
           <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
             <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>

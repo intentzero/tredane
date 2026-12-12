@@ -16910,13 +16910,10 @@ button.panel-auth-inline-link {
   pointer-events: none;
 }
 
-/* À esquerda o esbatido é estreito: o primeiro dia à vista (muitas vezes hoje) fica legível. */
-.agenda-wgrid-edge--start {
-  left: calc(var(--agenda-gutter, 56px) + 1px);
-  width: 24px;
-  padding-left: var(--space-2);
-  background: linear-gradient(to right, var(--color-surface-card), transparent);
-}
+/*
+ * À esquerda não há esbatido (revisão da DEC-266, 12/12/2026): tapava o contorno de hoje e o início
+ * do texto do primeiro dia à vista. A pista de que há dias antes é a seta ‹ no canto das horas.
+ */
 
 .agenda-wgrid-edge--end {
   right: 1px;
