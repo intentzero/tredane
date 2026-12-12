@@ -120,27 +120,41 @@ export function clearPendingInviteToken(): void {
 }
 
 const AUTH_EMAIL_HINT_KEY = 'tredane.authEmailHint'
+const AUTH_EMAIL_OTHER_OK_KEY = 'tredane.authEmailOtherOk'
 
 /**
  * E-mail já digitado, levado entre Entrar e Criar conta quando o convite segue de uma
- * tela à outra (DEC-280). Lê uma vez e apaga.
+ * tela à outra (DEC-280). Lê uma vez e apaga. `otherEmailConfirmed`: a pessoa já disse
+ * «mesmo assim» a este e-mail, que não é o do convite (DEC-283); a outra tela não avisa de novo.
  */
-export function writeAuthEmailHint(email: string): void {
+export function writeAuthEmailHint(email: string, opts: { otherEmailConfirmed?: boolean } = {}): void {
   try {
     sessionStorage.setItem(AUTH_EMAIL_HINT_KEY, email)
+    if (opts.otherEmailConfirmed) sessionStorage.setItem(AUTH_EMAIL_OTHER_OK_KEY, '1')
+    else sessionStorage.removeItem(AUTH_EMAIL_OTHER_OK_KEY)
   } catch {
     /* private mode */
   }
 }
 
-export function takeAuthEmailHint(): string | null {
+/** O e-mail levado entre as telas e se a pessoa já confirmou que não é o do convite. */
+export function takeAuthEmailHintWithConfirmation(): {
+  email: string | null
+  otherEmailConfirmed: boolean
+} {
   try {
-    const value = sessionStorage.getItem(AUTH_EMAIL_HINT_KEY)
+    const email = sessionStorage.getItem(AUTH_EMAIL_HINT_KEY)
+    const ok = sessionStorage.getItem(AUTH_EMAIL_OTHER_OK_KEY) === '1'
     sessionStorage.removeItem(AUTH_EMAIL_HINT_KEY)
-    return value
+    sessionStorage.removeItem(AUTH_EMAIL_OTHER_OK_KEY)
+    return { email, otherEmailConfirmed: Boolean(email) && ok }
   } catch {
-    return null
+    return { email: null, otherEmailConfirmed: false }
   }
+}
+
+export function takeAuthEmailHint(): string | null {
+  return takeAuthEmailHintWithConfirmation().email
 }
 
 /**

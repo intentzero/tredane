@@ -23,7 +23,7 @@ import { useInviteEmailMask } from './invitePreview'
 import {
   captureOAuthReturnFromLocation,
   readPendingInviteToken,
-  takeAuthEmailHint,
+  takeAuthEmailHintWithConfirmation,
   writeAuthEmailHint,
 } from './session'
 
@@ -58,7 +58,9 @@ export function ClerkLogin() {
   const { signIn, fetchStatus } = useSignIn()
 
   const [step, setStep] = useState<Step>('email')
-  const [email, setEmail] = useState(() => takeAuthEmailHint() ?? '')
+  /** E-mail vindo do Criar conta (DEC-280) e o «mesmo assim» já dado lá (DEC-283). */
+  const [hint] = useState(() => takeAuthEmailHintWithConfirmation())
+  const [email, setEmail] = useState(hint.email ?? '')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [expired, setExpired] = useState(false)
@@ -67,7 +69,10 @@ export function ClerkLogin() {
   const [resent, setResent] = useState(false)
   const { secondsLeft, restart: restartCountdown } = useResendCountdown(step === 'code')
   const inviteMask = useInviteEmailMask()
-  const inviteGuard = useInviteEmailGuard(inviteMask)
+  const inviteGuard = useInviteEmailGuard(
+    inviteMask,
+    hint.otherEmailConfirmed ? hint.email : null,
+  )
   const warnedOther = inviteGuard.warnedFor !== null && inviteGuard.warnedFor === email.trim().toLowerCase()
   /** Destino pós-finalize; só aplica depois de a sessão Clerk estar ativa. */
   const [pendingDest, setPendingDest] = useState<string | null>(null)
@@ -108,7 +113,9 @@ export function ClerkLogin() {
       // Convite (DEC-021, DEC-280): quem abre o link não escolhe entre entrar e criar
       // conta; o e-mail decide. Sem conta, segue ao cadastro com o e-mail preenchido.
       if (hasInvite && isUnknownIdentifier(sent.error)) {
-        writeAuthEmailHint(address)
+        writeAuthEmailHint(address, {
+          otherEmailConfirmed: inviteGuard.isConfirmedOther(address),
+        })
         void signIn.reset()
         navigatePanel({ kind: 'cadastro' }, true)
         return

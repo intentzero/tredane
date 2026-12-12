@@ -161,26 +161,45 @@ export function ResendArea({
  * Aviso do e-mail do convite (DEC-283, Proposto). Com convite pendente, o primeiro envio com
  * um e-mail que não cabe na máscara para e avisa; o segundo, com o mesmo e-mail, segue
  * (a pessoa pode querer entrar noutra clínica). Trocar o e-mail apaga o aviso.
+ *
+ * A resposta vale para a pessoa, não para a tela: quem disse «mesmo assim» no Entrar e
+ * segue ao Criar conta com o mesmo e-mail (ou o contrário, DEC-280) não é avisado de novo.
+ * `confirmedBefore` é esse e-mail, levado entre as telas por `writeAuthEmailHint`.
  */
-export function useInviteEmailGuard(mask: string | null): {
+export function useInviteEmailGuard(
+  mask: string | null,
+  confirmedBefore: string | null = null,
+): {
   /** `true` se pode seguir; `false` se acabou de avisar. */
   allow: (address: string) => boolean
+  /** O e-mail não é o do convite e a pessoa já disse «mesmo assim» para ele. */
+  isConfirmedOther: (address: string) => boolean
   warnedFor: string | null
   clear: () => void
 } {
   const [warnedFor, setWarnedFor] = useState<string | null>(null)
+  const [confirmed] = useState(() => confirmedBefore?.trim().toLowerCase() ?? null)
+  const isOther = useCallback(
+    (address: string) => Boolean(mask) && !emailFitsInviteMask(address, mask!),
+    [mask],
+  )
+  const isConfirmedOther = useCallback(
+    (address: string) => {
+      const key = address.trim().toLowerCase()
+      return isOther(address) && (warnedFor === key || confirmed === key)
+    },
+    [isOther, warnedFor, confirmed],
+  )
   const allow = useCallback(
     (address: string) => {
-      if (!mask || emailFitsInviteMask(address, mask)) return true
-      const key = address.trim().toLowerCase()
-      if (warnedFor === key) return true
-      setWarnedFor(key)
+      if (!isOther(address) || isConfirmedOther(address)) return true
+      setWarnedFor(address.trim().toLowerCase())
       return false
     },
-    [mask, warnedFor],
+    [isOther, isConfirmedOther],
   )
   const clear = useCallback(() => setWarnedFor(null), [])
-  return { allow, warnedFor, clear }
+  return { allow, isConfirmedOther, warnedFor, clear }
 }
 
 /** Debaixo do campo de e-mail: para onde foi o convite, ou o aviso de que não é esse. */

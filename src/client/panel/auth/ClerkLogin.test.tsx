@@ -849,6 +849,88 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     expect(createMock).not.toHaveBeenCalled()
   })
 
+  it('«mesmo assim» no Entrar vale no Criar conta: o mesmo e-mail não é avisado de novo (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'an•••e@exemplo.example'
+    signInSendCodeMock.mockResolvedValueOnce({
+      error: clerkApiError('form_identifier_not_found', "Couldn't find your account."),
+    })
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código mesmo assim' }))
+    await waitFor(() => expect(navigatePanel).toHaveBeenCalledWith({ kind: 'cadastro' }, true))
+    cleanup()
+
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    expect((screen.getByLabelText('E-mail') as HTMLInputElement).value).toBe('ana@example.com')
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Souza' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() =>
+      expect(createMock).toHaveBeenCalledWith({
+        emailAddress: 'ana@example.com',
+        firstName: 'Ana',
+        lastName: 'Souza',
+      }),
+    )
+    expect(screen.queryByTestId('invite-email-warn')).toBeNull()
+  })
+
+  it('a confirmação vale só para aquele e-mail: trocar por outro volta a avisar (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'an•••e@exemplo.example'
+    sessionStorage.setItem('tredane.authEmailHint', 'ana@example.com')
+    sessionStorage.setItem('tredane.authEmailOtherOk', '1')
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    expect(sessionStorage.getItem('tredane.authEmailOtherOk')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'bia@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    expect(screen.getByTestId('invite-email-warn')).toBeTruthy()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it('«mesmo assim» no Criar conta vale no Entrar quando o e-mail já tem conta (DEC-283)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    previewEmail = 'an•••e@exemplo.example'
+    createMock.mockResolvedValueOnce({
+      error: clerkApiError('form_identifier_exists', 'That email address is taken.'),
+    })
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código mesmo assim' }))
+    await waitFor(() => expect(navigatePanel).toHaveBeenCalledWith({ kind: 'entrar' }, true))
+    cleanup()
+
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    await waitFor(() => expect(screen.getByTestId('invite-email-hint')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => expect(screen.getByTestId('signin-code-form')).toBeTruthy())
+    expect(signInSendCodeMock).toHaveBeenCalledWith({ emailAddress: 'ana@example.com' })
+  })
+
+  it('sem «mesmo assim» (e-mail do convite), a outra tela não leva confirmação', async () => {
+    const { writeAuthEmailHint, takeAuthEmailHintWithConfirmation } = await import('./session')
+    writeAuthEmailHint('ana.convite@exemplo.example', { otherEmailConfirmed: true })
+    writeAuthEmailHint('ana.convite@exemplo.example')
+    expect(takeAuthEmailHintWithConfirmation()).toEqual({
+      email: 'ana.convite@exemplo.example',
+      otherEmailConfirmed: false,
+    })
+    expect(takeAuthEmailHintWithConfirmation()).toEqual({ email: null, otherEmailConfirmed: false })
+  })
+
   it('sem convite pendente, não pede a leitura do convite', async () => {
     const { ClerkLogin } = await import('./ClerkLogin')
     render(<ClerkLogin />)
