@@ -355,6 +355,8 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Cabeçalho a 320 px:** o botão «Conversar no WhatsApp» passava 7 px da tela (já acontecia antes). Até 360 px o logotipo desce a 20 px e o botão a 13 px de letra, com 12 px de margem.
 
+**Menu do cabeçalho (Paulo, 12/12/2026, «Sim, corrige»):** em staging, com o link «Entrar», «Para quem é» e «Como funciona» quebravam em duas linhas perto de 1024 px. Os links do menu já não quebram, o espaço entre eles desce de 28 para 24 px e o menu some até 1100 px (antes, 1000 px); por baixo disso ficam o logotipo, «Entrar» e o botão. Verificado com «Entrar» a 1101 px (links numa linha, 62 px livres antes de «Entrar») e a 1024 px (menu escondido, sem transbordar).
+
 **Verificado em local (12/12/2026):** build sem erros. No navegador, a 1440 × 900, 1024 × 768, 768 × 1024, 390 × 844 e 320 × 640: sem rolagem horizontal; a cena passa pela conversa, pela página e pelo aviso; o botão principal fica numa linha com 48 px de altura (a 320 px, sem ícone); a altura da cena não muda entre cartões; o seletor em «Para quem é» troca os exemplos das secções seguintes.
 
 **Em aberto:**

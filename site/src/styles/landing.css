@@ -24,11 +24,12 @@
 .lp-top-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
 .lp-brand { display: flex; }
 .lp-brand img { display: block; height: 26px; width: auto; }
-.lp-nav { display: flex; gap: 28px; font-weight: 500; font-size: 16px; }
-.lp-nav a, .lp-top-link { color: var(--ink); text-decoration: none; padding: 10px 0; }
+.lp-nav { display: flex; gap: 24px; font-weight: 500; font-size: 16px; }
+.lp-nav a, .lp-top-link { color: var(--ink); text-decoration: none; padding: 10px 0; white-space: nowrap; }
 .lp-nav a:hover, .lp-top-link:hover { color: var(--violet-dark); }
 .lp-top-actions { display: flex; align-items: center; gap: 20px; }
-@media (max-width: 1000px) { .lp-nav { display: none; } }
+/* O menu nunca quebra um link em duas linhas: some quando não cabe com «Entrar» e o botão (12/12/2026). */
+@media (max-width: 1100px) { .lp-nav { display: none; } }
 @media (max-width: 480px) { .lp-top-link { display: none; } }
 @media (max-width: 420px) { .lp-brand img { height: 22px; } }
 @media (max-width: 360px) { .lp-top-in { gap: 10px; } .lp-brand img { height: 20px; } .lp-top .lp-btn-sm { padding-inline: 12px; font-size: 13px; } }
