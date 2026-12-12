@@ -1,0 +1,18 @@
+---
+// Boneco do símbolo Tredane (DEC-284, direção «Pele e luz»): SVG em linha com SMIL e CSS, sem biblioteca.
+// Sempre decorativo (aria-hidden). O tamanho vem do CSS (.lp-bn-* em landing.css); com «menos movimento»
+// o CSS esconde o desenho animado e mostra a pose parada. O miolo de cada gesto vem de boneco.generated.ts.
+import { BONECO_MARKUP, type BonecoGesto } from './boneco.generated'
+interface Props {
+  gesto: BonecoGesto
+  // Cor do círculo por trás do boneco; sem valor, não há círculo.
+  halo?: string
+  // Olhos só em tamanhos a partir de 88 px, como no gerador.
+  eyes?: boolean
+  class?: string
+}
+const { gesto, halo, eyes = true, class: cls = '' } = Astro.props
+const inner = BONECO_MARKUP[gesto][eyes ? 'eyes' : 'plain']
+const circle = halo ? `<circle class="bn-halo" cx="40" cy="44" r="38" fill="${halo}"></circle>` : ''
+---
+<svg class:list={['bn', `bn-${gesto}`, cls]} viewBox="0 0 80 84" aria-hidden="true" focusable="false" set:html={circle + inner} />

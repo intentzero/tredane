@@ -160,6 +160,8 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros, e o preview l
 
 ## Direção violeta e lima (23/11/2026)
 
+> **Substituída em 12/12/2026** pela [«Direção Pele e luz»](#direção-pele-e-luz-12122026) (DEC-284). O que segue é o registro da direção anterior; `violeta-lima.css` e `coral-menta.css` foram apagados.
+
 **Confirmado** (Paulo Santos, 23/11/2026, «implementa», depois da [avaliação em canvas privado](https://claude.ai/artifact/1L3UWK8Ux8aXHYJ4rhZAAh) da versão ajustada). **Revê** só a paleta «Coral & Menta» da landing (16/11/2026, DEC-044); o texto e a estrutura não mudam. Painel, ícone do app, favicon, imagem de partilha e logo oficial seguem em Petróleo/Damasco: mudar a identidade é uma decisão à parte (DEC-050). Implementado em `site/src/styles/violeta-lima.css` (carregada depois de `coral-menta.css`).
 
 | Papel | Cor |
@@ -429,6 +431,72 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 **Não diz** quanto tempo dura o piloto nem o que acontece no fim: duração e condição de saída continuam **Em aberto** no go-to-market. A imagem de partilha passou a dizer «Para clínicas de estética e de saúde. Piloto gratuito.» no mesmo dia (`site/capturas/og-image.html`; só `og-image.png` foi gerada de novo, com o comando da imagem de partilha em `gerar.sh`; `?v=20261212` no `Base.astro`). **Publicada** a 12/12/2026 a partir do branch do PR #1217, a pedido do Paulo («PR, staging e produção»): staging versão `2a5dfa9d`, produção versão `fea46fa3`.
 
 **Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
+
+## Direção Pele e luz (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «implementa tudo do canvas»; [DEC-284](decisions.md)). **Substitui** a [«Direção violeta e lima»](#direção-violeta-e-lima-23112026) na landing. É uma mudança só de visual: textos, ordem das seções, links, preços, perguntas, rodapé legal, meta tags e o comportamento da cena do hero e do seletor «Estética | Saúde» ficam como estavam. Desenho aprovado: os quadros «Landing no desktop» (1440 px) e «Landing no celular» (390 px) do canvas privado da direção. **Ainda não publicado.**
+
+| O quê | Agora |
+| --- | --- |
+| Fundo e cartões | Página clara `#FAF8FD`; cartões brancos com contorno `#E9E2F3`, cantos de 20 px e sombra violeta suave |
+| Uma cor por assunto | Abertura com dois banhos de cor (rosé e lilás); «Por que um agente» num cartão lilás `#EEE8FB`; «Como funciona» com uma cor por função (marcar em sálvia, remarcar em lilás, cancelar em rosé, tirar dúvidas em âmbar); «Pode confiar» numa faixa sálvia `#DDF1E8`; «Sinal por Pix» num cartão âmbar `#FFF1D6`; «Para quem é» com um cartão rosé `#F9E1E8` (Estética) e um sálvia (Saúde por sessão); «Planos» numa faixa branca |
+| Único bloco escuro | O piloto, num cartão Tinta `#211339` com botão branco e a citação num cartão branco. A abertura, «Pode confiar» e o Pix deixam de ser escuros |
+| Botões | Cápsulas. «Quero minha agenda cheia» em violeta `#4C259E` com texto branco; «Conversar no WhatsApp» em Tinta (branco no cartão do piloto); «Prefiro e-mail» em contorno |
+| Lima `#D5FF55` | Só nos botões «Abrir agenda» e «Confirmar» dentro do aparelho da cena, com texto e contorno Tinta. Sai do resto da página |
+| Fontes | Fraunces 500 nos títulos (H1, H2), nos preços dos planos, na citação do piloto, em «Estética», «Saúde por sessão», na frase da faixa de confiança e nos títulos das telas da cena; Roboto 400, 500 e 700 no resto. Hospedadas no site (`@fontsource/fraunces` 5.3.2 e `@fontsource/roboto` 5.3.0, só o recorte latino e esses pesos, `font-display: swap`). A Geist sai da página; o pacote fica só para gerar a imagem de partilha (`site/capturas/og-image.html`), que não mudou |
+| Logotipo | Cabeçalho e rodapé passam ao horizontal em cores (`/tredane-horizontal-cor.svg`, símbolo violeta), que já era usado na cena |
+| Boneco | O boneco do símbolo aparece cinco vezes: acena ao lado do aparelho na abertura, espera em «Por que um agente», acolhe em «Pode confiar» (só no computador), acena pequeno na citação do piloto e olha para os lados junto às perguntas (só no computador). É SVG em linha com SMIL e CSS (`site/src/components/Boneco.astro`, gerado de `docs/design/tools/boneco.py`), sempre `aria-hidden`, sem biblioteca e sem JavaScript; com «menos movimento» fica parado |
+| Cena do hero | Os mesmos doze momentos, legendas, relógio, pontos e etiquetas de dono. Muda a pele: moldura Tinta sobre fundo claro, balões brancos e sálvia, legenda em etiqueta rosé (à esquerda do aparelho no computador, à direita no celular), «Celular da clínica» e o aro do aparelho em sálvia no último momento |
+| Abertura | As três provas e «Ver planos» passam a um cartão branco. No celular, o seletor «Estética \| Saúde» fica antes do aparelho e as quatro funções voltam a ser etiquetas |
+| Piloto | A citação e a foto do Paulo ficam num cartão branco ao lado do título; «A clínica recebe» e «O que pedimos» ficam lado a lado por baixo |
+| Perguntas | Lista num cartão branco; o «+» fica num círculo lilás e, aberto, num círculo Tinta |
+
+**Onde o site difere do desenho, de propósito** (o desenho abrevia; vale o conteúdo e o comportamento do site):
+- A agenda da clínica não é um cartão fixo ao lado do aparelho: continua a ser o último momento da cena, dentro do aparelho.
+- O rodapé mantém as quatro linhas legais; as perguntas abrem e fecham com `<details>` e o «+» roda para «×» (o desenho mostra uma seta); a citação usa a foto do Paulo, não as iniciais.
+- «Entrar» continua a sair do cabeçalho até 480 px e o menu até 1100 px, pela regra do [cabeçalho](#cabeçalho-em-todas-as-larguras-12122026).
+- Os títulos usam o corte fixo da Fraunces 500. O desenho usa a Fraunces variável do Google Fonts, com tamanho óptico, que deixa os títulos grandes com traços mais finos.
+- O exemplo escolhido no seletor leva um aro violeta, que o desenho não tem: branco sobre lilás não chega a 3:1.
+- A meta tag `theme-color` continua `#FBF9FF` (as meta tags não mudaram nesta rodada); o fundo novo é `#FAF8FD`.
+
+**Camadas de CSS:** `global.css` → `pele-e-luz.css` (cores de base, fonte e foco de todas as páginas, incluindo as legais) e, só na página inicial, `landing.css`, reescrito nesta direção. `coral-menta.css` e `violeta-lima.css` foram apagados: só restavam neles as variáveis de cor e o foco. `global.css` ainda guarda regras de classes antigas que nenhuma página usa.
+
+**Contraste** (calculado pela fórmula da WCAG 2; texto normal pede 4,5:1):
+
+| Texto | Fundo | Razão |
+| --- | --- | --- |
+| Tinta `#211339` | página `#FAF8FD` / branco | 16,4:1 / 17,3:1 |
+| Tinta | lilás `#EEE8FB` / sálvia `#DDF1E8` / âmbar `#FFF1D6` / rosé `#F9E1E8` | 14,4:1 / 14,7:1 / 15,5:1 / 13,9:1 |
+| Secundário `#5E5168` | página / branco | 7,0:1 / 7,4:1 |
+| Secundário | lilás / sálvia / âmbar | 6,2:1 / 6,3:1 / 6,6:1 |
+| Secundário | rosé (pior ponto do banho de cor da abertura) | 6,0:1 |
+| Secundário | `#E9E2F3` («Escolha um horário») | 5,8:1 |
+| Violeta `#4C259E` (sobretítulo, link, linha de apoio, foco) | página / branco / lilás / rosé | 9,6:1 / 10,2:1 / 8,5:1 / 8,2:1 |
+| Violeta (foco) | sálvia / âmbar | 8,6:1 / 9,1:1 |
+| Branco | violeta `#4C259E`; ao passar o mouse `#3B1D7E` | 10,2:1; 12,6:1 |
+| Branco | Tinta; ao passar o mouse `#3A2560` | 17,3:1; 13,0:1 |
+| Sálvia `#17604A` | sálvia `#DDF1E8` / branco / página | 6,4:1 / 7,5:1 / 7,1:1 |
+| Âmbar `#7A4B00` | âmbar `#FFF1D6` | 6,6:1 |
+| Rosé `#8C2F52` | rosé `#F9E1E8` / branco | 6,4:1 / 7,9:1 |
+| Tinta | lima `#D5FF55`; pressionado `#C2EB3C` | 15,0:1; 12,5:1 |
+| `#E3D9F6` (piloto) | Tinta / caixas do piloto (`#2E2145`) | 12,8:1 / 10,9:1 |
+| `#CBB8FF` («Em piloto», «Vamos começar?») | Tinta; pior ponto do brilho (`#412488`) | 9,7:1; 6,5:1 |
+
+O lima nunca aparece como texto nem sobre fundo claro sem o contorno Tinta. Contornos de cartão (`#E9E2F3`) e tracejados (`#CBB8FF`) são decorativos e ficam abaixo de 3:1; os cartões distinguem-se também pela sombra.
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e `astro build` concluído. No Chromium do Playwright, sobre o build servido em local, com «Entrar» presente:
+- sem rolagem horizontal em 24 larguras de 320 a 1920 px (incluindo os dois lados de 340, 400, 480, 600, 1000 e 1100 px), em Estética e em Saúde; o menu aparece só a partir de 1101 px, nenhum link do cabeçalho quebra e nenhum botão fica em duas linhas;
+- **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, «menos movimento»): 0 violações a 390 e a 1440 px, em Estética e em Saúde, com a cena na conversa, na página e na agenda e com duas perguntas abertas. Os itens «a rever» são o contraste sobre o degradê da abertura e sobre o cartão da citação, calculados à mão na tabela acima;
+- a cena toca os momentos todos e alterna o exemplo, sem erros no console; sem JavaScript fica na agenda da clínica e o seletor não aparece; o foco é visível no cabeçalho, nos botões, no seletor, nas perguntas e no rodapé (branco no cartão do piloto);
+- a página só pede arquivos do próprio site (quatro fontes `woff2`, cerca de 84 KB no total);
+- revisão visual a 1440, 1100, 768 e 390 px, seção a seção contra os dois quadros do desenho.
+
+**Em aberto:**
+- Lighthouse não foi medido de novo (local nem publicado); o 100 de 12/12/2026 é da versão anterior.
+- Não foi visto em aparelho real nem no iOS Simulator; o boneco (SMIL) só foi visto no Chromium.
+- Teste manual com leitor de tela.
+- Paulo: se os títulos devem usar a Fraunces variável (com tamanho óptico, como no desenho), que pesa mais; se a agenda deve também aparecer como cartão fixo ao lado do aparelho; se «Entrar» volta ao cabeçalho no celular, como no desenho; e a cor do `theme-color`.
+- A imagem de partilha (`og-image.png`), o favicon e os mocks de `docs/design/landing` continuam na direção anterior.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 

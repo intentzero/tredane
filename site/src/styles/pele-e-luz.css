@@ -1,0 +1,14 @@
+/* Pele e luz — direção visual do site (DEC-284, Paulo, 12/12/2026; docs/product/landing.md, «Direção Pele e luz»).
+   Carregada depois de global.css em todas as páginas (inicial e legais). Substitui coral-menta.css e
+   violeta-lima.css, que foram apagados: aqui ficam só as cores de base, a fonte e o foco.
+   O desenho da página inicial está em landing.css (classes lp-). */
+:root {
+  --bg: #FAF8FD; --card: #FFFFFF; --sunken: #EEE8FB; --line: #E9E2F3;
+  --ink: #211339; --ink-2: #5E5168;
+  /* As páginas legais ainda usam o nome antigo da variável para a cor dos links. */
+  --petrol: #4C259E; --petrol-dark: #4C259E;
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Foco: violeta sobre claro (#4C259E sobre #FAF8FD, 9,6:1). */
+a:focus-visible, summary:focus-visible { outline: 3px solid #4C259E; outline-offset: 4px; }
