@@ -90,10 +90,10 @@ Preencher só com evidência datada. Células vazias = não verificado.
 
 | Item | Estado | Evidência / data | Notas |
 | --- | --- | --- | --- |
-| Gateway com logging de **payload** desligado (ou `cf-aig-collect-log-payload: false`) | Pendente | — | Doc: [Logging](https://developers.cloudflare.com/ai-gateway/observability/logging/); default guarda prompt/resposta |
+| Gateway com logging de **payload** desligado (ou `cf-aig-collect-log-payload: false`) | Pendente | Produção: desligado no gateway `tredane-production`, conferido no painel em 12/12/2026 ([go-live-meta.md §5](../implementation/runbooks/go-live-meta.md#5-ai-gateway-de-produção)); staging por conferir | Doc: [Logging](https://developers.cloudflare.com/ai-gateway/observability/logging/); default guarda prompt/resposta |
 | Métricas (tokens, custo, latência) sem conteúdo | Pendente | — | Permitido e desejável |
 | Contrato / confirmação de não retenção Anthropic | Pendente | — | Gate de dados reais |
-| Zero Data Retention (Unified Billing) | Em aberto | — | ZDR **não** substitui desligar logging do Gateway; só aplica a credenciais geridas pela CF em Unified Billing |
+| Zero Data Retention (Unified Billing) | Em aberto | Produção: Unified Billing para terceiros desligado em 12/12/2026 (chave da Anthropic guardada no gateway) | ZDR **não** substitui desligar logging do Gateway; só aplica a credenciais geridas pela CF em Unified Billing |
 
 ### 4.3 E-mail, Pix, armazenamento
 
