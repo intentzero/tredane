@@ -140,3 +140,30 @@ describe('nenhuma tela mostra o nome de quem atende sem o diretório', () => {
     expect(offenders).toEqual([])
   })
 })
+
+/* Nomear uma pessoa da equipe tem uma regra só (memberLabel). Um «nome || e-mail» feito à
+ * mão deu «Ações para Ainda sem nome no cadastro» no ⋮ da Equipe (12/12/2026). */
+describe('ninguém monta o nome de um membro à mão', () => {
+  it('«displayName || e-mail» só existe em memberLabel', () => {
+    const panelDir = join(__dirname, '..')
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((name) => {
+        const p = join(d, name)
+        if (statSync(p).isDirectory()) return walk(p)
+        return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [p] : []
+      })
+    const offenders: string[] = []
+    for (const f of walk(panelDir)) {
+      const rel = relative(panelDir, f)
+      if (rel === join('team', 'memberLabel.ts') || rel === join('team', 'TeamDirectory.tsx')) continue
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (/displayName\?*\.?\s*trim\(\)\s*\|\|\s*\S*(email|memberEmail)/.test(line)) {
+            offenders.push(`${rel}:${i + 1}: ${line.trim()}`)
+          }
+        })
+    }
+    expect(offenders).toEqual([])
+  })
+})
