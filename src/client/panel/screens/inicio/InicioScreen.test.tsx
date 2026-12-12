@@ -683,6 +683,9 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       expect(revenue.textContent).toContain('R$ 6.480')
       expect(revenue.textContent).toContain('1 atendimento sem preço ficou de fora')
       expect(within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' })).toBeTruthy()
+      expect(
+        within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' }).getAttribute('data-kind'),
+      ).toBe('trend')
     })
 
     it('tocar num indicador abre as oito semanas em tabela e tocar de novo fecha', async () => {
@@ -708,6 +711,20 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
       expect(within(section).getByRole('button', { name: /Comparências/ })).toBeTruthy()
       expect(within(section).queryByRole('button', { name: /Faturamento/ })).toBeNull()
+    })
+
+    it('clínica sem presenças registradas: a linha fica rente à base, tracejada e sem faixa', async () => {
+      const empty = {
+        ...indicators,
+        baselineReady: false,
+        windows: windows.map((w) => ({ ...w, arrived: 0, noShows: 0, unrecorded: 0, revenueCents: 0, arrivedWithoutPrice: 0, signalsPaidCents: 0 })),
+      }
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators: empty })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      const line = within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' })
+      expect(line.getAttribute('data-kind')).toBe('empty')
+      expect(line.querySelector('.inicio-spark-area')).toBeNull()
+      expect(line.querySelector('.inicio-spark-dot')).toBeNull()
     })
   })
 })
