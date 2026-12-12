@@ -2,6 +2,7 @@
  * Redator de exceção (#416 / DEC-104, DEC-118, DEC-120).
  * Só perguntas abertas fora do catálogo; fatos já calculados; sem freeSlots/upcoming.
  */
+import { clinicPolicyFacts } from './clinic-policy-facts'
 import { REPLY_KINDS } from './reply-output'
 import type { AiContextPayload, AiGenerateInput, AiToolDefinition } from './types'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
@@ -43,8 +44,10 @@ export const EXCEPTION_FACT_KEYS = [
   'localizacao',
   'agora',
   'expediente',
+  'sinal',
   'remarcacao',
   'cancelamento',
+  'regras',
   'calculado',
 ] as const
 export type ExceptionFactKey = (typeof EXCEPTION_FACT_KEYS)[number]
@@ -72,8 +75,7 @@ export function buildExceptionFacts(ctx: AiContextPayload, computedFacts?: strin
     // O contexto pode vir de um snapshot gravado (fila DEC-188): campo em falta não é erro.
     const hours = c.openingHours ?? []
     if (hours.length > 0) facts.push({ key: 'expediente', line: `Expediente: ${hours.join('; ')}` })
-    if (c.reschedulePolicy) facts.push({ key: 'remarcacao', line: `Remarcação: ${u(c.reschedulePolicy)}` })
-    if (c.cancellationPolicy) facts.push({ key: 'cancelamento', line: `Cancelamento: ${u(c.cancellationPolicy)}` })
+    for (const p of clinicPolicyFacts(c)) facts.push({ key: p.key, line: `${p.label}: ${u(p.text)}` })
   }
   // ADR-0020 §5.4: também a descrição cadastrada de um serviço (até dois ou três serviços).
   if (computedFacts) facts.push({ key: 'calculado', line: `Do cadastro: ${u(computedFacts, 1200)}` })

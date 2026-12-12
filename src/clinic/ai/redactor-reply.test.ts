@@ -96,7 +96,7 @@ describe('decideRedactorOutput', () => {
  * o efeito continua a ser o `tipo` (a regra «sem fato vale nao_sei» saiu, ADR-0020 §5.1).
  */
 describe('envelope fechado do redator (ADR-0020 §3.4)', () => {
-  const SENT = ['nome', 'localizacao', 'agora', 'expediente', 'remarcacao'] as const
+  const SENT = ['nome', 'localizacao', 'agora', 'expediente', 'regras'] as const
   const text = 'Abrimos de segunda a sexta, das 09:00 às 18:00.'
 
   it('as chaves enviadas são as dos fatos presentes no contexto', () => {

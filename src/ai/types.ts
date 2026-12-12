@@ -122,8 +122,15 @@ export type AiClinicContext = {
   /** YYYY-MM-DD de hoje no fuso da clínica. */
   today: string
   openingHours: string[]
+  /** Regras gerais da clínica (Assistente, parte B da DEC-210). */
   reschedulePolicy: string | null
+  /** Texto inteiro do sinal (Recebimento, DEC-180): pagar, remarcar e cancelar juntos. */
   cancellationPolicy: string | null
+  /**
+   * As três partes do sinal quando o texto é o gerado pelas regras; `null`/ausente com texto
+   * próprio da clínica ou em contexto antigo (snapshot da fila). Ver `clinic-policy-facts.ts`.
+   */
+  signalPolicy?: { booking: string; reschedule: string; cancel: string } | null
 }
 
 /**
