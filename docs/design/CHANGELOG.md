@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 12/12/2026 — Direção visual «Pele e luz» registada (**Proposto**, DEC-284)
+
+- Registo da proposta em [decisions.md](../product/decisions.md) (DEC-284). A direção só existe no canvas privado «Painel Tredane no celular: revisão de UI/UX»; nenhum token, mock ou preview deste diretório mudou.
+- Até haver decisão, os mocks continuam só com valores de `tokens.json`.
+
 ## 12/12/2026 — M-09 `Entrar`: passo do código sem botão e bloco no topo (**Confirmado**, DEC-282)
 
 - `mobile/Entrar` redesenhado a partir do canvas «Telas de sign-in OTP»: bloco no topo com o logotipo à esquerda, texto do cartão à esquerda, «Passo N de 2» em duas barras, passo do código «Digite o código» sem botão «Entrar», reenvio como botão que conta o tempo e «Código confirmado» no mesmo cartão. O tweak `inicio` passa de sete para dez estados (novos: e-mail sem convite, conferindo e muitas tentativas).
