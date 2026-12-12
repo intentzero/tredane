@@ -222,7 +222,7 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('informacao', 'nenhum', 'O peeling deixa a pele vermelha?'),
   S('informacao', 'nenhum', 'Quanto tempo dura o efeito do bronzeamento?'),
   S('informacao', 'nenhum', 'Quem é a profissional que faz massagem?'),
-  S('informacao', 'nenhum', 'Qual a política de cancelamento?'),
+  S('informacao', 'politica', 'Qual a política de cancelamento?'),
   S('informacao', 'nenhum', 'Se eu remarcar em cima da hora, cobram alguma coisa?'),
   S('informacao', 'nenhum', 'Preciso levar algum documento?'),
   S('informacao', 'nenhum', 'Posso levar acompanhante?'),
