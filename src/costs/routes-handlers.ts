@@ -17,6 +17,7 @@ import {
 } from './infra-cost'
 import { MAX_DILUTION_MONTHS, computePeopleCostMonth, monthStartBefore } from './people-cost'
 import { computeRevenueMonth, listTenantPlans, planOn, setTenantPlan, validatePlanInput } from './plans'
+import { isTestTenant, setTestClinic, testTenantIds, TestClinicInputError, validateTestClinicInput } from './test-clinics'
 import {
   CostRateError,
   BILLING_CYCLES,
@@ -342,7 +343,7 @@ export async function getTenantPlan(db: AsyncAdminDb, nowMs: number, tenantId: s
   const createdDay = await tenantCreatedDay(db, tenantId, COST_TIMEZONE)
   if (!createdDay) return tenantMissing
   const today = costToday(nowMs)
-  const [plans, rows] = await Promise.all([listTenantPlans(db, tenantId), listCostRates(db)])
+  const [plans, rows, isTest] = await Promise.all([listTenantPlans(db, tenantId), listCostRates(db), isTestTenant(db, tenantId)])
   const book = new RateBook(rows)
   const current = planOn(plans, today)
   const fee = (p: { plan: string; cycle: string | null } | null, day: string) =>
@@ -353,6 +354,7 @@ export async function getTenantPlan(db: AsyncAdminDb, nowMs: number, tenantId: s
       today,
       createdDay,
       timeZone: COST_TIMEZONE,
+      testClinic: isTest === true,
       current: current ? { ...current, feeBrl: fee(current, today) } : null,
       history: plans
         .slice()
@@ -383,13 +385,34 @@ export async function postTenantPlan(db: AsyncAdminDb, body: unknown, ctx: TimeC
 export async function getInfraCost(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
   const w = monthWindow(nowMs, monthParam)
   if (!w) return { status: 400, body: { error: 'invalid_month' } }
-  const [rows, invoice, messages] = await Promise.all([
+  const [rows, invoice, messages, tests] = await Promise.all([
     listCostRates(db),
     invoiceForMonth(db, w.month),
     monthlyMessages(db, w.month),
+    testTenantIds(db),
   ])
-  const infra = computeInfraMonth(new RateBook(rows), { lastDay: w.lastDay, invoice, messages })
+  const infra = computeInfraMonth(new RateBook(rows), { lastDay: w.lastDay, invoice, messages, testTenantIds: tests })
   return { status: 200, body: { month: w.month, timeZone: COST_TIMEZONE, closed: nowMs >= w.toMs, ...infra } }
+}
+
+/** Ligar ou desligar a marca de clínica de teste (DEC-269). */
+export async function postTestClinic(db: AsyncAdminDb, body: unknown, ctx: TimeCtx): Promise<HandlerResult> {
+  let isTest: boolean
+  try {
+    isTest = validateTestClinicInput(body)
+  } catch (err) {
+    if (err instanceof TestClinicInputError) return { status: 400, body: { error: 'invalid_test_clinic', message: err.message } }
+    throw err
+  }
+  const out = await setTestClinic(db, {
+    tenantId: ctx.tenantId,
+    isTest,
+    actorClerkUserId: ctx.actorClerkUserId,
+    nowMs: ctx.nowMs,
+    newId: ctx.newId,
+  })
+  if (!out) return tenantMissing
+  return { status: 200, body: out }
 }
 
 /** PA-26: lançar a fatura de um mês fechado; lançar de novo substitui e as duas ficam no histórico. */

@@ -382,6 +382,54 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Verificado em local (12/12/2026)**, com «Entrar» presente, em quinze larguras de 320 a 1440 px (incluindo os dois lados de cada ponto de quebra: 340/341, 400/401, 480/481, 1100/1101): a página não transborda em nenhuma, e com o menu à vista nenhum link quebra (62 px livres antes de «Entrar» a 1101 px). Não cobre larguras abaixo de 320 px nem letra ampliada pelo navegador.
 
+## Ordem das seções, repetições e perguntas (12/12/2026)
+
+**Confirmado** como direção (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, implementa» sobre a análise de copy e estrutura feita na conversa). A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `91eae74d` do Worker `tredane-site-staging`) a 12/12/2026, a partir do branch do PR #1209, a pedido do Paulo («publica em staging»), antes da integração em `main`; e em produção (tredane.com, versão `eabed497` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»). **Revê** a ordem da tabela de [«Landing redesenhada para estética e saúde»](#landing-redesenhada-para-estética-e-saúde-09122026); título do hero, rótulos dos botões, preços, Pix e textos legais não mudam.
+
+Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada três vezes (cena do hero, linha do tempo de «Por que um agente» e «Como funciona»); «Confiança» só chegava na 7.ª seção; e entre o hero e os planos não havia botão no corpo da página.
+
+| O quê | Agora |
+| --- | --- |
+| Ordem | Abertura, Por que um agente, Como funciona, Confiança, Feito para equipe, Sinal por Pix, Para quem é, Planos, Piloto, Perguntas. Os atalhos do topo seguem a mesma ordem |
+| Por que um agente | Sai a linha do tempo «Sem agente» / «Com o Tredane» (repetia a cena do hero). Fica o título e um parágrafo: «À noite, a mensagem fica esperando até de manhã, e a vontade de marcar não espera. Com o Tredane, a resposta sai na hora. De dia é igual: enquanto a equipe atende quem está na clínica, ninguém no WhatsApp fica sem resposta.» (**Proposto**) |
+| Linha do botão do hero | Reposta a linha **Confirmada** em 23/11/2026 (item B), perdida no redesenho de 09/12: «Abre uma conversa no WhatsApp com o Paulo. Sem formulário.» |
+| De quem é o celular | «Celular da cliente» em Estética e «Celular do paciente» em Saúde (era «Celular do cliente») |
+| Saúde vai para a equipe | Dita na faixa da «Confiança» e na pergunta «O que a IA responde sozinha?»; sai do cartão «Saúde por sessão», da nota de «Como funciona» e da pergunta «Funciona para clínica de saúde?» |
+| «Horas» e «horários» | «Só em horários livres da agenda.» (era «Só em horas que cabem na agenda.») |
+| Botões no corpo | «Conversar no WhatsApp» no fim de «Confiança» e de «Feito para equipe», com a mensagem pronta do topo («Quero conhecer o piloto do Tredane»): não distingue a posição |
+| Perguntas | Nova ordem, a começar por «O que a IA responde sozinha?»; «Isso me ajuda a faturar mais?» desce; «Quanto custa?» aponta para os planos em vez de repetir os três preços. Três novas (**Propostas**): «E se a IA errar?» (preço e duração vêm do cadastro; sem a informação, «a equipe confirma» e a conversa sobe no painel, DEC-241; nada é marcado sem Confirmar, DEC-202), «Posso assumir a conversa?» (Assumir e Devolver à IA, DEC-274) e «Quanto tempo leva para começar?» (não cita prazo: depende da conexão do número pela Meta, DEC-009) |
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e build. No navegador, a 375 × 812 e a 1440 × 900: sem rolagem horizontal; a página passa de 16,5 para 15,9 telas a 375 px («Por que um agente» de 1,6 para 0,5; as perguntas de 1,2 para 1,5). Não foram feitos em local: 320 px, tablet e leitor de tela.
+
+**Medido em produção (tredane.com, versão `eabed497`, 12/12/2026):**
+- **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, Chromium do Playwright, menos movimento): **0 violações** a 390 e a 1440 px, com o seletor em Estética e em Saúde, e sem rolagem horizontal. Os itens «a rever» (18 a 21 nós) são contraste sobre o degradê do hero, que o axe não calcula, e dois da cena animada; a linha nova por baixo do botão é `#E3D9F6`, mais clara que o pior caso de 09/12 (`#DCCBFF` sobre `#3B1F7A`, 8,4:1).
+- **Lighthouse** 12.8.2: **100 nas quatro categorias** no celular (LCP 1,0 s, CLS 0, TBT 0 ms) e no computador (LCP 0,4 s, CLS 0,01, TBT 0 ms). Cumpre o LP-AC-06. Avisos sem efeito na nota: cache curto dos arquivos e CSS que bloqueia a primeira pintura.
+- **Em aberto:** teste manual com leitor de tela.
+
+**Em aberto (Paulo):**
+- ~~Dizer que o piloto é gratuito~~: decidido a 12/12/2026, ver [«Piloto gratuito na página»](#piloto-gratuito-na-página-12122026).
+- A seção «Sinal por Pix» no presente, enquanto o go-to-market (Proposto) pede que o Pix só se anuncie em produção.
+- Dizer a cidade e o número de vagas do piloto.
+- Título do hero e rótulo «Quero minha agenda cheia» (Confirmados; a análise propôs revê-los).
+- Fundir Planos e Piloto, e escolher um só nome entre «agente», «IA» e «atendimento automático».
+- O mock em `docs/design/landing` continua por atualizar.
+
+## Piloto gratuito na página (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «diz que o piloto é gratuito na landing»). Alinha a página ao [go-to-market](go-to-market.md) («Piloto: gratuito», Confirmado em 27/11/2026). A redação segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `e4b33d42` do Worker) a 12/12/2026, a partir do branch do PR #1215, a pedido do Paulo («PR e staging»); e em produção (tredane.com, versão `0dca8d12` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»).
+
+| Onde | Agora |
+| --- | --- |
+| Linha por baixo do botão do hero | «O piloto é gratuito. Abre uma conversa no WhatsApp com o Paulo. Sem formulário.» |
+| Planos | «O piloto é gratuito; estes são os preços depois dele. Toda a equipe acessa, em qualquer plano.» (era «… No piloto alinhamos o plano à sua clínica.») |
+| Piloto | «O piloto é gratuito. Conectamos o WhatsApp com você, …» (era «No piloto, conectamos …») |
+| Perguntas, «Quanto custa?» | «O piloto é gratuito. Depois dele, a partir de R$ 149/mês para 1 profissional; …» |
+| Descrição da página (busca e partilha) | Termina em «Piloto gratuito.» (era «Em piloto.») |
+
+**Não diz** quanto tempo dura o piloto nem o que acontece no fim: duração e condição de saída continuam **Em aberto** no go-to-market. A imagem de partilha passou a dizer «Para clínicas de estética e de saúde. Piloto gratuito.» no mesmo dia (`site/capturas/og-image.html`; só `og-image.png` foi gerada de novo, com o comando da imagem de partilha em `gerar.sh`; `?v=20261212` no `Base.astro`). **Publicada** a 12/12/2026 a partir do branch do PR #1217, a pedido do Paulo («PR, staging e produção»): staging versão `2a5dfa9d`, produção versão `fea46fa3`.
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
+
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
 **Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot; alinhado à **DEC-202**): a frase «Remarcação e cancelamento vão para a equipe» sai do proof sob a abertura. Texto final do terceiro item: «Marca, remarca e cancela na página da cliente». FAQ «O que a IA responde sozinha?» e o bloco «Pode confiar» deixam de dizer que remarcação/cancelamento vão para a equipe pelo chat; saúde e pedido de uma pessoa continuam a ir.
@@ -505,7 +553,7 @@ Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmico
 | E-mail de contato (hoje `contato@tredane.example`) | Responsável pelo produto |
 | WhatsApp do Tredane para o CTA (`PUBLIC_WHATSAPP_URL`) e nome/foto de quem acompanha o piloto | **Confirmado** (Paulo Santos, 19/11/2026): `+55 61 99588 8039`; piloto acompanhado por Paulo Santos com foto em `site/src/assets/paulo-santos-piloto.jpg`. Mensagem pronta do `wa.me` **Proposta** («Quero conhecer o piloto do Tredane») |
 | Política de privacidade publicada em `/privacidade`; depende do parecer jurídico ([dossiê](legal-review-brief.md)) e do CNPJ (VAL-13); rastreio GATE-03 em [pilot-gates.md](pilot-gates.md) | Responsável pelo produto + advogado |
-| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). Condições comerciais do piloto com cada clínica (desconto, adesão, quem paga a Meta) continuam **Em aberto** |
+| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). O piloto é gratuito (**Confirmado**, Paulo Santos, 12/12/2026; ver «Piloto gratuito na página»). Duração do piloto, condição de saída e quem paga a Meta continuam **Em aberto** |
 | Logo e marca definitivos (hoje provisórios) | Responsável pelo produto |
 | `SITE_URL` de **produção** (canônica, Open Graph e mapa do site; staging usa `https://staging.tredane.com` via `npm run build:staging`) e o e-mail em `PUBLIC_CONTACT_EMAIL` | Responsável pelo produto |
 | Medição de visitas: só com ferramenta sem cookies e após a política de privacidade | Responsável pelo produto |

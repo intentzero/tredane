@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PanelApiError, type PanelApi, type TeamSnapshot } from '../../api'
-import { EquipeScreen } from './EquipeScreen'
+import { EquipeScreen, expiresInLabel } from './EquipeScreen'
 import { takeProfessionalInviteDraft } from './professionalDraft'
 
 const navigatePanel = vi.fn()
@@ -1039,5 +1039,30 @@ describe('EquipeScreen — a confirmação só aparece com a lista já relida', 
     })
     await waitFor(() => expect(screen.getByText(ok)).toBeTruthy())
     expect(stale()).toBe(false)
+  })
+})
+
+describe('expiresInLabel — o prazo nunca aparece maior do que o prometido', () => {
+  const H = 60 * 60 * 1000
+  const D = 24 * H
+  const NOW = Date.UTC(2026, 11, 12, 16, 0)
+  // Relógio da tela atrás (tick de 15 s, diferença para o servidor) ou à frente.
+  const skews = [-6 * H, -60_000, -15_000, -1, 0, 1, 15_000, 60_000, 6 * H]
+
+  it.each(skews)('convite de 7 dias acabado de criar, relógio desviado %i ms: «7 dias»', (skew) => {
+    expect(expiresInLabel(NOW + 7 * D, NOW + skew)).toBe('expira em 7 dias')
+  })
+
+  it.each([
+    [7 * D, 'expira em 7 dias'],
+    [2 * D, 'expira em 2 dias'],
+    [36 * H, 'expira em 2 dias'],
+    [35 * H, 'expira em 35 horas'],
+    [24 * H + 15_000, 'expira em 24 horas'],
+    [2 * H, 'expira em 2 horas'],
+    [1, 'expira em 1 hora'],
+    [0, 'expirado'],
+  ])('%i ms → %s', (ms, label) => {
+    expect(expiresInLabel(NOW + ms, NOW)).toBe(label)
   })
 })

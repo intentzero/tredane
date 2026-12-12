@@ -55,6 +55,7 @@ import {
   formatDayLabel,
   formatLongDate,
   formatShortDate,
+  formatShortDateRange,
   formatSlotTime,
   isCivilDateParam,
   upcomingCivilDates,
@@ -612,7 +613,9 @@ export function AgendaDayWeek({
   const onToday = view === 'day' ? date === today : weekDays[0] === today
   const offToday = !onToday
   const headTitle =
-    view === 'week' ? subtitle : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
+    view === 'week'
+      ? formatShortDateRange(weekDays[0]!, weekDays[6]!, timezone)
+      : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
   const viewToggle = (
     <ToggleButtonGroup
       className="panel-segmented agenda-view-toggle"
