@@ -703,6 +703,7 @@ function AssistantCard({
 /**
  * DEC-271(a) (Paulo, 11/12/2026): abaixo de 1280 px, Assistente hoje e Esta semana numa
  * linha cada — a mesma informação dos cartões, com menos altura; a fila fica no centro.
+ * Paulo, 12/12/2026: o título por cima dos dados, para a frase não quebrar a meio de um dado.
  */
 function SummaryLines({
   tenantId,
@@ -730,15 +731,15 @@ function SummaryLines({
     0,
   )
   const aiTitle = aiOn === null ? 'Assistente hoje' : aiOn ? 'Assistente ligada' : 'Assistente desligada'
-  const aiText = [
+  const aiFacts = [
     a.conversationsAnswered === 1 ? '1 resposta' : `${a.conversationsAnswered} respostas`,
     a.webBookings === 1 ? '1 marcação' : `${a.webBookings} marcações`,
-  ].join(' · ')
-  const weekText = [
+  ]
+  const weekFacts = [
     `${open} em andamento`,
     `${formatBrl(w.signalsPaidCents)} em sinais`,
     ...(w.noShows > 0 ? [w.noShows === 1 ? '1 falta' : `${w.noShows} faltas`] : []),
-  ].join(' · ')
+  ]
   // Só a responsável abre a Clínica (DEC-042); para a equipe a linha é só leitura.
   const aiRoute: PanelRoute | null = isOwner
     ? { kind: 'area', area: 'clinica', tenantId, section: 'assistente' }
@@ -747,9 +748,7 @@ function SummaryLines({
   const aiBody = (
     <>
       <span className="inicio-ai-dot" aria-hidden="true" />
-      <span className="inicio-line-text">
-        <strong>{aiTitle}</strong> · {aiText}
-      </span>
+      <LineText title={aiTitle} facts={aiFacts} />
     </>
   )
   return (
@@ -763,12 +762,31 @@ function SummaryLines({
         <p className="inicio-line">{aiBody}</p>
       )}
       <a className="inicio-line" href={panelHref(weekRoute)} onClick={go(weekRoute)}>
-        <span className="inicio-line-text">
-          <strong>Esta semana</strong> · {weekText}
-        </span>
+        <LineText title="Esta semana" facts={weekFacts} />
         <ChevronRight aria-hidden="true" size={18} className="inicio-line-chevron" />
       </a>
     </section>
+  )
+}
+
+/**
+ * Título numa linha e os dados na seguinte. Cada dado fica inteiro: a quebra só
+ * cai entre dados, nunca a meio de «2 faltas» ou «R$ 350 em sinais».
+ * O espaço depois do título mantém o nome do link legível para leitor de tela.
+ */
+function LineText({ title, facts }: { title: string; facts: string[] }) {
+  return (
+    <span className="inicio-line-text">
+      <strong className="inicio-line-title">{title}</strong>{' '}
+      <span className="inicio-line-facts">
+        {facts.map((f, i) => (
+          <Fragment key={f}>
+            {i > 0 ? ' · ' : null}
+            <span className="inicio-line-fact">{f}</span>
+          </Fragment>
+        ))}
+      </span>
+    </span>
   )
 }
 
