@@ -546,6 +546,8 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - A ferramenta por pedido (`redactToolRequest`) fica, e cobre também as chaves novas do main.
 - Os testes do main que esperavam «nenhum facto do sinal» com o sinal desligado passam a esperar a frase da DEC-285, que é posterior. O texto antigo continua sem chegar.
 
+**Laboratório depois do merge (589d1832, versão e8e416ae, 00:00 UTC de 13/12):** com o sinal da clínica demo ligado, «Preciso pagar sinal para reservar?» (etiqueta `politica`), «dá pra remarcar se eu precisar?» e «Tem que deixar algum valor adiantado pra marcar?» receberam o mesmo texto do sinal. «Vocês têm estacionamento?» recebeu a frase nova da falta de facto. Não houve recusa nem frase da DEC-107. O caminho do redator com a chave `sinal` não voltou a ser escolhido neste turno, por isso a ferramenta por pedido continua provada só nos testes. O caminho com o sinal desligado também, porque o laboratório não desliga o sinal.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
