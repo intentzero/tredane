@@ -1961,6 +1961,19 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as InboxContactListResponse
     },
 
+    /** Busca única do painel (DEC-271(c)): pessoa + conversa, etapa e visitas. */
+    async searchPeople(tenantId: string, q: string, opts?: FetchOpts): Promise<PeopleSearchResponse> {
+      const params = new URLSearchParams({ q })
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/search?${params.toString()}`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as PeopleSearchResponse
+    },
+
     async getInboxContact(
       tenantId: string,
       contactId: string,
@@ -1993,6 +2006,27 @@ export function createPanelApi(getToken: TokenGetter) {
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
       return (await res.json()) as DeleteContactResponse
+    },
+
+    /** «Lembrar» da fila do Início (DEC-271(a)): reenvia a cobrança Pix à espera. */
+    async remindPixCharge(
+      tenantId: string,
+      chargeId: string,
+      body: { authorDisplayName?: string | null },
+      opts?: FetchOpts,
+    ): Promise<{ messageId: string; viaTemplate: boolean }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/pix/charges/${encodeURIComponent(chargeId)}/remind`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body.authorDisplayName ? { authorDisplayName: body.authorDisplayName } : {}),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { messageId: string; viaTemplate: boolean }
     },
 
     async assignInboxConversation(
@@ -2662,6 +2696,8 @@ export type InboxConversation = {
   needsPerson?: boolean
   /** Rascunho automático em curso — spinner na lista (WS `conversation.ai_draft`). */
   aiDrafting?: boolean
+  /** DEC-271(b): etapa do ciclo mais recente da cliente; null sem ciclo. */
+  stage?: { stage: OpportunityStage; open: boolean } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
   reviewFlaggedAt?: number | null
@@ -2791,6 +2827,32 @@ export type InboxDirectoryContact = InboxContact & {
   nextVisit?: InboxContactVisit | null
   lastVisit?: InboxContactVisit | null
 }
+
+export type PersonSearchConversation = {
+  id: string
+  status: 'new' | 'open' | 'closed'
+  assigneeClerkUserId: string | null
+  assigneeDisplayName: string | null
+  lastMessageAt: number | null
+  lastMessageDirection: 'inbound' | 'outbound' | 'system' | null
+  unreadCount: number
+  needsPerson: boolean
+  /** DEC-231(1): a espera fica em âmbar a partir deste instante; `null` sem cliente à espera. */
+  waitAlertAt: number | null
+}
+
+export type PersonSearchStage = {
+  stage: 'novo_contato' | 'em_atendimento' | 'horario_proposto' | 'agendado' | 'concluido' | 'perdido'
+  /** false = ciclo já fechado (Concluído ou Perdido). */
+  open: boolean
+}
+
+export type PersonSearchItem = InboxDirectoryContact & {
+  conversation: PersonSearchConversation | null
+  stage: PersonSearchStage | null
+}
+
+export type PeopleSearchResponse = { people: PersonSearchItem[] }
 
 export type InboxContactListResponse = {
   contacts: InboxDirectoryContact[]
@@ -3635,6 +3697,43 @@ export type AgendaProfessionalAvailability = {
 }
 
 /** Resumo do Início (TEL-14 / DEC-240); espelha `src/clinic/home/summary.ts`. */
+export type HomeQueueItem =
+  | {
+      kind: 'unassigned'
+      key: string
+      conversationId: string
+      contactLabel: string
+      since: number
+      waitAlertAt: number | null
+      needsPerson: boolean
+      assignmentVersion: number
+    }
+  | {
+      kind: 'pix'
+      key: string
+      chargeId: string
+      conversationId: string | null
+      contactLabel: string
+      amountCents: number
+      startsAt: number | null
+      expiresAt: number | null
+    }
+  | {
+      kind: 'presence'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      startsAt: number
+      deadlineAt: number | null
+    }
+  | {
+      kind: 'mine'
+      key: 'mine'
+      count: number
+      since: number | null
+      single: { conversationId: string; contactLabel: string } | null
+    }
+
 export type HomeSummary = {
   timezone: string
   today: string
@@ -3646,6 +3745,10 @@ export type HomeSummary = {
     presenceAwaiting: number
     /** A presença com o prazo mais próximo. */
     nextPresence: { contactLabel: string; startsAt: number; deadlineAt: number | null } | null
+    /** Fila única (DEC-271(a)): uma linha por pessoa, as mais urgentes primeiro. */
+    queue?: HomeQueueItem[]
+    /** Tudo o que precisa de alguém, também o que não cabe na fila. */
+    total?: number
   }
   assistantToday: {
     conversationsAnswered: number

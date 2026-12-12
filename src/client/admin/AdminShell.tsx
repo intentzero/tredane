@@ -1,4 +1,4 @@
-import { Activity, Building2, LayoutDashboard, LifeBuoy, Search, Smile, Sparkles, type LucideIcon } from 'lucide-react'
+import { Activity, Building2, CircleDollarSign, LayoutDashboard, LifeBuoy, Search, Smile, Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ClinicJump, useJumpShortcut } from './ClinicJump'
 import { environmentLabel } from './format'
@@ -14,6 +14,8 @@ import { VisaoGeral } from './saude/VisaoGeral'
 import { QualidadeIA } from './qualidade/QualidadeIA'
 import { AvaliacoesClientes } from './avaliacoes/AvaliacoesClientes'
 import { SuporteGlobal } from './suporte/SuporteGlobal'
+import { CustosGlobal } from './custos/CustosGlobal'
+import { PrecosCambio } from './custos/PrecosCambio'
 
 const ICONS: Record<AdminArea, LucideIcon> = {
   'visao-geral': LayoutDashboard,
@@ -22,6 +24,7 @@ const ICONS: Record<AdminArea, LucideIcon> = {
   saude: Activity,
   'qualidade-ia': Sparkles,
   avaliacoes: Smile,
+  custos: CircleDollarSign,
 }
 
 function useAdminRoute(): AdminRoute {
@@ -49,7 +52,9 @@ export default function AdminShell() {
       ? route.area
       : route.kind === 'clinica' || route.kind === 'clinica-nova'
         ? 'clinicas'
-        : null
+        : route.kind === 'custos-precos'
+          ? 'custos'
+          : null
 
   return (
     <div className="admin-shell">
@@ -115,6 +120,8 @@ export default function AdminShell() {
           <AdminNotFound />
         ) : route.kind === 'clinica-nova' ? (
           <NovaClinica />
+        ) : route.kind === 'custos-precos' ? (
+          <PrecosCambio />
         ) : route.kind === 'clinica' ? (
           <ClinicaDetalhe key={route.tenantId} tenantId={route.tenantId} tab={route.tab} />
         ) : route.area === 'clinicas' ? (
@@ -127,6 +134,8 @@ export default function AdminShell() {
           <SuporteGlobal />
         ) : route.area === 'avaliacoes' ? (
           <AvaliacoesClientes />
+        ) : route.area === 'custos' ? (
+          <CustosGlobal />
         ) : (
           <QualidadeIA />
         )}

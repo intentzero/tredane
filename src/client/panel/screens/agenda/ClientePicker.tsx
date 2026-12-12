@@ -14,6 +14,7 @@ import type { InboxDirectoryContact, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { contactLabel, maskPhone } from '../inbox/format'
 import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
+import { InlineLoading } from '../../states/InlineLoading'
 
 type Fo = { generation: number; expectGeneration: () => number }
 
@@ -135,7 +136,7 @@ export function ClientePicker({
                 {error}
               </p>
             ) : null}
-            {loading && !items ? <p className="panel-meta">Carregando clientes…</p> : null}
+            {loading && !items ? <InlineLoading label="Carregando clientes…" /> : null}
             {items && items.length === 0 ? (
               <p className="agd-note" role="status">
                 {q.trim() ? 'Nenhum cliente com esse nome.' : 'Nenhum cliente ainda.'}

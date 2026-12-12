@@ -21,6 +21,7 @@ import { EmptyState } from '../../panel/states/StatusScreens'
 import { SaudeTab } from '../saude/SaudeTab'
 import { AuditoriaTab } from '../auditoria/AuditoriaTab'
 import { SuporteTab } from '../suporte/SuporteTab'
+import { CustosTab } from '../custos/CustosTab'
 import { RequestSupportDialog } from '../suporte/RequestSupportDialog'
 import { useHealthOverview } from '../saude/useHealthOverview'
 import { MembrosTab } from './MembrosTab'
@@ -437,6 +438,8 @@ export function ClinicaDetalhe({ tenantId, tab }: { tenantId: string; tab: Clini
         />
       ) : tab === 'saude' ? (
         <SaudeTab tenantId={tenant.id} tenantStatus={tenant.status} whatsapp={detail.integration.whatsapp} />
+      ) : tab === 'custos' ? (
+        <CustosTab tenantId={tenant.id} clinicName={tenant.name} />
       ) : (
         <AuditoriaTab tenantId={tenant.id} />
       )}

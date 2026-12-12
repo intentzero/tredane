@@ -932,6 +932,42 @@
       "title": "M-106 Serviço: nomes populares sugeridos (DEC-246)",
       "is_interactive": false,
       "radius": 32
+    },
+    "InicioFilaUnica.dc.html": {
+      "x": 0,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-109 Início: fila única com a ação na linha (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversasListaCalma.dc.html": {
+      "x": 470,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-110 Conversas: lista calma, urgência no grupo (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "BuscaCliente.dc.html": {
+      "x": 940,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-111 Busca única por cliente (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AcompanharEtapas.dc.html": {
+      "x": 1410,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-112 Acompanhar: cabeçalho comum e etapas fixas (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1039,7 +1075,11 @@
     "InicioClinicaAConfigurar.dc.html",
     "PipelineConcluido.dc.html",
     "AssistenteAvaliacoes.dc.html",
-    "AssistenteAvaliacoesPoucas.dc.html"
+    "AssistenteAvaliacoesPoucas.dc.html",
+    "InicioFilaUnica.dc.html",
+    "ConversasListaCalma.dc.html",
+    "BuscaCliente.dc.html",
+    "AcompanharEtapas.dc.html"
   ],
   "notes": {
     "row1": {

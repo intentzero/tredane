@@ -260,9 +260,9 @@ Pedido do Paulo («Yes, fix those»), no mesmo ramo. **Proposto** até revisão 
 
 **Defeito em aberto (outra classe):** uma resposta parcial (o facto responde a uma parte, a equipe confirma o resto) não tem tipo no envelope. O modelo escolhe `resposta` ou `nao_sei`; com `resposta`, o envelope recusa, com razão (DEC-239: o efeito vem do tipo, não da prosa), e a cliente recebe DEC-107. A instrução no prompt da §5.4 não chegou: 2 recusas em cerca de 40 turnos do redator hoje. A correção da classe seria um quarto tipo fechado, `parcial` (responde e abre o alerta, sem pausar). Isso revê o tipo fechado da DEC-239 (Confirmado), por isso a decisão é do Paulo.
 
-### 5.7 Tipo `parcial` (11/12/2026, DEC-271)
+### 5.7 Tipo `parcial` (11/12/2026, DEC-273)
 
-Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §5.6. **Confirmado** (DEC-271).
+Decisão do Paulo («Yes, add «parcial»»), a fechar o defeito em aberto da §5.6. **Confirmado** (DEC-273).
 
 - **Classe:** a resposta parcial não tinha tipo no envelope. **Camada:** o contrato da saída do redator.
 - **Correção:** quarto tipo fechado, `parcial`. A mensagem dá a parte respondida e diz que a equipe confirma o resto. O código envia e abre o alerta sem pausar, como `nao_sei`. A promessa de equipe continua recusada com `resposta`.
@@ -333,7 +333,18 @@ Achado (1) do laboratório da §5.10. **Proposto** (correção no PR #1167).
 - **Prova:** corpus da ordem completa (`turn-corpus.ts`) com 12 amostras novas, 11 que devem ir ao modelo («desconto», «promoção», «parcelamento», «vestiário… e é com óleo?», «maquininha… e a recuperação?», «café… e dói?»). A regra decidia 1 delas, errada (a do laboratório): 0 % (0/1). As outras já iam ao classificador por outras pistas (`faq_oferta`, `ordem.link.agendar`). Matriz em `intent-llm-apply.test.ts`: com `faq_clinic` o código antigo mandava «Sim, temos» (falha); agora o turno vai ao redator com a linha. `o_que_e` continua a responder do catálogo.
 - **Com franqueza:** sem classificador (produção hoje), a pista decide como antes e o defeito continua lá; a correção vale onde o classificador está ligado (staging). O corpus tem poucas amostras que chegam a esta regra, porque a maioria das perguntas «vocês têm X?» é apanhada antes pela `faq_oferta`. A prova é pequena, mas a regra errava a única amostra que decidia.
 
-### 5.12 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
+**Laboratório (12/12/2026, 4 turnos):** «vocês têm estacionamento? e aceitam cartão de crédito na limpeza de pele?» já não recebe «Sim, temos…: R$ 180,00»: o turno chegou ao redator. Mas a resposta foi recusada (`price_not_in_catalog`) e a cliente recebeu a frase DEC-107; o mesmo com «vcs tem desconto na drenagem linfática?». Causa na §5.12. Controlo: «vocês têm massagem?» recebe «Sim, fazemos massagem.» com «Abrir agenda», sem redator.
+
+### 5.12 O validador recusava valores que o código deu ao redator (12/12/2026)
+
+Achado do laboratório da §5.11. **Proposto** (correção no PR do ramo `claude/adr-0020-passos-1-3`).
+
+- **Classe:** o redator recebe como factos as políticas de cancelamento e remarcação e o valor calculado (`calculado`). O validador de preços aceitava só os preços dos serviços. Um valor que o próprio código deu ao redator (o sinal de R$ 50,00 na política da clínica demo) era recusado como inventado, e a cliente recebia DEC-107 em vez da resposta. É a classe da §5.3 com o expediente: os factos dados e os factos aceites vinham de listas diferentes. **Camada:** o validador (`reply-facts.ts`) e quem o chama no redator (`redactor-reply.ts`).
+- **Correção:** o redator passa ao validador as linhas de facto que enviou ao modelo, construídas pela mesma função (`buildExceptionFacts`). Um valor em R$ que está numa dessas linhas é aceite, além dos preços do catálogo. As frases do código não mudam.
+- **Prova:** matriz em `redactor-reply.test.ts` sobre cada facto que pode levar um valor (cancelamento, remarcação, valor calculado, catálogo). Com o código antigo, os três primeiros eram recusados; agora passam. Três valores que não estão em lado nenhum («O sinal é de R$ 70,00», um desconto, um parcelamento) continuam recusados.
+- **Com franqueza:** o validador confere o número, não a frase. O redator pode citar um valor certo no lugar errado (o sinal como preço do serviço); isso já era assim com os preços do catálogo.
+
+### 5.13 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
 
 Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167», «Sim, aplica»), no [#1174](https://github.com/intentzero/tredane/pull/1174) sobre este ramo. **Proposto** até revisão do PR.
 
@@ -348,20 +359,20 @@ Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167�
 - `nao_sei`, ou `resposta` sem `calculado` (afirmação que nenhum facto sustenta) → **falta**: a frase da DEC-241 com o alerta à equipe, sem pausar.
 - A prosa não é lida nem enviada, por isso não se valida (um «a equipe confirma» junto de `resposta` deixa de ser recusa). O envelope continua a ser conferido: marcadores de papel, conteúdo privilegiado, chaves e tipos.
 
-**Prova:** matriz em `intent-llm-apply.test.ts`: 4 perguntas (tira cravo, sessões, marcas, dois serviços) × 6 decisões (com `parcial` da DEC-271, depois do rebase) (`resposta` com e sem `calculado`, `nao_sei` com e sem) × 3 redações com inferência, oferta indevida e elogio. Em todas sai só a descrição do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
+**Prova:** matriz em `intent-llm-apply.test.ts`: 4 perguntas (tira cravo, sessões, marcas, dois serviços) × 6 decisões (com `parcial` da DEC-273, depois do rebase) (`resposta` com e sem `calculado`, `nao_sei` com e sem) × 3 redações com inferência, oferta indevida e elogio. Em todas sai só a descrição do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
 
 **Com franqueza:**
 - **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
 - **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
-- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.13.
+- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.14.
 
-### 5.13 Na pergunta de informação sem facto pelo texto, o redator escolhe os factos e o código escreve (11/12/2026)
+### 5.14 Na pergunta de informação sem facto pelo texto, o redator escolhe os factos e o código escreve (11/12/2026)
 
 Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
 
-**Classe e camada:** a mesma da §5.12, no caminho da §5.2. A etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) reabre o turno ao redator com os factos da clínica, e a prosa dele saía à cliente. Só o fecho (§3.3(2)) a conferia. A camada é a saída do redator num turno reaberto por uma etiqueta.
+**Classe e camada:** a mesma da §5.13, no caminho da §5.2. A etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) reabre o turno ao redator com os factos da clínica, e a prosa dele saía à cliente. Só o fecho (§3.3(2)) a conferia. A camada é a saída do redator num turno reaberto por uma etiqueta.
 
-**Correção:** num turno reaberto por uma etiqueta (`openAfterLabel`), a regra da §5.12 vale para todos os factos.
+**Correção:** num turno reaberto por uma etiqueta (`openAfterLabel`), a regra da §5.13 vale para todos os factos.
 - O redator diz que factos respondem (`fatos_usados`). Para cada um, o código escreve a partir do cadastro:
   - nome: «A clínica se chama …»;
   - agora: «Estamos abertos agora. Hoje: …» ou «Agora estamos fechados. Abrimos … às …», pelo expediente e pelos bloqueios;
@@ -370,8 +381,8 @@ Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github
   - localização: o corpo fixo do mapa e o botão.
 - Os factos saem nesta ordem, no handler da etiqueta (DEC-239).
 - `nao_sei`, `resposta` sem facto, ou um facto citado que não está no cadastro (mapa por cadastrar) → a frase da DEC-241 com o alerta, sem pausar.
-- O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-272.
-- `parcial` (DEC-271, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.12 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
+- O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-274.
+- `parcial` (DEC-273, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.13 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
 - O prompt passa a pedir em `fatos_usados` só os factos que respondem, não os que a mensagem só menciona.
 
 **Prova:** matriz em `intent-llm-apply.test.ts`.
@@ -382,9 +393,9 @@ Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github
 **Com franqueza:**
 - **O facto certo, a pergunta errada:** se o redator citar um facto que não responde («tem wifi?» com `nome`), sai um facto verdadeiro mas inútil. É menos grave do que a invenção que este caminho deixava passar, e o prompt pede só os factos que respondem. A medição é o laboratório.
 - **Respostas mais secas:** «tá aberto agora?» recebe a frase do código, sem «Sim!». A cortesia do modelo não sai.
-- **Fora desta correção:** o caminho aberto sem etiqueta (produção, sem classificador até D5, ADR-0019) continua a enviar a prosa do redator com o validador. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267. A §5.14 fecha a parte deste caminho em que a resposta são factos.
+- **Fora desta correção:** o caminho aberto sem etiqueta (produção, sem classificador até D5, ADR-0019) continua a enviar a prosa do redator com o validador. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267. A §5.15 fecha a parte deste caminho em que a resposta são factos.
 
-### 5.14 No turno aberto, sem etiqueta, os factos citados também são escritos pelo código (11/12/2026)
+### 5.15 No turno aberto, sem etiqueta, os factos citados também são escritos pelo código (11/12/2026)
 
 Pedido do Paulo («Sim, aplica», depois da investigação do caminho aberto), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
 
@@ -394,10 +405,10 @@ Pedido do Paulo («Sim, aplica», depois da investigação do caminho aberto), n
 - «quem é a dona da clínica?», «a clínica é nova?», «melhor época pra laser?»: prosa «Vou pedir para a equipe confirmar…», com o alerta pelo `tipo`.
 - «funcionando hoje?» e «até que horas…?»: o léxico respondeu com o texto fixo.
 
-**Classe e camada:** a mesma da §5.13, num turno que não leva etiqueta de informação. O classificador não tem classe para o nome nem para «aberto agora», e manda essas perguntas para `informacao`; em produção, sem classificador até D5, todo turno que o léxico não decide vem para aqui. A camada é a mesma: quem escreve a resposta. Acrescentar «nome» e «agora» à classe `faq_clinic` seria uma lista por frase e só corrigia o staging.
+**Classe e camada:** a mesma da §5.14, num turno que não leva etiqueta de informação. O classificador não tem classe para o nome nem para «aberto agora», e manda essas perguntas para `informacao`; em produção, sem classificador até D5, todo turno que o léxico não decide vem para aqui. A camada é a mesma: quem escreve a resposta. Acrescentar «nome» e «agora» à classe `faq_clinic` seria uma lista por frase e só corrigia o staging.
 
 **Correção:** `writeOpenTurnReply` (em `redactor-reply.ts`), chamada pelos dois caminhos que enviam a saída do redator (a fila, `llm-apply.ts`, e o autodraft no DO, `exception-reply.ts`). Decide pelo envelope, antes do validador da prosa:
-- `resposta` ou `parcial` com factos que o código sabe escrever → o texto do cadastro, como na §5.13 (`parcial` com a frase fixa do resto e o alerta); com `localizacao` e mapa cadastrado, junta o botão do mapa;
+- `resposta` ou `parcial` com factos que o código sabe escrever → o texto do cadastro, como na §5.14 (`parcial` com a frase fixa do resto e o alerta); com `localizacao` e mapa cadastrado, junta o botão do mapa;
 - `nao_sei`, `parcial` sem facto, ou facto citado vazio no cadastro → a frase da DEC-241, com o alerta, sem pausar;
 - `resposta` sem facto (cortesia, conversa, pergunta que nenhum facto responde e que o modelo julga saber) → a prosa sai, com o validador, como hoje (DEC-104);
 - `localizacao`, `despedida`, envelope inválido ou turno com a descrição de um serviço → o caminho de antes.

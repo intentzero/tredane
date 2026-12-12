@@ -201,3 +201,41 @@ describe('AcompanhamentoDetail — ao vivo', () => {
     expect(screen.queryByText('Abrindo contato em andamento…')).toBeNull()
   })
 })
+
+describe('AcompanhamentoDetail — Desfazer (DEC-272)', () => {
+  it('mover entre etapas em andamento oferece Desfazer com a versão nova', async () => {
+    const opp = detail({ stage: 'novo_contato', updatedAt: 1 })
+    const movePipelineStage = vi
+      .fn()
+      .mockResolvedValueOnce({ opportunity: { ...opp, stage: 'em_atendimento', updatedAt: 2 } })
+      .mockResolvedValueOnce({ opportunity: { ...opp, stage: 'novo_contato', updatedAt: 3 } })
+    const api = { getPipelineOpportunity: vi.fn(async () => ({ opportunity: opp })), movePipelineStage } as unknown as PanelApi
+    render(<AcompanhamentoDetail tenantId="t" opportunityId="opp_1" api={api} generation={1} />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Mover' }))
+    await user.click(await screen.findByRole('button', { name: /^Em atendimento/ }))
+    expect(await screen.findByText('Paulo foi para Em atendimento.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() =>
+      expect(movePipelineStage).toHaveBeenLastCalledWith(
+        't',
+        'opp_1',
+        { toStage: 'novo_contato', expectedUpdatedAt: 2, note: 'Desfeito no contato' },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText('Paulo voltou para Novo contato.')).toBeTruthy()
+  })
+
+  it('fechar o ciclo não oferece Desfazer', async () => {
+    const opp = detail({ stage: 'em_atendimento', updatedAt: 1 })
+    const movePipelineStage = vi.fn(async () => ({ opportunity: { ...opp, stage: 'perdido', status: 'closed', updatedAt: 2 } }))
+    const api = { getPipelineOpportunity: vi.fn(async () => ({ opportunity: opp })), movePipelineStage } as unknown as PanelApi
+    render(<AcompanhamentoDetail tenantId="t" opportunityId="opp_1" api={api} generation={1} />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Mover' }))
+    await user.click(await screen.findByRole('button', { name: /^Perdido/ }))
+    expect(await screen.findByText('Paulo foi para Perdido.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
+  })
+})

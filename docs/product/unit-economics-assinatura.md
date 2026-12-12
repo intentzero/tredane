@@ -153,6 +153,7 @@ O canvas separa um custo fixo mensal (hipótese de partida R$ 12.000, ferramenta
 - Regime tributário. Sem CNPJ, Anexo V é a hipótese conservadora, não enquadramento.
 - Enquadramento da Cloudflare e da Anthropic: serviço técnico com CIDE, ou licença sem CIDE.
 - Horas reais de suporte no piloto e volume real de conversas. Ainda não há clínica pagante.
+- Como medir essas horas e o custo real de IA e de infra por clínica: **Proposto** na [DEC-269](decisions.md) (razão de uso e aba Custos na Platform Admin, [platform-admin.md](platform-admin.md) secção 6.2). Até ser decidida e implementada, as linhas de custo deste estudo continuam premissas.
 - Quem paga a Meta no contrato: a clínica, como na DEC-009, ou o Tredane por dentro da mensalidade.
 - ISS do município, quando houver sede.
 - Condições comerciais do piloto com cada clínica (desconto, adesão, setup) e se o estúdio na prática assina mais perto de outro valor. Abaixo de R$ 149 a hora do piloto deixa de se pagar (leitura do modelo).

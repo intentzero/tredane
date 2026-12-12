@@ -45,6 +45,16 @@ export {
 } from './operations'
 
 export {
+  normalizePeopleQuery,
+  PEOPLE_SEARCH_LIMIT,
+  PEOPLE_SEARCH_MIN_CHARS,
+  searchPeopleOp,
+  type PersonSearchConversation,
+  type PersonSearchItem,
+  type PersonSearchStage,
+} from './people-search'
+
+export {
   clearConversationReviewFlag,
   flagConversationForReview,
   isReviewFlagRequest,

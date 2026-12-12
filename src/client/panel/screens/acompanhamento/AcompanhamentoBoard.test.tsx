@@ -88,7 +88,8 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('tab', { name: /Conclu/ }))
-    expect(await screen.findByText('1 · últimos 7 dias')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Concluído · 1' })).toBeTruthy()
+    expect(screen.getByText('últimos 7 dias')).toBeTruthy()
     expect(
       screen.getByText(/48 mais antigos saíram do quadro e continuam na ficha da cliente/),
     ).toBeTruthy()
@@ -99,15 +100,35 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     expect(screen.queryByRole('button', { name: 'Ver em Clientes' })).toBeNull()
   })
 
-  it('faixa de etapas usa acomp-tabs (pin / fade esquerdo)', async () => {
-    const list = vi.fn(async () => ({ opportunities: [], counts: [] }))
+  it('DEC-271(d): as cinco etapas numa grade fixa, com a contagem', async () => {
+    const list = vi.fn(async () => ({
+      opportunities: [],
+      counts: [
+        { stage: 'novo_contato', count: 2 },
+        { stage: 'em_atendimento', count: 6 },
+        { stage: 'agendado', count: 11 },
+        { stage: 'concluido', count: 4 },
+        { stage: 'perdido', count: 2 },
+      ],
+    }))
     const api = { listPipelineOpportunities: list } as unknown as PanelApi
     const { container } = render(
       <AcompanhamentoBoard tenantId="t" api={api} generation={1} />,
     )
     await waitFor(() => expect(list).toHaveBeenCalled())
-    const tabs = container.querySelector('.panel-tabs.acomp-tabs')
-    expect(tabs).toBeTruthy()
+    const tabs = await screen.findAllByRole('tab')
+    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual([
+      'Novo: 2',
+      'Em atendimento: 6',
+      'Agendado: 11',
+      'Concluído: 4',
+      'Perdido: 2',
+    ])
+    expect(container.querySelector('.acomp-stage-grid')).toBeTruthy()
+    // Sem total grande nem barra (revê DEC-251(5) e DEC-259(b)).
+    expect(screen.queryByRole('region', { name: 'Contatos por etapa' })).toBeNull()
+    expect((await screen.findByRole('tab', { name: 'Em atendimento: 6' })).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Em atendimento · 6' })).toBeTruthy()
     expect(screen.queryByRole('tab', { name: /Horário proposto/i })).toBeNull()
   })
 
@@ -123,25 +144,63 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
 })
 
 describe('AcompanhamentoBoard — visual DEC-251', () => {
-  it('agrupa por quem age: «Precisa de você» com ação principal, assistente e equipe', async () => {
+  it('DEC-271(d): uma linha por pessoa, quem precisa de você primeiro, tempo na etapa e próximo passo', async () => {
+    const now = Date.now()
     const list = vi.fn(async () => ({
       opportunities: [
-        card({ id: 'a', boardKey: 'a', contact: { id: 'c1', waId: '1', displayName: 'Juliana Costa', createdAt: 1 }, needsPerson: true }),
-        card({ id: 'b', boardKey: 'b', contact: { id: 'c2', waId: '2', displayName: 'Mariana Souza', createdAt: 1 }, assigneeClerkUserId: 'system:ai-autodraft' }),
-        card({ id: 'c', boardKey: 'c', contact: { id: 'c3', waId: '3', displayName: 'Tatiane Prado', createdAt: 1 }, assigneeDisplayName: 'Camila', assigneeClerkUserId: 'user_x' }),
+        card({ id: 'b', boardKey: 'b', contact: { id: 'c2', waId: '2', displayName: 'Mariana Souza', createdAt: 1 }, assigneeClerkUserId: 'system:ai-autodraft', stageEnteredAt: now - 5 * 60_000 }),
+        card({ id: 'c', boardKey: 'c', conversationId: 'cnv_t', contact: { id: 'c3', waId: '3', displayName: 'Tatiane Prado', createdAt: 1 }, assigneeDisplayName: 'Camila', assigneeClerkUserId: 'user_x', stageEnteredAt: now - 2 * 86_400_000 }),
+        card({ id: 'a', boardKey: 'a', contact: { id: 'c1', waId: '1', displayName: 'Juliana Costa', createdAt: 1 }, needsPerson: true, stageEnteredAt: now - 60_000 }),
       ],
       counts: [{ stage: 'em_atendimento', label: 'Em atendimento', count: 3 }],
     }))
+    const send = vi.fn(async () => ({ status: 'sent' as const }))
+    const api = { listPipelineOpportunities: list, sendClientWebLink: send } as unknown as PanelApi
+    const { container } = render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
+    await screen.findByText('Juliana Costa')
+    const names = [...container.querySelectorAll('.acomp-m-line .acomp-m-name')].map((n) => n.textContent)
+    expect(names).toEqual(['Juliana Costa', 'Tatiane Prado', 'Mariana Souza'])
+    expect(screen.getByText('1 precisa de você')).toBeTruthy()
+    // Âmbar só para quem precisa de você.
+    expect(screen.getByText('Precisa de alguém agora').className).toContain('acomp-m-age--late')
+    expect(screen.getByText('há 2 dias nesta etapa').className).not.toContain('acomp-m-age--late')
+    expect(screen.getByText('há 5 min nesta etapa')).toBeTruthy()
+    expect(screen.getByText('com Camila')).toBeTruthy()
+    expect(screen.getByText('com a assistente')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir conversa: Juliana Costa' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir conversa: Mariana Souza' })).toBeTruthy()
+    // Sem «Mover» na linha: muda-se de etapa pelo detalhe.
+    expect(screen.queryByRole('button', { name: /^Mover/ })).toBeNull()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Enviar agenda: Tatiane Prado' }))
+    expect(send).toHaveBeenCalledWith('t', { conversationId: 'cnv_t', purpose: 'agendar' }, expect.anything())
+    expect(await screen.findByText('Link da agenda enviado.')).toBeTruthy()
+  })
+
+  it('DEC-271(d): Agendado com horário leva ao compromisso na Agenda', async () => {
+    const navigate = await import('../../routes')
+    const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    const list = vi.fn(async () => ({
+      opportunities: [
+        card({
+          stage: 'agendado',
+          linkedAppointmentId: 'apt_9',
+          assigneeClerkUserId: 'user_x',
+          assigneeDisplayName: 'Camila',
+          linkedAppointment: { id: 'apt_9', startsAt: Date.UTC(2027, 0, 9, 15) } as PipelineOpportunity['linkedAppointment'],
+        }),
+      ],
+      counts: [{ stage: 'agendado', count: 1 }],
+    }))
     const api = { listPipelineOpportunities: list } as unknown as PanelApi
     render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
-    const needs = await screen.findByRole('region', { name: 'Precisa de você' })
-    expect(within(needs).getByText('Juliana Costa')).toBeTruthy()
-    expect(within(needs).getByRole('button', { name: 'Abrir conversa de Juliana Costa' }).textContent).toBe('Abrir conversa')
-    expect(within(screen.getByRole('region', { name: 'Com a assistente' })).getByText('Mariana Souza')).toBeTruthy()
-    expect(within(screen.getByRole('region', { name: 'Com a equipe' })).getByText('Tatiane Prado')).toBeTruthy()
-    // DEC-259: a faixa do topo dá o total em andamento; a contagem por etapa fica nas abas.
-    expect(screen.getByRole('region', { name: 'Contatos por etapa' }).textContent).toMatch(/^\d+ em andamento$/)
-    expect((await screen.findByRole('tab', { name: /Em atendimento\s*3/ }))).toBeTruthy()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: /Agendado/ }))
+    await user.click(await screen.findByRole('button', { name: 'Ver horário: Ana Silva' }))
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({ area: 'agenda', section: 'compromisso', appointmentId: 'apt_9' }),
+    )
+    spy.mockRestore()
   })
 
   it('Concluído agrupa por dia, mostra «Volta» e envia a agenda a quem não voltou', async () => {
@@ -199,7 +258,7 @@ describe('AcompanhamentoBoard — cartões ao vivo', () => {
     const api = { listPipelineOpportunities: list } as unknown as PanelApi
     render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
     await screen.findByText('Ana Silva')
-    expect(screen.getByText(/Sem responsável/)).toBeTruthy()
+    expect(screen.getByText(/sem responsável/)).toBeTruthy()
     expect(lastDebounceMs).toBe(400)
     expect(list).toHaveBeenCalledTimes(1)
 
@@ -220,7 +279,7 @@ describe('AcompanhamentoBoard — cartões ao vivo', () => {
       ])
     })
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
-    expect(screen.getByText(/IA/)).toBeTruthy()
+    expect(screen.getByText(/com a assistente/)).toBeTruthy()
     // keep:true → cartão continua visível (não volta ao skeleton).
     expect(screen.getByText('Ana Silva')).toBeTruthy()
 

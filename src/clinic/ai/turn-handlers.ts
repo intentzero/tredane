@@ -611,7 +611,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
 }
 
 /**
- * DEC-272 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * DEC-274 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
  * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
  * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
  */
@@ -621,7 +621,7 @@ export function farewellVetoedByQuestion(turnText: string): boolean {
 
 /**
  * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
- * `despedida` do redator (DEC-272): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ * `despedida` do redator (DEC-274): limpa o estado, envia o adeus fixo sem CTA e encerra.
  */
 export function closeWithFarewell(
   db: ClinicDb,
@@ -805,10 +805,10 @@ export async function handleClosedIntentLabel(
     /**
      * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
      * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
-     * modelo não sai (ADR-0020 §5.12).
+     * modelo não sai (ADR-0020 §5.13).
      */
     redactorVerdict?: 'responde' | 'parcial' | 'falta'
-    /** §5.13: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    /** §5.14: com `responde`, o texto dos factos da clínica que o código escreveu. */
     redactorPlan?: CatalogReplyPlan
   } = {},
 ): Promise<TurnHandlerResult> {
@@ -873,8 +873,8 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
-  // ADR-0020 §5.12–5.13: o redator decidiu se os factos respondem; o texto é do cadastro. Com
-  // `parcial` (DEC-271), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
+  // ADR-0020 §5.13–5.14: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // `parcial` (DEC-273), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
   if (opts.redactorVerdict) {
     const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })
     let answer: CatalogReplyPlan | null = null

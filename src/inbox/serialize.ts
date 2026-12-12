@@ -6,6 +6,7 @@ import type {
   ConversationRow,
   InboxCounts,
   MessageRow,
+  PersonSearchItem,
 } from '../clinic/inbox'
 import { attendanceOf } from '../clinic/inbox/attendance'
 
@@ -23,6 +24,15 @@ export function serializeContact(c: ContactSummary) {
     signalWaiveReason: c.signalWaiveReason ?? null,
     signalWaivedByDisplayName: c.signalWaivedByDisplayName ?? null,
     signalWaivedAt: c.signalWaivedAt ?? null,
+  }
+}
+
+/** Busca única (DEC-271(c)): o contato do directório + conversa e etapa. */
+export function serializePersonSearchItem(p: PersonSearchItem) {
+  return {
+    ...serializeDirectoryContact(p),
+    conversation: p.conversation,
+    stage: p.stage,
   }
 }
 
@@ -53,6 +63,7 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
     updatedAt: c.updatedAt,
     needsPerson: 'needsPerson' in c ? c.needsPerson : false,
     aiDrafting: 'aiDrafting' in c ? c.aiDrafting === true : false,
+    stage: 'stage' in c ? (c.stage ?? null) : null,
     forReview: 'forReview' in c ? c.forReview === true : false,
     reviewFlaggedAt: 'reviewFlaggedAt' in c ? (c.reviewFlaggedAt ?? null) : null,
     reviewFlaggedSource:

@@ -10,6 +10,7 @@ import type {
   AiGenerateInput,
   AiGenerateResult,
   AiGatewayRequestInspection,
+  AiUsage,
 } from '../types'
 
 export type AiGatewayConfig = {
@@ -174,6 +175,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
       const data: unknown = await res.json()
       const tool = extractAnthropicToolUse(data)
       const text = tool?.inputJson ?? extractAnthropicText(data)
+      // DEC-269: o provedor cobra a chamada mesmo quando a resposta não serve.
+      const usage = extractUsage(data)
       if (!text) {
         return {
           ok: false,
@@ -183,18 +186,19 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
           latencyMs,
           provider: this.providerId,
           model,
+          ...(usage ? { usage } : {}),
         }
       }
 
-      const usage = extractUsage(data)
       return {
         ok: true,
         text,
         provider: this.providerId,
         model,
         latencyMs,
-        inputTokens: usage.input,
-        outputTokens: usage.output,
+        inputTokens: usage?.inputTokens ?? null,
+        outputTokens: usage?.outputTokens ?? null,
+        ...(usage ? { usage } : {}),
         toolName: tool?.name ?? null,
       }
     } catch (err) {
@@ -295,13 +299,20 @@ function extractAnthropicToolUse(
   return null
 }
 
-function extractUsage(data: unknown): { input: number | null; output: number | null } {
-  if (!data || typeof data !== 'object') return { input: null, output: null }
-  const usage = (data as { usage?: { input_tokens?: unknown; output_tokens?: unknown } })
-    .usage
-  if (!usage) return { input: null, output: null }
+/**
+ * Lê o bloco `usage` da Messages API. A entrada sem cache, a escrita e a leitura
+ * de cache vêm em campos separados e têm preço próprio (DEC-269).
+ */
+export function extractUsage(data: unknown): AiUsage | null {
+  if (!data || typeof data !== 'object') return null
+  const usage = (data as { usage?: unknown }).usage
+  if (!usage || typeof usage !== 'object') return null
+  const u = usage as Record<string, unknown>
+  const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
   return {
-    input: typeof usage.input_tokens === 'number' ? usage.input_tokens : null,
-    output: typeof usage.output_tokens === 'number' ? usage.output_tokens : null,
+    inputTokens: num(u.input_tokens),
+    outputTokens: num(u.output_tokens),
+    cacheWriteTokens: num(u.cache_creation_input_tokens),
+    cacheReadTokens: num(u.cache_read_input_tokens),
   }
 }

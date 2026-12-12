@@ -172,6 +172,78 @@
       "h": 1040,
       "title": "PA-21 Avaliações das clientes (Confirmado DEC-252)",
       "expand": "fill"
+    },
+    "Custos.dc.html": {
+      "x": 0,
+      "y": 8560,
+      "w": 1440,
+      "h": 1190,
+      "title": "PA-22 Custos por clínica (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "ClinicaCustos.dc.html": {
+      "x": 1520,
+      "y": 8560,
+      "w": 1440,
+      "h": 1380,
+      "title": "PA-23 Clínica · aba Custos (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "DialogoLancarTempo.dc.html": {
+      "x": 3040,
+      "y": 8560,
+      "w": 1440,
+      "h": 1380,
+      "title": "PA-24 Diálogo Lançar tempo (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "PrecosCambio.dc.html": {
+      "x": 4560,
+      "y": 8560,
+      "w": 1440,
+      "h": 1460,
+      "title": "PA-25 Preços e câmbio (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "DialogoLancarFatura.dc.html": {
+      "x": 6080,
+      "y": 8560,
+      "w": 1440,
+      "h": 1400,
+      "title": "PA-26 Diálogo Lançar fatura (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "DialogoNovoPreco.dc.html": {
+      "x": 7600,
+      "y": 8560,
+      "w": 1440,
+      "h": 1460,
+      "title": "PA-27 Diálogo Novo preço (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "DialogoMudarValor.dc.html": {
+      "x": 9120,
+      "y": 8560,
+      "w": 1440,
+      "h": 1460,
+      "title": "PA-28 Diálogo Mudar um valor (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "CustosMesAberto.dc.html": {
+      "x": 0,
+      "y": 10100,
+      "w": 1440,
+      "h": 990,
+      "title": "PA-29 Custos · mês aberto (Proposto DEC-269)",
+      "expand": "fill"
+    },
+    "ClinicaCustosMesAberto.dc.html": {
+      "x": 1520,
+      "y": 10100,
+      "w": 1440,
+      "h": 1320,
+      "title": "PA-30 Clínica · Custos, mês aberto (Proposto DEC-269)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -183,6 +255,15 @@
     "DialogoOwner.dc.html",
     "ClinicaEmConfiguracao.dc.html",
     "AdminCelular.dc.html",
-    "AvaliacoesClientes.dc.html"
+    "AvaliacoesClientes.dc.html",
+    "Custos.dc.html",
+    "ClinicaCustos.dc.html",
+    "DialogoLancarTempo.dc.html",
+    "PrecosCambio.dc.html",
+    "DialogoLancarFatura.dc.html",
+    "DialogoNovoPreco.dc.html",
+    "DialogoMudarValor.dc.html",
+    "CustosMesAberto.dc.html",
+    "ClinicaCustosMesAberto.dc.html"
   ]
 }

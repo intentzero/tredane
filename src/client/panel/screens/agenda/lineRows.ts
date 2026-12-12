@@ -1,105 +1,101 @@
 /**
- * DEC-264 — linhas da vista «Linhas» (Semana e Dia, tablet e desktop), puro.
+ * DEC-270 — «Ver por» da agenda (Dia e Semana, tablet e desktop), puro.
  *
- * Com mais de uma profissional à vista, uma linha por profissional (DEC-262).
- * Com uma só, a primeira linha é a dela (livre e expediente) e segue-se uma linha
- * por sala, com as marcações dessa sala; «Sem sala» só aparece se houver marcação sem sala.
+ * Cada linha é sempre do mesmo tipo: ou profissionais, ou salas, nunca as duas juntas
+ * (revê a DEC-264 (2), que punha a linha da profissional e uma por sala na mesma grade e
+ * tirava as marcações da linha de quem atende). Em «Profissionais» a marcação fica na linha
+ * de quem atende e a sala vai no cartão; em «Salas» a linha é a sala e o cartão diz quem
+ * atende. A orientação deixa de ser escolha: uma só linha à vista → horas na vertical
+ * (grade de uma coluna, larga); mais de uma → uma linha por profissional ou por sala.
  */
 import type { AgendaAppointmentItem } from '../../api'
 import { PROFESSIONAL_TONES } from './dayList'
 
 type Named = { id: string; name: string }
 
+export type GroupBy = 'professional' | 'room'
+
 export type LineRow = {
   /** Chave estável da linha. */
   key: string
   name: string
-  /** Profissional cujo expediente desenha a linha. */
-  professionalId: string
-  /** `undefined`: linha da profissional; `null`: «Sem sala»; texto: a sala. */
-  roomId?: string | null
+  kind: GroupBy
+  /** Id da profissional ou da sala; `null` só em «Sem sala». */
+  id: string | null
   /** Tom 0–3 da cor da linha; null = neutro. */
   tone: number | null
 }
 
 export type LayoutMode = 'lines' | 'grid'
 
-/** Marcações que pertencem à linha (todas as da profissional, ou só as da sala). */
+/** Marcações que pertencem à linha: as de quem atende, ou as da sala. */
 export function itemsOfRow(row: LineRow, items: readonly AgendaAppointmentItem[]): AgendaAppointmentItem[] {
-  return items.filter(
-    (a) =>
-      a.professionalId === row.professionalId &&
-      (row.roomId === undefined || (a.roomResourceId ?? null) === row.roomId),
+  return items.filter((a) =>
+    row.kind === 'professional' ? a.professionalId === row.id : (a.roomResourceId ?? null) === row.id,
   )
 }
 
 export function lineRowsOf(
-  shown: readonly Named[],
+  groupBy: GroupBy,
+  shownPros: readonly Named[],
   allProfessionals: readonly Named[],
-  rooms: readonly Named[],
+  shownRooms: readonly Named[],
+  allRooms: readonly Named[],
   items: readonly AgendaAppointmentItem[],
 ): LineRow[] {
-  const proTone = (id: string) => Math.max(0, allProfessionals.findIndex((p) => p.id === id)) % PROFESSIONAL_TONES
-  const pros: LineRow[] = shown.map((p) => ({ key: p.id, name: p.name, professionalId: p.id, tone: proTone(p.id) }))
-  if (shown.length !== 1 || rooms.length === 0) return pros
-  const pro = shown[0]!
-  // A cor fica para as salas; a linha da profissional (livre e expediente) é neutra.
-  pros[0]!.tone = null
-  const mine = items.filter((a) => a.professionalId === pro.id)
-  const roomRows: LineRow[] = rooms.map((r, i) => ({
-    key: `room:${r.id}`,
-    name: r.name,
-    professionalId: pro.id,
-    roomId: r.id,
-    tone: i % PROFESSIONAL_TONES,
-  }))
-  const loose = mine.some((a) => !a.roomResourceId)
-  if (loose) roomRows.push({ key: 'room:none', name: 'Sem sala', professionalId: pro.id, roomId: null, tone: null })
-  return [...pros, ...roomRows]
+  if (groupBy === 'professional') {
+    const tone = (id: string) => Math.max(0, allProfessionals.findIndex((p) => p.id === id)) % PROFESSIONAL_TONES
+    return shownPros.map((p) => ({ key: p.id, name: p.name, kind: 'professional', id: p.id, tone: tone(p.id) }))
+  }
+  const tone = (id: string) => Math.max(0, allRooms.findIndex((r) => r.id === id)) % PROFESSIONAL_TONES
+  const rows: LineRow[] = shownRooms.map((r) => ({ key: `room:${r.id}`, name: r.name, kind: 'room', id: r.id, tone: tone(r.id) }))
+  // «Sem sala» só quando há marcação sem sala e nenhum filtro de sala.
+  if (shownRooms.length === allRooms.length && items.some((a) => !a.roomResourceId)) {
+    rows.push({ key: 'room:none', name: 'Sem sala', kind: 'room', id: null, tone: null })
+  }
+  return rows
 }
 
-/** Sem escolha guardada: Linhas com mais de uma profissional à vista, senão Grade. */
-export function defaultLayout(shownCount: number): LayoutMode {
-  return shownCount > 1 ? 'lines' : 'grid'
+/** Uma linha à vista: horas na vertical, numa coluna larga; mais de uma: linhas. */
+export function layoutOf(rowCount: number): LayoutMode {
+  return rowCount > 1 ? 'lines' : 'grid'
 }
 
 /** Chave da preferência na conta (a mesma no servidor, `member_preferences`). */
-export const LAYOUT_PREF = { day: 'agenda.layout.day', week: 'agenda.layout.week' } as const
+export const GROUP_BY_PREF = 'agenda.groupBy'
 
 /** Cópia neste aparelho, por clínica, só para abrir já na vista certa; a conta manda. */
-export const layoutCacheKey = (view: 'day' | 'week', tenantId: string) => `tredane.${LAYOUT_PREF[view]}:${tenantId}`
+export const groupByCacheKey = (tenantId: string) => `tredane.${GROUP_BY_PREF}:${tenantId}`
 
-export const asLayout = (v: unknown): LayoutMode | null => (v === 'lines' || v === 'grid' ? v : null)
+export const asGroupBy = (v: unknown): GroupBy | null => (v === 'professional' || v === 'room' ? v : null)
 
-export function readLayout(view: 'day' | 'week', tenantId: string): LayoutMode | null {
+export function readGroupBy(tenantId: string): GroupBy | null {
   try {
-    return asLayout(window.localStorage.getItem(layoutCacheKey(view, tenantId)))
+    return asGroupBy(window.localStorage.getItem(groupByCacheKey(tenantId)))
   } catch {
     return null
   }
 }
 
-export function writeLayout(view: 'day' | 'week', tenantId: string, mode: LayoutMode): void {
+export function writeGroupBy(tenantId: string, value: GroupBy): void {
   try {
-    window.localStorage.setItem(layoutCacheKey(view, tenantId), mode)
+    window.localStorage.setItem(groupByCacheKey(tenantId), value)
   } catch {
     /* sem armazenamento: vale só nesta sessão */
   }
 }
 
 /**
- * DEC-264: frase curta que diz o que a vista mostra (coluna da esquerda do desktop).
- * `byRoom`: uma só profissional à vista e salas para distinguir (linhas ou colunas por sala).
+ * Largura de uma hora nas linhas: a marcação mais curta do dia precisa de `minBlock` px
+ * para mostrar a hora e o nome sem cortar; nunca menos que `base` nem mais que `max`.
  */
-export function layoutHint(view: 'day' | 'week', layout: LayoutMode, byRoom: boolean): string {
-  if (layout === 'lines') {
-    const rows = byRoom ? 'a linha da profissional e uma por sala' : 'uma linha por profissional'
-    return view === 'day'
-      ? `Linhas: ${rows}, com as horas da esquerda para a direita. Bom para ver de relance o que está livre agora.`
-      : `Linhas: ${rows} e, em cada dia, a barra do expediente. Toque numa barra para abrir o dia.`
-  }
-  if (view === 'day') {
-    return `Grade: as horas de cima para baixo e uma coluna por ${byRoom ? 'sala' : 'profissional'}. Bom para ver a duração e o encaixe de cada marcação.`
-  }
-  return `Grade: uma coluna por dia com as horas de cima para baixo e os horários ${byRoom ? 'na cor da sala' : 'de todas as profissionais'}.`
+export function hourWidthFor(
+  items: readonly { startsAt: number; endsAt: number }[],
+  base = 80,
+  minBlock = 64,
+  max = 256,
+): number {
+  const shortest = Math.min(...items.map((a) => (a.endsAt - a.startsAt) / 60_000).filter((m) => m > 0))
+  if (!Number.isFinite(shortest)) return base
+  return Math.min(max, Math.max(base, Math.ceil((minBlock * 60) / shortest)))
 }

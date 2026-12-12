@@ -18,11 +18,11 @@ button{font-family:inherit;cursor:pointer}
 .wk-scroll:focus-visible{outline:2px solid #4C259E;outline-offset:2px}
 </style>
 </helmet>
-<div style="min-height:760px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+<div style="min-height:760px;box-sizing:border-box;background:#F3EEFB;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
 
 <header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
 <h1 style="margin:0;font-size:22px;font-weight:600">Agenda</h1>
-<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
+<div role="group" aria-label="Vista" style="display:flex;background:#EBE3FB;border-radius:8px;padding:3px">
 <a href="AgendaDiaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:6px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
 <button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:6px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Semana</button>
 </div>
@@ -284,7 +284,7 @@ class Component extends DCLogic {
     var chip = function (name, idx, color, count) {
       var on = idx === pro;
       return { name: name, on: on ? 'true' : 'false', sub: count + ' nestes 7 dias', dot: color ? 'background:' + color : 'background:#FFFFFF;border:1px solid #8E7FA8;box-sizing:border-box',
-        style: on ? 'background:#F0E9FF;color:#211339;font-weight:600' : 'background:none;color:#211339', pick: function () { self.setState({ pro: idx, selId: null }); } };
+        style: on ? 'background:#EBE3FB;color:#211339;font-weight:600' : 'background:none;color:#211339', pick: function () { self.setState({ pro: idx, selId: null }); } };
     };
     var chips = [chip('Todas', null, null, weekCount.reduce(function (a, b) { return a + b; }, 0))].concat(PROS.map(function (p, pi) { return chip(p.n, pi, p.c, weekCount[pi]); }));
     var rows = PROS.map(function (p, pi) { return { name: p.n, color: p.c, pick: function () { self.setState({ pro: pi, selId: null }); } }; });
@@ -298,7 +298,7 @@ class Component extends DCLogic {
     for (var i = 0; i < total; i++) (function (i) {
       var cd = new Date(startMs + i * DAY), ck = Math.round((startMs + i * DAY - D0) / DAY), col = i % 7, isT = ck === TODAY;
       var l = col > 0 && inR(ck - 1), r = col < 6 && inR(ck + 1);
-      cells.push({ n: String(cd.getUTCDate()), band: inR(ck) ? 'background:#F0E9FF;border-radius:' + (l ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (l ? '0' : '999px') : '',
+      cells.push({ n: String(cd.getUTCDate()), band: inR(ck) ? 'background:#EBE3FB;border-radius:' + (l ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (l ? '0' : '999px') : '',
         btn: isT ? 'background:#5C32C9;color:#FFFFFF;font-weight:600' : (cd.getUTCMonth() === mm ? 'color:#211339' : 'color:#8E7FA8'),
         aria: WDL[cd.getUTCDay()] + ', ' + cd.getUTCDate() + ' de ' + MOL[cd.getUTCMonth()] + (inR(ck) ? ', à vista' : '') + (isT ? ', hoje' : ''), pick: function () { self.go(ck, true); } });
     })(i);

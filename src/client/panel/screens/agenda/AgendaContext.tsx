@@ -39,8 +39,6 @@ type Props = {
   onClearFilters: () => void
   onOpen: (id: string) => void
   onOpenHold: (hold: ScheduleHold) => void
-  /** DEC-264: frase que diz o que a vista «Linhas» ou «Grade» mostra. */
-  layoutHint?: string
   /** DEC-250: na semana, os dias com mais tempo livre daqui para a frente. */
   freeDays?: { date: string; label: string; free: string }[]
   /** DEC-249: a próxima marcação de hoje, em destaque no topo da coluna. */
@@ -81,7 +79,6 @@ export function AgendaContext({
   freeDays = [],
   next = null,
   roomTone,
-  layoutHint,
 }: Props) {
   const filtering = selectedPros.length > 0 || selectedRooms.length > 0
   const attendance = onSetAttendance ? needsYou : []
@@ -250,11 +247,6 @@ export function AgendaContext({
         </section>
       ) : null}
 
-      {layoutHint ? (
-        <p className="agenda-context-hint" aria-live="polite">
-          {layoutHint}
-        </p>
-      ) : null}
     </aside>
   )
 }

@@ -15,7 +15,7 @@ a{color:#5C32C9}a:hover{color:#4C259E}
 button,input{font-family:inherit}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FBF9FF; font-family: Inter, system-ui, sans-serif; color: #211339">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F3EEFB; font-family: Inter, system-ui, sans-serif; color: #211339">
   <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(20, 38, 37, 0.45)"></div>
 
   <section role="dialog" aria-modal="true" aria-labelledby="folga-h" style="position: absolute; left: 0; right: 0; bottom: 0; top: 40px; background: #FFFFFF; border-radius: 20px 20px 0 0; display: flex; flex-direction: column">
@@ -54,7 +54,7 @@ button,input{font-family:inherit}
             </span>
           </div>
         </sc-for>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-top: 1px solid #DFD5EF; background: #FBF9FF">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-top: 1px solid #DFD5EF; background: #F3EEFB">
           <span style="font-size: 13px; line-height: 18px; color: #544364">2 selecionadas</span>
           <a href="HorarioNovaFolga.dc.html" style="height: 44px; padding: 0 20px; border-radius: 6px; background: #5C32C9; color: #FFFFFF; font-size: 13px; line-height: 18px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Concluir</a>
         </div>
@@ -76,7 +76,7 @@ class Component extends DCLogic {
       ...o,
       checked: o.on,
       on: o.on ? 'true' : 'false',
-      border: i === 0 ? '0' : (i === 1 ? '1px solid #CFC4E2' : '1px solid #F0E9FF'),
+      border: i === 0 ? '0' : (i === 1 ? '1px solid #CFC4E2' : '1px solid #EBE3FB'),
       bg: o.on ? '#EDE4FF' : '#FFFFFF',
       box: o.on ? '2px solid #5C32C9' : '2px solid #8E7FA8',
       boxBg: o.on ? '#5C32C9' : '#FFFFFF'

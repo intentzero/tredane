@@ -7,15 +7,15 @@
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
 import { useUser } from '@clerk/react'
-import { Check, ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
   AgendaAppointmentItem,
   AgendaViewResponse,
   ClinicConfigSnapshot,
+  HomeQueueItem,
   HomeSummary,
-  InboxListResponse,
   PanelApi,
   PipelineListResponse,
 } from '../../api'
@@ -37,19 +37,19 @@ import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { ShellSlot } from '../../shell/ShellSlot'
 import { useTenant } from '../../tenant/TenantContext'
 import { clinicSetupSteps } from '../clinic/setupSteps'
+import { useMediaQuery } from '../../ui/useMediaQuery'
+import { publishHomeQueueCount } from './homeQueueCount'
+import { HomePreview } from './HomePreview'
+import { NeedsYouQueue, queueRow } from './NeedsYouQueue'
 import {
   agendaHeadline,
   appointmentTag,
   civilToday,
-  dayAndTime,
-  dueLabel,
   formatBrl,
   formatClock,
   formatToday,
   greeting,
-  joinNames,
   nextFreeSlot,
-  waitLabel,
 } from './inicioModel'
 
 type Block<T> =
@@ -132,6 +132,7 @@ export function InicioScreen({ tenantId }: { tenantId: string }) {
       generation={generation}
       isOwner={role === 'owner'}
       firstName={name}
+      viewerId={clerkUserId ?? null}
     />
   )
   return (
@@ -156,12 +157,15 @@ export function InicioContent({
   generation,
   isOwner,
   firstName = null,
+  viewerId = null,
   now: nowProp,
 }: {
   api: PanelApi
   tenantId: string
   generation: number
   isOwner: boolean
+  /** Quem está logada: decide «Enviar» ou «Assumir e enviar» na pré-visualização. */
+  viewerId?: string | null
   /** Primeiro nome de quem está logada; sem nome, a saudação fica só «Boa tarde». */
   firstName?: string | null
   /** Testes: relógio fixo. */
@@ -173,10 +177,13 @@ export function InicioContent({
   const today = civilToday(timezone, now)
 
   const summary = useBlock<HomeSummary>(() => api.getHomeSummary(tenantId, opts), [tenantId, generation])
-  const inbox = useBlock<InboxListResponse>(
-    () => api.listInboxConversations(tenantId, { filter: 'unassigned', limit: 3 }, opts),
-    [tenantId, generation],
-  )
+  const summaryTotal =
+    summary.state.phase === 'ready'
+      ? (summary.state.data.needsYou.total ?? summary.state.data.needsYou.queue?.length ?? 0)
+      : null
+  useEffect(() => {
+    if (summaryTotal !== null) publishHomeQueueCount(tenantId, summaryTotal)
+  }, [tenantId, summaryTotal])
   const agenda = useBlock<AgendaViewResponse>(
     () => api.queryAgenda(tenantId, { date: today, view: 'day' }, opts),
     [tenantId, generation, today],
@@ -190,11 +197,14 @@ export function InicioContent({
     [tenantId, generation],
   )
 
+  // DEC-271(e): a pré-visualização relê a cada evento aceite, como os blocos.
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [picked, setPicked] = useState<HomeQueueItem | null>(null)
   const realtime = useInboxRealtime((signals) => {
     if (signals.length === 0) return
+    setRefreshKey((n) => n + 1)
     if (nowProp === undefined) setNow(Date.now())
     summary.reload(true)
-    inbox.reload(true)
     agenda.reload(true)
     pipeline.reload(true)
     config.reload(true)
@@ -207,10 +217,18 @@ export function InicioContent({
     return () => clearInterval(t)
   }, [nowProp])
 
+  // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
+  const wide = useMediaQuery('(min-width: 1280px)')
+
+  // DEC-271(e): a escolha segue a versão nova da mesma linha; se a linha saiu da fila (ex.: depois
+  // de enviar), a pré-visualização fica com ela até escolher outra. Sem escolha, a primeira.
+  const queue = summary.state.phase === 'ready' ? (summary.state.data.needsYou.queue ?? []) : []
+  const previewItem = wide
+    ? ((picked && (queue.find((i) => i.key === picked.key) ?? picked)) ?? queue[0] ?? null)
+    : null
+
   const allLoading =
-    summary.state.phase === 'loading' &&
-    inbox.state.phase === 'loading' &&
-    agenda.state.phase === 'loading'
+    summary.state.phase === 'loading' && agenda.state.phase === 'loading'
 
   if (allLoading) {
     return (
@@ -235,6 +253,8 @@ export function InicioContent({
   const setupIncomplete = setupSteps !== null && setupSteps.some((s) => !s.ok)
   const whatsappConnected =
     summary.state.phase === 'ready' ? summary.state.data.clinic.whatsapp === 'connected' : true
+  const aiOn =
+    config.state.phase === 'ready' ? config.state.data.settings.aiAssistEnabled === true : null
 
   return (
     <div className="inicio">
@@ -258,16 +278,18 @@ export function InicioContent({
           {setupIncomplete && setupSteps ? (
             <SetupCard tenantId={tenantId} steps={setupSteps} />
           ) : (
-            <NeedsYouCard
+            <NeedsYouBlock
+              api={api}
               tenantId={tenantId}
+              generation={generation}
               summary={summary.state}
-              inbox={inbox.state}
               timezone={timezone}
               now={now}
-              onRetry={() => {
-                summary.reload()
-                inbox.reload()
-              }}
+              onRetry={() => summary.reload()}
+              onChanged={() => summary.reload(true)}
+              authorName={firstName}
+              selectedKey={previewItem?.key ?? null}
+              onSelect={wide ? setPicked : undefined}
             />
           )}
           <AgendaCard
@@ -282,15 +304,40 @@ export function InicioContent({
         </div>
 
         <div className="inicio-col inicio-col--side">
-          {whatsappConnected ? (
+          {previewItem && !setupIncomplete ? (
+            <HomePreview
+              api={api}
+              tenantId={tenantId}
+              generation={generation}
+              item={previewItem}
+              row={queueRow(previewItem, tenantId, timezone, now)}
+              viewerId={viewerId}
+              authorName={firstName}
+              timezone={timezone}
+              now={now}
+              refreshKey={refreshKey}
+              onChanged={() => summary.reload(true)}
+            />
+          ) : null}
+          {whatsappConnected && !wide ? (
+            // DEC-271(a): no celular e no tablet, Assistente e Esta semana numa linha cada.
+            <SummaryLines
+              tenantId={tenantId}
+              isOwner={isOwner}
+              summary={summary.state}
+              pipeline={pipeline.state}
+              aiOn={aiOn}
+              onRetry={() => {
+                summary.reload()
+                pipeline.reload()
+              }}
+            />
+          ) : null}
+          {whatsappConnected && wide ? (
             <>
               <AssistantCard
                 summary={summary.state}
-                aiOn={
-                  config.state.phase === 'ready'
-                    ? config.state.data.settings.aiAssistEnabled === true
-                    : null
-                }
+                aiOn={aiOn}
                 onRetry={() => summary.reload()}
               />
               <WeekCard
@@ -349,22 +396,33 @@ function CardSkeleton() {
   return <div className="inicio-skel inicio-skel--inner" aria-hidden="true" />
 }
 
-function NeedsYouCard({
+/** «Precisa de você»: carrega e falha sozinho (M-99); o conteúdo é a fila única. */
+function NeedsYouBlock({
+  api,
   tenantId,
+  generation,
   summary,
-  inbox,
   timezone,
   now,
   onRetry,
+  onChanged,
+  authorName,
+  selectedKey,
+  onSelect,
 }: {
+  api: PanelApi
   tenantId: string
+  generation: number
   summary: Block<HomeSummary>
-  inbox: Block<InboxListResponse>
   timezone: string
   now: number
   onRetry: () => void
+  onChanged: () => void
+  authorName: string | null
+  selectedKey: string | null
+  onSelect?: (item: HomeQueueItem) => void
 }) {
-  if (summary.phase === 'error' || inbox.phase === 'error') {
+  if (summary.phase === 'error') {
     return (
       <section className="inicio-card" aria-labelledby="inicio-precisa">
         <h2 id="inicio-precisa" className="inicio-card-title">
@@ -374,7 +432,7 @@ function NeedsYouCard({
       </section>
     )
   }
-  if (summary.phase === 'loading' || inbox.phase === 'loading') {
+  if (summary.phase === 'loading') {
     return (
       <section className="inicio-card" aria-busy="true" aria-labelledby="inicio-precisa">
         <h2 id="inicio-precisa" className="inicio-card-title">
@@ -384,119 +442,19 @@ function NeedsYouCard({
       </section>
     )
   }
-
-  const counts = inbox.data.counts
-  const s = summary.data.needsYou
-  const conversas: PanelRoute = { kind: 'area', area: 'conversas', tenantId, section: 'lista' }
-  const agendaRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
-  const unassignedNames = inbox.data.conversations
-    .map((c) => c.contact.displayName)
-    .filter((n): n is string => Boolean(n))
-  const oldest = inbox.data.conversations
-    .map((c) => c.lastMessageAt)
-    .filter((t): t is number => t != null)
-    .reduce<number | null>((min, t) => (min === null || t < min ? t : min), null)
-
-  const rows: Array<{ key: string; title: string; detail?: string; trail?: string; route: PanelRoute }> = []
-  if (counts.unassigned > 0) {
-    rows.push({
-      key: 'unassigned',
-      title:
-        counts.unassigned === 1
-          ? '1 conversa sem responsável'
-          : `${counts.unassigned} conversas sem responsável`,
-      detail: joinNames(unassignedNames, counts.unassigned),
-      trail: oldest !== null ? waitLabel(now - oldest) : undefined,
-      route: conversas,
-    })
-  }
-  if (counts.mine > 0) {
-    rows.push({
-      key: 'mine',
-      title: counts.mine === 1 ? '1 espera a sua resposta' : `${counts.mine} esperam a sua resposta`,
-      route: conversas,
-    })
-  }
-  if (s.pendingPix > 0) {
-    const p = s.nextPix
-    rows.push({
-      key: 'pix',
-      title: s.pendingPix === 1 ? '1 sinal aguarda o Pix' : `${s.pendingPix} sinais aguardam o Pix`,
-      detail: p
-        ? [
-            p.contactLabel,
-            formatBrl(p.amountCents),
-            p.startsAt !== null ? dayAndTime(p.startsAt, timezone, now) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        : undefined,
-      trail: p?.expiresAt != null ? dueLabel('vence', p.expiresAt, timezone, now) : undefined,
-      route: agendaRoute,
-    })
-  }
-  if (s.presenceAwaiting > 0) {
-    const p = s.nextPresence
-    rows.push({
-      key: 'presence',
-      title:
-        s.presenceAwaiting === 1
-          ? '1 presença sem resposta'
-          : `${s.presenceAwaiting} presenças sem resposta`,
-      detail: p ? `${p.contactLabel} · ${dayAndTime(p.startsAt, timezone, now)}` : undefined,
-      trail: p?.deadlineAt != null ? dueLabel('prazo', p.deadlineAt, timezone, now) : undefined,
-      route: agendaRoute,
-    })
-  }
-
-  if (rows.length === 0) {
-    return (
-      <section className="inicio-card inicio-card--done" aria-labelledby="inicio-emdia">
-        <span className="inicio-done-mark" aria-hidden="true">
-          <Check size={22} strokeWidth={2.5} />
-        </span>
-        <div>
-          <h2 id="inicio-emdia" className="inicio-card-title">
-            Tudo em dia
-          </h2>
-          <p className="inicio-card-sub">
-            Nenhuma conversa espera por você.
-            {summary.data.assistantToday.handlingNow
-              ? ` A assistente atende ${summary.data.assistantToday.handlingNow} agora.`
-              : ''}
-          </p>
-        </div>
-      </section>
-    )
-  }
-
-  const total = counts.unassigned + counts.mine + s.pendingPix + s.presenceAwaiting
   return (
-    <section className="inicio-card inicio-card--needs" aria-labelledby="inicio-precisa">
-      <div className="inicio-needs-head">
-        <span className="inicio-needs-count">{total}</span>
-        <h2 id="inicio-precisa" className="inicio-card-title">
-          {total === 1 ? 'coisa precisa de você' : 'coisas precisam de você'}
-        </h2>
-      </div>
-      {oldest !== null && counts.unassigned > 0 ? (
-        <p className="inicio-card-sub">A mais antiga espera há {waitLabel(now - oldest)}.</p>
-      ) : null}
-      <ul className="inicio-needs-list">
-        {rows.map((r) => (
-          <li key={r.key}>
-            <a className="inicio-needs-row" href={panelHref(r.route)} onClick={go(r.route)}>
-              <span className="inicio-needs-text">
-                <strong>{r.title}</strong>
-                {r.detail ? <span>{r.detail}</span> : null}
-              </span>
-              {r.trail ? <span className="inicio-needs-trail">{r.trail}</span> : null}
-              <ChevronRight aria-hidden="true" size={18} />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <NeedsYouQueue
+      api={api}
+      tenantId={tenantId}
+      generation={generation}
+      summary={summary.data}
+      timezone={timezone}
+      now={now}
+      onChanged={onChanged}
+      authorName={authorName}
+      selectedKey={selectedKey}
+      onSelect={onSelect}
+    />
   )
 }
 
@@ -738,6 +696,78 @@ function AssistantCard({
         ) : null}
       </div>
       {body}
+    </section>
+  )
+}
+
+/**
+ * DEC-271(a) (Paulo, 11/12/2026): abaixo de 1280 px, Assistente hoje e Esta semana numa
+ * linha cada — a mesma informação dos cartões, com menos altura; a fila fica no centro.
+ */
+function SummaryLines({
+  tenantId,
+  isOwner,
+  summary,
+  pipeline,
+  aiOn,
+  onRetry,
+}: {
+  tenantId: string
+  isOwner: boolean
+  summary: Block<HomeSummary>
+  pipeline: Block<PipelineListResponse>
+  aiOn: boolean | null
+  onRetry: () => void
+}) {
+  if (summary.phase === 'error' || pipeline.phase === 'error') {
+    return <BlockError what="o resumo da assistente e da semana" onRetry={onRetry} />
+  }
+  if (summary.phase === 'loading' || pipeline.phase === 'loading') return <CardSkeleton />
+  const a = summary.data.assistantToday
+  const w = summary.data.week
+  const open = OPEN_STAGES.reduce(
+    (t, st) => t + (pipeline.data.counts.find((c) => c.stage === st.stage)?.count ?? 0),
+    0,
+  )
+  const aiTitle = aiOn === null ? 'Assistente hoje' : aiOn ? 'Assistente ligada' : 'Assistente desligada'
+  const aiText = [
+    a.conversationsAnswered === 1 ? '1 resposta' : `${a.conversationsAnswered} respostas`,
+    a.webBookings === 1 ? '1 marcação' : `${a.webBookings} marcações`,
+  ].join(' · ')
+  const weekText = [
+    `${open} em andamento`,
+    `${formatBrl(w.signalsPaidCents)} em sinais`,
+    ...(w.noShows > 0 ? [w.noShows === 1 ? '1 falta' : `${w.noShows} faltas`] : []),
+  ].join(' · ')
+  // Só a responsável abre a Clínica (DEC-042); para a equipe a linha é só leitura.
+  const aiRoute: PanelRoute | null = isOwner
+    ? { kind: 'area', area: 'clinica', tenantId, section: 'assistente' }
+    : null
+  const weekRoute: PanelRoute = { kind: 'area', area: 'acompanhamento', tenantId, section: 'quadro' }
+  const aiBody = (
+    <>
+      <span className="inicio-ai-dot" aria-hidden="true" />
+      <span className="inicio-line-text">
+        <strong>{aiTitle}</strong> · {aiText}
+      </span>
+    </>
+  )
+  return (
+    <section className="inicio-lines" aria-label="Resumo de hoje e da semana">
+      {aiRoute ? (
+        <a className="inicio-line" href={panelHref(aiRoute)} onClick={go(aiRoute)}>
+          {aiBody}
+          <ChevronRight aria-hidden="true" size={18} className="inicio-line-chevron" />
+        </a>
+      ) : (
+        <p className="inicio-line">{aiBody}</p>
+      )}
+      <a className="inicio-line" href={panelHref(weekRoute)} onClick={go(weekRoute)}>
+        <span className="inicio-line-text">
+          <strong>Esta semana</strong> · {weekText}
+        </span>
+        <ChevronRight aria-hidden="true" size={18} className="inicio-line-chevron" />
+      </a>
     </section>
   )
 }

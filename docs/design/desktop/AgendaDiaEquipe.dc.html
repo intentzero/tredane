@@ -14,14 +14,14 @@ body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
 button{font-family:inherit;cursor:pointer}
 .slot{background:transparent;color:#6A5A7A}
-.slot:hover,.slot:focus-visible{background:#F0E9FF;color:#4C259E;outline:none}
+.slot:hover,.slot:focus-visible{background:#EBE3FB;color:#4C259E;outline:none}
 </style>
 </helmet>
-<div style="min-height:760px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+<div style="min-height:760px;box-sizing:border-box;background:#F3EEFB;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
 
 <header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
 <h1 style="margin:0;font-size:22px;font-weight:600">Agenda</h1>
-<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
+<div role="group" aria-label="Vista" style="display:flex;background:#EBE3FB;border-radius:8px;padding:3px">
 <button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:6px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Dia</button>
 <a href="AgendaSemanaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:6px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Semana</a>
 </div>
@@ -248,7 +248,7 @@ class Component extends DCLogic {
       var d = new Date(D0 + k * DAY), w = d.getUTCDay(), n = 0, on = k === day;
       for (var q = 0; q < COUNT; q++) if (!hidden[q]) n += raw(k, q).length;
       strip.push({ label: (k === 0 ? 'Hoje · ' : '') + WD[w] + ' ' + d.getUTCDate(), sub: w === 0 ? 'Fechada' : n + ' horários', on: on ? 'true' : 'false',
-        style: on ? 'border:2px solid #5C32C9;background:#F0E9FF;color:#211339' : 'border:1px solid #DFD5EF;background:#FFFFFF;color:#211339',
+        style: on ? 'border:2px solid #5C32C9;background:#EBE3FB;color:#211339' : 'border:1px solid #DFD5EF;background:#FFFFFF;color:#211339',
         pick: function () { self.setState({ day: k, selId: null }); } });
     })(k);
     var hours = [];

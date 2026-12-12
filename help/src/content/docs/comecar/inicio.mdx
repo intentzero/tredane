@@ -2,11 +2,11 @@
 title: O Início, a primeira tela do painel
 description: O que o Início mostra ao abrir o painel e para onde leva cada linha.
 papel: [responsavel, equipe]
-telas: [TEL-14, M-96, M-97, M-98, M-99, M-100]
+telas: [TEL-14, M-96, M-97, M-98, M-99, M-100, M-109]
 jornadas: []
 estado: confirmado
 draft: true
-revisado: 2026-12-05
+revisado: 2026-12-11
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -15,20 +15,30 @@ import { Aside } from '@astrojs/starlight/components'
 O Início está Confirmado (DEC-240), mas ainda não está em produção (PR #1083). Este artigo só vai ao ar quando ele estiver.
 </Aside>
 
-Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. O Início não tem ações próprias: cada linha abre o lugar onde a coisa se resolve.
+Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. Na fila de «Precisa de você» dá para assumir uma conversa e lembrar um Pix ali mesmo; o resto abre o lugar onde a coisa se resolve.
 
 Quem atende como profissional não tem Início: o painel continua a abrir na Agenda.
 
 ## Precisa de você
 
-Uma linha por tipo de pendência, com quantas são, quem e o prazo:
+Uma fila com uma linha por pessoa, as mais urgentes primeiro. O número grande conta tudo e aparece também na aba <span class="ui">Início</span>. Toque no nome para ir aonde a coisa se resolve, ou use o botão da linha:
 
-- **Conversas sem responsável:** a espera fica em âmbar a partir de 15 minutos. Abre Conversas.
-- **Esperam a sua resposta:** conversas atribuídas a você que ainda não respondeu.
-- **Sinal aguarda o Pix:** a cliente, o valor, o horário e quando o Pix vence. Abre a Agenda.
-- **Presença sem resposta:** a cliente, o horário e o prazo da confirmação. Abre a Agenda.
+- **Sem responsável:** a cliente escreveu e ninguém pegou a conversa, ou a conversa precisa de alguém da equipe (mesmo que a assistente já tenha respondido). <span class="ui">Assumir</span> passa a conversa para você e abre-a. Se alguém assumiu antes, a linha diz quem.
+- **Sinal de R$ …:** o Pix ainda não foi pago. <span class="ui">Lembrar</span> manda de novo à cliente a mesma cobrança, com o mesmo código e a hora em que o Pix vence. Não cria cobrança nova nem muda o prazo. Dá para lembrar uma vez a cada 10 minutos.
+- **Presença:** a cliente ainda não respondeu se vem. <span class="ui">Abrir</span> leva ao horário na Agenda.
+- **Conversas com você:** as que estão com você e têm mensagem por ler, numa linha só. <span class="ui">Abrir</span> leva a Conversas já no filtro <span class="ui">Minhas</span>.
+
+Fica em âmbar a espera que passou de 15 minutos de horário aberto, a conversa que precisa de alguém e o Pix que vence em menos de 1 hora. Quando há mais de 12 linhas, <span class="ui">E mais N</span> leva a Conversas.
 
 Sem nada pendente, o cartão diz <span class="ui">Tudo em dia</span> e quantas conversas a assistente atende naquele momento.
+
+### No computador
+
+Com a janela larga, tocar no nome de uma linha não sai do Início: a linha fica marcada e, à direita, aparece o que ela pede. Ao abrir o Início, aparece a primeira linha.
+
+- **Conversa:** as últimas mensagens e, quando a conversa precisa de alguém, o motivo. Escreva a resposta ali mesmo e toque em <span class="ui">Assumir e enviar</span>: a conversa passa para você e a mensagem sai com o seu nome. Se a conversa já é sua, o botão diz <span class="ui">Enviar</span>. Se alguém assumiu antes, a mensagem não sai e o texto fica no campo.
+- **Sem campo de resposta:** quando a conversa está encerrada, a cliente está bloqueada, passaram 24 horas desde a última mensagem dela (aí só um modelo aprovado, em Conversas) ou a conversa está com outra pessoa. Use <span class="ui">Abrir em Conversas</span>.
+- **Presença:** o dia, o serviço, a profissional e a sala, com <span class="ui">Abrir na Agenda</span>.
 
 ## Hoje na agenda
 
@@ -37,7 +47,9 @@ O total do dia e as próximas marcações, cada uma com o estado (<span class="u
 ## Assistente hoje e Esta semana
 
 - **Assistente hoje:** quantas conversas a assistente respondeu hoje e quantas marcações a cliente fez pela página. Só contagens, nunca o conteúdo das conversas.
-- **Esta semana:** quantas clientes estão em cada etapa do Acompanhar. No computador, também os sinais recebidos (sem os reembolsados) e as faltas que a equipe marcou.
+- **Esta semana:** quantas clientes estão em andamento no Acompanhar, os sinais recebidos (sem os reembolsados) e as faltas que a equipe marcou.
+
+No celular e no tablet, cada um ocupa uma linha só, por baixo da agenda: <span class="ui">Assistente ligada · 14 respostas · 4 marcações</span> e <span class="ui">Esta semana · 30 em andamento · R$ 350 em sinais</span>. A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador ficam os dois cartões, e o da semana mostra também quantas clientes há em cada etapa.
 
 Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, inclusive quando a responsável liga o WhatsApp, o Pix ou a assistente noutro aparelho. Se a conexão cair, aparece <span class="ui">Reconectando…</span>; ao voltar, o Início relê tudo.
 

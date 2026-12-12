@@ -13,7 +13,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #FBF9FF; font-family: Inter, system-ui, sans-serif; color: #211339; font-size: 13px; line-height: 1.4">
+<div style="width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #F3EEFB; font-family: Inter, system-ui, sans-serif; color: #211339; font-size: 13px; line-height: 1.4">
   <header style="flex: none; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; padding: 8px 12px 0 4px">
     <div style="display: flex; align-items: center; gap: 4px; min-height: 56px">
       <a href="ClinicaSemana.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; display: grid; place-items: center; color: #211339; text-decoration: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
@@ -47,16 +47,16 @@ body{margin:0}
 
     <!-- HORÁRIO -->
     <sc-if value="{{emHorario}}" hint-placeholder-val="{{ false }}">
-      <div role="radiogroup" aria-label="Horário de trabalho" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 999px; background: #F0E9FF">
+      <div role="radiogroup" aria-label="Horário de trabalho" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 999px; background: #EBE3FB">
         <button type="button" role="radio" aria-checked="{{usaClinica}}" onClick="{{escolheClinica}}" style="{{btnClinica}}">Igual à clínica</button>
         <button type="button" role="radio" aria-checked="{{usaProprio}}" onClick="{{escolheProprio}}" style="{{btnProprio}}">Horário próprio</button>
       </div>
 
       <section style="border-radius: 12px; background: #FFFFFF; padding: 14px 16px 8px">
         <sc-for list="{{semana}}" as="d" hint-placeholder-count="7">
-          <div style="display: grid; grid-template-columns: 36px 1fr auto; gap: 0 10px; align-items: center; min-height: 44px; border-top: 1px solid #F0E9FF">
+          <div style="display: grid; grid-template-columns: 36px 1fr auto; gap: 0 10px; align-items: center; min-height: 44px; border-top: 1px solid #EBE3FB">
             <span style="font-weight: 600">{{d.nome}}</span>
-            <div style="position: relative; height: 22px; border-radius: 6px; background: #FBF9FF">
+            <div style="position: relative; height: 22px; border-radius: 6px; background: #F3EEFB">
               <span aria-hidden="true" style="{{d.barra}}"></span>
             </div>
             <span style="min-width: 78px; text-align: right; font-size: 12px; line-height: 16px; color: #544364">{{d.texto}}</span>
@@ -67,7 +67,7 @@ body{margin:0}
         <p style="margin: 0; padding: 12px; border-radius: 8px; background: #EDE4FF; color: #4C259E">Segue o horário da clínica. Se a clínica mudar, Lívia muda junto.</p>
       </sc-if>
       <sc-if value="{{usaProprio}}" hint-placeholder-val="{{ false }}">
-        <p style="margin: 0; padding: 12px; border-radius: 8px; background: #FBF9FF; border: 1px solid #DFD5EF; color: #544364">Toque em um dia para mudar as horas. Fora do horário da clínica a agenda não abre.</p>
+        <p style="margin: 0; padding: 12px; border-radius: 8px; background: #F3EEFB; border: 1px solid #DFD5EF; color: #544364">Toque em um dia para mudar as horas. Fora do horário da clínica a agenda não abre.</p>
       </sc-if>
     </sc-if>
 
@@ -75,12 +75,12 @@ body{margin:0}
     <sc-if value="{{emFolgas}}" hint-placeholder-val="{{ false }}">
       <section style="border-radius: 12px; background: #FFFFFF; overflow: hidden">
         <h2 style="margin: 0; padding: 14px 16px 6px; font-size: 14px; line-height: 20px; font-weight: 600">Próximas</h2>
-        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #F0E9FF">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #EBE3FB">
           <span style="flex: none; width: 4px; align-self: stretch; margin: 8px 0; border-radius: 999px; background: #EBCB94"></span>
           <span style="flex: 1; display: flex; flex-direction: column"><strong style="font-weight: 600">Férias</strong><span style="font-size: 12px; line-height: 16px; color: #6E4200">10/11 – 20/11 · 3 horários marcados</span></span>
           <button type="button" aria-label="Remover Férias" style="width: 44px; height: 44px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 22px; cursor: pointer">×</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #F0E9FF">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 16px; border-top: 1px solid #EBE3FB">
           <span style="flex: none; width: 4px; align-self: stretch; margin: 8px 0; border-radius: 999px; background: #CFC4E2"></span>
           <span style="flex: 1; display: flex; flex-direction: column"><strong style="font-weight: 600">Folga</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">28/11 · dia inteiro</span></span>
           <button type="button" aria-label="Remover Folga" style="width: 44px; height: 44px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 22px; cursor: pointer">×</button>

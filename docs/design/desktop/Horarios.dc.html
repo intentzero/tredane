@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;font-family:Inter,system-ui,sans-serif}
-.d{--app:#FBF9FF;--card:#fff;--sunk:#F0E9FF;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#B9A2F0;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--bd:#DFD5EF;--ctl:#8E7FA8}
+.d{--app:#F3EEFB;--card:#fff;--sunk:#EBE3FB;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#B9A2F0;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--bd:#DFD5EF;--ctl:#8E7FA8}
 .d button,.d a,.d select,.d input{font-family:inherit}
 .d button,.d a{color:inherit;cursor:pointer}
 .rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size: 12px; line-height: 16px;color:var(--mu);text-decoration:none}
@@ -407,7 +407,7 @@ class Component extends DCLogic {
       const on = who.includes(o.id);
       return {
         ...o, checked: on, on: on ? 'true' : 'false',
-        border: i === 0 ? '0' : (i === 1 ? '1px solid #CFC4E2' : '1px solid #F0E9FF'),
+        border: i === 0 ? '0' : (i === 1 ? '1px solid #CFC4E2' : '1px solid #EBE3FB'),
         bg: on ? '#EDE4FF' : '#FFFFFF',
         box: on ? '2px solid #5C32C9' : '2px solid #8E7FA8',
         boxBg: on ? '#5C32C9' : '#FFFFFF',

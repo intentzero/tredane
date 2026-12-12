@@ -1,0 +1,42 @@
+---
+title: Buscar uma cliente ou uma tela
+description: A lupa do cabeçalho, ou ⌘K no computador, acha a cliente pelo nome ou telefone e leva à conversa, ao Agendar ou à ficha, ou abre uma tela do painel.
+papel: [responsavel, equipe]
+telas: [M-111, TEL-01, TEL-05, TEL-12]
+jornadas: [JRN-01, JRN-03]
+estado: confirmado
+draft: true
+revisado: 2026-12-11
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A busca única e o ⌘K foram pedidos em 11/12/2026 (DEC-271(c) e (f)) e ainda não estão em produção. Este artigo só vai ao ar quando ela estiver.
+</Aside>
+
+A lupa fica no cabeçalho de todas as áreas do painel. No computador, fica no menu lateral, junto do sino.
+
+1. Toque na lupa.
+2. Escreva pelo menos 2 letras do nome ou alguns números do telefone. Pode escrever o telefone com parênteses e traço.
+3. Cada cliente encontrada aparece num cartão com a etapa e três linhas:
+   - **Conversa:** se a cliente espera resposta e desde quando, e com quem está. Fica em âmbar quando a espera passa de 15 minutos de horário aberto ou quando a conversa precisa de alguém.
+   - **Agenda:** a próxima marcação, ou «Nada marcado».
+   - **Última visita:** a última vez que veio, ou «Ainda não veio».
+4. Escolha para onde ir: **Conversa**, **Agendar** (já com a cliente escolhida) ou **Ficha**.
+
+Cliente bloqueada não tem **Agendar**. Quem nunca escreveu não tem **Conversa**.
+
+## Ir para uma tela
+
+A mesma caixa leva a qualquer tela do painel. Escreva o começo do nome, sem se preocupar com acentos: «agen» mostra **Agenda** e **Agenda da semana** em <span class="ui">Ir para</span>. Também serve outro nome conhecido, como «pix» para Recebimento de sinais. Toque na tela, ou aperte Enter para ir à primeira.
+
+A responsável vê também as telas da Clínica (Horário, Serviços, Profissionais, Salas e equipamentos, WhatsApp, Recebimento de sinais, Assistente e Equipe). A busca só leva a telas: para agendar ou enviar o link da agenda, use os botões de cada cliente.
+
+## Atalho no computador
+
+Em qualquer área, aperte <kbd>⌘</kbd> <kbd>K</kbd> no Mac ou <kbd>Ctrl</kbd> <kbd>K</kbd> no Windows para abrir a busca sem tocar na lupa. Se ela já estiver aberta, o atalho volta a pôr o cursor no campo.
+
+Para fechar a busca sem escolher, toque no X ou aperte Esc.
+
+Quem atende como profissional não tem a lupa: o painel dela é só a Agenda.

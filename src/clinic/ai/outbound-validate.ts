@@ -38,6 +38,11 @@ export type OutboundValidateOpts = {
   /** DEC-118: factos de agenda locais (nunca no gateway). */
   agendaFacts?: AiAgendaFacts | null
   /**
+   * ADR-0020 §5.12: as linhas de facto que o redator recebeu (política, descrição, valores
+   * calculados). Um valor em R$ que está nelas é facto dado pelo próprio código, não invenção.
+   */
+  factLines?: readonly string[]
+  /**
    * J-07: no máximo uma pergunta. Default true para LLM;
    * frases com listas de horário podem desligar (ex.: «Qual fica melhor?»).
    */
@@ -196,7 +201,7 @@ export function validateClientOutbound(
   }
 
   if (opts.context) {
-    const facts = validateReplyFacts(text, opts.context, opts.agendaFacts)
+    const facts = validateReplyFacts(text, opts.context, opts.agendaFacts, opts.factLines)
     if (!facts.ok) {
       return { ok: false, reason: 'factual_mismatch', detail: facts.violation }
     }

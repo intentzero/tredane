@@ -29,7 +29,10 @@ import {
   createSignalChargeAndSendOp,
   confirmWithoutSignalOp,
   listConversationPixChargesOp,
+  PIX_REMINDED_AUDIT_ACTION,
+  PIX_REMINDER_COOLDOWN_MS,
   reconcileUncertainChargeOp,
+  remindPixChargeOp,
   updatePixSignalSettingsOp,
 } from './index'
 import { createWooviSandboxFixture } from '../../pix'
@@ -578,6 +581,118 @@ describe('sinal Pix na conversa sem reservar (#38)', () => {
         clock,
       )
       expect(after[0]?.status).toBe('cancelled')
+    } finally {
+      close()
+    }
+  })
+})
+
+describe('Lembrar a cobrança da fila do Início (DEC-271(a))', () => {
+  async function chargeFor(
+    db: ReturnType<typeof bootClinicDb>['db'],
+    clock: ReturnType<typeof createControllableClock>,
+    options?: { inboundRecent?: boolean },
+  ) {
+    const adapter = new SimulatedPixAdapter({ clock: { now: () => new Date(clock.nowMs()) } })
+    const ctx = await seedSignalClinic(db, clock, options)
+    const created = await createSignalChargeAndSendOp(
+      db,
+      ctx.caller,
+      {
+        clientRequestId: 'req-remind-1',
+        conversationId: ctx.conversation.id,
+        contactId: ctx.contact.id,
+        serviceId: ctx.svc.id,
+        professionalId: ctx.pro.id,
+        roomResourceId: ctx.room.id,
+        startsAt: ctx.startsAt,
+        actorClerkUserId: 'user_synth_owner_a',
+      },
+      clock,
+      { adapter },
+    )
+    return { ctx, charge: created.charge, firstMessageId: created.messageId }
+  }
+
+  function outboundBodies(db: ReturnType<typeof bootClinicDb>['db'], conversationId: string) {
+    return db
+      .all<{ id: string; body: string }>(
+        `SELECT id, body FROM messages WHERE conversation_id = ? AND direction = 'outbound' ORDER BY created_at, id`,
+        conversationId,
+      )
+  }
+
+  it('reenvia a mesma cobrança, com o mesmo código e o prazo em hora, sem cobrança nova', async () => {
+    const clock = createControllableClock(Date.UTC(2024, 0, 8, 12, 0, 0))
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const { ctx, charge } = await chargeFor(db, clock)
+      clock.advance(5 * 60_000)
+      const res = remindPixChargeOp(db, ctx.caller, { chargeId: charge.id }, clock)
+      expect(res.viaTemplate).toBe(false)
+      const bodies = outboundBodies(db, ctx.conversation.id)
+      expect(bodies).toHaveLength(2)
+      expect(bodies[1]!.body).toContain(charge.pixCopyPaste!)
+      expect(bodies[1]!.body).toMatch(/Prazo para pagar: até \d\d:\d\d\./)
+      expect(
+        db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM pix_charges WHERE tenant_id = ?`, ctx.tenantId)?.n,
+      ).toBe(1)
+      expect(
+        db.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM operational_audit WHERE action = ? AND object_id = ?`,
+          PIX_REMINDED_AUDIT_ACTION,
+          charge.id,
+        )?.n,
+      ).toBe(1)
+    } finally {
+      close()
+    }
+  })
+
+  it('um lembrete a cada 10 min; depois do prazo ou pago, recusa', async () => {
+    const clock = createControllableClock(Date.UTC(2024, 0, 8, 12, 0, 0))
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const { ctx, charge } = await chargeFor(db, clock)
+      remindPixChargeOp(db, ctx.caller, { chargeId: charge.id }, clock)
+      clock.advance(60_000)
+      expect(() => remindPixChargeOp(db, ctx.caller, { chargeId: charge.id }, clock)).toThrow(
+        expect.objectContaining({ code: 'reminder_too_soon' }),
+      )
+      clock.advance(PIX_REMINDER_COOLDOWN_MS)
+      remindPixChargeOp(db, ctx.caller, { chargeId: charge.id }, clock)
+      expect(outboundBodies(db, ctx.conversation.id)).toHaveLength(3)
+
+      clock.advance(60 * 60_000) // o prazo era de 30 min
+      expect(() => remindPixChargeOp(db, ctx.caller, { chargeId: charge.id }, clock)).toThrow(
+        expect.objectContaining({ code: 'charge_expired' }),
+      )
+    } finally {
+      close()
+    }
+  })
+
+  it('com a janela de 24 h fechada sai o modelo da cobrança', async () => {
+    const clock = createControllableClock(Date.UTC(2024, 0, 8, 12, 0, 0))
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const { ctx, charge } = await chargeFor(db, clock, { inboundRecent: false })
+      clock.advance(11 * 60_000)
+      const res = remindPixChargeOp(db, ctx.caller, { chargeId: charge.id }, clock)
+      expect(res.viaTemplate).toBe(true)
+    } finally {
+      close()
+    }
+  })
+
+  it('não lembra a cobrança de outra clínica', async () => {
+    const clock = createControllableClock(Date.UTC(2024, 0, 8, 12, 0, 0))
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const { charge } = await chargeFor(db, clock)
+      expect(() =>
+        remindPixChargeOp(db, workerCaller('outra-clinica', 'user_synth_owner_a'), { chargeId: charge.id }, clock),
+      ).toThrow()
     } finally {
       close()
     }

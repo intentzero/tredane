@@ -24,6 +24,8 @@ for group, items in t['color'].items():
     for k, v in items.items(): add('color-%s-%s' % (kebab(group), kebab(k)), v)
 for k, v in t['radius'].items(): add('radius-' + k, '%dpx' % v)
 for k, v in t.get('elevation', {}).items(): add('elevation-' + k, v)
+# Camadas (DEC-272): z-index com nome para o que se sobrepõe à tela.
+for k, v in t.get('layer', {}).items(): add('layer-' + kebab(k), v)
 for k, v in t['space'].items(): add('space-' + k, '%dpx' % v)
 for k, v in t['size'].items():
     add('size-' + kebab(k), '%dpx' % v)

@@ -326,6 +326,82 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
  * Preferências da pessoa nesta clínica (DEC-264): chave fechada e valor curto.
  * Escopo tenant + utilizador; apagada ao revogar o membro e na purga da clínica.
  */
+/**
+ * Uso do modelo por clínica (DEC-269, passo 1): um evento por chamada ao provedor,
+ * só quantidades. Apagado na purga da clínica (até a Q-PA-06 decidir).
+ */
+export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
+  callId: text('call_id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  occurredAt: integer('occurred_at').notNull(),
+  source: text('source').notNull(),
+  model: text('model').notNull(),
+  purpose: text('purpose').notNull(),
+  ok: integer('ok').notNull(),
+  inputTokens: integer('input_tokens').notNull().default(0),
+  outputTokens: integer('output_tokens').notNull().default(0),
+  cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
+  cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+}, (table) => [
+  index('tenant_ai_usage_occurred_idx').on(table.occurredAt, table.tenantId),
+  index('tenant_ai_usage_tenant_idx').on(table.tenantId, table.occurredAt),
+])
+
+/**
+ * Plano da clínica com vigência (DEC-269, passo 5). `plan = 'none'`: sem mensalidade a partir
+ * dessa data. Só se acrescentam linhas; vale a de maior `valid_from` (e, no mesmo dia, a última).
+ */
+export const tenantPlans = sqliteTable('tenant_plans', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  plan: text('plan', { enum: ['estudio', 'clinica', 'casa', 'none'] }).notNull(),
+  cycle: text('cycle', { enum: ['mensal', 'anual'] }),
+  validFrom: text('valid_from').notNull(),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('tenant_plans_lookup_idx').on(table.tenantId, table.validFrom, table.createdAt),
+])
+
+/**
+ * Tempo de gente lançado à mão por clínica (DEC-269, passo 4): onboarding e suporte por chat.
+ * A sessão de suporte não se lança. Apagar grava `deleted_at`; a linha deixa de contar.
+ */
+export const tenantTimeEntries = sqliteTable('tenant_time_entries', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(),
+  kind: text('kind', { enum: ['onboarding', 'support_chat'] }).notNull(),
+  minutes: integer('minutes').notNull(),
+  note: text('note'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+  updatedAt: integer('updated_at'),
+  updatedByClerkUserId: text('updated_by_clerk_user_id'),
+  deletedAt: integer('deleted_at'),
+  deletedByClerkUserId: text('deleted_by_clerk_user_id'),
+}, (table) => [
+  index('tenant_time_entries_tenant_day_idx').on(table.tenantId, table.day),
+  index('tenant_time_entries_day_idx').on(table.day),
+])
+
+/**
+ * Tabela de preços com vigência (DEC-269, passo 2). Da plataforma, sem tenant_id;
+ * só se acrescentam linhas. `value_micros` = valor × 1 000 000; `valid_from` = AAAA-MM-DD.
+ */
+export const costRates = sqliteTable('cost_rates', {
+  id: text('id').primaryKey(),
+  metric: text('metric').notNull(),
+  model: text('model').notNull().default(''),
+  valueMicros: integer('value_micros').notNull(),
+  validFrom: text('valid_from').notNull(),
+  source: text('source'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('cost_rates_lookup_idx').on(table.metric, table.model, table.validFrom, table.createdAt),
+])
+
 export const memberPreferences = sqliteTable('member_preferences', {
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   clerkUserId: text('clerk_user_id').notNull(),

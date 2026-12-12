@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import type { PanelApi, TeamMemberLite } from '../../api'
 import { friendlyError } from '../../copy/errors'
+import { InlineLoading } from '../../states/InlineLoading'
 
 type Props = {
   open: boolean
@@ -64,8 +65,7 @@ export function TransferSheet(p: Props) {
       onOpenChange={(next) => {
         if (!next && !p.busy) p.onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable={!p.busy}
     >
       <Modal>
@@ -83,7 +83,7 @@ export function TransferSheet(p: Props) {
               {error}
             </p>
           ) : members === null ? (
-            <p className="panel-subtitle">Carregando equipe…</p>
+            <InlineLoading label="Carregando equipe…" />
           ) : labelled.length === 0 ? (
             <p className="panel-subtitle">Não há outra pessoa ativa nesta clínica.</p>
           ) : (
