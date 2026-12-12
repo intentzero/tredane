@@ -36,6 +36,7 @@ import type { ClinicDb } from '../store'
 import { humanTeamOfferButtons } from './human-handoff'
 import { locationMapOfferBody, locationMapOfferInteractive } from './location-map-offer'
 import { validateClientOutbound } from './outbound-validate'
+import { textPromisesOwnFollowUp } from './promise-own-follow-up'
 import { promiseTeamFollowUp, textPromisesTeamFollowUp } from './promise-team-follow-up'
 import { agendaHomeCta } from './turn-handlers'
 import type { AiAssistDeps } from './types'
@@ -53,6 +54,9 @@ export type RedactorDecision =
 
 /** Motivo de recusa: promessa de equipe numa mensagem que não se declarou `nao_sei`. */
 export const TEAM_PROMISE_WITHOUT_KIND = 'team_promise_without_kind'
+
+/** Motivo de recusa: a IA promete uma mensagem sua depois, e nada a enviará (ADR-0020 §5.10). */
+export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
 
 /**
  * Valida a saída crua do modelo. Uma só função para o redator no DO e para o da fila, para as
@@ -74,6 +78,10 @@ export function decideRedactorOutput(
   if (!out.ok) return { ok: false, rejection: out.detail ?? out.reason }
   if (!replyKindDefersToTeam(guarded.kind) && textPromisesTeamFollowUp(guarded.message)) {
     return { ok: false, rejection: TEAM_PROMISE_WITHOUT_KIND }
+  }
+  // Com qualquer tipo: quem volta é a equipe (alerta), nunca outra mensagem da IA.
+  if (textPromisesOwnFollowUp(guarded.message)) {
+    return { ok: false, rejection: OWN_FOLLOW_UP_PROMISE }
   }
   return {
     ok: true,
