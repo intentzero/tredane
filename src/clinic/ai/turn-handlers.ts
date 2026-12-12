@@ -46,7 +46,7 @@ import { recordUnmatchedTerm } from '../config/unmatched-terms'
 import { CATALOG_FACT_EXITS, catalogReply, catalogReplyPlan } from './catalog-reply'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { ownAppointmentRoute } from './classify-turn'
-import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
+import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
 import {
   AI_TRANSPARENCY_TEXT,
   OFF_TOPIC_SMALL_TALK_TEXT,
@@ -601,10 +601,38 @@ export function finalizeFarewellState(
  * `despedida` do classificador (ADR-0020 §3.6): limpa o estado, despede-se sem CTA e encerra.
  */
 export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
-  const farewell = pickTerminarFarewell({
+  const replyOutbox = closeWithFarewell(ctx.db, ctx.caller, ctx.clock, {
+    conversationId: ctx.conversationId,
+    messageId: ctx.messageId,
     timezone: timezoneOf(ctx),
+  })
+  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+}
+
+/**
+ * DEC-272 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
+ * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
+ */
+export function farewellVetoedByQuestion(turnText: string): boolean {
+  return turnText.includes('?')
+}
+
+/**
+ * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
+ * `despedida` do redator (DEC-272): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ */
+export function closeWithFarewell(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  input: { conversationId: string; messageId: string; timezone: string; aiSuggestionId?: string },
+): OutboxRow[] {
+  const tenantId = caller.tenantId
+  const { conversationId, messageId } = input
+  const farewell = pickTerminarFarewell({
+    timezone: input.timezone,
     nowMs: clock.nowMs(),
     avoid: lastOutboundBody(db, tenantId, conversationId),
     hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, conversationId, clock.nowMs()),
@@ -628,6 +656,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
         clientRequestId: `ai-post-booking-farewell:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
         authorDisplayName: AI_ACTOR_NAME,
+        ...(input.aiSuggestionId ? { aiSuggestionId: input.aiSuggestionId } : {}),
       },
       clock,
     )
@@ -636,11 +665,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
     if (!(err instanceof ClinicError)) throw err
   }
   // DEC-254: depois do adeus — encerrada pela cliente.
-  replyOutbox = [
-    ...replyOutbox,
-    ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock),
-  ]
-  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+  return [...replyOutbox, ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock)]
 }
 
 /**
@@ -777,6 +802,14 @@ export async function handleClosedIntentLabel(
      * ao redator, que responde aos dois.
      */
     descriptionAnswers?: boolean
+    /**
+     * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
+     * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
+     * modelo não sai (ADR-0020 §5.12).
+     */
+    redactorVerdict?: 'responde' | 'parcial' | 'falta'
+    /** §5.13: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    redactorPlan?: CatalogReplyPlan
   } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
@@ -840,6 +873,28 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
+  // ADR-0020 §5.12–5.13: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // `parcial` (DEC-271), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
+  if (opts.redactorVerdict) {
+    const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })
+    let answer: CatalogReplyPlan | null = null
+    if (opts.redactorVerdict !== 'falta') {
+      if (opts.redactorPlan) answer = opts.redactorPlan
+      else if (body?.redactorFact) {
+        answer =
+          body.kind === 'qual_servico' || body.descriptionText
+            ? body.descriptionText
+              ? catalogPlan(body.descriptionText, { exit: body.exit })
+              : null
+            : { ...body, redactorFact: null }
+      }
+    }
+    if (!answer) return handleCatalogInfo(ctx, missing, { agendaCta })
+    if (opts.redactorVerdict === 'parcial') {
+      answer = { ...answer, text: `${answer.text}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, missing: true }
+    }
+    return handleCatalogInfo(ctx, answer, { agendaCta })
+  }
   // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {

@@ -144,8 +144,10 @@ const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 
  * - `parcial` (DEC-271): os factos respondem a uma parte; a mensagem dá essa parte e diz que a
  *   equipe confirma o resto. Mesmo efeito que `nao_sei` (alerta sem pausar).
  * - `localizacao`: a cliente pergunta onde fica ou como chegar.
+ * - `despedida`: a cliente encerra e não pede mais nada; o código troca a mensagem pelo adeus
+ *   fixo, sem «Abrir agenda», e encerra a conversa (DEC-272).
  */
-export const REPLY_KINDS = ['resposta', 'nao_sei', 'parcial', 'localizacao'] as const
+export const REPLY_KINDS = ['resposta', 'nao_sei', 'parcial', 'localizacao', 'despedida'] as const
 
 /** Tipos cuja mensagem pode prometer a equipe, e que abrem o alerta à equipe (DEC-239, DEC-271). */
 export function replyKindDefersToTeam(kind: ReplyKind): boolean {

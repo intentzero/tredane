@@ -333,6 +333,86 @@ Achado (1) do laboratório da §5.10. **Proposto** (correção no PR #1167).
 - **Prova:** corpus da ordem completa (`turn-corpus.ts`) com 12 amostras novas, 11 que devem ir ao modelo («desconto», «promoção», «parcelamento», «vestiário… e é com óleo?», «maquininha… e a recuperação?», «café… e dói?»). A regra decidia 1 delas, errada (a do laboratório): 0 % (0/1). As outras já iam ao classificador por outras pistas (`faq_oferta`, `ordem.link.agendar`). Matriz em `intent-llm-apply.test.ts`: com `faq_clinic` o código antigo mandava «Sim, temos» (falha); agora o turno vai ao redator com a linha. `o_que_e` continua a responder do catálogo.
 - **Com franqueza:** sem classificador (produção hoje), a pista decide como antes e o defeito continua lá; a correção vale onde o classificador está ligado (staging). O corpus tem poucas amostras que chegam a esta regra, porque a maioria das perguntas «vocês têm X?» é apanhada antes pela `faq_oferta`. A prova é pequena, mas a regra errava a única amostra que decidia.
 
+### 5.12 Depois da descrição como facto, o redator decide e o código escreve (11/12/2026)
+
+Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167», «Sim, aplica»), no [#1174](https://github.com/intentzero/tredane/pull/1174) sobre este ramo. **Proposto** até revisão do PR.
+
+**Defeito (laboratório de staging, 11/12/2026):**
+- «A limpeza de pele tira cravo?» (`outro`) recebeu a descrição mais «então ela trabalha a remoção de cravos». A descrição diz «extração», não que tira cravos.
+- «Quantas sessões de limpeza de pele eu preciso?» recebeu «Quer que eu registre sua pergunta para retornarem?». O alerta já estava aberto e não havia botão.
+
+**Classe e camada:** no caminho da §5.4, a prosa do redator sai à cliente e só o fecho sobre números, horas e nomes (§3.3(2)) a confere. Inferências, ofertas que o sistema não cumpre e elogios passam. A camada é a mesma da §5.4: o redator recebe a descrição como facto, e a sua prosa é o que sai.
+
+**Correção:** neste caminho (etiqueta `faq_catalog` reaberta com a descrição em `calculado`), do redator só conta a decisão:
+- `resposta` com `calculado` em `fatos_usados` → **responde**: o handler da etiqueta (o mesmo do léxico, DEC-239) envia a descrição do cadastro; com dois serviços, uma linha por serviço com descrição.
+- `nao_sei`, ou `resposta` sem `calculado` (afirmação que nenhum facto sustenta) → **falta**: a frase da DEC-241 com o alerta à equipe, sem pausar.
+- A prosa não é lida nem enviada, por isso não se valida (um «a equipe confirma» junto de `resposta` deixa de ser recusa). O envelope continua a ser conferido: marcadores de papel, conteúdo privilegiado, chaves e tipos.
+
+**Prova:** matriz em `intent-llm-apply.test.ts`: 4 perguntas (tira cravo, sessões, marcas, dois serviços) × 6 decisões (com `parcial` da DEC-271, depois do rebase) (`resposta` com e sem `calculado`, `nao_sei` com e sem) × 3 redações com inferência, oferta indevida e elogio. Em todas sai só a descrição do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
+
+**Com franqueza:**
+- **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
+- **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
+- **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.13.
+
+### 5.13 Na pergunta de informação sem facto pelo texto, o redator escolhe os factos e o código escreve (11/12/2026)
+
+Pedido do Paulo («corrige também o caminho §5.2»), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
+
+**Classe e camada:** a mesma da §5.12, no caminho da §5.2. A etiqueta de informação (`price`, `faq_catalog`, `faq_clinic`) reabre o turno ao redator com os factos da clínica, e a prosa dele saía à cliente. Só o fecho (§3.3(2)) a conferia. A camada é a saída do redator num turno reaberto por uma etiqueta.
+
+**Correção:** num turno reaberto por uma etiqueta (`openAfterLabel`), a regra da §5.12 vale para todos os factos.
+- O redator diz que factos respondem (`fatos_usados`). Para cada um, o código escreve a partir do cadastro:
+  - nome: «A clínica se chama …»;
+  - agora: «Estamos abertos agora. Hoje: …» ou «Agora estamos fechados. Abrimos … às …», pelo expediente e pelos bloqueios;
+  - expediente: a lista da semana;
+  - remarcação e cancelamento: o texto da owner;
+  - localização: o corpo fixo do mapa e o botão.
+- Os factos saem nesta ordem, no handler da etiqueta (DEC-239).
+- `nao_sei`, `resposta` sem facto, ou um facto citado que não está no cadastro (mapa por cadastrar) → a frase da DEC-241 com o alerta, sem pausar.
+- O `tipo` `localizacao` conta como o facto de localização; `despedida` segue o fecho da DEC-272.
+- `parcial` (DEC-271, §5.7): o código escreve os factos citados, como em `resposta`, e junta a frase fixa «O resto não tenho no cadastro; a equipe confirma.», com o alerta. O mesmo vale na §5.12 (a descrição e a mesma frase). Sem facto citado, `parcial` é falta.
+- O prompt passa a pedir em `fatos_usados` só os factos que respondem, não os que a mensagem só menciona.
+
+**Prova:** matriz em `intent-llm-apply.test.ts`.
+- 12 combinações de pergunta, `tipo` (com `parcial`) e factos, cada uma com 2 redações (inferência, oferta indevida, facto inventado, emoji).
+- 3 combinações com o mapa cadastrado.
+- Em todas sai só o texto do cadastro ou a frase de falta, com o alerta certo, e nenhuma palavra das redações.
+
+**Com franqueza:**
+- **O facto certo, a pergunta errada:** se o redator citar um facto que não responde («tem wifi?» com `nome`), sai um facto verdadeiro mas inútil. É menos grave do que a invenção que este caminho deixava passar, e o prompt pede só os factos que respondem. A medição é o laboratório.
+- **Respostas mais secas:** «tá aberto agora?» recebe a frase do código, sem «Sim!». A cortesia do modelo não sai.
+- **Fora desta correção:** o caminho aberto sem etiqueta (produção, sem classificador até D5, ADR-0019) continua a enviar a prosa do redator com o validador. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267. A §5.14 fecha a parte deste caminho em que a resposta são factos.
+
+### 5.14 No turno aberto, sem etiqueta, os factos citados também são escritos pelo código (11/12/2026)
+
+Pedido do Paulo («Sim, aplica», depois da investigação do caminho aberto), no [#1174](https://github.com/intentzero/tredane/pull/1174). **Proposto** até revisão do PR.
+
+**Achado (laboratório de staging, 11/12/2026, uma cliente nova por pergunta):**
+- «Qual é o nome da clínica?» (2×) e «como chama aí a clínica de vocês?» saíram em prosa; 2 das 3 tiraram o «(demo)» ao nome do cadastro.
+- «vocês tão abertos agora?»: prosa com os factos certos, escritos pelo modelo.
+- «quem é a dona da clínica?», «a clínica é nova?», «melhor época pra laser?»: prosa «Vou pedir para a equipe confirmar…», com o alerta pelo `tipo`.
+- «funcionando hoje?» e «até que horas…?»: o léxico respondeu com o texto fixo.
+
+**Classe e camada:** a mesma da §5.13, num turno que não leva etiqueta de informação. O classificador não tem classe para o nome nem para «aberto agora», e manda essas perguntas para `informacao`; em produção, sem classificador até D5, todo turno que o léxico não decide vem para aqui. A camada é a mesma: quem escreve a resposta. Acrescentar «nome» e «agora» à classe `faq_clinic` seria uma lista por frase e só corrigia o staging.
+
+**Correção:** `writeOpenTurnReply` (em `redactor-reply.ts`), chamada pelos dois caminhos que enviam a saída do redator (a fila, `llm-apply.ts`, e o autodraft no DO, `exception-reply.ts`). Decide pelo envelope, antes do validador da prosa:
+- `resposta` ou `parcial` com factos que o código sabe escrever → o texto do cadastro, como na §5.13 (`parcial` com a frase fixa do resto e o alerta); com `localizacao` e mapa cadastrado, junta o botão do mapa;
+- `nao_sei`, `parcial` sem facto, ou facto citado vazio no cadastro → a frase da DEC-241, com o alerta, sem pausar;
+- `resposta` sem facto (cortesia, conversa, pergunta que nenhum facto responde e que o modelo julga saber) → a prosa sai, com o validador, como hoje (DEC-104);
+- `localizacao`, `despedida`, envelope inválido ou turno com a descrição de um serviço → o caminho de antes.
+
+**Prova:**
+- Matriz em `intent-llm-apply.test.ts`: 10 combinações de pergunta, `tipo` e factos, com 2 redações cada (a cortesia com a sua), mais o mapa com dois factos.
+- L1: CC-35 (o `nao_sei` que prometia «segunda-feira, a partir das 09:00» passa à frase de falta), CC-37 (facto citado, a prosa inventada não sai), CC-37c a CC-37f (nome, política, `parcial` com e sem facto).
+- O simulador do harness deixa de citar todos os factos que recebe: a sua mensagem não sai de nenhum, e citar factos passou a mudar o texto.
+
+**Com franqueza:**
+- **A pergunta errada:** CC-37 mostra o limite. Se o redator inventa («temos pacotes») e cita um facto que não responde (`nome`), sai «A clínica se chama …»: verdadeiro e inútil, em vez de uma invenção. Só a medição no laboratório diz com que frequência.
+- **A prosa que resta:** `resposta` sem facto continua a ser texto do modelo. É onde fica a cortesia («De nada!») e também qualquer resposta de conhecimento geral; fechar isso é a §3.4 e espera a DEC-267.
+- **Mais secas:** «Oi!», «Sim!» e o emoji deixam de sair nestas respostas.
+- **Com a §5.10:** a recusa da promessa de mensagem própria só lê a prosa que sai. Quando o código escreve os factos, a prosa do modelo não sai e não há promessa a recusar.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

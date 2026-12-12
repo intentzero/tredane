@@ -14,7 +14,7 @@ import {
   AI_PROVIDER_SYNTHETIC,
 } from '../budgets'
 import { buildSystemPrompt, buildUserContent } from '../prompt'
-import { EXCEPTION_FACT_KEYS, REDACT_TOOL_NAME } from '../exception-prompt'
+import { REDACT_TOOL_NAME } from '../exception-prompt'
 import {
   variantAudiencesConflict,
   type AiGenerateInput,
@@ -113,13 +113,15 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
     }
 
     // Redator por ferramenta (ADR-0020 §3.4): a mesma resposta simulada, no esquema da ferramenta.
-    // O simulado declara como usados os fatos que recebeu; o caminho «sem fatos» tem testes próprios.
+    // A mensagem simulada não sai de nenhum facto, por isso não cita nenhum: é `resposta` sem facto,
+    // e a prosa sai (DEC-104). Desde a ADR-0020 §5.14, citar factos faz o código escrevê-los; os
+    // casos com factos têm testes próprios.
     if (input.tools?.[0]?.name === REDACT_TOOL_NAME) {
       const text = JSON.stringify({
         mensagem: this.#buildReply(input),
         notas: '',
         tipo: 'resposta',
-        fatos_usados: EXCEPTION_FACT_KEYS.filter((key) => userContent.includes(`\n[${key}] `)),
+        fatos_usados: [],
       })
       return {
         ok: true,

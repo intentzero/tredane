@@ -41,6 +41,11 @@ export type IntentSample = {
   service?: string | null
   /** A cliente tem marcação futura (relevante em remarcar e cancelar). Padrão: `true` nesses rótulos. */
   upcoming?: boolean
+  /**
+   * Última mensagem da clínica antes da frase (pista do classificador, DEC-272). Sem ela, a frase
+   * chega sem contexto, como num primeiro turno.
+   */
+  previous?: string
   /** Categoria do exemplo, para ler o relatório. */
   kind: 'direto' | 'parafrase' | 'escrita' | 'gíria' | 'indireto' | 'informacao' | 'misto' | 'ruido'
 }
@@ -307,4 +312,55 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('escrita', 'politica', 'se eu cancelar com 1 dia de antecedencia recebo o sinal de volta'),
   S('ruido', 'nenhum', 'obrigada!'),
   S('ruido', 'nenhum', 'valeu, ajudou muito'),
+  // — DEC-272 (staging, 10–11/12/2026): resposta à oferta de ajuda da clínica. Recusas educadas:
+  // o léxico não as decide (fora de contexto «não» é ambíguo); a etiqueta `despedida`, com a última
+  // mensagem da clínica como pista, ou o `tipo` `despedida` do redator, sim.
+  D('escrita', 'despedida', 'nao obrigado'),
+  D('direto', 'despedida', 'Não, obrigada.'),
+  D('parafrase', 'despedida', 'não precisa, obrigada'),
+  D('gíria', 'despedida', 'tá ótimo assim, valeu'),
+  D('gíria', 'despedida', 'nada não, obrigada 😊'),
+  D('parafrase', 'despedida', 'tô bem, obrigado'),
+  D('parafrase', 'despedida', 'Não, era isso mesmo. Obrigada!'),
+  D('parafrase', 'despedida', 'não, tudo certo por aqui'),
+  D('escrita', 'despedida', 'nao mais nada obg'),
+  D('direto', 'despedida', 'por hoje é só'),
+  D('escrita', 'despedida', 'nao, obrigado!', 'Se tiver dúvidas, escreva aqui.'),
+  D('gíria', 'despedida', 'ta otimo assim vlw', 'Se tiver dúvidas, escreva aqui.'),
+  // Negativos da mesma pergunta: começam por «não» ou «obrigada», mas pedem alguma coisa.
+  D('parafrase', 'agendar', 'não, quero marcar outro horário'),
+  D('misto', 'price', 'Obrigada! E quanto custa a limpeza de pele?'),
+  // — ADR-0019 §5.8: serviço nomeado com «preciso/posso fazer/quero» ou um dia não é pedido de
+  //   marcar quando a frase pergunta sobre o serviço (faq_catalog, aspecto «outro», ADR-0020 §5.5).
+  //   Laboratório de 11/12/2026: «Quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
+  S('informacao', 'faq_catalog', 'Quantas sessões de limpeza de pele eu preciso?'),
+  S('informacao', 'faq_catalog', 'Preciso raspar antes da depilação?'),
+  S('informacao', 'faq_catalog', 'Preciso ir de jejum pra massagem relaxante?'),
+  S('informacao', 'faq_catalog', 'Preciso levar alguma coisa pra limpeza de pele?'),
+  S('informacao', 'faq_catalog', 'Posso fazer limpeza de pele grávida?'),
+  S('informacao', 'faq_catalog', 'Posso fazer depilação menstruada?'),
+  S('informacao', 'faq_catalog', 'Depois do peeling químico posso tomar sol amanhã?'),
+  S('informacao', 'faq_catalog', 'Se eu fizer limpeza de pele hoje posso me maquiar à noite?'),
+  S('informacao', 'faq_catalog', 'Quero saber se o microagulhamento ajuda com manchas'),
+  S('escrita', 'faq_catalog', 'gostaria de saber se a limpeza de pele tira cravo'),
+  S('gíria', 'faq_catalog', 'preciso fazer quantas sessões de microagulhamento?'),
+  //   contraste: o mesmo serviço com vontade de marcar continua pedido de marcar.
+  S('direto', 'agendar', 'Quero fazer limpeza de pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Preciso de uma limpeza de pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Gostaria de fazer microagulhamento', 'Microagulhamento'),
+  S('parafrase', 'agendar', 'Limpeza de pele sexta à tarde', 'Limpeza de pele'),
+  S('parafrase', 'agendar', 'Queria uma massagem relaxante amanhã', 'Massagem relaxante'),
 ]
+
+/**
+ * Amostra que responde a uma oferta de ajuda da clínica (DEC-086, DEC-272). Por defeito, a
+ * pergunta de fecho do pós-agendamento.
+ */
+function D(
+  kind: IntentSample['kind'],
+  label: IntentLabel,
+  text: string,
+  previous = 'Posso ajudar em algo mais?',
+): IntentSample {
+  return { ...S(kind, label, text), previous }
+}

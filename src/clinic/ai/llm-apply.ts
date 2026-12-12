@@ -25,7 +25,15 @@ import {
 import { type RedactModelResult, type RedactSnapshot, frameVersionOf, modelCallsOf } from './llm-snapshot'
 import { confirmPauseCandidate } from './human-handoff'
 import { notifyModelFallback } from './model-fallback'
-import { decideRedactorOutput, logRedactorOutput, sendRedactorReply } from './redactor-reply'
+import {
+  decideRedactorOutput,
+  logRedactorOutput,
+  redactorVerdictOnFacts,
+  sendRedactorReply,
+  writeOpenTurnReply,
+} from './redactor-reply'
+import { clinicFactsPlan } from './fact-reply'
+import type { CatalogReplyPlan } from './reply-plan'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
 import { handleClosedIntentLabel } from './turn-handlers'
@@ -191,12 +199,71 @@ export async function applyLlmResultOp(
     return applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
   }
 
+  // ADR-0020 §5.12 e §5.13: turno reaberto por uma etiqueta de informação. Do redator só conta a
+  // decisão (`tipo` e `fatos_usados`); quem escreve é o handler da etiqueta, com o cadastro: a
+  // descrição do serviço (§5.12) ou os factos da clínica que ele diz responderem (§5.13). Nenhuma
+  // prosa do modelo sai daqui: nem inferências, nem ofertas que o sistema não cumpre.
+  const reopenedLabel = snapshot.openAfterLabel
+  const verdict =
+    reopenedLabel && result.ok && result.text.trim()
+      ? redactorVerdictOnFacts(result.text, {
+          context: snapshot.context as AiContextPayload,
+          computedFacts: snapshot.computedFacts,
+        })
+      : null
+  if (reopenedLabel && verdict) {
+    let plan: CatalogReplyPlan | undefined
+    let decided: 'responde' | 'parcial' | 'falta' = verdict.verdict
+    if (verdict.verdict !== 'falta' && !snapshot.computedFacts) {
+      plan =
+        clinicFactsPlan(db, tenantId, clock, job.conversationId, snapshot.context as AiContextPayload, verdict.facts) ??
+        undefined
+      if (!plan) decided = 'falta'
+    }
+    const handled = await answerFromRedactorVerdict(db, caller, clock, deps, job, snapshot, reopenedLabel, decided, plan)
+    if (handled) {
+      logRedactorOutput({
+        tenantId,
+        conversationId: job.conversationId,
+        jobId: job.id,
+        kind: decided === 'responde' ? 'resposta' : decided === 'parcial' ? 'parcial' : 'nao_sei',
+        factsUsed: decided !== 'falta' && verdict.verdict !== 'falta' ? verdict.facts : [],
+        factsSent: exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts),
+        rejection: null,
+      })
+      cancelAutoDraft(db, tenantId, job.conversationId)
+      markLlmJobDone(db, tenantId, { jobId: job.id, result: { ...result, writtenBy: 'catalog', verdict: decided } }, clock)
+      return {
+        status: 'applied',
+        job: getLlmJob(db, tenantId, job.id),
+        outbox: handled.replyOutbox,
+        resumeAutodraft: false,
+        reason: handled.reason,
+      }
+    }
+  }
+
   let suggestedText = ''
   let rejection: string | null = null
   let notes = ''
   let kind: ReplyKind = 'resposta'
   let factsUsed: string[] = []
-  if (!result.ok || !result.text.trim()) {
+  // ADR-0020 §5.14: turno aberto, sem etiqueta. Se o redator diz que a resposta são factos da
+  // clínica, ou que não sabe, o texto é do código; a prosa só sai em `resposta` sem facto.
+  const written =
+    !reopenedLabel && result.ok && result.text.trim()
+      ? writeOpenTurnReply(db, tenantId, clock, {
+          conversationId: job.conversationId,
+          raw: result.text,
+          context: snapshot.context as AiContextPayload,
+          computedFacts: snapshot.computedFacts,
+        })
+      : null
+  if (written) {
+    suggestedText = written.text
+    kind = written.kind
+    factsUsed = written.factsUsed
+  } else if (!result.ok || !result.text.trim()) {
     rejection = result.code ?? 'provider_error'
   } else {
     const decision = decideRedactorOutput(result.text, {
@@ -290,7 +357,7 @@ export async function applyLlmResultOp(
     }
   }
 
-  markLlmJobDone(db, tenantId, { jobId: job.id, result }, clock)
+  markLlmJobDone(db, tenantId, { jobId: job.id, result: written ? { ...result, writtenBy: 'code' } : result }, clock)
   const suggestion = insertSuggestion(db, {
     tenantId,
     conversationId: job.conversationId,
@@ -326,6 +393,8 @@ export async function applyLlmResultOp(
     suggestionId: suggestion.id,
     text: suggestedText,
     kind,
+    turnText: snapshot.question,
+    ...(written ? { written: { map: written.map } } : {}),
   })
 
   return {
@@ -334,6 +403,56 @@ export async function applyLlmResultOp(
     outbox: sent.outbox,
     resumeAutodraft: false,
   }
+}
+
+/**
+ * ADR-0020 §5.12 e §5.13: depois do redator, o mesmo handler da etiqueta (DEC-239) envia o texto do
+ * cadastro ou a frase de falta. `null` = a conversa já não existe.
+ */
+async function answerFromRedactorVerdict(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  deps: AiAssistDeps,
+  job: { id: string; conversationId: string; messageId: string },
+  snapshot: RedactSnapshot,
+  label: string,
+  verdict: 'responde' | 'parcial' | 'falta',
+  plan: CatalogReplyPlan | undefined,
+): Promise<Awaited<ReturnType<typeof handleClosedIntentLabel>> | null> {
+  const tenantId = caller.tenantId
+  const conv = db.get<{ contact_id: string }>(
+    'SELECT contact_id FROM conversations WHERE tenant_id = ? AND id = ?',
+    tenantId,
+    job.conversationId,
+  )
+  if (!conv) return null
+  const turn = {
+    ...loadTurnContext(
+      db,
+      tenantId,
+      { conversationId: job.conversationId, contactId: conv.contact_id, messageId: job.messageId },
+      clock,
+    ),
+    turnText: snapshot.question,
+  }
+  return handleClosedIntentLabel(
+    {
+      db,
+      caller,
+      clock,
+      deps,
+      tenantId,
+      conversationId: job.conversationId,
+      messageId: job.messageId,
+      contactId: conv.contact_id,
+      turnText: snapshot.question,
+      turn,
+      classifierServiceId: snapshot.classifierServiceId ?? null,
+    },
+    label as Parameters<typeof handleClosedIntentLabel>[1],
+    { redactorVerdict: verdict, ...(plan ? { redactorPlan: plan } : {}) },
+  )
 }
 
 export function failLlmJobOp(
@@ -523,6 +642,7 @@ export async function applyClosedIntentOp(
           classify: false,
           classifyShadow: false,
           openAfterLabel: label,
+          classifierServiceId,
           // ADR-0020 §5.4: a descrição do serviço vai como facto; o validador conhece a mesma chave.
           ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
         },
