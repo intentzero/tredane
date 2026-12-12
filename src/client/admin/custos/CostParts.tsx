@@ -1,54 +1,85 @@
 import { CircleAlert, Clock } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { AiCostMonth, AiCostTenant, CostMissing, PeopleCostMonth, PeopleCostTenant, RevenueMonth, RevenueTenant } from '../api'
+import type {
+  AiCostMonth,
+  AiCostTenant,
+  CostMissing,
+  InfraMonth,
+  InfraTenant,
+  PeopleCostMonth,
+  PeopleCostTenant,
+  RevenueMonth,
+  RevenueTenant,
+} from '../api'
 import { useAdminApi } from '../useAdminApi'
 import { costToday, formatBrl, formatReadAt, missingLabels, monthLabel, monthName, recentMonths, shiftMonth } from './costFormat'
 
-/** IA e remessa (passo 2), tempo de gente (passo 4) e mensalidade (passo 5) do mesmo mês. */
-export type CostMonthData = { ai: AiCostMonth; people: PeopleCostMonth; revenue: RevenueMonth }
+/** IA e remessa (passo 2), tempo de gente (passo 4), mensalidade (passo 5) e infra (passo 6) do mesmo mês. */
+export type CostMonthData = { ai: AiCostMonth; people: PeopleCostMonth; revenue: RevenueMonth; infra: InfraMonth }
+
+/** A infra só entra no custo com a fatura da Cloudflare do mês lançada (PA-26). */
+export function infraMeasured(data: CostMonthData): boolean {
+  return data.infra.invoice != null
+}
 
 export type CostLoad =
   | { phase: 'loading' }
   | { phase: 'error' }
   | { phase: 'ready'; data: CostMonthData; month: string; readAt: number }
 
-/** Uma clínica com o que se mede dela no mês: IA, remessa e gente. */
+/** Uma clínica com o que se mede dela no mês: IA, remessa, gente e, com a fatura, a infra. */
 export type CostRow = {
   tenantId: string
   ai: AiCostTenant | null
   people: PeopleCostTenant | null
   revenue: RevenueTenant | null
-  /** IA + remessa + gente, em reais. */
+  /** Parte da fatura da Cloudflare; `null` sem fatura ou sem mensagens no mês. */
+  infra: InfraTenant | null
+  /** Mensagens da clínica no mês (divisor do rateio), mesmo sem fatura. */
+  messages: number
+  /** IA + remessa + gente + infra (com a fatura), em reais. */
   total: number
+  /** Tributo da remessa: sobre a IA e, com a fatura, sobre a infra. */
+  remittanceBrl: number
   complete: boolean
   /**
    * Mensalidade − imposto da nota − custo; `null` sem plano pago, sem preço ou sem alíquota.
-   * Sem a infra: a sobra é «antes da infra» até a fatura da Cloudflare entrar (PA-26).
+   * Sem fatura da Cloudflare a sobra é «antes da infra» (PA-26).
    */
   margin: number | null
 }
 
 export function costRows(data: CostMonthData): CostRow[] {
+  const measured = infraMeasured(data)
   const ids = new Set([
     ...data.ai.tenants.map((t) => t.tenantId),
     ...data.people.tenants.map((t) => t.tenantId),
     ...data.revenue.tenants.map((t) => t.tenantId),
+    ...data.infra.tenants.map((t) => t.tenantId),
   ])
   return [...ids]
     .map((tenantId) => {
       const ai = data.ai.tenants.find((t) => t.tenantId === tenantId) ?? null
       const people = data.people.tenants.find((t) => t.tenantId === tenantId) ?? null
       const revenue = data.revenue.tenants.find((t) => t.tenantId === tenantId) ?? null
-      const total = round2((ai ? ai.brl + ai.remittanceBrl : 0) + (people?.brl ?? 0))
+      const infra = measured ? (data.infra.tenants.find((t) => t.tenantId === tenantId) ?? null) : null
+      const messages = data.infra.messages.find((m) => m.tenantId === tenantId)?.messages ?? 0
+      const remittanceBrl = round2((ai?.remittanceBrl ?? 0) + (infra?.remittanceBrl ?? 0))
+      const total = round2((ai?.brl ?? 0) + (people?.brl ?? 0) + (infra?.brl ?? 0) + remittanceBrl)
+      // Com a fatura lançada, um valor em falta na infra (mínimo, câmbio, remessa) deixa todas incompletas.
+      const complete = (ai?.complete ?? true) && (people?.complete ?? true) && (!measured || data.infra.complete)
       return {
         tenantId,
         ai,
         people,
         revenue,
+        infra,
+        messages,
         total,
-        complete: (ai?.complete ?? true) && (people?.complete ?? true),
+        remittanceBrl,
+        complete,
         // Com o custo incompleto, a sobra sairia maior do que é: fica sem valor.
-        margin: (ai?.complete ?? true) && (people?.complete ?? true) ? marginOf(revenue, total) : null,
+        margin: complete ? marginOf(revenue, total) : null,
       }
     })
     .sort((a, b) => b.total - a.total)
@@ -77,7 +108,22 @@ export function costTotals(rows: readonly CostRow[]) {
 
 /** O que falta na tabela: IA, gente e mensalidade juntas. */
 export function costMissing(data: CostMonthData): CostMissing[] {
-  return [...data.ai.missing, ...data.people.missing, ...data.revenue.missing]
+  return [...data.ai.missing, ...data.people.missing, ...data.revenue.missing, ...data.infra.missing]
+}
+
+/** As quatro leituras de um mês; a vista de um mês e a dos últimos seis usam a mesma. */
+export async function readCostMonth(
+  api: ReturnType<typeof useAdminApi>,
+  month: string,
+  opts: { signal: AbortSignal },
+): Promise<CostMonthData> {
+  const [ai, people, revenue, infra] = await Promise.all([
+    api.getAiCost(month, opts),
+    api.getPeopleCost(month, opts),
+    api.getRevenue(month, opts),
+    api.getInfraCost(month, opts),
+  ])
+  return { ai, people, revenue, infra }
 }
 
 /**
@@ -97,14 +143,7 @@ export function useCostMonth(tenantId?: string) {
     const controller = new AbortController()
     const opts = { signal: controller.signal }
     setLoad({ phase: 'loading' })
-    const readMonth = async (m: string): Promise<CostMonthData> => {
-      const [ai, people, revenue] = await Promise.all([
-        api.getAiCost(m, opts),
-        api.getPeopleCost(m, opts),
-        api.getRevenue(m, opts),
-      ])
-      return { ai, people, revenue }
-    }
+    const readMonth = (m: string) => readCostMonth(api, m, opts)
     const read = async (): Promise<{ data: CostMonthData; month: string }> => {
       if (chosen) return { data: await readMonth(chosen), month: chosen }
       const previous = shiftMonth(today.slice(0, 7), -1)
@@ -165,8 +204,26 @@ export function OpenMonthNote({ month, readAt }: { month: string; readAt: number
       <Clock aria-hidden="true" size={20} strokeWidth={2} />
       <span className="admin-note-text">
         {name.charAt(0).toUpperCase() + name.slice(1)} está aberto: os números vão até {formatReadAt(readAt)} e mudam até
-        o mês fechar. A infra ainda não é medida: o custo é IA, remessa e gente, e a sobra fica antes da infra.
+        o mês fechar. A infra entra com a fatura da Cloudflare, depois do fecho: até lá, o custo é IA, remessa e gente, e
+        a sobra fica antes da infra.
       </span>
+    </div>
+  )
+}
+
+/** Mês fechado sem fatura da Cloudflare: a infra fica por medir e a sobra antes da infra. */
+export function MissingInvoiceNote({ month, onOpenPrices }: { month: string; onOpenPrices?: () => void }) {
+  return (
+    <div className="admin-note admin-note--warn" role="note">
+      <Clock aria-hidden="true" size={20} strokeWidth={2} />
+      <span className="admin-note-text">
+        Falta a fatura da Cloudflare de {monthName(month)}: a infra fica «não medido» e a sobra antes da infra.
+      </span>
+      {onOpenPrices ? (
+        <button type="button" className="admin-link-btn" onClick={onOpenPrices}>
+          Lançar fatura
+        </button>
+      ) : null}
     </div>
   )
 }

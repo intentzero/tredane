@@ -5,6 +5,7 @@ import { CUSTOS_PRECOS_HREF, clinicaHref, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
 import { EmptyState } from '../../panel/states/StatusScreens'
 import {
+  MissingInvoiceNote,
   MissingRatesNote,
   MissingValue,
   MonthSelect,
@@ -15,6 +16,7 @@ import {
   costMissing,
   costRows,
   costTotals,
+  infraMeasured,
   remittanceMissing,
   useCostMonth,
   type CostMonthData,
@@ -22,9 +24,10 @@ import {
 import { formatBrl, formatMinutes, formatUsd, modelLabel, monthLabel, planLabel, toCsv } from './costFormat'
 
 /**
- * PA-22 e PA-29 — Custos por clínica (DEC-269, passos 3 a 5). Medidos: IA, remessa e tempo de gente
- * (suporte e onboarding diluído); a mensalidade vem do plano no cadastro (Q-PA-08) e a sobra é
- * antes da infra, que aparece «não medido» até a fatura da Cloudflare entrar, sem zeros inventados.
+ * PA-22 e PA-29 — Custos por clínica (DEC-269, passos 3 a 6). Medidos: IA, remessa, tempo de gente
+ * (suporte e onboarding diluído) e, com a fatura da Cloudflare do mês, a infra repartida pelas
+ * mensagens (Q-PA-07); a mensalidade vem do plano no cadastro (Q-PA-08). Sem fatura, a infra
+ * aparece «não medido» e a sobra é antes da infra, sem zeros inventados.
  * Lê só quantidades do D1 central; nenhuma conversa é lida.
  */
 export function CustosGlobal() {
@@ -58,11 +61,14 @@ export function CustosGlobal() {
         'ia_usd',
         'ia_brl',
         'remessa_brl',
+        'mensagens',
+        'infra_brl',
         'suporte_min',
         'suporte_brl',
         'onboarding_brl',
         'custo_brl',
-        'sobra_antes_infra_brl',
+        'sobra_brl',
+        'sobra_com_infra',
         'completo',
       ],
       ...costRows(data).map((r) => [
@@ -74,12 +80,15 @@ export function CustosGlobal() {
         r.ai?.calls ?? 0,
         r.ai?.usd ?? 0,
         r.ai?.brl ?? 0,
-        r.ai?.remittanceBrl ?? 0,
+        r.remittanceBrl,
+        r.messages,
+        infraMeasured(data) ? (r.infra?.brl ?? 0) : '',
         r.people?.support.minutes ?? 0,
         r.people?.support.brl ?? 0,
         r.people?.onboarding.brl ?? 0,
         r.total,
         r.margin ?? '',
+        infraMeasured(data) ? 'sim' : 'não',
         r.complete ? 'sim' : 'não',
       ]),
     ]
@@ -123,6 +132,7 @@ export function CustosGlobal() {
       {ready ? (
         <>
           {open ? <OpenMonthNote month={ready.month} readAt={ready.readAt} /> : null}
+          {!open && !infraMeasured(ready.data) ? <MissingInvoiceNote month={ready.month} onOpenPrices={openPrices} /> : null}
           <MissingRatesNote missing={costMissing(ready.data)} onOpenPrices={openPrices} />
           {costRows(ready.data).length === 0 ? (
             <EmptyState
@@ -152,12 +162,16 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
   const tenantsLabel = `${rows.length} ${rows.length === 1 ? 'clínica' : 'clínicas'}`
   const payingLabel = `${totals.paying} ${totals.paying === 1 ? 'clínica paga' : 'clínicas pagam'}`
   const noRemittance = remittanceMissing(data)
+  const measured = infraMeasured(data)
+  const costParts = measured ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
+  const marginWhen = measured ? 'Sobra' : 'Sobra antes da infra'
+  const fixed = data.infra.fixed
 
   return (
     <>
       <div className="admin-stats">
         <Stat value={formatBrl(totals.fee)} label={`Mensalidades: ${payingLabel}`} />
-        <Stat value={formatBrl(totals.cost)} label={`Custo ${open ? 'até agora' : 'do mês'}: IA, remessa e gente`} />
+        <Stat value={formatBrl(totals.cost)} label={`Custo ${open ? 'até agora' : 'do mês'}: ${costParts}`} />
         <Stat
           value={totals.margin == null ? '—' : formatBrl(totals.margin)}
           label={
@@ -166,8 +180,8 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
               : totals.margin == null
                 ? 'Sobra: falta valor na tabela ou o custo está incompleto'
                 : totals.withMargin < totals.paying
-                  ? `Sobra antes da infra de ${totals.withMargin} de ${totals.paying} clínicas; as outras têm valor em falta`
-                  : 'Sobra antes da infra, já sem o imposto da nota'
+                  ? `${marginWhen} de ${totals.withMargin} de ${totals.paying} clínicas; as outras têm valor em falta`
+                  : `${marginWhen}, já sem o imposto da nota`
           }
         />
         <Stat
@@ -224,12 +238,13 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
                       <FeeValue row={r} />
                     </td>
                     <td className="admin-num admin-nowrap">{formatBrl(r.ai?.brl ?? 0)}</td>
-                    <td className="admin-num">
-                      <NotMeasured />
+                    <td className="admin-num admin-nowrap">
+                      {measured ? formatBrl(r.infra?.brl ?? 0) : <NotMeasured />}
+                      <div className="admin-muted">{messagesLabel(r.messages)}</div>
                     </td>
                     <td className="admin-num admin-nowrap">
-                      {noRemittance ? <MissingValue /> : formatBrl(r.ai?.remittanceBrl ?? 0)}
-                      <div className="admin-muted">só IA</div>
+                      {noRemittance ? <MissingValue /> : formatBrl(r.remittanceBrl)}
+                      <div className="admin-muted">{measured ? 'IA e infra' : 'só IA'}</div>
                     </td>
                     <td className="admin-num admin-nowrap">
                       <PeopleValue people={r.people} />
@@ -237,11 +252,13 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
                     </td>
                     <td className="admin-num admin-nowrap">
                       <strong>{formatBrl(r.total)}</strong>
-                      <div className="admin-muted">{r.complete ? 'sem infra' : 'incompleto: falta valor'}</div>
+                      <div className="admin-muted">{r.complete ? (measured ? 'com infra' : 'sem infra') : 'incompleto: falta valor'}</div>
                     </td>
                     <td className="admin-num admin-nowrap">
                       {r.margin == null ? '—' : <strong>{formatBrl(r.margin)}</strong>}
-                      <div className="admin-muted">{r.margin == null ? (r.revenue ? 'falta valor' : 'sem plano') : 'antes da infra'}</div>
+                      <div className="admin-muted">
+                        {r.margin == null ? (r.revenue ? 'falta valor' : 'sem plano') : measured ? 'depois da infra' : 'antes da infra'}
+                      </div>
                     </td>
                     <td className="admin-num">{(r.ai?.calls ?? 0).toLocaleString('pt-BR')}</td>
                   </tr>
@@ -252,13 +269,28 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
         </div>
         <p className="admin-muted">
           {tenantsLabel} com uso, tempo ou plano · menor sobra primeiro · mensalidade = plano em vigor{' '}
-          {open ? 'hoje' : 'no último dia do mês'} · sobra = mensalidade − imposto da nota − custo, antes da infra, que
-          entra com a fatura da Cloudflare · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída
-          neste mês.
+          {open ? 'hoje' : 'no último dia do mês'} · sobra = mensalidade − imposto da nota − custo
+          {measured
+            ? ' · infra = fatura da Cloudflare menos o mínimo da conta, repartida pelas mensagens de cada clínica no mês'
+            : ', antes da infra, que entra com a fatura da Cloudflare'}{' '}
+          · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída neste mês.
         </p>
+        {measured && fixed ? (
+          <p className="admin-muted">
+            Fora das clínicas, como custo fixo da plataforma: o mínimo da conta, {formatUsd(fixed.usd)} (
+            {formatBrl(fixed.brl + fixed.remittanceBrl)} com a remessa).
+            {data.infra.unallocatedUsd > 0
+              ? ` Sem mensagens no mês, ${formatUsd(data.infra.unallocatedUsd)} da fatura ficaram sem clínica.`
+              : ''}
+          </p>
+        ) : null}
       </section>
     </>
   )
+}
+
+function messagesLabel(n: number): string {
+  return `${n.toLocaleString('pt-BR')} ${n === 1 ? 'mensagem' : 'mensagens'}`
 }
 
 /** Mensalidade da clínica e o plano por baixo; «sem plano» quando não há plano pago em vigor. */

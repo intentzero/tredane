@@ -23,8 +23,11 @@ import {
   modelLabel,
   monthName,
   planLabel,
+  recentMonths,
+  formatUsd,
+  monthLabel,
 } from './costFormat'
-import { MensalidadeDialog, MudarValorDialog, NovoPrecoDialog } from './RateDialogs'
+import { LancarFaturaDialog, MensalidadeDialog, MudarValorDialog, NovoPrecoDialog } from './RateDialogs'
 
 type Load =
   | { phase: 'loading' }
@@ -35,13 +38,13 @@ type Open =
   | { kind: 'model'; model: string }
   | { kind: 'value'; metric: PlatformCostMetric }
   | { kind: 'plan'; plan: PlanId; cycle: BillingCycle }
+  | { kind: 'invoice' }
   | null
 
 /**
- * PA-25 — Preços e câmbio (DEC-269). Em vigor hoje, mensalidades dos planos (passo 5), preços dos
- * modelos de IA e histórico. Nada se
- * apaga: cada mudança acrescenta uma linha e vai para a auditoria. A fatura da Cloudflare (PA-26)
- * ainda não existe no servidor e fica de fora deste corte.
+ * PA-25 — Preços e câmbio (DEC-269). Em vigor hoje, fatura da Cloudflare (PA-26, passo 6),
+ * mensalidades dos planos (passo 5), preços dos modelos de IA e histórico. Nada se apaga: cada
+ * mudança acrescenta uma linha e vai para a auditoria.
  */
 export function PrecosCambio() {
   const api = useAdminApi()
@@ -149,6 +152,7 @@ export function PrecosCambio() {
         </div>
       </section>
 
+      <InvoiceTable rates={rates} onOpen={() => setOpen({ kind: 'invoice' })} />
       <PlanTable rates={rates} onOpen={(plan, cycle) => setOpen({ kind: 'plan', plan, cycle })} />
       <ModelTable rates={rates} month={month} onOpen={(model) => setOpen({ kind: 'model', model })} />
       <History rates={rates} />
@@ -170,6 +174,15 @@ export function PrecosCambio() {
           onSaved={() => saved(`Mensalidade ${planLabel(planTarget.plan, planTarget.cycle)} guardada.`)}
         />
       ) : null}
+      {open?.kind === 'invoice' ? (
+        <LancarFaturaDialog
+          rates={rates}
+          months={closedMonths(rates.today)}
+          initialMonth={invoiceMonth(rates)}
+          onClose={() => setOpen(null)}
+          onSaved={(m) => saved(`Fatura de ${monthLabel(m).toLowerCase()} lançada.`)}
+        />
+      ) : null}
       {open?.kind === 'value' ? (
         <MudarValorDialog
           platform={rates.platform}
@@ -180,6 +193,76 @@ export function PrecosCambio() {
         />
       ) : null}
     </>
+  )
+}
+
+/** Os últimos 12 meses fechados, do mais recente para o mais antigo. */
+function closedMonths(today: string): string[] {
+  return recentMonths(today, 13).slice(1)
+}
+
+/** O mês que o diálogo propõe: o fechado mais recente sem fatura, ou o último fechado. */
+function invoiceMonth(rates: CostRates): string {
+  const months = closedMonths(rates.today)
+  return months.find((m) => !rates.invoices.some((i) => i.month === m)) ?? months[0]!
+}
+
+/** PA-26: faturas da Cloudflare por mês; a última lançada é a que vale. */
+function InvoiceTable({ rates, onOpen }: { rates: CostRates; onOpen: () => void }) {
+  const minimum = rates.platform.cf_minimum_usd
+  const seen = new Set<string>()
+  return (
+    <section className="admin-card" aria-labelledby="adm-precos-fatura">
+      <div className="admin-title-row">
+        <h2 id="adm-precos-fatura" className="admin-card-title">
+          Fatura da Cloudflare
+        </h2>
+        <span className="admin-toolbar-spacer" />
+        <button type="button" className="admin-btn admin-btn--sm admin-btn--primary" onClick={onOpen}>
+          Lançar fatura
+        </button>
+      </div>
+      {rates.invoices.length === 0 ? (
+        <p className="admin-muted">Nenhuma fatura lançada: a infra aparece «não medido» em todos os meses.</p>
+      ) : (
+        <div className="admin-table-scroll">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                <th scope="col" className="admin-num">Valor</th>
+                <th scope="col">Referência</th>
+                <th scope="col">Quem</th>
+                <th scope="col">Quando</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rates.invoices.map((i) => {
+                const replaced = seen.has(i.month)
+                seen.add(i.month)
+                return (
+                  <tr key={i.id} className={replaced ? 'admin-muted' : undefined}>
+                    <td>
+                      {monthLabel(i.month)}
+                      {replaced ? <div className="admin-muted">substituída</div> : null}
+                    </td>
+                    <td className="admin-num">{formatUsd(i.amountUsd)}</td>
+                    <td className="admin-muted">{i.reference || '—'}</td>
+                    <td title={i.actorClerkUserId}>{actorLabel(i.actorClerkUserId)}</td>
+                    <td className="admin-muted admin-nowrap">{formatChangedAt(i.createdAt)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="admin-muted">
+        Menos o mínimo da conta ({minimum ? formatUsd(minimum.value) : 'sem valor'}), a fatura reparte-se pelas clínicas na
+        proporção das mensagens de cada uma no mês, ao câmbio e ao tributo da remessa do último dia. O mínimo fica como
+        custo fixo da plataforma.
+      </p>
+    </section>
   )
 }
 

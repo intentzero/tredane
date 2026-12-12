@@ -7,6 +7,14 @@ import type { AsyncAdminDb } from '../db/admin/async-store'
 import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds } from '../ai/usage-store'
 import { clinicCivilDateFromUtc, getTimeZoneOffsetMs, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import { computeAiCostMonth } from './ai-cost'
+import {
+  computeInfraMonth,
+  invoiceForMonth,
+  listCloudflareInvoices,
+  monthlyMessages,
+  setCloudflareInvoice,
+  validateInvoiceInput,
+} from './infra-cost'
 import { MAX_DILUTION_MONTHS, computePeopleCostMonth, monthStartBefore } from './people-cost'
 import { computeRevenueMonth, listTenantPlans, planOn, setTenantPlan, validatePlanInput } from './plans'
 import {
@@ -62,7 +70,7 @@ const bad = (err: unknown): HandlerResult | null =>
 /** PA-25: em vigor hoje, modelos com uso e sem preço, e o histórico (mais recente primeiro). */
 export async function getCostRates(db: AsyncAdminDb, nowMs: number): Promise<HandlerResult> {
   const today = costToday(nowMs)
-  const rows = await listCostRates(db)
+  const [rows, invoices] = await Promise.all([listCostRates(db), listCloudflareInvoices(db)])
   const book = new RateBook(rows)
   const used = await db.all<{ model: string }>(`SELECT DISTINCT model FROM tenant_ai_usage ORDER BY model`)
   const models = [...new Set([...book.models(), ...used.map((u) => u.model)])].sort()
@@ -87,6 +95,8 @@ export async function getCostRates(db: AsyncAdminDb, nowMs: number): Promise<Han
       plans: PLANS.flatMap((plan) =>
         BILLING_CYCLES.map((cycle) => ({ plan, cycle, fee: cell(PLAN_METRIC, planKey(plan, cycle)) })),
       ),
+      // PA-25 e PA-26: faturas da Cloudflare, mais recente primeiro; a primeira de cada mês é a que vale.
+      invoices,
       history: rows
         .slice()
         .reverse()
@@ -362,6 +372,36 @@ export async function postTenantPlan(db: AsyncAdminDb, body: unknown, ctx: TimeC
     const input = validatePlanInput(body, { today, createdDay, hasPlanBeforeToday: plans.some((p) => p.validFrom < today) })
     const plan = await setTenantPlan(db, { ...ctx, plan: input, today })
     return { status: 201, body: { plan } }
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
+/** Infra Cloudflare por clínica no mês (passo 6): rateio da fatura pelas mensagens, sem o mínimo da conta. */
+export async function getInfraCost(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const [rows, invoice, messages] = await Promise.all([
+    listCostRates(db),
+    invoiceForMonth(db, w.month),
+    monthlyMessages(db, w.month),
+  ])
+  const infra = computeInfraMonth(new RateBook(rows), { lastDay: w.lastDay, invoice, messages })
+  return { status: 200, body: { month: w.month, timeZone: COST_TIMEZONE, closed: nowMs >= w.toMs, ...infra } }
+}
+
+/** PA-26: lançar a fatura de um mês fechado; lançar de novo substitui e as duas ficam no histórico. */
+export async function postCloudflareInvoice(
+  db: AsyncAdminDb,
+  body: unknown,
+  ctx: { actorClerkUserId: string; nowMs: number; newId: () => string },
+): Promise<HandlerResult> {
+  try {
+    const invoice = validateInvoiceInput(body, costToday(ctx.nowMs))
+    const row = await setCloudflareInvoice(db, { ...ctx, invoice })
+    return { status: 201, body: { invoice: row } }
   } catch (err) {
     const r = bad(err)
     if (r) return r

@@ -1761,6 +1761,7 @@ export function createPanelApi(getToken: TokenGetter) {
         signalDisposition: 'refund' | 'retain'
         expectedVersion?: number | null
         note?: string | null
+        notifyContact?: boolean
       },
       opts?: FetchOpts,
     ): Promise<{
@@ -1830,6 +1831,8 @@ export function createPanelApi(getToken: TokenGetter) {
         clientRequestId: string
         reason: string
         expectedVersion?: number | null
+        /** DEC-274(5): `false` = não avisar o contato pelo WhatsApp. */
+        notifyContact?: boolean
       },
       opts?: FetchOpts,
     ): Promise<
@@ -2057,7 +2060,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       conversationId: string,
       opts?: FetchOpts,
-    ): Promise<{ aiReplyPause: null }> {
+    ): Promise<{ aiReplyPause: null; handoverNotice?: HandoverNoticeStatus }> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/inbox/conversations/${encodeURIComponent(conversationId)}/resume-ai`,
         { method: 'POST' },
@@ -2065,7 +2068,7 @@ export function createPanelApi(getToken: TokenGetter) {
       )
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
-      return (await res.json()) as { aiReplyPause: null }
+      return (await res.json()) as { aiReplyPause: null; handoverNotice?: HandoverNoticeStatus }
     },
 
     async markInboxRead(
@@ -2705,6 +2708,9 @@ export type InboxConversation = {
   reviewFlagReason?: string | null
   /** DEC-231 (1): a espera fica em âmbar a partir deste instante (15 min de horário aberto). */
   waitAlertAt?: number | null
+  /** Quem escreveu a mensagem enviada da prévia (o prefixo da lista vem daqui, não de quem atende). */
+  lastOutboundAuthorClerkUserId?: string | null
+  lastOutboundAuthorDisplayName?: string | null
   contact: InboxContact
 }
 
@@ -2904,10 +2910,14 @@ export type DeleteContactResponse = {
   auditId: string
 }
 
+/** DEC-274(6): aviso ao contato na troca de mãos. */
+export type HandoverNoticeStatus = 'sent' | 'skipped' | 'window_closed' | 'failed'
+
 export type InboxAssignResponse = {
   conversation: InboxConversation
   systemMessage: InboxMessage | null
   versionMatched?: boolean
+  handoverNotice?: HandoverNoticeStatus
 }
 
 export type InboxSendResponse = {

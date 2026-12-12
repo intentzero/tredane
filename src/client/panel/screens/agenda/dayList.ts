@@ -148,17 +148,6 @@ export function buildDayEntries(
 
 const TITLES = new Set(['dr', 'dr.', 'dra', 'dra.', 'sr', 'sra'])
 
-/** «Dra. Paula» → «PA»; uma palavra → duas primeiras letras. */
-export function initialsOf(name: string): string {
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .filter((w) => w && !TITLES.has(w.toLowerCase()))
-  if (words.length === 0) return '·'
-  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase()
-  return (words[0]![0]! + words[1]![0]!).toUpperCase()
-}
-
 /** Primeiro nome sem título: «Dra. Paula» → «Paula». */
 export function shortName(name: string): string {
   const words = name

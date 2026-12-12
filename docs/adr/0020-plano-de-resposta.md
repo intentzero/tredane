@@ -344,9 +344,9 @@ Achado do laboratório da §5.11. **Proposto** (correção no PR do ramo `claude
 - **Prova:** matriz em `redactor-reply.test.ts` sobre cada facto que pode levar um valor (cancelamento, remarcação, valor calculado, catálogo). Com o código antigo, os três primeiros eram recusados; agora passam. Três valores que não estão em lado nenhum («O sinal é de R$ 70,00», um desconto, um parcelamento) continuam recusados.
 - **Com franqueza:** o validador confere o número, não a frase. O redator pode citar um valor certo no lugar errado (o sinal como preço do serviço); isso já era assim com os preços do catálogo.
 
-### 5.13 A etiqueta `humano` sem pista deixava a pergunta sem dono (12/12/2026, DEC-274)
+### 5.13 A etiqueta `humano` sem pista deixava a pergunta sem dono (12/12/2026, DEC-279)
 
-Achado (2) do laboratório da §5.10, reproduzido a 12/12/2026. Decisão do Paulo (escolheu «frase fixa e alerta»). **Confirmado** (DEC-274).
+Achado (2) do laboratório da §5.10, reproduzido a 12/12/2026. Decisão do Paulo (escolheu «frase fixa e alerta»). **Confirmado** (DEC-279).
 
 - **Classe:** o classificador marca `humano` quando o assunto é de uma pessoa da equipe. Sem pista das palavras para pausar, o handler tratava-o como pedido de pessoa e mandava só o botão «Falar com a equipe». A cliente não recebia resposta nenhuma, e a equipe não era avisada, porque o alerta só abre quando a cliente toca no botão. «consegue ver pra mim se a Conceição tem experiência com pele negra?» recebeu `humano`. **Camada:** o handler da etiqueta (`handleClosedIntentLabel`).
 - **Correção:** `humano` sem candidato a pausa responde a frase de falta de detalhe da DEC-241 e abre o alerta à equipe, sem pausar. Com candidato, pausa como antes (ADR-0019 §3.2). `team` não muda.

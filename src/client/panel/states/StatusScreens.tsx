@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Inbox, LoaderCircle, WifiOff } from 'lucide-react'
+import { AlertTriangle, Ban, Inbox, LoaderCircle, SearchX, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 
@@ -42,6 +42,7 @@ function Frame({
   )
 }
 
+/** Só para o que está a caminho: o texto termina em «…». Um fim (erro, rota inválida) usa um dos estados abaixo. */
 export function LoadingState({ label = 'Carregando…' }: { label?: string }) {
   return (
     <div className="panel-status" role="status" aria-live="polite" aria-busy="true">
@@ -56,6 +57,16 @@ export function EmptyState(props: Props) {
     <Frame
       {...props}
       icon={<Inbox aria-hidden="true" size={28} strokeWidth={2} />}
+    />
+  )
+}
+
+/** Endereço que não leva a nenhuma tela: é um fim, nunca um carregando. */
+export function NotFoundState(props: Props) {
+  return (
+    <Frame
+      {...props}
+      icon={<SearchX aria-hidden="true" size={28} strokeWidth={2} />}
     />
   )
 }

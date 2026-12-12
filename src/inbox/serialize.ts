@@ -70,6 +70,11 @@ export function serializeConversation(c: ConversationRow | ConversationListItem)
       'reviewFlaggedSource' in c ? (c.reviewFlaggedSource ?? null) : null,
     reviewFlagReason: 'reviewFlagReason' in c ? (c.reviewFlagReason ?? null) : null,
     waitAlertAt: 'waitAlertAt' in c ? (c.waitAlertAt ?? null) : null,
+    /** Autor da mensagem enviada da prévia: a lista prefixa por ele, não por quem atende. */
+    lastOutboundAuthorClerkUserId:
+      'lastOutboundAuthorClerkUserId' in c ? (c.lastOutboundAuthorClerkUserId ?? null) : null,
+    lastOutboundAuthorDisplayName:
+      'lastOutboundAuthorDisplayName' in c ? (c.lastOutboundAuthorDisplayName ?? null) : null,
     /** DEC-254: estado de atendimento derivado num só sítio (`attendanceOf`). */
     attendance: attendanceOf({
       status: c.status,
