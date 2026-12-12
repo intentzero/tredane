@@ -8,7 +8,8 @@ import { layoutDay, minutesOfDay } from './dayGrid'
 import { buildLane, buildRoomLane, laneTicks, type LaneRange } from './lanes'
 import { LaneTrack } from './LaneTrack'
 import { itemsOfRow, type LineRow } from './lineRows'
-import { PROFESSIONAL_TONES, shortName, teamGutterWidth } from './dayList'
+import { PROFESSIONAL_TONES, TEAM_GUTTER_MAX_DESKTOP, TEAM_GUTTER_MAX_TABLET, shortName, teamGutterWidth } from './dayList'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
@@ -125,7 +126,11 @@ export function AgendaWeekGrid({
   const rowLabels = lineRows
     ? lineRows.map((r) => (r.kind === 'room' ? r.name : shortName(r.name)))
     : (selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals).map((p) => shortName(p.name))
-  const gutter = team ? teamGutterWidth(rowLabels) : GUTTER
+  // No tablet a grade é estreita: a coluna dos nomes para nos 160 px para caberem pelo menos dois dias.
+  const desktop = useMediaQuery('(min-width: 1280px)')
+  const gutter = team
+    ? teamGutterWidth(rowLabels, desktop ? TEAM_GUTTER_MAX_DESKTOP : TEAM_GUTTER_MAX_TABLET)
+    : GUTTER
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const scrolling = !!onAnchorChange
   const scrollRef = useRef<HTMLDivElement>(null)

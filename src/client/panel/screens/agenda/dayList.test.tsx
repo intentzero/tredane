@@ -94,4 +94,10 @@ describe('largura da primeira coluna da Semana em linhas', () => {
   it('para em 240 px; acima disso corta com reticências', () => {
     expect(teamGutterWidth(['Sala de procedimentos estéticos avançados do segundo andar'])).toBe(240)
   })
+  it('no tablet para em 160 px, para caberem pelo menos dois dias a 768 px', () => {
+    expect(teamGutterWidth(['Sala 1 — Injetáveis', 'Sala 2 — Facial e corporal'], 160)).toBe(160)
+    expect(teamGutterWidth(['Conceição', 'Luíza'], 160)).toBe(136)
+    // a 768 px a grade tem ~472 px; cada dia tem pelo menos 132 px
+    expect(Math.floor((472 - teamGutterWidth(['Sala 2 — Facial e corporal'], 160)) / 132)).toBeGreaterThanOrEqual(2)
+  })
 })
