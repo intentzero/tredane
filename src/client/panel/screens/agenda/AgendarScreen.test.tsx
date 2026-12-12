@@ -355,6 +355,13 @@ describe('AgendarScreen — «Para quem» e variantes sem «Ambos»', () => {
     expect(screen.queryByText(/· Feminino ·/)).toBeNull()
   })
 
+  it('o cartão do serviço conta opções pelo nome, como a lista de Serviços', async () => {
+    renderScreen(makeApi({ service: depil }))
+    // Quatro variantes gravadas, três nomes (Axila feminino e masculino é uma só).
+    expect(await screen.findByText('3 zonas')).toBeTruthy()
+    expect(screen.queryByText('4 zonas')).toBeNull()
+  })
+
   it('trocar a linha tira só as da outra linha e permite desfazer', async () => {
     renderScreen(makeApi({ service: depil }))
     fireEvent.click(await screen.findByRole('radio', { name: 'Feminino' }))

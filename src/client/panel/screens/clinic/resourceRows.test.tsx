@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClinicConfigSnapshot, ClinicResource, ClinicService } from '../../api'
+import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
 import { CLINIC_SCOPE_ID } from './clinicHours'
 import { dayOfWeekIn, pendingCounts, professionalRow, roomRow, serviceRow } from './resourceRows'
 
@@ -144,6 +145,21 @@ describe('serviceRow', () => {
     expect(row.warning).toBe('Sem profissional')
     expect(row.occupies).toBe('Ocupa 60 min')
     expect(row.detail).toBe('Sem preço')
+  })
+})
+
+describe('serviceRow — opções contadas como no Agendar', () => {
+  it('feminino e masculino do mesmo nome contam uma vez (DEC-176)', () => {
+    const zone = (id: string, name: string, audience: string) =>
+      ({ id, name, audience, sortOrder: 0, active: true, durationMinutes: 10, priceCents: 5000 }) as never
+    const service = svc({
+      variantKind: 'Zona',
+      variantKindPlural: 'Zonas',
+      zones: [zone('a', 'Axila', 'feminino'), zone('b', 'Axila', 'masculino'), zone('c', 'Buço', 'feminino')],
+    } as Partial<ClinicService>)
+    const row = serviceRow(snap([], [service]), service)
+    expect(row.occupies).toBe('2 zonas')
+    expect(row.occupies).toBe(variantOptionsLabel(service))
   })
 })
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FeedbackCard } from './FeedbackCard'
+import { ResultLayout } from './ResultLayout'
 import {
   bookSlot,
   fetchCatalog,
@@ -785,11 +786,16 @@ function Done({
   }
   const c = copy[outcome]
   return (
-    <main className="cw-main cw-center" role="status">
-      <span className={`cw-icon ${c.tone === 'ok' ? 'cw-icon-ok' : 'cw-icon-warning'}`} aria-hidden="true">
-        {c.tone === 'ok' ? '✓' : '!'}
-      </span>
-      <h1 className="cw-title">{c.title}</h1>
+    <ResultLayout
+      tone={c.tone}
+      title={c.title}
+      onExit={onExit}
+      after={
+        (outcome === 'booked' || outcome === 'pix_signal') && (
+          <FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />
+        )
+      }
+    >
       {label && slot && (outcome === 'booked' || outcome === 'pix_signal') && (
         <p className="cw-row-title">
           {label.weekday} {label.dayMonth}, {slot.time}
@@ -805,13 +811,7 @@ function Done({
           <li><strong>Horário reservado</strong><span>A confirmação chega no WhatsApp</span></li>
         </ol>
       )}
-      {(outcome === 'booked' || outcome === 'pix_signal') && (
-        <FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />
-      )}
       {outcome === 'booked' && <DirectionsLink url={locationUrl} />}
-      <button type="button" className="cw-btn cw-btn-primary" onClick={onExit}>
-        Ver minhas marcações
-      </button>
-    </main>
+    </ResultLayout>
   )
 }
