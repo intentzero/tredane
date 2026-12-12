@@ -6,15 +6,15 @@ import { BrandHorizontal } from '../ui/Brand'
 import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 import { navigatePanel } from '../routes'
 import { OTP_LENGTH, OtpField } from './OtpField'
-import { captureOAuthReturnFromLocation, readPendingInviteToken } from './session'
+import { hasClerkCode } from './clerkErrors'
+import {
+  captureOAuthReturnFromLocation,
+  readPendingInviteToken,
+  takeAuthEmailHint,
+  writeAuthEmailHint,
+} from './session'
 
 type Step = 'email' | 'code' | 'done'
-
-type ClerkLikeError = {
-  code?: string
-  message?: string
-  longMessage?: string
-}
 
 /** Segundos até poder pedir outro código (M-09). */
 export const RESEND_WAIT_SECONDS = 30
@@ -41,7 +41,7 @@ export function ClerkLogin() {
   const { signIn, fetchStatus } = useSignIn()
 
   const [step, setStep] = useState<Step>('email')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => takeAuthEmailHint() ?? '')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [expired, setExpired] = useState(false)
@@ -82,7 +82,15 @@ export function ClerkLogin() {
     setError(null)
     const sent = await signIn.emailCode.sendCode({ emailAddress: address })
     if (sent.error) {
-      setError(formatSignInError(sent.error as ClerkLikeError))
+      // Convite (DEC-021, DEC-280): quem abre o link não escolhe entre entrar e criar
+      // conta; o e-mail decide. Sem conta, segue ao cadastro com o e-mail preenchido.
+      if (hasInvite && isUnknownIdentifier(sent.error)) {
+        writeAuthEmailHint(address)
+        void signIn.reset()
+        navigatePanel({ kind: 'cadastro' }, true)
+        return
+      }
+      setError(formatSignInError(sent.error))
       return
     }
     setEmail(address)
@@ -99,7 +107,7 @@ export function ClerkLogin() {
     setResent(false)
     const sent = await signIn.emailCode.sendCode()
     if (sent.error) {
-      setError(formatSignInError(sent.error as ClerkLikeError))
+      setError(formatSignInError(sent.error))
       return
     }
     setCode('')
@@ -120,7 +128,7 @@ export function ClerkLogin() {
       setResent(false)
       const verified = await signIn.emailCode.verifyCode({ code: value })
       if (verified.error) {
-        const err = verified.error as ClerkLikeError
+        const err = verified.error
         setExpired(isExpiredCode(err))
         setError(formatSignInError(err))
         setCode('')
@@ -144,7 +152,7 @@ export function ClerkLogin() {
         },
       })
       if (finalized.error) {
-        setError(formatSignInError(finalized.error as ClerkLikeError))
+        setError(formatSignInError(finalized.error))
         setCode('')
         return
       }
@@ -355,31 +363,39 @@ function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function isExpiredCode(err: ClerkLikeError): boolean {
-  return (err.code ?? '').toLowerCase().includes('expired')
+function isExpiredCode(err: unknown): boolean {
+  return hasClerkCode(err, 'expired')
+}
+
+/** O e-mail não tem conta no Clerk (só se usa para seguir ao cadastro com convite). */
+export function isUnknownIdentifier(err: unknown): boolean {
+  return hasClerkCode(err, 'identifier_not_found')
 }
 
 /**
- * Frases PT-BR estáveis a partir do `code` do Clerk (DEC-237). O e-mail desconhecido
+ * Frases PT-BR estáveis a partir dos códigos do Clerk (DEC-237), lidos também em `errors[]`
+ * (`clerkErrorCodes`). O e-mail desconhecido
  * não afirma que a conta não existe (TEL-08); nunca expor códigos crus (copy.guard).
  */
-export function formatSignInError(err: ClerkLikeError): string {
-  const code = (err.code ?? '').toLowerCase()
+export function formatSignInError(err: unknown): string {
   if (isExpiredCode(err)) return 'Este código expirou. Peça um novo para continuar.'
-  if (code.includes('form_code') || code.includes('incorrect') || code.includes('invalid_code')) {
+  if (hasClerkCode(err, 'form_code', 'incorrect', 'invalid_code')) {
     return 'Código incorreto. Confira o e-mail mais recente e digite de novo.'
   }
-  if (code.includes('too_many') || code.includes('rate_limit') || code.includes('locked')) {
+  if (hasClerkCode(err, 'too_many', 'rate_limit', 'locked')) {
     return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   }
-  if (code.includes('form_param_format_invalid')) {
+  if (hasClerkCode(err, 'form_param_format_invalid')) {
     return 'Falta um pedaço do e-mail. Confira se está como no convite, por exemplo nome@clinica.com.br.'
   }
   if (
-    code.includes('identifier_not_found') ||
-    code.includes('not_allowed') ||
-    code.includes('strategy_for_user_invalid') ||
-    code.includes('invitation')
+    hasClerkCode(
+      err,
+      'identifier_not_found',
+      'not_allowed',
+      'strategy_for_user_invalid',
+      'invitation',
+    )
   ) {
     return 'Não foi possível entrar com este e-mail. Confira se é o do convite ou peça acesso ao responsável da sua clínica.'
   }

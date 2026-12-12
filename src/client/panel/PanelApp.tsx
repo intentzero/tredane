@@ -22,7 +22,7 @@ import { KeptAreas, type ShellAreaRoute } from './shell/KeptAreas'
 import { SupportView } from './support/SupportView'
 import { ErrorState, NotFoundState } from './states/StatusScreens'
 import { AppLoading } from './ui/AuthAtmosphere'
-import { TenantProvider, useTenant } from './tenant/TenantContext'
+import { activeTenantIdOf, TenantProvider, useTenant } from './tenant/TenantContext'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
 import {
@@ -66,12 +66,12 @@ function PanelRouter() {
     if (!authResolved) return
     if (!route) return
 
-    // Link do e-mail: guarda o token e manda para cadastro (conta nova) — DEC-021.
-    // Quem já tem conta usa «Entrar» a partir de /cadastro.
+    // Link do e-mail: guarda o token e manda para Entrar — DEC-021, DEC-280. O e-mail
+    // decide: com conta, recebe o código; sem conta, o Entrar segue ao cadastro.
     if (route.kind === 'invite-accept') {
       captureInviteTokenFromLocation()
       if (!signedIn) {
-        navigatePanel({ kind: 'cadastro' }, true)
+        navigatePanel({ kind: 'entrar' }, true)
         return
       }
     }
@@ -117,9 +117,8 @@ function PanelRouter() {
   useEffect(() => {
     if (!route || route.kind !== 'area') return
     if (!signedIn) return
-    if (active.phase === 'ready' && active.context.tenantId === route.tenantId) return
-    if (active.phase === 'switching' && active.tenantId === route.tenantId) return
-    if (active.phase === 'forbidden' && active.tenantId === route.tenantId) return
+    // Uma vez por clínica do endereço: falha, sem acesso ou encerrada ficam na tela de estado.
+    if (activeTenantIdOf(active) === route.tenantId) return
     void selectTenant(route.tenantId)
   }, [route, signedIn, active, selectTenant])
 

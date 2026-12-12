@@ -5,7 +5,7 @@ papel: [responsavel]
 telas: [TEL-09]
 jornadas: [JRN-08, JRN-12]
 estado: confirmado
-revisado: 2026-12-05
+revisado: 2026-12-12
 ---
 
 import Checklist from '../../../components/Checklist.astro'
@@ -17,10 +17,14 @@ Só o **responsável** vê a aba <span class="ui">Clínica</span> e configura a 
   itens={[
     { id: 'entrar', texto: 'Entrar e escolher a clínica', href: '/comecar/entrar-e-escolher-clinica/' },
     { id: 'avisos', texto: 'Ativar os avisos no celular', href: '/comecar/avisos-no-celular/' },
-    { id: 'whatsapp', texto: 'Conectar o WhatsApp da clínica', detalhe: 'Aba Clínica → WhatsApp. Artigo em preparação.' },
-    { id: 'equipe', texto: 'Convidar a equipe', detalhe: 'Aba Clínica → Equipe → Convidar pessoa, como Atendente ou Responsável. Artigo em preparação.' },
-    { id: 'servicos', texto: 'Cadastrar serviços, salas e profissionais', detalhe: 'Quem executa serviços é convidada primeiro na Equipe; depois, no ⋮ do membro, «Também executa serviços…» liga a ficha de profissional. Artigo em preparação.' },
-    { id: 'horarios', texto: 'Definir horários e bloqueios', detalhe: 'Aba Clínica. Artigo em preparação.' },
+    { id: 'horarios', texto: 'Definir o horário da clínica, folgas e fechamentos', href: '/clinica/horario-e-folgas/' },
+    { id: 'salas', texto: 'Cadastrar salas e equipamentos', href: '/clinica/salas-e-equipamentos/', detalhe: 'Só se algum serviço precisar de sala; pode pular.' },
+    { id: 'equipe', texto: 'Convidar a equipe', href: '/clinica/equipe-e-profissionais/' },
+    { id: 'profissionais', texto: 'Cadastrar as profissionais', href: '/clinica/profissionais/', detalhe: 'Depois de cada uma aceitar o convite da Equipe.' },
+    { id: 'servicos', texto: 'Cadastrar os serviços', href: '/clinica/servicos/', detalhe: 'Depois das profissionais: é no serviço que se escolhe quem faz e onde.' },
+    { id: 'whatsapp', texto: 'Conectar o WhatsApp da clínica', href: '/clinica/conectar-whatsapp/', detalhe: 'Não depende dos outros passos; pode conectar já.' },
+    { id: 'assistente', texto: 'Ligar o atendimento automático e cadastrar as respostas da clínica', href: '/clinica/assistente/' },
+    { id: 'presenca', texto: 'Decidir se pergunta a presença pelo WhatsApp', href: '/agenda/confirmacao-de-presenca/', detalhe: 'Opcional.' },
     { id: 'teste', texto: 'Fazer uma conversa de teste', detalhe: 'Na lista vazia, o painel sugere um passo de teste.' },
   ]}
 />

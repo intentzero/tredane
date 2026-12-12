@@ -20,11 +20,13 @@ Workflow: [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) — 
 
 - **Inputs:** `target` (`staging` | `production`, default `staging`), `ref` (branch/tag/SHA, default `main`), e `apply_d1_migrations` (boolean, default `false` — só afecta **production**).
 - **Job `resolve`:** resolve `ref` para um SHA. Para `production` recusa se (a) o workflow não foi disparado a partir de `main`, ou (b) o SHA não está contido em `origin/main`.
-- **Job `deploy-staging`** (environment `staging`): checkout do SHA → Node 22 → `npm ci` → `typecheck` / `lint` / `npm test` / `test:runtime` (**omitidos** se o SHA já tem CI `verify` com o passo «Unit and SQL tests» em success — ver [`scripts/ci-deploy-tests-already-green.mjs`](../scripts/ci-deploy-tests-already-green.mjs); lite/docs-only e modo `panel` (PR só-painel, sem «Unit and SQL tests») não contam) → **`db:migrate:remote` (D1)** → **`db:smoke:admin-schema`** → `npm run deploy -- staging`.
+- **Jobs `verify-staging` → `deploy-staging`** (environment `staging` só na publicação): checkout do SHA → Node 22 → `npm ci` → `typecheck` / `lint` / `npm test` / `test:runtime` em `verify-staging` (**omitidos** se o SHA já tem CI `verify` com o passo «Unit and SQL tests» em success — ver [`scripts/ci-deploy-tests-already-green.mjs`](../scripts/ci-deploy-tests-already-green.mjs); um commit só de docs/site/help em `main` (CI pelo caminho lite, «Lite verify smoke» em success) herda os testes do pai, recuando até 30 commits lite até ao commit cujos testes correram; modo `panel` (PR só-painel, sem «Unit and SQL tests») e lite fora de `main` não contam; se o CI desse SHA ainda está em fila ou a correr, o job `resolve` **espera** por ele até 20 min (`CI_WAIT_MINUTES`) em vez de repetir a suíte; por isso o CI de cada commit de `main` tem grupo próprio e não é cancelado pelo merge seguinte) → **`db:migrate:remote` (D1)** → **`db:smoke:admin-schema`** → `npm run deploy -- staging`.
 - **Job `deploy-production`** (environment `production`, gate de aprovação pelo required reviewer): igual aos testes (com o mesmo skip), depois `npm run deploy -- production`. Migrate + smoke D1 **só** se `apply_d1_migrations=true` (opt-in + approval do environment); default = skip com aviso no log.
 - `npm run deploy -- <target>` é o caminho existente ([`scripts/deploy.mjs`](../scripts/deploy.mjs)): `npm run build` com `CLOUDFLARE_ENV=<target>` → confirma que o Worker gerado é `tredane-dev-<target>` → `check-env-placeholders.mjs <target>` → `npx wrangler deploy --env <target>`.
 - O **Version ID** publicado vai para o job summary (via `WRANGLER_OUTPUT_FILE_PATH`, com fallback para a linha `Current Version ID` do log).
-- `permissions: contents: read`, `actions: read` (para consultar runs do CI); `concurrency` por target (`deploy-staging` / `deploy-production`), sem cancelar deploys em curso.
+- `permissions: contents: read`, `actions: read` (para consultar runs do CI e do Deploy).
+- **Fila:** não há trava ao nível do workflow. A espera pelo CI (job `resolve`) corre em paralelo entre disparos. Em staging os testes ficam no job `verify-staging` (grupo `deploy-staging-verify`): um disparo mais novo **cancela** os testes do anterior. A publicação (migrate → smoke → deploy) tem trava própria (`deploy-staging` / `deploy-production`) e nunca é cancelada a meio; o GitHub guarda no máximo um disparo pendente por trava e descarta o mais velho.
+- **O mais novo fica no ar:** antes de publicar, [`scripts/deploy-superseded.mjs`](../scripts/deploy-superseded.mjs) salta migrate, smoke e deploy se já existe um Deploy mais novo para o mesmo target em fila, a correr ou publicado (casado pelo `run-name` «Deploy <target> · <ref>»). Um mais novo que falhou ou foi cancelado não conta. Limite conhecido: se o mais novo ainda está a correr e falha depois, o mais velho já tinha saltado e staging fica na versão anterior a ambos até ao próximo disparo.
 
 ### Ordem staging (Confirmado — Paulo, 03/11/2026)
 
@@ -33,6 +35,8 @@ Evita Worker novo com D1 atrasado (incidente `GET /api/me/tenants` → 500 / `Sc
 1. `npm run db:migrate:remote -- staging` → `wrangler d1 migrations apply tredane-staging --env staging --remote`
 2. `npm run db:smoke:admin-schema -- staging` → `admin_schema_state.version == ADMIN_SCHEMA_VERSION` (hoje `16`); falha → job falha, **sem** deploy
 3. `npm run deploy -- staging`
+
+Entre o passo 1 e o 3, o Worker no ar recusa os pedidos que passam pela guarda de versão do D1 (medido em staging a 12/12/2026: 29–56 s). Proposta para fechar essa janela: [ADR-0023](adr/0023-migracao-d1-sem-janela-de-recusa.md) (**Proposto**).
 
 Scripts: [`scripts/d1-migrate-remote.mjs`](../scripts/d1-migrate-remote.mjs), [`scripts/d1-admin-schema-smoke.mjs`](../scripts/d1-admin-schema-smoke.mjs).
 

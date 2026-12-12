@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { AgendaProfessional } from './AgendaDayList'
-import { PROFESSIONAL_TONES, shortName } from './dayList'
+import { laneNameWidth, PROFESSIONAL_TONES, shortName } from './dayList'
 import { laneTicks, type Lane } from './lanes'
 import { LaneTrack } from './LaneTrack'
 import { AvatarMark } from '../../ui/AvatarMark'
@@ -54,7 +54,11 @@ export function AgendaLanes({
   const hiddenCount = professionals.length - LANES_SHORT
   const ticks = laneTicks({ startHour, endHour })
   return (
-    <section className="agenda-lanes" aria-labelledby="agenda-lanes-h">
+    <section
+      className="agenda-lanes"
+      aria-labelledby="agenda-lanes-h"
+      style={{ '--lane-name-w': laneNameWidth(professionals.map((p) => p.name)) } as CSSProperties}
+    >
       <h2 id="agenda-lanes-h" className="agenda-lanes-h">
         <button
           type="button"

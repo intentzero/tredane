@@ -21,7 +21,7 @@ export type OpsClinicSnapshot = {
   llmJobsFailed1h?: number
   openWsConnections?: number
   /** DEC-269 (passo 6): mensagens do mês corrente e do anterior (America/Sao_Paulo). */
-  messagesByMonth?: Array<{ month: string; messages: number }>
+  messagesByMonth?: Array<{ month: string; messages: number; conversations?: number; bookings?: number }>
 }
 
 export type SyntheticLoadResult = {

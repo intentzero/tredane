@@ -2476,14 +2476,12 @@ button.panel-auth-inline-link {
   text-decoration: underline;
 }
 
+/* Moldura (recuo, borda, raio, fundo) vem de .ic-card. */
 .ic-signal-waive {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--color-surface-card);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
 }
 
 .ic-signal-waive-head {
@@ -12104,14 +12102,19 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
 }
 
-.ic-now {
-  display: flex;
-  flex-direction: column;
-  margin: 0 var(--space-4);
-  padding: 0 var(--space-4);
+/* Cartão do painel do contato: o mesmo recuo lateral, borda, raio e fundo em todos. Cada cartão
+   só diz o que tem de seu (o bloqueado troca a cor da borda e do fundo). */
+.ic-card {
+  margin-inline: var(--space-4);
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
+}
+
+.ic-now {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-4);
 }
 
 .ic-now > div {
@@ -12222,10 +12225,8 @@ button.panel-auth-inline-link {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border: var(--size-border-width) solid var(--color-danger-border);
-  border-radius: var(--radius-lg);
+  border-color: var(--color-danger-border);
   background: var(--color-danger-tint);
   color: var(--color-danger-ink);
 }
@@ -12872,10 +12873,7 @@ button.panel-auth-inline-link {
 .ic-danger-rows {
   display: flex;
   flex-direction: column;
-  margin: var(--space-4) var(--space-4) var(--space-6);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-card);
+  margin-block: var(--space-4) var(--space-6);
   overflow: hidden;
 }
 
@@ -13670,9 +13668,14 @@ button.panel-auth-inline-link {
     display: contents;
   }
 
+  /*
+   * O título mais comprido («Acompanhamento», 162 px) tem de caber a 375 px ao lado da
+   * busca, do sino e da conta: os botões de 44 px encostam uns aos outros (a área de toque
+   * não muda) e o logótipo aproxima-se do título.
+   */
   .panel-shell-lead > .brand-swap {
     grid-area: brand;
-    margin-right: var(--space-3);
+    margin-right: var(--space-2);
   }
 
   .panel-shell-titles > .panel-title-lg {
@@ -13695,7 +13698,8 @@ button.panel-auth-inline-link {
 
   .panel-shell-actions {
     grid-area: actions;
-    margin-left: var(--space-1);
+    gap: 0;
+    margin-left: 0;
   }
 
   .panel-clinic-switch {
@@ -16686,7 +16690,8 @@ button.panel-auth-inline-link {
 
 .agenda-wk-bar-name {
   flex: none;
-  width: 56px;
+  /* Do nome mais comprido da lista (`laneNameWidth`); 56 px sem a variável. */
+  width: var(--lane-name-w, 56px);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -19479,6 +19484,11 @@ button.panel-auth-inline-link {
   overflow-wrap: anywhere;
 }
 
+/* O prazo («espera há 6 dias», «vence às 14:00») é uma unidade: muda de linha inteiro. */
+.inicio-queue-due {
+  white-space: nowrap;
+}
+
 .inicio-queue-row[data-late] .inicio-queue-due {
   color: var(--color-attention-ink);
   font-weight: var(--font-weight-semibold);
@@ -20785,3 +20795,107 @@ button.hub-tile:focus-visible {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
+
+/* DEC-281 — histórico do contato na ficha. */
+.ic-profile {
+  gap: var(--space-2);
+}
+
+.ic-profile-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-labels li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ic-profile-reason,
+.ic-profile-sub,
+.ic-profile-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-note {
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts > div {
+  min-width: 0;
+}
+
+.ic-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.ic-profile-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-facts dd {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-facts dd .ic-profile-sub {
+  font-weight: var(--font-weight-regular);
+}
+
+.ic-profile-h3 {
+  margin: var(--space-2) var(--space-4) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-procs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-procs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+/* DEC-281 — o Sexo é um cartão, como os vizinhos da ficha. */
+.ic-sex {
+  padding: var(--space-3) 0;
+}
+
+.ic-sex .ic-h {
+  margin-top: 0;
+}
+
+.ic-sex .panel-segmented {
+  margin: 0 var(--space-4);
+}
+

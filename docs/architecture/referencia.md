@@ -67,6 +67,7 @@
 - `privateMetadata.superadmin === true` só o backend consulta. O browser, `publicMetadata` e uma claim antiga não autorizam.
 - Membership N:N e role por tenant estão no D1. A flag de superadmin não abre o conteúdo da clínica.
 - A pessoa escolhe e troca a clínica activa. Cada pedido e cada WebSocket revalidam o membership vigente. Cache e socket de outro tenant não se reaproveitam (DEC-017, DEC-026).
+- Recusa e falha ao verificar são respostas diferentes (`authErrorResponse`, `src/auth/middleware.ts`). Recusa (`AuthError`) dá 401/403 com o código. Qualquer outra exceção (D1 em baixo, `admin_schema_state` à frente do Worker num deploy a meio) dá 503 `authority_unavailable`, sem conceder nada. Não devolver 403 por falha de infraestrutura: o painel lê-o como falta de permissão e o tempo real deixa de religar.
 - A Platform Admin é outra aplicação: rota `/admin` no mesmo SPA e Worker, com bundle à parte (DEC-192, [platform-admin.md](../product/platform-admin.md)); a separação é de autorização. O suporte usa sessão própria do Tredane no D1, com actor e subject distintos ([ADR-0007](../adr/0007-support-impersonation.md)). Handoff, retenção e política de mutação do suporte ficam por especificar antes de uso real (MVP).
 
 ## Tempo real
@@ -134,6 +135,7 @@ Regra de implementação (12/12/2026, correção de defeito; não é decisão de
 
 - **Proposto** ([ADR-0020](../adr/0020-plano-de-resposta.md), DEC-267; nada decidido): o handler devolve um plano tipado e o modelo redige a partir dele, conferido pelo validador. Reveria a DEC-104. Até o Paulo decidir, não implementar a redação pelo modelo. Os passos 1 a 3 (plano tipado do catálogo, envelope fechado do redator, etiquetas `despedida` e `conversa`) estão em `main`.
 - **Proposto** ([ADR-0022](../adr/0022-consultas-do-modelo-estado-e-next.md), DEC-276; nada decidido): nas perguntas de informação, o modelo pediria o facto por consulta fechada e só de leitura, com resposta «estado + next» escrita pelo código; o alerta à equipe e o botão do mapa sairiam do registo das consultas. Tocaria a DEC-239. Até o Paulo decidir, o modelo não tem ferramentas de consulta: não implementar.
+- **Proposto** ([ADR-0023](../adr/0023-migracao-d1-sem-janela-de-recusa.md); nada decidido): a guarda de versão do D1 central (`admin_schema_state.version` igual a `ADMIN_SCHEMA_VERSION`, em cinco cópias) põe o Worker antigo a recusar pedidos entre a migração e a publicação (29–56 s em staging, horas numa migração à mão em produção). A proposta aceita um intervalo `min_reader_version ≤ código ≤ version` com migrações expand/contract. Até o Paulo decidir, a guarda estrita e a ordem migrate → smoke → deploy mantêm-se: não afrouxar a igualdade numa cópia só.
 - **Substituído** (DEC-202) no que toca a marcar no chat: o grafo do [núcleo determinístico](nucleo-deterministico-conversacional.md) e o `applyBookingUpdate` com os intents PR-D e o Flow. O ficheiro `apply-booking-update.ts` já não existe.
 
 ## Fora

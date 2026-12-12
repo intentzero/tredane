@@ -61,7 +61,30 @@ export function validatePlanFee(value: unknown): number {
   return value
 }
 
-export type CostMetric = ModelMetric | PlatformMetric | PlanMetric
+/**
+ * Premissa do estudo de preços (unit-economics-assinatura, piloto), em reais por mês, por plano e
+ * linha (DEC-269; Paulo, 12/12/2026: «Tabela editável»). `model` guarda `plano:linha`.
+ */
+export const PREMISE_METRIC = 'premise_brl' as const
+export type PremiseMetric = typeof PREMISE_METRIC
+export const PREMISE_LINES = ['ai', 'infra', 'remittance', 'support', 'onboarding'] as const
+export type PremiseLine = (typeof PREMISE_LINES)[number]
+
+export function premiseKey(plan: Plan, line: PremiseLine): string {
+  return `${plan}:${line}`
+}
+
+/** Teto de sanidade de uma linha da premissa, em reais por mês. */
+const PREMISE_MAX = 100_000
+
+export function validatePremiseValue(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > PREMISE_MAX) {
+    throw new CostRateError('invalid_value', 'Cada linha da premissa fica entre R$ 0 e R$ 100 000.')
+  }
+  return value
+}
+
+export type CostMetric = ModelMetric | PlatformMetric | PlanMetric | PremiseMetric
 
 const PLATFORM_RANGE: Record<PlatformMetric, { min: number; max: number; minExclusive: boolean; integer?: boolean }> = {
   fx_usd_brl: { min: 0, max: 100, minExclusive: true },
@@ -279,7 +302,9 @@ export async function listCostRates(db: AsyncAdminDb): Promise<CostRateRow[]> {
        FROM cost_rates ORDER BY valid_from, created_at, id`,
   )
   return rows
-    .filter((r) => isModelMetric(r.metric) || isPlatformMetric(r.metric) || r.metric === PLAN_METRIC)
+    .filter(
+      (r) => isModelMetric(r.metric) || isPlatformMetric(r.metric) || r.metric === PLAN_METRIC || r.metric === PREMISE_METRIC,
+    )
     .map((r) => ({
       id: r.id,
       metric: r.metric as CostMetric,

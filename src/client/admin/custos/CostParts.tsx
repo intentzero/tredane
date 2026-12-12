@@ -8,14 +8,35 @@ import type {
   InfraTenant,
   PeopleCostMonth,
   PeopleCostTenant,
+  PlanId,
+  PremiseMonth,
   RevenueMonth,
   RevenueTenant,
 } from '../api'
 import { useAdminApi } from '../useAdminApi'
 import { costToday, formatBrl, formatReadAt, missingLabels, monthLabel, monthName, recentMonths, shiftMonth } from './costFormat'
 
-/** IA e remessa (passo 2), tempo de gente (passo 4), mensalidade (passo 5) e infra (passo 6) do mesmo mês. */
-export type CostMonthData = { ai: AiCostMonth; people: PeopleCostMonth; revenue: RevenueMonth; infra: InfraMonth }
+/**
+ * IA e remessa (passo 2), tempo de gente (passo 4), mensalidade (passo 5), infra (passo 6) e premissa do
+ * estudo com o volume (conversas e marcações) do mesmo mês.
+ */
+export type CostMonthData = {
+  ai: AiCostMonth
+  people: PeopleCostMonth
+  revenue: RevenueMonth
+  infra: InfraMonth
+  premise: PremiseMonth
+}
+
+/** Premissa do estudo de um plano no mês (`null` sem valores na tabela). */
+export function premiseFor(data: CostMonthData, plan: PlanId | undefined) {
+  return plan ? (data.premise.premises.find((p) => p.plan === plan) ?? null) : null
+}
+
+/** Custo dividido pelo volume; `null` sem volume. */
+export function perUnit(total: number, count: number): number | null {
+  return count > 0 ? round2(total / count) : null
+}
 
 /** A infra só entra no custo com a fatura da Cloudflare do mês lançada (PA-26). */
 export function infraMeasured(data: CostMonthData): boolean {
@@ -37,6 +58,9 @@ export type CostRow = {
   infra: InfraTenant | null
   /** Mensagens da clínica no mês (divisor do rateio), mesmo sem fatura. */
   messages: number
+  /** Conversas com mensagem da cliente e marcações criadas no mês (DEC-269). */
+  conversations: number
+  bookings: number
   /** Clínica de teste: à parte, fora dos totais e da sobra; a infra dela é da plataforma. */
   test: boolean
   /** IA + remessa + gente + infra (com a fatura), em reais. */
@@ -58,6 +82,7 @@ export function costRows(data: CostMonthData): CostRow[] {
     ...data.people.tenants.map((t) => t.tenantId),
     ...data.revenue.tenants.map((t) => t.tenantId),
     ...data.infra.tenants.map((t) => t.tenantId),
+    ...data.premise.volume.map((v) => v.tenantId),
   ])
   return [...ids]
     .map((tenantId) => {
@@ -68,6 +93,7 @@ export function costRows(data: CostMonthData): CostRow[] {
       // A parte da clínica de teste na fatura é custo da plataforma: não entra no custo dela.
       const infra = measured && !test ? (data.infra.tenants.find((t) => t.tenantId === tenantId) ?? null) : null
       const messages = data.infra.messages.find((m) => m.tenantId === tenantId)?.messages ?? 0
+      const volume = data.premise.volume.find((v) => v.tenantId === tenantId)
       const remittanceBrl = round2((ai?.remittanceBrl ?? 0) + (infra?.remittanceBrl ?? 0))
       const total = round2((ai?.brl ?? 0) + (people?.brl ?? 0) + (infra?.brl ?? 0) + remittanceBrl)
       // Com a fatura lançada, um valor em falta na infra (mínimo, câmbio, remessa) deixa todas incompletas.
@@ -79,6 +105,8 @@ export function costRows(data: CostMonthData): CostRow[] {
         revenue,
         infra,
         messages,
+        conversations: volume?.conversations ?? 0,
+        bookings: volume?.bookings ?? 0,
         test,
         total,
         remittanceBrl,
@@ -116,19 +144,20 @@ export function costMissing(data: CostMonthData): CostMissing[] {
   return [...data.ai.missing, ...data.people.missing, ...data.revenue.missing, ...data.infra.missing]
 }
 
-/** As quatro leituras de um mês; a vista de um mês e a dos últimos seis usam a mesma. */
+/** As cinco leituras de um mês; a vista de um mês e a dos últimos seis usam a mesma. */
 export async function readCostMonth(
   api: ReturnType<typeof useAdminApi>,
   month: string,
   opts: { signal: AbortSignal },
 ): Promise<CostMonthData> {
-  const [ai, people, revenue, infra] = await Promise.all([
+  const [ai, people, revenue, infra, premise] = await Promise.all([
     api.getAiCost(month, opts),
     api.getPeopleCost(month, opts),
     api.getRevenue(month, opts),
     api.getInfraCost(month, opts),
+    api.getPremise(month, opts),
   ])
-  return { ai, people, revenue, infra }
+  return { ai, people, revenue, infra, premise }
 }
 
 /**

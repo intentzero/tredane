@@ -13,11 +13,13 @@ import {
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
+import { ContactProfileSection, ContactSexField } from './ContactProfileSection'
 import { DeleteContactDialog } from './DeleteContactDialog'
 import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string
@@ -126,6 +128,7 @@ export function InboxContactScreen({
   origin = 'conversas',
   onAgendar,
 }: Props) {
+  const staffName = useStaffLabel()
   const [data, setData] = useState<InboxContactDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -511,7 +514,7 @@ export function InboxContactScreen({
       ) : null}
 
       {data.contact.blockedAt != null ? (
-        <div className="ic-blocked" role="status">
+        <div className="ic-card ic-blocked" role="status">
           <p className="ic-blocked-text">
             <strong>Contato bloqueado.</strong> Bloqueado por{' '}
             {data.contact.blockedByDisplayName ?? 'uma pessoa da equipe'}. Mensagens novas não
@@ -532,7 +535,7 @@ export function InboxContactScreen({
         </div>
       ) : null}
 
-      <dl className="ic-now" aria-label="Situação">
+      <dl className="ic-card ic-now" aria-label="Situação">
         {focusConversation ? (
           <>
             <div>
@@ -546,7 +549,11 @@ export function InboxContactScreen({
             {focusConversation.status !== 'closed' ? (
               <div>
                 <dt>Atendendo</dt>
-                <dd>{focusConversation.assigneeDisplayName ?? 'Ninguém assumiu'}</dd>
+                <dd>
+                  {focusConversation.assigneeClerkUserId || focusConversation.assigneeDisplayName
+                    ? staffName(focusConversation.assigneeClerkUserId, focusConversation.assigneeDisplayName, 'Equipe')
+                    : 'Ninguém assumiu'}
+                </dd>
               </div>
             ) : null}
           </>
@@ -577,8 +584,22 @@ export function InboxContactScreen({
         </div>
       </dl>
 
+      {data.profile ? (
+        <ContactSexField
+          sex={data.profile.sex}
+          canEdit={data.contact.blockedAt == null}
+          onSetSex={async (sex) => {
+            const res = await api.setContactSex(tenantId, contactId, sex, {
+              generation,
+              expectGeneration: () => generation,
+            })
+            setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
+          }}
+        />
+      ) : null}
+
       {data.contact.blockedAt == null ? (
-        <section className="ic-signal-waive" aria-labelledby="c-sinal">
+        <section className="ic-card ic-signal-waive" aria-labelledby="c-sinal">
           <div className="ic-signal-waive-head">
             <div>
               <h3 id="c-sinal">Dispensar sinal nesta cliente</h3>
@@ -660,6 +681,8 @@ export function InboxContactScreen({
         </section>
       ) : null}
 
+      {data.profile ? <ContactProfileSection profile={data.profile} /> : null}
+
       {upcoming.length > 1 || past.length > 0 ? (
         <section className="ic-sec" aria-labelledby="ic-hor">
           <h2 id="ic-hor" className="ic-h">
@@ -728,7 +751,7 @@ export function InboxContactScreen({
         de confirmação. No desktop o ⋮ do cabeçalho está oculto, por isso ficam aqui.
       */}
       {data.contact.blockedAt == null || isOwner ? (
-        <section className="ic-danger-rows" aria-label="Ações sobre o contato">
+        <section className="ic-card ic-danger-rows" aria-label="Ações sobre o contato">
           {blockError && data.contact.blockedAt == null ? (
             <p className="inbox-notice" role="alert">
               {blockError}

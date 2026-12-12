@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
-import { adminErrorMessage, type CostRates, type ModelPriceField, type PlatformCostMetric } from '../api'
-import { costToday, formatBrl, formatUsd, monthLabel, planLabel } from './costFormat'
+import { adminErrorMessage, type CostRates, type ModelPriceField, type PlatformCostMetric, type PremiseLine } from '../api'
+import { PLAN_LABEL, PREMISE_LINES, PREMISE_LINE_LABEL, costToday, formatBrl, formatUsd, monthLabel, planLabel } from './costFormat'
 import { useAdminApi } from '../useAdminApi'
 import {
   PLATFORM_METRICS,
@@ -494,6 +494,123 @@ export function MensalidadeDialog({
           disabled={busy}
         />
       </div>
+      <SourceField value={source} onChange={setSource} disabled={busy} />
+    </CostDialog>
+  )
+}
+
+/**
+ * Premissa do estudo de um plano (DEC-269; Paulo, 12/12/2026: «Tabela editável»): as cinco linhas do
+ * custo no piloto mudam juntas, com a mesma data, como o estudo as revê.
+ */
+export function PremissaDialog({
+  target,
+  today,
+  onClose,
+  onSaved,
+}: {
+  target: CostRates['premises'][number]
+  today: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const api = useAdminApi()
+  const [texts, setTexts] = useState<Record<PremiseLine, string>>(
+    () =>
+      Object.fromEntries(
+        PREMISE_LINES.map((line) => [line, target.lines[line] ? String(target.lines[line]!.value).replace('.', ',') : '']),
+      ) as Record<PremiseLine, string>,
+  )
+  const [validFrom, setValidFrom] = useState(today)
+  const [source, setSource] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const plan = PLAN_LABEL[target.plan]
+  const canBackdate = PREMISE_LINES.some((line) => target.lines[line] == null)
+  const values = Object.fromEntries(PREMISE_LINES.map((line) => [line, parseDecimal(texts[line])])) as Record<PremiseLine, number | null>
+  const lineError = (v: number | null) =>
+    v == null ? 'Escreva um valor em reais.' : v >= 0 && v <= 100_000 ? null : 'Entre R$ 0 e R$ 100 000.'
+  const hasLineError = PREMISE_LINES.some((line) => lineError(values[line]) != null)
+  const total = hasLineError ? null : PREMISE_LINES.reduce((a, line) => a + (values[line] ?? 0), 0)
+  const dateError = !validFrom
+    ? 'Escolha a data.'
+    : !canBackdate && validFrom < today
+      ? 'Hoje ou depois: os meses fechados não mudam.'
+      : null
+
+  const save = async () => {
+    setTouched(true)
+    if (hasLineError || dateError || source.trim().length > MAX_SOURCE) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setPremise({
+        plan: target.plan,
+        values: values as Record<PremiseLine, number>,
+        validFrom,
+        source: source.trim() || undefined,
+      })
+      onSaved()
+    } catch (err) {
+      setError(adminErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <CostDialog
+      title={`Premissa do estudo · ${plan}`}
+      sub="Custo de uma clínica deste plano no piloto, por mês. As cinco linhas mudam juntas; as atuais valem até à véspera."
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      submitLabel="Guardar premissa"
+    >
+      <div className="admin-cost-fields">
+        {PREMISE_LINES.map((line) => {
+          const err = touched ? lineError(values[line]) : null
+          const cell = target.lines[line]
+          return (
+            <label key={line} className="admin-field">
+              {PREMISE_LINE_LABEL[line]}
+              <span className="admin-cost-input">
+                <span aria-hidden="true">R$</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={texts[line]}
+                  onChange={(e) => setTexts((t) => ({ ...t, [line]: e.target.value }))}
+                  aria-label={`${PREMISE_LINE_LABEL[line]} na premissa de ${plan}`}
+                  aria-invalid={err ? true : undefined}
+                  disabled={busy}
+                />
+                <span aria-hidden="true">por mês</span>
+              </span>
+              <span className="admin-field-meta admin-cost-hint">
+                {cell ? `hoje ${formatBrl(cell.value)}` : 'sem valor hoje'}
+              </span>
+              {err ? (
+                <span className="admin-field-error" role="alert">
+                  {err}
+                </span>
+              ) : null}
+            </label>
+          )
+        })}
+        <DateField
+          value={validFrom}
+          onChange={setValidFrom}
+          min={canBackdate ? undefined : today}
+          hint={canBackdate ? 'Nunca definida: pode começar antes de hoje.' : 'Hoje ou depois'}
+          error={touched ? dateError : null}
+          disabled={busy}
+        />
+      </div>
+      <p className="admin-muted">Total da premissa: {total == null ? '—' : formatBrl(total)} por mês.</p>
       <SourceField value={source} onChange={setSource} disabled={busy} />
     </CostDialog>
   )

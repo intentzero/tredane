@@ -40,6 +40,7 @@ import {
 } from './ResourceLifecycleDialogs'
 import { takeProfessionalInviteDraft } from './professionalDraft'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { memberLabel } from '../../team/memberLabel'
 
 type ListProps = {
   tenantId: string
@@ -443,6 +444,11 @@ export function ResourceForm({
   }
 
   function discardDraft() {
+    // Tudo o que `changeCount` conta tem de voltar aqui, senão a barra fica com alterações
+    // que já não existem. Os campos de acesso voltam ao último valor gravado ou carregado.
+    setEmail(savedLogin.email)
+    setAlsoAttendant(savedLogin.alsoAttendant)
+    setBoundClerkUserId(savedLogin.clerkUserId)
     if (!existing) {
       setName('')
       setCategory('')
@@ -833,7 +839,7 @@ export function ResourceForm({
               options={eligibleMembers.map((m) => ({
                 id: m.clerkUserId,
                 label:
-                  `${m.displayName?.trim() || m.email?.trim() || 'Sem nome'}`
+                  memberLabel(m)
                   + (m.email?.trim() ? ` · ${m.email.trim()}` : ''),
               }))}
               onChange={(id) => {

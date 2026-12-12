@@ -16,6 +16,7 @@ import { clinicDurableObjectName, isDemoTenantId, seedDemoClinicOp } from '../cl
 import { parseServiceComboInputs } from '../clinic/config/combo-input'
 import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
 import { usageMonthWindows, type MonthlyMessageCount } from '../ops/usage-months'
+import { monthlyVolume } from '../clinic/usage/monthly-volume'
 import { labMaxTurnsDaily } from '../lab/gate'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
 import {
@@ -253,6 +254,7 @@ import {
   createD1AccessAuthority,
   createMapAccessAuthority,
   deliverEventToSockets,
+  fanoutLogEntry,
   denyUserAccess,
   encodeServerMessage,
   ensureRealtimeFence,
@@ -264,8 +266,10 @@ import {
   WORKER_WS_ASSERTION,
   WS_INTERNAL_HEADERS,
   type AccessAuthority,
+  type DeliveryResult,
   type DeliverySocket,
   type FenceSource,
+  type RealtimeEventRow,
   type SocketAttachment,
 } from '../realtime'
 import {
@@ -440,6 +444,27 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return createD1AccessAuthority(fromD1(this.env.DB))
   }
 
+  /**
+   * Único caminho de entrega de um evento aos sockets da clínica. Regista no log os sockets que
+   * ficaram sem o evento (autoridade indisponível ou acesso revogado) e soma as contagens à
+   * medição do passo, para se saber o que um deploy ou uma falha do D1 deixou por entregar.
+   */
+  async #deliver(evt: RealtimeEventRow): Promise<DeliveryResult> {
+    const result = await deliverEventToSockets(
+      this.#db,
+      this.#asDeliverySockets(),
+      evt,
+      this.#authority(),
+      this.#clock,
+    )
+    this.#currentTimer?.addPhase('fanout_delivered', result.delivered.length)
+    this.#currentTimer?.addPhase('fanout_skipped_unavailable', result.skippedUnavailable.length)
+    this.#currentTimer?.addPhase('fanout_revoked', result.revoked.length)
+    const entry = fanoutLogEntry(evt, result)
+    if (entry) console.log(JSON.stringify(entry))
+    return result
+  }
+
   #asDeliverySockets(): DeliverySocket[] {
     return this.ctx.getWebSockets().map((ws) => ({
       send: (data: string) => ws.send(data),
@@ -573,17 +598,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         meta.tenantId,
         this.#clock.nowMs() - 60 * 60 * 1000,
       )?.n ?? 0
-    const messagesByMonth = usageMonthWindows(this.#clock.nowMs()).map((w) => ({
-      month: w.month,
-      messages:
-        this.#db.get<{ n: number }>(
-          `SELECT COUNT(*) AS n FROM messages
-           WHERE tenant_id = ? AND direction IN ('inbound', 'outbound') AND created_at >= ? AND created_at < ?`,
-          meta.tenantId,
-          w.fromMs,
-          w.toMs,
-        )?.n ?? 0,
-    }))
+    const messagesByMonth = monthlyVolume(this.#db, meta.tenantId, usageMonthWindows(this.#clock.nowMs()))
     return {
       tenantId: meta.tenantId,
       schemaVersion: schema?.version ?? null,
@@ -695,13 +710,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       },
       this.#clock,
     )
-    const fanout = await deliverEventToSockets(
-      this.#db,
-      this.#asDeliverySockets(),
-      evt,
-      this.#authority(),
-      this.#clock,
-    )
+    const fanout = await this.#deliver(evt)
     return {
       seq: evt.seq,
       eventId: evt.eventId,
@@ -1907,13 +1916,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         },
         this.#clock,
       )
-      await deliverEventToSockets(
-        this.#db,
-        this.#asDeliverySockets(),
-        evt,
-        this.#authority(),
-        this.#clock,
-      )
+      await this.#deliver(evt)
     }
     return { status: channel?.status ?? 'interrupted' }
   }
@@ -2011,13 +2014,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       eventSeq = evt.seq
       if (fanout) {
         const fanoutStarted = this.#clock.nowMs()
-        const delivered = await deliverEventToSockets(
-          this.#db,
-          this.#asDeliverySockets(),
-          evt,
-          this.#authority(),
-          this.#clock,
-        )
+        const delivered = await this.#deliver(evt)
         fanoutResult = delivered
         this.#currentTimer?.addPhase('fanout_ws', this.#clock.nowMs() - fanoutStarted)
         this.#currentTimer?.addPhase('fanout_membership', delivered.membershipCheckMs ?? 0)
@@ -2569,6 +2566,17 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     await this.#fanoutOutboxes(caller, result.outbox, true)
     await this.#drain(caller)
     return result.value
+  }
+
+  /** DEC-281 — sexo do contato escolhido pela equipe. */
+  async setInboxContactSex(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-sex').SetContactSexInput,
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const { setContactSexOp } = await import('../clinic/profile/contact-sex')
+    return setContactSexOp(this.#db, caller, input, this.#clock)
   }
 
   /** DEC-180 — isenção durável do sinal no Contato. */
@@ -3705,13 +3713,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       },
       this.#clock,
     )
-    await deliverEventToSockets(
-      this.#db,
-      this.#asDeliverySockets(),
-      evt,
-      this.#authority(),
-      this.#clock,
-    )
+    await this.#deliver(evt)
   }
 
   async getConfigSnapshot(caller: ClinicCaller) {
@@ -5316,7 +5318,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       },
       this.#clock,
     )
-    await deliverEventToSockets(this.#db, this.#asDeliverySockets(), evt, this.#authority(), this.#clock)
+    await this.#deliver(evt)
   }
 
   /** Processa rascunhos automáticos vencidos (alarme). Público para testes. */

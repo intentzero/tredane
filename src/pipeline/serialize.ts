@@ -82,5 +82,10 @@ export function serializeStageCounts(counts: StageCount[]) {
     stage: c.stage,
     label: c.label,
     count: c.count,
+    ...(c.archivedCount !== undefined ? { archivedCount: c.archivedCount } : {}),
+    ...(c.needsPersonCount !== undefined ? { needsPersonCount: c.needsPersonCount } : {}),
+    ...(c.needsYouCount !== undefined ? { needsYouCount: c.needsYouCount } : {}),
+    ...(c.unassignedCount !== undefined ? { unassignedCount: c.unassignedCount } : {}),
+    ...(c.mineCount !== undefined ? { mineCount: c.mineCount } : {}),
   }))
 }

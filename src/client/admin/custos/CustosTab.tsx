@@ -5,6 +5,8 @@ import type {
   InfraMonth,
   InfraTenant,
   PeopleCostTenant,
+  PremiseLine,
+  PremiseMonth,
   RevenueTenant,
   SupportSessionTime,
   TenantPlan,
@@ -25,12 +27,15 @@ import {
   costMissing,
   costRows,
   infraMeasured,
+  perUnit,
+  premiseFor,
   remittanceMissing,
   useCostMonth,
 } from './CostParts'
 import {
   actorLabel,
   formatBrl,
+  formatBrlDiff,
   formatMinutes,
   formatDay,
   formatShortDay,
@@ -113,6 +118,9 @@ export function CustosTab({ tenantId, clinicName, createdAt }: { tenantId: strin
               noRemittance={remittanceMissing(ready.data)}
               unpriced={new Set(ready.data.ai.missing.flatMap((m) => (m.model ? [m.model] : [])))}
               test={row.test}
+              premise={premiseFor(ready.data, row.revenue?.plan)}
+              conversations={row.conversations}
+              bookings={row.bookings}
             />
           ) : (
             <EmptyState
@@ -199,6 +207,9 @@ function Lines({
   noRemittance,
   unpriced,
   test,
+  premise,
+  conversations,
+  bookings,
 }: {
   ai: AiCostTenant | null
   people: PeopleCostTenant | null
@@ -215,6 +226,10 @@ function Lines({
   unpriced: ReadonlySet<string>
   /** Clínica de teste: a infra dela é da plataforma e não tem sobra. */
   test: boolean
+  /** Premissa do estudo do plano da clínica no mês; `null` sem plano pago. */
+  premise: PremiseMonth['premises'][number] | null
+  conversations: number
+  bookings: number
 }) {
   const tokens = (ai?.models ?? []).reduce(
     (acc, m) => ({
@@ -230,6 +245,29 @@ function Lines({
   const peopleMissing = people != null && !people.complete
   const measured = infraMonth.invoice != null
   const costParts = measured && !test ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
+  // A diferença só se lê num mês fechado: o mês aberto ainda não tem o mês inteiro de custo.
+  // Sem a fatura (ou numa clínica de teste) a infra e a parte dela na remessa não se comparam.
+  const infraComparable = measured && !test
+  const comparable: Record<PremiseLine, boolean> = {
+    ai: !open && (ai?.complete ?? true),
+    infra: !open && infraComparable,
+    remittance: !open && infraComparable && !noRemittance,
+    support: !open && !(peopleMissing && support.minutes > 0 && support.brl === 0),
+    onboarding: !open && !(peopleMissing && onboarding.minutesInMonth > 0 && onboarding.brl === 0),
+  }
+  const measuredOf: Record<PremiseLine, number> = {
+    ai: ai?.brl ?? 0,
+    infra: infra?.brl ?? 0,
+    remittance: remittanceBrl,
+    support: support.brl,
+    onboarding: onboarding.brl,
+  }
+  const cells = (line: PremiseLine) => (
+    <PremiseCells premise={premise?.lines[line] ?? null} measured={comparable[line] ? measuredOf[line] : null} />
+  )
+  const totalComparable = !open && complete && infraComparable && premise?.total != null
+  const perConversation = perUnit(total, conversations)
+  const perBooking = perUnit(total, bookings)
 
   return (
     <>
@@ -276,6 +314,8 @@ function Lines({
                 <th scope="col">Linha</th>
                 <th scope="col">Quantidade medida</th>
                 <th scope="col" className="admin-num">Medido</th>
+                <th scope="col" className="admin-num">Premissa do estudo</th>
+                <th scope="col" className="admin-num">Diferença</th>
               </tr>
             </thead>
             <tbody>
@@ -299,6 +339,7 @@ function Lines({
                   )}
                 </td>
                 <td className="admin-num">{formatBrl(ai?.brl ?? 0)}</td>
+                {cells('ai')}
               </tr>
               <tr>
                 <td>Infra Cloudflare</td>
@@ -319,6 +360,7 @@ function Lines({
                 <td className="admin-num">
                   {measured ? test ? <span className="admin-muted">da plataforma</span> : formatBrl(infra?.brl ?? 0) : <NotMeasured />}
                 </td>
+                {cells('infra')}
               </tr>
               <tr>
                 <td>Tributos da remessa</td>
@@ -326,6 +368,7 @@ function Lines({
                   {test ? 'Sobre a IA' : measured ? 'Sobre a IA e a infra' : 'Sobre a IA; a parte da infra entra com a fatura'}
                 </td>
                 <td className="admin-num">{noRemittance && (ai || infra) ? <MissingValue /> : formatBrl(remittanceBrl)}</td>
+                {cells('remittance')}
               </tr>
               <tr>
                 <td>Suporte</td>
@@ -333,6 +376,7 @@ function Lines({
                 <td className="admin-num">
                   {peopleMissing && support.minutes > 0 && support.brl === 0 ? <MissingValue /> : formatBrl(support.brl)}
                 </td>
+                {cells('support')}
               </tr>
               <tr>
                 <td>Onboarding</td>
@@ -352,6 +396,7 @@ function Lines({
                     formatBrl(onboarding.brl)
                   )}
                 </td>
+                {cells('onboarding')}
               </tr>
               <tr>
                 <td>
@@ -362,17 +407,83 @@ function Lines({
                 <td className="admin-num admin-nowrap">
                   <strong>{formatBrl(total)}</strong>
                 </td>
+                <td className="admin-num admin-nowrap">
+                  <strong>{premise?.total != null ? formatBrl(premise.total) : '—'}</strong>
+                </td>
+                <td className="admin-num admin-nowrap">
+                  <strong>{totalComparable ? <DiffValue value={total - premise!.total!} /> : '—'}</strong>
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p className="admin-muted">{premiseNote({ premise, open, measured, test, complete })}</p>
+      </section>
+
+      <section className="admin-card" aria-labelledby="adm-custos-volume">
+        <h2 id="adm-custos-volume" className="admin-card-title">
+          Volume e custo por unidade
+        </h2>
+        <dl className="admin-cost-volume">
+          <div>
+            <dt>Conversas {open ? 'até agora' : 'no mês'}</dt>
+            <dd>{conversations.toLocaleString('pt-BR')}</dd>
+          </div>
+          <div>
+            <dt>Custo por conversa</dt>
+            <dd>{perConversation == null ? '—' : formatBrl(perConversation)}</dd>
+          </div>
+          <div>
+            <dt>Marcações {open ? 'até agora' : 'no mês'}</dt>
+            <dd>{bookings.toLocaleString('pt-BR')}</dd>
+          </div>
+          <div>
+            <dt>Custo por marcação</dt>
+            <dd>{perBooking == null ? '—' : formatBrl(perBooking)}</dd>
+          </div>
+        </dl>
         <p className="admin-muted">
-          A comparação com a premissa do estudo fica para um passo seguinte: precisa da infra de um mês fechado e do
-          divisor de volume.
+          Conversa: com pelo menos uma mensagem da cliente no mês. Marcação: criada no mês e ainda confirmada; a
+          remarcação conta uma vez.{' '}
+          {measured && !test ? '' : 'O custo por unidade ainda não tem a infra. '}
+          {complete ? '' : 'Falta valor na tabela: o custo por unidade sai menor do que é.'}
         </p>
       </section>
     </>
   )
+}
+
+/** Premissa e diferença de uma linha; sem premissa ou sem medida comparável, «—». */
+function PremiseCells({ premise, measured }: { premise: number | null; measured: number | null }) {
+  return (
+    <>
+      <td className="admin-num admin-nowrap">{premise == null ? '—' : formatBrl(premise)}</td>
+      <td className="admin-num admin-nowrap">{premise == null || measured == null ? '—' : <DiffValue value={measured - premise} />}</td>
+    </>
+  )
+}
+
+/** Acima da premissa (custa mais do que o estudo previa) em vermelho; abaixo, em verde. */
+function DiffValue({ value }: { value: number }) {
+  const v = Math.round(value * 100) / 100
+  const tone = v > 0 ? 'admin-cost-diff--over' : v < 0 ? 'admin-cost-diff--under' : ''
+  return <span className={`admin-cost-diff ${tone}`}>{formatBrlDiff(v)}</span>
+}
+
+function premiseNote(p: {
+  premise: PremiseMonth['premises'][number] | null
+  open: boolean
+  measured: boolean
+  test: boolean
+  complete: boolean
+}): string {
+  if (!p.premise) return 'Sem plano pago neste mês: não há premissa do estudo para comparar.'
+  const base = 'A premissa é a do estudo de preços no piloto, para este plano; muda-se em Preços e câmbio.'
+  if (p.open) return `${base} A diferença aparece quando o mês fechar.`
+  if (p.test) return `${base} Clínica de teste: a infra e a remessa dela não se comparam.`
+  if (!p.measured) return `${base} A infra, a remessa e o total comparam-se depois de lançar a fatura da Cloudflare.`
+  if (!p.complete) return `${base} Falta valor na tabela: o total não se compara.`
+  return `${base} Diferença positiva: custou mais do que o estudo previa.`
 }
 
 /** «1 200 mensagens, 30 % das do mês», a quantidade da linha Infra. */

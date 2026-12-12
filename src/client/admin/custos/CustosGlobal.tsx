@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { AdminTenantRow } from '../api'
+import type { AdminTenantRow, PlanId } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader } from '../AdminUi'
 import { CUSTOS_PRECOS_HREF, clinicaHref, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
@@ -17,12 +17,14 @@ import {
   costRows,
   costTotals,
   infraMeasured,
+  perUnit,
+  premiseFor,
   remittanceMissing,
   useCostMonth,
   type CostMonthData,
   type CostRow,
 } from './CostParts'
-import { formatBrl, formatMinutes, formatUsd, modelLabel, monthLabel, planLabel, toCsv } from './costFormat'
+import { formatBrl, formatBrlDiff, formatMinutes, formatUsd, modelLabel, monthLabel, planLabel, toCsv } from './costFormat'
 
 /**
  * PA-22 e PA-29 — Custos por clínica (DEC-269, passos 3 a 6). Medidos: IA, remessa, tempo de gente
@@ -72,6 +74,10 @@ export function CustosGlobal() {
         'sobra_com_infra',
         'completo',
         'teste',
+        'conversas',
+        'marcacoes',
+        'custo_por_conversa_brl',
+        'custo_por_marcacao_brl',
       ],
       ...costRows(data).map((r) => [
         names.get(r.tenantId) ?? r.tenantId,
@@ -93,6 +99,10 @@ export function CustosGlobal() {
         infraMeasured(data) ? 'sim' : 'não',
         r.complete ? 'sim' : 'não',
         r.test ? 'sim' : 'não',
+        r.conversations,
+        r.bookings,
+        perUnit(r.total, r.conversations) ?? '',
+        perUnit(r.total, r.bookings) ?? '',
       ]),
     ]
     const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })
@@ -151,7 +161,10 @@ export function CustosGlobal() {
   )
 }
 
+type PlanFilter = 'all' | PlanId | 'none'
+
 function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, string>; open: boolean }) {
+  const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
   const all = costRows(data)
   // Clínicas de teste à parte (DEC-269): fora das mensalidades, do custo, da sobra e dos cartões.
   const testRows = all.filter((r) => r.test)
@@ -175,6 +188,15 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
   const costParts = measured ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
   const marginWhen = measured ? 'Sobra' : 'Sobra antes da infra'
   const fixed = data.infra.fixed
+  const conversations = rows.reduce((a, r) => a + r.conversations, 0)
+  // Filtro por plano (PA-22): só a tabela «Clínicas»; os cartões e a tabela por plano são da plataforma toda.
+  const planOf = (r: CostRow): PlanFilter => r.revenue?.plan ?? 'none'
+  const planCount = (f: PlanFilter) => (f === 'all' ? rows.length : rows.filter((r) => planOf(r) === f).length)
+  const filters: PlanFilter[] = ['all', ...PLAN_ORDER, ...(planCount('none') > 0 ? (['none'] as const) : [])]
+  const activeFilter = filters.includes(planFilter) ? planFilter : 'all'
+  const shown = activeFilter === 'all' ? rows : rows.filter((r) => planOf(r) === activeFilter)
+  const shownLabel = `${shown.length} ${shown.length === 1 ? 'clínica' : 'clínicas'}`
+  const perConversation = perUnit(totals.cost, conversations)
 
   return (
     <>
@@ -198,12 +220,31 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
           label={`Tempo de gente, ${peopleShare} % do custo`}
         />
         <Stat value={formatUsd(aiUsd)} label={`IA em dólar, ${aiCalls.toLocaleString('pt-BR')} chamadas`} />
+        <Stat
+          value={perConversation == null ? '—' : formatBrl(perConversation)}
+          label={`Custo por conversa: ${conversations.toLocaleString('pt-BR')} ${conversations === 1 ? 'conversa' : 'conversas'}${measured ? '' : ', sem infra'}`}
+        />
       </div>
 
       <section className="admin-card" aria-labelledby="adm-custos-clinicas">
-        <h2 id="adm-custos-clinicas" className="admin-card-title">
-          Clínicas
-        </h2>
+        <div className="admin-title-row">
+          <h2 id="adm-custos-clinicas" className="admin-card-title">
+            Clínicas
+          </h2>
+          <span className="admin-toolbar-spacer" />
+          <div className="admin-chips" role="group" aria-label="Plano">
+            {filters.map((f) => (
+              <button key={f} type="button" aria-pressed={activeFilter === f} onClick={() => setPlanFilter(f)}>
+                {f === 'all' ? 'Todos' : f === 'none' ? 'Sem plano' : planLabel(f, null)} ({planCount(f)})
+              </button>
+            ))}
+          </div>
+        </div>
+        {shown.length === 0 ? (
+          <p className="admin-muted" role="status">
+            Nenhuma clínica no plano {planLabel(activeFilter as PlanId, null)} neste mês.
+          </p>
+        ) : (
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>
@@ -218,11 +259,11 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
                 <th scope="col" className="admin-num" aria-sort="ascending">
                   Sobra ↑
                 </th>
-                <th scope="col" className="admin-num">Chamadas</th>
+                <th scope="col" className="admin-num">Conversas</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {shown.map((r) => {
                 const name = names.get(r.tenantId) ?? r.tenantId
                 const href = clinicaHref(r.tenantId, 'custos')
                 const minutes = (r.people?.support.minutes ?? 0) + (r.people?.onboarding.minutesInMonth ?? 0)
@@ -269,20 +310,27 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
                         {r.margin == null ? (r.revenue ? 'falta valor' : 'sem plano') : measured ? 'depois da infra' : 'antes da infra'}
                       </div>
                     </td>
-                    <td className="admin-num">{(r.ai?.calls ?? 0).toLocaleString('pt-BR')}</td>
+                    <td className="admin-num admin-nowrap">
+                      {r.conversations.toLocaleString('pt-BR')}
+                      <div className="admin-muted">
+                        {r.conversations > 0 ? `${formatBrl(perUnit(r.total, r.conversations)!)} cada` : 'sem conversas'}
+                      </div>
+                    </td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
         </div>
+        )}
         <p className="admin-muted">
-          {tenantsLabel} com uso, tempo ou plano · menor sobra primeiro · mensalidade = plano em vigor{' '}
+          {activeFilter === 'all' ? tenantsLabel : `${shownLabel} de ${rows.length}`} com uso, tempo ou plano · menor sobra primeiro · mensalidade = plano em vigor{' '}
           {open ? 'hoje' : 'no último dia do mês'} · sobra = mensalidade − imposto da nota − custo
           {measured
             ? ' · infra = fatura da Cloudflare menos o mínimo da conta, repartida pelas mensagens de cada clínica no mês'
             : ', antes da infra, que entra com a fatura da Cloudflare'}{' '}
-          · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída neste mês.
+          · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída neste mês · conversas = com
+          mensagem da cliente no mês.
         </p>
         {measured && fixed ? (
           <p className="admin-muted">
@@ -298,9 +346,94 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
           </p>
         ) : null}
       </section>
+      <ByPlan data={data} rows={rows} open={open} measured={measured} />
       {testRows.length > 0 ? <TestClinics rows={testRows} names={names} measured={measured} /> : null}
     </>
   )
+}
+
+const PLAN_ORDER: readonly PlanId[] = ['estudio', 'clinica', 'casa']
+
+/**
+ * «Medido e premissa do estudo, por plano» (PA-22): custo médio das clínicas reais de cada plano com o
+ * custo completo, ao lado do custo que o estudo previa no piloto. A diferença só se lê num mês fechado
+ * com a fatura da Cloudflare; as clínicas de teste ficam fora das médias.
+ */
+function ByPlan({ data, rows, open, measured }: { data: CostMonthData; rows: CostRow[]; open: boolean; measured: boolean }) {
+  const comparable = !open && measured
+  const plans = PLAN_ORDER.map((plan) => {
+    const inPlan = rows.filter((r) => r.revenue?.plan === plan)
+    const done = inPlan.filter((r) => r.complete)
+    const average = done.length > 0 ? done.reduce((a, r) => a + r.total, 0) / done.length : null
+    const withMargin = inPlan.filter((r) => r.margin != null && r.revenue?.feeBrl)
+    const fee = withMargin.reduce((a, r) => a + (r.revenue?.feeBrl ?? 0), 0)
+    const marginShare = fee > 0 ? withMargin.reduce((a, r) => a + (r.margin ?? 0), 0) / fee : null
+    return { plan, count: inPlan.length, incomplete: inPlan.length - done.length, average, marginShare, premise: premiseFor(data, plan)?.total ?? null }
+  })
+  return (
+    <section className="admin-card" aria-labelledby="adm-custos-premissa">
+      <h2 id="adm-custos-premissa" className="admin-card-title">
+        Medido e premissa do estudo, por plano
+      </h2>
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Plano</th>
+              <th scope="col" className="admin-num">Clínicas</th>
+              <th scope="col" className="admin-num">Custo médio medido</th>
+              <th scope="col" className="admin-num">Premissa no piloto</th>
+              <th scope="col" className="admin-num">Diferença</th>
+              <th scope="col" className="admin-num">Sobra</th>
+            </tr>
+          </thead>
+          <tbody>
+            {plans.map((p) => (
+              <tr key={p.plan}>
+                <td>{planLabel(p.plan, null)}</td>
+                <td className="admin-num">{p.count}</td>
+                <td className="admin-num admin-nowrap">
+                  {p.average == null ? '—' : formatBrl(p.average)}
+                  {p.average != null && !measured ? <div className="admin-muted">sem infra</div> : null}
+                  {p.incomplete > 0 ? (
+                    <div className="admin-muted">
+                      {p.incomplete} {p.incomplete === 1 ? 'incompleta fica' : 'incompletas ficam'} de fora
+                    </div>
+                  ) : null}
+                </td>
+                <td className="admin-num admin-nowrap">{p.premise == null ? '—' : formatBrl(p.premise)}</td>
+                <td className="admin-num admin-nowrap">
+                  {comparable && p.average != null && p.premise != null ? (
+                    <span className={`admin-cost-diff ${diffTone(p.average - p.premise)}`}>{formatBrlDiff(p.average - p.premise)}</span>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="admin-num admin-nowrap">
+                  {p.marginShare == null ? '—' : `${Math.round(p.marginShare * 100).toLocaleString('pt-BR')} %`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="admin-muted">
+        A premissa é o custo de uma clínica do plano no piloto, no estudo de preços; muda-se em Preços e câmbio. Clínicas
+        de teste ficam fora das médias.{' '}
+        {open
+          ? 'A diferença aparece quando o mês fechar.'
+          : measured
+            ? 'Diferença positiva: custou mais do que o estudo previa.'
+            : 'A diferença aparece depois de lançar a fatura da Cloudflare.'}{' '}
+        O WhatsApp é pago pela clínica na conta do número e não entra no custo nem na premissa.
+      </p>
+    </section>
+  )
+}
+
+function diffTone(v: number): string {
+  const r = Math.round(v * 100) / 100
+  return r > 0 ? 'admin-cost-diff--over' : r < 0 ? 'admin-cost-diff--under' : ''
 }
 
 /** Clínicas de teste (DEC-269): o que gastam, à parte; a infra delas é custo da plataforma. */

@@ -34,6 +34,7 @@ import {
 import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** DEC-271(b): etapa do ciclo aberto em texto neutro antes da prévia. */
 export function rowStageLabel(c: InboxConversation): string | null {
@@ -145,6 +146,7 @@ export function InboxList({
   activeConversationId,
   initialFilter,
 }: Props) {
+  const staffName = useStaffLabel()
   const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? 'all')
   // A área não remonta ao voltar a Conversas: um novo link com filtro aplica-o.
   useEffect(() => {
@@ -193,7 +195,7 @@ export function InboxList({
           ...prev,
           [c.id]: {
             busy: false,
-            note: `${res.conversation.assigneeDisplayName ?? 'Outra pessoa'} assumiu antes de você.`,
+            note: `${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, 'Outra pessoa')} assumiu antes de você.`,
           },
         }))
         void load({ keep: true })
@@ -362,7 +364,7 @@ export function InboxList({
             <span className="inbox-row-preview-line">
               <span className="inbox-row-preview">
                 {stage ? <span className="inbox-row-stage">{stage} · </span> : null}
-                {previewLine(c, viewerClerkUserId)}
+                {previewLine(c, viewerClerkUserId, staffName)}
               </span>
               {attentionUnread > 0 ? (
                 <span className="inbox-unread" aria-label={`${attentionUnread} não lidas`}>
@@ -376,7 +378,7 @@ export function InboxList({
               {drafting ? <InboxAiDraftingIndicator /> : null}
               {showAssignee ? (
                 <span className="inbox-row-assignee">
-                  {assigneeLine(c, viewerClerkUserId)}
+                  {assigneeLine(c, viewerClerkUserId, staffName)}
                 </span>
               ) : null}
               {takeState?.note ? (

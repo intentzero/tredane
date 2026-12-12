@@ -1031,6 +1031,15 @@
       "title": "M-119 Avisos de transferência no WhatsApp do contato (DEC-274, Confirmado)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ContatoHistorico.dc.html": {
+      "x": 2820,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-120 Contato: Histórico e Sexo (DEC-281, direção Confirmada)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1149,7 +1158,8 @@
     "EnviarAbrirAgenda.dc.html",
     "CancelarHorarioEquipe.dc.html",
     "AssumirDevolverAviso.dc.html",
-    "AvisoTransferenciaContato.dc.html"
+    "AvisoTransferenciaContato.dc.html",
+    "ContatoHistorico.dc.html"
   ],
   "notes": {
     "row1": {

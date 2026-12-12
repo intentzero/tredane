@@ -35,6 +35,7 @@ describe('resumo do Início', () => {
         nextPresence: null,
         queue: [],
         total: 0,
+        needsPersonCount: 0,
       })
       expect(empty.assistantToday.handlingNow).toBeNull() // IA desligada
       expect(empty.clinic).toEqual({
@@ -213,6 +214,31 @@ describe('resumo do Início', () => {
       db.run(`UPDATE conversations SET ai_reply_paused_at = NULL WHERE tenant_id = ? AND id = ?`, tenantId, convs[0]!.id)
       const handled = homeSummaryOp(db, caller, clock)
       expect(handled.needsYou.queue.some((q) => q.kind === 'unassigned')).toBe(false)
+    } finally {
+      close()
+    }
+  })
+})
+
+describe('rótulo do contato no Início', () => {
+  it('quem não tem nome aparece com o telefone mascarado, nunca o número inteiro', () => {
+    const clock = createControllableClock(clinicDayBounds(TZ, '2026-12-11').dayStartsAt + 10 * H)
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const tenantId = 'clinic-demo-home-mask'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      ingestContactMessage(
+        db,
+        caller,
+        { providerEventKey: 'wa:evt:mask-1', waId: '5511987650239', body: 'Oi' },
+        clock,
+      )
+      const summary = homeSummaryOp(db, caller, clock)
+      const labels = summary.needsYou.queue.map((i) =>
+        i.kind === 'mine' ? (i.single?.contactLabel ?? '') : i.contactLabel,
+      )
+      expect(labels).toEqual(['+55 11 9••••-0239'])
+      for (const l of labels) expect(l).not.toMatch(/\d{5,}/)
     } finally {
       close()
     }

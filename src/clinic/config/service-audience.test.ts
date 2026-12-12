@@ -96,7 +96,13 @@ describe('audiência do serviço (S2)', () => {
       ).toThrow(ValidationError)
 
       const cols = db.all<{ name: string }>(`PRAGMA table_info(contacts)`)
-      expect(cols.some((c) => /sexo|gender|sex/i.test(c.name))).toBe(false)
+      // DEC-281 revê a DEC-075: o sexo do contato existe, só nas colunas que a equipe grava.
+      expect(cols.map((c) => c.name).filter((n) => /sexo|gender|sex/i.test(n))).toEqual([
+        'sex',
+        'sex_set_by_clerk_user_id',
+        'sex_set_by_display_name',
+        'sex_set_at',
+      ])
     } finally {
       close()
     }

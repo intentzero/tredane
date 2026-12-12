@@ -1,0 +1,30 @@
+---
+title: O link da agenda não abre
+description: O que fazer quando a página diz que o link já foi usado ou que não foi possível abrir a agenda.
+papel: [cliente]
+telas: [C-01]
+jornadas: [JRN-20]
+estado: proposto
+draft: true
+revisado: 2026-12-12
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A página da agenda da cliente (ADR-0018) ainda está Proposta e só existe em staging. Este artigo só vai ao ar quando ela estiver em produção.
+</Aside>
+
+## «Este link já foi usado»
+
+Por segurança, cada link abre a sua agenda uma vez e por pouco tempo. Peça outro no chat do WhatsApp e ele chega na hora. As suas marcações continuam guardadas.
+
+## «Não foi possível abrir a agenda»
+
+Verifique a internet do celular e abra o link outra vez. Se continuar, peça outro link no chat do WhatsApp.
+
+## A página não pede senha
+
+A página da agenda nunca pede senha nem pagamento. O Pix do sinal, quando existe, chega pelo WhatsApp da clínica.

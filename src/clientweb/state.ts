@@ -5,6 +5,7 @@
  * Isolamento: o contacto tem de ser o da conversa da sessão. Qualquer outra combinação
  * devolve `null` (a rota responde 401) e nunca lê marcações de outro contacto.
  */
+import { suggestedSexForContact } from '../clinic/profile/contact-profile'
 import type { Clock } from '../db/clock'
 import type { ClinicDb } from '../clinic/store'
 import { loadUpcomingAppointments } from '../clinic/ai/upcoming'
@@ -38,6 +39,11 @@ export type ClientWebClinicState = {
   timezone: string
   /** DEC-211: link do Google Business («Como chegar»); null sem link cadastrado. */
   locationUrl: string | null
+  /**
+   * DEC-281: sexo a pré-escolher em «Para quem é?» (ficha ou marcações da própria pessoa).
+   * A página só o usa como ponto de partida; a troca continua à vista.
+   */
+  suggestedLine: 'feminino' | 'masculino' | null
   appointments: ClientWebClinicAppointment[]
 }
 
@@ -106,6 +112,7 @@ export function readClientWebState(
     firstName: clientWebFirstName(contact.display_name),
     timezone: tz?.timezone ?? 'America/Sao_Paulo',
     locationUrl: gb?.google_business_url?.trim() || null,
+    suggestedLine: suggestedSexForContact(db, input.tenantId, input.contactId),
     appointments: upcoming.map((a) => {
       const pro = db.get<{ name: string | null }>(
         'SELECT name FROM resources WHERE tenant_id = ? AND id = ?',

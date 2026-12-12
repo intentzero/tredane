@@ -22,6 +22,7 @@ import {
   STAGE_GRID_LABELS,
   groupByDay,
   isUrgent,
+  notLoadedText,
   nextStepOf,
   shortDate,
   shortTime,
@@ -34,6 +35,7 @@ import { friendlyError } from '../../copy/errors'
 import { ListSkeleton } from '../../states/ListSkeleton'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string
@@ -42,6 +44,7 @@ type Props = {
 }
 
 export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
+  const staffName = useStaffLabel()
   const [stage, setStage] = useState<OpportunityStage>('em_atendimento')
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
@@ -132,7 +135,10 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   const stageTotal = countMap.get(stage) ?? 0
   const archivedCount = (counts ?? []).find((c) => c.stage === stage)?.archivedCount
   const windowLabel = TERMINAL_WINDOW_LABEL[stage]
-  const urgentCount = windowLabel ? 0 : list.filter(isUrgent).length
+  // A etapa inteira pelo servidor: a lista só traz até 100 cartões (sem servidor, os carregados).
+  const urgentCount = windowLabel
+    ? 0
+    : ((counts ?? []).find((c) => c.stage === stage)?.needsYouCount ?? list.filter(isUrgent).length)
 
   const openDetail = (card: PipelineOpportunity) =>
     navigatePanel({
@@ -202,8 +208,8 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
       parts.push(
         isAiActorId(card.assigneeClerkUserId)
           ? 'com a assistente'
-          : card.assigneeDisplayName
-            ? `com ${card.assigneeDisplayName}`
+          : card.assigneeClerkUserId || card.assigneeDisplayName
+            ? `com ${staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'a equipe')}`
             : 'sem responsável',
       )
     }
@@ -370,6 +376,11 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
             <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
           ))
         )}
+        {list.length > 0 && notLoadedText(stageTotal - list.length) ? (
+          <div className="acomp-archive-note" data-stage={stage}>
+            <p>{notLoadedText(stageTotal - list.length)}</p>
+          </div>
+        ) : null}
         <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archivedCount} />
       </div>
 
