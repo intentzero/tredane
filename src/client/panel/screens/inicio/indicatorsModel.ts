@@ -1,0 +1,105 @@
+/**
+ * Contas dos indicadores do Início (DEC-286). O servidor entrega as janelas; aqui só se
+ * compara a janela atual com a média das anteriores e se desenha a linha.
+ */
+import type { HomeIndicators, HomeTrendWindow } from '../../api'
+
+/** Janelas anteriores que fazem a média de comparação (igual ao servidor). */
+export const TREND_BASELINE = 4
+
+export type IndicatorKey = 'arrived' | 'noShows' | 'revenue'
+
+export type IndicatorDelta = {
+  /** `none`: sem histórico para comparar. `flat`: na média. */
+  direction: 'none' | 'flat' | 'up' | 'down'
+  /** `good` quando a mudança é boa para a clínica; faltas a descer é bom. */
+  tone: 'neutral' | 'good' | 'warn'
+  label: string
+}
+
+export function windowValue(w: HomeTrendWindow, key: IndicatorKey): number | null {
+  if (key === 'arrived') return w.arrived
+  if (key === 'noShows') return w.noShows
+  return w.revenueCents
+}
+
+export function seriesOf(ind: HomeIndicators, key: IndicatorKey): number[] {
+  return ind.windows.map((w) => windowValue(w, key) ?? 0)
+}
+
+/** A janela atual contra a média das quatro anteriores. */
+export function indicatorDelta(ind: HomeIndicators, key: IndicatorKey): IndicatorDelta {
+  const values = seriesOf(ind, key)
+  const current = values.at(-1) ?? 0
+  const before = values.slice(-1 - TREND_BASELINE, -1)
+  if (!ind.baselineReady || before.length < TREND_BASELINE) {
+    return { direction: 'none', tone: 'neutral', label: 'sem comparação' }
+  }
+  const mean = before.reduce((n, v) => n + v, 0) / before.length
+  const lowerIsBetter = key === 'noShows'
+  let amount: number
+  let label: (n: number, up: boolean) => string
+  if (key === 'revenue') {
+    if (mean <= 0) return { direction: 'none', tone: 'neutral', label: 'sem comparação' }
+    amount = roundAway(((current - mean) / mean) * 100)
+    label = (n, up) => `${n}% ${up ? 'acima' : 'abaixo'}`
+  } else {
+    amount = roundAway(current - mean)
+    label = (n, up) => `${n} a ${up ? 'mais' : 'menos'}`
+  }
+  if (amount === 0) return { direction: 'flat', tone: 'neutral', label: 'na média' }
+  const up = amount > 0
+  return {
+    direction: up ? 'up' : 'down',
+    tone: up !== lowerIsBetter ? 'good' : 'warn',
+    label: label(Math.abs(amount), up),
+  }
+}
+
+/** Arredonda para longe do zero, para subir e descer o mesmo tanto darem o mesmo número. */
+function roundAway(n: number): number {
+  return Math.sign(n) * Math.round(Math.abs(n))
+}
+
+/** Parte das presenças registradas: comparências ou faltas sobre as duas somadas. */
+export function shareOfRecorded(w: HomeTrendWindow, key: 'arrived' | 'noShows'): number | null {
+  const recorded = w.arrived + w.noShows
+  if (recorded === 0) return null
+  return Math.round(((key === 'arrived' ? w.arrived : w.noShows) / recorded) * 100)
+}
+
+export function formatIndicatorValue(key: IndicatorKey, value: number): string {
+  // Reais inteiros: é uma estimativa, e o número grande cabe no cartão estreito.
+  return key === 'revenue' ? `R$ ${Math.round(value / 100).toLocaleString('pt-BR')}` : String(value)
+}
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** «5 dez» a partir de AAAA-MM-DD. */
+export function shortCivil(date: string): string {
+  const [, m, d] = date.split('-').map(Number)
+  return `${d} ${MONTHS[(m ?? 1) - 1]}`
+}
+
+export type SparkGeometry = {
+  line: string
+  area: string
+  points: Array<{ x: number; y: number }>
+}
+
+/** Linha de tendência num retângulo `width` × `height`; série toda igual fica a meia altura. */
+export function sparkGeometry(values: number[], width: number, height: number, pad = 5): SparkGeometry {
+  const n = values.length
+  if (n === 0) return { line: '', area: '', points: [] }
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const range = hi - lo
+  const points = values.map((v, i) => ({
+    x: n === 1 ? width / 2 : pad + (i * (width - 2 * pad)) / (n - 1),
+    y: range === 0 ? height / 2 : pad + (height - 2 * pad) * (1 - (v - lo) / range),
+  }))
+  const r = (v: number) => Math.round(v * 10) / 10
+  const line = `M${points.map((p) => `${r(p.x)} ${r(p.y)}`).join(' L')}`
+  const area = `${line} L${r(points.at(-1)!.x)} ${height} L${r(points[0]!.x)} ${height} Z`
+  return { line, area, points }
+}

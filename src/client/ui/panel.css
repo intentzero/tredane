@@ -21220,7 +21220,8 @@ button.hub-tile:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .inicio-grid .inicio-card,
   .inicio-hero,
-  .inicio-figures > * {
+  .inicio-figures > *,
+  .inicio-kpis-grid > * {
     animation: pl-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
   }
 
@@ -21520,7 +21521,8 @@ button.hub-tile:focus-visible {
 .inicio-top {
   display: grid;
   /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
-  grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  /* DEC-286: o cartão do dia ocupa a linha; os números ficam em «Como vai a clínica». */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
@@ -21745,5 +21747,235 @@ button.hub-tile:focus-visible {
   .inicio-top ~ .inicio-grid .inicio-card--done {
     display: none;
   }
+}
+
+/* DEC-286: «Como vai a clínica» — indicadores com a linha das oito semanas. */
+.inicio-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inicio-kpis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.inicio-kpis-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-kpis-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.inicio-kpis-grid > .inicio-figure {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+/* No celular a ocupação e o faturamento ocupam a linha; comparências e faltas ficam lado a lado. */
+.inicio-kpis-grid > :first-child,
+.inicio-kpis-grid > [data-kpi='revenue'] {
+  grid-column: 1 / -1;
+}
+
+.inicio-kpi {
+  appearance: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inicio-kpi[aria-expanded='true'] {
+  border-color: var(--color-primary-base);
+}
+
+.inicio-kpi:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.inicio-kpis .panel-figure {
+  font-size: var(--font-size-jumbo);
+  line-height: var(--line-height-jumbo);
+  white-space: nowrap;
+}
+
+.inicio-spark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.inicio-spark-area {
+  fill: var(--color-primary-tint);
+}
+
+.inicio-spark-line {
+  fill: none;
+  stroke: var(--color-primary-base);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inicio-spark-dot {
+  fill: var(--color-primary-base);
+  stroke: var(--color-surface-card);
+  stroke-width: 2;
+}
+
+.inicio-figure--ai .inicio-spark-area {
+  fill: transparent;
+}
+
+.inicio-figure--ai .inicio-spark-line {
+  stroke: var(--color-ai-ink);
+}
+
+.inicio-figure--ai .inicio-spark-dot {
+  fill: var(--color-ai-ink);
+  stroke: var(--color-ai-tint);
+}
+
+.inicio-kpi-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.inicio-kpi-span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-base);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-kpi-chip[data-direction='none'] {
+  padding-left: var(--space-3);
+}
+
+.inicio-kpi-chip[data-tone='good'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.inicio-kpi-chip[data-tone='warn'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.inicio-kpi-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-kpi-detail-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-kpi-detail-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+
+.inicio-kpi-detail-plot {
+  flex: 2 1 320px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.inicio-kpi-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-spark--big {
+  min-width: 420px;
+}
+
+.inicio-kpi-table th {
+  padding: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.inicio-kpi-table td {
+  padding: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (min-width: 768px) {
+  .inicio-kpis-grid {
+    grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+    gap: var(--space-5);
+  }
+
+  .inicio-kpis-grid > :first-child,
+  .inicio-kpis-grid > [data-kpi='revenue'] {
+    grid-column: auto;
+  }
+
+  .inicio-kpis-grid > .inicio-figure {
+    padding: var(--space-5);
+  }
+}
+
+.inicio-kpi .inicio-spark {
+  max-width: 240px;
 }
 /* ====== PELE E LUZ: FIM ====== */
