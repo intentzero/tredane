@@ -60,7 +60,26 @@ Nas duas linhas com hora da Cloudflare, a diferença para o Actions é de 1 a 2 
 
 Cerca de 29 dos 37 s são build e verificação, que não dependem do D1.
 
-**Observado, causa não investigada (Em aberto):** depois da publicação das 18:42:40, a Observability ainda mostra eventos com a versão antiga (`afd2a141…`) até pelo menos 18:44:05, incluindo 503. A hipótese é que pedidos longos, WebSockets e instâncias de Durable Object abertos antes continuam no código antigo durante algum tempo. Se for assim, **nenhuma** ordem de passos fecha a janela: o código antigo corre contra o esquema novo durante minutos, seja qual for a ordem.
+### 2.1 O Durable Object da clínica fica no código antigo depois da publicação
+
+**Observado (Workers Observability, deploy da 0044):** depois da publicação das 18:42:40, todos os pedidos que entram no Worker já correm a versão nova (`fd06e214…`). Os eventos da versão antiga (`afd2a141…`) vêm **só** do `ClinicDurableObject` e de **uma** instância: a da clínica demo (`tenant_dec0de…01`). Entre 18:42:42 e 18:45:15 essa instância registou na versão antiga:
+
+- 331 chamadas `jsrpc` vindas do Worker novo;
+- 89 `fetch`, 46 deles com 503: o `accept` do WebSocket do painel (`#acceptProductWebSocket`, `src/worker/clinic-do.ts`);
+- 18 eventos de WebSocket hibernável.
+
+A versão nova só aparece nessa instância a partir de ~18:45:16. Antes disso, 0 eventos.
+
+**Causa (Confirmado na documentação da Cloudflare, [Durable Objects code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)):** a estratégia de atualização dos DO é `deferred` por defeito, com `max_delay` de 300 s. Um DO ativo continua no código antigo até hibernar ou até o prazo acabar, e o Worker novo fala com ele na mesma; a Cloudflare lista isto como «known issue». O `wrangler.jsonc` não define `code_update_strategy`, por isso vale o padrão. A clínica demo tinha um painel ligado com tráfego a cada poucos segundos, por isso não hibernou e só mudou passados ~2,6 min.
+
+**Efeito:** o DO antigo verifica a autoridade com `getMembershipAsync` (`src/realtime/authority.ts` → `assertAdminSchemaReadyAsync`, versão 33 contra 34), recebe `SchemaNotReady` e devolve `unavailable`. Isto tem duas consequências:
+
+- o painel não consegue religar o WebSocket (503 em ciclo);
+- o fan-out, que falha fechado (`src/realtime/fanout.ts`, ADR-0009), provavelmente não entrega eventos em tempo real. Esta segunda parte não foi medida.
+
+Para essa clínica, a janela real da 0044 foi de **~3 min 12 s** (18:42:04 → ~18:45:16), não de 37 s. **Pelo padrão da Cloudflare, pode chegar a migração + publicação + 300 s.**
+
+**Consequência para as opções:** nenhuma ordem de passos fecha a janela no DO. Mesmo com a publicação instantânea, o código antigo do DO corre contra o esquema novo até `max_delay`. O `--durable-objects-code-update-mode immediate` encurta isso, mas reinicia os DO ativos e corta os WebSockets ligados em cada deploy.
 
 **Produção:** a janela não é de segundos. Com `apply_d1_migrations=false`, quem aplica a migração à mão antes do deploy deixa o Worker de produção a recusar pedidos até ao deploy seguinte, em minutos ou horas. Hoje o deploy de produção está parado e o D1 de produção não está na versão que o código de `main` pede; o risco ainda não se materializou com clínicas reais.
 
@@ -90,7 +109,7 @@ Já houve uma migração que **retira** algo: a 0031 (`DROP TABLE interpreter_sh
 4. Uma verificação no CI recusa uma migração que suba a versão sem declarar `min_reader_version`. Recusa também uma migração com `DROP`, `RENAME` ou reconstrução que aperte um `CHECK` e mantenha o intervalo sem uma marca explícita no ficheiro (por exemplo, um comentário `-- contract: código N−1 já não usa X`). Assim, a revisão olha para o caso que importa.
 5. O smoke `db:smoke:admin-schema` passa a verificar que o código que vai sair está dentro do intervalo.
 
-**Fecha a classe?** Sim, para as migrações expand, que são quase todas (secção 3). Também cobre o código antigo que continua a correr depois da publicação (secção 2), uma futura publicação gradual (versões N−1 e N ao mesmo tempo) e a migração à mão em produção. Uma contract feita em duas fases também não abre janela.
+**Fecha a classe?** Sim, para as migrações expand, que são quase todas (secção 3). Também cobre o DO que fica no código antigo até 300 s depois da publicação (secção 2.1), uma futura publicação gradual (versões N−1 e N ao mesmo tempo) e a migração à mão em produção. Uma contract feita em duas fases também não abre janela.
 
 **Custos e riscos:**
 
@@ -109,10 +128,12 @@ Já houve uma migração que **retira** algo: a 0031 (`DROP TABLE interpreter_sh
 
 ### (C) Manter a guarda estrita e encurtar a janela
 
-- **C1:** correr `build` e `check:env` **antes** da migração. Depois da migração resta só o `wrangler deploy` do artefacto já construído. Pela medida, a janela desce de ~37 s para ~8 s. Mudança só no workflow e em `scripts/deploy.mjs`.
+- **C1:** correr `build` e `check:env` **antes** da migração. Depois da migração resta só o `wrangler deploy` do artefacto já construído. Pela medida, a janela no Worker desce de ~37 s para ~8 s; no DO não muda (secção 2.1). Mudança só no workflow e em `scripts/deploy.mjs`.
 - **C2:** `wrangler versions upload` antes da migração, depois a migração, depois `wrangler versions deploy <id>@100%`. A janela passa a ser a chamada de deploy e a propagação (segundos).
 
-**Fecha a classe?** Não. É um remédio na definição da DEC-244: a janela continua a existir. Também não cobre o código antigo que continua a correr depois da publicação (secção 2) nem a migração à mão em produção. Vale como complemento barato de (A), ou como medida provisória com prazo se o Paulo a pedir.
+- **C3:** `code_update_strategy` `immediate` (ou `deferred` com `max_delay` curto) no `ClinicDurableObject`, para o DO adotar o código novo logo a seguir à publicação. Custo: cada deploy reinicia os DO ativos e corta os WebSockets do painel, que religam.
+
+**Fecha a classe?** Não. É um remédio na definição da DEC-244: a janela continua a existir. Sem C3, a janela no DO continua até 300 s depois da publicação, seja qual for a ordem (secção 2.1). Também não cobre a migração à mão em produção. Vale como complemento barato de (A), ou como medida provisória com prazo se o Paulo a pedir.
 
 ### (D) Modo de manutenção explícito
 
@@ -120,7 +141,7 @@ Durante a migração, o Worker responde com um 503 próprio e um `Retry-After`, 
 
 ## 5. Recomendação do agente (Proposto)
 
-- **(A) como correção da classe**, com (C1) junto porque custa pouco e encurta a última janela (a da migração que introduz `min_reader_version`) e as contract inevitáveis.
+- **(A) como correção da classe**, com (C1) junto porque custa pouco e encurta, no Worker, a última janela (a da migração que introduz `min_reader_version`) e as contract inevitáveis.
 - **(B) descartada**, porque reabre o incidente de 03/11/2026.
 - **(D) só** como caminho documentado para a contract que não caiba em duas fases.
 
@@ -141,6 +162,6 @@ Passos, se o Paulo aprovar (cada um num PR):
 
 ## 7. Em aberto
 
-- A causa dos eventos com a versão antiga minutos depois da publicação (secção 2). Isto decide se (C) chega a fechar alguma coisa.
+- Se o fan-out do DO antigo deixou mesmo de entregar eventos durante a janela da secção 2.1 (provável pelo código, não medido).
 - A atomicidade de um ficheiro de migração no D1 (secção 3).
 - O impacto em produção só se mede quando houver tráfego real. Em staging, só as duas últimas janelas tiveram pedidos.
