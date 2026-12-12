@@ -14,6 +14,7 @@ import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
+import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -406,6 +407,7 @@ export function AgendaWeekGrid({
 
   const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : scrolling ? 'var(--wgrid-col)' : 'minmax(0, 1fr)')).join(' ')}`
   const showNow = weekDays.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
+  const underNow = hoursUnderNowPill(hours, showNow ? nowMin : null, { ...WEEK_GRID_RULER, pxPerMin: hourH / 60 })
 
   // DEC-265: o mês vive no cabeçalho — o do primeiro dia à vista no canto das horas e, onde o mês
   // muda, o nome do novo mês no primeiro dia aberto dele. Rola com os dias.
@@ -565,7 +567,7 @@ export function AgendaWeekGrid({
           <div className="agenda-wgrid-gutter" aria-hidden>
             {hours.map((h, i) => (
               <span key={h} className="agenda-wgrid-hour" style={{ top: i * hourH }}>
-                {String(h).padStart(2, '0')}:00
+                {underNow.has(h) ? null : `${String(h).padStart(2, '0')}:00`}
               </span>
             ))}
             {showNow ? (
