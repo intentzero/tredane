@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Assumir e devolver</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBF9FF; font-family: Roboto, system-ui, sans-serif; color: #211339; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 4px; padding: 6px 4px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
+    <button aria-label="Voltar às conversas" style="width: 44px; height: 44px; border: 0; background: transparent; color: #211339; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div style="width: 36px; height: 36px; border-radius: 999px; background: #ECE6DA; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 13px; flex: none">RA</div>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 6px">
+      <span style="font-size: 16px; font-weight: 500">Rafael</span>
+      <span style="font-size: 12px; color: #544364">{{statusLine}}</span>
+    </div>
+    <button aria-label="Mais ações" style="width: 44px; height: 44px; border: 0; background: transparent; color: #211339; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+    </button>
+  </div>
+
+  <sc-if value="{{withAi}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #EAF7F2; border-bottom: 1px solid #007F78">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; font-weight: 500; color: #00665F">A IA está atendendo.</span>
+        <span style="font-size: 12px; line-height: 1.35; color: #211339">Ao assumir, Rafael recebe: «Aqui é Marina, da equipe…»</span>
+      </div>
+      <button onClick="{{assumir}}" style="height: 44px; padding: 0 14px; border-radius: 8px; border: 0; background: #4C259E; color: #FFFFFF; font-size: 13px; font-weight: 500; flex: none">Assumir a conversa</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{withTeam}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #EDE4FF; border-bottom: 1px solid #B9A2F0">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; color: #4C259E"><span style="font-weight: 500">Você atende.</span> A IA está pausada.</span>
+        <span style="font-size: 12px; line-height: 1.35; color: #211339">Ao devolver, Rafael recebe: «A assistente virtual continua…»</span>
+      </div>
+      <button onClick="{{devolver}}" style="height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500; flex: none">Devolver à IA</button>
+    </div>
+  </sc-if>
+
+  <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 14px 12px; overflow: hidden">
+    <div style="align-self: flex-start; max-width: 78%; background: #FFFFFF; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35; box-shadow: 0 1px 2px rgba(20,38,37,.10)">Tem horário com a Gi essa semana? <span style="font-size: 12px; color: #6A5A7A">12:38</span></div>
+    <div style="align-self: flex-end; max-width: 86%; background: #EAF7F2; border: 1px solid #D6F4E8; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
+      <div style="font-size: 12px; font-weight: 500; color: #00665F">Assistente IA</div>
+      Para ver os horários, toque em «Abrir agenda». <span style="font-size: 12px; color: #6A5A7A">12:38</span>
+    </div>
+
+    <sc-if value="{{assumed}}" hint-placeholder-val="{{ false }}">
+      <div style="align-self: center; font-size: 12px; color: #6E4200; background: #FFF7EA; border-radius: 999px; padding: 4px 12px">Você assumiu a conversa · 12:40</div>
+      <div style="align-self: flex-end; max-width: 86%; background: #FFFFFF; border: 1px dashed #8E7FA8; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
+        <div style="font-size: 12px; font-weight: 500; color: #544364">Aviso automático</div>
+        Oi! Aqui é Marina, da equipe da clínica. Vou continuar seu atendimento por aqui. <span style="font-size: 12px; color: #6A5A7A">12:40</span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{returned}}" hint-placeholder-val="{{ false }}">
+      <div style="align-self: flex-end; max-width: 78%; background: #EDE4FF; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
+        <div style="font-size: 12px; font-weight: 500; color: #4C259E">Você</div>
+        A Gi atende quinta e sexta. <span style="font-size: 12px; color: #6A5A7A">12:44</span>
+      </div>
+      <div style="align-self: center; font-size: 12px; color: #6E4200; background: #FFF7EA; border-radius: 999px; padding: 4px 12px">Você devolveu à IA · 12:52</div>
+      <div style="align-self: flex-end; width: 86%; background: #FFFFFF; border: 1px dashed #8E7FA8; border-radius: 12px; overflow: hidden">
+        <div style="padding: 8px 12px; font-size: 15px; line-height: 1.35">
+          <div style="font-size: 12px; font-weight: 500; color: #544364">Aviso automático</div>
+          A partir de agora, a assistente virtual da clínica continua seu atendimento. Se precisar da equipe, é só pedir. <span style="font-size: 12px; color: #6A5A7A">12:52</span>
+        </div>
+        <div style="border-top: 1px dashed #8E7FA8; height: 36px; display: flex; align-items: center; justify-content: center; color: #544364; font-size: 13px; font-weight: 500">Falar com a equipe · botão enviado</div>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{withAi}}" hint-placeholder-val="{{ true }}">
+    <div style="background: #FFFFFF; border-top: 1px solid #DFD5EF; padding: 12px; font-size: 13px; line-height: 1.4; color: #544364; text-align: center">Para escrever, assuma a conversa.</div>
+  </sc-if>
+  <sc-if value="{{withTeam}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #FFFFFF; border-top: 1px solid #DFD5EF; padding: 8px 12px 12px; display: flex; align-items: center; gap: 8px">
+      <label style="flex: 1; display: flex">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Mensagem</span>
+        <input placeholder="Escreva uma mensagem" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 999px; border: 1px solid #8E7FA8; padding: 0 16px; font-size: 15px; font-family: inherit; background: #FBF9FF; color: #211339">
+      </label>
+      <button aria-label="Enviar mensagem" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #4C259E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 0 }; }
+  renderVals() {
+    const step = this.state.step;
+    return {
+      withAi: step !== 1,
+      withTeam: step === 1,
+      assumed: step >= 1,
+      returned: step === 2,
+      statusLine: step === 1 ? 'Em atendimento · Você' : 'IA atendendo',
+      assumir: () => this.setState({ step: 1 }),
+      devolver: () => this.setState({ step: 2 })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -109,6 +109,13 @@ export type ConversationListItem = ConversationRow & {
    * Só na listagem, quando a cliente falou por último numa conversa aberta.
    */
   waitAlertAt?: number | null
+  /**
+   * Autor da última mensagem enviada que conta para a prévia (a mesma regra de
+   * `touchConversationMessage`: o aviso de troca de mãos não conta). A lista prefixa a prévia
+   * por quem a escreveu («IA», «Você», o nome), não por quem atende agora.
+   */
+  lastOutboundAuthorClerkUserId?: string | null
+  lastOutboundAuthorDisplayName?: string | null
 }
 
 export type MessagingWindowView = {
@@ -180,6 +187,8 @@ export type ListConversationsInput = {
   q?: string
   /** Clerk user id do membro autenticado — necessário para filtro `mine`. */
   viewerClerkUserId?: string
+  /** Só as conversas deste contato (ficha do contato). */
+  contactId?: string
   limit?: number
   /** Paginação por last_message_at (exclusivo). */
   before?: number | null

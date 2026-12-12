@@ -628,6 +628,8 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
           clientRequestId?: string
           reason?: string
           expectedVersion?: number | null
+          /** DEC-274(5): `false` = não avisar o contato. Por defeito avisa (DEC-095). */
+          notifyContact?: boolean
         }>()
         if (!body.clientRequestId?.trim()) {
           throw new ValidationError(
@@ -651,6 +653,7 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
             reason: body.reason.trim() as AppointmentChangeReason,
             actorClerkUserId: actor,
             expectedVersion: body.expectedVersion ?? null,
+            skipCancelNotice: body.notifyContact === false,
           },
         )
         return c.json({

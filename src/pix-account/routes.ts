@@ -778,6 +778,7 @@ export function createPixAccountRoutes(opts: PixAccountRouteOptions = {}) {
           signalDisposition?: 'refund' | 'retain'
           expectedVersion?: number | null
           note?: string | null
+          notifyContact?: boolean
         }
         if (!body.clientRequestId || !body.reason || !body.signalDisposition) {
           throw new ValidationError(
@@ -803,6 +804,7 @@ export function createPixAccountRoutes(opts: PixAccountRouteOptions = {}) {
             actorClerkUserId: principal.clerkUserId,
             expectedVersion: body.expectedVersion,
             note: body.note,
+            notifyContact: body.notifyContact !== false,
           },
           deps,
         )

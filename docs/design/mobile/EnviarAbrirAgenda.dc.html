@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Enviar Abrir agenda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit}
+input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #211339; font-family: Roboto, system-ui, sans-serif; color: #211339; overflow: hidden">
+  <a href="AgendaContatoFolha.dc.html" aria-label="Voltar à agenda de Rafael" style="flex: 1; min-height: 56px; display: flex; align-items: flex-start; padding: 18px 16px 0; box-sizing: border-box; color: #CBBFE0; font-size: 14px">Conversa com Rafael</a>
+  <div style="background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; padding: 8px 16px 16px; gap: 14px">
+    <div style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #CFC4E2"></div>
+    <div style="display: flex; align-items: flex-start; gap: 8px">
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 500">Enviar «Abrir agenda»</h1>
+        <p style="margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: #544364">Rafael recebe um botão e resolve na própria página. Nada muda na agenda até a confirmação.</p>
+      </div>
+      <a href="AgendaContatoFolha.dc.html" aria-label="Fechar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #211339; flex: none; margin: -8px -10px 0 0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span id="pq" style="font-size: 13px; font-weight: 500; color: #544364">O botão serve para</span>
+      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #F0E9FF">
+        <sc-for list="{{purposes}}" as="p" hint-placeholder-count="3">
+          <button aria-pressed="{{p.selected}}" onClick="{{p.pick}}" style="height: 44px; border-radius: 8px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 14px; font-weight: 500">{{p.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{needsAppt}}" hint-placeholder-val="{{ true }}">
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+        <legend style="font-size: 13px; font-weight: 500; color: #544364; padding: 0 0 6px">{{apptLegend}}</legend>
+        <sc-for list="{{appts}}" as="a" hint-placeholder-count="2">
+          <label style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 12px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{a.border}}; background: {{a.bg}}; cursor: pointer">
+            <input type="radio" name="appt" checked="{{a.selected}}" onChange="{{a.pick}}">
+            <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 500">{{a.when}}</span><span style="font-size: 13px; color: #544364">{{a.what}}</span></span>
+          </label>
+        </sc-for>
+      </fieldset>
+    </sc-if>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 500; color: #544364">Rafael vai receber</span>
+      <div style="background: #ECE8F1; border-radius: 12px; padding: 12px; display: flex">
+        <div style="width: 88%; background: #FFFFFF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,38,37,.10)">
+          <p style="margin: 0; padding: 8px 10px; font-size: 14px; line-height: 1.4; min-height: 59px">{{preview}}</p>
+          <div style="border-top: 1px solid #DFD5EF; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #1F7A4D; font-size: 14px; font-weight: 500">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            Abrir agenda
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <a href="ConversaAgendaContato.dc.html" style="height: 48px; border-radius: 999px; background: #4C259E; color: #FFFFFF; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      Enviar para Rafael
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { purpose: 'remarcar', appt: 'a2' }; }
+  renderVals() {
+    const purpose = this.state.purpose;
+    const opts = [
+      { id: 'agendar', label: 'Marcar' },
+      { id: 'remarcar', label: 'Remarcar' },
+      { id: 'cancelar', label: 'Cancelar' }
+    ];
+    const list = [
+      { id: 'a1', when: 'Hoje, 11 dez · 13:15', said: 'hoje às 13:15', what: 'Depilação a laser · com Gi' },
+      { id: 'a2', when: 'Qui, 17 dez · 10:00', said: 'qui, 17 dez às 10:00', what: 'Limpeza de pele · com Ana' }
+    ];
+    const chosen = list.find((a) => a.id === this.state.appt) || list[0];
+    const texts = {
+      agendar: 'Para marcar um horário, toque em «Abrir agenda» e escolha o dia e a hora.',
+      remarcar: 'Para remarcar o horário de ' + chosen.said + ', toque em «Abrir agenda» e escolha o novo dia e hora.',
+      cancelar: 'Para cancelar o horário de ' + chosen.said + ', toque em «Abrir agenda» e confirme.'
+    };
+    return {
+      purposes: opts.map((o) => {
+        const sel = o.id === purpose;
+        return { ...o, selected: sel, bg: sel ? '#FFFFFF' : 'transparent', border: sel ? '#B9A2F0' : 'transparent', fg: sel ? '#4C259E' : '#544364', pick: () => this.setState({ purpose: o.id }) };
+      }),
+      needsAppt: purpose !== 'agendar',
+      apptLegend: purpose === 'cancelar' ? 'Qual horário é para cancelar?' : 'Qual horário é para remarcar?',
+      appts: list.map((a) => {
+        const sel = a.id === chosen.id;
+        return { ...a, selected: sel, border: sel ? '#4C259E' : '#DFD5EF', bg: sel ? '#F6F2FF' : '#FFFFFF', pick: () => this.setState({ appt: a.id }) };
+      }),
+      preview: texts[purpose]
+    };
+  }
+}
+</script>
+</body>
+</html>

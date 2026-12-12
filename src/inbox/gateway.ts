@@ -9,7 +9,6 @@ import {
   workerCaller,
 } from '../clinic'
 import { enqueueLatestUnansweredInbound } from '../clinic/ai/autodraft'
-import { resumeAiReply } from '../clinic/ai/human-handoff'
 import type {
   AssignConversationInput,
   BlockContactInput,
@@ -111,8 +110,12 @@ export type InboxGateway = {
     conversation: ConversationListItem
     systemMessage: MessageRow | null
     versionMatched: boolean
+    handoverNotice?: clinicInbox.HandoverNoticeStatus
   }>
-  resumeAiReply(caller: ClinicCaller, conversationId: string): Promise<{ aiReplyPause: null }>
+  resumeAiReply(
+    caller: ClinicCaller,
+    conversationId: string,
+  ): Promise<{ aiReplyPause: null; handoverNotice?: clinicInbox.HandoverNoticeStatus }>
   markRead(
     caller: ClinicCaller,
     input: MarkReadInput,
@@ -268,9 +271,16 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
       return clinicInbox.assignConversationOp(db, caller, input, clock).value
     },
     async resumeAiReply(caller, conversationId) {
-      resumeAiReply(db, caller.tenantId, conversationId, clock)
-      enqueueLatestUnansweredInbound(db, caller.tenantId, conversationId, clock)
-      return { aiReplyPause: null }
+      const { handoverNotice } = clinicInbox.returnConversationToAiOp(
+        db,
+        caller,
+        conversationId,
+        clock,
+        () => {
+          enqueueLatestUnansweredInbound(db, caller.tenantId, conversationId, clock)
+        },
+      )
+      return { aiReplyPause: null, handoverNotice }
     },
     async markRead(caller, input) {
       return clinicInbox.markConversationReadOp(db, caller, input, clock).value

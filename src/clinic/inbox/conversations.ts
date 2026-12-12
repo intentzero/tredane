@@ -9,7 +9,9 @@ import type {
 import { NotFoundError } from '../errors'
 import { newId } from '../ids'
 import { assertClinicSchemaReady } from '../migrations'
+import { allInChunks } from '../sql-in'
 import type { ClinicDb } from '../store'
+import { HANDOVER_NOTICE_ACTOR } from './handover-notice'
 import { mapContactSummary, mapConversation, previewBody } from './rows'
 import type {
   ContactDirectoryItem,
@@ -89,6 +91,32 @@ const CONV_COLS = `c.id, c.tenant_id, c.contact_id, c.status, c.closed_reason,
   c.last_message_at, c.last_message_preview, c.last_message_direction,
   c.unread_count, c.created_at, c.updated_at,
   c.review_flagged_at, c.review_flagged_source, c.review_flag_reason`
+
+/**
+ * Autor da última mensagem enviada que fez a prévia da lista. O aviso de troca de mãos
+ * guarda a prévia anterior (`keepListPreview`), por isso também não conta aqui.
+ */
+const LAST_OUTBOUND_AUTHOR_SQL = (col: 'author_clerk_user_id' | 'author_display_name') =>
+  `(SELECT m.${col} FROM messages m
+     WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id
+       AND m.direction = 'outbound'
+       AND COALESCE(m.author_clerk_user_id, '') != '${HANDOVER_NOTICE_ACTOR}'
+     ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1)`
+
+const LAST_OUTBOUND_AUTHOR_COLS = `${LAST_OUTBOUND_AUTHOR_SQL('author_clerk_user_id')} AS last_outbound_author_id,
+       ${LAST_OUTBOUND_AUTHOR_SQL('author_display_name')} AS last_outbound_author_name`
+
+function lastOutboundAuthorFromRow(row: {
+  last_message_direction: string | null
+  last_outbound_author_id?: string | null
+  last_outbound_author_name?: string | null
+}) {
+  const outbound = row.last_message_direction === 'outbound'
+  return {
+    lastOutboundAuthorClerkUserId: outbound ? (row.last_outbound_author_id ?? null) : null,
+    lastOutboundAuthorDisplayName: outbound ? (row.last_outbound_author_name ?? null) : null,
+  }
+}
 
 type ConvSqlRow = {
   id: string
@@ -403,6 +431,8 @@ export function listConversations(
   const beforeSql =
     input.before != null ? `AND c.last_message_at IS NOT NULL AND c.last_message_at < ?` : ''
   const beforeParams = input.before != null ? [input.before] : []
+  const contactSql = input.contactId ? `AND c.contact_id = ?` : ''
+  const contactParams = input.contactId ? [input.contactId] : []
 
   const rows = db.all<
     ConvSqlRow & {
@@ -414,9 +444,12 @@ export function listConversations(
       contact_blocked_reason: string | null
       needs_person: number
       ai_drafting: number
+      last_outbound_author_id: string | null
+      last_outbound_author_name: string | null
     }
   >(
     `SELECT ${CONV_COLS},
+       ${LAST_OUTBOUND_AUTHOR_COLS},
        CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person,
        CASE WHEN ${AI_DRAFTING_SQL} THEN 1 ELSE 0 END AS ai_drafting,
        ct.wa_id AS contact_wa_id,
@@ -429,6 +462,7 @@ export function listConversations(
      INNER JOIN contacts ct
        ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
      WHERE c.tenant_id = ?
+       ${contactSql}
        ${filterSql}
        ${searchSql}
        ${beforeSql}
@@ -438,6 +472,7 @@ export function listConversations(
        c.updated_at DESC
      LIMIT ?`,
     tenantId,
+    ...contactParams,
     ...filterParams,
     ...searchParams,
     ...beforeParams,
@@ -462,6 +497,7 @@ export function listConversations(
     aiDrafting: row.ai_drafting === 1,
     stage: stages.get(row.contact_id) ?? null,
     ...reviewFieldsFromRow(row),
+    ...lastOutboundAuthorFromRow(row),
   }))
   const nextBefore =
     rows.length > limit && page.length > 0
@@ -561,9 +597,12 @@ export function getConversationWithContact(
       contact_signal_waived_at: number | null
       needs_person: number
       ai_drafting: number
+      last_outbound_author_id: string | null
+      last_outbound_author_name: string | null
     }
   >(
     `SELECT ${CONV_COLS},
+       ${LAST_OUTBOUND_AUTHOR_COLS},
        CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person,
        CASE WHEN ${AI_DRAFTING_SQL} THEN 1 ELSE 0 END AS ai_drafting,
        ct.wa_id AS contact_wa_id,
@@ -602,6 +641,7 @@ export function getConversationWithContact(
     needsPerson: row.needs_person === 1,
     aiDrafting: row.ai_drafting === 1,
     ...reviewFieldsFromRow(row),
+    ...lastOutboundAuthorFromRow(row),
   }
 }
 
@@ -750,27 +790,29 @@ export function listContactsDirectory(
   const visits = (order: 'next' | 'last') => {
     const map = new Map<string, ContactVisit>()
     if (ids.length === 0) return map
-    const marks = ids.map(() => '?').join(', ')
     const cond = order === 'next' ? 'a.starts_at > ?' : 'a.ends_at <= ?'
     const pick = order === 'next' ? 'MIN' : 'MAX'
-    const visitRows = db.all<{ contact_id: string; starts_at: number; service_name: string | null }>(
-      `SELECT a.contact_id, a.starts_at, s.name AS service_name
-       FROM appointments a
-       LEFT JOIN services s ON s.tenant_id = a.tenant_id AND s.id = a.service_id
-       WHERE a.tenant_id = ?
-         AND a.status = 'confirmed'
-         AND a.contact_id IN (${marks})
-         AND ${cond}
-         AND a.starts_at = (
-           SELECT ${pick}(b.starts_at) FROM appointments b
-           WHERE b.tenant_id = a.tenant_id AND b.contact_id = a.contact_id
-             AND b.status = 'confirmed'
-             AND ${cond.replace('a.', 'b.')}
-         )`,
-      tenantId,
-      ...ids,
-      input.nowMs,
-      input.nowMs,
+    // tenant + dois instantes = 3 parâmetros fixos; a lista vai em partes (teto do DO).
+    const visitRows = allInChunks(ids, 3, (marks, chunk) =>
+      db.all<{ contact_id: string; starts_at: number; service_name: string | null }>(
+        `SELECT a.contact_id, a.starts_at, s.name AS service_name
+         FROM appointments a
+         LEFT JOIN services s ON s.tenant_id = a.tenant_id AND s.id = a.service_id
+         WHERE a.tenant_id = ?
+           AND a.status = 'confirmed'
+           AND a.contact_id IN (${marks})
+           AND ${cond}
+           AND a.starts_at = (
+             SELECT ${pick}(b.starts_at) FROM appointments b
+             WHERE b.tenant_id = a.tenant_id AND b.contact_id = a.contact_id
+               AND b.status = 'confirmed'
+               AND ${cond.replace('a.', 'b.')}
+           )`,
+        tenantId,
+        ...chunk,
+        input.nowMs,
+        input.nowMs,
+      ),
     )
     for (const v of visitRows) {
       if (!map.has(v.contact_id)) {
@@ -800,13 +842,16 @@ export function latestStageByContact(
 ): Map<string, PersonSearchStage> {
   const map = new Map<string, PersonSearchStage>()
   if (contactIds.length === 0) return map
-  const rows = db.all<{ contact_id: string; stage: OpportunityStage; status: 'open' | 'closed' }>(
-    `SELECT o.contact_id, o.stage, o.status
-     FROM opportunities o
-     WHERE o.tenant_id = ? AND o.contact_id IN (${contactIds.map(() => '?').join(', ')})
-     ORDER BY CASE WHEN o.status = 'open' THEN 0 ELSE 1 END, o.updated_at DESC, o.id`,
-    tenantId,
-    ...contactIds,
+  // A ordem só decide entre linhas do mesmo contato, que caem sempre na mesma parte.
+  const rows = allInChunks(contactIds, 1, (marks, chunk) =>
+    db.all<{ contact_id: string; stage: OpportunityStage; status: 'open' | 'closed' }>(
+      `SELECT o.contact_id, o.stage, o.status
+       FROM opportunities o
+       WHERE o.tenant_id = ? AND o.contact_id IN (${marks})
+       ORDER BY CASE WHEN o.status = 'open' THEN 0 ELSE 1 END, o.updated_at DESC, o.id`,
+      tenantId,
+      ...chunk,
+    ),
   )
   for (const r of rows) {
     if (map.has(r.contact_id)) continue

@@ -112,7 +112,7 @@ describe('InboxThread — cabeçalho e Assumir', () => {
         assignInboxConversation,
       }),
     )
-    await screen.findByText('A IA está pausada. Uma pessoa continua esta conversa.')
+    await screen.findByText(/^A IA está pausada\. Uma pessoa continua esta conversa\. Ao devolver, .+ recebe um aviso\.$/)
     expect(screen.getByRole('button', { name: 'Assumir conversa' })).toBeTruthy()
     expect(screen.queryByTestId('ai-attending-banner')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Devolver à IA' }))
@@ -153,7 +153,7 @@ describe('InboxThread — cabeçalho e Assumir', () => {
       ),
     )
     const banner = await screen.findByTestId('ai-attending-banner')
-    expect(within(banner).getByText('A IA está atendendo esta conversa.')).toBeTruthy()
+    expect(within(banner).getByText(/^A IA está atendendo esta conversa\. Ao assumir, .+ recebe um aviso\.$/)).toBeTruthy()
     expect(within(banner).getByRole('button', { name: 'Assumir a conversa' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Assumir conversa' })).toBeNull()
     expect(screen.queryByText('IA está atendendo esta conversa.')).toBeNull()
@@ -326,11 +326,11 @@ describe('InboxThread — etapa só de leitura e um único Agendar (DEC-062, DEC
     expect(screen.getAllByRole('button', { name: 'Agendar horário' })).toHaveLength(1)
   })
 
-  it('sem oportunidade mostra o estado da conversa; encerrada mostra o estado e esconde o Agendar', async () => {
+  it('sem oportunidade mostra o estado da conversa; encerrada mostra o estado e mantém o Agendar (DEC-274(1))', async () => {
     renderThread(mockApi(detail({ status: 'closed', opportunity })))
     expect(await screen.findByText('Encerrada')).toBeTruthy()
     expect(screen.queryByText('Em atendimento', { selector: '.inbox-stage-chip' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Agendar horário' })).toBeTruthy()
   })
 
   it('«Marcar como perdida» no ⋮ corrige a etapa sem tocar na agenda', async () => {

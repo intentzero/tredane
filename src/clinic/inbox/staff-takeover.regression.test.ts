@@ -292,7 +292,7 @@ describe('staff takeover — IA não responde à cliente', () => {
     }
   })
 
-  it('transferência usa nome real ou IA, não rótulo Responsável', () => {
+  it('assumir e transferir usam o nome real, e tirar da IA para si é «assumiu»', () => {
     const s = seedConversation()
     try {
       assignConversationOp(
@@ -319,8 +319,22 @@ describe('staff takeover — IA não responde à cliente', () => {
         },
         s.clock,
       )
-      expect(tr.value.systemMessage?.body).toBe('Paulo transferiu para Paulo')
-      expect(tr.value.systemMessage?.body).not.toMatch(/Responsável transferiu/)
+      // Tirar a conversa da IA para si é assumir, não «Paulo transferiu para Paulo».
+      expect(tr.value.systemMessage?.body).toBe('Paulo assumiu a conversa')
+      expect(tr.value.systemMessage?.body).not.toMatch(/Responsável/)
+      const toAna = assignConversationOp(
+        s.db,
+        s.caller,
+        {
+          conversationId: s.conversationId,
+          assigneeClerkUserId: 'user_synth_staff_ana',
+          assigneeDisplayName: 'Ana',
+          actorClerkUserId: 'user_synth_owner_a',
+          actorDisplayName: 'Paulo',
+        },
+        s.clock,
+      )
+      expect(toAna.value.systemMessage?.body).toBe('Paulo transferiu para Ana')
     } finally {
       s.close()
     }

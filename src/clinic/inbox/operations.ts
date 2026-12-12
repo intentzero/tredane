@@ -4,7 +4,7 @@ import { clearBookingFrame, getBookingFrame, getScheduleSession } from '../ai/sc
 import { writeOperationalAudit } from '../audit'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
-import { ConflictError, NotFoundError, ValidationError } from '../errors'
+import { ClinicError, ConflictError, NotFoundError, ValidationError } from '../errors'
 import { recordInboundEvent } from '../inbound'
 import { assertClinicSchemaReady } from '../migrations'
 import {
@@ -19,6 +19,7 @@ import {
   countInboxFilters,
   createConversation,
   findConversationForContact,
+  getConversation,
   getConversationWithContact,
   listContactsDirectory,
   listConversations,
@@ -50,9 +51,20 @@ import {
 } from './human-prefix'
 import {
   augmentOutboundWithHumanTeam,
+  HUMAN_HANDOFF_BUTTON_ID,
+  HUMAN_HANDOFF_BUTTON_TITLE,
   pauseAiForStaffTakeover,
   resumeAiReply,
 } from '../ai/human-handoff'
+import { isStopRequested } from '../feedback/client-feedback'
+import {
+  HANDOVER_NOTICE_ACTOR,
+  HANDOVER_NOTICE_DISPLAY,
+  handoverKindForAssignment,
+  handoverNoticeText,
+  isHandoverNoticeAuthor,
+  type HandoverNoticeKind,
+} from './handover-notice'
 import { AI_ACTOR_NAME, isAiActorId } from '../ai-actor'
 import {
   applyOutboundDeliveryUpdate,
@@ -379,8 +391,12 @@ export function getContactDetailOp(
   if (!contact) {
     throw new NotFoundError('contact_not_found', 'Contacto não encontrado nesta clínica')
   }
-  const all = listConversations(db, meta.tenantId, { filter: 'all', limit: 100 })
-  const conversations = all.items.filter((c) => c.contactId === contactId)
+  // Só as conversas deste contato: as 100 mais recentes da clínica podiam não as incluir.
+  const { items: conversations } = listConversations(db, meta.tenantId, {
+    filter: 'all',
+    contactId,
+    limit: 100,
+  })
   const hasPendingPix = contactHasPendingPix(db, meta.tenantId, contactId, clock.nowMs())
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
   return { contact, conversations, hasPendingPix, appointments }
@@ -410,14 +426,23 @@ export function assignConversationOp(
   conversation: ConversationListItem
   systemMessage: MessageRow | null
   versionMatched: boolean
+  /** DEC-274(6): aviso ao contato pela troca de responsável. */
+  handoverNotice: HandoverNoticeStatus
 }> {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
   const meta = bindOrAssertTenant(db, caller, clock)
   requireActor(caller)
 
-  return db.transactionSync(() => {
+  let handoverKind: Exclude<HandoverNoticeKind, 'returned_to_ai'> | null = null
+  const assigned = db.transactionSync(() => {
     const before = requireConversation(db, meta.tenantId, input.conversationId)
+    handoverKind = handoverKindForAssignment({
+      beforeAssignee: before.assigneeClerkUserId,
+      afterAssignee: input.assigneeClerkUserId,
+      actor: input.actorClerkUserId,
+      isHumanStaff: isHumanStaffAuthor,
+    })
     const versionMatched =
       input.expectedAssignmentVersion == null ||
       input.expectedAssignmentVersion === before.assignmentVersion
@@ -456,16 +481,16 @@ export function assignConversationOp(
       updatedAt: now,
     })
 
+    // Quem passa a ser responsável por si mesmo assume, viesse a conversa da IA, de outra
+    // pessoa ou de ninguém (nunca «Paulo transferiu para Paulo»); a mesma regra decide o
+    // aviso ao contato (`handoverKindForAssignment`).
     let systemBody: string
     if (!input.assigneeClerkUserId) {
       systemBody = `${actorLabel} removeu o responsável`
-    } else if (
-      before.assigneeClerkUserId &&
-      before.assigneeClerkUserId !== input.assigneeClerkUserId
-    ) {
-      systemBody = `${actorLabel} transferiu para ${assigneeLabel}`
     } else if (input.assigneeClerkUserId === input.actorClerkUserId) {
       systemBody = `${actorLabel} assumiu a conversa`
+    } else if (before.assigneeClerkUserId) {
+      systemBody = `${actorLabel} transferiu para ${assigneeLabel}`
     } else {
       systemBody = `${actorLabel} atribuiu a ${assigneeLabel}`
     }
@@ -591,6 +616,115 @@ export function assignConversationOp(
       outbox: [...base, ...staffPauseOutbox],
     }
   })
+
+  // DEC-274(6): fora da transacção — o envio abre a sua (como o aviso do Encerrar).
+  const kind = handoverKind as Exclude<HandoverNoticeKind, 'returned_to_ai'> | null
+  const notice = kind
+    ? sendHandoverNoticeOp(
+        db,
+        caller,
+        { conversationId: input.conversationId, kind, staffDisplayName: input.assigneeDisplayName },
+        clock,
+      )
+    : { status: 'skipped' as const, outbox: [] as OutboxRow[] }
+  const conversation = notice.outbox.length
+    ? getConversationWithContact(db, meta.tenantId, input.conversationId)!
+    : assigned.value.conversation
+  return {
+    value: { ...assigned.value, conversation, handoverNotice: notice.status },
+    outbox: [...assigned.outbox, ...notice.outbox],
+  }
+}
+
+export type HandoverNoticeStatus = 'sent' | 'skipped' | 'window_closed' | 'failed'
+
+/**
+ * DEC-274(6) — envia ao contato a frase fixa da troca de mãos.
+ *
+ * Melhor esforço, como o aviso do Encerrar: nunca impede a troca. Não sai com a conversa
+ * encerrada, o contato bloqueado (o envio recusa), pedido para parar (DEC-114) ou a janela
+ * de 24 h fechada. Não repete: se a última mensagem enviada ao contato já é a mesma frase
+ * (assumir e devolver várias vezes sem o contato escrever), não envia outra vez.
+ */
+export function sendHandoverNoticeOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  input: { conversationId: string; kind: HandoverNoticeKind; staffDisplayName?: string | null },
+  clock: Clock,
+): { status: HandoverNoticeStatus; outbox: OutboxRow[] } {
+  const tenantId = caller.tenantId
+  const conv = getConversation(db, tenantId, input.conversationId)
+  if (!conv || conv.status === 'closed') return { status: 'skipped', outbox: [] }
+  if (isStopRequested(db, tenantId, input.conversationId)) return { status: 'skipped', outbox: [] }
+  const now = clock.nowMs()
+  if (!messagingWindowForConversation(db, tenantId, input.conversationId, now).open) {
+    return { status: 'window_closed', outbox: [] }
+  }
+  const body = handoverNoticeText(input.kind, input.staffDisplayName)
+  const last = db.get<{ body: string | null }>(
+    `SELECT body FROM messages
+     WHERE tenant_id = ? AND conversation_id = ? AND direction IN ('inbound', 'outbound')
+     ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    tenantId,
+    input.conversationId,
+  )
+  if (last?.body === body) return { status: 'skipped', outbox: [] }
+  try {
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId: input.conversationId,
+        body,
+        interactive:
+          input.kind === 'returned_to_ai'
+            ? { buttons: [{ id: HUMAN_HANDOFF_BUTTON_ID, title: HUMAN_HANDOFF_BUTTON_TITLE }] }
+            : null,
+        clientRequestId: `handover.${input.kind}:${input.conversationId}:${now}`,
+        authorClerkUserId: HANDOVER_NOTICE_ACTOR,
+        authorDisplayName: HANDOVER_NOTICE_DISPLAY,
+      },
+      clock,
+    )
+    return { status: 'sent', outbox: sent.outbox }
+  } catch (err) {
+    if (err instanceof ClinicError) return { status: 'failed', outbox: [] }
+    throw err
+  }
+}
+
+/**
+ * «Devolver à IA» no painel (DEC-083), com o aviso ao contato (DEC-274(6)).
+ *
+ * Só avisa se a conversa estava de facto com a equipe (responsável humano ou IA pausada);
+ * devolver uma conversa que já era da IA não escreve nada. Os outros caminhos que retomam a
+ * IA (prazo de 30 min com a sua frase, DEC-155; Terminar; marcação na página, DEC-225;
+ * Encerrar) chamam `resumeAiReply` directamente e não passam por aqui.
+ */
+export function returnConversationToAiOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  conversationId: string,
+  clock: Clock,
+  /** Corre entre a retomada e o aviso: o rascunho da IA para a última mensagem do contato
+   * enfileira-se antes de o aviso passar a ser a última mensagem da conversa. */
+  afterResume?: () => void,
+): { outbox: OutboxRow[]; handoverNotice: HandoverNoticeStatus } {
+  assertClinicSchemaReady(db)
+  assertValidCaller(caller)
+  const meta = bindOrAssertTenant(db, caller, clock)
+  const before = requireConversation(db, meta.tenantId, conversationId)
+  const pausedRow = db.get<{ paused: number | null }>(
+    `SELECT ai_reply_paused_at AS paused FROM conversations WHERE tenant_id = ? AND id = ?`,
+    meta.tenantId,
+    conversationId,
+  )
+  const wasWithTeam = isHumanStaffAuthor(before.assigneeClerkUserId) || pausedRow?.paused != null
+  const outbox = resumeAiReply(db, meta.tenantId, conversationId, clock)
+  afterResume?.()
+  if (!wasWithTeam) return { outbox, handoverNotice: 'skipped' }
+  const notice = sendHandoverNoticeOp(db, caller, { conversationId, kind: 'returned_to_ai' }, clock)
+  return { outbox: [...outbox, ...notice.outbox], handoverNotice: notice.status }
 }
 
 export function markConversationReadOp(
@@ -1385,6 +1519,8 @@ export function sendOutboundMessageOp(
         })
       : []
 
+    // DEC-274(6): o aviso de troca de mãos não é resposta — não muda a prévia nem a direção.
+    const handoverNotice = isHandoverNoticeAuthor(input.authorClerkUserId)
     touchConversationMessage(db, {
       tenantId: meta.tenantId,
       conversationId: input.conversationId,
@@ -1393,6 +1529,7 @@ export function sendOutboundMessageOp(
       at: now,
       bumpUnread: false,
       reopenIfClosed: true,
+      keepListPreview: handoverNotice,
     })
     // DEC-087 / DEC-202: outbound útil reinicia idle. «Abrir agenda» é nova intenção de
     // marcação (substitui a sessão de funil) — limpa idle_suppressed após Terminar/tchau
@@ -1401,9 +1538,11 @@ export function sendOutboundMessageOp(
       if (interactiveCtaUrl?.displayText === CLIENT_WEB_CTA_TEXT) {
         clearIdleSuppressed(db, meta.tenantId, input.conversationId, now)
       }
-      rescheduleConversationIdle(db, meta.tenantId, input.conversationId, clock, {
-        progressAt: now,
-      })
+      if (!handoverNotice) {
+        rescheduleConversationIdle(db, meta.tenantId, input.conversationId, clock, {
+          progressAt: now,
+        })
+      }
     } catch {
       /* schema/idle best-effort */
     }
@@ -1500,18 +1639,21 @@ export function sendOutboundMessageOp(
     }
 
     // DEC-062: a primeira resposta humana tira a oportunidade de «Novo contato».
-    const stageOutbox = advanceToInServiceIfNew(
-      db,
-      {
-        tenantId: meta.tenantId,
-        conversationId: input.conversationId,
-        actorClerkUserId: input.authorClerkUserId,
-        actorDisplayName: input.authorDisplayName,
-        now,
-        reason: 'first_reply',
-      },
-      clock,
-    )
+    // O aviso de troca de mãos não é resposta (transferir não altera a etapa).
+    const stageOutbox = handoverNotice
+      ? null
+      : advanceToInServiceIfNew(
+          db,
+          {
+            tenantId: meta.tenantId,
+            conversationId: input.conversationId,
+            actorClerkUserId: input.authorClerkUserId,
+            actorDisplayName: input.authorDisplayName,
+            now,
+            reason: 'first_reply',
+          },
+          clock,
+        )
 
     const item = getConversationWithContact(db, meta.tenantId, input.conversationId)!
     const outboundFresh = findOutboundByClientRequestId(

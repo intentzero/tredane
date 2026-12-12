@@ -1,5 +1,6 @@
 import userEvent from '@testing-library/user-event'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { AGENDA_CHANGED_EVENT } from '../../agendaNovelties'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 import { InboxContactScreen } from './InboxContact'
@@ -61,6 +62,34 @@ describe('InboxContact — painel simplificado', () => {
     await user.click(screen.getByRole('button', { name: 'Mostrar telefone' }))
     expect(screen.getByText('+55 11 98765-4821')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ocultar telefone' })).toBeTruthy()
+  })
+
+  it('relê o próximo horário quando a agenda muda noutro sítio (cancelado na conversa)', async () => {
+    const appt = {
+      id: 'apt_1', serviceId: 's1', serviceName: 'Avaliação', professionalId: 'p1', professionalName: 'Gi',
+      roomResourceName: null, startsAt: NOW + 86_400_000, endsAt: NOW + 90_000_000, status: 'confirmed', version: 1,
+    }
+    const getInboxContact = vi
+      .fn()
+      .mockResolvedValueOnce({ contact, conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [appt], past: [] } })
+      .mockResolvedValue({ contact, conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [], past: [] } })
+    render(
+      <InboxContactScreen
+        tenantId="t"
+        contactId={contact.id}
+        conversationId="c1"
+        api={{ getInboxContact } as unknown as PanelApi}
+        generation={1}
+        isOwner={false}
+      />,
+    )
+    await screen.findByRole('heading', { name: 'Mariana Fictícia' })
+    expect(screen.queryByText('Nenhum marcado')).toBeNull()
+    act(() => {
+      window.dispatchEvent(new Event(AGENDA_CHANGED_EVENT))
+    })
+    await waitFor(() => expect(screen.getByText('Nenhum marcado')).toBeTruthy())
+    expect(getInboxContact).toHaveBeenCalledTimes(2)
   })
 
   it('não repete a conversa aberta e esconde seções vazias', async () => {
