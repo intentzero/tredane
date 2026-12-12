@@ -265,6 +265,104 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
+  // ADR-0020 §5.20 (laboratório de 12/12/2026): a pergunta sobre a reserva ou o sinal chegava ao
+  // link («Como funciona a reserva?») ou à despedida («… se eu desistir?») pelas palavras, antes do
+  // classificador. Com o classificador, cede-lhe o turno e a etiqueta `politica` responde as regras.
+  const SIGNAL_POLICY = 'Para reservar, pague o sinal de R$ 50,00 por Pix em até 30 min.'
+  const POLICY_ASKS = [
+    'Como funciona a reserva com sinal? Queria entender antes de decidir.',
+    'Como funciona a reserva?',
+    'Preciso pagar sinal para reservar?',
+    'Pra agendar tem que pagar alguma coisa antes?',
+    'Se eu marcar e não puder ir, perco o valor?',
+    'como que funciona pra marcar aí, tem sinal?',
+    'O sinal da reserva é devolvido se eu desistir?',
+  ]
+  for (const body of POLICY_ASKS) {
+    it(`§5.20: «${body}» cede ao classificador e \`politica\` responde o sinal cadastrado`, async () => {
+      const s = await setup({ classify: true, body })
+      try {
+        expect(s.job, 'o turno devia ir ao classificador').toBeTruthy()
+        s.db.run(
+          `UPDATE clinic_settings SET signal_enabled = 1, signal_cancellation_policy = ? WHERE id = 1 AND tenant_id = ?`,
+          SIGNAL_POLICY,
+          s.tenantId,
+        )
+        const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+        })
+        expect(out.status).toBe('applied')
+        const bodies = s.db
+          .all<{ body: string }>(
+            `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+            s.tenantId,
+            s.convId,
+          )
+          .map((r) => r.body)
+        expect(bodies).toHaveLength(1)
+        expect(bodies[0]).toContain('R$ 50,00')
+        expect(bodies[0]).not.toMatch(/Para agendar, toque|Não tenho esse detalhe/)
+        const conv = s.db.get<{ status: string }>(
+          `SELECT status FROM conversations WHERE tenant_id = ? AND id = ?`,
+          s.tenantId,
+          s.convId,
+        )
+        expect(conv?.status).toBe('open')
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  // O pedido em forma de pergunta também cede, e a etiqueta `agendar` dá o mesmo link.
+  for (const body of ['Posso marcar uma limpeza de pele para sexta?', 'consigo agendar pra amanhã de manhã?']) {
+    it(`§5.20: pedido em pergunta «${body}» → etiqueta \`agendar\` envia o link`, async () => {
+      const s = await setup({ classify: true, body })
+      try {
+        expect(s.job).toBeTruthy()
+        await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.9) },
+        })
+        const sent = s.db.all<{ interactive_json: string | null }>(
+          `SELECT o.interactive_json FROM outbound_messages o WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+          s.tenantId,
+        )
+        expect(sent).toHaveLength(1)
+        expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  // Sem classificador (produção até D5) a pista decide como antes, mas a despedida por palavra já
+  // não encerra uma pergunta (DEC-277(4)).
+  it('§5.20: sem classificador, «… se eu desistir?» não encerra a conversa', async () => {
+    const s = await setup({ classify: false, body: 'O sinal da reserva é devolvido se eu desistir?' })
+    try {
+      const conv = s.db.get<{ status: string }>(
+        `SELECT status FROM conversations WHERE tenant_id = ? AND id = ?`,
+        s.tenantId,
+        s.convId,
+      )
+      expect(conv?.status).toBe('open')
+      const bodies = s.db
+        .all<{ body: string }>(
+          `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+          s.tenantId,
+          s.convId,
+        )
+        .map((r) => r.body)
+      expect(bodies.join('\n')).not.toMatch(/Qualquer coisa, estamos por aqui/)
+    } finally {
+      s.close()
+    }
+  })
+
   // ADR-0020 §3.6: as classes que só o léxico tinha usam o mesmo handler pela etiqueta.
   it('etiqueta `conversa` redireciona com a frase fixa, sem botão, sem alerta e sem pausa', async () => {
     const s = await setup({ classify: true })

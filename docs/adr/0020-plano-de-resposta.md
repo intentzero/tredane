@@ -486,12 +486,18 @@ Sete turnos na clínica demo, cada um com uma cliente fictícia nova, depois do 
 
 Nenhum turno ofereceu passos da marcação no chat (§5.17).
 
-**Defeito aberto (Em aberto, não corrigido neste PR):** a pergunta sobre como funciona a reserva ou o sinal não chega às regras cadastradas. Reproduzido localmente com a política do sinal gravada:
+**Defeito encontrado:** a pergunta sobre como funciona a reserva ou o sinal não chegava às regras (DEC-210, `handlePolicyQuestion`). Reproduzido localmente com o texto do sinal gravado:
 
-- «Como funciona a reserva com sinal?…», «Como funciona a reserva?» e «Preciso pagar sinal para reservar?» são decididas pela regra de palavras `ordem.link.agendar.verbo` (tipo `decide`), com ou sem classificador: vai o link de agenda, às vezes com a frase de falta de detalhe à frente.
-- «Como funciona o sinal?» sem classificador sai pelo catálogo (`catalogo.faq_clarificacao`) com a frase de falta de detalhe, embora a política exista; com classificador vai ao modelo.
+- «Como funciona a reserva com sinal?…», «Como funciona a reserva?» e «Preciso pagar sinal para reservar?» eram decididas pela regra de palavras `ordem.link.agendar.verbo` (tipo `decide`), com ou sem classificador: ia o link de agenda, às vezes com a frase de falta de detalhe à frente.
+- «O sinal da reserva é devolvido se eu desistir?» encerrava a conversa pela palavra «desistir» (`ordem.despedida`).
+- «Como funciona o sinal?» sem classificador sai pelo catálogo com a frase de falta de detalhe; com classificador já ia ao modelo.
 
-**Classe:** pergunta sobre a regra do sinal ou da reserva, que é `politica` (DEC-210, `handlePolicyQuestion`), decidida antes pelo verbo «reservar» como pedido de marcação ou pelo catálogo como facto em falta. **Camada:** a regra `ordem.link.agendar.verbo` decide sem estar a 100 % no corpus (ADR-0019 §3.1), e o catálogo não conhece o sinal como facto. A correção ainda não está escrita nem medida.
+**Classe:** pergunta sobre as regras da reserva e do sinal decidida pelas palavras antes do classificador, como pedido de marcar ou como despedida. **Camada:** duas regras de `decide` sem prova a 100 % no corpus (ADR-0019 §3.1): o verbo de marcar numa pergunta e a despedida por palavra numa pergunta. É a mesma classe que a §5.6 fechou para remarcar e cancelar (`ordem.inicio.pergunta`). **Proposto** (correção no PR #1194):
+
+- **Verbo de marcar em pergunta passa a pista:** `ordem.link.agendar.pergunta` (pergunta ou condição, `isQuestionForm`, o mesmo critério da `ordem.inicio.pergunta`). Com classificador, o turno vai a ele: `politica` responde as regras cadastradas, `agendar` envia o mesmo link. O verbo fora de pergunta continua a decidir.
+- **Despedida por palavra respeita o veto da DEC-277(4):** um turno com «?» nunca é despedida, agora também pelo léxico (`farewellVetoedByQuestion`, o mesmo veto da etiqueta e do `tipo`).
+- **Prova:** 9 amostras novas no corpus da ordem completa (7 perguntas sobre a reserva ou o sinal, 2 pedidos em forma de pergunta); todos os pontos `decide` voltam a 100 %, e a pista nova mede 34 amostras (27 pedidos, 7 perguntas de regras). Em `intent-llm-apply.test.ts`, as 7 perguntas cedem ao classificador e a etiqueta `politica` responde o sinal; os 2 pedidos com `agendar` recebem o link; sem classificador, a pergunta com «desistir» não encerra. O código antigo falha os 10.
+- **Com franqueza:** sem classificador (produção até D5) a pista decide como antes: as perguntas sobre a reserva continuam a receber o link e «Como funciona o sinal?» a frase de falta de detalhe. Só o veto da despedida muda a produção. Os 27 pedidos em forma de pergunta passam a custar uma chamada ao classificador em staging. A resposta de `politica` só traz o sinal com o sinal ligado (`signal_enabled`); a configuração do laboratório mostra o texto do sinal mas não se ele está ligado na demo, por isso o próximo laboratório confirma o texto que sai.
 
 ## 6. O que este ADR não afirma
 
