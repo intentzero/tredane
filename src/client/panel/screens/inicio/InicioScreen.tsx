@@ -6,6 +6,7 @@
  * de hoje, as etapas do Acompanhamento e a configuração da clínica. Qualquer
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
+import { HomeIndicators, Sparkline } from './HomeIndicators'
 import { useUser } from '@clerk/react'
 import { ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -228,11 +229,13 @@ export function InicioContent({
     ? ((picked && (queue.find((i) => i.key === picked.key) ?? picked)) ?? queue[0] ?? null)
     : null
 
-  // DEC-284: no desktop, a ocupação dos sete dias a contar de hoje (a mesma conta da Semana, DEC-260).
+  // DEC-284/DEC-286: a ocupação dos sete dias a contar de hoje (a mesma conta da Semana, DEC-260).
   const week = useBlock<AgendaViewResponse | null>(
-    () => (wide ? api.queryAgenda(tenantId, { date: today, view: 'week', weekStart: 'date' }, opts) : Promise.resolve(null)),
-    [tenantId, generation, today, wide],
+    () => api.queryAgenda(tenantId, { date: today, view: 'week', weekStart: 'date' }, opts),
+    [tenantId, generation, today],
   )
+
+  const indicators = summary.state.phase === 'ready' ? (summary.state.data.indicators ?? null) : null
 
   const allLoading =
     summary.state.phase === 'loading' && agenda.state.phase === 'loading'
@@ -303,8 +306,15 @@ export function InicioContent({
                 : null
             }
           />
-          <div className="inicio-figures">
-            <OccupancyFigure state={week.state} />
+        </div>
+      ) : null}
+
+      {wide && !setupIncomplete && summary.state.phase === 'ready' ? (
+        <HomeIndicators
+          indicators={indicators}
+          lead={<OccupancyFigure state={week.state} />}
+          trail={
+            <>
             {whatsappConnected ? (
               <section className="inicio-figure inicio-figure--ai" aria-labelledby="inicio-fig-ia">
                 <h2 id="inicio-fig-ia" className="inicio-figure-title">
@@ -323,10 +333,22 @@ export function InicioContent({
                     : ''}
                   {aiOn === false ? ' · desligada' : ''}
                 </p>
+                {indicators ? (
+                  <>
+                    <Sparkline
+                      values={indicators.assistantDaily.map((d) => d.conversationsAnswered)}
+                      label="A assistente: conversas respondidas por dia em 7 dias"
+                    />
+                    <span className="inicio-kpi-foot">
+                      <span className="inicio-kpi-span">7 dias</span>
+                    </span>
+                  </>
+                ) : null}
               </section>
             ) : null}
-          </div>
-        </div>
+            </>
+          }
+        />
       ) : null}
 
       <div className="inicio-grid">
@@ -348,6 +370,10 @@ export function InicioContent({
               onSelect={wide ? setPicked : undefined}
             />
           )}
+          {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
+            // DEC-286: no celular e no tablet os indicadores vêm depois da fila.
+            <HomeIndicators indicators={indicators} lead={<OccupancyFigure state={week.state} />} />
+          ) : null}
           <AgendaCard
             tenantId={tenantId}
             today={today}
