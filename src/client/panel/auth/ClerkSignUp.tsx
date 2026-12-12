@@ -20,7 +20,11 @@ import {
   useResendCountdown,
 } from './AuthParts'
 import { useInviteEmailMask } from './invitePreview'
-import { readPendingInviteToken, takeAuthEmailHint, writeAuthEmailHint } from './session'
+import {
+  readPendingInviteToken,
+  takeAuthEmailHintWithConfirmation,
+  writeAuthEmailHint,
+} from './session'
 
 type Step = 'email' | 'code' | 'done'
 
@@ -64,7 +68,8 @@ export function ClerkSignUp() {
   const [step, setStep] = useState<Step>('email')
   const [nome, setNome] = useState('')
   /** E-mail vindo do Entrar (convite sem conta, DEC-280): já está escrito, falta o nome. */
-  const [emailHint] = useState(() => takeAuthEmailHint())
+  const [hint] = useState(() => takeAuthEmailHintWithConfirmation())
+  const emailHint = hint.email
   const [email, setEmail] = useState(emailHint ?? '')
   const [code, setCode] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
@@ -76,7 +81,10 @@ export function ClerkSignUp() {
   const verifying = useRef(false)
   const { secondsLeft, restart: restartCountdown } = useResendCountdown(step === 'code')
   const inviteMask = useInviteEmailMask()
-  const inviteGuard = useInviteEmailGuard(inviteMask)
+  const inviteGuard = useInviteEmailGuard(
+    inviteMask,
+    hint.otherEmailConfirmed ? hint.email : null,
+  )
   const warnedOther =
     inviteGuard.warnedFor !== null && inviteGuard.warnedFor === email.trim().toLowerCase()
 
@@ -121,7 +129,9 @@ export function ClerkSignUp() {
       // Convite (DEC-021, DEC-280): o e-mail já tem conta → Entrar com ele preenchido,
       // em vez de pedir outro e-mail.
       if (hasInvite && isExistingIdentifier(created.error)) {
-        writeAuthEmailHint(address)
+        writeAuthEmailHint(address, {
+          otherEmailConfirmed: inviteGuard.isConfirmedOther(address),
+        })
         void signUp.reset()
         navigatePanel({ kind: 'entrar' }, true)
         return
