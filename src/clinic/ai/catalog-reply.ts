@@ -342,6 +342,8 @@ export type CatalogExit =
   | 'perguntar_servico'
   | 'servicos_disponiveis'
   | 'preco_duracao'
+  /** ADR-0020 §5.6: só duração, pedida neste turno («quanto tempo dura…»): sessão ou efeito? */
+  | 'duracao'
   | 'preco_sem_servico'
   | 'perguntar_linha'
   | 'perguntar_variantes'
@@ -361,6 +363,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
   'faq_clarificacao',
   'servicos_disponiveis',
   'preco_duracao',
+  'duracao',
   // DEC-246: «Qual serviço?» a um pedido de preço é esclarecer a pergunta de informação; com a
   // etiqueta `price` e sem serviço escolhido pelo classificador, continua a ser a resposta.
   'preco_sem_servico',
@@ -371,7 +374,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 ])
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
-type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices'>>
+type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'descriptionText'>>
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
@@ -714,15 +717,17 @@ function catalogReplyCore(
           })
         }
       }
-      return exit(
-        faqExit,
-        faq.replyText,
+      const faqTraits: PlanTraits =
         faq.replyKind === 'missing'
           ? { missing: true }
           : faq.replyKind === 'which_service'
             ? { kind: 'qual_servico' }
-            : {},
-      )
+            : {}
+      return exit(faqExit, faq.replyText, {
+        ...faqTraits,
+        ...(faq.redactorFact ? { redactorFact: faq.redactorFact } : {}),
+        ...(faq.descriptionText ? { descriptionText: faq.descriptionText } : {}),
+      })
     }
     if (faq.handled) return null
   }
@@ -858,12 +863,14 @@ function catalogReplyCore(
     // DEC-202: só informa; o caminho para marcar é o botão «Abrir agenda».
     const fb =
       lines.length === 1 ? `Sim, temos ${lines[0]}` : `Temos estes serviços:\n${lines.join('\n')}`
+    // ADR-0020 §5.11: a frase só responde a «fazem X?». Com uma etiqueta do classificador que não
+    // seja essa (aspecto `o_que_e`), a linha do serviço vai ao redator como facto (como na §5.4).
     return exit(
       'servicos_disponiveis',
       sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
         requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
       }),
-      { kind: 'facto_servico', severalPrices: lines.length > 1 },
+      { kind: 'facto_servico', severalPrices: lines.length > 1, redactorFact: lines.join(' ') },
     )
   }
 
@@ -872,7 +879,15 @@ function catalogReplyCore(
   const respond = (subject: CatalogInfoSubject): string | null => {
     // DEC-246: sem serviço reconhecido, «Qual serviço?» é pista — o nome pode ser popular ou
     // comercial («botox») e o classificador, com a lista dos serviços, pode reconhecê-lo.
-    const exitId: CatalogExit = subject.kind === 'none' ? 'preco_sem_servico' : 'preco_duracao'
+    // ADR-0020 §5.6: «quanto tempo dura X?» tanto pede a sessão como o efeito («o resultado dura
+    // quanto tempo?»); as palavras não os distinguem. Só duração, pedida neste turno, é a sua saída
+    // (pista). Preço, e duração em resposta a uma pergunta do próprio código, continuam a decidir.
+    const exitId: CatalogExit =
+      subject.kind === 'none'
+        ? 'preco_sem_servico'
+        : ask === 'duration' && !askFromPending
+          ? 'duracao'
+          : 'preco_duracao'
     if (defers(exitId)) return null
     const raw = answerCatalogInfo(ask!, subject, cnv)
     // DEC-246(3): com o serviço escolhido pelo classificador, a resposta diz o nome do cadastro

@@ -36,6 +36,7 @@ import { SupportRequestsPanel } from '../../support/SupportRequestsPanel'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { navigatePanel } from '../../routes'
 import { writeProfessionalInviteDraft } from './professionalDraft'
+import { memberLabel } from '../../team/memberLabel'
 
 type Props = {
   tenantId: string
@@ -65,7 +66,7 @@ function memberInitials(m: TeamMemberLite): string {
 }
 
 function memberDisplayName(m: TeamMemberLite, viewerId: string | null): string {
-  const base = m.displayName?.trim() || m.email?.trim() || 'Sem nome'
+  const base = memberLabel(m)
   if (viewerId && m.clerkUserId === viewerId) return `${base} (você)`
   return base
 }

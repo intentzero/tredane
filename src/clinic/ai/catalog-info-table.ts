@@ -135,9 +135,9 @@ function replyVariantPriceRange(service: ServiceRow, zones: readonly Zone[], con
   const máximo = formatBRL(Math.max(...cents))
   if (mínimo === máximo) {
     return sayAct(
-      'informar_preco_faixa',
+      'informar_preco_unico',
       conversationId,
-      { serviço: service.name, mínimo, máximo: mínimo },
+      { serviço: service.name, preço: mínimo },
       `Para ${serviceNameInProse(service.name)}, o valor é ${mínimo}.`,
     )
   }

@@ -228,7 +228,10 @@ export type PlatformCostMetric =
 export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
 /** Mensalidade de um plano (passo 5); `model` é `plano:ciclo`. */
 export type PlanCostMetric = 'plan_fee_brl'
-export type CostMetric = PlatformCostMetric | ModelCostMetric | PlanCostMetric
+/** Premissa do estudo (DEC-269); `model` é `plano:linha`. */
+export type PremiseCostMetric = 'premise_brl'
+export type CostMetric = PlatformCostMetric | ModelCostMetric | PlanCostMetric | PremiseCostMetric
+export type PremiseLine = 'ai' | 'infra' | 'remittance' | 'support' | 'onboarding'
 export type PlanId = 'estudio' | 'clinica' | 'casa'
 export type BillingCycle = 'mensal' | 'anual'
 export type ModelPriceField = 'input' | 'output' | 'cacheWrite' | 'cacheRead'
@@ -242,6 +245,8 @@ export type CostRates = {
   models: Array<{ model: string; prices: Record<ModelPriceField, RateCell>; unpriced: boolean }>
   platform: Record<PlatformCostMetric, RateCell>
   plans: Array<{ plan: PlanId; cycle: BillingCycle; fee: RateCell }>
+  /** Premissa do estudo em vigor hoje, por plano e linha. */
+  premises: Array<{ plan: PlanId; lines: Record<PremiseLine, RateCell> }>
   /** Faturas da Cloudflare (PA-26), mais recente primeiro; a primeira de cada mês é a que vale. */
   invoices: CloudflareInvoice[]
   /** Mais recente primeiro. */
@@ -292,6 +297,18 @@ export type InfraMonth = {
   test: { messages: number; usd: number; brl: number; remittanceBrl: number } | null
   missing: CostMissing[]
   complete: boolean
+}
+
+/** Premissa do estudo e volume do mês (DEC-269; Paulo, 12/12/2026). */
+export type PremiseMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  /** Dia cuja premissa vale: o último do mês, ou hoje no mês aberto. */
+  refDay: string
+  premises: Array<{ plan: PlanId; lines: Record<PremiseLine, number | null>; total: number | null }>
+  /** Só as clínicas com conversas ou marcações no mês. */
+  volume: Array<{ tenantId: string; conversations: number; bookings: number }>
 }
 
 export type AiCostModelLine = { model: string; calls: number; tokens: Record<ModelCostMetric, number>; usd: number }
@@ -554,6 +571,17 @@ export function createAdminApi(getToken: TokenGetter) {
     },
     async getInfraCost(month: string, opts?: FetchOpts): Promise<InfraMonth> {
       return request(`/api/platform/infra-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getPremise(month: string, opts?: FetchOpts): Promise<PremiseMonth> {
+      return request(`/api/platform/premise?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async setPremise(input: {
+      plan: PlanId
+      values: Record<PremiseLine, number>
+      validFrom: string
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/premises', { method: 'POST', body: JSON.stringify(input) })
     },
     async setCloudflareInvoice(input: { month: string; amountUsd: number; reference?: string }): Promise<CloudflareInvoice> {
       return (

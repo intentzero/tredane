@@ -21,6 +21,7 @@ import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { isAiActorId } from '../../../../clinic/ai-actor'
 import { dayAndTime, formatClock } from './inicioModel'
 import type { QueueRow } from './NeedsYouQueue'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Mensagens à vista: o bastante para perceber o pedido sem rolar. */
 const PREVIEW_MESSAGES = 6
@@ -97,6 +98,7 @@ function ConversationPreview({
   onChanged,
   conversationId,
 }: Props & { conversationId: string }) {
+  const staffName = useStaffLabel()
   const [state, setState] = useState<Load<InboxConversationDetail>>({ phase: 'loading' })
   const [retry, setRetry] = useState(0)
   const [draft, setDraft] = useState('')
@@ -173,7 +175,7 @@ function ConversationPreview({
         : !windowOpen
           ? 'Já passaram 24 h desde a última mensagem da cliente: só dá para enviar um modelo aprovado, em Conversas.'
           : !isMine && !free
-            ? `Está com ${d.assigneeDisplayName ?? 'outra pessoa'}.`
+            ? `Está com ${staffName(d.assigneeClerkUserId, d.assigneeDisplayName, 'outra pessoa')}.`
             : null
 
   async function send() {
@@ -195,7 +197,7 @@ function ConversationPreview({
         const mineNow = res.conversation.assigneeClerkUserId != null && res.conversation.assigneeClerkUserId === viewerId
         if (res.versionMatched === false && !mineNow) {
           // Não envia por cima de quem chegou primeiro: o texto fica no campo.
-          setNote(`${res.conversation.assigneeDisplayName ?? 'Outra pessoa'} assumiu antes de você. A mensagem não foi enviada.`)
+          setNote(`${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, 'Outra pessoa')} assumiu antes de você. A mensagem não foi enviada.`)
           setState({ phase: 'ready', data: { ...d, ...res.conversation } })
           onChanged()
           return
