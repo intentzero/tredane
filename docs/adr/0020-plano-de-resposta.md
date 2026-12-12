@@ -319,6 +319,11 @@ Achado do laboratório da §5.9. **Proposto** (correção no PR #1167).
 - **Prova:** corpus `promise-own-follow-up.corpus.test.ts`, 16 promessas e 16 frases que não o são, 100% nos dois lados; teste do envelope com `resposta`, `nao_sei` e `parcial`.
 - **Com franqueza:** é uma regra por palavras que só recusa; uma promessa com outra forma pode passar. Quando o modelo ainda a escreve, a cliente recebe a frase da DEC-107 (com alerta) em vez da resposta; o prompt é a defesa principal e a recusa a rede.
 
+**Laboratório (12/12/2026, 6 turnos):**
+- **Sem promessa própria.** A mesma pergunta da §5.9 (sala de espera e a filha) recebe agora «A equipe confirma e te responde certinho», sem «já te respondo». «pode verificar se usa Juvederm e me avisar?», que pede à IA que volte, recebe «a equipe confirma esse detalhe», sem prometer aviso. Nenhuma recusa nos registos; tipos `resposta` e `nao_sei`.
+- **Controlos.** «tem anestesia?» e «intervalo entre as sessões de drenagem» responderam.
+- **Achados, de outras classes.** (1) «vocês têm estacionamento? e aceitam cartão de crédito na limpeza de pele?» recebeu do código «Sim, temos Limpeza de pele profunda: R$ 180,00», sem responder a nenhuma das duas perguntas: o léxico de «vocês têm…» decide antes do classificador (classe da §5.6). (2) «consegue ver pra mim se a Conceição tem experiência com pele negra?» recebeu só a oferta fixa de falar com a equipe, sem responder nem abrir alerta. (3) «o que temos cadastrado» continua (tom).
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
