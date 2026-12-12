@@ -33,7 +33,9 @@
 @media (max-width: 420px) { .lp-brand img { height: 22px; } }
 
 /* Botões e links */
-.lp-btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 18px; padding: 17px 28px; min-height: 48px; transition: background-color .2s; }
+.lp-btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 18px; line-height: 1.2; padding: 17px 28px; min-height: 48px; white-space: nowrap; transition: background-color .2s; }
+/* O botão nunca quebra a frase em duas linhas: no celular encolhem letra, ícone e margens, não a largura do texto (12/12/2026). */
+.lp-btn svg { flex: none; }
 .lp-btn-sm { font-size: 15px; padding: 12px 18px; min-height: 44px; gap: 8px; white-space: nowrap; }
 .lp-btn-lime { background: var(--lime); color: var(--ink); }
 .lp-btn-lime:hover { background: #E4FF96; color: var(--ink); }
@@ -164,8 +166,11 @@
   .lp-hero-copy { gap: 12px; }
   .lp-hero h1 { font-size: 32px; line-height: 1.08; }
   .lp-hero-sub { font-size: 17px; }
-  .lp-hero-copy .lp-btn { align-self: stretch; justify-content: center; padding-block: 14px; }
+  .lp-hero-copy .lp-btn { align-self: stretch; justify-content: center; }
+  .lp-btn:not(.lp-btn-sm) { font-size: 16px; padding: 14px 20px; gap: 8px; }
+  .lp-btn:not(.lp-btn-sm) svg { width: 20px; height: 20px; }
 }
+@media (max-width: 340px) { .lp-btn:not(.lp-btn-sm) { font-size: 15px; padding-inline: 16px; } }
 @media (min-width: 1001px) {
   .lp-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 608px); grid-template-areas: "copy scene" "pick scene"; column-gap: 48px; row-gap: 28px; align-items: center; }
   .lp-hero-copy { grid-area: copy; align-self: end; gap: 20px; }

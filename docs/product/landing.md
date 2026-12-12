@@ -325,6 +325,8 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Verificado em local (11/12/2026):** `astro check` sem erros e build. No navegador, a 1440 × 900 a lista e o aparelho lado a lado, com o passo 4 aberto pelo toque; a 390 × 844 o botão acaba a 376 px, a barra e a frase vão de 396 a 456 px, o aparelho de 462 a 798 px e o seletor começa a 818 px; sem rolagem horizontal e console sem erros. O toque na frase passou de 5 a 1 e a 2.
 
+**Botões numa linha só (Paulo, 12/12/2026, «corrige esse cta, esta muito grande»):** no celular, «Quero minha agenda cheia» quebrava em duas linhas e o ícone ficava no meio. Todos os `.lp-btn` passam a não quebrar a frase: até 600 px a letra desce a 16 px, o ícone a 20 px e as margens a 14 × 20 px; até 340 px, letra de 15 px. Verificado a 320, 336 e 390 px: os quatro botões ficam numa linha, com 48 px de altura e sem transbordar.
+
 **Em aberto:**
 - Paulo: ver no site a linha «Um atendimento, do «oi» ao horário».
 - Não foram feitos: larguras de 360 e 375 px, tablet, axe, Lighthouse e leitor de tela sobre esta versão.
