@@ -157,5 +157,16 @@ export function shortName(name: string): string {
   return words[0] ?? name
 }
 
+/**
+ * Largura da coluna de nomes nas faixas da agenda (Dia e Semana no celular): cabe o primeiro
+ * nome mais comprido da lista, com folga de duas letras (o negrito é mais largo do que `ch`),
+ * entre 5 e 11 caracteres. Antes era uma largura fixa e «Conceição» cortava ao lado de
+ * «Luíza»; acima de 9 letras corta com reticências para a barra do expediente não sumir.
+ */
+export function laneNameWidth(names: readonly string[]): string {
+  const longest = names.reduce((n, name) => Math.max(n, [...shortName(name)].length), 0)
+  return `${Math.min(11, Math.max(5, longest + 2))}ch`
+}
+
 /** Tom (0–3) estável por posição na lista de profissionais. */
 export const PROFESSIONAL_TONES = 4

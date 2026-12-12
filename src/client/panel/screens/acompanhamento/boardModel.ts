@@ -245,3 +245,11 @@ export function boardColumnCount(
           : serverCount.needsPersonCount
   return fromServer ?? visibleLoaded
 }
+
+/** Cartões da etapa que o quadro não carregou (só os mais recentes vêm, até 100). */
+export function notLoadedText(n: number): string | null {
+  if (n <= 0) return null
+  return n === 1
+    ? 'Mais 1 nesta etapa, mais antigo, fora do quadro.'
+    : `Mais ${n} nesta etapa, mais antigos, fora do quadro.`
+}

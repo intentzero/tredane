@@ -900,6 +900,33 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
   })
 
+  it('filtro por plano: só a tabela das clínicas muda; os cartões continuam da plataforma', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/custos')
+    const { container } = render(<AdminApp />)
+    const clinics = await screen.findByRole('region', { name: 'Clínicas' })
+    const plan = within(clinics).getByRole('group', { name: 'Plano' })
+    // Lume no plano Clínica; Aurora sem plano. Planos sem clínicas aparecem com zero.
+    expect(within(plan).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Todos (2)',
+      'Estúdio (0)',
+      'Clínica (1)',
+      'Casa (0)',
+      'Sem plano (1)',
+    ])
+    await userEvent.click(within(plan).getByRole('button', { name: 'Sem plano (1)' }))
+    expect(within(plan).getByRole('button', { name: 'Sem plano (1)' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(clinics).queryByRole('row', { name: /Espaço Lume/ })).toBeNull()
+    expect(within(clinics).getByRole('row', { name: /Clínica Aurora/ })).toBeTruthy()
+    expect(within(clinics).getByText(/^1 clínica de 2 com uso/)).toBeTruthy()
+    // O custo do cartão continua o das duas clínicas (204,60 + 31,66).
+    expect(screen.getByText('R$ 236,26', { selector: '.admin-stat b' })).toBeTruthy()
+    await userEvent.click(within(plan).getByRole('button', { name: 'Casa (0)' }))
+    expect(within(clinics).getByRole('status').textContent).toBe('Nenhuma clínica no plano Casa neste mês.')
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
   it('Lançar fatura: só meses fechados, mostra o que vai às clínicas e envia o valor', async () => {
     const server: Server = { missing: false, previousEmpty: false, posts: [] }
     mount(server)

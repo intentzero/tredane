@@ -143,6 +143,25 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
   })
 })
 
+describe('AcompanhamentoBoard — contagens da etapa inteira', () => {
+  it('«N precisam de você» e o resto da etapa vêm do servidor, não dos cartões carregados', async () => {
+    const list = vi.fn(async () => ({
+      opportunities: [
+        card({ id: 'a', boardKey: 'a', contact: { id: 'c1', waId: '1', displayName: 'Juliana Costa', createdAt: 1 }, needsPerson: true }),
+        card({ id: 'b', boardKey: 'b', contact: { id: 'c2', waId: '2', displayName: 'Mariana Souza', createdAt: 1 } }),
+      ],
+      counts: [
+        { stage: 'em_atendimento', label: 'Em atendimento', count: 385, needsPersonCount: 192, needsYouCount: 194 },
+      ],
+    }))
+    const api = { listPipelineOpportunities: list } as unknown as PanelApi
+    render(<AcompanhamentoBoard tenantId="t" api={api} generation={1} />)
+    await screen.findByText('Juliana Costa')
+    expect(screen.getByText('194 precisam de você')).toBeTruthy()
+    expect(screen.getByText('Mais 383 nesta etapa, mais antigos, fora do quadro.')).toBeTruthy()
+  })
+})
+
 describe('AcompanhamentoBoard — visual DEC-251', () => {
   it('DEC-271(d): uma linha por pessoa, quem precisa de você primeiro, tempo na etapa e próximo passo', async () => {
     const now = Date.now()

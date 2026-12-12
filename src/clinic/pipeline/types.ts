@@ -88,6 +88,8 @@ export type StageCount = {
    * precisa de alguém, sem responsável e de quem pede. Só nas etapas em andamento.
    */
   needsPersonCount?: number
+  /** «Precisa de você» (âmbar): precisa de alguém ou, em Em atendimento, Pix à espera. */
+  needsYouCount?: number
   unassignedCount?: number
   mineCount?: number
 }

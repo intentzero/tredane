@@ -5,10 +5,12 @@ papel: [responsavel, equipe]
 telas: [TEL-08, M-09]
 jornadas: [JRN-09, JRN-13]
 estado: confirmado
-revisado: 2026-12-05
+revisado: 2026-12-12
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicas from '../../../assets/capturas/clinicas.png'
 
 ## Quando usar
 
@@ -22,6 +24,12 @@ No primeiro acesso, depois de aceitar um convite, ou quando sua sessão expirar.
 4. Se você pertence a mais de uma clínica, escolha uma na lista. Cada clínica mostra o seu papel: <span class="ui">Atendente</span> ou <span class="ui">Responsável</span>. Com uma só clínica, essa tela é pulada.
 
 </Steps>
+
+<Captura src={capClinicas} alt="Tela «Escolha a clínica» com duas clínicas fictícias, cada uma com o papel Responsável." />
+
+## Pelo link do convite
+
+O link do e-mail de convite abre a mesma tela <span class="ui">Entrar</span>. Digite o e-mail do convite: se você já tem conta, chega o código; se é a primeira vez, o painel pede o seu nome para criar a conta e depois envia o código.
 
 ## Trocar de clínica
 

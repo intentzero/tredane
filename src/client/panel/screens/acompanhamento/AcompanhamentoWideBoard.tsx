@@ -15,7 +15,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
-import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames, boardColumnCount, type BoardFilter } from './boardModel'
+import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames, boardColumnCount, notLoadedText, type BoardFilter } from './boardModel'
 
 /** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
 const COLUMN_PREVIEW = 8
@@ -636,11 +636,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                 ) : null}
                 {notLoaded > 0 && (hidden === 0 || expanded[stage]) ? (
                   <div className="acomp-archive-note" data-stage={stage}>
-                    <p>
-                      {notLoaded === 1
-                        ? 'Mais 1 nesta etapa, mais antigo, fora do quadro.'
-                        : `Mais ${notLoaded} nesta etapa, mais antigos, fora do quadro.`}
-                    </p>
+                    <p>{notLoadedText(notLoaded)}</p>
                   </div>
                 ) : null}
                 <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archived[stage]} />

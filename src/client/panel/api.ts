@@ -3056,6 +3056,8 @@ export type PipelineStageCount = {
   archivedCount?: number
   /** Etapa inteira (o quadro carrega até 100 cartões): só Novo, Em atendimento e Agendado. */
   needsPersonCount?: number
+  /** «Precisa de você» (âmbar, o mesmo de `isUrgent`): precisa de alguém ou Pix à espera. */
+  needsYouCount?: number
   unassignedCount?: number
   mineCount?: number
 }

@@ -392,26 +392,6 @@ export function getActiveProposalForConversation(
   return refreshed
 }
 
-export function getActiveProposalForContact(
-  db: ClinicDb,
-  tenantId: string,
-  contactId: string,
-  clock: Clock,
-): AppointmentProposalRow | null {
-  const row = db.get<ProposalSql>(
-    `SELECT * FROM appointment_proposals
-     WHERE tenant_id = ? AND contact_id = ? AND state IN ('preparada', 'envio_pendente', 'envio_incerto', 'enviada')
-     ORDER BY version DESC, created_at DESC
-     LIMIT 1`,
-    tenantId,
-    contactId,
-  )
-  if (!row) return null
-  const refreshed = expireProposalIfNeeded(db, tenantId, row.id, clock)
-  if (!refreshed || !isOpenState(refreshed.state)) return null
-  return refreshed
-}
-
 function resolveFacts(
   db: ClinicDb,
   tenantId: string,
@@ -819,7 +799,6 @@ export function createOrSupersedeProposal(
  * CF-23 (#436).
  */
 
-
 export function retireActiveProposal(
   db: ClinicDb,
   tenantId: string,
@@ -1021,54 +1000,4 @@ export function evaluateProposalAuthorization(
     return { allowed: false, reason: 'expired', proposal: expired ?? proposal }
   }
   return { allowed: true, proposal }
-}
-
-/** Contagem para limites de abuso (S7) — propostas criadas na janela. */
-export function countProposalsCreated(
-  db: ClinicDb,
-  tenantId: string,
-  since: number,
-  contactId?: string,
-): number {
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM appointment_proposals
-     WHERE tenant_id = ? AND created_at >= ?${contactId ? ' AND contact_id = ?' : ''}`,
-    ...[tenantId, since, ...(contactId ? [contactId] : [])],
-  )
-  return row?.n ?? 0
-}
-
-/** Propostas ainda abertas (não consumidas / terminais) por contacto. */
-export function countPendingProposalsForContact(
-  db: ClinicDb,
-  tenantId: string,
-  contactId: string,
-): number {
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM appointment_proposals
-     WHERE tenant_id = ? AND contact_id = ?
-       AND state IN ('preparada', 'envio_pendente', 'envio_incerto', 'enviada')`,
-    tenantId,
-    contactId,
-  )
-  return row?.n ?? 0
-}
-
-/** Contagem de propostas (qualquer estado) por serviço — apagar serviço / histórico. */
-export function countProposalsForService(
-  db: ClinicDb,
-  tenantId: string,
-  serviceId: string,
-  onlyOpen = false,
-): number {
-  const extra = onlyOpen
-    ? ` AND state IN ('preparada', 'envio_pendente', 'envio_incerto', 'enviada')`
-    : ''
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM appointment_proposals
-     WHERE tenant_id = ? AND service_id = ?${extra}`,
-    tenantId,
-    serviceId,
-  )
-  return row?.n ?? 0
 }

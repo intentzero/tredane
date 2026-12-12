@@ -1,0 +1,47 @@
+---
+title: Marcar um horário pelo link do WhatsApp
+description: Como abrir a agenda da clínica pelo botão «Abrir agenda», escolher o serviço, o dia e a hora, e confirmar.
+papel: [cliente]
+telas: [C-01]
+jornadas: [JRN-20]
+estado: proposto
+draft: true
+revisado: 2026-12-12
+sidebar:
+  order: 1
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A página da agenda da cliente (ADR-0018) ainda está Proposta e só existe em staging. Este artigo só vai ao ar quando ela estiver em produção.
+</Aside>
+
+## Quando usar
+
+Quando a clínica envia, no WhatsApp, o botão **Abrir agenda**. A página abre no navegador do celular. Não pede senha nem pagamento.
+
+<Steps>
+
+1. Toque em **Abrir agenda** na mensagem.
+2. Toque em **Agendar novo horário**.
+3. Se a página perguntar **Para quem é?**, escolha Feminino ou Masculino. Serve só para mostrar os serviços e opções certos.
+4. Escolha o serviço. Dá para procurar pelo nome em **Procurar serviço ou zona**.
+5. Se o serviço tiver opções ou combos, escolha as que quer e toque em **Ver horários**. A duração e o preço somam.
+6. Escolha quem prefere (ou **Sem preferência**), o dia e a hora. **Outra data** abre o calendário, que mostra os dias com vaga.
+7. Confira o resumo (serviço, quando, duração e preço) e toque em **Confirmar**.
+
+</Steps>
+
+Nada fica marcado antes de tocar em **Confirmar**. Depois, a página mostra **Horário marcado** e o recibo chega no WhatsApp.
+
+## Se a clínica pede sinal
+
+A página avisa antes de confirmar. Depois de confirmar aparece **Falta só o sinal**: o Pix chega no WhatsApp, e o horário só fica reservado depois do pagamento.
+
+## O que pode dar errado
+
+- **«Esse horário acabou de ser ocupado. Escolha outro.»:** outra pessoa marcou antes. Nada foi marcado.
+- **«A equipe atende por aqui»:** a marcação automática está em pausa. Fale com a equipe no WhatsApp.
+- **Não encontra o serviço:** pode ser um serviço que não se marca pela página. Fale com a equipe no WhatsApp.
+- **«Este link já foi usado»:** veja [O link não abre](/cliente/link-nao-abre/).
