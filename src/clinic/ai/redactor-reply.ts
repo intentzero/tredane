@@ -71,10 +71,13 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
 /**
  * ADR-0020 §5.14 e §5.15: no turno reaberto por uma etiqueta de informação, do redator só conta a
  * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
- * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela.
+ * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela. A
+ *   descrição é um bloco e não se dá a meias (§5.17): `parcial` com ela conta como `falta`, porque
+ *   o envelope não diz a que parte da pergunta ela responde e o código enviaria a descrição inteira.
  * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
  *   redator diz usar (`localizacao` também pelo `tipo`); sem nenhum, `falta`.
- * - `parcial` (DEC-273): o mesmo, com a frase fixa de que a equipe confirma o resto e o alerta.
+ * - `parcial` (DEC-273), só com os factos da clínica: o mesmo, com a frase fixa de que a equipe
+ *   confirma o resto e o alerta.
  * - `nao_sei` é sempre `falta`. `despedida` e envelope inválido → `null` (caminho normal).
  */
 export function redactorVerdictOnFacts(
@@ -86,7 +89,9 @@ export function redactorVerdictOnFacts(
   if (guarded.kind === 'nao_sei') return { verdict: 'falta' }
   const verdict = guarded.kind === 'parcial' ? 'parcial' : 'responde'
   if (opts.computedFacts) {
-    return guarded.factsUsed.includes('calculado') ? { verdict, facts: ['calculado'] } : { verdict: 'falta' }
+    return guarded.kind === 'resposta' && guarded.factsUsed.includes('calculado')
+      ? { verdict: 'responde', facts: ['calculado'] }
+      : { verdict: 'falta' }
   }
   const facts = guarded.factsUsed.filter(isWritableClinicFact)
   if (guarded.kind === 'localizacao' && !facts.includes('localizacao')) facts.push('localizacao')
