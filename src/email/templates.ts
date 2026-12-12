@@ -139,11 +139,14 @@ export function renderSpendAlertEmail(payload: SpendAlertEmailPayload): Rendered
     payload.scope === 'platform'
       ? 'a plataforma'
       : `a clínica ${sanitizeEmailSubjectPart(payload.tenantName ?? '') || payload.tenantId}`
-  const head = payload.cutApplied
-    ? `Modelo desligado: ${who}`
-    : payload.level === 'cut'
-      ? `Teto de gasto de IA: ${who}`
-      : `Gasto de IA acima do normal: ${who}`
+  const cloudflare = payload.source === 'cloudflare'
+  const head = cloudflare
+    ? 'Uso da Cloudflare acima do normal'
+    : payload.cutApplied
+      ? `Modelo desligado: ${who}`
+      : payload.level === 'cut'
+        ? `Teto de gasto de IA: ${who}`
+        : `Gasto de IA acima do normal: ${who}`
   const subject = sanitizeEmailSubjectPart(`Tredane — ${head}`)
   const link =
     payload.scope === 'tenant' && payload.tenantId
@@ -153,13 +156,15 @@ export function renderSpendAlertEmail(payload: SpendAlertEmailPayload): Rendered
     `${head}.`,
     '',
     ...payload.reasons.map((r) => `- ${r}`),
-    `- Gasto de hoje: ${usd(payload.todayUsd)}`,
+    ...(cloudflare ? [] : [`- Gasto de hoje: ${usd(payload.todayUsd)}`]),
     ...(payload.calls10m != null ? [`- Chamadas nos últimos 10 minutos: ${payload.calls10m}`] : []),
     ...(payload.unpricedModels.length
-      ? [`- Sem preço na tabela (o gasto acima fica por baixo): ${payload.unpricedModels.join(', ')}`]
+      ? [`- Sem preço na tabela (o valor acima fica por baixo): ${payload.unpricedModels.join(', ')}`]
       : []),
     '',
-    payload.cutApplied
+    cloudflare
+      ? 'Estimativa pelos preços públicos, não é a fatura. Nada foi desligado: a Cloudflare não é cortada pelo código. Diagnóstico e limite de gasto da conta: runbook custos-emergencia.md, secções 2 e 3.'
+      : payload.cutApplied
       ? 'O modelo desta clínica foi desligado pelo teto automático. As outras clínicas continuam. A cliente recebe as respostas do código e a frase de reserva. Religar é manual: PUT /api/platform/tenants/<id>/ai-switch com level «on», depois de ver a causa.'
       : 'Nada foi desligado. Para desligar: runbook custos-emergencia.md.',
     '',

@@ -1,6 +1,6 @@
 # Runbook — Pico de custo e interruptor de emergência do modelo
 
-**Estado:** **Proposto** (DEC-285, fases 1 e 2; implementação autorizada por Paulo a 12/12/2026). Ainda não está em produção.
+**Estado:** **Proposto** (DEC-285, fases 1 a 3; implementação autorizada por Paulo a 12/12/2026; a tela «Custos agora» só tem mock, PA-31). Ainda não está em produção.
 **Âmbito:** parar depressa o gasto com o provedor de IA e com a Cloudflare, perceber de onde vem e religar.
 **Não** apaga dados, não cancela horários e não pausa conversas.
 
@@ -24,6 +24,17 @@ A cada 10 minutos o Worker mede, por clínica, o gasto de IA do dia (America/Sao
 - Os valores mudam sem código nas variáveis `AI_SPEND_*` (ver DEC-285). Valor inválido volta ao padrão e aparece em `ops.spend_watch` como `invalidVars`.
 - Modelo sem preço na tabela não entra no gasto em US$; o aviso diz quais. O limite por chamadas continua a valer.
 - Se religares uma clínica desligada pelo teto, ele não a volta a desligar até ao fim do dia: só avisa.
+
+### Aviso da Cloudflare (fase 3)
+
+A cada 10 minutos o Worker lê a API de Analytics da conta (pedidos e CPU dos Workers, pedidos e duração dos Durable Objects, linhas lidas e escritas no D1 e no SQLite dos objetos), grava o mês em `platform_usage_daily` e estima em US$ com os preços públicos de Preços e câmbio.
+
+- **O que avisa:** o uso de hoje (UTC) acima da quota do plano repartida pelos dias do mês. Aviso provisório a **US$ 5 por dia** (`CF_SPEND_PLATFORM_WARN_USD`) até haver uma semana de dados; depois o Paulo decide o valor.
+- **Só avisa.** Nada é desligado: o bloqueio da Cloudflare fica no limite de gasto do painel (secção 2).
+- É uma estimativa, não a fatura: a API conta todo o tráfego, staging e produção juntos.
+- Precisa de dois secrets no Worker. `CF_ACCOUNT_ID` já existe. O token novo, só com **Account → Account Analytics → Read**, cria-se em dash.cloudflare.com → Account API tokens e grava-se com `npx wrangler secret put CF_ANALYTICS_TOKEN --env staging` (e `--env production`). Sem ele, o log diz `ops.cf_watch` `skipped`.
+- **Primeira leitura com o token:** os nomes dos campos da consulta (`src/costs/cf-usage.ts`, `CF_USAGE_QUERY`) vêm da documentação e ainda não foram conferidos contra a API. Se `ops.cf_watch` vier com `outcome: error` e uma mensagem de campo desconhecido, corrige-se a consulta; nenhum aviso sai enquanto isso.
+- Ver: eventos `ops.cf_watch` (cada volta, com o valor de hoje e do mês) e `alert.cf.spend`; auditoria «Alerta de gasto da Cloudflare» (`cf_spend.alert`, ator `system:cf-watch`).
 
 ## 1. Parar o gasto com o modelo
 
@@ -63,7 +74,7 @@ O interruptor só cobre o modelo. Para Workers e Durable Objects: Billing → Sp
 1. **Quem gasta:** Platform Admin → Custos (mês aberto) → clínica e modelo. A razão de uso tem uma linha por chamada (`tenant_ai_usage`: clínica, origem `worker_queue` ou `clinic_do`, modelo, finalidade, tokens, hora).
 2. **Desde quando:** logs do Worker, eventos `llm.job_applied`, `ai.usage.write_failed`, `ai.unguarded_refused`. Comparar com a hora do último deploy.
 3. **Porquê:** uma clínica só (conversa em ciclo, abuso de um contato: ver [abuse-limits](../../security/abuse-limits.md)) ou todas (deploy, fila a reentregar: ver [reprocess.md](reprocess.md)).
-4. **Cloudflare:** Billing → Billable Usage por produto; métricas do Worker e do namespace de Durable Objects (pedidos, duração, linhas lidas no D1).
+4. **Cloudflare:** o aviso diz os três contadores que mais pesam; `platform_usage_daily` tem o mês por dia e contador. Depois, Billing → Billable Usage por produto e as métricas do Worker e do namespace de Durable Objects.
 
 Para ver o que o vigia decidiu: eventos `ops.spend_watch` (resumo de cada volta) e `alert.ai.spend` (cada aviso), e a auditoria `ai_spend.alert` com os motivos e o estado do e-mail (`sent`, `failed`, `no_recipient`). Uma clínica desligada pelo teto tem `system:spend-watch` como ator no interruptor.
 

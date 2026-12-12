@@ -263,6 +263,12 @@ function rates(): CostRates {
       internal_hour_brl: null,
       onboarding_dilution_months: null,
       cf_minimum_usd: { value: 5, validFrom: '2026-10-01' },
+      cf_workers_requests_usd: { value: 0.3, validFrom: '2026-12-01' },
+      cf_workers_cpu_usd: { value: 0.02, validFrom: '2026-12-01' },
+      cf_do_requests_usd: { value: 0.15, validFrom: '2026-12-01' },
+      cf_do_duration_usd: { value: 12.5, validFrom: '2026-12-01' },
+      cf_rows_read_usd: { value: 0.001, validFrom: '2026-12-01' },
+      cf_rows_written_usd: { value: 1, validFrom: '2026-12-01' },
     },
     plans: [
       { plan: 'estudio', cycle: 'mensal', fee: { value: 149, validFrom: '2026-11-19' } },
