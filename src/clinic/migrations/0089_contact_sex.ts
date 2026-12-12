@@ -1,5 +1,5 @@
 /**
- * DEC-279 — sexo no contato, para pré-escolher «Para quem é?» na marcação seguinte.
+ * DEC-281 — sexo no contato, para pré-escolher «Para quem é?» na marcação seguinte.
  * Só guarda o que a equipe escolheu na ficha. A sugestão tirada das marcações da própria
  * pessoa não é gravada: lê-se das marcações (src/clinic/profile/contact-profile.ts).
  * Revê a DEC-075 («não se grava sexo no contato») e a DEC-200(3).

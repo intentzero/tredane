@@ -63,7 +63,7 @@ export type ClientWebState = {
   timezone: string
   /** DEC-211: «Como chegar» (link do Google Business). */
   locationUrl?: string | null
-  /** DEC-279: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
+  /** DEC-281: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
   suggestedLine?: 'feminino' | 'masculino' | null
   appointments: ClientWebAppointment[]
   sessionExpiresAt: number

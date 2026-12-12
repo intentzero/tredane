@@ -384,7 +384,7 @@ export function getContactDetailOp(
   conversations: ConversationListItem[]
   hasPendingPix: boolean
   appointments: { upcoming: ContactAppointmentItem[]; past: ContactAppointmentItem[] }
-  /** DEC-279: o que as marcações dizem do contato; só informa a equipe. */
+  /** DEC-281: o que as marcações dizem do contato; só informa a equipe. */
   profile: ContactProfile
 } {
   assertClinicSchemaReady(db)

@@ -20786,7 +20786,7 @@ button.hub-tile:focus-visible {
   line-height: var(--line-height-small);
 }
 
-/* DEC-279 — histórico do contato na ficha. */
+/* DEC-281 — histórico do contato na ficha. */
 .ic-profile {
   gap: var(--space-2);
 }

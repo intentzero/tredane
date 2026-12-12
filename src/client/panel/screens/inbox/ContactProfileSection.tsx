@@ -14,7 +14,7 @@ function times(n: number): string {
 }
 
 /**
- * DEC-279 — histórico do contato na ficha: presença, cancelamentos, remarcações, gasto e
+ * DEC-281 — histórico do contato na ficha: presença, cancelamentos, remarcações, gasto e
  * procedimentos, lidos das marcações. Só informa; o sexo serve para pré-escolher
  * «Para quem é?» na marcação seguinte.
  */

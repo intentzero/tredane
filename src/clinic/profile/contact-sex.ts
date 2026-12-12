@@ -1,5 +1,5 @@
 /**
- * DEC-279 — a equipe escolhe ou limpa o sexo do contato na ficha. A escolha da equipe vale
+ * DEC-281 — a equipe escolhe ou limpa o sexo do contato na ficha. A escolha da equipe vale
  * mais do que a sugestão lida das marcações; limpar devolve a vez à sugestão.
  */
 import type { Clock } from '../../db/clock'

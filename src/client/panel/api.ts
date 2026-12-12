@@ -2450,7 +2450,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { contact: InboxContact }
     },
 
-    /** DEC-279 — a equipe escolhe ou limpa (null) o sexo do contato. */
+    /** DEC-281 — a equipe escolhe ou limpa (null) o sexo do contato. */
     async setContactSex(
       tenantId: string,
       contactId: string,
@@ -2908,7 +2908,7 @@ export type ContactAppointmentItem = {
   bookedByAi?: boolean
 }
 
-/** DEC-279 — perfil do contato lido das marcações; só informa a equipe. */
+/** DEC-281 — perfil do contato lido das marcações; só informa a equipe. */
 export type ContactProfile = {
   booked: number
   attended: number
@@ -2933,7 +2933,7 @@ export type ContactProfile = {
 
 export type InboxContactDetail = {
   contact: InboxContact
-  /** DEC-279; ausente em respostas antigas. */
+  /** DEC-281; ausente em respostas antigas. */
   profile?: ContactProfile
   conversations: InboxConversation[]
   /** Contato tem Pix pendente (o bloqueio não cancela o Pix). */

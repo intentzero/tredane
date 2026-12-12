@@ -40,7 +40,7 @@ type Props = {
   initialServiceId?: string | null
   /** Linha já dita no chat (DEC-200(3) Proposto). */
   initialAudienceLine?: Line | null
-  /** DEC-279: sexo da ficha ou das marcações anteriores; só ponto de partida. */
+  /** DEC-281: sexo da ficha ou das marcações anteriores; só ponto de partida. */
   suggestedLine?: Line | null
   /** Zonas já ditas no chat. */
   initialVariantIds?: string[]
@@ -128,7 +128,7 @@ export function BookFlow({
           return
         }
       }
-      // DEC-279: com sugestão, a lista já abre nesse sexo e «Trocar» fica à vista.
+      // DEC-281: com sugestão, a lista já abre nesse sexo e «Trocar» fica à vista.
       if (catalogNeedsLine(res) && suggestedLine) {
         setLine(suggestedLine)
         setStep('service')

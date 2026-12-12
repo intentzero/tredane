@@ -40,7 +40,7 @@ export type ClientWebClinicState = {
   /** DEC-211: link do Google Business («Como chegar»); null sem link cadastrado. */
   locationUrl: string | null
   /**
-   * DEC-279: sexo a pré-escolher em «Para quem é?» (ficha ou marcações da própria pessoa).
+   * DEC-281: sexo a pré-escolher em «Para quem é?» (ficha ou marcações da própria pessoa).
    * A página só o usa como ponto de partida; a troca continua à vista.
    */
   suggestedLine: 'feminino' | 'masculino' | null

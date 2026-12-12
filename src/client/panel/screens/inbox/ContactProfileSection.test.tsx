@@ -26,7 +26,7 @@ function profile(over: Partial<ContactProfile> = {}): ContactProfile {
   }
 }
 
-describe('ContactProfileSection (DEC-279)', () => {
+describe('ContactProfileSection (DEC-281)', () => {
   it('mostra os fatos, a etiqueta com os números e o que ficou fora da conta', () => {
     render(<ContactProfileSection profile={profile()} canEdit onSetSex={vi.fn()} />)
     expect(screen.getByRole('heading', { name: 'Histórico' })).toBeTruthy()

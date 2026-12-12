@@ -1,5 +1,5 @@
 /**
- * DEC-279 — perfil do contato: o que já aconteceu nas marcações dele, lido na hora.
+ * DEC-281 — perfil do contato: o que já aconteceu nas marcações dele, lido na hora.
  *
  * Nada aqui é gravado: as contagens, o gasto, as etiquetas e a sugestão de sexo saem das
  * marcações, dos eventos e dos instantâneos de variante. Só o sexo escolhido pela equipe fica
@@ -13,7 +13,7 @@ import type { ClinicDb } from '../store'
 
 export type ContactSex = 'feminino' | 'masculino'
 
-/** Limites das etiquetas (DEC-279, **Proposto**: os números esperam o Paulo). */
+/** Limites das etiquetas (DEC-281, **Proposto**: os números esperam o Paulo). */
 export const PROFILE_LABEL_RULES = {
   frequente: { minAttended: 5 },
   falta: { minCount: 2, minSharePct: 30 },

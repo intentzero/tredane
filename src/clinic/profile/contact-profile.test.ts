@@ -1,5 +1,5 @@
 /**
- * DEC-279 — perfil do contato. A regra é uma só para todos os contatos, por isso os testes
+ * DEC-281 — perfil do contato. A regra é uma só para todos os contatos, por isso os testes
  * cobrem a classe: matriz de evidências de sexo, limites das etiquetas e a leitura do banco.
  */
 import { describe, expect, it } from 'vitest'

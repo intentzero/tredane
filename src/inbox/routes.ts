@@ -682,7 +682,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
     },
   )
 
-  /** DEC-279 — a equipe escolhe ou limpa o sexo do contato (owner + atendente). */
+  /** DEC-281 — a equipe escolhe ou limpa o sexo do contato (owner + atendente). */
   app.patch('/api/tenants/:tenantId/inbox/contacts/:contactId/sex', ...tenant, async (c) => {
     try {
       const ctx = c.get('tenantContext')!

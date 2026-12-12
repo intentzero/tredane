@@ -2571,7 +2571,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result.value
   }
 
-  /** DEC-279 — sexo do contato escolhido pela equipe. */
+  /** DEC-281 — sexo do contato escolhido pela equipe. */
   async setInboxContactSex(
     caller: ClinicCaller,
     input: import('../clinic/profile/contact-sex').SetContactSexInput,

@@ -715,7 +715,7 @@ export function isContactDirectoryFilter(value: string): value is ContactDirecto
 /**
  * Directório Clientes (fase 1): lista + busca por nome/telefone; filtros bloqueadas / com horário /
  * concluídos (algum ciclo em Concluído, mesmo fora da janela do quadro; DEC-251).
- * Ordenação alfabética por nome (ou wa_id). Sem campos clínicos; o sexo fica no perfil da ficha (DEC-279).
+ * Ordenação alfabética por nome (ou wa_id). Sem campos clínicos; o sexo fica no perfil da ficha (DEC-281).
  */
 export function listContactsDirectory(
   db: ClinicDb,

@@ -81,7 +81,7 @@ function mockApi(
     bookStatus?: number
     slots?: unknown[]
     exchange?: unknown
-    /** DEC-279: sexo da ficha ou das marcações anteriores. */
+    /** DEC-281: sexo da ficha ou das marcações anteriores. */
     suggestedLine?: 'feminino' | 'masculino'
     pick?: (body: PickBody) => unknown
   } = {},
@@ -181,7 +181,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
   })
 
-  it('DEC-279: com sexo sugerido, a lista abre nesse sexo e «Trocar» leva a «Para quem é?»', async () => {
+  it('DEC-281: com sexo sugerido, a lista abre nesse sexo e «Trocar» leva a «Para quem é?»', async () => {
     mockApi({ suggestedLine: 'feminino' })
     const user = await openBooking()
     expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
