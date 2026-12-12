@@ -10,6 +10,7 @@ import { buildLane, buildRoomLane } from './lanes'
 import { hourWidthFor, itemsOfRow, type LineRow } from './lineRows'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
+import { DAY_TEAM_RULER, hoursUnderNowPill } from './nowPill'
 import { PresenceDot, presenceMark } from './presence'
 
 const QUARTER = 15 * 60_000
@@ -112,6 +113,7 @@ export function AgendaDayTeam({
   const hourWidth = hourWidthFor(items)
   const trackPx = hours.length * hourWidth
   const pxOf = (widthPct: number) => (widthPct / 100) * trackPx
+  const underNow = hoursUnderNowPill(hours, nowPct != null ? nowMin : null, { ...DAY_TEAM_RULER, pxPerMin: hourWidth / 60 })
   const style = {
     ['--dteam-min' as string]: `${trackPx}px`,
     ['--dteam-hours' as string]: String(hours.length),
@@ -125,7 +127,7 @@ export function AgendaDayTeam({
           <span className="agenda-dteam-scale">
             {hours.map((h) => (
               <span key={h} className="agenda-dteam-hour" style={{ left: `${pct(h * 60)}%` }}>
-                {String(h).padStart(2, '0')}:00
+                {underNow.has(h) ? null : `${String(h).padStart(2, '0')}:00`}
               </span>
             ))}
             {nowPct != null ? (
