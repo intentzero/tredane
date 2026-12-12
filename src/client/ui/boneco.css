@@ -1,0 +1,48 @@
+/* O boneco do símbolo (DEC-284). Cores só por tokens; para com «reduzir movimento». */
+.bn {
+  flex: none;
+  overflow: visible;
+  --bn-stroke: var(--color-primary-base);
+  --bn-head: var(--color-text-primary);
+  --bn-eye: var(--color-surface-card);
+  --bn-halo: var(--color-primary-tint);
+}
+.bn path { fill: none; stroke: var(--bn-stroke); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.bn .bn-h { fill: var(--bn-head); }
+.bn .bn-e { fill: var(--bn-eye); }
+.bn .bn-s { fill: var(--color-text-primary); opacity: 0.1; }
+.bn.bn-dark { --bn-stroke: var(--color-primary-border); --bn-head: var(--color-accent-fill); --bn-eye: var(--color-accent-on-fill); }
+.bn .bn-halo { fill: var(--bn-halo); transform-origin: 40px 44px; animation: bnHalo 6.7s ease-in-out infinite; }
+.bn .bn-c { opacity: 0; }
+.bn path.bn-x { fill: var(--color-care-border); stroke: none; opacity: 0; }
+.bn .bn-still { display: none; }
+.bn-all { transform-origin: 40px 71px; animation: bnBreath 4.1s ease-in-out infinite; }
+.bn-hg { transform-origin: 40px 22px; animation: bnHead 5.3s ease-in-out infinite; }
+@keyframes bnBreath { 0%, 100% { transform: none; } 50% { transform: translateY(-1.2px) scale(1.012, 1.02); } }
+@keyframes bnHead { 0%, 100% { transform: none; } 50% { transform: translateY(-1.4px); } }
+@keyframes bnHalo { 0%, 100% { transform: none; } 50% { transform: scale(1.045); } }
+@keyframes bnJump { 0%, 8%, 62%, 100% { transform: none; } 13% { transform: scale(1.08, 0.9); } 22% { transform: translateY(-9px) scale(0.95, 1.06); } 30% { transform: scale(1.05, 0.95); } 34% { transform: none; } 38% { transform: scale(1.05, 0.94); } 45% { transform: translateY(-5px) scale(0.98, 1.03); } 53% { transform: scale(1.02, 0.98); } 57% { transform: none; } }
+@keyframes bnConf { 0%, 16% { opacity: 0; transform: translateY(6px) scale(0.4); } 24% { opacity: 1; transform: none; } 52% { opacity: 1; transform: translateY(-3px); } 64%, 100% { opacity: 0; transform: translateY(8px); } }
+@keyframes bnHop { 0%, 6%, 56%, 100% { transform: none; } 11% { transform: scale(1.09, 0.88); } 20% { transform: translateY(-10px) scale(0.95, 1.06); } 29% { transform: scale(1.05, 0.94); } 33% { transform: none; } 36% { transform: scale(1.05, 0.93); } 43% { transform: translateY(-6px); } 50% { transform: scale(1.02, 0.98); } }
+@keyframes bnDraw { 0%, 6% { stroke-dashoffset: 1; } 32%, 100% { stroke-dashoffset: 0; } }
+@keyframes bnDrawB { 0%, 30% { stroke-dashoffset: 1; } 48%, 100% { stroke-dashoffset: 0; } }
+@keyframes bnPopH { 0%, 46% { transform: translateY(14px) scale(0); } 58% { transform: translateY(-3px) scale(1.15); } 66%, 100% { transform: none; } }
+@keyframes bnHugAll { 0%, 10%, 74%, 100% { transform: none; } 26% { transform: scale(1.06, 0.96); } 36% { transform: scale(1.02, 0.99) rotate(-2.5deg); } 48% { transform: scale(1.05, 0.97) rotate(2.5deg); } 60% { transform: scale(1.04, 0.97); } }
+@keyframes bnHeart { 0%, 24% { opacity: 0; transform: translateY(8px) scale(0.3); } 34% { opacity: 1; transform: scale(1.15); } 40% { opacity: 1; transform: none; } 46% { transform: scale(1.12); } 52% { opacity: 1; transform: translateY(-3px); } 66%, 100% { opacity: 0; transform: translateY(-10px) scale(0.8); } }
+@keyframes bnSway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.bn-festejar .bn-all { animation: bnJump 6.1s ease-in-out infinite; }
+.bn-festejar .bn-c { transform-origin: 40px 30px; animation: bnConf 6.1s ease-out infinite; }
+.bn-pular .bn-all { animation: bnHop 5.9s ease-in-out infinite; }
+.bn-abracar .bn-all { animation: bnHugAll 7.7s ease-in-out infinite; }
+.bn-abracar .bn-x { transform-origin: 40px 12px; animation: bnHeart 7.7s ease-out infinite; }
+.bn-descansar .bn-all, .bn-acolher .bn-all { animation: bnSway 8.6s ease-in-out infinite; }
+.bn-confluir .bn-l, .bn-confluir .bn-r { stroke-dasharray: 1; animation: bnDraw 6.7s cubic-bezier(0.3, 0.7, 0.3, 1) infinite; }
+.bn-confluir .bn-b { stroke-dasharray: 1; animation: bnDrawB 6.7s cubic-bezier(0.3, 0.7, 0.3, 1) infinite; }
+.bn-confluir .bn-hg { animation: bnPopH 6.7s cubic-bezier(0.3, 0.7, 0.3, 1) infinite; }
+.bn-confluir .bn-all { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .bn * { animation: none !important; }
+  .bn-confluir path { stroke-dasharray: none; }
+  .bn .bn-live { display: none; }
+  .bn .bn-still { display: inline; }
+}

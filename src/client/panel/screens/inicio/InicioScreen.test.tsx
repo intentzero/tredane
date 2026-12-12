@@ -253,7 +253,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
   })
 
-  it('DEC-271(a): a partir de 1280 px ficam os cartões da assistente e da semana', async () => {
+  it('DEC-271(a) / DEC-284: a partir de 1280 px ficam o cartão do dia, a assistente e a semana', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
       matches: q.includes('1280'),
@@ -262,16 +262,24 @@ describe('Início (TEL-14 / DEC-240)', () => {
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia
     try {
-      renderInicio(
-        makeApi({
-          getInboxConversation: vi.fn(async () => ({
-            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
-          })),
-        }),
+      const api = makeApi({
+        getInboxConversation: vi.fn(async () => ({
+          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+        })),
+      })
+      renderInicio(api)
+      // DEC-284: a assistente é um número em Fraunces ao lado do cartão do dia e da ocupação.
+      expect(await screen.findByRole('heading', { name: 'A assistente hoje' })).toBeTruthy()
+      expect(screen.getByText(/conversas? respondidas? · \d+ marcaç(ão|ões) pela página/)).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'O dia até agora' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'Ocupação em 7 dias' })).toBeTruthy()
+      // A ocupação é a dos sete dias a contar de hoje (DEC-260), não a da semana de segunda a domingo.
+      expect(api.queryAgenda).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ view: 'week', weekStart: 'date' }),
+        expect.anything(),
       )
-      expect(await screen.findByRole('heading', { name: /Assistente hoje/ })).toBeTruthy()
-      expect(screen.getByText('conversas respondidas')).toBeTruthy()
-      expect(screen.getByText('Ligada')).toBeTruthy()
+      expect(await screen.findByText('0 de 10 horas ocupadas')).toBeTruthy()
       expect(
         await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
       ).toBeTruthy()

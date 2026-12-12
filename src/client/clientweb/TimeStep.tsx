@@ -4,6 +4,7 @@ import { AskTimeSheet } from './AskTimeSheet'
 import { CalendarSheet } from './CalendarSheet'
 import { addDays, civilDayLabel, nextFreeWhen, pickHeading } from './booking-model'
 import { avatarInitials } from '../ui/avatarInitials'
+import { CalendarDays } from 'lucide-react'
 
 function emptyCopy(reason: PickPage['emptyReason']): string {
   if (reason === 'closed') return 'A clínica está fechada neste dia.'
@@ -262,9 +263,7 @@ export function TimeStep({
             className="cw-day cw-day-other"
             onClick={() => setCalendarOpen(true)}
           >
-            <span className="cw-day-num" aria-hidden="true">
-              ▦
-            </span>
+            <CalendarDays aria-hidden="true" className="cw-i" />
             Outra data
           </button>
         </div>

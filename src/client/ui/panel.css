@@ -21109,3 +21109,641 @@ button.hub-tile:focus-visible {
   margin: 0 var(--space-4);
 }
 
+/* ====== PELE E LUZ: INICIO ====== */
+/*
+ * ——— Direção «Pele e luz» (DEC-284, Paulo, 12/12/2026) ———
+ * Uma camada só, no fim, para a direção valer em todas as telas pelas mesmas regras:
+ * forma (cápsula, cantos de 20 px), profundidade (sombra violeta em repouso), título e número
+ * em Fraunces, e a moldura do desktop com menu claro. As cores vêm dos tokens v0.15.0.
+ */
+:root {
+  --radius-bubble: var(--radius-lg);
+  --radius-button: var(--radius-pill);
+}
+
+/* Cartão em repouso: cantos de 20 px e a sombra violeta mais leve (elevationUsage). */
+.panel-card,
+.panel-card-lg,
+.inicio-card,
+.acomp-card,
+.hub-tile,
+.hub-next,
+.hub-status,
+.kn-card,
+.mode-card,
+.people-search-card,
+.clinic-sk-card,
+.clinic-nav-list,
+.hold-summary,
+.hours-summary,
+.agenda-context,
+.agenda-novelties,
+.agenda-wk-past,
+.vc-list,
+.words-list,
+.svc-ready {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-e1);
+}
+
+/* Saudação, título de tela e número grande em Fraunces; o texto de trabalho segue em Roboto. */
+.panel-title-lg,
+.inicio-greeting,
+.inicio-needs-count,
+.agenda-head-title,
+.clinic-page-title,
+.clinic-sub-title,
+.clinic-h2,
+.hub-next-title,
+.hub-tile-big,
+.acomp-strip-total,
+.ic-name,
+.kn-quota-n,
+.panel-auth-title,
+.pix-sheet-amount,
+.appt-when-time,
+.block-contact-title,
+.panel-figure {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-headline);
+}
+
+.inicio-greeting {
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+}
+
+.panel-figure {
+  font-size: var(--font-size-figure);
+  line-height: var(--line-height-figure);
+  color: var(--color-text-primary);
+}
+
+/* Etiqueta rosé: atenção com carinho (falta, desmarca), nunca erro. */
+.panel-tag-care {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+/* Movimento calmo (DEC-284): chegar em cascata e respirar. Para com «reduzir movimento». */
+@keyframes pl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pl-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success-ink) 45%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-grid .inicio-card,
+  .inicio-hero,
+  .inicio-figures > * {
+    animation: pl-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-col > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .inicio-col > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+
+  .panel-live:not(.panel-live--offline) .panel-live-dot {
+    animation: pl-breathe 2.4s ease-out infinite;
+  }
+}
+
+/* O boneco nas telas do painel: centrado, nunca por cima de texto. */
+.panel-boneco {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6) 0 var(--space-2);
+}
+
+/* Campo de busca em cápsula no cabeçalho do desktop. */
+.panel-search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 260px;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--elevation-e1);
+}
+
+.panel-search-field[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.panel-shell-desk,
+.panel-nav-head,
+.panel-nav-attention,
+.panel-nav-role {
+  display: none;
+}
+
+/* ——— Moldura do desktop (≥ 1280 px): menu claro de 232 px com nomes, cabeçalho com título
+ * em Fraunces, busca e «Agendar». Substitui o rail escuro de 84 px. ——— */
+@media (min-width: 1280px) {
+  .panel-app {
+    grid-template-columns: 232px minmax(0, 1fr);
+    background: var(--color-surface-app);
+  }
+
+  .panel-nav {
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-3) var(--space-4);
+    background: var(--color-surface-app);
+    border-right: var(--size-border-width) solid var(--color-line-border);
+  }
+
+  .panel-nav-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0 var(--space-2) var(--space-5);
+  }
+
+  .panel-nav-head .panel-nav-brand {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .panel-nav-head .panel-shell-clinic {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .panel-nav a {
+    width: auto;
+    min-height: 48px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    text-align: left;
+  }
+
+  .panel-nav a[data-hovered],
+  .panel-nav a:hover {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-primary);
+  }
+
+  .panel-nav a[aria-current='page'] {
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Foco do teclado: anel fino por dentro do item, para não parecer um segundo estado «ativo». */
+  .panel-nav a:focus-visible {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: -2px;
+  }
+
+  /* O ícone, o selo e o nome passam a ser itens da mesma linha: o selo vai para o fim. */
+  .panel-nav a .panel-nav-icon {
+    display: contents;
+  }
+
+  .panel-nav a .panel-nav-icon svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  .panel-nav a .panel-nav-badge {
+    position: static;
+    order: 3;
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+    border: 0;
+    background: var(--color-attention-base);
+    color: var(--color-attention-on-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .panel-nav a.panel-nav-attention {
+    display: flex;
+    margin-top: auto;
+    min-height: 44px;
+    background: var(--color-warning-tint);
+    color: var(--color-warning-ink);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-nav-actions {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2) 0;
+    color: var(--color-text-primary);
+  }
+
+  .panel-nav-attention + .panel-nav-actions {
+    margin-top: 0;
+  }
+
+  .panel-nav-role {
+    display: block;
+    padding: var(--space-1) var(--space-3) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .panel-shell-header {
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 96px;
+    padding: var(--space-6) var(--space-8) var(--space-3);
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  .panel-shell-header .panel-title-lg {
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+  }
+
+  .panel-shell-desk {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+    flex: none;
+  }
+
+  .panel-shell-agendar {
+    width: auto;
+    height: 44px;
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-message);
+  }
+
+  /* Conversas: o cabeçalho do shell volta (título, busca, Agendar) e as três colunas são cartões. */
+  .panel-app:has(:where(.panel-area[data-active]) .conversas-3col) .panel-shell-header {
+    display: flex;
+  }
+
+  .conversas-list-head {
+    display: none;
+  }
+
+  .conversas-3col,
+  .conversas-3col:not(.conversas-3col--drawer) {
+    --conversas-list-width: clamp(324px, 26vw, 400px);
+    gap: var(--space-5);
+    padding: 0 var(--space-8) var(--space-6);
+  }
+
+  .conversas-3col > .conversas-3col-list,
+  .conversas-3col > .conversas-3col-thread,
+  .conversas-3col > .conversas-3col-contact,
+  .conversas-3col > .conversas-empty-pane {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+
+  .conversas-3col > .conversas-3col-thread {
+    overflow: hidden;
+  }
+
+  .conversas-3col[data-contact='open']:not([data-agendar='open']),
+  .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
+    grid-template-columns:
+      var(--conversas-list-width)
+      minmax(var(--conversas-thread-min), 1fr)
+      284px;
+  }
+}
+
+/* ——— Avatar com tom (DEC-284): cada pessoa tem o seu, igual em todas as listas. ——— */
+.panel-avatar-tone {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel-avatar-tone[data-tone='rose'] {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.panel-avatar-tone[data-tone='salvia'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.panel-avatar-tone[data-tone='ambar'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+/* ——— Início (quadros 1 e 9) ——— */
+.inicio-card {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.inicio-agenda-row {
+  border-radius: var(--radius-md);
+}
+
+.inicio-stats dd,
+.inicio-line-fact strong {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-top {
+  display: grid;
+  /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
+  grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  gap: var(--space-5);
+}
+
+.inicio-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
+  border: var(--size-border-width) solid var(--color-care-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-care-tint);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-hero-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inicio-hero-eyebrow {
+  margin: 0;
+  color: var(--color-care-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.inicio-hero-sentence {
+  margin: 0;
+  max-width: 22em;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-hero);
+  line-height: var(--line-height-headline);
+  letter-spacing: var(--letter-spacing-headline);
+}
+
+.inicio-hero-cta {
+  height: 44px;
+  padding: 0 var(--space-5);
+  background: var(--color-nav-base);
+  color: var(--color-nav-icon-active);
+  text-decoration: none;
+}
+
+.inicio-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.inicio-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-figure--ai {
+  border-color: var(--color-ai-tint);
+  background: var(--color-ai-tint);
+}
+
+.inicio-figure-title {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-figure-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-figure .panel-figure {
+  margin: 0;
+}
+
+.inicio-figure-sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.inicio-ring-track {
+  stroke: var(--color-primary-tint);
+}
+
+.inicio-ring-value {
+  stroke: var(--color-primary-base);
+  stroke-linecap: round;
+}
+
+@media (min-width: 1280px) {
+  .inicio {
+    padding: var(--space-2) var(--space-8) var(--space-8);
+  }
+
+  /* A saudação é o título da tela: o «Início» do cabeçalho fica só para leitor de tela. */
+  .panel-app[data-area='inicio'] .panel-shell-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot {
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .panel-shell-slot .inicio-hello p {
+    margin: 0;
+  }
+
+  .panel-shell-slot .inicio-greeting {
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+  }
+
+  .panel-shell-slot .inicio-clinic-link {
+    display: none;
+  }
+
+  .inicio-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  }
+
+  /* Só a mais antiga tem o botão cheio; as outras ficam em contorno (quadro 9). */
+  .inicio-queue-row:not(:first-child) .panel-btn-primary {
+    background: var(--color-surface-card);
+    border-color: var(--color-line-border);
+    color: var(--color-primary-ink);
+  }
+}
+
+/* ——— Agenda no desktop (quadro 11): os controles da tela vão para uma segunda linha do
+ * cabeçalho; o «Agendar» é o do cabeçalho, igual em todas as telas. ——— */
+@media (min-width: 1280px) {
+  .panel-app[data-area='agenda'] .panel-shell-header {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot .agenda-bar {
+    width: 100%;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-desk ~ .panel-shell-slot .agenda-add,
+  .panel-app[data-area='agenda'] .panel-shell-slot:has(~ .panel-shell-desk) .agenda-add {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* O conteúdo alinha com o título do cabeçalho (32 px), menos nas telas que já ocupam a largura toda. */
+  .panel-app:not([data-area='conversas'], [data-area='inicio']) .panel-shell-main {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* As faixas de aviso do shell (precisa de alguém, reconexão) alinham com o conteúdo e têm
+   * a forma dos cartões, em vez de uma barra de ponta a ponta colada ao que vem abaixo. */
+  .panel-app > .panel-strip {
+    margin: 0 var(--space-8) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Clientes e Clínica: a coluna da esquerda é um cartão, como a lista de Conversas. */
+  .clientes-2col,
+  .clinic-wide {
+    gap: var(--space-5);
+  }
+
+  .clientes-2col > .clientes-2col-list,
+  .clinic-wide > .clinic-context {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Com a fila vazia, o cartão do dia já diz «Tudo em dia»: a faixa de baixo seria a mesma frase outra vez. */
+  .inicio-top ~ .inicio-grid .inicio-card--done {
+    display: none;
+  }
+}
+/* ====== PELE E LUZ: FIM ====== */

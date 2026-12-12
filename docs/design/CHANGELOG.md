@@ -7,6 +7,14 @@
 - O M-102 tinha um `</div>` a mais que fechava a tela antes dos botões (o preview saía com 988 px de altura e os botões fora da folha); corrigido.
 - Nenhum mock dá ao perfil um efeito automático: não há botão nem texto que ligue a etiqueta a sinal, bloqueio, mensagem ou IA. Nenhum mock da página web da cliente mudou.
 
+## 12/12/2026 — Tokens v0.15.0: direção «Pele e luz» implementada (**Confirmado**, DEC-284)
+
+- **Cor (tema claro):** fundo `#FAF8FD`, rebaixado e seleção em lilás `#EEE8FB`, texto secundário `#5E5168`, linhas `#E9E2F3`, sálvia `#DDF1E8` / `#17604A` no sucesso e na assistente, âmbar `#FFF1D6` / `#7A4B00` no aviso e na atenção; grupo novo `care` (rosé `#F9E1E8`, borda `#F0CBD6`, texto `#8C2F52`). Tema escuro sem mudança (**Em aberto**).
+- **Forma e sombra:** raios 8 / 12 / 16 / 20; três elevações tingidas de violeta; o cartão em repouso leva `e1` além da borda (revê a DEC-272 nesse ponto).
+- **Tipografia:** `font.familyDisplay` (Fraunces 500, servida pelo Tredane) e dois tamanhos novos, `jumbo` (34) e `figure` (44), só para saudação, título de tela e número grande.
+- **Boneco:** `tools/boneco.py` gera o SVG animado dos dez gestos para o painel, a página da cliente e a landing.
+- `check_contrast.py`: 150 pares passam (cinco novos do rosé e dos tons de superfície). Mocks e previews **não** redesenhados; ver o [README](README.md).
+
 ## 12/12/2026 — Direção visual «Pele e luz» registada (**Proposto**, DEC-284)
 
 - Registo da proposta em [decisions.md](../product/decisions.md) (DEC-284). A direção só existe no canvas privado «Painel Tredane no celular: revisão de UI/UX»; nenhum token, mock ou preview deste diretório mudou.

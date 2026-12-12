@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro'
 import Icon from '../components/Icon.astro'
 import Seg from '../components/Seg.astro'
+import Boneco from '../components/Boneco.astro'
 import { Image } from 'astro:assets'
 import pauloSantos from '../assets/paulo-santos-piloto.jpg'
 import '../styles/landing.css'
@@ -69,7 +70,7 @@ const faq = [
 
 <header class="lp-top">
 <div class="lp-w lp-top-in">
-<a class="lp-brand" href="#topo" aria-label="Tredane, início"><img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="120" height="26" /></a>
+<a class="lp-brand" href="#topo" aria-label="Tredane, início"><img src="/tredane-horizontal-cor.svg" alt="Tredane" width="120" height="26" /></a>
 <nav class="lp-nav" aria-label="Seções">
 <a href="#como">Como funciona</a>
 <a href="#confianca">Confiança</a>
@@ -90,7 +91,7 @@ const faq = [
 <div class="lp-hero-copy">
 <p class="lp-pill"><span></span>Para clínicas de estética e de saúde</p>
 <h1>O agente que atende o WhatsApp da sua clínica.</h1>
-<p class="lp-hero-sub">Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.</p>
+<p class="lp-hero-sub"><span>Cada «oi» respondido na hora.</span> <span>Sem tirar ninguém do atendimento.</span></p>
 <div class="lp-does">
 <p class="lp-does-lead">Pelo WhatsApp, <Seg e="a cliente resolve sozinha:" s="o paciente resolve sozinho:" /></p>
 <ul aria-label="O que o Tredane faz">
@@ -100,7 +101,7 @@ const faq = [
 <li><Icon name="message" size={16} stroke={2.2} />Tirar dúvidas</li>
 </ul>
 </div>
-<a class="lp-btn lp-btn-lime" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
+<a class="lp-btn lp-btn-lg lp-btn-violet" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
 <p class="lp-cta-note">O piloto é gratuito. Abre uma conversa no WhatsApp com o Paulo. Sem formulário.</p>
 </div>
 
@@ -119,7 +120,7 @@ const faq = [
 <p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna? Queria ir ainda esta semana." s="Oi! Quanto custa a sessão de fisioterapia? Queria ir ainda esta semana." /></p>
 <p class="lp-typing" aria-hidden="true"><i></i><i></i><i></i></p>
 <div class="lp-answer">
-<p class="lp-bubble-out"><Seg e="Oi, Lívia! Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Oi, Rafael! Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span class="lp-open">Abrir agenda<i class="lp-tap lp-tap-open" aria-hidden="true"></i></span></p>
+<p class="lp-bubble-out"><Seg e="Oi, Lívia! Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Oi, Rafael! Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span class="lp-open"><Icon name="calendar" size={15} stroke={2.2} />Abrir agenda<i class="lp-tap lp-tap-open" aria-hidden="true"></i></span></p>
 <small>Atendimento automático</small>
 </div>
 </div>
@@ -156,6 +157,7 @@ const faq = [
 <p class="lp-note lp-note-4">Só aparecem horários livres.</p>
 <p class="lp-note lp-note-5">Marcado. Ninguém parou para responder.</p>
 <p class="lp-note lp-note-6">De manhã, já está na agenda da clínica.</p>
+<Boneco gesto="acenar" halo="#FFFFFF" class="lp-bn-hero" />
 </div>
 <ol class="lp-dots" aria-hidden="true"><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-on"></li></ol>
 </div>
@@ -169,27 +171,32 @@ const faq = [
 </div>
 
 <div class="lp-w lp-values">
+<div class="lp-card lp-values-card">
 <ul aria-label="O que muda na clínica">
 <li><span><Icon name="zap" size={20} stroke={2.2} /></span><p><b>Resposta na hora, com o seu preço</b>Ninguém fica esperando.</p></li>
 <li><span><Icon name="calendar" size={20} stroke={2.2} /></span><p><b><Seg e="A cliente marca sozinha" s="O paciente marca sozinho" /></b>Só em horários livres da agenda.</p></li>
 <li><span><Icon name="users" size={20} stroke={2.2} /></span><p><b>A equipe segue atendendo</b>O horário já chega marcado. Ela entra quando precisa.</p></li>
 </ul>
-<a class="lp-link-light" href="#planos">Ver planos</a>
+<a class="lp-more" href="#planos">Ver planos<Icon name="arrow" size={16} stroke={2.2} /></a>
+</div>
 <p class="lp-fine lp-fine-hero">Ilustração com nomes, horários e valores fictícios.</p>
 </div>
 </section>
 
-<section id="porque" class="lp-sec lp-tint">
-<div class="lp-w lp-stack">
+<section id="porque" class="lp-sec lp-sec-tight">
+<div class="lp-w">
+<div class="lp-panel lp-panel-lilac">
 <div class="lp-head">
 <p class="lp-eye">Por que um agente</p>
 <h2><Seg e="A cliente quer marcar agora." s="O paciente quer marcar agora." /> A clínica só responde amanhã.</h2>
 <p class="lp-lead">À noite, a mensagem fica esperando até de manhã, e a vontade de marcar não espera. Com o Tredane, a resposta sai na hora. De dia é igual: enquanto a equipe atende quem está na clínica, ninguém no WhatsApp fica sem resposta.</p>
 </div>
+<Boneco gesto="esperar" halo="#FFFFFF" class="lp-bn-wait" />
+</div>
 </div>
 </section>
 
-<section id="como" class="lp-sec">
+<section id="como" class="lp-sec lp-sec-tight">
 <div class="lp-w lp-stack">
 <div class="lp-head">
 <p class="lp-eye">Como funciona</p>
@@ -197,7 +204,7 @@ const faq = [
 <p class="lp-lead">Sem ligar, sem esperar resposta. E a sua equipe vê cada mudança na hora.</p>
 </div>
 <ul class="lp-grid4">
-<li class="lp-feat">
+<li class="lp-card lp-feat">
 <div class="lp-mini" role="img" aria-label="Recorte da página: sexta 06/11, horas livres 09:00, 10:00 e 11:30, com 10:00 escolhida.">
 <b>Sexta 06/11</b>
 <p class="lp-times lp-times-sm"><span>09:00</span><span class="is-on">10:00</span><span>11:30</span></p>
@@ -207,7 +214,7 @@ const faq = [
 <h3>Marcar</h3>
 <p>Escolhe o serviço, o dia e a hora entre os horários livres.</p>
 </li>
-<li class="lp-feat">
+<li class="lp-card lp-feat">
 <div class="lp-mini lp-mini-center" role="img" aria-label="Recorte da página: o horário de sexta 06/11 às 10:00 passa para sábado 07/11 às 09:30.">
 <span class="lp-old">sex 06/11 · 10:00</span>
 <Icon name="arrow" size={20} stroke={2.2} />
@@ -217,7 +224,7 @@ const faq = [
 <h3>Remarcar</h3>
 <p>Troca a hora de um horário já marcado, sem ligar para a clínica.</p>
 </li>
-<li class="lp-feat">
+<li class="lp-card lp-feat">
 <div class="lp-mini" role="img" aria-label="Recorte da página: o horário de sexta 06/11 às 10:00 com Paula e o botão Cancelar horário.">
 <b><Seg e="Depilação a laser" s="Fisioterapia" /></b>
 <small>sex 06/11 · 10:00 · com Paula</small>
@@ -227,7 +234,7 @@ const faq = [
 <h3>Cancelar</h3>
 <p>Cancela pela página e a sua equipe vê na hora.</p>
 </li>
-<li class="lp-feat">
+<li class="lp-card lp-feat">
 <div class="lp-mini lp-mini-chat" role="img" aria-label="Recorte do chat: a pergunta se a clínica abre no sábado; a resposta com o horário cadastrado; a pergunta de onde fica.">
 <span class="in">Vocês abrem no sábado?</span>
 <span class="out">Sim, das 9h às 13h.</span>
@@ -242,23 +249,29 @@ const faq = [
 </div>
 </section>
 
-<section id="confianca" class="lp-sec lp-night">
+<section id="confianca" class="lp-sec lp-sage">
 <div class="lp-w lp-stack">
+<div class="lp-head-row">
 <div class="lp-head">
 <p class="lp-eye">Pode confiar</p>
 <h2>Um agente que joga do seu lado.</h2>
 <p class="lp-lead">Não inventa preço, não decide por ninguém e sabe a hora de chamar uma pessoa.</p>
 </div>
-<div class="lp-promise">
+<Boneco gesto="acolher" halo="#FFFFFF" class="lp-bn-welcome" />
+</div>
+<div class="lp-card lp-promise">
+<span class="lp-promise-ic"><Icon name="shieldCheck" size={24} stroke={2} /></span>
+<div>
 <p class="lp-promise-h">Dúvida de saúde nunca é respondida pela IA. Vai para a sua equipe.</p>
 <p>Gravidez, dor, medicamento, contraindicação: o agente avisa que a equipe confirma e a conversa sobe para o topo do painel.</p>
+</div>
 </div>
 <ul class="lp-grid3">
 <li class="lp-trust"><h3>Fala o que você ensinou.</h3><p>Preço, duração e explicação são os seus. O que não sabe, pergunta para a equipe.</p></li>
 <li class="lp-trust"><h3>Quem escolhe o horário é <Seg e="a cliente" s="o paciente" />.</h3><p>Só marca quando <Seg e="ela" s="ele" /> toca em Confirmar. Um «pode ser» escrito não marca.</p></li>
 <li class="lp-trust"><h3>Diz a verdade sobre o que é.</h3><p>Se perguntarem se é um robô, responde que é uma IA. E chama uma pessoa quando pedem.</p></li>
 </ul>
-<div class="lp-cta-row"><a class="lp-btn lp-btn-lime" href={wa.topo}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a></div>
+<div class="lp-cta-row"><a class="lp-btn lp-btn-dark" href={wa.topo}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a></div>
 </div>
 </section>
 
@@ -270,7 +283,7 @@ const faq = [
 <p class="lp-lead">Conversa e agenda no mesmo lugar, no navegador do celular.</p>
 </div>
 <ul class="lp-grid3">
-<li class="lp-team">
+<li class="lp-card lp-team">
 <h3>Quem precisa de alguém sobe para o topo.</h3>
 <div class="lp-list" role="img" aria-label="Recorte da lista de conversas: Júlia Santos no topo com a etiqueta Precisa de alguém; uma marcação de sexta às 10:00; Bianca Lima com a atendente Ana.">
 <p><span><b>Júlia Santos</b><small><Seg e="Posso fazer grávida?" s="Posso fazer com esta dor?" /></small></span><em class="is-hot">Precisa de alguém</em></p>
@@ -278,7 +291,7 @@ const faq = [
 <p><span><b>Bianca Lima</b><small>Combinado, te espero amanhã.</small></span><em>Com Ana</em></p>
 </div>
 </li>
-<li class="lp-team">
+<li class="lp-card lp-team">
 <h3>Só oferece horário que cabe de verdade.</h3>
 <div class="lp-rooms" role="img" aria-label="Recorte da agenda de sexta: às 10:00, uma marcação com Paula na Sala 1 e a Sala 2 bloqueada para manutenção; preparo da sala às 10:50; Salas 1 e 2 livres às 11:10.">
 <span></span><b>Sala 1</b><b>Sala 2</b>
@@ -287,7 +300,7 @@ const faq = [
 <small>11:10</small><span class="is-free">Livre</span><span class="is-free">Livre</span>
 </div>
 </li>
-<li class="lp-team">
+<li class="lp-card lp-team">
 <h3>Toda a equipe vê na hora, sem recarregar.</h3>
 <div class="lp-feed" role="img" aria-label="Recorte de avisos em tempo real: nova conversa de Carla Dias; uma marcação de sexta às 10:00; Ana assumiu a conversa com Júlia.">
 <p>Nova conversa: Carla Dias</p>
@@ -305,8 +318,9 @@ const faq = [
 </div>
 </section>
 
-<section id="pix" class="lp-sec lp-violet">
-<div class="lp-w lp-split">
+<section id="pix" class="lp-sec lp-sec-flush">
+<div class="lp-w">
+<div class="lp-panel lp-panel-amber">
 <div class="lp-split-copy">
 <p class="lp-eye">Sinal por Pix</p>
 <h2>E se você quiser garantir o horário?</h2>
@@ -316,15 +330,16 @@ const faq = [
 <div><h3>Regras à vista</h3><p>A política de cancelamento aparece antes do pagamento.</p></div>
 </div>
 </div>
-<div class="lp-pix-card" role="img" aria-label="Ilustração: mensagem pedindo sinal por Pix para sexta 06/11 às 10:00, aguardando sinal na conta da clínica e, depois, sinal pago com o horário garantido.">
+<div class="lp-card lp-pix-card" role="img" aria-label="Ilustração: mensagem pedindo sinal por Pix para sexta 06/11 às 10:00, aguardando sinal na conta da clínica e, depois, sinal pago com o horário garantido.">
 <p class="lp-pix-msg">Para garantir <Seg e="sua depilação" s="sua sessão de fisioterapia" /> na <strong>sexta 06/11 às 10:00</strong>, o sinal é de R$ [valor] por Pix. Cancelamento com devolução até 24 h antes.</p>
 <p class="lp-pix-wait"><span><i></i>Aguardando sinal</span><span>conta da clínica</span></p>
-<p class="lp-pix-ok"><Icon name="check" size={18} stroke={3} />Sinal pago · sexta 10:00 garantida</p>
+<p class="lp-pix-ok"><Icon name="check" size={17} stroke={2.4} />Sinal pago · sexta 10:00 garantida</p>
+</div>
 </div>
 </div>
 </section>
 
-<section id="para-quem" class="lp-sec">
+<section id="para-quem" class="lp-sec lp-sec-tight">
 <div class="lp-w lp-stack">
 <div class="lp-head">
 <p class="lp-eye">Para quem é</p>
@@ -337,7 +352,7 @@ const faq = [
 <ul class="lp-chips">{aesthetics.map((s) => <li>{s}</li>)}</ul>
 <p>Vários serviços na mesma visita, com a duração e o preço de cada um somados no horário.</p>
 </div>
-<div class="lp-audience is-dark">
+<div class="lp-audience is-sage">
 <h3>Saúde por sessão</h3>
 <ul class="lp-chips">{health.map((s) => <li>{s}</li>)}</ul>
 <p>Atendimento particular, por sessão, com o preço e a duração de cada serviço.</p>
@@ -347,7 +362,7 @@ const faq = [
 </div>
 </section>
 
-<section id="planos" class="lp-sec lp-tint">
+<section id="planos" class="lp-sec lp-band">
 <div class="lp-w lp-stack">
 <div class="lp-head">
 <p class="lp-eye">Planos</p>
@@ -356,7 +371,7 @@ const faq = [
 </div>
 <ul class="lp-grid3">
 {plans.map((p) => (
-<li class="lp-plan">
+<li class="lp-card lp-plan">
 <h3>{p.name}</h3>
 <p class="lp-price">{p.monthly}<span>/mês</span></p>
 <p class="lp-annual">{p.annual} no anual</p>
@@ -366,25 +381,32 @@ const faq = [
 </ul>
 <div class="lp-plans-cta">
 <p><strong>Algum plano cabe na sua clínica?</strong> Fala direto com quem constrói o produto.</p>
-<a class="lp-btn lp-btn-dark" href={wa.piloto}>Conversar no WhatsApp</a>
+<a class="lp-btn lp-btn-dark" href={wa.piloto}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a>
 </div>
 </div>
 </section>
 
-<section id="piloto" class="lp-sec lp-deep">
-<div class="lp-w lp-split lp-split-top">
+<section id="piloto" class="lp-sec">
+<div class="lp-w">
+<div class="lp-pilot">
+<span class="lp-pilot-glow" aria-hidden="true"></span>
+<div class="lp-pilot-top">
 <div class="lp-split-copy">
 <p class="lp-eye">Em piloto</p>
 <h2>Sua clínica merece crescer. <em>Vamos começar?</em></h2>
 <p class="lp-lead">O piloto é gratuito. Conectamos o WhatsApp com você, cadastramos serviços juntos e acompanhamos os primeiros passos.</p>
 <div class="lp-cta-row">
-<a class="lp-btn lp-btn-lime" href={wa.piloto}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a>
-{hasContact && <a class="lp-link-light" href={`mailto:${contactEmail}?subject=Piloto%20Tredane`}>Prefiro e-mail</a>}
+<a class="lp-btn lp-btn-white" href={wa.piloto}><Icon name="message" size={22} stroke={2.2} />Conversar no WhatsApp</a>
+{hasContact && <a class="lp-btn lp-btn-ghost" href={`mailto:${contactEmail}?subject=Piloto%20Tredane`}>Prefiro e-mail</a>}
 </div>
+</div>
+<div class="lp-quote-card">
 <blockquote class="lp-quote"><p>«No piloto, quem configura a sua clínica e responde às suas dúvidas sou eu. O que não funcionar no seu dia a dia, eu corrijo.»</p></blockquote>
 <div class="lp-person">
 <Image src={pauloSantos} alt="Paulo Santos" width={56} height={56} widths={[56, 112]} sizes="56px" format="webp" />
 <p><strong>Paulo Santos</strong><span>Dúvidas no começo? Fala comigo no WhatsApp.</span></p>
+<Boneco gesto="acenar" eyes={false} class="lp-bn-quote" />
+</div>
 </div>
 </div>
 <div class="lp-pilot-boxes">
@@ -392,9 +414,10 @@ const faq = [
 <div><h3>O que pedimos</h3><ul><li>Um número de WhatsApp Business da clínica</li><li>Sua lista de serviços, profissionais e salas</li><li>Uma conta Pix da clínica, se quiser usar o sinal</li><li>Conversas rápidas sobre o que funcionou</li></ul></div>
 </div>
 </div>
+</div>
 </section>
 
-<section id="perguntas" class="lp-sec">
+<section id="perguntas" class="lp-sec lp-sec-tight">
 <div class="lp-w lp-faq">
 <div class="lp-head">
 <p class="lp-eye">Perguntas frequentes</p>
@@ -402,8 +425,9 @@ const faq = [
 {hasContact
   ? <p class="lp-lead">Outra dúvida? <a href={wa.perguntas}>Pergunte no WhatsApp</a> ou <a href={`mailto:${contactEmail}`}>por e-mail</a>.</p>
   : <p class="lp-lead">Outra dúvida? <a href={wa.perguntas}>Pergunte no WhatsApp</a>.</p>}
+<Boneco gesto="olhar" halo="#EEE8FB" class="lp-bn-look" />
 </div>
-<div class="lp-faq-list">
+<div class="lp-card lp-faq-list">
 {faq.map((item) => (
 <details>
 <summary>{item.q}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
@@ -418,7 +442,7 @@ const faq = [
 <footer class="lp-foot">
 <div class="lp-w">
 <div class="lp-foot-top">
-<img src="/tredane-horizontal-mono-preto.svg" alt="Tredane" width="110" height="24" />
+<img src="/tredane-horizontal-cor.svg" alt="Tredane" width="110" height="24" />
 <nav aria-label="Rodapé">
 {hasAppUrl && <a href={appUrl}>Entrar</a>}
 <a href="/privacidade">Política de privacidade</a>

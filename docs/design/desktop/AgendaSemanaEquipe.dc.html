@@ -18,13 +18,13 @@ button{font-family:inherit;cursor:pointer}
 .wk-scroll:focus-visible{outline:2px solid #4C259E;outline-offset:2px}
 </style>
 </helmet>
-<div style="min-height:760px;box-sizing:border-box;background:#F3EEFB;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+<div style="min-height:760px;box-sizing:border-box;background:#FAF8FD;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
 
-<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
+<header style="background:#FFFFFF;border-bottom:1px solid #E9E2F3;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
 <h1 style="margin:0;font-size:22px;font-weight:600">Agenda</h1>
-<div role="group" aria-label="Vista" style="display:flex;background:#EBE3FB;border-radius:8px;padding:3px">
-<a href="AgendaDiaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:6px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
-<button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:6px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Semana</button>
+<div role="group" aria-label="Vista" style="display:flex;background:#EEE8FB;border-radius:8px;padding:3px">
+<a href="AgendaDiaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:8px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
+<button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Semana</button>
 </div>
 <div style="display:flex;align-items:center;gap:4px">
 <button aria-label="7 dias antes" onClick="{{back}}" style="width:40px;height:40px;border:0;border-radius:8px;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -40,7 +40,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="flex:1;display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;align-items:flex-start">
 
 <aside aria-label="Contexto da agenda" style="flex:1 1 264px;max-width:288px;display:flex;flex-direction:column;gap:16px">
-<div role="group" aria-label="Escolher o dia" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:4px">
+<div role="group" aria-label="Escolher o dia" style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:4px">
 <strong style="padding:0 6px 4px;font-size:15px;font-weight:600">{{monthTitle}} <span style="font-weight:400;color:#544364">{{monthYear}}</span></strong>
 <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:11px;font-weight:500;color:#6A5A7A">
 <span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span>
@@ -54,7 +54,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 
-<div role="group" aria-label="Quem atende" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:14px 12px;display:flex;flex-direction:column;gap:4px">
+<div role="group" aria-label="Quem atende" style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;padding:14px 12px;display:flex;flex-direction:column;gap:4px">
 <span style="padding:0 4px 6px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</span>
 <sc-for list="{{chips}}" as="c" hint-placeholder-count="7">
 <button aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="height:40px;padding:0 10px;border:0;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:14px;text-align:left;{{c.style}}"><span aria-hidden="true" style="width:12px;height:12px;border-radius:4px;{{c.dot}}"></span>{{c.name}}<span style="margin-left:auto;font-size:12px;color:#544364">{{c.sub}}</span></button>
@@ -64,7 +64,7 @@ button{font-family:inherit;cursor:pointer}
 
 <main style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:10px">
 
-<div aria-live="polite" style="min-height:44px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 14px;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:12px;font-size:14px">
+<div aria-live="polite" style="min-height:44px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 14px;background:#FFFFFF;border:1px solid #E9E2F3;border-radius:12px;font-size:14px">
 <sc-if value="{{hasSel}}" hint-placeholder-val="{{false}}">
 <span aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:999px;background:{{sel.dot}}"></span>
 <strong style="font-weight:600">{{sel.when}}</strong>
@@ -79,7 +79,7 @@ button{font-family:inherit;cursor:pointer}
 </sc-if>
 </div>
 
-<div class="wk-scroll" ref="{{setGrid}}" onScroll="{{onScroll}}" onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{up}}" tabindex="0" role="region" aria-label="Semana; arraste para os lados para ver outros dias" style="display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-left:{{leftPx}};overscroll-behavior-x:contain;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;cursor:grab;user-select:none;-webkit-user-select:none">
+<div class="wk-scroll" ref="{{setGrid}}" onScroll="{{onScroll}}" onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{up}}" tabindex="0" role="region" aria-label="Semana; arraste para os lados para ver outros dias" style="display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-left:{{leftPx}};overscroll-behavior-x:contain;background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;cursor:grab;user-select:none;-webkit-user-select:none">
 
 <div style="position:sticky;left:0;z-index:4;flex:0 0 {{leftPx}};background:#FFFFFF">
 <div style="height:56px"></div>
@@ -106,7 +106,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-if value="{{all}}" hint-placeholder-val="{{true}}">
 <sc-for list="{{d.cells}}" as="c" hint-placeholder-count="6">
 <button aria-label="{{c.aria}}" onClick="{{c.pick}}" style="width:100%;height:60px;box-sizing:border-box;border:0;border-top:1px solid #F3EFF9;padding:0 6px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:left;cursor:inherit;{{c.style}}">
-<span aria-hidden="true" style="position:relative;display:block;height:16px;border-radius:5px;overflow:hidden;background:#FFFFFF;box-shadow:inset 0 0 0 1px #DFD5EF">
+<span aria-hidden="true" style="position:relative;display:block;height:16px;border-radius:5px;overflow:hidden;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E2F3">
 <sc-for list="{{c.segs}}" as="s" hint-placeholder-count="4"><span style="position:absolute;top:0;bottom:0;left:{{s.left}};width:{{s.width}};background:{{s.bg}}"></span></sc-for>
 </span>
 <span style="font-size:12px;color:#544364;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.text}}</span>
@@ -119,7 +119,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="position:absolute;left:0;right:0;top:{{o.top}};height:{{o.h}};background:#F1EEF5;box-sizing:border-box;padding:5px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
 </sc-for>
 <sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="3">
-<button aria-label="{{b.aria}}" onClick="{{b.pick}}" style="position:absolute;left:2px;right:2px;top:{{b.top}};height:{{b.h}};box-sizing:border-box;border:0;border-radius:6px;padding:0 8px;text-align:left;display:flex;align-items:center;gap:6px;font-size:12px;overflow:hidden;cursor:inherit;{{b.style}}"><strong style="flex:none;font-weight:600;font-variant-numeric:tabular-nums">{{b.time}}</strong><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.first}}</span></button>
+<button aria-label="{{b.aria}}" onClick="{{b.pick}}" style="position:absolute;left:2px;right:2px;top:{{b.top}};height:{{b.h}};box-sizing:border-box;border:0;border-radius:8px;padding:0 8px;text-align:left;display:flex;align-items:center;gap:6px;font-size:12px;overflow:hidden;cursor:inherit;{{b.style}}"><strong style="flex:none;font-weight:600;font-variant-numeric:tabular-nums">{{b.time}}</strong><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.first}}</span></button>
 </sc-for>
 <sc-if value="{{d.isToday}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:{{nowTop}};height:2px;background:#B42318"></div>
@@ -284,7 +284,7 @@ class Component extends DCLogic {
     var chip = function (name, idx, color, count) {
       var on = idx === pro;
       return { name: name, on: on ? 'true' : 'false', sub: count + ' nestes 7 dias', dot: color ? 'background:' + color : 'background:#FFFFFF;border:1px solid #8E7FA8;box-sizing:border-box',
-        style: on ? 'background:#EBE3FB;color:#211339;font-weight:600' : 'background:none;color:#211339', pick: function () { self.setState({ pro: idx, selId: null }); } };
+        style: on ? 'background:#EEE8FB;color:#211339;font-weight:600' : 'background:none;color:#211339', pick: function () { self.setState({ pro: idx, selId: null }); } };
     };
     var chips = [chip('Todas', null, null, weekCount.reduce(function (a, b) { return a + b; }, 0))].concat(PROS.map(function (p, pi) { return chip(p.n, pi, p.c, weekCount[pi]); }));
     var rows = PROS.map(function (p, pi) { return { name: p.n, color: p.c, pick: function () { self.setState({ pro: pi, selId: null }); } }; });
@@ -298,7 +298,7 @@ class Component extends DCLogic {
     for (var i = 0; i < total; i++) (function (i) {
       var cd = new Date(startMs + i * DAY), ck = Math.round((startMs + i * DAY - D0) / DAY), col = i % 7, isT = ck === TODAY;
       var l = col > 0 && inR(ck - 1), r = col < 6 && inR(ck + 1);
-      cells.push({ n: String(cd.getUTCDate()), band: inR(ck) ? 'background:#EBE3FB;border-radius:' + (l ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (l ? '0' : '999px') : '',
+      cells.push({ n: String(cd.getUTCDate()), band: inR(ck) ? 'background:#EEE8FB;border-radius:' + (l ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (r ? '0' : '999px') + ' ' + (l ? '0' : '999px') : '',
         btn: isT ? 'background:#5C32C9;color:#FFFFFF;font-weight:600' : (cd.getUTCMonth() === mm ? 'color:#211339' : 'color:#8E7FA8'),
         aria: WDL[cd.getUTCDay()] + ', ' + cd.getUTCDate() + ' de ' + MOL[cd.getUTCMonth()] + (inR(ck) ? ', à vista' : '') + (isT ? ', hoje' : ''), pick: function () { self.go(ck, true); } });
     })(i);
