@@ -514,6 +514,145 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     expect(formatClerkError({ code: 'form_identifier_exists' })).toMatch(/já tem conta/)
   })
 
+  /** Forma real do Clerk Core 3: código de embrulho em cima, o verdadeiro em `errors[]`. */
+  function clerkApiError(code: string, message: string): MockError {
+    return {
+      code: 'api_response_error',
+      message,
+      errors: [{ code, message, longMessage: message }],
+    } as unknown as MockError
+  }
+
+  it('erro do Clerk embrulhado: frase em português, nunca a do Clerk', async () => {
+    const { formatClerkError } = await import('./ClerkSignUp')
+    const { formatSignInError } = await import('./ClerkLogin')
+    const taken = clerkApiError(
+      'form_identifier_exists',
+      'That email address is taken. Please try another.',
+    )
+    expect(formatClerkError(taken, true)).toMatch(/já tem conta/)
+    expect(
+      formatClerkError(clerkApiError('form_code_incorrect', 'Incorrect code'), true),
+    ).toMatch(/Código inválido/)
+    expect(formatClerkError(clerkApiError('algo_novo', 'Something new happened'))).toBe(
+      'Não foi possível continuar o cadastro. Tente de novo.',
+    )
+    expect(
+      formatSignInError(clerkApiError('form_code_incorrect', 'Incorrect code')),
+    ).toMatch(/Código incorreto/)
+    expect(formatSignInError(clerkApiError('verification_expired', 'Expired'))).toMatch(
+      /expirou/,
+    )
+    expect(
+      formatSignInError(clerkApiError('form_identifier_not_found', "Couldn't find your account.")),
+    ).toMatch(/Confira se é o do convite/)
+  })
+
+  it('clerkErrorCodes junta o código de cima e os de errors[], sem o de embrulho', async () => {
+    const { clerkErrorCodes, hasClerkCode } = await import('./clerkErrors')
+    expect(clerkErrorCodes(clerkApiError('Form_Identifier_Exists', 'x'))).toEqual([
+      'form_identifier_exists',
+    ])
+    expect(clerkErrorCodes({ code: 'sign_up_mode_restricted' })).toEqual([
+      'sign_up_mode_restricted',
+    ])
+    expect(clerkErrorCodes(null)).toEqual([])
+    expect(clerkErrorCodes('texto')).toEqual([])
+    expect(hasClerkCode(clerkApiError('form_code_incorrect', 'x'), 'incorrect')).toBe(true)
+    expect(hasClerkCode(clerkApiError('form_code_incorrect', 'x'), 'api_response')).toBe(false)
+  })
+
+  it('convite, e-mail sem conta: Entrar segue ao cadastro com o e-mail preenchido (DEC-280)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    signInSendCodeMock.mockResolvedValueOnce({
+      error: clerkApiError('form_identifier_not_found', "Couldn't find your account."),
+    })
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'nova@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => {
+      expect(navigatePanel).toHaveBeenCalledWith({ kind: 'cadastro' }, true)
+    })
+    expect(signInResetMock).toHaveBeenCalled()
+    expect(screen.queryByTestId('signin-error')).toBeNull()
+    cleanup()
+
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    expect((screen.getByLabelText('E-mail') as HTMLInputElement).value).toBe(
+      'nova@clinica.com.br',
+    )
+    expect(screen.getByText(/Primeira vez por aqui/)).toBeTruthy()
+  })
+
+  it('sem convite, e-mail sem conta: fica no Entrar e não revela se há conta (TEL-08)', async () => {
+    signInSendCodeMock.mockResolvedValueOnce({
+      error: clerkApiError('form_identifier_not_found', "Couldn't find your account."),
+    })
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'nova@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('signin-error').textContent).toMatch(/Confira se é o do convite/)
+    })
+    expect(navigatePanel).not.toHaveBeenCalled()
+  })
+
+  it('convite, e-mail com conta no Criar conta: vai ao Entrar com o e-mail preenchido (DEC-280)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    createMock.mockResolvedValueOnce({
+      error: clerkApiError(
+        'form_identifier_exists',
+        'That email address is taken. Please try another.',
+      ),
+    })
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Souza' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'ana@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => {
+      expect(navigatePanel).toHaveBeenCalledWith({ kind: 'entrar' }, true)
+    })
+    expect(screen.queryByText(/That email address is taken/)).toBeNull()
+    expect(sendEmailCodeMock).not.toHaveBeenCalled()
+    cleanup()
+
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    expect((screen.getByLabelText('E-mail') as HTMLInputElement).value).toBe(
+      'ana@clinica.com.br',
+    )
+  })
+
+  it('sem convite, e-mail com conta no Criar conta: frase em português, sem sair da tela', async () => {
+    createMock.mockResolvedValueOnce({
+      error: clerkApiError(
+        'form_identifier_exists',
+        'That email address is taken. Please try another.',
+      ),
+    })
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Souza' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'ana@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('signup-error').textContent).toMatch(/já tem conta/)
+    })
+    expect(navigatePanel).not.toHaveBeenCalled()
+  })
+
   it('splitPersonName parte nome completo em first/last do Clerk', async () => {
     const { splitPersonName } = await import('./ClerkSignUp')
     expect(splitPersonName('  Maria da Silva  ')).toEqual({
