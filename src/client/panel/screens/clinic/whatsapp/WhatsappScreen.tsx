@@ -423,9 +423,9 @@ export function WhatsappScreen({
           <summary>O número já usa WhatsApp?</summary>
           <ul className="whatsapp-bullets">
             <li>
-              No app WhatsApp Business: a janela da Meta diz se o número pode
-              continuar no app. Se não puder, apague a conta de WhatsApp desse
-              número no app antes de conectar.
+              No app WhatsApp Business: antes de conectar, apague a conta de
+              WhatsApp desse número no app. Depois de conectado, ele deixa de
+              funcionar no app e as conversas passam a ser feitas aqui.
             </li>
             <li>
               No WhatsApp comum: antes, passe o número para o app WhatsApp Business
