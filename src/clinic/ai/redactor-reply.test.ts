@@ -178,3 +178,51 @@ describe('link no texto (validador único)', () => {
     expect(validateClientOutbound('Veja em https://x.example', { source: 'phrase' })).toEqual({ ok: true })
   })
 })
+
+// ADR-0020 §5.12 (laboratório de 12/12/2026): o redator recebia a política de cancelamento com «sinal
+// de R$ 50,00» e, ao citá-la, era recusado por `price_not_in_catalog` (a cliente recebia DEC-107). A
+// classe: os factos dados ao redator e os que o validador aceita vinham de listas diferentes. Matriz:
+// cada facto que pode levar um valor, e valores que não estão em lado nenhum (continuam recusados).
+describe('§5.12: valor em R$ dado ao redator como facto não é recusado', () => {
+  const clinic = withFacts.clinic!
+  const service = {
+    id: 'svc_1',
+    name: 'Limpeza de pele',
+    durationMinutes: 60,
+    priceCents: 18_000,
+    active: true,
+  } as unknown as AiContextPayload['services'][number]
+  const cases: Array<[string, AiContextPayload, string | undefined, string]> = [
+    [
+      'cancelamento',
+      { ...withFacts, clinic: { ...clinic, cancellationPolicy: 'Sinal de R$ 50,00 por Pix; com menos de 24 h não se devolve.' } },
+      undefined,
+      'Aceitamos, e o sinal de R$ 50,00 é por Pix.',
+    ],
+    [
+      'remarcação',
+      { ...withFacts, clinic: { ...clinic, reschedulePolicy: 'Remarcar com menos de 24 h tem taxa de R$ 30,00.' } },
+      undefined,
+      'Pode remarcar; com menos de 24 h há uma taxa de R$ 30,00.',
+    ],
+    ['valor calculado', withFacts, 'Limpeza de pele: R$ 180,00, 60 min.', 'A limpeza de pele custa R$ 180,00.'],
+    ['catálogo', { ...withFacts, services: [service] }, undefined, 'A limpeza de pele custa R$ 180,00.'],
+  ]
+  for (const [source, ctx, computedFacts, message] of cases) {
+    it(`${source}: «${message}» passa`, () => {
+      const d = decideRedactorOutput(raw(message), { context: ctx, computedFacts })
+      expect(d.ok).toBe(true)
+    })
+  }
+  for (const message of [
+    'O sinal é de R$ 70,00.',
+    'Hoje a limpeza de pele está por R$ 150,00.',
+    'Parcelamos em 3x de R$ 60,00.',
+  ]) {
+    it(`valor em lado nenhum continua recusado: «${message}»`, () => {
+      const ctx = { ...withFacts, services: [service], clinic: { ...clinic, cancellationPolicy: 'Sinal de R$ 50,00 por Pix.' } }
+      const d = decideRedactorOutput(raw(message), { context: ctx, computedFacts: 'Limpeza de pele: R$ 180,00, 60 min.' })
+      expect(d).toEqual({ ok: false, rejection: 'price_not_in_catalog' })
+    })
+  }
+})

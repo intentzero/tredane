@@ -333,6 +333,17 @@ Achado (1) do laboratório da §5.10. **Proposto** (correção no PR #1167).
 - **Prova:** corpus da ordem completa (`turn-corpus.ts`) com 12 amostras novas, 11 que devem ir ao modelo («desconto», «promoção», «parcelamento», «vestiário… e é com óleo?», «maquininha… e a recuperação?», «café… e dói?»). A regra decidia 1 delas, errada (a do laboratório): 0 % (0/1). As outras já iam ao classificador por outras pistas (`faq_oferta`, `ordem.link.agendar`). Matriz em `intent-llm-apply.test.ts`: com `faq_clinic` o código antigo mandava «Sim, temos» (falha); agora o turno vai ao redator com a linha. `o_que_e` continua a responder do catálogo.
 - **Com franqueza:** sem classificador (produção hoje), a pista decide como antes e o defeito continua lá; a correção vale onde o classificador está ligado (staging). O corpus tem poucas amostras que chegam a esta regra, porque a maioria das perguntas «vocês têm X?» é apanhada antes pela `faq_oferta`. A prova é pequena, mas a regra errava a única amostra que decidia.
 
+**Laboratório (12/12/2026, 4 turnos):** «vocês têm estacionamento? e aceitam cartão de crédito na limpeza de pele?» já não recebe «Sim, temos…: R$ 180,00»: o turno chegou ao redator. Mas a resposta foi recusada (`price_not_in_catalog`) e a cliente recebeu a frase DEC-107; o mesmo com «vcs tem desconto na drenagem linfática?». Causa na §5.12. Controlo: «vocês têm massagem?» recebe «Sim, fazemos massagem.» com «Abrir agenda», sem redator.
+
+### 5.12 O validador recusava valores que o código deu ao redator (12/12/2026)
+
+Achado do laboratório da §5.11. **Proposto** (correção no PR do ramo `claude/adr-0020-passos-1-3`).
+
+- **Classe:** o redator recebe como factos as políticas de cancelamento e remarcação e o valor calculado (`calculado`). O validador de preços aceitava só os preços dos serviços. Um valor que o próprio código deu ao redator (o sinal de R$ 50,00 na política da clínica demo) era recusado como inventado, e a cliente recebia DEC-107 em vez da resposta. É a classe da §5.3 com o expediente: os factos dados e os factos aceites vinham de listas diferentes. **Camada:** o validador (`reply-facts.ts`) e quem o chama no redator (`redactor-reply.ts`).
+- **Correção:** o redator passa ao validador as linhas de facto que enviou ao modelo, construídas pela mesma função (`buildExceptionFacts`). Um valor em R$ que está numa dessas linhas é aceite, além dos preços do catálogo. As frases do código não mudam.
+- **Prova:** matriz em `redactor-reply.test.ts` sobre cada facto que pode levar um valor (cancelamento, remarcação, valor calculado, catálogo). Com o código antigo, os três primeiros eram recusados; agora passam. Três valores que não estão em lado nenhum («O sinal é de R$ 70,00», um desconto, um parcelamento) continuam recusados.
+- **Com franqueza:** o validador confere o número, não a frase. O redator pode citar um valor certo no lugar errado (o sinal como preço do serviço); isso já era assim com os preços do catálogo.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

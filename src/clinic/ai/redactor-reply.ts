@@ -18,6 +18,7 @@
  */
 import {
   applyDraftContinuity,
+  buildExceptionFacts,
   exceptionFactKeys,
   guardRedactorOutput,
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
@@ -72,6 +73,8 @@ export function decideRedactorOutput(
     source: 'llm',
     context: opts.context,
     agendaFacts: opts.agendaFacts,
+    // ADR-0020 §5.12: os mesmos factos que o redator recebeu, construídos pela mesma função.
+    factLines: buildExceptionFacts(opts.context, opts.computedFacts).map((fact) => fact.line),
     requireSingleQuestion: false,
     maxChars: REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   })

@@ -270,12 +270,19 @@ export function validateReplyFacts(
   message: string,
   ctx: AiContextPayload,
   agendaFacts?: AiAgendaFacts | null,
+  /**
+   * ADR-0020 §5.12: linhas de facto dadas ao redator. Os valores nelas (o sinal na política de
+   * cancelamento, um valor calculado) valem como os do catálogo: o validador aceita o que o código
+   * deu, da mesma lista, para as duas não divergirem (a classe da §5.3 com o expediente).
+   */
+  factLines?: readonly string[],
 ): ReplyFactsResult {
   if (claimsBooking(message)) return { ok: false, violation: 'claims_booking' }
 
   const prices = pricesInText(message)
   if (prices.length > 0) {
     const allowed = allowedPricesCents(ctx.services)
+    for (const line of factLines ?? []) for (const p of pricesInText(line)) allowed.add(p)
     if (prices.some((p) => !allowed.has(p))) return { ok: false, violation: 'price_not_in_catalog' }
   }
 
