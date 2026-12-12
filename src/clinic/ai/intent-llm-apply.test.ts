@@ -652,6 +652,44 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       s.job.id,
     )
   }
+  // ADR-0020 §5.18 — laboratório de 11/12/2026: «Se eu sair do trabalho às 18h30 numa sexta, ainda
+  // consigo ser atendida aí?» com a etiqueta `agendar` recebia só «Abrir agenda». A classe: o turno
+  // vai à agenda e nomeia um dia ou uma hora; o expediente desse dia e onde cai a hora são factos do
+  // cadastro e saem sempre (antes só quando a frase casava com a lista de perguntas de expediente).
+  // Clínica: segunda a sexta 9h–12h e 13h–18h; sábado e domingo fechados.
+  for (const [question, mustHave, mustNot] of [
+    ['Se eu sair do trabalho às 18h30 numa sexta, ainda consigo ser atendida aí?', ['sexta', '18:00', 'Às 18h30 já estamos fechados.'], []],
+    ['Consigo chegar 19h30 numa quarta?', ['quarta', 'Às 19h30 já estamos fechados.'], []],
+    ['Dá pra passar aí terça lá pelas 12h30?', ['terça', 'Às 12h30 não atendemos.'], []],
+    ['Dá pra ir sábado às 15h?', ['sábado', 'fechad'], ['Às 15h']],
+    ['Quinta às 10h ainda dá pra eu passar aí?', ['quinta', '09:00–12:00'], ['fechados', 'não atendemos']],
+    ['Posso ir às 7h da manhã?', ['Às 7h não atendemos em nenhum dia.'], []],
+    ['Queria fazer uma limpeza de pele', [], ['09:00', 'Às ']],
+  ] as const) {
+    it(`§5.18: agendar «${question}» → expediente do dia e posição da hora`, async () => {
+      const s = await setup({ classify: true, body: question })
+      try {
+        seedClinicFacts(s)
+        await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.9) },
+        })
+        const row = s.db.get<{ body: string; interactive_json: string | null }>(
+          `SELECT m.body AS body, o.interactive_json AS interactive_json
+           FROM outbound_messages o JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
+           WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+          s.tenantId,
+        )
+        expect(row?.interactive_json ?? '').toMatch(/ctaUrl/)
+        for (const part of mustHave) expect(row?.body).toContain(part)
+        for (const part of mustNot) expect(row?.body).not.toContain(part)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
   const FACT_PROSE = [
     'Oi! A Demo está aberta sim 😊 Quer que eu registre seu interesse?',
     'Claro! Funcionamos todos os dias, inclusive feriados, e o estacionamento é grátis.',

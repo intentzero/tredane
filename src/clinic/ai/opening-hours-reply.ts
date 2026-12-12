@@ -15,7 +15,7 @@ import {
 } from './opening-source'
 import { addCivilDays, weekdayOfCivil } from './slot-offer'
 import { formatOpeningHours } from './schedule-context'
-import { hasBookingDayOrPeriodCue } from './nlu/temporal'
+import { hasBookingDayOrPeriodCue, parseTemporal } from './nlu/temporal'
 
 /** Mesma família que `catalog-reply` HOURS + variantes e typos comuns. */
 const HOURS_FAQ =
@@ -163,7 +163,84 @@ export function buildOpeningHoursReply(
   const body = text.trim()
   if (!body || !isOpeningHoursFaqAsk(body)) return null
   if (openingHoursMixedWithBooking(body)) return null
+  return hoursReplyFor(db, tenantId, clock, body, conversationId, onMissing)
+}
 
+/**
+ * ADR-0020 §5.18 — o turno já vai para a agenda (léxico ou etiqueta `agendar`) e a cliente nomeia
+ * um dia ou uma hora («se eu sair às 18h30 numa sexta, ainda consigo?»). O expediente desse dia e
+ * a posição da hora pedida são factos do cadastro: saem sempre, sem depender de como a pergunta foi
+ * escrita (antes só saíam se a frase casasse com `isOpeningHoursFaqAsk`). Null quando o texto não
+ * nomeia dia nem hora.
+ */
+export function buildNamedDayTimeHoursReply(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+  text: string,
+  conversationId: string,
+): string | null {
+  const body = text.trim()
+  if (!body) return null
+  const today = clinicCivilDateFromUtc(ensureClinicSettings(db, tenantId, clock).timezone, clock.nowMs())
+  if (askDateOf(body, today) == null && askedTimeOf(body, today) == null) return null
+  return hoursReplyFor(db, tenantId, clock, body, conversationId)
+}
+
+/** Dia pedido: hoje/amanhã/dia da semana, ou uma só data civil citada («dia 20»). */
+function askDateOf(body: string, today: string): string | null {
+  const named = resolveOpeningHoursAskDate(body, today)
+  if (named) return named
+  const parsed = parseTemporal(body, today)
+  if (parsed.dates.length === 1 && !parsed.dateConflict && !parsed.invalidDateMention) {
+    const d = parsed.dates[0]!
+    if (d >= today) return d
+  }
+  return null
+}
+
+/** Uma só hora citada, sem a ambiguidade «às 7» (manhã ou tarde?). Em minutos do dia. */
+function askedTimeOf(body: string, today: string): number | null {
+  const parsed = parseTemporal(body, today)
+  if (parsed.times.length !== 1 || parsed.ambiguousAfternoonHour != null) return null
+  const [h, m] = parsed.times[0]!.split(':').map(Number)
+  return h! * 60 + m!
+}
+
+function clockLabel(minute: number): string {
+  const h = Math.floor(minute / 60)
+  const m = minute % 60
+  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
+}
+
+/**
+ * Onde cai a hora pedida face ao expediente: só diz alguma coisa quando cai fora (antes de abrir,
+ * depois de fechar, ou num intervalo). Dentro do expediente não afirma vaga: as vagas são da agenda.
+ */
+function timePositionSentence(
+  minute: number,
+  spans: ReadonlyArray<{ startMinute: number; endMinute: number }>,
+  /** Sem dia pedido: só fala quando a hora cai fora de todos os dias. */
+  allDays: boolean,
+): string | null {
+  if (spans.length === 0) return null
+  if (spans.some((w) => minute >= w.startMinute && minute < w.endMinute)) return null
+  if (allDays) return `Às ${clockLabel(minute)} não atendemos em nenhum dia.`
+  const open = Math.min(...spans.map((w) => w.startMinute))
+  const close = Math.max(...spans.map((w) => w.endMinute))
+  if (minute >= close) return `Às ${clockLabel(minute)} já estamos fechados.`
+  if (minute < open) return `Às ${clockLabel(minute)} ainda não abrimos.`
+  return `Às ${clockLabel(minute)} não atendemos.`
+}
+
+function hoursReplyFor(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+  body: string,
+  conversationId: string,
+  onMissing?: () => void,
+): string {
   const windows = clinicProfessionalWindows(db, tenantId, clock)
   const lines = formatOpeningHours(windows)
   if (lines.length === 0) {
@@ -178,7 +255,8 @@ export function buildOpeningHoursReply(
 
   const civilTz = ensureClinicSettings(db, tenantId, clock).timezone
   const today = clinicCivilDateFromUtc(civilTz, clock.nowMs())
-  const askedDate = resolveOpeningHoursAskDate(body, today)
+  const askedDate = askDateOf(body, today)
+  const askedTime = askedTimeOf(body, today)
 
   let lista = lines.join('\n')
   let fallback = `Funcionamos assim:\n${lista}`
@@ -231,6 +309,17 @@ export function buildOpeningHoursReply(
             : `${cap}: fechamos.`
           : `${cap}: atendemos ${hours}.`
       }
+    }
+  }
+
+  // ADR-0020 §5.18: a hora pedida, se cai fora do expediente (do dia pedido, ou de todos os dias).
+  if (askedTime != null) {
+    const open = askedDate == null || !clinicWideClosureOnCivilDay(db, tenantId, askedDate, civilTz, windows).closed
+    const spans = askedDate == null ? windows : windows.filter((w) => w.dayOfWeek === weekdayOfCivil(askedDate))
+    const sentence = open ? timePositionSentence(askedTime, spans, askedDate == null) : null
+    if (sentence) {
+      lista = `${lista}\n${sentence}`
+      fallback = `${fallback}\n${sentence}`
     }
   }
 

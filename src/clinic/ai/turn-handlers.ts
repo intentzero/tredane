@@ -55,7 +55,7 @@ import {
   replyHumanTeamOffer,
 } from './human-handoff'
 import { locationMapOfferInteractive } from './location-map-offer'
-import { buildOpeningHoursReply } from './opening-hours-reply'
+import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
 import { buildCancellationPolicyReply } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
@@ -364,7 +364,11 @@ export async function handleLinkRoute(
   } else if (route.purpose === 'agendar' && deps.autoBookPaused !== true) {
     // TRE-77 / DEC-202: «pode me atender amanhã?» — expediente do dia + Abrir agenda;
     // sem pedir serviço/procedimento e sem «Falar com a equipe» (CTA URL só).
-    const hours = buildOpeningHoursReply(db, tenantId, clock, turnText, conversationId)
+    // ADR-0020 §5.18: dia ou hora nomeados → o expediente desse dia (e onde cai a hora) sai sempre,
+    // venha a rota do léxico ou da etiqueta `agendar`; sem dia nem hora, a pergunta de expediente.
+    const hours =
+      buildNamedDayTimeHoursReply(db, tenantId, clock, turnText, conversationId) ??
+      buildOpeningHoursReply(db, tenantId, clock, turnText, conversationId)
     if (hours) {
       const serviceName = serviceNameOf(ctx, route.serviceId)
       const combined = `${hours}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName })}`
