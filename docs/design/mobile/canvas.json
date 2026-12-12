@@ -1040,6 +1040,24 @@
       "title": "M-120 Contato: Histórico e Sexo (DEC-281, direção Confirmada)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ClientesEtiquetas.dc.html": {
+      "x": 0,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-121 Clientes com filtro por etiqueta (Proposto, DEC-281)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "InicioPerfilProposta.dc.html": {
+      "x": 470,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-122 Início: horário de quem falta com frequência (Proposto, Em aberto, DEC-281)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1159,7 +1177,9 @@
     "CancelarHorarioEquipe.dc.html",
     "AssumirDevolverAviso.dc.html",
     "AvisoTransferenciaContato.dc.html",
-    "ContatoHistorico.dc.html"
+    "ContatoHistorico.dc.html",
+    "ClientesEtiquetas.dc.html",
+    "InicioPerfilProposta.dc.html"
   ],
   "notes": {
     "row1": {
@@ -1280,6 +1300,13 @@
       "text": "Conversa assumida: agenda do contato e avisos de transferência (DEC-274, Confirmado)",
       "kind": "title1",
       "maxW": 2740
+    },
+    "row18": {
+      "x": 0,
+      "y": 28660,
+      "text": "Perfil do contato onde a equipe decide (DEC-281, Proposto)",
+      "kind": "title1",
+      "maxW": 1330
     }
   },
   "designSystems": []

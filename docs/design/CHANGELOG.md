@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 12/12/2026 — Perfil do contato onde a equipe decide (**Proposto**, DEC-281)
+
+- Mocks alterados: `mobile/Conversa` (M-02) e `desktop/ConversaFocada` ganham a linha do perfil por baixo do nome; `mobile/AgendaHorarioFolha` (M-102) ganha o bloco Histórico; `desktop/ClientesLista` ganha o filtro por etiqueta, o resumo e as linhas com gasto.
+- Mocks novos: `mobile/ClientesEtiquetas` (M-121), `mobile/InicioPerfilProposta` (M-122), `desktop/AgendaHorarioPainel` e `desktop/InicioPerfilProposta`. Entradas nos dois `canvas.json`, previews novos; `check_mocks.py` verde.
+- O M-102 tinha um `</div>` a mais que fechava a tela antes dos botões (o preview saía com 988 px de altura e os botões fora da folha); corrigido.
+- Nenhum mock dá ao perfil um efeito automático: não há botão nem texto que ligue a etiqueta a sinal, bloqueio, mensagem ou IA. Nenhum mock da página web da cliente mudou.
+
 ## 11/12/2026 — DEC-274 implementada no painel (**Confirmado**)
 
 - `InboxThread.tsx` e `ContactAgendaSheet.tsx` seguem M-114 a M-118: Agendar com texto no celular (também encerrada), faixa «Próximo» ou «Sem horários marcados · Marcar», agenda do contato em folha, enviar «Abrir agenda» com propósito e horário, cancelar com «Avisar {nome} pelo WhatsApp». O aviso de troca de mãos aparece tracejado (`.inbox-msg-bubble--notice`). Diferenças: «Horários anteriores (N)» ainda não está na folha; com sinal pago a folha leva a «Abrir compromisso» em vez de mostrar a regra do mock. CSS só com tokens (`check_css_vars.py` verde); mocks sem mudança.
