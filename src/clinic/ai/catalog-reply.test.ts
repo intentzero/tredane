@@ -339,10 +339,11 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
         boot.db.get<{ display_name: string }>(`SELECT display_name FROM contacts WHERE id = ?`, boot.contact.id)
           ?.display_name,
       ).toBe('Paulo')
-      const columns = boot.db.all<{ name: string }>(`PRAGMA table_info(contacts)`).map((column) => column.name)
-      expect(columns).not.toContain('sexo')
-      expect(columns).not.toContain('sex')
-      expect(columns).not.toContain('gender')
+      // DEC-281 revê a DEC-075: o contato tem sexo, mas a conversa nunca o escreve
+      // (nem pelo nome, nem pela linha dita); só a equipe, na ficha.
+      expect(
+        boot.db.get<{ sex: string | null }>(`SELECT sex FROM contacts WHERE id = ?`, boot.contact.id)?.sex,
+      ).toBeNull()
     } finally {
       boot.close()
     }
@@ -376,10 +377,11 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       expect(
         catalogReply(boot.db, boot.tenantId, 'Quero depilação feminina na segunda à tarde.', boot.clock, opts),
       ).toMatch(ZONES_RE)
-      const columns = boot.db.all<{ name: string }>(`PRAGMA table_info(contacts)`).map((column) => column.name)
-      expect(columns).not.toContain('sexo')
-      expect(columns).not.toContain('sex')
-      expect(columns).not.toContain('gender')
+      // DEC-281 revê a DEC-075: o contato tem sexo, mas a conversa nunca o escreve
+      // (nem pelo nome, nem pela linha dita); só a equipe, na ficha.
+      expect(
+        boot.db.get<{ sex: string | null }>(`SELECT sex FROM contacts WHERE id = ?`, boot.contact.id)?.sex,
+      ).toBeNull()
     } finally {
       boot.close()
     }
