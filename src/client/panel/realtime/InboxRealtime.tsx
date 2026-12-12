@@ -223,8 +223,10 @@ export function InboxRealtimeProvider({
           maybePlayHandoffEscalateSound(event)
           maybePlayAppointmentConfirmedSound(event)
         }
-        // DEC-248(2): novidades da agenda (contador na barra) em qualquer área com WS.
-        if (event.type.startsWith('appointment.')) {
+        // DEC-248(2): novidades da agenda (contador na barra) e horários do contato
+        // (DEC-274) em qualquer área com WS. O tipo do evento está em `eventType`;
+        // `type` é sempre «event» (até 12/12/2026 lia-se `type` e o sinal nunca saía).
+        if (event.eventType.startsWith('appointment.')) {
           window.dispatchEvent(new Event(AGENDA_CHANGED_EVENT))
         }
         if (acceptEvent(event)) {

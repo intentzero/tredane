@@ -6,6 +6,19 @@ import type { PanelApi } from '../../api'
 const navigatePanel = vi.fn()
 vi.mock('../../routes', () => ({ navigatePanel: (...a: unknown[]) => navigatePanel(...a) }))
 
+/** Último handler de tempo real registado pela tela (para simular `appointment.*`). */
+const realtime = vi.hoisted(() => ({ handler: null as null | ((signals: unknown[]) => void) }))
+vi.mock('../../realtime/InboxRealtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../realtime/InboxRealtime')>()
+  return {
+    ...actual,
+    useInboxRealtime: (handler: (signals: unknown[]) => void, debounceMs?: number) => {
+      realtime.handler = handler
+      return actual.useInboxRealtime(handler as never, debounceMs)
+    },
+  }
+})
+
 import { AgendarScreen } from './AgendarScreen'
 
 const TZ = 'America/Sao_Paulo'
@@ -404,6 +417,42 @@ describe('AgendarScreen — painel único', () => {
     await waitFor(() => expect(api.confirmAppointment).toHaveBeenCalled())
     await waitFor(() => expect(api.sendInboxMessage).toHaveBeenCalled())
     expect(api.sendClientWebLink).not.toHaveBeenCalled()
+  })
+
+  it('o evento da própria marcação não vira conflito enquanto o aviso ao contato sai', async () => {
+    const api = makeApi()
+    let booked = false
+    api.queryAvailability.mockImplementation(async (_t: string, q: { date: string }) => ({
+      date: q.date,
+      slots: booked ? [slot(q.date, 9)] : [slot(q.date, 9), slot(q.date, 14, 15)],
+    }))
+    api.confirmAppointment.mockImplementation(async () => {
+      booked = true
+      return { id: 'apt_1' }
+    })
+    // O aviso ao contato demora (no staging, segundos): a tela não pode dizer «Nada foi reservado» entretanto.
+    let releaseNotice: () => void = () => {}
+    api.sendInboxMessage.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          releaseNotice = () => resolve({})
+          realtime.handler?.([{ kind: 'appointment' }])
+        }),
+    )
+    renderScreen(api)
+    await screen.findByRole('heading', { name: /Marina/ })
+    await pickTime()
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Marcar já/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar e enviar' }))
+    await waitFor(() => expect(api.sendInboxMessage).toHaveBeenCalled())
+    // Grade recarregada pelo evento da própria marcação enquanto o aviso está pendente.
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(/acabou de ficar indisponível/)).toBeNull()
+    expect(screen.queryByText(/Nada foi reservado/)).toBeNull()
+    releaseNotice()
+    await screen.findByText('Horário agendado')
   })
 
   it('serviço com sinal Pix não oferece «Marcar já» (só o link)', async () => {

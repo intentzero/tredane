@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AGENDA_CHANGED_EVENT } from '../agendaNovelties'
 import type { InboxConversationDetail, PanelApi } from '../api'
 import { InboxThread } from '../screens/inbox/InboxThread'
 import {
@@ -254,6 +255,44 @@ describe('InboxRealtimeProvider + InboxThread', () => {
     await screen.findByText('segunda')
     expect(getInboxConversation.mock.calls.length).toBeGreaterThanOrEqual(2)
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('rascunho em curso')
+  })
+
+  it('appointment.* do tempo real avisa a agenda (novidades e horários do contato)', async () => {
+    const api = {
+      getRealtimeTicket: vi.fn(async () => ({ ticket: 'wst_t', expiresAt: 0 })),
+    } as unknown as PanelApi
+    const seen = vi.fn()
+    window.addEventListener(AGENDA_CHANGED_EVENT, seen)
+    try {
+      render(
+        <InboxRealtimeProvider tenantId="clinic-demo-a" api={api} generation={1}>
+          <p>painel</p>
+        </InboxRealtimeProvider>,
+      )
+      await waitFor(() => expect(StubWebSocket.all).toHaveLength(1))
+      act(() => {
+        StubWebSocket.all[0]!.push({ v: 1, type: 'hello', connectionId: 'ws_1' })
+      })
+      const push = (seq: number, eventType: string) =>
+        act(() => {
+          StubWebSocket.all[0]!.push({
+            v: 1,
+            type: 'event',
+            seq,
+            eventId: `evt_${seq}`,
+            eventType,
+            entity: { type: 'appointment', id: 'apt_1' },
+            occurredAt: seq,
+            payload: { contactId: 'ct_1' },
+          })
+        })
+      push(2, 'message.created')
+      expect(seen).not.toHaveBeenCalled()
+      push(3, 'appointment.cancelled')
+      expect(seen).toHaveBeenCalledTimes(1)
+    } finally {
+      window.removeEventListener(AGENDA_CHANGED_EVENT, seen)
+    }
   })
 
   it('evento de outra conversa não refaz o fetch da conversa aberta', async () => {

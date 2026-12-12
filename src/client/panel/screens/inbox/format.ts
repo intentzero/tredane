@@ -1,5 +1,6 @@
 import type { InboxConversation, InboxFilter } from '../../api'
 import type { BadgeTone } from '../../states/Badge'
+import { AI_ASSIGNEE_ID } from './urgency'
 import {
   attendanceLabel,
   attendanceOf,
@@ -141,14 +142,26 @@ export function isAssignmentHandoffPreview(preview: string): boolean {
   )
 }
 
+/**
+ * Quem escreveu a mensagem enviada da prévia: a IA, você ou o nome de quem enviou. Vem do
+ * autor da mensagem; quem atende agora só serve para dados sem autor (antes desta leitura).
+ */
+function outboundPreviewAuthor(c: InboxConversation, viewerId: string | null): string {
+  const author = c.lastOutboundAuthorClerkUserId ?? null
+  if (author) {
+    if (viewerId && author === viewerId) return 'Você'
+    if (author === AI_ASSIGNEE_ID) return 'IA'
+    return c.lastOutboundAuthorDisplayName ?? 'Equipe'
+  }
+  return viewerId && c.assigneeClerkUserId === viewerId ? 'Você' : c.assigneeDisplayName ?? 'Equipe'
+}
+
 export function previewLine(c: InboxConversation, viewerId: string | null): string {
   const preview = c.lastMessagePreview ?? ''
   // Dados antigos: direction=system + «X transferiu…». Novos assigns já preservam a prévia útil.
   if (isAssignmentHandoffPreview(preview)) return ''
   if (c.lastMessageDirection === 'outbound') {
-    const mine =
-      viewerId && c.assigneeClerkUserId === viewerId ? 'Você' : c.assigneeDisplayName ?? 'Equipe'
-    return `${mine}: ${preview}`
+    return `${outboundPreviewAuthor(c, viewerId)}: ${preview}`
   }
   return preview
 }

@@ -23,7 +23,9 @@ import {
 import {
   reviewFlagAckInteractiveButtons,
 } from '../../../inbox/review-flag'
-import { assignConversationOp } from '../../../inbox/operations'
+import { assignConversationOp, returnConversationToAiOp } from '../../../inbox/operations'
+import { HANDOVER_RETURNED_TO_AI_TEXT } from '../../../inbox/handover-notice'
+import { enqueueLatestUnansweredInbound, runDueAutoDrafts } from '../../autodraft'
 import { ensureOpenOpportunity } from '../../../pipeline/operations'
 import { OPEN_AGENDA_REPLY_BUTTON_ID } from '../../../../clientweb/offer'
 import {
@@ -733,6 +735,72 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       outboundExcludes: [/Recebi sua mensagem\. A equipe já foi avisada/i],
       clientWebOffers: 1,
       clientWebPurposes: [{ purpose: 'cancelar' }],
+    },
+  },
+  {
+    // DEC-274(6): a troca de mãos avisa o contato (frase fixa, sem género) e o aviso não
+    // é resposta — a pergunta feita com a IA pausada ainda é respondida ao Devolver à IA.
+    id: 'F-13',
+    title: 'Assumir e Devolver à IA avisam o contato; a pergunta pendente é respondida',
+    turnosIdeais: 2,
+    turns: [
+      { role: 'client', text: 'oi' },
+      {
+        role: 'owner',
+        note: 'Ana assume a conversa no painel',
+        act: (s) => {
+          const res = assignConversationOp(
+            s.db,
+            workerCaller(s.tenantId, 'user_synth_attendant_a'),
+            {
+              conversationId: s.conversationId,
+              assigneeClerkUserId: 'user_synth_attendant_a',
+              assigneeDisplayName: 'Ana Lima',
+              actorClerkUserId: 'user_synth_attendant_a',
+              actorDisplayName: 'Ana Lima',
+            },
+            s.clock,
+          )
+          if (res.value.handoverNotice !== 'sent') {
+            throw new Error(`aviso de Assumir não saiu: ${res.value.handoverNotice}`)
+          }
+        },
+      },
+      { role: 'client', text: 'quanto custa a limpeza de pele?' },
+      {
+        role: 'owner',
+        note: 'Ana devolve à IA; o rascunho da pergunta pendente corre depois do aviso',
+        act: async (s) => {
+          const res = returnConversationToAiOp(s.db, s.caller, s.conversationId, s.clock, () => {
+            enqueueLatestUnansweredInbound(s.db, s.tenantId, s.conversationId, s.clock)
+          })
+          if (res.handoverNotice !== 'sent') {
+            throw new Error(`aviso de Devolver não saiu: ${res.handoverNotice}`)
+          }
+          s.clock.advance(7_000)
+          const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {
+            mode: 'synthetic',
+            adapter: s.adapter,
+            prepareClientWebOffer: s.prepareClientWebOffer,
+            clinicName: 'Clínica Teste Paulo',
+          })
+          const answered = out.some((o) => o.reason !== 'already_answered')
+          const after = s.outboundBodies()
+          if (!answered || after.at(-1) === HANDOVER_RETURNED_TO_AI_TEXT) {
+            throw new Error(
+              `IA não respondeu à pergunta pendente: ${out.map((o) => o.reason ?? o.status).join(',') || 'sem job'}`,
+            )
+          }
+        },
+      },
+    ],
+    expect: {
+      notPaused: true,
+      outboundIncludes: [
+        'Oi! Aqui é Ana, da equipe da clínica.',
+        HANDOVER_RETURNED_TO_AI_TEXT,
+      ],
+      outboundExcludes: [/\b(ela|ele|o cliente|a cliente)\b/i],
     },
   },
   {
