@@ -334,7 +334,7 @@ export function ClerkSignUp() {
         <p className="panel-auth-foot panel-auth-note">
           {hasInvite ? (
             <>
-              <span className="panel-auth-note-lead">Já tem conta?</span>
+              <span className="panel-auth-note-lead">Já tem conta?</span>{' '}
               <a className="panel-auth-inline-link" href="/entrar">
                 Entrar
               </a>{' '}
@@ -342,7 +342,7 @@ export function ClerkSignUp() {
             </>
           ) : (
             <>
-              <span className="panel-auth-note-lead">Sem convite?</span>
+              <span className="panel-auth-note-lead">Sem convite?</span>{' '}
               Peça ao responsável da sua clínica. Cadastro aberto só com convite.
             </>
           )}

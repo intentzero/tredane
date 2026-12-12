@@ -246,7 +246,8 @@ export function ClerkLogin() {
             <div id="signin-email-msg" aria-live="polite">
               {error ? (
                 <p className="panel-auth-error" role="alert" data-testid="signin-error">
-                  {error}
+                  <CircleAlert size={18} aria-hidden="true" />
+                  <span>{error}</span>
                 </p>
               ) : null}
             </div>
@@ -357,7 +358,7 @@ export function ClerkLogin() {
           <p className="panel-auth-foot panel-auth-note">
             {hasInvite ? (
               <>
-                <span className="panel-auth-note-lead">Primeira vez?</span>
+                <span className="panel-auth-note-lead">Primeira vez?</span>{' '}
                 <a className="panel-auth-inline-link" href="/cadastro">
                   Criar conta
                 </a>{' '}
@@ -365,7 +366,7 @@ export function ClerkLogin() {
               </>
             ) : (
               <>
-                <span className="panel-auth-note-lead">Sem convite?</span>
+                <span className="panel-auth-note-lead">Sem convite?</span>{' '}
                 Peça ao responsável da sua clínica.
               </>
             )}
