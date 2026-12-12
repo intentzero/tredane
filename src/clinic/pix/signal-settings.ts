@@ -173,7 +173,21 @@ export function effectiveSignalCancellationPolicy(
 }
 
 /**
- * As três partes do texto efectivo do sinal (pagar, remarcar, cancelar), só quando esse texto é
+ * A política do sinal **em vigor** para o atendimento (DEC-210): o texto efectivo só com o sinal
+ * ligado; desligado, `''`, mesmo que reste texto guardado de quando estava ligado. Uma só regra
+ * para a resposta «Remarcar e cancelar» (`policy-reply.ts`) e para os factos da IA
+ * (`schedule-context.ts`): antes, a IA recebia o texto antigo e mandava pagar um sinal que a
+ * clínica já não cobra, enquanto a resposta DEC-210 dizia que não havia regra.
+ * A proposta de marcação de um serviço que exige sinal continua a ler
+ * `effectiveSignalCancellationPolicy` (regra do serviço, não da clínica).
+ */
+export function signalPolicyInForce(db: ClinicDb, tenantId: string, clock: Clock): string {
+  if (!getPixSignalSettings(db, tenantId, clock).enabled) return ''
+  return effectiveSignalCancellationPolicy(db, tenantId, clock).trim()
+}
+
+/**
+ * As três partes do texto do sinal em vigor (pagar, remarcar, cancelar), só quando esse texto é
  * o gerado pelas regras. Texto próprio da clínica, ou coluna que já não coincide com as regras
  * (texto antigo), → `null`: vai inteiro, como «Política do sinal» (`clinic-policy-facts.ts`).
  */
@@ -182,7 +196,7 @@ export function effectiveSignalPolicyParts(
   tenantId: string,
   clock: Clock,
 ): { booking: string; reschedule: string; cancel: string } | null {
-  const text = effectiveSignalCancellationPolicy(db, tenantId, clock)
+  const text = signalPolicyInForce(db, tenantId, clock)
   if (!text) return null
   const settings = getPixSignalSettings(db, tenantId, clock)
   const { preview } = settings
