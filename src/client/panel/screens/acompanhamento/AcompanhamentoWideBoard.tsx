@@ -22,6 +22,7 @@ const COLUMN_PREVIEW = 8
 import {
   STAGE_LABELS,
   appointmentLine,
+  linkedMissed,
   contactLabel,
   relativeTime,
 } from './format'
@@ -537,7 +538,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         <span className="acomp-card-line">Atendimento em curso</span>
                       ) : card.linkedAppointment?.startsAt != null &&
                         !card.missingAppointment &&
-                        card.linkedAppointment.changeReason !== 'nao_compareceu' ? (
+                        !linkedMissed(card.linkedAppointment) ? (
                         <span className="acomp-card-when">
                           <CalendarDays aria-hidden size={13} strokeWidth={2.2} />
                           {appointmentLine(card.linkedAppointment.startsAt, false)}
@@ -547,7 +548,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           {appointmentLine(
                             card.linkedAppointment?.startsAt,
                             card.missingAppointment,
-                            card.linkedAppointment?.changeReason,
+                            linkedMissed(card.linkedAppointment),
                           )}
                         </span>
                       ) : null}

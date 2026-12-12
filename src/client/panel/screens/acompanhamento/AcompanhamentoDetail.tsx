@@ -8,6 +8,7 @@ import { civilDateInZone } from '../agenda/format'
 import {
   STAGE_LABELS,
   appointmentLine,
+  linkedMissed,
   contactLabel,
   relativeTime,
 } from './format'
@@ -201,7 +202,7 @@ export function AcompanhamentoDetail({
             {appointmentLine(
               data.linkedAppointment?.startsAt,
               data.missingAppointment,
-              data.linkedAppointment?.changeReason,
+              linkedMissed(data.linkedAppointment),
             )}
           </dd>
         </div>

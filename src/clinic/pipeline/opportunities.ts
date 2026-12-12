@@ -111,8 +111,9 @@ export function loadLinkedAppointment(
     service_id: string
     professional_id: string
     change_reason: string | null
+    attendance: string | null
   }>(
-    `SELECT id, starts_at, ends_at, status, contact_label, service_id, professional_id, change_reason
+    `SELECT id, starts_at, ends_at, status, contact_label, service_id, professional_id, change_reason, attendance
      FROM appointments WHERE tenant_id = ? AND id = ?`,
     tenantId,
     appointmentId,

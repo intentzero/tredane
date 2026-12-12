@@ -2950,6 +2950,8 @@ export type PipelineLinkedAppointment = {
   serviceId: string
   professionalId: string
   changeReason?: string | null
+  /** Falta, por cancelamento «não compareceu» ou comparecimento «não veio». */
+  missed?: boolean
 }
 
 export type PipelineOpportunity = {
@@ -3873,6 +3875,8 @@ export type AppointmentDetailResponse = {
   changeReason: string | null
   cancelledBy: string | null
   cancelledAt: number | null
+  /** DEC-205: chegou / não veio. */
+  attendance?: 'arrived' | 'no_show' | null
   createdAt: number
   /** DEC-234: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null

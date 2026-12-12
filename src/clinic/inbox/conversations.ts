@@ -9,6 +9,7 @@ import type {
 import { NotFoundError } from '../errors'
 import { newId } from '../ids'
 import { assertClinicSchemaReady } from '../migrations'
+import { visitedAppointmentSql } from '../scheduling/outcome'
 import { allInChunks } from '../sql-in'
 import type { ClinicDb } from '../store'
 import { HANDOVER_NOTICE_ACTOR } from './handover-notice'
@@ -786,11 +787,13 @@ export function listContactsDirectory(
   )
 
   // DEC-165: a linha da lista diz o próximo horário ou a última visita (só confirmados).
+  // Falta marcada pela Agenda (DEC-205) continua confirmada e não é visita: `visitedAppointmentSql`.
   const ids = rows.map((r) => r.id)
   const visits = (order: 'next' | 'last') => {
     const map = new Map<string, ContactVisit>()
     if (ids.length === 0) return map
-    const cond = order === 'next' ? 'a.starts_at > ?' : 'a.ends_at <= ?'
+    const cond =
+      order === 'next' ? 'a.starts_at > ?' : `a.ends_at <= ? AND ${visitedAppointmentSql('a')}`
     const pick = order === 'next' ? 'MIN' : 'MAX'
     // tenant + dois instantes = 3 parâmetros fixos; a lista vai em partes (teto do DO).
     const visitRows = allInChunks(ids, 3, (marks, chunk) =>
@@ -806,7 +809,7 @@ export function listContactsDirectory(
              SELECT ${pick}(b.starts_at) FROM appointments b
              WHERE b.tenant_id = a.tenant_id AND b.contact_id = a.contact_id
                AND b.status = 'confirmed'
-               AND ${cond.replace('a.', 'b.')}
+               AND ${cond.replaceAll('a.', 'b.')}
            )`,
         tenantId,
         ...chunk,
