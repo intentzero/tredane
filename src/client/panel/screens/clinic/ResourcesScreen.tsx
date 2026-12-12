@@ -444,6 +444,11 @@ export function ResourceForm({
   }
 
   function discardDraft() {
+    // Tudo o que `changeCount` conta tem de voltar aqui, senão a barra fica com alterações
+    // que já não existem. Os campos de acesso voltam ao último valor gravado ou carregado.
+    setEmail(savedLogin.email)
+    setAlsoAttendant(savedLogin.alsoAttendant)
+    setBoundClerkUserId(savedLogin.clerkUserId)
     if (!existing) {
       setName('')
       setCategory('')
