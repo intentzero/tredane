@@ -54,9 +54,11 @@ describe('ferramenta do redator: só os factos enviados (ADR-0020 §5.20)', () =
     const req = redactToolRequest(['nome'])
     const tool = req.tools![0]!
     expect(tool.name).toBe(REDACT_TOOL.name)
-    const { fatos_usados: _a, ...rest } = (tool.input_schema as { properties: Record<string, unknown> }).properties
-    const { fatos_usados: _b, ...fixed } = (REDACT_TOOL.input_schema as { properties: Record<string, unknown> }).properties
-    expect(rest).toEqual(fixed)
+    const without = (schema: unknown) =>
+      Object.fromEntries(
+        Object.entries((schema as { properties: Record<string, unknown> }).properties).filter(([k]) => k !== 'fatos_usados'),
+      )
+    expect(without(tool.input_schema)).toEqual(without(REDACT_TOOL.input_schema))
     expect(enumOf(redactToolRequest([...EXCEPTION_FACT_KEYS]))).toEqual([...EXCEPTION_FACT_KEYS])
   })
 })
