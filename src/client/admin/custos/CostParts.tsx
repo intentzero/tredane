@@ -111,6 +111,21 @@ export function costMissing(data: CostMonthData): CostMissing[] {
   return [...data.ai.missing, ...data.people.missing, ...data.revenue.missing, ...data.infra.missing]
 }
 
+/** As quatro leituras de um mês; a vista de um mês e a dos últimos seis usam a mesma. */
+export async function readCostMonth(
+  api: ReturnType<typeof useAdminApi>,
+  month: string,
+  opts: { signal: AbortSignal },
+): Promise<CostMonthData> {
+  const [ai, people, revenue, infra] = await Promise.all([
+    api.getAiCost(month, opts),
+    api.getPeopleCost(month, opts),
+    api.getRevenue(month, opts),
+    api.getInfraCost(month, opts),
+  ])
+  return { ai, people, revenue, infra }
+}
+
 /**
  * Custo do mês. Sem mês escolhido, abre no último mês fechado (spec §6.2); se esse mês não tiver
  * uso medido nem tempo, passa ao mês aberto, para a primeira leitura não ser uma tela vazia.
@@ -128,15 +143,7 @@ export function useCostMonth(tenantId?: string) {
     const controller = new AbortController()
     const opts = { signal: controller.signal }
     setLoad({ phase: 'loading' })
-    const readMonth = async (m: string): Promise<CostMonthData> => {
-      const [ai, people, revenue, infra] = await Promise.all([
-        api.getAiCost(m, opts),
-        api.getPeopleCost(m, opts),
-        api.getRevenue(m, opts),
-        api.getInfraCost(m, opts),
-      ])
-      return { ai, people, revenue, infra }
-    }
+    const readMonth = (m: string) => readCostMonth(api, m, opts)
     const read = async (): Promise<{ data: CostMonthData; month: string }> => {
       if (chosen) return { data: await readMonth(chosen), month: chosen }
       const previous = shiftMonth(today.slice(0, 7), -1)
