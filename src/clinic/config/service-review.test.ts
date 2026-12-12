@@ -33,6 +33,12 @@ describe('reviewClinicServices (DEC-085)', () => {
       expect(row?.ready).toBe(false)
       expect(row?.blockReason).toMatch(/Nenhuma profissional/)
       expect(row?.fix.section).toBe('servico')
+      // DEC-275(d): a linha abre a ficha já em «Quem faz».
+      expect(row?.fix).toEqual({
+        section: 'servico',
+        entityId: svc.id,
+        part: 'quem',
+      })
       // DEC-112: aviso informativo à parte do bloqueio operacional.
       expect(row?.conversationPathFindings.some((f) => f.code === 'no_professional')).toBe(true)
     } finally {

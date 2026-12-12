@@ -31,6 +31,8 @@ export type ServiceReviewItem = {
   fix: {
     section: 'servico' | 'profissional' | 'sala' | 'horarios'
     entityId?: string
+    /** DEC-275(d): parte da ficha que falta; hoje só «Quem faz». */
+    part?: 'quem'
   }
 }
 
@@ -105,7 +107,7 @@ export function reviewClinicServices(
         who.length === 0
           ? 'Nenhuma profissional faz este serviço.'
           : 'As profissionais deste serviço estão inativas.'
-      fix = { section: 'servico', entityId: service.id }
+      fix = { section: 'servico', entityId: service.id, part: 'quem' }
     } else if (service.roomRequirement.mode === 'rooms') {
       const rooms = activeRoomsForService(db, tenantId, service, clock)
       if (rooms.length === 0) {

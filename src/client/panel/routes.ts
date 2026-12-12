@@ -26,6 +26,9 @@ export type ClientesSection = 'lista' | 'ficha'
 /** Filtros da lista Clientes que se podem abrir por link (o resto fica no estado da tela). */
 export type ClientesListFilter = 'concluded'
 
+/** DEC-275(d): parte da ficha do serviço a abrir em foco. */
+export type ClinicaFichaPart = 'quem'
+
 export type ClinicaSection =
   | 'hub'
   | 'conferir'
@@ -118,6 +121,8 @@ export type PanelRoute =
       tenantId: string
       section: ClinicaSection
       entityId?: string
+      /** DEC-275(d): «Resolver na ficha» abre a ficha do serviço já em «Quem faz» (`?parte=quem`). */
+      part?: ClinicaFichaPart
     }
   | {
       kind: 'area'
@@ -245,7 +250,15 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
   }
   if (area === 'clinica') {
     const { section, entityId } = parseClinicaRest(match[3])
-    return { kind: 'area', area: 'clinica', tenantId, section, entityId }
+    const parte = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('parte')
+    return {
+      kind: 'area',
+      area: 'clinica',
+      tenantId,
+      section,
+      entityId,
+      ...(section === 'servico' && parte === 'quem' ? { part: 'quem' as const } : {}),
+    }
   }
   if (area === 'conversas') {
     const parsed = parseConversasRest(match[3])
@@ -408,7 +421,7 @@ export function panelHref(route: PanelRoute): string {
         case 'servicos':
           return `${base}/servicos`
         case 'servico':
-          return `${base}/servicos/${encodeURIComponent(route.entityId ?? 'novo')}`
+          return `${base}/servicos/${encodeURIComponent(route.entityId ?? 'novo')}${route.part === 'quem' ? '?parte=quem' : ''}`
         case 'palavras':
           return `${base}/servicos/palavras`
         case 'recursos':
