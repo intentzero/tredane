@@ -1,0 +1,50 @@
+---
+title: Conferir se os serviços podem ser marcados
+description: Como ver, numa tabela, quem faz, onde e quando cada serviço pode ser marcado, e resolver os que não podem.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-15]
+estado: confirmado
+draft: true
+revisado: 2026-12-12
+sidebar:
+  order: 10
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+O estado único da Clínica e a coluna Estado do Conferir (DEC-275) foram implementados em 12/12/2026 e ainda não estão em produção. Este artigo só vai ao ar quando estiverem.
+</Aside>
+
+## Quando usar
+
+Quando a Clínica avisa que há serviços por resolver, ou para saber por que um serviço não aparece para marcar.
+
+## O aviso na Clínica
+
+Com tudo configurado, a página da Clínica mostra **Pronta para atender**. Se algum serviço não tem quem o faça, o aviso passa a «Pronta para atender · 1 serviço por resolver» e diz qual é:
+
+- com um só serviço, <span class="ui">Escolher quem faz</span> abre a ficha dele já em **Quem faz**;
+- <span class="ui">Ver tudo em Conferir</span> ou <span class="ui">Resolver em Conferir</span> abre a tabela.
+
+Durante a configuração inicial, a Clínica mostra os passos que faltam, na ordem: 1 · Horário da clínica, 2 · Salas e equipamentos, 3 · Profissionais, 4 · Serviços e o WhatsApp.
+
+## A tabela do Conferir
+
+| Coluna | O que mostra |
+|---|---|
+| **Serviço** | O nome no catálogo. |
+| **Quem faz** | As profissionais escolhidas, ou «Ninguém». |
+| **Onde** | As salas, ou «Sem espaço definido». |
+| **Próximo horário** | O primeiro horário livre para marcar. |
+| **Estado** | **Pronto** ou **Não pode ser marcado**, com o motivo. |
+
+Use os filtros <span class="ui">Todos</span>, <span class="ui">A corrigir</span> e <span class="ui">Prontos</span>. Num serviço que não pode ser marcado, <span class="ui">Resolver na ficha → Quem faz</span> leva direto ao que falta.
+
+Enquanto um serviço está em «Não pode ser marcado», a cliente não consegue marcá-lo pela conversa nem pela agenda online.
+
+## Relacionados
+
+- [Cadastrar serviços](/clinica/servicos/)
+- [Lista de configuração da responsável](/comecar/checklist-da-responsavel/)

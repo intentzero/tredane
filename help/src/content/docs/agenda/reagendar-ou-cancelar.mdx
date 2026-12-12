@@ -1,0 +1,46 @@
+---
+title: Reagendar ou cancelar um compromisso
+description: Como a equipe muda ou cancela um horário pela Agenda, com motivo e aviso à cliente.
+papel: [equipe, responsavel]
+telas: [TEL-06]
+jornadas: [JRN-05]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 2
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando a cliente pede uma mudança à equipe ou a clínica precisa mudar o horário. A cliente também pode reagendar e cancelar sozinha pela página da agenda.
+
+## Reagendar
+
+<Steps>
+
+1. Na Agenda, toque no compromisso.
+2. Toque em <span class="ui">Reagendar</span>.
+3. Escolha o novo dia e horário e toque em <span class="ui">Confirmar reagendamento</span>.
+
+</Steps>
+
+Se o novo horário for ocupado nesse meio tempo, aparece «O horário anterior continua marcado» e nada muda.
+
+## Cancelar
+
+<Steps>
+
+1. No compromisso, toque em <span class="ui">Cancelar compromisso</span>.
+2. Escolha o motivo (por exemplo «Contato desistiu» ou «Clínica cancelou»). Ele é obrigatório.
+3. Se houve sinal pago, escolha <span class="ui">Devolver sinal</span> ou <span class="ui">Reter sinal</span>.
+4. Toque em <span class="ui">Confirmar cancelamento</span>.
+
+</Steps>
+
+O compromisso continua visível na agenda como cancelado, com o motivo. A cliente recebe o aviso pelo WhatsApp quando a conversa está dentro das 24 horas; senão o painel avisa que a mensagem não saiu.
+
+<Aside type="note">
+Se o cancelado era o último horário futuro da cliente, ela volta para **Em atendimento** no [Acompanhamento](/acompanhar/etapas/).
+</Aside>

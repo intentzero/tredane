@@ -1,0 +1,67 @@
+---
+title: Definir o horário da clínica, folgas e fechamentos
+description: Como definir os dias e horas de atendimento, intervalos como o almoço, e registrar feriados, férias e folgas sem perder os horários já marcados.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-15]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 1
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Primeiro passo da configuração, e sempre que o horário mudar ou houver feriado, férias ou folga. Os horários usam o fuso de Brasília.
+
+## Definir a semana da clínica
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span>, abra <span class="ui">Horário e folgas</span>.
+2. Em **Semana da clínica**, toque num dia.
+3. Ligue **Aberta neste dia** e preencha as **Faixas de atendimento** (Começa e Termina). Para um intervalo de almoço, use <span class="ui">Adicionar faixa</span> e crie duas faixas, ex.: 09:00–12:00 e 13:00–18:00.
+4. Em **Usar este horário também em**, marque outros dias iguais e toque em <span class="ui">Aplicar a este dia</span>.
+5. Toque em <span class="ui">Salvar horário</span>.
+
+</Steps>
+
+Os dias mudados aparecem como **Alterado** até salvar. <span class="ui">Descartar</span> desfaz o que não foi salvo.
+
+<Aside>
+Se a clínica ainda não tem horário mas uma profissional já tem, o painel oferece <span class="ui">Usar esse horário para a clínica</span>.
+</Aside>
+
+## Quem segue o horário da clínica
+
+Em **Quem segue este horário**, veja quais profissionais seguem o horário da clínica e quais têm horário próprio. <span class="ui">Todas seguem o da clínica…</span> faz todas voltarem ao horário da clínica. O horário próprio de cada uma se edita em [Profissionais](/clinica/profissionais/).
+
+## Folgas, férias e fechamentos
+
+<Steps>
+
+1. Em **Folgas e fechamentos**, toque em <span class="ui">Adicionar</span>.
+2. Em **Quem fica fora**, escolha **Clínica inteira** (feriado, fechamento) ou as profissionais.
+3. Escolha as datas, **De** e **Até**, e marque **Dia inteiro** ou o horário (**Das** … **Até**).
+4. Escreva um **Motivo**. Ele vale para todos os escolhidos; para motivos diferentes, salve uma folga de cada vez.
+5. Toque em <span class="ui">Salvar</span>.
+
+</Steps>
+
+Nesse período ninguém agenda. <span class="ui">Ver mês inteiro</span> mostra o mês com as folgas.
+
+<Aside type="caution">
+Se já houver horários marcados no período, o painel avisa quantos são. **Eles continuam marcados.** Remarque ou cancele cada um na Agenda: [Reagendar ou cancelar](/agenda/reagendar-ou-cancelar/).
+</Aside>
+
+## O que pode dar errado
+
+- **«Escolha o período: "de" e "até"»:** a data final não pode ser antes da inicial.
+- **«Não foi possível salvar o horário. O que você editou continua aqui.»:** tente de novo; nada se perde.
+
+## Relacionados
+
+- [Bloquear o meu horário](/agenda/bloquear-meu-horario/) (profissional)
+- [Cadastrar profissionais](/clinica/profissionais/)
