@@ -33,6 +33,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
   sobre um único campo (colar e one-time-code), um só lugar para ajuda e erro, fundo animado.
   Tweak `inicio` escolhe o estado. No protótipo: 000000 = incorreto, 999999 = expirado,
   111111 = muitas tentativas, e-mail que começa com «sem» = sem convite.
+  DEC-283 (Proposto, 12/12/2026): com convite pendente, «O convite foi enviado para pa•••2@lucimark.com.»
+  debaixo do campo; outro e-mail avisa uma vez e o botão passa a «Enviar código mesmo assim»
+  (estados `convite` e `convite-outro-email`). O Criar conta usa o mesmo cartão e as mesmas peças.
 -->
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F3EEFB; color: #211339; font-family: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column; gap: 24px; padding: 32px 16px 24px">
 
@@ -70,9 +73,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </p>
 </sc-if>
 </div>
+<sc-if value="{{inviteHint}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #6A5A7A">O convite foi enviado para <strong style="font-weight: 600; color: #211339">{{invite}}</strong>.</p>
+</sc-if>
+<sc-if value="{{inviteWarn}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 18px; color: #6E4200">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M22 10.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12.5"></path><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path><path d="M20 14v4"></path><path d="M20 22v.01"></path></svg>
+<span>Este não é o e-mail do convite, enviado para <strong style="font-weight: 600">{{invite}}</strong>. Com outro e-mail você não entra nesta clínica.</span>
+</p>
+</sc-if>
 </div>
 <sc-if value="{{showSend}}" hint-placeholder-val="{{ true }}">
-<button type="button" onClick="{{sendEmail}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Enviar código</button>
+<button type="button" onClick="{{sendEmail}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">{{sendLabel}}</button>
 </sc-if>
 <sc-if value="{{sending}}" hint-placeholder-val="{{ false }}">
 <button type="button" aria-disabled="true" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; opacity: 0.72; cursor: default">Enviando…</button>
@@ -155,7 +167,7 @@ Código confirmado</h1>
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"inicio":{"editor":"enum","default":"email","options":["email","email-erro","email-sem-convite","codigo","codigo-conferindo","codigo-incorreto","codigo-expirado","codigo-reenviado","muitas-tentativas","sucesso"]},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"inicio":{"editor":"enum","default":"email","options":["email","email-erro","email-sem-convite","convite","convite-outro-email","codigo","codigo-conferindo","codigo-incorreto","codigo-expirado","codigo-reenviado","muitas-tentativas","sucesso"]},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 seed() {
 const demo = 'ana@exemplo.com.br';
@@ -164,6 +176,8 @@ const by = {
 'email': {},
 'email-erro': { email: 'ana@clinica', emailErr: 'shape', emailFocus: true },
 'email-sem-convite': { email: 'ana@outraclinica.com.br', emailErr: 'denied' },
+'convite': { invite: 'pa•••2@lucimark.com' },
+'convite-outro-email': { invite: 'pa•••2@lucimark.com', email: 'paulo@lucimark.com', warned: 'paulo@lucimark.com' },
 'codigo': Object.assign({}, code, { code: '482', secs: 24, codeFocus: true }),
 'codigo-conferindo': Object.assign({}, code, { code: '482915', secs: 18, busy: true }),
 'codigo-incorreto': Object.assign({}, code, { err: 'wrong', secs: 12, codeFocus: true }),
@@ -172,7 +186,7 @@ const by = {
 'muitas-tentativas': Object.assign({}, code, { err: 'locked', secs: 21 }),
 'sucesso': { step: 'done', email: demo, code: '482915' }
 };
-const base = { step: 'email', email: '', emailErr: null, emailFocus: false, sending: false, code: '', codeFocus: false, err: null, resent: false, busy: false, secs: 30 };
+const base = { invite: null, warned: null, step: 'email', email: '', emailErr: null, emailFocus: false, sending: false, code: '', codeFocus: false, err: null, resent: false, busy: false, secs: 30 };
 return Object.assign(base, by[this.props.inicio ?? 'email'] || {});
 }
 s() { return Object.assign(this.seed(), this.state || {}); }
@@ -212,9 +226,17 @@ else if (active) { border = '#5C32C9'; }
 else if (bad) { border = '#B42318'; bg = '#FDF1F0'; }
 return { ch: ch, caret: active && !ch, ml: i === 3 ? '10px' : '0', bw: active ? '2px' : '1px', border: border, bg: bg, ring: active ? '0 0 0 4px rgba(92,50,201,.16)' : 'none' };
 });
+const fits = (email) => {
+const cut = s.invite.indexOf('•••');
+const head = s.invite.slice(0, cut), tail = s.invite.slice(cut + 3);
+const v = email.toLowerCase();
+return v.length >= head.length + tail.length && v.startsWith(head) && v.endsWith(tail);
+};
+const warned = !!s.invite && s.warned !== null && s.warned === s.email.trim().toLowerCase();
 const sendEmail = () => {
 const email = s.email.trim();
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.setState({ emailErr: 'shape' }); return; }
+if (s.invite && !fits(email) && s.warned !== email.toLowerCase()) { this.setState({ warned: email.toLowerCase() }); return; }
 this.setState({ sending: true, emailErr: null });
 this.check = setTimeout(() => {
 if (/^sem/i.test(email)) { this.setState({ sending: false, emailErr: 'denied' }); return; }
@@ -237,7 +259,11 @@ errDenied: s.emailErr === 'denied',
 emailBorder: s.emailErr ? '#B42318' : s.emailFocus ? '#5C32C9' : '#8E7FA8',
 emailBg: s.emailErr ? '#FDF1F0' : '#FFFFFF',
 emailRing: s.emailFocus ? '0 0 0 4px rgba(92,50,201,.16)' : 'none',
-onEmail: (e) => this.setState({ email: e.target.value, emailErr: null }),
+onEmail: (e) => this.setState({ email: e.target.value, emailErr: null, warned: null }),
+invite: s.invite,
+inviteHint: !!s.invite && !warned,
+inviteWarn: warned,
+sendLabel: warned ? 'Enviar código mesmo assim' : 'Enviar código',
 onEmailKey: (e) => { if (e.key === 'Enter') sendEmail(); },
 emailFocusOn: () => this.setState({ emailFocus: true }),
 emailFocusOff: () => this.setState({ emailFocus: false }),

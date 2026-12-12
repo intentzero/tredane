@@ -79,4 +79,10 @@ describe('estados vazio e erro', () => {
     expect(screen.getByText('Detalhes para o suporte')).toBeTruthy()
     expect(screen.getByText('invalid_body · HTTP 400')).toBeTruthy()
   })
+
+  it('erro sem causa conhecida usa o ícone de falha, nunca o de sem rede (icons.md)', () => {
+    const { container } = render(<ErrorState title="Ops" description="Tente de novo." />)
+    expect(container.querySelector('.lucide-triangle-alert')).toBeTruthy()
+    expect(container.querySelector('.lucide-wifi-off')).toBeNull()
+  })
 })
