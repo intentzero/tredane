@@ -36,6 +36,8 @@ Evita Worker novo com D1 atrasado (incidente `GET /api/me/tenants` → 500 / `Sc
 2. `npm run db:smoke:admin-schema -- staging` → `admin_schema_state.version == ADMIN_SCHEMA_VERSION` (hoje `16`); falha → job falha, **sem** deploy
 3. `npm run deploy -- staging`
 
+Entre o passo 1 e o 3, o Worker no ar recusa os pedidos que passam pela guarda de versão do D1 (medido em staging a 12/12/2026: 29–56 s). Proposta para fechar essa janela: [ADR-0023](adr/0023-migracao-d1-sem-janela-de-recusa.md) (**Proposto**).
+
 Scripts: [`scripts/d1-migrate-remote.mjs`](../scripts/d1-migrate-remote.mjs), [`scripts/d1-admin-schema-smoke.mjs`](../scripts/d1-admin-schema-smoke.mjs).
 
 ### Production — path de approval (não auto-apply por defeito)
