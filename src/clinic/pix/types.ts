@@ -212,6 +212,8 @@ export type CancelPaidWithSignalInput = {
   actorClerkUserId: string
   expectedVersion?: number | null
   note?: string | null
+  /** DEC-274(5): `false` = a equipe desmarcou «Avisar … pelo WhatsApp». Por defeito avisa. */
+  notifyContact?: boolean
 }
 
 export type ProcessPixLifecycleInput = {

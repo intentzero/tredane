@@ -3,7 +3,8 @@
  * promover / despromover / remover (último owner protegido).
  * Aceite de convite noutra sessão invalida a lista via WS (DEC-038 / invitation.accepted).
  */
-import { Mail, MoreVertical, Plus } from 'lucide-react'
+import { Mail, MoreVertical, Plus, UserRound } from 'lucide-react'
+import { avatarInitials } from '../../../ui/avatarInitials'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Button,
@@ -55,19 +56,12 @@ function roleLabel(role: string): string {
   return 'Atendente'
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase()
-}
-
 /** DEC-175: sem nome no cadastro, o e-mail faz de nome e as iniciais saem dele. */
 function memberInitials(m: TeamMemberLite): string {
   const name = m.displayName?.trim()
-  if (name) return initials(name)
+  if (name) return avatarInitials(name)
   const local = m.email?.trim().split('@')[0] ?? ''
-  return initials(local.replace(/[._+-]+/g, ' '))
+  return avatarInitials(local.replace(/[._+-]+/g, ' '))
 }
 
 function memberDisplayName(m: TeamMemberLite, viewerId: string | null): string {
@@ -226,6 +220,17 @@ function EquipeScreenInner({
     void reload()
   }, [reload])
 
+  // Uma ação da equipe só mostra a confirmação com a lista já relida. A releitura
+  // demora (os nomes vêm do Clerk) e, até 12/12/2026, «Acesso removido» aparecia
+  // por cima da lista antiga durante 1–2 s. O botão continua ocupado até aqui.
+  const reloadThen = useCallback(
+    async (show: () => void) => {
+      await reload()
+      show()
+    },
+    [reload],
+  )
+
   // Aceite / resync → refetch GET /team (WS não é fonte de verdade; DEC-038).
   useInboxRealtime(() => {
     void reload()
@@ -303,18 +308,20 @@ function EquipeScreenInner({
       setInviteEmail('')
       setInviteRole('attendant')
       // Não mostrar «Pronto» quando o e-mail não saiu (RCA invite-email-not-sent).
-      if (result.emailSent) {
-        setActionOk(
-          inviteRole === 'owner'
-            ? 'Convite de responsável enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.'
-            : 'Convite enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.',
-        )
-      } else {
-        setActionError(
-          'Convite criado e ficou pendente, mas o e-mail não saiu. Use Reenviar ou peça ajuda ao suporte.',
-        )
-      }
-      await reload()
+      const invitedOwner = inviteRole === 'owner'
+      await reloadThen(() => {
+        if (result.emailSent) {
+          setActionOk(
+            invitedOwner
+              ? 'Convite de responsável enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.'
+              : 'Convite enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.',
+          )
+        } else {
+          setActionError(
+            'Convite criado e ficou pendente, mas o e-mail não saiu. Use Reenviar ou peça ajuda ao suporte.',
+          )
+        }
+      })
     } catch (err) {
       setActionError(friendlyError(err, 'Não foi possível enviar o convite.'))
     } finally {
@@ -331,19 +338,21 @@ function EquipeScreenInner({
         generation,
         expectGeneration: () => generation,
       })
-      if (result.emailSent) {
-        setActionOk(
-          'Convite reenviado por e-mail. O link anterior deixa de valer. Dá para reenviar de novo daqui a 10 min, até 5 vezes em 24 h.',
-        )
-      } else {
-        setActionError(
-          'O convite continua pendente, mas o e-mail de reenvio não saiu. Tente de novo ou peça ajuda ao suporte.',
-        )
-      }
-      await reload()
+      await reloadThen(() => {
+        if (result.emailSent) {
+          setActionOk(
+            'Convite reenviado por e-mail. O link anterior deixa de valer. Dá para reenviar de novo daqui a 10 min, até 5 vezes em 24 h.',
+          )
+        } else {
+          setActionError(
+            'O convite continua pendente, mas o e-mail de reenvio não saiu. Tente de novo ou peça ajuda ao suporte.',
+          )
+        }
+      })
     } catch (err) {
-      setActionError(friendlyError(err, 'Não foi possível reenviar o convite.'))
-      await reload()
+      await reloadThen(() =>
+        setActionError(friendlyError(err, 'Não foi possível reenviar o convite.')),
+      )
     } finally {
       setBusyId(null)
     }
@@ -358,9 +367,8 @@ function EquipeScreenInner({
         generation,
         expectGeneration: () => generation,
       })
-      setActionOk('Convite cancelado. O link deixa de funcionar.')
       setCancelInvite(null)
-      await reload()
+      await reloadThen(() => setActionOk('Convite cancelado. O link deixa de funcionar.'))
     } catch (err) {
       setActionError(friendlyError(err, 'Não foi possível cancelar o convite.'))
       setCancelInvite(null)
@@ -377,42 +385,42 @@ function EquipeScreenInner({
     setActionError(null)
     setActionOk(null)
     try {
+      let ok: string
       if (action === 'promote') {
         await api.promoteMember(tenantId, member.clerkUserId, {
           generation,
           expectGeneration: () => generation,
         })
-        setActionOk(`${label} agora é responsável nesta clínica.`)
+        ok = `${label} agora é responsável nesta clínica.`
       } else if (action === 'demote') {
         await api.demoteMember(tenantId, member.clerkUserId, {
           generation,
           expectGeneration: () => generation,
         })
-        setActionOk(`${label} passou a ser atendente nesta clínica.`)
+        ok = `${label} passou a ser atendente nesta clínica.`
       } else {
         await api.revokeMember(tenantId, member.clerkUserId, {
           generation,
           expectGeneration: () => generation,
         })
-        setActionOk(
-          `Acesso removido. ${label} não entra mais nesta clínica. Outras clínicas dela não mudam.`,
-        )
+        ok = `Acesso removido. ${label} não entra mais nesta clínica. Outras clínicas dela não mudam.`
       }
       setPendingAction(null)
-      await reload()
+      await reloadThen(() => setActionOk(ok))
     } catch (err) {
-      setActionError(
-        friendlyError(
-          err,
-          action === 'promote'
-            ? 'Não foi possível promover a responsável.'
-            : action === 'demote'
-              ? 'Não foi possível despromover.'
-              : 'Não foi possível remover o acesso.',
+      setPendingAction(null)
+      await reloadThen(() =>
+        setActionError(
+          friendlyError(
+            err,
+            action === 'promote'
+              ? 'Não foi possível promover a responsável.'
+              : action === 'demote'
+                ? 'Não foi possível despromover.'
+                : 'Não foi possível remover o acesso.',
+          ),
         ),
       )
-      setPendingAction(null)
-      await reload()
     } finally {
       setBusyId(null)
     }
@@ -508,7 +516,7 @@ function EquipeScreenInner({
                         className={`equipe-avatar${m.role === 'owner' ? ' equipe-avatar--owner' : ''}`}
                         aria-hidden
                       >
-                        {memberInitials(m)}
+                        {memberInitials(m) || <UserRound aria-hidden="true" size="1.15em" strokeWidth={2} />}
                       </span>
                       <span className="equipe-copy">
                         <strong>{name}</strong>

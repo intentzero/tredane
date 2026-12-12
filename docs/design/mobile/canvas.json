@@ -977,6 +977,60 @@
       "title": "M-113 Clínica: início com estado único (Confirmado, DEC-275)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ConversaAgendaContato.dc.html": {
+      "x": 0,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-114 Conversa: próximo horário e Agendar com texto (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "AgendaContatoFolha.dc.html": {
+      "x": 470,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-115 Agenda do contato: remarcar, cancelar, marcar, enviar link (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "EnviarAbrirAgenda.dc.html": {
+      "x": 940,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-116 Enviar «Abrir agenda» pela equipe (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "CancelarHorarioEquipe.dc.html": {
+      "x": 1410,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-117 Cancelar horário pela equipe (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "AssumirDevolverAviso.dc.html": {
+      "x": 1880,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-118 Assumir e devolver com aviso ao contato (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "AvisoTransferenciaContato.dc.html": {
+      "x": 2350,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-119 Avisos de transferência no WhatsApp do contato (DEC-274, Confirmado)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1089,7 +1143,13 @@
     "ConversasListaCalma.dc.html",
     "BuscaCliente.dc.html",
     "AcompanharEtapas.dc.html",
-    "ClinicaEstadoUnicoEscuro.dc.html"
+    "ClinicaEstadoUnicoEscuro.dc.html",
+    "ConversaAgendaContato.dc.html",
+    "AgendaContatoFolha.dc.html",
+    "EnviarAbrirAgenda.dc.html",
+    "CancelarHorarioEquipe.dc.html",
+    "AssumirDevolverAviso.dc.html",
+    "AvisoTransferenciaContato.dc.html"
   ],
   "notes": {
     "row1": {
@@ -1203,6 +1263,13 @@
       "text": "Início: painel do dia (TEL-14, Proposto)",
       "kind": "title1",
       "maxW": 2270
+    },
+    "row17": {
+      "x": 0,
+      "y": 27396,
+      "text": "Conversa assumida: agenda do contato e avisos de transferência (DEC-274, Confirmado)",
+      "kind": "title1",
+      "maxW": 2740
     }
   },
   "designSystems": []

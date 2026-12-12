@@ -3,6 +3,7 @@ import type { ConversationStatus, MessageDirection } from '../constants'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { assertClinicSchemaReady } from '../migrations'
+import { allInChunks } from '../sql-in'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { latestStageByContact, listContactsDirectory, NEEDS_PERSON_SQL } from './conversations'
@@ -89,36 +90,35 @@ export function searchPeopleOp(
   }
 }
 
-function placeholders(n: number): string {
-  return Array.from({ length: n }, () => '?').join(', ')
-}
-
 function latestConversationByContact(
   db: ClinicDb,
   tenantId: string,
   contactIds: string[],
 ): Map<string, Omit<PersonSearchConversation, 'waitAlertAt'>> {
-  const rows = db.all<{
-    id: string
-    contact_id: string
-    status: ConversationStatus
-    assignee_clerk_user_id: string | null
-    assignee_display_name: string | null
-    last_message_at: number | null
-    last_message_direction: MessageDirection | null
-    unread_count: number
-    needs_person: number
-  }>(
-    `SELECT c.id, c.contact_id, c.status, c.assignee_clerk_user_id, c.assignee_display_name,
-            c.last_message_at, c.last_message_direction, c.unread_count,
-            CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person
-     FROM conversations c
-     WHERE c.tenant_id = ? AND c.contact_id IN (${placeholders(contactIds.length)})
-     ORDER BY CASE WHEN c.status = 'closed' THEN 1 ELSE 0 END,
-              IFNULL(c.last_message_at, c.updated_at) DESC,
-              c.id`,
-    tenantId,
-    ...contactIds,
+  // A ordem só decide entre conversas do mesmo contato, que caem sempre na mesma parte.
+  const rows = allInChunks(contactIds, 1, (marks, chunk) =>
+    db.all<{
+      id: string
+      contact_id: string
+      status: ConversationStatus
+      assignee_clerk_user_id: string | null
+      assignee_display_name: string | null
+      last_message_at: number | null
+      last_message_direction: MessageDirection | null
+      unread_count: number
+      needs_person: number
+    }>(
+      `SELECT c.id, c.contact_id, c.status, c.assignee_clerk_user_id, c.assignee_display_name,
+              c.last_message_at, c.last_message_direction, c.unread_count,
+              CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person
+       FROM conversations c
+       WHERE c.tenant_id = ? AND c.contact_id IN (${marks})
+       ORDER BY CASE WHEN c.status = 'closed' THEN 1 ELSE 0 END,
+                IFNULL(c.last_message_at, c.updated_at) DESC,
+                c.id`,
+      tenantId,
+      ...chunk,
+    ),
   )
   const map = new Map<string, Omit<PersonSearchConversation, 'waitAlertAt'>>()
   for (const r of rows) {

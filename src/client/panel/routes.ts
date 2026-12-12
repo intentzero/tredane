@@ -219,6 +219,23 @@ function parseConversasRest(rest: string | undefined): {
   return { section: 'thread', conversationId }
 }
 
+/**
+ * Para onde leva «Ir para o painel» quando o endereço não leva a nenhuma tela: o Início da
+ * clínica que está no endereço (`/c/:clínica/…` ou `/t/:clínica/…`), se houver; senão a
+ * escolha da clínica, ou a entrada sem sessão. O acesso à clínica é revalidado ao abrir (DEC-017).
+ */
+export function fallbackPanelRoute(pathname: string, signedIn: boolean): PanelRoute {
+  if (!signedIn) return { kind: 'entrar' }
+  const m = /^\/[ct]\/([^/]+)/.exec(pathname)
+  let tenantId = ''
+  try {
+    tenantId = m ? decodeURIComponent(m[1]!).trim() : ''
+  } catch {
+    tenantId = ''
+  }
+  return tenantId ? { kind: 'area', area: 'inicio', tenantId } : { kind: 'clinicas' }
+}
+
 export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | null {
   const path = pathname.replace(/\/+$/, '') || '/'
   // Prefixo: links antigos do Clerk SignIn (/entrar/factor-one etc.) caem no formulário próprio.

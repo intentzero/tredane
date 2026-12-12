@@ -24,6 +24,8 @@ export const PLATFORM_METRICS = [
   'invoice_tax',
   'internal_hour_brl',
   'onboarding_dilution_months',
+  /** Mínimo da conta Cloudflare em US$ (Workers Paid): fica fora do rateio da fatura (Q-PA-07). */
+  'cf_minimum_usd',
 ] as const
 export type PlatformMetric = (typeof PLATFORM_METRICS)[number]
 
@@ -67,6 +69,7 @@ const PLATFORM_RANGE: Record<PlatformMetric, { min: number; max: number; minExcl
   invoice_tax: { min: 0, max: 1, minExclusive: false },
   internal_hour_brl: { min: 0, max: 10_000, minExclusive: true },
   onboarding_dilution_months: { min: 1, max: 60, minExclusive: false, integer: true },
+  cf_minimum_usd: { min: 0, max: 1_000, minExclusive: false },
 }
 
 /** Teto de sanidade do preço de um modelo, em US$ por milhão de tokens. */
@@ -108,7 +111,12 @@ export class CostRateError extends Error {
       | 'invalid_note'
       // Plano da clínica (passo 5, `plans.ts`).
       | 'invalid_plan'
-      | 'invalid_cycle',
+      | 'invalid_cycle'
+      // Fatura da Cloudflare (passo 6, `infra-cost.ts`).
+      | 'invalid_month'
+      | 'month_open'
+      | 'invalid_amount'
+      | 'invalid_reference',
     message: string,
   ) {
     super(message)

@@ -1,5 +1,7 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, MessageCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAgendaChangedTick } from '../../agendaNovelties'
+import { eventConcernsContact, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { requestAgendarOpen } from './agendarFocus'
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Switch } from 'react-aria-components'
 import {
@@ -12,9 +14,10 @@ import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { DeleteContactDialog } from './DeleteContactDialog'
-import { contactLabel, conversationBadge, initials, maskPhone, relativeTime } from './format'
+import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   tenantId: string
@@ -162,6 +165,28 @@ export function InboxContactScreen({
     setWaiveNotice(null)
   }, [contactId])
 
+  // Relê a ficha quando a agenda muda (próximo horário, horários do contato).
+  const agendaTick = useAgendaChangedTick()
+  // Relê a ficha no tempo real: (re)ligação ou evento deste contato ou de uma das
+  // conversas dele (assumir, transferir, devolver à IA, etapa, encerrar). Até
+  // 12/12/2026 só relia ao trocar de contato e a situação «Atendendo» ficava velha.
+  // Fora de um InboxRealtimeProvider (Clientes) não faz nada.
+  const [liveTick, setLiveTick] = useState(0)
+  const knownConversations = useRef<string[]>([])
+  knownConversations.current = [
+    ...(conversationId ? [conversationId] : []),
+    ...(data?.contact.id === contactId ? data.conversations.map((c) => c.id) : []),
+  ]
+  useInboxRealtime((signals) => {
+    const relevant = signals.some(
+      (s) =>
+        s.kind === 'resync' ||
+        eventConcernsContact(s.event, contactId, knownConversations.current),
+    )
+    if (relevant) setLiveTick((n) => n + 1)
+  })
+  // A releitura pela agenda não apaga o que a pessoa está a editar (isenção do sinal).
+  const draftsFor = useRef<string | null>(null)
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -174,8 +199,11 @@ export function InboxContactScreen({
         })
         if (!cancelled) {
           setData(res)
-          setSignalWaivedDraft(res.contact.signalWaived === true)
-          setWaiveChip(res.contact.signalWaiveReason ?? null)
+          if (draftsFor.current !== contactId) {
+            draftsFor.current = contactId
+            setSignalWaivedDraft(res.contact.signalWaived === true)
+            setWaiveChip(res.contact.signalWaiveReason ?? null)
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -189,7 +217,7 @@ export function InboxContactScreen({
     return () => {
       cancelled = true
     }
-  }, [api, tenantId, contactId, generation])
+  }, [api, tenantId, contactId, generation, agendaTick, liveTick])
 
   if (deleteSuccess) {
     return (
@@ -399,7 +427,7 @@ export function InboxContactScreen({
 
       <div className="ic-id">
         <span className="ic-avatar" aria-hidden="true">
-          {initials(label)}
+          <AvatarMark label={label} />
         </span>
         <h2 className="ic-name">{label}</h2>
         <span className="ic-phone">

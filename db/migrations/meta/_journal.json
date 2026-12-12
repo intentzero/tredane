@@ -288,6 +288,13 @@
       "when": 1797300000000,
       "tag": "0041_tenant_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797400000000,
+      "tag": "0042_infra_share",
+      "breakpoints": true
     }
   ]
 }

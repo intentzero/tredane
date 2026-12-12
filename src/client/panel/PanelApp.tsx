@@ -20,12 +20,13 @@ import { InicioScreen } from './screens/inicio/InicioScreen'
 import { PanelShell } from './shell/PanelShell'
 import { KeptAreas, type ShellAreaRoute } from './shell/KeptAreas'
 import { SupportView } from './support/SupportView'
-import { ErrorState, LoadingState } from './states/StatusScreens'
+import { ErrorState, NotFoundState } from './states/StatusScreens'
 import { AppLoading } from './ui/AuthAtmosphere'
 import { TenantProvider, useTenant } from './tenant/TenantContext'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
 import {
+  fallbackPanelRoute,
   navigatePanel,
   resolvePanelRoute,
   type PanelRoute,
@@ -124,7 +125,12 @@ function PanelRouter() {
 
   if (!route) {
     return (
-      <LoadingState label="Rota do painel inválida. Use /entrar." />
+      <NotFoundState
+        title="Esta página não existe"
+        description="O endereço não leva a nenhuma tela do painel."
+        actionLabel="Ir para o painel"
+        onAction={() => navigatePanel(fallbackPanelRoute(window.location.pathname, signedIn))}
+      />
     )
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   areaNavLabel,
   areaTitle,
+  fallbackPanelRoute,
   panelHref,
   resolvePanelRoute,
   resolveRootRedirect,
@@ -442,5 +443,21 @@ describe('root redirect', () => {
     expect(resolveRootRedirect('/entrar')).toBeNull()
     expect(resolveRootRedirect('/clinicas')).toBeNull()
     expect(resolveRootRedirect('/prova')).toBeNull()
+  })
+})
+
+describe('rota inválida: «Ir para o painel» volta à clínica do endereço', () => {
+  it('endereço com clínica e área ou resto desconhecidos → Início dessa clínica', () => {
+    for (const path of ['/c/tenant_a/nao-existe', '/c/tenant_a', '/t/tenant_a/outra']) {
+      expect(resolvePanelRoute(path)).toBeNull()
+      expect(fallbackPanelRoute(path, true)).toEqual({ kind: 'area', area: 'inicio', tenantId: 'tenant_a' })
+    }
+  })
+
+  it('sem clínica no endereço → escolha da clínica; sem sessão → entrada', () => {
+    expect(fallbackPanelRoute('/qualquer', true)).toEqual({ kind: 'clinicas' })
+    expect(fallbackPanelRoute('/c/', true)).toEqual({ kind: 'clinicas' })
+    expect(fallbackPanelRoute('/c/%E0%A4%A/x', true)).toEqual({ kind: 'clinicas' })
+    expect(fallbackPanelRoute('/c/tenant_a/nao-existe', false)).toEqual({ kind: 'entrar' })
   })
 })

@@ -351,6 +351,7 @@ async function runEnvStep(
       await db.prepare(`DELETE FROM tenant_ai_usage WHERE tenant_id = ?`).bind(tenantId).run()
       await db.prepare(`DELETE FROM tenant_time_entries WHERE tenant_id = ?`).bind(tenantId).run()
       await db.prepare(`DELETE FROM tenant_plans WHERE tenant_id = ?`).bind(tenantId).run()
+      await db.prepare(`DELETE FROM tenant_usage_monthly WHERE tenant_id = ?`).bind(tenantId).run()
       await markStep(db, cmd, step, actorClerkUserId, { pushDeleted })
       return { pushDeleted }
     }

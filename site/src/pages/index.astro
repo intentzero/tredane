@@ -88,61 +88,72 @@ const faq = [
 <p class="lp-pill"><span></span>Para clínicas de estética e de saúde</p>
 <h1>O agente que atende o WhatsApp da sua clínica.</h1>
 <p class="lp-hero-sub">Cada «oi» respondido na hora. Sem tirar ninguém do atendimento.</p>
+<div class="lp-does">
+<p class="lp-does-lead">Pelo WhatsApp, <Seg e="a cliente resolve sozinha:" s="o paciente resolve sozinho:" /></p>
+<ul aria-label="O que o Tredane faz">
+<li><Icon name="calendar" size={16} stroke={2.2} />Marcar</li>
+<li><Icon name="swap" size={16} stroke={2.2} />Remarcar</li>
+<li><Icon name="x" size={16} stroke={2.2} />Cancelar</li>
+<li><Icon name="message" size={16} stroke={2.2} />Tirar dúvidas</li>
+</ul>
+</div>
 <a class="lp-btn lp-btn-lime" href={wa.abertura}><Icon name="message" size={22} stroke={2.2} />Quero minha agenda cheia</a>
 </div>
 
-<div class="lp-scene is-asked is-answered is-pressed is-paging is-day is-slot is-done is-booked" data-scene data-cap="5" role="group" aria-label="Exemplo de um atendimento feito pelo agente">
-<div class="lp-steps-col">
-<p class="lp-steps-title">Um atendimento, do «oi» ao horário</p>
-<ol class="lp-steps">
-<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>1</i><Seg e="Lívia pergunta o preço" s="Rafael pergunta o preço" /></span></button></li>
-<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>2</i>O agente responde na hora</span></button></li>
-<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>3</i><Seg e="Lívia toca em «Abrir agenda»" s="Rafael toca em «Abrir agenda»" /></span></button></li>
-<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>4</i>Escolhe o dia e o horário</span></button></li>
-<li class="is-on"><button type="button" aria-current="step"><span class="lp-step-label"><i>5</i>Pronto: horário marcado</span></button></li>
-</ol>
+<div class="lp-scene is-asked is-answered is-day is-slot" data-scene data-b="11" data-view="agenda" data-note="6" role="group" aria-label="Exemplo de um atendimento: a pergunta às 21:40, a resposta do agente, a marcação na página e o horário na agenda da clínica">
+<div class="lp-owner">
+<p class="lp-owner-client"><Icon name="user" size={16} stroke={2.2} />Celular do cliente</p>
+<p class="lp-owner-clinic"><Icon name="home" size={16} stroke={2.2} />Celular da clínica</p>
 </div>
-<div class="lp-phones">
-<div class="lp-phone-col lp-phone-col-chat">
 <div class="lp-phone">
-<div class="lp-screen lp-screen-chat">
+<div class="lp-screen">
 <span class="lp-island" aria-hidden="true"></span>
-<p class="lp-chat-head"><span><Icon name="message" size={16} stroke={2.4} /></span><span><b>WhatsApp da clínica</b><small><Seg e="Lívia, agora" s="Rafael, agora" /></small></span></p>
+<p class="lp-status" aria-hidden="true"><b data-clock>08:00</b><span><svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.2 3.9a9 9 0 0 1 12.6 0"/><path d="M3.6 6.4a5.6 5.6 0 0 1 7.8 0"/><circle cx="7.5" cy="9.2" r=".9" fill="currentColor" stroke="none"/></svg><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3.5" stroke="currentColor" stroke-opacity=".45"/><rect x="2" y="2" width="14" height="8" rx="2" fill="currentColor"/><path d="M23 4v4c.8-.3 1.5-1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" fill-opacity=".5"/></svg></span></p>
+<div class="lp-view lp-view-chat">
+<p class="lp-chat-head"><span><Icon name="message" size={16} stroke={2.4} /></span><span><b>WhatsApp da clínica</b><small><Seg e="Lívia, 21:40" s="Rafael, 21:40" /></small></span><img class="lp-tlogo" src="/tredane-horizontal-cor.svg" alt="Tredane" width="74" height="16" /></p>
 <div class="lp-thread">
-<p class="lp-day">Hoje</p>
-<p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna?" s="Oi! Quanto custa a sessão de fisioterapia?" /></p>
+<p class="lp-bubble-in"><Seg e="Oi! Quanto fica axila e meia perna? Queria ir ainda esta semana." s="Oi! Quanto custa a sessão de fisioterapia? Queria ir ainda esta semana." /></p>
 <p class="lp-typing" aria-hidden="true"><i></i><i></i><i></i></p>
 <div class="lp-answer">
-<p class="lp-bubble-out"><Seg e="Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span class="lp-open">Abrir agenda</span></p>
+<p class="lp-bubble-out"><Seg e="Oi, Lívia! Axila e meia perna na mesma visita: R$ [valor], cerca de 40 min." s="Oi, Rafael! Sessão de fisioterapia: R$ [valor], cerca de 50 min." /><span class="lp-open">Abrir agenda<i class="lp-tap lp-tap-open" aria-hidden="true"></i></span></p>
 <small>Atendimento automático</small>
 </div>
 </div>
 <p class="lp-compose" aria-hidden="true"><span>Mensagem</span><span><Icon name="arrow" size={16} stroke={2.4} /></span></p>
 </div>
-</div>
-</div>
-<div class="lp-phone-col lp-phone-col-page">
-<div class="lp-phone">
-<div class="lp-screen lp-screen-page">
-<span class="lp-island" aria-hidden="true"></span>
-<div class="lp-pick">
+<div class="lp-view lp-view-page">
+<p class="lp-tbar"><img class="lp-tlogo" src="/tredane-horizontal-cor.svg" alt="Tredane" width="74" height="16" /></p>
 <p class="lp-pick-head"><small><Seg e="Axila e meia perna · 40 min" s="Sessão de fisioterapia · 50 min" /></small><b>Escolha o horário</b></p>
-<p class="lp-days"><span>Quinta</span><span class="lp-day-on">Sexta</span><span>Sábado</span></p>
-<p class="lp-slots"><span>08:30</span><span class="lp-slot-on">10:00</span><span>11:30</span><span>14:00</span><span>15:30</span><span>17:00</span></p>
-<small class="lp-pick-note">Só aparecem horários que cabem na agenda.</small>
-<p class="lp-confirm"><span class="lp-confirm-wait">Escolha um horário</span><span class="lp-confirm-go">Confirmar sexta, 10:00</span></p>
+<p class="lp-days"><span>Quinta</span><span class="lp-day-on">Sexta<i class="lp-tap lp-tap-day" aria-hidden="true"></i></span><span>Sábado</span></p>
+<p class="lp-slots"><span>08:30</span><span class="lp-slot-on">10:00<i class="lp-tap lp-tap-slot" aria-hidden="true"></i></span><span>11:30</span><span>14:00</span><span>15:30</span><span>17:00</span></p>
+<p class="lp-confirm"><span class="lp-confirm-wait">Escolha um horário</span><span class="lp-confirm-go">Confirmar sexta, 10:00</span><i class="lp-tap lp-tap-confirm" aria-hidden="true"></i></p>
 </div>
-<div class="lp-done">
-<span><Icon name="check" size={26} stroke={3} /></span>
+<div class="lp-view lp-view-done">
+<p class="lp-tbar lp-tbar-top"><img class="lp-tlogo" src="/tredane-horizontal-cor.svg" alt="Tredane" width="74" height="16" /></p>
+<span class="lp-check" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
 <b>Horário marcado</b>
 <p>Sexta, 10:00</p>
-<small><Seg e="Axila e meia perna" s="Sessão de fisioterapia" /><br /><Seg e="cerca de 40 min" s="cerca de 50 min" /></small>
+<small><Seg e="Axila e meia perna · 40 min" s="Sessão de fisioterapia · 50 min" /></small>
+<em><Seg e="Até sexta, Lívia!" s="Até sexta, Rafael!" /></em>
+</div>
+<div class="lp-view lp-view-agenda">
+<p class="lp-tbar"><img class="lp-tlogo" src="/tredane-horizontal-cor.svg" alt="Tredane" width="74" height="16" /><small>Painel da clínica</small></p>
+<p class="lp-pick-head"><b>Agenda · sexta</b></p>
+<p class="lp-agenda-row"><small>08:00</small><span class="is-free">Livre</span></p>
+<p class="lp-agenda-row"><small>09:00</small><span><b>Júlia Santos</b><span><Seg e="Limpeza de pele" s="Nutrição" /> · com Paula</span></span></p>
+<p class="lp-agenda-row"><small>10:00</small><span class="is-new"><span><b><Seg e="Lívia Moraes" s="Rafael Lima" /></b><span><Seg e="Axila e meia perna" s="Fisioterapia" /> · com Paula</span></span><i>Novo</i></span></p>
+<p class="lp-agenda-row"><small>11:30</small><span class="is-free">Livre</span></p>
+<p class="lp-agenda-row"><small>14:00</small><span><b>Marina Alves</b><span><Seg e="Peeling" s="Psicologia" /> · com Paula</span></span></p>
 </div>
 </div>
+<p class="lp-note lp-note-1">21:40. A clínica já fechou.</p>
+<p class="lp-note lp-note-2">Resposta na hora, com o seu preço.</p>
+<p class="lp-note lp-note-3">Um toque e a agenda abre.</p>
+<p class="lp-note lp-note-4">Só aparecem horários livres.</p>
+<p class="lp-note lp-note-5">Marcado. Ninguém parou para responder.</p>
+<p class="lp-note lp-note-6">De manhã, já está na agenda da clínica.</p>
 </div>
-</div>
-</div>
-<p class="lp-booked"><span><Icon name="check" size={17} stroke={3} /></span><span><b><Seg e="Lívia marcou" s="Rafael marcou" /> · sexta, 10:00</b><small>Já está na agenda. Ninguém parou para responder.</small></span></p>
+<ol class="lp-dots" aria-hidden="true"><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-on"></li></ol>
 </div>
 <div class="lp-seg-row" data-seg-picker hidden>
 <p>Exemplo de clínica de</p>
@@ -438,11 +449,9 @@ const faq = [
 </div>
 
 <script>
-// Abertura (10/12/2026; aparelhos e legendas, 11/12/2026; um aparelho e lista de passos, 11/12/2026, segunda revisão): a cena do agente toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
-// Sem script, a cena fica no estado final, o seletor fica escondido e vale Estética.
-// O exemplo alterna sozinho a cada recomeço da cena, só enquanto a abertura está na tela e ninguém escolheu;
-// para de vez ao escolher, ao focar o seletor ou ao rolar para fora. Com menos movimento, nada se move.
-// Tocar num passo da lista para o laço e mostra esse passo; tocar no passo aberto mostra o seguinte.
+// Abertura (12/12/2026, legenda na figura; docs/product/landing.md): a cena toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
+// Sem script, a cena fica no último momento (a agenda da clínica), o seletor fica escondido e vale Estética.
+// O exemplo alterna sozinho a cada recomeço, só enquanto a abertura está na tela e ninguém escolheu. Com menos movimento, nada se move.
 const root = document.querySelector<HTMLElement>('.lp')
 const picker = document.querySelector<HTMLElement>('[data-seg-picker]')
 const scene = document.querySelector<HTMLElement>('[data-scene]')
@@ -457,58 +466,47 @@ if (root && picker && scene && hero) {
   let auto = true
   buttons.forEach((b) => b.addEventListener('click', () => { auto = false; set(b.dataset.pick ?? 'e') }))
   picker.addEventListener('focusin', () => { auto = false })
-  // Passos da cena, 900 ms cada: 1 pergunta, 2 digitando, 3 resposta, 5 toque em «Abrir agenda»,
-  // 6 abre a página, 7 dia, 8 hora, 9 toque em Confirmar, 10 marcado, 11 a 15 aviso «marcou».
-  // data-cap diz qual passo da lista (1 a 5) acompanha a cena.
-  const END = 15
-  const STEP_T = [1, 3, 5, 8, END]
-  const steps = [...scene.querySelectorAll<HTMLLIElement>('.lp-steps li')]
-  let manual = false
-  let t = END
-  let first = true
+  // Momentos: 0 vazio, 1 pergunta, 2 digitando, 3 resposta, 4 legenda do toque, 5 toque em «Abrir agenda»,
+  // 6 página, 7 dia, 8 hora, 9 Confirmar, 10 horário marcado, 11 agenda da clínica. Cada um dura o que precisa (ms).
+  const D = [700, 2200, 1200, 2600, 1300, 700, 1500, 1000, 1200, 800, 3000, 4800]
+  const END = D.length - 1
+  const clock = scene.querySelector<HTMLElement>('[data-clock]')
+  const dots = [...scene.querySelectorAll<HTMLLIElement>('.lp-dots li')]
+  let b = END
   let timer: number | undefined
-  const cap = () => (t <= 1 ? 1 : t <= 4 ? 2 : t === 5 ? 3 : t < 10 ? 4 : 5)
+  let first = true
   const paint = () => {
-    scene.classList.toggle('is-asked', t >= 1)
-    scene.classList.toggle('is-typing', t === 2)
-    scene.classList.toggle('is-answered', t >= 3)
-    scene.classList.toggle('is-pressed', t >= 5)
-    scene.classList.toggle('is-paging', t >= 6)
-    scene.classList.toggle('is-day', t >= 7)
-    scene.classList.toggle('is-slot', t >= 8)
-    scene.classList.toggle('is-confirming', t === 9)
-    scene.classList.toggle('is-done', t >= 10)
-    scene.classList.toggle('is-booked', t >= 11)
-    const c = cap()
-    scene.dataset.cap = String(c)
-    steps.forEach((li, i) => {
-      li.classList.toggle('is-on', i + 1 === c)
-      li.classList.toggle('is-past', i + 1 < c)
-      li.querySelector('button')?.setAttribute('aria-current', i + 1 === c ? 'step' : 'false')
-    })
+    scene.dataset.b = String(b)
+    scene.dataset.view = b < 6 ? 'chat' : b < 10 ? 'page' : b === 10 ? 'done' : 'agenda'
+    const note = b <= 1 ? 1 : b <= 3 ? 2 : b <= 5 ? 3 : b <= 9 ? 4 : b === 10 ? 5 : 6
+    scene.dataset.note = b === 0 || b === 2 ? '' : String(note)
+    scene.classList.toggle('is-asked', b >= 1)
+    scene.classList.toggle('is-typing', b === 2)
+    scene.classList.toggle('is-answered', b >= 3)
+    scene.classList.toggle('is-pressed', b === 5)
+    scene.classList.toggle('is-day', b >= 7)
+    scene.classList.toggle('is-slot', b >= 8)
+    scene.classList.toggle('is-confirming', b === 9)
+    if (clock) clock.textContent = b < 6 ? '21:40' : b < 10 ? '21:41' : b === 10 ? '21:42' : '08:00'
+    dots.forEach((li, i) => { li.classList.toggle('is-on', i + 1 === note); li.classList.toggle('is-past', i + 1 < note) })
   }
-  steps.forEach((li, i) => li.querySelector('button')?.addEventListener('click', () => {
-    manual = true; auto = false
-    if (timer !== undefined) { window.clearInterval(timer); timer = undefined }
-    t = STEP_T[cap() === i + 1 ? (i + 1) % steps.length : i] ?? END
-    paint()
-  }))
-  const tick = () => {
-    t = t >= END ? 0 : t + 1
-    if (t === 0) {
+  const step = () => {
+    b = b >= END ? 0 : b + 1
+    if (b === 0) {
       if (!first && auto) set(root.dataset.seg === 'e' ? 's' : 'e')
       first = false
     }
     paint()
+    timer = window.setTimeout(step, D[b])
   }
+  const stop = () => { if (timer !== undefined) { window.clearTimeout(timer); timer = undefined } }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!reduce && 'IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting) {
-        if (timer === undefined && !manual) timer = window.setInterval(tick, 900)
-      } else if (timer !== undefined) {
-        window.clearInterval(timer); timer = undefined
-        auto = false; t = END; paint()
+        if (timer === undefined) { b = END; step() }
+      } else {
+        stop(); auto = false; b = END; paint()
       }
     }, { threshold: 0.25 }).observe(hero)
   }
