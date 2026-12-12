@@ -305,6 +305,11 @@ Achado do laboratório da §5.8. **Proposto** (correção no PR #1167).
 - **Prova:** corpus `client-copy.jargon-corpus.test.ts`, 15 frases de sentido interno recusadas e 11 de português comum aceites, 100% nos dois lados. A lista antiga recusava 7 das 11 frases comuns.
 - **Com franqueza:** os sentidos internos são escritos à mão; um uso interno com outra forma pode passar. O redator não recebe salas nem o intervalo da agenda (só os fatos da §3.4), por isso o risco que sobra é de vocabulário, não de dado.
 
+**Laboratório (11/12/2026, 6 turnos):**
+- **O caso da §5.8.** «quantas sessões… e qual o intervalo entre elas?» recebe agora «de 8 a 10 sessões» e diz que a equipe confirma o intervalo. «qual o intervalo entre as sessões de microagulhamento?» também responde. Nenhuma recusa nos registos; tipos `parcial` e `nao_sei`.
+- **Palavras comuns.** «tem sala de espera?» saiu com «sala de espera» na resposta; «ambos os lados» respondeu sem recusa. «em qual sala é feito o peeling?» foi respondido pelo catálogo (quem faz), sem nome de sala.
+- **Achados, de outras classes.** (1) A resposta sobre a sala de espera terminou em «Já te respondo com o que for possível sobre a limpeza de pele também»: a IA promete uma mensagem sua que não virá. O alerta abriu (`nao_sei`), mas a promessa à cliente fica no ar. (2) «a toxina ajuda nas linhas de expressão?» recebeu do código «Sobre isso: Testa, glabela e pés de galinha…», a descrição colada sem frase. (3) «o cadastro indica» ainda aparece (tom).
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
