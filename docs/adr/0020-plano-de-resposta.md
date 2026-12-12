@@ -310,6 +310,15 @@ Achado do laboratório da §5.8. **Proposto** (correção no PR #1167).
 - **Palavras comuns.** «tem sala de espera?» saiu com «sala de espera» na resposta; «ambos os lados» respondeu sem recusa. «em qual sala é feito o peeling?» foi respondido pelo catálogo (quem faz), sem nome de sala.
 - **Achados, de outras classes.** (1) A resposta sobre a sala de espera terminou em «Já te respondo com o que for possível sobre a limpeza de pele também»: a IA promete uma mensagem sua que não virá. O alerta abriu (`nao_sei`), mas a promessa à cliente fica no ar. (2) «a toxina ajuda nas linhas de expressão?» recebeu do código «Sobre isso: Testa, glabela e pés de galinha…», a descrição colada sem frase. (3) «o cadastro indica» ainda aparece (tom).
 
+### 5.10 A IA promete uma mensagem sua depois (11/12/2026)
+
+Achado do laboratório da §5.9. **Proposto** (correção no PR #1167).
+
+- **Classe:** o redator escreve uma só mensagem por turno, mas pode prometer outra («Já te respondo com o que for possível…», «vou verificar e te aviso», «um momento»). Nada a envia, e a cliente fica à espera. Com `nao_sei` ou `parcial` o alerta abre, mas quem volta é a equipe, não a IA. **Camada:** o contrato do redator (prompt) e a validação da saída (`redactor-reply.ts`).
+- **Correção:** o prompt diz que esta é a única mensagem e proíbe prometer outra. A validação recusa a promessa com qualquer `tipo` (`own_follow_up_promise`), com a leitura de prosa só a recusar (DEC-239). Ofertas que esperam a cliente («se quiser, te explico») e respostas dadas logo («te digo: são de 8 a 10 sessões») passam.
+- **Prova:** corpus `promise-own-follow-up.corpus.test.ts`, 16 promessas e 16 frases que não o são, 100% nos dois lados; teste do envelope com `resposta`, `nao_sei` e `parcial`.
+- **Com franqueza:** é uma regra por palavras que só recusa; uma promessa com outra forma pode passar. Quando o modelo ainda a escreve, a cliente recebe a frase da DEC-107 (com alerta) em vez da resposta; o prompt é a defesa principal e a recusa a rede.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { exceptionFactKeys, type AiContextPayload } from '../../ai'
 import { URL_IN_TEXT_RE, validateClientOutbound } from './outbound-validate'
-import { TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput } from './redactor-reply'
+import { OWN_FOLLOW_UP_PROMISE, TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput } from './redactor-reply'
 
 const context: AiContextPayload = {
   contactFirstName: 'Carla',
@@ -62,6 +62,18 @@ describe('decideRedactorOutput', () => {
     expect(ok.ok && ok.kind).toBe('parcial')
     const no = decideRedactorOutput(raw(partial, 'resposta', ['nome']), { context: withFacts })
     expect(no).toEqual({ ok: false, rejection: TEAM_PROMISE_WITHOUT_KIND })
+  })
+
+  // ADR-0020 §5.10: a IA escreve uma só mensagem por turno; a promessa de outra é recusada com
+  // qualquer tipo (laboratório 11/12/2026, «Já te respondo com o que for possível…»).
+  it('promessa de mensagem própria é recusada com qualquer tipo', () => {
+    const own = 'Sobre a sala de espera, a equipe confirma. Já te respondo sobre a limpeza de pele também.'
+    for (const tipo of ['resposta', 'nao_sei', 'parcial']) {
+      const d = decideRedactorOutput(raw(own, tipo, []), { context: withFacts })
+      expect(d.ok, tipo).toBe(false)
+    }
+    const d = decideRedactorOutput(raw('Vou verificar e te aviso.', 'nao_sei', []), { context: withFacts })
+    expect(d).toEqual({ ok: false, rejection: OWN_FOLLOW_UP_PROMISE })
   })
 
   it('`tipo` fora da lista é rejeitado antes de qualquer efeito', () => {
