@@ -2137,21 +2137,29 @@ button.panel-auth-inline-link {
     max-width: none;
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    /* Cabeçalho, até duas faixas (sem conexão, «Precisa de alguém», WhatsApp) e o conteúdo. */
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
 
   .panel-shell-header {
     grid-column: 1 / -1;
   }
 
+  /* As faixas ocupam a largura toda por baixo do cabeçalho; sem lugar marcado caíam na coluna
+   * do menu (200 px), com uma palavra por linha. */
+  .panel-strip,
+  .whatsapp-global-banner {
+    grid-column: 1 / -1;
+  }
+
   .panel-shell-main {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 4;
   }
 
   .panel-nav {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 4;
     grid-template-columns: 1fr;
     border-top: 0;
     border-right: var(--size-border-width) solid var(--color-line-border);
@@ -13259,10 +13267,14 @@ button.panel-auth-inline-link {
   white-space: nowrap;
 }
 
+/* Duração, profissionais e sala: até duas linhas antes de cortar (numa só, a 768 px, o nome da
+ * profissional já cortava). */
 .clinic-service-list .clinic-nav-copy > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hours-fallback {
@@ -13927,6 +13939,11 @@ button.panel-auth-inline-link {
 }
 
 @media (max-width: 1439.98px) {
+  /* A forma curta é curta: não encolhe até desaparecer (a 768 px a data ficava com 0 px). */
+  .agenda-bar-title {
+    flex: none;
+  }
+
   .agenda-bar-title-full {
     position: absolute;
     width: 1px;
@@ -14063,8 +14080,12 @@ button.panel-auth-inline-link {
   }
 }
 
-/* 768–1023 px: a barra da Agenda desce para uma segunda linha do cabeçalho. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+/*
+ * 768–1279 px: a barra da Agenda desce para uma segunda linha do cabeçalho. Na mesma linha do
+ * título e das ações (1024–1279 px) passava por baixo da busca, do sino e da conta; e quando nem
+ * a linha inteira chega (768 px), quebra dentro de si em vez de esconder a data ou sair da tela.
+ */
+@media (min-width: 768px) and (max-width: 1279.98px) {
   .panel-shell-header:has(.panel-shell-slot:not(:empty)) {
     flex-wrap: wrap;
   }
@@ -14072,6 +14093,16 @@ button.panel-auth-inline-link {
   .panel-shell-slot:not(:empty) {
     order: 3;
     flex-basis: 100%;
+  }
+
+  .panel-shell-slot .agenda-bar {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  /* Se o Agendar quebrar para a linha de baixo, fica à direita, como na de cima. */
+  .panel-shell-slot .agenda-bar > .agenda-add {
+    margin-left: auto;
   }
 }
 
