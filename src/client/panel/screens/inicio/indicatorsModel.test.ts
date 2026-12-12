@@ -25,7 +25,7 @@ function ind(windows: Array<Partial<HomeTrendWindow>>, baselineReady = true): Ho
   return { windows: windows.map(win), baselineReady, assistantDaily: [] }
 }
 
-describe('indicadores do Início: comparação e desenho (DEC-285)', () => {
+describe('indicadores do Início: comparação e desenho (DEC-286)', () => {
   it('compara a janela atual com a média das quatro anteriores', () => {
     const arrived = [9, 9, 9, 30, 36, 40, 44, 43].map((n) => ({ arrived: n }))
     // média de 30, 36, 40, 44 = 37,5; 43 fica 6 acima (arredondado)

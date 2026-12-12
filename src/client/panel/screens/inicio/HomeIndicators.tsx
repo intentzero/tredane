@@ -1,5 +1,5 @@
 /**
- * «Como vai a clínica» (DEC-285): comparências, faltas e faturamento estimado dos últimos sete
+ * «Como vai a clínica» (DEC-286): comparências, faltas e faturamento estimado dos últimos sete
  * dias, cada um com a linha das oito semanas e a comparação com a média das quatro anteriores.
  * A ocupação e a assistente entram como cartões prontos (`lead` e `trail`).
  */

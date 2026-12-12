@@ -229,7 +229,7 @@ export function InicioContent({
     ? ((picked && (queue.find((i) => i.key === picked.key) ?? picked)) ?? queue[0] ?? null)
     : null
 
-  // DEC-284/DEC-285: a ocupação dos sete dias a contar de hoje (a mesma conta da Semana, DEC-260).
+  // DEC-284/DEC-286: a ocupação dos sete dias a contar de hoje (a mesma conta da Semana, DEC-260).
   const week = useBlock<AgendaViewResponse | null>(
     () => api.queryAgenda(tenantId, { date: today, view: 'week', weekStart: 'date' }, opts),
     [tenantId, generation, today],
@@ -371,7 +371,7 @@ export function InicioContent({
             />
           )}
           {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
-            // DEC-285: no celular e no tablet os indicadores vêm depois da fila.
+            // DEC-286: no celular e no tablet os indicadores vêm depois da fila.
             <HomeIndicators indicators={indicators} lead={<OccupancyFigure state={week.state} />} />
           ) : null}
           <AgendaCard

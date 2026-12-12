@@ -1,5 +1,5 @@
 /**
- * Contas dos indicadores do Início (DEC-285). O servidor entrega as janelas; aqui só se
+ * Contas dos indicadores do Início (DEC-286). O servidor entrega as janelas; aqui só se
  * compara a janela atual com a média das anteriores e se desenha a linha.
  */
 import type { HomeIndicators, HomeTrendWindow } from '../../api'

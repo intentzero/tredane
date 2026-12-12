@@ -3832,11 +3832,11 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
-  /** DEC-285: tendências em janelas de sete dias. Ausente em servidor antigo. */
+  /** DEC-286: tendências em janelas de sete dias. Ausente em servidor antigo. */
   indicators?: HomeIndicators
 }
 
-/** Uma janela de sete dias dos indicadores do Início (DEC-285). */
+/** Uma janela de sete dias dos indicadores do Início (DEC-286). */
 export type HomeTrendWindow = {
   /** Primeiro dia civil da janela (AAAA-MM-DD). */
   startsOn: string

@@ -21521,7 +21521,7 @@ button.hub-tile:focus-visible {
 .inicio-top {
   display: grid;
   /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
-  /* DEC-285: o cartão do dia ocupa a linha; os números ficam em «Como vai a clínica». */
+  /* DEC-286: o cartão do dia ocupa a linha; os números ficam em «Como vai a clínica». */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
@@ -21749,7 +21749,7 @@ button.hub-tile:focus-visible {
   }
 }
 
-/* DEC-285: «Como vai a clínica» — indicadores com a linha das oito semanas. */
+/* DEC-286: «Como vai a clínica» — indicadores com a linha das oito semanas. */
 .inicio-kpis {
   display: flex;
   flex-direction: column;

@@ -60,7 +60,7 @@ describe('HTTP — Início (TEL-14 / DEC-240)', () => {
       expect(body.needsYou.pendingPix).toBe(0)
       expect(body.clinic.whatsapp).toBe('disconnected')
 
-      // DEC-285: o dinheiro dos indicadores só chega à responsável.
+      // DEC-286: o dinheiro dos indicadores só chega à responsável.
       type Ind = { indicators: { windows: Array<{ arrived: number; revenueCents: number | null }> } }
       expect((body as unknown as Ind).indicators.windows.at(-1)).toMatchObject({ arrived: 0, revenueCents: 0 })
 

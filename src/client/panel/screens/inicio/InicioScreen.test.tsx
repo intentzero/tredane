@@ -651,7 +651,7 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
     expect(api.getInboxConversation).not.toHaveBeenCalled()
   })
 
-  describe('indicadores (DEC-285)', () => {
+  describe('indicadores (DEC-286)', () => {
     const windows = [3, 4, 2, 30, 36, 40, 44, 43].map((arrived, i) => ({
       startsOn: `2026-${i < 2 ? '10' : i < 6 ? '11' : '12'}-0${i + 1}`,
       arrived,

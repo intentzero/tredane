@@ -79,7 +79,7 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
-  /** DEC-285: tendências em janelas de sete dias; o dinheiro só chega à responsável. */
+  /** DEC-286: tendências em janelas de sete dias; o dinheiro só chega à responsável. */
   indicators: HomeIndicators
 }
 

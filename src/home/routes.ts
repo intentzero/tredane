@@ -67,7 +67,7 @@ export function createHomeRoutes(opts: HomeRouteOptions = {}) {
         const summary = await gw.summary(
           workerCaller(ctx.tenantId, c.get('principal').clerkUserId),
         )
-        // DEC-285: o faturamento e os sinais dos indicadores só chegam à responsável.
+        // DEC-286: o faturamento e os sinais dos indicadores só chegam à responsável.
         return c.json(
           ctx.role === 'owner'
             ? summary

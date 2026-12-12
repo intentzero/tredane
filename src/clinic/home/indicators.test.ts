@@ -13,7 +13,7 @@ const TZ = 'America/Sao_Paulo'
 const H = 60 * 60_000
 const DAY = 24 * H
 
-describe('indicadores do Início (DEC-285)', () => {
+describe('indicadores do Início (DEC-286)', () => {
   it('conta comparências, faltas e faturamento estimado em janelas de sete dias que terminam hoje', () => {
     // Sexta, 11/12/2026, 10:00 em São Paulo. A janela atual vai de 05/12 a 11/12.
     const today = clinicDayBounds(TZ, '2026-12-11').dayStartsAt

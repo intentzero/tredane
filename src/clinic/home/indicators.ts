@@ -1,5 +1,5 @@
 /**
- * Indicadores do Início (DEC-285, Proposto): comparências, faltas e faturamento estimado em
+ * Indicadores do Início (DEC-286, Proposto): comparências, faltas e faturamento estimado em
  * janelas de sete dias, e as conversas que a assistente respondeu por dia.
  *
  * Tudo é lido na hora; nada é gravado, nenhuma regra automática lê estes números e eles não
