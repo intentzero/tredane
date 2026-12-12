@@ -76,6 +76,15 @@ describe('painéis laterais (CSS)', () => {
     expect(css).not.toMatch(/data-panel='open'\]\s*\.acomp-wide-(board|bar)/)
   })
 
+  it('a ficha do contato só abre aberta onde é coluna (por cima tapava o Enviar)', async () => {
+    const { CONTACT_INLINE_QUERY } = await import('../screens/inbox/ConversasArea')
+    const opensAt = Number(CONTACT_INLINE_QUERY.match(/min-width:\s*(\d+)px/)?.[1])
+    const columnAt = [...css.matchAll(/@media \(min-width: (\d+)px\) \{([\s\S]*?)\n\}/g)].find(([, , body]) =>
+      /\.conversas-3col-contact\s*\{[^}]*grid-column:\s*3/.test(body ?? ''),
+    )?.[1]
+    expect(Number(columnAt)).toBe(opensAt)
+  })
+
   it('Conversas desktop ≥1280 px: lista larga estilo WhatsApp Web, 30vw entre 440 e 520 px', () => {
     expect(css).toMatch(/--conversas-list-width:\s*clamp\(440px,\s*30vw,\s*520px\)/)
     expect(css).toMatch(
