@@ -44,6 +44,14 @@ export type WorkerBindings = {
    * Domínio tem de estar onboarded no Email Service antes do Deploy live.
    */
   EMAIL_FROM?: string
+  /** DEC-285 (fase 2): destino dos avisos de gasto de IA ao superadmin. Sem valor, só log e auditoria. */
+  OPS_ALERT_EMAIL?: string
+  /** DEC-285 (fase 2): limiares do vigia de gasto; ausentes ou inválidos = os padrões de `spend-watch.ts`. */
+  AI_SPEND_CLINIC_WARN_USD?: string
+  AI_SPEND_CLINIC_CUT_USD?: string
+  AI_SPEND_CLINIC_WARN_CALLS_10M?: string
+  AI_SPEND_CLINIC_CUT_CALLS_10M?: string
+  AI_SPEND_PLATFORM_WARN_USD?: string
   /**
    * Binding Wrangler `send_email` nomeado `EMAIL` (Cloudflare Email Sending).
    * Ausente em development local — aí o transporte fica `simulated`.

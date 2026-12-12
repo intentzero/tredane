@@ -8,6 +8,7 @@ import {
   buildSupportSessionUrl,
 } from './simulated'
 import type {
+  SpendAlertEmailPayload,
   InvitationEmailPayload,
   SupportAccessRequestEmailPayload,
   SupportSessionStartedEmailPayload,
@@ -125,6 +126,54 @@ export function renderSupportSessionStartedEmail(
     ),
     `<p>Estado no painel:</p>`,
     `<p><a href="${escapeHtml(sessionUrl)}">${escapeHtml(sessionUrl)}</a></p>`,
+  ].join('')
+  return { subject, text, html }
+}
+
+const usd = (v: number) => `US$ ${v.toFixed(2).replace('.', ',')}`
+
+/** DEC-285 (fase 2): aviso de gasto de IA ao superadmin. */
+export function renderSpendAlertEmail(payload: SpendAlertEmailPayload): RenderedEmail {
+  const base = payload.appBaseUrl.replace(/\/+$/, '')
+  const who =
+    payload.scope === 'platform'
+      ? 'a plataforma'
+      : `a clínica ${sanitizeEmailSubjectPart(payload.tenantName ?? '') || payload.tenantId}`
+  const head = payload.cutApplied
+    ? `Modelo desligado: ${who}`
+    : payload.level === 'cut'
+      ? `Teto de gasto de IA: ${who}`
+      : `Gasto de IA acima do normal: ${who}`
+  const subject = sanitizeEmailSubjectPart(`Tredane — ${head}`)
+  const link =
+    payload.scope === 'tenant' && payload.tenantId
+      ? `${base}/admin/clinicas/${encodeURIComponent(payload.tenantId)}`
+      : `${base}/admin/custos`
+  const lines = [
+    `${head}.`,
+    '',
+    ...payload.reasons.map((r) => `- ${r}`),
+    `- Gasto de hoje: ${usd(payload.todayUsd)}`,
+    ...(payload.calls10m != null ? [`- Chamadas nos últimos 10 minutos: ${payload.calls10m}`] : []),
+    ...(payload.unpricedModels.length
+      ? [`- Sem preço na tabela (o gasto acima fica por baixo): ${payload.unpricedModels.join(', ')}`]
+      : []),
+    '',
+    payload.cutApplied
+      ? 'O modelo desta clínica foi desligado pelo teto automático. As outras clínicas continuam. A cliente recebe as respostas do código e a frase de reserva. Religar é manual: PUT /api/platform/tenants/<id>/ai-switch com level «on», depois de ver a causa.'
+      : 'Nada foi desligado. Para desligar: runbook custos-emergencia.md.',
+    '',
+    link,
+  ]
+  const text = lines.join('\n')
+  const html = [
+    htmlParagraphs(`${head}.`),
+    `<ul>${lines
+      .filter((l) => l.startsWith('- '))
+      .map((l) => `<li>${escapeHtml(l.slice(2))}</li>`)
+      .join('')}</ul>`,
+    htmlParagraphs(lines[lines.length - 3] ?? ''),
+    `<p><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
   ].join('')
   return { subject, text, html }
 }
