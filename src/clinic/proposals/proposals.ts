@@ -8,6 +8,7 @@
  * - Envio WhatsApp e resultados determinísticos: S4 (`send.ts` / `results.ts`).
  * - Clique autenticado → S5 (`buttons.ts` deixa a costura pronta).
  */
+import { isSignalRequired } from '../pix/booking-signal'
 import type { Clock } from '../../db/clock'
 import {
   checkAutomationQuota,
@@ -492,9 +493,11 @@ function resolveFacts(
   }
 
   const settings = ensureClinicSettings(db, tenantId, clock)
+  // DEC-287: a regra efetiva (global, serviço e dispensa da cliente), não o espelho no serviço.
+  const signalRequired = isSignalRequired(db, tenantId, { contactId: contact.id, service }, clock)
   const signalConditions =
     input.signalConditionsText?.trim() ||
-    (service.requiresSignal ? effectiveSignalCancellationPolicy(db, tenantId, clock) : '')
+    (signalRequired ? effectiveSignalCancellationPolicy(db, tenantId, clock) : '')
 
   const replacesAppointmentId: string | null = input.replacesAppointmentId?.trim() || null
   if (replacesAppointmentId) {
@@ -552,10 +555,10 @@ function resolveFacts(
     zones: quote.zones,
     combo: quote.combo,
     // Remarcação de compromisso já confirmado: não reabre Pix (DEC-091).
-    requiresSignal: replacesAppointmentId ? false : service.requiresSignal,
-    signalKind: replacesAppointmentId ? null : service.signalKind,
-    signalFixedCents: replacesAppointmentId ? null : service.signalFixedCents,
-    signalPercent: replacesAppointmentId ? null : service.signalPercent,
+    requiresSignal: replacesAppointmentId ? false : signalRequired,
+    signalKind: replacesAppointmentId || !signalRequired ? null : service.signalKind,
+    signalFixedCents: replacesAppointmentId || !signalRequired ? null : service.signalFixedCents,
+    signalPercent: replacesAppointmentId || !signalRequired ? null : service.signalPercent,
     signalConditionsText: replacesAppointmentId ? '' : signalConditions,
     replacesAppointmentId,
     sendOutboundId: null,

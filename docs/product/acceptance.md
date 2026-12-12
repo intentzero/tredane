@@ -202,7 +202,7 @@ Executar AC-01 (isolamento), AC-09/10 (agenda) e AC-11/12 (reconexão/hibernaç�
 
 ### AC-45 — Sem conta de recebimento
 
-**Dado** uma clínica sem conta conectada e um serviço que exige sinal; **quando** a atendente tenta agendar; **então** o envio de cobrança fica indisponível com o aviso de conta não conectada e nenhuma cobrança é criada. **Requisito:** REQ-077.
+**Dado** uma clínica sem conta conectada e um serviço que exige sinal; **quando** a atendente tenta agendar; **então** o envio de cobrança fica indisponível com o aviso de conta não conectada e nenhuma cobrança é criada. **Requisito:** REQ-077. **Página da cliente (DEC-287):** **dado** o mesmo serviço; **quando** a cliente chega à revisão na página web; **então** a página diz que nada é marcado por aqui, o botão é «Pedir à equipe», nenhuma marcação nem cobrança é criada e a equipe é chamada.
 
 ### AC-46 — Cobrança enviada não reserva horário
 

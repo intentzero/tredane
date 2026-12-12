@@ -34,7 +34,7 @@ import { DateTile, Waiting } from './parts'
 import { Boneco } from '../ui/Boneco'
 
 type Step = 'line' | 'service' | 'zones' | 'time' | 'review' | 'done'
-type Outcome = 'booked' | 'pix_signal' | 'paused' | 'error'
+type Outcome = 'booked' | 'pix_signal' | 'signal_team' | 'signal_team_after_hours' | 'paused' | 'error'
 
 type Props = {
   clinicName: string
@@ -678,6 +678,9 @@ function Review({
       return onResult('booked', res.appointment.professionalName ?? preferredName, res.appointment.id)
     }
     if (res.status === 'pix_signal') return onResult('pix_signal', preferredName)
+    if (res.status === 'signal_team') {
+      return onResult(res.team === 'after_hours' ? 'signal_team_after_hours' : 'signal_team', null)
+    }
     if (res.status === 'slot_taken') return onResult('slot_taken', null)
     if (res.status === 'paused') return onResult('paused', null)
     return onResult('error', null)
@@ -722,15 +725,21 @@ function Review({
           </p>
         )}
         <p className="cw-notice" role="note">
-          {service.requiresSignal
-            ? 'Este serviço pede um sinal. O Pix chega no WhatsApp e o horário só fica reservado depois do pagamento.'
-            : 'Esta proposta vale por 30 min.'}
+          {service.signal === 'team'
+            ? 'Este serviço pede um sinal e a equipe combina o pagamento com você. Nada é marcado por aqui: ao pedir, a equipe confirma o horário no WhatsApp.'
+            : service.signal === 'pix'
+              ? 'Este serviço pede um sinal. O Pix chega no WhatsApp e o horário só fica reservado depois do pagamento.'
+              : 'Esta proposta vale por 30 min.'}
         </p>
-        <p className="cw-caption">Ao confirmar, você marca este horário. Isto não é consentimento para outros usos dos seus dados.</p>
+        {service.signal !== 'team' && (
+          <p className="cw-caption">Ao confirmar, você marca este horário. Isto não é consentimento para outros usos dos seus dados.</p>
+        )}
       </main>
       <footer className="cw-bar cw-bar-col">
         <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={() => void confirm()}>
-          {sending ? 'A confirmar…' : 'Confirmar'}
+          {service.signal === 'team'
+            ? sending ? 'A pedir…' : 'Pedir à equipe'
+            : sending ? 'A confirmar…' : 'Confirmar'}
         </button>
         <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onChange}>
           Alterar
@@ -769,6 +778,16 @@ function Done({
       body: 'Enviamos o Pix do sinal no seu WhatsApp. O horário só fica reservado depois do pagamento.',
       tone: 'ok',
     },
+    signal_team: {
+      title: 'A equipe foi avisada',
+      body: 'Este serviço pede um sinal. A equipe responde no seu WhatsApp para combinar o pagamento e confirmar o horário. Nada foi marcado ainda.',
+      tone: 'ok',
+    },
+    signal_team_after_hours: {
+      title: 'Pedido recebido',
+      body: 'A equipe está fora do horário. Enviamos no seu WhatsApp quando ela volta; o horário só fica marcado depois de combinar o sinal.',
+      tone: 'ok',
+    },
     paused: {
       title: 'A equipe atende por aqui',
       body: 'Neste momento a marcação automática está em pausa. Fale com a equipe no WhatsApp para marcar.',
@@ -794,7 +813,7 @@ function Done({
           </span>
         ) : undefined
       }
-      gesto={outcome === 'paused' ? 'acolher' : undefined}
+      gesto={outcome === 'paused' || outcome === 'signal_team' || outcome === 'signal_team_after_hours' ? 'acolher' : undefined}
       after={
         (outcome === 'booked' || outcome === 'pix_signal') && (
           <FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />

@@ -25,6 +25,7 @@ import { ConflictError, ClinicError } from '../errors'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import { getPixChargeByIdempotencyKey } from '../pix/charges'
+import { isSignalRequired } from '../pix/booking-signal'
 import { createSignalChargeAndSendOp } from '../pix/signal-charge'
 import type { PixChargeRow } from '../pix/types'
 import { findOpenOpportunityForConversation } from '../pipeline/opportunities'
@@ -157,7 +158,12 @@ function materialDrift(
 ): boolean {
   const service = getService(db, tenantId, proposal.serviceId)
   if (!service || !service.active) return true
-  if (service.requiresSignal !== proposal.requiresSignal) return true
+  // DEC-287: o sinal esperado sai da mesma regra que criou a proposta (global, serviço, dispensa
+  // da cliente; a remarcação não reabre Pix, DEC-091), não do espelho no serviço.
+  const signalExpected =
+    !proposal.replacesAppointmentId
+    && isSignalRequired(db, tenantId, { contactId: proposal.contactId, service }, clock)
+  if (signalExpected !== proposal.requiresSignal) return true
   const snaps = readZoneSnapshots(db, tenantId, 'proposal', proposal.id)
   if (snaps.length > 0) {
     if (zoneSnapshotsDrifted(db, tenantId, proposal.serviceId, snaps)) return true
@@ -174,9 +180,11 @@ function materialDrift(
       return true
     }
   } else if ((service.priceCents ?? null) !== (proposal.priceCents ?? null)) return true
-  if ((service.signalKind ?? null) !== (proposal.signalKind ?? null)) return true
-  if ((service.signalFixedCents ?? null) !== (proposal.signalFixedCents ?? null)) return true
-  if ((service.signalPercent ?? null) !== (proposal.signalPercent ?? null)) return true
+  if (signalExpected) {
+    if ((service.signalKind ?? null) !== (proposal.signalKind ?? null)) return true
+    if ((service.signalFixedCents ?? null) !== (proposal.signalFixedCents ?? null)) return true
+    if ((service.signalPercent ?? null) !== (proposal.signalPercent ?? null)) return true
+  }
   if (snaps.length === 0 && service.durationMinutes !== proposal.durationMinutes) return true
   if (proposal.professionalId) {
     const pro = getResource(db, tenantId, proposal.professionalId, clock)
