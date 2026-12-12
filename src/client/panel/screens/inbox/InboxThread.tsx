@@ -69,6 +69,7 @@ import {
 import { waitingLabel } from "./urgency";
 import { friendlyError } from "../../copy/errors";
 import { HANDOVER_NOTICE_ACTOR } from "../../../../clinic/inbox/handover-notice";
+import { useAgendaChangedTick } from "../../agendaNovelties";
 import { Badge } from "../../states/Badge";
 import { Banner } from "../../states/Banner";
 import {
@@ -538,6 +539,8 @@ export function InboxThread({
   const [agendaRefresh, setAgendaRefresh] = useState(0);
   const nextApptContactId = detail?.contactId ?? null;
   const nextApptRefresh = detail?.updatedAt ?? null;
+  // Mudança na agenda feita noutro sítio (Agendar, página da cliente, outra pessoa).
+  const agendaTick = useAgendaChangedTick();
   useEffect(() => {
     if (!nextApptContactId) {
       setUpcoming([]);
@@ -568,7 +571,7 @@ export function InboxThread({
     return () => {
       cancelled = true;
     };
-  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh, agendaRefresh]);
+  }, [api, tenantId, generation, nextApptContactId, nextApptRefresh, agendaRefresh, agendaTick]);
 
   // Como no WhatsApp: ao abrir, vai para a primeira não lida (com a faixa) ou
   // para o fim; mensagem nova rola até ela se a pessoa já estava no fim ou se

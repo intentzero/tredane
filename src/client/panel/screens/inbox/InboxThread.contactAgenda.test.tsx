@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxConversationDetail, PanelApi } from '../../api'
+import { AGENDA_CHANGED_EVENT } from '../../agendaNovelties'
 import { InboxThread } from './InboxThread'
 
 afterEach(() => {
@@ -99,6 +100,19 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     expect(within(sheet).getByRole('alert').textContent).toMatch(/Não deu para carregar/)
     fireEvent.click(within(sheet).getByRole('button', { name: 'Tentar de novo' }))
     await waitFor(() => expect(within(sheet).getAllByRole('button', { name: 'Remarcar' })).toHaveLength(1))
+  })
+
+  it('a faixa relê os horários quando a agenda muda noutro sítio', async () => {
+    const api = mockApi([SOON])
+    renderThread(api)
+    await screen.findByRole('button', { name: /^Agenda de Cliente\. Próximo/ })
+    vi.mocked(api.getInboxContact).mockResolvedValue({
+      contact: detail().contact, conversations: [], appointments: { upcoming: [], past: [] },
+    } as never)
+    act(() => {
+      window.dispatchEvent(new Event(AGENDA_CHANGED_EVENT))
+    })
+    await screen.findByRole('button', { name: /sem horários marcados/ })
   })
 
   it('«Agendar» fica no cabeçalho com texto, também com a conversa encerrada', async () => {

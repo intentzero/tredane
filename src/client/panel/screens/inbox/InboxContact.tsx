@@ -1,5 +1,6 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Ellipsis, Eye, EyeOff, MessageCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAgendaChangedTick } from '../../agendaNovelties'
 import { requestAgendarOpen } from './agendarFocus'
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Switch } from 'react-aria-components'
 import {
@@ -162,6 +163,10 @@ export function InboxContactScreen({
     setWaiveNotice(null)
   }, [contactId])
 
+  // Relê a ficha quando a agenda muda (próximo horário, horários do contato).
+  const agendaTick = useAgendaChangedTick()
+  // A releitura pela agenda não apaga o que a pessoa está a editar (isenção do sinal).
+  const draftsFor = useRef<string | null>(null)
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -174,8 +179,11 @@ export function InboxContactScreen({
         })
         if (!cancelled) {
           setData(res)
-          setSignalWaivedDraft(res.contact.signalWaived === true)
-          setWaiveChip(res.contact.signalWaiveReason ?? null)
+          if (draftsFor.current !== contactId) {
+            draftsFor.current = contactId
+            setSignalWaivedDraft(res.contact.signalWaived === true)
+            setWaiveChip(res.contact.signalWaiveReason ?? null)
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -189,7 +197,7 @@ export function InboxContactScreen({
     return () => {
       cancelled = true
     }
-  }, [api, tenantId, contactId, generation])
+  }, [api, tenantId, contactId, generation, agendaTick])
 
   if (deleteSuccess) {
     return (
