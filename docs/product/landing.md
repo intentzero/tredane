@@ -382,6 +382,33 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 **Verificado em local (12/12/2026)**, com «Entrar» presente, em quinze larguras de 320 a 1440 px (incluindo os dois lados de cada ponto de quebra: 340/341, 400/401, 480/481, 1100/1101): a página não transborda em nenhuma, e com o menu à vista nenhum link quebra (62 px livres antes de «Entrar» a 1101 px). Não cobre larguras abaixo de 320 px nem letra ampliada pelo navegador.
 
+## Ordem das seções, repetições e perguntas (12/12/2026)
+
+**Confirmado** como direção (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, implementa» sobre a análise de copy e estrutura feita na conversa). A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `91eae74d` do Worker `tredane-site-staging`) a 12/12/2026, a partir do branch do PR #1209, a pedido do Paulo («publica em staging»), antes da integração em `main`; e em produção (tredane.com, versão `eabed497` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»). **Revê** a ordem da tabela de [«Landing redesenhada para estética e saúde»](#landing-redesenhada-para-estética-e-saúde-09122026); título do hero, rótulos dos botões, preços, Pix e textos legais não mudam.
+
+Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada três vezes (cena do hero, linha do tempo de «Por que um agente» e «Como funciona»); «Confiança» só chegava na 7.ª seção; e entre o hero e os planos não havia botão no corpo da página.
+
+| O quê | Agora |
+| --- | --- |
+| Ordem | Abertura, Por que um agente, Como funciona, Confiança, Feito para equipe, Sinal por Pix, Para quem é, Planos, Piloto, Perguntas. Os atalhos do topo seguem a mesma ordem |
+| Por que um agente | Sai a linha do tempo «Sem agente» / «Com o Tredane» (repetia a cena do hero). Fica o título e um parágrafo: «À noite, a mensagem fica esperando até de manhã, e a vontade de marcar não espera. Com o Tredane, a resposta sai na hora. De dia é igual: enquanto a equipe atende quem está na clínica, ninguém no WhatsApp fica sem resposta.» (**Proposto**) |
+| Linha do botão do hero | Reposta a linha **Confirmada** em 23/11/2026 (item B), perdida no redesenho de 09/12: «Abre uma conversa no WhatsApp com o Paulo. Sem formulário.» |
+| De quem é o celular | «Celular da cliente» em Estética e «Celular do paciente» em Saúde (era «Celular do cliente») |
+| Saúde vai para a equipe | Dita na faixa da «Confiança» e na pergunta «O que a IA responde sozinha?»; sai do cartão «Saúde por sessão», da nota de «Como funciona» e da pergunta «Funciona para clínica de saúde?» |
+| «Horas» e «horários» | «Só em horários livres da agenda.» (era «Só em horas que cabem na agenda.») |
+| Botões no corpo | «Conversar no WhatsApp» no fim de «Confiança» e de «Feito para equipe», com a mensagem pronta do topo («Quero conhecer o piloto do Tredane»): não distingue a posição |
+| Perguntas | Nova ordem, a começar por «O que a IA responde sozinha?»; «Isso me ajuda a faturar mais?» desce; «Quanto custa?» aponta para os planos em vez de repetir os três preços. Três novas (**Propostas**): «E se a IA errar?» (preço e duração vêm do cadastro; sem a informação, «a equipe confirma» e a conversa sobe no painel, DEC-241; nada é marcado sem Confirmar, DEC-202), «Posso assumir a conversa?» (Assumir e Devolver à IA, DEC-274) e «Quanto tempo leva para começar?» (não cita prazo: depende da conexão do número pela Meta, DEC-009) |
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e build. No navegador, a 375 × 812 e a 1440 × 900: sem rolagem horizontal; a página passa de 16,5 para 15,9 telas a 375 px («Por que um agente» de 1,6 para 0,5; as perguntas de 1,2 para 1,5). Não foram feitos: axe, Lighthouse, 320 px, tablet e leitor de tela.
+
+**Em aberto (Paulo):**
+- Dizer que o piloto é gratuito (o [go-to-market](go-to-market.md) tem-no como Confirmado; as condições comerciais do piloto seguem Em aberto acima).
+- A seção «Sinal por Pix» no presente, enquanto o go-to-market (Proposto) pede que o Pix só se anuncie em produção.
+- Dizer a cidade e o número de vagas do piloto.
+- Título do hero e rótulo «Quero minha agenda cheia» (Confirmados; a análise propôs revê-los).
+- Fundir Planos e Piloto, e escolher um só nome entre «agente», «IA» e «atendimento automático».
+- O mock em `docs/design/landing` continua por atualizar.
+
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
 **Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot; alinhado à **DEC-202**): a frase «Remarcação e cancelamento vão para a equipe» sai do proof sob a abertura. Texto final do terceiro item: «Marca, remarca e cancela na página da cliente». FAQ «O que a IA responde sozinha?» e o bloco «Pode confiar» deixam de dizer que remarcação/cancelamento vão para a equipe pelo chat; saúde e pedido de uma pessoa continuam a ir.
