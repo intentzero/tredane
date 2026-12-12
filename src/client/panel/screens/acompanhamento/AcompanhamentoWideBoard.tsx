@@ -1,7 +1,7 @@
 import { ArrowRightLeft, CalendarDays, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Menu, MenuItem, MenuTrigger, Popover, SearchField } from 'react-aria-components'
-import type { OpportunityStage, PanelApi, PipelineOpportunity } from '../../api'
+import type { OpportunityStage, PanelApi, PipelineOpportunity, PipelineStageCount } from '../../api'
 import { getClinicTimezone, useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
@@ -15,7 +15,7 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
-import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames } from './boardModel'
+import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames, boardColumnCount, notLoadedText, type BoardFilter } from './boardModel'
 
 /** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
 const COLUMN_PREVIEW = 8
@@ -27,6 +27,7 @@ import {
   relativeTime,
 } from './format'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
 const MAIN_STAGES: OpportunityStage[] = [
@@ -37,7 +38,7 @@ const MAIN_STAGES: OpportunityStage[] = [
   'perdido',
 ]
 
-type Filter = 'all' | 'mine' | 'unassigned' | 'needs_person'
+type Filter = BoardFilter
 
 const FILTER_LABEL: Record<Filter, string> = {
   all: 'Todos',
@@ -63,10 +64,14 @@ type Props = {
  * tecla M no cartão) ou pelo detalhe. Arrastar nunca é o único caminho (§3.1).
  */
 export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: Props) {
+  const staffName = useStaffLabel()
   useClinicTimezone(api, tenantId, generation)
   const [byStage, setByStage] = useState<Partial<Record<OpportunityStage, PipelineOpportunity[]>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [archived, setArchived] = useState<Partial<Record<OpportunityStage, number>>>({})
+  // Contagens da etapa inteira, do servidor: o quadro só carrega até 100 cartões por etapa.
+  const [serverCounts, setServerCounts] = useState<PipelineStageCount[]>([])
+  const [activeContacts, setActiveContacts] = useState<number | null>(null)
   const [expanded, setExpanded] = useState<Partial<Record<OpportunityStage, boolean>>>({})
   const names = useClinicNames(api, tenantId, generation)
   const [viewerId, setViewerId] = useState<string | null>(null)
@@ -110,6 +115,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       captureBeforeUpdate()
       setByStage(next)
       setArchived(older)
+      setServerCounts(results[0]?.counts ?? [])
+      setActiveContacts(results[0]?.activeContactCount ?? null)
     } catch (err) {
       setError(friendlyError(err, 'Não conseguimos carregar. Tente de novo.'))
       // keep: true → não limpar o quadro (evita flash/skeleton em refetch ao vivo).
@@ -306,11 +313,22 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
 
   const all = MAIN_STAGES.flatMap((s) => byStage[s] ?? [])
   // DEC-187: «contatos em andamento» = contactos distintos (gémeo não duplica o total).
-  const total = new Set(
-    all
-      .filter((c) => c.stage !== 'concluido' && c.stage !== 'perdido')
-      .map((c) => c.contactId),
-  ).size
+  const total =
+    activeContacts ??
+    new Set(
+      all
+        .filter((c) => c.stage !== 'concluido' && c.stage !== 'perdido')
+        .map((c) => c.contactId),
+    ).size
+  const narrowed = needle.length > 0 || profFilter.length > 0
+  const serverOf = (stage: OpportunityStage) => serverCounts.find((c) => c.stage === stage)
+  /** Soma das colunas para um filtro: etapa inteira pelo servidor; finais pelo que está carregado. */
+  const sumFor = (f: Filter, loaded: (c: PipelineOpportunity) => boolean) =>
+    MAIN_STAGES.reduce(
+      (n, stage) =>
+        n + boardColumnCount(serverOf(stage), f, (byStage[stage] ?? []).filter(loaded).length, narrowed),
+      0,
+    )
   const proCount = (id: string) =>
     all.filter(
       (c) =>
@@ -319,17 +337,22 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
     ).length
   const profNames = professionals.filter((p) => profFilter.includes(p.id)).map((p) => p.name)
   const counts: Record<Filter, number> = {
-    all: all.length,
-    mine: viewerId ? all.filter((c) => c.assigneeClerkUserId === viewerId).length : 0,
-    unassigned: all.filter((c) => c.assigneeClerkUserId == null).length,
-    needs_person: all.filter((c) => c.needsPerson === true).length,
+    all: sumFor('all', () => true),
+    mine: viewerId ? sumFor('mine', (c) => c.assigneeClerkUserId === viewerId) : 0,
+    unassigned: sumFor('unassigned', (c) => c.assigneeClerkUserId == null),
+    needs_person: sumFor('needs_person', (c) => c.needsPerson === true),
   }
 
   function columnSub(stage: OpportunityStage, cards: PipelineOpportunity[]): { text: string; tone?: 'warn' } {
     const window = TERMINAL_WINDOW_LABEL[stage]
     if (window) return { text: window }
     if (stage === 'em_atendimento') {
-      const waiting = cards.filter((c) => c.needsPerson === true).length
+      const waiting = boardColumnCount(
+        serverOf(stage),
+        'needs_person',
+        cards.filter((c) => c.needsPerson === true).length,
+        narrowed || filter !== 'all',
+      )
       if (waiting > 0) return { text: waiting === 1 ? '1 espera a equipe' : `${waiting} esperam a equipe`, tone: 'warn' }
       return { text: cards.length > 0 ? 'Ninguém à espera da equipe' : '' }
     }
@@ -417,6 +440,9 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
           const shown = expanded[stage] ? cards : cards.slice(0, COLUMN_PREVIEW)
           const hidden = cards.length - shown.length
           const sub = columnSub(stage, cards)
+          const columnCount = boardColumnCount(serverOf(stage), filter, cards.length, narrowed)
+          // O quadro só traz os mais recentes: o resto da etapa não está nesta coluna.
+          const notLoaded = Math.max(0, columnCount - cards.length)
           return (
             <section
               key={stage}
@@ -431,7 +457,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                       ? 'over'
                       : 'ok'
               }
-              aria-label={`${STAGE_LABELS[stage]}, ${cards.length}`}
+              aria-label={`${STAGE_LABELS[stage]}, ${columnCount}`}
               onDragOver={(e) => {
                 if (!dragging || moveIntent(dragging, stage, 'drop') === 'none') return
                 e.preventDefault()
@@ -453,7 +479,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
             >
               <h2 className="acomp-col-head">
                 {STAGE_LABELS[stage]}
-                <span className="acomp-col-count">{cards.length}</span>
+                <span className="acomp-col-count">{columnCount}</span>
               </h2>
               <p className="acomp-col-sub" data-tone={sub.tone}>
                 {dragging && dragging.stage !== stage
@@ -565,8 +591,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : null}
                         {terminal ? null : !needsPerson && !pendingPix && isAiActorId(card.assigneeClerkUserId) ? (
                           <span className="acomp-chip-ai">IA</span>
-                        ) : !needsPerson && !pendingPix && card.assigneeDisplayName ? (
-                          <span>{card.assigneeDisplayName}</span>
+                        ) : !needsPerson && !pendingPix && (card.assigneeClerkUserId || card.assigneeDisplayName) ? (
+                          <span>{staffName(card.assigneeClerkUserId, card.assigneeDisplayName, 'Equipe')}</span>
                         ) : !needsPerson && !pendingPix ? (
                           <span className="acomp-card-unassigned">Sem responsável</span>
                         ) : null}
@@ -608,6 +634,11 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                   >
                     Ver mais {hidden}
                   </button>
+                ) : null}
+                {notLoaded > 0 && (hidden === 0 || expanded[stage]) ? (
+                  <div className="acomp-archive-note" data-stage={stage}>
+                    <p>{notLoadedText(notLoaded)}</p>
+                  </div>
                 ) : null}
                 <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archived[stage]} />
               </div>

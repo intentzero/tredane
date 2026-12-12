@@ -6,26 +6,23 @@
  *
  * Não marca (DEC-061). Não consome o turno como leftover de zona.
  */
-import type { Clock } from '../../db/clock'
-import type { ClinicCaller } from '../envelopes'
 import type { ServiceRow, ServiceZoneRow } from '../config/types'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import type { OutboxRow } from '../outbox'
-import type { ClinicDb } from '../store'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import {
   HUMAN_HANDOFF_BUTTON_ID,
   HUMAN_HANDOFF_BUTTON_TITLE,
-  humanTeamOfferButtons,
 } from './human-handoff'
-import { getBookingFrame } from './schedule-session'
 import type { ScheduleAudienceLine } from './schedule-session'
 import {
   needsAudienceLine,
-  variantKindForAsk,
-  variantListQuestion,
   zonesForAudienceLine,
 } from './variant-line'
+
+/**
+ * DEC-273 com ADR-0020 §5.14–5.15: a parte que o cadastro responde vem antes; esta frase fecha a
+ * resposta parcial e abre o alerta à equipe, sem pausar.
+ */
+export const FAQ_PARTIAL_DETAIL_SUFFIX = 'O resto não tenho no cadastro; a equipe confirma.'
 
 export const FAQ_MISSING_DETAIL_BODY =
   'Não tenho esse detalhe no cadastro; a equipe confirma.'
@@ -38,13 +35,6 @@ export function faqOfferManyBody(names: readonly string[]): string {
   const list =
     names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
   return `Sim, temos ${list}.`
-}
-
-export const FAQ_CONTINUE_BUTTON_ID = 'fu:faq:continue'
-export const FAQ_CONTINUE_BUTTON_TITLE = 'Continuar'
-
-export function isFaqWhichServiceBody(text: string): boolean {
-  return text.trim() === FAQ_WHICH_SERVICE_BODY
 }
 
 /**
@@ -374,6 +364,11 @@ export type FaqCatalogAnswer =
       replyText: string
       /** Zona nomeada quando a resposta é sobre uma variante (DEC-223). */
       subjectZone?: ServiceZoneRow
+      /**
+       * ADR-0020 §5.4: a mesma descrição como facto para o redator. A descrição diz o que o serviço
+       * é; o código não sabe se ela responde ao que foi perguntado (marca, dor, sessões…).
+       */
+      fact: string
     }
   | {
       kind: 'missing'
@@ -413,6 +408,16 @@ export type HandleFaqCatalogResult =
       clearSubject?: true
       /** Serviço/variante da resposta (gravar ActiveCatalogSubject). */
       subject?: FaqCatalogResolvedSubject
+      /**
+       * ADR-0020 §5.4: a resposta é a descrição (ou a existência) do serviço, não uma prova de que
+       * responde à pergunta. Com o redator disponível, este facto vai a ele em vez do texto fixo.
+       */
+      redactorFact?: string
+      /**
+       * Com vários serviços: o texto que o código envia se o redator disser que as descrições
+       * respondem (uma linha por serviço com descrição). Com um só, a resposta é `replyText`.
+       */
+      descriptionText?: string
     }
   | { handled: false }
 
@@ -445,10 +450,18 @@ export function handleFaqCatalog(input: {
   if (distinctNamed.length > 1) {
     // «Vocês fazem depilação a laser?» com «— axilas» e «— pernas inteiras» no cadastro: a
     // resposta é sim, com os nomes; os dois ficam como sujeito para o preço seguinte (DEC-223).
+    const redactorFact = distinctNamed.map((service) => serviceDescriptionFact({ service })).join(' ')
+    const described = distinctNamed
+      .map((service) => ({ name: service.name, text: service.clientExplanation?.trim() ?? '' }))
+      .filter((service) => service.text)
+    const descriptionText =
+      described.length > 0 ? described.map((service) => `${service.name}: ${service.text}`).join('\n') : undefined
     if (input.mode === 'offer') {
       const [first, ...rest] = distinctNamed
       return {
         handled: true,
+        redactorFact,
+        ...(descriptionText ? { descriptionText } : {}),
         replyText: faqOfferManyBody(distinctNamed.map((service) => service.name)),
         subject: {
           serviceId: first!.id,
@@ -458,7 +471,14 @@ export function handleFaqCatalog(input: {
         },
       }
     }
-    return { handled: true, replyText: FAQ_WHICH_SERVICE_BODY, replyKind: 'which_service', clearSubject: true }
+    return {
+      handled: true,
+      replyText: FAQ_WHICH_SERVICE_BODY,
+      replyKind: 'which_service',
+      clearSubject: true,
+      redactorFact,
+      ...(descriptionText ? { descriptionText } : {}),
+    }
   }
   const svc =
     distinctNamed[0] ??
@@ -495,6 +515,7 @@ export function handleFaqCatalog(input: {
     handled: true,
     replyText: faq.replyText,
     ...(faq.kind === 'missing' ? { replyKind: 'missing' as const } : {}),
+    ...(faq.kind === 'explanation' ? { redactorFact: faq.fact } : {}),
     subject: {
       serviceId: svc.id,
       variantIds,
@@ -600,10 +621,12 @@ export function answerFaqFromCatalog(input: {
       subject.clientExplanationAudience?.trim() ||
       subject.clientExplanation?.trim() ||
       ''
+    const zoneFact = serviceDescriptionFact({ service: input.service, option: subject })
     if (zoneExplanation) {
       return {
         kind: 'explanation',
         subjectZone: subject,
+        fact: zoneFact,
         replyText:
           mode === 'offer'
             ? offerWithExplanation(input.conversationId, subject.name, zoneExplanation)
@@ -619,6 +642,7 @@ export function answerFaqFromCatalog(input: {
       return {
         kind: 'explanation',
         subjectZone: subject,
+        fact: zoneFact,
         replyText: `Sim, fazemos ${serviceNameInProse(subject.name)}.`,
       }
     }
@@ -630,17 +654,20 @@ export function answerFaqFromCatalog(input: {
   }
 
   const explanation = input.service.clientExplanation?.trim() ?? ''
+  const fact = serviceDescriptionFact({ service: input.service, inferred: input.inferred === true })
   if (input.inferred) {
     // Sem variante nomeada pela cliente: o nome do serviço é o que liga a resposta à pergunta,
     // em oferta ou clarificação. Nunca «sim», nunca só a explicação.
     return {
       kind: 'explanation',
+      fact,
       replyText: inferredServiceLine(input.conversationId, input.service.name, explanation),
     }
   }
   if (explanation) {
     return {
       kind: 'explanation',
+      fact,
       replyText:
         mode === 'offer'
           ? offerWithExplanation(input.conversationId, input.service.name, explanation)
@@ -656,6 +683,7 @@ export function answerFaqFromCatalog(input: {
   if (mode === 'offer') {
     return {
       kind: 'explanation',
+      fact,
       replyText: `Sim, fazemos ${serviceNameInProse(input.service.name)}.`,
     }
   }
@@ -664,87 +692,6 @@ export function answerFaqFromCatalog(input: {
     kind: 'missing',
     replyText: FAQ_MISSING_DETAIL_BODY,
   }
-}
-
-export function faqMissingInteractiveButtons(
-  db: ClinicDb,
-  tenantId: string,
-  clock: Clock,
-): Array<{ id: string; title: string }> {
-  // Preferência 21/11: Continuar + Equipe (sem reply Abrir agenda na mesma bolha).
-  const buttons: Array<{ id: string; title: string }> = [
-    { id: FAQ_CONTINUE_BUTTON_ID, title: FAQ_CONTINUE_BUTTON_TITLE },
-  ]
-  buttons.push(...humanTeamOfferButtons(db, tenantId, clock))
-  return buttons
-}
-
-/** Botões quando falta detalhe; se expediente fechado, só Continuar. */
-export function faqMissingChoiceInteractive(
-  db: ClinicDb,
-  tenantId: string,
-  clock: Clock,
-): { mode: 'buttons'; buttons: Array<{ id: string; title: string }> } {
-  return {
-    mode: 'buttons',
-    buttons: faqMissingInteractiveButtons(db, tenantId, clock),
-  }
-}
-
-export type FaqContinueButtonResult =
-  | { handled: false; reason: 'not_faq_continue_button' }
-  | { handled: true; outbox: OutboxRow[] }
-
-/**
- * Continuar após FAQ sem detalhe: reabre a pergunta de variantes sem avançar a marcação.
- */
-export function handleFaqContinueButtonClick(
-  db: ClinicDb,
-  caller: ClinicCaller,
-  input: {
-    tenantId: string
-    conversationId: string
-    buttonId: string
-    providerEventKey?: string | null
-    services: readonly ServiceRow[]
-    authorClerkUserId: string
-    authorDisplayName: string
-  },
-  clock: Clock,
-): FaqContinueButtonResult {
-  if (input.buttonId.trim() !== FAQ_CONTINUE_BUTTON_ID) {
-    return { handled: false, reason: 'not_faq_continue_button' }
-  }
-  const frame = getBookingFrame(db, input.tenantId, input.conversationId)
-  const service = frame?.serviceId
-    ? input.services.find((s) => s.id === frame.serviceId)
-    : null
-  let body: string
-  if (service) {
-    const zones = service.zones.filter((z) => z.active)
-    body = variantListQuestion(
-      service.name,
-      variantKindForAsk(service),
-      zones,
-      input.conversationId,
-      { selectionMode: service.variantSelection },
-    )
-  } else {
-    body = 'Pode continuar — diga o serviço ou a opção que prefere.'
-  }
-  const sent = sendOutboundMessageOp(
-    db,
-    caller,
-    {
-      conversationId: input.conversationId,
-      body,
-      clientRequestId: `ai-faq-continue:${input.providerEventKey ?? clock.nowMs()}`,
-      authorClerkUserId: input.authorClerkUserId,
-      authorDisplayName: input.authorDisplayName,
-    },
-    clock,
-  )
-  return { handled: true, outbox: sent.outbox }
 }
 
 /** Type-only assert: handoff title stays within Meta limits. */
@@ -773,4 +720,30 @@ function offerWithExplanation(conversationId: string, name: string, explanation:
     { serviço: name, explicação: explanation },
     `Sim, fazemos ${serviceNameInProse(name)}. ${explanation}`,
   )
+}
+
+/**
+ * ADR-0020 §5.4: o serviço como facto para o redator. Diz que o serviço existe no cadastro e o que
+ * a descrição cadastrada diz, e nada mais: marca, produto, dor, número de sessões ou cuidados só
+ * entram se a descrição os disser.
+ */
+export function serviceDescriptionFact(input: {
+  service: ServiceRow
+  option?: ServiceZoneRow | null
+  /** DEC-246(3): o nome veio do classificador, não das palavras da cliente. */
+  inferred?: boolean
+}): string {
+  const { service, option } = input
+  const description = option
+    ? option.clientExplanationAudience?.trim() || option.clientExplanation?.trim() || ''
+    : service.clientExplanation?.trim() || ''
+  const name = option ? `${service.name}, opção ${option.name}` : service.name
+  const said = description ? `descrição cadastrada «${description}»` : 'sem descrição cadastrada'
+  // ADR-0020 §5.6: a duração da sessão, para «quanto tempo dura?» que chega aqui. É a da sessão, não
+  // a do efeito; com várias opções e nenhuma nomeada, não há uma só duração e fica de fora.
+  const activeOptions = service.zones.filter((zone) => zone.active)
+  const minutes = option ? option.durationMinutes : activeOptions.length === 0 ? service.durationMinutes : null
+  const session = minutes != null ? `; a sessão dura ${minutes} min (não é a duração do efeito)` : ''
+  const inferred = input.inferred ? ' A cliente não escreveu este nome: diga o nome do cadastro.' : ''
+  return `Serviço do cadastro: ${name}; ${said}${session}.${inferred}`
 }

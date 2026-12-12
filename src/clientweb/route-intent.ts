@@ -28,6 +28,12 @@ export type ClientWebRoute = {
    * O chat responde à informação e junta o link na mesma mensagem.
    */
   mixed?: boolean
+  /**
+   * Que regra de `agendar` disparou (ADR-0019): `verbo` = verbo inequívoco de marcar ou pedido de
+   * vaga com dia; `servico` = só um serviço nomeado com «quero/preciso/posso fazer» ou um dia/hora,
+   * o que também apanha perguntas sobre o serviço («Preciso raspar antes da depilação?»).
+   */
+  rule?: 'verbo' | 'servico'
 }
 
 /** Campos do catálogo que o reconhecimento lê. */
@@ -332,11 +338,12 @@ export function routeToClientWeb(input: {
       purpose: 'agendar',
       serviceId,
       noUpcoming: false,
+      rule: 'verbo',
       ...(info && strong ? { mixed: true } : {}),
     }
   }
   if (cited.length > 0 && (WHEN.test(whenProbe) || WANT.test(text))) {
-    return { purpose: 'agendar', serviceId, noUpcoming: false }
+    return { purpose: 'agendar', serviceId, noUpcoming: false, rule: 'servico' }
   }
   return null
 }

@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 12/12/2026 — M-09 `Entrar`: passo do código sem botão e bloco no topo (**Confirmado**, DEC-282)
+
+- `mobile/Entrar` redesenhado a partir do canvas «Telas de sign-in OTP»: bloco no topo com o logotipo à esquerda, texto do cartão à esquerda, «Passo N de 2» em duas barras, passo do código «Digite o código» sem botão «Entrar», reenvio como botão que conta o tempo e «Código confirmado» no mesmo cartão. O tweak `inicio` passa de sete para dez estados (novos: e-mail sem convite, conferindo e muitas tentativas).
+- `mobile/EntrarEscuro` (M-93), `desktop/Entrar` e `desktop/EntrarEscuro` acompanham; no desktop o bloco continua centrado na tela. Previews dos quatro regenerados; `check_mocks.py` e `check_contrast.py` verdes.
+- No painel: `ClerkLogin`, `OtpField` (prop `tone`) e `.panel-auth--form` em `panel.css`. Com muitas tentativas o reenvio continua à vista (**Confirmado**, Paulo 12/12/2026; o quadro do canvas foi atualizado).
+
 ## 11/12/2026 — DEC-274 implementada no painel (**Confirmado**)
 
 - `InboxThread.tsx` e `ContactAgendaSheet.tsx` seguem M-114 a M-118: Agendar com texto no celular (também encerrada), faixa «Próximo» ou «Sem horários marcados · Marcar», agenda do contato em folha, enviar «Abrir agenda» com propósito e horário, cancelar com «Avisar {nome} pelo WhatsApp». O aviso de troca de mãos aparece tracejado (`.inbox-msg-bubble--notice`). Diferenças: «Horários anteriores (N)» ainda não está na folha; com sinal pago a folha leva a «Abrir compromisso» em vez de mostrar a regra do mock. CSS só com tokens (`check_css_vars.py` verde); mocks sem mudança.

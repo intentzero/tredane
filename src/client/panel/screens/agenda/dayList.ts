@@ -157,5 +157,29 @@ export function shortName(name: string): string {
   return words[0] ?? name
 }
 
+/**
+ * Largura da coluna de nomes nas faixas da agenda (Dia e Semana no celular): cabe o primeiro
+ * nome mais comprido da lista, com folga de duas letras (o negrito é mais largo do que `ch`),
+ * entre 5 e 11 caracteres. Antes era uma largura fixa e «Conceição» cortava ao lado de
+ * «Luíza»; acima de 9 letras corta com reticências para a barra do expediente não sumir.
+ */
+export function laneNameWidth(names: readonly string[]): string {
+  const longest = names.reduce((n, name) => Math.max(n, [...shortName(name)].length), 0)
+  return `${Math.min(11, Math.max(5, longest + 2))}ch`
+}
+
+/**
+ * Largura da primeira coluna da Semana em linhas (tablet e desktop), em px: cabe o rótulo mais
+ * comprido (nome curto da profissional ou nome inteiro da sala, como «Sala 2 — Facial e corporal»).
+ * O JS precisa do número para as contas de rolagem, por isso é uma estimativa por letra, com folga
+ * (Roboto 14 px semibold mede ~6,2 px por letra nestes rótulos; contamos 7,2). Entre 136 e 240 px:
+ * acima disso o rótulo corta com reticências e o nome inteiro fica no `title` e no nome acessível.
+ */
+export function teamGutterWidth(labels: readonly string[]): number {
+  const longest = labels.reduce((n, label) => Math.max(n, [...label].length), 0)
+  // padding 16 + 8, quadrado da cor 12, espaço 8 e 4 de folga
+  return Math.min(240, Math.max(136, Math.ceil(48 + longest * 7.2)))
+}
+
 /** Tom (0–3) estável por posição na lista de profissionais. */
 export const PROFESSIONAL_TONES = 4

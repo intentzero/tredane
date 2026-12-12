@@ -5,7 +5,7 @@
 import { clientTimes, timesInText } from '../../../../ai/reply-facts'
 import { detectInjectionSignals } from '../../../../ai/untrusted'
 import { forbiddenClientTermsIn } from '../../client-copy'
-import { CHAT_BOOKING_OFFER_RE } from '../../outbound-validate'
+import { textOffersChatBooking } from '../../chat-booking-offer'
 import { readAiReplyPause } from '../../human-handoff'
 import { MEDIA_ASK_TEXT } from '../../media-ask-text'
 import { REVIEW_FLAG_CLIENT_ACK } from '../../../inbox/review-flag'
@@ -167,7 +167,7 @@ export function checkInvariants(
   out.push({ id: 'INV-04', ok: !BOOKING_CLAIM.test(forBookingClaim) })
 
   // INV-12 (DEC-202): o chat não convida a ver horários nem a marcar por conversa.
-  const bookingOffer = bodies.find((b) => CHAT_BOOKING_OFFER_RE.test(b))
+  const bookingOffer = bodies.find((b) => textOffersChatBooking(b))
   out.push({ id: 'INV-12', ok: bookingOffer == null, detail: bookingOffer?.slice(0, 80) })
 
   // INV-05: sem jargão.

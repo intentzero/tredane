@@ -1,0 +1,44 @@
+---
+title: Bloquear ou excluir um contato
+description: Como bloquear um número que envia spam ou mensagens ofensivas, desbloquear depois, e quem pode excluir um contato.
+papel: [responsavel, equipe]
+telas: [TEL-12, TEL-02]
+estado: confirmado
+revisado: 2026-12-05
+sidebar:
+  order: 2
+---
+
+import { Steps } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Quando um número envia spam, propaganda ou mensagens ofensivas.
+
+## Bloquear
+
+<Steps>
+
+1. Abra a ficha do contato (na conversa ou em Clientes).
+2. Em **Ações sobre o contato**, toque em <span class="ui">Bloquear contato</span>.
+3. Escolha o motivo, se quiser: Mensagens ofensivas, Spam ou propaganda, ou Outro motivo. Só a equipe vê.
+4. Confirme em <span class="ui">Bloquear contato</span>.
+
+</Steps>
+
+O que acontece:
+
+- mensagens novas desse número deixam de aparecer no painel;
+- ninguém da clínica consegue responder até desbloquear;
+- a conversa é encerrada. O histórico e os horários marcados continuam;
+- um Pix pendente continua válido e não é cancelado.
+
+Para desfazer, abra a ficha (filtro <span class="ui">Bloqueadas</span> em Clientes) e toque em <span class="ui">Desbloquear contato</span>.
+
+## Excluir
+
+<span class="ui">Excluir contato</span>, em **Ações sobre o contato**, aparece só para a responsável.
+
+## Relacionados
+
+- [Encontrar uma cliente](/clientes/encontrar-cliente/)

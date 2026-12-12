@@ -292,7 +292,7 @@ describe('razão de uso no D1 (DEC-269)', () => {
       const db = asyncFromSync(boot.db)
       await insertAiUsageEvent(db, 'clinic-demo-a', 'clinic_do', event({ callId: 'p1', occurredAt: NOV_START + 1 }))
       await insertAiUsageEvent(db, 'clinic-demo-b', 'clinic_do', event({ callId: 'p2', occurredAt: NOV_START + 1 }))
-      deleteAllPushSubscriptionsForTenant(boot.db, 'clinic-demo-a')
+      await deleteAllPushSubscriptionsForTenant(boot.db, 'clinic-demo-a')
       const rows = await sumAiUsageByTenant(db, NOV_START, DEC_START)
       expect(rows.map((r) => r.tenantId)).toEqual(['clinic-demo-b'])
     } finally {

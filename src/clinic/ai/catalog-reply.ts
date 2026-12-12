@@ -86,7 +86,7 @@ import {
 } from './faq-clarification'
 
 const WHO = /\b(quem faz|quem atende|qual sala|em qual sala)\b/i
-/** Subconjunto de `asksCatalogPrice` que nomeia o preço (sem «quanto»): basta para perguntar o serviço. */
+/** Palavras que nomeiam o preço (preço, custa, valor, orçamento, tabela), sem «quanto»: basta para perguntar o serviço. */
 const GENERIC_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
 /** `\b` antes de «às» falha no JS (à não é word-char); usar fronteira ASCII. */
 const CLOCK =
@@ -202,10 +202,10 @@ function clientSource(
 
 /**
  * A cliente já nomeou zonas (e a linha, se o serviço a exige) e ainda não disse
- * dia nem horário. Grava a escolha na sessão e devolve null para o autodraft
- * seguir ao `tryAiAutoBook`, que oferece slots reais com a lista interativa
- * **Horários** (DEC-135) — igual ao caminho do toque em Opções/Todas.
- * Antes devolvia só `perguntar_horario` em prosa + «Falar com a equipe».
+ * dia nem horário. Grava a escolha na sessão e devolve null para o turno
+ * voltar ao autodraft. Até à DEC-202 o autodraft seguia para a oferta de
+ * horários no chat (DEC-135, função `tryAiAutoBook`, já removida); hoje o
+ * chat não marca e o pedido de vaga recebe o «Abrir agenda».
  */
 function zoneNameRepeated(zones: readonly { name: string }[]): boolean {
   const seen = new Set<string>()
@@ -284,7 +284,7 @@ function rememberZonesWhenKnown(
         }
         if (line) patch.audienceLine = line
         // Grava já: o catálogo cede com `null` e o deferred do autodraft
-        // não é flushed — o tryAiAutoBook precisa do tipo no quadro.
+        // não é flushed — quem recebe o turno a seguir lê o tipo no quadro.
         saveScheduleSession(db, tenantId, conversationId, patch, clock)
         return true
       }
@@ -300,7 +300,7 @@ function rememberZonesWhenKnown(
     if (deferredFrame) deferredFrame.save(patch)
     else saveScheduleSession(db, tenantId, conversationId, patch, clock)
   }
-  // Cede ao tryAiAutoBook (DEC-135): evita mixedAudienceRefusal sem linha e o
+  // Cede o turno ao autodraft: evita mixedAudienceRefusal sem linha e o
   // perguntar_horario em prosa que só levava «Falar com a equipe».
   return true
 }
@@ -342,6 +342,8 @@ export type CatalogExit =
   | 'perguntar_servico'
   | 'servicos_disponiveis'
   | 'preco_duracao'
+  /** ADR-0020 §5.6: só duração, pedida neste turno («quanto tempo dura…»): sessão ou efeito? */
+  | 'duracao'
   | 'preco_sem_servico'
   | 'perguntar_linha'
   | 'perguntar_variantes'
@@ -361,6 +363,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
   'faq_clarificacao',
   'servicos_disponiveis',
   'preco_duracao',
+  'duracao',
   // DEC-246: «Qual serviço?» a um pedido de preço é esclarecer a pergunta de informação; com a
   // etiqueta `price` e sem serviço escolhido pelo classificador, continua a ser a resposta.
   'preco_sem_servico',
@@ -371,7 +374,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 ])
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
-type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices'>>
+type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'descriptionText'>>
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
@@ -714,15 +717,17 @@ function catalogReplyCore(
           })
         }
       }
-      return exit(
-        faqExit,
-        faq.replyText,
+      const faqTraits: PlanTraits =
         faq.replyKind === 'missing'
           ? { missing: true }
           : faq.replyKind === 'which_service'
             ? { kind: 'qual_servico' }
-            : {},
-      )
+            : {}
+      return exit(faqExit, faq.replyText, {
+        ...faqTraits,
+        ...(faq.redactorFact ? { redactorFact: faq.redactorFact } : {}),
+        ...(faq.descriptionText ? { descriptionText: faq.descriptionText } : {}),
+      })
     }
     if (faq.handled) return null
   }
@@ -733,8 +738,8 @@ function catalogReplyCore(
   const asksPrice = askIncludesPrice(textAsk)
   const openPeriod = hasPeriod(source) && !CLOCK.test(source)
   const lineOnly = explicit != null && !asksPrice && !hasPeriod(source) && !CLOCK.test(source)
-  // Zonas já ditas, sem dia nem preço: grava a escolha e cede ao autodraft /
-  // tryAiAutoBook (oferta de slots + lista Horários, DEC-135). Sai antes da
+  // Zonas já ditas, sem dia nem preço: grava a escolha e cede ao autodraft
+  // (sem oferta de horários no chat desde a DEC-202). Sai antes da
   // recusa de géneros sem linha (nomes homónimos F/M no catálogo completo).
   // Com preço/duração em jogo (deste turno ou pendente), não roubar o turno para slots.
   if (
@@ -858,12 +863,14 @@ function catalogReplyCore(
     // DEC-202: só informa; o caminho para marcar é o botão «Abrir agenda».
     const fb =
       lines.length === 1 ? `Sim, temos ${lines[0]}` : `Temos estes serviços:\n${lines.join('\n')}`
+    // ADR-0020 §5.11: a frase só responde a «fazem X?». Com uma etiqueta do classificador que não
+    // seja essa (aspecto `o_que_e`), a linha do serviço vai ao redator como facto (como na §5.4).
     return exit(
       'servicos_disponiveis',
       sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
         requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
       }),
-      { kind: 'facto_servico', severalPrices: lines.length > 1 },
+      { kind: 'facto_servico', severalPrices: lines.length > 1, redactorFact: lines.join(' ') },
     )
   }
 
@@ -872,7 +879,15 @@ function catalogReplyCore(
   const respond = (subject: CatalogInfoSubject): string | null => {
     // DEC-246: sem serviço reconhecido, «Qual serviço?» é pista — o nome pode ser popular ou
     // comercial («botox») e o classificador, com a lista dos serviços, pode reconhecê-lo.
-    const exitId: CatalogExit = subject.kind === 'none' ? 'preco_sem_servico' : 'preco_duracao'
+    // ADR-0020 §5.6: «quanto tempo dura X?» tanto pede a sessão como o efeito («o resultado dura
+    // quanto tempo?»); as palavras não os distinguem. Só duração, pedida neste turno, é a sua saída
+    // (pista). Preço, e duração em resposta a uma pergunta do próprio código, continuam a decidir.
+    const exitId: CatalogExit =
+      subject.kind === 'none'
+        ? 'preco_sem_servico'
+        : ask === 'duration' && !askFromPending
+          ? 'duracao'
+          : 'preco_duracao'
     if (defers(exitId)) return null
     const raw = answerCatalogInfo(ask!, subject, cnv)
     // DEC-246(3): com o serviço escolhido pelo classificador, a resposta diz o nome do cadastro
@@ -1116,8 +1131,8 @@ function catalogReplyCore(
     return null
   }
 
-  // Texto «Feminina»/«Masculina» (lineOnly): cede ao tryAiAutoBook para a
-  // lista Opções (DEC-133). Se o catálogo devolver a frase aqui, o autodraft
+  // Texto «Feminina»/«Masculina» (lineOnly): cede o turno ao autodraft
+  // (a lista Opções da DEC-133 saiu com a DEC-202). Se o catálogo devolver a frase aqui, o autodraft
   // manda só «Falar com a equipe» — e na race com o toque M5 sai em dobro
   // (staging Paulo 09/11/2026). Grava a linha já: o deferred do catálogo não
   // é flushed quando devolvemos null (mesmo padrão que rememberZonesWhenKnown).

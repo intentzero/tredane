@@ -1,0 +1,49 @@
+---
+title: Remarcar ou cancelar pelo link
+description: Como mudar o dia de uma marcação ou cancelar pela página da agenda, e o que acontece quando há sinal pago.
+papel: [cliente]
+telas: [C-01]
+jornadas: [JRN-20]
+estado: proposto
+draft: true
+revisado: 2026-12-12
+sidebar:
+  order: 2
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A página da agenda da cliente (ADR-0018) ainda está Proposta e só existe em staging. Este artigo só vai ao ar quando ela estiver em produção.
+</Aside>
+
+## Ver as marcações
+
+Toque em **Abrir agenda** no WhatsApp. A página mostra **Suas próximas marcações**. Em cada uma há **Detalhes**, **Remarcar** e **Cancelar** (ou **Pedir cancelamento**).
+
+Em **Detalhes**, **Pôr no calendário** guarda um evento no celular com a data, a hora e a clínica.
+
+## Remarcar
+
+<Steps>
+
+1. Toque em **Remarcar**.
+2. Escolha a nova data e a hora. A página mostra a hora atual e a nova.
+3. Toque em **Remarcar** para confirmar.
+
+</Steps>
+
+O serviço e as opções ficam iguais. Remarcar não gera um novo sinal: o que já foi pago continua a valer.
+
+## Cancelar
+
+- **Sem sinal pago:** toque em **Cancelar** e confirme em **Cancelar marcação**. O horário fica livre para outras pessoas.
+- **Com sinal pago:** toque em **Pedir cancelamento**. A equipe recebe o pedido na hora e responde no WhatsApp com o que acontece com o sinal, pela política da clínica. Até lá, a marcação continua.
+
+Se só quer mudar o dia, use **Remarcar em vez de cancelar**: é na hora e o sinal continua a valer.
+
+## O que pode dar errado
+
+- **«Esta marcação já não existe»:** ela pode já ter sido cancelada ou realizada.
+- **«Não foi possível remarcar»:** nada foi alterado. Tente outra vez ou fale com a equipe no WhatsApp.
+- **Recebeu um recibo de algo que não fez:** toque em «Falar com a equipe» na mensagem.

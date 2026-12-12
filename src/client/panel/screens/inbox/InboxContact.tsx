@@ -13,11 +13,13 @@ import {
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
+import { ContactProfileSection, ContactSexField } from './ContactProfileSection'
 import { DeleteContactDialog } from './DeleteContactDialog'
 import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
   tenantId: string
@@ -126,6 +128,7 @@ export function InboxContactScreen({
   origin = 'conversas',
   onAgendar,
 }: Props) {
+  const staffName = useStaffLabel()
   const [data, setData] = useState<InboxContactDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -546,7 +549,11 @@ export function InboxContactScreen({
             {focusConversation.status !== 'closed' ? (
               <div>
                 <dt>Atendendo</dt>
-                <dd>{focusConversation.assigneeDisplayName ?? 'Ninguém assumiu'}</dd>
+                <dd>
+                  {focusConversation.assigneeClerkUserId || focusConversation.assigneeDisplayName
+                    ? staffName(focusConversation.assigneeClerkUserId, focusConversation.assigneeDisplayName, 'Equipe')
+                    : 'Ninguém assumiu'}
+                </dd>
               </div>
             ) : null}
           </>
@@ -576,6 +583,20 @@ export function InboxContactScreen({
           </dd>
         </div>
       </dl>
+
+      {data.profile ? (
+        <ContactSexField
+          sex={data.profile.sex}
+          canEdit={data.contact.blockedAt == null}
+          onSetSex={async (sex) => {
+            const res = await api.setContactSex(tenantId, contactId, sex, {
+              generation,
+              expectGeneration: () => generation,
+            })
+            setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
+          }}
+        />
+      ) : null}
 
       {data.contact.blockedAt == null ? (
         <section className="ic-card ic-signal-waive" aria-labelledby="c-sinal">
@@ -659,6 +680,8 @@ export function InboxContactScreen({
           </p>
         </section>
       ) : null}
+
+      {data.profile ? <ContactProfileSection profile={data.profile} /> : null}
 
       {upcoming.length > 1 || past.length > 0 ? (
         <section className="ic-sec" aria-labelledby="ic-hor">

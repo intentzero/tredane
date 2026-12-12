@@ -17,6 +17,7 @@ import {
 } from './infra-cost'
 import { MAX_DILUTION_MONTHS, computePeopleCostMonth, monthStartBefore } from './people-cost'
 import { computeRevenueMonth, listTenantPlans, planOn, setTenantPlan, validatePlanInput } from './plans'
+import { monthlyVolume, premisesOn } from './premise'
 import { isTestTenant, setTestClinic, testTenantIds, TestClinicInputError, validateTestClinicInput } from './test-clinics'
 import {
   CostRateError,
@@ -25,7 +26,11 @@ import {
   PLANS,
   PLAN_METRIC,
   PLATFORM_METRICS,
+  PREMISE_LINES,
+  PREMISE_METRIC,
   RateBook,
+  premiseKey,
+  validatePremiseValue,
   isBillingCycle,
   isPlan,
   planKey,
@@ -96,6 +101,11 @@ export async function getCostRates(db: AsyncAdminDb, nowMs: number): Promise<Han
       plans: PLANS.flatMap((plan) =>
         BILLING_CYCLES.map((cycle) => ({ plan, cycle, fee: cell(PLAN_METRIC, planKey(plan, cycle)) })),
       ),
+      // Premissas do estudo (piloto), por plano e linha, em vigor hoje.
+      premises: PLANS.map((plan) => ({
+        plan,
+        lines: Object.fromEntries(PREMISE_LINES.map((line) => [line, cell(PREMISE_METRIC, premiseKey(plan, line))])),
+      })),
       // PA-25 e PA-26: faturas da Cloudflare, mais recente primeiro; a primeira de cada mês é a que vale.
       invoices,
       history: rows
@@ -199,6 +209,58 @@ export async function postPlanFee(
     const r = bad(err)
     if (r) return r
     throw err
+  }
+}
+
+/** Premissas do estudo de um plano: as cinco linhas mudam juntas, com a mesma data. */
+export async function postPremise(
+  db: AsyncAdminDb,
+  body: unknown,
+  ctx: { actorClerkUserId: string; nowMs: number; newId: () => string },
+): Promise<HandlerResult> {
+  try {
+    const b = (body ?? {}) as { plan?: unknown; values?: unknown; validFrom?: unknown; source?: unknown }
+    if (!isPlan(b.plan)) throw new CostRateError('invalid_plan', 'Plano inválido.')
+    const plan = b.plan
+    const values = (b.values ?? {}) as Record<string, unknown>
+    const rows = await setCostRates(db, {
+      actorClerkUserId: ctx.actorClerkUserId,
+      validFrom: typeof b.validFrom === 'string' ? b.validFrom.trim() : '',
+      source: b.source,
+      rates: PREMISE_LINES.map((line) => ({
+        metric: PREMISE_METRIC,
+        model: premiseKey(plan, line),
+        value: validatePremiseValue(values[line]),
+      })),
+      nowMs: ctx.nowMs,
+      today: costToday(ctx.nowMs),
+      newId: ctx.newId,
+    })
+    return { status: 201, body: { ids: rows.map((r) => r.id) } }
+  } catch (err) {
+    const r = bad(err)
+    if (r) return r
+    throw err
+  }
+}
+
+/** Premissa de cada plano no mês (último dia, ou hoje no mês aberto) e conversas e marcações por clínica. */
+export async function getPremise(db: AsyncAdminDb, nowMs: number, monthParam: string | undefined): Promise<HandlerResult> {
+  const w = monthWindow(nowMs, monthParam)
+  if (!w) return { status: 400, body: { error: 'invalid_month' } }
+  const today = costToday(nowMs)
+  const refDay = w.lastDay < today ? w.lastDay : today
+  const [rows, volume] = await Promise.all([listCostRates(db), monthlyVolume(db, w.month)])
+  return {
+    status: 200,
+    body: {
+      month: w.month,
+      timeZone: COST_TIMEZONE,
+      closed: nowMs >= w.toMs,
+      refDay,
+      premises: premisesOn(new RateBook(rows), refDay),
+      volume,
+    },
   }
 }
 

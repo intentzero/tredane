@@ -2450,6 +2450,27 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { contact: InboxContact }
     },
 
+    /** DEC-281 — a equipe escolhe ou limpa (null) o sexo do contato. */
+    async setContactSex(
+      tenantId: string,
+      contactId: string,
+      sex: 'feminino' | 'masculino' | null,
+      opts?: FetchOpts,
+    ): Promise<{ profile: ContactProfile }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/sex`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sex }),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { profile: ContactProfile }
+    },
+
     /** DEC-180 — isenção durável do sinal no Contato. */
     async setContactSignalWaive(
       tenantId: string,
@@ -2887,8 +2908,33 @@ export type ContactAppointmentItem = {
   bookedByAi?: boolean
 }
 
+/** DEC-281 — perfil do contato lido das marcações; só informa a equipe. */
+export type ContactProfile = {
+  booked: number
+  attended: number
+  noShows: number
+  unrecorded: number
+  cancelled: number
+  cancelledByClient: number
+  rescheduled: number
+  rescheduledByClient: number
+  spentCents: number
+  attendedWithoutPrice: number
+  lastAttendedAt: number | null
+  procedures: Array<{ serviceId: string; name: string; count: number; lastAt: number }>
+  labels: Array<{ id: 'frequente' | 'falta' | 'desmarca' | 'remarca'; text: string; reason: string }>
+  sex: {
+    value: 'feminino' | 'masculino' | null
+    source: 'team' | 'bookings' | null
+    setByDisplayName: string | null
+    setAt: number | null
+  }
+}
+
 export type InboxContactDetail = {
   contact: InboxContact
+  /** DEC-281; ausente em respostas antigas. */
+  profile?: ContactProfile
   conversations: InboxConversation[]
   /** Contato tem Pix pendente (o bloqueio não cancela o Pix). */
   hasPendingPix?: boolean
@@ -3010,11 +3056,19 @@ export type PipelineStageCount = {
   count: number
   /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
   archivedCount?: number
+  /** Etapa inteira (o quadro carrega até 100 cartões): só Novo, Em atendimento e Agendado. */
+  needsPersonCount?: number
+  /** «Precisa de você» (âmbar, o mesmo de `isUrgent`): precisa de alguém ou Pix à espera. */
+  needsYouCount?: number
+  unassignedCount?: number
+  mineCount?: number
 }
 
 export type PipelineListResponse = {
   opportunities: PipelineOpportunity[]
   counts: PipelineStageCount[]
+  /** DEC-187: contatos distintos em andamento, contados no servidor (não nos cartões carregados). */
+  activeContactCount?: number
 }
 
 /** DEC-082: salas do serviço, ou «Sem espaço definido». */
@@ -3763,6 +3817,8 @@ export type HomeSummary = {
     queue?: HomeQueueItem[]
     /** Tudo o que precisa de alguém, também o que não cabe na fila. */
     total?: number
+    /** Conversas «Precisa de alguém», o mesmo número da faixa e do separador (DEC-156). */
+    needsPersonCount?: number
   }
   assistantToday: {
     conversationsAnswered: number

@@ -43,7 +43,6 @@ export {
 } from './continuity'
 export {
   analyzeContentRules,
-  warningLabel,
   redactProhibitedFromText,
   type ContentRuleHit,
 } from './rules'
@@ -129,6 +128,7 @@ export {
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   REPLY_OUTPUT_MAX_NOTES_CHARS,
   REPLY_KINDS,
+  replyKindDefersToTeam,
   type GuardedRedactorReply,
   type GuardedReply,
   type ReplyKind,

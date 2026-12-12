@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   writePendingInviteToken,
@@ -178,9 +178,14 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
     render(<ClerkLogin />)
     await goToCode('  ana@exemplo.com.br ')
     expect(signInSendCodeMock).toHaveBeenCalledWith({ emailAddress: 'ana@exemplo.com.br' })
-    expect(screen.getByRole('heading', { name: 'Confira seu e-mail' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Digite o código' })).toBeTruthy()
+    expect(screen.getByText('Passo 2 de 2')).toBeTruthy()
     expect(screen.getByText('ana@exemplo.com.br')).toBeTruthy()
-    expect(screen.getByTestId('signin-resend-wait').textContent).toMatch(/Reenviar código em 0:30/)
+    const resend = screen.getByTestId('signin-resend') as HTMLButtonElement
+    expect(resend.textContent).toBe('Reenviar em 0:30')
+    expect(resend.disabled).toBe(true)
+    // DEC-282: o 6.º dígito confere sozinho; não há botão «Entrar» neste passo.
+    expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Trocar e-mail' }))
     expect(screen.getByTestId('signin-email-form')).toBeTruthy()
     expect(signInResetMock).toHaveBeenCalled()
@@ -198,6 +203,12 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
       expect(signInFinalizeMock).toHaveBeenCalled()
       expect(screen.getByTestId('signin-done')).toBeTruthy()
     })
+    // DEC-282: a confirmação fica no mesmo cartão, com as casas preenchidas.
+    expect(screen.getByRole('heading', { name: 'Código confirmado' })).toBeTruthy()
+    expect(document.querySelector('.panel-otp-field[data-tone="ok"]')).toBeTruthy()
+    expect((screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement).value).toBe('123456')
+    expect(screen.queryByTestId('signin-resend')).toBeNull()
+    expect(screen.queryByText('Sem convite?')).toBeNull()
     expect(signInVerifyCodeMock).toHaveBeenCalledTimes(1)
     // finalize.navigate corre antes da sessão — ainda não pode navegar.
     expect(navigatePanel).not.toHaveBeenCalled()
@@ -288,7 +299,44 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
       expect(signInSendCodeMock).toHaveBeenCalledTimes(2)
       expect(screen.getByText(/Enviamos um novo código/)).toBeTruthy()
     })
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    // Com o código novo, o primário some e volta o reenvio com a contagem.
+    expect(screen.queryByRole('button', { name: 'Enviar novo código' })).toBeNull()
+    expect(screen.getByTestId('signin-resend').textContent).toBe('Reenviar em 0:30')
+  })
+
+  it('Entrar: muitas tentativas trava as casas; o reenvio destrava com código novo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { ClerkLogin } = await import('./ClerkLogin')
+      render(<ClerkLogin />)
+      await goToCode()
+      signInVerifyCodeMock.mockResolvedValueOnce({
+        error: { code: 'too_many_requests', message: 'Too many requests' },
+      })
+      const input = screen.getByLabelText('Código de 6 dígitos') as HTMLInputElement
+      fireEvent.change(input, { target: { value: '111111' } })
+      await waitFor(() => {
+        expect(screen.getByTestId('signin-error').textContent).toMatch(/Muitas tentativas/)
+      })
+      expect(input.disabled).toBe(true)
+      // Travado mostra-se como desativado, não como erro de digitação.
+      expect(document.querySelector('.panel-otp-field[data-invalid]')).toBeNull()
+      expect(document.querySelector('.panel-otp-field[data-disabled]')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Enviar novo código' })).toBeNull()
+      // A contagem desce um segundo por render: avança segundo a segundo.
+      for (let i = 0; i < 31; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000)
+        })
+      }
+      const resend = screen.getByTestId('signin-resend') as HTMLButtonElement
+      await waitFor(() => expect(resend.textContent).toBe('Reenviar código'))
+      fireEvent.click(resend)
+      await waitFor(() => expect(screen.getByText(/Enviamos um novo código/)).toBeTruthy())
+      expect(input.disabled).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('Entrar: sem sessão completa (ex. segundo fator) não finaliza em silêncio', async () => {
@@ -512,6 +560,145 @@ describe('ClerkLogin / ClerkSignUp — convite', () => {
       /Cadastro indisponível/,
     )
     expect(formatClerkError({ code: 'form_identifier_exists' })).toMatch(/já tem conta/)
+  })
+
+  /** Forma real do Clerk Core 3: código de embrulho em cima, o verdadeiro em `errors[]`. */
+  function clerkApiError(code: string, message: string): MockError {
+    return {
+      code: 'api_response_error',
+      message,
+      errors: [{ code, message, longMessage: message }],
+    } as unknown as MockError
+  }
+
+  it('erro do Clerk embrulhado: frase em português, nunca a do Clerk', async () => {
+    const { formatClerkError } = await import('./ClerkSignUp')
+    const { formatSignInError } = await import('./ClerkLogin')
+    const taken = clerkApiError(
+      'form_identifier_exists',
+      'That email address is taken. Please try another.',
+    )
+    expect(formatClerkError(taken, true)).toMatch(/já tem conta/)
+    expect(
+      formatClerkError(clerkApiError('form_code_incorrect', 'Incorrect code'), true),
+    ).toMatch(/Código inválido/)
+    expect(formatClerkError(clerkApiError('algo_novo', 'Something new happened'))).toBe(
+      'Não foi possível continuar o cadastro. Tente de novo.',
+    )
+    expect(
+      formatSignInError(clerkApiError('form_code_incorrect', 'Incorrect code')),
+    ).toMatch(/Código incorreto/)
+    expect(formatSignInError(clerkApiError('verification_expired', 'Expired'))).toMatch(
+      /expirou/,
+    )
+    expect(
+      formatSignInError(clerkApiError('form_identifier_not_found', "Couldn't find your account.")),
+    ).toMatch(/Confira se é o do convite/)
+  })
+
+  it('clerkErrorCodes junta o código de cima e os de errors[], sem o de embrulho', async () => {
+    const { clerkErrorCodes, hasClerkCode } = await import('./clerkErrors')
+    expect(clerkErrorCodes(clerkApiError('Form_Identifier_Exists', 'x'))).toEqual([
+      'form_identifier_exists',
+    ])
+    expect(clerkErrorCodes({ code: 'sign_up_mode_restricted' })).toEqual([
+      'sign_up_mode_restricted',
+    ])
+    expect(clerkErrorCodes(null)).toEqual([])
+    expect(clerkErrorCodes('texto')).toEqual([])
+    expect(hasClerkCode(clerkApiError('form_code_incorrect', 'x'), 'incorrect')).toBe(true)
+    expect(hasClerkCode(clerkApiError('form_code_incorrect', 'x'), 'api_response')).toBe(false)
+  })
+
+  it('convite, e-mail sem conta: Entrar segue ao cadastro com o e-mail preenchido (DEC-280)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    signInSendCodeMock.mockResolvedValueOnce({
+      error: clerkApiError('form_identifier_not_found', "Couldn't find your account."),
+    })
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'nova@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => {
+      expect(navigatePanel).toHaveBeenCalledWith({ kind: 'cadastro' }, true)
+    })
+    expect(signInResetMock).toHaveBeenCalled()
+    expect(screen.queryByTestId('signin-error')).toBeNull()
+    cleanup()
+
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    expect((screen.getByLabelText('E-mail') as HTMLInputElement).value).toBe(
+      'nova@clinica.com.br',
+    )
+    expect(screen.getByText(/Primeira vez por aqui/)).toBeTruthy()
+  })
+
+  it('sem convite, e-mail sem conta: fica no Entrar e não revela se há conta (TEL-08)', async () => {
+    signInSendCodeMock.mockResolvedValueOnce({
+      error: clerkApiError('form_identifier_not_found', "Couldn't find your account."),
+    })
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'nova@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('signin-error').textContent).toMatch(/Confira se é o do convite/)
+    })
+    expect(navigatePanel).not.toHaveBeenCalled()
+  })
+
+  it('convite, e-mail com conta no Criar conta: vai ao Entrar com o e-mail preenchido (DEC-280)', async () => {
+    writePendingInviteToken('tok_teste_nao_logar')
+    createMock.mockResolvedValueOnce({
+      error: clerkApiError(
+        'form_identifier_exists',
+        'That email address is taken. Please try another.',
+      ),
+    })
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Souza' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'ana@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => {
+      expect(navigatePanel).toHaveBeenCalledWith({ kind: 'entrar' }, true)
+    })
+    expect(screen.queryByText(/That email address is taken/)).toBeNull()
+    expect(sendEmailCodeMock).not.toHaveBeenCalled()
+    cleanup()
+
+    const { ClerkLogin } = await import('./ClerkLogin')
+    render(<ClerkLogin />)
+    expect((screen.getByLabelText('E-mail') as HTMLInputElement).value).toBe(
+      'ana@clinica.com.br',
+    )
+  })
+
+  it('sem convite, e-mail com conta no Criar conta: frase em português, sem sair da tela', async () => {
+    createMock.mockResolvedValueOnce({
+      error: clerkApiError(
+        'form_identifier_exists',
+        'That email address is taken. Please try another.',
+      ),
+    })
+    const { ClerkSignUp } = await import('./ClerkSignUp')
+    render(<ClerkSignUp />)
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Souza' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'ana@clinica.com.br' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('signup-error').textContent).toMatch(/já tem conta/)
+    })
+    expect(navigatePanel).not.toHaveBeenCalled()
   })
 
   it('splitPersonName parte nome completo em first/last do Clerk', async () => {

@@ -219,3 +219,37 @@ export function canUndoMove(from: OpportunityStage, to: OpportunityStage): boole
   const closes = (s: OpportunityStage) => s === 'concluido' || s === 'perdido'
   return from !== to && !closes(from) && !closes(to)
 }
+
+/** Filtro do quadro largo (desktop). */
+export type BoardFilter = 'all' | 'mine' | 'unassigned' | 'needs_person'
+
+/**
+ * Número de uma coluna do quadro. O quadro carrega no máximo 100 cartões por etapa: o número
+ * vem do servidor (a etapa inteira), nunca da contagem dos cartões carregados. Só com busca ou
+ * filtro por profissional, que o servidor não conta, vale o que está à vista.
+ */
+export function boardColumnCount(
+  serverCount: PipelineStageCount | undefined,
+  filter: BoardFilter,
+  visibleLoaded: number,
+  narrowed: boolean,
+): number {
+  if (narrowed || !serverCount) return visibleLoaded
+  const fromServer =
+    filter === 'all'
+      ? serverCount.count
+      : filter === 'mine'
+        ? serverCount.mineCount
+        : filter === 'unassigned'
+          ? serverCount.unassignedCount
+          : serverCount.needsPersonCount
+  return fromServer ?? visibleLoaded
+}
+
+/** Cartões da etapa que o quadro não carregou (só os mais recentes vêm, até 100). */
+export function notLoadedText(n: number): string | null {
+  if (n <= 0) return null
+  return n === 1
+    ? 'Mais 1 nesta etapa, mais antigo, fora do quadro.'
+    : `Mais ${n} nesta etapa, mais antigos, fora do quadro.`
+}

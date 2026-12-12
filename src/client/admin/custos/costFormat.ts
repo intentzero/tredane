@@ -2,7 +2,7 @@
  * Formatação da área Custos (DEC-269, PA-22 a PA-30). Os valores chegam como o servidor os guarda:
  * preços em US$ por milhão de tokens, câmbio em reais por dólar, tributos como fração (0,0638 = 6,38 %).
  */
-import type { BillingCycle, CostMetric, ModelCostMetric, ModelPriceField, PlanId, PlatformCostMetric } from '../api'
+import type { BillingCycle, CostMetric, ModelCostMetric, ModelPriceField, PlanId, PlatformCostMetric, PremiseLine } from '../api'
 
 /** Fuso em que o mês e o dia de custo se contam (o mesmo do servidor). */
 export const COST_TIME_ZONE = 'America/Sao_Paulo'
@@ -15,6 +15,13 @@ const NUM = (min: number, max: number) =>
 export function formatBrl(value: number): string {
   if (value !== 0 && Math.abs(value) < 0.01) return `R$ ${NUM(2, 4).format(value)}`
   return BRL.format(value).replace(/\u00a0/g, ' ')
+}
+
+/** Diferença com sinal: «+R$ 0,60», «−R$ 0,70», «R$ 0,00». */
+export function formatBrlDiff(value: number): string {
+  const v = Math.round(value * 100) / 100
+  if (v === 0) return formatBrl(0)
+  return `${v > 0 ? '+' : '−'}${formatBrl(Math.abs(v))}`
 }
 
 export function formatUsd(value: number): string {
@@ -91,6 +98,16 @@ export const CYCLE_LABEL: Record<BillingCycle, string> = { mensal: 'mensal', anu
 export const PLAN_IDS: readonly PlanId[] = ['estudio', 'clinica', 'casa']
 
 /** «Clínica · anual»; `estudio:mensal` vem da tabela de preços. */
+/** Linhas da premissa do estudo, na ordem da tabela «Linha a linha». */
+export const PREMISE_LINES: readonly PremiseLine[] = ['ai', 'infra', 'remittance', 'support', 'onboarding']
+export const PREMISE_LINE_LABEL: Record<PremiseLine, string> = {
+  ai: 'IA',
+  infra: 'Infra Cloudflare',
+  remittance: 'Tributos da remessa',
+  support: 'Suporte',
+  onboarding: 'Onboarding',
+}
+
 export function planLabel(plan: PlanId | 'none', cycle: BillingCycle | null): string {
   if (plan === 'none') return 'Sem mensalidade'
   return cycle ? `${PLAN_LABEL[plan]} · ${CYCLE_LABEL[cycle]}` : PLAN_LABEL[plan]
@@ -105,6 +122,10 @@ function planKeyLabel(key: string | null): string {
 export function metricLabel(metric: CostMetric, model: string | null): string {
   if (isPlatform(metric)) return PLATFORM_METRIC_LABEL[metric]
   if (metric === 'plan_fee_brl') return `Mensalidade ${planKeyLabel(model)}`
+  if (metric === 'premise_brl') {
+    const [plan, line] = (model ?? '').split(':')
+    return `Premissa ${plan && plan in PLAN_LABEL ? PLAN_LABEL[plan as PlanId] : plan} · ${PREMISE_LINE_LABEL[line as PremiseLine] ?? line}`
+  }
   return `${modelLabel(model ?? '')} · ${MODEL_METRIC_LABEL[metric]}`
 }
 
@@ -124,7 +145,7 @@ const isPercent = (m: PlatformCostMetric) => m === 'remittance_tax' || m === 'in
 
 /** Valor guardado → texto: «R$ 5,7344», «6,38 %», «R$ 80,00», «12 meses». */
 export function formatMetricValue(metric: CostMetric, value: number): string {
-  if (metric === 'plan_fee_brl') return formatBrl(value)
+  if (metric === 'plan_fee_brl' || metric === 'premise_brl') return formatBrl(value)
   if (!isPlatform(metric)) return formatUsd(value)
   switch (metric) {
     case 'fx_usd_brl':

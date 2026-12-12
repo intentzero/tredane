@@ -45,6 +45,23 @@ type TenantContextValue = {
 
 const TenantCtx = createContext<TenantContextValue | null>(null)
 
+/**
+ * A clínica de que trata o estado ativo, qualquer que seja a fase (a abrir, pronta, sem acesso,
+ * encerrada, com falha). Quem abre uma clínica sozinho compara com isto: se o estado já é desta
+ * clínica, não volta a abrir. Repetir é escolha da pessoa («Tentar de novo»), nunca um efeito —
+ * senão uma falha reabre a clínica sem fim e a tela fica em «Abrindo clínica…» (12/12/2026).
+ */
+export function activeTenantIdOf(active: ActiveTenantState): string | null {
+  switch (active.phase) {
+    case 'none':
+      return null
+    case 'ready':
+      return active.context.tenantId
+    default:
+      return active.tenantId
+  }
+}
+
 export function TenantProvider({ children }: { children: ReactNode }) {
   const { api, signedIn } = useAuthSession()
   const [listState, setListState] = useState<TenantLoadState>({ phase: 'idle' })

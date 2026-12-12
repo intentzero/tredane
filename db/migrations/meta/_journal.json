@@ -302,6 +302,20 @@
       "when": 1797500000000,
       "tag": "0043_test_clinics",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797600000000,
+      "tag": "0044_premises_volume",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1797700000000,
+      "tag": "0045_cost_archive",
+      "breakpoints": true
     }
   ]
 }

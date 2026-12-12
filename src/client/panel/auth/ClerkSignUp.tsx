@@ -5,15 +5,10 @@ import { BrandHorizontal } from '../ui/Brand'
 import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 import { navigatePanel, type PanelRoute } from '../routes'
 import { OtpField } from './OtpField'
-import { readPendingInviteToken } from './session'
+import { hasClerkCode } from './clerkErrors'
+import { readPendingInviteToken, takeAuthEmailHint, writeAuthEmailHint } from './session'
 
 type Step = 'email' | 'code'
-
-type ClerkLikeError = {
-  code?: string
-  message?: string
-  longMessage?: string
-}
 
 /**
  * Parte o nome completo (UX BR: um só campo «Nome») em firstName/lastName do Clerk
@@ -51,7 +46,9 @@ export function ClerkSignUp() {
 
   const [step, setStep] = useState<Step>('email')
   const [nome, setNome] = useState('')
-  const [email, setEmail] = useState('')
+  /** E-mail vindo do Entrar (convite sem conta, DEC-280): já está escrito, falta o nome. */
+  const [emailHint] = useState(() => takeAuthEmailHint())
+  const [email, setEmail] = useState(emailHint ?? '')
   const [code, setCode] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   /** «Enviamos um novo código» depois de um reenvio aceite; some ao digitar. */
@@ -73,9 +70,7 @@ export function ClerkSignUp() {
         errors.fields.emailAddress?.message ??
         null
       : errors.fields.code?.message ?? null
-  const globalError = errors.global?.[0]
-    ? formatClerkError(errors.global[0] as ClerkLikeError)
-    : null
+  const globalError = errors.global?.[0] ? formatClerkError(errors.global[0], hasInvite) : null
   const displayError = localError ?? fieldError ?? globalError
   const nomeOk = nome.trim().length >= 2
   const emailOk = Boolean(email.trim())
@@ -95,12 +90,20 @@ export function ClerkSignUp() {
       ...(lastName ? { lastName } : {}),
     })
     if (created.error) {
-      setLocalError(formatClerkError(created.error as ClerkLikeError, hasInvite))
+      // Convite (DEC-021, DEC-280): o e-mail já tem conta → Entrar com ele preenchido,
+      // em vez de pedir outro e-mail.
+      if (hasInvite && isExistingIdentifier(created.error)) {
+        writeAuthEmailHint(email.trim())
+        void signUp.reset()
+        navigatePanel({ kind: 'entrar' }, true)
+        return
+      }
+      setLocalError(formatClerkError(created.error, hasInvite))
       return
     }
     const sent = await signUp.verifications.sendEmailCode()
     if (sent.error) {
-      setLocalError(formatClerkError(sent.error as ClerkLikeError, hasInvite))
+      setLocalError(formatClerkError(sent.error, hasInvite))
       return
     }
     setStep('code')
@@ -113,7 +116,7 @@ export function ClerkSignUp() {
     setLocalError(null)
     const verified = await signUp.verifications.verifyEmailCode({ code: code.trim() })
     if (verified.error) {
-      setLocalError(formatClerkError(verified.error as ClerkLikeError, hasInvite))
+      setLocalError(formatClerkError(verified.error, hasInvite))
       return
     }
     // Se o Dashboard exige nome e o create não o fixou, completa antes do finalize.
@@ -124,7 +127,7 @@ export function ClerkSignUp() {
         ...(lastName ? { lastName } : {}),
       })
       if (updated.error) {
-        setLocalError(formatClerkError(updated.error as ClerkLikeError, hasInvite))
+        setLocalError(formatClerkError(updated.error, hasInvite))
         return
       }
     }
@@ -149,7 +152,7 @@ export function ClerkSignUp() {
       },
     })
     if (finalized.error) {
-      setLocalError(formatClerkError(finalized.error as ClerkLikeError, hasInvite))
+      setLocalError(formatClerkError(finalized.error, hasInvite))
     }
   }
 
@@ -159,7 +162,7 @@ export function ClerkSignUp() {
     setResent(false)
     const sent = await signUp.verifications.sendEmailCode()
     if (sent.error) {
-      setLocalError(formatClerkError(sent.error as ClerkLikeError, hasInvite))
+      setLocalError(formatClerkError(sent.error, hasInvite))
       return
     }
     setCode('')
@@ -173,7 +176,7 @@ export function ClerkSignUp() {
   }
 
   return (
-    <div className="panel-auth" lang="pt-BR">
+    <div className="panel-auth panel-auth--form" lang="pt-BR">
       <AuthAtmosphere />
       <div className="panel-auth-stack">
         <div className="panel-auth-hero">
@@ -194,9 +197,11 @@ export function ClerkSignUp() {
             <div className="panel-auth-copy">
               <h1 className="panel-auth-title">Criar conta</h1>
               <p>
-                {hasInvite
-                  ? 'Informe o seu nome e o mesmo e-mail do convite. Depois você entra na clínica.'
-                  : 'Cadastro aberto só com convite da clínica.'}
+                {!hasInvite
+                  ? 'Cadastro aberto só com convite da clínica.'
+                  : emailHint
+                    ? 'Primeira vez por aqui. Informe o seu nome para criar a conta e entrar na clínica.'
+                    : 'Informe o seu nome e o mesmo e-mail do convite. Depois você entra na clínica.'}
               </p>
             </div>
             <TextField
@@ -329,7 +334,7 @@ export function ClerkSignUp() {
         <p className="panel-auth-foot panel-auth-note">
           {hasInvite ? (
             <>
-              <span className="panel-auth-note-lead">Já tem conta?</span>
+              <span className="panel-auth-note-lead">Já tem conta?</span>{' '}
               <a className="panel-auth-inline-link" href="/entrar">
                 Entrar
               </a>{' '}
@@ -337,7 +342,7 @@ export function ClerkSignUp() {
             </>
           ) : (
             <>
-              <span className="panel-auth-note-lead">Sem convite?</span>
+              <span className="panel-auth-note-lead">Sem convite?</span>{' '}
               Peça ao responsável da sua clínica. Cadastro aberto só com convite.
             </>
           )}
@@ -347,32 +352,33 @@ export function ClerkSignUp() {
   )
 }
 
-/** Mensagens PT-BR estáveis a partir do `code` Clerk; Restricted ≠ silêncio. */
-export function formatClerkError(err: ClerkLikeError, hasInvite = false): string {
-  const code = (err.code ?? '').toLowerCase()
-  if (
-    code.includes('sign_up_mode') ||
-    code.includes('signups_disabled') ||
-    code.includes('restricted') ||
-    code.includes('not_allowed_to_sign_up')
-  ) {
+/**
+ * Mensagens PT-BR estáveis a partir dos códigos do Clerk, lidos também em `errors[]`
+ * (`clerkErrorCodes`); Restricted ≠ silêncio.
+ */
+export function formatClerkError(err: unknown, hasInvite = false): string {
+  if (hasClerkCode(err, 'sign_up_mode', 'signups_disabled', 'restricted', 'not_allowed_to_sign_up')) {
     return hasInvite
       ? 'Cadastro indisponível neste momento. Peça à responsável da clínica para liberar o cadastro e abra o link de convite de novo.'
       : 'Cadastro indisponível neste momento. Peça ao responsável da sua clínica um convite.'
   }
-  if (
-    code.includes('form_identifier_exists') ||
-    code.includes('identifier_exists') ||
-    code.includes('email_address_exists')
-  ) {
+  if (isExistingIdentifier(err)) {
     return 'Este e-mail já tem conta. Use Entrar com o e-mail do convite.'
   }
-  if (code.includes('form_code') || code.includes('incorrect') || code.includes('invalid_code')) {
+  if (hasClerkCode(err, 'form_code', 'incorrect', 'invalid_code', 'expired')) {
     return 'Código inválido ou expirado. Confira o e-mail ou peça um novo.'
   }
-  // Frase localizada do Clerk (se houver); nunca expor códigos crus (copy.guard).
-  const { longMessage, message } = err
-  if (longMessage && /\s/.test(longMessage)) return longMessage
-  if (message && /\s/.test(message) && !/^[a-z0-9_]+$/.test(message)) return message
+  if (hasClerkCode(err, 'too_many', 'rate_limit')) {
+    return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
+  }
+  if (hasClerkCode(err, 'form_param_format_invalid', 'email_address_invalid')) {
+    return 'Falta um pedaço do e-mail. Confira se está como no convite, por exemplo nome@clinica.com.br.'
+  }
+  // Nunca a frase do Clerk (vem em inglês) nem códigos crus (copy.guard).
   return 'Não foi possível continuar o cadastro. Tente de novo.'
+}
+
+/** O e-mail já tem conta no Clerk. */
+export function isExistingIdentifier(err: unknown): boolean {
+  return hasClerkCode(err, 'identifier_exists', 'email_address_exists')
 }

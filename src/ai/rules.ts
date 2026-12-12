@@ -138,26 +138,5 @@ export function analyzeContentRules(
   }
 }
 
-export function warningLabel(code: AiWarningCode): string {
-  switch (code) {
-    case 'no_price':
-      return 'Serviço sem preço cadastrado. A IA não informou valor.'
-    case 'offensive':
-      return 'Mensagem ofensiva. Você não precisa responder.'
-    case 'off_topic':
-      return 'Fora do assunto da clínica.'
-    case 'clinical':
-      return 'Assunto clínico: encaminhe a uma profissional'
-    case 'no_explanation':
-      return 'Serviço sem explicação cadastrada. A IA não descreveu o procedimento.'
-    case 'provider_unavailable':
-      return 'A sugestão não está disponível agora. Você pode responder normalmente.'
-    case 'injection_suspected':
-      return 'A mensagem parece tentar dar ordens à IA. Trate como texto da cliente e revise com atenção.'
-    case 'output_rejected':
-      return 'A IA devolveu uma resposta fora do formato seguro e ela foi descartada. Responda normalmente.'
-  }
-}
-
 /** S8 / #179: a redação vive com a fronteira de dados não confiáveis (`untrusted.ts`). */
 export { redactProhibitedFromText } from './untrusted'
