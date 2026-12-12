@@ -384,7 +384,7 @@ function EquipeScreenInner({
   async function onConfirmAction() {
     if (!pendingAction) return
     const { member, action } = pendingAction
-    const label = member.displayName?.trim() || member.email?.trim() || 'a pessoa'
+    const label = memberLabel(member, 'a pessoa')
     setBusyId(`${action}:${member.clerkUserId}`)
     setActionError(null)
     setActionOk(null)
@@ -537,7 +537,7 @@ function EquipeScreenInner({
                       {showMenu ? (
                         <Button
                           className="equipe-row-menu"
-                          aria-label={`Ações para ${m.displayName?.trim() || memberEmail(m)}`}
+                          aria-label={`Ações para ${memberLabel(m)}`}
                           isDisabled={busyId !== null}
                           onPress={() => {
                             setActionError(null)
@@ -735,7 +735,7 @@ function EquipeScreenInner({
               className="panel-title panel-choice-title"
             >
               {menuMember
-                ? menuMember.displayName?.trim() || menuMember.email?.trim() || 'Membro'
+                ? memberLabel(menuMember, 'Membro')
                 : 'Ações'}
             </Heading>
             <div className="clinic-footer-actions" style={{ flexDirection: 'column', gap: 8 }}>

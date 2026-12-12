@@ -201,6 +201,16 @@ describe('EquipeScreen — S1', () => {
     expect(screen.queryByText('Sem nome')).toBeNull()
     const avatars = [...container.querySelectorAll('.equipe-avatar')].map((a) => a.textContent)
     expect(avatars).toContain('CS')
+    // O ⋮, o título da folha e a confirmação nomeiam a pessoa pelo e-mail, não pela linha
+    // secundária «Ainda sem nome no cadastro» (leitor de ecrã, 12/12/2026).
+    const user = userEvent.setup()
+    expect(screen.queryByRole('button', { name: /sem nome no cadastro/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Ações para carla.souza@belapele.example' }))
+    expect(screen.getByRole('heading', { name: 'carla.souza@belapele.example' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+    expect(
+      screen.getByRole('heading', { name: 'Remover acesso de carla.souza@belapele.example?' }),
+    ).toBeTruthy()
   })
 
   it('DEC-175: espera saber quem vê antes de mostrar a lista', async () => {
