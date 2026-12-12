@@ -21844,6 +21844,12 @@ button.hub-tile:focus-visible {
   stroke-width: 2;
 }
 
+/* Sem nada registado a linha é a base tracejada e discreta: não é um valor, é a falta dele. */
+.inicio-spark[data-kind='empty'] .inicio-spark-line {
+  stroke: var(--color-line-control);
+  stroke-dasharray: 3 5;
+}
+
 .inicio-figure--ai .inicio-spark-area {
   fill: transparent;
 }

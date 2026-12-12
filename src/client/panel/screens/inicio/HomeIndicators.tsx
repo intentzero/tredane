@@ -36,10 +36,10 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
   const g = sparkGeometry(values, W, H)
   const last = g.points.at(-1)
   return (
-    <svg className="inicio-spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      <path className="inicio-spark-area" d={g.area} />
+    <svg className="inicio-spark" data-kind={g.kind} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      {g.area ? <path className="inicio-spark-area" d={g.area} /> : null}
       <path className="inicio-spark-line" d={g.line} />
-      {last ? <circle className="inicio-spark-dot" cx={last.x} cy={last.y} r={4} /> : null}
+      {last && g.kind !== 'empty' ? <circle className="inicio-spark-dot" cx={last.x} cy={last.y} r={4} /> : null}
     </svg>
   )
 }
@@ -152,10 +152,10 @@ function IndicatorDetail({ indicators, which }: { indicators: Indicators; which:
         </p>
       </div>
       <div className="inicio-kpi-detail-plot">
-        <svg className="inicio-spark inicio-spark--big" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-          <path className="inicio-spark-area" d={g.area} />
+        <svg className="inicio-spark inicio-spark--big" data-kind={g.kind} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          {g.area ? <path className="inicio-spark-area" d={g.area} /> : null}
           <path className="inicio-spark-line" d={g.line} />
-          {g.points.map((p, i) => (
+          {(g.kind === 'empty' ? [] : g.points).map((p, i) => (
             <circle key={i} className="inicio-spark-dot" cx={p.x} cy={p.y} r={4} />
           ))}
         </svg>

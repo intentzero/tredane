@@ -94,7 +94,21 @@ describe('indicadores do Início: comparação e desenho (DEC-286)', () => {
       expect(p.y).toBeLessThanOrEqual(35)
     }
     expect(g.points[1]!.y).toBe(5) // o maior valor fica no topo
-    expect(sparkGeometry([4, 4, 4], 176, 40).points.every((p) => p.y === 20)).toBe(true)
-    expect(sparkGeometry([], 176, 40).line).toBe('')
+    expect(g.kind).toBe('trend')
+    expect(g.area).not.toBe('')
+  })
+
+  it('sem variação não há faixa: valor igual a meia altura, tudo a zero rente à base', () => {
+    const flat = sparkGeometry([4, 4, 4], 176, 40)
+    expect(flat.kind).toBe('flat')
+    expect(flat.area).toBe('')
+    expect(flat.points.every((p) => p.y === 20)).toBe(true)
+
+    const empty = sparkGeometry([0, 0, 0, 0, 0, 0, 0, 0], 176, 40)
+    expect(empty.kind).toBe('empty')
+    expect(empty.area).toBe('')
+    expect(empty.points.every((p) => p.y === 35)).toBe(true)
+
+    expect(sparkGeometry([], 176, 40)).toEqual({ kind: 'empty', line: '', area: '', points: [] })
   })
 })

@@ -7,6 +7,7 @@ import { upsertContact } from '../clinic/contacts'
 import { syncWhatsappChannel } from '../clinic/whatsapp/channel'
 import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
 import { executeProposalConfirmOp } from '../clinic/proposals/execute-confirm'
+import { updatePixSignalSettingsOp } from '../clinic/pix'
 import { WEB_RECEIPT_SENTENCE } from '../clinic/proposals/render'
 import { planWebProposal } from './booking'
 import { POST_BOOKING_BODY } from '../clinic/followup/post-booking'
@@ -146,6 +147,21 @@ describe('remarcar pela página (REQ-113, DEC-198)', () => {
       expect(remarca).toBeTruthy()
       expect(remarca).toMatch(/Remarcado: de segunda 08\/01 às 10:00 para segunda 08\/01 às 14:00/)
       expect(remarca).not.toMatch(/de (.+) para \1/)
+    } finally {
+      close()
+    }
+  })
+
+  it('DEC-287: remarca com o sinal ligado depois da marcação (remarcar não reabre Pix)', async () => {
+    const { db, close, clock, caller, marina, book } = seed()
+    try {
+      const apt = await book(marina, '2024-01-08T10:00')
+      updatePixSignalSettingsOp(db, caller, { enabled: true, amountKind: 'fixed', fixedCents: 5_000 }, clock)
+      const planned = await planWebReschedule(db, TENANT, clock, marina, { appointmentId: apt.id, slotId: '2024-01-08T14:00' })
+      if (!planned.ok) throw new Error(planned.error)
+      expect(planned.proposal.requiresSignal).toBe(false)
+      const done = await executeProposalConfirmOp(db, caller, { handoff: planned.handoff, capability: true, channel: 'web' }, clock)
+      expect(done.status).toBe('booked')
     } finally {
       close()
     }

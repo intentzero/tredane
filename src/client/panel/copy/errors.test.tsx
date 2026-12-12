@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PanelApiError } from '../api'
 import { errorDetail, friendlyError, friendlyReason } from './errors'
+import { INTERRUPT_CODES } from '../../../whatsapp/account-events'
 
 describe('friendlyError', () => {
   it('traduz códigos do servidor', () => {
@@ -125,5 +126,19 @@ describe('friendlyReason', () => {
     )
     expect(friendlyReason('codigo_estranho')).toBeNull()
     expect(friendlyReason(null)).toBeNull()
+  })
+
+  it('cada código de interrupção vindo da Meta tem frase, sem o código cru (M-24)', () => {
+    for (const code of INTERRUPT_CODES) {
+      const text = friendlyReason(code)
+      expect(text, code).toBeTruthy()
+      expect(text).not.toMatch(/[a-z]+_[a-z_]+/)
+      expect(text).not.toMatch(/\b[A-Z]{2,}_[A-Z_]+\b/)
+    }
+  })
+
+  it('evento cru da Meta gravado antes desta tabela não aparece na tela', () => {
+    expect(friendlyReason('PARTNER_REMOVED')).toBeNull()
+    expect(friendlyReason('DISABLED_UPDATE')).toBeNull()
   })
 })
