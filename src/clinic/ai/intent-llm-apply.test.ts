@@ -918,6 +918,63 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
+  // ADR-0020 §5.11 (laboratório de 12/12/2026): «vocês têm estacionamento? e aceitam cartão na
+  // limpeza de pele?» recebia «Sim, temos Limpeza de pele: R$ 180,00». «Vocês têm» e o nome do
+  // serviço na mesma mensagem não fazem dela «fazem X?». Só `faq_catalog` com `o_que_e` manda a
+  // frase; com outra etiqueta ou aspecto, a linha do serviço vai ao redator como facto.
+  function seedUndescribed(s: Awaited<ReturnType<typeof setup>>) {
+    const pro = upsertResourceOp(s.db, s.caller, { kind: 'professional', name: 'Ana' }, s.clock)
+    upsertServiceOp(
+      s.db,
+      s.caller,
+      {
+        name: 'Massagem relaxante',
+        durationMinutes: 60,
+        bufferMinutes: 0,
+        priceCents: 15_000,
+        professionalIds: [pro.id],
+        roomRequirement: { mode: 'none' },
+      },
+      s.clock,
+    )
+  }
+  it('§5.11: aspecto o_que_e «vocês têm massagem relaxante?» → a resposta sai do catálogo, sem redator', async () => {
+    const s = await setup({ classify: true })
+    try {
+      seedUndescribed(s)
+      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'vocês têm massagem relaxante?')
+      const out = await applyAspect(s, 'o_que_e')
+      expect(out.reason).not.toBe('open_reply')
+      expect(sentBodies(s).join('\n')).toMatch(/massagem relaxante/i)
+      expect(teamAlertOpen(s)).toBe(false)
+    } finally {
+      s.close()
+    }
+  })
+  for (const [question, how] of [
+    ['vocês têm estacionamento? e aceitam cartão na massagem relaxante?', 'faq_clinic'],
+    ['vocês têm estacionamento? e aceitam cartão na massagem relaxante?', 'outro'],
+    ['vocês têm desconto na massagem relaxante?', 'outro'],
+    ['vcs tem vestiário? e a massagem relaxante é com óleo?', null],
+  ] as const) {
+    it(`§5.11: «${question}» com ${how ?? 'aspecto ausente'} → a linha do serviço vai ao redator, nada sai`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        seedUndescribed(s)
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = how === 'faq_clinic' ? await applyLabel(s, 'faq_clinic') : await applyAspect(s, how)
+        expect(out.reason).toBe('open_reply')
+        expect(sentBodies(s)).toHaveLength(0)
+        // Com `faq_clinic` a linha de «têm» vai como facto. Com `faq_catalog` o facto é o do serviço
+        // (§5.4), ou nenhum e o redator vê todos os factos cadastrados (§5.2).
+        if (how === 'faq_clinic') expect(out.computedFacts).toContain('Massagem relaxante: R$ 150,00, 60 min.')
+        else expect(out.computedFacts ?? '').not.toMatch(/Sim, temos/)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
   // DEC-271: resposta parcial do redator → sai a mensagem e abre o alerta, sem pausar.

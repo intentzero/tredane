@@ -862,12 +862,14 @@ function catalogReplyCore(
     // DEC-202: só informa; o caminho para marcar é o botão «Abrir agenda».
     const fb =
       lines.length === 1 ? `Sim, temos ${lines[0]}` : `Temos estes serviços:\n${lines.join('\n')}`
+    // ADR-0020 §5.11: a frase só responde a «fazem X?». Com uma etiqueta do classificador que não
+    // seja essa (aspecto `o_que_e`), a linha do serviço vai ao redator como facto (como na §5.4).
     return exit(
       'servicos_disponiveis',
       sayAct('informar_servicos_disponiveis', cnv, { lista: lines.join('\n') }, fb, {
         requireInTemplate: [lines.length === 1 ? 'Sim, temos' : 'Temos estes'],
       }),
-      { kind: 'facto_servico', severalPrices: lines.length > 1 },
+      { kind: 'facto_servico', severalPrices: lines.length > 1, redactorFact: lines.join(' ') },
     )
   }
 
