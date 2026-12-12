@@ -12,6 +12,8 @@ export type WebhookVerifyEnv = {
   META_VERIFY_TOKEN?: string
   /** staging/production: nunca há fallback sintético (fail closed). */
   ENVIRONMENT?: string
+  /** App da Meta do Tredane: distingue a desinstalação da nossa app da de outro parceiro. */
+  META_APP_ID?: string
 }
 
 export const SYNTHETIC_VERIFY_TOKEN = 'tredane-synth-verify'
