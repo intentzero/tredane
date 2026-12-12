@@ -215,6 +215,12 @@ export type PlatformCostMetric =
   | 'internal_hour_brl'
   | 'onboarding_dilution_months'
   | 'cf_minimum_usd'
+  | 'cf_workers_requests_usd'
+  | 'cf_workers_cpu_usd'
+  | 'cf_do_requests_usd'
+  | 'cf_do_duration_usd'
+  | 'cf_rows_read_usd'
+  | 'cf_rows_written_usd'
 export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
 /** Mensalidade de um plano (passo 5); `model` é `plano:ciclo`. */
 export type PlanCostMetric = 'plan_fee_brl'

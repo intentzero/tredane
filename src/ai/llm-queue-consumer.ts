@@ -15,6 +15,7 @@ import {
   type AiContextPayload,
 } from './index'
 import { D1AiUsageRecorder } from './usage-store'
+import { aiGateFor } from './switch'
 import { fromD1 } from '../db/admin/async-store'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { queueCaller } from '../clinic'
@@ -103,7 +104,8 @@ async function callRedactWith(
   const mode = resolveAiMode(env.AI_MODE)
   const adapter = buildAiAdapter({
     mode,
-    ...(usage ? { meter: usage.sink } : {}),
+    // DEC-285: medidor e interruptor de emergência; sem D1 o gateway real recusa a chamada.
+    ...(usage && env.DB ? { meter: usage.sink, gate: aiGateFor(env.DB, fromD1(env.DB), meta.tenantId) } : {}),
     gateway: {
       accountId: env.CF_ACCOUNT_ID ?? '',
       gatewayId: env.AI_GATEWAY_ID ?? 'default',

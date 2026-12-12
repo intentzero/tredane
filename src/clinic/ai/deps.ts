@@ -2,6 +2,7 @@ import {
   buildAiAdapter,
   isSyntheticFallback,
   resolveAiMode,
+  type AiGate,
   type AiGatewayConfig,
   type AiUsageSink,
   type SimulatedAiOptions,
@@ -44,8 +45,12 @@ export function autoBookCapability(): boolean {
 /**
  * `meter`: DEC-269 — o DO passa o medidor da clínica para cada chamada ao gateway
  * (rascunho do painel, autodraft no DO) ficar na razão de uso.
+ * `gate`: DEC-285 — o interruptor de emergência desta clínica. O gateway real exige os dois.
  */
-export function toAiAssistDeps(rpc: AiAssistRpcDeps, opts: { meter?: AiUsageSink } = {}): AiAssistDeps {
+export function toAiAssistDeps(
+  rpc: AiAssistRpcDeps,
+  opts: { meter?: AiUsageSink; gate?: AiGate } = {},
+): AiAssistDeps {
   const gateway: AiGatewayConfig | undefined = rpc.gateway
     ? {
         accountId: rpc.gateway.accountId,
@@ -60,7 +65,11 @@ export function toAiAssistDeps(rpc: AiAssistRpcDeps, opts: { meter?: AiUsageSink
   const build = { mode: rpc.mode, gateway, simulated: rpc.simulated }
   return {
     mode: rpc.mode,
-    adapter: buildAiAdapter({ ...build, ...(opts.meter ? { meter: opts.meter } : {}) }),
+    adapter: buildAiAdapter({
+      ...build,
+      ...(opts.meter ? { meter: opts.meter } : {}),
+      ...(opts.gate ? { gate: opts.gate } : {}),
+    }),
     syntheticFallback: isSyntheticFallback(build),
     clinicName: rpc.clinicName ?? null,
     autoBookPaused: rpc.autoBookPaused === true,

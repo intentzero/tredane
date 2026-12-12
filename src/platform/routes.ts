@@ -96,6 +96,7 @@ import {
   postTimeEntry,
   removeTimeEntry,
 } from '../costs/routes-handlers'
+import { getAiSwitches, putAiSwitch } from './ai-switch'
 import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import {
   d1AssignOwner,
@@ -1118,6 +1119,43 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
       const body: unknown = await c.req.json().catch(() => null)
       const out = await postTestClinic(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-285 (Proposto, fase 1): interruptor de emergência do modelo, da plataforma e por clínica.
+  routes.get('/api/platform/ai-switch', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getAiSwitches(healthDb(c.env))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.put('/api/platform/ai-switch', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await putAiSwitch(healthDb(c.env), null, body, timeCtx(c, ''))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.put('/api/platform/tenants/:tenantId/ai-switch', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const tenantId = c.req.param('tenantId')
+      const out = await putAiSwitch(healthDb(c.env), tenantId, body, timeCtx(c, tenantId))
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {

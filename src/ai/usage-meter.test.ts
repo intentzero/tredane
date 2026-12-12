@@ -11,7 +11,7 @@ import {
   insertAiUsageEvent,
   sumAiUsageByTenant,
 } from './usage-store'
-import { buildAiAdapter } from './index'
+import { buildAiAdapter, GatedAiAdapter, UnguardedAiAdapter } from './index'
 import { SimulatedAiAdapter } from './simulated/adapter'
 import type { AiProviderAdapter } from './contract'
 import type { AiGenerateInput, AiGenerateResult } from './types'
@@ -211,9 +211,12 @@ describe('buildAiAdapter com medidor (DEC-269)', () => {
   const gateway = { accountId: 'a', gatewayId: 'g', gatewayToken: 't' }
   const meter = () => {}
 
-  it('mede o gateway real', () => {
-    expect(buildAiAdapter({ mode: 'gateway', gateway, meter })).toBeInstanceOf(MeteredAiAdapter)
-    expect(buildAiAdapter({ mode: 'gateway', gateway })).toBeInstanceOf(AiGatewayAnthropicAdapter)
+  it('o gateway real só sai medido e com interruptor (DEC-285)', () => {
+    const gate = async () => ({ allowed: true as const })
+    expect(buildAiAdapter({ mode: 'gateway', gateway, meter, gate })).toBeInstanceOf(GatedAiAdapter)
+    expect(buildAiAdapter({ mode: 'gateway', gateway, meter })).toBeInstanceOf(UnguardedAiAdapter)
+    expect(buildAiAdapter({ mode: 'gateway', gateway, gate })).toBeInstanceOf(UnguardedAiAdapter)
+    expect(buildAiAdapter({ mode: 'gateway', gateway })).toBeInstanceOf(UnguardedAiAdapter)
   })
 
   it('não mede o simulado nem o override de testes', () => {

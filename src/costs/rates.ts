@@ -26,6 +26,16 @@ export const PLATFORM_METRICS = [
   'onboarding_dilution_months',
   /** Mínimo da conta Cloudflare em US$ (Workers Paid): fica fora do rateio da fatura (Q-PA-07). */
   'cf_minimum_usd',
+  /**
+   * Preços públicos da Cloudflare em US$ por milhão de unidades (DEC-285, fase 3): estimam o uso
+   * do dia em `cf-usage.ts`. Não entram no rateio da fatura, que continua a ser a fatura real.
+   */
+  'cf_workers_requests_usd',
+  'cf_workers_cpu_usd',
+  'cf_do_requests_usd',
+  'cf_do_duration_usd',
+  'cf_rows_read_usd',
+  'cf_rows_written_usd',
 ] as const
 export type PlatformMetric = (typeof PLATFORM_METRICS)[number]
 
@@ -93,6 +103,12 @@ const PLATFORM_RANGE: Record<PlatformMetric, { min: number; max: number; minExcl
   internal_hour_brl: { min: 0, max: 10_000, minExclusive: true },
   onboarding_dilution_months: { min: 1, max: 60, minExclusive: false, integer: true },
   cf_minimum_usd: { min: 0, max: 1_000, minExclusive: false },
+  cf_workers_requests_usd: { min: 0, max: 1_000, minExclusive: false },
+  cf_workers_cpu_usd: { min: 0, max: 1_000, minExclusive: false },
+  cf_do_requests_usd: { min: 0, max: 1_000, minExclusive: false },
+  cf_do_duration_usd: { min: 0, max: 1_000, minExclusive: false },
+  cf_rows_read_usd: { min: 0, max: 1_000, minExclusive: false },
+  cf_rows_written_usd: { min: 0, max: 1_000, minExclusive: false },
 }
 
 /** Teto de sanidade do preço de um modelo, em US$ por milhão de tokens. */

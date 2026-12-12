@@ -1,5 +1,5 @@
-/** Versão gravada por `0045_cost_archive.sql` em `admin_schema_state`. */
-export const ADMIN_SCHEMA_VERSION = 35
+/** Versão gravada por `0046_ai_switches.sql` em `admin_schema_state`. */
+export const ADMIN_SCHEMA_VERSION = 37
 
 /** DEC-022: convite vale 7 dias (168 h) desde a emissão. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000

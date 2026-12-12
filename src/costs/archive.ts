@@ -145,8 +145,12 @@ export async function archiveStatements(
 
 /** A razão de uso que a purga apaga (a mesma lista nos dois caminhos da purga). */
 export function costLedgerDeletes(tenantId: string): ArchiveStatement[] {
-  return ['tenant_ai_usage', 'tenant_time_entries', 'tenant_plans', 'tenant_usage_monthly'].map((table) => ({
-    sql: `DELETE FROM ${table} WHERE tenant_id = ?`,
-    params: [tenantId],
-  }))
+  return [
+    ...['tenant_ai_usage', 'tenant_time_entries', 'tenant_plans', 'tenant_usage_monthly'].map((table) => ({
+      sql: `DELETE FROM ${table} WHERE tenant_id = ?`,
+      params: [tenantId],
+    })),
+    // DEC-285: a linha do interruptor desta clínica sai com ela.
+    { sql: 'DELETE FROM ai_switches WHERE scope = ?', params: [tenantId] },
+  ]
 }

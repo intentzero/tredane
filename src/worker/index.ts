@@ -11,7 +11,7 @@ import { runReviewSamplesPurge } from '../review-samples'
 import { purgeExpiredClientWebRows } from '../clientweb/cleanup'
 import { purgeSupportRecords } from '../support/retention'
 import { systemClock } from '../db/clock'
-import { HEALTH_CRON, runHealthRefresh } from '../ops/health-cron'
+import { HEALTH_CRON, runCfWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
 import type { WorkerBindings } from './bindings'
 import type { InboundQueueMessage } from '../whatsapp/queue-types'
 
@@ -47,7 +47,14 @@ const worker = {
   ): Promise<void> {
     // Dois crons em `wrangler.jsonc`: o diário (purge, DEC-159) e o de 10 min (saúde, DEC-193).
     if (controller.cron === HEALTH_CRON) {
-      await runHealthRefresh(env)
+      try {
+        await runHealthRefresh(env)
+      } finally {
+        // DEC-285 (fase 2): o vigia do gasto corre mesmo se a saúde falhar.
+        await runSpendWatchCron(env)
+        // DEC-285 (fase 3): cada vigia tem o seu try; a Cloudflare corre mesmo se a IA falhar.
+        await runCfWatchCron(env)
+      }
       return
     }
     await runReviewSamplesPurge(env)

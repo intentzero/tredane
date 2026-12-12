@@ -243,6 +243,8 @@ export type AiGenerateFailure = {
     | 'provider_error'
     | 'invalid_response'
     | 'budget_exceeded'
+    /** DEC-285: o interruptor de emergência estava desligado; a chamada ao provedor não saiu. */
+    | 'switched_off'
   message: string
   retryable: boolean
   /** Estado HTTP do AI Gateway quando houve resposta; ausente em rede ou timeout. */

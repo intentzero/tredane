@@ -254,6 +254,9 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'tenant.plan_set': 'Mudou o plano da clínica',
   'cost_invoice.set': 'Lançou a fatura da Cloudflare',
   'tenant.test_clinic.set': 'Mudou a marca de clínica de teste',
+  'ai_switch.set': 'Ligou ou desligou o modelo de IA',
+  'ai_spend.alert': 'Alerta de gasto de IA',
+  'cf_spend.alert': 'Alerta de gasto da Cloudflare',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */
@@ -280,6 +283,17 @@ export function auditPerson(p: AuditPerson | null): string {
   if (!p) return '—'
   if (/^system/i.test(p.clerkUserId)) return 'Sistema'
   return p.displayName || p.email || p.clerkUserId
+}
+
+export const SHADOW_FIELD_LABEL: Record<string, string> = {
+  service: 'Serviço',
+  variants: 'Variantes',
+  line: 'Linha',
+  professional: 'Profissional',
+  date: 'Data',
+  period: 'Período',
+  time: 'Hora',
+  option: 'Opção',
 }
 
 /** 0,63 → «63 %»; sem dados → «—». */
