@@ -32,7 +32,7 @@ input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none
 
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span id="pq" style="font-size: 13px; font-weight: 500; color: #544364">O botão serve para</span>
-      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #F0E9FF">
+      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #EBE3FB">
         <sc-for list="{{purposes}}" as="p" hint-placeholder-count="3">
           <button aria-pressed="{{p.selected}}" onClick="{{p.pick}}" style="height: 44px; border-radius: 8px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 14px; font-weight: 500">{{p.label}}</button>
         </sc-for>

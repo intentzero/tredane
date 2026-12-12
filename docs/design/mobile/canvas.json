@@ -969,12 +969,21 @@
       "is_interactive": false,
       "radius": 32
     },
+    "ClinicaEstadoUnicoEscuro.dc.html": {
+      "x": 1880,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-113 Clínica: início com estado único (Confirmado, DEC-275)",
+      "is_interactive": false,
+      "radius": 32
+    },
     "ConversaAgendaContato.dc.html": {
       "x": 0,
       "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-113 Conversa: próximo horário e Agendar com texto (DEC-274, Confirmado)",
+      "title": "M-114 Conversa: próximo horário e Agendar com texto (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
@@ -983,7 +992,7 @@
       "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-114 Agenda do contato: remarcar, cancelar, marcar, enviar link (DEC-274, Confirmado)",
+      "title": "M-115 Agenda do contato: remarcar, cancelar, marcar, enviar link (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
@@ -992,7 +1001,7 @@
       "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-115 Enviar «Abrir agenda» pela equipe (DEC-274, Confirmado)",
+      "title": "M-116 Enviar «Abrir agenda» pela equipe (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
@@ -1001,7 +1010,7 @@
       "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-116 Cancelar horário pela equipe (DEC-274, Confirmado)",
+      "title": "M-117 Cancelar horário pela equipe (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
@@ -1010,7 +1019,7 @@
       "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-117 Assumir e devolver com aviso ao contato (DEC-274, Confirmado)",
+      "title": "M-118 Assumir e devolver com aviso ao contato (DEC-274, Confirmado)",
       "is_interactive": true,
       "radius": 32
     },
@@ -1019,7 +1028,7 @@
       "y": 27658,
       "w": 390,
       "h": 844,
-      "title": "M-118 Avisos de transferência no WhatsApp do contato (DEC-274, Confirmado)",
+      "title": "M-119 Avisos de transferência no WhatsApp do contato (DEC-274, Confirmado)",
       "is_interactive": false,
       "radius": 32
     }
@@ -1134,6 +1143,7 @@
     "ConversasListaCalma.dc.html",
     "BuscaCliente.dc.html",
     "AcompanharEtapas.dc.html",
+    "ClinicaEstadoUnicoEscuro.dc.html",
     "ConversaAgendaContato.dc.html",
     "AgendaContatoFolha.dc.html",
     "EnviarAbrirAgenda.dc.html",

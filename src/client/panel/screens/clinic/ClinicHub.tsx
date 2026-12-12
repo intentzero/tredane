@@ -1,13 +1,30 @@
-import { Clock, DoorOpen, ListChecks, MessageCircle, Sparkles, TriangleAlert, Users, Wallet } from 'lucide-react'
+import {
+  CircleCheck,
+  Clock,
+  DoorOpen,
+  ListChecks,
+  MessageCircle,
+  Sparkles,
+  TriangleAlert,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type { ClinicConfigSnapshot } from '../../api'
 import { navigatePanel, type ClinicaSection } from '../../routes'
 import { Badge } from '../../states/Badge'
-import { Banner } from '../../states/Banner'
-import { CLINIC_SCOPE_ID, toWeekDraft, windowsOf } from './clinicHours'
+import { CLINIC_SCOPE_ID, describeWeek, toWeekDraft, windowsOf } from './clinicHours'
+import {
+  hourRange,
+  joinNames,
+  openLine,
+  priceRangeLabel,
+  servicesWithoutProfessional,
+  weekHours,
+  weekRows,
+} from './hubSummary'
 import { NavRow } from './NavRow'
-import { pendingCounts } from './resourceRows'
 import { clinicSetupSteps } from './setupSteps'
 
 type Props = {
@@ -40,7 +57,13 @@ export function ClinicHub({
   const roomsMissing = readiness.missing.includes('room_or_equipment')
 
   const goEntity = (section: ClinicaSection, entityId?: string) => () =>
-    navigatePanel({ kind: 'area', area: 'clinica', tenantId, section, entityId })
+    navigatePanel({
+      kind: 'area',
+      area: 'clinica',
+      tenantId,
+      section,
+      entityId,
+    })
 
   const steps = clinicSetupSteps(readiness).map((step) => ({
     ...step,
@@ -52,34 +75,12 @@ export function ClinicHub({
   const next = nextIndex >= 0 ? steps[nextIndex] : undefined
 
   const weekDraft = toWeekDraft(windowsOf(snap, CLINIC_SCOPE_ID))
-  const weekHours = Object.values(weekDraft)
-    .flat()
-    .reduce((t, w) => t + (w.endMinute - w.startMinute) / 60, 0)
   const services = readiness.counts.servicesActive
   const pros = readiness.counts.professionalsActive
 
   // DEC-163: com a clínica em uso, cada linha diz o valor atual, não a instrução.
   const activeNames = (kind: 'professional' | 'room' | 'equipment') =>
     (snap.resources ?? []).filter((r) => r.active && r.kind === kind).map((r) => r.name)
-  const listNames = (names: string[]) =>
-    names.length <= 1
-      ? (names[0] ?? '')
-      : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
-  const prices = (snap.services ?? [])
-    .filter((sv) => sv.active && sv.priceCents != null)
-    .map((sv) => sv.priceCents as number)
-  const brl = (cents: number) =>
-    new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-    }).format(cents / 100)
-  const priceRange =
-    prices.length > 0
-      ? Math.min(...prices) === Math.max(...prices)
-        ? ` · ${brl(prices[0]!)}`
-        : ` · de ${brl(Math.min(...prices))} a ${brl(Math.max(...prices))}`
-      : ''
   const roomNames = [...activeNames('room'), ...activeNames('equipment')]
   const proNames = activeNames('professional')
 
@@ -94,9 +95,8 @@ export function ClinicHub({
       ? 'Nenhum serviço cadastrado'
       : `${services} ${services === 1 ? 'serviço ativo' : 'serviços ativos'}`
   const inUse = stepsLeft <= 1
-  const prosValue = proNames.length > 0 ? listNames(proNames) : prosDetail
-  const roomsValue = roomNames.length > 0 ? listNames(roomNames) : roomsDetail
-  const servicesValue = services > 0 ? `${servicesDetail}${priceRange}` : servicesDetail
+  const prosValue = proNames.length > 0 ? joinNames(proNames) : prosDetail
+  const roomsValue = roomNames.length > 0 ? joinNames(roomNames) : roomsDetail
 
   const optionalRows = (
     <>
@@ -121,7 +121,9 @@ export function ClinicHub({
         <NavRow
           icon={Wallet}
           title="Recebimento de sinais"
-          detail={inUse ? 'Opcional · sinal por Pix' : 'Opcional · conta Pix, prazo e regras do sinal'}
+          detail={
+            inUse ? 'Opcional · sinal por Pix' : 'Opcional · conta Pix, prazo e regras do sinal'
+          }
           state="neutral"
           onPress={go('recebimento')}
         />
@@ -138,12 +140,19 @@ export function ClinicHub({
     </>
   )
 
-  let pendingServices = 0
-  try {
-    pendingServices = stepsLeft === 0 ? pendingCounts(snap, Date.now()).services : 0
-  } catch {
-    pendingServices = 0
-  }
+  // DEC-275: os valores dos quadros vêm do snapshot já carregado, sem pedido novo.
+  const unassigned = inUse ? servicesWithoutProfessional(snap) : []
+  const inactiveServices = (snap.services ?? []).filter((sv) => !sv.active).length
+  const priceLabel = priceRangeLabel(snap)
+  const weekHoursTotal = weekHours(weekDraft)
+  const range = hourRange(weekDraft)
+  const ticks: number[] = []
+  for (let t = range.start; t <= range.end; t += 180) ticks.push(t)
+  const now = Date.now()
+  const openText = openLine(snap, now)
+  const closures = (snap.blocks ?? []).filter(
+    (b) => b.resourceId === CLINIC_SCOPE_ID && b.endsAt > now,
+  ).length
 
   return (
     <div className={`clinic-stack${stepsLeft === 0 ? ' clinic-stack--hub' : ''}`}>
@@ -162,7 +171,9 @@ export function ClinicHub({
               <i style={{ width: `${(done / steps.length) * 100}%` }} />
             </div>
             <p className="panel-progress-label">
-              {stepsLeft === 1 ? 'Falta 1 passo para atender' : `Faltam ${stepsLeft} passos para atender`}
+              {stepsLeft === 1
+                ? 'Falta 1 passo para atender'
+                : `Faltam ${stepsLeft} passos para atender`}
               {' · '}
               {done} de {steps.length} etapas prontas · Próxima: {next.label}
             </p>
@@ -247,108 +258,234 @@ export function ClinicHub({
               </Button>
             </section>
           ) : (
-            <Banner tone="ok" title="Pronta para atender">
-              <p>Agenda e WhatsApp configurados.</p>
-            </Banner>
+            // DEC-275(a): um só estado no topo; a regra de «Pronta» (REQ-052, AC-14) não muda.
+            <section
+              className="hub-status"
+              data-tone={unassigned.length > 0 ? 'warn' : 'ok'}
+              aria-labelledby="hub-status-t"
+            >
+              <span className="hub-status-icon" aria-hidden>
+                {unassigned.length > 0 ? (
+                  <TriangleAlert size={22} strokeWidth={2} />
+                ) : (
+                  <CircleCheck size={22} strokeWidth={2} />
+                )}
+              </span>
+              <span className="hub-status-text">
+                <strong id="hub-status-t">
+                  {unassigned.length === 0
+                    ? 'Pronta para atender'
+                    : `Pronta para atender · ${unassigned.length === 1 ? '1 serviço' : `${unassigned.length} serviços`} por resolver`}
+                </strong>
+                <span>
+                  {unassigned.length === 0 ? (
+                    'Agenda e WhatsApp configurados.'
+                  ) : unassigned.length === 1 ? (
+                    <>
+                      <b>{unassigned[0]!.name}</b> não pode ser marcado: ninguém faz este serviço.
+                    </>
+                  ) : (
+                    <>
+                      <b>{joinNames(unassigned.map((u) => u.name))}</b> não podem ser marcados:
+                      ninguém faz estes serviços.
+                    </>
+                  )}
+                </span>
+              </span>
+              {unassigned.length > 0 ? (
+                <span className="hub-status-actions">
+                  {unassigned.length === 1 ? (
+                    <Button
+                      className="panel-btn-primary"
+                      onPress={() =>
+                        navigatePanel({
+                          kind: 'area',
+                          area: 'clinica',
+                          tenantId,
+                          section: 'servico',
+                          entityId: unassigned[0]!.id,
+                          part: 'quem',
+                        })
+                      }
+                    >
+                      Escolher quem faz
+                    </Button>
+                  ) : null}
+                  <Button
+                    className={
+                      unassigned.length === 1 ? 'panel-btn-secondary' : 'panel-btn-primary'
+                    }
+                    onPress={go('conferir')}
+                  >
+                    {unassigned.length === 1 ? 'Ver tudo em Conferir' : 'Resolver em Conferir'}
+                  </Button>
+                </span>
+              ) : null}
+            </section>
           )}
 
-          {pendingServices > 0 ? (
-            <Button className="hub-alert" onPress={go('conferir')}>
-              <TriangleAlert aria-hidden size={20} />
-              <span>
-                <strong>
-                  {pendingServices === 1
-                    ? '1 serviço não pode ser marcado'
-                    : `${pendingServices} serviços não podem ser marcados`}
-                </strong>
-                <span>Conferir quem faz, onde e quando</span>
+          {/* DEC-275(b): quadros com o valor atual de cada área, não atalhos do menu lateral. */}
+          <div className="hub-tiles">
+            <button
+              type="button"
+              className="hub-tile hub-tile--when"
+              aria-label={`Quando atende: ${weekHoursTotal > 0 ? `${Math.round(weekHoursTotal)} horas por semana, ${describeWeek(weekDraft)}` : 'sem horário da clínica'}. ${openText}. Abrir o horário.`}
+              onClick={go('horarios')}
+            >
+              <span className="hub-tile-head">
+                <span className="hub-tile-title">Quando atende</span>
+                <span className="hub-tile-meta">{openText}</span>
               </span>
-              <b>Resolver</b>
-            </Button>
-          ) : null}
-
-          <div className="hub-groups">
-            <section className="hub-group">
-              <h2 className="panel-legend">Quando atende</h2>
-          <button
-            type="button"
-            className="hub-week"
-            aria-label="Abrir o horário da semana"
-            onClick={go('horarios')}
-          >
-            <span className="hub-week-bars" aria-hidden>
-              {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((n, i) => {
-                const list = weekDraft[i + 1] ?? []
-                const hours = list.reduce((t, w) => t + (w.endMinute - w.startMinute) / 60, 0)
-                return (
-                  <span key={i} className="hub-week-col">
-                    <i
-                      style={{
-                        height: hours > 0 ? Math.max(8, Math.round((hours / 12) * 48)) : 6,
-                      }}
-                      data-open={hours > 0}
-                    />
-                    <b>{n}</b>
+              {weekHoursTotal > 0 ? (
+                <>
+                  <span className="hub-week-bars hub-week-bars--compact" aria-hidden>
+                    {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((n, i) => {
+                      const list = weekDraft[i + 1] ?? []
+                      const hours = list.reduce((t, w) => t + (w.endMinute - w.startMinute) / 60, 0)
+                      return (
+                        <span key={i} className="hub-week-col">
+                          <i
+                            style={{
+                              height: hours > 0 ? Math.max(6, Math.round((hours / 12) * 32)) : 4,
+                            }}
+                            data-open={hours > 0}
+                          />
+                          <b>{n}</b>
+                        </span>
+                      )
+                    })}
                   </span>
-                )
-              })}
-            </span>
-            <span className="hub-week-text">
-              <strong>Horário e folgas</strong>
-              <span>
-                {weekHours > 0
-                  ? `Aberta ${Math.round(weekHours)} h por semana`
-                  : 'Sem horário da clínica · cada profissional tem o seu'}
+                  <span className="hub-weekrows" aria-hidden>
+                    {weekRows(weekDraft).map((row) => (
+                      <span key={row.label} className="hub-weekrow">
+                        <span className="hub-weekrow-label">{row.label}</span>
+                        <span className="hub-weekrow-track">
+                          {row.windows.map((w) => (
+                            <i
+                              key={`${w.startMinute}-${w.endMinute}`}
+                              style={{
+                                left: `${((w.startMinute - range.start) / (range.end - range.start)) * 100}%`,
+                                width: `${((w.endMinute - w.startMinute) / (range.end - range.start)) * 100}%`,
+                              }}
+                            />
+                          ))}
+                        </span>
+                      </span>
+                    ))}
+                    <span className="hub-weekrow hub-weekrow--ruler">
+                      <span className="hub-weekrow-label" />
+                      <span className="hub-weekrow-ticks">
+                        {ticks.map((t) => (
+                          <span key={t}>{String(t / 60).padStart(2, '0')}h</span>
+                        ))}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="hub-tile-value">{Math.round(weekHoursTotal)} h por semana</span>
+                  <span className="hub-tile-note hub-tile-note--week">
+                    {describeWeek(weekDraft)}
+                    {closures > 0
+                      ? ` · ${closures === 1 ? '1 folga marcada' : `${closures} folgas marcadas`}`
+                      : ' · nenhuma folga marcada'}
+                  </span>
+                </>
+              ) : (
+                <span className="hub-tile-note">
+                  Sem horário da clínica · cada profissional tem o seu
+                  {!hoursOk ? <Badge tone="wait">Falta</Badge> : null}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="hub-tile hub-tile--services"
+              aria-label={`Serviços: ${servicesDetail}${inactiveServices > 0 ? `, ${inactiveServices} ${inactiveServices === 1 ? 'inativo' : 'inativos'}` : ''}${unassigned.length > 0 ? `, ${unassigned.length} sem profissional` : ''}. Abrir os serviços.`}
+              onClick={go('servicos')}
+            >
+              <span className="hub-tile-title">Serviços</span>
+              <span className="hub-tile-big">
+                {services}
+                <span>
+                  {services === 1 ? 'ativo' : 'ativos'}
+                  {inactiveServices > 0
+                    ? ` · ${inactiveServices} ${inactiveServices === 1 ? 'inativo' : 'inativos'}`
+                    : ''}
+                </span>
               </span>
-              {!hoursOk ? <Badge tone="wait">Falta</Badge> : null}
-            </span>
-          </button>
+              {priceLabel ? <span className="hub-tile-note">{priceLabel}</span> : null}
+              {services > 0 ? (
+                <span className="hub-tile-pills">
+                  {services - unassigned.length > 0 ? (
+                    <span className="hub-pill" data-tone="ok">
+                      {services - unassigned.length}{' '}
+                      {services - unassigned.length === 1 ? 'pronto' : 'prontos'}
+                    </span>
+                  ) : null}
+                  {unassigned.length > 0 ? (
+                    <span className="hub-pill" data-tone="warn">
+                      {unassigned.length} sem profissional
+                    </span>
+                  ) : null}
+                </span>
+              ) : (
+                <Badge tone="wait">Falta</Badge>
+              )}
+            </button>
+
+            <section className="hub-tile hub-tile--who" aria-labelledby="hub-who-t">
+              <h2 id="hub-who-t" className="hub-tile-title">
+                Quem e onde
+              </h2>
+              <Button className="hub-link" onPress={goEntity('recursos', 'profissionais')}>
+                <span className="hub-link-label">Profissionais</span>
+                <span className="hub-link-value">{prosValue}</span>
+                {!prosOk ? <Badge tone="wait">Falta</Badge> : null}
+              </Button>
+              <Button className="hub-link" onPress={goEntity('recursos', 'salas')}>
+                <span className="hub-link-label">Salas e equipamentos</span>
+                <span className="hub-link-value">{roomsValue}</span>
+              </Button>
             </section>
-            <section className="hub-group">
-              <h2 className="panel-legend">Quem, o quê e onde</h2>
-          <ul className="clinic-nav-list">
-            <li>
-              <NavRow
-                icon={Users}
-                title="Profissionais"
-                detail={prosValue}
-                state={prosOk ? 'neutral' : 'todo'}
-                onPress={goEntity('recursos', 'profissionais')}
-              />
-            </li>
-            <li>
-              <NavRow
-                icon={ListChecks}
-                title="Serviços"
-                detail={servicesValue}
-                state={servicesOk ? 'neutral' : 'todo'}
-                onPress={go('servicos')}
-              />
-            </li>
-            <li>
-              <NavRow
-                icon={DoorOpen}
-                title="Salas e equipamentos"
-                detail={roomsValue}
-                onPress={goEntity('recursos', 'salas')}
-              />
-            </li>
-          </ul>
-            </section>
-            <section className="hub-group">
-              <h2 className="panel-legend">Como fala com as clientes</h2>
-          <ul className="clinic-nav-list">
-            <li>
-              <NavRow
-                icon={MessageCircle}
-                title="WhatsApp"
-                detail={whatsappOk ? 'Conectado' : 'Não conectado'}
-                state={whatsappOk ? 'neutral' : 'todo'}
-                onPress={go('whatsapp')}
-              />
-            </li>
-            {optionalRows}
-          </ul>
+
+            <section className="hub-tile hub-tile--channels" aria-labelledby="hub-channels-t">
+              <h2 id="hub-channels-t" className="hub-tile-title">
+                Como fala com as clientes
+              </h2>
+              <div className="hub-links">
+                <Button className="hub-link" onPress={go('whatsapp')}>
+                  <span className="hub-link-state" data-tone={whatsappOk ? 'ok' : 'warn'}>
+                    {whatsappOk ? 'Conectado' : 'Não conectado'}
+                  </span>
+                  <span className="hub-link-label">WhatsApp</span>
+                </Button>
+                {showAssistant ? (
+                  <Button className="hub-link" onPress={go('assistente')}>
+                    <span
+                      className="hub-link-state"
+                      data-tone={snap.settings?.aiAssistEnabled ? 'ok' : 'off'}
+                    >
+                      {snap.settings?.aiAssistEnabled ? 'Ligado' : 'Desligado'}
+                    </span>
+                    <span className="hub-link-label">Assistente</span>
+                    <span className="hub-link-value">Atendimento automático</span>
+                  </Button>
+                ) : null}
+                <Button className="hub-link" onPress={go('recebimento')}>
+                  <span className="hub-link-state" data-tone="off">
+                    Opcional
+                  </span>
+                  <span className="hub-link-label">Recebimento de sinais</span>
+                  <span className="hub-link-value">Sinal por Pix</span>
+                </Button>
+                <Button className="hub-link" onPress={go('equipe')}>
+                  <span className="hub-link-state" data-tone="off">
+                    Acesso
+                  </span>
+                  <span className="hub-link-label">Equipe</span>
+                  <span className="hub-link-value">Convidar atendentes</span>
+                </Button>
+              </div>
             </section>
           </div>
         </>

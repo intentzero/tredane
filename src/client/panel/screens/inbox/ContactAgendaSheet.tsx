@@ -30,7 +30,7 @@ import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
 
 /**
- * DEC-274 (M-114, M-115, M-116) — agenda do contato aberta da conversa.
+ * DEC-274 (M-115, M-116, M-117) — agenda do contato aberta da conversa.
  *
  * Três vistas na mesma folha: a lista de horários (Remarcar / Cancelar horário por horário,
  * «Marcar novo horário», «Enviar «Abrir agenda»»), o envio do link com o propósito e o

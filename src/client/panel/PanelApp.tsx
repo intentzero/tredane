@@ -212,7 +212,12 @@ function renderArea(route: ShellAreaRoute) {
       return <InicioScreen tenantId={route.tenantId} />
     case 'clinica':
       return (
-        <ClinicArea tenantId={route.tenantId} section={route.section} entityId={route.entityId} />
+        <ClinicArea
+          tenantId={route.tenantId}
+          section={route.section}
+          entityId={route.entityId}
+          part={route.part}
+        />
       )
     case 'conversas':
       return (
