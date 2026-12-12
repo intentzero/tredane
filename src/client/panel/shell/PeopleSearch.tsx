@@ -6,9 +6,10 @@ import { useAuthSession } from '../auth/AuthContext'
 import { getClinicTimezone } from '../clinicTimezone'
 import { friendlyError } from '../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../routes'
-import { contactLabel, initials, maskPhone } from '../screens/inbox/format'
+import { contactLabel, maskPhone } from '../screens/inbox/format'
 import { OPPORTUNITY_STAGE_LABELS } from '../../../clinic/constants'
 import { matchScreens, searchScreens } from './searchScreens'
+import { AvatarMark } from '../ui/AvatarMark'
 
 /** Igual ao servidor (`PEOPLE_SEARCH_MIN_CHARS`): uma letra acharia meia clínica. */
 const MIN_CHARS = 2
@@ -368,7 +369,7 @@ function PeopleSearchBody({
                   <li key={p.id} className="people-search-card">
                     <div className="people-search-who">
                       <span className="people-search-avatar" aria-hidden="true">
-                        {initials(label)}
+                        <AvatarMark label={label} />
                       </span>
                       <div className="people-search-name">
                         <h3>{label}</h3>

@@ -62,7 +62,6 @@ import {
   contactLabel,
   dayLabel,
   deliveryLabel,
-  initials,
   sameDay,
   conversationBadge,
 } from "./format";
@@ -76,6 +75,7 @@ import {
   staffFirstNameFromDisplay,
   synthStaffFirstName,
 } from "../../auth/staffDisplayName";
+import { AvatarMark } from "../../ui/AvatarMark"
 
 type Props = {
   tenantId: string;
@@ -1398,7 +1398,7 @@ export function InboxThread({
             className={`inbox-avatar inbox-avatar--sm inbox-avatar--${avatarTone(label)}`}
             aria-hidden
           >
-            {initials(label)}
+            <AvatarMark label={label} />
           </span>
           <span className="inbox-thread-who">
             <span className="inbox-thread-name">{label}</span>

@@ -11,12 +11,17 @@ import '../ui/panel.css'
 import { writeSynthUserId } from '../panel/auth/session'
 import type { AiCostMonth, CostRates, InfraMonth, PeopleCostMonth, RevenueMonth, TenantPlan, TenantTime } from './api'
 import { AdminApp } from './AdminApp'
-import { costToday, shiftMonth } from './custos/costFormat'
+import { costToday, monthName, shiftMonth } from './custos/costFormat'
 
 const TODAY = costToday()
 const CURRENT = TODAY.slice(0, 7)
 const PREVIOUS = shiftMonth(CURRENT, -1)
 const T0 = Date.UTC(2026, 9, 20)
+
+/** Os meses da vista de seis, do corrente para trás, até ao mês de criação. */
+function sixMonthsSince(created: string): string[] {
+  return Array.from({ length: 6 }, (_, i) => shiftMonth(CURRENT, -i)).filter((m) => m >= created)
+}
 
 const tokens = (i: number, o: number, w: number, r: number) => ({
   ai_input: i,
@@ -691,6 +696,29 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(infra.textContent).toContain('R$ 82,50')
     expect(screen.getByRole('row', { name: /^Tributos da remessa/ }).textContent).toContain('R$ 12,56')
     expect(screen.getByText('Sobra depois da infra')).toBeTruthy()
+  })
+
+  it('últimos seis meses: desde a criação, mesma sobra do mês, mês aberto sem sobra', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    const { container } = render(<AdminApp />)
+    const six = await screen.findByRole('region', { name: 'Últimos seis meses' })
+    const rows = await within(six).findAllByRole('row')
+    // Cabeçalho + os meses desde outubro de 2026, do mais recente ao mais antigo. T0 é 0h UTC de 20/10,
+    // ainda 19/10 em São Paulo: o dia da criação conta-se no fuso da clínica.
+    const months = sixMonthsSince('2026-10')
+    expect(rows.length).toBe(1 + months.length)
+    expect(rows[1]!.textContent).toMatch(/aberto/)
+    expect(rows[1]!.textContent).toContain('—')
+    const oldest = rows.at(-1)!
+    if (months.at(-1) === '2026-10') expect(oldest.textContent).toContain('parcial, desde 19/10')
+    // O mês fechado mostra a mesma sobra da vista do mês (um só cálculo).
+    const stat = screen.getByText('Sobra depois da infra').previousElementSibling!.textContent!
+    const previous = within(six).getByRole('row', { name: new RegExp(`^${monthName(PREVIOUS)}`, 'i') })
+    expect(previous.textContent).toContain(stat)
+    expect(previous.textContent).toMatch(/\d+ %/)
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
   })
 
   it('Lançar fatura: só meses fechados, mostra o que vai às clínicas e envia o valor', async () => {
