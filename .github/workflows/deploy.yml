@@ -4,6 +4,8 @@
 # Staging: D1 migrate remoto → smoke admin_schema → deploy. Production: migrate/smoke
 # só com input apply_d1_migrations (environment approval). Ver docs/DEPLOY.md.
 name: Deploy
+# Lido por scripts/deploy-superseded.mjs («Deploy <target> ·»): não mudar o prefixo sem ele.
+run-name: Deploy ${{ inputs.target }} · ${{ inputs.ref }}
 
 on:
   workflow_dispatch:
@@ -28,9 +30,11 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: deploy-${{ inputs.target }}
-  cancel-in-progress: false
+# Sem concurrency ao nível do workflow: a espera pelo CI (job resolve) e os testes
+# correm em paralelo entre disparos. A trava fica só na publicação (jobs deploy-*,
+# sem cancelar a meio), e o teste de staging de um disparo mais velho é cancelado
+# pelo mais novo (verify-staging). Antes de publicar, deploy-superseded.mjs salta
+# se já há um disparo mais novo para o mesmo target (o mais novo é o que fica no ar).
 
 jobs:
   resolve:
@@ -88,13 +92,16 @@ jobs:
             echo "scripts/ci-deploy-tests-already-green.mjs absent on this SHA — will re-run tests"
           fi
 
-  deploy-staging:
-    name: Deploy staging
+  verify-staging:
+    name: Verify staging (testes)
     needs: resolve
-    if: inputs.target == 'staging'
+    if: inputs.target == 'staging' && needs.resolve.outputs.skip_tests != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: staging
+    # Um disparo mais novo cancela os testes do anterior: só o mais novo chega a staging.
+    concurrency:
+      group: deploy-staging-verify
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,21 +114,58 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Typecheck
-        if: needs.resolve.outputs.skip_tests != 'true'
         run: npm run typecheck
       - name: Lint
-        if: needs.resolve.outputs.skip_tests != 'true'
         run: npm run lint
       - name: Unit and SQL tests
-        if: needs.resolve.outputs.skip_tests != 'true'
         run: npm test
       - name: Cloudflare runtime harness
-        if: needs.resolve.outputs.skip_tests != 'true'
         run: npm run test:runtime
-      - name: Reuse CI verify (skipped typecheck/lint/test/runtime)
-        if: needs.resolve.outputs.skip_tests == 'true'
-        run: echo "SHA ${{ needs.resolve.outputs.sha }} already had CI verify with Unit and SQL tests success — not re-running."
+
+  deploy-staging:
+    name: Deploy staging
+    needs: [resolve, verify-staging]
+    # verify-staging fica «skipped» quando o CI do SHA já está verde (skip_tests).
+    if: >-
+      !cancelled() && inputs.target == 'staging' && needs.resolve.result == 'success' &&
+      (needs.verify-staging.result == 'success' || needs.verify-staging.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    # Trava da publicação: migrate → smoke → deploy nunca é cancelado a meio.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - name: Superseded by a newer staging deploy?
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          TARGET: staging
+        run: |
+          set -euo pipefail
+          if [ -f scripts/deploy-superseded.mjs ]; then
+            node scripts/deploy-superseded.mjs
+          else
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+            echo "scripts/deploy-superseded.mjs absent on this SHA — publishing"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.superseded != 'true'
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        if: steps.guard.outputs.superseded != 'true'
+        run: npm ci --no-audit --no-fund
       - name: D1 migrations apply (staging)
+        if: steps.guard.outputs.superseded != 'true'
         env:
           # Preferir token com D1:Edit; senão o de deploy (tem de incluir D1:Edit).
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_D1 || secrets.CLOUDFLARE_API_TOKEN }}
@@ -134,6 +178,7 @@ jobs:
           fi
           npm run db:migrate:remote -- staging
       - name: D1 admin schema smoke (staging)
+        if: steps.guard.outputs.superseded != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_D1 || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -145,6 +190,7 @@ jobs:
           fi
           npm run db:smoke:admin-schema -- staging
       - name: Deploy (npm run deploy -- staging)
+        if: steps.guard.outputs.superseded != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -164,6 +210,7 @@ jobs:
           TARGET: staging
           SHA: ${{ needs.resolve.outputs.sha }}
           INPUT_REF: ${{ inputs.ref }}
+          SUPERSEDED: ${{ steps.guard.outputs.superseded }}
         run: |
           set -uo pipefail
           out="$RUNNER_TEMP/wrangler-output.ndjson"
@@ -189,6 +236,7 @@ jobs:
             echo "| Ref pedido | \`$INPUT_REF\` |"
             echo "| Commit | \`$SHA\` |"
             echo "| Ordem | migrate → smoke admin_schema → deploy |"
+            echo "| Ultrapassado por disparo mais novo | \`${SUPERSEDED:-false}\` (true = não publicou) |"
             echo "| Version ID | \`${version_id:-n/a (deploy não concluído)}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -199,34 +247,55 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
+    # Production publica um disparo de cada vez e nunca cancela um em curso.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
+      - name: Superseded by a newer production deploy?
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          TARGET: production
+        run: |
+          set -euo pipefail
+          if [ -f scripts/deploy-superseded.mjs ]; then
+            node scripts/deploy-superseded.mjs
+          else
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+            echo "scripts/deploy-superseded.mjs absent on this SHA — publishing"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.guard.outputs.superseded != 'true'
         with:
           node-version: '22'
           cache: npm
       - name: Install dependencies
+        if: steps.guard.outputs.superseded != 'true'
         run: npm ci --no-audit --no-fund
       - name: Typecheck
-        if: needs.resolve.outputs.skip_tests != 'true'
+        if: steps.guard.outputs.superseded != 'true' && (needs.resolve.outputs.skip_tests != 'true')
         run: npm run typecheck
       - name: Lint
-        if: needs.resolve.outputs.skip_tests != 'true'
+        if: steps.guard.outputs.superseded != 'true' && (needs.resolve.outputs.skip_tests != 'true')
         run: npm run lint
       - name: Unit and SQL tests
-        if: needs.resolve.outputs.skip_tests != 'true'
+        if: steps.guard.outputs.superseded != 'true' && (needs.resolve.outputs.skip_tests != 'true')
         run: npm test
       - name: Cloudflare runtime harness
-        if: needs.resolve.outputs.skip_tests != 'true'
+        if: steps.guard.outputs.superseded != 'true' && (needs.resolve.outputs.skip_tests != 'true')
         run: npm run test:runtime
       - name: Reuse CI verify (skipped typecheck/lint/test/runtime)
-        if: needs.resolve.outputs.skip_tests == 'true'
+        if: steps.guard.outputs.superseded != 'true' && (needs.resolve.outputs.skip_tests == 'true')
         run: echo "SHA ${{ needs.resolve.outputs.sha }} already had CI verify with Unit and SQL tests success — not re-running."
       - name: D1 migrations apply (production — opt-in)
-        if: inputs.apply_d1_migrations
+        if: steps.guard.outputs.superseded != 'true' && (inputs.apply_d1_migrations)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_D1 || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -238,7 +307,7 @@ jobs:
           fi
           npm run db:migrate:remote -- production
       - name: D1 admin schema smoke (production — opt-in com migrate)
-        if: inputs.apply_d1_migrations
+        if: steps.guard.outputs.superseded != 'true' && (inputs.apply_d1_migrations)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_D1 || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -250,12 +319,13 @@ jobs:
           fi
           npm run db:smoke:admin-schema -- production
       - name: Skip D1 auto-apply (production default)
-        if: ${{ !inputs.apply_d1_migrations }}
+        if: steps.guard.outputs.superseded != 'true' && (!inputs.apply_d1_migrations)
         run: |
           echo "Production: migrate/smoke D1 **não** corridos (apply_d1_migrations=false)."
           echo "Para apply com approval do environment: Run workflow → apply_d1_migrations=true."
           echo "Até lá, migrações D1 de produção continuam manuais após revisão (docs/DEPLOY.md)."
       - name: Deploy (npm run deploy -- production)
+        if: steps.guard.outputs.superseded != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
