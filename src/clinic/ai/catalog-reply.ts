@@ -86,7 +86,7 @@ import {
 } from './faq-clarification'
 
 const WHO = /\b(quem faz|quem atende|qual sala|em qual sala)\b/i
-/** Subconjunto de `asksCatalogPrice` que nomeia o preço (sem «quanto»): basta para perguntar o serviço. */
+/** Palavras que nomeiam o preço (preço, custa, valor, orçamento, tabela), sem «quanto»: basta para perguntar o serviço. */
 const GENERIC_PRICE_NOUN = /\b(pre[cç]os?|custam?|valor(es)?|or[cç]amento|tabela)\b/i
 /** `\b` antes de «às» falha no JS (à não é word-char); usar fronteira ASCII. */
 const CLOCK =
