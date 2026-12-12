@@ -143,14 +143,17 @@ type LabSends = {
 export const LAB_SETTLE_FOREIGN_CTA_AFTER_MS = 60_000
 
 /**
- * Envios `whatsapp.send` desde `sinceMs`: lê botões, lista e botão de URL do payload e
- * **depois** marca cada envio como entregue (sintético) — o settle apaga o URL do outbox.
- * Marca também os envios anteriores ainda por resolver (ver `LAB_SETTLE_FOREIGN_CTA_AFTER_MS`),
- * sem os devolver no turno.
+ * Envios do turno = desta conversa e desde `sinceMs`: lê botões, lista e botão de URL do payload
+ * e **depois** marca cada envio como entregue (sintético) — o settle apaga o URL do outbox.
+ *
+ * Os outros envios por resolver da clínica demo (anteriores ao turno ou de outra conversa: painel,
+ * follow-up que um settle acabou de disparar, turno paralelo de outro waId) são só marcados (ver
+ * `LAB_SETTLE_FOREIGN_CTA_AFTER_MS`) e nunca entram nas opções nem no botão de URL do turno.
  */
 async function settleLabSends(
   db: ClinicDb,
   tenantId: string,
+  conversationId: string | null,
   sinceMs: number,
   settleOutbound: LabHooks['settleOutbound'],
 ): Promise<LabSends> {
@@ -172,8 +175,12 @@ async function settleLabSends(
     const payload = parse(row.payload_json)
     const outboundId = typeof payload.outboundId === 'string' ? payload.outboundId : ''
     const messageId = typeof payload.messageId === 'string' ? payload.messageId : ''
-    if (row.occurred_at < sinceMs) {
-      // Anterior ao turno: só marca; não entra nas opções nem no botão de URL do turno.
+    const ofThisTurn =
+      row.occurred_at >= sinceMs &&
+      conversationId != null &&
+      payload.conversationId === conversationId
+    if (!ofThisTurn) {
+      // Não é deste turno: só marca; não entra nas opções nem no botão de URL do turno.
       const hasCta = readCtaUrl(payload.interactiveCtaUrl) != null
       if (hasCta && row.occurred_at > sinceMs - LAB_SETTLE_FOREIGN_CTA_AFTER_MS) continue
       if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
@@ -298,7 +305,7 @@ export async function runLabTurn(
   }
 
   // Recolhe as opções tocáveis e o botão de URL e marca os envios como entregues (sintético).
-  const sends = await settleLabSends(db, tenantId, startMs, hooks.settleOutbound)
+  const sends = await settleLabSends(db, tenantId, conversationId, startMs, hooks.settleOutbound)
   const messages: LabMessage[] = conversationId
     ? turnMessages(db, tenantId, conversationId, startMs, sends)
     : []
@@ -326,7 +333,13 @@ export async function collectLabTurnAfterLlm(
   hooks: Pick<LabHooks, 'settleOutbound' | 'nowMs'>,
   budget: { used: number; cap: number },
 ): Promise<LabTurnResult> {
-  const sends = await settleLabSends(db, tenantId, input.sinceMs, hooks.settleOutbound)
+  const sends = await settleLabSends(
+    db,
+    tenantId,
+    input.conversationId,
+    input.sinceMs,
+    hooks.settleOutbound,
+  )
   const messages = turnMessages(db, tenantId, input.conversationId, input.sinceMs, sends)
   return {
     conversationId: input.conversationId,
