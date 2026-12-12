@@ -5,11 +5,14 @@ on:
   push:
     branches: [main]
 
-# Cancel superseded runs: new pushes on the same PR (or a newer tip of main)
-# stop the previous job early so unfinished minutes are not spent on stale SHAs.
+# Cancel superseded runs on the same PR so unfinished minutes are not spent on
+# stale SHAs. Pushes to main get one group per SHA and are never cancelled:
+# the Deploy workflow waits for the CI run of the SHA it publishes instead of
+# repeating the suite (scripts/ci-deploy-tests-already-green.mjs), so every
+# commit on main needs its own finished run.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

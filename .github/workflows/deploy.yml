@@ -36,7 +36,8 @@ jobs:
   resolve:
     name: Resolve ref (+ guard de production)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Inclui a espera pelo CI do mesmo SHA (CI_WAIT_MINUTES, 20 min por defeito).
+    timeout-minutes: 30
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
       skip_tests: ${{ steps.prior.outputs.skip }}
@@ -69,6 +70,8 @@ jobs:
             fi
             echo "Guard OK: $sha está contido em origin/main."
           fi
+      # O deploy costuma ser disparado logo após o merge, com o CI do mesmo SHA
+      # ainda a correr: o script espera por ele em vez de repetir a suíte.
       - name: Skip re-verify if SHA already green on CI
         id: prior
         env:
