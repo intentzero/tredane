@@ -53,6 +53,9 @@ type Props = {
   contactFirstName: string;
   /** Próximos horários confirmados do contato, por ordem. */
   upcoming: ContactAppointmentItem[];
+  /** «error»: os horários não carregaram — não é o mesmo que não ter horários. */
+  upcomingLoad: "loading" | "ready" | "error";
+  onRetryUpcoming: () => void;
   /** Pix por pagar da conversa (DEC-047: não reserva o horário). */
   pendingPix: PixChargeDetail | null;
   /** Janela de 24 h aberta: sem ela não se envia nada ao contato. */
@@ -155,7 +158,21 @@ function AgendaList(
       <SheetHeader titleId={props.titleId} title={`Agenda de ${name}`} onClose={props.onClose} />
       <div className="contact-agenda-body">
         <h3 className="contact-agenda-section">Próximos horários</h3>
-        {upcoming.length === 0 && !pendingPix ? (
+        {props.upcomingLoad === "error" ? (
+          <div className="contact-agenda-error" role="alert">
+            <p className="panel-field-hint">
+              Não deu para carregar os horários de {name}. Os que já estão marcados continuam
+              na agenda.
+            </p>
+            <Button className="panel-btn-secondary" onPress={props.onRetryUpcoming}>
+              Tentar de novo
+            </Button>
+          </div>
+        ) : props.upcomingLoad === "loading" ? (
+          <p className="panel-field-hint" role="status">
+            Carregando…
+          </p>
+        ) : upcoming.length === 0 && !pendingPix ? (
           <p className="panel-field-hint">Nenhum horário marcado.</p>
         ) : null}
         <ul className="contact-agenda-list">

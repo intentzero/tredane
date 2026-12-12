@@ -187,6 +187,8 @@ export type ListConversationsInput = {
   q?: string
   /** Clerk user id do membro autenticado — necessário para filtro `mine`. */
   viewerClerkUserId?: string
+  /** Só as conversas deste contato (ficha do contato). */
+  contactId?: string
   limit?: number
   /** Paginação por last_message_at (exclusivo). */
   before?: number | null

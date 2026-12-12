@@ -391,8 +391,12 @@ export function getContactDetailOp(
   if (!contact) {
     throw new NotFoundError('contact_not_found', 'Contacto não encontrado nesta clínica')
   }
-  const all = listConversations(db, meta.tenantId, { filter: 'all', limit: 100 })
-  const conversations = all.items.filter((c) => c.contactId === contactId)
+  // Só as conversas deste contato: as 100 mais recentes da clínica podiam não as incluir.
+  const { items: conversations } = listConversations(db, meta.tenantId, {
+    filter: 'all',
+    contactId,
+    limit: 100,
+  })
   const hasPendingPix = contactHasPendingPix(db, meta.tenantId, contactId, clock.nowMs())
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
   return { contact, conversations, hasPendingPix, appointments }

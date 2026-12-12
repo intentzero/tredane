@@ -531,7 +531,8 @@ export function InboxThread({
 
   // DEC-274(2): próximos horários confirmados do contato — faixa «Próximo» e agenda do contato.
   const [upcoming, setUpcoming] = useState<ContactAppointmentItem[]>([]);
-  const [upcomingLoaded, setUpcomingLoaded] = useState(false);
+  // Falha ao carregar não é «sem horários»: a agenda mostra o erro e deixa tentar de novo.
+  const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
   const nextAppointment = upcoming[0] ?? null;
   const [agendaSheet, setAgendaSheet] = useState<ContactAgendaView | null>(null);
   const [agendaRefresh, setAgendaRefresh] = useState(0);
@@ -540,6 +541,7 @@ export function InboxThread({
   useEffect(() => {
     if (!nextApptContactId) {
       setUpcoming([]);
+      setUpcomingLoad("loading");
       return;
     }
     let cancelled = false;
@@ -553,7 +555,7 @@ export function InboxThread({
       .then((res) => {
         if (cancelled) return;
         const now = Date.now();
-        setUpcomingLoaded(true);
+        setUpcomingLoad("ready");
         setUpcoming(
           (res.appointments?.upcoming ?? [])
             .filter((a) => a.status === "confirmed" && a.startsAt > now)
@@ -561,7 +563,7 @@ export function InboxThread({
         );
       })
       .catch(() => {
-        if (!cancelled) setUpcoming([]);
+        if (!cancelled) setUpcomingLoad("error");
       });
     return () => {
       cancelled = true;
@@ -1604,6 +1606,8 @@ export function InboxThread({
         timezone={timezone}
         contactFirstName={contactFirstName}
         upcoming={upcoming}
+        upcomingLoad={upcomingLoad}
+        onRetryUpcoming={() => setAgendaRefresh((n) => n + 1)}
         pendingPix={pendingPix}
         windowOpen={windowOpen}
         busy={busy}
@@ -1957,7 +1961,20 @@ export function InboxThread({
                     <span className="inbox-next-appt-more">+{upcoming.length - 1}</span>
                   ) : null}
                 </Button>
-              ) : upcomingLoaded ? (
+              ) : upcomingLoad === "error" ? (
+                <Button
+                  className="inbox-next-appt"
+                  isDisabled={busy}
+                  aria-label={`A agenda de ${contactFirstName} não carregou. Abrir para tentar de novo`}
+                  onPress={() => setAgendaSheet({ kind: "list" })}
+                >
+                  <CalendarClock aria-hidden size={18} strokeWidth={2} />
+                  <span className="inbox-next-appt-text">
+                    <span>A agenda não carregou</span>
+                  </span>
+                  <span className="inbox-next-appt-more">Ver</span>
+                </Button>
+              ) : upcomingLoad === "ready" ? (
                 <Button
                   className="inbox-next-appt"
                   isDisabled={busy}

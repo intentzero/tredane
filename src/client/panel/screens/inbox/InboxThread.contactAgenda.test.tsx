@@ -87,6 +87,20 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     expect(onReschedule).toHaveBeenCalledWith('apt_depois')
   })
 
+  it('se os horários não carregam, diz que não carregou (não «sem horários») e deixa tentar de novo', async () => {
+    const api = mockApi([SOON])
+    vi.mocked(api.getInboxContact).mockRejectedValueOnce(new Error('too many SQL variables'))
+    renderThread(api)
+    const pill = await screen.findByRole('button', { name: /não carregou/ })
+    expect(screen.queryByText('Sem horários marcados')).toBeNull()
+    fireEvent.click(pill)
+    const sheet = await screen.findByRole('dialog', { name: 'Agenda de Cliente' })
+    expect(within(sheet).queryByText('Nenhum horário marcado.')).toBeNull()
+    expect(within(sheet).getByRole('alert').textContent).toMatch(/Não deu para carregar/)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(within(sheet).getAllByRole('button', { name: 'Remarcar' })).toHaveLength(1))
+  })
+
   it('«Agendar» fica no cabeçalho com texto, também com a conversa encerrada', async () => {
     renderThread(mockApi([], { status: 'closed' }))
     const btn = await screen.findByRole('button', { name: 'Agendar horário' })
