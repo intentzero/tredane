@@ -238,10 +238,10 @@ function writePanelPref(v: 'open' | 'closed') {
 }
 
 /**
- * Desktop: lista · conversa, com o contato num painel que desliza da direita por cima
- * (380 px, sem véu: a conversa e a lista continuam utilizáveis). Ao abrir, a coluna de
- * leitura desliza para a esquerda para não esconder mensagens nem o campo de escrita.
- * Abre aberto a partir de 1280 px e fechado abaixo; a escolha da pessoa fica lembrada.
+ * Desktop: lista · conversa · contato. A partir de 1280 px a ficha é uma coluna fixa de 300 px
+ * (DEC-161, revista a 12/12/2026) e abre aberta; abaixo, desliza da direita por cima (380 px,
+ * DEC-069) e abre fechada. A escolha da pessoa fica lembrada. A ficha só abre aberta onde é
+ * coluna: por cima, tapava o campo de escrita (guarda em `useOutsideClose.test.tsx`).
  */
 export function ConversasThreeCol({
   tenantId,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaAppointmentItem } from '../../api'
-import { buildDayEntries, laneNameWidth, shortName } from './dayList'
+import { buildDayEntries, laneNameWidth, shortName, teamGutterWidth } from './dayList'
 import { avatarInitials as initialsOf } from '../../../ui/avatarInitials'
 
 const H = 3_600_000
@@ -78,5 +78,20 @@ describe('largura da coluna de nomes nas faixas', () => {
   })
   it('nomes muito compridos param em 11 letras (corta com reticências)', () => {
     expect(laneNameWidth(['Maximiliana Souza'])).toBe('11ch')
+  })
+})
+
+describe('largura da primeira coluna da Semana em linhas', () => {
+  it('nomes curtos de profissionais ficam nos 136 px de antes', () => {
+    expect(teamGutterWidth(['Conceição', 'Luíza', 'Thaís'])).toBe(136)
+    expect(teamGutterWidth([])).toBe(136)
+  })
+  it('o nome inteiro da sala cabe (visto em staging a 12/12/2026 cortado a 91 px)', () => {
+    // «Sala 2 — Facial e corporal» mede 160 px em Roboto 14 semibold; o rótulo tem a coluna menos 44 px
+    expect(teamGutterWidth(['Sala 1 — Injetáveis', 'Sala 2 — Facial e corporal']) - 44).toBeGreaterThanOrEqual(160)
+    expect(teamGutterWidth(['Sala 1 — Injetáveis']) - 44).toBeGreaterThanOrEqual(117)
+  })
+  it('para em 240 px; acima disso corta com reticências', () => {
+    expect(teamGutterWidth(['Sala de procedimentos estéticos avançados do segundo andar'])).toBe(240)
   })
 })
