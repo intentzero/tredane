@@ -1162,9 +1162,10 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
-  // DEC-273: resposta parcial do redator → abre o alerta, sem pausar. ADR-0020 §5.14: o texto é do
-  // código: a descrição do cadastro e a frase fixa de que a equipe confirma o resto.
-  it('DEC-273: redator «parcial» → a descrição e a frase do resto saem, abre o alerta à equipe, a IA não pausa', async () => {
+  // DEC-273 com ADR-0020 §5.17: com a descrição, `parcial` conta como falta. A descrição não diz
+  // quantas sessões; enviá-la inteira com «o resto…» (laboratório de 12/12/2026) não respondia.
+  // Sai a frase de falta, abre o alerta à equipe e a IA não pausa.
+  it('§5.17: redator «parcial» com a descrição → frase de falta e alerta, sem a descrição, a IA não pausa', async () => {
     const s = await setup({ classify: true })
     try {
       seedDescribed(s)
@@ -1188,8 +1189,9 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       })
       const sent = sentBodies(s)
       expect(sent).toHaveLength(1)
-      expect(sent[0]).toContain(LIMPEZA_DESC)
-      expect(sent[0]!.endsWith(`\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`)).toBe(true)
+      expect(sent[0]).toContain(FAQ_MISSING_DETAIL_BODY)
+      expect(sent[0]).not.toContain(LIMPEZA_DESC)
+      expect(sent[0]).not.toContain(FAQ_PARTIAL_DETAIL_SUFFIX)
       expect(sent[0]).not.toContain('higienização e extração; o número')
       expect(teamAlertOpen(s)).toBe(true)
       expect(aiPaused(s)).toBe(false)
@@ -1296,10 +1298,11 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       ['resposta', [], 'falta'],
       ['nao_sei', [], 'falta'],
       ['nao_sei', ['calculado'], 'falta'],
-      ['parcial', ['calculado'], 'parcial'],
+      // §5.17: a descrição não se dá a meias; `parcial` com ela é falta.
+      ['parcial', ['calculado'], 'falta'],
       ['parcial', [], 'falta'],
     ] as const) {
-      it(`§5.14: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : verdict === 'parcial' ? 'descrição, frase do resto e alerta' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
+      it(`§5.14/§5.17: «${question}» → redator ${tipo} [${fatos.join(',')}] → ${verdict === 'responde' ? 'descrição do cadastro' : 'frase de falta e alerta'}; nenhuma prosa do modelo`, async () => {
         for (const prose of VERDICT_PROSE) {
           const s = await setup({ classify: true })
           try {
@@ -1324,10 +1327,12 @@ describe('classe de intenção por LLM (DEC-221)', () => {
             const sent = sentBodies(s).join('\n')
             if (verdict !== 'falta') {
               for (const part of expected) expect(sent, prose).toContain(part)
-              expect(sent.includes(FAQ_PARTIAL_DETAIL_SUFFIX), prose).toBe(verdict === 'parcial')
-              expect(teamAlertOpen(s)).toBe(verdict === 'parcial')
+              expect(sent.includes(FAQ_PARTIAL_DETAIL_SUFFIX), prose).toBe(false)
+              expect(teamAlertOpen(s)).toBe(false)
             } else {
               expect(sent, prose).toContain(FAQ_MISSING_DETAIL_BODY)
+              for (const part of expected) expect(sent, prose).not.toContain(part)
+              expect(sent.includes(FAQ_PARTIAL_DETAIL_SUFFIX), prose).toBe(false)
               expect(teamAlertOpen(s)).toBe(true)
             }
             for (const word of ADDED) expect(sent, prose).not.toContain(word)
