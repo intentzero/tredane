@@ -451,7 +451,8 @@ export async function applyClosedIntentOp(
   if (!informational) cancelAutoDraft(db, tenantId, job.conversationId)
 
   // ADR-0019 §3.2: `humano` + palavras sugeriram a pausa → pausa. `humano` sozinho nunca pausa
-  // (o modelo só conversa, DEC-239): cai na oferta «Falar com a equipe» do handler.
+  // (o modelo só conversa, DEC-239): o handler manda a frase de falta de detalhe e abre o alerta
+  // à equipe, sem pausar (ADR-0020 §5.13).
   if (label === 'humano' && snapshot.pauseCandidate) {
     const paused = applyPauseCandidate(db, tenantId, job, snapshot, clock, 'human_handoff')
     logIntentLlm({
