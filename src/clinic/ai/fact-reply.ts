@@ -1,5 +1,5 @@
 /**
- * ADR-0020 §5.12: resposta escrita pelo código a partir dos factos da clínica que o redator diz
+ * ADR-0020 §5.13: resposta escrita pelo código a partir dos factos da clínica que o redator diz
  * responderem à pergunta (`fatos_usados`). O redator decide quais; o texto é do cadastro.
  */
 import type { AiContextPayload } from '../../ai'

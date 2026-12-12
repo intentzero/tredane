@@ -805,10 +805,10 @@ export async function handleClosedIntentLabel(
     /**
      * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
      * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
-     * modelo não sai (ADR-0020 §5.11).
+     * modelo não sai (ADR-0020 §5.12).
      */
     redactorVerdict?: 'responde' | 'parcial' | 'falta'
-    /** §5.12: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    /** §5.13: com `responde`, o texto dos factos da clínica que o código escreveu. */
     redactorPlan?: CatalogReplyPlan
   } = {},
 ): Promise<TurnHandlerResult> {
@@ -873,7 +873,7 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
-  // ADR-0020 §5.11–5.12: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // ADR-0020 §5.12–5.13: o redator decidiu se os factos respondem; o texto é do cadastro. Com
   // `parcial` (DEC-271), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
   if (opts.redactorVerdict) {
     const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })

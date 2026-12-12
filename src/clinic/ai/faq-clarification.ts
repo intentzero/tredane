@@ -28,7 +28,7 @@ import {
 } from './variant-line'
 
 /**
- * DEC-271 com ADR-0020 §5.11–5.12: a parte que o cadastro responde vem antes; esta frase fecha a
+ * DEC-271 com ADR-0020 §5.12–5.13: a parte que o cadastro responde vem antes; esta frase fecha a
  * resposta parcial e abre o alerta à equipe, sem pausar.
  */
 export const FAQ_PARTIAL_DETAIL_SUFFIX = 'O resto não tenho no cadastro; a equipe confirma.'
