@@ -13609,6 +13609,64 @@ button.panel-auth-inline-link {
   display: none;
 }
 
+/*
+ * Celular: a clínica tem a linha toda, por baixo do título e das ações.
+ * Antes partilhava a largura com o espaço livre e as ações; o botão do nome
+ * não encolhia e um nome longo passava por baixo do ícone de Configurar,
+ * da busca ou da conta. Em grade, nada à direita pode cobrir o nome; o que
+ * não couber na linha corta com reticências.
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'brand title slot actions'
+      '. clinic clinic clinic';
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0;
+  }
+
+  .panel-shell-lead,
+  .panel-shell-titles {
+    display: contents;
+  }
+
+  .panel-shell-lead > .brand-swap {
+    grid-area: brand;
+    margin-right: var(--space-3);
+  }
+
+  .panel-shell-titles > .panel-title-lg {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-shell-titles > .panel-shell-clinic {
+    grid-area: clinic;
+  }
+
+  .panel-shell-slot {
+    grid-area: slot;
+    flex: none;
+    margin-left: var(--space-1);
+  }
+
+  .panel-shell-actions {
+    grid-area: actions;
+    margin-left: var(--space-1);
+  }
+
+  .panel-clinic-switch {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 .agenda-bar {
   flex: 1;
   min-width: 0;
