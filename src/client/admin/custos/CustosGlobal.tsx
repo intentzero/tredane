@@ -20,6 +20,7 @@ import {
   remittanceMissing,
   useCostMonth,
   type CostMonthData,
+  type CostRow,
 } from './CostParts'
 import { formatBrl, formatMinutes, formatUsd, modelLabel, monthLabel, planLabel, toCsv } from './costFormat'
 
@@ -70,6 +71,7 @@ export function CustosGlobal() {
         'sobra_brl',
         'sobra_com_infra',
         'completo',
+        'teste',
       ],
       ...costRows(data).map((r) => [
         names.get(r.tenantId) ?? r.tenantId,
@@ -90,6 +92,7 @@ export function CustosGlobal() {
         r.margin ?? '',
         infraMeasured(data) ? 'sim' : 'não',
         r.complete ? 'sim' : 'não',
+        r.test ? 'sim' : 'não',
       ]),
     ]
     const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })
@@ -149,16 +152,22 @@ export function CustosGlobal() {
 }
 
 function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, string>; open: boolean }) {
+  const all = costRows(data)
+  // Clínicas de teste à parte (DEC-269): fora das mensalidades, do custo, da sobra e dos cartões.
+  const testRows = all.filter((r) => r.test)
   // PA-22: pela menor sobra; sem sobra (sem plano pago ou sem valor), no fim, pelo maior custo.
-  const rows = costRows(data).sort((a, b) => {
+  const rows = all.filter((r) => !r.test).sort((a, b) => {
     if (a.margin != null && b.margin != null) return a.margin - b.margin
     if (a.margin != null) return -1
     if (b.margin != null) return 1
     return b.total - a.total
   })
   const totals = costTotals(rows)
-  const people = data.people.totals
-  const peopleShare = totals.cost > 0 ? Math.round((people.brl / totals.cost) * 100) : 0
+  const peopleBrl = rows.reduce((a, r) => a + (r.people?.brl ?? 0), 0)
+  const peopleMinutes = rows.reduce((a, r) => a + (r.people?.support.minutes ?? 0) + (r.people?.onboarding.minutesInMonth ?? 0), 0)
+  const aiUsd = rows.reduce((a, r) => a + (r.ai?.usd ?? 0), 0)
+  const aiCalls = rows.reduce((a, r) => a + (r.ai?.calls ?? 0), 0)
+  const peopleShare = totals.cost > 0 ? Math.round((peopleBrl / totals.cost) * 100) : 0
   const tenantsLabel = `${rows.length} ${rows.length === 1 ? 'clínica' : 'clínicas'}`
   const payingLabel = `${totals.paying} ${totals.paying === 1 ? 'clínica paga' : 'clínicas pagam'}`
   const noRemittance = remittanceMissing(data)
@@ -185,10 +194,10 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
           }
         />
         <Stat
-          value={formatMinutes(people.supportMinutes + people.onboardingMinutesInMonth)}
+          value={formatMinutes(peopleMinutes)}
           label={`Tempo de gente, ${peopleShare} % do custo`}
         />
-        <Stat value={formatUsd(data.ai.totals.usd)} label={`IA em dólar, ${data.ai.totals.calls.toLocaleString('pt-BR')} chamadas`} />
+        <Stat value={formatUsd(aiUsd)} label={`IA em dólar, ${aiCalls.toLocaleString('pt-BR')} chamadas`} />
       </div>
 
       <section className="admin-card" aria-labelledby="adm-custos-clinicas">
@@ -278,14 +287,82 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
         {measured && fixed ? (
           <p className="admin-muted">
             Fora das clínicas, como custo fixo da plataforma: o mínimo da conta, {formatUsd(fixed.usd)} (
-            {formatBrl(fixed.brl + fixed.remittanceBrl)} com a remessa).
+            {formatBrl(fixed.brl + fixed.remittanceBrl)} com a remessa)
+            {data.infra.test
+              ? `, e a parte das clínicas de teste, ${formatUsd(data.infra.test.usd)} (${formatBrl(data.infra.test.brl + data.infra.test.remittanceBrl)} com a remessa)`
+              : ''}
+            .
             {data.infra.unallocatedUsd > 0
               ? ` Sem mensagens no mês, ${formatUsd(data.infra.unallocatedUsd)} da fatura ficaram sem clínica.`
               : ''}
           </p>
         ) : null}
       </section>
+      {testRows.length > 0 ? <TestClinics rows={testRows} names={names} measured={measured} /> : null}
     </>
+  )
+}
+
+/** Clínicas de teste (DEC-269): o que gastam, à parte; a infra delas é custo da plataforma. */
+function TestClinics({ rows, names, measured }: { rows: CostRow[]; names: Map<string, string>; measured: boolean }) {
+  return (
+    <section className="admin-card" aria-labelledby="adm-custos-teste">
+      <h2 id="adm-custos-teste" className="admin-card-title">
+        Clínicas de teste
+      </h2>
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Clínica</th>
+              <th scope="col" className="admin-num">IA</th>
+              <th scope="col" className="admin-num">Infra</th>
+              <th scope="col" className="admin-num">Gente</th>
+              <th scope="col" className="admin-num">Custo</th>
+              <th scope="col" className="admin-num">Chamadas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const href = clinicaHref(r.tenantId, 'custos')
+              return (
+                <tr key={r.tenantId}>
+                  <td>
+                    <a
+                      href={href}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+                        e.preventDefault()
+                        navigateAdmin(href)
+                      }}
+                    >
+                      {names.get(r.tenantId) ?? r.tenantId}
+                    </a>
+                  </td>
+                  <td className="admin-num admin-nowrap">{formatBrl(r.ai?.brl ?? 0)}</td>
+                  <td className="admin-num admin-nowrap">
+                    {measured ? 'da plataforma' : <NotMeasured />}
+                    <div className="admin-muted">{messagesLabel(r.messages)}</div>
+                  </td>
+                  <td className="admin-num admin-nowrap">
+                    <PeopleValue people={r.people} />
+                  </td>
+                  <td className="admin-num admin-nowrap">
+                    <strong>{formatBrl(r.total)}</strong>
+                    <div className="admin-muted">{r.complete ? 'sem infra' : 'incompleto: falta valor'}</div>
+                  </td>
+                  <td className="admin-num">{(r.ai?.calls ?? 0).toLocaleString('pt-BR')}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="admin-muted">
+        Ficam fora das mensalidades, do custo, da sobra e dos cartões acima. A parte delas na fatura da Cloudflare
+        conta-se pelas mensagens e soma-se ao custo fixo da plataforma. A marca muda-se na aba Custos de cada clínica.
+      </p>
+    </section>
   )
 }
 

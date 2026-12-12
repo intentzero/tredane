@@ -131,6 +131,13 @@ export function AgendaWeekGrid({
   const reported = useRef<string | null>(null)
   const anchorOffset = useRef<number | null>(null)
   /**
+   * Última posição da rolagem que a grade conhece: a que ela própria pôs ou a que um evento de
+   * rolagem lhe mostrou. Quando entram dias à esquerda o navegador pode já ter mexido na rolagem
+   * antes de a grade compensar (o snap volta a encaixar a coluna, o scroll anchoring segura-a);
+   * compensar a partir desta posição, e não da atual, dá o mesmo resultado com e sem esse ajuste.
+   */
+  const lastLeft = useRef(0)
+  /**
    * Até quando uma rolagem conta como da pessoa: só depois de roda, toque, ponteiro ou tecla na
    * grade. A posição que muda por si (blocos novos à esquerda, corte no fim da faixa, encaixe)
    * nunca escolhe o primeiro dia.
@@ -162,6 +169,7 @@ export function AgendaWeekGrid({
     settle.current = window.setTimeout(() => finishRef.current(), smooth ? 1550 : 150)
     reported.current = day
     anchorOffset.current = h.offsetLeft
+    lastLeft.current = h.offsetLeft - gutter
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - gutter, behavior: smooth && !reduce ? 'smooth' : 'auto' })
     else el.scrollLeft = h.offsetLeft - gutter
@@ -172,6 +180,7 @@ export function AgendaWeekGrid({
   const readScroll = (byPerson = false) => {
     const el = scrollRef.current
     if (!el) return
+    lastLeft.current = el.scrollLeft
     setEdges((cur) => {
       const left = el.scrollLeft > 1
       const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
@@ -214,6 +223,7 @@ export function AgendaWeekGrid({
   // Se a rolagem é da pessoa decide-se no próprio evento, não quando o quadro corre.
   const personScrolled = useRef(false)
   const onScroll = () => {
+    if (scrollRef.current) lastLeft.current = scrollRef.current.scrollLeft
     if (Date.now() < personUntil.current) {
       personScrolled.current = true
       // A rolagem dela continua (inércia do trackpad ou do toque): a janela acompanha.
@@ -255,13 +265,15 @@ export function AgendaWeekGrid({
         else el.scrollLeft = h.offsetLeft - gutter
       } else {
         programmatic.current = Date.now() + 100
-        const want = el.scrollLeft + h.offsetLeft - anchorOffset.current
+        // O dia fica onde estava à vista antes de os dias mudarem, ajuste o navegador ou não.
+        const want = h.offsetLeft - (anchorOffset.current - lastLeft.current)
         el.scrollLeft = want
         // Sem dias que cheguem à direita o navegador corta a rolagem: o dia volta ao sítio quando chegarem.
         if (want > el.scrollWidth - el.clientWidth + 1) misplaced.current = true
       }
     }
     anchorOffset.current = h.offsetLeft
+    lastLeft.current = el.scrollLeft
   })
 
   // O primeiro dia mudou por fora (Hoje, setas, mês pequeno): a grade vai até ele.
@@ -684,7 +696,6 @@ export function AgendaWeekGrid({
     <div className="agenda-wgrid-strip" style={gutterStyle}>
       <div className="agenda-wgrid-frame">
         {grid}
-        {edges.left ? <span className="agenda-wgrid-edge agenda-wgrid-edge--start" aria-hidden /> : null}
         {edges.right ? (
           <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
             <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>

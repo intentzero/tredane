@@ -94,3 +94,40 @@ describe('CSS do shell e áreas guardadas (KeptAreas)', () => {
     expect(offenders).toEqual([])
   })
 })
+
+/*
+ * Celular (12/12/2026): o nome da clínica partilhava a linha com o espaço livre
+ * do cabeçalho e as ações; o botão do nome não encolhia e um nome longo passava
+ * por baixo do ícone de Configurar (Início), da busca ou da conta. A classe
+ * fecha-se pela grade: no celular a clínica tem a sua própria linha, de lado a
+ * lado, e nada à direita fica na mesma linha que ela.
+ */
+describe('cabeçalho do shell no celular', () => {
+  const css = readFileSync(join(uiDir, 'panel.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const phoneBlocks = [...css.matchAll(/@media\s*\(max-width:\s*767\.98px\)\s*\{/g)].map((m) => {
+    let depth = 1
+    let i = m.index! + m[0].length
+    const start = i
+    while (i < css.length && depth > 0) {
+      if (css[i] === '{') depth++
+      if (css[i] === '}') depth--
+      i++
+    }
+    return css.slice(start, i - 1)
+  })
+  const phone = phoneBlocks.find((b) => /\.panel-shell-header\s*\{[^}]*grid-template-areas/.test(b)) ?? ''
+
+  it('põe a clínica numa linha própria, sem o espaço livre nem as ações ao lado', () => {
+    const areas = /\.panel-shell-header\s*\{[^}]*grid-template-areas:\s*([^;]+);/.exec(phone)?.[1] ?? ''
+    const rows = [...areas.matchAll(/'([^']*)'/g)].map((m) => m[1]!.trim().split(/\s+/))
+    const clinicRow = rows.find((r) => r.includes('clinic'))
+    expect(clinicRow).toBeDefined()
+    expect(clinicRow).not.toContain('slot')
+    expect(clinicRow).not.toContain('actions')
+    expect(phone).toMatch(/\.panel-shell-titles\s*>\s*\.panel-shell-clinic\s*\{[^}]*grid-area:\s*clinic/)
+  })
+
+  it('deixa o botão do nome encolher para cortar com reticências', () => {
+    expect(phone).toMatch(/\.panel-clinic-switch\s*\{[^}]*min-width:\s*0/)
+  })
+})

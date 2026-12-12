@@ -112,6 +112,7 @@ export function CustosTab({ tenantId, clinicName, createdAt }: { tenantId: strin
               open={open}
               noRemittance={remittanceMissing(ready.data)}
               unpriced={new Set(ready.data.ai.missing.flatMap((m) => (m.model ? [m.model] : [])))}
+              test={row.test}
             />
           ) : (
             <EmptyState
@@ -133,6 +134,53 @@ export function CustosTab({ tenantId, clinicName, createdAt }: { tenantId: strin
   )
 }
 
+/**
+ * Marca de clínica de teste (DEC-269): fora dos totais e da sobra da área Custos; a parte dela na
+ * fatura da Cloudflare é custo da plataforma. Muda na hora e fica na auditoria.
+ */
+function TestClinicLine({ tenantId, testClinic, onSaved }: { tenantId: string; testClinic: boolean; onSaved: () => void }) {
+  const api = useAdminApi()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const toggle = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setTestClinic(tenantId, !testClinic)
+      onSaved()
+    } catch {
+      setError('Não foi possível mudar a marca. Tente de novo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="admin-cost-test">
+      <p className={testClinic ? undefined : 'admin-muted'}>
+        {testClinic ? (
+          <>
+            <span className="admin-pill admin-pill--info">
+              <i />
+              Clínica de teste
+            </span>{' '}
+            Fica fora dos totais e da sobra; a parte dela na infra é custo da plataforma.
+          </>
+        ) : (
+          'Clínica real: entra nos totais da área Custos.'
+        )}
+      </p>
+      <button type="button" className="admin-btn admin-btn--sm" disabled={busy} onClick={toggle}>
+        {testClinic ? 'Tirar a marca de teste' : 'Marcar como clínica de teste'}
+      </button>
+      {error ? (
+        <p className="admin-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 const NO_SUPPORT: PeopleCostTenant['support'] = { minutes: 0, brl: 0, sessions: 0, sessionMinutes: 0, chatEntries: 0, chatMinutes: 0 }
 const NO_ONBOARDING: PeopleCostTenant['onboarding'] = { brl: 0, minutesInMonth: 0, sources: [] }
 
@@ -150,6 +198,7 @@ function Lines({
   open,
   noRemittance,
   unpriced,
+  test,
 }: {
   ai: AiCostTenant | null
   people: PeopleCostTenant | null
@@ -164,6 +213,8 @@ function Lines({
   open: boolean
   noRemittance: boolean
   unpriced: ReadonlySet<string>
+  /** Clínica de teste: a infra dela é da plataforma e não tem sobra. */
+  test: boolean
 }) {
   const tokens = (ai?.models ?? []).reduce(
     (acc, m) => ({
@@ -178,7 +229,7 @@ function Lines({
   const onboarding = people?.onboarding ?? NO_ONBOARDING
   const peopleMissing = people != null && !people.complete
   const measured = infraMonth.invoice != null
-  const costParts = measured ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
+  const costParts = measured && !test ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
 
   return (
     <>
@@ -200,7 +251,9 @@ function Lines({
           value={margin == null ? '—' : formatBrl(margin)}
           label={
             margin == null
-              ? revenue
+              ? test
+                ? 'Sobra: clínica de teste, fora da sobra'
+                : revenue
                 ? 'Sobra: falta valor na tabela'
                 : 'Sobra: sem plano pago'
               : measured
@@ -252,7 +305,9 @@ function Lines({
                 <td>
                   {infraSentence(messages, infraMonth)}
                   <div className="admin-muted">
-                    {measured
+                    {test
+                      ? 'Clínica de teste: a parte dela na fatura é custo da plataforma'
+                      : measured
                       ? `Fatura de ${formatUsd(infraMonth.invoice!.amountUsd)} menos o mínimo da conta${
                           infraMonth.minimumUsd != null ? ` (${formatUsd(infraMonth.minimumUsd)})` : ''
                         }, repartida pelas mensagens de cada clínica`
@@ -261,11 +316,15 @@ function Lines({
                         : 'Falta lançar a fatura da Cloudflare deste mês'}
                   </div>
                 </td>
-                <td className="admin-num">{measured ? formatBrl(infra?.brl ?? 0) : <NotMeasured />}</td>
+                <td className="admin-num">
+                  {measured ? test ? <span className="admin-muted">da plataforma</span> : formatBrl(infra?.brl ?? 0) : <NotMeasured />}
+                </td>
               </tr>
               <tr>
                 <td>Tributos da remessa</td>
-                <td>{measured ? 'Sobre a IA e a infra' : 'Sobre a IA; a parte da infra entra com a fatura'}</td>
+                <td>
+                  {test ? 'Sobre a IA' : measured ? 'Sobre a IA e a infra' : 'Sobre a IA; a parte da infra entra com a fatura'}
+                </td>
                 <td className="admin-num">{noRemittance && (ai || infra) ? <MissingValue /> : formatBrl(remittanceBrl)}</td>
               </tr>
               <tr>
@@ -535,6 +594,14 @@ function PlanCard({ tenantId, clinicName, onSaved }: { tenantId: string; clinicN
               Muda para {planLabel(next.plan, next.cycle)} em {formatDay(next.validFrom)}.
             </p>
           ) : null}
+          <TestClinicLine
+            tenantId={tenantId}
+            testClinic={plan.testClinic}
+            onSaved={() => {
+              setAttempt((n) => n + 1)
+              onSaved()
+            }}
+          />
         </div>
         <button type="button" className="admin-btn" onClick={() => setEditing(true)}>
           {current ? 'Mudar plano' : 'Definir plano'}

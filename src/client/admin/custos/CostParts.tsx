@@ -37,6 +37,8 @@ export type CostRow = {
   infra: InfraTenant | null
   /** Mensagens da clínica no mês (divisor do rateio), mesmo sem fatura. */
   messages: number
+  /** Clínica de teste: à parte, fora dos totais e da sobra; a infra dela é da plataforma. */
+  test: boolean
   /** IA + remessa + gente + infra (com a fatura), em reais. */
   total: number
   /** Tributo da remessa: sobre a IA e, com a fatura, sobre a infra. */
@@ -62,7 +64,9 @@ export function costRows(data: CostMonthData): CostRow[] {
       const ai = data.ai.tenants.find((t) => t.tenantId === tenantId) ?? null
       const people = data.people.tenants.find((t) => t.tenantId === tenantId) ?? null
       const revenue = data.revenue.tenants.find((t) => t.tenantId === tenantId) ?? null
-      const infra = measured ? (data.infra.tenants.find((t) => t.tenantId === tenantId) ?? null) : null
+      const test = data.infra.testTenantIds.includes(tenantId)
+      // A parte da clínica de teste na fatura é custo da plataforma: não entra no custo dela.
+      const infra = measured && !test ? (data.infra.tenants.find((t) => t.tenantId === tenantId) ?? null) : null
       const messages = data.infra.messages.find((m) => m.tenantId === tenantId)?.messages ?? 0
       const remittanceBrl = round2((ai?.remittanceBrl ?? 0) + (infra?.remittanceBrl ?? 0))
       const total = round2((ai?.brl ?? 0) + (people?.brl ?? 0) + (infra?.brl ?? 0) + remittanceBrl)
@@ -75,11 +79,12 @@ export function costRows(data: CostMonthData): CostRow[] {
         revenue,
         infra,
         messages,
+        test,
         total,
         remittanceBrl,
         complete,
-        // Com o custo incompleto, a sobra sairia maior do que é: fica sem valor.
-        margin: complete ? marginOf(revenue, total) : null,
+        // Com o custo incompleto, a sobra sairia maior do que é: fica sem valor. A de teste não tem sobra.
+        margin: complete && !test ? marginOf(revenue, total) : null,
       }
     })
     .sort((a, b) => b.total - a.total)

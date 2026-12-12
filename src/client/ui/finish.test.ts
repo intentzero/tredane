@@ -217,6 +217,38 @@ describe('acabamento no estilo em linha dos componentes (DEC-272)', () => {
 })
 
 /**
+ * Classe com variante calculada (`inbox-avatar--${tom}`): a família tem de existir no CSS.
+ * Um nome trocado (`inbox-avatar-tone-${tom}`) não dá erro em lado nenhum e deixa a tela
+ * sem o estilo, como os avatares sem círculo em Clientes.
+ */
+function missingClassFamilies(tsx: string, css: string): string[] {
+  const out: string[] = []
+  for (const m of tsx.matchAll(/className=\{`([^`]*)`\}/g)) {
+    for (const t of m[1]!.matchAll(/(?:^|\s)([a-z][a-z0-9-]*-)\$\{/g)) {
+      if (!css.includes(`.${t[1]}`)) out.push(t[1]!)
+    }
+  }
+  return out
+}
+
+describe('variantes de classe com estilo (DEC-272)', () => {
+  it('toda família de classe com variante calculada existe no CSS do painel', () => {
+    const css = files.map((f) => readFileSync(f, 'utf8')).join('\n')
+    const bad: string[] = []
+    for (const file of tsxFiles(join(clientDir, 'panel'))) {
+      for (const fam of missingClassFamilies(readFileSync(file, 'utf8'), css)) bad.push(`${relative(clientDir, file)}: ${fam}`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('recusa a família que não existe e aceita a que existe', () => {
+    const css = '.inbox-avatar--1 { color: red }'
+    expect(missingClassFamilies('className={`inbox-avatar inbox-avatar-tone-${t}`}', css)).toEqual(['inbox-avatar-tone-'])
+    expect(missingClassFamilies('className={`inbox-avatar inbox-avatar--${t}`}', css)).toEqual([])
+  })
+})
+
+/**
  * Carregando (DEC-272): um texto «Carregando…» à vista, num parágrafo solto,
  * fica sem ícone nem anúncio e com um tom diferente em cada tela. Fora de
  * `states/`, usa-se `InlineLoading`, `ListSkeleton`, `ClinicSkeleton` ou
@@ -324,5 +356,26 @@ describe('regras do acabamento recusam o valor solto', () => {
     expect(fillTextOk(decl(' background: var(--color-accent-fill); color: x', 'var(--color-accent-on-fill)'))).toBe(true)
     expect(fillTextOk(decl(' background-color: var(--color-primary-fill); color: x', 'var(--color-accent-on-fill)'))).toBe(false)
     expect(fillTextOk(decl(' background: var(--color-surface-card); color: x', 'var(--color-text-primary)'))).toBe(true)
+  })
+})
+
+describe('etiqueta de estado nunca sai de onde está (DEC-272)', () => {
+  /** Regras com o seletor, sem comentários: o Badge é o componente base das etiquetas de estado. */
+  const rules = files.flatMap((file) => {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      file: relative(clientDir, file),
+      selector: (m[1] ?? '').trim().replace(/\s+/g, ' '),
+      body: m[2] ?? '',
+    }))
+  })
+
+  it('o Badge tem a largura do texto até à largura de onde está e quebra se não couber', () => {
+    // Visto em staging a 12/12/2026: «Encerrada · sem resposta» saía do cartão Situação do contato.
+    const base = rules.find((r) => r.selector === '.panel-badge')
+    expect(base?.body).toMatch(/max-width:\s*100%/)
+    expect(base?.body).toMatch(/flex-shrink:\s*0/)
+    const nowrap = rules.filter((r) => r.selector.includes('.panel-badge') && /white-space:\s*nowrap/.test(r.body))
+    expect(nowrap.map((r) => `${r.file}  ${r.selector}`)).toEqual([])
   })
 })

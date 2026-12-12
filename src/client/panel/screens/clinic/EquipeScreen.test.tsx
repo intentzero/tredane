@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PanelApiError, type PanelApi, type TeamSnapshot } from '../../api'
-import { EquipeScreen } from './EquipeScreen'
+import { EquipeScreen, expiresInLabel } from './EquipeScreen'
 import { takeProfessionalInviteDraft } from './professionalDraft'
 
 const navigatePanel = vi.fn()
@@ -952,5 +952,117 @@ describe('EquipeScreen — DEC-204 revista (ficha depois do convite)', () => {
     expect(screen.getByRole('button', { name: 'Abrir ficha na agenda' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Tornar responsável' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Tornar atendente' })).toBeNull()
+  })
+})
+
+describe('EquipeScreen — a confirmação só aparece com a lista já relida', () => {
+  // Até 12/12/2026 cada ação mostrava «Pronto» antes de reler /team; a releitura
+  // demora 1–2 s (nomes do Clerk) e a mensagem ficava por cima da lista antiga.
+  const initial = snap()
+  const cases: Array<{
+    name: string
+    after: TeamSnapshot
+    act: (user: ReturnType<typeof userEvent.setup>) => Promise<void>
+    ok: RegExp
+    stale: () => boolean
+  }> = [
+    {
+      name: 'remover acesso',
+      after: { ...initial, members: initial.members.filter((m) => m.clerkUserId !== 'user_att') },
+      act: async (user) => {
+        await user.click(screen.getByRole('button', { name: 'Ações para Ana Souza' }))
+        await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+        await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+      },
+      ok: /Acesso removido\./,
+      stale: () => screen.queryByText('Ana Souza') !== null,
+    },
+    {
+      name: 'cancelar convite',
+      after: { ...initial, invitations: [] },
+      act: async (user) => {
+        await user.click(screen.getByRole('button', { name: 'Cancelar…' }))
+        await user.click(screen.getByRole('button', { name: 'Cancelar convite' }))
+      },
+      ok: /Convite cancelado\./,
+      stale: () => screen.queryByText('bruno@belapele.example') !== null,
+    },
+    {
+      name: 'tornar responsável',
+      after: {
+        ...initial,
+        members: initial.members.map((m) =>
+          m.clerkUserId === 'user_att' ? { ...m, role: 'owner' as const } : m,
+        ),
+      },
+      act: async (user) => {
+        await user.click(screen.getByRole('button', { name: 'Ações para Ana Souza' }))
+        await user.click(screen.getByRole('button', { name: 'Tornar responsável' }))
+        await user.click(screen.getByRole('button', { name: 'Tornar responsável' }))
+      },
+      ok: /Ana Souza agora é responsável/,
+      // O selo na linha da Ana ainda diz «Atendente».
+      stale: () => {
+        const row = screen.getByText('Ana Souza').closest('li, [role="listitem"], [role="row"]')
+        return /Atendente/.test(row?.textContent ?? '')
+      },
+    },
+  ]
+
+  it.each(cases)('$name: «Pronto» espera pela lista nova', async ({ after, act: run, ok, stale }) => {
+    const user = userEvent.setup()
+    const api = mockApi(initial)
+    let release!: () => void
+    const held = new Promise<void>((r) => {
+      release = r
+    })
+    let calls = 0
+    api.getTeam = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) return initial
+      await held
+      return after
+    })
+    render(
+      <EquipeScreen tenantId="clinic-demo-a" api={api} generation={1} viewerClerkUserId="user_owner" />,
+    )
+    await waitFor(() => expect(screen.getByText('Ana Souza')).toBeTruthy())
+
+    await run(user)
+    await waitFor(() => expect(api.getTeam).toHaveBeenCalledTimes(2))
+    // A ação já respondeu, a releitura ainda não: nada de «Pronto» sobre a lista antiga.
+    expect(stale()).toBe(true)
+    expect(screen.queryByText(ok)).toBeNull()
+
+    await act(async () => {
+      release()
+    })
+    await waitFor(() => expect(screen.getByText(ok)).toBeTruthy())
+    expect(stale()).toBe(false)
+  })
+})
+
+describe('expiresInLabel — o prazo nunca aparece maior do que o prometido', () => {
+  const H = 60 * 60 * 1000
+  const D = 24 * H
+  const NOW = Date.UTC(2026, 11, 12, 16, 0)
+  // Relógio da tela atrás (tick de 15 s, diferença para o servidor) ou à frente.
+  const skews = [-6 * H, -60_000, -15_000, -1, 0, 1, 15_000, 60_000, 6 * H]
+
+  it.each(skews)('convite de 7 dias acabado de criar, relógio desviado %i ms: «7 dias»', (skew) => {
+    expect(expiresInLabel(NOW + 7 * D, NOW + skew)).toBe('expira em 7 dias')
+  })
+
+  it.each([
+    [7 * D, 'expira em 7 dias'],
+    [2 * D, 'expira em 2 dias'],
+    [36 * H, 'expira em 2 dias'],
+    [35 * H, 'expira em 35 horas'],
+    [24 * H + 15_000, 'expira em 24 horas'],
+    [2 * H, 'expira em 2 horas'],
+    [1, 'expira em 1 hora'],
+    [0, 'expirado'],
+  ])('%i ms → %s', (ms, label) => {
+    expect(expiresInLabel(NOW + ms, NOW)).toBe(label)
   })
 })

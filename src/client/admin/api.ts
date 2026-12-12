@@ -284,7 +284,12 @@ export type InfraMonth = {
   /** O mínimo da conta, custo fixo da plataforma. */
   fixed: { usd: number; brl: number; remittanceBrl: number } | null
   unallocatedUsd: number
+  /** Só as clínicas reais. */
   tenants: InfraTenant[]
+  /** Clínicas marcadas como de teste (DEC-269): à parte na área Custos. */
+  testTenantIds: string[]
+  /** Parte das clínicas de teste na fatura: custo da plataforma. */
+  test: { messages: number; usd: number; brl: number; remittanceBrl: number } | null
   missing: CostMissing[]
   complete: boolean
 }
@@ -369,6 +374,8 @@ export type TenantPlan = {
   today: string
   createdDay: string
   timeZone: string
+  /** Clínica de teste (DEC-269): fora dos totais; a infra dela é custo da plataforma. */
+  testClinic: boolean
   current: TenantPlanRow | null
   /** Mais recente primeiro (inclui mudanças marcadas para depois de hoje). */
   history: TenantPlanRow[]
@@ -561,6 +568,9 @@ export function createAdminApi(getToken: TokenGetter) {
     },
     async setTenantPlan(tenantId: string, input: TenantPlanInput): Promise<void> {
       await request(`${tenantPath(tenantId)}/plan`, { method: 'POST', body: JSON.stringify(input) })
+    },
+    async setTestClinic(tenantId: string, isTest: boolean): Promise<void> {
+      await request(`${tenantPath(tenantId)}/test-clinic`, { method: 'POST', body: JSON.stringify({ isTest }) })
     },
     async setPlanFee(input: {
       plan: PlanId

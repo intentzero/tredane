@@ -162,6 +162,7 @@ function MarginValue({ line }: { line: MonthLine }) {
   const { row } = line
   // Dias contra um mês inteiro induzem em erro: a sobra só aparece com o mês fechado (PA-30).
   if (line.open) return <span className="admin-muted">—</span>
+  if (row?.test) return <span className="admin-muted">teste</span>
   if (!row?.revenue) return <span className="admin-muted">sem plano</span>
   const fee = row.revenue.feeBrl
   if (row.margin == null || fee == null || fee <= 0) return <span className="admin-muted">—</span>

@@ -4323,17 +4323,21 @@ button.panel-auth-inline-link {
   color: var(--color-text-on-primary);
 }
 
-/* Badge: estado, não clicável. */
+/* Badge: estado, não clicável. Fica com a largura do texto e nunca passa da largura de onde está:
+   se não cabe numa linha, quebra (nunca sai do cartão nem é cortada). Numa fila não encolhe
+   antes de ocupar a fila toda. */
 .panel-badge {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-1);
+  max-width: 100%;
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-default);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .panel-badge-new {
@@ -4692,14 +4696,22 @@ button.panel-auth-inline-link {
   gap: 2px;
 }
 
+/*
+ * O nome (muitas vezes só o telefone com máscara) nunca cede lugar à espera ou à hora:
+ * sem espaço, a hora desce de linha; o nome só se corta se não couber na linha inteira.
+ */
 .inbox-row-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
 }
 
 .inbox-row-name {
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
   font-weight: var(--font-weight-medium);
@@ -6885,6 +6897,29 @@ button.panel-auth-inline-link {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/*
+ * Celular: etapa e responsável numa linha (o responsável corta com reticências) e a espera
+ * na linha de baixo, inteira — nada fica cortado a meio da palavra nem escondido ao lado de «Agendar».
+ */
+@media (max-width: 767.98px) {
+  .inbox-thread-person .inbox-thread-sub {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .inbox-thread-person .inbox-thread-sub > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inbox-thread-person .inbox-thread-sub > .inbox-thread-wait {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ── Rascunho da IA em cartão de largura total (mobile first) ── */
@@ -13609,6 +13644,66 @@ button.panel-auth-inline-link {
   display: none;
 }
 
+/*
+ * Celular: a clínica tem a linha toda, por baixo do título e das ações.
+ * Antes partilhava a largura com o espaço livre e as ações; o botão do nome
+ * não encolhia e um nome longo passava por baixo do ícone de Configurar,
+ * da busca ou da conta. Em grade, nada à direita pode cobrir o nome; o que
+ * não couber na linha corta com reticências. O espaço do cabeçalho (o ícone
+ * da Clínica no Início) fica na linha do título, com a busca, o sino e a
+ * conta, como pedia o #1218 (DEC-272).
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'brand title slot actions'
+      '. clinic clinic clinic';
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0;
+  }
+
+  .panel-shell-lead,
+  .panel-shell-titles {
+    display: contents;
+  }
+
+  .panel-shell-lead > .brand-swap {
+    grid-area: brand;
+    margin-right: var(--space-3);
+  }
+
+  .panel-shell-titles > .panel-title-lg {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-shell-titles > .panel-shell-clinic {
+    grid-area: clinic;
+  }
+
+  .panel-shell-slot {
+    grid-area: slot;
+    flex: none;
+    margin-left: var(--space-1);
+  }
+
+  .panel-shell-actions {
+    grid-area: actions;
+    margin-left: var(--space-1);
+  }
+
+  .panel-clinic-switch {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 .agenda-bar {
   flex: 1;
   min-width: 0;
@@ -16910,13 +17005,10 @@ button.panel-auth-inline-link {
   pointer-events: none;
 }
 
-/* À esquerda o esbatido é estreito: o primeiro dia à vista (muitas vezes hoje) fica legível. */
-.agenda-wgrid-edge--start {
-  left: calc(var(--agenda-gutter, 56px) + 1px);
-  width: 24px;
-  padding-left: var(--space-2);
-  background: linear-gradient(to right, var(--color-surface-card), transparent);
-}
+/*
+ * À esquerda não há esbatido (revisão da DEC-266, 12/12/2026): tapava o contorno de hoje e o início
+ * do texto do primeiro dia à vista. A pista de que há dias antes é a seta ‹ no canto das horas.
+ */
 
 .agenda-wgrid-edge--end {
   right: 1px;
@@ -19658,6 +19750,22 @@ button.panel-auth-inline-link {
 .inicio-line-text {
   flex: 1;
   min-width: 0;
+}
+
+/* Título por cima; os dados quebram só entre si (Paulo, 12/12/2026). */
+.inicio-line-title {
+  display: block;
+}
+
+.inicio-line-fact {
+  white-space: nowrap;
+}
+
+/* O ponto da assistente acompanha o título, não o meio das duas linhas. */
+.inicio-line > .inicio-ai-dot {
+  flex: none;
+  align-self: flex-start;
+  margin-top: calc((var(--line-height-small) * 1em - 8px) / 2);
 }
 
 .inicio-line-chevron {

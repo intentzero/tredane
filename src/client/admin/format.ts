@@ -253,6 +253,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'cost_time.delete': 'Apagou tempo de gente',
   'tenant.plan_set': 'Mudou o plano da clínica',
   'cost_invoice.set': 'Lançou a fatura da Cloudflare',
+  'tenant.test_clinic.set': 'Mudou a marca de clínica de teste',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

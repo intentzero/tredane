@@ -62,6 +62,8 @@ export const tenants = sqliteTable('tenants', {
   updatedAt: integer('updated_at').notNull(),
   suspendedAt: integer('suspended_at'),
   pendingDeletionAt: integer('pending_deletion_at'),
+  /** Clínica de teste (DEC-269): fora dos totais de custo; a infra dela é custo da plataforma. */
+  isTest: integer('is_test', { mode: 'boolean' }).notNull().default(false),
 }, (table) => [
   index('tenants_status_idx').on(table.status),
 ])

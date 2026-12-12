@@ -240,7 +240,7 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                   }
                 >
                   <span
-                    className={`inbox-avatar inbox-avatar-tone-${avatarTone(label)}`}
+                    className={`inbox-avatar inbox-avatar--${avatarTone(label)}`}
                     aria-hidden
                   >
                     <AvatarMark label={label} />
