@@ -33,7 +33,7 @@ export type ExceptionReplyResult = {
   latencyMs: number | null
   /** Validador ou provedor falhou → autodraft usa DEC-107 (sem pausa). */
   rejection?: string
-  /** ADR-0020 §5.12: o texto foi escrito pelo código a partir dos factos; `map` junta o mapa. */
+  /** ADR-0020 §5.13: o texto foi escrito pelo código a partir dos factos; `map` junta o mapa. */
   written?: { map: boolean }
 }
 
@@ -96,7 +96,7 @@ export async function generateExceptionReply(
     }
   }
 
-  // ADR-0020 §5.12: o mesmo que a fila (`llm-apply`): factos citados ou `nao_sei` → texto do código.
+  // ADR-0020 §5.13: o mesmo que a fila (`llm-apply`): factos citados ou `nao_sei` → texto do código.
   const written = writeOpenTurnReply(db, caller.tenantId, clock, {
     conversationId: input.conversationId,
     raw: gen.text,

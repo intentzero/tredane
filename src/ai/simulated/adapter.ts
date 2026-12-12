@@ -114,7 +114,7 @@ export class SimulatedAiAdapter implements AiProviderAdapter {
 
     // Redator por ferramenta (ADR-0020 §3.4): a mesma resposta simulada, no esquema da ferramenta.
     // A mensagem simulada não sai de nenhum facto, por isso não cita nenhum: é `resposta` sem facto,
-    // e a prosa sai (DEC-104). Desde a ADR-0020 §5.12, citar factos faz o código escrevê-los; os
+    // e a prosa sai (DEC-104). Desde a ADR-0020 §5.13, citar factos faz o código escrevê-los; os
     // casos com factos têm testes próprios.
     if (input.tools?.[0]?.name === REDACT_TOOL_NAME) {
       const text = JSON.stringify({
