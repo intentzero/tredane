@@ -30,6 +30,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A48E
   fundo com valores próprios no escuro, como em `.panel-auth-atmosphere` (panel.css):
   violeta primary.fill 42 %, primary.border 34 %, lima accent.fill 13 %, ai.border 26 %,
   pontos em primary.base 26 %. Estados do código e do erro: ver M-09 e M-93.
+  DEC-282 (Paulo, 12/12/2026): texto do cartão alinhado à esquerda e «Passo 1 de 2» em duas
+  barras com o texto ao lado; no desktop o bloco continua centrado na tela.
   Viewport do pipeline de previews: 1440×900.
 -->
 <div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: #120C1E; color: #F1ECFA; font-family: Roboto, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; display: flex; align-items: center; justify-content: center; padding: 40px">
@@ -49,8 +51,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A48E
 </div>
 
 <form novalidate style="box-sizing: border-box; padding: 32px; border: 1px solid #3A2F52; border-radius: 16px; background: rgba(27,20,48,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 20px">
-<div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
-<p style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #CBB8FF">Passo 1 de 2</p>
+<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 500; color: #D6CCE8">
+<span aria-hidden="true" style="flex: 1; height: 4px; border-radius: 999px; background: #A48EF7"></span>
+<span aria-hidden="true" style="flex: 1; height: 4px; border-radius: 999px; background: #3A2F52"></span>
+<span>Passo 1 de 2</span>
+</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
 <h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Entrar</h1>
 <p style="margin: 0; color: #D6CCE8">Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.</p>
 </div>
