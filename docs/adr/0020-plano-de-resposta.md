@@ -470,6 +470,29 @@ Achado do laboratório de 11/12/2026: «Se eu sair do trabalho às 18h30 numa se
 - **Prova:** matriz em `intent-llm-apply.test.ts` com a etiqueta `agendar`. Seis paráfrases com dia e hora (fora do expediente, no intervalo, em dia fechado, dentro do expediente, hora sem dia) e um controlo sem dia nem hora, que continua só com o botão. O código antigo falha as seis. Os casos L1 GU-01 e GU-04 recusavam qualquer «HH:MM» para provar que o chat não oferece horários; com dia nomeado sai agora o intervalo do expediente («09:00–12:00»), que é facto e não oferta (o TRE-77 já o enviava). A verificação passou a recusar só a hora solta.
 - **Com franqueza:** a classe fecha para dia e hora que o `parseTemporal` lê. Uma hora escrita de forma que ele não lê («depois do expediente», «à noitinha») continua sem a frase. «Às 7» sem manhã ou tarde é ambíguo e não gera frase. Se a pergunta chega com a etiqueta `faq_catalog` em vez de `agendar`, segue o caminho do catálogo, que ainda exige a lista de perguntas de expediente; não foi medido no modelo real.
 
+### 5.20 Laboratório de 12/12/2026 (staging, commit a1806868)
+
+Sete turnos na clínica demo, cada um com uma cliente fictícia nova, depois do deploy do ramo do PR #1194.
+
+| Turno | Resposta | Leitura |
+|---|---|---|
+| «Vocês têm estacionamento? E aceitam cartão?» | «Não tenho esse detalhe no cadastro; a equipe confirma.» | Certo: a demo não cadastra nenhum dos dois (DEC-241). |
+| «Tem desconto se eu fizer o pacote de drenagem?» | Frase de falta de detalhe com «Abrir agenda» | Certo no texto; não há desconto cadastrado. |
+| «consegue ver pra mim se a Conceição tem experiência com pele negra?» | Frase de falta de detalhe, sem botão | Certo (DEC-279, §5.13). |
+| «vocês têm massagem?» | «Sim, fazemos massagem.» com «Abrir agenda» | Certo (§5.11). |
+| «Como funciona a reserva com sinal? Queria entender antes de decidir.» | Frase de falta de detalhe + «Para agendar, toque em «Abrir agenda»…» | **Errado:** a demo tem a política do sinal cadastrada. Ver abaixo. |
+| «Se eu sair do trabalho às 18h30 numa sexta, ainda consigo ser atendida aí?» | Expediente de sexta (09:00–19:00) com «Abrir agenda» | Certo: 18h30 cai dentro do expediente, por isso não sai a frase da hora (§5.19). |
+| «Vocês trabalham com quais marcas de produto na limpeza de pele?» | Frase de falta de detalhe com «Abrir agenda» | Certo: a descrição crua já não sai (§5.4, §5.5, §5.18). |
+
+Nenhum turno ofereceu passos da marcação no chat (§5.17).
+
+**Defeito aberto (Em aberto, não corrigido neste PR):** a pergunta sobre como funciona a reserva ou o sinal não chega às regras cadastradas. Reproduzido localmente com a política do sinal gravada:
+
+- «Como funciona a reserva com sinal?…», «Como funciona a reserva?» e «Preciso pagar sinal para reservar?» são decididas pela regra de palavras `ordem.link.agendar.verbo` (tipo `decide`), com ou sem classificador: vai o link de agenda, às vezes com a frase de falta de detalhe à frente.
+- «Como funciona o sinal?» sem classificador sai pelo catálogo (`catalogo.faq_clarificacao`) com a frase de falta de detalhe, embora a política exista; com classificador vai ao modelo.
+
+**Classe:** pergunta sobre a regra do sinal ou da reserva, que é `politica` (DEC-210, `handlePolicyQuestion`), decidida antes pelo verbo «reservar» como pedido de marcação ou pelo catálogo como facto em falta. **Camada:** a regra `ordem.link.agendar.verbo` decide sem estar a 100 % no corpus (ADR-0019 §3.1), e o catálogo não conhece o sinal como facto. A correção ainda não está escrita nem medida.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
