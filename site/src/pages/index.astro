@@ -92,13 +92,18 @@ const faq = [
 </div>
 
 <div class="lp-scene is-asked is-answered is-pressed is-paging is-day is-slot is-done is-booked" data-scene data-cap="5" role="group" aria-label="Exemplo de um atendimento feito pelo agente">
+<div class="lp-steps-col">
+<p class="lp-steps-title">Um atendimento, do «oi» ao horário</p>
+<ol class="lp-steps">
+<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>1</i><Seg e="Lívia pergunta o preço" s="Rafael pergunta o preço" /></span></button></li>
+<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>2</i>O agente responde na hora</span></button></li>
+<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>3</i><Seg e="Lívia toca em «Abrir agenda»" s="Rafael toca em «Abrir agenda»" /></span></button></li>
+<li class="is-past"><button type="button" aria-current="false"><span class="lp-step-label"><i>4</i>Escolhe o dia e o horário</span></button></li>
+<li class="is-on"><button type="button" aria-current="step"><span class="lp-step-label"><i>5</i>Pronto: horário marcado</span></button></li>
+</ol>
+</div>
 <div class="lp-phones">
 <div class="lp-phone-col lp-phone-col-chat">
-<p class="lp-cap lp-cap-a">
-<span data-n="1"><i>1</i><Seg e="Lívia pergunta o preço" s="Rafael pergunta o preço" /></span>
-<span data-n="2"><i>2</i>O agente responde na hora</span>
-<span data-n="3"><i>3</i><Seg e="Lívia toca em «Abrir agenda»" s="Rafael toca em «Abrir agenda»" /></span>
-</p>
 <div class="lp-phone">
 <div class="lp-screen lp-screen-chat">
 <span class="lp-island" aria-hidden="true"></span>
@@ -117,10 +122,6 @@ const faq = [
 </div>
 </div>
 <div class="lp-phone-col lp-phone-col-page">
-<p class="lp-cap lp-cap-b">
-<span data-n="4"><i>4</i>Escolhe o dia e o horário</span>
-<span data-n="5"><i>5</i>Pronto: horário marcado</span>
-</p>
 <div class="lp-phone">
 <div class="lp-screen lp-screen-page">
 <span class="lp-island" aria-hidden="true"></span>
@@ -437,10 +438,11 @@ const faq = [
 </div>
 
 <script>
-// Abertura (10/12/2026; aparelhos e legendas, 11/12/2026): a cena do agente toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
+// Abertura (10/12/2026; aparelhos e legendas, 11/12/2026; um aparelho e lista de passos, 11/12/2026, segunda revisão): a cena do agente toca em laço e o seletor «Estética | Saúde» (DEC-253) troca os exemplos.
 // Sem script, a cena fica no estado final, o seletor fica escondido e vale Estética.
 // O exemplo alterna sozinho a cada recomeço da cena, só enquanto a abertura está na tela e ninguém escolheu;
 // para de vez ao escolher, ao focar o seletor ou ao rolar para fora. Com menos movimento, nada se move.
+// Tocar num passo da lista para o laço e mostra esse passo; tocar no passo aberto mostra o seguinte.
 const root = document.querySelector<HTMLElement>('.lp')
 const picker = document.querySelector<HTMLElement>('[data-seg-picker]')
 const scene = document.querySelector<HTMLElement>('[data-scene]')
@@ -457,8 +459,11 @@ if (root && picker && scene && hero) {
   picker.addEventListener('focusin', () => { auto = false })
   // Passos da cena, 900 ms cada: 1 pergunta, 2 digitando, 3 resposta, 5 toque em «Abrir agenda»,
   // 6 abre a página, 7 dia, 8 hora, 9 toque em Confirmar, 10 marcado, 11 a 15 aviso «marcou».
-  // data-cap diz qual legenda (1 a 5) acompanha o passo.
+  // data-cap diz qual passo da lista (1 a 5) acompanha a cena.
   const END = 15
+  const STEP_T = [1, 3, 5, 8, END]
+  const steps = [...scene.querySelectorAll<HTMLLIElement>('.lp-steps li')]
+  let manual = false
   let t = END
   let first = true
   let timer: number | undefined
@@ -474,8 +479,20 @@ if (root && picker && scene && hero) {
     scene.classList.toggle('is-confirming', t === 9)
     scene.classList.toggle('is-done', t >= 10)
     scene.classList.toggle('is-booked', t >= 11)
-    scene.dataset.cap = String(cap())
+    const c = cap()
+    scene.dataset.cap = String(c)
+    steps.forEach((li, i) => {
+      li.classList.toggle('is-on', i + 1 === c)
+      li.classList.toggle('is-past', i + 1 < c)
+      li.querySelector('button')?.setAttribute('aria-current', i + 1 === c ? 'step' : 'false')
+    })
   }
+  steps.forEach((li, i) => li.querySelector('button')?.addEventListener('click', () => {
+    manual = true; auto = false
+    if (timer !== undefined) { window.clearInterval(timer); timer = undefined }
+    t = STEP_T[cap() === i + 1 ? (i + 1) % steps.length : i] ?? END
+    paint()
+  }))
   const tick = () => {
     t = t >= END ? 0 : t + 1
     if (t === 0) {
@@ -488,7 +505,7 @@ if (root && picker && scene && hero) {
   if (!reduce && 'IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting) {
-        if (timer === undefined) timer = window.setInterval(tick, 900)
+        if (timer === undefined && !manual) timer = window.setInterval(tick, 900)
       } else if (timer !== undefined) {
         window.clearInterval(timer); timer = undefined
         auto = false; t = END; paint()

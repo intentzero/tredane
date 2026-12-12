@@ -33,7 +33,9 @@
 @media (max-width: 420px) { .lp-brand img { height: 22px; } }
 
 /* Botões e links */
-.lp-btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 18px; padding: 17px 28px; min-height: 48px; transition: background-color .2s; }
+.lp-btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 18px; line-height: 1.2; padding: 17px 28px; min-height: 48px; white-space: nowrap; transition: background-color .2s; }
+/* O botão nunca quebra a frase em duas linhas: no celular encolhem letra, ícone e margens, não a largura do texto (12/12/2026). */
+.lp-btn svg { flex: none; }
 .lp-btn-sm { font-size: 15px; padding: 12px 18px; min-height: 44px; gap: 8px; white-space: nowrap; }
 .lp-btn-lime { background: var(--lime); color: var(--ink); }
 .lp-btn-lime:hover { background: #E4FF96; color: var(--ink); }
@@ -53,13 +55,13 @@
 .lp-hero-sub { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.35; font-weight: 500; color: var(--lime); max-width: 24em; text-wrap: balance; }
 .lp-hero-copy .lp-btn { margin-top: 6px; }
 .lp-cta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
-/* Cena do hero (11/12/2026): a conversa e a página da agenda em molduras de iPhone, com legendas numeradas.
-   Celular e tablet: um aparelho só, cortado na base, cuja tela passa da conversa à página; a legenda fica ao lado.
-   Computador: dois aparelhos lado a lado, cada um com a sua legenda por cima. Sem script: estado final. */
+/* Cena do hero (11/12/2026, segunda revisão): um só aparelho, cuja tela passa da conversa à página da agenda, e os cinco passos fora dele.
+   Celular e tablet: barra de progresso e a frase do passo por cima do aparelho, que fica cortado na base.
+   Computador: lista dos cinco passos à esquerda do aparelho. Sem script: estado final. */
 .lp-scene { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 420px; min-width: 0; justify-self: center; }
 .lp-phones { position: relative; height: 336px; overflow: hidden; }
 .lp-phone-col { display: flex; flex-direction: column; gap: 12px; }
-.lp-phone { position: absolute; top: 0; right: 0; width: min(250px, calc(100% - 92px)); box-sizing: border-box; padding: 9px; border-radius: 46px; background: #0E0719; border: 1px solid #FFFFFF40; box-shadow: inset 0 0 0 2px #3A2560; }
+.lp-phone { position: absolute; top: 0; left: 50%; width: min(250px, 100%); transform: translateX(-50%); box-sizing: border-box; padding: 9px; border-radius: 46px; background: #0E0719; border: 1px solid #FFFFFF40; box-shadow: inset 0 0 0 2px #3A2560; }
 .lp-screen { position: relative; min-height: 520px; border-radius: 37px; overflow: hidden; background: var(--tint); color: var(--ink); display: flex; flex-direction: column; }
 .lp-island { position: absolute; top: 9px; left: 50%; width: 76px; height: 22px; margin-left: -38px; border-radius: 999px; background: #0E0719; }
 .lp-chat-head { display: flex; align-items: center; gap: 10px; padding: 38px 14px 8px; background: #FFFFFF; border-bottom: 1px solid var(--line); }
@@ -112,20 +114,25 @@
 .lp-done small { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
 .lp-scene.is-done .lp-pick { display: none; }
 .lp-scene.is-done .lp-done { display: flex; animation: lp-pop .4s cubic-bezier(.2, 1.4, .4, 1) both; }
-/* Legendas numeradas: lima com texto violeta-noite (15,0:1). */
-.lp-cap { position: absolute; left: 0; width: 84px; box-sizing: border-box; background: var(--lime); color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.25; padding: 10px; border-radius: 16px; transition: top .45s, opacity .3s, visibility .3s; }
-.lp-cap::after { content: ""; position: absolute; right: -5px; top: 16px; width: 12px; height: 12px; border-radius: 2px; background: var(--lime); transform: rotate(45deg); }
-.lp-cap > span { display: none; flex-direction: column; align-items: flex-start; gap: 6px; }
-.lp-cap i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--lime); font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.lp-scene[data-cap="1"] .lp-cap-a [data-n="1"], .lp-scene[data-cap="2"] .lp-cap-a [data-n="2"],
-.lp-scene[data-cap="3"] .lp-cap-a [data-n="3"], .lp-scene[data-cap="4"] .lp-cap-a [data-n="3"], .lp-scene[data-cap="5"] .lp-cap-a [data-n="3"],
-.lp-scene:not([data-cap="5"]) .lp-cap-b [data-n="4"], .lp-scene[data-cap="5"] .lp-cap-b [data-n="5"] { display: flex; }
-.lp-scene[data-cap="1"] .lp-cap { top: 84px; }
-.lp-scene[data-cap="2"] .lp-cap { top: 128px; }
-.lp-scene[data-cap="3"] .lp-cap { top: 176px; }
-.lp-scene[data-cap="4"] .lp-cap { top: 96px; }
-.lp-scene[data-cap="5"] .lp-cap { top: 64px; }
-.lp-scene.is-paging .lp-cap-a, .lp-scene:not(.is-paging) .lp-cap-b { opacity: 0; visibility: hidden; }
+/* Passos: o passo aberto em lima com texto violeta-noite (15,0:1); os outros em lilás claro sobre o escuro. */
+.lp-steps-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lp-steps-title { font-size: 14px; font-weight: 500; color: #C9B8EA; }
+.lp-steps { list-style: none; }
+.lp-steps button { font: inherit; cursor: pointer; border: 0; background: transparent; color: #C9B8EA; }
+.lp-step-label { align-items: center; gap: 10px; text-align: left; }
+.lp-step-label i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #FFFFFF1F; color: var(--mist); }
+@media (max-width: 1000px) {
+  .lp-steps-title { display: none; }
+  .lp-steps { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding-bottom: 44px; margin-bottom: 6px; }
+  .lp-steps button { display: flex; align-items: center; width: 100%; height: 16px; padding: 0; pointer-events: none; }
+  .lp-steps button::before { content: ""; flex: 1; height: 4px; border-radius: 999px; background: #FFFFFF40; transition: background-color .3s; }
+  .lp-steps .is-past button::before, .lp-steps .is-on button::before { background: var(--lime); }
+  .lp-step-label { display: none; position: absolute; left: 0; right: 0; top: 16px; min-height: 44px; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .lp-steps .is-on button { pointer-events: auto; }
+  .lp-steps .is-on .lp-step-label { display: flex; }
+  .lp-steps .is-on .lp-step-label i { background: var(--lime); color: var(--ink); }
+  .lp-steps .is-on .lp-step-label::after { content: ""; margin-left: auto; margin-right: 4px; width: 8px; height: 8px; border-top: 2px solid var(--lime); border-right: 2px solid var(--lime); transform: rotate(45deg); flex-shrink: 0; }
+}
 .lp-booked { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: min(316px, 100%); box-sizing: border-box; background: #FFFFFF; color: var(--ink); border-radius: 16px; padding: 11px 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 16px 36px -10px #000000B3; opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .45s, transform .45s; }
 .lp-scene.is-booked .lp-booked { opacity: 1; transform: none; }
 .lp-booked > span:first-child { width: 32px; height: 32px; border-radius: 50%; background: var(--lime); color: var(--ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -151,7 +158,7 @@
 @keyframes lp-blink { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) {
   .lp-typing i, .lp-scene.is-asked .lp-bubble-in, .lp-scene.is-answered .lp-answer, .lp-scene.is-done .lp-done { animation: none; }
-  .lp-booked, .lp-open, .lp-cap, .lp-phone, .lp-days span, .lp-slots span, .lp-confirm { transition: none; }
+  .lp-booked, .lp-open, .lp-steps button, .lp-steps button::before, .lp-phone, .lp-days span, .lp-slots span, .lp-confirm { transition: none; }
 }
 @media (max-width: 600px) {
   .lp-hero { padding-top: 20px; }
@@ -159,17 +166,26 @@
   .lp-hero-copy { gap: 12px; }
   .lp-hero h1 { font-size: 32px; line-height: 1.08; }
   .lp-hero-sub { font-size: 17px; }
-  .lp-hero-copy .lp-btn { align-self: stretch; justify-content: center; padding-block: 14px; }
+  .lp-hero-copy .lp-btn { align-self: stretch; justify-content: center; }
+  .lp-btn:not(.lp-btn-sm) { font-size: 16px; padding: 14px 20px; gap: 8px; }
+  .lp-btn:not(.lp-btn-sm) svg { width: 20px; height: 20px; }
 }
+@media (max-width: 340px) { .lp-btn:not(.lp-btn-sm) { font-size: 15px; padding-inline: 16px; } }
 @media (min-width: 1001px) {
   .lp-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 608px); grid-template-areas: "copy scene" "pick scene"; column-gap: 48px; row-gap: 28px; align-items: center; }
   .lp-hero-copy { grid-area: copy; align-self: end; gap: 20px; }
   .lp-seg-row { grid-area: pick; align-self: start; justify-self: start; justify-content: flex-start; }
-  .lp-scene { grid-area: scene; max-width: none; padding-bottom: 36px; }
-  .lp-phones { height: auto; overflow: visible; display: flex; gap: 20px; align-items: flex-start; }
-  .lp-phone-col { width: 294px; flex: none; }
-  .lp-phone-col-page { margin-top: 48px; }
-  .lp-phone { position: static; width: auto; padding: 10px; border-radius: 52px; box-shadow: 0 40px 80px -30px #000000CC, inset 0 0 0 2px #3A2560; }
+  .lp-scene { grid-area: scene; max-width: none; padding-bottom: 36px; display: grid; grid-template-columns: minmax(0, 1fr) 294px; column-gap: 28px; align-items: center; }
+  .lp-phones { height: 602px; overflow: visible; }
+  .lp-phone { left: 0; right: 0; width: auto; transform: none; padding: 10px; border-radius: 52px; box-shadow: 0 40px 80px -30px #000000CC, inset 0 0 0 2px #3A2560; }
+  .lp-steps { display: flex; flex-direction: column; gap: 6px; }
+  .lp-steps button { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 16px; border: 1px solid #FFFFFF2E; font-size: 16px; font-weight: 500; line-height: 1.25; transition: background-color .3s, color .3s, border-color .3s; }
+  .lp-step-label { display: flex; gap: 12px; }
+  .lp-step-label i { width: 26px; height: 26px; font-size: 14px; }
+  .lp-steps .is-past button { color: #FFFFFF; }
+  .lp-steps .is-past i { background: #FFFFFF; color: var(--ink); }
+  .lp-steps .is-on button { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+  .lp-steps .is-on i { background: var(--ink); color: var(--lime); }
   .lp-screen { min-height: 580px; border-radius: 42px; }
   .lp-island { top: 10px; width: 84px; height: 24px; margin-left: -42px; }
   .lp-chat-head { padding: 50px 16px 12px; }
@@ -182,12 +198,6 @@
   .lp-pick-note { display: block; }
   .lp-confirm { margin-top: auto; }
   .lp-done { justify-content: center; padding-top: 60px; }
-  .lp-phone-col-page .lp-phone { opacity: .35; visibility: visible; }
-  .lp-cap, .lp-scene[data-cap] .lp-cap { position: relative; top: auto; align-self: flex-start; width: auto; padding: 6px 14px 6px 6px; border-radius: 999px; font-size: 14px; }
-  .lp-cap::after { right: auto; left: 30px; top: auto; bottom: -5px; }
-  .lp-cap > span { flex-direction: row; align-items: center; gap: 8px; }
-  .lp-scene.is-paging .lp-cap-a { opacity: .35; visibility: visible; }
-  .lp-scene:not(.is-paging) .lp-cap-b { opacity: 1; visibility: visible; }
   .lp-booked { left: auto; right: 0; bottom: 0; margin: 0; }
   .lp-values { margin-top: 48px; }
   .lp-values ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-top: 36px; }

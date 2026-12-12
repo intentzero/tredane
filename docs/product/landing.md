@@ -234,7 +234,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 | Ordem | Secção | O que mostra |
 | --- | --- | --- |
-| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026); desde 11/12/2026, [«Hero com molduras de iPhone»](#hero-com-molduras-de-iphone-11122026) |
+| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026); desde 11/12/2026, [«Hero com molduras de iPhone»](#hero-com-molduras-de-iphone-11122026); revista no mesmo dia por [«Hero com um aparelho e passos à vista»](#hero-com-um-aparelho-e-passos-à-vista-11122026) |
 | 2 | Para quem é (nova) | Cartão Estética e cartão Saúde por sessão, com exemplos; linha «O que o Tredane não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia» |
 | 3 | Por que um agente | «Sem agente» e «Com o Tredane» na mesma noite, e «De dia é igual» |
 | 4 | Como funciona | Marcar, remarcar e cancelar na página; tirar dúvidas no chat (DEC-202) |
@@ -308,6 +308,29 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 - Paulo: ver no site a redação das legendas e das telas da página («Escolha o horário», «Escolha um horário», «Horário marcado»).
 - axe e Lighthouse sobre a versão nova; teste com leitor de tela.
 - A tela da página no hero é simplificada e não segue os mocks `docs/design/cliente/` (DEC-268, **Proposto**); a imagem de partilha não muda.
+
+## Hero com um aparelho e passos à vista (11/12/2026)
+
+**Confirmado** (Paulo Santos, 11/12/2026, America/Sao_Paulo, «implementa a A» sobre o canvas privado [«Landing hero no desktop»](https://claude.ai/artifact/7m2EnGrYSUFKJWx4ovqU8v), direção A; a direção B, três quadros sem aparelho, não foi escolhida). Origem: «não gosto da versão desktop com dois celulares lado a lado, muito confuso» e, sobre o celular do canvas, «o celular deve ser visível [sem rolar], encontra uma alternativa da legenda dos passos». **Revê** a cena, as legendas e as duas linhas de tamanho de tela da secção [«Hero com molduras de iPhone»](#hero-com-molduras-de-iphone-11122026); título, linha de apoio, botão, seletor, telas dentro do aparelho, benefícios e regras de movimento não mudam.
+
+| Onde | Antes (11/12/2026, primeira versão) | Agora |
+| --- | --- | --- |
+| Aparelhos | Um no celular, dois lado a lado no computador (a página esbatida até ser aberta) | Um só em todas as larguras: a tela passa da conversa à página da agenda e a «Horário marcado» |
+| Legendas | Balões lima numerados, ao lado do aparelho no celular e por cima de cada aparelho no computador | Os mesmos cinco textos, fora do aparelho, como lista de passos (`.lp-steps`); o passo aberto fica em lima |
+| Computador (a partir de 1001 px) | Dois aparelhos (até 608 px) | Lista dos cinco passos à esquerda do aparelho, com a linha «Um atendimento, do «oi» ao horário» por cima (**Proposto** como redação) |
+| Celular e tablet (até 1000 px) | Balão à esquerda do aparelho, acompanhando a altura do passo | Barra de progresso de cinco traços e uma frase só (número e passo aberto) por cima do aparelho, centrado e cortado na base (336 px à vista) |
+| Tocar num passo | Não havia | Para o laço e mostra esse passo; tocar no passo aberto mostra o seguinte. No celular só a frase do passo aberto é tocável (44 px de altura); os traços são indicação |
+
+**Movimento:** o mesmo laço (16 passos de 900 ms, só com a abertura na tela, parado no estado final sem JavaScript ou com «menos movimento»). Depois de um toque num passo o laço não recomeça; com «menos movimento» os passos continuam a responder ao toque, sem animação.
+
+**Verificado em local (11/12/2026):** `astro check` sem erros e build. No navegador, a 1440 × 900 a lista e o aparelho lado a lado, com o passo 4 aberto pelo toque; a 390 × 844 o botão acaba a 376 px, a barra e a frase vão de 396 a 456 px, o aparelho de 462 a 798 px e o seletor começa a 818 px; sem rolagem horizontal e console sem erros. O toque na frase passou de 5 a 1 e a 2.
+
+**Botões numa linha só (Paulo, 12/12/2026, «corrige esse cta, esta muito grande»):** no celular, «Quero minha agenda cheia» quebrava em duas linhas e o ícone ficava no meio. Todos os `.lp-btn` passam a não quebrar a frase: até 600 px a letra desce a 16 px, o ícone a 20 px e as margens a 14 × 20 px; até 340 px, letra de 15 px. Verificado a 320, 336 e 390 px: os quatro botões ficam numa linha, com 48 px de altura e sem transbordar.
+
+**Em aberto:**
+- Paulo: ver no site a linha «Um atendimento, do «oi» ao horário».
+- Não foram feitos: larguras de 360 e 375 px, tablet, axe, Lighthouse e leitor de tela sobre esta versão.
+- Sem JavaScript, os botões da lista ficam à vista mas não fazem nada.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
