@@ -269,6 +269,23 @@ Pedido do Paulo («Sim, aplica», depois do diagnóstico), no ramo do [#1174](ht
 - Em staging, pedidos como «Quero fazer limpeza de pele» passam a custar uma chamada ao classificador e dependem da etiqueta `agendar`. A precisão dessa etiqueta nestas frases com o modelo real não foi medida (`npm run eval:intent`); só o laboratório a vê.
 - «Posso fazer limpeza de pele amanhã?» é ambígua (pedido ou pergunta) e fica com o classificador.
 
+### 5.9 Palavras de marcar numa pergunta sobre as condições da reserva (12/12/2026)
+
+Pedido do Paulo («Sim, passa a pista», depois do diagnóstico). Aplicação da direção **Confirmada** deste ADR e da regra do registo (um ponto abaixo de 100 % passa a pista); **Proposto** até revisão do PR. Revê o ponto 1 da §5.8 nesta parte: `ordem.link.agendar.verbo` deixa de decidir.
+
+**Defeito:** ao acrescentar ao corpus as perguntas de pagamento do laboratório de 12/12/2026, «Preciso pagar alguma coisa antes pra reservar?» recebeu só «Para agendar…, toque em «Abrir agenda»», sem modelo e sem resposta.
+
+**Classe e camada:** em `routeToClientWeb`, `BOOK_STRONG` («marcar», «agendar», «reservar», «reserva», «vaga», «agendamento»…) conta como pedido de marcar, e o ponto `ordem.link.agendar.verbo` decidia sozinho. As mesmas palavras vêm em perguntas sobre as condições da reserva: pagar antes, garantir a vaga, taxa, prazo.
+
+**Correção:** `ordem.link.agendar.verbo` passa a **pista** em `decision-points.ts`. Com o classificador ligado, a etiqueta decide: `agendar` dá o link, `politica` dá as regras do sinal e da clínica (DEC-210), `faq_clinic` as formas de pagar. Não se tiram palavras de `BOOK_STRONG` nem se acrescenta uma exceção por frase (DEC-244).
+
+**Prova:** 10 paráfrases da classe no corpus de intenção (por exemplo «O sinal garante a vaga?», «Cobram taxa de agendamento?», «a reserva so vale depois do pix?», «Precisa de cartão pra agendar?») e 3 pedidos de controlo com as mesmas palavras. No corpus da ordem completa o ponto disparou em 55 amostras: 45 pedidos e as 10 perguntas, uma precisão de 82 %. Com o ponto em pista o gate passa: as 55 vão ao classificador e as regras que decidem ficam a 100 %.
+
+**Com franqueza:**
+- **Produção** (sem classificador até D5) continua como antes: a pista decide sozinha e estas perguntas recebem o link.
+- Em staging, todo pedido com verbo de marcar («Quero marcar», «Tem vaga na sexta?») passa a custar uma chamada ao classificador (Haiku) e a esperar por ela. Na medição live de 12/12/2026 (#1258) a etiqueta `agendar` teve recall de 100 % no corpus.
+- A medição live (`npm run eval:intent`) chama `routeToClientWeb` fora da ordem real do turno: conta como «léxico» o que na ordem real é pista e não manda essas frases ao modelo. Fica por corrigir.
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).

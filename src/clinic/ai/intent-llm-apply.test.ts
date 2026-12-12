@@ -342,6 +342,77 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
+  // 12/12/2026: `ordem.link.agendar.verbo` é pista. «reservar» numa pergunta sobre as condições
+  // não manda o link antes do classificador; a etiqueta decide (corpus: 10 paráfrases da classe).
+  it('«Preciso pagar alguma coisa antes pra reservar?» vai ao classificador e `politica` responde as regras, sem link', async () => {
+    const s = await setup({ classify: true, body: 'Preciso pagar alguma coisa antes pra reservar?' })
+    try {
+      const beforeLink = s.db.get<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM outbound_messages WHERE tenant_id = ? AND client_request_id LIKE 'ai-web-%'`,
+        s.tenantId,
+      )!.n
+      expect(beforeLink).toBe(0)
+      expect(s.job).toBeTruthy()
+      s.db.run(
+        `UPDATE clinic_settings SET reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+        'Em caso de atraso, o atendimento termina no horário marcado.',
+        s.tenantId,
+      )
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; cr: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.client_request_id AS cr, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id WHERE o.tenant_id = ?`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.cr).toMatch(/^ai-policy:/)
+      expect(sent[0]!.body).toContain('Em caso de atraso, o atendimento termina no horário marcado.')
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('«Quero reservar um horário» também vai ao classificador e `agendar` envia o link', async () => {
+    const s = await setup({ classify: true, body: 'Quero reservar um horário' })
+    try {
+      expect(s.job).toBeTruthy()
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.95) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ interactive_json: string | null }>(
+        `SELECT o.interactive_json FROM outbound_messages o WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('sem o classificador ligado, a pista mantém o comportamento de hoje: «Quero reservar um horário» leva o link', async () => {
+    const s = await setup({ classify: false, body: 'Quero reservar um horário' })
+    try {
+      const sent = s.db.all<{ interactive_json: string | null }>(
+        `SELECT o.interactive_json FROM outbound_messages o WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
   it('com a pausa da owner passa à equipe, sem link', async () => {
     const s = await setup({ classify: true, paused: true })
     try {

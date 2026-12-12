@@ -114,9 +114,13 @@ export const DECISION_POINTS = {
     why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
   },
   'ordem.link.agendar.verbo': {
-    kind: 'decide',
+    kind: 'pista',
     proof: 'corpus',
-    why: 'Verbo inequívoco de marcar ou pedido de vaga com dia → «Abrir agenda» (DEC-202).',
+    why:
+      'Verbo de marcar ou pedido de vaga com dia → «Abrir agenda» (DEC-202). Pista desde 12/12/2026: as palavras de marcar ' +
+      '(«reservar», «reserva», «vaga», «agendamento») também vêm em perguntas sobre as condições da reserva («Preciso pagar ' +
+      'alguma coisa antes pra reservar?», «O sinal garante a vaga?», «Cobram taxa de agendamento?») e levavam ao link sem ' +
+      'resposta: 82 % no corpus (45/55, 10 paráfrases da classe erradas). O classificador tem `agendar` e `politica`.',
   },
   'ordem.link.agendar.servico': {
     kind: 'pista',
