@@ -66,6 +66,49 @@ import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthr
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
 import type { AiMode } from './types'
 import { MeteredAiAdapter, type AiUsageSink } from './usage-meter'
+import { GatedAiAdapter, type AiGate } from './switch'
+import type { AiGatewayRequestInspection, AiGenerateInput, AiGenerateResult } from './types'
+import { AI_PROVIDER_ANTHROPIC } from './budgets'
+
+/**
+ * Gateway real pedido sem medidor ou sem interruptor (DEC-285): nunca chama o provedor.
+ * Em produção o D1 da plataforma está sempre ligado, por isso isto só aparece num erro de montagem.
+ */
+export class UnguardedAiAdapter implements AiProviderAdapter {
+  readonly providerId = AI_PROVIDER_ANTHROPIC
+  readonly mode = 'gateway' as const
+  lastInspection(): AiGatewayRequestInspection | null {
+    return null
+  }
+  async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
+    return {
+      ok: false,
+      code: 'provider_error',
+      message: 'Chamada ao modelo recusada: sem medidor ou sem interruptor.',
+      retryable: false,
+      latencyMs: 0,
+      provider: this.providerId,
+      model: input.model ?? 'none',
+    }
+  }
+}
+export {
+  AI_SWITCH_CACHE_MS,
+  AI_SWITCH_LEVELS,
+  AI_SWITCH_PLATFORM_SCOPE,
+  AiSwitchCache,
+  AiSwitchInputError,
+  GatedAiAdapter,
+  aiGateFor,
+  listAiSwitches,
+  readAiGateDecision,
+  setAiSwitch,
+  validateAiSwitchInput,
+  type AiGate,
+  type AiGateDecision,
+  type AiSwitchLevel,
+  type AiSwitchRow,
+} from './switch'
 
 export type BuildAiAdapterInput = {
   mode: AiMode
@@ -78,6 +121,11 @@ export type BuildAiAdapterInput = {
    * o simulado não custa nada e o `override` de testes fica como veio.
    */
   meter?: AiUsageSink
+  /**
+   * DEC-285: interruptor de emergência, lido antes de cada chamada ao gateway real.
+   * O gateway real exige `meter` e `gate` (`UnguardedAiAdapter`).
+   */
+  gate?: AiGate
 }
 
 export function resolveAiMode(raw: string | undefined | null): AiMode {
@@ -114,8 +162,15 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       )
       return new SimulatedAiAdapter(input.simulated)
     }
+    // DEC-285: uma chamada paga que não se mede ou não se pode desligar não sai. Sem medidor ou
+    // sem porta (D1 da plataforma em falta), o adaptador recusa e o turno segue o caminho de falha.
+    if (!input.meter || !input.gate) {
+      const missing = [input.meter ? null : 'meter', input.gate ? null : 'gate'].filter(Boolean)
+      console.error(JSON.stringify({ level: 'error', event: 'ai.unguarded_refused', missing }))
+      return new UnguardedAiAdapter()
+    }
     const gateway = new AiGatewayAnthropicAdapter(input.gateway!)
-    return input.meter ? new MeteredAiAdapter(gateway, input.meter) : gateway
+    return new GatedAiAdapter(new MeteredAiAdapter(gateway, input.meter), input.gate)
   }
   return new SimulatedAiAdapter(input.simulated)
 }
