@@ -6,7 +6,8 @@ import { BLOCK_REASON_LABELS } from '../clinic/format'
 import { formatSlotTime } from './format'
 import { AttendanceBar } from './AttendanceBar'
 import { PresenceChip, presenceMark } from './presence'
-import { initialsOf, PROFESSIONAL_TONES, shortName, type DayEntry } from './dayList'
+import { PROFESSIONAL_TONES, shortName, type DayEntry } from './dayList'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 export type AgendaProfessional = { id: string; name: string }
 
@@ -37,7 +38,7 @@ function toneOf(professionals: AgendaProfessional[], id: string): number {
 function Mini({ pro, professionals }: { pro: { id: string; name: string }; professionals: AgendaProfessional[] }) {
   return (
     <span className={`agenda-mini agenda-tone-${toneOf(professionals, pro.id)}`} aria-hidden="true">
-      {initialsOf(pro.name)}
+      <AvatarMark label={pro.name} />
     </span>
   )
 }

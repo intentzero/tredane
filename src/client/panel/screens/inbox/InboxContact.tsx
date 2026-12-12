@@ -14,9 +14,10 @@ import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
 import { DeleteContactDialog } from './DeleteContactDialog'
-import { contactLabel, conversationBadge, initials, maskPhone, relativeTime } from './format'
+import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   tenantId: string
@@ -426,7 +427,7 @@ export function InboxContactScreen({
 
       <div className="ic-id">
         <span className="ic-avatar" aria-hidden="true">
-          {initials(label)}
+          <AvatarMark label={label} />
         </span>
         <h2 className="ic-name">{label}</h2>
         <span className="ic-phone">

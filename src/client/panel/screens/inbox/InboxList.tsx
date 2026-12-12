@@ -9,7 +9,6 @@ import {
   contactLabel,
   dualUnreadCount,
   filterLabel,
-  initials,
   previewLine,
   conversationBadge,
   relativeTime,
@@ -34,6 +33,7 @@ import {
 } from './urgency'
 import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 /** DEC-271(b): etapa do ciclo aberto em texto neutro antes da prévia. */
 export function rowStageLabel(c: InboxConversation): string | null {
@@ -348,7 +348,7 @@ export function InboxList({
           }
         >
           <span className="inbox-avatar inbox-avatar--neutral" aria-hidden>
-            {initials(label)}
+            <AvatarMark label={label} />
           </span>
           <span className="inbox-row-main">
             <span className="inbox-row-top">

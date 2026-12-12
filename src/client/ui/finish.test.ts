@@ -243,6 +243,16 @@ describe('carregando com o mesmo desenho (DEC-272)', () => {
     expect(bad).toEqual([])
   })
 
+  it('LoadingState só diz o que está a caminho: o texto termina em «…»', () => {
+    const bad: string[] = []
+    for (const file of [...tsxFiles(join(clientDir, 'panel')), ...tsxFiles(join(clientDir, 'admin'))]) {
+      for (const m of readFileSync(file, 'utf8').matchAll(/<LoadingState\s+label="([^"]*)"/g)) {
+        if (!m[1]!.trimEnd().endsWith('…')) bad.push(`${relative(clientDir, file)}: ${m[1]}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
   it('recusa o parágrafo solto e aceita o texto só para leitor de tela', () => {
     expect(looseLoading('<p className="panel-meta">Carregando…</p>')).toHaveLength(1)
     expect(looseLoading('<p className="visually-hidden" role="status">\n  Carregando o Início…</p>')).toEqual([])

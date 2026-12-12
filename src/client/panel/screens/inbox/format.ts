@@ -20,13 +20,6 @@ export function maskPhone(waId: string): string {
   return `+${digits.slice(0, 2)} ${digits.slice(2, 4)} 9••••-${last}`
 }
 
-export function initials(label: string): string {
-  const parts = label.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '#'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
-}
-
 /**
  * Hora da última mensagem na lista (estilo WhatsApp, no fuso da clínica):
  * «agora», «N min» (< 1 h), «14:05» (hoje), «ontem», «seg.» (últimos 7 dias),

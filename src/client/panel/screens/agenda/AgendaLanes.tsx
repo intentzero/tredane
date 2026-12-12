@@ -1,9 +1,10 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import type { AgendaProfessional } from './AgendaDayList'
-import { initialsOf, PROFESSIONAL_TONES, shortName } from './dayList'
+import { PROFESSIONAL_TONES, shortName } from './dayList'
 import { laneTicks, type Lane } from './lanes'
 import { LaneTrack } from './LaneTrack'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   professionals: AgendaProfessional[]
@@ -84,7 +85,7 @@ export function AgendaLanes({
                     onClick={() => onPick(p.id)}
                   >
                     <span className={`agenda-avatar agenda-tone-${tone(i)}`} aria-hidden>
-                      {initialsOf(p.name)}
+                      <AvatarMark label={p.name} />
                     </span>
                     <span>
                       {shortName(p.name)} · {n}
@@ -112,7 +113,7 @@ export function AgendaLanes({
                       onClick={() => onPick(p.id)}
                     >
                       <span className={`agenda-mini agenda-lane-avatar agenda-tone-${tone(i)}`} aria-hidden>
-                        {initialsOf(p.name)}
+                        <AvatarMark label={p.name} />
                       </span>
                       <span className="agenda-lane-name" aria-hidden>
                         {shortName(p.name)}

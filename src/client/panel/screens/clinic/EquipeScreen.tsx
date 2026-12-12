@@ -3,7 +3,8 @@
  * promover / despromover / remover (último owner protegido).
  * Aceite de convite noutra sessão invalida a lista via WS (DEC-038 / invitation.accepted).
  */
-import { Mail, MoreVertical, Plus } from 'lucide-react'
+import { Mail, MoreVertical, Plus, UserRound } from 'lucide-react'
+import { avatarInitials } from '../../../ui/avatarInitials'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Button,
@@ -55,19 +56,12 @@ function roleLabel(role: string): string {
   return 'Atendente'
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase()
-}
-
 /** DEC-175: sem nome no cadastro, o e-mail faz de nome e as iniciais saem dele. */
 function memberInitials(m: TeamMemberLite): string {
   const name = m.displayName?.trim()
-  if (name) return initials(name)
+  if (name) return avatarInitials(name)
   const local = m.email?.trim().split('@')[0] ?? ''
-  return initials(local.replace(/[._+-]+/g, ' '))
+  return avatarInitials(local.replace(/[._+-]+/g, ' '))
 }
 
 function memberDisplayName(m: TeamMemberLite, viewerId: string | null): string {
@@ -508,7 +502,7 @@ function EquipeScreenInner({
                         className={`equipe-avatar${m.role === 'owner' ? ' equipe-avatar--owner' : ''}`}
                         aria-hidden
                       >
-                        {memberInitials(m)}
+                        {memberInitials(m) || <UserRound aria-hidden="true" size="1.15em" strokeWidth={2} />}
                       </span>
                       <span className="equipe-copy">
                         <strong>{name}</strong>

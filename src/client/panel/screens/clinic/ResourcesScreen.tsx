@@ -15,7 +15,7 @@ import { PanelApiError } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
 import { PanelSelect } from '../../ui/PanelSelect'
-import { avatarTone, initials } from '../inbox/format'
+import { avatarTone } from '../inbox/format'
 import {
   ProfessionalExtras,
   RoomExtras,
@@ -39,6 +39,7 @@ import {
   type FutureChoice,
 } from './ResourceLifecycleDialogs'
 import { takeProfessionalInviteDraft } from './professionalDraft'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type ListProps = {
   tenantId: string
@@ -137,7 +138,7 @@ export function ResourcesList({ tenantId, snap, tab = 'professional' }: ListProp
                 {pro ? (
                   // M-20: avatar com iniciais nas pessoas (as mesmas cores de Conversas).
                   <span className={`inbox-avatar inbox-avatar--${avatarTone(r.name)}`} aria-hidden>
-                    {initials(r.name)}
+                    <AvatarMark label={r.name} />
                   </span>
                 ) : null}
                 <span className="clinic-nav-copy">
