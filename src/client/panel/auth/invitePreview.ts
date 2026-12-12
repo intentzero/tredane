@@ -7,7 +7,7 @@
  * também dá `null`: o aviso é uma ajuda, nunca um bloqueio.
  */
 import { useEffect, useState } from 'react'
-import { readPendingInviteToken } from './session'
+import { captureInviteTokenFromLocation } from './session'
 
 const MASK = '•••'
 
@@ -47,11 +47,15 @@ export function emailFitsInviteMask(typed: string, mask: string): boolean {
   return value.length >= head.length + tail.length && value.startsWith(head) && value.endsWith(tail)
 }
 
-/** Lê uma vez a máscara do convite pendente nesta aba; `null` sem convite ou sem resposta. */
+/**
+ * Lê uma vez a máscara do convite pendente nesta aba; `null` sem convite ou sem resposta.
+ * Vai buscar o token como o aceite (URL de `/invite/accept` primeiro, depois a sessão): no
+ * aceite, o token ainda está na URL quando a tela monta.
+ */
 export function useInviteEmailMask(): string | null {
   const [mask, setMask] = useState<string | null>(null)
   useEffect(() => {
-    const token = readPendingInviteToken()
+    const token = captureInviteTokenFromLocation()
     if (!token) return
     const controller = new AbortController()
     void fetchInviteEmailMask(token, controller.signal).then((value) => {

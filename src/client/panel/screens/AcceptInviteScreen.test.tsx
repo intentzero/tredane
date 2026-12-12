@@ -171,6 +171,20 @@ describe('AcceptInviteScreen — S3', () => {
     expect(navigatePanel).toHaveBeenCalledWith({ kind: 'clinicas' }, true)
   })
 
+  it('e-mail diferente com o token ainda na URL: mostra para onde foi o convite', async () => {
+    window.history.replaceState(null, '', '/invite/accept?token=tok_na_url')
+    previewEmail = 'an•••e@exemplo.example'
+    failWith(409, 'invitation_email_mismatch')
+    await mount()
+    await waitFor(() =>
+      expect(screen.getByTestId('accept-invite-mask').textContent).toBe(
+        'O convite foi enviado para an•••e@exemplo.example.',
+      ),
+    )
+    expect(window.location.search).toBe('')
+    expect(sessionStorage.getItem('tredane.pendingInviteToken')).toBe('tok_na_url')
+  })
+
   it('cada causa tem o seu ícone; o wi-fi só aparece sem rede', async () => {
     const cases: Array<[number, string, string, string]> = [
       [409, 'invitation_expired', 'Convite expirado', '.lucide-timer-off'],
