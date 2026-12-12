@@ -1,4 +1,4 @@
-import { integer, primaryKey, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { integer, primaryKey, real, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /**
  * Schema D1 central (DEC-038 / ADR-0012).
@@ -360,6 +360,21 @@ export const aiSwitches = sqliteTable('ai_switches', {
   actorClerkUserId: text('actor_clerk_user_id').notNull(),
   updatedAt: integer('updated_at').notNull(),
 })
+
+/**
+ * Uso da conta Cloudflare por dia UTC (DEC-285, fase 3), lido da API de Analytics pelo cron de
+ * 10 min (`src/costs/cf-usage.ts`). Só quantidades da conta inteira.
+ */
+export const platformUsageDaily = sqliteTable(
+  'platform_usage_daily',
+  {
+    day: text('day').notNull(),
+    metric: text('metric').notNull(),
+    quantity: real('quantity').notNull(),
+    readAt: integer('read_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.metric] })],
+)
 
 /**
  * Mensagens da clínica por mês (DEC-269, passo 6): divisor do rateio da fatura da Cloudflare.

@@ -52,6 +52,8 @@ export type SupportSessionStartedEmailPayload = {
  * contato nem texto da clínica além do nome.
  */
 export type SpendAlertEmailPayload = {
+  /** De onde vem o gasto: modelo (fase 2, padrão) ou conta Cloudflare (fase 3, só aviso). */
+  source?: 'ai' | 'cloudflare'
   toEmail: string
   level: 'warn' | 'cut'
   scope: 'tenant' | 'platform'
