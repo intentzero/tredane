@@ -3,6 +3,7 @@
  * responderem à pergunta (`fatos_usados`). O redator decide quais; o texto é do cadastro.
  */
 import type { AiContextPayload } from '../../ai'
+import { clinicPolicyFacts } from '../../ai/clinic-policy-facts'
 import type { Clock } from '../../db/clock'
 import { ensureClinicSettings } from '../config/settings'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
@@ -16,7 +17,16 @@ import { formatOpeningHours } from './schedule-context'
 import { weekdayOfCivil } from './slot-offer'
 
 /** Factos que o código sabe escrever, na ordem em que saem. */
-export const WRITABLE_CLINIC_FACTS = ['nome', 'agora', 'expediente', 'remarcacao', 'cancelamento', 'localizacao'] as const
+export const WRITABLE_CLINIC_FACTS = [
+  'nome',
+  'agora',
+  'expediente',
+  'sinal',
+  'remarcacao',
+  'cancelamento',
+  'regras',
+  'localizacao',
+] as const
 type WritableFact = (typeof WRITABLE_CLINIC_FACTS)[number]
 
 export function isWritableClinicFact(key: string): key is WritableFact {
@@ -52,6 +62,7 @@ export function clinicFactsPlan(
   const wanted = new Set(keys.filter(isWritableClinicFact))
   if (wanted.size === 0) return null
   const clinic = context.clinic
+  const policies = clinic ? clinicPolicyFacts(clinic) : []
   const parts: string[] = []
   let map = false
   for (const key of WRITABLE_CLINIC_FACTS) {
@@ -62,9 +73,10 @@ export function clinicFactsPlan(
     else if (key === 'expediente') {
       const lines = clinic?.openingHours ?? []
       part = lines.length > 0 ? sayAct('informar_expediente', conversationId, { lista: lines.join('\n') }, `Funcionamos assim:\n${lines.join('\n')}`) : null
-    } else if (key === 'remarcacao') part = clinic?.reschedulePolicy ? `Remarcação: ${clinic.reschedulePolicy}` : null
-    else if (key === 'cancelamento') part = clinic?.cancellationPolicy ? `Cancelamento: ${clinic.cancellationPolicy}` : null
-    else {
+    } else if (key === 'sinal' || key === 'remarcacao' || key === 'cancelamento' || key === 'regras') {
+      const p = policies.find((f) => f.key === key)
+      part = p ? `${p.label}: ${p.text}` : null
+    } else {
       const url = ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
       part = url ? locationMapOfferBody(conversationId, url) : null
       map = Boolean(part)

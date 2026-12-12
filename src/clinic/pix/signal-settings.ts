@@ -172,6 +172,24 @@ export function effectiveSignalCancellationPolicy(
   return getPixSignalSettings(db, tenantId, clock).cancellationPolicy.trim()
 }
 
+/**
+ * As três partes do texto efectivo do sinal (pagar, remarcar, cancelar), só quando esse texto é
+ * o gerado pelas regras. Texto próprio da clínica, ou coluna que já não coincide com as regras
+ * (texto antigo), → `null`: vai inteiro, como «Política do sinal» (`clinic-policy-facts.ts`).
+ */
+export function effectiveSignalPolicyParts(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+): { booking: string; reschedule: string; cancel: string } | null {
+  const text = effectiveSignalCancellationPolicy(db, tenantId, clock)
+  if (!text) return null
+  const settings = getPixSignalSettings(db, tenantId, clock)
+  const { preview } = settings
+  if (!preview.generated || preview.combined.trim() !== text) return null
+  return { booking: preview.booking, reschedule: preview.reschedule, cancel: preview.cancel }
+}
+
 function validateAmount(
   amountKind: SignalKind,
   fixedCents: number | null,
