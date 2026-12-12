@@ -332,6 +332,36 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 - Não foram feitos: larguras de 360 e 375 px, tablet, axe, Lighthouse e leitor de tela sobre esta versão.
 - Sem JavaScript, os botões da lista ficam à vista mas não fazem nada.
 
+## Hero «Sua clínica fecha. Sua agenda continua aberta.» (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Aprovo, implementa» sobre o canvas privado [«Hero: a clínica fecha, a agenda continua aberta»](https://claude.ai/artifact/3qaG2C3dEGPMepvdshkY9g), depois de três ajustes: um só fundo, sem marrom; sem «Configuração acompanhada pelo fundador» nem «Ilustração com nomes, horários e valores fictícios»; no computador, cópia e cena num bloco centrado). **Substitui** a secção [«Hero com um aparelho e passos à vista»](#hero-com-um-aparelho-e-passos-à-vista-11122026): saem o aparelho, a lista de cinco passos, os três benefícios, o link «Ver planos» e a nota de ilustração do hero.
+
+| Onde | Agora |
+| --- | --- |
+| Selo | «Para clínicas de estética e saúde» |
+| Título | «Sua clínica fecha. / Sua agenda *continua aberta.*», com «continua aberta.» em lima numa linha própria |
+| Linha de apoio | «O Tredane responde no WhatsApp, informa preços e deixa suas clientes marcarem horários, mesmo quando você está atendendo ou já encerrou o dia.» |
+| Botão | «Conhecer o Tredane no WhatsApp» (`wa.abertura`, mensagem pronta «Oi! Quero conhecer o Tredane. Como funciona para a minha clínica?», **Proposto** como redação) e link «Ver como funciona», que leva a `#como` |
+| Cena | Três cartões sobre o fundo violeta-noite, um de cada vez: a conversa (pergunta às 21:40, «digitando», resposta com «Abrir agenda»), a página da agenda (sexta, 10:00 e «Confirmar sexta, 10:00») e o aviso «Novo agendamento» da agenda da clínica às 21:42. Um selo «21:40 · clínica fechada» acompanha a hora |
+| Celular | Cópia e botão a toda a largura em cima; a cena logo abaixo. Na primeira tela (390 × 844) aparecem o selo da hora e o começo da conversa |
+| Computador (a partir de 1001 px) | Cópia (até 520 px) e cena (420 px) num só bloco centrado, 88 px entre elas; o clarão violeta fica atrás da cena |
+| Seletor «Estética \| Saúde» | Sai do hero e passa para «Para quem é», por baixo dos dois cartões, com a frase «Ver os exemplos desta página para». O hero mostra só o exemplo de estética; já não alterna sozinho |
+
+**Fidelidade ao produto (DEC-202):** a resposta do agente não pergunta «Quer escolher um horário?», porque a pergunta convida a um «sim» em texto livre e o chat não marca; diz «Para escolher o horário, é só abrir a agenda.» A conversa aparece como «WhatsApp da clínica», com «Atendimento automático» por baixo, porque a cliente fala com o número da clínica. A marcação só acontece no toque em «Confirmar» na página.
+
+**Movimento:** 16 passos de 850 ms (cerca de 14 s) em laço, só com o hero na tela e a aba à vista. Botões de pausar e recomeçar (44 px). Os três cartões ocupam a mesma célula da grade, por isso a troca não desloca o layout. Sem JavaScript, ou com «menos movimento», a cena fica parada no aviso «Novo agendamento»; com «menos movimento», recomeçar corre a cena sem transições.
+
+**Fotografia:** o brief pedia uma fotografia da recepção à noite atrás da cena. Ficou fora desta versão: o fundo é só violeta-noite com um clarão violeta. **Em aberto:** origem da foto (gerada, banco de imagens ou clínica do piloto) e se entra, tingida no violeta.
+
+**Cabeçalho a 320 px:** o botão «Conversar no WhatsApp» passava 7 px da tela (já acontecia antes). Até 360 px o logotipo desce a 20 px e o botão a 13 px de letra, com 12 px de margem.
+
+**Verificado em local (12/12/2026):** build sem erros. No navegador, a 1440 × 900, 1024 × 768, 768 × 1024, 390 × 844 e 320 × 640: sem rolagem horizontal; a cena passa pela conversa, pela página e pelo aviso; o botão principal fica numa linha com 48 px de altura (a 320 px, sem ícone); a altura da cena não muda entre cartões; o seletor em «Para quem é» troca os exemplos das secções seguintes.
+
+**Em aberto:**
+- Valores e nome do exemplo («R$ 95», «Lívia») aparecem sem nota de ilustração no hero, por pedido do Paulo; a secção «Por que um agente» mantém a sua nota.
+- Não conferido com o backend: se a frase real cumprimenta pelo nome e se o aviso de nova marcação mostra o preço.
+- Não foram feitos: «menos movimento» emulado no navegador, axe, Lighthouse e leitor de tela.
+
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
 **Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot; alinhado à **DEC-202**): a frase «Remarcação e cancelamento vão para a equipe» sai do proof sob a abertura. Texto final do terceiro item: «Marca, remarca e cancela na página da cliente». FAQ «O que a IA responde sozinha?» e o bloco «Pode confiar» deixam de dizer que remarcação/cancelamento vão para a equipe pelo chat; saúde e pedido de uma pessoa continuam a ir.
