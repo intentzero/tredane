@@ -13,7 +13,7 @@ import {
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { BlockContactDialog } from './BlockContactDialog'
-import { ContactProfileSection } from './ContactProfileSection'
+import { ContactProfileSection, ContactSexField } from './ContactProfileSection'
 import { DeleteContactDialog } from './DeleteContactDialog'
 import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
@@ -584,6 +584,20 @@ export function InboxContactScreen({
         </div>
       </dl>
 
+      {data.profile ? (
+        <ContactSexField
+          sex={data.profile.sex}
+          canEdit={data.contact.blockedAt == null}
+          onSetSex={async (sex) => {
+            const res = await api.setContactSex(tenantId, contactId, sex, {
+              generation,
+              expectGeneration: () => generation,
+            })
+            setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
+          }}
+        />
+      ) : null}
+
       {data.contact.blockedAt == null ? (
         <section className="ic-card ic-signal-waive" aria-labelledby="c-sinal">
           <div className="ic-signal-waive-head">
@@ -667,19 +681,7 @@ export function InboxContactScreen({
         </section>
       ) : null}
 
-      {data.profile ? (
-        <ContactProfileSection
-          profile={data.profile}
-          canEdit={data.contact.blockedAt == null}
-          onSetSex={async (sex) => {
-            const res = await api.setContactSex(tenantId, contactId, sex, {
-              generation,
-              expectGeneration: () => generation,
-            })
-            setData((prev) => (prev ? { ...prev, profile: res.profile } : prev))
-          }}
-        />
-      ) : null}
+      {data.profile ? <ContactProfileSection profile={data.profile} /> : null}
 
       {upcoming.length > 1 || past.length > 0 ? (
         <section className="ic-sec" aria-labelledby="ic-hor">

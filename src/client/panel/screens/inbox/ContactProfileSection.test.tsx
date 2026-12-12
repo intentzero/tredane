@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ContactProfile } from '../../api'
-import { ContactProfileSection } from './ContactProfileSection'
+import { ContactProfileSection, ContactSexField } from './ContactProfileSection'
 
 afterEach(cleanup)
 
@@ -28,7 +28,7 @@ function profile(over: Partial<ContactProfile> = {}): ContactProfile {
 
 describe('ContactProfileSection (DEC-281)', () => {
   it('mostra os fatos, a etiqueta com os números e o que ficou fora da conta', () => {
-    render(<ContactProfileSection profile={profile()} canEdit onSetSex={vi.fn()} />)
+    render(<ContactProfileSection profile={profile()} />)
     expect(screen.getByRole('heading', { name: 'Histórico' })).toBeTruthy()
     expect(screen.getByText('Falta com frequência')).toBeTruthy()
     expect(screen.getByText('Faltou a 2 de 4 horários')).toBeTruthy()
@@ -36,32 +36,33 @@ describe('ContactProfileSection (DEC-281)', () => {
     expect(screen.getByText(/1 pela página/)).toBeTruthy()
     expect(screen.getByText('Limpeza de pele')).toBeTruthy()
     expect(screen.getByText(/1 horário passado sem registro de presença/)).toBeTruthy()
-    expect(screen.getByText(/Sugerido pelas marcações anteriores/)).toBeTruthy()
   })
 
-  it('sem horários só mostra a escolha do sexo', () => {
-    render(
-      <ContactProfileSection
-        profile={profile({ booked: 0, labels: [], procedures: [], sex: { value: null, source: null, setByDisplayName: null, setAt: null } })}
-        canEdit
-        onSetSex={vi.fn()}
-      />,
-    )
+  it('sem horários diz que ainda não há nada', () => {
+    render(<ContactProfileSection profile={profile({ booked: 0, labels: [], procedures: [] })} />)
     expect(screen.getByText('Ainda sem horários marcados.')).toBeTruthy()
     expect(screen.queryByText('Compareceu')).toBeNull()
+  })
+
+  it('sexo: diz a origem, e sem evidência diz «Sem escolha»', () => {
+    const { rerender } = render(<ContactSexField sex={profile().sex} canEdit onSetSex={vi.fn()} />)
+    expect(screen.getByText(/Sugerido pelas marcações anteriores/)).toBeTruthy()
+    rerender(
+      <ContactSexField sex={{ value: null, source: null, setByDisplayName: null, setAt: null }} canEdit onSetSex={vi.fn()} />,
+    )
     expect(screen.getByText(/Sem escolha/)).toBeTruthy()
   })
 
   it('a equipe troca a sugestão e limpa a própria escolha', async () => {
     const user = userEvent.setup()
     const onSetSex = vi.fn(async () => {})
-    const { rerender } = render(<ContactProfileSection profile={profile()} canEdit onSetSex={onSetSex} />)
+    const { rerender } = render(<ContactSexField sex={profile().sex} canEdit onSetSex={onSetSex} />)
     await user.click(screen.getByRole('radio', { name: 'Masculino' }))
     expect(onSetSex).toHaveBeenLastCalledWith('masculino')
 
     rerender(
-      <ContactProfileSection
-        profile={profile({ sex: { value: 'masculino', source: 'team', setByDisplayName: 'Ana', setAt: 1 } })}
+      <ContactSexField
+        sex={{ value: 'masculino', source: 'team', setByDisplayName: 'Ana', setAt: 1 }}
         canEdit
         onSetSex={onSetSex}
       />,

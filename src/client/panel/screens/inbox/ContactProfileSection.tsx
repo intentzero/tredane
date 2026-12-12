@@ -15,36 +15,9 @@ function times(n: number): string {
 
 /**
  * DEC-281 — histórico do contato na ficha: presença, cancelamentos, remarcações, gasto e
- * procedimentos, lidos das marcações. Só informa; o sexo serve para pré-escolher
- * «Para quem é?» na marcação seguinte.
+ * procedimentos, lidos das marcações. Só informa a equipe.
  */
-export function ContactProfileSection({
-  profile,
-  canEdit,
-  onSetSex,
-}: {
-  profile: ContactProfile
-  /** Contato bloqueado não muda de sexo pela ficha. */
-  canEdit: boolean
-  onSetSex: (sex: Sex | null) => Promise<void>
-}) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const { sex } = profile
-
-  async function choose(next: Sex | null) {
-    if (busy || next === (sex.source === 'team' ? sex.value : null)) return
-    setBusy(true)
-    setError(null)
-    try {
-      await onSetSex(next)
-    } catch {
-      setError('Não foi possível guardar agora. Tente de novo.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
+export function ContactProfileSection({ profile }: { profile: ContactProfile }) {
   return (
     <section className="ic-sec ic-profile" aria-labelledby="ic-perfil">
       <h2 id="ic-perfil" className="ic-h">
@@ -131,9 +104,46 @@ export function ContactProfileSection({
         </>
       )}
 
-      <h3 className="ic-profile-h3" id="ic-perfil-sexo">
+    </section>
+  )
+}
+
+
+/**
+ * DEC-281 — sexo do contato, junto dos dados da ficha. Sugerido pelas marcações da própria
+ * pessoa ou escolhido pela equipe; só pré-escolhe «Para quem é?» na marcação seguinte.
+ */
+export function ContactSexField({
+  sex,
+  canEdit,
+  onSetSex,
+}: {
+  sex: ContactProfile['sex']
+  /** Contato bloqueado não muda de sexo pela ficha. */
+  canEdit: boolean
+  onSetSex: (sex: Sex | null) => Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function choose(next: Sex | null) {
+    if (busy || next === (sex.source === 'team' ? sex.value : null)) return
+    setBusy(true)
+    setError(null)
+    try {
+      await onSetSex(next)
+    } catch {
+      setError('Não foi possível guardar agora. Tente de novo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="ic-sec ic-profile" aria-labelledby="ic-perfil-sexo">
+      <h2 className="ic-h" id="ic-perfil-sexo">
         Sexo
-      </h3>
+      </h2>
       <ToggleButtonGroup
         className="panel-segmented"
         aria-labelledby="ic-perfil-sexo"
