@@ -13,6 +13,10 @@ const OUR_SIDE = 'Algo deu errado do nosso lado. Tente de novo em instantes.'
 const SUPPORT_WHATSAPP =
   'A conexão com o WhatsApp ainda não está configurada. Fale com o suporte do Tredane.'
 const CONFLICT = 'Outra pessoa acabou de mudar isso. Atualize a tela e tente de novo.'
+/** 403 com código que o painel não conhece: recusa, mas sem inventar a razão (não é «só o responsável»). */
+const DENIED = 'Não foi possível fazer isso com o seu acesso. Atualize a tela e tente de novo.'
+/** O servidor não conseguiu verificar o acesso (falha passageira, ex. durante um deploy): nada foi recusado. */
+const ACCESS_UNCHECKED = 'Não deu para confirmar o seu acesso agora. Tente de novo em instantes.'
 
 const BY_CODE: Record<string, string> = {
   // pedidos de suporte do Tredane (#897, DEC-030)
@@ -26,6 +30,8 @@ const BY_CODE: Record<string, string> = {
   permission_denied: 'Só o responsável pela clínica pode fazer isso.',
   forbidden: 'Só o responsável pela clínica pode fazer isso.',
   forged_role_rejected: 'Só o responsável pela clínica pode fazer isso.',
+  authority_unavailable: ACCESS_UNCHECKED,
+  authority_verification_failed: ACCESS_UNCHECKED,
   clinical_access_denied: 'Você não tem acesso a esta informação.',
   tenant_not_active: 'Esta clínica está pausada no Tredane. Fale com o suporte.',
   network: NETWORK,
@@ -121,7 +127,7 @@ const BY_CODE: Record<string, string> = {
 
 function byStatus(status: number): string | null {
   if (status === 401) return BY_CODE.unauthenticated!
-  if (status === 403) return BY_CODE.permission_denied!
+  if (status === 403) return DENIED
   if (status === 404) return BY_CODE.not_found!
   if (status === 409) return CONFLICT
   if (status === 400 || status === 422) return CHECK_DATA
