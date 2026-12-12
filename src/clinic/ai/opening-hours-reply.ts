@@ -167,7 +167,7 @@ export function buildOpeningHoursReply(
 }
 
 /**
- * ADR-0020 §5.18 — o turno já vai para a agenda (léxico ou etiqueta `agendar`) e a cliente nomeia
+ * ADR-0020 §5.19 — o turno já vai para a agenda (léxico ou etiqueta `agendar`) e a cliente nomeia
  * um dia ou uma hora («se eu sair às 18h30 numa sexta, ainda consigo?»). O expediente desse dia e
  * a posição da hora pedida são factos do cadastro: saem sempre, sem depender de como a pergunta foi
  * escrita (antes só saíam se a frase casasse com `isOpeningHoursFaqAsk`). Null quando o texto não
@@ -312,7 +312,7 @@ function hoursReplyFor(
     }
   }
 
-  // ADR-0020 §5.18: a hora pedida, se cai fora do expediente (do dia pedido, ou de todos os dias).
+  // ADR-0020 §5.19: a hora pedida, se cai fora do expediente (do dia pedido, ou de todos os dias).
   if (askedTime != null) {
     const open = askedDate == null || !clinicWideClosureOnCivilDay(db, tenantId, askedDate, civilTz, windows).closed
     const spans = askedDate == null ? windows : windows.filter((w) => w.dayOfWeek === weekdayOfCivil(askedDate))

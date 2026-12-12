@@ -372,6 +372,7 @@ Pedido do Paulo («corrige o redator que acrescenta prosa», «Sim, usa o #1167�
 
 **Com franqueza:**
 - **Perde-se a resposta parcial.** «Tira cravo?» já não recebe «sim, inclui extração», mas a descrição inteira; a cliente tira a conclusão. É a troca: só sai o que o cadastro diz.
+- **`parcial` com a descrição:** revisto na §5.18; conta como falta.
 - **Revê a §5.4 neste ponto.** A §5.4 dava a redação ao modelo; aqui o modelo só decide. A redação livre a partir do plano continua a ser a §3.2, à espera da DEC-267.
 - **Fora desta correção:** o caminho da §5.2 (etiqueta de informação sem facto escolhido, que vai ao redator com os factos da clínica) continuava a enviar a prosa do modelo; fechado na §5.15.
 
@@ -442,7 +443,25 @@ Achado de um laboratório anterior («Quer que eu te passe as informações de r
 - **Prova:** corpus `chat-booking-offer.corpus.test.ts`, 22 ofertas e 17 frases que não o são, 100 % nos dois lados. Todas as redações do catálogo do código passam, e o scorecard corre as frases do código fora do catálogo: a primeira versão recusava «Posso ajudar com os serviços e os horários da clínica» (redirecionamento P24), que é informação; ficou no corpus. A lista antiga falhava 12 das 21 primeiras ofertas, a do laboratório incluída, e não recusava nenhuma das frases que passam.
 - **Com franqueza:** continua a ser uma regra por palavras que só recusa, agora por estrutura e não por frase. Uma oferta com outra forma pode passar. Quando o modelo ainda a escreve, a cliente recebe DEC-107 com alerta em vez da resposta; o prompt é a defesa principal.
 
-### 5.18 O pedido de agenda com dia ou hora perdia o expediente (12/12/2026)
+### 5.18 A descrição não se dá a meias (12/12/2026)
+
+Achado do laboratório de staging de 12/12/2026, depois do #1174. Decisão do Paulo («Sim, aplica B», entre B e A). **Proposto** até revisão do PR.
+
+**Defeito:** «Quantas sessões de limpeza de pele eu preciso?» recebeu a descrição inteira («Higienização, esfoliação, extração e máscara calmante.») e «O resto não tenho no cadastro; a equipe confirma.». A descrição não diz quantas sessões. Nos registos (`ai.redactor_output`), o redator devolveu `parcial` com `calculado`. Na semana até 12/12, nos turnos com a descrição, `parcial` foi perto de 1 em 6 (amostra dos registos: 20 `resposta`, 20 `nao_sei`, 10 `parcial`, 10 `resposta` sem facto).
+
+**Classe:** `parcial` diz que os factos respondem a uma parte da pergunta, mas não a que parte. Com os factos da clínica a chave basta, porque cada uma é estreita: em «qual o nome de vocês e quem é a dona?», `nome` responde a uma parte que se vê. A descrição é um bloco largo, e o modelo usa `parcial` quando tem algo relacionado para dizer. Enquanto o modelo escrevia, a prosa enquadrava essa parte; desde a §5.14 o código envia a descrição inteira, que não responde. **Camada:** o contrato entre o redator e o código no caminho da descrição (`redactorVerdictOnFacts`).
+
+**Correção (B):** com a descrição (`calculado`), só há duas saídas. `resposta` com `calculado` → a descrição do cadastro. Tudo o resto, `parcial` incluído → a frase de falta da DEC-241, com o alerta à equipe, sem pausar. O prompt diz o mesmo: a descrição responde a tudo o que a cliente perguntou (`resposta`) ou o tipo é `nao_sei`. O `parcial` mantém-se com os factos da clínica (§5.15 e §5.16).
+
+**Opção não escolhida (A):** o redator diria, por parte da pergunta, que facto a responde, e o código escreveria só as partes respondidas. Guarda as respostas a meias, mas muda mais o contrato e continua a depender de o modelo ligar bem cada parte ao facto; só a medição com o modelo real a provaria.
+
+**Prova:** a matriz da §5.14 em `intent-llm-apply.test.ts` (4 perguntas × 6 decisões × 3 redações) passa a esperar a frase de falta, sem a descrição e sem a frase do resto, em `parcial` com `calculado`; o teste da DEC-273 neste caminho passa a esperar a falta e o alerta. A decisão sai do código, para qualquer pergunta, sem ler a prosa.
+
+**Com franqueza:**
+- **Perde-se a meia resposta pela descrição.** «Tira cravo? e dói?» já não recebe a descrição com «o resto…»: recebe a frase de falta, e a equipe responde às duas.
+- **O que fica com o modelo:** dizer `resposta` quando a descrição não responde continua possível (o limite da §5.16, um facto verdadeiro e inútil). O prompt pede `nao_sei` nesse caso; só a medição diz com que frequência falha.
+
+### 5.19 O pedido de agenda com dia ou hora perdia o expediente (12/12/2026)
 
 Achado do laboratório de 11/12/2026: «Se eu sair do trabalho às 18h30 numa sexta, ainda consigo ser atendida aí?» recebeu só «Para agendar, toque em «Abrir agenda»…», sem dizer que a clínica fecha às 19h. **Proposto** (correção no PR #1194).
 

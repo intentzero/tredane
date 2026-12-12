@@ -364,7 +364,7 @@ export async function handleLinkRoute(
   } else if (route.purpose === 'agendar' && deps.autoBookPaused !== true) {
     // TRE-77 / DEC-202: «pode me atender amanhã?» — expediente do dia + Abrir agenda;
     // sem pedir serviço/procedimento e sem «Falar com a equipe» (CTA URL só).
-    // ADR-0020 §5.18: dia ou hora nomeados → o expediente desse dia (e onde cai a hora) sai sempre,
+    // ADR-0020 §5.19: dia ou hora nomeados → o expediente desse dia (e onde cai a hora) sai sempre,
     // venha a rota do léxico ou da etiqueta `agendar`; sem dia nem hora, a pergunta de expediente.
     const hours =
       buildNamedDayTimeHoursReply(db, tenantId, clock, turnText, conversationId) ??
