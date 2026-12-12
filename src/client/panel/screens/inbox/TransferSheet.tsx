@@ -3,6 +3,7 @@ import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-compone
 import type { PanelApi, TeamMemberLite } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { InlineLoading } from '../../states/InlineLoading'
+import { memberLabel } from '../../team/memberLabel'
 
 type Props = {
   open: boolean
@@ -15,11 +16,8 @@ type Props = {
   currentAssigneeClerkUserId: string | null
   busy: boolean
   onClose: () => void
-  onPick: (member: { clerkUserId: string; displayName: string }) => void
-}
-
-function roleName(role: string): string {
-  return role === 'owner' ? 'Responsável' : 'Atendente'
+  /** `displayName` é o nome do cadastro ou null; o servidor resolve o nome que o contato vê. */
+  onPick: (member: { clerkUserId: string; displayName: string | null }) => void
 }
 
 /** Transferir a conversa para outro membro ativo da clínica ativa (TEL-02). */
@@ -48,16 +46,8 @@ export function TransferSheet(p: Props) {
   const options = (members ?? []).filter(
     (m) => m.status === 'active' && m.clerkUserId !== p.viewerClerkUserId,
   )
-  // Preferir nome (DEC-102); sem nome, «Atendente 2» quando há mais de um do mesmo papel.
-  const counters = new Map<string, number>()
-  const labelled = options.map((m) => {
-    const named = m.displayName?.trim()
-    if (named) return { ...m, label: named }
-    const total = options.filter((o) => o.role === m.role && !o.displayName?.trim()).length
-    const n = (counters.get(m.role) ?? 0) + 1
-    counters.set(m.role, n)
-    return { ...m, label: total > 1 ? `${roleName(m.role)} ${n}` : roleName(m.role) }
-  })
+  // Nome do cadastro e, sem nome, o e-mail (DEC-102, DEC-175): o mesmo que na Equipe.
+  const labelled = options.map((m) => ({ ...m, label: memberLabel(m) }))
 
   return (
     <ModalOverlay
@@ -92,7 +82,9 @@ export function TransferSheet(p: Props) {
                 key={m.clerkUserId}
                 className="thread-actions-item"
                 isDisabled={p.busy}
-                onPress={() => p.onPick({ clerkUserId: m.clerkUserId, displayName: m.label })}
+                onPress={() =>
+                  p.onPick({ clerkUserId: m.clerkUserId, displayName: m.displayName?.trim() || null })
+                }
               >
                 {m.label}
                 {m.clerkUserId === p.currentAssigneeClerkUserId ? (

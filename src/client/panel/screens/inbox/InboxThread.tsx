@@ -865,7 +865,7 @@ export function InboxThread({
 
   async function transferTo(member: {
     clerkUserId: string;
-    displayName: string;
+    displayName: string | null;
   }) {
     if (!detail) return;
     setBusy(true);

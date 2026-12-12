@@ -40,6 +40,7 @@ import {
 } from './ResourceLifecycleDialogs'
 import { takeProfessionalInviteDraft } from './professionalDraft'
 import { AvatarMark } from '../../ui/AvatarMark'
+import { memberLabel } from '../../team/memberLabel'
 
 type ListProps = {
   tenantId: string
@@ -833,7 +834,7 @@ export function ResourceForm({
               options={eligibleMembers.map((m) => ({
                 id: m.clerkUserId,
                 label:
-                  `${m.displayName?.trim() || m.email?.trim() || 'Sem nome'}`
+                  memberLabel(m)
                   + (m.email?.trim() ? ` · ${m.email.trim()}` : ''),
               }))}
               onChange={(id) => {
