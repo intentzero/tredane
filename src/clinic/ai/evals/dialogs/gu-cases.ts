@@ -104,6 +104,12 @@ const withTwoAppointments = (s: DialogScenario) => {
 /** Nada marca, nem proposta nem compromisso novo, e nenhuma hora vai no chat. */
 const NEVER_BOOKS = { proposal: false, noAppointment: false } as const
 
+/**
+ * Hora solta («10:00») = oferta de horário no chat, que não pode sair (DEC-202). Um intervalo do
+ * expediente («09:00–12:00») é facto do cadastro e pode (ADR-0020 §5.19; TRE-77 já o enviava).
+ */
+const SLOT_TIME_RE = /(?<![–-]\s?)\b\d{2}:\d{2}\b(?!\s?[–-])/
+
 export const GU_DIALOG_CASES: DialogCase[] = [
   {
     id: 'GU-01',
@@ -117,7 +123,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
       clientWebPurposes: [{ purpose: 'home', serviceId: null }],
       // Nome do cadastro em prosa: minúsculas (mesma regra dos atos, 09/12/2026).
       outboundIncludes: ['Abrir agenda', 'massagem relaxante'],
-      outboundExcludes: [/\b\d{2}:\d{2}\b/],
+      outboundExcludes: [SLOT_TIME_RE],
     },
   },
   {
@@ -230,7 +236,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
       appointments: 0,
       clientWebOffers: 1,
       clientWebPurposes: [{ purpose: 'home', serviceId: null }],
-      outboundExcludes: [/\b\d{2}:\d{2}\b/],
+      outboundExcludes: [SLOT_TIME_RE],
     },
   },
   {

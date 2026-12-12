@@ -30,11 +30,30 @@ export interface CatalogReplyPlan {
   severalPrices: boolean
   /** Saída do catálogo que respondeu; null quando o plano vem de outro handler. */
   exit: string | null
+  /**
+   * ADR-0020 §5.4: o texto é a descrição (ou a existência) de um serviço, e o código não sabe se
+   * ela responde ao que foi perguntado. Com o redator disponível, este facto vai a ele no lugar do
+   * texto; sem redator, sai o texto.
+   */
+  redactorFact: string | null
+  /**
+   * Com `redactorFact` de vários serviços: o texto que o código envia se o redator disser que as
+   * descrições respondem. Com um só serviço, esse texto é `text`.
+   */
+  descriptionText: string | null
 }
 
 export function catalogPlan(
   text: string,
   over: Partial<Omit<CatalogReplyPlan, 'text'>> = {},
 ): CatalogReplyPlan {
-  return { text, kind: over.kind ?? 'outro', missing: over.missing === true, severalPrices: over.severalPrices === true, exit: over.exit ?? null }
+  return {
+    text,
+    kind: over.kind ?? 'outro',
+    missing: over.missing === true,
+    severalPrices: over.severalPrices === true,
+    exit: over.exit ?? null,
+    redactorFact: over.redactorFact ?? null,
+    descriptionText: over.descriptionText ?? null,
+  }
 }

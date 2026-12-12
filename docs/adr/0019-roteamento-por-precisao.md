@@ -248,6 +248,27 @@ Pedido do Paulo («Fix the policy questions answered as no bookings»), no ramo 
 - Em staging, os pedidos em forma de pergunta («Posso mudar o horário da minha marcação?») passam a custar uma chamada ao classificador.
 - A precisão da etiqueta `politica` com o modelo real não foi medida (`npm run eval:intent`). Só o laboratório a vê.
 
+### 5.8 Serviço nomeado com «preciso» ou «posso fazer» não é pedido de marcar (11/12/2026)
+
+Pedido do Paulo («Sim, aplica», depois do diagnóstico), no ramo do [#1174](https://github.com/intentzero/tredane/pull/1174). Aplicação da direção **Confirmada** deste ADR; **Proposto** até revisão do PR.
+
+**Defeito:** no laboratório de staging de 11/12/2026, «Quantas sessões de limpeza de pele eu preciso?» recebeu só «Para agendar…, toque em «Abrir agenda»», sem modelo e sem resposta.
+
+**Classe e camada:** em `routeToClientWeb` (`src/clientweb/route-intent.ts`), um serviço nomeado com um sinal fraco (`WANT`: «quero», «preciso», «posso fazer», «gostaria»; ou `WHEN`: «hoje», «amanhã», «tarde», «noite») contava como pedido de marcar. Só escapavam as perguntas da lista fechada `INFO` (preço, duração, «o que é», «dói»). Qualquer outra pergunta sobre o serviço com esses sinais ia ao link: «Preciso raspar antes da depilação?», «Posso fazer limpeza de pele grávida?», «Se eu fizer limpeza de pele hoje posso me maquiar à noite?». As duas regras partilhavam o ponto `ordem.link.agendar`, declarado **decide** porque o corpus de 06/12 não tinha estas perguntas.
+
+**Correção:**
+1. A rota diz que regra disparou (`ClientWebRoute.rule`), e o ponto separa-se em dois:
+   - `ordem.link.agendar.verbo` (verbo inequívoco de marcar, ou pedido de vaga com dia) continua **decide**;
+   - `ordem.link.agendar.servico` (serviço com sinal fraco) passa a **pista**. Com o classificador ligado, a etiqueta decide: `agendar` dá o link, e a pergunta sobre o serviço é `faq_catalog` com aspecto `outro`, que leva a descrição ao redator como facto ([ADR-0020](0020-plano-de-resposta.md) §5.4 e §5.5).
+2. Não se acrescentam palavras a `INFO`: seria um remédio por frase (DEC-244).
+
+**Prova:** 11 perguntas (rótulo `faq_catalog`) e 5 pedidos de marcar com o mesmo serviço no corpus de intenção. No corpus da ordem completa, `ordem.link.agendar.servico` disparou em 26 amostras: 16 eram pedidos de marcar e 10 perguntas, uma precisão de 62 %. `ordem.link.agendar.verbo` fica a 100 % (42/42). O gate passa: 316 amostras, o léxico decide 133 com 100 % de precisão e 183 vão ao classificador.
+
+**Com franqueza:**
+- **Produção** (sem classificador até D5) continua como antes: a pista decide sozinha e a pergunta recebe o link lá.
+- Em staging, pedidos como «Quero fazer limpeza de pele» passam a custar uma chamada ao classificador e dependem da etiqueta `agendar`. A precisão dessa etiqueta nestas frases com o modelo real não foi medida (`npm run eval:intent`); só o laboratório a vê.
+- «Posso fazer limpeza de pele amanhã?» é ambígua (pedido ou pergunta) e fica com o classificador.
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
