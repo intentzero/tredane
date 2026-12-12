@@ -15,11 +15,11 @@ a{color:#5C32C9}a:hover{color:#4C259E}
 button,input{font-family:inherit}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F3EEFB; font-family: Inter, system-ui, sans-serif; color: #211339">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FAF8FD; font-family: Inter, system-ui, sans-serif; color: #211339">
   <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(20, 38, 37, 0.45)"></div>
 
   <section role="dialog" aria-modal="true" aria-labelledby="folga-h" style="position: absolute; left: 0; right: 0; bottom: 0; top: 40px; background: #FFFFFF; border-radius: 20px 20px 0 0; display: flex; flex-direction: column">
-    <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 4px; background: #CFC4E2; margin: 8px auto 0"></div>
+    <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 4px; background: #D6CCE8; margin: 8px auto 0"></div>
     <header style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 4px 20px">
       <h2 id="folga-h" style="margin: 0; flex: 1; font-size: 16px; line-height: 22px; font-weight: 600">Folga ou fechamento</h2>
       <a href="HorarioNovaFolga.dc.html" aria-label="Fechar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #544364">
@@ -39,10 +39,10 @@ button,input{font-family:inherit}
         </div>
       </div>
 
-      <div role="listbox" aria-multiselectable="true" aria-labelledby="quem-l" style="margin-top: 6px; background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 8px; box-shadow: 0 12px 28px rgba(20, 38, 37, 0.16); overflow: hidden">
+      <div role="listbox" aria-multiselectable="true" aria-labelledby="quem-l" style="margin-top: 6px; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 8px; box-shadow: 0 12px 28px rgba(20, 38, 37, 0.16); overflow: hidden">
         <sc-for list="{{opts}}" as="o" hint-placeholder-count="5">
           <div role="option" aria-selected="{{o.on}}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-top: {{o.border}}; background: {{o.bg}}">
-            <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 6px; border: {{o.box}}; background: {{o.boxBg}}; display: flex; align-items: center; justify-content: center; flex: none">
+            <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 8px; border: {{o.box}}; background: {{o.boxBg}}; display: flex; align-items: center; justify-content: center; flex: none">
               <sc-if value="{{o.checked}}" hint-placeholder-val="{{ false }}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"></path></svg>
               </sc-if>
@@ -54,9 +54,9 @@ button,input{font-family:inherit}
             </span>
           </div>
         </sc-for>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-top: 1px solid #DFD5EF; background: #F3EEFB">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-top: 1px solid #E9E2F3; background: #FAF8FD">
           <span style="font-size: 13px; line-height: 18px; color: #544364">2 selecionadas</span>
-          <a href="HorarioNovaFolga.dc.html" style="height: 44px; padding: 0 20px; border-radius: 6px; background: #5C32C9; color: #FFFFFF; font-size: 13px; line-height: 18px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Concluir</a>
+          <a href="HorarioNovaFolga.dc.html" style="height: 44px; padding: 0 20px; border-radius: 8px; background: #5C32C9; color: #FFFFFF; font-size: 13px; line-height: 18px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Concluir</a>
         </div>
       </div>
     </div>
@@ -76,7 +76,7 @@ class Component extends DCLogic {
       ...o,
       checked: o.on,
       on: o.on ? 'true' : 'false',
-      border: i === 0 ? '0' : (i === 1 ? '1px solid #CFC4E2' : '1px solid #EBE3FB'),
+      border: i === 0 ? '0' : (i === 1 ? '1px solid #D6CCE8' : '1px solid #EEE8FB'),
       bg: o.on ? '#EDE4FF' : '#FFFFFF',
       box: o.on ? '2px solid #5C32C9' : '2px solid #8E7FA8',
       boxBg: o.on ? '#5C32C9' : '#FFFFFF'

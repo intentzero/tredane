@@ -14,16 +14,16 @@ body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
 button{font-family:inherit;cursor:pointer}
 .slot{background:transparent;color:#6A5A7A}
-.slot:hover,.slot:focus-visible{background:#EBE3FB;color:#4C259E;outline:none}
+.slot:hover,.slot:focus-visible{background:#EEE8FB;color:#4C259E;outline:none}
 </style>
 </helmet>
-<div style="min-height:760px;box-sizing:border-box;background:#F3EEFB;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+<div style="min-height:760px;box-sizing:border-box;background:#FAF8FD;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
 
-<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
+<header style="background:#FFFFFF;border-bottom:1px solid #E9E2F3;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
 <h1 style="margin:0;font-size:22px;font-weight:600">Agenda</h1>
-<div role="group" aria-label="Vista" style="display:flex;background:#EBE3FB;border-radius:8px;padding:3px">
-<button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:6px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Dia</button>
-<a href="AgendaSemanaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:6px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Semana</a>
+<div role="group" aria-label="Vista" style="display:flex;background:#EEE8FB;border-radius:8px;padding:3px">
+<button aria-pressed="true" style="height:36px;padding:0 14px;border:0;border-radius:8px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Dia</button>
+<a href="AgendaSemanaEquipe.dc.html" style="height:36px;padding:0 14px;border-radius:8px;font-size:14px;color:#544364;text-decoration:none;display:flex;align-items:center">Semana</a>
 </div>
 <div style="display:flex;align-items:center;gap:4px">
 <button aria-label="Dia anterior" onClick="{{prev}}" style="width:40px;height:40px;border:0;border-radius:8px;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -72,7 +72,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </sc-if>
 
-<div style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
 <span style="font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">{{needTitle}}</span>
 <sc-for list="{{needs}}" as="n" hint-placeholder-count="2">
 <button onClick="{{n.pick}}" style="min-height:44px;border:0;border-top:1px solid #EEE8F6;background:none;padding:8px 0 0;text-align:left;display:flex;flex-direction:column;gap:2px;color:#211339">
@@ -88,7 +88,7 @@ button{font-family:inherit;cursor:pointer}
 </sc-if>
 </div>
 
-<div role="group" aria-label="Quem atende" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div role="group" aria-label="Quem atende" style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
 <span style="font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</span>
 <div style="display:flex;flex-wrap:wrap;gap:8px">
 <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
@@ -109,7 +109,7 @@ button{font-family:inherit;cursor:pointer}
 </sc-for>
 </div>
 
-<div tabindex="0" role="region" aria-label="Agenda do dia: uma linha por profissional" style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;overflow-x:auto">
+<div tabindex="0" role="region" aria-label="Agenda do dia: uma linha por profissional" style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;overflow-x:auto">
 <div style="min-width:900px">
 <div aria-hidden="true" style="display:flex;height:32px">
 <div style="flex:0 0 132px;position:sticky;left:0;z-index:3;background:#FFFFFF"></div>
@@ -133,7 +133,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="position:absolute;top:0;bottom:0;left:{{o.left}};width:{{o.width}};background:#F1EEF5;box-sizing:border-box;padding:6px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
 </sc-for>
 <sc-for list="{{p.free}}" as="f" hint-placeholder-count="3">
-<button class="slot" aria-label="{{f.aria}}" style="position:absolute;top:4px;bottom:4px;left:{{f.left}};width:{{f.width}};box-sizing:border-box;border:0;border-radius:6px;padding:0;font-size:14px;font-weight:500">+</button>
+<button class="slot" aria-label="{{f.aria}}" style="position:absolute;top:4px;bottom:4px;left:{{f.left}};width:{{f.width}};box-sizing:border-box;border:0;border-radius:8px;padding:0;font-size:14px;font-weight:500">+</button>
 </sc-for>
 <sc-for list="{{p.blocks}}" as="b" hint-placeholder-count="3">
 <button aria-label="{{b.aria}}" onClick="{{b.pick}}" style="position:absolute;top:4px;bottom:4px;left:{{b.left}};width:{{b.width}};box-sizing:border-box;border:solid #FFFFFF;border-width:0 1px;border-radius:7px;padding:0 7px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:1px;font-size:12px;line-height:1.25;overflow:hidden;{{b.style}}">
@@ -155,7 +155,7 @@ button{font-family:inherit;cursor:pointer}
 <span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#15803D"></span>Chegou</span>
 <span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#8A1C13"></span>Não veio</span>
 <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#E9E6EE"></span>Já passou</span>
-<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#F1EEF5;box-shadow:inset 0 0 0 1px #DFD5EF"></span>Sem atendimento</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#F1EEF5;box-shadow:inset 0 0 0 1px #E9E2F3"></span>Sem atendimento</span>
 </div>
 </main>
 </div>
@@ -240,7 +240,7 @@ class Component extends DCLogic {
     var chips = PROS.slice(0, COUNT).map(function (p, pi) {
       var off = !!hidden[pi];
       return { name: p.n, on: off ? 'false' : 'true', dot: off ? 'background:#FFFFFF;border:1px solid #8E7FA8;box-sizing:border-box' : 'background:' + p.c,
-        style: off ? 'border:1px solid #DFD5EF;background:#FFFFFF;color:#544364' : 'border:1px solid #8E7FA8;background:#FFFFFF;color:#211339;font-weight:600',
+        style: off ? 'border:1px solid #E9E2F3;background:#FFFFFF;color:#544364' : 'border:1px solid #8E7FA8;background:#FFFFFF;color:#211339;font-weight:600',
         toggle: function () { var h = {}; for (var x in hidden) h[x] = hidden[x]; h[pi] = !off; self.setState({ hidden: h, selId: null }); } };
     });
     var strip = [];
@@ -248,7 +248,7 @@ class Component extends DCLogic {
       var d = new Date(D0 + k * DAY), w = d.getUTCDay(), n = 0, on = k === day;
       for (var q = 0; q < COUNT; q++) if (!hidden[q]) n += raw(k, q).length;
       strip.push({ label: (k === 0 ? 'Hoje · ' : '') + WD[w] + ' ' + d.getUTCDate(), sub: w === 0 ? 'Fechada' : n + ' horários', on: on ? 'true' : 'false',
-        style: on ? 'border:2px solid #5C32C9;background:#EBE3FB;color:#211339' : 'border:1px solid #DFD5EF;background:#FFFFFF;color:#211339',
+        style: on ? 'border:2px solid #5C32C9;background:#EEE8FB;color:#211339' : 'border:1px solid #E9E2F3;background:#FFFFFF;color:#211339',
         pick: function () { self.setState({ day: k, selId: null }); } });
     })(k);
     var hours = [];

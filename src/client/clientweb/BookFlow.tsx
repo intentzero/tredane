@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, Clock, Search } from 'lucide-react'
 import { FeedbackCard } from './FeedbackCard'
 import { ResultLayout } from './ResultLayout'
 import {
@@ -29,6 +30,8 @@ import { TimeStep } from './TimeStep'
 import { DirectionsLink } from './DirectionsLink'
 import { Highlight } from './Highlight'
 import { searchCatalog, filterCombos, filterZones } from './search-model'
+import { DateTile, Waiting } from './parts'
+import { Boneco } from '../ui/Boneco'
 
 type Step = 'line' | 'service' | 'zones' | 'time' | 'review' | 'done'
 type Outcome = 'booked' | 'pix_signal' | 'paused' | 'error'
@@ -151,17 +154,12 @@ export function BookFlow({
   ])
 
   if (catalog === 'loading') {
-    return (
-      <main className="cw-main" aria-busy="true">
-        <p role="status" className="cw-muted">
-          A carregar os serviços…
-        </p>
-      </main>
-    )
+    return <Waiting>A carregar os serviços…</Waiting>
   }
   if (catalog === 'error') {
     return (
       <main className="cw-main cw-center">
+        <Boneco gesto="encolher" size={108} halo="var(--color-warning-tint)" />
         <h1 className="cw-title">Não foi possível carregar os serviços</h1>
         <p className="cw-body">Verifique a ligação e tente outra vez.</p>
         <button type="button" className="cw-btn cw-btn-secondary" onClick={onExit}>
@@ -221,7 +219,7 @@ export function BookFlow({
       <header className="cw-stepbar">
         <div className="cw-step-header">
           <button type="button" className="cw-icon-btn" onClick={back} aria-label="Voltar">
-            <span aria-hidden="true">‹</span>
+            <ChevronLeft aria-hidden="true" className="cw-i" />
           </button>
           <span className="cw-caption">
             Passo {position} de {totalSteps}
@@ -362,9 +360,7 @@ export function BookFlow({
 function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="cw-search">
-      <span aria-hidden="true" className="cw-search-icon">
-        ⌕
-      </span>
+      <Search aria-hidden="true" className="cw-i cw-search-icon" />
       <input
         type="search"
         className="cw-search-input"
@@ -418,7 +414,7 @@ function ServiceList({
       </div>
       {result ? (
         result.groups.length === 0 ? (
-          <div role="status" className="cw-empty">
+          <div role="status" className="cw-empty cw-rise">
             <h2 className="cw-title">Nada encontrado para «{q}»</h2>
             <p className="cw-body">Pode ser um serviço que não se marca por aqui. A equipe responde no WhatsApp.</p>
             <button type="button" className="cw-btn cw-btn-secondary" onClick={() => setQuery('')}>
@@ -442,9 +438,7 @@ function ServiceList({
                           : `${g.service.durationMinutes} min · ${formatPrice(g.service.priceCents)}`}
                       </span>
                     </span>
-                    <span aria-hidden="true" className="cw-chevron">
-                      ›
-                    </span>
+                    <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
                   </button>
                 )}
                 {g.combos.map((c) => {
@@ -466,9 +460,7 @@ function ServiceList({
                           Combo · inclui {names} · {minutes} min · {formatPrice(c.priceCents)}
                         </span>
                       </span>
-                      <span aria-hidden="true" className="cw-chevron">
-                        ›
-                      </span>
+                      <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
                     </button>
                   )
                 })}
@@ -482,9 +474,7 @@ function ServiceList({
                         {g.service.variantKind ?? 'Zona'} · {z.durationMinutes} min · {formatPrice(z.priceCents)}
                       </span>
                     </span>
-                    <span aria-hidden="true" className="cw-chevron">
-                      ›
-                    </span>
+                    <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
                   </button>
                 ))}
               </section>
@@ -509,9 +499,7 @@ function ServiceList({
                         : `${s.durationMinutes} min · ${formatPrice(s.priceCents)}`}
                     </span>
                   </span>
-                  <span aria-hidden="true" className="cw-chevron">
-                    ›
-                  </span>
+                  <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
                 </button>
               </li>
             )
@@ -699,7 +687,15 @@ function Review({
     <>
       <main className="cw-main">
         <p className="cw-note">Esta página não pede pagamento nem senha.</p>
-        <dl className="cw-dl">
+        <dl className="cw-dl cw-rise">
+          {/* Cabeça do resumo: enfeite; a data, a hora e a duração estão nas linhas abaixo. */}
+          <div className="cw-dl-head" aria-hidden="true">
+            <DateTile date={slot.date} />
+            <span className="cw-dl-head-main">
+              <span className="cw-big">{slot.time}</span>
+              <span className="cw-muted">{totals.minutes} min</span>
+            </span>
+          </div>
           <div><dt>Serviço</dt><dd>{service.name}</dd></div>
           {zones.length > 0 && (
             <div><dt>{service.variantKindPlural ?? 'Opções'}</dt><dd>{zones.map((z) => z.name).join(', ')}</dd></div>
@@ -790,6 +786,15 @@ function Done({
       tone={c.tone}
       title={c.title}
       onExit={onExit}
+      // «Falta só o sinal» ainda não é festa: relógio em âmbar no lugar do boneco.
+      figure={
+        outcome === 'pix_signal' ? (
+          <span className="cw-icon cw-icon-wait" aria-hidden="true">
+            <Clock className="cw-i cw-i-lg" />
+          </span>
+        ) : undefined
+      }
+      gesto={outcome === 'paused' ? 'acolher' : undefined}
       after={
         (outcome === 'booked' || outcome === 'pix_signal') && (
           <FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />
@@ -797,7 +802,7 @@ function Done({
       }
     >
       {label && slot && (outcome === 'booked' || outcome === 'pix_signal') && (
-        <p className="cw-row-title">
+        <p className="cw-result-when">
           {label.weekday} {label.dayMonth}, {slot.time}
           {professionalName ? ` · com ${professionalName}` : ''}
         </p>

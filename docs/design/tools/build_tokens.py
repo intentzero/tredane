@@ -16,6 +16,8 @@ def add(name, value):
     out.append('  --%s: %s;' % (name, value))
 
 add('font-family', t['font']['family'])
+# DEC-284: família de destaque (saudação, título de tela, número grande).
+if t['font'].get('familyDisplay'): add('font-family-display', t['font']['familyDisplay'])
 for k, v in t['font']['weight'].items(): add('font-weight-' + k, v)
 for k, v in t['font']['size'].items(): add('font-size-' + k, '%dpx' % v)
 for k, v in t['font']['lineHeight'].items(): add('line-height-' + kebab(k), v)

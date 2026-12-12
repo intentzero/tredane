@@ -1,4 +1,5 @@
-import { Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import { Bell, Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useAgendaNovelties } from '../agendaNovelties'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
@@ -6,6 +7,7 @@ import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
 import { ShellActions } from './ShellActions'
 import { useHomeQueueCount } from '../screens/inicio/homeQueueCount'
+import { useMediaQuery } from '../ui/useMediaQuery'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -20,6 +22,10 @@ type Props = {
   showClinica: boolean
   /** DEC-204: profissional vê só a agenda. */
   agendaOnly?: boolean
+  /** DEC-284: no desktop a clínica e o «Ao vivo» ficam no topo do menu, ao lado do símbolo. */
+  identity?: ReactNode
+  /** DEC-284: papel de quem está logada, ao lado da conta no fundo do menu (só desktop). */
+  roleLabel?: string
 }
 
 function areaIcon(area: PanelArea) {
@@ -39,7 +45,8 @@ function areaIcon(area: PanelArea) {
   }
 }
 
-export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) {
+export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity, roleLabel }: Props) {
+  const desktop = useMediaQuery('(min-width: 1280px)')
   const areas: PanelArea[] = agendaOnly
     ? ['agenda']
     : showClinica
@@ -60,9 +67,18 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
       className={`panel-nav panel-nav-${phoneColumns}`}
       aria-label="Áreas"
     >
-      <span className="panel-nav-brand" aria-hidden="true">
-        <BrandMark size={40} label="" />
-      </span>
+      {identity ? (
+        <div className="panel-nav-head">
+          <span className="panel-nav-brand" aria-hidden="true">
+            <BrandMark size={32} label="" />
+          </span>
+          {identity}
+        </div>
+      ) : (
+        <span className="panel-nav-brand" aria-hidden="true">
+          <BrandMark size={40} label="" />
+        </span>
+      )}
       {areas.map((area) => {
         const Icon = areaIcon(area)
         const current = area === active
@@ -91,7 +107,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
                 </span>
               ) : null}
             </span>
-            {areaNavLabel(area)}
+            <span className="panel-nav-label">{areaNavLabel(area)}</span>
             {area === 'inicio' && homeQueue > 0 && !agendaOnly ? (
               <span className="panel-sr-only">
                 {homeQueue === 1 ? ', 1 precisa de você' : `, ${homeQueue} precisam de você`}
@@ -105,14 +121,31 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
           </a>
         )
       })}
-      {/* Desktop ≥ 1280: sino + conta no fundo do rail (mock ConversasDesktopProposta). */}
+      {/* DEC-284: quem espera por uma pessoa, numa linha, por cima da conta (só desktop). */}
+      {desktop && homeQueue > 0 && !agendaOnly ? (
+        <a
+          className="panel-nav-attention"
+          href={panelHref(areaRoute(tenantId, 'inicio'))}
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={(e) => {
+            e.preventDefault()
+            navigatePanel(areaRoute(tenantId, 'inicio'))
+          }}
+        >
+          <Bell aria-hidden="true" size={18} strokeWidth={2} />
+          {homeQueue === 1 ? '1 precisa de você' : `${homeQueue} precisam de você`}
+        </a>
+      ) : null}
+      {/* Desktop ≥ 1280: sino + conta no fundo do menu; a busca passa para o cabeçalho (DEC-284). */}
       <ShellActions
         className="panel-nav-actions"
         tenantId={tenantId}
         accountPlacement="top"
-        showSearch={!agendaOnly}
+        showSearch={!agendaOnly && !desktop}
         isOwner={showClinica}
       />
+      {desktop && roleLabel ? <span className="panel-nav-role">{roleLabel}</span> : null}
     </nav>
   )
 }

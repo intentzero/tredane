@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Check, Link2, Lock } from 'lucide-react'
 import './clientweb.css'
 import { exchangeLink, fetchCatalog, fetchState, type Catalog, type ClientWebAppointment, type ClientWebState, type LinkPurpose } from './api'
 import { CancelFlow, RescheduleFlow } from './ManageFlow'
@@ -8,6 +9,8 @@ import { AppointmentDetails, CalendarButton } from './Details'
 import { clientWebTokenFromPath } from './routes'
 import { formatPrice } from './booking-model'
 import { clinicInitials, formatAppointmentWhen, formatDurationMinutes } from './format'
+import { civilDateOf, DateTile, Waiting } from './parts'
+import { Boneco } from '../ui/Boneco'
 
 /** Linha 3 do card: zonas ou combo · preço (omitida se não há nenhum). */
 export function appointmentCardDetail(a: Pick<ClientWebAppointment, 'zoneNames' | 'comboName' | 'priceCents'>): string | null {
@@ -129,11 +132,7 @@ export function ClientWebApp() {
   return (
     <div className="cw-root">
       {view.kind === 'loading' && (
-        <main className="cw-main" aria-busy="true">
-          <p role="status" className="cw-muted">
-            A abrir a sua agenda…
-          </p>
-        </main>
+        <Waiting>A abrir a sua agenda…</Waiting>
       )}
       {view.kind === 'ready' && (
         <Home
@@ -216,17 +215,24 @@ function AppointmentDetail({ a }: { a: ClientWebAppointment }) {
   )
 }
 
-function Header({ name, safe = false }: { name: string; safe?: boolean }) {
+function Header({ name }: { name: string }) {
   return (
-    <header>
-      <div className="cw-header">
-        <span className="cw-badge" aria-hidden="true">
-          {clinicInitials(name)}
-        </span>
-        <span className="cw-clinic">{name}</span>
-      </div>
-      {safe && <p className="cw-safe">Esta página não pede pagamento nem senha.</p>}
+    <header className="cw-header">
+      <span className="cw-badge" aria-hidden="true">
+        {clinicInitials(name)}
+      </span>
+      <span className="cw-header-name">{name}</span>
     </header>
+  )
+}
+
+/** A garantia fica ao pé do botão principal, onde a cliente decide. */
+function SafeNote() {
+  return (
+    <p className="cw-safe">
+      <Lock aria-hidden="true" className="cw-i cw-i-sm" />
+      Esta página não pede pagamento nem senha.
+    </p>
   )
 }
 
@@ -246,7 +252,7 @@ function Home({
   const hasAppointments = state.appointments.length > 0
   return (
     <>
-      <Header name={state.clinicName} safe />
+      <Header name={state.clinicName} />
       <main className="cw-main">
         <div className="cw-intro">
           <h1 className="cw-title">{state.firstName ? `Olá, ${state.firstName}` : 'Olá'}</h1>
@@ -255,35 +261,47 @@ function Home({
         {hasAppointments ? (
           <ul className="cw-list" aria-label="Marcações futuras">
             {state.appointments.map((a) => (
-              <li key={a.id} className="cw-card">
-                <div className="cw-card-head">
-                  <span className="cw-card-title">{a.serviceName}</span>
-                  <span className="cw-chip">Confirmada</span>
-                </div>
-                <span className="cw-muted">
-                  {formatAppointmentWhen(a.startsAt, state.timezone)} · {formatDurationMinutes(a.startsAt, a.endsAt)}
-                </span>
-                <AppointmentDetail a={a} />
-                <div className="cw-card-actions">
-                  <DirectionsLink url={state.locationUrl} />
-                  <CalendarButton appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} />
+              <li key={a.id} className="cw-card cw-rise">
+                <div className="cw-card-top">
+                  <DateTile date={civilDateOf(a.startsAt, state.timezone)} />
+                  <div className="cw-card-info">
+                    <span className="cw-chip">
+                      <Check aria-hidden="true" className="cw-i cw-i-sm" />
+                      Confirmada
+                    </span>
+                    <span className="cw-card-title">{a.serviceName}</span>
+                    <span className="cw-muted">
+                      {formatAppointmentWhen(a.startsAt, state.timezone)} · {formatDurationMinutes(a.startsAt, a.endsAt)}
+                    </span>
+                    <AppointmentDetail a={a} />
+                  </div>
                 </div>
                 <div className="cw-card-actions">
                   <button type="button" className="cw-btn cw-btn-secondary" aria-label={`Remarcar ${a.serviceName}`} onClick={() => onReschedule(a)}>
                     Remarcar
                   </button>
-                  <button type="button" className="cw-btn cw-btn-secondary" aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`} onClick={() => onCancel(a)}>
+                  <button
+                    type="button"
+                    className={`cw-btn cw-btn-secondary${a.hasPaidSignal ? '' : ' cw-btn-warn'}`}
+                    aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`}
+                    onClick={() => onCancel(a)}
+                  >
                     {a.hasPaidSignal ? 'Pedir cancelamento' : 'Cancelar'}
                   </button>
                 </div>
-                <button type="button" className="cw-btn cw-btn-text cw-card-more" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
-                  Detalhes
-                </button>
+                <div className="cw-card-links">
+                  <CalendarButton quiet appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} />
+                  <DirectionsLink quiet url={state.locationUrl} />
+                  <button type="button" className="cw-btn cw-btn-text" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
+                    Detalhes
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         ) : (
           <div className="cw-empty-hero">
+            <Boneco gesto="acenar" size={96} halo className="cw-figure" />
             <div className="cw-empty-copy">
               <p className="cw-empty-lead">Agende o próximo horário</p>
               <p className="cw-empty-hint">Escolha o serviço e confirme na própria página.</p>
@@ -291,14 +309,21 @@ function Home({
             <button type="button" className="cw-btn cw-btn-primary" onClick={onBook}>
               Agendar novo horário
             </button>
+            <SafeNote />
+          </div>
+        )}
+        {hasAppointments && (
+          <div className="cw-figure-end">
+            <Boneco gesto="acenar" size={96} halo />
           </div>
         )}
       </main>
       {hasAppointments && (
-        <footer className="cw-bar">
+        <footer className="cw-bar cw-bar-col">
           <button type="button" className="cw-btn cw-btn-primary" onClick={onBook}>
             Agendar novo horário
           </button>
+          <SafeNote />
         </footer>
       )}
     </>
@@ -308,15 +333,21 @@ function Home({
 function LinkUnavailable() {
   return (
     <main className="cw-main cw-center">
-      <span className="cw-icon cw-icon-warning" aria-hidden="true">
-        !
+      <span className="cw-icon cw-icon-calm" aria-hidden="true">
+        <Link2 className="cw-i cw-i-lg" />
       </span>
       <h1 className="cw-title">Este link já foi usado</h1>
       <p className="cw-body">
         Por segurança, cada link abre a sua agenda uma vez e por pouco tempo. Peça outro no chat do WhatsApp e ele
         chega na hora.
       </p>
-      <p className="cw-muted">As suas marcações continuam guardadas.</p>
+      <p className="cw-reassure">
+        <Check aria-hidden="true" className="cw-i" />
+        As suas marcações continuam guardadas.
+      </p>
+      <div className="cw-figure-end">
+        <Boneco gesto="encolher" size={92} halo="var(--color-warning-tint)" />
+      </div>
     </main>
   )
 }
@@ -324,6 +355,7 @@ function LinkUnavailable() {
 function LoadError() {
   return (
     <main className="cw-main cw-center">
+      <Boneco gesto="encolher" size={108} halo="var(--color-warning-tint)" />
       <h1 className="cw-title">Não foi possível abrir a agenda</h1>
       <p className="cw-body">Verifique a ligação e abra o link outra vez. Se continuar, peça outro no chat do WhatsApp.</p>
     </main>
