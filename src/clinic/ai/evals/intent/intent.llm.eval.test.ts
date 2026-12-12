@@ -23,6 +23,8 @@ const LABELS: IntentLabel[] = [
   'team',
   'faq_catalog',
   'faq_clinic',
+  'politica',
+  'humano',
   'nenhum',
 ]
 
