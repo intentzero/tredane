@@ -426,7 +426,7 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 | Perguntas, «Quanto custa?» | «O piloto é gratuito. Depois dele, a partir de R$ 149/mês para 1 profissional; …» |
 | Descrição da página (busca e partilha) | Termina em «Piloto gratuito.» (era «Em piloto.») |
 
-**Não diz** quanto tempo dura o piloto nem o que acontece no fim: duração e condição de saída continuam **Em aberto** no go-to-market. A imagem de partilha (`og-image.png`, «Em piloto.») não mudou.
+**Não diz** quanto tempo dura o piloto nem o que acontece no fim: duração e condição de saída continuam **Em aberto** no go-to-market. A imagem de partilha passou a dizer «Para clínicas de estética e de saúde. Piloto gratuito.» no mesmo dia (`site/capturas/og-image.html`; só `og-image.png` foi gerada de novo, com o comando da imagem de partilha em `gerar.sh`; `?v=20261212` no `Base.astro`). **Publicada** a 12/12/2026 a partir do branch do PR #1217, a pedido do Paulo («PR, staging e produção»): staging versão `2a5dfa9d`, produção versão `fea46fa3`.
 
 **Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
 
