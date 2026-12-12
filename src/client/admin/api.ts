@@ -224,6 +224,7 @@ export type PlatformCostMetric =
   | 'invoice_tax'
   | 'internal_hour_brl'
   | 'onboarding_dilution_months'
+  | 'cf_minimum_usd'
 export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
 /** Mensalidade de um plano (passo 5); `model` é `plano:ciclo`. */
 export type PlanCostMetric = 'plan_fee_brl'
@@ -241,6 +242,8 @@ export type CostRates = {
   models: Array<{ model: string; prices: Record<ModelPriceField, RateCell>; unpriced: boolean }>
   platform: Record<PlatformCostMetric, RateCell>
   plans: Array<{ plan: PlanId; cycle: BillingCycle; fee: RateCell }>
+  /** Faturas da Cloudflare (PA-26), mais recente primeiro; a primeira de cada mês é a que vale. */
+  invoices: CloudflareInvoice[]
   /** Mais recente primeiro. */
   history: Array<{
     id: string
@@ -252,6 +255,38 @@ export type CostRates = {
     createdAt: number
     actorClerkUserId: string
   }>
+}
+
+export type CloudflareInvoice = {
+  id: string
+  month: string
+  amountUsd: number
+  reference: string | null
+  createdAt: number
+  actorClerkUserId: string
+}
+
+/** Infra Cloudflare por clínica (DEC-269, passo 6; Q-PA-07): rateio da fatura pelas mensagens. */
+export type InfraTenant = { tenantId: string; messages: number; usd: number; brl: number; remittanceBrl: number }
+
+export type InfraMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  /** `null` até a fatura do mês ser lançada: a infra fica «não medido». */
+  invoice: CloudflareInvoice | null
+  messagesTotal: number
+  messages: Array<{ tenantId: string; messages: number }>
+  minimumUsd: number | null
+  fxUsdBrl: number | null
+  remittanceTax: number | null
+  sharedUsd: number
+  /** O mínimo da conta, custo fixo da plataforma. */
+  fixed: { usd: number; brl: number; remittanceBrl: number } | null
+  unallocatedUsd: number
+  tenants: InfraTenant[]
+  missing: CostMissing[]
+  complete: boolean
 }
 
 export type AiCostModelLine = { model: string; calls: number; tokens: Record<ModelCostMetric, number>; usd: number }
@@ -509,6 +544,17 @@ export function createAdminApi(getToken: TokenGetter) {
     },
     async getRevenue(month: string, opts?: FetchOpts): Promise<RevenueMonth> {
       return request(`/api/platform/revenue?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getInfraCost(month: string, opts?: FetchOpts): Promise<InfraMonth> {
+      return request(`/api/platform/infra-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async setCloudflareInvoice(input: { month: string; amountUsd: number; reference?: string }): Promise<CloudflareInvoice> {
+      return (
+        await request<{ invoice: CloudflareInvoice }>('/api/platform/cloudflare-invoices', {
+          method: 'POST',
+          body: JSON.stringify(input),
+        })
+      ).invoice
     },
     async getTenantPlan(tenantId: string, opts?: FetchOpts): Promise<TenantPlan> {
       return request(`${tenantPath(tenantId)}/plan`, {}, opts)
@@ -799,6 +845,12 @@ export function adminErrorMessage(err: unknown): string {
       return 'Escolha um plano.'
     case 'invalid_cycle':
       return 'Escolha mensal ou anual.'
+    case 'month_open':
+      return 'A fatura lança-se depois de o mês fechar.'
+    case 'invalid_amount':
+      return 'O valor da fatura fica entre US$ 0,01 e US$ 100 000.'
+    case 'invalid_reference':
+      return 'A referência tem uma linha e no máximo 120 caracteres.'
     case 'time_entry_not_found':
       return 'Este lançamento já não existe. Atualize a página.'
     case 'permission_denied':
