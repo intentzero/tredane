@@ -106,7 +106,7 @@ describe('ClinicHub — progresso', () => {
     expect(screen.getByText('Quem e onde')).toBeTruthy()
   })
 
-  it('mostra o valor atual em cada quadro (DEC-163, DEC-272(b))', () => {
+  it('mostra o valor atual em cada quadro (DEC-163, DEC-275(b))', () => {
     const base = snap({
       missing: ['whatsapp'],
       services: 2,
@@ -164,7 +164,7 @@ describe('ClinicHub — progresso', () => {
     expect(screen.getByRole('button', { name: /Desligado\s*Assistente/ })).toBeTruthy()
   })
 
-  it('um só estado no topo: pronta, com o serviço por resolver e a ação (DEC-272(a))', () => {
+  it('um só estado no topo: pronta, com o serviço por resolver e a ação (DEC-275(a))', () => {
     const base = snap({ missing: [], services: 2, professionals: 1, rooms: 0 })
     render(
       <ClinicHub

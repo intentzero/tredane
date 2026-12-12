@@ -53,11 +53,20 @@ export {
   type AiGatewayConfig,
 } from './gateway/anthropic'
 export type * from './types'
+export {
+  MeteredAiAdapter,
+  usageOf,
+  type AiUsageEvent,
+  type AiUsageSink,
+  type AiUsageSource,
+} from './usage-meter'
+export { D1AiUsageRecorder, insertAiUsageEvent, sumAiUsageByTenant, type AiUsageMonthRow } from './usage-store'
 
 import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
 import type { AiMode } from './types'
+import { MeteredAiAdapter, type AiUsageSink } from './usage-meter'
 
 export type BuildAiAdapterInput = {
   mode: AiMode
@@ -65,6 +74,11 @@ export type BuildAiAdapterInput = {
   simulated?: SimulatedAiOptions
   /** Injecção de testes. */
   override?: AiProviderAdapter
+  /**
+   * DEC-269: recebe o uso de cada chamada ao gateway. Só mede o gateway real:
+   * o simulado não custa nada e o `override` de testes fica como veio.
+   */
+  meter?: AiUsageSink
 }
 
 export function resolveAiMode(raw: string | undefined | null): AiMode {
@@ -101,7 +115,8 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       )
       return new SimulatedAiAdapter(input.simulated)
     }
-    return new AiGatewayAnthropicAdapter(input.gateway!)
+    const gateway = new AiGatewayAnthropicAdapter(input.gateway!)
+    return input.meter ? new MeteredAiAdapter(gateway, input.meter) : gateway
   }
   return new SimulatedAiAdapter(input.simulated)
 }

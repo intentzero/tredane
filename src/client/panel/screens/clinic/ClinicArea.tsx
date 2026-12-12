@@ -35,7 +35,7 @@ type Props = {
   tenantId: string
   section: ClinicaSection
   entityId?: string
-  /** DEC-272(d): parte da ficha do serviço a abrir em foco. */
+  /** DEC-275(d): parte da ficha do serviço a abrir em foco. */
   part?: ClinicaFichaPart
 }
 

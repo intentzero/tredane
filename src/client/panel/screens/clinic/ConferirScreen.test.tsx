@@ -41,7 +41,7 @@ const api = {
   getClinicConfigReview: async () => review,
 } as unknown as PanelApi
 
-describe('ConferirScreen — DEC-272(d)', () => {
+describe('ConferirScreen — DEC-275(d)', () => {
   it('linhas a corrigir primeiro, com Estado e o caminho para resolver', async () => {
     render(<ConferirScreen tenantId="clinic-demo-a" api={api} generation={1} />)
     const rows = await screen.findAllByRole('listitem')

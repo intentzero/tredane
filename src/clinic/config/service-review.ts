@@ -31,7 +31,7 @@ export type ServiceReviewItem = {
   fix: {
     section: 'servico' | 'profissional' | 'sala' | 'horarios'
     entityId?: string
-    /** DEC-272(d): parte da ficha que falta; hoje só «Quem faz». */
+    /** DEC-275(d): parte da ficha que falta; hoje só «Quem faz». */
     part?: 'quem'
   }
 }

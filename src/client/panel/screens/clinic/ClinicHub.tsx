@@ -140,7 +140,7 @@ export function ClinicHub({
     </>
   )
 
-  // DEC-272: os valores dos quadros vêm do snapshot já carregado, sem pedido novo.
+  // DEC-275: os valores dos quadros vêm do snapshot já carregado, sem pedido novo.
   const unassigned = inUse ? servicesWithoutProfessional(snap) : []
   const inactiveServices = (snap.services ?? []).filter((sv) => !sv.active).length
   const priceLabel = priceRangeLabel(snap)
@@ -258,7 +258,7 @@ export function ClinicHub({
               </Button>
             </section>
           ) : (
-            // DEC-272(a): um só estado no topo; a regra de «Pronta» (REQ-052, AC-14) não muda.
+            // DEC-275(a): um só estado no topo; a regra de «Pronta» (REQ-052, AC-14) não muda.
             <section
               className="hub-status"
               data-tone={unassigned.length > 0 ? 'warn' : 'ok'}
@@ -324,7 +324,7 @@ export function ClinicHub({
             </section>
           )}
 
-          {/* DEC-272(b): quadros com o valor atual de cada área, não atalhos do menu lateral. */}
+          {/* DEC-275(b): quadros com o valor atual de cada área, não atalhos do menu lateral. */}
           <div className="hub-tiles">
             <button
               type="button"

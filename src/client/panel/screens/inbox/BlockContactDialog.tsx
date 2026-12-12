@@ -45,8 +45,7 @@ export function BlockContactDialog({
       onOpenChange={(next) => {
         if (!next && !busy) onClose();
       }}
-      className="panel-overlay panel-overlay--center"
-      style={{ position: "fixed", inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal panel-overlay--center"
       isDismissable={!busy}
     >
       <Modal className="block-contact-modal">

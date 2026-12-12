@@ -585,6 +585,26 @@ describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-271(g))', () => 
     expect(await screen.findByText('Maria Souza foi para Em atendimento.')).toBeTruthy()
   })
 
+  it('Desfazer volta à etapa de antes com a versão devolvida (DEC-272)', async () => {
+    const api = moveApi()
+    api.movePipelineStage.mockResolvedValueOnce({ opportunity: { updatedAt: 7 } })
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    dragTo('Maria Souza', /^Em atendimento/)
+    await screen.findByText('Maria Souza foi para Em atendimento.')
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenLastCalledWith(
+        't',
+        'a',
+        { toStage: 'novo_contato', expectedUpdatedAt: 7, note: 'Desfeito no quadro' },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText('Maria Souza voltou para Novo contato.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
+  })
+
   it('soltar em Agendado abre o Agendar e não muda a etapa (DEC-062)', async () => {
     const api = moveApi()
     mount(undefined, api)

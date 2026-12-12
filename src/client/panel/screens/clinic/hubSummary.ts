@@ -1,5 +1,5 @@
 /**
- * Valores do início da Clínica (DEC-272(b) e (c)): o que cada área tem hoje, lido do
+ * Valores do início da Clínica (DEC-275(b) e (c)): o que cada área tem hoje, lido do
  * snapshot já carregado, sem pedido novo ao servidor. Puro, sem React.
  */
 import type { ClinicConfigSnapshot } from '../../api'

@@ -183,7 +183,7 @@ describe('panel routes (#22)', () => {
     ).toBe('/c/clinic-demo-a/clinica')
   })
 
-  it('ficha do serviço em «Quem faz» com ?parte=quem (DEC-272(d))', () => {
+  it('ficha do serviço em «Quem faz» com ?parte=quem (DEC-275(d))', () => {
     const route = {
       kind: 'area',
       area: 'clinica',

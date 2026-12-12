@@ -49,7 +49,7 @@ const snap = {
   blocks: [],
 } as unknown as ClinicConfigSnapshot
 
-describe('ClinicContext — valor de cada área (DEC-272(c))', () => {
+describe('ClinicContext — valor de cada área (DEC-275(c))', () => {
   it('lê os valores do snapshot; âmbar só no que pede ação', () => {
     const v = contextValues(snap, 0)
     expect(v.conferir).toEqual({ text: '1 a corrigir', tone: 'warn' })

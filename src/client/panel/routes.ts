@@ -26,7 +26,7 @@ export type ClientesSection = 'lista' | 'ficha'
 /** Filtros da lista Clientes que se podem abrir por link (o resto fica no estado da tela). */
 export type ClientesListFilter = 'concluded'
 
-/** DEC-272(d): parte da ficha do serviço a abrir em foco. */
+/** DEC-275(d): parte da ficha do serviço a abrir em foco. */
 export type ClinicaFichaPart = 'quem'
 
 export type ClinicaSection =
@@ -121,7 +121,7 @@ export type PanelRoute =
       tenantId: string
       section: ClinicaSection
       entityId?: string
-      /** DEC-272(d): «Resolver na ficha» abre a ficha do serviço já em «Quem faz» (`?parte=quem`). */
+      /** DEC-275(d): «Resolver na ficha» abre a ficha do serviço já em «Quem faz» (`?parte=quem`). */
       part?: ClinicaFichaPart
     }
   | {

@@ -1244,3 +1244,153 @@
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
 }
+
+/* ---------- Custos (DEC-269, PA-22 a PA-30) ---------- */
+
+.admin-cost-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+/* Campo com a unidade dentro da caixa: «US$ 0,10», «6,38 %». */
+.admin-cost-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+}
+
+.admin-cost-input:focus-within {
+  outline: 2px solid var(--color-primary-ink);
+  outline-offset: 1px;
+}
+
+.admin-field .admin-cost-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+
+.admin-cost-changed {
+  color: var(--color-primary-ink);
+}
+
+.admin-cost-row--bad > td {
+  background: var(--color-danger-tint);
+}
+
+.admin-cost-missing {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-danger-ink);
+}
+
+.admin-cost-empty b {
+  color: var(--color-text-muted);
+}
+
+.admin-cost-unmeasured {
+  white-space: nowrap;
+}
+
+/* A dica «hoje 0,50» lê-se com o campo, à esquerda (o contador de caracteres fica à direita). */
+.admin-cost-hint {
+  align-self: flex-start;
+}
+
+/* DEC-269, passo 4 — «Tempo lançado em …» e o diálogo Lançar tempo (PA-24). */
+.admin-cost-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-cost-section-head h2 {
+  flex: 1;
+}
+
+.admin-cost-kind {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-cost-kind legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.admin-cost-kind-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.admin-cost-kind-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.admin-cost-kind-option:has(input:checked) {
+  border-color: var(--color-primary-ink);
+  background: var(--color-primary-tint);
+}
+
+.admin-cost-kind-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary-ink);
+  outline-offset: 1px;
+}
+
+.admin-cost-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* O rádio não herda o tamanho dos campos de texto de `.admin-field input`. */
+.admin-field .admin-cost-kind-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--color-primary-ink);
+}
+
+.admin-cost-kind-option {
+  white-space: nowrap;
+}
+
+/* Plano da clínica (passo 5): o texto ocupa a linha e o botão fica à direita. */
+.admin-cost-plan .admin-cost-section-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-cost-plan p {
+  margin: var(--space-1) 0 0;
+}

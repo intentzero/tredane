@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OpportunityStage, PipelineOpportunity } from '../../api'
-import { canMoveCard, dayLabel, groupByDay, groupOpenCards, moveIntent } from './boardModel'
+import { canMoveCard, canUndoMove, dayLabel, groupByDay, groupOpenCards, moveIntent } from './boardModel'
 
 const base = { id: 'x', updatedAt: 0, stage: 'em_atendimento' } as PipelineOpportunity
 
@@ -64,5 +64,22 @@ describe('moveIntent (DEC-271(g))', () => {
     for (const to of ALL) {
       expect(moveIntent(c('agendado', 'open_attendance'), to, 'menu')).toBe('none')
     }
+  })
+})
+
+describe('canUndoMove (DEC-272)', () => {
+  it('desfaz entre etapas em andamento', () => {
+    expect(canUndoMove('novo_contato', 'em_atendimento')).toBe(true)
+    expect(canUndoMove('agendado', 'em_atendimento')).toBe(true)
+  })
+
+  it('nunca desfaz o que fecha ou reabre o ciclo', () => {
+    const open: OpportunityStage[] = ['novo_contato', 'em_atendimento', 'agendado']
+    for (const from of open) {
+      expect(canUndoMove(from, 'concluido')).toBe(false)
+      expect(canUndoMove(from, 'perdido')).toBe(false)
+      expect(canUndoMove('perdido', from)).toBe(false)
+    }
+    expect(canUndoMove('em_atendimento', 'em_atendimento')).toBe(false)
   })
 })

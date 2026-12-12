@@ -31,7 +31,7 @@ function formatNext(ms: number, timeZone: string): string {
  * Conferir configuração (M-52 / DEC-085): só leitura, serviço a serviço.
  * Motivo e próximo horário vêm do servidor.
  * DEC-112: aviso informativo de percurso sem saída na conversa (não bloqueia a IA).
- * DEC-272(d): coluna Estado, filtros, linhas a corrigir primeiro e, sem profissional,
+ * DEC-275(d): coluna Estado, filtros, linhas a corrigir primeiro e, sem profissional,
  * a linha abre a ficha já em «Quem faz». Continua só de leitura (DEC-085).
  */
 export function ConferirScreen({ tenantId, api, generation }: Props) {
@@ -80,7 +80,7 @@ export function ConferirScreen({ tenantId, api, generation }: Props) {
 
   const blocked = review.services.filter((s) => !s.ready).length
   const ready = review.services.length - blocked
-  // DEC-272(d): as linhas a corrigir vêm primeiro; a ordem do servidor mantém-se dentro de cada grupo.
+  // DEC-275(d): as linhas a corrigir vêm primeiro; a ordem do servidor mantém-se dentro de cada grupo.
   const ordered = [
     ...review.services.filter((s) => !s.ready),
     ...review.services.filter((s) => s.ready),

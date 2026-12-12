@@ -33,7 +33,7 @@ describe('reviewClinicServices (DEC-085)', () => {
       expect(row?.ready).toBe(false)
       expect(row?.blockReason).toMatch(/Nenhuma profissional/)
       expect(row?.fix.section).toBe('servico')
-      // DEC-272(d): a linha abre a ficha já em «Quem faz».
+      // DEC-275(d): a linha abre a ficha já em «Quem faz».
       expect(row?.fix).toEqual({
         section: 'servico',
         entityId: svc.id,

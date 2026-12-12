@@ -8,6 +8,7 @@ import { Button, Input, Label, Switch, TextArea, TextField } from 'react-aria-co
 import type { PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { Banner } from '../../states/Banner'
+import { ClinicSkeleton } from './ClinicSkeleton'
 import { EmptyState } from '../../states/StatusScreens'
 
 export type KnowledgeCategoryDto = {
@@ -295,7 +296,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
   ) : null
 
   if (loading && categories.length === 0 && entries.length === 0) {
-    return <p className="clinic-muted">Carregando conhecimento…</p>
+    return <ClinicSkeleton shape="list" label="Carregando conhecimento" />
   }
 
   // ---------- Categorias ----------

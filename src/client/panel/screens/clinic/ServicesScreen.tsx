@@ -266,7 +266,7 @@ type FormProps = {
   api: PanelApi
   generation: number
   onSaved: () => Promise<void>
-  /** DEC-272(d): abre a ficha já em «Quem faz» (vindo de «Resolver na ficha»). */
+  /** DEC-275(d): abre a ficha já em «Quem faz» (vindo de «Resolver na ficha»). */
   focusPart?: ClinicaFichaPart
 }
 
@@ -285,7 +285,7 @@ export function ServiceForm({
   // Salas mantêm o padrão distinto: inativa já ligada continua no chip «Onde acontece».
   const professionals = snap.resources.filter((r) => r.kind === 'professional' && r.active)
   const rooms = snap.resources.filter((r) => r.kind === 'room')
-  // DEC-272(d): «Resolver na ficha → Quem faz» leva o foco à parte que falta, uma vez ao abrir.
+  // DEC-275(d): «Resolver na ficha → Quem faz» leva o foco à parte que falta, uma vez ao abrir.
   const whoRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (focusPart !== 'quem') return

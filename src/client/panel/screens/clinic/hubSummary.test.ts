@@ -27,7 +27,7 @@ const WEEK: WeekDraft = {
   7: [],
 }
 
-describe('hubSummary — Quando atende (DEC-272(b))', () => {
+describe('hubSummary — Quando atende (DEC-275(b))', () => {
   it('agrupa dias seguidos com o mesmo horário', () => {
     expect(weekRows(WEEK).map((r) => r.label)).toEqual(['Seg–Sex', 'Sáb', 'Dom'])
     expect(weekRows(WEEK)[2]!.windows).toEqual([])

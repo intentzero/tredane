@@ -21,14 +21,14 @@ type Item = {
   entity?: string
   /** Seções da rota que mantêm este item ativo. */
   sections: ClinicaSection[]
-  /** DEC-272(c): o valor curto da área; âmbar só no que pede ação. */
+  /** DEC-275(c): o valor curto da área; âmbar só no que pede ação. */
   value?: { text: string; tone: 'warn' | 'ok' | 'plain' }
 }
 
 type Value = Item['value']
 
 /**
- * DEC-272(c): o que cada área tem hoje, lido do snapshot já carregado (sem pedido novo).
+ * DEC-275(c): o que cada área tem hoje, lido do snapshot já carregado (sem pedido novo).
  * Recebimento e Equipe não estão no snapshot: ficam sem valor.
  */
 export function contextValues(snap: ClinicConfigSnapshot, now: number): Record<string, Value> {
@@ -79,7 +79,7 @@ export function contextValues(snap: ClinicConfigSnapshot, now: number): Record<s
 
 /**
  * Coluna de contexto da Clínica no desktop (≥ 1280 px, #211): as áreas agrupadas e, à direita
- * de cada uma, o seu valor curto (DEC-272(c)). Troca de área sem voltar ao início.
+ * de cada uma, o seu valor curto (DEC-275(c)). Troca de área sem voltar ao início.
  */
 export function ClinicContext({ tenantId, section, entityId, snap }: Props) {
   const values = useMemo(() => (snap ? contextValues(snap, Date.now()) : null), [snap])
