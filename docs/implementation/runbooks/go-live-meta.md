@@ -1,6 +1,8 @@
 # Go-live Meta e produção do piloto
 
-**Estado:** **Proposto** (09/12/2026). Lista ordenada do que falta para a clínica piloto conectar o WhatsApp em `app.tredane.com` depois da aprovação da Meta. Não autoriza dados reais: o GATE-04 (parecer LGPD) continua a bloquear ([pilot-gates.md](../../product/pilot-gates.md)).
+**Estado:** **Proposto** (09/12/2026; passos 3 a 5 atualizados em 12/12/2026). Lista ordenada do que falta para a clínica piloto conectar o WhatsApp em `app.tredane.com` depois da aprovação da Meta. Não autoriza dados reais: o GATE-04 (parecer LGPD) continua a bloquear ([pilot-gates.md](../../product/pilot-gates.md)).
+
+**Onde estamos (12/12/2026):** os passos 3 e 4 estão feitos e o passo 5 está feito em parte. Faltam os passos 1, 2, 6 e 7.
 
 ## 1. O que a Meta já aprovou
 
@@ -24,18 +26,14 @@ Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valo
 
 1. **Publicar a app** (Meta → Publish → Publish). Enquanto a app não está publicada a Meta não entrega webhooks reais, nem de administradores; só os testes do painel.
 2. **Decidir para onde vão os webhooks.** Staging e produção usam o mesmo App ID e a app só tem um callback. Hoje todos os eventos iriam para staging. Ver §3.
-3. **Secrets do Worker `tredane-dev-production`.** O `check:env` recusa o deploy até existirem:
-   - `ATTACHMENT_TOKEN_SECRET` (o Worker tem `ATTACHEMENT_TOKEN_SECRET`, com erro de escrita, que o código não lê; criar o nome certo e apagar o errado);
-   - `CF_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN` (e `ANTHROPIC_API_KEY` se BYOK) de um gateway de produção com payload desligado (GATE-06);
-   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (e `VAPID_SUBJECT`).
+3. **Secrets do Worker `tredane-dev-production`. Feito (Paulo, 12/12/2026).** O `check:env -- production` passa. O Worker tem `ATTACHMENT_TOKEN_SECRET` (o nome com erro, `ATTACHEMENT_TOKEN_SECRET`, foi apagado), `CF_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN`, os três `VAPID_*` e os secrets de Clerk e Meta. Não tem `ANTHROPIC_API_KEY`: ver §5. Para conferir de novo:
 
    ```bash
-   npx wrangler secret put ATTACHMENT_TOKEN_SECRET --env production
-   npx wrangler secret delete ATTACHEMENT_TOKEN_SECRET --env production
+   npx wrangler secret list --env production
    npm run check:env -- production
    ```
-4. **Deploy de produção com migrações.** O Worker de produção é de 19/11/2026 e o D1 está na versão 23 do esquema; o código pede a 25 (a `0035` acrescenta `whatsapp_phone_pins`). GitHub → Actions → Deploy → `target=production`, `apply_d1_migrations=true`, a partir de `main`; aprovar o environment.
-5. **Teste de fumo:** `GET https://app.tredane.com/api/health`, entrar com uma conta de teste, `GET /api/f6/ops/smoke`.
+4. **Deploy de produção com migrações. Feito (12/12/2026).** Workflow Deploy com `target=production` e `apply_d1_migrations=true`, a partir de `main` (commit `b8cbc263`, versão do Worker `0c159b16`). O D1 de produção tem as migrações até à `0045` e nenhuma pendente. Para um deploy seguinte, o caminho é o mesmo: GitHub → Actions → Deploy → `target=production`, a partir de `main`, com `apply_d1_migrations=true` se houver migrações novas; aprovar o environment.
+5. **Teste de fumo.** Conferido em 12/12/2026: `GET https://app.tredane.com/api/health` devolve `status: ok` em `production` e o painel abre. **Por fazer:** entrar com uma conta de teste e abrir `GET /api/f6/ops/smoke` (a rota exige sessão), e fazer um pedido de IA numa clínica de teste, que é o primeiro uso do gateway de produção (§5).
 6. **Onboarding da clínica.** Depois do Embedded Signup, o `POST .../whatsapp/complete` faz os dois passos que a Meta pede ao Tech Provider, com o business token da clínica, e só activa a conexão se ambos devolverem `{ "success": true }` (detalhe em [f3-whatsapp-connection.md](../f3-whatsapp-connection.md#onboarding-tech-provider-depois-do-embedded-signup)):
    - `POST /{WABA_ID}/subscribed_apps` com `override_callback_uri = APP_BASE_URL + /api/webhooks/whatsapp` e `verify_token = META_VERIFY_TOKEN` do Worker (opção A da §3);
    - `POST /{PHONE_NUMBER_ID}/register` com `messaging_product=whatsapp` e um PIN de duas etapas gerado pelo backend e guardado cifrado (`whatsapp_phone_pins`).
@@ -58,3 +56,20 @@ O `META_VERIFY_TOKEN` do override tem de ser o do Worker que recebe. Se o callba
 ## 4. O que continua a bloquear dados reais
 
 GATE-04 (parecer LGPD), GATE-06 (não retenção Anthropic), GATE-05/07/09 (DPAs Clerk, e-mail, Cloudflare), GATE-12/13 (configuração e critérios do piloto), revisão de segurança da página web da cliente ([ADR-0018 §8](../../adr/0018-pagina-web-cliente.md)). Pix só se o piloto usar sinal (GATE-08/11). Modelos (GATE-10) só para envio fora das 24 h.
+
+## 5. AI Gateway de produção
+
+**Confirmado** (Paulo, 12/12/2026): produção usa um gateway próprio, `tredane-production`, na conta Tredane da Cloudflare, separado do de staging.
+
+| Item | Como ficou |
+| --- | --- |
+| Chave da Anthropic | Guardada no gateway (Provider Keys, alias `default`). O Worker de produção não tem `ANTHROPIC_API_KEY`; sem ela o adaptador não envia `x-api-key` e o gateway aplica a chave guardada. Staging continua com a chave no Worker |
+| Token do gateway | `AI_GATEWAY_TOKEN` no Worker, só com a permissão AI Gateway · Run |
+| Registo de pedidos e respostas | Desligado no gateway. O código também envia `cf-aig-collect-log-payload: false` em cada pedido |
+| Unified Billing para terceiros | Desligado: um pedido sem chave falha, em vez de ser pago com créditos da Cloudflare fora do contrato com a Anthropic |
+| Multi-provider routing | Desligado: o pedido do Claude só vai para a Anthropic |
+| Cache, limite de pedidos, novas tentativas, limite de gasto | Desligados |
+
+Para trocar a chave da Anthropic, troca-se no painel do gateway; não é preciso deploy. Se um dia se usar um alias diferente de `default`, o Worker lê-o de `AI_GATEWAY_BYOK_ALIAS`.
+
+**Em aberto:** nenhum pedido de IA passou ainda por este gateway. Um 401 da Anthropic no primeiro pedido aponta para a chave guardada ou para o token. O GATE-06 continua **Pendente**: a configuração acima é evidência da parte técnica, não do contrato de não retenção.

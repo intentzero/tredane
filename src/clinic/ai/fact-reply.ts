@@ -2,7 +2,8 @@
  * ADR-0020 §5.15: resposta escrita pelo código a partir dos factos da clínica que o redator diz
  * responderem à pergunta (`fatos_usados`). O redator decide quais; o texto é do cadastro.
  */
-import { NO_SIGNAL_FACT, type AiContextPayload } from '../../ai'
+import type { AiContextPayload } from '../../ai'
+import { clinicPolicyFacts } from '../../ai/clinic-policy-facts'
 import type { Clock } from '../../db/clock'
 import { ensureClinicSettings } from '../config/settings'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
@@ -10,14 +11,22 @@ import type { ClinicDb } from '../store'
 import { sayAct } from './dialogue-acts'
 import { isClinicOpenForHandoff, nextClinicOpening } from './human-handoff'
 import { locationMapOfferBody } from './location-map-offer'
-import { joinPolicyParts } from './policy-join'
 import { listProfessionalOpeningWindows } from './opening-source'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { formatOpeningHours } from './schedule-context'
 import { weekdayOfCivil } from './slot-offer'
 
 /** Factos que o código sabe escrever, na ordem em que saem. */
-export const WRITABLE_CLINIC_FACTS = ['nome', 'agora', 'expediente', 'remarcacao', 'cancelamento', 'sinal', 'localizacao'] as const
+export const WRITABLE_CLINIC_FACTS = [
+  'nome',
+  'agora',
+  'expediente',
+  'sinal',
+  'remarcacao',
+  'cancelamento',
+  'regras',
+  'localizacao',
+] as const
 type WritableFact = (typeof WRITABLE_CLINIC_FACTS)[number]
 
 export function isWritableClinicFact(key: string): key is WritableFact {
@@ -53,6 +62,7 @@ export function clinicFactsPlan(
   const wanted = new Set(keys.filter(isWritableClinicFact))
   if (wanted.size === 0) return null
   const clinic = context.clinic
+  const policies = clinic ? clinicPolicyFacts(clinic) : []
   const parts: string[] = []
   let map = false
   for (const key of WRITABLE_CLINIC_FACTS) {
@@ -63,21 +73,10 @@ export function clinicFactsPlan(
     else if (key === 'expediente') {
       const lines = clinic?.openingHours ?? []
       part = lines.length > 0 ? sayAct('informar_expediente', conversationId, { lista: lines.join('\n') }, `Funcionamos assim:\n${lines.join('\n')}`) : null
-    } else if (key === 'remarcacao') {
-      // O texto das regras é da clínica, escrito para a cliente: sai como está, sem o rótulo interno
-      // do facto (laboratório 12/12/2026, «Cancelamento: Para reservar…»). Com os dois factos, a
-      // mesma junção da resposta de `politica`, para as duas etiquetas dizerem o mesmo.
-      const resched = clinic?.reschedulePolicy?.trim() ?? ''
-      if (wanted.has('cancelamento')) {
-        const cancel = clinic?.cancellationPolicy?.trim() ?? ''
-        part = resched && cancel ? joinPolicyParts(cancel, resched) : null
-      } else part = resched || null
-    } else if (key === 'cancelamento') {
-      if (wanted.has('remarcacao')) continue
-      part = clinic?.cancellationPolicy?.trim() || null
-    }
-    else if (key === 'sinal') part = clinic?.signalEnabled === false ? NO_SIGNAL_FACT : null
-    else {
+    } else if (key === 'sinal' || key === 'remarcacao' || key === 'cancelamento' || key === 'regras') {
+      const p = policies.find((f) => f.key === key)
+      part = p ? `${p.label}: ${p.text}` : null
+    } else {
       const url = ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
       part = url ? locationMapOfferBody(conversationId, url) : null
       map = Boolean(part)

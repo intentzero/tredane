@@ -132,13 +132,24 @@ export function AccountControl({ placement }: AccountControlProps = {}) {
   return <SyntheticAccountControl placement={placement} />
 }
 
-function ClerkSignOutControl() {
+type SignOutProps = {
+  /** Texto do botão; por defeito «Sair». */
+  label?: string
+  /** Classe do botão; por defeito o link discreto. */
+  className?: string
+}
+
+/**
+ * Sair volta ao `/entrar`. Não apaga o convite pendente da aba: quem sai por ter entrado
+ * com outro e-mail volta ao Entrar com o aviso do e-mail do convite (DEC-283).
+ */
+function ClerkSignOutControl({ label = 'Sair', className = 'panel-link-btn' }: SignOutProps) {
   const { signOut: clearLocal } = useAuthSession()
   const { signOut } = useClerk()
   return (
     <button
       type="button"
-      className="panel-link-btn"
+      className={className}
       onClick={() => {
         void (async () => {
           await clearLocal()
@@ -146,28 +157,28 @@ function ClerkSignOutControl() {
         })()
       }}
     >
-      Sair
+      {label}
     </button>
   )
 }
 
-function SyntheticSignOutControl() {
+function SyntheticSignOutControl({ label = 'Sair', className = 'panel-link-btn' }: SignOutProps) {
   const { signOut } = useAuthSession()
   return (
     <button
       type="button"
-      className="panel-link-btn"
+      className={className}
       onClick={() => {
         void signOut().then(() => navigatePanel({ kind: 'entrar' }, true))
       }}
     >
-      Sair
+      {label}
     </button>
   )
 }
 
-export function SignOutButton() {
+export function SignOutButton(props: SignOutProps = {}) {
   const { authMode } = useAuthSession()
-  if (authMode === 'clerk') return <ClerkSignOutControl />
-  return <SyntheticSignOutControl />
+  if (authMode === 'clerk') return <ClerkSignOutControl {...props} />
+  return <SyntheticSignOutControl {...props} />
 }

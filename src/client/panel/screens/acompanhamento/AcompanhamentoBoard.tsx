@@ -14,6 +14,7 @@ import {
   STAGE_ORDER,
   STAGE_TAB_LABELS,
   appointmentLine,
+  linkedMissed,
   contactLabel,
 } from './format'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
@@ -174,8 +175,8 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
       if (card.missingAppointment || !card.linkedAppointment) return null
       return svc
     }
-    if (card.linkedAppointment?.changeReason === 'nao_compareceu') {
-      return appointmentLine(card.linkedAppointment.startsAt, false, 'nao_compareceu')
+    if (card.linkedAppointment && linkedMissed(card.linkedAppointment)) {
+      return appointmentLine(card.linkedAppointment.startsAt, false, true)
     }
     return svc
   }
@@ -201,7 +202,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     else if (
       card.stage === 'agendado' &&
       card.linkedAppointment?.startsAt != null &&
-      card.linkedAppointment.changeReason !== 'nao_compareceu'
+      !linkedMissed(card.linkedAppointment)
     ) {
       parts.push(appointmentLine(card.linkedAppointment.startsAt, false))
     } else if (card.cardKind !== 'open_attendance') {
@@ -285,8 +286,8 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     const svc = names.service(apt?.serviceId)
     const pro = names.professional(apt?.professionalId)
     const detail =
-      apt?.changeReason === 'nao_compareceu'
-        ? appointmentLine(apt.startsAt, false, apt.changeReason)
+      apt && linkedMissed(apt)
+        ? appointmentLine(apt.startsAt, false, true)
         : [svc, apt ? shortTime(apt.startsAt) : null, pro ? `com ${pro}` : null].filter(Boolean).join(' · ') ||
           (card.stage === 'perdido' ? 'Sem horário marcado' : 'Atendimento concluído')
     const sendState = linkSent[card.id]

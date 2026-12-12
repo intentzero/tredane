@@ -46,7 +46,9 @@ describe('ferramenta do redator: só os factos enviados (ADR-0020 §5.20)', () =
       const computed = f.computed ? 'A limpeza de pele dura 60 min.' : undefined
       const sent = exceptionFactKeys(ctx, computed)
       expect(new Set(enumOf(redactToolRequest(sent))), JSON.stringify(f)).toEqual(new Set(sent))
-      if (f.signal !== false) expect(enumOf(redactToolRequest(sent))).not.toContain('sinal')
+      // DEC-285: sem texto do sinal e com ele desligado, `sinal` vai (a frase «sem sinal») e é oferecido.
+      if (f.signal === false) expect(enumOf(redactToolRequest(sent))).toContain('sinal')
+      if (f.signal === undefined && !f.cancel) expect(enumOf(redactToolRequest(sent))).not.toContain('sinal')
     }
   })
 

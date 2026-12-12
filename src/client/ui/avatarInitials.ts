@@ -18,3 +18,14 @@ export function avatarInitials(label: string | null | undefined): string {
   if (words.length === 1) return [...words[0]!].filter((c) => /\p{L}/u.test(c)).slice(0, 2).join('').toUpperCase()
   return (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase()
 }
+
+/** DEC-284: cada pessoa tem o seu tom, o mesmo em todas as listas. Só decora; nunca é a única pista. */
+export type AvatarTone = 'lilas' | 'rose' | 'salvia' | 'ambar'
+const TONES: AvatarTone[] = ['lilas', 'rose', 'salvia', 'ambar']
+
+export function avatarTone(label: string | null | undefined): AvatarTone {
+  const text = (label ?? '').trim().toLowerCase()
+  let hash = 0
+  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0
+  return TONES[hash % TONES.length]!
+}

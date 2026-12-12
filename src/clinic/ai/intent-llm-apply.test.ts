@@ -371,7 +371,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
                   inputTokens: 1,
                   outputTokens: 1,
                   latencyMs: null,
-                  text: JSON.stringify({ mensagem: 'Sim, tem sinal.', notas: '', tipo: 'resposta', fatos_usados: [signalOn ? 'cancelamento' : 'sinal'] }),
+                  text: JSON.stringify({ mensagem: 'Sim, tem sinal.', notas: '', tipo: 'resposta', fatos_usados: ['sinal'] }),
                   intent: null,
                   modelCalls: 1,
                 },
@@ -526,6 +526,77 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       )
       expect(sent).toHaveLength(1)
       expect(sent[0]!.body).toMatch(/Abrir agenda/)
+      expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  // 12/12/2026: `ordem.link.agendar.verbo` é pista. «reservar» numa pergunta sobre as condições
+  // não manda o link antes do classificador; a etiqueta decide (corpus: 10 paráfrases da classe).
+  it('«Preciso pagar alguma coisa antes pra reservar?» vai ao classificador e `politica` responde as regras, sem link', async () => {
+    const s = await setup({ classify: true, body: 'Preciso pagar alguma coisa antes pra reservar?' })
+    try {
+      const beforeLink = s.db.get<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM outbound_messages WHERE tenant_id = ? AND client_request_id LIKE 'ai-web-%'`,
+        s.tenantId,
+      )!.n
+      expect(beforeLink).toBe(0)
+      expect(s.job).toBeTruthy()
+      s.db.run(
+        `UPDATE clinic_settings SET reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+        'Em caso de atraso, o atendimento termina no horário marcado.',
+        s.tenantId,
+      )
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ body: string; cr: string; interactive_json: string | null }>(
+        `SELECT m.body AS body, o.client_request_id AS cr, o.interactive_json FROM outbound_messages o
+         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id WHERE o.tenant_id = ?`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.cr).toMatch(/^ai-policy:/)
+      expect(sent[0]!.body).toContain('Em caso de atraso, o atendimento termina no horário marcado.')
+      expect(sent[0]!.interactive_json ?? '').not.toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('«Quero reservar um horário» também vai ao classificador e `agendar` envia o link', async () => {
+    const s = await setup({ classify: true, body: 'Quero reservar um horário' })
+    try {
+      expect(s.job).toBeTruthy()
+      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job.id,
+        idempotencyKey: s.job.idempotencyKey,
+        result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.95) },
+      })
+      expect(out.status).toBe('applied')
+      const sent = s.db.all<{ interactive_json: string | null }>(
+        `SELECT o.interactive_json FROM outbound_messages o WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('sem o classificador ligado, a pista mantém o comportamento de hoje: «Quero reservar um horário» leva o link', async () => {
+    const s = await setup({ classify: false, body: 'Quero reservar um horário' })
+    try {
+      const sent = s.db.all<{ interactive_json: string | null }>(
+        `SELECT o.interactive_json FROM outbound_messages o WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+        s.tenantId,
+      )
+      expect(sent).toHaveLength(1)
       expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
     } finally {
       s.close()
@@ -891,7 +962,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['faq_catalog', 'Vocês estão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
     ['faq_clinic', 'tá aberto agora?', 'resposta', ['agora', 'expediente'], 'Estamos abertos agora.'],
     ['faq_clinic', 'que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
-    ['faq_clinic', 'dá pra remarcar se eu precisar?', 'resposta', ['remarcacao'], 'Até 24 h antes, sem custo.'],
+    ['faq_clinic', 'dá pra remarcar se eu precisar?', 'resposta', ['regras'], 'Regras gerais da clínica: Até 24 h antes, sem custo.'],
     // DEC-273: parte respondida pelo cadastro, e a frase fixa do resto com alerta.
     ['faq_clinic', 'tá aberto agora? e tem estacionamento?', 'parcial', ['agora'], 'Estamos abertos agora.'],
     ['faq_clinic', 'tem estacionamento e wifi?', 'parcial', [], null],
@@ -993,7 +1064,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['Qual é o nome da clínica?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
     ['vocês tão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
     ['que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
-    ['e com imprevisto, como fica?', 'resposta', ['remarcacao'], 'Até 24 h antes, sem custo.'],
+    ['e com imprevisto, como fica?', 'resposta', ['regras'], 'Regras gerais da clínica: Até 24 h antes, sem custo.'],
     ['qual o nome e quem é a dona?', 'parcial', ['nome'], 'A clínica se chama Clínica Exemplo.'],
     // A falta, com alerta: `nao_sei` (com ou sem facto citado), `parcial` sem facto, facto vazio.
     ['quem é a dona da clínica?', 'nao_sei', [], 'missing'],

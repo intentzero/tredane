@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -253,7 +253,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
   })
 
-  it('DEC-271(a): a partir de 1280 px ficam os cartões da assistente e da semana', async () => {
+  it('DEC-271(a) / DEC-284: a partir de 1280 px ficam o cartão do dia, a assistente e a semana', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
       matches: q.includes('1280'),
@@ -262,16 +262,24 @@ describe('Início (TEL-14 / DEC-240)', () => {
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia
     try {
-      renderInicio(
-        makeApi({
-          getInboxConversation: vi.fn(async () => ({
-            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
-          })),
-        }),
+      const api = makeApi({
+        getInboxConversation: vi.fn(async () => ({
+          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+        })),
+      })
+      renderInicio(api)
+      // DEC-284: a assistente é um número em Fraunces ao lado do cartão do dia e da ocupação.
+      expect(await screen.findByRole('heading', { name: 'A assistente hoje' })).toBeTruthy()
+      expect(screen.getByText(/conversas? respondidas? · \d+ marcaç(ão|ões) pela página/)).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'O dia até agora' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'Ocupação em 7 dias' })).toBeTruthy()
+      // A ocupação é a dos sete dias a contar de hoje (DEC-260), não a da semana de segunda a domingo.
+      expect(api.queryAgenda).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ view: 'week', weekStart: 'date' }),
+        expect.anything(),
       )
-      expect(await screen.findByRole('heading', { name: /Assistente hoje/ })).toBeTruthy()
-      expect(screen.getByText('conversas respondidas')).toBeTruthy()
-      expect(screen.getByText('Ligada')).toBeTruthy()
+      expect(await screen.findByText('0 de 10 horas ocupadas')).toBeTruthy()
       expect(
         await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
       ).toBeTruthy()
@@ -641,5 +649,82 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
     await screen.findByText('precisam de você')
     expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
     expect(api.getInboxConversation).not.toHaveBeenCalled()
+  })
+
+  describe('indicadores (DEC-286)', () => {
+    const windows = [3, 4, 2, 30, 36, 40, 44, 43].map((arrived, i) => ({
+      startsOn: `2026-${i < 2 ? '10' : i < 6 ? '11' : '12'}-0${i + 1}`,
+      arrived,
+      noShows: i === 7 ? 3 : 5,
+      unrecorded: i === 7 ? 2 : 0,
+      revenueCents: i === 7 ? 648000 : 500000,
+      arrivedWithoutPrice: i === 7 ? 1 : 0,
+      signalsPaidCents: i === 7 ? 84000 : 0,
+    }))
+    const conversation = vi.fn(async () => ({
+      id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+    }))
+    const indicators = {
+      windows,
+      baselineReady: true,
+      assistantDaily: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ date: `2026-12-0${n}`, conversationsAnswered: n })),
+    }
+
+    it('a responsável vê comparências, faltas e faturamento estimado, com a comparação em palavras', async () => {
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      const arrived = within(section).getByRole('button', { name: /Comparências/ })
+      expect(arrived.textContent).toContain('43')
+      expect(arrived.textContent).toContain('93% das presenças registradas · 2 sem registro')
+      expect(arrived.textContent).toContain('6 a mais')
+      const noShows = within(section).getByRole('button', { name: /Faltas/ })
+      expect(noShows.textContent).toContain('2 a menos')
+      const revenue = within(section).getByRole('button', { name: /Faturamento estimado/ })
+      expect(revenue.textContent).toContain('R$ 6.480')
+      expect(revenue.textContent).toContain('1 atendimento sem preço ficou de fora')
+      expect(within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' })).toBeTruthy()
+      expect(
+        within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' }).getAttribute('data-kind'),
+      ).toBe('trend')
+    })
+
+    it('tocar num indicador abre as oito semanas em tabela e tocar de novo fecha', async () => {
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      const noShows = within(section).getByRole('button', { name: /Faltas/ })
+      expect(noShows.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.click(noShows)
+      expect(noShows.getAttribute('aria-expanded')).toBe('true')
+      const detail = within(section).getByRole('region', { name: 'Faltas por semana' })
+      expect(within(detail).getByText('38 faltas registradas em 8 semanas.')).toBeTruthy()
+      expect(within(detail).getAllByRole('columnheader')).toHaveLength(8)
+      fireEvent.click(noShows)
+      expect(within(section).queryByRole('region', { name: 'Faltas por semana' })).toBeNull()
+    })
+
+    it('sem os valores em dinheiro (quem não é a responsável) o faturamento não aparece', async () => {
+      const redacted = {
+        ...indicators,
+        windows: windows.map((w) => ({ ...w, revenueCents: null, arrivedWithoutPrice: null, signalsPaidCents: null })),
+      }
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators: redacted })) }), false)
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      expect(within(section).getByRole('button', { name: /Comparências/ })).toBeTruthy()
+      expect(within(section).queryByRole('button', { name: /Faturamento/ })).toBeNull()
+    })
+
+    it('clínica sem presenças registradas: a linha fica rente à base, tracejada e sem faixa', async () => {
+      const empty = {
+        ...indicators,
+        baselineReady: false,
+        windows: windows.map((w) => ({ ...w, arrived: 0, noShows: 0, unrecorded: 0, revenueCents: 0, arrivedWithoutPrice: 0, signalsPaidCents: 0 })),
+      }
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators: empty })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      const line = within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' })
+      expect(line.getAttribute('data-kind')).toBe('empty')
+      expect(line.querySelector('.inicio-spark-area')).toBeNull()
+      expect(line.querySelector('.inicio-spark-dot')).toBeNull()
+    })
   })
 })

@@ -20,7 +20,7 @@ No primeiro acesso, depois de aceitar um convite, ou quando sua sessão expirar.
 
 1. Abra o painel do Tredane e toque em <span class="ui">Entrar</span>.
 2. Digite o e-mail em que você recebeu o convite.
-3. Digite o código de 6 dígitos que chegou por e-mail. Você pode colar o código, e no celular ele costuma ser sugerido automaticamente. Não há senha.
+3. Digite o código de 6 dígitos que chegou por e-mail. Você pode colar o código, e no celular ele costuma ser sugerido automaticamente. No sexto dígito o painel confere o código sozinho; não há botão para tocar nem senha.
 4. Se você pertence a mais de uma clínica, escolha uma na lista. Cada clínica mostra o seu papel: <span class="ui">Atendente</span> ou <span class="ui">Responsável</span>. Com uma só clínica, essa tela é pulada.
 
 </Steps>
@@ -30,6 +30,10 @@ No primeiro acesso, depois de aceitar um convite, ou quando sua sessão expirar.
 ## Pelo link do convite
 
 O link do e-mail de convite abre a mesma tela <span class="ui">Entrar</span>. Digite o e-mail do convite: se você já tem conta, chega o código; se é a primeira vez, o painel pede o seu nome para criar a conta e depois envia o código.
+
+{/* DEC-283 (Confirmado, Paulo 12/12/2026; ainda não está em produção): quando estiver em produção, acrescentar «Debaixo do campo
+    aparece para que e-mail o convite foi enviado, com parte do endereço escondida; com outro e-mail o painel
+    avisa antes de enviar o código.» */}
 
 ## Trocar de clínica
 
@@ -41,7 +45,7 @@ Se você tinha um texto escrito e não enviado no compositor, ele é descartado 
 
 ## O que pode dar errado
 
-- **Não recebi o código:** peça o reenvio na própria tela e confira a caixa de spam.
+- **Não recebi o código:** confira a caixa de spam. O botão <span class="ui">Reenviar código</span> fica disponível depois de 30 segundos; enquanto isso ele mostra o tempo que falta.
 - **«Código incorreto»:** confira se está usando o e-mail mais recente. Um código novo anula o anterior, e cada código vale por poucos minutos.
 - **«Sem convite? Peça ao responsável da sua clínica.»:** só quem foi convidado entra. Peça ao responsável para [enviar o convite](/comecar/checklist-da-responsavel/).
 - **«Sua sessão expirou.» ou «Seu acesso a esta clínica foi encerrado.»:** toque em <span class="ui">Entrar novamente</span>. Se o acesso foi encerrado, fale com o responsável.

@@ -168,5 +168,22 @@ export function laneNameWidth(names: readonly string[]): string {
   return `${Math.min(11, Math.max(5, longest + 2))}ch`
 }
 
+/**
+ * Largura da primeira coluna da Semana em linhas (tablet e desktop), em px: cabe o rótulo mais
+ * comprido (nome curto da profissional ou nome inteiro da sala, como «Sala 2 — Facial e corporal»).
+ * O JS precisa do número para as contas de rolagem, por isso é uma estimativa por letra, com folga
+ * (Roboto 14 px semibold mede ~6,2 px por letra nestes rótulos; contamos 7,2). Entre 136 px e `max`
+ * (240 no desktop; 160 no tablet, onde a grade é estreita e a 240 só cabia um dia à vista): acima
+ * disso o rótulo corta com reticências e o nome inteiro fica no `title` e no nome acessível.
+ */
+export const TEAM_GUTTER_MAX_DESKTOP = 240
+export const TEAM_GUTTER_MAX_TABLET = 160
+
+export function teamGutterWidth(labels: readonly string[], max = TEAM_GUTTER_MAX_DESKTOP): number {
+  const longest = labels.reduce((n, label) => Math.max(n, [...label].length), 0)
+  // padding 16 + 8, quadrado da cor 12, espaço 8 e 4 de folga
+  return Math.min(max, Math.max(136, Math.ceil(48 + longest * 7.2)))
+}
+
 /** Tom (0–3) estável por posição na lista de profissionais. */
 export const PROFESSIONAL_TONES = 4

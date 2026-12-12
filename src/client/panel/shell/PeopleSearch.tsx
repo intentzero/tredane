@@ -104,20 +104,24 @@ function stageLabel(p: PersonSearchItem): string | null {
 export function PeopleSearchButton({
   tenantId,
   isOwner = false,
+  variant = 'icon',
 }: {
   tenantId: string
   isOwner?: boolean
+  /** DEC-284: no desktop a busca é um campo em cápsula no cabeçalho; no resto, a lupa. */
+  variant?: 'icon' | 'field'
 }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button
-        className="panel-icon-btn"
+        className={variant === 'field' ? 'panel-search-field' : 'panel-icon-btn'}
         aria-label="Buscar cliente ou tela"
         aria-keyshortcuts="Meta+K Control+K"
         onPress={() => setOpen(true)}
       >
-        <Search aria-hidden="true" size={20} strokeWidth={2} />
+        <Search aria-hidden="true" size={variant === 'field' ? 18 : 20} strokeWidth={2} />
+        {variant === 'field' ? <span aria-hidden="true">Buscar cliente ou tela</span> : null}
       </Button>
       {open ? (
         <PeopleSearchDialog tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />

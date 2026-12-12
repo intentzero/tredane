@@ -20,6 +20,7 @@ export function serializeLinkedAppointment(a: LinkedAppointmentSummary | null) {
     serviceId: a.serviceId,
     professionalId: a.professionalId,
     changeReason: a.changeReason,
+    missed: a.missed,
   }
 }
 

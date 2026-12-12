@@ -3,6 +3,7 @@
  */
 import type { Clock } from '../db/clock'
 import { AI_AUTOBOOK_ACTOR } from '../clinic/constants'
+import { isMissedAppointment } from '../clinic/scheduling/outcome'
 import type { BookingSessionRow } from '../clinic/ai/booking-session'
 import type { ClinicDb } from '../clinic/store'
 import type { AiAppointmentFulfillment, ConversationQualityEpisodeRow } from './types'
@@ -27,15 +28,16 @@ function latestConfirmedAppointment(
   tenantId: string,
   conversationId: string,
   sinceMs: number,
-): { id: string; startsAt: number; status: string; changeReason: string | null; confirmedBy: string | null } | null {
+): { id: string; startsAt: number; status: string; changeReason: string | null; attendance: string | null; confirmedBy: string | null } | null {
   const row = db.get<{
     id: string
     starts_at: number
     status: string
     change_reason: string | null
+    attendance: string | null
     confirmed_by: string | null
   }>(
-    `SELECT a.id, a.starts_at, a.status, a.change_reason, a.confirmed_by
+    `SELECT a.id, a.starts_at, a.status, a.change_reason, a.attendance, a.confirmed_by
      FROM appointments a
      JOIN conversations c ON c.tenant_id = a.tenant_id AND c.contact_id = a.contact_id
      WHERE a.tenant_id = ? AND c.id = ? AND a.status = 'confirmed' AND a.created_at >= ?
@@ -50,6 +52,7 @@ function latestConfirmedAppointment(
     startsAt: row.starts_at,
     status: row.status,
     changeReason: row.change_reason,
+    attendance: row.attendance,
     confirmedBy: row.confirmed_by,
   }
 }
@@ -59,15 +62,15 @@ function fulfillmentForAppointment(
     startsAt: number
     status: string
     changeReason: string | null
+    attendance?: string | null
     confirmedBy: string | null
   } | null,
   nowMs: number,
 ): AiAppointmentFulfillment | null {
   if (!appt || appt.confirmedBy !== AI_AUTOBOOK_ACTOR) return null
-  if (appt.status === 'cancelled') {
-    if (appt.changeReason === 'nao_compareceu') return 'no_show'
-    return 'cancelled'
-  }
+  // Falta pelas duas formas de registar (DEC-092 e DEC-205): `outcome.ts`.
+  if (isMissedAppointment(appt)) return 'no_show'
+  if (appt.status === 'cancelled') return 'cancelled'
   if (appt.startsAt > nowMs) return 'pending'
   if (appt.status === 'confirmed') return 'fulfilled'
   return 'unknown'
@@ -140,9 +143,10 @@ export function buildConversationQualityEpisode(
           starts_at: number
           status: string
           change_reason: string | null
+          attendance: string | null
           confirmed_by: string | null
         }>(
-          `SELECT id, starts_at, status, change_reason, confirmed_by
+          `SELECT id, starts_at, status, change_reason, attendance, confirmed_by
            FROM appointments WHERE tenant_id = ? AND id = ?`,
           session.tenantId,
           appointmentId,
@@ -155,6 +159,7 @@ export function buildConversationQualityEpisode(
           startsAt: apptRow.starts_at,
           status: apptRow.status,
           changeReason: apptRow.change_reason,
+          attendance: apptRow.attendance,
           confirmedBy: apptRow.confirmed_by,
         }
       : latestConfirmedAppointment(db, session.tenantId, session.conversationId, session.openedAt)

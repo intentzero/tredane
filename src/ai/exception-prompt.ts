@@ -2,6 +2,8 @@
  * Redator de exceção (#416 / DEC-104, DEC-118, DEC-120).
  * Só perguntas abertas fora do catálogo; fatos já calculados; sem freeSlots/upcoming.
  */
+import { clinicPolicyFacts } from './clinic-policy-facts'
+export { NO_SIGNAL_FACT } from './clinic-policy-facts'
 import { REPLY_KINDS } from './reply-output'
 import type { AiContextPayload, AiGenerateInput, AiToolDefinition } from './types'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
@@ -43,15 +45,13 @@ export const EXCEPTION_FACT_KEYS = [
   'localizacao',
   'agora',
   'expediente',
+  'sinal',
   'remarcacao',
   'cancelamento',
-  'sinal',
+  'regras',
   'calculado',
 ] as const
 export type ExceptionFactKey = (typeof EXCEPTION_FACT_KEYS)[number]
-
-/** DEC-285 (Paulo, 12/12/2026): o que se diz quando a clínica não pede sinal. */
-export const NO_SIGNAL_FACT = 'Não pedimos sinal para marcar.'
 
 export interface ExceptionFact {
   key: ExceptionFactKey
@@ -76,10 +76,7 @@ export function buildExceptionFacts(ctx: AiContextPayload, computedFacts?: strin
     // O contexto pode vir de um snapshot gravado (fila DEC-188): campo em falta não é erro.
     const hours = c.openingHours ?? []
     if (hours.length > 0) facts.push({ key: 'expediente', line: `Expediente: ${hours.join('; ')}` })
-    if (c.reschedulePolicy) facts.push({ key: 'remarcacao', line: `Remarcação: ${u(c.reschedulePolicy)}` })
-    if (c.cancellationPolicy) facts.push({ key: 'cancelamento', line: `Cancelamento: ${u(c.cancellationPolicy)}` })
-    // DEC-285: com o sinal desligado, a falta do texto do sinal é um facto, não um «não sei».
-    if (c.signalEnabled === false) facts.push({ key: 'sinal', line: `Sinal: ${NO_SIGNAL_FACT}` })
+    for (const p of clinicPolicyFacts(c)) facts.push({ key: p.key, line: `${p.label}: ${u(p.text)}` })
   }
   // ADR-0020 §5.4: também a descrição cadastrada de um serviço (até dois ou três serviços).
   if (computedFacts) facts.push({ key: 'calculado', line: `Do cadastro: ${u(computedFacts, 1200)}` })
@@ -132,9 +129,9 @@ export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'tools' | 'toolChoice'> 
 
 /**
  * Ferramenta do redator para um pedido: `fatos_usados` só oferece as chaves enviadas neste pedido.
- * Com o enum fixo, o modelo podia citar um facto que não recebeu (laboratório de 12/12/2026: o
- * sinal ligado não envia `sinal`, e a pergunta pelo sinal citou-o), e o código recusava a resposta
- * inteira. A recusa em `guardRedactorOutput` fica como segunda barreira.
+ * Com o enum fixo, o modelo podia citar um facto que não recebeu (laboratório de 12/12/2026: com o
+ * sinal ligado e texto próprio, a pergunta pelo sinal citou uma chave ausente), e o código recusava
+ * a resposta inteira. A recusa em `guardRedactorOutput` fica como segunda barreira.
  */
 export function redactToolRequest(sentKeys: readonly ExceptionFactKey[]): Pick<AiGenerateInput, 'tools' | 'toolChoice'> {
   const keys = EXCEPTION_FACT_KEYS.filter((key) => sentKeys.includes(key))

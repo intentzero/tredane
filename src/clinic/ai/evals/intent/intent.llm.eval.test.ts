@@ -23,6 +23,8 @@ const LABELS: IntentLabel[] = [
   'team',
   'faq_catalog',
   'faq_clinic',
+  'politica',
+  'humano',
   'nenhum',
 ]
 
@@ -65,6 +67,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let rescuedAgenda = 0
         let falseAgenda = 0
         let invalid = 0
+        const unmeasured: string[] = []
         const failures = new Map<string, number>()
         let agendaTotal = 0
         let lexAgendaHit = 0
@@ -86,9 +89,20 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             undecided += 1
             if (!expectedAgenda) infoUndecided += 1
             if (spent >= CEILING_USD) break
-            const out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null)
+            // Limite de pedidos do provedor não é resposta do modelo: espera e tenta de novo; se ainda
+            // falhar, a frase fica fora da contagem (lista «não medidas»), em vez de contar como nenhum.
+            let out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null)
+            for (const waitMs of [2_000, 5_000, 10_000, 20_000]) {
+              if (out.result || !out.failure?.startsWith('rate_limit')) break
+              await new Promise((r) => setTimeout(r, waitMs))
+              out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null)
+            }
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
               spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+            }
+            if (!out.result && out.failure?.startsWith('rate_limit')) {
+              unmeasured.push(sample.text)
+              continue
             }
             if (!out.result) {
               invalid += 1
@@ -129,6 +143,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
           `  recall combinado (agenda sim/não): ${(((lexAgendaHit + rescuedAgenda) / agendaTotal) * 100).toFixed(0)}%`,
           `  informação tratada como agenda:    ${falseAgenda}/${infoTotal} (LLM: ${infoFalseLlm}/${infoUndecided} frases de informação que lhe chegaram)`,
           `  saídas inválidas:                  ${invalid}${failures.size ? ` (${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')})` : ''}`,
+          `  não medidas (limite do provedor):   ${unmeasured.length}${unmeasured.length ? ` — ${unmeasured.map((t) => `«${t}»`).join(', ')}` : ''}`,
           '  Sistema combinado, por classe:',
           ...classLines,
           '  Matriz de confusão:',

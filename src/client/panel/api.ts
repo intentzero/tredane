@@ -2996,6 +2996,8 @@ export type PipelineLinkedAppointment = {
   serviceId: string
   professionalId: string
   changeReason?: string | null
+  /** Falta, por cancelamento «não compareceu» ou comparecimento «não veio». */
+  missed?: boolean
 }
 
 export type PipelineOpportunity = {
@@ -3830,6 +3832,29 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
+  /** DEC-286: tendências em janelas de sete dias. Ausente em servidor antigo. */
+  indicators?: HomeIndicators
+}
+
+/** Uma janela de sete dias dos indicadores do Início (DEC-286). */
+export type HomeTrendWindow = {
+  /** Primeiro dia civil da janela (AAAA-MM-DD). */
+  startsOn: string
+  arrived: number
+  noShows: number
+  /** Horários que já terminaram sem registro de presença. */
+  unrecorded: number
+  /** `null` para quem não é a responsável. */
+  revenueCents: number | null
+  arrivedWithoutPrice: number | null
+  signalsPaidCents: number | null
+}
+
+export type HomeIndicators = {
+  /** Da mais antiga para a atual; a última termina hoje. */
+  windows: HomeTrendWindow[]
+  baselineReady: boolean
+  assistantDaily: Array<{ date: string; conversationsAnswered: number }>
 }
 
 /** DEC-248(2) — novidades da agenda por membro. */
@@ -3929,6 +3954,8 @@ export type AppointmentDetailResponse = {
   changeReason: string | null
   cancelledBy: string | null
   cancelledAt: number | null
+  /** DEC-205: chegou / não veio. */
+  attendance?: 'arrived' | 'no_show' | null
   createdAt: number
   /** DEC-234: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null

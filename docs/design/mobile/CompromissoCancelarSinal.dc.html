@@ -17,7 +17,7 @@ button:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
 </helmet>
 <div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(20,38,37,0.4);color:#211339;font-family:Roboto,'Helvetica Neue',Arial,sans-serif;font-size: 14px;line-height:1.35;overflow:hidden">
 <div role="dialog" aria-label="Compromisso de Juliana Prado" style="background:#FFFFFF;border-radius: 16px 16px 0 0;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px">
-<div aria-hidden="true" style="align-self:center;width:36px;height:4px;border-radius: 3px;background:#CFC4E2"></div>
+<div aria-hidden="true" style="align-self:center;width:36px;height:4px;border-radius: 3px;background:#D6CCE8"></div>
 
 <sc-if value="{{isDetail}}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-direction:column;gap:16px">
@@ -30,9 +30,9 @@ button:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <span style="font-size: 12px; line-height: 16px;font-weight:500;padding:3px 10px;border-radius: 999px;background:#EDE4FF;color:#4C259E">Confirmado</span>
-<span style="font-size: 12px; line-height: 16px;font-weight:500;padding:3px 10px;border-radius: 999px;background:#EAF5EF;color:#1F7A4D">Sinal pago · R$ 50,00</span>
+<span style="font-size: 12px; line-height: 16px;font-weight:500;padding:3px 10px;border-radius: 999px;background:#DDF1E8;color:#17604A">Sinal pago · R$ 50,00</span>
 </div>
-<dl style="margin:0;display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px 12px;padding:12px;background:#F3EEFB;border-radius: 12px">
+<dl style="margin:0;display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px 12px;padding:12px;background:#FAF8FD;border-radius: 12px">
 <dt style="color:#6A5A7A">Serviço</dt><dd style="margin:0">Depilação a laser · perna inteira</dd>
 <dt style="color:#6A5A7A">Quem atende</dt><dd style="margin:0;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius: 999px;background:#C2410C"></span>Lívia</dd>
 <dt style="color:#6A5A7A">Sala</dt><dd style="margin:0">Sala 2</dd>
@@ -55,7 +55,7 @@ Abrir conversa
 <h1 style="margin:0;font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Cancelar o horário de Juliana?</h1>
 <div style="font-size: 13px; line-height: 18px;color:#544364;margin-top:4px">Hoje, 14:30 · Depilação a laser · Lívia</div>
 </div>
-<div role="note" style="padding:12px;border-radius: 12px;background:#FFF7EA;border:1px solid #EBCB94;color:#6E4200;font-size: 13px; line-height: 18px">
+<div role="note" style="padding:12px;border-radius: 12px;background:#FFF1D6;border:1px solid #F1DDB0;color:#6E4200;font-size: 13px; line-height: 18px">
 O sinal de R$ 50,00 já foi pago. Escolha o que fazer com ele antes de cancelar.
 </div>
 <fieldset style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px">
@@ -92,7 +92,7 @@ class Component extends DCLogic {
         const on = this.state.refund === o.id;
         return {
           ...o, on, pick: () => this.setState({ refund: o.id }),
-          style: `display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius: 12px;cursor:pointer;border:${on ? '2px solid #5C32C9' : '1px solid #DFD5EF'};background:${on ? '#EDE4FF' : '#FFFFFF'}`
+          style: `display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius: 12px;cursor:pointer;border:${on ? '2px solid #5C32C9' : '1px solid #E9E2F3'};background:${on ? '#EDE4FF' : '#FFFFFF'}`
         };
       })
     };

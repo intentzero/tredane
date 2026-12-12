@@ -65,6 +65,8 @@ import {
   serializeInvitation,
   serializeTeamMember,
 } from './serialize'
+import { d1PreviewInviteEmail, previewInviteEmail } from './invite-preview'
+import { hitRateLimit, rateBucket, type RateDecision } from '../clientweb/rate-limit'
 import {
   createDoEventPublisher,
   type ClinicEventPublisher,
@@ -84,7 +86,18 @@ export type TeamRouteOptions = {
   eventPublisherFactory?: (env: WorkerBindings) => ClinicEventPublisher
   /** Expõe mailbox simulado aos testes (quando o transport é simulated). */
   onSimulatedTransport?: (transport: SimulatedEmailTransport) => void
+  /**
+   * Limite da leitura pública do convite (DEC-283). Por defeito, janela fixa no D1
+   * (`client_web_rate_limits`, chave = hash do IP); os testes injetam um contador.
+   */
+  previewRateLimiter?: (env: WorkerBindings, ip: string) => Promise<RateDecision>
 }
+
+/** Valores **Confirmados** (DEC-283 (iii), Paulo 12/12/2026): a tela pede uma vez por visita ao Entrar. */
+export const INVITE_PREVIEW_LIMIT = 30
+export const INVITE_PREVIEW_WINDOW_MS = 10 * 60 * 1000
+/** Tokens emitidos têm 43 caracteres; acima disto nem se calcula o hash. */
+const INVITE_TOKEN_MAX_LENGTH = 256
 
 function teamErrorResponse(
   c: { json: (body: unknown, status?: number) => Response },
@@ -521,6 +534,46 @@ export function createTeamRoutes(opts: TeamRouteOptions = {}): Hono<TeamEnv> {
       }
     },
   )
+
+  /**
+   * Leitura pública e mínima do convite (DEC-283, Confirmado): só o e-mail mascarado.
+   * Sem sessão (quem abre o link ainda não entrou). Token no corpo, nunca na URL nem em
+   * logs; a mesma resposta para token inválido, expirado, cancelado ou já usado.
+   */
+  routes.post('/api/invitations/preview', async (c) => {
+    c.header('Cache-Control', 'no-store')
+    const clock = opts.clockFactory?.() ?? systemClock
+    const ip = c.req.header('cf-connecting-ip') ?? 'desconhecido'
+    const limited = opts.previewRateLimiter
+      ? await opts.previewRateLimiter(c.env, ip)
+      : c.env?.DB
+        ? await hitRateLimit(c.env.DB, clock, {
+            bucket: await rateBucket('invite-preview:ip', ip),
+            limit: INVITE_PREVIEW_LIMIT,
+            windowMs: INVITE_PREVIEW_WINDOW_MS,
+          })
+        : { allowed: true, retryAfterSec: 0 }
+    if (!limited.allowed) {
+      c.header('Retry-After', String(limited.retryAfterSec))
+      return c.json({ error: 'rate_limited' }, 429)
+    }
+    const body = await c.req.json<{ token?: unknown }>().catch(() => null)
+    const rawToken = typeof body?.token === 'string' ? body.token.trim() : ''
+    if (!rawToken || rawToken.length > INVITE_TOKEN_MAX_LENGTH) {
+      return c.json({ email: null })
+    }
+    const services = resolveTeamServices(c.env, opts)
+    const now = clock.nowMs()
+    try {
+      const email = services
+        ? await previewInviteEmail(services.db, rawToken, now)
+        : await d1PreviewInviteEmail(c.env.DB, rawToken, now)
+      return c.json({ email })
+    } catch {
+      // Falha a ler: a tela segue sem o aviso; nada sobre o token vai para o log.
+      return c.json({ email: null })
+    }
+  })
 
   /**
    * Aceite: sessão Clerk + e-mail verificado correspondente.

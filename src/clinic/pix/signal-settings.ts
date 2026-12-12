@@ -148,11 +148,6 @@ export function getPixSignalSettings(
  * sinal está ligado e a coluna ficou vazia (drift). Sem inventar política
  * default com o sinal desligado — isso tapava `reschedulePolicy` no CF-04 (E-06).
  *
- * Com o sinal desligado devolve sempre vazio, mesmo com texto gravado (DEC-210: a parte do sinal
- * só sai com o sinal ligado). É a única regra para quem fala com a cliente: antes, a resposta de
- * `politica` escondia o texto e o contexto do redator mostrava-o, e «pague o sinal de R$ 50,00»
- * saía ou não conforme a etiqueta (laboratório de 12/12/2026, ADR-0020 §5.20).
- *
  * Nota: `getPixSignalSettings().cancellationPolicy` regenera sempre que a
  * coluna está vazia (útil na API/Recebimento); não usar esse fallback cego
  * no caminho de atendimento.
@@ -171,10 +166,42 @@ export function effectiveSignalCancellationPolicy(
      FROM clinic_settings WHERE id = 1 AND tenant_id = ?`,
     tenantId,
   )
-  if ((row?.signal_enabled ?? 0) !== 1) return ''
   const stored = (row?.signal_cancellation_policy ?? '').trim()
   if (stored) return stored
+  if ((row?.signal_enabled ?? 0) !== 1) return ''
   return getPixSignalSettings(db, tenantId, clock).cancellationPolicy.trim()
+}
+
+/**
+ * A política do sinal **em vigor** para o atendimento (DEC-210): o texto efectivo só com o sinal
+ * ligado; desligado, `''`, mesmo que reste texto guardado de quando estava ligado. Uma só regra
+ * para a resposta «Remarcar e cancelar» (`policy-reply.ts`) e para os factos da IA
+ * (`schedule-context.ts`): antes, a IA recebia o texto antigo e mandava pagar um sinal que a
+ * clínica já não cobra, enquanto a resposta DEC-210 dizia que não havia regra.
+ * A proposta de marcação de um serviço que exige sinal continua a ler
+ * `effectiveSignalCancellationPolicy` (regra do serviço, não da clínica).
+ */
+export function signalPolicyInForce(db: ClinicDb, tenantId: string, clock: Clock): string {
+  if (!getPixSignalSettings(db, tenantId, clock).enabled) return ''
+  return effectiveSignalCancellationPolicy(db, tenantId, clock).trim()
+}
+
+/**
+ * As três partes do texto do sinal em vigor (pagar, remarcar, cancelar), só quando esse texto é
+ * o gerado pelas regras. Texto próprio da clínica, ou coluna que já não coincide com as regras
+ * (texto antigo), → `null`: vai inteiro, como «Política do sinal» (`clinic-policy-facts.ts`).
+ */
+export function effectiveSignalPolicyParts(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+): { booking: string; reschedule: string; cancel: string } | null {
+  const text = signalPolicyInForce(db, tenantId, clock)
+  if (!text) return null
+  const settings = getPixSignalSettings(db, tenantId, clock)
+  const { preview } = settings
+  if (!preview.generated || preview.combined.trim() !== text) return null
+  return { booking: preview.booking, reschedule: preview.reschedule, cancel: preview.cancel }
 }
 
 function validateAmount(

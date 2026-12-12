@@ -23,6 +23,7 @@ import { addCivilDays } from '../ai/slot-offer'
 import { clinicCivilDateFromUtc, clinicDayBounds } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
+import { readHomeIndicators, type HomeIndicators } from './indicators'
 
 /** Ação de auditoria da marcação feita pela cliente na página web (DEC-196). */
 export const WEB_BOOKED_AUDIT_ACTION = 'appointment.client_web_booked'
@@ -78,6 +79,8 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
+  /** DEC-286: tendências em janelas de sete dias; o dinheiro só chega à responsável. */
+  indicators: HomeIndicators
 }
 
 export type HomePixItem = {
@@ -326,6 +329,7 @@ export function homeSummaryOp(
       pix: (pix?.status as HomeSummary['clinic']['pix']) ?? 'disconnected',
       presenceAskEnabled: presence?.presence_ask_enabled === 1,
     },
+    indicators: readHomeIndicators(db, tenantId, timezone, today, now),
   }
 }
 

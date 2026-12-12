@@ -15,11 +15,11 @@ a{color:#5C32C9}a:hover{color:#4C259E}
 button,input{font-family:inherit}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F3EEFB; font-family: Inter, system-ui, sans-serif; color: #211339">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FAF8FD; font-family: Inter, system-ui, sans-serif; color: #211339">
   <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(20, 38, 37, 0.45)"></div>
 
   <section role="dialog" aria-modal="true" aria-labelledby="dia-h" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; max-height: 780px">
-    <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 4px; background: #CFC4E2; margin: 8px auto 0"></div>
+    <div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 4px; background: #D6CCE8; margin: 8px auto 0"></div>
     <header style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 4px 20px">
       <h2 id="dia-h" style="margin: 0; flex: 1; font-size: 16px; line-height: 22px; font-weight: 600">Quarta-feira</h2>
       <a href="Horarios.dc.html" aria-label="Fechar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #544364">
@@ -59,9 +59,9 @@ button,input{font-family:inherit}
         </div>
 
         <div style="display: flex; align-items: center; gap: 8px; padding: 0 2px; font-size: 13px; line-height: 18px; color: #6A5A7A">
-          <span aria-hidden="true" style="flex: 1; height: 1px; background: #DFD5EF"></span>
+          <span aria-hidden="true" style="flex: 1; height: 1px; background: #E9E2F3"></span>
           Intervalo de 1 h
-          <span aria-hidden="true" style="flex: 1; height: 1px; background: #DFD5EF"></span>
+          <span aria-hidden="true" style="flex: 1; height: 1px; background: #E9E2F3"></span>
         </div>
 
         <div style="display: grid; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) 44px; align-items: center; gap: 8px">
@@ -85,7 +85,7 @@ button,input{font-family:inherit}
         </button>
 
         <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 4px">
-          <span style="position: relative; height: 10px; border-radius: 4px; background: #EBE3FB">
+          <span style="position: relative; height: 10px; border-radius: 4px; background: #EEE8FB">
             <span style="position: absolute; top: 0; bottom: 0; left: 7.69%; width: 30.77%; background: #5C32C9; border-radius: 4px"></span>
             <span style="position: absolute; top: 0; bottom: 0; left: 46.15%; width: 53.85%; background: #5C32C9; border-radius: 4px"></span>
           </span>
@@ -104,7 +104,7 @@ button,input{font-family:inherit}
       </fieldset>
     </div>
 
-    <footer style="display: flex; gap: 8px; padding: 12px 20px 20px; border-top: 1px solid #EBE3FB">
+    <footer style="display: flex; gap: 8px; padding: 12px 20px 20px; border-top: 1px solid #EEE8FB">
       <a href="Horarios.dc.html" style="flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #8E7FA8; color: #211339; font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none">Cancelar</a>
       <a href="Horarios.dc.html" style="flex: 2; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #5C32C9; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none">Aplicar a 2 dias</a>
     </footer>
@@ -121,7 +121,7 @@ class Component extends DCLogic {
         short, full,
         on: self || on ? 'true' : 'false',
         disabled: self,
-        border: self ? '1px solid #B9A2F0' : on ? '2px solid #5C32C9' : '1px solid #8E7FA8',
+        border: self ? '1px solid #CBB8FF' : on ? '2px solid #5C32C9' : '1px solid #8E7FA8',
         bg: self ? '#EDE4FF' : on ? '#EDE4FF' : '#FFFFFF',
         fg: self ? '#4C259E' : on ? '#4C259E' : '#211339'
       };

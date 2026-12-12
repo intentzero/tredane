@@ -8,7 +8,8 @@ import { layoutDay, minutesOfDay } from './dayGrid'
 import { buildLane, buildRoomLane, laneTicks, type LaneRange } from './lanes'
 import { LaneTrack } from './LaneTrack'
 import { itemsOfRow, type LineRow } from './lineRows'
-import { PROFESSIONAL_TONES, shortName } from './dayList'
+import { PROFESSIONAL_TONES, TEAM_GUTTER_MAX_DESKTOP, TEAM_GUTTER_MAX_TABLET, shortName, teamGutterWidth } from './dayList'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
@@ -29,8 +30,6 @@ const FIT_BOTTOM = 32
 const SNAP_MIN = 30
 /** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
 const GUTTER = 56
-/** DEC-262: na vista «Todas» a primeira coluna leva o nome de cada profissional. */
-const TEAM_GUTTER = 136
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
 
@@ -123,7 +122,15 @@ export function AgendaWeekGrid({
   onOpenProDay,
   onOpenRoomDay,
 }: Props) {
-  const gutter = team ? TEAM_GUTTER : GUTTER
+  // DEC-262/270: em linhas a primeira coluna leva o nome de cada linha (profissional ou sala).
+  const rowLabels = lineRows
+    ? lineRows.map((r) => (r.kind === 'room' ? r.name : shortName(r.name)))
+    : (selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals).map((p) => shortName(p.name))
+  // No tablet a grade é estreita: a coluna dos nomes para nos 160 px para caberem pelo menos dois dias.
+  const desktop = useMediaQuery('(min-width: 1280px)')
+  const gutter = team
+    ? teamGutterWidth(rowLabels, desktop ? TEAM_GUTTER_MAX_DESKTOP : TEAM_GUTTER_MAX_TABLET)
+    : GUTTER
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const scrolling = !!onAnchorChange
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -468,7 +475,7 @@ export function AgendaWeekGrid({
             onClick={() => onPickRow?.(row)}
           >
             <span className={`agenda-wgrid-team-dot ${tone}`} aria-hidden />
-            <span className="agenda-wgrid-team-label">{isRoom ? row.name : shortName(row.name)}</span>
+            <span className="agenda-wgrid-team-label" title={row.name}>{isRoom ? row.name : shortName(row.name)}</span>
           </button>
           {weekDays.map((day) => {
             if (closed(day)) return <span key={day} className="agenda-wgrid-team-cell agenda-wgrid-team-cell--closed" aria-hidden />

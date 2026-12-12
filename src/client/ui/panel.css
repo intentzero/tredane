@@ -1264,13 +1264,45 @@
   backdrop-filter: blur(18px);
   box-shadow: var(--elevation-e3);
   animation: panel-auth-in var(--motion-duration-slow) var(--motion-easing-standard) both;
-  /* As casas do código medem-se pela largura útil do cartão (ver `.panel-otp-field`). */
-  container-type: inline-size;
 }
 
-/* Seis casas + cinco intervalos + folga do meio (6 × var(--space-2)) cabem no cartão a 360 px. */
-.panel-auth-card .panel-otp-field {
-  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch), calc((100cqi - 48px) / 6));
+/* No cartão o texto alinha à esquerda (DEC-282); fora dele o bloco continua centrado. */
+.panel-auth-card .panel-auth-copy,
+.panel-auth-card .panel-auth-error,
+.panel-auth-card .panel-auth-copy .panel-auth-hint {
+  text-align: left;
+}
+
+.panel-auth-card .panel-auth-copy p,
+.panel-auth-card .panel-auth-error {
+  max-width: none;
+}
+
+/* Erro com o ícone à frente, nos dois passos, como no M-09 (DEC-282). */
+.panel-auth-card .panel-auth-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-auth-card .panel-auth-error svg {
+  flex: none;
+}
+
+/* Nota por baixo do cartão numa linha só: a pergunta e a resposta seguidas (DEC-282). */
+.panel-auth--form .panel-auth-note {
+  max-width: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.panel-auth--form .panel-auth-note-lead {
+  display: inline;
+  margin: 0;
+}
+
+.panel-auth-card .panel-control {
+  height: var(--size-control-lg);
 }
 
 @keyframes panel-auth-in {
@@ -1280,13 +1312,27 @@
   }
 }
 
-.panel-auth-copy .panel-auth-step {
+/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-282). */
+.panel-auth-steps {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--letter-spacing-label);
-  text-transform: uppercase;
-  color: var(--color-primary-ink);
+  color: var(--color-text-secondary);
+}
+
+.panel-auth-steps-bar {
+  flex: 1;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-divider);
+}
+
+.panel-auth-steps-bar[data-on] {
+  background: var(--color-primary-base);
 }
 
 /* Abertura em tela cheia (`AppLoading`): marca no lugar da entrada, barra e frase. */
@@ -1565,6 +1611,35 @@ button.panel-auth-inline-link {
   .panel-auth-dots {
     background-size: 24px 24px;
   }
+
+  /*
+   * Telas com formulário (entrar, código, cadastro): o bloco sobe para o topo, para o
+   * campo e a mensagem ficarem acima do teclado (DEC-282).
+   */
+  .panel-auth--form {
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+  }
+
+  .panel-auth--form .panel-auth-hero {
+    align-items: flex-start;
+  }
+
+  .panel-auth--form .panel-auth-brand {
+    padding-inline-start: var(--space-2);
+  }
+
+  .panel-auth--form .panel-auth-brand .brand-horizontal {
+    height: 32px;
+  }
+
+  .panel-auth--form .panel-auth-note {
+    align-self: flex-start;
+    max-width: none;
+    padding-inline: var(--space-2);
+    text-align: left;
+    text-wrap: wrap;
+  }
 }
 
 @media (min-width: 768px) {
@@ -1579,30 +1654,24 @@ button.panel-auth-inline-link {
   .panel-auth-card {
     padding: var(--space-8);
   }
-
-  /* No desktop há largura: casas do código maiores, como no cartão do mock. */
-  .panel-auth-card .panel-otp-field {
-    --panel-otp-digit: min(48px, calc((100cqi - 48px) / 6));
-  }
 }
 
 /*
  * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
  * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
- * Largura da casa: controlLg no desktop (DEC-081) e no máximo o alvo de toque
- * (DEC-168): 6 casas + intervalos + folga do meio cabem em 360 px.
+ * As seis casas repartem a largura do cartão (DEC-282); a altura é o alvo de
+ * toque (DEC-168) mais a folga.
  */
 .panel-otp-field {
-  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch));
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-2);
 }
 
 .panel-otp-label {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
 
@@ -1613,9 +1682,9 @@ button.panel-auth-inline-link {
 }
 
 .panel-otp-cell {
-  flex: none;
-  width: var(--panel-otp-digit);
-  height: calc(var(--panel-otp-digit) + var(--space-3));
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(var(--size-touch) + var(--space-3));
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1649,7 +1718,21 @@ button.panel-auth-inline-link {
 
 .panel-otp-field[data-disabled] .panel-otp-cell {
   border-color: var(--color-line-disabled);
+  background: var(--color-surface-app);
   color: var(--color-text-muted);
+}
+
+/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-282). */
+.panel-otp-field[data-tone='checking'] .panel-otp-cell {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+}
+
+.panel-otp-field[data-tone='ok'] .panel-otp-cell {
+  border-color: var(--color-success-ink);
+  background: var(--color-success-tint);
+  color: var(--color-text-primary);
 }
 
 .panel-otp-caret {
@@ -1678,7 +1761,6 @@ button.panel-auth-inline-link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   column-gap: var(--space-1);
   max-width: 100%;
 }
@@ -1696,7 +1778,6 @@ button.panel-auth-inline-link {
 .panel-auth-msg {
   min-height: calc(2 * var(--font-size-small) * var(--line-height-relaxed));
   display: flex;
-  justify-content: center;
   margin-top: calc(var(--space-3) * -1);
 }
 
@@ -1704,10 +1785,18 @@ button.panel-auth-inline-link {
 .panel-auth-copy .panel-auth-hint,
 .panel-auth-resend {
   margin: 0;
-  max-width: 22rem;
   font-size: var(--font-size-small);
   line-height: var(--line-height-relaxed);
-  text-align: center;
+}
+
+.panel-auth-msg p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-auth-msg svg {
+  flex: none;
 }
 
 .panel-auth-hint,
@@ -1720,32 +1809,97 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
-/* «Código confirmado» enquanto a clínica abre (M-09, DEC-237). */
-.panel-auth-done {
+/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-282). */
+.panel-auth-title--ok {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  text-align: center;
+  gap: var(--space-2);
 }
 
-.panel-auth-done-mark {
-  width: calc(var(--size-avatar-md) + var(--space-6));
-  height: calc(var(--size-avatar-md) + var(--space-6));
-  border-radius: var(--radius-pill);
-  background: var(--color-success-tint);
+.panel-auth-title--ok svg {
+  flex: none;
   color: var(--color-success-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .panel-auth-resend {
-  align-self: center;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+}
+
+/* E-mail do convite (DEC-283): para onde foi, colado ao campo; o aviso de «não é este». */
+.panel-auth-invite,
+.panel-auth-warn {
+  margin: calc(var(--space-3) * -1) 0 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-relaxed);
+  text-align: left;
+}
+
+.panel-auth-invite strong,
+.panel-auth-warn strong {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.panel-auth-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-warning-ink);
+}
+
+.panel-auth-warn svg {
+  flex: none;
+}
+
+/* «O convite foi enviado para …» no aceite: centrado, com a largura do texto do estado. */
+.panel-auth-accept-mask {
+  max-width: 28rem;
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Aceite com saída por «Sair e entrar com outro e-mail»: primário e, por baixo, o link. */
+.panel-auth-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel-auth-actions .panel-status-action {
+  width: 100%;
+  margin-top: 0;
+}
+
+/* Reenvio (DEC-282): uma frase e um botão que conta o tempo até poder reenviar. */
+.panel-auth-resend-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.panel-auth-resend-area p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.panel-auth-resend-area .panel-btn-secondary {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A contagem lê-se: sem a opacidade dos outros botões desativados. */
+.panel-auth-resend-area .panel-btn-secondary[data-disabled] {
+  opacity: 1;
+  border-color: var(--color-line-disabled);
+  background: var(--color-surface-app);
+  color: var(--color-text-muted);
 }
 
 .panel-link-btn {
@@ -1991,21 +2145,29 @@ button.panel-auth-inline-link {
     max-width: none;
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    /* Cabeçalho, até duas faixas (sem conexão, «Precisa de alguém», WhatsApp) e o conteúdo. */
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
 
   .panel-shell-header {
     grid-column: 1 / -1;
   }
 
+  /* As faixas ocupam a largura toda por baixo do cabeçalho; sem lugar marcado caíam na coluna
+   * do menu (200 px), com uma palavra por linha. */
+  .panel-strip,
+  .whatsapp-global-banner {
+    grid-column: 1 / -1;
+  }
+
   .panel-shell-main {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 4;
   }
 
   .panel-nav {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 4;
     grid-template-columns: 1fr;
     border-top: 0;
     border-right: var(--size-border-width) solid var(--color-line-border);
@@ -12539,8 +12701,12 @@ button.panel-auth-inline-link {
   }
 }
 
-/* Ficha do contato em coluna fixa de ~300 px a partir de 1440 px (abaixo: painel DEC-069). */
-@media (min-width: 1440px) {
+/*
+ * Ficha do contato em coluna fixa de ~300 px a partir de 1280 px (DEC-161, revista a 12/12/2026);
+ * abaixo, painel DEC-069. A 1280 px cabe: lista 440 + conversa 456 (mín. 400) + ficha 300; com o
+ * painel por cima, a ficha — que abre aberta desde 1280 px — tapava o Enviar.
+ */
+@media (min-width: 1280px) {
   .conversas-3col[data-contact='open']:not([data-agendar='open']),
   .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
     grid-template-columns:
@@ -13109,10 +13275,14 @@ button.panel-auth-inline-link {
   white-space: nowrap;
 }
 
+/* Duração, profissionais e sala: até duas linhas antes de cortar (numa só, a 768 px, o nome da
+ * profissional já cortava). */
 .clinic-service-list .clinic-nav-copy > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hours-fallback {
@@ -13772,6 +13942,30 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
 }
 
+.agenda-bar-title-short {
+  display: none;
+}
+
+@media (max-width: 1439.98px) {
+  /* A forma curta é curta: não encolhe até desaparecer (a 768 px a data ficava com 0 px). */
+  .agenda-bar-title {
+    flex: none;
+  }
+
+  .agenda-bar-title-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .agenda-bar-title-short {
+    display: inline;
+  }
+}
+
 .agenda-bar-badge {
   flex: none;
   padding: 2px var(--space-2);
@@ -13894,8 +14088,12 @@ button.panel-auth-inline-link {
   }
 }
 
-/* 768–1023 px: a barra da Agenda desce para uma segunda linha do cabeçalho. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+/*
+ * 768–1279 px: a barra da Agenda desce para uma segunda linha do cabeçalho. Na mesma linha do
+ * título e das ações (1024–1279 px) passava por baixo da busca, do sino e da conta; e quando nem
+ * a linha inteira chega (768 px), quebra dentro de si em vez de esconder a data ou sair da tela.
+ */
+@media (min-width: 768px) and (max-width: 1279.98px) {
   .panel-shell-header:has(.panel-shell-slot:not(:empty)) {
     flex-wrap: wrap;
   }
@@ -13903,6 +14101,16 @@ button.panel-auth-inline-link {
   .panel-shell-slot:not(:empty) {
     order: 3;
     flex-basis: 100%;
+  }
+
+  .panel-shell-slot .agenda-bar {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  /* Se o Agendar quebrar para a linha de baixo, fica à direita, como na de cima. */
+  .panel-shell-slot .agenda-bar > .agenda-add {
+    margin-left: auto;
   }
 }
 
@@ -18692,7 +18900,9 @@ button.panel-auth-inline-link {
     minmax(240px, 1.15fr)
     minmax(240px, 1.15fr)
     minmax(200px, 0.85fr)
-    minmax(180px, 0.7fr);
+    /* Concluído e Perdido também mostram o telefone mascarado inteiro («+55 00 9••••-0000»,
+       ~112 px): com 180 px o cartão cortava os últimos dígitos, que são os que distinguem. */
+    minmax(200px, 0.7fr);
 }
 
 .acomp-col .acomp-col-count {
@@ -20899,3 +21109,879 @@ button.hub-tile:focus-visible {
   margin: 0 var(--space-4);
 }
 
+/* ====== PELE E LUZ: INICIO ====== */
+/*
+ * ——— Direção «Pele e luz» (DEC-284, Paulo, 12/12/2026) ———
+ * Uma camada só, no fim, para a direção valer em todas as telas pelas mesmas regras:
+ * forma (cápsula, cantos de 20 px), profundidade (sombra violeta em repouso), título e número
+ * em Fraunces, e a moldura do desktop com menu claro. As cores vêm dos tokens v0.15.0.
+ */
+:root {
+  --radius-bubble: var(--radius-lg);
+  --radius-button: var(--radius-pill);
+}
+
+/* Cartão em repouso: cantos de 20 px e a sombra violeta mais leve (elevationUsage). */
+.panel-card,
+.panel-card-lg,
+.inicio-card,
+.acomp-card,
+.hub-tile,
+.hub-next,
+.hub-status,
+.kn-card,
+.mode-card,
+.people-search-card,
+.clinic-sk-card,
+.clinic-nav-list,
+.hold-summary,
+.hours-summary,
+.agenda-context,
+.agenda-novelties,
+.agenda-wk-past,
+.vc-list,
+.words-list,
+.svc-ready {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-e1);
+}
+
+/* Saudação, título de tela e número grande em Fraunces; o texto de trabalho segue em Roboto. */
+.panel-title-lg,
+.inicio-greeting,
+.inicio-needs-count,
+.agenda-head-title,
+.clinic-page-title,
+.clinic-sub-title,
+.clinic-h2,
+.hub-next-title,
+.hub-tile-big,
+.acomp-strip-total,
+.ic-name,
+.kn-quota-n,
+.panel-auth-title,
+.pix-sheet-amount,
+.appt-when-time,
+.block-contact-title,
+.panel-figure {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-headline);
+}
+
+.inicio-greeting {
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+}
+
+.panel-figure {
+  font-size: var(--font-size-figure);
+  line-height: var(--line-height-figure);
+  color: var(--color-text-primary);
+}
+
+/* Etiqueta rosé: atenção com carinho (falta, desmarca), nunca erro. */
+.panel-tag-care {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+/* Movimento calmo (DEC-284): chegar em cascata e respirar. Para com «reduzir movimento». */
+@keyframes pl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pl-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success-ink) 45%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-grid .inicio-card,
+  .inicio-hero,
+  .inicio-figures > *,
+  .inicio-kpis-grid > * {
+    animation: pl-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-col > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .inicio-col > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+
+  .panel-live:not(.panel-live--offline) .panel-live-dot {
+    animation: pl-breathe 2.4s ease-out infinite;
+  }
+}
+
+/* O boneco nas telas do painel: centrado, nunca por cima de texto. */
+.panel-boneco {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6) 0 var(--space-2);
+}
+
+/* Campo de busca em cápsula no cabeçalho do desktop. */
+.panel-search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 260px;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--elevation-e1);
+}
+
+.panel-search-field[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.panel-shell-desk,
+.panel-nav-head,
+.panel-nav-attention,
+.panel-nav-role {
+  display: none;
+}
+
+/* ——— Moldura do desktop (≥ 1280 px): menu claro de 232 px com nomes, cabeçalho com título
+ * em Fraunces, busca e «Agendar». Substitui o rail escuro de 84 px. ——— */
+@media (min-width: 1280px) {
+  .panel-app {
+    grid-template-columns: 232px minmax(0, 1fr);
+    background: var(--color-surface-app);
+  }
+
+  .panel-nav {
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-3) var(--space-4);
+    background: var(--color-surface-app);
+    border-right: var(--size-border-width) solid var(--color-line-border);
+  }
+
+  .panel-nav-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0 var(--space-2) var(--space-5);
+  }
+
+  .panel-nav-head .panel-nav-brand {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .panel-nav-head .panel-shell-clinic {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .panel-nav a {
+    width: auto;
+    min-height: 48px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    text-align: left;
+  }
+
+  .panel-nav a[data-hovered],
+  .panel-nav a:hover {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-primary);
+  }
+
+  .panel-nav a[aria-current='page'] {
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Foco do teclado: anel fino por dentro do item, para não parecer um segundo estado «ativo». */
+  .panel-nav a:focus-visible {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: -2px;
+  }
+
+  /* O ícone, o selo e o nome passam a ser itens da mesma linha: o selo vai para o fim. */
+  .panel-nav a .panel-nav-icon {
+    display: contents;
+  }
+
+  .panel-nav a .panel-nav-icon svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  .panel-nav a .panel-nav-badge {
+    position: static;
+    order: 3;
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+    border: 0;
+    background: var(--color-attention-base);
+    color: var(--color-attention-on-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .panel-nav a.panel-nav-attention {
+    display: flex;
+    margin-top: auto;
+    min-height: 44px;
+    background: var(--color-warning-tint);
+    color: var(--color-warning-ink);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-nav-actions {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2) 0;
+    color: var(--color-text-primary);
+  }
+
+  .panel-nav-attention + .panel-nav-actions {
+    margin-top: 0;
+  }
+
+  .panel-nav-role {
+    display: block;
+    padding: var(--space-1) var(--space-3) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .panel-shell-header {
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 96px;
+    padding: var(--space-6) var(--space-8) var(--space-3);
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  .panel-shell-header .panel-title-lg {
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+  }
+
+  .panel-shell-desk {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+    flex: none;
+  }
+
+  .panel-shell-agendar {
+    width: auto;
+    height: 44px;
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-message);
+  }
+
+  /* Conversas: o cabeçalho do shell volta (título, busca, Agendar) e as três colunas são cartões. */
+  .panel-app:has(:where(.panel-area[data-active]) .conversas-3col) .panel-shell-header {
+    display: flex;
+  }
+
+  .conversas-list-head {
+    display: none;
+  }
+
+  .conversas-3col,
+  .conversas-3col:not(.conversas-3col--drawer) {
+    --conversas-list-width: clamp(324px, 26vw, 400px);
+    gap: var(--space-5);
+    padding: 0 var(--space-8) var(--space-6);
+  }
+
+  .conversas-3col > .conversas-3col-list,
+  .conversas-3col > .conversas-3col-thread,
+  .conversas-3col > .conversas-3col-contact,
+  .conversas-3col > .conversas-empty-pane {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+
+  .conversas-3col > .conversas-3col-thread {
+    overflow: hidden;
+  }
+
+  .conversas-3col[data-contact='open']:not([data-agendar='open']),
+  .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
+    grid-template-columns:
+      var(--conversas-list-width)
+      minmax(var(--conversas-thread-min), 1fr)
+      284px;
+  }
+}
+
+/* ——— Avatar com tom (DEC-284): cada pessoa tem o seu, igual em todas as listas. ——— */
+.panel-avatar-tone {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel-avatar-tone[data-tone='rose'] {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.panel-avatar-tone[data-tone='salvia'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.panel-avatar-tone[data-tone='ambar'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+/* ——— Início (quadros 1 e 9) ——— */
+.inicio-card {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.inicio-agenda-row {
+  border-radius: var(--radius-md);
+}
+
+.inicio-stats dd,
+.inicio-line-fact strong {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-top {
+  display: grid;
+  /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
+  /* DEC-286: o cartão do dia ocupa a linha; os números ficam em «Como vai a clínica». */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.inicio-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
+  border: var(--size-border-width) solid var(--color-care-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-care-tint);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-hero-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inicio-hero-eyebrow {
+  margin: 0;
+  color: var(--color-care-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.inicio-hero-sentence {
+  margin: 0;
+  max-width: 22em;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-hero);
+  line-height: var(--line-height-headline);
+  letter-spacing: var(--letter-spacing-headline);
+}
+
+.inicio-hero-cta {
+  height: 44px;
+  padding: 0 var(--space-5);
+  background: var(--color-nav-base);
+  color: var(--color-nav-icon-active);
+  text-decoration: none;
+}
+
+.inicio-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.inicio-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-figure--ai {
+  border-color: var(--color-ai-tint);
+  background: var(--color-ai-tint);
+}
+
+.inicio-figure-title {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-figure-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-figure .panel-figure {
+  margin: 0;
+}
+
+.inicio-figure-sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.inicio-ring-track {
+  stroke: var(--color-primary-tint);
+}
+
+.inicio-ring-value {
+  stroke: var(--color-primary-base);
+  stroke-linecap: round;
+}
+
+@media (min-width: 1280px) {
+  .inicio {
+    padding: var(--space-2) var(--space-8) var(--space-8);
+  }
+
+  /* A saudação é o título da tela: o «Início» do cabeçalho fica só para leitor de tela. */
+  .panel-app[data-area='inicio'] .panel-shell-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot {
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .panel-shell-slot .inicio-hello p {
+    margin: 0;
+  }
+
+  .panel-shell-slot .inicio-greeting {
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+  }
+
+  .panel-shell-slot .inicio-clinic-link {
+    display: none;
+  }
+
+  .inicio-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  }
+
+  /* Só a mais antiga tem o botão cheio; as outras ficam em contorno (quadro 9). */
+  .inicio-queue-row:not(:first-child) .panel-btn-primary {
+    background: var(--color-surface-card);
+    border-color: var(--color-line-border);
+    color: var(--color-primary-ink);
+  }
+}
+
+/* ——— Agenda no desktop (quadro 11): os controles da tela vão para uma segunda linha do
+ * cabeçalho; o «Agendar» é o do cabeçalho, igual em todas as telas. ——— */
+@media (min-width: 1280px) {
+  .panel-app[data-area='agenda'] .panel-shell-header {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot .agenda-bar {
+    width: 100%;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-desk ~ .panel-shell-slot .agenda-add,
+  .panel-app[data-area='agenda'] .panel-shell-slot:has(~ .panel-shell-desk) .agenda-add {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* O conteúdo alinha com o título do cabeçalho (32 px), menos nas telas que já ocupam a largura toda. */
+  .panel-app:not([data-area='conversas'], [data-area='inicio']) .panel-shell-main {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* As faixas de aviso do shell (precisa de alguém, reconexão) alinham com o conteúdo e têm
+   * a forma dos cartões, em vez de uma barra de ponta a ponta colada ao que vem abaixo. */
+  .panel-app > .panel-strip {
+    margin: 0 var(--space-8) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Clientes e Clínica: a coluna da esquerda é um cartão, como a lista de Conversas. */
+  .clientes-2col,
+  .clinic-wide {
+    gap: var(--space-5);
+  }
+
+  .clientes-2col > .clientes-2col-list,
+  .clinic-wide > .clinic-context {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Com a fila vazia, o cartão do dia já diz «Tudo em dia»: a faixa de baixo seria a mesma frase outra vez. */
+  .inicio-top ~ .inicio-grid .inicio-card--done {
+    display: none;
+  }
+}
+
+/* DEC-286: «Como vai a clínica» — indicadores com a linha das oito semanas. */
+.inicio-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inicio-kpis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.inicio-kpis-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-kpis-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.inicio-kpis-grid > .inicio-figure {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+/* No celular a ocupação e o faturamento ocupam a linha; comparências e faltas ficam lado a lado. */
+.inicio-kpis-grid > :first-child,
+.inicio-kpis-grid > [data-kpi='revenue'] {
+  grid-column: 1 / -1;
+}
+
+.inicio-kpi {
+  appearance: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inicio-kpi[aria-expanded='true'] {
+  border-color: var(--color-primary-base);
+}
+
+.inicio-kpi:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.inicio-kpis .panel-figure {
+  font-size: var(--font-size-jumbo);
+  line-height: var(--line-height-jumbo);
+  white-space: nowrap;
+}
+
+.inicio-spark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.inicio-spark-area {
+  fill: var(--color-primary-tint);
+}
+
+.inicio-spark-line {
+  fill: none;
+  stroke: var(--color-primary-base);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inicio-spark-dot {
+  fill: var(--color-primary-base);
+  stroke: var(--color-surface-card);
+  stroke-width: 2;
+}
+
+/* Sem nada registado a linha é a base tracejada e discreta: não é um valor, é a falta dele. */
+.inicio-spark[data-kind='empty'] .inicio-spark-line {
+  stroke: var(--color-line-control);
+  stroke-dasharray: 3 5;
+}
+
+.inicio-figure--ai .inicio-spark-area {
+  fill: transparent;
+}
+
+.inicio-figure--ai .inicio-spark-line {
+  stroke: var(--color-ai-ink);
+}
+
+.inicio-figure--ai .inicio-spark-dot {
+  fill: var(--color-ai-ink);
+  stroke: var(--color-ai-tint);
+}
+
+.inicio-kpi-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.inicio-kpi-span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-base);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-kpi-chip[data-direction='none'] {
+  padding-left: var(--space-3);
+}
+
+.inicio-kpi-chip[data-tone='good'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.inicio-kpi-chip[data-tone='warn'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.inicio-kpi-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-kpi-detail-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-kpi-detail-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+
+.inicio-kpi-detail-plot {
+  flex: 2 1 320px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.inicio-kpi-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-spark--big {
+  min-width: 420px;
+}
+
+.inicio-kpi-table th {
+  padding: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.inicio-kpi-table td {
+  padding: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (min-width: 768px) {
+  .inicio-kpis-grid {
+    grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+    gap: var(--space-5);
+  }
+
+  .inicio-kpis-grid > :first-child,
+  .inicio-kpis-grid > [data-kpi='revenue'] {
+    grid-column: auto;
+  }
+
+  .inicio-kpis-grid > .inicio-figure {
+    padding: var(--space-5);
+  }
+}
+
+.inicio-kpi .inicio-spark {
+  max-width: 240px;
+}
+/* ====== PELE E LUZ: FIM ====== */

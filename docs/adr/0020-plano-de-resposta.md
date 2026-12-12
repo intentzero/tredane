@@ -538,6 +538,14 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **Prova:** `redact-tool.test.ts` corre 96 combinações do cadastro (sinal ligado, desligado e sem campo; regras; expediente; mapa; facto calculado) e exige que o enum seja exactamente o conjunto enviado. `gateway-body-m6.test.ts` confere o mesmo no corpo real enviado ao gateway pelo DO. O código antigo oferecia 8 chaves com 5 enviadas e falha.
 - **Com franqueza:** a fila usa a mesma expressão, mas não tem teste de corpo próprio. A ferramenta deixa de ser igual em todos os pedidos, e a cache do prompt passa a ter uma entrada por conjunto de factos; na prática são poucas por clínica, porque o cadastro muda pouco. Não verifiquei o que o modelo citou: o registo da recusa não guarda os factos citados, e a causa vem do enum e dos factos enviados («nome, localizacao, agora, expediente, cancelamento»).
 
+**Merge do main (12/12/2026, noite):** o main trouxe em paralelo a mesma família de correções (#1251, #1254). O texto do sinal parte-se em factos com o seu rótulo (`sinal`, `remarcacao`, `cancelamento`, `regras`, em `src/ai/clinic-policy-facts.ts`), e a regra «só com o sinal ligado» vive em `signalPolicyInForce`. Ficou o desenho do main:
+
+- A minha mudança em `effectiveSignalCancellationPolicy` saiu, porque a proposta de um serviço com sinal continua a ler essa função.
+- A remoção do rótulo saiu, porque o main escreve à cliente o rótulo do que cada parte diz («Sinal:», «Regras gerais da clínica:»), não «Cancelamento:» sobre tudo. A classe do rótulo enganador fica fechada pelo #1251. O teste `fact-reply.test.ts` saiu com ela.
+- A DEC-285 entra como o facto `sinal` com o sinal desligado, em `clinicPolicyFacts`. A resposta de `politica` usa `signalPolicyInForce` com a frase «sem sinal».
+- A ferramenta por pedido (`redactToolRequest`) fica, e cobre também as chaves novas do main.
+- Os testes do main que esperavam «nenhum facto do sinal» com o sinal desligado passam a esperar a frase da DEC-285, que é posterior. O texto antigo continua sem chegar.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

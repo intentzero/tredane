@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { ArrowRight, ChevronLeft } from 'lucide-react'
+import { Boneco, type BonecoGesto } from '../ui/Boneco'
 import {
   askTeam,
   cancelAppointment,
@@ -11,6 +13,7 @@ import {
 } from './api'
 import { civilDayLabel } from './booking-model'
 import { FeedbackCard } from './FeedbackCard'
+import { ResultLayout } from './ResultLayout'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 import { TimeStep } from './TimeStep'
 
@@ -26,7 +29,7 @@ function StepHeader({ title, caption, onBack }: { title: string; caption: string
     <header className="cw-stepbar">
       <div className="cw-step-header">
         <button type="button" className="cw-icon-btn" onClick={onBack} aria-label="Voltar">
-          <span aria-hidden="true">‹</span>
+          <ChevronLeft aria-hidden="true" className="cw-i" />
         </button>
       </div>
       <div className="cw-step-title">
@@ -43,25 +46,21 @@ function ResultScreen({
   tone,
   onExit,
   children,
+  gesto,
 }: {
   title: string
   body: string
   tone: 'ok' | 'warn'
   onExit: () => void
+  /** Gesto do boneco quando o padrão do tom não serve (p. ex. cancelar não é festa). */
+  gesto?: BonecoGesto
+  /** A pergunta «Foi fácil?»: chega depois e fica abaixo do botão (ver ResultLayout). */
   children?: ReactNode
 }) {
   return (
-    <main className="cw-main cw-center" role="status">
-      <span className={`cw-icon ${tone === 'ok' ? 'cw-icon-ok' : 'cw-icon-warning'}`} aria-hidden="true">
-        {tone === 'ok' ? '✓' : '!'}
-      </span>
-      <h1 className="cw-title">{title}</h1>
+    <ResultLayout tone={tone} title={title} onExit={onExit} after={children} gesto={gesto}>
       <p className="cw-body">{body}</p>
-      {children}
-      <button type="button" className="cw-btn cw-btn-primary" onClick={onExit}>
-        Ver minhas marcações
-      </button>
-    </main>
+    </ResultLayout>
   )
 }
 
@@ -132,7 +131,7 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
     )
   }
   if (outcome === 'paused') {
-    return <ResultScreen tone="warn" title="A equipe atende por aqui" body="Neste momento a remarcação automática está em pausa. Fale com a equipe no WhatsApp." onExit={onExit} />
+    return <ResultScreen tone="warn" gesto="acolher" title="A equipe atende por aqui" body="Neste momento a remarcação automática está em pausa. Fale com a equipe no WhatsApp." onExit={onExit} />
   }
   if (outcome === 'error') {
     return <ResultScreen tone="warn" title="Não foi possível remarcar" body="Nada foi alterado. Tente outra vez ou fale com a equipe no WhatsApp." onExit={onExit} />
@@ -147,12 +146,12 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
         selectedSlotId={slot?.id ?? null}
         lead={
           <>
-            <section className="cw-fromto cw-margin" aria-label="Hora atual e nova">
+            <section className="cw-fromto cw-margin cw-rise" aria-label="Hora atual e nova">
               <div className="cw-fromto-col">
                 <span className="cw-caption">Atual</span>
                 <span className="cw-fromto-old">{currentWhen}</span>
               </div>
-              <span className="cw-fromto-arrow" aria-hidden="true">→</span>
+              <ArrowRight aria-hidden="true" className="cw-i cw-fromto-arrow" />
               <div className="cw-fromto-col">
                 <span className="cw-caption cw-fromto-new-label">Nova</span>
                 <span className="cw-fromto-new" aria-live="polite">{newWhen ?? 'Escolha abaixo'}</span>
@@ -241,6 +240,7 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
     return (
       <ResultScreen
         tone="ok"
+        gesto="acolher"
         title="Marcação cancelada"
         body="Enviamos um recibo no seu WhatsApp. Se não foi você quem cancelou, toque em «Falar com a equipe» na mensagem."
         onExit={onExit}
@@ -250,10 +250,10 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
     )
   }
   if (outcome === 'asked') {
-    return <ResultScreen tone="ok" title="A equipe foi avisada" body="Responderemos no seu WhatsApp para tratar do cancelamento." onExit={onExit} />
+    return <ResultScreen tone="ok" gesto="acolher" title="A equipe foi avisada" body="Responderemos no seu WhatsApp para tratar do cancelamento." onExit={onExit} />
   }
   if (outcome === 'after_hours') {
-    return <ResultScreen tone="ok" title="Pedido recebido" body="A equipe está fora do horário. Enviámos o próximo horário de atendimento no seu WhatsApp." onExit={onExit} />
+    return <ResultScreen tone="ok" gesto="acolher" title="Pedido recebido" body="A equipe está fora do horário. Enviámos o próximo horário de atendimento no seu WhatsApp." onExit={onExit} />
   }
   if (outcome === 'not_found') {
     return <ResultScreen tone="warn" title="Esta marcação já não existe" body="Ela pode já ter sido cancelada ou realizada." onExit={onExit} />
@@ -266,7 +266,7 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
     <>
       <StepHeader title={appointment.hasPaidSignal ? 'Pedir cancelamento' : 'Cancelar marcação?'} caption="Cancelar" onBack={onExit} />
       <main className="cw-main">
-        <dl className="cw-dl">
+        <dl className="cw-dl cw-rise">
           <div><dt>Marcação</dt><dd>{appointment.serviceName}</dd></div>
           <div><dt>Quando</dt><dd>{when}</dd></div>
           {appointment.hasPaidSignal && <div><dt>Sinal</dt><dd>Pago</dd></div>}
@@ -292,23 +292,34 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
             </section>
           </>
         ) : (
-          <p className="cw-note">Depois de cancelar, o horário fica livre para outras pessoas.</p>
+          <>
+            <p className="cw-note">Depois de cancelar, o horário fica livre para outras pessoas.</p>
+            <div className="cw-figure-end cw-figure-soft">
+              <Boneco gesto="abracar" size={88} halo="var(--color-care-tint)" />
+            </div>
+          </>
         )}
       </main>
-      <footer className="cw-bar cw-bar-col">
-        {appointment.hasPaidSignal ? (
+      {appointment.hasPaidSignal ? (
+        <footer className="cw-bar cw-bar-col">
           <button type="button" className="cw-btn cw-btn-secondary" disabled={sending} onClick={() => void ask()}>
             {sending ? 'A enviar…' : 'Pedir cancelamento à equipe'}
           </button>
-        ) : (
+          <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>
+            Manter marcação
+          </button>
+        </footer>
+      ) : (
+        // Ficar com o horário é a ação principal; cancelar vem a seguir, com contorno de aviso.
+        <footer className="cw-bar cw-bar-col">
+          <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={onExit}>
+            Manter marcação
+          </button>
           <button type="button" className="cw-btn cw-btn-danger" disabled={sending} onClick={() => void cancel()}>
             {sending ? 'A cancelar…' : 'Cancelar marcação'}
           </button>
-        )}
-        <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>
-          Manter marcação
-        </button>
-      </footer>
+        </footer>
+      )}
     </>
   )
 }

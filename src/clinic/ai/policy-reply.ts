@@ -7,7 +7,7 @@
  */
 import type { Clock } from '../../db/clock'
 import type { ClinicDb } from '../store'
-import { effectiveSignalCancellationPolicy } from '../pix/signal-settings'
+import { getPixSignalSettings, signalPolicyInForce } from '../pix/signal-settings'
 import { NO_SIGNAL_FACT } from '../../ai'
 import { ensureClinicSettings } from '../config/settings'
 import { joinPolicyParts } from './policy-join'
@@ -33,18 +33,14 @@ export type PolicyReplyParts = {
 }
 
 /**
- * A resposta de `politica`: a parte do sinal (o texto com ele ligado, DEC-210; a frase da DEC-285
- * com ele desligado) e as regras gerais. O contexto do redator não leva a frase «sem sinal»: o
- * facto `cancelamento` responderia a uma pergunta de cancelar com o sinal (ADR-0020 §5.20).
+ * A resposta de `politica`: a parte do sinal (o texto em vigor com ele ligado, DEC-210; a frase da
+ * DEC-285 com ele desligado) e as regras gerais. O redator recebe a mesma frase como facto `sinal`
+ * (`clinicPolicyFacts`).
  */
 export function cancellationPolicyReplyParts(db: ClinicDb, tenantId: string, clock: Clock): PolicyReplyParts {
   const settings = ensureClinicSettings(db, tenantId, clock)
-  const on =
-    (db.get<{ signal_enabled: number | null }>(
-      `SELECT signal_enabled FROM clinic_settings WHERE id = 1 AND tenant_id = ?`,
-      tenantId,
-    )?.signal_enabled ?? 0) === 1
-  const a = on ? effectiveSignalCancellationPolicy(db, tenantId, clock).trim() : NO_SIGNAL_SENTENCE
+  const on = getPixSignalSettings(db, tenantId, clock).enabled
+  const a = on ? signalPolicyInForce(db, tenantId, clock) : NO_SIGNAL_SENTENCE
   const b = settings.reschedulePolicy.trim()
   return { text: joinPolicyParts(a, b), onlyNoSignal: !on && !b }
 }

@@ -2,3 +2,5 @@
 @import '@fontsource/roboto/400.css';
 @import '@fontsource/roboto/500.css';
 @import '@fontsource/roboto/600.css';
+/* Fraunces 500 (SIL OFL 1.1), hospedada localmente: saudação, títulos de tela e números grandes (DEC-284). */
+@import '@fontsource/fraunces/500.css';

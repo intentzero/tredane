@@ -4,6 +4,8 @@
  * reenvia a cobrança Pix que ainda espera; **Abrir** leva ao sítio onde a coisa se resolve.
  * O âmbar só marca o que já passou do prazo (DEC-231(1)) ou o Pix que vence em menos de 1 h.
  */
+import { avatarTone } from '../../../ui/avatarInitials'
+import { AvatarMark } from '../../ui/AvatarMark'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
@@ -246,6 +248,11 @@ export function NeedsYouQueue({
               data-late={row.late ? 'true' : undefined}
               data-selected={onSelect && selectedKey === row.key ? 'true' : undefined}
             >
+              {'contactLabel' in item ? (
+                <span className="panel-avatar-tone" data-tone={avatarTone(row.who)} aria-hidden="true">
+                  <AvatarMark label={row.who} />
+                </span>
+              ) : null}
               <a
                 className="inicio-queue-main"
                 href={panelHref(row.route)}

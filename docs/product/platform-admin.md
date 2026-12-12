@@ -11,7 +11,7 @@ Este documento especifica a interface da Platform Admin (ACT-05). A capacidade e
 | API de tenants, owners, ciclo de vida e exclusão lógica (`/api/platform/tenants/*`) | **Implementado** (#24) | `src/platform/routes.ts`; testes em `f1-platform-admin.md`. |
 | API de pedidos e sessões de suporte (`/api/platform/support-*`, `/api/support/*`) | **Implementado** (#26, #27) | `src/support/routes.ts`. |
 | Snapshot operacional por clínica (`GET /api/f6/ops/tenants/:id/snapshot`), métricas de conversa, inventário de segredos | **Implementado** (F6) | `src/ops/routes.ts`; só contagens, sem conteúdo. |
-| Amostras de revisão, métricas e relatório sombra H1 | **Implementado só por MCP** | `POST /api/mcp/review-central` (DEC-159). |
+| Amostras de revisão e métricas | **Implementado só por MCP** | `POST /api/mcp/review-central` (DEC-159). O relatório sombra H1 saiu com a DEC-202. |
 | Interface da Platform Admin | **Não existe** | Ficou fora de escopo em #24 e #22. É o objeto deste documento. |
 
 ## 2. Decisões que orientam a interface
@@ -34,7 +34,7 @@ ACT-05, superadmin Tredane, conforme [actors-permissions.md](actors-permissions.
 | Ver membros (identidade Clerk, papel, estado) | Criar ou remover attendants (é da owner, DEC-103) |
 | Pedir, ativar e encerrar sessão de suporte (DEC-029–037) | Prolongar sessão (DEC-033) ou ativar sem aprovação |
 | Ver contagens operacionais e alertas por clínica | Ver texto de mensagens na tela de saúde |
-| Ver métricas agregadas de IA e o relatório sombra | — ver Em aberto Q-PA-01 sobre amostras com texto |
+| Ver métricas agregadas de IA | — ver Em aberto Q-PA-01 sobre amostras com texto |
 
 Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexistente; o cliente não é fonte de autorização.
 
@@ -82,7 +82,7 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 ### JRN-25 — Rever a qualidade da IA
 
 - **Estado:** Proposto.
-- **Fluxo:** PA-07 → período e clínica (ou todas) → métricas de conversa e relatório sombra H1 → lista de amostras marcadas para revisão (ver Q-PA-01).
+- **Fluxo:** PA-07 → período e clínica (ou todas) → métricas de conversa → lista de amostras marcadas para revisão (ver Q-PA-01).
 - **Requisitos:** REQ-110.
 
 ### JRN-26 — Ler as avaliações das clientes
@@ -117,7 +117,7 @@ Qualquer pessoa sem a flag que abra `/admin` vê a mesma resposta de rota inexis
 | REQ-107 | MVP interno | Tela de suporte lista pedidos e sessões com estado, prazo restante e owner que decidiu; entrar só aparece com aprovação válida; contador de 30 min vem do `expires_at` do servidor. **Aceite:** AC-84. |
 | REQ-108 | MVP interno | Saúde por clínica e global, só com contagens e estados: outbox, envios incertos, jobs LLM, schema, WhatsApp real (substitui o stub de `src/platform/integration-status.ts`). **Aceite:** AC-85. |
 | REQ-109 | MVP interno | Visão geral com clínicas por estado, alertas de `evaluateOpsSignals` e suporte pendente/ativo. **Revisto (DEC-247):** tudo o que pede ação numa só fila «Precisa de ação», por gravidade (saúde crítica, suporte aprovado, sessão ativa, pedido à espera da owner, clínica ativa sem owner, saúde em atenção; DEC-258: depois disso, clínica ativa com owner e WhatsApp por ligar há 3 dias ou mais), com uma ação por linha. **Aceite:** AC-85. |
-| REQ-110 | MVP interno | Qualidade da IA com métricas agregadas e relatório sombra, pelas mesmas funções que o Review MCP usa, sem duplicar cálculo. **Aceite:** AC-86. |
+| REQ-110 | MVP interno | Qualidade da IA com métricas agregadas, pelas mesmas funções que o Review MCP usa, sem duplicar cálculo. **Aceite:** AC-86. |
 | REQ-123 | MVP interno | Avaliações das clientes (DEC-252): tela PA-21 só para superadmin, lida da cópia no D1 central (`GET /api/platform/client-feedback` e `.../summary`), com filtro por clínica e período, contagens por resposta, por propósito e por versão da página, e comentários paginados com filtro por resposta e pesquisa; Exportar CSV; abrir e exportar ficam na auditoria. A mesma função serve `list_client_feedback` no Review MCP. Nunca mostra nome nem telefone; o texto some aos 90 dias. **Aceite:** AC-107. |
 
 | REQ-124 | Interno, **Proposto** (DEC-269) | Custos por clínica: razão de uso no D1 central com uma linha por clínica, dia, métrica e modelo, só com quantidades; tabela de preços com vigência; custo calculado na leitura. Tela PA-22 e aba Custos na PA-04 (PA-23), só para superadmin, por mês, com custo por linha, mensalidade, sobra, custo por conversa e por marcação e a premissa do estudo ao lado. Lançamento manual de minutos de onboarding e de suporte; Exportar CSV; lançar, corrigir e exportar ficam na auditoria. Nunca mostra nem guarda texto, nome, telefone ou id de conversa. **Aceite:** AC-108. |
@@ -137,7 +137,7 @@ Mocks **Confirmados** (Paulo, 16/11/2026) em [`docs/design/admin/`](../design/ad
 | PA-04 | Detalhe da clínica (abas Resumo, Membros, Saúde, Suporte, Auditoria) | `GET/PATCH .../:id`, `suspend`, `reactivate`, `DELETE`, `members`, `owners*`, `.../health`, `.../support`, `GET .../:id/audit` | — (todas as abas implementadas: #829, #830, #833, #831, #832) |
 | PA-05 | Suporte | `GET /api/platform/support`, `GET .../tenants/:id/support`, `POST /api/platform/support-requests` | **Pedir e listar: PR #854 (#831).** **Entrar, abrir, encerrar e cancelar pedido: #853 PR 5.** Em cada linha: «Entrar» (pedido aprovado; confirma, ativa, troca o código pelo cookie e abre a Clinic App em modo só de leitura), «Cancelar pedido» (pendente ou aprovado), «Abrir» e «Encerrar» (sessão ativa). As rotas dependem do interruptor `SUPPORT_SESSIONS_ENABLED` (desligado em produção até a lista de verificação do ADR-0017) |
 | PA-06 | Saúde global | `GET /api/platform/health` (resumo gravado pelo cron, DEC-193); `GET .../tenants/:id/health`; `POST .../health/refresh` | — (implementado em #833/PR #851) |
-| PA-07, PA-12 | Qualidade IA e amostra aberta | `GET /api/platform/quality/{metrics,shadow,samples,samples/:id}` — as mesmas funções do Review MCP (DEC-159) | — (implementado em #834) |
+| PA-07, PA-12 | Qualidade IA e amostra aberta | `GET /api/platform/quality/{metrics,samples,samples/:id}` — as mesmas funções do Review MCP (DEC-159) | — (implementado em #834) |
 | PA-21 | Avaliações das clientes (DEC-252, mock **Confirmado**) | — | Tabela central no D1 com cópia de cada resposta e limpeza do texto aos 90 dias por cron; `GET /api/platform/client-feedback` (+ `summary`, `export.csv`); tool `list_client_feedback` no Review MCP; evento de auditoria ao abrir e ao exportar |
 | PA-08 a PA-11 | Abas Membros, Saúde, Suporte e Auditoria do detalhe | ver 6.1 | ver 6.1 |
 | PA-22 a PA-28 | Custos, aba Custos do detalhe, Preços e câmbio, diálogos «Lançar tempo», «Lançar fatura», «Novo preço» e «Mudar um valor», e o mês aberto (DEC-269, mocks **Propostos**) | — | ver 6.2 |

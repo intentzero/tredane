@@ -19,7 +19,7 @@ input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #211339; font-family: Roboto, system-ui, sans-serif; color: #211339; overflow: hidden">
   <a href="AgendaContatoFolha.dc.html" aria-label="Voltar à agenda de Rafael" style="flex: 1; min-height: 56px; display: flex; align-items: flex-start; padding: 18px 16px 0; box-sizing: border-box; color: #CBBFE0; font-size: 14px">Conversa com Rafael</a>
   <div style="background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; padding: 8px 16px 16px; gap: 14px">
-    <div style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #CFC4E2"></div>
+    <div style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #D6CCE8"></div>
     <div style="display: flex; align-items: flex-start; gap: 8px">
       <div style="flex: 1">
         <h1 style="margin: 0; font-size: 20px; font-weight: 500">Enviar «Abrir agenda»</h1>
@@ -32,7 +32,7 @@ input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none
 
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span id="pq" style="font-size: 13px; font-weight: 500; color: #544364">O botão serve para</span>
-      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #EBE3FB">
+      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #EEE8FB">
         <sc-for list="{{purposes}}" as="p" hint-placeholder-count="3">
           <button aria-pressed="{{p.selected}}" onClick="{{p.pick}}" style="height: 44px; border-radius: 8px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 14px; font-weight: 500">{{p.label}}</button>
         </sc-for>
@@ -56,7 +56,7 @@ input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none
       <div style="background: #ECE8F1; border-radius: 12px; padding: 12px; display: flex">
         <div style="width: 88%; background: #FFFFFF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,38,37,.10)">
           <p style="margin: 0; padding: 8px 10px; font-size: 14px; line-height: 1.4; min-height: 59px">{{preview}}</p>
-          <div style="border-top: 1px solid #DFD5EF; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #1F7A4D; font-size: 14px; font-weight: 500">
+          <div style="border-top: 1px solid #E9E2F3; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #17604A; font-size: 14px; font-weight: 500">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
             Abrir agenda
           </div>
@@ -94,13 +94,13 @@ class Component extends DCLogic {
     return {
       purposes: opts.map((o) => {
         const sel = o.id === purpose;
-        return { ...o, selected: sel, bg: sel ? '#FFFFFF' : 'transparent', border: sel ? '#B9A2F0' : 'transparent', fg: sel ? '#4C259E' : '#544364', pick: () => this.setState({ purpose: o.id }) };
+        return { ...o, selected: sel, bg: sel ? '#FFFFFF' : 'transparent', border: sel ? '#CBB8FF' : 'transparent', fg: sel ? '#4C259E' : '#544364', pick: () => this.setState({ purpose: o.id }) };
       }),
       needsAppt: purpose !== 'agendar',
       apptLegend: purpose === 'cancelar' ? 'Qual horário é para cancelar?' : 'Qual horário é para remarcar?',
       appts: list.map((a) => {
         const sel = a.id === chosen.id;
-        return { ...a, selected: sel, border: sel ? '#4C259E' : '#DFD5EF', bg: sel ? '#F6F2FF' : '#FFFFFF', pick: () => this.setState({ appt: a.id }) };
+        return { ...a, selected: sel, border: sel ? '#4C259E' : '#E9E2F3', bg: sel ? '#F6F2FF' : '#FFFFFF', pick: () => this.setState({ appt: a.id }) };
       }),
       preview: texts[purpose]
     };

@@ -8,24 +8,41 @@ import { navigatePanel } from '../routes'
 import { OTP_LENGTH, OtpField } from './OtpField'
 import { hasClerkCode } from './clerkErrors'
 import {
+  AuthError,
+  AuthSteps,
+  EMAIL_INCOMPLETE,
+  EMAIL_SHAPE,
+  CodeMessage,
+  InviteEmailNote,
+  ResendArea,
+  SentTo,
+  useInviteEmailGuard,
+  useResendCountdown,
+} from './AuthParts'
+import { useInviteEmailMask } from './invitePreview'
+import {
   captureOAuthReturnFromLocation,
   readPendingInviteToken,
-  takeAuthEmailHint,
+  takeAuthEmailHintWithConfirmation,
   writeAuthEmailHint,
 } from './session'
 
 type Step = 'email' | 'code' | 'done'
 
-/** Segundos até poder pedir outro código (M-09). */
-export const RESEND_WAIT_SECONDS = 30
+export { RESEND_WAIT_SECONDS } from './AuthParts'
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /**
  * Entrar (TEL-08 / M-09, DEC-237): formulário próprio (React Aria) + `useSignIn`,
  * como o cadastro (`ClerkSignUp`). Substitui o `<SignIn />` do Clerk, que não deixava
  * trocar o rótulo «Continuar», agrupar as casas 3 + 3 nem ter um só lugar para as mensagens.
+ * DEC-282: o passo do código não tem botão «Entrar» (o 6.º dígito confere sozinho); o
+ * primário só aparece para pedir novo código, o reenvio é um botão que conta o tempo e
+ * «Código confirmado» fica no mesmo cartão.
  * Método: e-mail + código (sem senha, sem Organizations, sem MFA no MVP).
+ *
+ * Com convite pendente, o passo do e-mail diz para onde o convite foi enviado (mascarado) e
+ * avisa uma vez antes de pedir o código com outro e-mail (DEC-283, Confirmado).
  *
  * Destino depois de entrar: aceite do convite pendente (DEC-021) > retorno do OAuth MCP
  * (`/entrar?return_to=/authorize?…`) > `/clinicas`.
@@ -41,12 +58,22 @@ export function ClerkLogin() {
   const { signIn, fetchStatus } = useSignIn()
 
   const [step, setStep] = useState<Step>('email')
-  const [email, setEmail] = useState(() => takeAuthEmailHint() ?? '')
+  /** E-mail vindo do Criar conta (DEC-280) e o «mesmo assim» já dado lá (DEC-283). */
+  const [hint] = useState(() => takeAuthEmailHintWithConfirmation())
+  const [email, setEmail] = useState(hint.email ?? '')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [expired, setExpired] = useState(false)
+  /** Muitas tentativas: as casas param até chegar um código novo. */
+  const [locked, setLocked] = useState(false)
   const [resent, setResent] = useState(false)
-  const [secondsLeft, setSecondsLeft] = useState(0)
+  const { secondsLeft, restart: restartCountdown } = useResendCountdown(step === 'code')
+  const inviteMask = useInviteEmailMask()
+  const inviteGuard = useInviteEmailGuard(
+    inviteMask,
+    hint.otherEmailConfirmed ? hint.email : null,
+  )
+  const warnedOther = inviteGuard.warnedFor !== null && inviteGuard.warnedFor === email.trim().toLowerCase()
   /** Destino pós-finalize; só aplica depois de a sessão Clerk estar ativa. */
   const [pendingDest, setPendingDest] = useState<string | null>(null)
   /** Evita verificar duas vezes o mesmo código (auto-envio no 6.º dígito + botão). */
@@ -64,28 +91,31 @@ export function ClerkLogin() {
     setPendingDest(null)
   }, [pendingDest, isSignedIn])
 
-  useEffect(() => {
-    if (step !== 'code' || secondsLeft <= 0) return
-    const timer = window.setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
-    return () => window.clearTimeout(timer)
-  }, [step, secondsLeft])
+  /** Erro vindo do Clerk no passo do código: frase, e se o código expirou ou travou. */
+  function showCodeError(err: unknown) {
+    setExpired(isExpiredCode(err))
+    setLocked(isLockedOut(err))
+    setError(formatSignInError(err))
+    setCode('')
+  }
 
   async function sendCode() {
     if (busy || !signIn) return
     const address = email.trim()
     if (!EMAIL_SHAPE.test(address)) {
-      setError(
-        'Falta um pedaço do e-mail. Confira se está como no convite, por exemplo nome@clinica.com.br.',
-      )
+      setError(EMAIL_INCOMPLETE)
       return
     }
     setError(null)
+    if (!inviteGuard.allow(address)) return
     const sent = await signIn.emailCode.sendCode({ emailAddress: address })
     if (sent.error) {
       // Convite (DEC-021, DEC-280): quem abre o link não escolhe entre entrar e criar
       // conta; o e-mail decide. Sem conta, segue ao cadastro com o e-mail preenchido.
       if (hasInvite && isUnknownIdentifier(sent.error)) {
-        writeAuthEmailHint(address)
+        writeAuthEmailHint(address, {
+          otherEmailConfirmed: inviteGuard.isConfirmedOther(address),
+        })
         void signIn.reset()
         navigatePanel({ kind: 'cadastro' }, true)
         return
@@ -96,8 +126,9 @@ export function ClerkLogin() {
     setEmail(address)
     setCode('')
     setExpired(false)
+    setLocked(false)
     setResent(false)
-    setSecondsLeft(RESEND_WAIT_SECONDS)
+    restartCountdown()
     setStep('code')
   }
 
@@ -112,8 +143,9 @@ export function ClerkLogin() {
     }
     setCode('')
     setExpired(false)
+    setLocked(false)
     setResent(true)
-    setSecondsLeft(RESEND_WAIT_SECONDS)
+    restartCountdown()
   }
 
   async function verifyCode(value: string) {
@@ -128,10 +160,7 @@ export function ClerkLogin() {
       setResent(false)
       const verified = await signIn.emailCode.verifyCode({ code: value })
       if (verified.error) {
-        const err = verified.error
-        setExpired(isExpiredCode(err))
-        setError(formatSignInError(err))
-        setCode('')
+        showCodeError(verified.error)
         return
       }
       if (signIn.status !== 'complete') {
@@ -167,6 +196,7 @@ export function ClerkLogin() {
     setCode('')
     setError(null)
     setExpired(false)
+    setLocked(false)
     setResent(false)
     void signIn?.reset()
   }
@@ -186,7 +216,7 @@ export function ClerkLogin() {
   }
 
   return (
-    <div className="panel-auth" lang="pt-BR">
+    <div className="panel-auth panel-auth--form" lang="pt-BR">
       <AuthAtmosphere />
       <div className="panel-auth-stack">
         {brand}
@@ -201,8 +231,8 @@ export function ClerkLogin() {
               void sendCode()
             }}
           >
+            <AuthSteps current={1} />
             <div className="panel-auth-copy">
-              <p className="panel-auth-step">Passo 1 de 2</p>
               <h1 className="panel-auth-title">Entrar</h1>
               <p>
                 Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.
@@ -214,6 +244,7 @@ export function ClerkLogin() {
               onChange={(next) => {
                 setEmail(next)
                 setError(null)
+                inviteGuard.clear()
               }}
               type="email"
               autoComplete="username"
@@ -227,49 +258,46 @@ export function ClerkLogin() {
                 autoCapitalize="none"
                 spellCheck={false}
                 enterKeyHint="send"
-                aria-describedby="signin-email-msg"
+                aria-describedby="signin-email-msg signin-invite-note"
               />
             </TextField>
+            <InviteEmailNote id="signin-invite-note" mask={inviteMask} warned={warnedOther} />
             <div id="signin-email-msg" aria-live="polite">
-              {error ? (
-                <p className="panel-auth-error" role="alert" data-testid="signin-error">
-                  {error}
-                </p>
-              ) : null}
+              {error ? <AuthError message={error} testId="signin-error" /> : null}
             </div>
             <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
-              {busy ? 'Enviando…' : 'Enviar código'}
+              {busy ? 'Enviando…' : warnedOther ? 'Enviar código mesmo assim' : 'Enviar código'}
             </Button>
           </form>
         ) : null}
 
-        {step === 'code' ? (
+        {step === 'code' || step === 'done' ? (
           <form
             className="panel-auth-form panel-auth-card"
             data-testid="signin-code-form"
             noValidate
             onSubmit={(e) => {
               e.preventDefault()
+              if (step === 'done' || locked) return
               if (expired) void resendCode()
               else void verifyCode(code)
             }}
           >
-            <div className="panel-auth-copy">
-              <p className="panel-auth-step">Passo 2 de 2</p>
-              <h1 className="panel-auth-title">Confira seu e-mail</h1>
-              <p>Enviamos um código de 6 dígitos para</p>
-              <p className="panel-auth-sent-to">
-                <strong>{email}</strong>
-                <Button
-                  className="panel-link-btn"
-                  isDisabled={busy}
-                  aria-label="Trocar e-mail"
-                  onPress={backToEmail}
-                >
-                  Trocar
-                </Button>
-              </p>
-            </div>
+            <AuthSteps current={2} />
+            {step === 'done' ? (
+              <div className="panel-auth-copy" role="status" data-testid="signin-done">
+                <h1 className="panel-auth-title panel-auth-title--ok">
+                  <CircleCheck size={24} aria-hidden="true" />
+                  Código confirmado
+                </h1>
+                <p>Abrindo a sua clínica…</p>
+              </div>
+            ) : (
+              <div className="panel-auth-copy">
+                <h1 className="panel-auth-title">Digite o código</h1>
+                <SentTo email={email} busy={busy} onChange={backToEmail} />
+              </div>
+            )}
             <OtpField
               value={code}
               onChange={(next) => {
@@ -279,68 +307,44 @@ export function ClerkLogin() {
                 setResent(false)
                 if (next.length === OTP_LENGTH && !expired) void verifyCode(next)
               }}
-              isInvalid={Boolean(error)}
+              isInvalid={Boolean(error) && step === 'code' && !locked}
+              isDisabled={locked || step === 'done'}
+              tone={step === 'done' ? 'ok' : busy ? 'checking' : undefined}
               describedBy="signin-code-msg"
               autoFocus
             />
-            <div id="signin-code-msg" className="panel-auth-msg" aria-live="polite">
-              {busy ? (
-                <p className="panel-auth-hint">Conferindo o código…</p>
-              ) : error ? (
-                <p className="panel-auth-error" role="alert" data-testid="signin-error">
-                  {error}
-                </p>
-              ) : resent ? (
-                <p className="panel-auth-ok">
-                  Enviamos um novo código. O anterior deixou de valer.
-                </p>
-              ) : (
-                <p className="panel-auth-hint">
-                  Dá para colar o código. Ele vale por poucos minutos.
-                </p>
-              )}
-            </div>
-            <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
-              {busy ? 'Conferindo…' : expired ? 'Enviar novo código' : 'Entrar'}
-            </Button>
-            {expired ? null : secondsLeft > 0 ? (
-              <p className="panel-auth-resend" data-testid="signin-resend-wait">
-                Não chegou? Veja a caixa de spam. Reenviar código em {formatClock(secondsLeft)}
-              </p>
-            ) : (
-              <p className="panel-auth-resend">
-                Não chegou?
-                <Button
-                  className="panel-link-btn"
-                  isDisabled={busy}
-                  onPress={() => {
-                    void resendCode()
-                  }}
-                >
-                  Reenviar código
-                </Button>
-              </p>
+            {step === 'done' ? null : (
+              <CodeMessage
+                id="signin-code-msg"
+                busy={busy}
+                error={error}
+                resent={resent}
+                errorTestId="signin-error"
+              />
             )}
+            {step === 'code' && expired ? (
+              <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
+                {busy ? 'Enviando…' : 'Enviar novo código'}
+              </Button>
+            ) : null}
+            {step === 'code' && !expired ? (
+              <ResendArea
+                secondsLeft={secondsLeft}
+                busy={busy}
+                testId="signin-resend"
+                onResend={() => {
+                  void resendCode()
+                }}
+              />
+            ) : null}
           </form>
-        ) : null}
-
-        {step === 'done' ? (
-          <div className="panel-auth-done panel-auth-card" role="status" data-testid="signin-done">
-            <span className="panel-auth-done-mark" aria-hidden="true">
-              <CircleCheck size={32} />
-            </span>
-            <div className="panel-auth-copy">
-              <h1 className="panel-auth-title">Código confirmado</h1>
-              <p>Abrindo a sua clínica…</p>
-            </div>
-          </div>
         ) : null}
 
         {step === 'done' ? null : (
           <p className="panel-auth-foot panel-auth-note">
             {hasInvite ? (
               <>
-                <span className="panel-auth-note-lead">Primeira vez?</span>
+                <span className="panel-auth-note-lead">Primeira vez?</span>{' '}
                 <a className="panel-auth-inline-link" href="/cadastro">
                   Criar conta
                 </a>{' '}
@@ -348,7 +352,7 @@ export function ClerkLogin() {
               </>
             ) : (
               <>
-                <span className="panel-auth-note-lead">Sem convite?</span>
+                <span className="panel-auth-note-lead">Sem convite?</span>{' '}
                 Peça ao responsável da sua clínica.
               </>
             )}
@@ -359,10 +363,6 @@ export function ClerkLogin() {
   )
 }
 
-function formatClock(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
 function isExpiredCode(err: unknown): boolean {
   return hasClerkCode(err, 'expired')
 }
@@ -370,6 +370,10 @@ function isExpiredCode(err: unknown): boolean {
 /** O e-mail não tem conta no Clerk (só se usa para seguir ao cadastro com convite). */
 export function isUnknownIdentifier(err: unknown): boolean {
   return hasClerkCode(err, 'identifier_not_found')
+}
+
+function isLockedOut(err: unknown): boolean {
+  return hasClerkCode(err, 'too_many', 'rate_limit', 'locked')
 }
 
 /**
@@ -382,7 +386,7 @@ export function formatSignInError(err: unknown): string {
   if (hasClerkCode(err, 'form_code', 'incorrect', 'invalid_code')) {
     return 'Código incorreto. Confira o e-mail mais recente e digite de novo.'
   }
-  if (hasClerkCode(err, 'too_many', 'rate_limit', 'locked')) {
+  if (isLockedOut(err)) {
     return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   }
   if (hasClerkCode(err, 'form_param_format_invalid')) {

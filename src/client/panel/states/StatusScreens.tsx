@@ -1,4 +1,12 @@
-import { AlertTriangle, Ban, Inbox, LoaderCircle, SearchX, WifiOff } from 'lucide-react'
+import {
+  AlertTriangle,
+  Ban,
+  Inbox,
+  LoaderCircle,
+  SearchX,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 
@@ -71,12 +79,17 @@ export function NotFoundState(props: Props) {
   )
 }
 
-export function ErrorState(props: Props) {
+/**
+ * Falha. O ícone por defeito é o de falha (`triangle-alert`, docs/design/icons.md): o estado
+ * não sabe a causa, por isso nunca desenha uma (o wi-fi cortado dizia «sem rede» a um convite
+ * com outro e-mail). Quem conhece a causa passa o ícone dela em `icon`.
+ */
+export function ErrorState({ icon: Icon = TriangleAlert, ...props }: Props & { icon?: LucideIcon }) {
   return (
     <Frame
       {...props}
       tone="error"
-      icon={<WifiOff aria-hidden="true" size={28} strokeWidth={2} />}
+      icon={<Icon aria-hidden="true" size={28} strokeWidth={2} />}
     />
   )
 }
