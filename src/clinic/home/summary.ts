@@ -12,7 +12,8 @@
 import type { Clock } from '../../db/clock'
 import { AI_ACTOR_ID } from '../ai-actor'
 import { ensureClinicSettings } from '../config/settings'
-import { DUAL_UNREAD_SQL, NEEDS_PERSON_SQL } from '../inbox/conversations'
+import { DUAL_UNREAD_SQL, NEEDS_PERSON_SQL, countNeedsPersonConversations } from '../inbox/conversations'
+import { contactDisplayLabel } from '../inbox/contact-label'
 import { makeWaitAlertCalculator } from '../inbox/wait-alert'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
@@ -47,6 +48,11 @@ export type HomeSummary = {
      */
     queue: HomeQueueItem[]
     total: number
+    /**
+     * Conversas «Precisa de alguém», contadas como a faixa e o separador (DEC-156). O `total`
+     * soma também o Pix, a presença e as conversas sem resposta: o cartão diz a parte.
+     */
+    needsPersonCount: number
   }
   assistantToday: {
     /** Conversas com ao menos uma mensagem da assistente desde a meia-noite. */
@@ -301,7 +307,14 @@ export function homeSummaryOp(
     timezone,
     today,
     weekStart,
-    needsYou: { pendingPix, nextPix, presenceAwaiting, nextPresence, ...queue },
+    needsYou: {
+      pendingPix,
+      nextPix,
+      presenceAwaiting,
+      nextPresence,
+      ...queue,
+      needsPersonCount: countNeedsPersonConversations(db, tenantId),
+    },
     assistantToday: { conversationsAnswered, webBookings, handlingNow },
     week: {
       signalsPaidCount: Number(paid?.n ?? 0),
@@ -318,8 +331,9 @@ export function homeSummaryOp(
 
 type QueueCandidate = { item: HomeQueueItem; urgentAt: number; late: boolean }
 
+/** Nome ou telefone com máscara: o mesmo formato das outras telas (nunca o número inteiro). */
 function label(name: string | null | undefined, waId?: string | null): string {
-  return name?.trim() || (waId ? `+${waId}` : 'Cliente')
+  return contactDisplayLabel(name, waId)
 }
 
 /**

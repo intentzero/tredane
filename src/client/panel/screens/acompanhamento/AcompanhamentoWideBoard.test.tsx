@@ -111,6 +111,28 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     expect(screen.queryByRole('button', { name: 'Perdidos' })).toBeNull()
   })
 
+  it('a coluna conta a etapa inteira pelo servidor, não só os cartões carregados', async () => {
+    const api = {
+      getMe: async () => ({ clerkUserId: 'user_eu' }),
+      listPipelineOpportunities: vi.fn(async (_t: string, q: { stage: string }) => ({
+        opportunities: DATA[q.stage] ?? [],
+        counts: [
+          { stage: 'novo_contato', label: 'Novo contato', count: 1, needsPersonCount: 0, unassignedCount: 1, mineCount: 0 },
+          { stage: 'em_atendimento', label: 'Em atendimento', count: 378, needsPersonCount: 188, unassignedCount: 300, mineCount: 4 },
+          { stage: 'agendado', label: 'Agendado', count: 1, needsPersonCount: 0, unassignedCount: 0, mineCount: 1 },
+          { stage: 'concluido', label: 'Concluído', count: 0, archivedCount: 0 },
+          { stage: 'perdido', label: 'Perdido', count: 1, archivedCount: 0 },
+        ],
+        activeContactCount: 380,
+      })),
+    } as unknown as PanelApi
+    mount(undefined, api)
+    const col = await screen.findByRole('region', { name: 'Em atendimento, 378' })
+    expect(within(col).getByText('Mais 376 nesta etapa, mais antigos, fora do quadro.')).toBeTruthy()
+    expect(within(col).getByText('188 esperam a equipe')).toBeTruthy()
+    expect(screen.getByText('380 contatos em andamento')).toBeTruthy()
+  })
+
   it('pede ao servidor as oportunidades encerradas só para Concluído e Perdido', async () => {
     const api = makeApi()
     mount(undefined, api)

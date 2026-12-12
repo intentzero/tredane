@@ -7,17 +7,12 @@ import {
   type AttendanceInput,
   type AttendanceKind,
 } from '../../../../clinic/inbox/attendance'
+import { contactDisplayLabel, maskPhone } from '../../../../clinic/inbox/contact-label'
+
+export { maskPhone }
 
 export function contactLabel(c: { displayName: string | null; waId: string }): string {
-  if (c.displayName?.trim()) return c.displayName.trim()
-  return maskPhone(c.waId)
-}
-
-export function maskPhone(waId: string): string {
-  const digits = waId.replace(/\D/g, '')
-  if (digits.length < 4) return waId
-  const last = digits.slice(-4)
-  return `+${digits.slice(0, 2)} ${digits.slice(2, 4)} 9••••-${last}`
+  return contactDisplayLabel(c.displayName, c.waId, c.waId)
 }
 
 /**

@@ -1,3 +1,4 @@
+import { contactDisplayLabel } from '../../../../clinic/inbox/contact-label'
 import type { OpportunityStage } from '../../api'
 import { getClinicTimezone } from '../../clinicTimezone'
 
@@ -29,10 +30,7 @@ export const STAGE_TAB_LABELS: Record<OpportunityStage, string> = {
 }
 
 export function contactLabel(displayName: string | null, waId: string): string {
-  const name = displayName?.trim()
-  if (name) return name
-  if (waId.length >= 4) return `+${waId.slice(0, 2)} …${waId.slice(-4)}`
-  return waId || 'Contato'
+  return contactDisplayLabel(displayName, waId, 'Contato')
 }
 
 export function relativeTime(ms: number | null): string {
