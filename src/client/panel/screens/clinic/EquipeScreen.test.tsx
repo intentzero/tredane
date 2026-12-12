@@ -514,6 +514,83 @@ describe('EquipeScreen — S2 remoção e DEC-103', () => {
     ).toBeTruthy()
   })
 
+  it('se a releitura falhar depois de remover, avisa que a lista não foi atualizada e relê ao tentar de novo', async () => {
+    // Staging, 12/12/2026: o revoke passou (200), a releitura apanhou um 403 do Worker antigo
+    // e a tela mostrou «Acesso removido» por cima da lista antiga, sem aviso.
+    const user = userEvent.setup()
+    const initial = snap()
+    const after: TeamSnapshot = {
+      ...initial,
+      members: initial.members.filter((m) => m.clerkUserId !== 'user_att'),
+    }
+    const api = mockApi(initial)
+    let calls = 0
+    api.getTeam = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) return initial
+      if (calls === 2) throw new PanelApiError(503, 'unknown', 'authority_unavailable')
+      return after
+    })
+
+    render(
+      <EquipeScreen tenantId="clinic-demo-a" api={api} generation={1} viewerClerkUserId="user_owner" />,
+    )
+    await waitFor(() => expect(screen.getByText('Ana Souza')).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: 'Ações para Ana Souza' }))
+    await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+    await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'A lista não foi atualizada' })).toBeTruthy(),
+    )
+    expect(screen.getByText(/Não deu para confirmar o seu acesso agora/)).toBeTruthy()
+    expect(screen.getByText(/pode estar desatualizado/)).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(screen.queryByText('Ana Souza')).toBeNull())
+    expect(screen.queryByRole('heading', { name: 'A lista não foi atualizada' })).toBeNull()
+  })
+
+  it('uma releitura mais antiga que chegue depois não repõe a lista de antes da ação', async () => {
+    const user = userEvent.setup()
+    const initial = snap()
+    const after: TeamSnapshot = {
+      ...initial,
+      members: initial.members.filter((m) => m.clerkUserId !== 'user_att'),
+    }
+    const api = mockApi(initial)
+    let releaseSlow!: () => void
+    let calls = 0
+    api.getTeam = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) return initial
+      if (calls === 2) {
+        // Releitura disparada pelo tempo real antes da remoção, que só responde no fim.
+        await new Promise<void>((resolve) => {
+          releaseSlow = resolve
+        })
+        return initial
+      }
+      return after
+    })
+
+    render(
+      <EquipeScreen tenantId="clinic-demo-a" api={api} generation={1} viewerClerkUserId="user_owner" />,
+    )
+    await waitFor(() => expect(screen.getByText('Ana Souza')).toBeTruthy())
+    act(() => emitTeamSignal?.())
+    await user.click(screen.getByRole('button', { name: 'Ações para Ana Souza' }))
+    await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+    await user.click(screen.getByRole('button', { name: 'Remover acesso' }))
+    await waitFor(() => expect(screen.queryByText('Ana Souza')).toBeNull())
+
+    await act(async () => {
+      releaseSlow()
+      await Promise.resolve()
+    })
+    expect(screen.queryByText('Ana Souza')).toBeNull()
+  })
+
   it('promove attendant a responsável', async () => {
     const user = userEvent.setup()
     const initial = snap()

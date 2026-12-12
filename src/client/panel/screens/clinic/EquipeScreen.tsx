@@ -5,7 +5,7 @@
  */
 import { Mail, MoreVertical, Plus, UserRound } from 'lucide-react'
 import { avatarInitials } from '../../../ui/avatarInitials'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   Dialog,
@@ -203,7 +203,11 @@ function EquipeScreenInner({
     action: MemberAction
   } | null>(null)
 
+  // Só a resposta do pedido mais recente vale: uma releitura mais antiga que chegue depois
+  // (o GET demora 1–2 s, os nomes vêm do Clerk) não repõe a lista de antes da ação.
+  const latestReload = useRef(0)
   const reload = useCallback(async () => {
+    const ticket = ++latestReload.current
     setLoading(true)
     setError(null)
     try {
@@ -211,12 +215,14 @@ function EquipeScreenInner({
         generation,
         expectGeneration: () => generation,
       })
+      if (ticket !== latestReload.current) return
       setSnap(next)
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
+      if (ticket !== latestReload.current) return
       setError(friendlyError(err, 'Não foi possível carregar a equipe.'))
     } finally {
-      setLoading(false)
+      if (ticket === latestReload.current) setLoading(false)
     }
   }, [api, tenantId, generation])
 
@@ -227,6 +233,8 @@ function EquipeScreenInner({
   // Uma ação da equipe só mostra a confirmação com a lista já relida. A releitura
   // demora (os nomes vêm do Clerk) e, até 12/12/2026, «Acesso removido» aparecia
   // por cima da lista antiga durante 1–2 s. O botão continua ocupado até aqui.
+  // Se a releitura falhar, a ação continua feita, mas a lista à vista é a de antes:
+  // a tela diz isso (aviso «A lista não foi atualizada») em vez de a mostrar como atual.
   const reloadThen = useCallback(
     async (show: () => void) => {
       await reload()
@@ -490,6 +498,19 @@ function EquipeScreenInner({
         }}
       />
 
+      {error ? (
+        <Banner
+          tone="error"
+          title="A lista não foi atualizada"
+          action={
+            <Button className="panel-btn" onPress={() => void reload()} isDisabled={loading}>
+              Tentar de novo
+            </Button>
+          }
+        >
+          <p>{error} O que aparece abaixo pode estar desatualizado.</p>
+        </Banner>
+      ) : null}
       {actionError ? (
         <Banner tone="error" title="Não deu certo">
           <p>{actionError}</p>
