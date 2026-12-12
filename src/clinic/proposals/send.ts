@@ -25,7 +25,6 @@ import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import {
   findProposalBySendOutboundId,
-  getActiveProposalForConversation,
   getProposal,
   linkProposalSend,
   markProposalSendPending,
@@ -33,10 +32,8 @@ import {
   markProposalSent,
 } from './proposals'
 import {
-  listOpenPendingCommunicationsForConversation,
   openPendingCommunication,
   resolvePendingByProposalKind,
-  type PendingCommunicationRow,
 } from './pending-communication'
 import { proposalSendClientRequestId, renderProposalInteractive } from './render'
 import type { AppointmentProposalRow } from './types'
@@ -373,25 +370,4 @@ function reconcileByOutbound(
     clock,
   )
   return getProposal(db, tenantId, proposal.id)
-}
-
-/** Lista proposta ativa + pendentes para o painel (membros autorizados via caller). */
-export function getConversationProposalPanelView(
-  db: ClinicDb,
-  tenantId: string,
-  conversationId: string,
-  clock: Clock,
-): {
-  activeProposal: AppointmentProposalRow | null
-  pendingCommunications: PendingCommunicationRow[]
-} {
-  void clock
-  return {
-    activeProposal: getActiveProposalForConversation(db, tenantId, conversationId, clock),
-    pendingCommunications: listOpenPendingCommunicationsForConversation(
-      db,
-      tenantId,
-      conversationId,
-    ),
-  }
 }

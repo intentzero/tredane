@@ -6,12 +6,13 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 export type CivilDate = { year: number; month: number; day: number }
 
 /**
- * Offset TZ em ms: (hora local interpretada como UTC) − instante UTC real.
- * Positivo a oeste de Greenwich (ex.: America/Sao_Paulo ≈ +3h).
+ * Formatadores por fuso, criados uma vez. Construir um `Intl.DateTimeFormat` custa
+ * dezenas de microssegundos e a disponibilidade chama estas funções milhares de vezes
+ * por consulta (cada slot passa por `zonedCivilToUtc`); criar um por chamada levava
+ * metade da CPU da agenda. Um fuso inválido continua a lançar na primeira criação.
  */
-export function getTimeZoneOffsetMs(timeZone: string, utcMs: number): number {
-  const dtf = new Intl.DateTimeFormat('en-US', {
-    timeZone,
+const FORMAT_OPTIONS = {
+  parts: {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -19,8 +20,38 @@ export function getTimeZoneOffsetMs(timeZone: string, utcMs: number): number {
     minute: '2-digit',
     second: '2-digit',
     hourCycle: 'h23',
-  })
-  const parts = dtf.formatToParts(new Date(utcMs))
+  },
+  weekday: { weekday: 'short' },
+  minuteOfDay: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+  civilDate: { year: 'numeric', month: '2-digit', day: '2-digit' },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>
+
+const FORMAT_LOCALE: Record<keyof typeof FORMAT_OPTIONS, string> = {
+  parts: 'en-US',
+  weekday: 'en-US',
+  minuteOfDay: 'en-US',
+  // en-CA → YYYY-MM-DD
+  civilDate: 'en-CA',
+}
+
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function formatterFor(kind: keyof typeof FORMAT_OPTIONS, timeZone: string): Intl.DateTimeFormat {
+  const key = `${kind}\u0000${timeZone}`
+  let dtf = formatters.get(key)
+  if (!dtf) {
+    dtf = new Intl.DateTimeFormat(FORMAT_LOCALE[kind], { timeZone, ...FORMAT_OPTIONS[kind] })
+    formatters.set(key, dtf)
+  }
+  return dtf
+}
+
+/**
+ * Offset TZ em ms: (hora local interpretada como UTC) − instante UTC real.
+ * Positivo a oeste de Greenwich (ex.: America/Sao_Paulo ≈ +3h).
+ */
+export function getTimeZoneOffsetMs(timeZone: string, utcMs: number): number {
+  const parts = formatterFor('parts', timeZone).formatToParts(new Date(utcMs))
   const get = (type: Intl.DateTimeFormatPartTypes): number => {
     const v = parts.find((p) => p.type === type)?.value
     if (v === undefined) {
@@ -122,10 +153,7 @@ export function clinicDayBounds(
  * Dia da semana no fuso: 1 = segunda … 7 = domingo (alinhado a weekly_windows).
  */
 export function clinicDayOfWeek(timeZone: string, utcMs: number): number {
-  const wd = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-  }).format(new Date(utcMs))
+  const wd = formatterFor('weekday', timeZone).format(new Date(utcMs))
   const map: Record<string, number> = {
     Mon: 1,
     Tue: 2,
@@ -144,13 +172,7 @@ export function clinicDayOfWeek(timeZone: string, utcMs: number): number {
 
 /** Minutos desde meia-noite local no fuso. */
 export function clinicMinuteOfDay(timeZone: string, utcMs: number): number {
-  const dtf = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-  const parts = dtf.formatToParts(new Date(utcMs))
+  const parts = formatterFor('minuteOfDay', timeZone).formatToParts(new Date(utcMs))
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 'NaN')
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 'NaN')
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) {
@@ -182,12 +204,5 @@ export function slotStartUtc(
 
 /** Data civil YYYY-MM-DD no fuso a partir de um instante UTC. */
 export function clinicCivilDateFromUtc(timeZone: string, utcMs: number): string {
-  const dtf = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-  // en-CA → YYYY-MM-DD
-  return dtf.format(new Date(utcMs))
+  return formatterFor('civilDate', timeZone).format(new Date(utcMs))
 }

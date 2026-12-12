@@ -462,19 +462,31 @@ export function countByStage(
   ])
   // Contagens da etapa inteira para os filtros e o «N esperam a equipe»: as mesmas regras
   // do cartão (needsPerson = conversationNeedsPerson; responsável = o da oportunidade).
-  const sub = db.all<{ stage: string; needs: number; unassigned: number; mine: number }>(
+  // «Precisa de você» (o cartão em âmbar, `isUrgent` no painel): precisa de alguém ou, em
+  // Em atendimento, Pix à espera dentro do prazo (`contactHasPendingPix`).
+  const now = clock.nowMs()
+  const sub = db.all<{ stage: string; needs: number; urgent: number; unassigned: number; mine: number }>(
     `SELECT CASE o.stage WHEN 'horario_proposto' THEN 'em_atendimento' ELSE o.stage END AS stage,
             SUM(CASE WHEN c.id IS NOT NULL AND c.status != 'closed' AND ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END) AS needs,
+            SUM(CASE WHEN (c.id IS NOT NULL AND c.status != 'closed' AND ${NEEDS_PERSON_SQL})
+                       OR (o.stage IN ('em_atendimento', 'horario_proposto') AND EXISTS (
+                             SELECT 1 FROM pix_charges p
+                              WHERE p.tenant_id = o.tenant_id AND p.contact_id = o.contact_id
+                                AND p.status = 'awaiting_payment'
+                                AND (p.expires_at IS NULL OR p.expires_at > ?)))
+                     THEN 1 ELSE 0 END) AS urgent,
             SUM(CASE WHEN o.assignee_clerk_user_id IS NULL THEN 1 ELSE 0 END) AS unassigned,
             SUM(CASE WHEN o.assignee_clerk_user_id = ? THEN 1 ELSE 0 END) AS mine
        FROM opportunities o
        LEFT JOIN conversations c ON c.tenant_id = o.tenant_id AND c.id = o.conversation_id
       WHERE o.tenant_id = ? AND o.status = 'open'
       GROUP BY 1`,
+    now,
     viewerId ?? '',
     tenantId,
   )
   const needs = new Map(sub.map((r) => [r.stage, Number(r.needs)]))
+  const urgent = new Map(sub.map((r) => [r.stage, Number(r.urgent)]))
   const unassigned = new Map(sub.map((r) => [r.stage, Number(r.unassigned)]))
   const mine = new Map(sub.map((r) => [r.stage, Number(r.mine)]))
   const bump = (m: Map<string, number>, stage: string) => m.set(stage, (m.get(stage) ?? 0) + 1)
@@ -484,6 +496,7 @@ export function countByStage(
     const stage = openAttendanceBoardStage()
     map.set(stage, (map.get(stage) ?? 0) + 1)
     if (cycle.needsPerson) bump(needs, stage)
+    if (cycle.needsPerson || cycle.hasPendingPix) bump(urgent, stage)
     if (cycle.assigneeClerkUserId == null) bump(unassigned, stage)
     else if (viewerId && cycle.assigneeClerkUserId === viewerId) bump(mine, stage)
   }
@@ -499,6 +512,7 @@ export function countByStage(
     return {
       ...withArchive,
       needsPersonCount: needs.get(stage) ?? 0,
+      needsYouCount: urgent.get(stage) ?? 0,
       unassignedCount: unassigned.get(stage) ?? 0,
       mineCount: viewerId ? (mine.get(stage) ?? 0) : 0,
     }

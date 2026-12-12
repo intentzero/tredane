@@ -9,6 +9,8 @@ revisado: 2026-12-12
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicas from '../../../assets/capturas/clinicas.png'
 
 ## Quando usar
 
@@ -22,6 +24,8 @@ No primeiro acesso, depois de aceitar um convite, ou quando sua sessão expirar.
 4. Se você pertence a mais de uma clínica, escolha uma na lista. Cada clínica mostra o seu papel: <span class="ui">Atendente</span> ou <span class="ui">Responsável</span>. Com uma só clínica, essa tela é pulada.
 
 </Steps>
+
+<Captura src={capClinicas} alt="Tela «Escolha a clínica» com duas clínicas fictícias, cada uma com o papel Responsável." />
 
 ## Pelo link do convite
 

@@ -11,19 +11,6 @@ export const CONSECUTIVE_MISUNDERSTANDING_THRESHOLD = 2
 export const MISUNDERSTANDING_ESCALATION_TEXT =
   'Percebi que ainda não ficou claro por aqui. Deixei seu pedido para a equipe e, se quiser, sigo te ajudando por aqui.'
 
-const MISUNDERSTANDING_BODY_RES = [
-  /n[aã]o\s+consegui\s+entender\s+bem/i,
-  /n[aã]o\s+entendi\s+bem/i,
-  /prefere\s+falar\s+com\s+a\s+equipe/i,
-  /n[aã]o\s+entendi\s+bem\s+esse\s+pedido/i,
-]
-
-export function isMisunderstandingOutboundBody(body: string): boolean {
-  const t = body.trim()
-  if (!t) return false
-  return MISUNDERSTANDING_BODY_RES.some((re) => re.test(t))
-}
-
 export function readMisunderstandingStreak(
   db: ClinicDb,
   tenantId: string,
@@ -50,33 +37,6 @@ export function resetMisunderstandingStreak(
     tenantId,
     conversationId,
   )
-}
-
-export function recordMisunderstandingOutbound(
-  db: ClinicDb,
-  tenantId: string,
-  conversationId: string,
-  body: string,
-  clock: Clock,
-): { streak: number; thresholdReached: boolean } {
-  if (!isMisunderstandingOutboundBody(body)) {
-    resetMisunderstandingStreak(db, tenantId, conversationId, clock)
-    return { streak: 0, thresholdReached: false }
-  }
-  const prev = readMisunderstandingStreak(db, tenantId, conversationId)
-  const streak = prev + 1
-  db.run(
-    `UPDATE conversations SET ai_misunderstanding_streak = ?, updated_at = ?
-     WHERE tenant_id = ? AND id = ?`,
-    streak,
-    clock.nowMs(),
-    tenantId,
-    conversationId,
-  )
-  return {
-    streak,
-    thresholdReached: streak >= CONSECUTIVE_MISUNDERSTANDING_THRESHOLD,
-  }
 }
 
 export function shouldEscalateAfterMisunderstanding(streak: number): boolean {
