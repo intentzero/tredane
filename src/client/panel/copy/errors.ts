@@ -87,6 +87,17 @@ const BY_CODE: Record<string, string> = {
     'Essa conta do Facebook não tem número de WhatsApp. Escolha ou crie um número e tente de novo.',
   code_invalid: 'A autorização do Facebook expirou. Tente conectar de novo.',
   unknown_or_released_phone: 'Esse número não está mais conectado a esta clínica.',
+  // motivos da interrupção vindos da Meta (InterruptCode em src/whatsapp/account-events.ts)
+  meta_partner_removed:
+    'O acesso do Tredane ao WhatsApp da clínica foi retirado na conta da Meta. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
+  meta_app_uninstalled:
+    'A permissão do Tredane foi retirada na conta da Meta. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
+  meta_account_offboarded:
+    'O número foi registrado de novo no WhatsApp ou passou para outro aparelho. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
+  meta_account_deleted:
+    'A conta do WhatsApp da clínica foi apagada na Meta. Para voltar, conecte um número de novo.',
+  meta_account_disabled:
+    'A Meta desativou a conta do WhatsApp da clínica por não seguir as regras dela. Veja o aviso na conta da Meta antes de reconectar.',
 
   // Equipe / convites
   email_required: 'Informe o e-mail da pessoa.',
@@ -183,6 +194,7 @@ export function friendlyReason(reason: string | null | undefined): string | null
   if (BY_CODE[reason]) return BY_CODE[reason]
   const status = reason.match(/^meta_http_(\d{3})/)
   if (status) return 'A Meta recusou o envio. Fale com o suporte do Tredane se isso se repetir.'
-  if (/^[a-z0-9_]+$/.test(reason)) return null
+  // Código sem frase (inclui eventos crus da Meta gravados antes, ex. «PARTNER_REMOVED»): nunca cru.
+  if (/^[A-Za-z0-9_]+$/.test(reason)) return null
   return reason
 }
