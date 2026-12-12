@@ -357,6 +357,21 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 - Paulo: a redação das legendas e se a agenda ilustrada basta ou deve seguir a tela real do painel.
 - Não foram feitos: «menos movimento» emulado, tablet a 768 px, axe, Lighthouse e leitor de tela.
 
+## Logotipo do Tredane na cena do hero (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «adiciona logos do tredane nas imagens da sequência», «no topo», «implementa»; canvas privado [«Hero: logotipo do Tredane na sequência»](https://claude.ai/artifact/YUooWKY91CNzJxWfYN2AA6)). O logotipo horizontal em cores (`/tredane-horizontal-cor.svg`) aparece no topo das quatro telas da cena:
+
+| Tela | Onde |
+| --- | --- |
+| Conversa | À direita do cabeçalho «WhatsApp da clínica» (12 px de altura; 14 px a partir de 1001 px) |
+| Página da agenda | Faixa logo abaixo da barra de estado, antes do serviço |
+| Horário marcado | A mesma faixa, no topo |
+| Painel da clínica | A mesma faixa, com «Painel da clínica» ao lado; substitui «Tredane · painel da clínica» |
+
+**Fidelidade (Proposto):** no WhatsApp real a mensagem sai em nome da clínica e não mostra o Tredane, e os mocks da página da cliente (`docs/design/cliente/`) não têm o logotipo no topo. Nestas duas telas o logotipo é marca na ilustração, não retrato do produto. O painel é do Tredane.
+
+**Verificado em local (12/12/2026):** build sem erros; a 320, 390, 1024 e 1440 px a página não transborda, o logotipo fica dentro da tela nas quatro vistas, «WhatsApp da clínica» fica numa linha sem cortar (a 320 px a letra desce para 13 px) e a agenda continua a caber (73 px livres a 320 px). O canvas ainda mostra a versão anterior, com rodapés.
+
 ## Cabeçalho em todas as larguras (12/12/2026)
 
 **Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, corrige»). Classe do defeito: o cabeçalho deixava um item quebrar ou sair da tela quando o conteúdo não cabia na largura. Camada: CSS do cabeçalho em `site/src/styles/landing.css`.
