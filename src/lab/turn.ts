@@ -94,7 +94,7 @@ export class LabBudgetError extends Error {
   readonly code = 'lab_budget_exhausted'
 }
 
-type OutboxSql = { id: string; idempotency_key: string; payload_json: string }
+type OutboxSql = { id: string; idempotency_key: string; payload_json: string; occurred_at: number }
 type MsgSql = {
   id: string
   direction: string
@@ -134,8 +134,19 @@ type LabSends = {
 }
 
 /**
+ * Envios que o laboratório não originou (painel: aviso de troca de mãos, envio manual,
+ * «Abrir agenda» da equipe) ficam em `pending` na demo: o consumer da fila ignora o tenant
+ * demo e não há alarme. O turno marca-os também, para o painel mostrar o mesmo estado que
+ * a cliente veria. Um envio com botão de URL só é marcado depois desta folga: o settle apaga
+ * o URL e um turno paralelo (outro waId) ainda pode estar à espera da IA para o ler.
+ */
+export const LAB_SETTLE_FOREIGN_CTA_AFTER_MS = 60_000
+
+/**
  * Envios `whatsapp.send` desde `sinceMs`: lê botões, lista e botão de URL do payload e
  * **depois** marca cada envio como entregue (sintético) — o settle apaga o URL do outbox.
+ * Marca também os envios anteriores ainda por resolver (ver `LAB_SETTLE_FOREIGN_CTA_AFTER_MS`),
+ * sem os devolver no turno.
  */
 async function settleLabSends(
   db: ClinicDb,
@@ -144,8 +155,9 @@ async function settleLabSends(
   settleOutbound: LabHooks['settleOutbound'],
 ): Promise<LabSends> {
   const sends = db.all<OutboxSql>(
-    `SELECT id, idempotency_key, payload_json FROM outbox_events
-     WHERE tenant_id = ? AND type = 'whatsapp.send' AND occurred_at >= ?
+    `SELECT id, idempotency_key, payload_json, occurred_at FROM outbox_events
+     WHERE tenant_id = ? AND type = 'whatsapp.send'
+       AND (occurred_at >= ? OR processing_state IN ('pending', 'publishing', 'published'))
      ORDER BY occurred_at, id`,
     tenantId,
     sinceMs,
@@ -160,6 +172,13 @@ async function settleLabSends(
     const payload = parse(row.payload_json)
     const outboundId = typeof payload.outboundId === 'string' ? payload.outboundId : ''
     const messageId = typeof payload.messageId === 'string' ? payload.messageId : ''
+    if (row.occurred_at < sinceMs) {
+      // Anterior ao turno: só marca; não entra nas opções nem no botão de URL do turno.
+      const hasCta = readCtaUrl(payload.interactiveCtaUrl) != null
+      if (hasCta && row.occurred_at > sinceMs - LAB_SETTLE_FOREIGN_CTA_AFTER_MS) continue
+      if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
+      continue
+    }
     const buttons = payload.interactiveButtons ?? null
     const list = payload.interactiveList ?? null
     if (buttons || list) {
@@ -172,19 +191,21 @@ async function settleLabSends(
       if (messageId) out.ctaByMessage.set(messageId, cta)
       out.ctaUrl = cta
     }
-    if (outboundId) {
-      try {
-        await settleOutbound({
-          outboxEventId: row.id,
-          idempotencyKey: row.idempotency_key,
-          outboundId,
-        })
-      } catch {
-        /* já resolvido ou sem estado a avançar: o laboratório só observa */
-      }
-    }
+    if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
   }
   return out
+}
+
+async function settleQuietly(
+  settleOutbound: LabHooks['settleOutbound'],
+  row: OutboxSql,
+  outboundId: string,
+): Promise<void> {
+  try {
+    await settleOutbound({ outboxEventId: row.id, idempotencyKey: row.idempotency_key, outboundId })
+  } catch {
+    /* já resolvido ou sem estado a avançar: o laboratório só observa */
+  }
 }
 
 function turnMessages(

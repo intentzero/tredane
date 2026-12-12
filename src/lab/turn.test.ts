@@ -163,6 +163,45 @@ describe('turno do laboratório (DEC-186)', () => {
     }
   })
 
+  it('marca também os envios anteriores por resolver (painel), sem os devolver no turno', async () => {
+    const { db, hooks, close, clock } = setup()
+    try {
+      const insertSend = (id: string, state: string, at: number, payload: Record<string, unknown>) =>
+        db.run(
+          `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
+           VALUES (?, ?, 'whatsapp.send', 'outbound_message', ?, ?, ?, ?, ?)`,
+          id,
+          DEMO_CLINIC_TENANT_ID,
+          `out_${id}`,
+          state,
+          JSON.stringify({ outboundId: `out_${id}`, messageId: `m_${id}`, ...payload }),
+          `k_${id}`,
+          at,
+        )
+      const cta = { interactiveCtaUrl: { displayText: 'Abrir agenda', url: 'https://staging.example.test/c/tok' } }
+      const t0 = clock.nowMs()
+      // Aviso de troca de mãos e envio manual do painel: publicados na fila, que ignora a demo.
+      insertSend('notice', 'published', t0 - 5_000, {
+        interactiveButtons: [{ id: 'human', title: 'Falar com a equipe' }],
+      })
+      insertSend('manual', 'pending', t0 - 2_000, {})
+      // «Abrir agenda» de outro turno ainda à espera da IA: não se rouba o URL.
+      insertSend('cta_recent', 'published', t0 - 10_000, cta)
+      // «Abrir agenda» enviado pela equipe há mais de um minuto: já se pode marcar.
+      insertSend('cta_old', 'published', t0 - 61_000, cta)
+      insertSend('done', 'acknowledged', t0 - 3_000, {})
+
+      const out = await runLabTurn(db, DEMO_CLINIC_TENANT_ID, { waId: WA, text: 'oi' }, hooks, budget())
+
+      const settled = vi.mocked(hooks.settleOutbound).mock.calls.map(([r]) => r.outboxEventId)
+      expect(settled.sort()).toEqual(['cta_old', 'manual', 'notice'])
+      expect(out.tappable).toBeNull()
+      expect(out.ctaUrl).toBeNull()
+    } finally {
+      close()
+    }
+  })
+
   it('teto diário esgotado: recusa antes de qualquer efeito', async () => {
     const { db, hooks, close } = setup()
     try {
