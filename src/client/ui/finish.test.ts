@@ -169,7 +169,25 @@ describe('acabamento do painel (DEC-272)', () => {
       .map(where)
     expect(bad).toEqual([])
   })
+
+  it('texto sobre fundo de preenchimento usa o par on-fill nos dois temas', () => {
+    const bad = all.filter((d) => d.prop === 'color' && !fillTextOk(d)).map(where)
+    expect(bad).toEqual([])
+  })
 })
+
+/*
+ * O fundo `--color-X-fill` pode ser o mesmo nos dois temas (o lima é); só o
+ * par `--color-X-on-fill` garante o contraste com ele. Um token de texto do
+ * tema (`--color-text-primary`) vira claro no escuro e some no lima.
+ */
+const FILL_BG = /var\(--color-([a-z-]+)-fill\)/
+function fillTextOk(d: Decl): boolean {
+  const bg = d.block.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]*)/)
+  const fill = bg?.[1]?.match(FILL_BG)
+  if (!fill) return true
+  return d.value === `var(--color-${fill[1]}-on-fill)`
+}
 
 function tsxFiles(dir: string): string[] {
   const out: string[] = []
@@ -289,5 +307,12 @@ describe('regras do acabamento recusam o valor solto', () => {
     expect(transitionOk('transform var(--motion-duration-fast) var(--motion-easing-standard)')).toBe(true)
     expect(transitionOk('none')).toBe(true)
     expect(transitionOk('visibility 0s var(--motion-duration-base)')).toBe(true)
+  })
+  it('texto sobre preenchimento', () => {
+    const decl = (block: string, value: string): Decl => ({ file: 'x.css', line: 1, prop: 'color', value, block })
+    expect(fillTextOk(decl(' background: var(--color-accent-fill); color: x', 'var(--color-text-primary)'))).toBe(false)
+    expect(fillTextOk(decl(' background: var(--color-accent-fill); color: x', 'var(--color-accent-on-fill)'))).toBe(true)
+    expect(fillTextOk(decl(' background-color: var(--color-primary-fill); color: x', 'var(--color-accent-on-fill)'))).toBe(false)
+    expect(fillTextOk(decl(' background: var(--color-surface-card); color: x', 'var(--color-text-primary)'))).toBe(true)
   })
 })
