@@ -78,7 +78,7 @@ A versão nova só aparece nessa instância a partir de ~18:45:16. Antes disso, 
 - **Medido:** o painel não consegue religar o WebSocket. Houve 46 `issueWsTicket`, cada um seguido de um `accept` recusado com 503. É o ciclo de religação do painel.
 - **Fan-out, medido por omissão:** entre a migração e a passagem do DO ao código novo (18:42:04 → 18:45:16), os registos `do.step_timing` dessa instância só mostram leituras: `listInboxConversations`, `queryClinicAgenda`, `getConfigSnapshot`, `getInboxConversation` e outras. Não houve nenhuma escrita que gere evento de domínio (mensagem recebida, marcação, Pix) nem alarme, por isso **não houve eventos para entregar**: nada se perdeu nesta janela. Pelo código, um evento gerado nela não teria chegado aos sockets abertos: `deliverEventToSockets` (`src/realtime/fanout.ts`) salta o socket com `unavailable` e não envia (ADR-0009, teste em `src/realtime/realtime.test.ts`). O evento fica no SQLite do DO, e o painel só o vê quando religa e relê a API. Neste deploy isso aconteceu depois das 18:45:16.
 
-**Métrica do fan-out ([#1236](https://github.com/intentzero/tredane/pull/1236), em `main` desde 12/12/2026, commit `8dfa52e6`; chega a staging no deploy seguinte):** até agora, o fan-out não registava quantos sockets entregou ou saltou, e a perda só se media indiretamente, como acima. Com o #1236, o `ClinicDurableObject` entrega todos os eventos por um só caminho (`#deliver`). Quando algum socket fica sem o evento, sai uma linha no log do Worker, com nível `warn` se houver saltados:
+**Métrica do fan-out ([#1236](https://github.com/intentzero/tredane/pull/1236), em `main` desde 12/12/2026, commit `8dfa52e6`; em staging desde 12/12/2026 19:49:39 UTC, versão `27480af8`):** até agora, o fan-out não registava quantos sockets entregou ou saltou, e a perda só se media indiretamente, como acima. Com o #1236, o `ClinicDurableObject` entrega todos os eventos por um só caminho (`#deliver`). Quando algum socket fica sem o evento, sai uma linha no log do Worker, com nível `warn` se houver saltados:
 
 ```json
 {"event":"realtime.fanout","tenantId":"…","eventType":"…","seq":0,"delivered":0,"skippedUnavailable":1,"revoked":0}
@@ -90,6 +90,10 @@ A linha não leva payload nem ids de pessoas. As três contagens vão também pa
 
 - contar as linhas `realtime.fanout` com `skippedUnavailable > 0`, por `tenantId` e por `$workers.scriptVersion.id`, entre o `applied_at` da migração e a passagem de cada DO ao código novo;
 - comparar com as entregas da mesma janela, que estão em `fanout_delivered`.
+
+Uma entrega completa não escreve linha, e as fases só aparecem quando a contagem é maior do que zero. Por isso, sem painel aberto ou sem escritas, a ausência de linhas não prova nada: é preciso haver eventos e sockets ligados na janela.
+
+**Primeira leitura em staging (19:49:39 → 19:58, sem migração):** 25 passos do DO na versão nova, todos leituras (`listInboxConversations`, presença no WebSocket, `getWhatsappChannel` e outros). Não houve nenhum fan-out e não há linhas `realtime.fanout`. O DO da versão anterior (`8c4af9bb`, deploy das 19:45:57) ainda registou passos até 19:49:54, cerca de 15 s depois da publicação.
 
 Para essa clínica, a janela real da 0044 foi de **~3 min 12 s** (18:42:04 → ~18:45:16), não de 37 s. **Pelo padrão da Cloudflare, pode chegar a migração + publicação + 300 s.**
 
@@ -182,6 +186,6 @@ Passos, se o Paulo aprovar (cada um num PR):
 
 ## 7. Em aberto
 
-- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. A métrica está em `main` com o [#1236](https://github.com/intentzero/tredane/pull/1236) (secção 2.1); falta o primeiro deploy com migração e tráfego depois de ela chegar a staging para ter o número.
+- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. A métrica está em staging desde 12/12/2026 com o [#1236](https://github.com/intentzero/tredane/pull/1236) (secção 2.1); falta um deploy com migração, com escritas e painel aberto na janela, para ter o número.
 - A atomicidade de um ficheiro de migração no D1 (secção 3).
 - O impacto em produção só se mede quando houver tráfego real. Em staging, só as duas últimas janelas tiveram pedidos.
