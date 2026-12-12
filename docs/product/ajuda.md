@@ -26,7 +26,7 @@ Frontmatter: `title`, `description`, `papel` (`responsavel` | `equipe` | `client
 
 ## Estrutura do índice
 
-Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço para…». Seções: Primeiros passos · Atender conversas · Acompanhar oportunidades · Agenda · Clientes · Configurar a clínica · Para a cliente · Resolver problemas · Perguntas frequentes · Glossário. **Publicado até agora:** Primeiros passos, Atender conversas (parcial), Agenda (marcar, reagendar/cancelar, presença, confirmação de presença pelo WhatsApp, bloqueio da profissional), Acompanhar (etapas), Clientes (busca e ficha, bloquear) e Configurar a clínica (horário e folgas, salas, profissionais, serviços e combos, WhatsApp, equipe, Assistente). **Em rascunho** (só staging): o que ainda não está em produção — Início, busca única, ver a Agenda (DEC-260 a DEC-270), agenda do contato (DEC-274), Conferir (DEC-275), avaliações das clientes (DEC-252), pausar a agenda online (ADR-0018) e Recebimento de sinais (adaptador real e DPA pendentes). Resolver problemas, Perguntas frequentes, Glossário e Para a cliente continuam **Em aberto**.
+Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço para…». Seções: Primeiros passos · Atender conversas · Acompanhar oportunidades · Agenda · Clientes · Configurar a clínica · Para a cliente · Resolver problemas · Perguntas frequentes · Glossário. **Publicado até agora:** Primeiros passos, Atender conversas (parcial), Agenda (marcar, reagendar/cancelar, presença, confirmação de presença pelo WhatsApp, bloqueio da profissional), Acompanhar (etapas), Clientes (busca e ficha, bloquear) e Configurar a clínica (horário e folgas, salas, profissionais, serviços e combos, WhatsApp, equipe, Assistente). **Em rascunho** (só staging): o que ainda não está em produção — Início, busca única, ver a Agenda (DEC-260 a DEC-270), agenda do contato (DEC-274), Conferir (DEC-275), avaliações das clientes (DEC-252), pausar a agenda online (ADR-0018) e Recebimento de sinais (adaptador real e DPA pendentes). Também publicados: Resolver problemas (WhatsApp, mensagem não enviada, sem conexão, entrar, convite, avisos), Perguntas frequentes (responsável e equipe) e Glossário. **Para a cliente** (marcar, remarcar ou cancelar, link que não abre) e as perguntas frequentes da cliente ficam em rascunho com `estado: proposto` até a página web da cliente (ADR-0018) estar em produção; o grupo só entra no menu no build de staging. Continua **Em aberto**: capturas de tela.
 
 ## Manutenção
 
@@ -47,6 +47,6 @@ Quem altera uma tela do painel atualiza os artigos cujo `telas:` a inclui (`grep
 ## Em aberto
 
 - Revisão do conteúdo por Paulo e confirmação da DEC-207.
-- Pipeline de capturas (Playwright contra o tenant demo) e artigos de Resolver problemas, FAQ e Glossário.
+- Pipeline de capturas (Playwright contra o tenant demo).
 - Provisionar o DNS `ajuda.tredane.com` e os environments do GitHub antes do primeiro deploy.
 - Link no rodapé da landing e entrada «Ajuda» no painel.

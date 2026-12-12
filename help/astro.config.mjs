@@ -5,6 +5,7 @@ import starlightLinksValidator from 'starlight-links-validator'
 // Central de ajuda pública (docs/product/ajuda.md). Site estático, sem Worker nem dados.
 // SITE_URL vem do ambiente de publicação; o padrão é um domínio de exemplo e não deve ser publicado.
 const noindex = process.env.PUBLIC_NOINDEX === '1'
+const showDrafts = process.env.HELP_DRAFTS === '1'
 
 export default defineConfig({
   site: process.env.SITE_URL ?? 'https://ajuda.tredane.example',
@@ -39,6 +40,11 @@ export default defineConfig({
         { label: 'Acompanhar', items: [{ autogenerate: { directory: 'acompanhar' } }] },
         { label: 'Clientes', items: [{ autogenerate: { directory: 'clientes' } }] },
         { label: 'Configurar a clínica', items: [{ autogenerate: { directory: 'clinica' } }] },
+        // Só rascunhos por enquanto (ADR-0018 Proposto): o grupo ficaria vazio em produção.
+        ...(showDrafts ? [{ label: 'Para a cliente', items: [{ autogenerate: { directory: 'cliente' } }] }] : []),
+        { label: 'Resolver problemas', items: [{ autogenerate: { directory: 'problemas' } }] },
+        { label: 'Perguntas frequentes', items: [{ autogenerate: { directory: 'perguntas' } }] },
+        { label: 'Glossário', link: '/glossario/' },
       ],
       plugins: [starlightLinksValidator({ errorOnLocalLinks: false })],
     }),
