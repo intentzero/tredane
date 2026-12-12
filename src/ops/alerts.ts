@@ -24,6 +24,8 @@ export const OPS_ALERT_KINDS = [
   'schema.mismatch',
   'recovery.isolation',
   'conversation.false_confirmation',
+  /** DEC-285: gasto de IA acima do aviso ou do teto. */
+  'ai.spend',
 ] as const
 
 export type OpsAlertKind = (typeof OPS_ALERT_KINDS)[number]
@@ -55,6 +57,7 @@ const KIND_TO_LEVEL: Record<OpsAlertKind, OpsLogLevel> = {
   'schema.mismatch': 'error',
   'recovery.isolation': 'error',
   'conversation.false_confirmation': 'error',
+  'ai.spend': 'warn',
 }
 
 const KIND_TO_SEVERITY: Record<OpsAlertKind, OpsAlertSeverity> = {
@@ -69,6 +72,7 @@ const KIND_TO_SEVERITY: Record<OpsAlertKind, OpsAlertSeverity> = {
   'schema.mismatch': 'critical',
   'recovery.isolation': 'critical',
   'conversation.false_confirmation': 'critical',
+  'ai.spend': 'warning',
 }
 
 export function severityForAlert(kind: OpsAlertKind): OpsAlertSeverity {

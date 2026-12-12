@@ -1,6 +1,6 @@
 # Runbook — Pico de custo e interruptor de emergência do modelo
 
-**Estado:** **Proposto** (DEC-285, fase 1; implementação autorizada por Paulo a 12/12/2026). Ainda não está em produção.
+**Estado:** **Proposto** (DEC-285, fases 1 e 2; implementação autorizada por Paulo a 12/12/2026). Ainda não está em produção.
 **Âmbito:** parar depressa o gasto com o provedor de IA e com a Cloudflare, perceber de onde vem e religar.
 **Não** apaga dados, não cancela horários e não pausa conversas.
 
@@ -9,6 +9,21 @@
 - Aviso de gasto do AI Gateway, da Cloudflare ou do provedor.
 - Uso de IA de uma clínica muito acima do normal na área Custos da Platform Admin.
 - Suspeita de ciclo: a mesma conversa a gerar chamadas sem parar, fila `tredane-llm-*` a crescer, reentregas em massa.
+
+## 0. O aviso automático
+
+A cada 10 minutos o Worker mede, por clínica, o gasto de IA do dia (America/Sao_Paulo, com a tabela de preços da área Custos) e as chamadas dos últimos 10 minutos.
+
+| Âmbito | Aviso | Teto |
+| --- | --- | --- |
+| Clínica | US$ 1 no dia ou 60 chamadas em 10 min | US$ 5 no dia ou 300 chamadas em 10 min: **desliga o modelo só nessa clínica** |
+| Plataforma | US$ 10 no dia | — |
+
+- O e-mail vai para o endereço em `OPS_ALERT_EMAIL`. Sem ele, o aviso fica só no log (`alert.ai.spend`) e na auditoria («Alerta de gasto de IA»). Configurar como secret, para o endereço não ficar no repositório: `npx wrangler secret put OPS_ALERT_EMAIL --env staging` (e `--env production`).
+- O mesmo aviso repete no máximo uma vez por hora. Passar de aviso a teto avisa logo.
+- Os valores mudam sem código nas variáveis `AI_SPEND_*` (ver DEC-285). Valor inválido volta ao padrão e aparece em `ops.spend_watch` como `invalidVars`.
+- Modelo sem preço na tabela não entra no gasto em US$; o aviso diz quais. O limite por chamadas continua a valer.
+- Se religares uma clínica desligada pelo teto, ele não a volta a desligar até ao fim do dia: só avisa.
 
 ## 1. Parar o gasto com o modelo
 
@@ -50,6 +65,8 @@ O interruptor só cobre o modelo. Para Workers e Durable Objects: Billing → Sp
 3. **Porquê:** uma clínica só (conversa em ciclo, abuso de um contato: ver [abuse-limits](../../security/abuse-limits.md)) ou todas (deploy, fila a reentregar: ver [reprocess.md](reprocess.md)).
 4. **Cloudflare:** Billing → Billable Usage por produto; métricas do Worker e do namespace de Durable Objects (pedidos, duração, linhas lidas no D1).
 
+Para ver o que o vigia decidiu: eventos `ops.spend_watch` (resumo de cada volta) e `alert.ai.spend` (cada aviso), e a auditoria `ai_spend.alert` com os motivos e o estado do e-mail (`sent`, `failed`, `no_recipient`). Uma clínica desligada pelo teto tem `system:spend-watch` como ator no interruptor.
+
 `ai.unguarded_refused` no log quer dizer que o adaptador foi montado sem medidor ou sem interruptor e recusou a chamada: é defeito de montagem, não gasto.
 
 ## 4. Religar
@@ -65,4 +82,4 @@ O interruptor só cobre o modelo. Para Workers e Durable Objects: Billing → Sp
 - Cloudflare: alerta de e-mail para Workers e Durable Objects em Billing → Spend limits, sem «Block usage» até haver valores de referência.
 - Conta do provedor de IA: limite de gasto mensal.
 
-Os valores estão **Em aberto** (DEC-285, ponto ii).
+Valores de referência: os do quadro da secção 0, multiplicados pelo número de clínicas. Os tetos externos devem ficar acima do teto do vigia, para só atuarem quando o nosso código falhar.
