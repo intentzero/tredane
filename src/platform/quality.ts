@@ -1,7 +1,7 @@
 /**
  * Qualidade da IA na Platform Admin (#834, PA-07, DEC-193).
- * Reaproveita as mesmas funções do Review MCP (DEC-159): métricas de conversa, sombra do interpretador
- * e amostras de revisão, sem duplicar cálculo. Por decisão do Paulo (Q-PA-01) o superadmin vê o texto das
+ * Reaproveita as mesmas funções do Review MCP (DEC-159): métricas de conversa e
+ * amostras de revisão, sem duplicar cálculo. Por decisão do Paulo (Q-PA-01) o superadmin vê o texto das
  * amostras, com a mesma retenção de 30 dias; o telefone da cliente sai mascarado e cada leitura fica auditada.
  */
 import type { AsyncAdminDb } from '../db/admin/async-store'

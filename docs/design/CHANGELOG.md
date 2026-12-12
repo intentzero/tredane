@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 12/12/2026 — Platform Admin: sai a sombra do interpretador do PA-07
+
+- `admin/QualidadeIA` (PA-07) perde o cartão «Sombra do interpretador (H1)». A sombra saiu do servidor com a DEC-202 (#904), e o cartão pedia uma rota que já não existe. Ficam as métricas e as amostras. Preview refeito.
+
 ## 12/12/2026 — Perfil do contato onde a equipe decide (**Proposto**, DEC-281)
 
 - Mocks alterados: `mobile/Conversa` (M-02) e `desktop/ConversaFocada` ganham a linha do perfil por baixo do nome; `mobile/AgendaHorarioFolha` (M-102) ganha o bloco Histórico; `desktop/ClientesLista` ganha o filtro por etiqueta, o resumo e as linhas com gasto.

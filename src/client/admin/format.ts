@@ -282,17 +282,6 @@ export function auditPerson(p: AuditPerson | null): string {
   return p.displayName || p.email || p.clerkUserId
 }
 
-export const SHADOW_FIELD_LABEL: Record<string, string> = {
-  service: 'Serviço',
-  variants: 'Variantes',
-  line: 'Linha',
-  professional: 'Profissional',
-  date: 'Data',
-  period: 'Período',
-  time: 'Hora',
-  option: 'Opção',
-}
-
 /** 0,63 → «63 %»; sem dados → «—». */
 export function formatRate(rate: number | null | undefined): string {
   return rate === null || rate === undefined ? '—' : `${Math.round(rate * 100)} %`
