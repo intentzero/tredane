@@ -164,7 +164,11 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: 'Só esclarece quando a frase já aponta para um serviço («Seria peeling químico?»); «Qual serviço?» sem serviço reconhecido deixou de ser saída (passo 5). Continua pista: «Gostaria de aggendar peeling» é pedido de agenda.',
   },
-  'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
+  'catalogo.servicos_disponiveis': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Vocês têm X?» com nome reconhecido → «Sim, temos X: preço». Pista desde 12/12/2026 (ADR-0020 §5.11): «vocês têm» e o nome podem estar em perguntas diferentes («vocês têm estacionamento? e aceitam cartão na limpeza de pele?» recebia o preço; 0 % no corpus, 0/1). Com o classificador, só `faq_catalog` com aspecto `o_que_e` manda a frase; senão a linha do serviço vai ao redator como facto.',
+  },
   'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço do cadastro, com ou sem duração, e duração em resposta a uma pergunta do código (DEC-104, P6).' },
   'catalogo.duracao': {
     kind: 'pista',

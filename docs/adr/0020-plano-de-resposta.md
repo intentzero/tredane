@@ -319,6 +319,20 @@ Achado do laboratório da §5.9. **Proposto** (correção no PR #1167).
 - **Prova:** corpus `promise-own-follow-up.corpus.test.ts`, 16 promessas e 16 frases que não o são, 100% nos dois lados; teste do envelope com `resposta`, `nao_sei` e `parcial`.
 - **Com franqueza:** é uma regra por palavras que só recusa; uma promessa com outra forma pode passar. Quando o modelo ainda a escreve, a cliente recebe a frase da DEC-107 (com alerta) em vez da resposta; o prompt é a defesa principal e a recusa a rede.
 
+**Laboratório (12/12/2026, 6 turnos):**
+- **Sem promessa própria.** A mesma pergunta da §5.9 (sala de espera e a filha) recebe agora «A equipe confirma e te responde certinho», sem «já te respondo». «pode verificar se usa Juvederm e me avisar?», que pede à IA que volte, recebe «a equipe confirma esse detalhe», sem prometer aviso. Nenhuma recusa nos registos; tipos `resposta` e `nao_sei`.
+- **Controlos.** «tem anestesia?» e «intervalo entre as sessões de drenagem» responderam.
+- **Achados, de outras classes.** (1) «vocês têm estacionamento? e aceitam cartão de crédito na limpeza de pele?» recebeu do código «Sim, temos Limpeza de pele profunda: R$ 180,00», sem responder a nenhuma das duas perguntas: o léxico de «vocês têm…» decide antes do classificador (classe da §5.6). (2) «consegue ver pra mim se a Conceição tem experiência com pele negra?» recebeu só a oferta fixa de falar com a equipe, sem responder nem abrir alerta. (3) «o que temos cadastrado» continua (tom).
+
+### 5.11 «Vocês têm» e um nome de serviço decidiam o turno (12/12/2026)
+
+Achado (1) do laboratório da §5.10. **Proposto** (correção no PR #1167).
+
+- **Classe:** a regra `catalogo.servicos_disponiveis` decidia sozinha quando a mensagem tinha «vocês têm» em qualquer lugar e um nome de serviço em qualquer lugar. As palavras não dizem se o objeto de «têm» é o serviço («vocês têm limpeza de pele?») ou outra coisa («vocês têm estacionamento?»), nem se a mensagem pergunta mais. A resposta «Sim, temos X: preço» não responde a essas. **Camada:** a regra por palavras antes do classificador (ADR-0019) e, com a etiqueta `faq_clinic`, o handler, que mandava a mesma frase.
+- **Correção:** o ponto passa a **pista** em `decision-points.ts`; com o classificador ligado, a regra cede-lhe o turno. A saída leva a linha do serviço como facto (`redactorFact`). Só `faq_catalog` com aspecto `o_que_e` («fazem X?», §5.5) manda uma frase do catálogo sem redator. Com outra etiqueta, ou outro aspecto, a linha vai ao redator como facto, que responde ao resto ou devolve `nao_sei`/`parcial`.
+- **Prova:** corpus da ordem completa (`turn-corpus.ts`) com 12 amostras novas, 11 que devem ir ao modelo («desconto», «promoção», «parcelamento», «vestiário… e é com óleo?», «maquininha… e a recuperação?», «café… e dói?»). A regra decidia 1 delas, errada (a do laboratório): 0 % (0/1). As outras já iam ao classificador por outras pistas (`faq_oferta`, `ordem.link.agendar`). Matriz em `intent-llm-apply.test.ts`: com `faq_clinic` o código antigo mandava «Sim, temos» (falha); agora o turno vai ao redator com a linha. `o_que_e` continua a responder do catálogo.
+- **Com franqueza:** sem classificador (produção hoje), a pista decide como antes e o defeito continua lá; a correção vale onde o classificador está ligado (staging). O corpus tem poucas amostras que chegam a esta regra, porque a maioria das perguntas «vocês têm X?» é apanhada antes pela `faq_oferta`. A prova é pequena, mas a regra errava a única amostra que decidia.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
