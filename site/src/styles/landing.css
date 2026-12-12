@@ -80,7 +80,7 @@
 .lp-scene[data-view="agenda"] .lp-view-agenda { animation: lp-swap .55s cubic-bezier(.2, .8, .2, 1) both; }
 .lp-chat-head { display: flex; align-items: center; gap: 10px; padding: 40px 14px 10px; background: #FFFFFF; border-bottom: 1px solid var(--line); }
 .lp-chat-head > span:first-child { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--lime); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.lp-chat-head > span:last-child { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.lp-chat-head > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .lp-chat-head b { font-size: 14px; font-weight: 600; }
 .lp-chat-head small, .lp-answer > small { font-size: 13px; color: var(--ink-2); }
 .lp-thread { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
@@ -103,6 +103,15 @@
 .lp-compose span:last-child { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--lime); display: flex; align-items: center; justify-content: center; }
 .lp-view-page, .lp-view-done, .lp-view-agenda { background: var(--paper); padding: 44px 14px 16px; gap: 10px; }
 .lp-pick-head { display: flex; flex-direction: column; gap: 1px; }
+/* Logotipo do Tredane no topo de cada tela da cena (12/12/2026). */
+.lp-tlogo { display: block; flex: none; height: 16px; width: auto; }
+.lp-chat-head .lp-tlogo { margin-left: auto; height: 12px; }
+.lp-chat-head b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1001px) { .lp-chat-head .lp-tlogo { height: 14px; } }
+@media (max-width: 340px) { .lp-chat-head { gap: 8px; padding-inline: 12px; } .lp-chat-head b { font-size: 13px; } }
+.lp-tbar { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.lp-tbar small { font-size: 13px; color: var(--ink-2); }
+.lp-tbar-top { position: absolute; top: 44px; left: 14px; right: 14px; }
 .lp-pick-head small { font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .lp-pick-head b { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
 .lp-days, .lp-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
