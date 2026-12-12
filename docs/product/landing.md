@@ -399,7 +399,12 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 | Botões no corpo | «Conversar no WhatsApp» no fim de «Confiança» e de «Feito para equipe», com a mensagem pronta do topo («Quero conhecer o piloto do Tredane»): não distingue a posição |
 | Perguntas | Nova ordem, a começar por «O que a IA responde sozinha?»; «Isso me ajuda a faturar mais?» desce; «Quanto custa?» aponta para os planos em vez de repetir os três preços. Três novas (**Propostas**): «E se a IA errar?» (preço e duração vêm do cadastro; sem a informação, «a equipe confirma» e a conversa sobe no painel, DEC-241; nada é marcado sem Confirmar, DEC-202), «Posso assumir a conversa?» (Assumir e Devolver à IA, DEC-274) e «Quanto tempo leva para começar?» (não cita prazo: depende da conexão do número pela Meta, DEC-009) |
 
-**Verificado em local (12/12/2026):** `astro check` sem erros e build. No navegador, a 375 × 812 e a 1440 × 900: sem rolagem horizontal; a página passa de 16,5 para 15,9 telas a 375 px («Por que um agente» de 1,6 para 0,5; as perguntas de 1,2 para 1,5). Não foram feitos: axe, Lighthouse, 320 px, tablet e leitor de tela.
+**Verificado em local (12/12/2026):** `astro check` sem erros e build. No navegador, a 375 × 812 e a 1440 × 900: sem rolagem horizontal; a página passa de 16,5 para 15,9 telas a 375 px («Por que um agente» de 1,6 para 0,5; as perguntas de 1,2 para 1,5). Não foram feitos em local: 320 px, tablet e leitor de tela.
+
+**Medido em produção (tredane.com, versão `eabed497`, 12/12/2026):**
+- **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, Chromium do Playwright, menos movimento): **0 violações** a 390 e a 1440 px, com o seletor em Estética e em Saúde, e sem rolagem horizontal. Os itens «a rever» (18 a 21 nós) são contraste sobre o degradê do hero, que o axe não calcula, e dois da cena animada; a linha nova por baixo do botão é `#E3D9F6`, mais clara que o pior caso de 09/12 (`#DCCBFF` sobre `#3B1F7A`, 8,4:1).
+- **Lighthouse** 12.8.2: **100 nas quatro categorias** no celular (LCP 1,0 s, CLS 0, TBT 0 ms) e no computador (LCP 0,4 s, CLS 0,01, TBT 0 ms). Cumpre o LP-AC-06. Avisos sem efeito na nota: cache curto dos arquivos e CSS que bloqueia a primeira pintura.
+- **Em aberto:** teste manual com leitor de tela.
 
 **Em aberto (Paulo):**
 - Dizer que o piloto é gratuito (o [go-to-market](go-to-market.md) tem-no como Confirmado; as condições comerciais do piloto seguem Em aberto acima).
