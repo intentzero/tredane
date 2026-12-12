@@ -9,6 +9,7 @@ import type {
 import { NotFoundError } from '../errors'
 import { newId } from '../ids'
 import { assertClinicSchemaReady } from '../migrations'
+import { allInChunks } from '../sql-in'
 import type { ClinicDb } from '../store'
 import { HANDOVER_NOTICE_ACTOR } from './handover-notice'
 import { mapContactSummary, mapConversation, previewBody } from './rows'
@@ -430,6 +431,8 @@ export function listConversations(
   const beforeSql =
     input.before != null ? `AND c.last_message_at IS NOT NULL AND c.last_message_at < ?` : ''
   const beforeParams = input.before != null ? [input.before] : []
+  const contactSql = input.contactId ? `AND c.contact_id = ?` : ''
+  const contactParams = input.contactId ? [input.contactId] : []
 
   const rows = db.all<
     ConvSqlRow & {
@@ -459,6 +462,7 @@ export function listConversations(
      INNER JOIN contacts ct
        ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
      WHERE c.tenant_id = ?
+       ${contactSql}
        ${filterSql}
        ${searchSql}
        ${beforeSql}
@@ -468,6 +472,7 @@ export function listConversations(
        c.updated_at DESC
      LIMIT ?`,
     tenantId,
+    ...contactParams,
     ...filterParams,
     ...searchParams,
     ...beforeParams,
@@ -785,27 +790,29 @@ export function listContactsDirectory(
   const visits = (order: 'next' | 'last') => {
     const map = new Map<string, ContactVisit>()
     if (ids.length === 0) return map
-    const marks = ids.map(() => '?').join(', ')
     const cond = order === 'next' ? 'a.starts_at > ?' : 'a.ends_at <= ?'
     const pick = order === 'next' ? 'MIN' : 'MAX'
-    const visitRows = db.all<{ contact_id: string; starts_at: number; service_name: string | null }>(
-      `SELECT a.contact_id, a.starts_at, s.name AS service_name
-       FROM appointments a
-       LEFT JOIN services s ON s.tenant_id = a.tenant_id AND s.id = a.service_id
-       WHERE a.tenant_id = ?
-         AND a.status = 'confirmed'
-         AND a.contact_id IN (${marks})
-         AND ${cond}
-         AND a.starts_at = (
-           SELECT ${pick}(b.starts_at) FROM appointments b
-           WHERE b.tenant_id = a.tenant_id AND b.contact_id = a.contact_id
-             AND b.status = 'confirmed'
-             AND ${cond.replace('a.', 'b.')}
-         )`,
-      tenantId,
-      ...ids,
-      input.nowMs,
-      input.nowMs,
+    // tenant + dois instantes = 3 parâmetros fixos; a lista vai em partes (teto do DO).
+    const visitRows = allInChunks(ids, 3, (marks, chunk) =>
+      db.all<{ contact_id: string; starts_at: number; service_name: string | null }>(
+        `SELECT a.contact_id, a.starts_at, s.name AS service_name
+         FROM appointments a
+         LEFT JOIN services s ON s.tenant_id = a.tenant_id AND s.id = a.service_id
+         WHERE a.tenant_id = ?
+           AND a.status = 'confirmed'
+           AND a.contact_id IN (${marks})
+           AND ${cond}
+           AND a.starts_at = (
+             SELECT ${pick}(b.starts_at) FROM appointments b
+             WHERE b.tenant_id = a.tenant_id AND b.contact_id = a.contact_id
+               AND b.status = 'confirmed'
+               AND ${cond.replace('a.', 'b.')}
+           )`,
+        tenantId,
+        ...chunk,
+        input.nowMs,
+        input.nowMs,
+      ),
     )
     for (const v of visitRows) {
       if (!map.has(v.contact_id)) {
@@ -835,13 +842,16 @@ export function latestStageByContact(
 ): Map<string, PersonSearchStage> {
   const map = new Map<string, PersonSearchStage>()
   if (contactIds.length === 0) return map
-  const rows = db.all<{ contact_id: string; stage: OpportunityStage; status: 'open' | 'closed' }>(
-    `SELECT o.contact_id, o.stage, o.status
-     FROM opportunities o
-     WHERE o.tenant_id = ? AND o.contact_id IN (${contactIds.map(() => '?').join(', ')})
-     ORDER BY CASE WHEN o.status = 'open' THEN 0 ELSE 1 END, o.updated_at DESC, o.id`,
-    tenantId,
-    ...contactIds,
+  // A ordem só decide entre linhas do mesmo contato, que caem sempre na mesma parte.
+  const rows = allInChunks(contactIds, 1, (marks, chunk) =>
+    db.all<{ contact_id: string; stage: OpportunityStage; status: 'open' | 'closed' }>(
+      `SELECT o.contact_id, o.stage, o.status
+       FROM opportunities o
+       WHERE o.tenant_id = ? AND o.contact_id IN (${marks})
+       ORDER BY CASE WHEN o.status = 'open' THEN 0 ELSE 1 END, o.updated_at DESC, o.id`,
+      tenantId,
+      ...chunk,
+    ),
   )
   for (const r of rows) {
     if (map.has(r.contact_id)) continue

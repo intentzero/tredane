@@ -53,6 +53,8 @@
 
 **Confirmado** (ADR-0012): não há transacção única entre D1, SQLite do DO, R2 e provedores. O Worker escolhe a instância do DO pelo id interno do tenant, depois de validar identidade ou integração. Nenhum `tenant_id` livre do cliente concede acesso.
 
+**Limite da plataforma** (SQLite do Durable Object, visto em staging a 12/12/2026): uma consulta liga no máximo **100 parâmetros**. Lista `IN (...)` feita de dados (ids de contatos, conversas) passa por `allInChunks` (`src/clinic/sql-in.ts`); o `fromNodeSqlite` dos testes aplica o mesmo teto e `sql-in.test.ts` recusa um `IN (${...})` de dados fora do helper. Não montes listas sem esse caminho.
+
 **Em aberto** (ADR-0012): protocolo de revogação D1/DO, migrações por instância e recuperação. Não inventes esse protocolo. O índice que resolve número WhatsApp para tenant, e o sítio das credenciais, continuam **Proposto/Em aberto** no mesmo ADR.
 
 **Confirmado** (ADR-0012): efeito externo em Queue ou Workflow leva o tenant e uma chave idempotente. Não fica isolado por existir um DO por clínica. **Confirmado** (DEC-188): a chamada Claude do autodraft é esse tipo de efeito — fila dedicada `tredane-llm-*`, não dentro do isolate do Clinic DO. **Em aberto** ([`overview.md`](overview.md)): se a primeira fatia já corre Workflows. Não acrescentes um motor novo por inferência.
