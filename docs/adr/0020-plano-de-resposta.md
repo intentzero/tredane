@@ -353,6 +353,15 @@ Achado (2) do laboratório da §5.10, reproduzido a 12/12/2026. Decisão do Paul
 - **Prova:** `pause-confirmation.test.ts`, três perguntas com `humano` sem pista: frase, alerta e IA sem pausa. Com o código antigo as três falham.
 - **Com franqueza:** a frase diz que falta um detalhe também quando o assunto não é um detalhe (uma queixa que as palavras não apanharam). O alerta põe a equipe a ler; a frase é a mesma da DEC-241. Se o classificador devia ter dado `faq_clinic` a esta pergunta (e o redator responderia o que se sabe da Conceição) fica por medir: o eval do classificador ao vivo não corre sem chaves.
 
+### 5.14 A IA oferecia passos da marcação com palavras fora da lista (12/12/2026)
+
+Achado de um laboratório anterior («Quer que eu te passe as informações de reserva?»). **Proposto** (correção no PR #1194).
+
+- **Classe:** a mensagem oferece fazer no chat um passo da marcação: ver horários, marcar, reservar, segurar uma vaga, mandar as informações para agendar, perguntar que dia ela prefere. O chat não marca (DEC-202). A cliente responde «sim» a uma coisa que ninguém vai fazer. A verificação era uma lista de frases (`CHAT_BOOKING_OFFER_RE`), e qualquer verbo fora dela passava. **Camada:** o contrato do redator (prompt) e a verificação INV-12 em `outbound-validate.ts`, que vale para as frases do código e para o texto do modelo.
+- **Correção:** `chat-booking-offer.ts` lê a estrutura de cada oração. Recusa quando tem uma forma de oferta («quer que eu», «posso» (não «posso ajudar com»/«posso te explicar»), «se quiser», «é só me dizer», «me diga qual», «vou reservar», «Quer agendar?») e, na mesma oração, um objeto da marcação (agendar, marcar, reservar, horário, vaga, agenda, dia, data). Não recusa uma oração que manda para o botão ou para a página, «posso te explicar», nem «se quiser» no fim da oração. O prompt passa a nomear os passos que não se oferecem. A leitura de prosa só recusa (DEC-239).
+- **Prova:** corpus `chat-booking-offer.corpus.test.ts`, 22 ofertas e 17 frases que não o são, 100 % nos dois lados. Todas as redações do catálogo do código passam, e o scorecard corre as frases do código fora do catálogo: a primeira versão recusava «Posso ajudar com os serviços e os horários da clínica» (redirecionamento P24), que é informação; ficou no corpus. A lista antiga falhava 12 das 21 primeiras ofertas, a do laboratório incluída, e não recusava nenhuma das frases que passam.
+- **Com franqueza:** continua a ser uma regra por palavras que só recusa, agora por estrutura e não por frase. Uma oferta com outra forma pode passar. Quando o modelo ainda a escreve, a cliente recebe DEC-107 com alerta em vez da resposta; o prompt é a defesa principal.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.

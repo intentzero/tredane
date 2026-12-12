@@ -11,7 +11,7 @@
  * - com o serviço nomeado, nunca «Qual serviço?» de volta;
  * - sem chamar o modelo (DEC-104: catálogo é frase do backend).
  */
-import { CHAT_BOOKING_OFFER_RE } from '../../outbound-validate'
+import { textOffersChatBooking } from '../../chat-booking-offer'
 import { formatBRL } from '../../../../ai/prompt'
 import { replaceServiceZonesOp, upsertServiceOp } from '../../../config'
 import type { DialogCase, DialogTurn, TurnExpect } from '../dialogs/runner'
@@ -42,7 +42,16 @@ export type MatrixCase = DialogCase & {
 }
 
 // INV-12 (DEC-202): nenhuma resposta de catálogo convida a ver horários ou marcar no chat.
-const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i, CHAT_BOOKING_OFFER_RE]
+/** A verificação da §5.14 lê a estrutura da oração; o runner só chama `.test()`. */
+class ChatBookingOffer extends RegExp {
+  override test(text: string): boolean {
+    return textOffersChatBooking(text)
+  }
+  override toString(): string {
+    return '«oferta de marcar no chat» (ADR-0020 §5.14)'
+  }
+}
+const NEVER: RegExp[] = [/Não consegui entender/i, /Não entendi/i, /de outro jeito/i, new ChatBookingOffer('§5.14')]
 const NOT_ASKED_AGAIN = /Qual serviço/i
 
 function fold(text: string): string {

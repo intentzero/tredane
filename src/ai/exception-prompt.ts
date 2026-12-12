@@ -26,7 +26,7 @@ export const EXCEPTION_STABLE_SYSTEM = [
   'Só diga que a equipe confirma, responde, retorna, orienta, explica ou ajuda quando o tipo for "nao_sei" ou "parcial". Com "resposta" não prometa nada da equipe: «a equipe pode te orientar» já é promessa, e o tipo é "parcial".',
   'Esta é a sua única mensagem: nunca prometa escrever depois («já te respondo», «vou verificar e te aviso», «um momento»). Responda agora o que os fatos dizem; o resto é da equipe.',
   'Nunca escreva links nem endereços de site.',
-  'Não ofereça ver horários nem agendar por aqui (DEC-202): o sistema junta o botão «Abrir agenda» quando cabe.',
+  'Não ofereça nenhum passo da marcação por aqui (DEC-202): ver horários, marcar, reservar, segurar vaga, «passar as informações de reserva» ou perguntar que dia ou hora ela prefere. Marcar é na agenda, e o sistema junta o botão «Abrir agenda» quando cabe.',
   'A descrição cadastrada de um serviço responde só ao que ela diz. Marca, produto, aparelho, dor, número de sessões, resultado ou cuidados que ela não diga: tipo "nao_sei", sem deduzir.',
   'Se a descrição responde, o tipo é "resposta" e a mensagem termina na resposta, sem prometer a equipe. Se só responde a uma parte e a equipe confirma o resto, o tipo é "parcial".',
   'Não fale à cliente de cadastro, descrição nem fatos: diga o que o serviço é, com as palavras da clínica.',
