@@ -45,8 +45,9 @@ A camada que produz o defeito é a regra de compatibilidade (igualdade em vez de
 | 0042 | 12/12 15:23:40 | Actions | 38 s | 0 (sem tráfego) |
 | 0043 | 12/12 17:21:28 | 17:22:17 (Cloudflare) | 49 s | **36 × 403** |
 | 0044 | 12/12 18:42:04 | 18:42:40 (Cloudflare) | 37 s | **9 × 403**, 1 × 500 |
+| 0045 | 12/12 19:29:13 | 19:29:44 (Cloudflare) | 33 s | **207 × 403**, 1 × 500 |
 
-Nas duas linhas com hora da Cloudflare, a diferença para o Actions é de 1 a 2 s: o fim do passo é uma boa medida da publicação.
+Nas três linhas com hora da Cloudflare, a diferença para o Actions é de 1 a 2 s: o fim do passo é uma boa medida da publicação.
 
 **Para onde vai o tempo** (log do deploy da 0044):
 
@@ -77,7 +78,7 @@ A versão nova só aparece nessa instância a partir de ~18:45:16. Antes disso, 
 - **Medido:** o painel não consegue religar o WebSocket. Houve 46 `issueWsTicket`, cada um seguido de um `accept` recusado com 503. É o ciclo de religação do painel.
 - **Fan-out, medido por omissão:** entre a migração e a passagem do DO ao código novo (18:42:04 → 18:45:16), os registos `do.step_timing` dessa instância só mostram leituras: `listInboxConversations`, `queryClinicAgenda`, `getConfigSnapshot`, `getInboxConversation` e outras. Não houve nenhuma escrita que gere evento de domínio (mensagem recebida, marcação, Pix) nem alarme, por isso **não houve eventos para entregar**: nada se perdeu nesta janela. Pelo código, um evento gerado nela não teria chegado aos sockets abertos: `deliverEventToSockets` (`src/realtime/fanout.ts`) salta o socket com `unavailable` e não envia (ADR-0009, teste em `src/realtime/realtime.test.ts`). O evento fica no SQLite do DO, e o painel só o vê quando religa e relê a API. Neste deploy isso aconteceu depois das 18:45:16.
 
-**Métrica do fan-out ([#1236](https://github.com/intentzero/tredane/pull/1236), em revisão; não está em `main` nem em staging):** até agora, o fan-out não registava quantos sockets entregou ou saltou, e a perda só se media indiretamente, como acima. Com o #1236, o `ClinicDurableObject` entrega todos os eventos por um só caminho (`#deliver`). Quando algum socket fica sem o evento, sai uma linha no log do Worker, com nível `warn` se houver saltados:
+**Métrica do fan-out ([#1236](https://github.com/intentzero/tredane/pull/1236), em `main` desde 12/12/2026, commit `8dfa52e6`; chega a staging no deploy seguinte):** até agora, o fan-out não registava quantos sockets entregou ou saltou, e a perda só se media indiretamente, como acima. Com o #1236, o `ClinicDurableObject` entrega todos os eventos por um só caminho (`#deliver`). Quando algum socket fica sem o evento, sai uma linha no log do Worker, com nível `warn` se houver saltados:
 
 ```json
 {"event":"realtime.fanout","tenantId":"…","eventType":"…","seq":0,"delivered":0,"skippedUnavailable":1,"revoked":0}
@@ -91,6 +92,10 @@ A linha não leva payload nem ids de pessoas. As três contagens vão também pa
 - comparar com as entregas da mesma janela, que estão em `fanout_delivered`.
 
 Para essa clínica, a janela real da 0044 foi de **~3 min 12 s** (18:42:04 → ~18:45:16), não de 37 s. **Pelo padrão da Cloudflare, pode chegar a migração + publicação + 300 s.**
+
+**Nem sempre acontece (deploy da 0045, 19:29):** a versão antiga (`6bf97b34…`) deixa de ter eventos poucos segundos depois da publicação das 19:29:44; não há nenhum a partir de 19:29:50. O DO da clínica demo só tinha WebSockets em hibernação, sem trabalho em curso, e passou logo ao código novo. A janela do DO depende da atividade da clínica no momento do deploy. A métrica do #1236 ainda não estava em staging, por isso este deploy não tem a contagem do fan-out.
+
+**A verificação do esquema parou dois deploys de um ramo atrasado:** às 19:27 e às 19:30, o ramo `claude/adr-0020-passos-1-3` (código que espera a versão 33) tentou publicar com o D1 já em 34 e depois em 35. O `d1-admin-schema-smoke` falhou e o deploy não correu. Sem ele, esse código teria sido publicado e teria recusado pedidos até ao deploy seguinte.
 
 **Consequência para as opções:** nenhuma ordem de passos fecha a janela no DO. Mesmo com a publicação instantânea, o código antigo do DO corre contra o esquema novo até `max_delay`. O `--durable-objects-code-update-mode immediate` encurta isso, mas reinicia os DO ativos e corta os WebSockets ligados em cada deploy.
 
@@ -177,6 +182,6 @@ Passos, se o Paulo aprovar (cada um num PR):
 
 ## 7. Em aberto
 
-- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. A métrica existe com o [#1236](https://github.com/intentzero/tredane/pull/1236) (secção 2.1); falta o primeiro deploy com migração e tráfego depois do merge para ter o número.
+- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. A métrica está em `main` com o [#1236](https://github.com/intentzero/tredane/pull/1236) (secção 2.1); falta o primeiro deploy com migração e tráfego depois de ela chegar a staging para ter o número.
 - A atomicidade de um ficheiro de migração no D1 (secção 3).
 - O impacto em produção só se mede quando houver tráfego real. Em staging, só as duas últimas janelas tiveram pedidos.
