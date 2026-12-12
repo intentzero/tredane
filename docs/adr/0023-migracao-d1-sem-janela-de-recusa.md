@@ -72,10 +72,12 @@ A versão nova só aparece nessa instância a partir de ~18:45:16. Antes disso, 
 
 **Causa (Confirmado na documentação da Cloudflare, [Durable Objects code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)):** a estratégia de atualização dos DO é `deferred` por defeito, com `max_delay` de 300 s. Um DO ativo continua no código antigo até hibernar ou até o prazo acabar, e o Worker novo fala com ele na mesma; a Cloudflare lista isto como «known issue». O `wrangler.jsonc` não define `code_update_strategy`, por isso vale o padrão. A clínica demo tinha um painel ligado com tráfego a cada poucos segundos, por isso não hibernou e só mudou passados ~2,6 min.
 
-**Efeito:** o DO antigo verifica a autoridade com `getMembershipAsync` (`src/realtime/authority.ts` → `assertAdminSchemaReadyAsync`, versão 33 contra 34), recebe `SchemaNotReady` e devolve `unavailable`. Isto tem duas consequências:
+**Efeito:** o DO antigo verifica a autoridade com `getMembershipAsync` (`src/realtime/authority.ts` → `assertAdminSchemaReadyAsync`, versão 33 contra 34), recebe `SchemaNotReady` e devolve `unavailable`. Isso tem dois efeitos:
 
-- o painel não consegue religar o WebSocket (503 em ciclo);
-- o fan-out, que falha fechado (`src/realtime/fanout.ts`, ADR-0009), provavelmente não entrega eventos em tempo real. Esta segunda parte não foi medida.
+- **Medido:** o painel não consegue religar o WebSocket. Houve 46 `issueWsTicket`, cada um seguido de um `accept` recusado com 503. É o ciclo de religação do painel.
+- **Fan-out, medido por omissão:** entre a migração e a passagem do DO ao código novo (18:42:04 → 18:45:16), os registos `do.step_timing` dessa instância só mostram leituras: `listInboxConversations`, `queryClinicAgenda`, `getConfigSnapshot`, `getInboxConversation` e outras. Não houve nenhuma escrita que gere evento de domínio (mensagem recebida, marcação, Pix) nem alarme, por isso **não houve eventos para entregar**: nada se perdeu nesta janela. Pelo código, um evento gerado nela não teria chegado aos sockets abertos: `deliverEventToSockets` (`src/realtime/fanout.ts`) salta o socket com `unavailable` e não envia (ADR-0009, teste em `src/realtime/realtime.test.ts`). O evento fica no SQLite do DO, e o painel só o vê quando religa e relê a API. Neste deploy isso aconteceu depois das 18:45:16.
+
+O fan-out não regista quantos sockets entregou ou saltou (`fanoutResult` não vai para os logs). Por isso, num deploy com tráfego real, a perda só se mede indiretamente, como aqui.
 
 Para essa clínica, a janela real da 0044 foi de **~3 min 12 s** (18:42:04 → ~18:45:16), não de 37 s. **Pelo padrão da Cloudflare, pode chegar a migração + publicação + 300 s.**
 
@@ -162,6 +164,6 @@ Passos, se o Paulo aprovar (cada um num PR):
 
 ## 7. Em aberto
 
-- Se o fan-out do DO antigo deixou mesmo de entregar eventos durante a janela da secção 2.1 (provável pelo código, não medido).
+- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. Hoje não há métrica: `deliverEventToSockets` devolve `skippedUnavailable`, mas ninguém o regista.
 - A atomicidade de um ficheiro de migração no D1 (secção 3).
 - O impacto em produção só se mede quando houver tráfego real. Em staging, só as duas últimas janelas tiveram pedidos.
