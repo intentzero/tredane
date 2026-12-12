@@ -141,13 +141,13 @@ const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 
  * do modelo chega a um efeito (alerta à equipe, botão do mapa), e quem age é o código.
  * - `resposta`: os factos respondem; a mensagem sai sem mais nada.
  * - `nao_sei`: os factos não respondem e a mensagem diz que a equipe confirma.
- * - `parcial` (DEC-271): os factos respondem a uma parte; a mensagem dá essa parte e diz que a
+ * - `parcial` (DEC-273): os factos respondem a uma parte; a mensagem dá essa parte e diz que a
  *   equipe confirma o resto. Mesmo efeito que `nao_sei` (alerta sem pausar).
  * - `localizacao`: a cliente pergunta onde fica ou como chegar.
  */
 export const REPLY_KINDS = ['resposta', 'nao_sei', 'parcial', 'localizacao'] as const
 
-/** Tipos cuja mensagem pode prometer a equipe, e que abrem o alerta à equipe (DEC-239, DEC-271). */
+/** Tipos cuja mensagem pode prometer a equipe, e que abrem o alerta à equipe (DEC-239, DEC-273). */
 export function replyKindDefersToTeam(kind: ReplyKind): boolean {
   return kind === 'nao_sei' || kind === 'parcial'
 }

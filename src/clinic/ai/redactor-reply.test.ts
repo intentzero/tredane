@@ -54,7 +54,7 @@ describe('decideRedactorOutput', () => {
     }
   })
 
-  // DEC-271: a resposta parcial (o facto responde a uma parte, a equipe confirma o resto) tem tipo
+  // DEC-273: a resposta parcial (o facto responde a uma parte, a equipe confirma o resto) tem tipo
   // próprio; antes, com `resposta`, era recusada e saía a frase da DEC-107.
   it('`parcial` aceita a promessa de equipe; `resposta` com a mesma mensagem continua recusada', () => {
     const partial = 'Recomendamos de 8 a 10 sessões; a equipe confirma o ideal para você.'

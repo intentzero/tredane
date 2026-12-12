@@ -45,8 +45,8 @@ describe('InboxList — conversa aberta', () => {
         activeConversationId="cnv_b"
       />,
     )
-    const bruno = await waitFor(() => screen.getByRole('button', { name: /Bruno Lima/ }))
-    const ana = screen.getByRole('button', { name: /Ana Souza/ })
+    const bruno = await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
+    const ana = screen.getByRole('button', { name: /^Ana Souza/ })
     expect(bruno.getAttribute('aria-current')).toBe('page')
     expect(bruno.className).toContain('inbox-row--active')
     expect(ana.getAttribute('aria-current')).toBeNull()
@@ -54,7 +54,23 @@ describe('InboxList — conversa aberta', () => {
 
   it('sem conversa aberta nenhuma linha fica marcada', async () => {
     render(<InboxList tenantId="t" api={api} generation={1} viewerClerkUserId="u" />)
-    await waitFor(() => screen.getByRole('button', { name: /Bruno Lima/ }))
+    await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
     expect(document.querySelector('[aria-current="page"]')).toBeNull()
+  })
+
+  it('com ?filtro=minhas abre já em «Minhas» (DEC-271(a))', async () => {
+    const listInboxConversations = vi.fn(api.listInboxConversations)
+    render(
+      <InboxList
+        tenantId="t"
+        api={{ listInboxConversations } as unknown as PanelApi}
+        generation={1}
+        viewerClerkUserId="u"
+        initialFilter="mine"
+      />,
+    )
+    await waitFor(() => screen.getByRole('button', { name: /^Bruno Lima/ }))
+    expect(listInboxConversations.mock.calls.every((c) => (c as unknown[])[1] && (c as { 1: { filter?: string } })[1].filter === 'mine')).toBe(true)
+    expect(screen.getByRole('button', { name: /^Minhas/, pressed: true })).toBeTruthy()
   })
 })

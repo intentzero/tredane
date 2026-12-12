@@ -16,7 +16,7 @@ button{font-family:inherit;cursor:pointer}
 .seg button:focus-visible{outline:2px solid #4C259E;outline-offset:2px}
 </style>
 </helmet>
-<div style="min-height:900px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+<div style="min-height:900px;box-sizing:border-box;background:#F3EEFB;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
 
 <header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
 <div style="display:flex;flex-direction:column;gap:2px">
@@ -31,12 +31,12 @@ button{font-family:inherit;cursor:pointer}
 <strong style="font-size:18px;font-weight:600">{{title}}</strong>
 <span style="flex:1"></span>
 
-<div class="seg" role="group" aria-label="Período" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
+<div class="seg" role="group" aria-label="Período" style="display:flex;background:#EBE3FB;border-radius:8px;padding:3px">
 <button aria-pressed="{{isDay}}" onClick="{{toDay}}" style="height:38px;padding:0 16px;border:0;border-radius:6px;font-size:14px;{{dayStyle}}">Dia</button>
 <button aria-pressed="{{isWeek}}" onClick="{{toWeek}}" style="height:38px;padding:0 16px;border:0;border-radius:6px;font-size:14px;{{weekStyle}}">Semana</button>
 </div>
 
-<div class="seg" role="group" aria-label="Ver em" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
+<div class="seg" role="group" aria-label="Ver em" style="display:flex;background:#EBE3FB;border-radius:8px;padding:3px">
 <button aria-pressed="{{isLines}}" onClick="{{toLines}}" title="Uma linha por {{rowWord}}" style="height:38px;padding:0 12px;border:0;border-radius:6px;font-size:14px;display:flex;align-items:center;gap:6px;{{linesStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Linhas</button>
 <button aria-pressed="{{isGrid}}" onClick="{{toGrid}}" title="Horas na vertical" style="height:38px;padding:0 12px;border:0;border-radius:6px;font-size:14px;display:flex;align-items:center;gap:6px;{{gridStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg>Grade</button>
 </div>
@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </sc-for>
 </section>
-<p aria-live="polite" style="margin:0;padding:12px 14px;border-radius:10px;background:#F0E9FF;font-size:13px;line-height:1.45;color:#3A2A55">{{explain}}</p>
+<p aria-live="polite" style="margin:0;padding:12px 14px;border-radius:10px;background:#EBE3FB;font-size:13px;line-height:1.45;color:#3A2A55">{{explain}}</p>
 </aside>
 
 <main style="flex:999 1 640px;min-width:0;background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;overflow:hidden">
@@ -176,12 +176,12 @@ class Component extends DCLogic {
       return { name: r.name, color: tones[i % 4][0], count: plan[i].length + (plan[i].length === 1 ? ' horário' : ' horários'), free: freeH.toFixed(1).replace('.0', '').replace('.', ',') + ' h livres', blocks };
     });
     const dayNames = [['qui 10', 'Hoje'], ['sex 11', ''], ['sáb 12', ''], ['dom 13', 'Fechado'], ['seg 14', ''], ['ter 15', ''], ['qua 16', '']];
-    const days = dayNames.map(([label, sub], i) => ({ label, sub: sub || (i * 3 % 7 + 2) + ' horários', style: i === 0 ? 'background:#F0E9FF;color:#4C259E' : i === 3 ? 'color:#6A5A7A' : '' }));
+    const days = dayNames.map(([label, sub], i) => ({ label, sub: sub || (i * 3 % 7 + 2) + ' horários', style: i === 0 ? 'background:#EBE3FB;color:#4C259E' : i === 3 ? 'color:#6A5A7A' : '' }));
     const weekRows = rows.map((r, ri) => ({ name: r.name, color: r.color, cells: dayNames.map((d, di) => {
       if (di === 3) return { bg: '#F6F3FA', bar: '#EDEAF2', text: 'Fechado' };
       const n = (ri + di * 2) % 4;
       const fill = Math.round(n / 4 * 100);
-      return { bg: di === 0 ? '#FBF9FF' : '#FFFFFF', bar: 'linear-gradient(to right,' + r.color + ' 0 ' + fill + '%, #FFFFFF ' + fill + '% 100%)', text: n === 3 ? 'Sem livres' : (8 - n * 2) + ' h livres' };
+      return { bg: di === 0 ? '#F3EEFB' : '#FFFFFF', bar: 'linear-gradient(to right,' + r.color + ' 0 ' + fill + '%, #FFFFFF ' + fill + '% 100%)', text: n === 3 ? 'Sem livres' : (8 - n * 2) + ' h livres' };
     }) }));
     const weekCols = dayNames.map((d, di) => ({ bg: di === 3 ? '#F6F3FA' : '#FFFFFF', blocks: di === 3 ? [] : rows.flatMap((r, ri) => plan[ri].slice(0, 2).map(([h, dur, who]) => ({ ...r.blocks[0], top: top(h + (di % 3) * 0.5), height: (dur * HOUR - 4) + 'px', time: fmt(h + (di % 3) * 0.5), who, left: (ri / rows.length * 100).toFixed(1) + '%', width: (100 / rows.length - 2).toFixed(1) + '%', style: 'background:' + tones[ri % 4][1] + ';color:#211339' }))) }));
     const on = 'background:#FFFFFF;color:#211339;font-weight:600;box-shadow:0 1px 2px rgba(33,19,57,.12)';

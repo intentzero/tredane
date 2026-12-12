@@ -5,6 +5,7 @@ import type { PanelArea } from '../routes'
 import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
 import { ShellActions } from './ShellActions'
+import { useHomeQueueCount } from '../screens/inicio/homeQueueCount'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -48,6 +49,8 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
   const novelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
+  // DEC-271(a): o total da fila do Início vira o selo da aba.
+  const homeQueue = useHomeQueueCount(tenantId)
 
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length
@@ -77,6 +80,11 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
           >
             <span className="panel-nav-icon">
               <Icon aria-hidden="true" size={24} strokeWidth={2} />
+              {area === 'inicio' && homeQueue > 0 && !agendaOnly ? (
+                <span className="panel-nav-badge" aria-hidden="true">
+                  {homeQueue > 9 ? '9+' : homeQueue}
+                </span>
+              ) : null}
               {area === 'agenda' && novelties > 0 ? (
                 <span className="panel-nav-badge" aria-hidden="true">
                   {novelties > 9 ? '9+' : novelties}
@@ -84,6 +92,11 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
               ) : null}
             </span>
             {areaNavLabel(area)}
+            {area === 'inicio' && homeQueue > 0 && !agendaOnly ? (
+              <span className="panel-sr-only">
+                {homeQueue === 1 ? ', 1 precisa de você' : `, ${homeQueue} precisam de você`}
+              </span>
+            ) : null}
             {area === 'agenda' && novelties > 0 ? (
               <span className="panel-sr-only">
                 {novelties === 1 ? ', 1 novidade' : `, ${novelties} novidades`}
@@ -97,6 +110,8 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
         className="panel-nav-actions"
         tenantId={tenantId}
         accountPlacement="top"
+        showSearch={!agendaOnly}
+        isOwner={showClinica}
       />
     </nav>
   )

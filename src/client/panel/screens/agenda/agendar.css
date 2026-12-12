@@ -327,7 +327,7 @@
 .agd-mode-btn[aria-checked='true'] {
   background: var(--color-surface-card);
   color: var(--color-text-primary);
-  box-shadow: 0 1px 3px rgba(20, 38, 37, 0.15);
+  box-shadow: var(--elevation-e1);
 }
 
 .agd-mode-btn:focus-visible {

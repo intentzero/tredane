@@ -48,8 +48,7 @@ export function HoldSelect({
         isOpen={open}
         onOpenChange={setOpen}
         isDismissable
-        className="panel-overlay"
-        style={{ position: 'fixed', inset: 0, zIndex: 50 }}
+        className="panel-overlay panel-overlay--modal panel-overlay--nested"
       >
         <Modal>
           <Dialog className="panel-sheet hold-select-sheet" style={{ position: 'fixed', left: 0, right: 0, bottom: 0 }} aria-label={label}>

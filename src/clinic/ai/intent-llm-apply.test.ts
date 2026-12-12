@@ -977,8 +977,8 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.6: «quanto tempo dura» que chega ao redator leva a duração da sessão no facto, dita
   // como a da sessão e não a do efeito; com a etiqueta `price`, a tabela responde os minutos.
-  // DEC-271: resposta parcial do redator → sai a mensagem e abre o alerta, sem pausar.
-  it('DEC-271: redator «parcial» → a mensagem sai, abre o alerta à equipe, a IA não pausa', async () => {
+  // DEC-273: resposta parcial do redator → sai a mensagem e abre o alerta, sem pausar.
+  it('DEC-273: redator «parcial» → a mensagem sai, abre o alerta à equipe, a IA não pausa', async () => {
     const s = await setup({ classify: true })
     try {
       seedDescribed(s)

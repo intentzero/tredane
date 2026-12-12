@@ -1,7 +1,7 @@
 /**
  * ADR-0020 §5.8 — corpus da promessa de equipe. Classe: uma mensagem que diz que a equipe vai
  * responder, orientar ou confirmar algo nesta conversa. Com `tipo` «resposta» nenhum alerta abre e
- * ninguém da equipe vem; o redator tem de a declarar `nao_sei` ou `parcial` (DEC-271).
+ * ninguém da equipe vem; o redator tem de a declarar `nao_sei` ou `parcial` (DEC-273).
  * A leitura só recusa (DEC-239), por isso o corpus mede os dois lados: promessas que têm de ser
  * vistas e frases sobre a equipe que não podem ser recusadas. 100% nos dois.
  */

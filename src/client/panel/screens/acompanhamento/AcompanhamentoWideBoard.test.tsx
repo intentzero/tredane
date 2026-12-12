@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpportunityStage, PanelApi, PipelineOpportunity } from '../../api'
@@ -523,5 +523,187 @@ describe('AcompanhamentoWideBoard — cartões ao vivo', () => {
       DATA.agendado = prevAg
       DATA.novo_contato = [card('a', 'Maria Souza', 'novo_contato', { assigneeClerkUserId: null, assigneeDisplayName: null })]
     }
+  })
+})
+
+describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-271(g))', () => {
+  beforeEach(() => navigatePanel.mockReset())
+  afterEach(cleanup)
+
+  function moveApi() {
+    const movePipelineStage = vi.fn(async () => ({ opportunity: {} }))
+    return Object.assign(makeApi(), { movePipelineStage }) as unknown as PanelApi & {
+      movePipelineStage: typeof movePipelineStage
+    }
+  }
+
+  /** jsdom não tem DataTransfer: um objeto com o que o quadro usa. */
+  function dataTransfer() {
+    return { dropEffect: 'none', effectAllowed: 'all', setData: vi.fn(), getData: vi.fn() }
+  }
+
+  function column(name: RegExp) {
+    return within(screen.getByRole('group', { name: 'Quadro por etapa' })).getByRole('region', { name })
+  }
+
+  function dragTo(cardName: string, col: RegExp) {
+    const wrap = screen.getByRole('button', { name: `Abrir ${cardName}` }).parentElement!
+    const dt = dataTransfer()
+    fireEvent.dragStart(wrap, { dataTransfer: dt })
+    const target = column(col)
+    const over = fireEvent.dragOver(target, { dataTransfer: dt })
+    fireEvent.drop(target, { dataTransfer: dt })
+    fireEvent.dragEnd(wrap, { dataTransfer: dt })
+    // dragOver devolve false quando o quadro aceitou (preventDefault).
+    return { accepted: !over }
+  }
+
+  it('só ciclos em etapas em andamento se arrastam; gémeo e finais não', async () => {
+    mount()
+    await screen.findByText('Maria Souza')
+    const wrap = (n: string) => screen.getByRole('button', { name: `Abrir ${n}` }).parentElement!
+    expect(wrap('Maria Souza').getAttribute('draggable')).toBe('true')
+    expect(wrap('Carla Mendes').getAttribute('draggable')).toBe('true')
+    expect(wrap('Renata Lopes').getAttribute('draggable')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Mover Renata Lopes' })).toBeNull()
+  })
+
+  it('soltar em Em atendimento move com a versão do cartão e avisa', async () => {
+    const api = moveApi()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    const { accepted } = dragTo('Maria Souza', /^Em atendimento/)
+    expect(accepted).toBe(true)
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenCalledWith(
+        't',
+        'a',
+        { toStage: 'em_atendimento', expectedUpdatedAt: 1 },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText('Maria Souza foi para Em atendimento.')).toBeTruthy()
+  })
+
+  it('Desfazer volta à etapa de antes com a versão devolvida (DEC-272)', async () => {
+    const api = moveApi()
+    api.movePipelineStage.mockResolvedValueOnce({ opportunity: { updatedAt: 7 } })
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    dragTo('Maria Souza', /^Em atendimento/)
+    await screen.findByText('Maria Souza foi para Em atendimento.')
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenLastCalledWith(
+        't',
+        'a',
+        { toStage: 'novo_contato', expectedUpdatedAt: 7, note: 'Desfeito no quadro' },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText('Maria Souza voltou para Novo contato.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
+  })
+
+  it('soltar em Agendado abre o Agendar e não muda a etapa (DEC-062)', async () => {
+    const api = moveApi()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    dragTo('Maria Souza', /^Agendado/)
+    expect(navigatePanel).toHaveBeenCalledWith({
+      kind: 'area',
+      area: 'agenda',
+      tenantId: 't',
+      section: 'agendar',
+      conversationId: 'cnv_a',
+      contactId: 'ct_a',
+      opportunityId: 'a',
+    })
+    expect(api.movePipelineStage).not.toHaveBeenCalled()
+  })
+
+  it('Concluído e Perdido não aceitam o cartão', async () => {
+    const api = moveApi()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    expect(dragTo('Maria Souza', /^Perdido/).accepted).toBe(false)
+    expect(dragTo('Maria Souza', /^Concluído/).accepted).toBe(false)
+    expect(api.movePipelineStage).not.toHaveBeenCalled()
+  })
+
+  it('durante o arrastar, as colunas dizem o que acontece', async () => {
+    mount()
+    await screen.findByText('Maria Souza')
+    const wrap = screen.getByRole('button', { name: 'Abrir Maria Souza' }).parentElement!
+    fireEvent.dragStart(wrap, { dataTransfer: dataTransfer() })
+    expect(column(/^Em atendimento/).getAttribute('data-drop')).toBe('ok')
+    expect(within(column(/^Em atendimento/)).getByText('Solte para mover')).toBeTruthy()
+    expect(within(column(/^Agendado/)).getByText('Solte para agendar')).toBeTruthy()
+    expect(column(/^Perdido/).getAttribute('data-drop')).toBe('no')
+    expect(within(column(/^Perdido/)).getByText('Pelo menu ou pelo detalhe')).toBeTruthy()
+    fireEvent.dragEnd(wrap)
+    expect(column(/^Perdido/).getAttribute('data-drop')).toBeNull()
+  })
+
+  it('a tecla M abre o menu; Perdido só por ali; falha repõe e explica', async () => {
+    const api = moveApi()
+    api.movePipelineStage.mockRejectedValueOnce(new Error('conflito'))
+    const user = userEvent.setup()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    screen.getByRole('button', { name: 'Abrir Maria Souza' }).focus()
+    await user.keyboard('m')
+    const menu = await screen.findByRole('menu')
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true))
+    const items = await within(menu).findAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual([
+      'Mover para Em atendimento',
+      'Agendar horário…',
+      'Mover para Concluído',
+      'Mover para Perdido',
+    ])
+    await user.click(await within(menu).findByRole('menuitem', { name: 'Mover para Perdido' }))
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenCalledWith(
+        't',
+        'a',
+        { toStage: 'perdido', expectedUpdatedAt: 1 },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    // A releitura do servidor devolve a Maria a Novo contato.
+    await waitFor(() => expect(within(column(/^Novo contato/)).getByText('Maria Souza')).toBeTruthy())
+  })
+
+  it('o botão «Mover» abre o mesmo menu e Agendar horário… abre o Agendar', async () => {
+    const api = moveApi()
+    const user = userEvent.setup()
+    mount(undefined, api)
+    await screen.findByText('Carla Mendes')
+    await user.click(screen.getByRole('button', { name: 'Mover Maria Souza' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Agendar horário…' }))
+    expect(navigatePanel).toHaveBeenCalledWith(
+      expect.objectContaining({ area: 'agenda', section: 'agendar', opportunityId: 'a' }),
+    )
+    expect(api.movePipelineStage).not.toHaveBeenCalled()
+  })
+})
+
+describe('AcompanhamentoWideBoard — evento remoto durante o arrastar (TEL-03)', () => {
+  afterEach(cleanup)
+
+  it('não relê enquanto arrasta; relê ao largar fora', async () => {
+    const api = makeApi()
+    render(<AcompanhamentoWideBoard tenantId="t" api={api} generation={1} />)
+    await screen.findByText('Maria Souza')
+    const list = api.listPipelineOpportunities as ReturnType<typeof vi.fn>
+    const before = list.mock.calls.length
+    const wrap = screen.getByRole('button', { name: 'Abrir Maria Souza' }).parentElement!
+    fireEvent.dragStart(wrap, { dataTransfer: { setData: vi.fn(), effectAllowed: 'all' } })
+    act(() => emitWideSignal?.([{ type: 'pipeline.changed' } as unknown as InboxRealtimeSignal]))
+    expect(list.mock.calls.length).toBe(before)
+    fireEvent.dragEnd(wrap)
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before))
   })
 })

@@ -82,7 +82,7 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
   ]
   const setup = (over: Partial<Parameters<typeof AgendaDayTeam>[0]> = {}) => {
     const props = {
-      rows: lineRowsOf(PROS, PROS, [], items),
+      rows: lineRowsOf('professional', PROS, PROS, [], [], items),
       items,
       availability,
       pendingPix: [],
@@ -108,9 +108,10 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
     expect(parseFloat(renata.style.width)).toBeCloseTo(100 / 11, 1)
     expect(renata.textContent).toContain('Renata')
     expect(renata.textContent).not.toContain('Lima')
-    // O que já acabou fica em cinza; o curto mostra só a hora (nome no rótulo).
+    // O que já acabou fica em cinza; DEC-270: a hora alarga e o curto (15 min) mostra a hora e o nome.
     expect(within(gi).getByRole('listitem', { name: /^08:00, Carla Mendes/ }).className).toContain('agenda-dteam-block--past')
-    expect(within(gi).getByRole('listitem', { name: /^16:00, Bia Rocha/ }).className).toContain('agenda-dteam-block--narrow')
+    expect(within(gi).getByRole('listitem', { name: /^16:00, Bia Rocha/ }).textContent).toContain('Bia')
+    expect(document.querySelector<HTMLElement>('.agenda-dteam')!.style.getPropertyValue('--dteam-min')).toBe(`${11 * 256}px`)
     // Bloqueio e fora do expediente em cinza liso, com rótulo.
     expect(within(gi).getByText('Bloqueado')).toBeTruthy()
     expect(document.querySelector('.agenda-dteam-now')).toBeTruthy()
@@ -135,7 +136,7 @@ describe('DEC-262 — Dia com uma linha por profissional', () => {
   it('tocar no nome mostra só essa profissional', () => {
     const props = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Ver só Gi Souza' }))
-    expect(props.onPickRow).toHaveBeenCalledWith(expect.objectContaining({ professionalId: 'p_gi' }))
+    expect(props.onPickRow).toHaveBeenCalledWith(expect.objectContaining({ kind: 'professional', id: 'p_gi' }))
   })
 
   it('só leitura: sem «+»', () => {
@@ -184,7 +185,7 @@ describe('DEC-262 — Semana «Todas»: uma linha por profissional', () => {
     expect(onOpenProDay).toHaveBeenCalledWith('2026-10-28', 'p_gi')
     expect(screen.getByRole('button', { name: /^Ana Lima, Quinta, 29 de outubro: Nenhum horário, Folga\./ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ver só a semana de Ana Lima' }))
-    expect(onPickPro).toHaveBeenCalledWith(expect.objectContaining({ professionalId: 'p_ana' }))
+    expect(onPickPro).toHaveBeenCalledWith(expect.objectContaining({ kind: 'professional', id: 'p_ana' }))
     // Sem faixa de fases nem barra de ocupação no cabeçalho, sem hachura.
     expect(document.querySelector('.agenda-wgrid-phases')).toBeNull()
     expect(document.querySelector('.agenda-wgrid-occ')).toBeNull()

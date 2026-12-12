@@ -13,6 +13,7 @@ import { WhatsappInterruptBanner } from '../screens/clinic/whatsapp/WhatsappScre
 import { useWhatsapp } from '../screens/clinic/whatsapp/useWhatsapp'
 import { BottomNav } from './BottomNav'
 import { ShellActions } from './ShellActions'
+import { SearchShortcut } from './PeopleSearch'
 import { ShellIdentity } from './ShellIdentity'
 import { ShellSlotProvider } from './ShellSlot'
 import { OfflineStrip } from '../states/OfflineStrip'
@@ -189,6 +190,8 @@ export function PanelShell({
             className="panel-shell-actions"
             tenantId={ctx.tenantId}
             accountPlacement="bottom end"
+            showSearch={!isProfessional}
+            isOwner={isOwner}
           />
         </header>
       ) : null}
@@ -221,6 +224,9 @@ export function PanelShell({
       >
         <ShellSlotProvider value={slotEl}>{children}</ShellSlotProvider>
       </main>
+
+      {/* DEC-271(f): ⌘K / Ctrl+K abre a busca única de qualquer área (não a profissional). */}
+      {!isProfessional ? <SearchShortcut tenantId={ctx.tenantId} isOwner={isOwner} /> : null}
 
       {!avisosOnly ? (
         <BottomNav
