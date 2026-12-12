@@ -302,6 +302,22 @@
       "h": 860,
       "title": "TEL-09 Conferir: coluna Estado e filtros (Confirmado, DEC-275)",
       "expand": "fill"
+    },
+    "AgendaHorarioPainel.dc.html": {
+      "x": 0,
+      "y": 21244,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-06 desktop: painel do horário com Histórico (Proposto, DEC-281)",
+      "expand": "fill"
+    },
+    "InicioPerfilProposta.dc.html": {
+      "x": 1520,
+      "y": 21244,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-14 desktop: horário de quem falta com frequência (Proposto, Em aberto, DEC-281)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -342,7 +358,9 @@
     "BuscaComandos.dc.html",
     "AcompanharArrastar.dc.html",
     "ClinicaInicioEstadoEscuro.dc.html",
-    "ClinicaConferirEstadoEscuro.dc.html"
+    "ClinicaConferirEstadoEscuro.dc.html",
+    "AgendaHorarioPainel.dc.html",
+    "InicioPerfilProposta.dc.html"
   ],
   "notes": {
     "row1": {
@@ -414,6 +432,13 @@
       "text": "Início (TEL-14, Proposto)",
       "kind": "title1",
       "maxW": 1440
+    },
+    "row11": {
+      "x": 0,
+      "y": 21004,
+      "text": "Perfil do contato onde a equipe decide (DEC-281, Proposto)",
+      "kind": "title1",
+      "maxW": 2960
     }
   },
   "designSystems": []

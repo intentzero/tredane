@@ -1,4 +1,5 @@
 import { variantKindWord } from '../../../../ai/types'
+import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
 import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, TriangleAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -775,10 +776,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
                 >
                   <span className="agd-service-name">{s.name}</span>
                   {activeZonesOf(s).length > 0 ? (
-                    <span className="agd-service-meta">
-                      {activeZonesOf(s).length}{' '}
-                      {variantTitle(s, activeZonesOf(s).length).toLocaleLowerCase('pt-BR')}
-                    </span>
+                    <span className="agd-service-meta">{variantOptionsLabel(s)}</span>
                   ) : (
                     <>
                       <span className="agd-service-meta">{s.durationMinutes} min</span>

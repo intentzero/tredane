@@ -47,12 +47,23 @@ export function relativeTime(ms: number | null): string {
   })
 }
 
+/**
+ * Falta no compromisso ligado. O servidor decide (`missed`, de `clinic/scheduling/outcome.ts`);
+ * o motivo do cancelamento só vale para respostas antigas, sem esse campo.
+ */
+export function linkedMissed(
+  apt: { missed?: boolean; changeReason?: string | null } | null | undefined,
+): boolean {
+  if (!apt) return false
+  return apt.missed ?? apt.changeReason === 'nao_compareceu'
+}
+
 export function appointmentLine(
   startsAt: number | null | undefined,
   missing: boolean,
-  changeReason?: string | null,
+  missed = false,
 ): string {
-  if (changeReason === 'nao_compareceu' && startsAt != null) {
+  if (missed && startsAt != null) {
     const when = new Date(startsAt).toLocaleString('pt-BR', {
       timeZone: getClinicTimezone(),
       weekday: 'short',

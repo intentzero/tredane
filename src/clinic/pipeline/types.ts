@@ -38,6 +38,8 @@ export type LinkedAppointmentSummary = {
   status: 'confirmed' | 'cancelled'
   contactLabel: string | null
   changeReason: string | null
+  /** Falta, pelo cancelamento «não compareceu» ou pelo comparecimento «não veio» (`outcome.ts`). */
+  missed: boolean
   serviceId: string
   professionalId: string
 }
