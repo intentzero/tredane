@@ -416,7 +416,7 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 
 ## Piloto gratuito na página (12/12/2026)
 
-**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «diz que o piloto é gratuito na landing»). Alinha a página ao [go-to-market](go-to-market.md) («Piloto: gratuito», Confirmado em 27/11/2026). A redação segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `e4b33d42` do Worker) a 12/12/2026, a partir do branch do PR #1215, a pedido do Paulo («PR e staging»); **não publicado** em produção.
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «diz que o piloto é gratuito na landing»). Alinha a página ao [go-to-market](go-to-market.md) («Piloto: gratuito», Confirmado em 27/11/2026). A redação segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `e4b33d42` do Worker) a 12/12/2026, a partir do branch do PR #1215, a pedido do Paulo («PR e staging»); e em produção (tredane.com, versão `0dca8d12` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»).
 
 | Onde | Agora |
 | --- | --- |
