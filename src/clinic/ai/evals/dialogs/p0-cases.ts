@@ -1763,6 +1763,30 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     }
   }),
   {
+    // 12/12/2026 (laboratório): sinal desligado com o texto antigo guardado — a IA mandava pagar
+    // R$ 50 de sinal e a resposta «Remarcar e cancelar» dizia que não havia regra.
+    id: 'CC-37sf',
+    title: 'Sinal desligado com texto antigo guardado — nenhum facto do sinal chega à IA nem à cliente (DEC-210)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      updatePixSignalSettings(
+        s.db,
+        s.tenantId,
+        { enabled: true, amountKind: 'fixed', fixedCents: 5000, policyKind: 'credit_next', creditWindowMinutes: 24 * 60 },
+        s.clock,
+      )
+      updatePixSignalSettings(s.db, s.tenantId, { enabled: false }, s.clock)
+    },
+    adapter: new FixedExceptionAdapter('Aceitamos sim, pode ficar tranquila!', 'parcial', ['sinal']),
+    turns: [{ role: 'client', text: 'Vocês aceitam cartão de crédito parcelado?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/sinal/i, /Aceitamos sim/],
+    },
+  },
+  {
     id: 'CC-38',
     title: 'Redator com `tipo: localizacao` — sai o corpo fixo e o botão do mapa; a prosa do modelo não sai (DEC-239)',
     turnosIdeais: 1,

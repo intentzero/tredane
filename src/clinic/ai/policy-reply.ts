@@ -7,7 +7,7 @@
  */
 import type { Clock } from '../../db/clock'
 import type { ClinicDb } from '../store'
-import { effectiveSignalCancellationPolicy } from '../pix/signal-settings'
+import { signalPolicyInForce } from '../pix/signal-settings'
 import { ensureClinicSettings } from '../config/settings'
 import { joinPolicyParts } from './policy-join'
 
@@ -20,12 +20,7 @@ export {
 
 export function buildCancellationPolicyReply(db: ClinicDb, tenantId: string, clock: Clock): string {
   const settings = ensureClinicSettings(db, tenantId, clock)
-  const signalOn =
-    (db.get<{ signal_enabled: number | null }>(
-      `SELECT signal_enabled FROM clinic_settings WHERE id = 1 AND tenant_id = ?`,
-      tenantId,
-    )?.signal_enabled ?? 0) === 1
-  const a = signalOn ? effectiveSignalCancellationPolicy(db, tenantId, clock).trim() : ''
+  const a = signalPolicyInForce(db, tenantId, clock)
   const b = settings.reschedulePolicy.trim()
   return joinPolicyParts(a, b)
 }

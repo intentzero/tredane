@@ -1,7 +1,9 @@
 /**
  * Matriz das políticas como factos (12/12/2026): cada tipo de política do sinal × regras gerais
  * com ou sem texto. Cada facto leva o rótulo do que diz e só o texto da sua parte, no pedido ao
- * redator e na resposta escrita pelo código (mesma fonte).
+ * redator e na resposta escrita pelo código (mesma fonte). `desligado_depois` = sinal ligado e
+ * depois desligado, com o texto antigo ainda guardado: nenhum facto do sinal, e a resposta
+ * «Remarcar e cancelar» (DEC-210) diz o mesmo que os factos (`signalPolicyInForce`).
  */
 import { describe, expect, it } from 'vitest'
 import { buildExceptionClinicFacts, exceptionFactKeys } from '../../ai/exception-prompt'
@@ -9,13 +11,14 @@ import { clinicPolicyFacts, type ClinicPolicyFact } from '../../ai/clinic-policy
 import type { AiContextPayload } from '../../ai'
 import { bootClinicDb } from '../test-db'
 import { setClinicAiProfile } from '../config/settings'
-import { updatePixSignalSettings } from '../pix/signal-settings'
+import { effectiveSignalCancellationPolicy, updatePixSignalSettings } from '../pix/signal-settings'
+import { buildCancellationPolicyReply } from './policy-reply'
 import { buildClinicAiContext } from './schedule-context'
 import { clinicFactsPlan } from './fact-reply'
 
 const T = 'tenant_policy_facts'
 
-type Kind = 'off' | 'credit_next' | 'keep' | 'custom'
+type Kind = 'off' | 'desligado_depois' | 'credit_next' | 'keep' | 'custom'
 
 function boot(kind: Kind, general: string) {
   const { db, clock, close } = bootClinicDb()
@@ -25,9 +28,20 @@ function boot(kind: Kind, general: string) {
       T,
       kind === 'custom'
         ? { enabled: true, amountKind: 'fixed', fixedCents: 5000, policyKind: 'custom', customPolicyText: 'Sinal de R$ 50 por Pix; não devolvemos.' }
-        : { enabled: true, amountKind: 'fixed', fixedCents: 5000, policyKind: kind, creditWindowMinutes: 24 * 60 },
+        : {
+            enabled: true,
+            amountKind: 'fixed',
+            fixedCents: 5000,
+            policyKind: kind === 'desligado_depois' ? 'credit_next' : kind,
+            creditWindowMinutes: 24 * 60,
+          },
       clock,
     )
+  }
+  if (kind === 'desligado_depois') {
+    updatePixSignalSettings(db, T, { enabled: false }, clock)
+    // Pré-condição do caso: o texto antigo continua guardado.
+    expect(effectiveSignalCancellationPolicy(db, T, clock)).toMatch(/pague o sinal/)
   }
   if (general) setClinicAiProfile(db, T, { reschedulePolicy: general }, clock)
   return { db, clock, close }
@@ -36,7 +50,7 @@ function boot(kind: Kind, general: string) {
 const GENERAL = 'Em caso de atraso, o atendimento termina no horário marcado.'
 
 describe('políticas da clínica como factos rotulados', () => {
-  for (const kind of ['off', 'credit_next', 'keep', 'custom'] as const) {
+  for (const kind of ['off', 'desligado_depois', 'credit_next', 'keep', 'custom'] as const) {
     for (const general of ['', GENERAL]) {
       it(`sinal ${kind}, regras gerais ${general ? 'sim' : 'não'}`, async () => {
         const { db, clock, close } = boot(kind, general)
@@ -51,7 +65,7 @@ describe('políticas da clínica como factos rotulados', () => {
           }
 
           const expectedKeys =
-            kind === 'off' ? [] : kind === 'custom' ? ['sinal'] : ['sinal', 'remarcacao', 'cancelamento']
+            kind === 'off' || kind === 'desligado_depois' ? [] : kind === 'custom' ? ['sinal'] : ['sinal', 'remarcacao', 'cancelamento']
           expect(facts.map((f) => f.key)).toEqual(general ? [...expectedKeys, 'regras'] : expectedKeys)
           // As chaves enviadas ao redator incluem exactamente estas.
           for (const k of expectedKeys) expect(exceptionFactKeys(ctx)).toContain(k)
@@ -75,6 +89,15 @@ describe('políticas da clínica como factos rotulados', () => {
           const block = buildExceptionClinicFacts(ctx)
           for (const line of block.split('\n').filter((l) => l.includes('Cancelamento:'))) {
             expect(line.startsWith('[cancelamento] Cancelamento: ')).toBe(true)
+          }
+
+          // A resposta «Remarcar e cancelar» e os factos da IA dizem o mesmo sobre o sinal.
+          const reply = buildCancellationPolicyReply(db, T, clock)
+          const signalFact = facts.some((f) => f.key === 'sinal')
+          expect(/pague o sinal|Sinal de R\$ 50/.test(reply)).toBe(signalFact)
+          if (!signalFact) {
+            expect(block).not.toMatch(/sinal/i)
+            for (const k of ['sinal', 'remarcacao', 'cancelamento']) expect(exceptionFactKeys(ctx)).not.toContain(k)
           }
 
           // A resposta escrita pelo código usa o mesmo rótulo e só a parte citada.
