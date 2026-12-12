@@ -183,6 +183,29 @@ describe('panel routes (#22)', () => {
     ).toBe('/c/clinic-demo-a/clinica')
   })
 
+  it('ficha do serviço em «Quem faz» com ?parte=quem (DEC-272(d))', () => {
+    const route = {
+      kind: 'area',
+      area: 'clinica',
+      tenantId: 'clinic-demo-a',
+      section: 'servico',
+      entityId: 'svc_1',
+      part: 'quem',
+    } as const
+    expect(panelHref(route)).toBe('/c/clinic-demo-a/clinica/servicos/svc_1?parte=quem')
+    expect(resolvePanelRoute('/c/clinic-demo-a/clinica/servicos/svc_1', '?parte=quem')).toEqual(
+      route,
+    )
+    // Só vale na ficha do serviço; noutras telas o parâmetro é ignorado.
+    expect(resolvePanelRoute('/c/clinic-demo-a/clinica/conferir', '?parte=quem')).toEqual({
+      kind: 'area',
+      area: 'clinica',
+      tenantId: 'clinic-demo-a',
+      section: 'conferir',
+      entityId: undefined,
+    })
+  })
+
   it('resolve Equipe (S1)', () => {
     expect(resolvePanelRoute('/c/clinic-demo-a/clinica/equipe')).toEqual({
       kind: 'area',

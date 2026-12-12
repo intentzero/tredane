@@ -3305,6 +3305,8 @@ export type ClinicConfigReview = {
     fix: {
       section: 'servico' | 'profissional' | 'sala' | 'horarios'
       entityId?: string
+      /** DEC-272(d): parte da ficha que falta. */
+      part?: 'quem'
     }
   }>
 }

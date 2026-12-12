@@ -2,7 +2,7 @@ import { useAuthSession } from '../../auth/AuthContext'
 import { useTenant } from '../../tenant/TenantContext'
 import { ErrorState } from '../../states/StatusScreens'
 import { useEffect, useState, type ReactNode } from 'react'
-import { navigatePanel, type ClinicaSection } from '../../routes'
+import { navigatePanel, type ClinicaFichaPart, type ClinicaSection } from '../../routes'
 import { AiProfileCard } from './AiAssistCard'
 import { AssistantHub } from './AssistantHub'
 import { AutomationLimitsCard } from './AutomationLimitsCard'
@@ -35,6 +35,8 @@ type Props = {
   tenantId: string
   section: ClinicaSection
   entityId?: string
+  /** DEC-272(d): parte da ficha do serviço a abrir em foco. */
+  part?: ClinicaFichaPart
 }
 
 type PageMeta = {
@@ -168,7 +170,7 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
   }
 }
 
-export function ClinicArea({ tenantId, section, entityId }: Props) {
+export function ClinicArea({ tenantId, section, entityId, part }: Props) {
   const { api } = useAuthSession()
   const { generation, active } = useTenant()
   const { snap, error, loading, reload } = useClinicConfig(api, tenantId, generation)
@@ -474,6 +476,7 @@ export function ClinicArea({ tenantId, section, entityId }: Props) {
             api={api}
             generation={generation}
             onSaved={reload}
+            focusPart={part}
           />
         )
         if (!wide) {

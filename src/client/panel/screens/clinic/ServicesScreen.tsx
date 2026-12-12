@@ -23,7 +23,7 @@ import type {
 } from '../../api'
 import { PanelApiError } from '../../api'
 import { setLeaveGuard } from '../../leaveGuard'
-import { navigatePanel } from '../../routes'
+import { navigatePanel, type ClinicaFichaPart } from '../../routes'
 import {
   bufferOptions,
   formatPriceAmount,
@@ -266,6 +266,8 @@ type FormProps = {
   api: PanelApi
   generation: number
   onSaved: () => Promise<void>
+  /** DEC-272(d): abre a ficha já em «Quem faz» (vindo de «Resolver na ficha»). */
+  focusPart?: ClinicaFichaPart
 }
 
 export function ServiceForm({
@@ -275,6 +277,7 @@ export function ServiceForm({
   api,
   generation,
   onSaved,
+  focusPart,
 }: FormProps) {
   const existing = entityId === 'novo' ? null : snap.services.find((s) => s.id === entityId)
   // Paulo (TRE-89): inativas não entram no picker «Quem faz» nem na seleção editável.
@@ -282,6 +285,18 @@ export function ServiceForm({
   // Salas mantêm o padrão distinto: inativa já ligada continua no chip «Onde acontece».
   const professionals = snap.resources.filter((r) => r.kind === 'professional' && r.active)
   const rooms = snap.resources.filter((r) => r.kind === 'room')
+  // DEC-272(d): «Resolver na ficha → Quem faz» leva o foco à parte que falta, uma vez ao abrir.
+  const whoRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (focusPart !== 'quem') return
+    const section = whoRef.current
+    if (!section) return
+    section.scrollIntoView?.({ block: 'start' })
+    const target =
+      section.querySelector<HTMLElement>('.block-form-chip') ??
+      section.querySelector<HTMLElement>('#svc-who')
+    target?.focus({ preventScroll: true })
+  }, [focusPart])
   const equipment = snap.resources.filter((r) => r.kind === 'equipment' && r.active)
 
   const [name, setName] = useState(existing?.name ?? '')
@@ -965,8 +980,8 @@ export function ServiceForm({
           </>
         )}
       </section>
-      <section className="clinic-section" aria-labelledby="svc-who">
-        <h2 id="svc-who" className="clinic-section-title">
+      <section className="clinic-section" aria-labelledby="svc-who" ref={whoRef}>
+        <h2 id="svc-who" className="clinic-section-title" tabIndex={-1}>
           Quem faz
         </h2>
         <div className="block-form-chips" role="group" aria-label="Quem faz este serviço">

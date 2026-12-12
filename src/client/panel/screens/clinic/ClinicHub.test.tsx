@@ -31,7 +31,12 @@ describe('ClinicHub — progresso', () => {
     render(
       <ClinicHub
         tenantId="clinic-demo-a"
-        snap={snap({ missing: ['weekly_availability', 'whatsapp'], services: 3, professionals: 1, rooms: 1 })}
+        snap={snap({
+          missing: ['weekly_availability', 'whatsapp'],
+          services: 3,
+          professionals: 1,
+          rooms: 1,
+        })}
       />,
     )
     expect(screen.getByText(/Faltam 2 passos para atender/)).toBeTruthy()
@@ -48,7 +53,12 @@ describe('ClinicHub — progresso', () => {
     render(
       <ClinicHub
         tenantId="clinic-demo-a"
-        snap={snap({ missing: ['whatsapp'], services: 0, professionals: 1, rooms: 1 })}
+        snap={snap({
+          missing: ['whatsapp'],
+          services: 0,
+          professionals: 1,
+          rooms: 1,
+        })}
       />,
     )
     const names = screen
@@ -68,51 +78,137 @@ describe('ClinicHub — progresso', () => {
     )
     expect(screen.getByText('Pronta para atender')).toBeTruthy()
     expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.getByText('Agenda e WhatsApp configurados.')).toBeTruthy()
     expect(screen.getByText('Quando atende')).toBeTruthy()
-    expect(screen.getByText('Quem, o quê e onde')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Assistente/ })).toBeTruthy()
+    expect(screen.getByText('Quem e onde')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Assistente/ })).toBeTruthy()
   })
 
   it('marca «Falta» só onde falta e «Pronto» só para leitor de tela onde está pronto', () => {
     render(
       <ClinicHub
         tenantId="clinic-demo-a"
-        snap={snap({ missing: ['whatsapp'], services: 3, professionals: 1, rooms: 1 })}
+        snap={snap({
+          missing: ['whatsapp'],
+          services: 3,
+          professionals: 1,
+          rooms: 1,
+        })}
       />,
     )
     // DEC-163: com um só passo em falta, a clínica está em uso — faixa de uma linha e índice.
     expect(screen.queryByRole('progressbar')).toBeNull()
     expect(screen.getByText('Falta conectar o WhatsApp')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Conectar' })).toBeTruthy()
-    expect(screen.getAllByText('Falta')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: /^WhatsApp.*Não conectado.*Falta/ })).toBeTruthy()
-    expect(screen.getByText('Quem, o quê e onde')).toBeTruthy()
+    // O WhatsApp em falta já está na faixa; os quadros não repetem o selo «Falta».
+    expect(screen.queryByText('Falta')).toBeNull()
+    expect(screen.getByRole('button', { name: /Não conectado\s*WhatsApp/ })).toBeTruthy()
+    expect(screen.getByText('Quem e onde')).toBeTruthy()
   })
 
-  it('mostra o valor atual em cada linha (DEC-163)', () => {
-    const base = snap({ missing: ['whatsapp'], services: 2, professionals: 2, rooms: 1 })
+  it('mostra o valor atual em cada quadro (DEC-163, DEC-272(b))', () => {
+    const base = snap({
+      missing: ['whatsapp'],
+      services: 2,
+      professionals: 2,
+      rooms: 1,
+    })
     render(
       <ClinicHub
         tenantId="clinic-demo-a"
         snap={{
           ...base,
-          settings: { aiAssistEnabled: false } as ClinicConfigSnapshot['settings'],
+          settings: {
+            aiAssistEnabled: false,
+          } as ClinicConfigSnapshot['settings'],
           resources: [
-            { kind: 'professional', name: 'Ana Fictícia', active: true },
-            { kind: 'professional', name: 'Bia Fictícia', active: true },
-            { kind: 'room', name: 'Sala Fictícia', active: true },
+            {
+              id: 'p1',
+              kind: 'professional',
+              name: 'Ana Fictícia',
+              active: true,
+            },
+            {
+              id: 'p2',
+              kind: 'professional',
+              name: 'Bia Fictícia',
+              active: true,
+            },
+            { id: 'r1', kind: 'room', name: 'Sala Fictícia', active: true },
           ] as unknown as ClinicConfigSnapshot['resources'],
           services: [
-            { name: 'A', active: true, priceCents: 15000 },
-            { name: 'B', active: true, priceCents: 48000 },
+            {
+              id: 's1',
+              name: 'A',
+              active: true,
+              priceCents: 15000,
+              professionalIds: ['p1'],
+              roomRequirement: { mode: 'none' },
+            },
+            {
+              id: 's2',
+              name: 'B',
+              active: true,
+              priceCents: 48000,
+              professionalIds: ['p2'],
+              roomRequirement: { mode: 'none' },
+            },
           ] as unknown as ClinicConfigSnapshot['services'],
         }}
       />,
     )
     expect(screen.getByText('Ana Fictícia e Bia Fictícia')).toBeTruthy()
     expect(screen.getByText('Sala Fictícia')).toBeTruthy()
-    expect(screen.getByText(/2 serviços ativos · de R\$\s?150 a R\$\s?480/)).toBeTruthy()
-    expect(screen.getByText('Atendimento automático desligado')).toBeTruthy()
+    expect(screen.getByText(/De R\$\s?150,00 a R\$\s?480,00/)).toBeTruthy()
+    expect(screen.getByText('2 prontos')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Desligado\s*Assistente/ })).toBeTruthy()
+  })
+
+  it('um só estado no topo: pronta, com o serviço por resolver e a ação (DEC-272(a))', () => {
+    const base = snap({ missing: [], services: 2, professionals: 1, rooms: 0 })
+    render(
+      <ClinicHub
+        tenantId="clinic-demo-a"
+        snap={{
+          ...base,
+          resources: [
+            {
+              id: 'p1',
+              kind: 'professional',
+              name: 'Ana Fictícia',
+              active: true,
+            },
+          ] as unknown as ClinicConfigSnapshot['resources'],
+          services: [
+            {
+              id: 's1',
+              name: 'massagem',
+              active: true,
+              priceCents: 20000,
+              professionalIds: ['p1'],
+              roomRequirement: { mode: 'none' },
+            },
+            {
+              id: 's2',
+              name: 'bronzeamento',
+              active: true,
+              priceCents: 15000,
+              professionalIds: [],
+              roomRequirement: { mode: 'none' },
+            },
+          ] as unknown as ClinicConfigSnapshot['services'],
+        }}
+      />,
+    )
+    expect(screen.getByText('Pronta para atender · 1 serviço por resolver')).toBeTruthy()
+    expect(screen.getByText(/não pode ser marcado: ninguém faz este serviço/)).toBeTruthy()
+    // Não volta a faixa verde separada do alerta (M-61).
+    expect(screen.queryByText('Agenda e WhatsApp configurados.')).toBeNull()
+    expect(screen.getByText('1 sem profissional')).toBeTruthy()
+    screen.getByRole('button', { name: 'Escolher quem faz' }).click()
+    expect(window.location.pathname).toBe('/c/clinic-demo-a/clinica/servicos/s2')
+    expect(window.location.search).toBe('?parte=quem')
+    expect(screen.getByRole('button', { name: 'Ver tudo em Conferir' })).toBeTruthy()
   })
 
   it('Equipe é botão e usa copy Atendente (não recepcionista)', () => {
@@ -124,9 +220,7 @@ describe('ClinicHub — progresso', () => {
   })
 
   it('ferramentas de staging só aparecem quando stagingCard é passado', () => {
-    const { rerender } = render(
-      <ClinicHub tenantId="clinic-demo-a" snap={snap({ missing: [] })} />,
-    )
+    const { rerender } = render(<ClinicHub tenantId="clinic-demo-a" snap={snap({ missing: [] })} />)
     expect(screen.queryByText('Staging: ferramentas de teste')).toBeNull()
     rerender(
       <ClinicHub
@@ -143,7 +237,10 @@ describe('ClinicHub — progresso', () => {
 describe('modelos do WhatsApp', () => {
   it('nome legível e status em palavra de recepcionista', () => {
     expect(templateTitle('lembrete_horario')).toBe('Lembrete horario')
-    expect(templateStatus('APPROVED')).toEqual({ label: 'Aprovado', tone: 'open' })
+    expect(templateStatus('APPROVED')).toEqual({
+      label: 'Aprovado',
+      tone: 'open',
+    })
     expect(templateStatus('PENDING').label).toBe('Em análise')
     expect(templateStatus('REJECTED').tone).toBe('bad')
     expect(templateStatus('algo_novo').label).toBe('Em análise')
