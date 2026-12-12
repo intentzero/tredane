@@ -133,28 +133,6 @@ function formatSignal(proposal: AppointmentProposalRow): string | null {
 }
 
 /**
- * Validade da proposta no relógio da clínica (#511 / DEC-061).
- * `validUntilMs` = instante de expiração; sem rótulo IANA.
- */
-export function proposalValidityLine(timezone: string, validUntilMs: number): string {
-  try {
-    const hhmm = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date(validUntilMs))
-    const match = hhmm.match(/(\d{1,2})\D(\d{2})/)
-    const time = match
-      ? `${match[1]!.padStart(2, '0')}:${match[2]}`
-      : hhmm
-    return `Válida até ${time}.`
-  } catch {
-    return 'Válida por 30 minutos após o envio.'
-  }
-}
-
-/**
  * Monta o texto e os botões a partir da proposta persistida.
  * Qualquer mudança material exige nova versão (S3); este render só lê o snapshot.
  * `validUntilMs` (#511): se omitido, usa o `expiresAt` da proposta ou a frase relativa.

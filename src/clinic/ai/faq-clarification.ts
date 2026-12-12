@@ -6,24 +6,15 @@
  *
  * Não marca (DEC-061). Não consome o turno como leftover de zona.
  */
-import type { Clock } from '../../db/clock'
-import type { ClinicCaller } from '../envelopes'
 import type { ServiceRow, ServiceZoneRow } from '../config/types'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import type { OutboxRow } from '../outbox'
-import type { ClinicDb } from '../store'
 import { sayAct, serviceNameInProse } from './dialogue-acts'
 import {
   HUMAN_HANDOFF_BUTTON_ID,
   HUMAN_HANDOFF_BUTTON_TITLE,
-  humanTeamOfferButtons,
 } from './human-handoff'
-import { getBookingFrame } from './schedule-session'
 import type { ScheduleAudienceLine } from './schedule-session'
 import {
   needsAudienceLine,
-  variantKindForAsk,
-  variantListQuestion,
   zonesForAudienceLine,
 } from './variant-line'
 
@@ -38,13 +29,6 @@ export function faqOfferManyBody(names: readonly string[]): string {
   const list =
     names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
   return `Sim, temos ${list}.`
-}
-
-export const FAQ_CONTINUE_BUTTON_ID = 'fu:faq:continue'
-export const FAQ_CONTINUE_BUTTON_TITLE = 'Continuar'
-
-export function isFaqWhichServiceBody(text: string): boolean {
-  return text.trim() === FAQ_WHICH_SERVICE_BODY
 }
 
 /**
@@ -664,87 +648,6 @@ export function answerFaqFromCatalog(input: {
     kind: 'missing',
     replyText: FAQ_MISSING_DETAIL_BODY,
   }
-}
-
-export function faqMissingInteractiveButtons(
-  db: ClinicDb,
-  tenantId: string,
-  clock: Clock,
-): Array<{ id: string; title: string }> {
-  // Preferência 21/11: Continuar + Equipe (sem reply Abrir agenda na mesma bolha).
-  const buttons: Array<{ id: string; title: string }> = [
-    { id: FAQ_CONTINUE_BUTTON_ID, title: FAQ_CONTINUE_BUTTON_TITLE },
-  ]
-  buttons.push(...humanTeamOfferButtons(db, tenantId, clock))
-  return buttons
-}
-
-/** Botões quando falta detalhe; se expediente fechado, só Continuar. */
-export function faqMissingChoiceInteractive(
-  db: ClinicDb,
-  tenantId: string,
-  clock: Clock,
-): { mode: 'buttons'; buttons: Array<{ id: string; title: string }> } {
-  return {
-    mode: 'buttons',
-    buttons: faqMissingInteractiveButtons(db, tenantId, clock),
-  }
-}
-
-export type FaqContinueButtonResult =
-  | { handled: false; reason: 'not_faq_continue_button' }
-  | { handled: true; outbox: OutboxRow[] }
-
-/**
- * Continuar após FAQ sem detalhe: reabre a pergunta de variantes sem avançar a marcação.
- */
-export function handleFaqContinueButtonClick(
-  db: ClinicDb,
-  caller: ClinicCaller,
-  input: {
-    tenantId: string
-    conversationId: string
-    buttonId: string
-    providerEventKey?: string | null
-    services: readonly ServiceRow[]
-    authorClerkUserId: string
-    authorDisplayName: string
-  },
-  clock: Clock,
-): FaqContinueButtonResult {
-  if (input.buttonId.trim() !== FAQ_CONTINUE_BUTTON_ID) {
-    return { handled: false, reason: 'not_faq_continue_button' }
-  }
-  const frame = getBookingFrame(db, input.tenantId, input.conversationId)
-  const service = frame?.serviceId
-    ? input.services.find((s) => s.id === frame.serviceId)
-    : null
-  let body: string
-  if (service) {
-    const zones = service.zones.filter((z) => z.active)
-    body = variantListQuestion(
-      service.name,
-      variantKindForAsk(service),
-      zones,
-      input.conversationId,
-      { selectionMode: service.variantSelection },
-    )
-  } else {
-    body = 'Pode continuar — diga o serviço ou a opção que prefere.'
-  }
-  const sent = sendOutboundMessageOp(
-    db,
-    caller,
-    {
-      conversationId: input.conversationId,
-      body,
-      clientRequestId: `ai-faq-continue:${input.providerEventKey ?? clock.nowMs()}`,
-      authorClerkUserId: input.authorClerkUserId,
-      authorDisplayName: input.authorDisplayName,
-    },
-    clock,
-  )
-  return { handled: true, outbox: sent.outbox }
 }
 
 /** Type-only assert: handoff title stays within Meta limits. */
