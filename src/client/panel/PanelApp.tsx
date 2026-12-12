@@ -22,7 +22,7 @@ import { KeptAreas, type ShellAreaRoute } from './shell/KeptAreas'
 import { SupportView } from './support/SupportView'
 import { ErrorState, NotFoundState } from './states/StatusScreens'
 import { AppLoading } from './ui/AuthAtmosphere'
-import { TenantProvider, useTenant } from './tenant/TenantContext'
+import { activeTenantIdOf, TenantProvider, useTenant } from './tenant/TenantContext'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
 import {
@@ -117,9 +117,8 @@ function PanelRouter() {
   useEffect(() => {
     if (!route || route.kind !== 'area') return
     if (!signedIn) return
-    if (active.phase === 'ready' && active.context.tenantId === route.tenantId) return
-    if (active.phase === 'switching' && active.tenantId === route.tenantId) return
-    if (active.phase === 'forbidden' && active.tenantId === route.tenantId) return
+    // Uma vez por clínica do endereço: falha, sem acesso ou encerrada ficam na tela de estado.
+    if (activeTenantIdOf(active) === route.tenantId) return
     void selectTenant(route.tenantId)
   }, [route, signedIn, active, selectTenant])
 
