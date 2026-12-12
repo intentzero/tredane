@@ -15,6 +15,7 @@ Conferido no painel developers.facebook.com em 09/12/2026 (app «Tredane», `365
 | App Review | **Confirmado** — submissão de 08/12/2026 aprovada: `whatsapp_business_messaging`, `whatsapp_business_management`, `public_profile` |
 | Domínios do JS SDK (Embedded Signup) | `https://staging.app.tredane.com/` e `https://app.tredane.com/` |
 | Campos de webhook subscritos | `messages`, `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `account_alerts`, `account_review_update`, `security`, `flows`, `calls` |
+| Eventos da conta → efeito | Tabela fechada em `src/whatsapp/account-events.ts`: `ACCOUNT_DELETED`, `ACCOUNT_OFFBOARDED`, `PARTNER_REMOVED`, `PARTNER_APP_UNINSTALLED` (da nossa app, `META_APP_ID`) e `DISABLED_UPDATE` com `DISABLE` interrompem; alertas, restrições e avisos de violação só ficam no log. Evento fora da tabela gera o log de aviso `webhook.discarded` com `account_event_unknown:*`: rever a tabela contra a referência da Meta |
 | Publicação da app | **Pendente** — «Unpublished» / «In development» |
 | Callback de webhook da app | `https://staging.app.tredane.com/api/webhooks/whatsapp` |
 

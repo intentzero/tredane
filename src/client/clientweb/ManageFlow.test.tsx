@@ -35,7 +35,7 @@ const CATALOG = {
       variantKind: null,
       variantKindPlural: null,
       variantSelection: 'varias',
-      requiresSignal: false,
+      signal: 'none',
       zones: [],
       professionals: [
         { id: 'pro-gi', name: 'Gi' },
