@@ -3,6 +3,7 @@
  * e o resumo para a equipe. O atendimento automático (#416 / M6) usa o extrator
  * (`extractor-prompt.ts`) e o redator de exceção (`exception-prompt.ts`).
  */
+import { clinicPolicyFacts } from './clinic-policy-facts'
 import type { AiContextPayload, AiGenerateInput } from './types'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
 
@@ -83,8 +84,7 @@ function clinicBlock(ctx: AiContextPayload): string[] {
         : '- Link de localização: (não cadastrado — não invente link; diga que a equipe envia)',
       `- Agora: ${c.nowLabel} (fuso ${c.timezone}). Hoje é ${c.today.split('-').reverse().slice(0, 2).join('/')}.`,
       c.openingHours.length > 0 ? `- Horário de funcionamento: ${c.openingHours.join('; ')}` : '',
-      c.reschedulePolicy ? `- Remarcação: ${u(c.reschedulePolicy)}` : '',
-      c.cancellationPolicy ? `- Cancelamento: ${u(c.cancellationPolicy)}` : '',
+      ...clinicPolicyFacts(c).map((p) => `- ${p.label}: ${u(p.text)}`),
     ]
       .filter(Boolean)
       .join('\n'),

@@ -2,8 +2,24 @@
  * Aceite do convite por e-mail (S3 / JRN-13 / AC-22).
  * Link `/invite/accept?token=…` → sessão → POST /api/invitations/accept.
  * O token nunca aparece na tela nem em logs do cliente.
+ *
+ * Cada causa de falha tem o seu título, o seu ícone e a sua saída (`reasonFor`): o ícone
+ * diz a causa (e-mail errado, convite vencido, link inválido, sem rede), nunca uma causa
+ * que a tela não conhece. Quando a saída é sair e entrar de novo (outro e-mail, sessão
+ * encerrada), o convite fica guardado na aba para o Entrar voltar a ele (DEC-283).
  */
+import {
+  Link2Off,
+  LogIn,
+  MailWarning,
+  MailX,
+  TimerOff,
+  TriangleAlert,
+  WifiOff,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Button } from 'react-aria-components'
 import { useAuthSession } from '../auth/AuthContext'
 import {
   clearPendingInviteToken,
@@ -11,6 +27,7 @@ import {
   readPendingInviteToken,
 } from '../auth/session'
 import { SignOutButton } from '../auth/ClerkBridge'
+import { useInviteEmailMask } from '../auth/invitePreview'
 import { PanelApiError } from '../api'
 import { errorCode, errorDetail, friendlyError } from '../copy/errors'
 import { homeRoute, navigatePanel } from '../routes'
@@ -19,54 +36,78 @@ import { useTenant } from '../tenant/TenantContext'
 import { BrandHorizontal } from '../ui/Brand'
 import { AppLoading, AuthAtmosphere } from '../ui/AuthAtmosphere'
 
-type Phase =
-  | { kind: 'working' }
-  | { kind: 'missing' }
-  | { kind: 'error'; title: string; description: string; detail: string | null; canRetry: boolean }
-  | { kind: 'done' }
+/** Saída de cada falha: tentar de novo, sair e entrar de novo, ou ir às clínicas. */
+type Exit = 'retry' | 'sign-out' | 'clinicas'
 
-function titleForCode(code: string): string {
+type Reason = {
+  title: string
+  icon: LucideIcon
+  exit: Exit
+  /** Texto do botão quando a saída é sair e entrar de novo. */
+  signOutLabel?: string
+}
+
+const REASON_EXPIRED: Reason = { title: 'Convite expirado', icon: TimerOff, exit: 'clinicas' }
+const REASON_INVALID: Reason = { title: 'Convite inválido', icon: Link2Off, exit: 'clinicas' }
+const REASON_MISMATCH: Reason = {
+  title: 'E-mail diferente',
+  icon: MailX,
+  exit: 'sign-out',
+  signOutLabel: 'Sair e entrar com outro e-mail',
+}
+const REASON_UNVERIFIED: Reason = {
+  title: 'E-mail não confirmado',
+  icon: MailWarning,
+  exit: 'clinicas',
+}
+const REASON_SESSION: Reason = {
+  title: 'Sessão encerrada',
+  icon: LogIn,
+  exit: 'sign-out',
+  signOutLabel: 'Entrar de novo',
+}
+const REASON_OFFLINE: Reason = { title: 'Sem conexão', icon: WifiOff, exit: 'retry' }
+const REASON_RETRY: Reason = { title: 'Não foi possível aceitar', icon: TriangleAlert, exit: 'retry' }
+const REASON_FAILED: Reason = { title: 'Não foi possível aceitar', icon: TriangleAlert, exit: 'clinicas' }
+
+export function reasonFor(code: string, status: number): Reason {
   switch (code) {
     case 'invitation_expired':
-      return 'Convite expirado'
+      return REASON_EXPIRED
     case 'invitation_token_invalid':
     case 'invitation_not_pending':
     case 'invitation_not_found':
-      return 'Convite inválido'
+    case 'token_required':
+      return REASON_INVALID
     case 'invitation_email_mismatch':
-      return 'E-mail diferente'
+      return REASON_MISMATCH
     case 'invitation_email_unverified':
     case 'invitation_email_missing':
-      return 'E-mail não confirmado'
+      return REASON_UNVERIFIED
     case 'unauthenticated':
     case 'session_expired':
-      return 'Sessão encerrada'
+      return REASON_SESSION
+    case 'network':
+      return status === 0 ? REASON_OFFLINE : REASON_RETRY
+    case 'invitation_accept_conflict':
+      return REASON_RETRY
     default:
-      return 'Não foi possível aceitar'
+      return status === 0 || status >= 500 ? REASON_RETRY : REASON_FAILED
   }
 }
 
-function isRetryable(code: string, status: number): boolean {
-  if (
-    code === 'invitation_expired'
-    || code === 'invitation_token_invalid'
-    || code === 'invitation_not_pending'
-    || code === 'invitation_not_found'
-    || code === 'invitation_email_mismatch'
-    || code === 'invitation_email_unverified'
-    || code === 'invitation_email_missing'
-    || code === 'token_required'
-  ) {
-    return false
-  }
-  return status === 0 || status >= 500 || code === 'invitation_accept_conflict' || code === 'network'
-}
+type Phase =
+  | { kind: 'working' }
+  | { kind: 'missing' }
+  | { kind: 'error'; reason: Reason; description: string; detail: string | null }
+  | { kind: 'done' }
 
 export function AcceptInviteScreen() {
   const { api, signedIn } = useAuthSession()
   const { selectTenant, reloadTenants } = useTenant()
   const [attempt, setAttempt] = useState(0)
   const [phase, setPhase] = useState<Phase>({ kind: 'working' })
+  const inviteMask = useInviteEmailMask()
 
   useEffect(() => {
     if (!signedIn || !api) return
@@ -96,15 +137,15 @@ export function AcceptInviteScreen() {
         }
       } catch (err) {
         if (cancelled) return
-        const code = errorCode(err)
         const status = err instanceof PanelApiError ? err.status : 0
-        if (!isRetryable(code, status)) clearPendingInviteToken()
+        const reason = reasonFor(errorCode(err), status)
+        // Só se guarda o convite quando a saída volta a ele (tentar ou entrar de novo).
+        if (reason.exit === 'clinicas') clearPendingInviteToken()
         setPhase({
           kind: 'error',
-          title: titleForCode(code),
+          reason,
           description: friendlyError(err, 'Não foi possível aceitar o convite.'),
           detail: errorDetail(err),
-          canRetry: isRetryable(code, status),
         })
       }
     })()
@@ -118,27 +159,17 @@ export function AcceptInviteScreen() {
     return <AppLoading label="Aceitando o convite…" />
   }
 
-  const errorAction =
+  const view =
     phase.kind === 'missing'
       ? {
-          title: 'Link incompleto',
+          reason: { title: 'Link incompleto', icon: Link2Off, exit: 'clinicas' } as Reason,
           description:
             'Abra o convite pelo link do e-mail. Se o problema continuar, peça um novo convite ao responsável.',
           detail: null as string | null,
-          canRetry: false,
-          note:
-            null as string | null,
         }
-      : {
-          title: phase.title,
-          description: phase.description,
-          detail: phase.detail,
-          canRetry: phase.canRetry,
-          note:
-            phase.title === 'E-mail diferente'
-              ? 'Saia e entre com o e-mail que recebeu o convite.'
-              : null,
-        }
+      : phase
+  const { reason } = view
+  const goClinicas = () => navigatePanel({ kind: 'clinicas' }, true)
 
   return (
     <div className="panel-auth" lang="pt-BR">
@@ -150,22 +181,39 @@ export function AcceptInviteScreen() {
           </div>
         </div>
         <ErrorState
-          title={errorAction.title}
-          description={errorAction.description}
-          detail={errorAction.detail}
-          actionLabel={errorAction.canRetry ? 'Tentar de novo' : 'Ir para clínicas'}
-          onAction={() => {
-            if (errorAction.canRetry) {
-              setAttempt((n) => n + 1)
-              return
-            }
-            navigatePanel({ kind: 'clinicas' }, true)
-          }}
+          icon={reason.icon}
+          title={reason.title}
+          description={view.description}
+          detail={view.detail}
+          actionLabel={
+            reason.exit === 'retry'
+              ? 'Tentar de novo'
+              : reason.exit === 'clinicas'
+                ? 'Ir para clínicas'
+                : undefined
+          }
+          onAction={reason.exit === 'retry' ? () => setAttempt((n) => n + 1) : goClinicas}
         />
-        {errorAction.note ? <p className="panel-auth-note">{errorAction.note}</p> : null}
-        <div className="panel-auth-foot">
-          <SignOutButton />
-        </div>
+        {reason === REASON_MISMATCH && inviteMask ? (
+          <p className="panel-auth-note panel-auth-accept-mask" data-testid="accept-invite-mask">
+            O convite foi enviado para <strong>{inviteMask}</strong>.
+          </p>
+        ) : null}
+        {reason.exit === 'sign-out' ? (
+          <div className="panel-auth-actions">
+            <SignOutButton
+              label={reason.signOutLabel}
+              className="panel-btn-primary panel-status-action"
+            />
+            <Button className="panel-link-btn" onPress={goClinicas}>
+              Ir para clínicas
+            </Button>
+          </div>
+        ) : (
+          <div className="panel-auth-foot">
+            <SignOutButton />
+          </div>
+        )}
       </div>
     </div>
   )

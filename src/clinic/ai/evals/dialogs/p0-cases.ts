@@ -50,6 +50,7 @@ import { GU_DIALOG_CASES, GU_TZ as TZ, seedFutureAppointment } from './gu-cases'
 import { INT_DIALOG_CASES } from './int-cases'
 import { workerCaller } from '../../../envelopes'
 import { setClinicAiProfile } from '../../../config/settings'
+import { updatePixSignalSettings } from '../../../pix/signal-settings'
 class TimeoutAdapter extends SimulatedAiAdapter {
   override async generate(): Promise<AiGenerateResult> {
     return {
@@ -1668,13 +1669,13 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     id: 'CC-37d',
     title: 'Política citada no caminho aberto — o código escreve a política do cadastro (ADR-0020 §5.16)',
     turnosIdeais: 1,
-    adapter: new FixedExceptionAdapter('Claro, pode remarcar sem problema nenhum!', 'resposta', ['remarcacao']),
+    adapter: new FixedExceptionAdapter('Claro, pode remarcar sem problema nenhum!', 'resposta', ['regras']),
     turns: [{ role: 'client', text: 'como vocês lidam com imprevistos da cliente?' }],
     expect: {
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/^Remarcação: Pode desmarcar ou remarcar até 24h antes sem multa\./] }],
+      turns: [{ turn: 0, matches: [/^Regras gerais da clínica: Pode desmarcar ou remarcar até 24h antes sem multa\./] }],
       outboundExcludes: [/sem problema nenhum/i],
       assert: (s) => (openTeamAlert(s) ? ['CC-37d: `resposta` não devia abrir alter_awaiting_team'] : []),
     },
@@ -1713,6 +1714,54 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       assert: (s) => (openTeamAlert(s) ? [] : ['CC-37f: devia abrir alter_awaiting_team']),
     },
   },
+  // 12/12/2026: o texto do sinal (pagar, remarcar, cancelar) ia inteiro sob «Cancelamento:» a
+  // qualquer pergunta que tocasse uma das três («aceitam cartão parcelado?» → três parágrafos).
+  // Cada parte é agora um facto com o seu rótulo; o código escreve só a parte citada. Frases
+  // sobre pagar o sinal, Pix, remarcar ou desistir vão pelo léxico à resposta única da DEC-210 e
+  // não passam pelo redator: o rótulo de cada parte está coberto em `clinic-policy-facts.test.ts`.
+  ...(
+    [
+      ['a', 'Vocês aceitam cartão de crédito parcelado?', 'parcial', 'sinal'],
+      ['b', 'posso pagar no débito?', 'parcial', 'sinal'],
+      ['c', 'dá pra parcelar em 3x?', 'parcial', 'sinal'],
+      ['d', 'aceitam cartão?', 'parcial', 'sinal'],
+      ['e', 'tem desconto pagando à vista?', 'parcial', 'sinal'],
+    ] as ReadonlyArray<readonly [string, string, 'parcial' | 'resposta', 'sinal' | 'remarcacao' | 'cancelamento']>
+  ).map(([suffix, text, tipo, fact]): DialogCase => {
+    const heading = { sinal: 'Sinal', remarcacao: 'Remarcação', cancelamento: 'Cancelamento' }[fact]
+    const others = (['sinal', 'remarcacao', 'cancelamento'] as const).filter((k) => k !== fact)
+    const sentence = {
+      sinal: /Para reservar, pague o sinal/,
+      remarcacao: /Se remarcar com pelo menos/,
+      cancelamento: /Cancelamento com pelo menos/,
+    }
+    return {
+      id: `CC-37s${suffix}`,
+      title: `Sinal ligado, «${text}» → só o facto «${fact}», com o rótulo «${heading}:»`,
+      turnosIdeais: 1,
+      prepare: (s) => {
+        updatePixSignalSettings(
+          s.db,
+          s.tenantId,
+          { enabled: true, amountKind: 'fixed', fixedCents: 5000, policyKind: 'credit_next', creditWindowMinutes: 24 * 60 },
+          s.clock,
+        )
+      },
+      adapter: new FixedExceptionAdapter('Aceitamos sim, pode ficar tranquila!', tipo, [fact]),
+      turns: [{ role: 'client', text }],
+      expect: {
+        proposal: false,
+        noAppointment: true,
+        notPaused: true,
+        turns: [{ turn: 0, matches: [new RegExp(`^${heading}: `), sentence[fact]] }],
+        outboundExcludes: [
+          /Aceitamos sim/,
+          ...others.map((k) => sentence[k]),
+          ...(fact === 'cancelamento' ? [] : [/^Cancelamento:/m]),
+        ],
+      },
+    }
+  }),
   {
     id: 'CC-38',
     title: 'Redator com `tipo: localizacao` — sai o corpo fixo e o botão do mapa; a prosa do modelo não sai (DEC-239)',

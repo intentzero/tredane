@@ -701,7 +701,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['faq_catalog', 'Vocês estão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
     ['faq_clinic', 'tá aberto agora?', 'resposta', ['agora', 'expediente'], 'Estamos abertos agora.'],
     ['faq_clinic', 'que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
-    ['faq_clinic', 'dá pra remarcar se eu precisar?', 'resposta', ['remarcacao'], 'Remarcação: Até 24 h antes, sem custo.'],
+    ['faq_clinic', 'dá pra remarcar se eu precisar?', 'resposta', ['regras'], 'Regras gerais da clínica: Até 24 h antes, sem custo.'],
     // DEC-273: parte respondida pelo cadastro, e a frase fixa do resto com alerta.
     ['faq_clinic', 'tá aberto agora? e tem estacionamento?', 'parcial', ['agora'], 'Estamos abertos agora.'],
     ['faq_clinic', 'tem estacionamento e wifi?', 'parcial', [], null],
@@ -803,7 +803,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     ['Qual é o nome da clínica?', 'resposta', ['nome'], 'A clínica se chama Clínica Exemplo.'],
     ['vocês tão abertos agora?', 'resposta', ['agora'], 'Estamos abertos agora. Hoje: 09:00–12:00 e 13:00–18:00.'],
     ['que dias vocês atendem?', 'resposta', ['expediente'], 'segunda: 09:00–12:00 e 13:00–18:00'],
-    ['e com imprevisto, como fica?', 'resposta', ['remarcacao'], 'Remarcação: Até 24 h antes, sem custo.'],
+    ['e com imprevisto, como fica?', 'resposta', ['regras'], 'Regras gerais da clínica: Até 24 h antes, sem custo.'],
     ['qual o nome e quem é a dona?', 'parcial', ['nome'], 'A clínica se chama Clínica Exemplo.'],
     // A falta, com alerta: `nao_sei` (com ou sem facto citado), `parcial` sem facto, facto vazio.
     ['quem é a dona da clínica?', 'nao_sei', [], 'missing'],
