@@ -93,7 +93,7 @@ export type TeamRouteOptions = {
   previewRateLimiter?: (env: WorkerBindings, ip: string) => Promise<RateDecision>
 }
 
-/** Valores **Propostos** (DEC-283): a tela pede uma vez por visita ao Entrar. */
+/** Valores **Confirmados** (DEC-283 (iii), Paulo 12/12/2026): a tela pede uma vez por visita ao Entrar. */
 export const INVITE_PREVIEW_LIMIT = 30
 export const INVITE_PREVIEW_WINDOW_MS = 10 * 60 * 1000
 /** Tokens emitidos têm 43 caracteres; acima disto nem se calcula o hash. */
@@ -536,7 +536,7 @@ export function createTeamRoutes(opts: TeamRouteOptions = {}): Hono<TeamEnv> {
   )
 
   /**
-   * Leitura pública e mínima do convite (DEC-283, Proposto): só o e-mail mascarado.
+   * Leitura pública e mínima do convite (DEC-283, Confirmado): só o e-mail mascarado.
    * Sem sessão (quem abre o link ainda não entrou). Token no corpo, nunca na URL nem em
    * logs; a mesma resposta para token inválido, expirado, cancelado ou já usado.
    */

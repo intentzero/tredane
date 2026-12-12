@@ -42,7 +42,7 @@ export { RESEND_WAIT_SECONDS } from './AuthParts'
  * Método: e-mail + código (sem senha, sem Organizations, sem MFA no MVP).
  *
  * Com convite pendente, o passo do e-mail diz para onde o convite foi enviado (mascarado) e
- * avisa uma vez antes de pedir o código com outro e-mail (DEC-283, Proposto).
+ * avisa uma vez antes de pedir o código com outro e-mail (DEC-283, Confirmado).
  *
  * Destino depois de entrar: aceite do convite pendente (DEC-021) > retorno do OAuth MCP
  * (`/entrar?return_to=/authorize?…`) > `/clinicas`.

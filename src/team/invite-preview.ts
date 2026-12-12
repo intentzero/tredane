@@ -1,5 +1,5 @@
 /**
- * Leitura pública e mínima de um convite pelo token (DEC-283, **Proposto**).
+ * Leitura pública e mínima de um convite pelo token (DEC-283, **Confirmado**).
  *
  * Serve só para o Entrar e o Criar conta avisarem para que e-mail o convite foi enviado,
  * antes de a pessoa pedir o código com outro e-mail (teste em staging, 12/12/2026).

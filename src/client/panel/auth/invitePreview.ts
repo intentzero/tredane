@@ -1,5 +1,5 @@
 /**
- * E-mail do convite pendente, mascarado (DEC-283, **Proposto**).
+ * E-mail do convite pendente, mascarado (DEC-283, **Confirmado**).
  *
  * O Entrar, o Criar conta e o aceite mostram «O convite foi enviado para pa•••2@lucimark.com»
  * e avisam antes de pedir o código com outro e-mail. O token sai só no corpo do POST; a
