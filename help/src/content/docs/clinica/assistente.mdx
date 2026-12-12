@@ -11,6 +11,8 @@ sidebar:
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicaAssistente from '../../../assets/capturas/clinica-assistente.png'
 
 ## Quando usar
 
@@ -28,6 +30,8 @@ No topo do Assistente há o interruptor <span class="ui">Atendimento automático
 O atendimento automático **não marca, não remarca e não cancela** pelo chat; ele informa e envia o botão. As mensagens não ficam guardadas pelo provedor de IA nem são usadas para treinar modelos.
 
 A qualquer momento a equipe pode [assumir uma conversa](/conversas/assumir-conversa/) e depois [devolver à IA](/conversas/devolver-a-ia/).
+
+<Captura src={capClinicaAssistente} alt="Tela Assistente com o atendimento automático ligado, a agenda online e a pergunta de presença." />
 
 ## Perguntar presença pelo WhatsApp
 

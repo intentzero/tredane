@@ -10,6 +10,8 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClientes from '../../../assets/capturas/clientes.png'
 
 ## Quando usar
 
@@ -24,6 +26,8 @@ Quando precisa ver os dados de uma cliente sem abrir a conversa: o próximo hor�
 </Steps>
 
 A lista mostra o próximo horário de cada uma ou, se não houver, a última visita. As clientes aparecem aqui quando escrevem pelo WhatsApp ou são marcadas na agenda.
+
+<Captura src={capClientes} alt="Lista de Clientes com busca, filtros e o próximo horário de cada contato." />
 
 ## O que a ficha mostra
 

@@ -10,6 +10,8 @@ revisado: 2026-12-11
 ---
 
 import { Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capInicio from '../../../assets/capturas/inicio.png'
 
 <Aside type="caution" title="Rascunho">
 O Início está Confirmado (DEC-240), mas ainda não está em produção (PR #1083). Este artigo só vai ao ar quando ele estiver.
@@ -18,6 +20,8 @@ O Início está Confirmado (DEC-240), mas ainda não está em produção (PR #10
 Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">Início</span>. Ele junta o que já existe em Conversas, Agenda e Acompanhar, na ordem do que pede uma pessoa primeiro. Na fila de «Precisa de você» dá para assumir uma conversa e lembrar um Pix ali mesmo; o resto abre o lugar onde a coisa se resolve.
 
 Quem atende como profissional não tem Início: o painel continua a abrir na Agenda.
+
+<Captura src={capInicio} alt="Tela Início com «2 precisam de você», a fila com Assumir e Abrir, e Hoje na agenda." />
 
 ## Precisa de você
 

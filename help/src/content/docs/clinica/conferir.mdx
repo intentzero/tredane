@@ -12,6 +12,8 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicaConferir from '../../../assets/capturas/clinica-conferir.png'
 
 <Aside type="caution" title="Rascunho">
 O estado único da Clínica e a coluna Estado do Conferir (DEC-275) foram implementados em 12/12/2026 e ainda não estão em produção. Este artigo só vai ao ar quando estiverem.
@@ -43,6 +45,8 @@ Durante a configuração inicial, a Clínica mostra os passos que faltam, na ord
 Use os filtros <span class="ui">Todos</span>, <span class="ui">A corrigir</span> e <span class="ui">Prontos</span>. Num serviço que não pode ser marcado, <span class="ui">Resolver na ficha → Quem faz</span> leva direto ao que falta.
 
 Enquanto um serviço está em «Não pode ser marcado», a cliente não consegue marcá-lo pela conversa nem pela agenda online.
+
+<Captura src={capClinicaConferir} alt="Tela Conferir com os filtros Todos, A corrigir e Prontos, e cada serviço com quem faz, onde e o próximo horário." />
 
 ## Relacionados
 

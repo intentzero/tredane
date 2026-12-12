@@ -12,6 +12,9 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capAgendaDia from '../../../assets/capturas/agenda-dia.png'
+import capAgendaSemana from '../../../assets/capturas/agenda-semana.png'
 
 <Aside type="caution" title="Rascunho">
 A Semana que começa hoje, as linhas por profissional e o «Ver por» (DEC-260 a DEC-266 e DEC-270) foram confirmados entre 10/12 e 11/12/2026 e ainda não estão em produção. Este artigo só vai ao ar quando estiverem.
@@ -26,6 +29,8 @@ No topo da Agenda, escolha <span class="ui">Dia</span> ou <span class="ui">Seman
 
 Na Semana, o que já passou fica em cinza, hoje fica destacado e os próximos dias ficam em branco.
 
+<Captura src={capAgendaDia} alt="Agenda no Dia: faixa «precisam de você», a linha de cada profissional e os horários com Chegou e Não veio." legenda="O Dia no celular." />
+
 ## Ver por Profissionais ou por Salas
 
 No computador e no tablet, quando a clínica tem salas, o seletor <span class="ui">Ver por</span> escolhe:
@@ -36,6 +41,8 @@ No computador e no tablet, quando a clínica tem salas, o seletor <span class="u
 Os horários livres e o atalho para marcar só aparecem por profissional: a sala é compartilhada, e quem fica livre é a profissional.
 
 Com várias profissionais, a Semana mostra uma linha por profissional com o tempo livre de cada dia («2 h 30 livres», «Sem livres» ou «Folga»). Toque num dia para abrir o Dia dessa profissional, ou no nome para ver só a semana dela. <span class="ui">Ver todas</span> volta ao conjunto.
+
+<Captura src={capAgendaSemana} alt="Agenda na Semana no celular, com os sete dias a contar de hoje e o resumo de cada dia." legenda="A Semana no celular." />
 
 ## Resumo da semana
 

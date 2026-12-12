@@ -13,7 +13,7 @@ Um manual estático, pesquisável e público, com passo a passo das jornadas pri
 | Domínio próprio `ajuda.tredane.com` (staging: `staging.ajuda.tredane.com`), projeto `help/` separado da landing (`site/`) e do painel | **Proposto** |
 | Astro + Starlight (sidebar, busca Pagefind sem serviço externo, navegação móvel), em pt-BR | **Proposto** |
 | Visual do painel: tokens de `docs/design/tokens.json` (via `src/client/ui/tokens.css`), Roboto (DEC-073), logotipo de `docs/design/brand/` | **Proposto** |
-| Imagens: capturas reais do tenant demo em 390×844, geradas por script e refeitas quando a tela muda | **Proposto**; ainda por implementar |
+| Imagens: capturas reais do tenant demo em 390×844, geradas por script e refeitas quando a tela muda | **Proposto**; implementado em 12/12/2026 (ver «Capturas de tela») |
 | Ligação do painel ao manual («Ajuda» no menu da conta e links «?» por tela) | **Proposto**, fase posterior; URLs dos artigos ficam estáveis desde já |
 
 ## Regra de publicação
@@ -26,13 +26,26 @@ Frontmatter: `title`, `description`, `papel` (`responsavel` | `equipe` | `client
 
 ## Estrutura do índice
 
-Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço para…». Seções: Primeiros passos · Atender conversas · Acompanhar oportunidades · Agenda · Clientes · Configurar a clínica · Para a cliente · Resolver problemas · Perguntas frequentes · Glossário. **Publicado até agora:** Primeiros passos, Atender conversas (parcial), Agenda (marcar, reagendar/cancelar, presença, confirmação de presença pelo WhatsApp, bloqueio da profissional), Acompanhar (etapas), Clientes (busca e ficha, bloquear) e Configurar a clínica (horário e folgas, salas, profissionais, serviços e combos, WhatsApp, equipe, Assistente). **Em rascunho** (só staging): o que ainda não está em produção — Início, busca única, ver a Agenda (DEC-260 a DEC-270), agenda do contato (DEC-274), Conferir (DEC-275), avaliações das clientes (DEC-252), pausar a agenda online (ADR-0018) e Recebimento de sinais (adaptador real e DPA pendentes). Também publicados: Resolver problemas (WhatsApp, mensagem não enviada, sem conexão, entrar, convite, avisos), Perguntas frequentes (responsável e equipe) e Glossário. **Para a cliente** (marcar, remarcar ou cancelar, link que não abre) e as perguntas frequentes da cliente ficam em rascunho com `estado: proposto` até a página web da cliente (ADR-0018) estar em produção; o grupo só entra no menu no build de staging. Continua **Em aberto**: capturas de tela.
+Página inicial com busca grande, cartões «Eu sou…» e lista «Como faço para…». Seções: Primeiros passos · Atender conversas · Acompanhar oportunidades · Agenda · Clientes · Configurar a clínica · Para a cliente · Resolver problemas · Perguntas frequentes · Glossário. **Publicado até agora:** Primeiros passos, Atender conversas (parcial), Agenda (marcar, reagendar/cancelar, presença, confirmação de presença pelo WhatsApp, bloqueio da profissional), Acompanhar (etapas), Clientes (busca e ficha, bloquear) e Configurar a clínica (horário e folgas, salas, profissionais, serviços e combos, WhatsApp, equipe, Assistente). **Em rascunho** (só staging): o que ainda não está em produção — Início, busca única, ver a Agenda (DEC-260 a DEC-270), agenda do contato (DEC-274), Conferir (DEC-275), avaliações das clientes (DEC-252), pausar a agenda online (ADR-0018) e Recebimento de sinais (adaptador real e DPA pendentes). Também publicados: Resolver problemas (WhatsApp, mensagem não enviada, sem conexão, entrar, convite, avisos), Perguntas frequentes (responsável e equipe) e Glossário. **Para a cliente** (marcar, remarcar ou cancelar, link que não abre) e as perguntas frequentes da cliente ficam em rascunho com `estado: proposto` até a página web da cliente (ADR-0018) estar em produção; o grupo só entra no menu no build de staging.
 
 ## Manutenção
 
 **Revisão de 05/12/2026:** artigos alinhados às DEC-204, DEC-208, DEC-209, DEC-217, DEC-224, DEC-225 e DEC-226 (fim dos modelos de mensagem no painel, IA que volta sozinha, mídia e fora do expediente sem chamar a equipe, convite antes da ficha de profissional). O logotipo passa a vir direto de `docs/design/brand/`; o favicon continua copiado em `help/public/` e deve ser recopiado quando a marca mudar.
 
 Quem altera uma tela do painel atualiza os artigos cujo `telas:` a inclui (`grep -r "TEL-01" help/src/content/docs`).
+
+## Capturas de tela
+
+As imagens dos artigos vêm de `help/scripts/capturas.mjs` (Playwright, 390×844, escala 2) e ficam em `help/src/assets/capturas/`. O artigo mostra cada uma com o componente `Captura` (`help/src/components/Captura.astro`), a no máximo 300 px de largura; o Astro converte para WebP no build. Fonte: o painel a correr localmente com a clínica demo fictícia («Clínica Bella Pele (demo)», `src/clinic/demo/seed.ts`; contatos fictícios), entrando como a responsável sintética `user_synth_owner_a`. Nada vem de staging nem de produção.
+
+Para refazer (na raiz do repositório):
+
+1. `npm run db:migrate:local && npm run db:seed:local`.
+2. Semear a clínica demo na base local: a rota `POST /api/ops/demo-clinic/seed` só responde com `ENVIRONMENT=staging`, por isso crie um `.dev.vars` **temporário** com `ENVIRONMENT=staging`, `DEMO_SEED_ENABLED=true` e um `DEMO_SEED_TOKEN` aleatório de 32+ caracteres, corra `npm run dev`, chame a rota com `{"ownerClerkUserId":"user_synth_owner_a"}` e **apague o `.dev.vars`** antes de seguir.
+3. `npm run dev` outra vez (agora em `development`, com login sintético).
+4. Em `help/`: `npm run capturas` (ou `npm run capturas -- agenda` para refazer só as que têm «agenda» no nome). Se o Playwright não encontrar o Chromium, `npx playwright install chromium` ou `CAPTURAS_CHROMIUM=<caminho>`.
+
+Quem altera uma tela que aparece numa captura refaz essa captura no mesmo PR. Ficam de fora, de propósito: o WhatsApp (localmente a tela mostra o aviso «Só em testes» da conexão simulada) e a página web da cliente (ADR-0018 Proposto; artigos em rascunho). A tela de avisos aparece no estado «bloqueados», porque o navegador das capturas recusa avisos, e por isso só ilustra Resolver problemas. As capturas mostram o painel do `main`, que está à frente da produção enquanto o deploy de produção estiver parado.
 
 ## Critérios de aceite
 
@@ -47,6 +60,6 @@ Quem altera uma tela do painel atualiza os artigos cujo `telas:` a inclui (`grep
 ## Em aberto
 
 - Revisão do conteúdo por Paulo e confirmação da DEC-207.
-- Pipeline de capturas (Playwright contra o tenant demo).
+- Capturas da página web da cliente, quando o ADR-0018 estiver em produção.
 - Provisionar o DNS `ajuda.tredane.com` e os environments do GitHub antes do primeiro deploy.
 - Link no rodapé da landing e entrada «Ajuda» no painel.

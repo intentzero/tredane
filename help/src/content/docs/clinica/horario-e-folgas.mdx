@@ -11,6 +11,8 @@ sidebar:
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicaHorario from '../../../assets/capturas/clinica-horario.png'
 
 ## Quando usar
 
@@ -33,6 +35,8 @@ Os dias mudados aparecem como **Alterado** até salvar. <span class="ui">Descart
 <Aside>
 Se a clínica ainda não tem horário mas uma profissional já tem, o painel oferece <span class="ui">Usar esse horário para a clínica</span>.
 </Aside>
+
+<Captura src={capClinicaHorario} alt="Tela Horário da clínica com a semana dia a dia." />
 
 ## Quem segue o horário da clínica
 

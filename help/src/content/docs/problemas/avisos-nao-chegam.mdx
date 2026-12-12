@@ -9,6 +9,9 @@ sidebar:
   order: 6
 ---
 
+import Captura from '../../../components/Captura.astro'
+import capAvisosBloqueados from '../../../assets/capturas/avisos-bloqueados.png'
+
 ## Confira nesta ordem
 
 1. **O Tredane está instalado na tela inicial?** No iPhone, os avisos só funcionam com o app instalado e aberto pelo ícone.
@@ -22,6 +25,8 @@ sidebar:
 - **«Este navegador não suporta avisos push.»:** use o celular, com o app instalado. O painel continua a funcionar sem avisos.
 
 Cada aparelho é ligado à parte: o computador da recepção e o seu celular têm cada um a sua configuração.
+
+<Captura src={capAvisosBloqueados} alt="Tela Avisos no celular com o aviso «Os avisos estão bloqueados para o Tredane nas configurações do celular»." legenda="Quando a permissão foi negada no celular." />
 
 ## Relacionados
 

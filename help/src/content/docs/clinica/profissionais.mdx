@@ -11,6 +11,8 @@ sidebar:
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicaProfissionais from '../../../assets/capturas/clinica-profissionais.png'
 
 ## Quando usar
 
@@ -36,6 +38,8 @@ A ficha é ligada a uma conta da Equipe. Primeiro [convide a pessoa](/clinica/eq
 </Steps>
 
 A lista mostra **Falta horário** quando a profissional ainda não tem horário para atender.
+
+<Captura src={capClinicaProfissionais} alt="Lista de Profissionais com o que cada uma faz, o horário e os horários marcados." />
 
 ## Desativar ou excluir
 

@@ -11,6 +11,8 @@ sidebar:
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capClinicaServicos from '../../../assets/capturas/clinica-servicos.png'
 
 ## Quando usar
 
@@ -37,6 +39,8 @@ Na configuração da clínica e sempre que mudar preço, duração ou quem faz u
 <Aside>
 Na **Explicação para clientes**, escreva só o que a IA pode dizer sobre o serviço. Não escreva promessas de resultado.
 </Aside>
+
+<Captura src={capClinicaServicos} alt="Lista de Serviços com duração, quem faz e preço." />
 
 ## Opções: nome, público, tempo e preço
 
