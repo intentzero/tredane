@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 12/12/2026 — Perfil do contato onde a equipe decide (**Proposto**, DEC-281)
+
+- Mocks alterados: `mobile/Conversa` (M-02) e `desktop/ConversaFocada` ganham a linha do perfil por baixo do nome; `mobile/AgendaHorarioFolha` (M-102) ganha o bloco Histórico; `desktop/ClientesLista` ganha o filtro por etiqueta, o resumo e as linhas com gasto.
+- Mocks novos: `mobile/ClientesEtiquetas` (M-121), `mobile/InicioPerfilProposta` (M-122), `desktop/AgendaHorarioPainel` e `desktop/InicioPerfilProposta`. Entradas nos dois `canvas.json`, previews novos; `check_mocks.py` verde.
+- O M-102 tinha um `</div>` a mais que fechava a tela antes dos botões (o preview saía com 988 px de altura e os botões fora da folha); corrigido.
+- Nenhum mock dá ao perfil um efeito automático: não há botão nem texto que ligue a etiqueta a sinal, bloqueio, mensagem ou IA. Nenhum mock da página web da cliente mudou.
+
 ## 12/12/2026 — Direção visual «Pele e luz» registada (**Proposto**, DEC-284)
 
 - Registo da proposta em [decisions.md](../product/decisions.md) (DEC-284). A direção só existe no canvas privado «Painel Tredane no celular: revisão de UI/UX»; nenhum token, mock ou preview deste diretório mudou.
