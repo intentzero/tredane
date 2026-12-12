@@ -9,12 +9,13 @@ import { useOutsideClose } from '../../ui/useOutsideClose'
 import { useKanbanFlip } from '../../../ui/useKanbanFlip'
 import { ErrorState } from '../../states/StatusScreens'
 import { ListSkeleton } from '../../states/ListSkeleton'
+import { UndoToast, useToast } from '../../states/UndoToast'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
 import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone, initials } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
-import { canMoveCard, moveIntent, shortDate, useClinicNames } from './boardModel'
+import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames } from './boardModel'
 
 /** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
 const COLUMN_PREVIEW = 8
@@ -77,7 +78,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   const { captureBeforeUpdate } = useKanbanFlip(boardRef, byStage)
   const [dragging, setDragging] = useState<PipelineOpportunity | null>(null)
   const [overStage, setOverStage] = useState<OpportunityStage | null>(null)
-  const [moveNote, setMoveNote] = useState<string | null>(null)
+  const notice = useToast()
   // ux-ui TEL-03 «Tempo real»: o cartão arrastado não se move por evento remoto até soltar.
   const dragActive = useRef(false)
   const reloadAfterDrag = useRef(false)
@@ -219,7 +220,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       return
     }
     setError(null)
-    setMoveNote(null)
+    notice.dismiss()
     // Otimista: o cartão já aparece na coluna nova; se o servidor recusar, a releitura repõe-no.
     captureBeforeUpdate()
     setByStage((cur) => {
@@ -229,17 +230,40 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
     })
     let failure: string | null = null
     try {
-      await api.movePipelineStage(
+      const res = await api.movePipelineStage(
         tenantId,
         card.id,
         { toStage: to, expectedUpdatedAt: card.updatedAt },
         { generation, expectGeneration: () => generation },
       )
-      setMoveNote(`${name} foi para ${STAGE_LABELS[to]}.`)
+      const from = card.stage
+      notice.show(
+        `${name} foi para ${STAGE_LABELS[to]}.`,
+        canUndoMove(from, to) ? () => void undoMove(card.id, name, from, res.opportunity.updatedAt) : undefined,
+      )
     } catch (err) {
       failure = friendlyError(err, `Não foi possível mover ${name}. Continua em ${STAGE_LABELS[card.stage]}.`)
     }
     // A releitura repõe o quadro do servidor (e limpa o erro); o aviso de falha vem depois dela.
+    await load({ keep: true })
+    if (failure) setError(failure)
+  }
+
+  /** Desfazer (DEC-272): volta à etapa de antes com a versão que o servidor devolveu. */
+  async function undoMove(id: string, name: string, back: OpportunityStage, version: number) {
+    setError(null)
+    let failure: string | null = null
+    try {
+      await api.movePipelineStage(
+        tenantId,
+        id,
+        { toStage: back, expectedUpdatedAt: version, note: 'Desfeito no quadro' },
+        { generation, expectGeneration: () => generation },
+      )
+      notice.show(`${name} voltou para ${STAGE_LABELS[back]}.`)
+    } catch (err) {
+      failure = friendlyError(err, `Não foi possível desfazer. ${name} continua onde estava.`)
+    }
     await load({ keep: true })
     if (failure) setError(failure)
   }
@@ -382,11 +406,6 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       {error ? (
         <p className="acomp-banner-error" role="alert">
           {error}
-        </p>
-      ) : null}
-      {moveNote ? (
-        <p className="visually-hidden" role="status">
-          {moveNote}
         </p>
       ) : null}
 
@@ -614,6 +633,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
           />
         </aside>
       ) : null}
+      <UndoToast toast={notice.toast} onDismiss={notice.dismiss} />
     </div>
   )
 }

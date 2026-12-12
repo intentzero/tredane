@@ -209,3 +209,13 @@ export function moveIntent(
   if (via === 'drop' && !DRAG_STAGES.includes(to)) return 'none'
   return 'move'
 }
+
+/**
+ * Desfazer uma mudança de etapa (DEC-272): só quando a volta repõe tudo.
+ * Concluído e Perdido fecham o ciclo e libertam o bloco reservado, que a volta
+ * não recupera; por isso fechar nunca oferece Desfazer.
+ */
+export function canUndoMove(from: OpportunityStage, to: OpportunityStage): boolean {
+  const closes = (s: OpportunityStage) => s === 'concluido' || s === 'perdido'
+  return from !== to && !closes(from) && !closes(to)
+}

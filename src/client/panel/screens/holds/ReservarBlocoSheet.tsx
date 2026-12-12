@@ -18,6 +18,7 @@ import {
 } from './holdFormat'
 import { HoldSelect } from './HoldSelect'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
+import { InlineLoading } from '../../states/InlineLoading'
 
 type Props = {
   open: boolean
@@ -259,8 +260,7 @@ export function ReservarBlocoSheet(props: Props) {
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable={!busy}
     >
       <Modal>
@@ -278,7 +278,7 @@ export function ReservarBlocoSheet(props: Props) {
             Escolha o período e um horário livre: o atendimento ocupa a duração do bloco na agenda.
           </p>
 
-          {!config && !error ? <p className="panel-meta">Carregando…</p> : null}
+          {!config && !error ? <InlineLoading label="Carregando…" /> : null}
 
           {config ? (
             <>
@@ -466,7 +466,7 @@ export function ReservarBlocoSheet(props: Props) {
                 {!professional ? (
                   <p className="panel-meta">Escolha a profissional para ver os horários livres.</p>
                 ) : slots == null ? (
-                  <p className="panel-meta">Carregando horários livres…</p>
+                  <InlineLoading label="Carregando horários livres…" />
                 ) : slots.length === 0 ? (
                   <span className="hold-warn">
                     {professional.name} não tem {durationLabel(duration)} livres neste período. Escolha outro dia ou período.

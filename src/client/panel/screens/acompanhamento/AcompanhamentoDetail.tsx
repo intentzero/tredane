@@ -1,5 +1,5 @@
 import { ChevronLeft, CircleAlert, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
 import type { PanelApi, PipelineOpportunityDetail } from '../../api'
 import { navigatePanel } from '../../routes'
@@ -12,6 +12,8 @@ import {
   relativeTime,
 } from './format'
 import { MoveSheet } from './MoveSheet'
+import { canUndoMove } from './boardModel'
+import { UndoToast, useToast } from '../../states/UndoToast'
 import type { OpportunityStage } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
 import { friendlyError } from '../../copy/errors'
@@ -46,6 +48,9 @@ export function AcompanhamentoDetail({
   const [moveOpen, setMoveOpen] = useState(false)
   const [moveBusy, setMoveBusy] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
+  const notice = useToast()
+  // O Desfazer chama a versão desta função com os dados já devolvidos pelo servidor.
+  const handleMoveRef = useRef<(to: OpportunityStage, undo?: boolean) => Promise<void>>(async () => {})
 
   async function load(opts?: { keep?: boolean }) {
     if (!opts?.keep) setLoading(true)
@@ -83,21 +88,28 @@ export function AcompanhamentoDetail({
     void load({ keep: true })
   }, 400)
 
-  async function handleMove(toStage: OpportunityStage) {
+  async function handleMove(toStage: OpportunityStage, undo = false) {
     if (!data) return
     setMoveBusy(true)
     setMoveError(null)
+    notice.dismiss()
     const previous = data
     try {
       const res = await api.movePipelineStage(
         tenantId,
         opportunityId,
-        { toStage, expectedUpdatedAt: data.updatedAt },
+        { toStage, expectedUpdatedAt: data.updatedAt, ...(undo ? { note: 'Desfeito no contato' } : {}) },
         { generation, expectGeneration: () => generation },
       )
       setData(res.opportunity)
       setMoveOpen(false)
       onChanged?.()
+      const who = contactLabel(previous.contact.displayName, previous.contact.waId)
+      // Desfazer (DEC-272): só entre etapas em andamento; fechar o ciclo não se desfaz aqui.
+      notice.show(
+        undo ? `${who} voltou para ${STAGE_LABELS[toStage]}.` : `${who} foi para ${STAGE_LABELS[toStage]}.`,
+        !undo && canUndoMove(previous.stage, toStage) ? () => void handleMoveRef.current(previous.stage, true) : undefined,
+      )
     } catch (err) {
       setData(previous)
       setMoveError(
@@ -107,6 +119,7 @@ export function AcompanhamentoDetail({
       setMoveBusy(false)
     }
   }
+  handleMoveRef.current = handleMove
 
   if (loading && !data) return <LoadingState label="Abrindo contato em andamento…" />
   if (error && !data) {
@@ -303,6 +316,8 @@ export function AcompanhamentoDetail({
           </li>
         ))}
       </ol>
+
+      <UndoToast toast={notice.toast} onDismiss={notice.dismiss} />
 
       <MoveSheet
         open={moveOpen}

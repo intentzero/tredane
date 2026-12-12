@@ -242,6 +242,7 @@ import {
 } from './clinic-do-timing'
 import type { SqlInvocationStats } from '../clinic'
 import { fromD1 } from '../db/admin/async-store'
+import { D1AiUsageRecorder } from '../ai/usage-store'
 import { setConversationQualityCentralDb } from '../conversation-metrics/hook'
 import {
   appendRealtimeEvent,
@@ -2678,13 +2679,15 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   ) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
+    const usage = this.#aiUsageRecorder(caller.tenantId)
     const deps = this.#aiAssistDeps(
-      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId)),
+      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), usage ? { meter: usage.sink } : {}),
     )
     // DEC-239: etiqueta fechada → handler do código; aberta → redator validado.
-    const outcome = closedIntentLabel(input.result.intent)
-      ? await applyClosedIntentOp(this.#db, caller, this.#clock, deps, input)
-      : await applyLlmResultOp(this.#db, caller, this.#clock, deps, input)
+    const outcome = await (closedIntentLabel(input.result.intent)
+      ? applyClosedIntentOp(this.#db, caller, this.#clock, deps, input)
+      : applyLlmResultOp(this.#db, caller, this.#clock, deps, input)
+    ).finally(() => usage?.flush())
     if (outcome.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outcome.outbox, true)
       await this.#drain(caller)
@@ -5257,6 +5260,15 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return this.#clinicNameCache
   }
 
+  /**
+   * DEC-269: razão de uso do modelo desta clínica no D1 central. Sem D1 (testes
+   * do DO sem binding) não mede; a gravação nunca bloqueia nem parte o turno.
+   */
+  #aiUsageRecorder(tenantId: string): D1AiUsageRecorder | null {
+    const db = (this.env as WorkerBindings).DB
+    return db ? new D1AiUsageRecorder(fromD1(db), tenantId, 'clinic_do') : null
+  }
+
   async #aiRpcDeps(tenantId: string, rpcDeps?: AiAssistRpcDeps): Promise<AiAssistRpcDeps> {
     const base = rpcDeps ?? this.#aiDepsOverride ?? clinicAi.rpcDepsFromEnv(this.env)
     const env = this.#abuseEnv()
@@ -5373,9 +5385,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const turnPhase = (name: string, ms: number) => {
       timer?.addPhase(name, ms)
     }
+    const usage = this.#aiUsageRecorder(caller.tenantId)
     try {
       const deps = this.#aiAssistDeps(
-        clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId)),
+        clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), usage ? { meter: usage.sink } : {}),
       )
       const llmOut = llmOutOfDoEnabled(this.env, caller.tenantId)
       outcomes = await clinicAi.runDueAutoDrafts(
@@ -5464,6 +5477,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         ]
       }
     }
+    await usage?.flush()
     const next = clinicAi.nextAutoDraftDueAt(this.#db, caller.tenantId)
     if (next != null) await this.#scheduleAlarmNoLaterThan(next)
     await this.#scheduleNextHandoffTimeout(caller.tenantId)

@@ -24,6 +24,7 @@ import {
 } from "../../../../clientweb/offer";
 import { formatBookedWhenAt } from "../../../../clinic/scheduling/format-booked-when";
 import { friendlyError } from "../../copy/errors";
+import { InlineLoading } from "../../states/InlineLoading";
 import { navigatePanel } from "../../routes";
 import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
@@ -169,9 +170,7 @@ function AgendaList(
             </Button>
           </div>
         ) : props.upcomingLoad === "loading" ? (
-          <p className="panel-field-hint" role="status">
-            Carregando…
-          </p>
+          <InlineLoading label="Carregando horários…" />
         ) : upcoming.length === 0 && !pendingPix ? (
           <p className="panel-field-hint">Nenhum horário marcado.</p>
         ) : null}

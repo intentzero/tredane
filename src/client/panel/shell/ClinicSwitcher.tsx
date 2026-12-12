@@ -97,8 +97,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants }: Props) {
         <ModalOverlay
           isOpen={sheetOpen}
           onOpenChange={setSheetOpen}
-          className="panel-overlay"
-          style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+          className="panel-overlay panel-overlay--modal"
           isDismissable
         >
           <Modal>

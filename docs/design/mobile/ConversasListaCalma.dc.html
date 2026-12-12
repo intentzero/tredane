@@ -15,7 +15,7 @@ a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
 button{font-family:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FBF9FF; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43">
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F3EEFB; color: #211339; font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43">
 <header style="height: 60px; box-sizing: border-box; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
 <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 8px; background: #211339; color: #D5FF55; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px">T</span>
 <div style="flex: 1; min-width: 0">
@@ -36,7 +36,7 @@ button{font-family:inherit;cursor:pointer}
 <h2 style="margin: 0; height: 32px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: {{g.ink}}; background: {{g.bg}}"><span style="flex: 1">{{g.label}}</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">{{g.hint}}</span></h2>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
 <div style="height: 64px; box-sizing: border-box; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #DFD5EF">
-<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #F0E9FF; color: #544364; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.ini}}</span>
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #EBE3FB; color: #544364; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.ini}}</span>
 <a href="#conversa" style="flex: 1; min-width: 0; color: #211339">
 <div style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: {{r.nameW}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="font-size: 12px; color: {{r.timeInk}}; font-weight: {{r.timeW}}">{{r.time}}</span></div>
 <div style="font-size: 13px; color: #544364; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: {{r.stageInk}}; font-weight: 600">{{r.stage}}</span>{{r.msg}}</div>
@@ -69,11 +69,11 @@ var groups = [
 { label: 'Sem responsável · 2', hint: 'a mais antiga há 42 min', ink: '#724500', bg: '#FFF7EA', rows: [
 row('JP', 'João Pedro Almeida', 'Nova', '#544364', 'Vocês fazem depilação a laser?', '42 min', { take: true, unread: true, late: true }),
 row('MC', 'Maria Conceição Souza', 'Nova', '#544364', 'Quanto custa a limpeza de pele?', '12 min', { take: true, unread: true }) ] },
-{ label: 'Esperam sua resposta · 3', hint: '', ink: '#544364', bg: '#FBF9FF', rows: [
+{ label: 'Esperam sua resposta · 3', hint: '', ink: '#544364', bg: '#F3EEFB', rows: [
 row('ST', 'Sérgio Teixeira', 'Em atendimento', '#544364', 'E qual o valor da sessão?', '13:47', { unread: true }),
 row('LF', 'Luíza Fernandes', 'Em atendimento', '#544364', 'Tem horário na quinta à tarde?', '13:20', { unread: true }),
 row('FA', 'Fernanda Araújo', 'Em atendimento', '#544364', 'Deixa eu ver e já te falo.', 'ontem') ] },
-{ label: 'Em dia · 3', hint: '', ink: '#544364', bg: '#FBF9FF', rows: [
+{ label: 'Em dia · 3', hint: '', ink: '#544364', bg: '#F3EEFB', rows: [
 row('LB', 'Letícia Barbosa', 'Agendado', '#544364', 'Perfeito, obrigada!', 'ter'),
 row('GN', 'Gabriela Nóbrega', 'Agendado', '#544364', 'Você: Deixo reservado.', 'ter'),
 row('CP', 'Camila Prado', '', '#544364', 'IA: Fico por aqui quando decidir.', 'seg') ] }
