@@ -9,7 +9,7 @@
 import { PRICE_RE, claimsBooking, validateReplyFacts } from '../../ai/reply-facts'
 import { stripInvisible } from '../../ai/untrusted'
 import type { AiAgendaFacts, AiContextPayload } from '../../ai/types'
-import { forbiddenClientTermsIn } from './client-copy'
+import { forbiddenClientTermsIn, roomNameIn } from './client-copy'
 
 export type OutboundSource = 'phrase' | 'llm'
 
@@ -37,6 +37,11 @@ export type OutboundValidateOpts = {
   context?: AiContextPayload
   /** DEC-118: factos de agenda locais (nunca no gateway). */
   agendaFacts?: AiAgendaFacts | null
+  /**
+   * ADR-0020 §5.12: as linhas de facto que o redator recebeu (política, descrição, valores
+   * calculados). Um valor em R$ que está nelas é facto dado pelo próprio código, não invenção.
+   */
+  factLines?: readonly string[]
   /**
    * J-07: no máximo uma pergunta. Default true para LLM;
    * frases com listas de horário podem desligar (ex.: «Qual fica melhor?»).
@@ -180,9 +185,13 @@ export function validateClientOutbound(
     }
   }
 
-  const jargon = forbiddenClientTermsIn(text)
+  const jargon = forbiddenClientTermsIn(text, source === 'llm' ? 'llm' : 'phrase')
   if (jargon.length > 0) {
     return { ok: false, reason: 'forbidden_terms', detail: jargon.join(',') }
+  }
+  if (source === 'llm' && opts.context) {
+    const rooms = (opts.context.services ?? []).flatMap((service) => service.roomNames ?? [])
+    if (roomNameIn(text, rooms)) return { ok: false, reason: 'forbidden_terms', detail: 'sala' }
   }
   if (claimsBooking(text)) {
     return { ok: false, reason: 'claims_booking' }
@@ -192,7 +201,7 @@ export function validateClientOutbound(
   }
 
   if (opts.context) {
-    const facts = validateReplyFacts(text, opts.context, opts.agendaFacts)
+    const facts = validateReplyFacts(text, opts.context, opts.agendaFacts, opts.factLines)
     if (!facts.ok) {
       return { ok: false, reason: 'factual_mismatch', detail: facts.violation }
     }

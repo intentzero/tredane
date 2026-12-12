@@ -46,7 +46,7 @@ import { recordUnmatchedTerm } from '../config/unmatched-terms'
 import { CATALOG_FACT_EXITS, catalogReply, catalogReplyPlan } from './catalog-reply'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { ownAppointmentRoute } from './classify-turn'
-import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
+import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
 import {
   AI_TRANSPARENCY_TEXT,
   OFF_TOPIC_SMALL_TALK_TEXT,
@@ -109,6 +109,8 @@ export type TurnHandlerResult = {
   reason: string
   replyOutbox: OutboxRow[]
   outcome: TurnHandlerOutcome
+  /** Com `open_reply`: facto do cadastro que o redator recebe além dos da clínica (ADR-0020 §5.4). */
+  redactorFact?: string
 }
 
 export type WebRouteInput = {
@@ -599,10 +601,38 @@ export function finalizeFarewellState(
  * `despedida` do classificador (ADR-0020 §3.6): limpa o estado, despede-se sem CTA e encerra.
  */
 export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
-  const farewell = pickTerminarFarewell({
+  const replyOutbox = closeWithFarewell(ctx.db, ctx.caller, ctx.clock, {
+    conversationId: ctx.conversationId,
+    messageId: ctx.messageId,
     timezone: timezoneOf(ctx),
+  })
+  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+}
+
+/**
+ * DEC-277 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
+ * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
+ */
+export function farewellVetoedByQuestion(turnText: string): boolean {
+  return turnText.includes('?')
+}
+
+/**
+ * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
+ * `despedida` do redator (DEC-277): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ */
+export function closeWithFarewell(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  input: { conversationId: string; messageId: string; timezone: string; aiSuggestionId?: string },
+): OutboxRow[] {
+  const tenantId = caller.tenantId
+  const { conversationId, messageId } = input
+  const farewell = pickTerminarFarewell({
+    timezone: input.timezone,
     nowMs: clock.nowMs(),
     avoid: lastOutboundBody(db, tenantId, conversationId),
     hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, conversationId, clock.nowMs()),
@@ -626,6 +656,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
         clientRequestId: `ai-post-booking-farewell:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
         authorDisplayName: AI_ACTOR_NAME,
+        ...(input.aiSuggestionId ? { aiSuggestionId: input.aiSuggestionId } : {}),
       },
       clock,
     )
@@ -634,11 +665,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
     if (!(err instanceof ClinicError)) throw err
   }
   // DEC-254: depois do adeus — encerrada pela cliente.
-  replyOutbox = [
-    ...replyOutbox,
-    ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock),
-  ]
-  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+  return [...replyOutbox, ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock)]
 }
 
 /**
@@ -764,16 +791,41 @@ export async function handleClosedIntentLabel(
   /**
    * ADR-0020 §5.2: etiqueta de informação cujo texto não escolhe nenhum facto. `true` devolve
    * `open_reply` sem efeito nenhum, para o redator responder com todos os factos cadastrados
-   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`.
+   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`. §5.4: o mesmo quando
+   * o catálogo só tem a descrição do serviço (`redactorFact`), que vai ao redator como facto.
    */
-  opts: { openReplyOnMissingFact?: boolean } = {},
+  opts: {
+    openReplyOnMissingFact?: boolean
+    /**
+     * ADR-0020 §5.5: o classificador disse que a pergunta só pede o que o serviço é (`aspecto:
+     * o_que_e`). A descrição responde, e sai sem redator. Com dois serviços nomeados continua a ir
+     * ao redator, que responde aos dois.
+     */
+    descriptionAnswers?: boolean
+    /**
+     * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
+     * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
+     * modelo não sai (ADR-0020 §5.14).
+     */
+    redactorVerdict?: 'responde' | 'parcial' | 'falta'
+    /** §5.15: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    redactorPlan?: CatalogReplyPlan
+  } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
   const hasUpcoming = Boolean(turn.upcoming)
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
-  // `humano` sem candidato a pausa (as palavras não o sugeriram) é pedido de pessoa: só oferece (DEC-239).
-  if (label === 'team' || label === 'humano') return handleTeamOffer(ctx)
+  // Pedido de pessoa: só oferece o botão, sem pausar (DEC-219).
+  if (label === 'team') return handleTeamOffer(ctx)
+  // ADR-0020 §5.13 (Paulo, 12/12/2026, revê a DEC-239 só neste caminho): `humano` sem candidato a
+  // pausa diz que o assunto é de uma pessoa, não que a cliente pediu uma. Só o botão deixava a
+  // pergunta sem resposta e sem ninguém avisado («consegue ver se a Conceição tem experiência com
+  // pele negra?»). Sai a frase de falta de detalhe e abre o alerta à equipe, sem pausar (DEC-241);
+  // nenhum modelo redige. Com candidato a pausa, `llm-apply.ts` pausa antes de chegar aqui.
+  if (label === 'humano') {
+    return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  }
   if (label === 'ia') return handleAiTransparency(ctx)
   // ADR-0020 §3.6: classes que só o léxico tinha passam a ter etiqueta, com o mesmo handler.
   if (label === 'despedida') return handleFarewell(ctx)
@@ -829,10 +881,39 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
+  // ADR-0020 §5.14–5.15: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // `parcial` (DEC-273), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
+  if (opts.redactorVerdict) {
+    const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })
+    let answer: CatalogReplyPlan | null = null
+    if (opts.redactorVerdict !== 'falta') {
+      if (opts.redactorPlan) answer = opts.redactorPlan
+      else if (body?.redactorFact) {
+        answer =
+          body.kind === 'qual_servico' || body.descriptionText
+            ? body.descriptionText
+              ? catalogPlan(body.descriptionText, { exit: body.exit })
+              : null
+            : { ...body, redactorFact: null }
+      }
+    }
+    if (!answer) return handleCatalogInfo(ctx, missing, { agendaCta })
+    if (opts.redactorVerdict === 'parcial') {
+      answer = { ...answer, text: `${answer.text}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, missing: true }
+    }
+    return handleCatalogInfo(ctx, answer, { agendaCta })
+  }
   // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {
     return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply' }
+  }
+  // ADR-0020 §5.4: a descrição de um serviço diz o que ele é, não a marca, a dor ou as sessões. O
+  // código não sabe se ela responde ao que foi perguntado; o redator recebe-a como facto, responde
+  // só com o que ela diz e, se ela não responde, devolve `nao_sei` (alerta à equipe, sem pausar).
+  const descriptionAnswers = opts.descriptionAnswers === true && body?.kind !== 'qual_servico'
+  if (opts.openReplyOnMissingFact && body?.redactorFact && !descriptionAnswers) {
+    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply', redactorFact: body.redactorFact }
   }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
