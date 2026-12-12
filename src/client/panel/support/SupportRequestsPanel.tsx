@@ -10,6 +10,7 @@ import type { PanelApi, SupportRequestLite, TeamMemberLite } from '../api'
 import { PanelApiError } from '../api'
 import { friendlyError } from '../copy/errors'
 import { Banner } from '../states/Banner'
+import { memberLabel } from '../team/memberLabel'
 
 const POLL_MS = 30_000
 
@@ -40,7 +41,7 @@ export function remainingLabel(expiresAt: number, nowMs: number): string {
 }
 
 function personName(m: TeamMemberLite | undefined): string {
-  return m?.displayName?.trim() || m?.email?.trim() || 'uma pessoa da clínica'
+  return memberLabel(m, 'uma pessoa da clínica')
 }
 
 function roleLabel(role: string | undefined): string {

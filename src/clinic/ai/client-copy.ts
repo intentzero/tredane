@@ -19,12 +19,49 @@ export const FORBIDDEN_CLIENT_TERM_PATTERNS: ReadonlyArray<{ id: string; re: Reg
   { id: 'ids', re: /\b(?:svc_|zone_|res_|apt_|prop_|msg_|pcomm_)[a-z0-9]+\b/i },
 ]
 
-export function forbiddenClientTermsIn(text: string): string[] {
+/**
+ * O mesmo jargão, só no sentido interno (ADR-0020 §5.9). Vale para o texto do modelo, que
+ * responde à cliente com as palavras dela: «intervalo entre as sessões», «linhas de expressão»,
+ * «ambos os lados» e «sala de espera» são português comum. O modelo não recebe salas nem o
+ * intervalo da agenda; o nome de sala real é recusado pelos dados (`roomNameIn`).
+ * As frases do código continuam com a lista inteira acima: quem as escreve escolhe as palavras.
+ */
+export const FORBIDDEN_LLM_TERM_PATTERNS: ReadonlyArray<{ id: string; re: RegExp }> = [
+  // Sala com número ou letra: «Sala 1», «sala B».
+  { id: 'sala', re: /\bsalas?\s+(?:\d+|[A-Z]\b)/i },
+  // O intervalo da agenda: em minutos, ou entre marcações; não o intervalo entre sessões.
+  {
+    id: 'intervalo',
+    re: /\bintervalos?\s+(?:de\s+\d+\s*(?:min|minutos)\b|entre\s+(?:os\s+|as\s+)?(?:marca[cç](?:ão|ões|oes)|atendimentos?|hor[aá]rios?|clientes?|agendamentos?)\b|t[eé]cnicos?\b|da\s+agenda\b)|\b\d+\s*(?:min|minutos)\s+de\s+intervalo\b/i,
+  },
+  { id: 'buffer', re: /\bbuffer\b/i },
+  { id: 'Agendar', re: /\bAgendar\b/ },
+  { id: 'catálogo', re: /\bcat[aá]logo\b/i },
+  // A linha do serviço (feminina/masculina), não «linhas de expressão» nem «linha de produtos».
+  { id: 'linha', re: /\blinhas?\s+(?:feminin[ao]s?|masculin[ao]s?)\b|\bqual\s+(?:a\s+)?linha\b/i },
+  { id: 'variante', re: /\bvariant(?:e|es)\b/i },
+  // «Ambos» como valor de público; «ambos os lados» é português comum.
+  { id: 'ambos', re: /\bambos\b(?!\s+(?:os|as)\b)/i },
+  { id: 'ids', re: /\b(?:svc_|zone_|res_|apt_|prop_|msg_|pcomm_)[a-z0-9]+\b/i },
+]
+
+export function forbiddenClientTermsIn(text: string, source: 'phrase' | 'llm' = 'phrase'): string[] {
+  const patterns = source === 'llm' ? FORBIDDEN_LLM_TERM_PATTERNS : FORBIDDEN_CLIENT_TERM_PATTERNS
   const hit = new Set<string>()
-  for (const { id, re } of FORBIDDEN_CLIENT_TERM_PATTERNS) {
+  for (const { id, re } of patterns) {
     if (re.test(text)) hit.add(id)
   }
   return [...hit]
+}
+
+/** Nome de sala do cadastro dentro do texto (dado interno, DEC-090), sem acentos nem caixa. */
+export function roomNameIn(text: string, roomNames: readonly string[]): boolean {
+  const fold = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+  const plain = fold(text)
+  return roomNames.some((name) => {
+    const n = fold(name)
+    return n.length >= 3 && plain.includes(n)
+  })
 }
 
 

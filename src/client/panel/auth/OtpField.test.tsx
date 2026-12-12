@@ -41,7 +41,7 @@ describe('OtpField (M-09)', () => {
     expect(container.querySelector('[data-active]')).toBeNull()
   })
 
-  it('tom das casas: a conferir e confirmado (DEC-279)', () => {
+  it('tom das casas: a conferir e confirmado (DEC-280)', () => {
     const { container, rerender } = render(<OtpField value="482915" onChange={() => {}} />)
     expect(container.querySelector('.panel-otp-field')?.hasAttribute('data-tone')).toBe(false)
     fireEvent.focus(screen.getByLabelText('Código de 6 dígitos'))

@@ -83,6 +83,13 @@ export type StageCount = {
   count: number
   /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
   archivedCount?: number
+  /**
+   * Contagens da etapa inteira (o quadro só carrega até `limit` cartões por etapa): quem
+   * precisa de alguém, sem responsável e de quem pede. Só nas etapas em andamento.
+   */
+  needsPersonCount?: number
+  unassignedCount?: number
+  mineCount?: number
 }
 
 export type ListOpportunitiesInput = {

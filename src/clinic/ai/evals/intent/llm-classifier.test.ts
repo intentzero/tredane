@@ -28,6 +28,15 @@ describe('classificador de intenção por LLM (DEC-221)', () => {
     expect(parseClassification('não é json')).toBeNull()
   })
 
+  it('ADR-0020 §5.5: aspecto o_que_e só vale com faq_catalog; o resto (ausente, outro, inválido) é null', () => {
+    const aspect = (json: string) => parseClassification(json)?.aspect
+    expect(aspect('{"classe":"faq_catalog","confianca":0.9,"aspecto":"o_que_e"}')).toBe('o_que_e')
+    expect(aspect('{"classe":"faq_catalog","confianca":0.9,"aspecto":"outro"}')).toBeNull()
+    expect(aspect('{"classe":"faq_catalog","confianca":0.9}')).toBeNull()
+    expect(aspect('{"classe":"faq_catalog","confianca":0.9,"aspecto":"O_QUE_E"}')).toBeNull()
+    expect(aspect('{"classe":"price","confianca":0.9,"aspecto":"o_que_e"}')).toBeNull()
+  })
+
   it('pede uma ferramenta de saída fechada e não passa dados da clínica nem da cliente', async () => {
     const adapter = new StubAdapter('{"classe":"remarcar","confianca":0.8}')
     const out = await classifyIntentWithLlm(adapter, 'preciso mudar meu dia')

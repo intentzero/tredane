@@ -127,6 +127,17 @@ describe('InboxContact — painel simplificado', () => {
     expect(screen.getByRole('heading', { name: 'Anteriores' })).toBeTruthy()
   })
 
+  it('todo o cartão do painel tem a mesma moldura (recuo lateral, borda, fundo)', async () => {
+    // Visto em staging a 12/12/2026: «Dispensar sinal nesta cliente» não tinha o recuo dos outros
+    // cartões e passava da borda do painel. A moldura vem de .ic-card; as listas .ic-sec não são cartões.
+    renderPanel({ conversations: [conv('c1', 'closed', null)], appointments: { upcoming: [], past: [] } })
+    await screen.findByRole('heading', { name: 'Mariana Fictícia' })
+    const root = document.querySelector('.inbox-contact')!
+    const cards = [...root.children].filter((el) => /^(SECTION|DL)$/.test(el.tagName) && !el.classList.contains('ic-sec'))
+    expect(cards.map((el) => el.className)).toContain('ic-card ic-signal-waive')
+    expect(cards.filter((el) => !el.classList.contains('ic-card')).map((el) => el.className)).toEqual([])
+  })
+
   it('mostra Bloquear no documento; Excluir só para owner', async () => {
     renderPanel({ conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [], past: [] } })
     expect(await screen.findByRole('button', { name: 'Bloquear contato' })).toBeTruthy()

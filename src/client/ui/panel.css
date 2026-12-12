@@ -1266,7 +1266,7 @@
   animation: panel-auth-in var(--motion-duration-slow) var(--motion-easing-standard) both;
 }
 
-/* No cartão o texto alinha à esquerda (DEC-279); fora dele o bloco continua centrado. */
+/* No cartão o texto alinha à esquerda (DEC-280); fora dele o bloco continua centrado. */
 .panel-auth-card .panel-auth-copy,
 .panel-auth-card .panel-auth-error,
 .panel-auth-card .panel-auth-copy .panel-auth-hint {
@@ -1289,7 +1289,7 @@
   }
 }
 
-/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-279). */
+/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-280). */
 .panel-auth-steps {
   margin: 0;
   display: flex;
@@ -1591,7 +1591,7 @@ button.panel-auth-inline-link {
 
   /*
    * Telas com formulário (entrar, código, cadastro): o bloco sobe para o topo, para o
-   * campo e a mensagem ficarem acima do teclado (DEC-279).
+   * campo e a mensagem ficarem acima do teclado (DEC-280).
    */
   .panel-auth--form {
     justify-content: flex-start;
@@ -1636,7 +1636,7 @@ button.panel-auth-inline-link {
 /*
  * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
  * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
- * As seis casas repartem a largura do cartão (DEC-279); a altura é o alvo de
+ * As seis casas repartem a largura do cartão (DEC-280); a altura é o alvo de
  * toque (DEC-168) mais a folga.
  */
 .panel-otp-field {
@@ -1699,7 +1699,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-muted);
 }
 
-/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-279). */
+/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-280). */
 .panel-otp-field[data-tone='checking'] .panel-otp-cell {
   border-color: var(--color-primary-border);
   background: var(--color-primary-tint);
@@ -1786,7 +1786,7 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
-/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-279). */
+/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-280). */
 .panel-auth-title--ok {
   display: flex;
   align-items: center;
@@ -1804,7 +1804,7 @@ button.panel-auth-inline-link {
   align-items: center;
 }
 
-/* Reenvio (DEC-279): uma frase e um botão que conta o tempo até poder reenviar. */
+/* Reenvio (DEC-280): uma frase e um botão que conta o tempo até poder reenviar. */
 .panel-auth-resend-area {
   display: flex;
   flex-direction: column;
@@ -2560,14 +2560,12 @@ button.panel-auth-inline-link {
   text-decoration: underline;
 }
 
+/* Moldura (recuo, borda, raio, fundo) vem de .ic-card. */
 .ic-signal-waive {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--color-surface-card);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
 }
 
 .ic-signal-waive-head {
@@ -12188,14 +12186,19 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
 }
 
-.ic-now {
-  display: flex;
-  flex-direction: column;
-  margin: 0 var(--space-4);
-  padding: 0 var(--space-4);
+/* Cartão do painel do contato: o mesmo recuo lateral, borda, raio e fundo em todos. Cada cartão
+   só diz o que tem de seu (o bloqueado troca a cor da borda e do fundo). */
+.ic-card {
+  margin-inline: var(--space-4);
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
+}
+
+.ic-now {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-4);
 }
 
 .ic-now > div {
@@ -12306,10 +12309,8 @@ button.panel-auth-inline-link {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border: var(--size-border-width) solid var(--color-danger-border);
-  border-radius: var(--radius-lg);
+  border-color: var(--color-danger-border);
   background: var(--color-danger-tint);
   color: var(--color-danger-ink);
 }
@@ -12956,10 +12957,7 @@ button.panel-auth-inline-link {
 .ic-danger-rows {
   display: flex;
   flex-direction: column;
-  margin: var(--space-4) var(--space-4) var(--space-6);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-card);
+  margin-block: var(--space-4) var(--space-6);
   overflow: hidden;
 }
 
@@ -13729,12 +13727,62 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Celular: o que entra no espaço do cabeçalho (o ícone da Clínica no Início) fica na linha do
- * título, alinhado com a busca, o sino e a conta; centrado, descia sobre o nome da clínica.
+ * Celular: a clínica tem a linha toda, por baixo do título e das ações.
+ * Antes partilhava a largura com o espaço livre e as ações; o botão do nome
+ * não encolhia e um nome longo passava por baixo do ícone de Configurar,
+ * da busca ou da conta. Em grade, nada à direita pode cobrir o nome; o que
+ * não couber na linha corta com reticências. O espaço do cabeçalho (o ícone
+ * da Clínica no Início) fica na linha do título, com a busca, o sino e a
+ * conta, como pedia o #1218 (DEC-272).
  */
 @media (max-width: 767.98px) {
+  .panel-shell-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'brand title slot actions'
+      '. clinic clinic clinic';
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0;
+  }
+
+  .panel-shell-lead,
+  .panel-shell-titles {
+    display: contents;
+  }
+
+  .panel-shell-lead > .brand-swap {
+    grid-area: brand;
+    margin-right: var(--space-3);
+  }
+
+  .panel-shell-titles > .panel-title-lg {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-shell-titles > .panel-shell-clinic {
+    grid-area: clinic;
+  }
+
   .panel-shell-slot {
-    align-self: flex-start;
+    grid-area: slot;
+    flex: none;
+    margin-left: var(--space-1);
+  }
+
+  .panel-shell-actions {
+    grid-area: actions;
+    margin-left: var(--space-1);
+  }
+
+  .panel-clinic-switch {
+    min-width: 0;
+    max-width: 100%;
   }
 }
 
@@ -19784,6 +19832,22 @@ button.panel-auth-inline-link {
 .inicio-line-text {
   flex: 1;
   min-width: 0;
+}
+
+/* Título por cima; os dados quebram só entre si (Paulo, 12/12/2026). */
+.inicio-line-title {
+  display: block;
+}
+
+.inicio-line-fact {
+  white-space: nowrap;
+}
+
+/* O ponto da assistente acompanha o título, não o meio das duas linhas. */
+.inicio-line > .inicio-ai-dot {
+  flex: none;
+  align-self: flex-start;
+  margin-top: calc((var(--line-height-small) * 1em - 8px) / 2);
 }
 
 .inicio-line-chevron {

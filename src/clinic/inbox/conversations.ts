@@ -45,6 +45,19 @@ export const NEEDS_PERSON_SQL = `(
 )`
 
 /** Mesmo critério do chip/lista Conversas (DEC-083 / DEC-156). */
+/**
+ * Conversas «Precisa de alguém» (DEC-156): o número da faixa, do separador, do chip de
+ * Conversas e do Início. Um só sítio para que nenhuma tela conte outra coisa.
+ */
+export function countNeedsPersonConversations(db: ClinicDb, tenantId: string): number {
+  const row = db.get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM conversations c
+     WHERE c.tenant_id = ? AND c.status != 'closed' AND ${NEEDS_PERSON_SQL}`,
+    tenantId,
+  )
+  return Number(row?.n ?? 0)
+}
+
 export function conversationNeedsPerson(
   db: ClinicDb,
   tenantId: string,
@@ -544,11 +557,7 @@ export function countInboxFilters(
     `SELECT COUNT(*) AS n FROM conversations WHERE tenant_id = ? AND status = 'closed'`,
     tenantId,
   )?.n ?? 0
-  const needsPerson = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM conversations c
-     WHERE c.tenant_id = ? AND c.status != 'closed' AND ${NEEDS_PERSON_SQL}`,
-    tenantId,
-  )?.n ?? 0
+  const needsPerson = countNeedsPersonConversations(db, tenantId)
   const forReview = db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM conversations
      WHERE tenant_id = ? AND review_flagged_at IS NOT NULL`,

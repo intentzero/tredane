@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OpportunityStage, PipelineOpportunity } from '../../api'
-import { canMoveCard, canUndoMove, dayLabel, groupByDay, groupOpenCards, moveIntent } from './boardModel'
+import { boardColumnCount, canMoveCard, canUndoMove, dayLabel, groupByDay, groupOpenCards, moveIntent } from './boardModel'
 
 const base = { id: 'x', updatedAt: 0, stage: 'em_atendimento' } as PipelineOpportunity
 
@@ -81,5 +81,27 @@ describe('canUndoMove (DEC-272)', () => {
       expect(canUndoMove('perdido', from)).toBe(false)
     }
     expect(canUndoMove('em_atendimento', 'em_atendimento')).toBe(false)
+  })
+})
+
+describe('número da coluna do quadro (etapa inteira, não os cartões carregados)', () => {
+  const server = {
+    stage: 'em_atendimento' as const,
+    label: 'Em atendimento',
+    count: 378,
+    needsPersonCount: 188,
+    unassignedCount: 300,
+    mineCount: 4,
+  }
+  it('sem busca nem profissional, vale o servidor para cada filtro', () => {
+    expect(boardColumnCount(server, 'all', 100, false)).toBe(378)
+    expect(boardColumnCount(server, 'needs_person', 60, false)).toBe(188)
+    expect(boardColumnCount(server, 'unassigned', 80, false)).toBe(300)
+    expect(boardColumnCount(server, 'mine', 2, false)).toBe(4)
+  })
+  it('com busca ou profissional, ou sem resposta do servidor, conta o que está à vista', () => {
+    expect(boardColumnCount(server, 'all', 3, true)).toBe(3)
+    expect(boardColumnCount(undefined, 'all', 100, false)).toBe(100)
+    expect(boardColumnCount({ stage: 'perdido', label: 'Perdido', count: 9 }, 'mine', 2, false)).toBe(2)
   })
 })

@@ -511,7 +511,7 @@ export function InboxContactScreen({
       ) : null}
 
       {data.contact.blockedAt != null ? (
-        <div className="ic-blocked" role="status">
+        <div className="ic-card ic-blocked" role="status">
           <p className="ic-blocked-text">
             <strong>Contato bloqueado.</strong> Bloqueado por{' '}
             {data.contact.blockedByDisplayName ?? 'uma pessoa da equipe'}. Mensagens novas não
@@ -532,7 +532,7 @@ export function InboxContactScreen({
         </div>
       ) : null}
 
-      <dl className="ic-now" aria-label="Situação">
+      <dl className="ic-card ic-now" aria-label="Situação">
         {focusConversation ? (
           <>
             <div>
@@ -578,7 +578,7 @@ export function InboxContactScreen({
       </dl>
 
       {data.contact.blockedAt == null ? (
-        <section className="ic-signal-waive" aria-labelledby="c-sinal">
+        <section className="ic-card ic-signal-waive" aria-labelledby="c-sinal">
           <div className="ic-signal-waive-head">
             <div>
               <h3 id="c-sinal">Dispensar sinal nesta cliente</h3>
@@ -728,7 +728,7 @@ export function InboxContactScreen({
         de confirmação. No desktop o ⋮ do cabeçalho está oculto, por isso ficam aqui.
       */}
       {data.contact.blockedAt == null || isOwner ? (
-        <section className="ic-danger-rows" aria-label="Ações sobre o contato">
+        <section className="ic-card ic-danger-rows" aria-label="Ações sobre o contato">
           {blockError && data.contact.blockedAt == null ? (
             <p className="inbox-notice" role="alert">
               {blockError}
