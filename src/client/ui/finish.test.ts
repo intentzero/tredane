@@ -326,3 +326,24 @@ describe('regras do acabamento recusam o valor solto', () => {
     expect(fillTextOk(decl(' background: var(--color-surface-card); color: x', 'var(--color-text-primary)'))).toBe(true)
   })
 })
+
+describe('etiqueta de estado nunca sai de onde está (DEC-272)', () => {
+  /** Regras com o seletor, sem comentários: o Badge é o componente base das etiquetas de estado. */
+  const rules = files.flatMap((file) => {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      file: relative(clientDir, file),
+      selector: (m[1] ?? '').trim().replace(/\s+/g, ' '),
+      body: m[2] ?? '',
+    }))
+  })
+
+  it('o Badge tem a largura do texto até à largura de onde está e quebra se não couber', () => {
+    // Visto em staging a 12/12/2026: «Encerrada · sem resposta» saía do cartão Situação do contato.
+    const base = rules.find((r) => r.selector === '.panel-badge')
+    expect(base?.body).toMatch(/max-width:\s*100%/)
+    expect(base?.body).toMatch(/flex-shrink:\s*0/)
+    const nowrap = rules.filter((r) => r.selector.includes('.panel-badge') && /white-space:\s*nowrap/.test(r.body))
+    expect(nowrap.map((r) => `${r.file}  ${r.selector}`)).toEqual([])
+  })
+})
