@@ -47,7 +47,7 @@ export type TurnSample = {
   source: 'intent' | 'turn'
 }
 
-const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
+export const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   agendar: 'agenda',
   misto: 'agenda',
   remarcar: 'remarcar',

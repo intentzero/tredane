@@ -13,7 +13,7 @@ import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
 import { costUsd } from '../l2/cost'
 import { AGENDA_INTENT_LABELS, INTENT_CORPUS, type IntentLabel } from './corpus'
 import { classifyIntentWithLlm } from './llm-classifier'
-import { fromIntent, type TurnOutcome } from './turn-corpus'
+import { FROM_LABEL, fromIntent, type TurnOutcome } from './turn-corpus'
 import { DEFERRED_PREFIX, isRight, measure } from './turn-order'
 
 const LABELS: IntentLabel[] = [
@@ -101,7 +101,8 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let infoUndecided = 0
         for (const sample of INTENT_CORPUS) {
           // A ordem real do turno decide primeiro; só o que ela entrega ao modelo é classificado.
-          const turn = await measure(fromIntent(sample), { classifier: true })
+          const turnSample = fromIntent(sample)
+          const turn = await measure(turnSample, { classifier: true })
           const expectedAgenda = isAgendaLabel(sample.label)
           if (expectedAgenda) agendaTotal += 1
           else infoTotal += 1
@@ -146,6 +147,12 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
               combined = 'nenhum'
             } else {
               combined = out.result.label
+              // Amostra sem etiqueta de classe (`nenhum`) mas com resultado esperado na ordem do turno
+              // (`expectedFor`: informação → `info`, ou um OVERRIDE): a etiqueta que leva a esse
+              // resultado está certa, como no gate `turn.eval`.
+              if (sample.label === 'nenhum' && turnSample.expected !== 'modelo' && FROM_LABEL[combined] === turnSample.expected) {
+                combined = sample.label
+              }
               const predictedAgenda = isAgendaLabel(combined)
               if (expectedAgenda && predictedAgenda) rescuedAgenda += 1
               if (!expectedAgenda && predictedAgenda) {
