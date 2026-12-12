@@ -30,7 +30,9 @@ type Props = {
 export function remainingLabel(expiresAt: number, nowMs: number): string {
   const ms = expiresAt - nowMs
   if (ms <= 0) return 'expirou'
-  const mins = Math.ceil(ms / 60_000)
+  // Ao minuto mais próximo, nunca para cima: um pedido de 30 min acabado de abrir não
+  // pode mostrar «31 min» por o relógio da tela estar segundos atrás (ver Equipe).
+  const mins = Math.max(1, Math.round(ms / 60_000))
   if (mins < 60) return mins === 1 ? 'expira em 1 min' : `expira em ${mins} min`
   const hours = Math.floor(mins / 60)
   const rest = mins % 60

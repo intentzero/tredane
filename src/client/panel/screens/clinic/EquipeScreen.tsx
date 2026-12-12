@@ -75,15 +75,18 @@ function memberEmail(m: TeamMemberLite): string {
   return m.email?.trim() || 'Sem e-mail'
 }
 
-function expiresInLabel(expiresAt: number, nowMs: number): string {
+// Prazo restante arredondado à unidade mais próxima, nunca para cima: o relógio da
+// tela anda de 15 em 15 s e pode diferir do servidor, e um convite de 7 dias acabado
+// de criar mostrava «expira em 8 dias» com Math.ceil (12/12/2026).
+export function expiresInLabel(expiresAt: number, nowMs: number): string {
   const ms = expiresAt - nowMs
   if (ms <= 0) return 'expirado'
-  const days = Math.ceil(ms / (24 * 60 * 60 * 1000))
-  if (days <= 1) {
-    const hours = Math.max(1, Math.ceil(ms / (60 * 60 * 1000)))
+  const hourMs = 60 * 60 * 1000
+  if (ms < 36 * hourMs) {
+    const hours = Math.max(1, Math.round(ms / hourMs))
     return hours === 1 ? 'expira em 1 hora' : `expira em ${hours} horas`
   }
-  return days === 1 ? 'expira em 1 dia' : `expira em ${days} dias`
+  return `expira em ${Math.round(ms / (24 * hourMs))} dias`
 }
 
 function cooldownLeftMs(inv: TeamInvitation, nowMs: number): number {

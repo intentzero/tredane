@@ -4780,14 +4780,22 @@ button.panel-auth-inline-link {
   gap: 2px;
 }
 
+/*
+ * O nome (muitas vezes só o telefone com máscara) nunca cede lugar à espera ou à hora:
+ * sem espaço, a hora desce de linha; o nome só se corta se não couber na linha inteira.
+ */
 .inbox-row-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
 }
 
 .inbox-row-name {
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
   font-weight: var(--font-weight-medium);
@@ -6973,6 +6981,29 @@ button.panel-auth-inline-link {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/*
+ * Celular: etapa e responsável numa linha (o responsável corta com reticências) e a espera
+ * na linha de baixo, inteira — nada fica cortado a meio da palavra nem escondido ao lado de «Agendar».
+ */
+@media (max-width: 767.98px) {
+  .inbox-thread-person .inbox-thread-sub {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .inbox-thread-person .inbox-thread-sub > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inbox-thread-person .inbox-thread-sub > .inbox-thread-wait {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ── Rascunho da IA em cartão de largura total (mobile first) ── */
@@ -13695,6 +13726,16 @@ button.panel-auth-inline-link {
 
 .panel-shell-slot:empty {
   display: none;
+}
+
+/*
+ * Celular: o que entra no espaço do cabeçalho (o ícone da Clínica no Início) fica na linha do
+ * título, alinhado com a busca, o sino e a conta; centrado, descia sobre o nome da clínica.
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-slot {
+    align-self: flex-start;
+  }
 }
 
 .agenda-bar {

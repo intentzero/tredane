@@ -217,6 +217,38 @@ describe('acabamento no estilo em linha dos componentes (DEC-272)', () => {
 })
 
 /**
+ * Classe com variante calculada (`inbox-avatar--${tom}`): a família tem de existir no CSS.
+ * Um nome trocado (`inbox-avatar-tone-${tom}`) não dá erro em lado nenhum e deixa a tela
+ * sem o estilo, como os avatares sem círculo em Clientes.
+ */
+function missingClassFamilies(tsx: string, css: string): string[] {
+  const out: string[] = []
+  for (const m of tsx.matchAll(/className=\{`([^`]*)`\}/g)) {
+    for (const t of m[1]!.matchAll(/(?:^|\s)([a-z][a-z0-9-]*-)\$\{/g)) {
+      if (!css.includes(`.${t[1]}`)) out.push(t[1]!)
+    }
+  }
+  return out
+}
+
+describe('variantes de classe com estilo (DEC-272)', () => {
+  it('toda família de classe com variante calculada existe no CSS do painel', () => {
+    const css = files.map((f) => readFileSync(f, 'utf8')).join('\n')
+    const bad: string[] = []
+    for (const file of tsxFiles(join(clientDir, 'panel'))) {
+      for (const fam of missingClassFamilies(readFileSync(file, 'utf8'), css)) bad.push(`${relative(clientDir, file)}: ${fam}`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('recusa a família que não existe e aceita a que existe', () => {
+    const css = '.inbox-avatar--1 { color: red }'
+    expect(missingClassFamilies('className={`inbox-avatar inbox-avatar-tone-${t}`}', css)).toEqual(['inbox-avatar-tone-'])
+    expect(missingClassFamilies('className={`inbox-avatar inbox-avatar--${t}`}', css)).toEqual([])
+  })
+})
+
+/**
  * Carregando (DEC-272): um texto «Carregando…» à vista, num parágrafo solto,
  * fica sem ícone nem anúncio e com um tom diferente em cada tela. Fora de
  * `states/`, usa-se `InlineLoading`, `ListSkeleton`, `ClinicSkeleton` ou

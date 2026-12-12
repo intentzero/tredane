@@ -407,12 +407,28 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 - **Em aberto:** teste manual com leitor de tela.
 
 **Em aberto (Paulo):**
-- Dizer que o piloto é gratuito (o [go-to-market](go-to-market.md) tem-no como Confirmado; as condições comerciais do piloto seguem Em aberto acima).
+- ~~Dizer que o piloto é gratuito~~: decidido a 12/12/2026, ver [«Piloto gratuito na página»](#piloto-gratuito-na-página-12122026).
 - A seção «Sinal por Pix» no presente, enquanto o go-to-market (Proposto) pede que o Pix só se anuncie em produção.
 - Dizer a cidade e o número de vagas do piloto.
 - Título do hero e rótulo «Quero minha agenda cheia» (Confirmados; a análise propôs revê-los).
 - Fundir Planos e Piloto, e escolher um só nome entre «agente», «IA» e «atendimento automático».
 - O mock em `docs/design/landing` continua por atualizar.
+
+## Piloto gratuito na página (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «diz que o piloto é gratuito na landing»). Alinha a página ao [go-to-market](go-to-market.md) («Piloto: gratuito», Confirmado em 27/11/2026). A redação segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `e4b33d42` do Worker) a 12/12/2026, a partir do branch do PR #1215, a pedido do Paulo («PR e staging»); e em produção (tredane.com, versão `0dca8d12` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»).
+
+| Onde | Agora |
+| --- | --- |
+| Linha por baixo do botão do hero | «O piloto é gratuito. Abre uma conversa no WhatsApp com o Paulo. Sem formulário.» |
+| Planos | «O piloto é gratuito; estes são os preços depois dele. Toda a equipe acessa, em qualquer plano.» (era «… No piloto alinhamos o plano à sua clínica.») |
+| Piloto | «O piloto é gratuito. Conectamos o WhatsApp com você, …» (era «No piloto, conectamos …») |
+| Perguntas, «Quanto custa?» | «O piloto é gratuito. Depois dele, a partir de R$ 149/mês para 1 profissional; …» |
+| Descrição da página (busca e partilha) | Termina em «Piloto gratuito.» (era «Em piloto.») |
+
+**Não diz** quanto tempo dura o piloto nem o que acontece no fim: duração e condição de saída continuam **Em aberto** no go-to-market. A imagem de partilha passou a dizer «Para clínicas de estética e de saúde. Piloto gratuito.» no mesmo dia (`site/capturas/og-image.html`; só `og-image.png` foi gerada de novo, com o comando da imagem de partilha em `gerar.sh`; `?v=20261212` no `Base.astro`). **Publicada** a 12/12/2026 a partir do branch do PR #1217, a pedido do Paulo («PR, staging e produção»): staging versão `2a5dfa9d`, produção versão `fea46fa3`.
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
@@ -537,7 +553,7 @@ Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmico
 | E-mail de contato (hoje `contato@tredane.example`) | Responsável pelo produto |
 | WhatsApp do Tredane para o CTA (`PUBLIC_WHATSAPP_URL`) e nome/foto de quem acompanha o piloto | **Confirmado** (Paulo Santos, 19/11/2026): `+55 61 99588 8039`; piloto acompanhado por Paulo Santos com foto em `site/src/assets/paulo-santos-piloto.jpg`. Mensagem pronta do `wa.me` **Proposta** («Quero conhecer o piloto do Tredane») |
 | Política de privacidade publicada em `/privacidade`; depende do parecer jurídico ([dossiê](legal-review-brief.md)) e do CNPJ (VAL-13); rastreio GATE-03 em [pilot-gates.md](pilot-gates.md) | Responsável pelo produto + advogado |
-| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). Condições comerciais do piloto com cada clínica (desconto, adesão, quem paga a Meta) continuam **Em aberto** |
+| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). O piloto é gratuito (**Confirmado**, Paulo Santos, 12/12/2026; ver «Piloto gratuito na página»). Duração do piloto, condição de saída e quem paga a Meta continuam **Em aberto** |
 | Logo e marca definitivos (hoje provisórios) | Responsável pelo produto |
 | `SITE_URL` de **produção** (canônica, Open Graph e mapa do site; staging usa `https://staging.tredane.com` via `npm run build:staging`) e o e-mail em `PUBLIC_CONTACT_EMAIL` | Responsável pelo produto |
 | Medição de visitas: só com ferramenta sem cookies e após a política de privacidade | Responsável pelo produto |
