@@ -47,15 +47,17 @@ export const PLATFORM_METRIC_LABEL: Record<PlatformCostMetric, string> = {
   invoice_tax: 'Imposto da nota',
   internal_hour_brl: 'Hora interna',
   onboarding_dilution_months: 'Diluição do onboarding',
+  cf_minimum_usd: 'Mínimo da Cloudflare',
 }
 
 /** Onde o valor entra hoje no custo; os que ainda não entram dizem-no. */
 export const PLATFORM_METRIC_NOTE: Record<PlatformCostMetric, string> = {
   fx_usd_brl: 'Converte a IA ao câmbio de cada dia',
-  remittance_tax: 'Sobre a IA convertida em reais',
+  remittance_tax: 'Sobre a IA e a infra convertidas em reais',
   invoice_tax: 'Entra com a mensalidade',
   internal_hour_brl: 'Custo do suporte e do onboarding',
   onboarding_dilution_months: 'Meses em que o onboarding se reparte',
+  cf_minimum_usd: 'Sai da fatura antes do rateio; custo fixo da plataforma',
 }
 
 export const PLATFORM_METRICS: readonly PlatformCostMetric[] = [
@@ -64,6 +66,7 @@ export const PLATFORM_METRICS: readonly PlatformCostMetric[] = [
   'invoice_tax',
   'internal_hour_brl',
   'onboarding_dilution_months',
+  'cf_minimum_usd',
 ]
 
 export const PRICE_FIELDS: ReadonlyArray<{ field: ModelPriceField; metric: ModelCostMetric; label: string }> = [
@@ -114,6 +117,7 @@ export const PLATFORM_UNIT: Record<PlatformCostMetric, ValueUnit> = {
   invoice_tax: { suffix: '%' },
   internal_hour_brl: { prefix: 'R$' },
   onboarding_dilution_months: { suffix: 'meses', integer: true },
+  cf_minimum_usd: { prefix: 'US$' },
 }
 
 const isPercent = (m: PlatformCostMetric) => m === 'remittance_tax' || m === 'invoice_tax'
@@ -132,6 +136,8 @@ export function formatMetricValue(metric: CostMetric, value: number): string {
       return formatBrl(value)
     case 'onboarding_dilution_months':
       return `${value} ${value === 1 ? 'mês' : 'meses'}`
+    case 'cf_minimum_usd':
+      return formatUsd(value)
   }
 }
 
@@ -171,6 +177,8 @@ export function platformValueError(metric: PlatformCostMetric, value: number | n
       return value > 0 && value <= 10_000 ? null : 'A hora fica entre 0 e 10 000 reais.'
     case 'onboarding_dilution_months':
       return Number.isInteger(value) && value >= 1 && value <= 60 ? null : 'Um número inteiro de 1 a 60 meses.'
+    case 'cf_minimum_usd':
+      return value >= 0 && value <= 1_000 ? null : 'O mínimo fica entre 0 e 1 000 dólares.'
   }
 }
 

@@ -1,6 +1,7 @@
 /**
- * DEC-269 (passos 3 a 5) — PA-22/PA-29 Custos por clínica, PA-23/PA-30 aba Custos, PA-24 Lançar tempo,
- * PA-25 Preços e câmbio, PA-27 Novo preço, PA-28 Mudar um valor, plano e mensalidade. Dados fictícios.
+ * DEC-269 (passos 3 a 6) — PA-22/PA-29 Custos por clínica, PA-23/PA-30 aba Custos, PA-24 Lançar tempo,
+ * PA-25 Preços e câmbio, PA-26 Lançar fatura, PA-27 Novo preço, PA-28 Mudar um valor, plano e
+ * mensalidade, infra pelo rateio da fatura. Dados fictícios.
  */
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,7 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../ui/panel.css'
 import { writeSynthUserId } from '../panel/auth/session'
-import type { AiCostMonth, CostRates, PeopleCostMonth, RevenueMonth, TenantPlan, TenantTime } from './api'
+import type { AiCostMonth, CostRates, InfraMonth, PeopleCostMonth, RevenueMonth, TenantPlan, TenantTime } from './api'
 import { AdminApp } from './AdminApp'
 import { costToday, shiftMonth } from './custos/costFormat'
 
@@ -113,6 +114,33 @@ function revenueMonth(month: string): RevenueMonth {
   }
 }
 
+/** Mensagens do mês: Lume 300, Aurora 100. Com fatura (só mês fechado): US$ 25 − mínimo de US$ 5. */
+function infraMonth(month: string, invoice: boolean): InfraMonth {
+  const closed = month !== CURRENT
+  const messages = [
+    { tenantId: 'aurora', messages: 100 },
+    { tenantId: 'lume', messages: 300 },
+  ]
+  const base = { month, timeZone: 'America/Sao_Paulo', closed, messagesTotal: 400, messages, unallocatedUsd: 0, missing: [] }
+  if (!invoice || !closed) {
+    return { ...base, invoice: null, minimumUsd: null, fxUsdBrl: null, remittanceTax: null, sharedUsd: 0, fixed: null, tenants: [], complete: false }
+  }
+  return {
+    ...base,
+    invoice: { id: 'inv1', month, amountUsd: 25, reference: 'INV-1', createdAt: T0, actorClerkUserId: 'user_superadmin' },
+    minimumUsd: 5,
+    fxUsdBrl: 5.5,
+    remittanceTax: 0.15,
+    sharedUsd: 20,
+    fixed: { usd: 5, brl: 27.5, remittanceBrl: 4.13 },
+    tenants: [
+      { tenantId: 'aurora', messages: 100, usd: 5, brl: 27.5, remittanceBrl: 4.13 },
+      { tenantId: 'lume', messages: 300, usd: 15, brl: 82.5, remittanceBrl: 12.38 },
+    ],
+    complete: true,
+  }
+}
+
 function tenantPlan(): TenantPlan {
   const row = {
     id: 'p1',
@@ -178,6 +206,7 @@ function rates(): CostRates {
       invoice_tax: null,
       internal_hour_brl: null,
       onboarding_dilution_months: null,
+      cf_minimum_usd: { value: 5, validFrom: '2026-10-01' },
     },
     plans: [
       { plan: 'estudio', cycle: 'mensal', fee: { value: 149, validFrom: '2026-11-19' } },
@@ -187,6 +216,7 @@ function rates(): CostRates {
       { plan: 'casa', cycle: 'mensal', fee: { value: 397, validFrom: '2026-11-19' } },
       { plan: 'casa', cycle: 'anual', fee: null },
     ],
+    invoices: [],
     history: [
       {
         id: 'r2',
@@ -208,6 +238,16 @@ function rates(): CostRates {
         createdAt: T0 + 1,
         actorClerkUserId: 'user_superadmin',
       },
+      {
+        id: 'r0',
+        metric: 'cf_minimum_usd',
+        model: null,
+        value: 5,
+        validFrom: '2026-10-01',
+        source: 'Plano Workers Paid da Cloudflare',
+        createdAt: 0,
+        actorClerkUserId: 'agent:migration-0042',
+      },
     ],
   }
 }
@@ -217,6 +257,8 @@ type Server = {
   previousEmpty: boolean
   posts: Array<{ url: string; method?: string; body: unknown }>
   postError?: string
+  /** Fatura da Cloudflare lançada nos meses fechados. */
+  invoice?: boolean
 }
 
 function mount(server: Server) {
@@ -272,6 +314,14 @@ function mount(server: Server) {
       }
       if (url.startsWith('/api/platform/revenue?month=')) {
         return j(revenueMonth(decodeURIComponent(url.split('month=')[1]!)))
+      }
+      if (url.startsWith('/api/platform/infra-cost?month=')) {
+        return j(infraMonth(decodeURIComponent(url.split('month=')[1]!), server.invoice === true))
+      }
+      if (url === '/api/platform/cloudflare-invoices' && init?.method === 'POST') {
+        server.posts.push({ url, method: 'POST', body: JSON.parse(String(init.body)) })
+        if (server.postError) return j({ error: server.postError }, 400)
+        return j({ invoice: { id: 'inv2' } }, 201)
       }
       if (url === '/api/platform/tenants/lume/plan') {
         if (init?.method === 'POST') {
@@ -600,5 +650,77 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
       body: { plan: 'estudio', cycle: 'mensal', value: 159.9, validFrom: TODAY },
     })
     expect(await screen.findByText('Mensalidade Estúdio · mensal guardada.')).toBeTruthy()
+  })
+
+  it('com a fatura do mês: a infra entra pelas mensagens e a sobra fica depois da infra', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/custos')
+    render(<AdminApp />)
+    const lume = await screen.findByRole('row', { name: /Espaço Lume/ })
+    expect(screen.getByText('Custo do mês: IA, infra, remessa e gente')).toBeTruthy()
+    // Lume: IA 2,87 + gente 106,67 + infra 82,50 + remessa (0,18 da IA + 12,38 da infra).
+    expect(lume.textContent).toContain('R$ 82,50')
+    expect(lume.textContent).toContain('300 mensagens')
+    expect(lume.textContent).toContain('R$ 12,56')
+    expect(lume.textContent).toContain('R$ 204,60')
+    // 247 − 14,82 − 204,60.
+    expect(lume.textContent).toMatch(/R\$ 27,58depois da infra/)
+    expect(screen.getByRole('row', { name: /Clínica Aurora/ }).textContent).toContain('R$ 31,66')
+    expect(screen.getByText(/custo fixo da plataforma: o mínimo da conta, US\$ 5,00 \(R\$ 31,63 com a remessa\)/)).toBeTruthy()
+    expect(screen.queryByText('não medido')).toBeNull()
+    expect(screen.queryByText(/Falta a fatura da Cloudflare/)).toBeNull()
+  })
+
+  it('mês fechado sem fatura: a faixa pede a fatura e a infra fica por medir', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [] })
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    render(<AdminApp />)
+    expect(await screen.findByText(/Falta a fatura da Cloudflare de \S+: a infra fica «não medido»/)).toBeTruthy()
+    const infra = screen.getByRole('row', { name: /^Infra Cloudflare/ })
+    expect(infra.textContent).toContain('300 mensagens, 75 % das do mês')
+    expect(infra.textContent).toContain('não medido')
+    expect(screen.getByText('Sobra antes da infra')).toBeTruthy()
+  })
+
+  it('aba Custos com a fatura: a linha Infra mostra a parte da clínica', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    render(<AdminApp />)
+    const infra = await screen.findByRole('row', { name: /^Infra Cloudflare/ })
+    expect(infra.textContent).toContain('Fatura de US$ 25,00 menos o mínimo da conta (US$ 5,00)')
+    expect(infra.textContent).toContain('R$ 82,50')
+    expect(screen.getByRole('row', { name: /^Tributos da remessa/ }).textContent).toContain('R$ 12,56')
+    expect(screen.getByText('Sobra depois da infra')).toBeTruthy()
+  })
+
+  it('Lançar fatura: só meses fechados, mostra o que vai às clínicas e envia o valor', async () => {
+    const server: Server = { missing: false, previousEmpty: false, posts: [] }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/custos/precos')
+    const { baseElement } = render(<AdminApp />)
+    const section = await screen.findByRole('region', { name: 'Fatura da Cloudflare' })
+    expect(within(section).getByText(/Nenhuma fatura lançada/)).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Em vigor hoje' })).getByText('US$ 5,00')).toBeTruthy()
+    await userEvent.click(within(section).getByRole('button', { name: 'Lançar fatura' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Lançar fatura da Cloudflare' })
+    const month = within(dialog).getByRole('combobox', { name: 'Mês' }) as unknown as { value: string; options: ArrayLike<{ value: string }> }
+    expect(month.value).toBe(PREVIOUS)
+    expect(Array.from(month.options).map((o) => o.value)).not.toContain(CURRENT)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lançar fatura' }))
+    expect(within(dialog).getByText('Escreva o valor da fatura em dólares.')).toBeTruthy()
+    expect(server.posts).toEqual([])
+    await userEvent.type(within(dialog).getByLabelText(/^Valor da fatura de/), '25')
+    expect(within(dialog).getByRole('status').textContent).toMatch(/Vai para as clínicas: US\$ 20,00.*custo fixo da plataforma: US\$ 5,00/)
+    await userEvent.type(within(dialog).getByLabelText('Referência (opcional)'), 'INV-1')
+    const results = await axe.run(baseElement, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lançar fatura' }))
+    await waitFor(() => expect(server.posts.length).toBe(1))
+    expect(server.posts[0]).toEqual({
+      url: '/api/platform/cloudflare-invoices',
+      method: 'POST',
+      body: { month: PREVIOUS, amountUsd: 25, reference: 'INV-1' },
+    })
+    expect(await screen.findByText(/^Fatura de .* lançada\.$/)).toBeTruthy()
   })
 })

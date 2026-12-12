@@ -79,11 +79,13 @@ import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds, sumAiUsageByTenant } from 
 import {
   getAiCost,
   getCostRates,
+  getInfraCost,
   getPeopleCost,
   getRevenue,
   getTenantPlan,
   getTenantTime,
   patchTimeEntry,
+  postCloudflareInvoice,
   postModelPrices,
   postPlanFee,
   postPlatformValue,
@@ -1009,6 +1011,35 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
     try {
       requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
       const out = await removeTimeEntry(healthDb(c.env), c.req.param('entryId'), timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 6; Q-PA-07): infra Cloudflare pelo rateio da fatura nas mensagens do mês.
+  routes.get('/api/platform/infra-cost', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getInfraCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cloudflare-invoices', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postCloudflareInvoice(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {

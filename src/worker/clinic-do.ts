@@ -14,6 +14,7 @@ import { isDevelopmentEnv } from '../security/env-gate'
 import { clinicDurableObjectName, isDemoTenantId, seedDemoClinicOp } from '../clinic/demo'
 import { parseServiceComboInputs } from '../clinic/config/combo-input'
 import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
+import { usageMonthWindows, type MonthlyMessageCount } from '../ops/usage-months'
 import { labMaxTurnsDaily } from '../lab/gate'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
 import {
@@ -522,6 +523,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     /** DEC-188: jobs de IA abertos (queued/claimed) e falhados na última hora — só contagens. */
     llmJobsOpen: number
     llmJobsFailed1h: number
+    /** DEC-269 (passo 6): mensagens do mês corrente e do anterior, divisor do rateio da infra. */
+    messagesByMonth: MonthlyMessageCount[]
     eventSeq: number
   }> {
     this.#ensureReady()
@@ -570,6 +573,17 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         meta.tenantId,
         this.#clock.nowMs() - 60 * 60 * 1000,
       )?.n ?? 0
+    const messagesByMonth = usageMonthWindows(this.#clock.nowMs()).map((w) => ({
+      month: w.month,
+      messages:
+        this.#db.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM messages
+           WHERE tenant_id = ? AND direction IN ('inbound', 'outbound') AND created_at >= ? AND created_at < ?`,
+          meta.tenantId,
+          w.fromMs,
+          w.toMs,
+        )?.n ?? 0,
+    }))
     return {
       tenantId: meta.tenantId,
       schemaVersion: schema?.version ?? null,
@@ -583,6 +597,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       attachmentMetaCount,
       llmJobsOpen,
       llmJobsFailed1h,
+      messagesByMonth,
       eventSeq: getLastEventSeq(this.#db),
     }
   }

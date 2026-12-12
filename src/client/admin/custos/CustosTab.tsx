@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react'
 import { EmptyState } from '../../panel/states/StatusScreens'
-import type { AiCostTenant, PeopleCostTenant, RevenueTenant, SupportSessionTime, TenantPlan, TenantTime, TimeEntry } from '../api'
+import type {
+  AiCostTenant,
+  InfraMonth,
+  InfraTenant,
+  PeopleCostTenant,
+  RevenueTenant,
+  SupportSessionTime,
+  TenantPlan,
+  TenantTime,
+  TimeEntry,
+} from '../api'
 import { AdminLoadError, AdminLoading } from '../AdminUi'
 import { CUSTOS_PRECOS_HREF, navigateAdmin } from '../routes'
 import { useAdminApi } from '../useAdminApi'
 import {
+  MissingInvoiceNote,
   MissingRatesNote,
   MissingValue,
   MonthSelect,
@@ -13,6 +24,7 @@ import {
   Stat,
   costMissing,
   costRows,
+  infraMeasured,
   remittanceMissing,
   useCostMonth,
 } from './CostParts'
@@ -34,9 +46,9 @@ import { MudarPlanoDialog } from './PlanDialog'
 import { ApagarTempoDialog, LancarTempoDialog, TIME_KIND_LABEL } from './TimeDialogs'
 
 /**
- * PA-23 e PA-30 — aba Custos da clínica (DEC-269, passos 3 a 5): o plano e a mensalidade, os números
- * da clínica linha a linha e o tempo lançado no mês, com «Lançar tempo» (PA-24). A infra ainda não
- * se mede, por isso a sobra é antes da infra.
+ * PA-23 e PA-30 — aba Custos da clínica (DEC-269, passos 3 a 6): o plano e a mensalidade, os números
+ * da clínica linha a linha e o tempo lançado no mês, com «Lançar tempo» (PA-24). A infra entra com a
+ * fatura da Cloudflare do mês, repartida pelas mensagens (Q-PA-07); sem ela, a sobra é antes da infra.
  */
 export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicName: string }) {
   const { today, month, setMonth, load, retry } = useCostMonth(tenantId)
@@ -80,12 +92,19 @@ export function CustosTab({ tenantId, clinicName }: { tenantId: string; clinicNa
       {ready ? (
         <>
           {open ? <OpenMonthNote month={ready.month} readAt={ready.readAt} /> : null}
+          {!open && !infraMeasured(ready.data) ? (
+            <MissingInvoiceNote month={ready.month} onOpenPrices={() => navigateAdmin(CUSTOS_PRECOS_HREF)} />
+          ) : null}
           <MissingRatesNote missing={missing} onOpenPrices={() => navigateAdmin(CUSTOS_PRECOS_HREF)} />
           {row ? (
             <Lines
               ai={row.ai}
               people={row.people}
               revenue={row.revenue}
+              infra={row.infra}
+              infraMonth={ready.data.infra}
+              messages={row.messages}
+              remittanceBrl={row.remittanceBrl}
               margin={row.margin}
               total={row.total}
               complete={row.complete}
@@ -119,6 +138,10 @@ function Lines({
   ai,
   people,
   revenue,
+  infra,
+  infraMonth,
+  messages,
+  remittanceBrl,
   margin,
   total,
   complete,
@@ -129,6 +152,10 @@ function Lines({
   ai: AiCostTenant | null
   people: PeopleCostTenant | null
   revenue: RevenueTenant | null
+  infra: InfraTenant | null
+  infraMonth: InfraMonth
+  messages: number
+  remittanceBrl: number
   margin: number | null
   total: number
   complete: boolean
@@ -148,6 +175,8 @@ function Lines({
   const support = people?.support ?? NO_SUPPORT
   const onboarding = people?.onboarding ?? NO_ONBOARDING
   const peopleMissing = people != null && !people.complete
+  const measured = infraMonth.invoice != null
+  const costParts = measured ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
 
   return (
     <>
@@ -164,10 +193,18 @@ function Lines({
                   : `${planLabel(revenue.plan, revenue.cycle)} · imposto da nota ${formatBrl(revenue.invoiceTaxBrl)}`
           }
         />
-        <Stat value={formatBrl(total)} label={`Custo ${open ? 'até agora' : 'do mês'}: IA, remessa e gente`} />
+        <Stat value={formatBrl(total)} label={`Custo ${open ? 'até agora' : 'do mês'}: ${costParts}`} />
         <Stat
           value={margin == null ? '—' : formatBrl(margin)}
-          label={margin == null ? (revenue ? 'Sobra: falta valor na tabela' : 'Sobra: sem plano pago') : 'Sobra antes da infra'}
+          label={
+            margin == null
+              ? revenue
+                ? 'Sobra: falta valor na tabela'
+                : 'Sobra: sem plano pago'
+              : measured
+                ? 'Sobra depois da infra'
+                : 'Sobra antes da infra'
+          }
         />
         <Stat value={formatMinutes(support.minutes + onboarding.minutesInMonth)} label="Tempo de gente lançado neste mês" />
         <Stat value={formatUsd(ai?.usd ?? 0)} label="IA em dólar, antes do câmbio" />
@@ -210,15 +247,24 @@ function Lines({
               </tr>
               <tr>
                 <td>Infra Cloudflare</td>
-                <td className="admin-muted">Rateio da fatura pelos pedidos ao DO, quando a fatura for lançada</td>
-                <td className="admin-num">
-                  <NotMeasured />
+                <td>
+                  {infraSentence(messages, infraMonth)}
+                  <div className="admin-muted">
+                    {measured
+                      ? `Fatura de ${formatUsd(infraMonth.invoice!.amountUsd)} menos o mínimo da conta${
+                          infraMonth.minimumUsd != null ? ` (${formatUsd(infraMonth.minimumUsd)})` : ''
+                        }, repartida pelas mensagens de cada clínica`
+                      : open
+                        ? 'A fatura lança-se depois de o mês fechar'
+                        : 'Falta lançar a fatura da Cloudflare deste mês'}
+                  </div>
                 </td>
+                <td className="admin-num">{measured ? formatBrl(infra?.brl ?? 0) : <NotMeasured />}</td>
               </tr>
               <tr>
                 <td>Tributos da remessa</td>
-                <td>Sobre a IA; a parte da infra entra com a fatura</td>
-                <td className="admin-num">{noRemittance && ai ? <MissingValue /> : formatBrl(ai?.remittanceBrl ?? 0)}</td>
+                <td>{measured ? 'Sobre a IA e a infra' : 'Sobre a IA; a parte da infra entra com a fatura'}</td>
+                <td className="admin-num">{noRemittance && (ai || infra) ? <MissingValue /> : formatBrl(remittanceBrl)}</td>
               </tr>
               <tr>
                 <td>Suporte</td>
@@ -249,10 +295,10 @@ function Lines({
               <tr>
                 <td>
                   <strong>{open ? 'Custo até agora' : 'Custo do mês'}</strong>
-                  <div className="admin-muted">{complete ? 'sem infra' : 'incompleto: falta valor'}</div>
+                  <div className="admin-muted">{complete ? (measured ? 'com infra' : 'sem infra') : 'incompleto: falta valor'}</div>
                 </td>
                 <td />
-                <td className="admin-num">
+                <td className="admin-num admin-nowrap">
                   <strong>{formatBrl(total)}</strong>
                 </td>
               </tr>
@@ -260,12 +306,20 @@ function Lines({
           </table>
         </div>
         <p className="admin-muted">
-          A comparação com a premissa do estudo fica para quando o custo tiver todas as linhas: sem a infra, a diferença
-          induziria em erro.
+          A comparação com a premissa do estudo fica para um passo seguinte: precisa da infra de um mês fechado e do
+          divisor de volume.
         </p>
       </section>
     </>
   )
+}
+
+/** «1 200 mensagens, 30 % das do mês», a quantidade da linha Infra. */
+function infraSentence(messages: number, month: InfraMonth): string {
+  const n = `${messages.toLocaleString('pt-BR')} ${messages === 1 ? 'mensagem' : 'mensagens'}`
+  if (month.messagesTotal <= 0 || messages <= 0) return `${n} neste mês`
+  const share = Math.round((messages / month.messagesTotal) * 1000) / 10
+  return `${n}, ${share.toLocaleString('pt-BR')} % das do mês`
 }
 
 type TimeLoad = { phase: 'loading' } | { phase: 'error' } | { phase: 'ready'; time: TenantTime }

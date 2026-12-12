@@ -13,6 +13,7 @@ import {
   type EvaluatedAlert,
   type OpsAlertSeverity,
 } from './alerts'
+import { emitOpsLog, newCorrelationId } from './log'
 import type { OpsClinicSnapshot } from './metrics'
 
 /** Intervalo do cron (`wrangler.jsonc`); a UI avisa quando a leitura é bem mais velha que isto. */
@@ -191,6 +192,7 @@ export async function refreshTenantHealth(
       snap.appointmentCount ?? null,
       snap.attachmentMetaCount ?? null,
     )
+    await writeMonthlyMessages(db, tenantId, snap.messagesByMonth, nowMs)
     return 'ok'
   } catch {
     await db.run(
@@ -201,6 +203,44 @@ export async function refreshTenantHealth(
       nowMs,
     )
     return 'unreachable'
+  }
+}
+
+/**
+ * Mensagens por mês (DEC-269, passo 6): regrava a contagem do DO para o mês corrente e o anterior.
+ * Uma falha aqui não torna a clínica «sem leitura»: só o rateio da infra fica com a contagem anterior.
+ */
+async function writeMonthlyMessages(
+  db: AsyncAdminDb,
+  tenantId: string,
+  months: ReadonlyArray<{ month: string; messages: number }> | undefined,
+  nowMs: number,
+): Promise<void> {
+  if (!months?.length) return
+  try {
+    for (const m of months) {
+      if (!/^\d{4}-\d{2}$/.test(m.month) || !Number.isInteger(m.messages) || m.messages < 0) continue
+      await db.run(
+        `INSERT INTO tenant_usage_monthly (tenant_id, month, metric, quantity, read_at)
+         VALUES (?, ?, 'messages', ?, ?)
+         ON CONFLICT(tenant_id, month, metric) DO UPDATE SET quantity = excluded.quantity, read_at = excluded.read_at`,
+        tenantId,
+        m.month,
+        m.messages,
+        nowMs,
+      )
+    }
+  } catch {
+    // Esquema ainda sem a tabela (deploy a meio) ou D1 indisponível: o resumo de saúde já ficou gravado.
+    emitOpsLog({
+      level: 'warn',
+      channel: 'ops',
+      event: 'ops.usage.write_failed',
+      correlationId: newCorrelationId('usage'),
+      operation: 'ops.usage.monthly_messages',
+      outcome: 'failed',
+      tenantId,
+    })
   }
 }
 

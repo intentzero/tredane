@@ -18,6 +18,9 @@ import { zonedCivilToUtc, getTimeZoneOffsetMs } from '../clinic/scheduling/timez
 import { CostRateError, RateBook, listCostRates, setCostRates, type CostMetric } from './rates'
 import { computeAiCostMonth } from './ai-cost'
 
+/** Linhas que as migrações semeiam (mensalidades, mínimo da Cloudflare) ficam fora das contagens. */
+const notSeeded = (r: { actorClerkUserId: string }) => !r.actorClerkUserId.startsWith('agent:migration-')
+
 const TZ = 'America/Sao_Paulo'
 const at = (y: number, m: number, d: number, h = 12) => zonedCivilToUtc(TZ, y, m, d, h, 0, 0)
 const NOV = { fromMs: at(2026, 11, 1, 0), toMs: at(2026, 12, 1, 0), offsetMs: getTimeZoneOffsetMs(TZ, at(2026, 11, 1, 0)) }
@@ -109,7 +112,7 @@ describe('regra da data de início (DEC-269)', () => {
       expect(audit).toHaveLength(2)
       expect(JSON.parse(audit[1]!.metadata_json)).toMatchObject({ rates: [{ metric: 'fx_usd_brl', value: 5.45 }] })
       // A migração 0041 já traz os seis preços de referência dos planos.
-      expect((await listCostRates(db)).filter((r) => r.metric !== 'plan_fee_brl')).toHaveLength(2)
+      expect((await listCostRates(db)).filter(notSeeded)).toHaveLength(2)
     }),
   )
 })
@@ -262,12 +265,12 @@ describe('rotas de preços e custo (DEC-269)', () => {
       const rates = (await (await t.call(SUPER, '/api/platform/cost-rates')).json()) as {
         models: Array<{ prices: Record<string, { value: number; validFrom: string } | null>; unpriced: boolean }>
         platform: Record<string, { value: number } | null>
-        history: Array<{ metric: string }>
+        history: Array<{ metric: string; actorClerkUserId: string }>
       }
       expect(rates.models[0]).toMatchObject({ unpriced: false, prices: { input: { value: 1, validFrom: '2026-11-01' } } })
       expect(rates.platform.fx_usd_brl).toMatchObject({ value: 5 })
       expect(rates.platform.internal_hour_brl).toBeNull()
-      expect(rates.history.filter((h) => h.metric !== 'plan_fee_brl')).toHaveLength(6)
+      expect(rates.history.filter(notSeeded)).toHaveLength(6)
 
       const cost = (await (await t.call(SUPER, '/api/platform/ai-cost?month=2026-11')).json()) as Record<string, unknown>
       expect(cost).toMatchObject({
@@ -293,7 +296,7 @@ describe('rotas de preços e custo (DEC-269)', () => {
         validFrom: '2026-12-11',
       })
       expect([403, 404]).toContain(post.status)
-      expect((await listCostRates(t.db)).filter((r) => r.metric !== 'plan_fee_brl')).toHaveLength(0)
+      expect((await listCostRates(t.db)).filter(notSeeded)).toHaveLength(0)
     } finally {
       t.boot.close()
     }
