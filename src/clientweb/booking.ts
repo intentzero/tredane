@@ -20,6 +20,7 @@ import { clinicDayBounds } from '../clinic/scheduling/timezone'
 import { addCivilDays, localHHMM } from '../clinic/ai/slot-offer'
 import type { AbuseLimits } from '../clinic/ai/abuse-limits'
 import type { ClinicDb } from '../clinic/store'
+import { isPixChargeAvailable, resolveBookingSignal, type BookingSignal } from '../clinic/pix/booking-signal'
 import type { ServiceRow } from '../clinic/config/types'
 import {
   createOrSupersedeProposal,
@@ -86,8 +87,11 @@ export type ClientWebCatalogService = {
   zones: ClientWebCatalogZone[]
   /** DEC-080 — vazio = sem combos. */
   combos: ClientWebCatalogCombo[]
-  /** Há sinal a pagar por Pix no chat (a página só avisa). */
-  requiresSignal: boolean
+  /**
+   * DEC-287: `pix` = o sinal chega por Pix no WhatsApp (a página só avisa); `team` = pede sinal mas a
+   * clínica não consegue cobrar agora, a página não marca e pede à equipe; `none` = sem sinal.
+   */
+  signal: BookingSignal
   /** Profissionais ativas ligadas ao serviço (DEC-218). Ordenadas por nome. */
   professionals: ClientWebCatalogProfessional[]
 }
@@ -111,8 +115,15 @@ function isBookable(service: ServiceRow, activeProfessionalIds: ReadonlySet<stri
   return true
 }
 
-export function readClientWebCatalog(db: ClinicDb, tenantId: string, clock: Clock): ClientWebCatalog {
+export function readClientWebCatalog(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+  /** Contacto da sessão: a dispensa do sinal (DEC-180) é dela. Sem ele, não há dispensa. */
+  contactId: string | null = null,
+): ClientWebCatalog {
   const settings = ensureClinicSettings(db, tenantId, clock)
+  const pixAvailable = isPixChargeAvailable(db, tenantId)
   const timezone = settings.timezone || 'America/Sao_Paulo'
   const activePros = listResources(db, tenantId, clock)
     .filter((r) => r.kind === 'professional' && r.active)
@@ -169,7 +180,7 @@ export function readClientWebCatalog(db: ClinicDb, tenantId: string, clock: Cloc
         variantKind: s.variantKind,
         variantKindPlural: s.variantKindPlural,
         variantSelection: s.variantSelection,
-        requiresSignal: s.requiresSignal,
+        signal: resolveBookingSignal(db, tenantId, { contactId: contactId ?? '', service: s }, clock, pixAvailable),
         professionals,
         zones,
         combos,
@@ -299,6 +310,8 @@ export type ClientWebBookResult =
       }
     }
   | { status: 'pix_signal' }
+  /** DEC-287: pede sinal e a clínica não consegue cobrar agora; nada marcado, a equipe foi chamada. */
+  | { status: 'signal_team'; team: 'asked' | 'after_hours' }
   | { status: 'slot_taken' }
   | { status: 'paused' }
   | { status: 'error'; error: WebBookingError | 'expired' | 'not_allowed' | 'appointment_not_found' }

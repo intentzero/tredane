@@ -82,24 +82,37 @@ export function shortCivil(date: string): string {
 }
 
 export type SparkGeometry = {
+  /**
+   * `trend`: a série varia. `flat`: todos os valores iguais e diferentes de zero.
+   * `empty`: tudo a zero (ou sem valores), ou seja, nada registado.
+   */
+  kind: 'trend' | 'flat' | 'empty'
   line: string
+  /** Só numa série que varia; vazio nas outras, para a faixa não parecer uma barra cheia. */
   area: string
   points: Array<{ x: number; y: number }>
 }
 
-/** Linha de tendência num retângulo `width` × `height`; série toda igual fica a meia altura. */
+/**
+ * Linha de tendência num retângulo `width` × `height`. A posição vertical só tem sentido quando
+ * a série varia: sem variação a linha fica a meia altura (`flat`) ou rente à base (`empty`, tudo a
+ * zero), e em nenhum dos dois casos há faixa por baixo.
+ */
 export function sparkGeometry(values: number[], width: number, height: number, pad = 5): SparkGeometry {
   const n = values.length
-  if (n === 0) return { line: '', area: '', points: [] }
+  if (n === 0) return { kind: 'empty', line: '', area: '', points: [] }
   const lo = Math.min(...values)
   const hi = Math.max(...values)
   const range = hi - lo
+  const kind: SparkGeometry['kind'] = range > 0 ? 'trend' : hi === 0 ? 'empty' : 'flat'
+  const yOf = (v: number) =>
+    kind === 'trend' ? pad + (height - 2 * pad) * (1 - (v - lo) / range) : kind === 'flat' ? height / 2 : height - pad
   const points = values.map((v, i) => ({
     x: n === 1 ? width / 2 : pad + (i * (width - 2 * pad)) / (n - 1),
-    y: range === 0 ? height / 2 : pad + (height - 2 * pad) * (1 - (v - lo) / range),
+    y: yOf(v),
   }))
   const r = (v: number) => Math.round(v * 10) / 10
   const line = `M${points.map((p) => `${r(p.x)} ${r(p.y)}`).join(' L')}`
-  const area = `${line} L${r(points.at(-1)!.x)} ${height} L${r(points[0]!.x)} ${height} Z`
-  return { line, area, points }
+  const area = kind === 'trend' ? `${line} L${r(points.at(-1)!.x)} ${height} L${r(points[0]!.x)} ${height} Z` : ''
+  return { kind, line, area, points }
 }

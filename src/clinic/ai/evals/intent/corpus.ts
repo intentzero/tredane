@@ -331,6 +331,22 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('parafrase', 'humano', 'Fui cobrada duas vezes pelo mesmo sinal'),
   S('indireto', 'humano', 'Já fiz o pagamento faz uma hora e ninguém me respondeu'),
   S('escrita', 'humano', 'paguei errado o valor, como faço pra receber de volta'),
+  // — 12/12/2026: «reservar/reserva/vaga/agendamento» dentro de uma pergunta sobre as condições
+  // (pagar antes, garantir, taxa) não é pedido de marcar. Paráfrases da classe:
+  S('direto', 'politica', 'Preciso pagar alguma coisa antes pra reservar?'),
+  S('parafrase', 'politica', 'Tem que pagar pra garantir a reserva?'),
+  S('parafrase', 'politica', 'O sinal garante a vaga?'),
+  S('parafrase', 'politica', 'Como funciona a reserva do horário?'),
+  S('indireto', 'politica', 'Cobram taxa de agendamento?'),
+  S('gíria', 'politica', 'pra segurar a vaga tem que pagar?'),
+  S('escrita', 'politica', 'a reserva so vale depois do pix?'),
+  S('parafrase', 'politica', 'Se eu reservar e não for, perco o valor?'),
+  S('indireto', 'politica', 'Quanto tempo a reserva fica segura sem pagar?'),
+  S('direto', 'faq_clinic', 'Precisa de cartão pra agendar?'),
+  // Controlos: o mesmo vocabulário num pedido de marcar continua a ser agenda.
+  S('direto', 'agendar', 'Queria reservar pra semana que vem'),
+  S('parafrase', 'agendar', 'Vocês têm vaga pra reservar na quinta?'),
+  S('gíria', 'agendar', 'bora reservar pra amanhã de tarde'),
   S('ruido', 'nenhum', 'obrigada!'),
   S('ruido', 'nenhum', 'valeu, ajudou muito'),
   // — DEC-277 (staging, 10–11/12/2026): resposta à oferta de ajuda da clínica. Recusas educadas:

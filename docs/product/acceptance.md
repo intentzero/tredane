@@ -202,7 +202,7 @@ Executar AC-01 (isolamento), AC-09/10 (agenda) e AC-11/12 (reconexão/hibernaç�
 
 ### AC-45 — Sem conta de recebimento
 
-**Dado** uma clínica sem conta conectada e um serviço que exige sinal; **quando** a atendente tenta agendar; **então** o envio de cobrança fica indisponível com o aviso de conta não conectada e nenhuma cobrança é criada. **Requisito:** REQ-077.
+**Dado** uma clínica sem conta conectada e um serviço que exige sinal; **quando** a atendente tenta agendar; **então** o envio de cobrança fica indisponível com o aviso de conta não conectada e nenhuma cobrança é criada. **Requisito:** REQ-077. **Página da cliente (DEC-287):** **dado** o mesmo serviço; **quando** a cliente chega à revisão na página web; **então** a página diz que nada é marcado por aqui, o botão é «Pedir à equipe», nenhuma marcação nem cobrança é criada e a equipe é chamada.
 
 ### AC-46 — Cobrança enviada não reserva horário
 
@@ -342,7 +342,7 @@ Executar AC-01 (isolamento), AC-09/10 (agenda) e AC-11/12 (reconexão/hibernaç�
 
 ### AC-86 — Qualidade da IA com os números do MCP
 
-**Dado** o mesmo período e clínica; **quando** o superadmin abre a qualidade da IA; **então** as métricas coincidem com `get_conversation_metrics` do Review MCP (o relatório da sombra foi removido, DEC-202). **Requisitos:** REQ-110.
+**Dado** o mesmo período e clínica; **quando** o superadmin abre a qualidade da IA; **então** as métricas coincidem com `get_conversation_metrics` do Review MCP (a sombra do interpretador saiu com a DEC-202: a tela não a mostra nem a pede). **Requisitos:** REQ-110.
 
 
 ### AC-87 — Link: abrir não gasta, trocar gasta uma vez
