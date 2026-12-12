@@ -16,6 +16,8 @@ type OtpFieldProps = {
   /** id do texto de ajuda ou de erro mostrado pelo ecrã. */
   describedBy?: string
   autoFocus?: boolean
+  /** Tom das casas: a conferir o código ou já confirmado (DEC-279). */
+  tone?: 'checking' | 'ok'
 }
 
 /**
@@ -31,16 +33,20 @@ export function OtpField({
   isInvalid = false,
   describedBy,
   autoFocus = false,
+  tone,
 }: OtpFieldProps) {
   const id = useId()
   const [focused, setFocused] = useState(false)
-  const active = focused && !isDisabled ? Math.min(value.length, OTP_LENGTH - 1) : -1
+  // A conferir ou confirmado, nenhuma casa pede o próximo dígito.
+  const active =
+    focused && !isDisabled && !tone ? Math.min(value.length, OTP_LENGTH - 1) : -1
 
   return (
     <div
       className="panel-otp-field"
       data-invalid={isInvalid || undefined}
       data-disabled={isDisabled || undefined}
+      data-tone={tone}
     >
       <label className="panel-otp-label" htmlFor={id}>
         {label}

@@ -1,5 +1,5 @@
 import { useAuth, useSignIn } from '@clerk/react'
-import { CircleCheck } from 'lucide-react'
+import { CircleAlert, CircleCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
 import { BrandHorizontal } from '../ui/Brand'
@@ -25,6 +25,9 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
  * Entrar (TEL-08 / M-09, DEC-237): formulário próprio (React Aria) + `useSignIn`,
  * como o cadastro (`ClerkSignUp`). Substitui o `<SignIn />` do Clerk, que não deixava
  * trocar o rótulo «Continuar», agrupar as casas 3 + 3 nem ter um só lugar para as mensagens.
+ * DEC-279: o passo do código não tem botão «Entrar» (o 6.º dígito confere sozinho); o
+ * primário só aparece para pedir novo código, o reenvio é um botão que conta o tempo e
+ * «Código confirmado» fica no mesmo cartão.
  * Método: e-mail + código (sem senha, sem Organizations, sem MFA no MVP).
  *
  * Destino depois de entrar: aceite do convite pendente (DEC-021) > retorno do OAuth MCP
@@ -45,6 +48,8 @@ export function ClerkLogin() {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [expired, setExpired] = useState(false)
+  /** Muitas tentativas: as casas param até chegar um código novo. */
+  const [locked, setLocked] = useState(false)
   const [resent, setResent] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(0)
   /** Destino pós-finalize; só aplica depois de a sessão Clerk estar ativa. */
@@ -63,6 +68,14 @@ export function ClerkLogin() {
     else window.location.assign(pendingDest)
     setPendingDest(null)
   }, [pendingDest, isSignedIn])
+
+  /** Erro vindo do Clerk no passo do código: frase, e se o código expirou ou travou. */
+  function showCodeError(err: ClerkLikeError) {
+    setExpired(isExpiredCode(err))
+    setLocked(isLockedOut(err))
+    setError(formatSignInError(err))
+    setCode('')
+  }
 
   useEffect(() => {
     if (step !== 'code' || secondsLeft <= 0) return
@@ -88,6 +101,7 @@ export function ClerkLogin() {
     setEmail(address)
     setCode('')
     setExpired(false)
+    setLocked(false)
     setResent(false)
     setSecondsLeft(RESEND_WAIT_SECONDS)
     setStep('code')
@@ -104,6 +118,7 @@ export function ClerkLogin() {
     }
     setCode('')
     setExpired(false)
+    setLocked(false)
     setResent(true)
     setSecondsLeft(RESEND_WAIT_SECONDS)
   }
@@ -120,10 +135,7 @@ export function ClerkLogin() {
       setResent(false)
       const verified = await signIn.emailCode.verifyCode({ code: value })
       if (verified.error) {
-        const err = verified.error as ClerkLikeError
-        setExpired(isExpiredCode(err))
-        setError(formatSignInError(err))
-        setCode('')
+        showCodeError(verified.error as ClerkLikeError)
         return
       }
       if (signIn.status !== 'complete') {
@@ -159,6 +171,7 @@ export function ClerkLogin() {
     setCode('')
     setError(null)
     setExpired(false)
+    setLocked(false)
     setResent(false)
     void signIn?.reset()
   }
@@ -178,7 +191,7 @@ export function ClerkLogin() {
   }
 
   return (
-    <div className="panel-auth" lang="pt-BR">
+    <div className="panel-auth panel-auth--form" lang="pt-BR">
       <AuthAtmosphere />
       <div className="panel-auth-stack">
         {brand}
@@ -193,8 +206,8 @@ export function ClerkLogin() {
               void sendCode()
             }}
           >
+            <AuthSteps current={1} />
             <div className="panel-auth-copy">
-              <p className="panel-auth-step">Passo 1 de 2</p>
               <h1 className="panel-auth-title">Entrar</h1>
               <p>
                 Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.
@@ -235,33 +248,44 @@ export function ClerkLogin() {
           </form>
         ) : null}
 
-        {step === 'code' ? (
+        {step === 'code' || step === 'done' ? (
           <form
             className="panel-auth-form panel-auth-card"
             data-testid="signin-code-form"
             noValidate
             onSubmit={(e) => {
               e.preventDefault()
+              if (step === 'done' || locked) return
               if (expired) void resendCode()
               else void verifyCode(code)
             }}
           >
-            <div className="panel-auth-copy">
-              <p className="panel-auth-step">Passo 2 de 2</p>
-              <h1 className="panel-auth-title">Confira seu e-mail</h1>
-              <p>Enviamos um código de 6 dígitos para</p>
-              <p className="panel-auth-sent-to">
-                <strong>{email}</strong>
-                <Button
-                  className="panel-link-btn"
-                  isDisabled={busy}
-                  aria-label="Trocar e-mail"
-                  onPress={backToEmail}
-                >
-                  Trocar
-                </Button>
-              </p>
-            </div>
+            <AuthSteps current={2} />
+            {step === 'done' ? (
+              <div className="panel-auth-copy" role="status" data-testid="signin-done">
+                <h1 className="panel-auth-title panel-auth-title--ok">
+                  <CircleCheck size={24} aria-hidden="true" />
+                  Código confirmado
+                </h1>
+                <p>Abrindo a sua clínica…</p>
+              </div>
+            ) : (
+              <div className="panel-auth-copy">
+                <h1 className="panel-auth-title">Digite o código</h1>
+                <p>Enviamos 6 dígitos para</p>
+                <p className="panel-auth-sent-to">
+                  <strong>{email}</strong>
+                  <Button
+                    className="panel-link-btn"
+                    isDisabled={busy}
+                    aria-label="Trocar e-mail"
+                    onPress={backToEmail}
+                  >
+                    Trocar
+                  </Button>
+                </p>
+              </div>
+            )}
             <OtpField
               value={code}
               onChange={(next) => {
@@ -271,61 +295,54 @@ export function ClerkLogin() {
                 setResent(false)
                 if (next.length === OTP_LENGTH && !expired) void verifyCode(next)
               }}
-              isInvalid={Boolean(error)}
+              isInvalid={Boolean(error) && step === 'code' && !locked}
+              isDisabled={locked || step === 'done'}
+              tone={step === 'done' ? 'ok' : busy ? 'checking' : undefined}
               describedBy="signin-code-msg"
               autoFocus
             />
-            <div id="signin-code-msg" className="panel-auth-msg" aria-live="polite">
-              {busy ? (
-                <p className="panel-auth-hint">Conferindo o código…</p>
-              ) : error ? (
-                <p className="panel-auth-error" role="alert" data-testid="signin-error">
-                  {error}
-                </p>
-              ) : resent ? (
-                <p className="panel-auth-ok">
-                  Enviamos um novo código. O anterior deixou de valer.
-                </p>
-              ) : (
-                <p className="panel-auth-hint">
-                  Dá para colar o código. Ele vale por poucos minutos.
-                </p>
-              )}
-            </div>
-            <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
-              {busy ? 'Conferindo…' : expired ? 'Enviar novo código' : 'Entrar'}
-            </Button>
-            {expired ? null : secondsLeft > 0 ? (
-              <p className="panel-auth-resend" data-testid="signin-resend-wait">
-                Não chegou? Veja a caixa de spam. Reenviar código em {formatClock(secondsLeft)}
-              </p>
-            ) : (
-              <p className="panel-auth-resend">
-                Não chegou?
+            {step === 'done' ? null : (
+              <div id="signin-code-msg" className="panel-auth-msg" aria-live="polite">
+                {busy ? (
+                  <p className="panel-auth-hint">Conferindo o código…</p>
+                ) : error ? (
+                  <p className="panel-auth-error" role="alert" data-testid="signin-error">
+                    <CircleAlert size={18} aria-hidden="true" />
+                    <span>{error}</span>
+                  </p>
+                ) : resent ? (
+                  <p className="panel-auth-ok">
+                    <CircleCheck size={18} aria-hidden="true" />
+                    <span>Enviamos um novo código. O anterior deixou de valer.</span>
+                  </p>
+                ) : (
+                  <p className="panel-auth-hint">
+                    Digite ou cole. Conferimos sozinhos no sexto dígito.
+                  </p>
+                )}
+              </div>
+            )}
+            {step === 'code' && expired ? (
+              <Button type="submit" className="panel-btn-primary" isDisabled={busy}>
+                {busy ? 'Enviando…' : 'Enviar novo código'}
+              </Button>
+            ) : null}
+            {step === 'code' && !expired ? (
+              <div className="panel-auth-resend-area">
+                <p>Não chegou? Veja a caixa de spam.</p>
                 <Button
-                  className="panel-link-btn"
-                  isDisabled={busy}
+                  className="panel-btn-secondary"
+                  isDisabled={busy || secondsLeft > 0}
+                  data-testid="signin-resend"
                   onPress={() => {
                     void resendCode()
                   }}
                 >
-                  Reenviar código
+                  {secondsLeft > 0 ? `Reenviar em ${formatClock(secondsLeft)}` : 'Reenviar código'}
                 </Button>
-              </p>
-            )}
+              </div>
+            ) : null}
           </form>
-        ) : null}
-
-        {step === 'done' ? (
-          <div className="panel-auth-done panel-auth-card" role="status" data-testid="signin-done">
-            <span className="panel-auth-done-mark" aria-hidden="true">
-              <CircleCheck size={32} />
-            </span>
-            <div className="panel-auth-copy">
-              <h1 className="panel-auth-title">Código confirmado</h1>
-              <p>Abrindo a sua clínica…</p>
-            </div>
-          </div>
         ) : null}
 
         {step === 'done' ? null : (
@@ -355,8 +372,28 @@ function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** Barras do passo e «Passo N de 2» (DEC-279). */
+function AuthSteps({ current }: { current: 1 | 2 }) {
+  return (
+    <p className="panel-auth-steps">
+      <span className="panel-auth-steps-bar" data-on aria-hidden="true" />
+      <span
+        className="panel-auth-steps-bar"
+        data-on={current === 2 || undefined}
+        aria-hidden="true"
+      />
+      <span>Passo {current} de 2</span>
+    </p>
+  )
+}
+
 function isExpiredCode(err: ClerkLikeError): boolean {
   return (err.code ?? '').toLowerCase().includes('expired')
+}
+
+function isLockedOut(err: ClerkLikeError): boolean {
+  const code = (err.code ?? '').toLowerCase()
+  return code.includes('too_many') || code.includes('rate_limit') || code.includes('locked')
 }
 
 /**
@@ -369,7 +406,7 @@ export function formatSignInError(err: ClerkLikeError): string {
   if (code.includes('form_code') || code.includes('incorrect') || code.includes('invalid_code')) {
     return 'Código incorreto. Confira o e-mail mais recente e digite de novo.'
   }
-  if (code.includes('too_many') || code.includes('rate_limit') || code.includes('locked')) {
+  if (isLockedOut(err)) {
     return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   }
   if (code.includes('form_param_format_invalid')) {

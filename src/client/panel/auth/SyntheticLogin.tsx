@@ -47,7 +47,7 @@ export function SyntheticLogin() {
   }
 
   return (
-    <div className="panel-auth" lang="pt-BR">
+    <div className="panel-auth panel-auth--form" lang="pt-BR">
       <AuthAtmosphere />
       <div className="panel-auth-stack">
         <div className="panel-auth-hero">
