@@ -18,6 +18,7 @@ import {
   STAFF_CLOSE_CLIENT_BODY,
 } from './operations'
 import { getConversationWithContact, listConversations } from './conversations'
+import { serializeConversation } from '../../inbox/serialize'
 import {
   HANDOVER_NOTICE_ACTOR,
   HANDOVER_RETURNED_TO_AI_TEXT,
@@ -186,6 +187,12 @@ describe('assignConversationOp — aviso ao contato', () => {
       expect(item.lastOutboundAuthorDisplayName).toBe('IA')
       const detail = getConversationWithContact(ctx.db, TENANT, ctx.conversationId)!
       expect(detail.lastOutboundAuthorClerkUserId).toBe('system:ai-autodraft')
+      // Chega ao painel: a API serializa campo a campo, e nenhum campo da lista pode ficar pelo caminho.
+      const wire = serializeConversation(item) as Record<string, unknown>
+      expect(wire.lastOutboundAuthorClerkUserId).toBe('system:ai-autodraft')
+      expect(wire.lastOutboundAuthorDisplayName).toBe('IA')
+      const dropped = Object.keys(item).filter((k) => !(k in wire))
+      expect(dropped).toEqual([])
     } finally {
       ctx.close()
     }
