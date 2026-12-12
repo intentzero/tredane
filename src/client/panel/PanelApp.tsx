@@ -26,6 +26,7 @@ import { TenantProvider, useTenant } from './tenant/TenantContext'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
 import {
+  fallbackPanelRoute,
   navigatePanel,
   resolvePanelRoute,
   type PanelRoute,
@@ -128,7 +129,7 @@ function PanelRouter() {
         title="Esta página não existe"
         description="O endereço não leva a nenhuma tela do painel."
         actionLabel="Ir para o painel"
-        onAction={() => navigatePanel(signedIn ? { kind: 'clinicas' } : { kind: 'entrar' })}
+        onAction={() => navigatePanel(fallbackPanelRoute(window.location.pathname, signedIn))}
       />
     )
   }
