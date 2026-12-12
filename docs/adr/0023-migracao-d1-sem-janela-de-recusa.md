@@ -77,7 +77,18 @@ A versão nova só aparece nessa instância a partir de ~18:45:16. Antes disso, 
 - **Medido:** o painel não consegue religar o WebSocket. Houve 46 `issueWsTicket`, cada um seguido de um `accept` recusado com 503. É o ciclo de religação do painel.
 - **Fan-out, medido por omissão:** entre a migração e a passagem do DO ao código novo (18:42:04 → 18:45:16), os registos `do.step_timing` dessa instância só mostram leituras: `listInboxConversations`, `queryClinicAgenda`, `getConfigSnapshot`, `getInboxConversation` e outras. Não houve nenhuma escrita que gere evento de domínio (mensagem recebida, marcação, Pix) nem alarme, por isso **não houve eventos para entregar**: nada se perdeu nesta janela. Pelo código, um evento gerado nela não teria chegado aos sockets abertos: `deliverEventToSockets` (`src/realtime/fanout.ts`) salta o socket com `unavailable` e não envia (ADR-0009, teste em `src/realtime/realtime.test.ts`). O evento fica no SQLite do DO, e o painel só o vê quando religa e relê a API. Neste deploy isso aconteceu depois das 18:45:16.
 
-O fan-out não regista quantos sockets entregou ou saltou (`fanoutResult` não vai para os logs). Por isso, num deploy com tráfego real, a perda só se mede indiretamente, como aqui.
+**Métrica do fan-out ([#1236](https://github.com/intentzero/tredane/pull/1236), em revisão; não está em `main` nem em staging):** até agora, o fan-out não registava quantos sockets entregou ou saltou, e a perda só se media indiretamente, como acima. Com o #1236, o `ClinicDurableObject` entrega todos os eventos por um só caminho (`#deliver`). Quando algum socket fica sem o evento, sai uma linha no log do Worker, com nível `warn` se houver saltados:
+
+```json
+{"event":"realtime.fanout","tenantId":"…","eventType":"…","seq":0,"delivered":0,"skippedUnavailable":1,"revoked":0}
+```
+
+A linha não leva payload nem ids de pessoas. As três contagens vão também para as fases do `do.step_timing` (`fanout_delivered`, `fanout_skipped_unavailable`, `fanout_revoked`). O teste de runtime confirma que a linha sai no workerd (o harness guarda esses logs em `server.getLogs()`, não no stdout).
+
+**Como medir num deploy com migração**, depois do merge:
+
+- contar as linhas `realtime.fanout` com `skippedUnavailable > 0`, por `tenantId` e por `$workers.scriptVersion.id`, entre o `applied_at` da migração e a passagem de cada DO ao código novo;
+- comparar com as entregas da mesma janela, que estão em `fanout_delivered`.
 
 Para essa clínica, a janela real da 0044 foi de **~3 min 12 s** (18:42:04 → ~18:45:16), não de 37 s. **Pelo padrão da Cloudflare, pode chegar a migração + publicação + 300 s.**
 
@@ -153,7 +164,9 @@ Passos, se o Paulo aprovar (cada um num PR):
 2. Migração que acrescenta `min_reader_version` (expand), e smoke atualizado.
 3. Verificação no CI das migrações que sobem a versão (secção 4(A).4) e uma secção em `docs/DEPLOY.md` sobre expand/contract.
 4. (C1) no workflow: build e `check:env` antes da migração, deploy do artefacto já construído.
-5. Medir de novo em staging, com o mesmo método da secção 2: 0 recusas por versão na janela de uma migração expand.
+5. Medir de novo em staging, com o mesmo método da secção 2:
+   - 0 recusas por versão na janela de uma migração expand;
+   - 0 linhas `realtime.fanout` com `skippedUnavailable > 0` nessa janela.
 
 ## 6. O que o Paulo tem de decidir
 
@@ -164,6 +177,6 @@ Passos, se o Paulo aprovar (cada um num PR):
 
 ## 7. Em aberto
 
-- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. Hoje não há métrica: `deliverEventToSockets` devolve `skippedUnavailable`, mas ninguém o regista.
+- Num deploy com escritas durante a janela do DO, quantos eventos em tempo real ficam por entregar. A métrica existe com o [#1236](https://github.com/intentzero/tredane/pull/1236) (secção 2.1); falta o primeiro deploy com migração e tráfego depois do merge para ter o número.
 - A atomicidade de um ficheiro de migração no D1 (secção 3).
 - O impacto em produção só se mede quando houver tráfego real. Em staging, só as duas últimas janelas tiveram pedidos.
