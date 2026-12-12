@@ -230,7 +230,7 @@ export function InicioContent({
 
   // DEC-284: no desktop, a ocupação dos sete dias a contar de hoje (a mesma conta da Semana, DEC-260).
   const week = useBlock<AgendaViewResponse | null>(
-    () => (wide ? api.queryAgenda(tenantId, { date: today, view: 'week' }, opts) : Promise.resolve(null)),
+    () => (wide ? api.queryAgenda(tenantId, { date: today, view: 'week', weekStart: 'date' }, opts) : Promise.resolve(null)),
     [tenantId, generation, today, wide],
   )
 
