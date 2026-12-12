@@ -13668,9 +13668,14 @@ button.panel-auth-inline-link {
     display: contents;
   }
 
+  /*
+   * O título mais comprido («Acompanhamento», 162 px) tem de caber a 375 px ao lado da
+   * busca, do sino e da conta: os botões de 44 px encostam uns aos outros (a área de toque
+   * não muda) e o logótipo aproxima-se do título.
+   */
   .panel-shell-lead > .brand-swap {
     grid-area: brand;
-    margin-right: var(--space-3);
+    margin-right: var(--space-2);
   }
 
   .panel-shell-titles > .panel-title-lg {
@@ -13693,7 +13698,8 @@ button.panel-auth-inline-link {
 
   .panel-shell-actions {
     grid-area: actions;
-    margin-left: var(--space-1);
+    gap: 0;
+    margin-left: 0;
   }
 
   .panel-clinic-switch {
@@ -16684,7 +16690,8 @@ button.panel-auth-inline-link {
 
 .agenda-wk-bar-name {
   flex: none;
-  width: 56px;
+  /* Do nome mais comprido da lista (`laneNameWidth`); 56 px sem a variável. */
+  width: var(--lane-name-w, 56px);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -19475,6 +19482,11 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
+}
+
+/* O prazo («espera há 6 dias», «vence às 14:00») é uma unidade: muda de linha inteiro. */
+.inicio-queue-due {
+  white-space: nowrap;
 }
 
 .inicio-queue-row[data-late] .inicio-queue-due {
