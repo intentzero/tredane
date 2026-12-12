@@ -16,6 +16,7 @@ import { clinicDurableObjectName, isDemoTenantId, seedDemoClinicOp } from '../cl
 import { parseServiceComboInputs } from '../clinic/config/combo-input'
 import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
 import { usageMonthWindows, type MonthlyMessageCount } from '../ops/usage-months'
+import { monthlyVolume } from '../clinic/usage/monthly-volume'
 import { labMaxTurnsDaily } from '../lab/gate'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
 import {
@@ -573,17 +574,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         meta.tenantId,
         this.#clock.nowMs() - 60 * 60 * 1000,
       )?.n ?? 0
-    const messagesByMonth = usageMonthWindows(this.#clock.nowMs()).map((w) => ({
-      month: w.month,
-      messages:
-        this.#db.get<{ n: number }>(
-          `SELECT COUNT(*) AS n FROM messages
-           WHERE tenant_id = ? AND direction IN ('inbound', 'outbound') AND created_at >= ? AND created_at < ?`,
-          meta.tenantId,
-          w.fromMs,
-          w.toMs,
-        )?.n ?? 0,
-    }))
+    const messagesByMonth = monthlyVolume(this.#db, meta.tenantId, usageMonthWindows(this.#clock.nowMs()))
     return {
       tenantId: meta.tenantId,
       schemaVersion: schema?.version ?? null,

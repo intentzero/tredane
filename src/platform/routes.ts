@@ -90,6 +90,8 @@ import {
   postPlanFee,
   postPlatformValue,
   postTenantPlan,
+  postPremise,
+  getPremise,
   postTestClinic,
   postTimeEntry,
   removeTimeEntry,
@@ -902,6 +904,34 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
         nowMs: clockNow().nowMs(),
         newId: () => crypto.randomUUID(),
       })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/premises', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const principal = c.get('principal')
+      const out = await postPremise(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/premise', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getPremise(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {

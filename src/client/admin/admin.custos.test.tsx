@@ -9,7 +9,7 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../ui/panel.css'
 import { writeSynthUserId } from '../panel/auth/session'
-import type { AiCostMonth, CostRates, InfraMonth, PeopleCostMonth, RevenueMonth, TenantPlan, TenantTime } from './api'
+import type { AiCostMonth, CostRates, InfraMonth, PeopleCostMonth, PremiseMonth, RevenueMonth, TenantPlan, TenantTime } from './api'
 import { AdminApp } from './AdminApp'
 import { costToday, monthName, shiftMonth } from './custos/costFormat'
 
@@ -116,6 +116,26 @@ function revenueMonth(month: string): RevenueMonth {
     totals: { feeBrl: 247, invoiceTaxBrl: 14.82 },
     missing: [],
     complete: true,
+  }
+}
+
+/** Premissa do estudo (piloto, migração 0044) e volume do mês: Lume 30 conversas e 12 marcações, Aurora 10 conversas. */
+const PREMISE_CLINICA = { ai: 2.44, infra: 5.4, remittance: 3.68, support: 120, onboarding: 26.67 }
+function premiseMonth(month: string): PremiseMonth {
+  return {
+    month,
+    timeZone: 'America/Sao_Paulo',
+    closed: month !== CURRENT,
+    refDay: month === CURRENT ? TODAY : `${month}-28`,
+    premises: [
+      { plan: 'estudio', lines: { ai: 0.88, infra: 5.4, remittance: 2.95, support: 80, onboarding: 20 }, total: 109.23 },
+      { plan: 'clinica', lines: PREMISE_CLINICA, total: 158.19 },
+      { plan: 'casa', lines: { ai: 5.68, infra: 5.4, remittance: 5.2, support: 200, onboarding: 40 }, total: 256.28 },
+    ],
+    volume: [
+      { tenantId: 'aurora', conversations: 10, bookings: 0 },
+      { tenantId: 'lume', conversations: 30, bookings: 12 },
+    ],
   }
 }
 
@@ -252,6 +272,14 @@ function rates(): CostRates {
       { plan: 'casa', cycle: 'mensal', fee: { value: 397, validFrom: '2026-11-19' } },
       { plan: 'casa', cycle: 'anual', fee: null },
     ],
+    premises: [
+      { plan: 'estudio', lines: { ai: cell(0.88), infra: cell(5.4), remittance: cell(2.95), support: cell(80), onboarding: cell(20) } },
+      {
+        plan: 'clinica',
+        lines: { ai: cell(2.44), infra: cell(5.4), remittance: cell(3.68), support: cell(120), onboarding: cell(26.67) },
+      },
+      { plan: 'casa', lines: { ai: cell(5.68), infra: cell(5.4), remittance: cell(5.2), support: cell(200), onboarding: cell(40) } },
+    ],
     invoices: [],
     history: [
       {
@@ -352,6 +380,9 @@ function mount(server: Server) {
       }
       if (url.startsWith('/api/platform/revenue?month=')) {
         return j(revenueMonth(decodeURIComponent(url.split('month=')[1]!)))
+      }
+      if (url.startsWith('/api/platform/premise?month=')) {
+        return j(premiseMonth(decodeURIComponent(url.split('month=')[1]!)))
       }
       if (url.startsWith('/api/platform/infra-cost?month=')) {
         return j(infraMonth(decodeURIComponent(url.split('month=')[1]!), server.invoice === true, server.testIds ?? []))
@@ -793,6 +824,79 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(previous.textContent).toContain(stat)
     expect(previous.textContent).toMatch(/\d+ %/)
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('premissa por plano: custo médio medido ao lado do estudo, e custo por conversa', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/custos')
+    const { container } = render(<AdminApp />)
+    const byPlan = await screen.findByRole('region', { name: 'Medido e premissa do estudo, por plano' })
+    // Clínica: só a Lume (R$ 204,60) contra os R$ 158,19 do estudo; sobra 27,58 de 247.
+    const clinica = within(byPlan).getByRole('row', { name: /^Clínica/ })
+    expect(clinica.textContent).toMatch(/1R\$ 204,60R\$ 158,19\+R\$ 46,4111 %/)
+    // Sem clínicas no plano: a premissa aparece, a diferença não.
+    expect(within(byPlan).getByRole('row', { name: /^Estúdio/ }).textContent).toMatch(/0—R\$ 109,23——/)
+    // Lume: 204,60 / 30 conversas; o cartão divide o custo das duas clínicas reais (236,26) por 40 conversas.
+    const lume = screen.getByRole('row', { name: /Espaço Lume/ })
+    expect(lume.textContent).toContain('R$ 6,82 cada')
+    expect(screen.getByText('Custo por conversa: 40 conversas')).toBeTruthy()
+    expect(screen.getByText('R$ 5,91', { selector: '.admin-stat b' })).toBeTruthy()
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('aba Custos com a fatura: premissa e diferença linha a linha, custo por conversa e por marcação', async () => {
+    mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    const { container } = render(<AdminApp />)
+    const ia = await screen.findByRole('row', { name: /^IA/ })
+    // IA 2,87 medido contra 2,44 do estudo.
+    expect(ia.textContent).toMatch(/R\$ 2,87R\$ 2,44\+R\$ 0,43$/)
+    expect(screen.getByRole('row', { name: /^Infra Cloudflare/ }).textContent).toMatch(/R\$ 82,50R\$ 5,40\+R\$ 77,10$/)
+    expect(screen.getByRole('row', { name: /^Suporte/ }).textContent).toMatch(/R\$ 80,00R\$ 120,00−R\$ 40,00$/)
+    expect(screen.getByRole('row', { name: /^Custo do mês/ }).textContent).toMatch(/R\$ 204,60R\$ 158,19\+R\$ 46,41$/)
+    const volume = screen.getByRole('region', { name: 'Volume e custo por unidade' })
+    expect(volume.textContent).toMatch(/Conversas no mês30Custo por conversaR\$ 6,82Marcações no mês12Custo por marcaçãoR\$ 17,05/)
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+
+  it('aba Custos no mês aberto: a premissa aparece, a diferença espera o fecho', async () => {
+    mount({ missing: false, previousEmpty: true, posts: [] })
+    window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
+    render(<AdminApp />)
+    const ia = await screen.findByRole('row', { name: /^IA/ })
+    expect(ia.textContent).toMatch(/R\$ 2,44—$/)
+    expect(screen.getByRole('row', { name: /^Custo até agora/ }).textContent).toMatch(/R\$ 158,19—$/)
+    expect(screen.getByText(/A diferença aparece quando o mês fechar\./)).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Volume e custo por unidade' }).textContent).toContain('Conversas até agora')
+  })
+
+  it('Preços e câmbio: premissas do estudo e Mudar as cinco linhas de um plano', async () => {
+    const server: Server = { missing: false, previousEmpty: false, posts: [] }
+    mount(server)
+    window.history.replaceState(null, '', '/admin/custos/precos')
+    const { container } = render(<AdminApp />)
+    const premises = await screen.findByRole('region', { name: 'Premissas do estudo' })
+    expect(within(premises).getByRole('row', { name: /^Clínica/ }).textContent).toMatch(/R\$ 2,44.*R\$ 120,00R\$ 26,67R\$ 158,19/)
+    await userEvent.click(within(premises).getByRole('button', { name: 'Mudar a premissa de Clínica' }))
+    const dialog = await screen.findByRole('dialog', { name: /Premissa do estudo · Clínica/ })
+    const support = within(dialog).getByLabelText('Suporte na premissa de Clínica')
+    expect((support as HTMLInputElement).value).toBe('120')
+    await userEvent.clear(support)
+    await userEvent.type(support, '100')
+    expect(within(dialog).getByText('Total da premissa: R$ 138,19 por mês.')).toBeTruthy()
+    let results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar premissa' }))
+    await waitFor(() => expect(server.posts.length).toBe(1))
+    expect(server.posts[0]).toEqual({
+      url: '/api/platform/cost-rates/premises',
+      body: { plan: 'clinica', values: { ...PREMISE_CLINICA, support: 100 }, validFrom: TODAY },
+    })
+    expect(await screen.findByText('Premissa de Clínica guardada.')).toBeTruthy()
+    results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
   })
 
