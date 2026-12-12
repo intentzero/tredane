@@ -57,6 +57,7 @@
 .lp-hero h1 { font-size: clamp(34px, 5vw, 60px); line-height: 1.06; letter-spacing: -0.035em; font-weight: 600; max-width: 13em; text-wrap: balance; }
 .lp-hero-sub { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.35; font-weight: 500; color: var(--lime); max-width: 24em; text-wrap: balance; }
 .lp-hero-copy .lp-btn { margin-top: 6px; }
+.lp-cta-note { font-size: 14px; line-height: 1.4; color: var(--mist); text-wrap: balance; }
 .lp-cta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; }
 /* Cena do hero (12/12/2026; docs/product/landing.md): um só aparelho, sem lista de passos ao lado.
    A legenda é uma etiqueta lima que sai da moldura, ao lado do que acontece; por cima do aparelho, de quem é o celular;
@@ -260,19 +261,6 @@
 .lp-not strong { color: var(--ink); }
 
 /* Por que um agente */
-.lp-timeline { background: var(--paper); border: 1px solid var(--line); border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
-.lp-timeline h3 { font-size: 16px; color: var(--ink-2); }
-.lp-timeline ol { display: flex; flex-direction: column; gap: 22px; }
-.lp-timeline li { display: flex; gap: 18px; }
-.lp-timeline li > b { font-size: 20px; min-width: 60px; font-variant-numeric: tabular-nums; }
-.lp-timeline li > span { display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: var(--ink-2); }
-.lp-timeline li strong { font-size: 18px; color: var(--ink); }
-.lp-timeline.is-dark { background: var(--night); border-color: var(--night); color: #FFFFFF; }
-.lp-timeline.is-dark h3, .lp-timeline.is-dark b.is-lime { color: var(--lime); }
-.lp-timeline.is-dark li > span { color: var(--mist); }
-.lp-timeline.is-dark li strong { color: #FFFFFF; }
-.lp-after { font-size: 18px; line-height: 1.5; max-width: 760px; }
-.lp-after span { font-size: 14px; color: var(--ink-2); }
 
 /* Como funciona */
 .lp-grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
