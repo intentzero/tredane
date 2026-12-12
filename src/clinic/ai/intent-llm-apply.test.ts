@@ -31,6 +31,8 @@ import type { IntentModelResult } from './llm-snapshot'
 import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT, OFF_TOPIC_SMALL_TALK_TEXT } from './human-handoff'
 import { isIdleSuppressed } from '../followup/idle-state'
 import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
+import { NO_SIGNAL_SENTENCE } from './policy-reply'
+import { listOpenPendingCommunicationsForConversation } from '../proposals/pending-communication'
 import { replaceServiceZonesOp, setAiProfileOp, setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
@@ -241,7 +243,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  it('etiqueta `politica` sem regras cadastradas: falta de detalhe com alerta, sem pausa (DEC-241)', async () => {
+  it('etiqueta `politica` sem sinal e sem regras: «sem sinal», a parte em falta e alerta, sem pausa (DEC-285, DEC-273)', async () => {
     const s = await setup({ classify: true })
     try {
       s.db.run(
@@ -260,7 +262,10 @@ describe('classe de intenção por LLM (DEC-221)', () => {
           s.convId,
         )
         .map((r) => r.body)
-      expect(bodies).toContain(FAQ_MISSING_DETAIL_BODY)
+      expect(bodies).toContain(`${NO_SIGNAL_SENTENCE}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`)
+      expect(
+        listOpenPendingCommunicationsForConversation(s.db, s.tenantId, s.convId).length,
+      ).toBeGreaterThan(0)
       const paused = s.db.get<{ ai_reply_paused_at: number | null }>(
         `SELECT ai_reply_paused_at FROM conversations WHERE tenant_id = ? AND id = ?`,
         s.tenantId,
@@ -325,7 +330,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.20 (laboratório de 12/12/2026): o texto do sinal saía com o sinal desligado pela
   // etiqueta `faq_clinic` e não saía pela `politica`. Um facto, uma regra (DEC-210: só com o sinal
-  // ligado), qualquer que seja a etiqueta.
+  // ligado), qualquer que seja a etiqueta. DEC-285: com ele desligado, as duas dizem «sem sinal».
   const SIGNAL_ASKS = [
     'Preciso pagar sinal para reservar?',
     'Como funciona o sinal?',
@@ -334,7 +339,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   for (const signalOn of [true, false]) {
     for (const label of ['politica', 'faq_clinic'] as const) {
       for (const body of SIGNAL_ASKS) {
-        it(`§5.20: sinal ${signalOn ? 'ligado' : 'desligado'}, etiqueta \`${label}\`, «${body}» → texto do sinal ${signalOn ? 'sai' : 'não sai'}`, async () => {
+        it(`§5.20: sinal ${signalOn ? 'ligado' : 'desligado'}, etiqueta \`${label}\`, «${body}» → ${signalOn ? 'texto do sinal' : '«sem sinal»'}`, async () => {
           const s = await setup({
             classify: true,
             body,
@@ -353,8 +358,9 @@ describe('classe de intenção por LLM (DEC-221)', () => {
               idempotencyKey: s.job.idempotencyKey,
               result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent(label, 0.9) },
             })
-            // `faq_clinic` vai ao redator, que escolhe o facto `cancelamento` e o código escreve-o
-            // (§5.15): o caminho que no laboratório disse «pague o sinal» com o sinal desligado.
+            // `faq_clinic` vai ao redator, que cita o facto e o código escreve-o (§5.15): o caminho
+            // que no laboratório disse «pague o sinal» com o sinal desligado. Desligado, o redator só
+            // recebe o facto `sinal` (DEC-285).
             if (label === 'faq_clinic') {
               await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
                 jobId: s.job.id,
@@ -365,7 +371,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
                   inputTokens: 1,
                   outputTokens: 1,
                   latencyMs: null,
-                  text: JSON.stringify({ mensagem: 'Sim, tem sinal.', notas: '', tipo: 'resposta', fatos_usados: ['cancelamento'] }),
+                  text: JSON.stringify({ mensagem: 'Sim, tem sinal.', notas: '', tipo: 'resposta', fatos_usados: [signalOn ? 'cancelamento' : 'sinal'] }),
                   intent: null,
                   modelCalls: 1,
                 },
@@ -392,6 +398,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
             } else {
               expect(text).not.toMatch(/R\$\s?50|sinal de/)
               expect(snapshot).not.toContain('R$ 50,00')
+              expect(text).toContain(NO_SIGNAL_SENTENCE)
             }
           } finally {
             s.close()

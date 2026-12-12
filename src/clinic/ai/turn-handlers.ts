@@ -56,7 +56,7 @@ import {
 } from './human-handoff'
 import { locationMapOfferInteractive } from './location-map-offer'
 import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { cancellationPolicyReplyParts } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
@@ -745,8 +745,19 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
  */
 export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
   const { db, caller, clock, tenantId, conversationId, messageId } = ctx
-  const policy = buildCancellationPolicyReply(db, tenantId, clock)
+  const parts = cancellationPolicyReplyParts(db, tenantId, clock)
+  const policy = parts.text
   if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  // DEC-285: sinal desligado e nenhuma regra geral. «Não pedimos sinal» responde a quem perguntou
+  // pelo sinal; quem perguntou por cancelar ou remarcar fica sem resposta, por isso sai a frase da
+  // parte em falta e o alerta à equipe, sem pausar (DEC-273).
+  if (parts.onlyNoSignal) {
+    return handleCatalogInfo(
+      ctx,
+      catalogPlan(`${policy}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, { missing: true }),
+      { agendaCta: false },
+    )
+  }
   await ctx.signalTyping?.()
   let replyOutbox: OutboxRow[] = []
   let outcome: TurnHandlerOutcome = 'catalog'

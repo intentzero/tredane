@@ -17,7 +17,7 @@ const PROMISES = [
   'Ainda não está marcado: a equipe vai te responder em seguida.',
   'Não consegui fechar Massagem às 15:00 agora. A equipe confirma em seguida.',
   'A equipe confirma.',
-  'Não tenho esse detalhe no cadastro; a equipe confirma.',
+  'Não tenho essa informação aqui; a equipe confirma com você.',
   'Não tenho a localização cadastrada; a equipe confirma.',
   // Paráfrases: verbo de responder com a equipe como sujeito.
   'A equipe pode te explicar melhor como funciona.',

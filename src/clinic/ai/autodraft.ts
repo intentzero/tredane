@@ -23,7 +23,7 @@ import type { ClinicCaller } from '../envelopes'
 import { ClinicError } from '../errors'
 import { ensureClinicSettings, isClinicAiAssistEnabled } from '../config/settings'
 import { listServices } from '../config/services'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { cancellationPolicyReplyParts } from './policy-reply'
 import { handleIdleTextReply, lastOutboundIsIdleAutoClose } from '../followup/idle'
 import {
   clearIdleSuppressed,
@@ -1098,7 +1098,9 @@ export async function runDueAutoDrafts(
     if (hasPolicyQuestion(sensitiveHits) && !policyDefers) {
       // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos. Mesmo handler da etiqueta
       // `politica` (DEC-239). Sem regras cadastradas, o léxico não decide e a ordem segue.
-      if (buildCancellationPolicyReply(db, tenantId, clock)) {
+      // A frase «sem sinal» sozinha (DEC-285) não é regra cadastrada: o léxico só decide com regras.
+      const policyParts = cancellationPolicyReplyParts(db, tenantId, clock)
+      if (policyParts.text && !policyParts.onlyNoSignal) {
         decisionPoint = 'sensivel.politica'
         finishHandled(await handlePolicyQuestion(handlerCtx))
         continue

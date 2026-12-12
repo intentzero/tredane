@@ -45,9 +45,13 @@ export const EXCEPTION_FACT_KEYS = [
   'expediente',
   'remarcacao',
   'cancelamento',
+  'sinal',
   'calculado',
 ] as const
 export type ExceptionFactKey = (typeof EXCEPTION_FACT_KEYS)[number]
+
+/** DEC-285 (Paulo, 12/12/2026): o que se diz quando a clínica não pede sinal. */
+export const NO_SIGNAL_FACT = 'Não pedimos sinal para marcar.'
 
 export interface ExceptionFact {
   key: ExceptionFactKey
@@ -74,6 +78,8 @@ export function buildExceptionFacts(ctx: AiContextPayload, computedFacts?: strin
     if (hours.length > 0) facts.push({ key: 'expediente', line: `Expediente: ${hours.join('; ')}` })
     if (c.reschedulePolicy) facts.push({ key: 'remarcacao', line: `Remarcação: ${u(c.reschedulePolicy)}` })
     if (c.cancellationPolicy) facts.push({ key: 'cancelamento', line: `Cancelamento: ${u(c.cancellationPolicy)}` })
+    // DEC-285: com o sinal desligado, a falta do texto do sinal é um facto, não um «não sei».
+    if (c.signalEnabled === false) facts.push({ key: 'sinal', line: `Sinal: ${NO_SIGNAL_FACT}` })
   }
   // ADR-0020 §5.4: também a descrição cadastrada de um serviço (até dois ou três serviços).
   if (computedFacts) facts.push({ key: 'calculado', line: `Do cadastro: ${u(computedFacts, 1200)}` })

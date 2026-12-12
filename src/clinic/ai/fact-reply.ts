@@ -2,7 +2,7 @@
  * ADR-0020 §5.15: resposta escrita pelo código a partir dos factos da clínica que o redator diz
  * responderem à pergunta (`fatos_usados`). O redator decide quais; o texto é do cadastro.
  */
-import type { AiContextPayload } from '../../ai'
+import { NO_SIGNAL_FACT, type AiContextPayload } from '../../ai'
 import type { Clock } from '../../db/clock'
 import { ensureClinicSettings } from '../config/settings'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
@@ -16,7 +16,7 @@ import { formatOpeningHours } from './schedule-context'
 import { weekdayOfCivil } from './slot-offer'
 
 /** Factos que o código sabe escrever, na ordem em que saem. */
-export const WRITABLE_CLINIC_FACTS = ['nome', 'agora', 'expediente', 'remarcacao', 'cancelamento', 'localizacao'] as const
+export const WRITABLE_CLINIC_FACTS = ['nome', 'agora', 'expediente', 'remarcacao', 'cancelamento', 'sinal', 'localizacao'] as const
 type WritableFact = (typeof WRITABLE_CLINIC_FACTS)[number]
 
 export function isWritableClinicFact(key: string): key is WritableFact {
@@ -64,6 +64,7 @@ export function clinicFactsPlan(
       part = lines.length > 0 ? sayAct('informar_expediente', conversationId, { lista: lines.join('\n') }, `Funcionamos assim:\n${lines.join('\n')}`) : null
     } else if (key === 'remarcacao') part = clinic?.reschedulePolicy ? `Remarcação: ${clinic.reschedulePolicy}` : null
     else if (key === 'cancelamento') part = clinic?.cancellationPolicy ? `Cancelamento: ${clinic.cancellationPolicy}` : null
+    else if (key === 'sinal') part = clinic?.signalEnabled === false ? NO_SIGNAL_FACT : null
     else {
       const url = ensureClinicSettings(db, tenantId, clock).googleBusinessUrl.trim()
       part = url ? locationMapOfferBody(conversationId, url) : null

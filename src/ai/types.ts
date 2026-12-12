@@ -124,6 +124,11 @@ export type AiClinicContext = {
   openingHours: string[]
   reschedulePolicy: string | null
   cancellationPolicy: string | null
+  /**
+   * DEC-285: `false` quando a clínica não pede sinal; o redator recebe o facto `sinal`. Opcional:
+   * um snapshot gravado antes deste campo não o tem, e então não sai o facto.
+   */
+  signalEnabled?: boolean
 }
 
 /**
