@@ -332,6 +332,31 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 - Não foram feitos: larguras de 360 e 375 px, tablet, axe, Lighthouse e leitor de tela sobre esta versão.
 - Sem JavaScript, os botões da lista ficam à vista mas não fazem nada.
 
+## Hero com a legenda na figura (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, implementa» sobre o canvas privado [«Hero: a figura conta a sequência»](https://claude.ai/artifact/4mDm2S2HCfLXqUBGFaMgJ6)). Origem: «o usuário tem de olhar para a figura e para a legenda de lado para acompanhar a sequência»; depois, «a sequência está muito monótona e mecânica», «a legenda em baixo da tela parece fazer parte do aplicativo», a barra de estado do iOS, uma imagem final da agenda da clínica, as quatro funções no hero e um indicador de quem é o celular. **Revê** a cena e a lista de passos da secção [«Hero com um aparelho e passos à vista»](#hero-com-um-aparelho-e-passos-à-vista-11122026); título, linha de apoio, botão, seletor, benefícios e nota de ilustração não mudam.
+
+| Onde | Agora |
+| --- | --- |
+| Lista de passos | Sai. A legenda é uma etiqueta lima, ligeiramente inclinada, que sai da moldura do aparelho ao lado do que acabou de acontecer: lê-se como anotação, não como parte do aplicativo |
+| Legendas (**Proposto** como redação) | «21:40. A clínica já fechou.», «Resposta na hora, com o seu preço.», «Um toque e a agenda abre.», «Só aparecem horários livres.», «Marcado. Ninguém parou para responder.», «De manhã, já está na agenda da clínica.» |
+| De quem é o celular | Por cima do aparelho, «Celular do cliente» (discreto, ícone de pessoa) e, no último momento, «Celular da clínica» (lima, ícone de casa); a moldura passa a lima e a tela entra da direita |
+| Aparelho | Um só, inteiro também no celular (290 px; 330 px a partir de 1001 px), com a barra de estado do iOS: o relógio acompanha a história (21:40, 21:41, 21:42 e 08:00 na manhã seguinte) |
+| Sexto momento | A agenda da clínica, «Agenda · sexta», com a marcação nova destacada e a etiqueta «Novo». Ilustração simplificada, não segue a tela real do painel (**Proposto**) |
+| Movimento | Doze momentos com duração própria (cerca de 21 s por volta), toque visível em «Abrir agenda», «Sexta», «10:00» e «Confirmar», balões que saltam, a página que sobe e o visto que se desenha; seis pontos de progresso por baixo do aparelho |
+| Conversa | A cliente acrescenta «Queria ir ainda esta semana.»; a resposta começa por «Oi, Lívia!» e o fecho diz «Até sexta, Lívia!» (**Proposto**: não conferido com as frases reais do produto) |
+| O que o Tredane faz | Entre a linha de apoio e o botão: «Pelo WhatsApp, a cliente resolve sozinha:» e quatro etiquetas «Marcar», «Remarcar», «Cancelar», «Tirar dúvidas»; no celular, uma linha só, sem a introdução |
+
+**Fidelidade (DEC-202):** marcar acontece no toque em «Confirmar» da página; a conversa só leva ao botão «Abrir agenda». A linha das quatro funções não diz onde cada uma acontece; isso fica em «Como funciona».
+
+**Sem JavaScript ou com «menos movimento»:** a cena fica no último momento, a agenda da clínica. Deixa de haver passos tocáveis.
+
+**Verificado em local (12/12/2026):** build sem erros. No navegador, a 1440 × 900, 1024 × 768, 390 × 844 e 320 × 640: a cena passa pela conversa, pela página, pelo horário marcado e pela agenda; a legenda e a etiqueta de dono trocam; o console não mostra erros. A 320 px a página transborda 7 px por causa do botão do cabeçalho, como já acontece em produção.
+
+**Em aberto:**
+- Paulo: a redação das legendas e se a agenda ilustrada basta ou deve seguir a tela real do painel.
+- Não foram feitos: «menos movimento» emulado, tablet a 768 px, axe, Lighthouse e leitor de tela.
+
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
 **Confirmado** (Paulo Santos, 19/11/2026, America/Sao_Paulo, screenshot; alinhado à **DEC-202**): a frase «Remarcação e cancelamento vão para a equipe» sai do proof sob a abertura. Texto final do terceiro item: «Marca, remarca e cancela na página da cliente». FAQ «O que a IA responde sozinha?» e o bloco «Pode confiar» deixam de dizer que remarcação/cancelamento vão para a equipe pelo chat; saúde e pedido de uma pessoa continuam a ir.
