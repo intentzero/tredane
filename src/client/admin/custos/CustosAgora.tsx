@@ -121,6 +121,8 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
   const cutByWatch = offClinics.filter((c) => c.switch.actorClerkUserId === SPEND_WATCH_ACTOR)
   const platformOn = platformSwitch.level === 'on'
   const cfRows = cf.metrics.filter((m) => m.today != null)
+  // O que já foi lido conta, mesmo que o token tenha saído depois: «configurado» só diz se o cron continua a ler.
+  const cfRead = cf.readAt != null
 
   return (
     <>
@@ -149,11 +151,11 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
         </div>
         <Stat value={formatUsd(ai.todayUsd)} label={`IA hoje, todas as clínicas · aviso da plataforma a ${formatUsd(t.platformWarnUsd)}`} />
         <Stat
-          value={cf.configured && cf.readAt != null ? formatUsd(cf.todayOverQuotaUsd) : '—'}
+          value={cfRead ? formatUsd(cf.todayOverQuotaUsd) : '—'}
           label={`Cloudflare hoje acima do incluído · aviso provisório a ${formatUsd(cf.warnUsd)}`}
         />
         <Stat
-          value={cf.configured && cf.readAt != null ? formatUsd(cf.monthToDateUsd) : '—'}
+          value={cfRead ? formatUsd(cf.monthToDateUsd) : '—'}
           label={`Cloudflare no mês, acima do incluído · ${Number(cf.day.slice(8))} dias · estimativa, não é a fatura`}
         />
       </div>
@@ -268,13 +270,16 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
         </div>
         {!cf.configured ? (
           <p className="admin-muted" role="status">
-            A medição da Cloudflare não corre: falta o token só de leitura (CF_ANALYTICS_TOKEN) no Worker. Ver o runbook de custos de
-            emergência.
+            A medição da Cloudflare não corre: falta o token só de leitura (CF_ANALYTICS_TOKEN) no Worker.
+            {cfRows.length > 0 ? ' Os números abaixo são da última leitura e não se atualizam.' : ''} Ver o runbook de custos de emergência.
           </p>
-        ) : cfRows.length === 0 ? (
-          <p className="admin-muted" role="status">
-            Ainda não há leitura da Cloudflare hoje. O cron lê a cada 10 minutos.
-          </p>
+        ) : null}
+        {cfRows.length === 0 ? (
+          cf.configured ? (
+            <p className="admin-muted" role="status">
+              Ainda não há leitura da Cloudflare hoje. O cron lê a cada 10 minutos.
+            </p>
+          ) : null
         ) : (
           <div className="admin-table-scroll">
             <table className="admin-table">

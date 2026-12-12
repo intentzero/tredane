@@ -161,6 +161,14 @@ describe('PA-31 Custos agora (DEC-285)', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('sem token mas com leitura de hoje: mostra a leitura e avisa que não se atualiza', async () => {
+    mount(() => costsNow({ cloudflare: { ...costsNow().cloudflare, configured: false } }))
+    const cf = await screen.findByRole('region', { name: 'Cloudflare hoje, por contador' })
+    expect(within(cf).getByText(/falta o token só de leitura/).textContent).toContain('não se atualizam')
+    expect(within(cf).getByRole('row', { name: /D1: linhas escritas/ })).toBeTruthy()
+    expect(screen.getByText('US$ 0,31')).toBeTruthy()
+  })
+
   it('‹ Custos volta à área Custos', async () => {
     const user = userEvent.setup()
     mount(() => costsNow())
