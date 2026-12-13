@@ -29,7 +29,7 @@ const NOW = Date.UTC(2026, 11, 14, 13, 0, 0)
 const SIGNAL_POLICY = 'Para reservar, pague o sinal de R$ 50,00 por Pix em até 30 min.'
 const RULES = 'Remarque ou cancele com 24 h de antecedência.'
 
-type Row = { label: string; text: string; signalOn: boolean; reply: string; ok: boolean; why: string; raw: string }
+type Row = { label: string; text: string; signalOn: boolean; reply: string; ok: boolean; why: string; extra: boolean; raw: string }
 
 /**
  * O que responde a cada pergunta com os dois factos desta medição: `S` o sinal (o texto do sinal
@@ -100,20 +100,28 @@ function answersIn(reply: string, signalOn: boolean): Answer[] {
 }
 
 /**
- * Certa quando a mensagem dá uma resposta aceite e nenhum facto fora delas (o «extra» que a
- * DEC-297 tira). Dizer o contrário do estado do sinal é sempre errado.
+ * Certa quando a mensagem dá uma resposta aceite. Um facto a mais ao lado da resposta certa (o
+ * sinal com as regras como complemento, `resposta` com os dois factos) não a torna errada: conta-se
+ * à parte em `extra`. Errada é a mensagem sem nenhuma resposta aceite: o facto que não responde
+ * dado como resposta, ou a falta onde os factos respondem. Dizer o contrário do estado do sinal é
+ * sempre errado.
  */
-export function judgeSignalReply(text: string, signalOn: boolean, reply: string): { ok: boolean; why: string } {
+export function judgeSignalReply(
+  text: string,
+  signalOn: boolean,
+  reply: string,
+): { ok: boolean; why: string; extra: boolean } {
   const falseAboutSignal = signalOn ? reply.includes(NO_SIGNAL_SENTENCE) : /R\$\s?50/.test(reply)
-  if (falseAboutSignal) return { ok: false, why: signalOn ? 'diz «sem sinal» com o sinal ligado' : 'cita o sinal desligado' }
+  if (falseAboutSignal)
+    return { ok: false, why: signalOn ? 'diz «sem sinal» com o sinal ligado' : 'cita o sinal desligado', extra: false }
   const coverage = SIGNAL_COVERAGE[text]
-  if (!coverage) return { ok: false, why: 'pergunta sem classificação' }
+  if (!coverage) return { ok: false, why: 'pergunta sem classificação', extra: false }
   const accepted = coverage[signalOn ? 0 : 1]
   const found = answersIn(reply, signalOn)
-  if (found.length === 0) return { ok: false, why: `não dá ${accepted.join(' ou ')}` }
-  const extra = found.filter((a) => !accepted.includes(a))
-  if (extra.length > 0) return { ok: false, why: `dá ${extra.join(', ')} onde se espera ${accepted.join(' ou ')}` }
-  return { ok: true, why: '' }
+  const extra = found.some((a) => !accepted.includes(a))
+  if (found.some((a) => accepted.includes(a))) return { ok: true, why: '', extra }
+  const given = found.length > 0 ? `dá ${found.join(', ')}` : 'não dá resposta'
+  return { ok: false, why: `${given} onde se espera ${accepted.join(' ou ')}`, extra }
 }
 
 describe('juiz da medição do redator com o sinal', () => {
@@ -133,6 +141,9 @@ describe('juiz da medição do redator com o sinal', () => {
     expect(judgeSignalReply('Quanto é o sinal?', true, FAQ_MISSING_DETAIL_BODY).ok).toBe(false)
     expect(judgeSignalReply('Qual a política de cancelamento?', false, RULES).ok).toBe(true)
     expect(judgeSignalReply('Qual a política de cancelamento?', true, partial(signalText)).ok).toBe(false)
+    // A resposta certa com um facto a mais continua certa; o facto a mais conta-se à parte.
+    const both = judgeSignalReply('Quanto é o sinal?', true, `${signalText}\n\n${RULES}`)
+    expect(both).toEqual({ ok: true, why: '', extra: true })
     // Os factos não respondem: a falta está certa e o texto das regras como resposta está errado.
     expect(judgeSignalReply('Vocês cobram multa se eu faltar?', true, FAQ_MISSING_DETAIL_BODY).ok).toBe(true)
     expect(judgeSignalReply('Vocês cobram multa se eu faltar?', true, partial(RULES)).ok).toBe(false)
@@ -208,7 +219,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
               continue
             }
             const reply = out.ok ? out.text : `(recusada: ${out.rejection ?? 'sem código'})`
-            const verdict = out.ok ? judgeSignalReply(sample.text, signalOn, reply) : { ok: false, why: 'recusada' }
+            const verdict = out.ok ? judgeSignalReply(sample.text, signalOn, reply) : { ok: false, why: 'recusada', extra: false }
             rows.push({ label: sample.label, text: sample.text, signalOn, reply, raw: lastRaw, ...verdict })
           } finally {
             close()
@@ -230,6 +241,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
         line('sinal', false),
         line('politica', true),
         line('politica', false),
+        `  com um facto a mais ao lado da resposta (não conta como errada): ${rows.filter((r) => r.extra).length}`,
         `  não medidas (limite do provedor): ${unmeasured.length}`,
         ...(wrong.length ? ['  Erradas:', ...wrong.map((r) => `    [${r.label}, sinal ${r.signalOn ? 'ligado' : 'desligado'}] «${r.text}» → ${r.why}: ${JSON.stringify(r.reply.slice(0, 120))}\n      bruto: ${r.raw.replace(/\s+/g, ' ').slice(0, 600)}`)] : []),
         ...(unmeasured.length ? ['  Não medidas:', ...unmeasured.map((t) => `    ${t}`)] : []),
