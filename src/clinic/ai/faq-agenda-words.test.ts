@@ -21,7 +21,12 @@
 import { describe, expect, it } from 'vitest'
 import { upsertKnowledgeCategory, upsertKnowledgeEntry } from '../config/knowledge'
 import { CATALOG_FACT_EXITS, catalogReplyPlan } from './catalog-reply'
+import { applyLlmResultOp } from './llm-apply'
 import { enqueueAutoDraft, runDueAutoDrafts } from './index'
+import { FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
+import { recordModelCallTowardDailyCap } from './usage'
+import { AI_DAILY_DRAFT_CAP } from '../../ai'
+import type { AiAssistDeps } from './types'
 import { createClientWebHarness } from './evals/dialogs/clientweb-driver'
 import { bootDialogScenario, type DialogScenario } from './evals/dialogs/scenario'
 
@@ -29,7 +34,7 @@ import { bootDialogScenario, type DialogScenario } from './evals/dialogs/scenari
 const FAQ = [
   { question: 'Tem estacionamento?', answer: '[ESTAC] Há vagas na rua em frente.', cues: ['estacionamento', 'estacionar'] },
   { question: 'Posso levar o meu pet?', answer: '[PET] Pets são bem-vindos.', cues: ['pet', 'cachorro'] },
-  { question: 'Aceitam cartão?', answer: '[CARTAO] Aceitamos crédito e débito.', cues: ['cartao', 'credito', 'debito'] },
+  { question: 'Aceitam cartão?', answer: '[CARTAO] Aceitamos crédito e débito.', cues: ['cartao', 'credito', 'debito', 'pix'] },
   { question: 'O que preciso levar?', answer: '[LEVAR] Só um documento com foto.', cues: [] },
   { question: 'Posso levar acompanhante?', answer: '[ACOMP] Sim, um acompanhante.', cues: ['acompanhante'] },
   // Entradas que falam de horário: o controlo prova que não roubam pedidos de agenda.
@@ -86,28 +91,103 @@ function publishFaq(s: DialogScenario): void {
   }
 }
 
-/** Turno inteiro pela ordem real, sem classificador (produção de hoje). */
-async function lexicalTurn(text: string) {
+type TurnOpts = {
+  /** Fila do Worker para o redator (produção e staging: ligada). */
+  llmOutOfDo?: boolean
+  /** A fila recusa a mensagem. */
+  enqueueFails?: boolean
+  /** Teto diário de chamadas ao modelo já atingido. */
+  capReached?: boolean
+}
+
+/**
+ * Turno inteiro pela ordem real, sem classificador (produção de hoje). Devolve o cenário aberto
+ * para o teste aplicar o resultado do redator; quem chama fecha-o.
+ */
+async function lexicalTurn(text: string, opts: TurnOpts = {}) {
   const s = bootDialogScenario()
-  try {
-    publishFaq(s)
-    const clientWeb = createClientWebHarness()
-    s.prepareClientWebOffer = clientWeb.prepareOffer
-    const before = s.outboundBodies().length
-    const messageId = s.sayInbound(text)
-    enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.conversationId, messageId }, s.clock)
-    s.clock.advance(7_000)
-    const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {
-      mode: 'synthetic',
-      adapter: s.adapter,
-      prepareClientWebOffer: clientWeb.prepareOffer,
-      clinicName: 'Clínica Teste',
-      llmOutOfDo: true,
-      intentLlmEnabled: false,
+  publishFaq(s)
+  const clientWeb = createClientWebHarness()
+  s.prepareClientWebOffer = clientWeb.prepareOffer
+  const before = s.outboundBodies().length
+  if (opts.capReached) {
+    for (let i = 0; i < AI_DAILY_DRAFT_CAP; i++) recordModelCallTowardDailyCap(s.db, s.tenantId, s.clock)
+  }
+  const messageId = s.sayInbound(text)
+  enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.conversationId, messageId }, s.clock)
+  s.clock.advance(7_000)
+  const deps: AiAssistDeps = {
+    mode: 'synthetic',
+    adapter: s.adapter,
+    prepareClientWebOffer: clientWeb.prepareOffer,
+    clinicName: 'Clínica Teste',
+    llmOutOfDo: opts.llmOutOfDo ?? true,
+    intentLlmEnabled: false,
+    ...(opts.enqueueFails
+      ? {
+          enqueueLlmJob: async () => {
+            throw new Error('fila indisponível')
+          },
+        }
+      : {}),
+  }
+  const out = await runDueAutoDrafts(s.db, s.caller, s.clock, deps)
+  const replies = () => s.outboundBodies().slice(before).join('\n')
+  const first = out[0]
+  /** Aplica a saída do redator (JSON do envelope) ao job que o turno criou. */
+  const redactorSays = async (tipo: 'resposta' | 'parcial' | 'nao_sei', fatos: string[] = ['calculado']) => {
+    const msg = first?.llmQueueMessage
+    if (!msg) throw new Error('o turno não criou job do redator')
+    await applyLlmResultOp(s.db, s.caller, s.clock, deps, {
+      jobId: msg.jobId,
+      idempotencyKey: msg.idempotencyKey,
+      result: {
+        ok: true,
+        model: 'm',
+        inputTokens: 1,
+        outputTokens: 1,
+        latencyMs: null,
+        text: JSON.stringify({ mensagem: 'Prosa do modelo que nunca sai.', notas: '', tipo, fatos_usados: fatos }),
+        intent: null,
+        modelCalls: 1,
+      },
     })
-    return { reason: out[0]?.reason, point: out[0]?.decisionPoint, reply: s.outboundBodies().slice(before).join('\n') }
-  } finally {
-    s.close()
+  }
+  const snapshot = () =>
+    first?.llmQueueMessage
+      ? (JSON.parse(
+          s.db.get<{ snapshot_json: string }>(
+            'SELECT snapshot_json FROM llm_jobs WHERE tenant_id = ? AND id = ?',
+            s.tenantId,
+            first.llmQueueMessage.jobId,
+          )?.snapshot_json ?? '{}',
+        ) as { computedFacts?: string; computedFactsWhole?: boolean; openAfterLabel?: string })
+      : null
+  const teamAlertOpen = () =>
+    Boolean(
+      s.db.get<{ id: string }>(
+        `SELECT id FROM pending_communications
+         WHERE tenant_id = ? AND conversation_id = ? AND kind = 'alter_awaiting_team' AND status != 'resolved'`,
+        s.tenantId,
+        s.conversationId,
+      ),
+    )
+  const aiPaused = () =>
+    s.db.get<{ p: number | null }>(
+      'SELECT ai_reply_paused_at AS p FROM conversations WHERE tenant_id = ? AND id = ?',
+      s.tenantId,
+      s.conversationId,
+    )?.p != null
+  return {
+    status: first?.status,
+    reason: first?.reason,
+    point: first?.decisionPoint,
+    replies,
+    redactorSays,
+    snapshot,
+    teamAlertOpen,
+    aiPaused,
+    close: () => s.close(),
   }
 }
 
@@ -126,12 +206,21 @@ function labelPlan(text: string) {
 }
 
 describe('FAQ da clínica com palavras de agenda (DEC-185, DEC-244)', () => {
-  describe('caminho do léxico: a FAQ responde, por mais que a frase nomeie dia, período ou hora', () => {
+  describe('caminho do léxico: a FAQ casa, por mais que a frase nomeie dia, período ou hora', () => {
+    // DEC-295: sem classificador, a entrada casada vai ao redator como facto e sai se ele diz
+    // `resposta`. Antes da correção a FAQ nem casava e o redator não recebia a entrada.
     for (const [text, tag] of FAQ_WITH_AGENDA_WORDS) {
       it(`«${text}» → [${tag}]`, async () => {
         const turn = await lexicalTurn(text)
-        expect(turn.point).toBe('catalogo.faq_clinica')
-        expect(turn.reply).toContain(`[${tag}]`)
+        try {
+          expect(turn.point).toBe('modelo←catalogo.faq_clinica')
+          expect(turn.snapshot()?.computedFacts).toContain(`[${tag}]`)
+          await turn.redactorSays('resposta')
+          expect(turn.replies()).toContain(`[${tag}]`)
+          expect(turn.replies()).not.toContain('Prosa do modelo')
+        } finally {
+          turn.close()
+        }
       })
     }
   })
@@ -150,17 +239,86 @@ describe('FAQ da clínica com palavras de agenda (DEC-185, DEC-244)', () => {
     for (const text of BOOKING_CONTROL) {
       it(`«${text}» → Abrir agenda`, async () => {
         const turn = await lexicalTurn(text)
-        expect(turn.reason).toBe('web_agendar_link')
-        expect(turn.point).toMatch(/^ordem\.link\.agendar/)
-        // Nenhuma entrada de horário da FAQ responde por cima do pedido.
-        expect(turn.reply).not.toMatch(/\[(NOITE|FUNC)\]/)
+        try {
+          expect(turn.reason).toBe('web_agendar_link')
+          expect(turn.point).toMatch(/^ordem\.link\.agendar/)
+          // Nenhuma entrada de horário da FAQ responde por cima do pedido.
+          expect(turn.replies()).not.toMatch(/\[(NOITE|FUNC)\]/)
+        } finally {
+          turn.close()
+        }
       })
     }
     for (const text of BOOKING_CONTROL_TO_MODEL) {
       it(`«${text}» → nenhuma entrada da FAQ`, async () => {
         const turn = await lexicalTurn(text)
-        expect(turn.point).not.toBe('catalogo.faq_clinica')
-        expect(turn.reply).not.toMatch(/\[[A-Z]+\]/)
+        try {
+          expect(turn.point).not.toMatch(/catalogo\.faq_clinica/)
+          expect(turn.snapshot()?.computedFacts ?? '').not.toMatch(/\[[A-Z]+\]/)
+          expect(turn.replies()).not.toMatch(/\[[A-Z]+\]/)
+        } finally {
+          turn.close()
+        }
+      })
+    }
+  })
+
+  // DEC-295 (Paulo, 13/12/2026, opção (c)): o que a pista não sabe, o redator decide; a resposta é
+  // sempre texto do cadastro ou frase fixa, nunca a prosa do modelo.
+  describe('DEC-295: sem classificador, a FAQ casada vai ao redator', () => {
+    const PIX_COMPLAINTS = [
+      'paguei o pix e não confirmou',
+      'o pix não foi, e agora?',
+      'mandei o pix mas o horário sumiu',
+      'fiz o pix do sinal e ainda aparece pendente',
+      'Paguei o Pix do sinal e o horário não confirmou',
+    ]
+    for (const text of PIX_COMPLAINTS) {
+      it(`relato de problema «${text}» → «nao_sei»: frase de falta e alerta, sem as formas de pagamento`, async () => {
+        const turn = await lexicalTurn(text)
+        try {
+          expect(turn.point).toBe('modelo←catalogo.faq_clinica')
+          expect(turn.replies()).toBe('')
+          await turn.redactorSays('nao_sei', [])
+          expect(turn.replies()).not.toContain('[CARTAO]')
+          expect(turn.replies()).toMatch(/a equipe confirma/i)
+          expect(turn.teamAlertOpen()).toBe(true)
+          expect(turn.aiPaused()).toBe(false)
+        } finally {
+          turn.close()
+        }
+      })
+    }
+
+    for (const text of ['tem estacionamento? e precisa deixar sinal?', 'aceitam cartão? e quanto tempo dura a limpeza de pele?']) {
+      it(`pergunta com duas partes «${text}» → «parcial»: a entrada, a frase da parte em falta e o alerta`, async () => {
+        const turn = await lexicalTurn(text)
+        try {
+          await turn.redactorSays('parcial')
+          expect(turn.replies()).toMatch(/\[(ESTAC|CARTAO)\]/)
+          expect(turn.replies()).toContain(FAQ_PARTIAL_DETAIL_SUFFIX)
+          expect(turn.teamAlertOpen()).toBe(true)
+          expect(turn.aiPaused()).toBe(false)
+        } finally {
+          turn.close()
+        }
+      })
+    }
+
+    const NO_MODEL: Array<[string, TurnOpts]> = [
+      ['teto diário atingido', { capReached: true }],
+      ['fila indisponível', { enqueueFails: true }],
+      ['sem fila do Worker', { llmOutOfDo: false }],
+    ]
+    for (const [why, opts] of NO_MODEL) {
+      it(`${why}: sem redator, a entrada publicada sai como antes`, async () => {
+        const turn = await lexicalTurn('tem estacionamento perto?', opts)
+        try {
+          expect(turn.point).toBe('catalogo.faq_clinica')
+          expect(turn.replies()).toContain('[ESTAC]')
+        } finally {
+          turn.close()
+        }
       })
     }
   })
