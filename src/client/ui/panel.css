@@ -21602,7 +21602,7 @@ button.hub-tile:focus-visible {
   }
 
   /* Topo do menu: símbolo e «Ao vivo» na mesma linha; por baixo, a clínica numa cápsula de
-   * largura inteira (iniciais em rosé, nome em até duas linhas, papel, setas). */
+   * largura inteira (iniciais em rosé, nome inteiro em quantas linhas precisar, papel, setas). */
   .panel-nav-head {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -21638,7 +21638,7 @@ button.hub-tile:focus-visible {
     grid-area: clinic;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
+    align-items: start;
     gap: var(--space-3);
     width: 100%;
     min-width: 0;
@@ -21661,6 +21661,7 @@ button.hub-tile:focus-visible {
 
   .panel-clinic-switch--nav > svg {
     color: var(--color-text-muted);
+    margin-top: var(--space-2);
   }
 
   .panel-clinic-switch--nav[data-hovered],
@@ -21684,9 +21685,12 @@ button.hub-tile:focus-visible {
 
   .panel-clinic-switch--nav .panel-clinic-switch-name,
   .panel-clinic-current .panel-clinic-switch-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* O nome nunca se corta: quebra onde precisar (DEC-284, nome inteiro no menu lateral). */
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     font-size: var(--font-size-message);
     line-height: var(--line-height-message);
     font-weight: var(--font-weight-medium);

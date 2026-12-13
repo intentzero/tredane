@@ -65,7 +65,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
-  it('menu lateral (nav): cápsula com iniciais, nome inteiro no title, papel e o mesmo nome acessível', async () => {
+  it('menu lateral (nav): cápsula com iniciais, nome inteiro sem title, papel e o mesmo nome acessível', async () => {
     const user = userEvent.setup()
     const long = 'Instituto de Fisioterapia e Pilates Vila Mariana'
     render(
@@ -81,7 +81,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     const trigger = screen.getByRole('button', { name: `Clínica ativa: ${long}. Trocar de clínica.` })
     expect(trigger.className).toContain('panel-clinic-switch--nav')
     expect(within(trigger).getByText('IF').getAttribute('aria-hidden')).toBe('true')
-    expect(within(trigger).getByText(long).getAttribute('title')).toBe(long)
+    expect(within(trigger).getByText(long).getAttribute('title')).toBeNull()
     expect(within(trigger).getByText('Responsável')).toBeTruthy()
     await user.click(trigger)
     expect(await screen.findByRole('menu')).toBeTruthy()
