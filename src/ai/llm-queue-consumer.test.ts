@@ -8,6 +8,9 @@ import type { WorkerBindings } from '../worker/bindings'
 import * as intentClassifier from './intent-classifier'
 import * as faqFraming from './faq-framing'
 
+/** DEC-298: uma parte, coberta pela entrada (o caso de antes da opção A). */
+const COVERED = [{ trecho: 'estacionamento', coberta: true }]
+
 describe('processLlmJob (redator de exceção)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -254,7 +257,7 @@ describe('processLlmJob (redator de exceção)', () => {
     it('com a entrada no snapshot: só o enquadramento, uma chamada, sem classificador nem redator', async () => {
       const classify = vi.spyOn(intentClassifier, 'classifyIntentWithLlm')
       const frame = vi.spyOn(faqFraming, 'frameFaqWithLlm').mockResolvedValue({
-        output: { abertura: 'Sobre ir de carro:', unidades: [1] },
+        output: { abertura: 'Sobre ir de carro:', unidades: [1], partes: COVERED },
         model: 'test-model',
         inputTokens: 10,
         outputTokens: 5,
@@ -272,7 +275,7 @@ describe('processLlmJob (redator de exceção)', () => {
       expect(frame.mock.calls[0]![2]).toEqual(framing.units)
       expect(applyLlmResult).toHaveBeenCalledTimes(1)
       const result = applyLlmResult.mock.calls[0]![1].result
-      expect(result.faqFraming).toEqual({ abertura: 'Sobre ir de carro:', unidades: [1] })
+      expect(result.faqFraming).toEqual({ abertura: 'Sobre ir de carro:', unidades: [1], partes: COVERED })
       expect(result.ok).toBe(true)
       expect(result.text).toBe('')
       expect(result.modelCalls).toBe(1)
@@ -308,7 +311,7 @@ describe('processLlmJob (redator de exceção)', () => {
         model: 'test-model',
       })
       const frame = vi.spyOn(faqFraming, 'frameFaqWithLlm').mockResolvedValue({
-        output: { abertura: '', unidades: [0, 1] },
+        output: { abertura: '', unidades: [0, 1], partes: COVERED },
         model: 'test-model',
         inputTokens: 10,
         outputTokens: 5,
@@ -332,7 +335,7 @@ describe('processLlmJob (redator de exceção)', () => {
       expect(frame).toHaveBeenCalledTimes(1)
       expect(applyLlmResult).toHaveBeenCalledTimes(2)
       expect(applyLlmResult.mock.calls[0]![1].result.intent?.label).toBe('faq_clinic')
-      expect(applyLlmResult.mock.calls[1]![1].result.faqFraming).toEqual({ abertura: '', unidades: [0, 1] })
+      expect(applyLlmResult.mock.calls[1]![1].result.faqFraming).toEqual({ abertura: '', unidades: [0, 1], partes: COVERED })
     })
   })
 })
