@@ -32,6 +32,7 @@ const LABELS: IntentLabel[] = [
   'ia',
   'despedida',
   'conversa',
+  'impropria',
   'nenhum',
 ]
 
@@ -50,6 +51,7 @@ const LABEL_OF_OUTCOME: Record<TurnOutcome | 'info_agenda', IntentLabel> = {
   pausa: 'humano',
   despedida: 'despedida',
   conversa: 'conversa',
+  impropria: 'impropria',
   eco: 'nenhum',
   modelo: 'nenhum',
 }

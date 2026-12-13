@@ -125,6 +125,18 @@ function withUnderstoodFrame(
 const AI_ASSIGNEE = AI_ACTOR_ID
 
 export const HUMAN_HANDOFF_TEXT = 'Vou pedir para a equipe continuar daqui.'
+
+/**
+ * DEC-300 (Paulo, 13/12/2026): resposta fixa a um pedido de teor sexual ou conduta imprópria
+ * (etiqueta `impropria` do classificador). Firme, sem «Abrir agenda», sem catálogo e nunca «a equipe
+ * confirma». Sai uma vez; a IA fica pausada e a equipe recebe o alerta com o motivo.
+ */
+export const IMPROPER_REQUEST_TEXT =
+  'Aqui fazemos só atendimentos estéticos e terapêuticos. Não oferecemos nenhum serviço desse tipo.'
+
+/** DEC-300: motivo visível à equipe no alerta e na conversa. */
+export const IMPROPER_REQUEST_DETAIL =
+  'Pedido de teor sexual. A IA respondeu que a clínica não oferece esse tipo de serviço e ficou pausada.'
 /** Conversa fiada (piada): redireciona sem pausar a IA. */
 export const OFF_TOPIC_SMALL_TALK_TEXT =
   'Posso ajudar com os serviços e os horários da clínica. O que você gostaria de saber?'
@@ -892,6 +904,8 @@ export type AiReplyPauseReason =
   | 'media_after_ask'
   /** Equipe humana assumiu / enviou — a IA não responde à cliente até Devolver à IA. */
   | 'staff_active'
+  /** DEC-300: pedido de teor sexual ou conduta imprópria (etiqueta `impropria`). */
+  | 'improper_request'
 
 function weekdayOf(date: string): number {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number]
@@ -1403,7 +1417,9 @@ export function notifyHumanHandoff(
           ? 'Possível comprovativo de pagamento (imagem ou documento). A equipe confirma.'
           : input.reason === 'media_after_ask'
             ? 'A cliente enviou outra mídia depois do pedido para escrever. A equipe continua.'
-            : 'A mensagem saiu do agendamento. A IA ficou pausada.'
+            : input.reason === 'improper_request'
+              ? IMPROPER_REQUEST_DETAIL
+              : 'A mensagem saiu do agendamento. A IA ficou pausada.'
   if (!open) {
     // Prática 10 / #512: o alerta leva o quadro (serviço, zonas, hora) já entendido.
     const detail = withUnderstoodFrame(db, tenantId, input.conversationId, baseDetail)
@@ -1462,12 +1478,15 @@ export function notifyHumanHandoff(
     outbox.push(pauseEvent(db, tenantId, input.conversationId, true, clock, pausePayload))
     return { already: false, sent: false, outbox }
   }
-  let handoffBody = humanHandoffBody(db, tenantId, clock)
+  // DEC-300: a resposta ao pedido impróprio é a recusa fixa, não «Vou pedir para a equipe…».
+  let handoffBody =
+    input.reason === 'improper_request' ? IMPROPER_REQUEST_TEXT : humanHandoffBody(db, tenantId, clock)
   const inbound = (input.inboundText ?? '').trim()
   if (input.reason === 'off_purpose' && inbound && isHealthComplaint(inbound)) {
     handoffBody = `${HEALTH_SAFETY_LINE}\n\n${handoffBody}`
   }
-  const alreadySaid = open
+  // DEC-300: a recusa responde à mensagem; sai mesmo com um alerta já aberto.
+  const alreadySaid = open && input.reason !== 'improper_request'
     ? db.get<{ id: string }>(
         `SELECT id FROM messages
          WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'

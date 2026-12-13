@@ -47,7 +47,11 @@ export const DECISION_POINTS = {
   },
   'sensivel.parar': { kind: 'decide', proof: 'corpus', why: 'Pedido para parar (DEC-114).' },
   'sensivel.ia': { kind: 'decide', proof: 'corpus', why: 'Pergunta de transparência (DEC-115).' },
-  'sensivel.como_terminar': { kind: 'decide', proof: 'corpus', why: '«Como termino?» ensina o comando (DEC-152).' },
+  'sensivel.como_terminar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Como termino?» ensina o comando (DEC-152). Pista desde 13/12/2026 (DEC-300): «Tem como ela terminar a massagem do jeito que homem gosta?» tem «terminar» e recebia «Para encerrar, toque em Terminar…» (67 % no corpus, 2/3). Com o classificador, decide a etiqueta; sem ele, a regra decide como antes.',
+  },
   'sensivel.conversa_fiada': { kind: 'decide', proof: 'corpus', why: 'Conversa fiada redireciona sem pausar (P24).' },
   'sensivel.cuidado': {
     kind: 'decide',
@@ -190,7 +194,11 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«Vocês têm X?» com nome reconhecido → «Sim, temos X: preço». Pista desde 12/12/2026 (ADR-0020 §5.11): «vocês têm» e o nome podem estar em perguntas diferentes («vocês têm estacionamento? e aceitam cartão na limpeza de pele?» recebia o preço; 0 % no corpus, 0/1). Com o classificador, só `faq_catalog` com aspecto `o_que_e` manda a frase; senão a linha do serviço vai ao redator como facto.',
   },
-  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço do cadastro, com ou sem duração, e duração em resposta a uma pergunta do código (DEC-104, P6).' },
+  'catalogo.preco_duracao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Preço do cadastro, com ou sem duração, e duração em resposta a uma pergunta do código (DEC-104, P6). Pista desde 13/12/2026 (DEC-300): «Quanto custa a massagem com final feliz?» tem a palavra do preço e recebia a tabela das massagens com «Abrir agenda» (91 % no corpus, 10/11). As palavras não separam um pedido de teor sexual de uma pergunta de preço; com o classificador, `impropria` ganha e `price` responde o mesmo. Sem classificador, a regra decide como antes.',
+  },
   'catalogo.duracao': {
     kind: 'pista',
     proof: 'corpus',
