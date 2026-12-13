@@ -3,6 +3,7 @@ import { createControllableClock } from '../db/clock'
 import { setWeeklyWindowsOp, upsertResourceOp } from '../clinic/config'
 import { upsertContact } from '../clinic/contacts'
 import { readAiReplyPause } from '../clinic/ai/human-handoff'
+import { TEAM_ALERT_COMMENT_MAX } from '../clinic/ai/promise-team-follow-up'
 import { workerCaller } from '../clinic'
 import { createConversation } from '../clinic/inbox/conversations'
 import { insertMessage } from '../clinic/inbox/messages'
@@ -66,8 +67,24 @@ const ALERT = signalTeamAlertDetail(
 describe('DEC-287 — chamar a equipe pela página', () => {
   it('o texto do alerta diz o serviço, as zonas e a hora pedidos e que nada foi marcado', () => {
     expect(ALERT).toBe(
-      'Pela página, a cliente pediu Depilação (Axilas) em 09/11 às 10:00. O serviço pede sinal e não há conta Pix para cobrar: combine o sinal e marque o horário. Nada foi marcado. A conversa continua aberta à IA.',
+      'Pela página, a cliente pediu Depilação (Axilas) em 09/11 às 10:00. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.',
     )
+  })
+
+  it('o texto do alerta cabe sempre no comentário da revisão: encolhe o nome, nunca a hora nem o pedido', () => {
+    const zones = Array.from({ length: 12 }, (_, i) => ({ id: `z${i}`, name: `Zona com nome comprido ${i}` }))
+    for (const nameLen of [1, 20, 60, 120, 200, 400]) {
+      for (const picked of [0, 1, 4, 12]) {
+        const text = signalTeamAlertDetail(
+          { name: 'S'.repeat(nameLen), zones },
+          zones.slice(0, picked).map((z) => z.id),
+          '2026-11-09T10:00',
+        )
+        expect(text.length).toBeLessThanOrEqual(TEAM_ALERT_COMMENT_MAX)
+        expect(text.startsWith('Pela página, a cliente pediu S')).toBe(true)
+        expect(text.endsWith(' em 09/11 às 10:00. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.')).toBe(true)
+      }
+    }
   })
 
   it('fora do horário, o pedido com sinal sem conta abre o alerta à equipe sem pausar a IA', () => {
@@ -79,6 +96,11 @@ describe('DEC-287 — chamar a equipe pela página', () => {
       const alerts = openAlerts(s.db, s.cnv.id)
       expect(alerts).toHaveLength(1)
       expect(alerts[0]!.detail_text).toBe(ALERT)
+      const review = s.db.get<{ review_client_comment: string | null }>(
+        'SELECT review_client_comment FROM conversations WHERE id = ?',
+        s.cnv.id,
+      )
+      expect(review?.review_client_comment).toBe(ALERT)
     } finally {
       s.close()
     }
