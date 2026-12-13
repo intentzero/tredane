@@ -55,6 +55,21 @@ export type LabTurnResult = {
   turnsCapToday: number
   /** Início do turno (ms) — Lab usa para recolher mensagens após wait LLM (DEC-188). */
   startedAt: number
+  /**
+   * Onde começa o turno nas tabelas (rowid): o que veio antes, incluindo o que a entrega dos
+   * envios pendentes disparou, não é do turno, mesmo no mesmo milissegundo. O Lab passa-o à
+   * recolha depois do wait LLM.
+   */
+  cursor?: LabTurnCursor
+}
+
+/** Últimos rowid de `messages` e `outbox_events` antes da mensagem do turno. */
+export type LabTurnCursor = { messageRowid: number; outboxRowid: number }
+
+function labTurnCursor(db: ClinicDb): LabTurnCursor {
+  const m = db.get<{ r: number }>('SELECT COALESCE(MAX(rowid), 0) AS r FROM messages')?.r ?? 0
+  const o = db.get<{ r: number }>('SELECT COALESCE(MAX(rowid), 0) AS r FROM outbox_events')?.r ?? 0
+  return { messageRowid: m, outboxRowid: o }
 }
 
 export type LabHooks = {
@@ -94,7 +109,7 @@ export class LabBudgetError extends Error {
   readonly code = 'lab_budget_exhausted'
 }
 
-type OutboxSql = { id: string; idempotency_key: string; payload_json: string; occurred_at: number }
+type OutboxSql = { rid: number; id: string; idempotency_key: string; payload_json: string; occurred_at: number }
 type MsgSql = {
   id: string
   direction: string
@@ -156,9 +171,10 @@ async function settleLabSends(
   conversationId: string | null,
   sinceMs: number,
   settleOutbound: LabHooks['settleOutbound'],
+  opts: { cursor?: LabTurnCursor; alreadySettled?: Set<string>; settled?: Set<string> } = {},
 ): Promise<LabSends> {
   const sends = db.all<OutboxSql>(
-    `SELECT id, idempotency_key, payload_json, occurred_at FROM outbox_events
+    `SELECT rowid AS rid, id, idempotency_key, payload_json, occurred_at FROM outbox_events
      WHERE tenant_id = ? AND type = 'whatsapp.send'
        AND (occurred_at >= ? OR processing_state IN ('pending', 'publishing', 'published'))
      ORDER BY occurred_at, id`,
@@ -176,14 +192,16 @@ async function settleLabSends(
     const outboundId = typeof payload.outboundId === 'string' ? payload.outboundId : ''
     const messageId = typeof payload.messageId === 'string' ? payload.messageId : ''
     const ofThisTurn =
-      row.occurred_at >= sinceMs &&
+      (opts.cursor ? row.rid > opts.cursor.outboxRowid : row.occurred_at >= sinceMs) &&
       conversationId != null &&
       payload.conversationId === conversationId
     if (!ofThisTurn) {
       // Não é deste turno: só marca; não entra nas opções nem no botão de URL do turno.
+      if (opts.alreadySettled?.has(row.id)) continue
       const hasCta = readCtaUrl(payload.interactiveCtaUrl) != null
       if (hasCta && row.occurred_at > sinceMs - LAB_SETTLE_FOREIGN_CTA_AFTER_MS) continue
       if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
+      opts.settled?.add(row.id)
       continue
     }
     const buttons = payload.interactiveButtons ?? null
@@ -221,15 +239,17 @@ function turnMessages(
   conversationId: string,
   sinceMs: number,
   sends: LabSends,
+  cursor?: LabTurnCursor,
 ): LabMessage[] {
   return db
     .all<MsgSql>(
       `SELECT id, direction, body, delivery_state, created_at FROM messages
-       WHERE tenant_id = ? AND conversation_id = ? AND created_at >= ?
-       ORDER BY created_at, id`,
+       WHERE tenant_id = ? AND conversation_id = ? AND created_at >= ? AND rowid > ?
+       ORDER BY created_at, rowid`,
       tenantId,
       conversationId,
       sinceMs,
+      cursor?.messageRowid ?? 0,
     )
     .map((m) => ({
       id: m.id,
@@ -258,6 +278,13 @@ export async function runLabTurn(
   }
   await budget.commit(budget.used + 1)
 
+  // Envios de fora do laboratório ainda por resolver (o «Agendado» de uma marcação na página, o
+  // painel) entregam-se antes da mensagem da cliente, como em produção, onde a Meta os confirma
+  // em segundos. O que essa entrega dispara (o «Posso ajudar em algo mais?» da DEC-086) fica antes
+  // do turno e não entra nele (13/12/2026).
+  const preSettled = new Set<string>()
+  await settleLabSends(db, tenantId, null, hooks.nowMs(), hooks.settleOutbound, { settled: preSettled })
+  const cursor = labTurnCursor(db)
   const startMs = hooks.nowMs()
   const key = `lab:${hooks.newId()}`
   let conversationId: string | null = null
@@ -305,9 +332,12 @@ export async function runLabTurn(
   }
 
   // Recolhe as opções tocáveis e o botão de URL e marca os envios como entregues (sintético).
-  const sends = await settleLabSends(db, tenantId, conversationId, startMs, hooks.settleOutbound)
+  const sends = await settleLabSends(db, tenantId, conversationId, startMs, hooks.settleOutbound, {
+    cursor,
+    alreadySettled: preSettled,
+  })
   const messages: LabMessage[] = conversationId
-    ? turnMessages(db, tenantId, conversationId, startMs, sends)
+    ? turnMessages(db, tenantId, conversationId, startMs, sends, cursor)
     : []
 
   return {
@@ -320,6 +350,7 @@ export async function runLabTurn(
     turnsUsedToday: budget.used + 1,
     turnsCapToday: budget.cap,
     startedAt: startMs,
+    cursor,
   }
 }
 
@@ -329,7 +360,7 @@ export async function runLabTurn(
 export async function collectLabTurnAfterLlm(
   db: ClinicDb,
   tenantId: string,
-  input: { conversationId: string; sinceMs: number },
+  input: { conversationId: string; sinceMs: number; cursor?: LabTurnCursor },
   hooks: Pick<LabHooks, 'settleOutbound' | 'nowMs'>,
   budget: { used: number; cap: number },
 ): Promise<LabTurnResult> {
@@ -339,8 +370,9 @@ export async function collectLabTurnAfterLlm(
     input.conversationId,
     input.sinceMs,
     hooks.settleOutbound,
+    { cursor: input.cursor },
   )
-  const messages = turnMessages(db, tenantId, input.conversationId, input.sinceMs, sends)
+  const messages = turnMessages(db, tenantId, input.conversationId, input.sinceMs, sends, input.cursor)
   return {
     conversationId: input.conversationId,
     messages,
