@@ -268,3 +268,35 @@ describe('DEC-294: a prosa só se valida onde pode sair', () => {
     expect(buildExceptionClinicFacts(withFacts, 'Limpeza com extração.')).toContain('[calculado] Do cadastro: Limpeza com extração.')
   })
 })
+
+describe('DEC-294: uma só chave para o mesmo conteúdo', () => {
+  const published = 'Para reservar, pague o sinal de R$ 50,00 por Pix.\n\nRemarque com 24 h de antecedência.'
+  const ctx: AiContextPayload = {
+    ...withFacts,
+    clinic: {
+      ...withFacts.clinic!,
+      reschedulePolicy: null,
+      signalPolicy: { booking: 'Para reservar, pague o sinal de R$ 50,00 por Pix.', reschedule: 'Remarque com 24 h de antecedência.', cancel: '' },
+    } as never,
+  }
+  it('o facto cujo texto está na resposta publicada não vai à parte; o resto vai', () => {
+    expect(exceptionFactKeys(ctx)).toEqual(expect.arrayContaining(['sinal', 'remarcacao']))
+    const keys = exceptionFactKeys(ctx, published)
+    expect(keys).toContain('calculado')
+    expect(keys).not.toContain('sinal')
+    expect(keys).not.toContain('remarcacao')
+    expect(keys).toContain('expediente')
+  })
+  it('uma descrição de serviço não esconde nenhum facto da clínica', () => {
+    expect(exceptionFactKeys(ctx, 'Limpeza com extração.')).toEqual(expect.arrayContaining(['sinal', 'remarcacao', 'calculado']))
+  })
+  it('`sinal` já não se pode citar (chave não enviada → envelope inválido); `calculado` é o único caminho', () => {
+    const r = raw('Sobre o sinal: R$ 50,00. O resto a equipe confirma.', 'parcial', ['sinal'])
+    expect(redactorVerdictOnFacts(r, { context: ctx, computedFacts: published, computedFactsWhole: true })).toBeNull()
+    const ok = raw('Sobre o sinal: R$ 50,00. O resto a equipe confirma.', 'parcial', ['calculado'])
+    expect(redactorVerdictOnFacts(ok, { context: ctx, computedFacts: published, computedFactsWhole: true })).toEqual({
+      verdict: 'parcial',
+      facts: ['calculado'],
+    })
+  })
+})
