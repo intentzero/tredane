@@ -2,17 +2,20 @@
  * Medição do classificador por LLM sobre o corpus (DEC-202, plano de 18/11/2026). Só corre com
  *   EVAL_INTENT_LLM=live npm run eval:intent
  * e exige CF_ACCOUNT_ID, AI_GATEWAY_ID e AI_GATEWAY_TOKEN. Sem isso, não gasta nada e não falha.
- * Corre o LLM **só** nas frases que o léxico não decide, como faria em produção.
+ * Corre o LLM **só** nas frases que a ordem real do turno lhe entrega (`turn-order.ts`, com o
+ * classificador ligado, como em staging): as pistas de `decision-points.ts` cedem o turno e as
+ * regras que decidem fecham-no antes. Até 12/12/2026 esta medição chamava `routeToClientWeb` fora
+ * da ordem real e contava como «léxico» frases que em produção vão ao modelo.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
-import { routeToClientWeb } from '../../../../clientweb/route-intent'
-import { listServices } from '../../../config/services'
+import { missingGatewayKeys } from '../../../../ai'
+import { buildEvalLiveAdapter } from '../live-adapter'
 import { costUsd } from '../l2/cost'
-import { bootDialogScenario } from '../dialogs/scenario'
 import { AGENDA_INTENT_LABELS, INTENT_CORPUS, type IntentLabel } from './corpus'
 import { classifyIntentWithLlm } from './llm-classifier'
+import { FROM_LABEL, fromIntent, type TurnOutcome } from './turn-corpus'
+import { DEFERRED_PREFIX, isRight, measure } from './turn-order'
 
 const LABELS: IntentLabel[] = [
   'agendar',
@@ -23,8 +26,35 @@ const LABELS: IntentLabel[] = [
   'team',
   'faq_catalog',
   'faq_clinic',
+  'politica',
+  'sinal',
+  'humano',
+  'ia',
+  'despedida',
+  'conversa',
+  'impropria',
   'nenhum',
 ]
+
+/**
+ * Etiqueta que representa um turno fechado pelas palavras, para a matriz. Certo → a etiqueta da
+ * amostra; errado → a etiqueta do que o código fez (a informação errada conta como `faq_catalog`).
+ */
+const LABEL_OF_OUTCOME: Record<TurnOutcome | 'info_agenda', IntentLabel> = {
+  agenda: 'agendar',
+  info_agenda: 'misto',
+  remarcar: 'remarcar',
+  cancelar: 'cancelar',
+  info: 'faq_catalog',
+  team: 'team',
+  ia: 'ia',
+  pausa: 'humano',
+  despedida: 'despedida',
+  conversa: 'conversa',
+  impropria: 'impropria',
+  eco: 'nenhum',
+  modelo: 'nenhum',
+}
 
 function isAgendaLabel(label: IntentLabel): boolean {
   return AGENDA_INTENT_LABELS.includes(label)
@@ -54,10 +84,8 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         expect(missing.length).toBeGreaterThan(0)
         return
       }
-      const adapter = buildAiAdapter({ mode: 'gateway', gateway })
-      const s = bootDialogScenario({})
-      try {
-        const services = listServices(s.db, s.tenantId).filter((x) => x.active)
+      const { adapter } = buildEvalLiveAdapter(gateway, { ceilingUsd: CEILING_USD + 0.5 })
+      {
         const confusion = new Map<string, number>()
         const wrong: string[] = []
         let spent = 0
@@ -65,30 +93,57 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         let rescuedAgenda = 0
         let falseAgenda = 0
         let invalid = 0
+        const unmeasured: string[] = []
         const failures = new Map<string, number>()
         let agendaTotal = 0
         let lexAgendaHit = 0
+        let lexDecided = 0
+        let lexWrong = 0
+        const deferredBy = new Map<string, number>()
         let infoTotal = 0
         let infoFalseLlm = 0
         let infoUndecided = 0
         for (const sample of INTENT_CORPUS) {
-          const hasUpcoming = sample.upcoming ?? (sample.label === 'remarcar' || sample.label === 'cancelar')
-          const lex = routeToClientWeb({ text: sample.text, services, hasUpcoming })
+          // A ordem real do turno decide primeiro; só o que ela entrega ao modelo é classificado.
+          const turnSample = fromIntent(sample)
+          const turn = await measure(turnSample, { classifier: true })
           const expectedAgenda = isAgendaLabel(sample.label)
           if (expectedAgenda) agendaTotal += 1
           else infoTotal += 1
           let combined: IntentLabel
-          if (lex) {
-            if (expectedAgenda) lexAgendaHit += 1
-            combined =
-              lex.purpose === 'remarcar' ? 'remarcar' : lex.purpose === 'cancelar' ? 'cancelar' : lex.mixed ? 'misto' : 'agendar'
+          let decidedBy: 'palavras' | 'LLM'
+          if (turn.outcome !== 'modelo') {
+            decidedBy = 'palavras'
+            lexDecided += 1
+            if (turn.outcome.startsWith('outro:')) throw new Error(`turno sem resultado conhecido: ${turn.outcome} «${sample.text}»`)
+            const right = isRight(turn)
+            if (!right) lexWrong += 1
+            combined = right ? sample.label : LABEL_OF_OUTCOME[turn.outcome as TurnOutcome | 'info_agenda']
+            if (expectedAgenda && isAgendaLabel(combined)) lexAgendaHit += 1
+            if (!expectedAgenda && isAgendaLabel(combined)) falseAgenda += 1
           } else {
+            decidedBy = 'LLM'
+            if (turn.point.startsWith(DEFERRED_PREFIX)) {
+              const k = turn.point.slice(DEFERRED_PREFIX.length)
+              deferredBy.set(k, (deferredBy.get(k) ?? 0) + 1)
+            }
             undecided += 1
             if (!expectedAgenda) infoUndecided += 1
             if (spent >= CEILING_USD) break
-            const out = await classifyIntentWithLlm(adapter, sample.text)
+            // Limite de pedidos do provedor não é resposta do modelo: espera e tenta de novo; se ainda
+            // falhar, a frase fica fora da contagem (lista «não medidas»), em vez de contar como nenhum.
+            let out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming)
+            for (const waitMs of [2_000, 5_000, 10_000, 20_000]) {
+              if (out.result || !out.failure?.startsWith('rate_limit')) break
+              await new Promise((r) => setTimeout(r, waitMs))
+              out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming)
+            }
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
               spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+            }
+            if (!out.result && out.failure?.startsWith('rate_limit')) {
+              unmeasured.push(sample.text)
+              continue
             }
             if (!out.result) {
               invalid += 1
@@ -96,6 +151,12 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
               combined = 'nenhum'
             } else {
               combined = out.result.label
+              // Amostra sem etiqueta de classe (`nenhum`) mas com resultado esperado na ordem do turno
+              // (`expectedFor`: informação → `info`, ou um OVERRIDE): a etiqueta que leva a esse
+              // resultado está certa, como no gate `turn.eval`.
+              if (sample.label === 'nenhum' && turnSample.expected !== 'modelo' && FROM_LABEL[combined] === turnSample.expected) {
+                combined = sample.label
+              }
               const predictedAgenda = isAgendaLabel(combined)
               if (expectedAgenda && predictedAgenda) rescuedAgenda += 1
               if (!expectedAgenda && predictedAgenda) {
@@ -105,7 +166,10 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             }
           }
           confusion.set(`${sample.label}>${combined}`, (confusion.get(`${sample.label}>${combined}`) ?? 0) + 1)
-          if (combined !== sample.label) wrong.push(`[${lex ? 'léxico' : 'LLM'}] «${sample.text}» → ${combined} (esperado ${sample.label})`)
+          if (combined !== sample.label) {
+            const where = decidedBy === 'palavras' ? `palavras: ${turn.point} → ${turn.outcome}` : 'LLM'
+            wrong.push(`[${where}] «${sample.text}» → ${combined} (esperado ${sample.label})`)
+          }
         }
         const classLines = LABELS.map((label) => {
           const tp = confusion.get(`${label}>${label}`) ?? 0
@@ -123,12 +187,15 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         ]
         const lines = [
           '',
-          `Intenção LLM (só nas ${undecided} frases sem decisão do léxico), custo ≈ US$ ${spent.toFixed(3)}`,
-          `  léxico: «há intenção de agenda» em ${lexAgendaHit}/${agendaTotal}`,
+          `Intenção LLM na ordem real do turno: ${undecided} frases foram ao modelo, ${lexDecided} fechadas pelas palavras ` +
+            `(${lexWrong} erradas), custo ≈ US$ ${spent.toFixed(3)}`,
+          `  pistas que cederam ao modelo:      ${[...deferredBy].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ') || 'nenhuma'}`,
+          `  palavras: «há intenção de agenda» em ${lexAgendaHit}/${agendaTotal}`,
           `  LLM recupera mais:                ${rescuedAgenda}`,
           `  recall combinado (agenda sim/não): ${(((lexAgendaHit + rescuedAgenda) / agendaTotal) * 100).toFixed(0)}%`,
           `  informação tratada como agenda:    ${falseAgenda}/${infoTotal} (LLM: ${infoFalseLlm}/${infoUndecided} frases de informação que lhe chegaram)`,
           `  saídas inválidas:                  ${invalid}${failures.size ? ` (${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')})` : ''}`,
+          `  não medidas (limite do provedor):   ${unmeasured.length}${unmeasured.length ? ` — ${unmeasured.map((t) => `«${t}»`).join(', ')}` : ''}`,
           '  Sistema combinado, por classe:',
           ...classLines,
           '  Matriz de confusão:',
@@ -141,8 +208,9 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         mkdirSync('.eval', { recursive: true })
         writeFileSync('.eval/intent-llm.md', ['### Intenção por LLM (DEC-221)', '', '```', ...lines.slice(1), '```', ''].join('\n'))
         expect(spent).toBeLessThanOrEqual(CEILING_USD + 0.5)
-      } finally {
-        s.close()
+        // Um modelo que não responde não é medição: falha em vez de contar tudo como `nenhum`
+        // (12/12/2026: sem medidor e porta, a DEC-285 recusou as 260 chamadas e o job passou).
+        expect(invalid, `o modelo não respondeu: ${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')}`).toBeLessThan(Math.max(1, undecided * 0.1))
       }
     },
     600_000,

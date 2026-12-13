@@ -37,6 +37,7 @@ import {
 import { NotFoundError, ValidationError } from '../errors'
 import {
   exportClinicCatalog,
+  hasAnyCatalogScope,
   importClinicCatalog,
   parseCatalogTransferDocument,
   type CatalogImportResult,
@@ -755,16 +756,17 @@ export function importClinicCatalogOp(
   const meta = prepare(db, caller, clock)
   const parsed = parseCatalogTransferDocument(document)
   const scopes = opts.scopes ?? parsed.scopes
-  if (!scopes.services && !scopes.professionals) {
+  if (!hasAnyCatalogScope(scopes)) {
     throw new ValidationError(
       'catalog_transfer_empty_scopes',
-      'selecione pelo menos um: serviços ou profissionais',
+      'escolha pelo menos uma parte da configuração para incluir',
     )
   }
   const run = () =>
     importClinicCatalog(db, meta.tenantId, parsed, clock, {
       dryRun: opts.dryRun,
       scopes,
+      actor: caller.actorId ?? caller.kind,
     })
   if (opts.dryRun) return run()
   return db.transactionSync(() => {

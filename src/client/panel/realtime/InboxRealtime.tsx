@@ -121,6 +121,24 @@ export function eventContactId(event: RealtimeServerEvent): string | null {
 }
 
 /**
+ * O evento diz respeito a este contato: traz o `contactId` dele ou o id de uma
+ * das conversas dele. Os eventos da conversa (`conversation.assigned`,
+ * `conversation.ai_pause`, …) só trazem `conversationId`, por isso quem mostra
+ * um resumo do contato tem de passar as conversas que conhece.
+ */
+export function eventConcernsContact(
+  event: RealtimeServerEvent,
+  contactId: string,
+  conversationIds: Iterable<string>,
+): boolean {
+  if (eventContactId(event) === contactId) return true
+  const conversationId = eventConversationId(event)
+  if (conversationId === null) return false
+  for (const id of conversationIds) if (id === conversationId) return true
+  return false
+}
+
+/**
  * A conversa foi apagada com o contacto (`contact.deleted` com conversationIds).
  * Usado pelo thread para não manter mensagens em cache após exclusão.
  */
@@ -223,8 +241,10 @@ export function InboxRealtimeProvider({
           maybePlayHandoffEscalateSound(event)
           maybePlayAppointmentConfirmedSound(event)
         }
-        // DEC-248(2): novidades da agenda (contador na barra) em qualquer área com WS.
-        if (event.type.startsWith('appointment.')) {
+        // DEC-248(2): novidades da agenda (contador na barra) e horários do contato
+        // (DEC-274) em qualquer área com WS. O tipo do evento está em `eventType`;
+        // `type` é sempre «event» (até 12/12/2026 lia-se `type` e o sinal nunca saía).
+        if (event.eventType.startsWith('appointment.')) {
           window.dispatchEvent(new Event(AGENDA_CHANGED_EVENT))
         }
         if (acceptEvent(event)) {

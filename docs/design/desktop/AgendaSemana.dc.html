@@ -38,8 +38,8 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
 <button aria-pressed="true" style="height:36px;padding:0 12px;border-radius: 999px;border:1px solid #C2410C;background:#FBEDE3;color:#8A3410;font-size: 13px; line-height: 18px;font-weight:500;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius: 999px;background:#C2410C"></span>Lívia</button>
 </div>
 <div role="group" aria-label="Visão" style="display:flex;background:#EEEDE7;border-radius: 8px;padding:2px">
-<button aria-pressed="false" style="height:32px;padding:0 14px;border:0;border-radius: 6px;background:transparent;color:#424B4A;font-size: 13px; line-height: 18px;font-weight:500">Dia</button>
-<button aria-pressed="true" style="height:32px;padding:0 14px;border:0;border-radius: 6px;background:#FFFFFF;color:#0A4547;font-size: 13px; line-height: 18px;font-weight:500;box-shadow:0 0 0 1px #B3D1D1 inset">Semana</button>
+<button aria-pressed="false" style="height:32px;padding:0 14px;border:0;border-radius: 8px;background:transparent;color:#424B4A;font-size: 13px; line-height: 18px;font-weight:500">Dia</button>
+<button aria-pressed="true" style="height:32px;padding:0 14px;border:0;border-radius: 8px;background:#FFFFFF;color:#0A4547;font-size: 13px; line-height: 18px;font-weight:500;box-shadow:0 0 0 1px #B3D1D1 inset">Semana</button>
 </div>
 <button style="height:36px;padding:0 16px;border:0;border-radius: 8px;background:#0E5A5C;color:#FFFFFF;font-size: 13px; line-height: 18px;font-weight:600">Agendar</button>
 </div>
@@ -105,7 +105,7 @@ class Component extends DCLogic {
         const c = P[b[2]];
         const left = both ? (lane === 0 ? '4px' : '50%') : '4px';
         const right = both ? (lane === 0 ? '50%' : '4px') : '4px';
-        return { t: b[0], name: b[3], style: `position:absolute;left:${left};right:${right};top:${top + 2}px;height:${b[1] * H - 4}px;box-sizing:border-box;border:1px solid ${c[1]};border-radius: 6px;background:${c[0]};color:${c[2]};font-size: 12px;line-height:16px;text-align:left;padding:3px 6px;overflow:hidden;cursor:pointer` };
+        return { t: b[0], name: b[3], style: `position:absolute;left:${left};right:${right};top:${top + 2}px;height:${b[1] * H - 4}px;box-sizing:border-box;border:1px solid ${c[1]};border-radius: 8px;background:${c[0]};color:${c[2]};font-size: 12px;line-height:16px;text-align:left;padding:3px 6px;overflow:hidden;cursor:pointer` };
       });
       return {
         blocks,

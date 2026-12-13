@@ -16,6 +16,11 @@ para reproduzir um defeito antes de o tratar (caso L1 primeiro; ver `metodologia
   gravado na auditoria é `lab:<clerkUserId>`.
 - **Nada sai para a Meta.** O consumer já ignora o tenant demo; o resultado do envio é marcado como entregue de forma
   sintética para a proposta avançar. Números só `5500…` (inexistentes); outro prefixo é recusado.
+- **Envios feitos pelo painel** (aviso de Assumir e Devolver à IA, mensagem manual, «Abrir agenda» da equipe) ficam
+  em «pending» até ao próximo `lab_say` ou `lab_tap`, que os marca como entregues sem os devolver no turno. Um envio
+  do painel com botão de URL só é marcado passado um minuto, para não apagar o link de que outro turno ainda precisa.
+  `lab_state` só lê e não marca nada. O `ctaUrl`, as opções e as mensagens de um turno são só da conversa desse turno:
+  um envio de outra conversa (por exemplo o follow-up que marcar um envio antigo dispara) só é marcado, nunca devolvido.
 - **Orçamento:** teto diário de turnos (`LAB_MAX_TURNS_DAILY`, padrão 400), proxy do teto de US$ 10 dos testes L2.
   Esgotado, o turno é recusado antes de qualquer efeito. Cada `lab_say` chama o modelo; `lab_tap` e `lab_state` não
   chamam, mas `lab_tap` conta no teto para manter a regra simples.
@@ -106,8 +111,9 @@ eventos em tempo real). Lista fechada, sem apagar:
 | `lab_config_windows` | Substitui as faixas semanais de um recurso. |
 | `lab_config_block` | Cria um bloqueio de agenda (`dryRun: true` só lista os compromissos afetados). |
 | `lab_config_ai_assist` | Liga ou desliga a IA assistiva (mesmo opt-in do painel). Sem isto, `lab_say` grava o inbound e não responde. O seed da demo liga a IA por defeito. |
+| `lab_config_signal` | Liga ou desliga o interruptor global do sinal Pix da demo (valor, prazo e regras ficam). Só para ver a resposta «Não pedimos sinal para marcar.» (DEC-292). A demo é partilhada com outras sessões: desligar, testar e voltar a ligar no mesmo teste. Não cria conta nem cobrança. |
 
-Fora desta fase: apagar serviços ou salas (desativar chega), Pix e cobrança, e «repor seed». Alterações ficam na
+Fora desta fase: apagar serviços ou salas (desativar chega), Pix e cobrança (salvo o interruptor do sinal, DEC-292) e «repor seed». Alterações ficam na
 clínica demo e persistem entre sessões: anotar o que se mudou e desfazer no fim do teste.
 
 ## Repor agenda (`lab_reset`)

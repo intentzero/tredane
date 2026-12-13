@@ -26,6 +26,8 @@ type Props = {
   section: ConversasSection
   conversationId?: string
   contactId?: string
+  /** `?filtro=minhas` (DEC-271(a)): a lista abre em «Minhas». */
+  filter?: 'mine'
 }
 
 /** Só montar dentro de ClerkProvider (AUTH_MODE=clerk). */
@@ -48,6 +50,7 @@ export function ConversasArea({
   section,
   conversationId,
   contactId,
+  filter,
 }: Props) {
   const { api, status, authMode } = useAuthSession()
   const { generation, active } = useTenant()
@@ -83,6 +86,7 @@ export function ConversasArea({
       section={section}
       conversationId={conversationId}
       contactId={contactId}
+      filter={filter}
       api={api}
       generation={generation}
       viewerId={viewerId}
@@ -112,6 +116,7 @@ function ConversasSectionView({
   section,
   conversationId,
   contactId,
+  filter,
   api,
   generation,
   viewerId,
@@ -194,6 +199,7 @@ function ConversasSectionView({
         viewerId={viewerId}
         isOwner={isOwner}
         staffDisplayName={staffDisplayName}
+        filter={filter}
       />
     )
   }
@@ -204,6 +210,7 @@ function ConversasSectionView({
       api={api}
       generation={generation}
       viewerClerkUserId={viewerId}
+      initialFilter={filter}
     />
   )
 }
@@ -231,10 +238,10 @@ function writePanelPref(v: 'open' | 'closed') {
 }
 
 /**
- * Desktop: lista · conversa, com o contato num painel que desliza da direita por cima
- * (380 px, sem véu: a conversa e a lista continuam utilizáveis). Ao abrir, a coluna de
- * leitura desliza para a esquerda para não esconder mensagens nem o campo de escrita.
- * Abre aberto a partir de 1280 px e fechado abaixo; a escolha da pessoa fica lembrada.
+ * Desktop: lista · conversa · contato. A partir de 1280 px a ficha é uma coluna fixa de 300 px
+ * (DEC-161, revista a 12/12/2026) e abre aberta; abaixo, desliza da direita por cima (380 px,
+ * DEC-069) e abre fechada. A escolha da pessoa fica lembrada. A ficha só abre aberta onde é
+ * coluna: por cima, tapava o campo de escrita (guarda em `useOutsideClose.test.tsx`).
  */
 export function ConversasThreeCol({
   tenantId,
@@ -244,6 +251,7 @@ export function ConversasThreeCol({
   viewerId,
   isOwner,
   staffDisplayName = null,
+  filter,
 }: {
   tenantId: string
   /** Sem conversa aberta (`/conversas`), a área de trabalho mostra um estado vazio. */
@@ -254,6 +262,8 @@ export function ConversasThreeCol({
   isOwner: boolean
   /** DEC-088: nome de apresentação para o prefixo WhatsApp. */
   staffDisplayName?: string | null
+  /** `?filtro=minhas` (DEC-271(a)). */
+  filter?: 'mine'
 }) {
   const roomy = useMediaQuery(CONTACT_INLINE_QUERY)
   const [pref, setPref] = useState<'open' | 'closed' | null>(readPanelPref)
@@ -352,6 +362,7 @@ export function ConversasThreeCol({
           generation={generation}
           viewerClerkUserId={viewerId}
           activeConversationId={conversationId}
+          initialFilter={filter}
         />
       </div>
       <div className="conversas-3col-thread">

@@ -82,12 +82,17 @@ describe('HTTP — Acompanhamento (#30)', () => {
           stage: string
           missingAppointment?: boolean
         }>
-        counts: Array<{ stage: string; count: number }>
+        counts: Array<{ stage: string; count: number; needsPersonCount?: number; archivedCount?: number }>
+        activeContactCount?: number
       }
       expect(bodyAtt.opportunities.length).toBeGreaterThan(0)
       expect(bodyAtt.counts.some((c) => c.stage === 'agendado' && c.count >= 1)).toBe(
         true,
       )
+      // A resposta leva as contagens da etapa inteira (o quadro carrega até `limit`).
+      expect(typeof bodyAtt.activeContactCount).toBe('number')
+      expect(typeof bodyAtt.counts.find((c) => c.stage === 'agendado')?.needsPersonCount).toBe('number')
+      expect(typeof bodyAtt.counts.find((c) => c.stage === 'perdido')?.archivedCount).toBe('number')
       const withoutApt = bodyAtt.opportunities.find((o) => o.id === 'opp_seed_beatriz')
       expect(withoutApt?.missingAppointment).toBe(true)
 

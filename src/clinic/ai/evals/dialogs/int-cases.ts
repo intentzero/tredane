@@ -22,6 +22,7 @@
  * | INT-08b| Confirmado| Paráfrase «Onde atendem?» → mesmo cta_url Abrir mapa (sem URL no corpo) |
  * | INT-09 | Confirmado| Valor da massagem → tipo → «Relaxante» responde R$ (sem modelo) |
  * | INT-10 | Confirmado| FAQ DEC-185 com cumprimento «Boa tarde» → texto publicado (TRE-60) |
+ * | INT-10b| Confirmado| FAQ DEC-185 com período na frase («vou de carro à noite») → texto publicado (DEC-244; corpus `faq-agenda-words.test.ts`) |
  * | INT-13 | Confirmado| «O que inclui a íntima?» → client_explanation + Abrir agenda home (TRE-100 / DEC-220) |
  * | INT-14 | Confirmado| Íntima sem explicação → missing + Abrir agenda home, sem LLM (TRE-100) |
  * | INT-15 | Confirmado| «Fazem depilação íntima?» → client_explanation + Abrir agenda home, sem LLM (TRE-112) |
@@ -611,6 +612,40 @@ export const INT_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    id: 'INT-10b',
+    title:
+      'FAQ Estacionamento com período na frase («vou de carro à noite») — texto publicado DEC-185, sem guarda de agenda (DEC-244)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      const cat = upsertKnowledgeCategory(s.db, s.tenantId, { name: 'Acesso' }, s.clock)
+      upsertKnowledgeEntry(
+        s.db,
+        s.tenantId,
+        {
+          categoryId: cat.id,
+          question: 'Tem estacionamento?',
+          answer: 'Há vagas na rua em frente à clínica.',
+          matchCues: ['estacionamento'],
+          status: 'published',
+        },
+        'owner',
+        s.clock,
+      )
+    },
+    turns: [{ role: 'client', text: 'tem estacionamento perto? vou de carro à noite' }],
+    expect: {
+      notPaused: true,
+      turns: [
+        {
+          turn: 0,
+          matches: [/vagas na rua em frente/i],
+          excludes: [/Não entendi/i, /Abrir agenda/i],
+        },
+      ],
+      turnDecided: [{ modelCalled: false, route: 'catalog' }],
+    },
+  },
+  {
     id: 'INT-13',
     title:
       '«O que inclui a íntima?» → client_explanation + Abrir agenda home, sem modelo nem prosa do serviço (TRE-100 / DEC-220)',
@@ -751,7 +786,7 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/Não tenho esse detalhe no cadastro; a equipe confirma/i],
+          matches: [/Não tenho essa informação aqui; a equipe confirma com você/i],
           excludes: [/Remoção dos pelos/i, /Falar com a equipe/i, /repasso para a equipe/i],
         },
       ],

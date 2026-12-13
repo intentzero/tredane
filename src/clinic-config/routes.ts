@@ -32,6 +32,7 @@ import {
   serializeWindow,
 } from './serialize'
 import {
+  CATALOG_SCOPE_KEYS,
   normalizeCatalogScopes,
   type UpdateAbuseLimitsInput,
 } from '../clinic/config'
@@ -971,8 +972,8 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
   })
 
   /**
-   * Exportação do catálogo (serviços+variantes e/ou profissionais). Só owner (DEC-042).
-   * Body: { services?: boolean, professionals?: boolean } — pelo menos um true.
+   * Exportação da configuração (DEC-192, DEC-303). Só owner (DEC-042).
+   * Body: { services?, professionals?, clinicRules?, knowledge? } (booleanos) — pelo menos um true.
    */
   app.post('/api/tenants/:tenantId/config/catalog/export', ...tenant, async (c) => {
     try {
@@ -992,7 +993,8 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
   })
 
   /**
-   * Importação do catálogo. Só owner. Body: { document, dryRun?, services?, professionals? }.
+   * Importação da configuração. Só owner.
+   * Body: { document, dryRun?, services?, professionals?, clinicRules?, knowledge? }.
    * Sem scopes no body, usa os do documento. dryRun default true.
    */
   app.post('/api/tenants/:tenantId/config/catalog/import', ...tenant, async (c) => {
@@ -1002,9 +1004,9 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
       const document = body.document ?? body
       const dryRun = body.dryRun !== false
-      const hasExplicitScopes =
-        Object.prototype.hasOwnProperty.call(body, 'services') ||
-        Object.prototype.hasOwnProperty.call(body, 'professionals')
+      const hasExplicitScopes = CATALOG_SCOPE_KEYS.some((k) =>
+        Object.prototype.hasOwnProperty.call(body, k),
+      )
       const scopes = hasExplicitScopes ? normalizeCatalogScopes(body) : undefined
       const gw = await resolveGateway(c.env, ctx.tenantId, opts)
       const result = await gw.importCatalog(

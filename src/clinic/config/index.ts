@@ -140,6 +140,8 @@ export {
 export {
   CATALOG_TRANSFER_FORMAT,
   CATALOG_TRANSFER_VERSION,
+  CATALOG_SCOPE_KEYS,
+  hasAnyCatalogScope,
   normalizeCatalogScopes,
   parseCatalogTransferDocument,
   type CatalogTransferScopes,

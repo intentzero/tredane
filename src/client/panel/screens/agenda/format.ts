@@ -1,4 +1,5 @@
 /** Formatação local para Agenda / Agendar (#35). */
+import { isMissedAppointment } from '../../../../clinic/scheduling/outcome'
 
 export function formatSlotTime(ms: number, timeZone: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
@@ -56,6 +57,23 @@ export function formatShortDate(isoDate: string, timeZone: string): string {
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     (parts.find((p) => p.type === type)?.value ?? '').replace('.', '')
   return `${get('weekday')}, ${get('day')} ${get('month')}`
+}
+
+/**
+ * «12–18 dez» ou «29 dez – 4 jan» — a semana no topo da Agenda no celular, na mesma
+ * medida curta do Dia («sáb, 12 dez»), para caber ao lado de Dia · Semana sem cortar.
+ */
+export function formatShortDateRange(startIso: string, endIso: string, timeZone: string): string {
+  const fmt = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'short' })
+  const part = (iso: string) => {
+    const parts = fmt.formatToParts(civilProbe(iso))
+    const get = (type: Intl.DateTimeFormatPartTypes) =>
+      (parts.find((p) => p.type === type)?.value ?? '').replace('.', '')
+    return { day: get('day'), month: get('month') }
+  }
+  const a = part(startIso)
+  const b = part(endIso)
+  return a.month === b.month ? `${a.day}–${b.day} ${b.month}` : `${a.day} ${a.month} – ${b.day} ${b.month}`
 }
 
 /** «26 de outubro – 1 de novembro» para o intervalo da semana. */
@@ -129,4 +147,18 @@ export function reasonLabel(code: string): string {
     default:
       return code
   }
+}
+
+/**
+ * Estado do compromisso na folha: o mesmo que o cartão do dia mostra.
+ * A falta (cancelamento «não compareceu» ou comparecimento «não veio») vem de
+ * `isMissedAppointment`, para a folha não dizer «Confirmado» num horário marcado «Não veio».
+ */
+export function compromissoStatusLabel(a: {
+  status: 'confirmed' | 'cancelled'
+  changeReason?: string | null
+  attendance?: string | null
+}): string {
+  if (isMissedAppointment(a)) return 'Não veio'
+  return a.status === 'confirmed' ? 'Confirmado' : 'Cancelado'
 }

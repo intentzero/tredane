@@ -339,10 +339,11 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
         boot.db.get<{ display_name: string }>(`SELECT display_name FROM contacts WHERE id = ?`, boot.contact.id)
           ?.display_name,
       ).toBe('Paulo')
-      const columns = boot.db.all<{ name: string }>(`PRAGMA table_info(contacts)`).map((column) => column.name)
-      expect(columns).not.toContain('sexo')
-      expect(columns).not.toContain('sex')
-      expect(columns).not.toContain('gender')
+      // DEC-281 revê a DEC-075: o contato tem sexo, mas a conversa nunca o escreve
+      // (nem pelo nome, nem pela linha dita); só a equipe, na ficha.
+      expect(
+        boot.db.get<{ sex: string | null }>(`SELECT sex FROM contacts WHERE id = ?`, boot.contact.id)?.sex,
+      ).toBeNull()
     } finally {
       boot.close()
     }
@@ -376,10 +377,11 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       expect(
         catalogReply(boot.db, boot.tenantId, 'Quero depilação feminina na segunda à tarde.', boot.clock, opts),
       ).toMatch(ZONES_RE)
-      const columns = boot.db.all<{ name: string }>(`PRAGMA table_info(contacts)`).map((column) => column.name)
-      expect(columns).not.toContain('sexo')
-      expect(columns).not.toContain('sex')
-      expect(columns).not.toContain('gender')
+      // DEC-281 revê a DEC-075: o contato tem sexo, mas a conversa nunca o escreve
+      // (nem pelo nome, nem pela linha dita); só a equipe, na ficha.
+      expect(
+        boot.db.get<{ sex: string | null }>(`SELECT sex FROM contacts WHERE id = ?`, boot.contact.id)?.sex,
+      ).toBeNull()
     } finally {
       boot.close()
     }
@@ -914,7 +916,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       say('outbound', 'Qual zona e qual dia?')
       say('inbound', 'Parte intima e axila')
       expect(getScheduleSession(boot.db, boot.tenantId, boot.conversation.id)).toBeNull()
-      // DEC-135: catálogo não rouba o turno com perguntar_horario — null → tryAiAutoBook + Horários.
+      // DEC-135: catálogo não rouba o turno com perguntar_horario — null → o turno volta ao autodraft.
       expect(catalogReply(boot.db, boot.tenantId, 'Parte intima e axila', boot.clock, opts)).toBeNull()
       const fem = zones
         .filter((zone) => zone.audience === 'feminino' && (zone.name === 'Axila' || zone.name === 'Parte íntima'))
@@ -1268,7 +1270,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
         clock,
       )
       const missing = catalogReply(boot.db, tenantId, 'O que inclui a íntima?', clock)
-      expect(missing).toBe('Não tenho esse detalhe no cadastro; a equipe confirma.')
+      expect(missing).toBe('Não tenho essa informação aqui; a equipe confirma com você.')
       expect(missing).not.toMatch(/Remoção dos pelos|cera/i)
     } finally {
       boot.close()

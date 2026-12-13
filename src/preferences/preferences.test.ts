@@ -95,7 +95,7 @@ describe('DEC-264 / DEC-270 — «Ver por» da Agenda guardado na conta', () => 
     try {
       await t.put('clinic-demo-a', 'user_synth_owner_a', 'agenda.groupBy', 'room')
       await t.put('clinic-demo-b', 'user_synth_owner_b', 'agenda.groupBy', 'room')
-      deleteAllPushSubscriptionsForTenant(t.boot.db, 'clinic-demo-a')
+      await deleteAllPushSubscriptionsForTenant(t.boot.db, 'clinic-demo-a')
       const n = (tenant: string) =>
         t.boot.raw.prepare('SELECT COUNT(*) AS n FROM member_preferences WHERE tenant_id = ?').get(tenant) as { n: number }
       expect(n('clinic-demo-a').n).toBe(0)

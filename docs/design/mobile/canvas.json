@@ -94,7 +94,7 @@
       "y": 2488,
       "w": 390,
       "h": 844,
-      "title": "M-09 Entrar (e-mail → código · sete estados, DEC-237)",
+      "title": "M-09 Entrar (e-mail → código · dez estados, DEC-282)",
       "is_interactive": true,
       "radius": 32
     },
@@ -932,6 +932,159 @@
       "title": "M-106 Serviço: nomes populares sugeridos (DEC-246)",
       "is_interactive": false,
       "radius": 32
+    },
+    "InicioFilaUnica.dc.html": {
+      "x": 0,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-109 Início: fila única com a ação na linha (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversasListaCalma.dc.html": {
+      "x": 470,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-110 Conversas: lista calma, urgência no grupo (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "BuscaCliente.dc.html": {
+      "x": 940,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-111 Busca única por cliente (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AcompanharEtapas.dc.html": {
+      "x": 1410,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-112 Acompanhar: cabeçalho comum e etapas fixas (Proposto, DEC-271)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ClinicaEstadoUnicoEscuro.dc.html": {
+      "x": 1880,
+      "y": 26352,
+      "w": 390,
+      "h": 844,
+      "title": "M-113 Clínica: início com estado único (Confirmado, DEC-275)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversaAgendaContato.dc.html": {
+      "x": 0,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-114 Conversa: próximo horário e Agendar com texto (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "AgendaContatoFolha.dc.html": {
+      "x": 470,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-115 Agenda do contato: remarcar, cancelar, marcar, enviar link (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "EnviarAbrirAgenda.dc.html": {
+      "x": 940,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-116 Enviar «Abrir agenda» pela equipe (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "CancelarHorarioEquipe.dc.html": {
+      "x": 1410,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-117 Cancelar horário pela equipe (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "AssumirDevolverAviso.dc.html": {
+      "x": 1880,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-118 Assumir e devolver com aviso ao contato (DEC-274, Confirmado)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "AvisoTransferenciaContato.dc.html": {
+      "x": 2350,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-119 Avisos de transferência no WhatsApp do contato (DEC-274, Confirmado)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ContatoHistorico.dc.html": {
+      "x": 2820,
+      "y": 27658,
+      "w": 390,
+      "h": 844,
+      "title": "M-120 Contato: Histórico e Sexo (DEC-281, direção Confirmada)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ClientesEtiquetas.dc.html": {
+      "x": 0,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-121 Clientes com filtro por etiqueta (Proposto, DEC-281)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "InicioPerfilProposta.dc.html": {
+      "x": 470,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-122 Início: horário de quem falta com frequência (Proposto, Em aberto, DEC-281)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "ConversaEncerradaFora.dc.html": {
+      "x": 1410,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-124 Conversa encerrada, fora das 24 h: Avisar sobre um horário (DEC-304)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AvisarHorarioFolha.dc.html": {
+      "x": 940,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-123 Avisar sobre este horário (DEC-304)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "ConversaEncerradaDentro.dc.html": {
+      "x": 1880,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-125 Conversa encerrada, dentro das 24 h: escrever reabre (DEC-304)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1039,7 +1192,24 @@
     "InicioClinicaAConfigurar.dc.html",
     "PipelineConcluido.dc.html",
     "AssistenteAvaliacoes.dc.html",
-    "AssistenteAvaliacoesPoucas.dc.html"
+    "AssistenteAvaliacoesPoucas.dc.html",
+    "InicioFilaUnica.dc.html",
+    "ConversasListaCalma.dc.html",
+    "BuscaCliente.dc.html",
+    "AcompanharEtapas.dc.html",
+    "ClinicaEstadoUnicoEscuro.dc.html",
+    "ConversaAgendaContato.dc.html",
+    "AgendaContatoFolha.dc.html",
+    "EnviarAbrirAgenda.dc.html",
+    "CancelarHorarioEquipe.dc.html",
+    "AssumirDevolverAviso.dc.html",
+    "AvisoTransferenciaContato.dc.html",
+    "ContatoHistorico.dc.html",
+    "ClientesEtiquetas.dc.html",
+    "InicioPerfilProposta.dc.html",
+    "AvisarHorarioFolha.dc.html",
+    "ConversaEncerradaFora.dc.html",
+    "ConversaEncerradaDentro.dc.html"
   ],
   "notes": {
     "row1": {
@@ -1153,6 +1323,20 @@
       "text": "Início: painel do dia (TEL-14, Proposto)",
       "kind": "title1",
       "maxW": 2270
+    },
+    "row17": {
+      "x": 0,
+      "y": 27396,
+      "text": "Conversa assumida: agenda do contato e avisos de transferência (DEC-274, Confirmado)",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "row18": {
+      "x": 0,
+      "y": 28660,
+      "text": "Perfil do contato onde a equipe decide (DEC-281, Proposto)",
+      "kind": "title1",
+      "maxW": 1330
     }
   },
   "designSystems": []

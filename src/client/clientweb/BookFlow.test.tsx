@@ -29,7 +29,7 @@ const CATALOG = {
       variantKind: null,
       variantKindPlural: null,
       variantSelection: 'varias',
-      requiresSignal: false,
+      signal: 'none',
       zones: [],
       professionals: [
         { id: 'pro-gi', name: 'Gi' },
@@ -37,7 +37,7 @@ const CATALOG = {
       ],
     },
     {
-      id: 'svc-laser', name: 'Depilação a laser', synonyms: [], durationMinutes: 60, priceCents: null, audience: 'qualquer', variantKind: 'Zona', variantKindPlural: 'Zonas', variantSelection: 'varias', requiresSignal: true,
+      id: 'svc-laser', name: 'Depilação a laser', synonyms: [], durationMinutes: 60, priceCents: null, audience: 'qualquer', variantKind: 'Zona', variantKindPlural: 'Zonas', variantSelection: 'varias', signal: 'pix',
       zones: [
         { id: 'z-ax', name: 'Axilas', synonyms: ['sovaco'], audience: 'feminino', durationMinutes: 10, priceCents: 9_000 },
         { id: 'z-vi', name: 'Virilha', synonyms: [], audience: 'feminino', durationMinutes: 20, priceCents: 14_000 },
@@ -81,6 +81,8 @@ function mockApi(
     bookStatus?: number
     slots?: unknown[]
     exchange?: unknown
+    /** DEC-281: sexo da ficha ou das marcações anteriores. */
+    suggestedLine?: 'feminino' | 'masculino'
     pick?: (body: PickBody) => unknown
   } = {},
 ) {
@@ -93,7 +95,7 @@ function mockApi(
       calls.push({ url, method: init?.method ?? 'GET', body })
       const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
       if (url.endsWith('/api/c/exchange')) return json(opts.exchange ?? { ok: true })
-      if (url.endsWith('/api/c/state')) return json(STATE)
+      if (url.endsWith('/api/c/state')) return json({ ...STATE, suggestedLine: opts.suggestedLine ?? null })
       if (url.endsWith('/api/c/catalog')) return json(CATALOG)
       if (url.endsWith('/api/c/availability')) {
         if (body && 'when' in body) return json((opts.pick ?? defaultPick)(body))
@@ -177,6 +179,17 @@ describe('agendar pela página (C-02 a C-06)', () => {
     mockApi({ exchange: { ok: true, purpose: 'agendar', appointmentId: null, serviceId: 'svc-removido' } })
     render(<ClientWebApp />)
     expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+  })
+
+  it('DEC-281: com sexo sugerido, a lista abre nesse sexo e «Trocar» leva a «Para quem é?»', async () => {
+    mockApi({ suggestedLine: 'feminino' })
+    const user = await openBooking()
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Para quem é?' })).toBeNull()
+    expect(screen.getByText('Feminino')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Trocar' }))
+    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Masculino' })).toBeTruthy()
   })
 
   it('serviço sem zonas: escolhe, escolhe a hora, revê e confirma — pedidos só com ids do catálogo', async () => {
@@ -483,6 +496,36 @@ describe('agendar pela página (C-02 a C-06)', () => {
       await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
       expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
       expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
+    }
+  })
+
+  it('DEC-287: sinal sem conta Pix — a revisão diz que nada se marca, o botão pede à equipe e o fim diz «A equipe foi avisada»', async () => {
+    const limpeza = CATALOG.services[0]!
+    limpeza.signal = 'team'
+    try {
+      for (const [team, title] of [
+        ['asked', 'A equipe foi avisada'],
+        ['after_hours', 'Pedido recebido'],
+      ] as const) {
+        cleanup()
+        resetExchangesForTest()
+        window.history.replaceState(null, '', '/c/cw1_exemplo')
+        const calls = mockApi({ book: { status: 'signal_team', team } })
+        const user = await openBooking()
+        await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+        await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+        expect(await screen.findByText('Nada fica marcado por aqui: no fim, você pede à equipe.')).toBeTruthy()
+        await user.click(await screen.findByRole('button', { name: '14:15' }))
+        expect(screen.getByText(/Nada é marcado por aqui/)).toBeTruthy()
+        expect(screen.queryByText(/Ao confirmar, você marca este horário/)).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+        await user.click(screen.getByRole('button', { name: 'Pedir à equipe' }))
+        expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
+        expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
+        expect(calls.some((c) => c.url.endsWith('/api/c/book'))).toBe(true)
+      }
+    } finally {
+      limpeza.signal = 'none'
     }
   })
 

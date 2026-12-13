@@ -6,8 +6,10 @@
  *   pista: com classificador, o turno cede-lhe e só pausa se a etiqueta `humano` também o disser;
  *   a falha de qualquer parte do caminho (classificador, fila, teto diário) pausa (falha segura);
  *   sem classificador (produção até D5) pausa como antes.
- * - A etiqueta `humano` sozinha nunca pausa (DEC-239): sem a pista das palavras só oferece a equipe.
+ * - A etiqueta `humano` sozinha nunca pausa (DEC-239): sem a pista das palavras, frase de falta de
+ *   detalhe e alerta à equipe (ADR-0020 §5.13).
  */
+import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
 import { describe, expect, it } from 'vitest'
 import { SimulatedAiAdapter } from '../../ai'
 import { createControllableClock } from '../../db/clock'
@@ -231,7 +233,54 @@ describe('risco evidente pausa só pelas palavras, mesmo com classificador', () 
 })
 
 describe('a etiqueta humano sozinha nunca pausa (DEC-239)', () => {
-  it('sem pista das palavras só oferece «Falar com a equipe»', async () => {
+  // ADR-0020 §5.13 (Paulo, 12/12/2026): sem pista das palavras, a frase de falta de detalhe e o
+  // alerta à equipe, sem pausar. Antes só saía o botão, e ninguém ficava a saber da pergunta.
+  for (const body of [
+    'Aceitam pacote para noivas no final do ano?',
+    'consegue ver pra mim se a Ana tem experiência com pele negra?',
+    'a profissional que faz a limpeza é formada em quê?',
+    // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): problema com um pagamento já feito.
+    'Paguei o Pix do sinal e o horário não confirmou',
+    'Fui cobrada duas vezes pelo mesmo sinal',
+    'Já fiz o pagamento faz uma hora e ninguém me respondeu',
+    'paguei errado o valor, como faço pra receber de volta',
+    'paguei o pix e não confirmou',
+    'o pix não foi, e agora?',
+    'mandei o pix mas o horário sumiu',
+    'fiz o pix do sinal e ainda aparece pendente',
+  ]) {
+    it(`sem pista das palavras: «${body}» → falta de detalhe e alerta, sem pausar`, async () => {
+      const s = await setup({ body, classify: true })
+      try {
+        expect(s.job).not.toBeNull()
+        expect(JSON.parse(s.job!.snapshotJson).pauseCandidate).toBeUndefined()
+        await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job!.id,
+          idempotencyKey: s.job!.idempotencyKey,
+          result: { ...OPEN_OK, intent: intent('humano') },
+        })
+        expect(s.paused()).toBeNull()
+        const bodies = s.db
+          .all<{ body: string }>(
+            `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+            s.tenantId,
+            s.convId,
+          )
+          .map((r) => r.body)
+        expect(bodies.join('\n')).toContain(FAQ_MISSING_DETAIL_BODY)
+        const alert = s.db.get<{ id: string }>(
+          `SELECT id FROM pending_communications
+           WHERE tenant_id = ? AND conversation_id = ? AND kind = 'alter_awaiting_team' AND status != 'resolved'`,
+          s.tenantId,
+          s.convId,
+        )
+        expect(alert).toBeTruthy()
+      } finally {
+        s.close()
+      }
+    })
+  }
+  it('sem pista das palavras, o resultado aplica-se', async () => {
     const s = await setup({ body: 'Aceitam pacote para noivas no final do ano?', classify: true })
     try {
       expect(s.job).not.toBeNull()

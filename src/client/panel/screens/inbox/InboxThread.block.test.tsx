@@ -63,8 +63,8 @@ function mockApi(state: { blocked: boolean }): PanelApi {
     getTeamMembers: vi.fn(async () => ({
       members: [
         { clerkUserId: 'u1', role: 'attendant', status: 'active' },
-        { clerkUserId: 'u2', role: 'owner', status: 'active' },
-        { clerkUserId: 'u3', role: 'attendant', status: 'revoked' },
+        { clerkUserId: 'u2', role: 'owner', status: 'active', email: 'dora@belapele.example' },
+        { clerkUserId: 'u3', role: 'attendant', status: 'revoked', email: 'eva@belapele.example' },
       ],
     })),
     assignInboxConversation: vi.fn(async (_t: string, _c: string, body: { assigneeClerkUserId: string; assigneeDisplayName: string }) => ({
@@ -197,14 +197,15 @@ describe('InboxThread — Bloquear / Excluir no ⋮ (Confirmado TR-488)', () => 
     await screen.findByRole('textbox', { name: 'Mensagem' })
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções da conversa' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Transferir para outra pessoa' }))
-    const pick = await screen.findByRole('button', { name: 'Responsável' })
-    expect(screen.queryByRole('button', { name: /Atendente/ })).toBeNull()
+    // Sem nome no cadastro, o e-mail (DEC-175); quem foi revogado não aparece.
+    const pick = await screen.findByRole('button', { name: 'dora@belapele.example' })
+    expect(screen.queryByRole('button', { name: 'eva@belapele.example' })).toBeNull()
     fireEvent.click(pick)
     await waitFor(() =>
       expect(api.assignInboxConversation).toHaveBeenCalledWith(
         'clinic-demo-a',
         'cnv_ficticia',
-        { assigneeClerkUserId: 'u2', assigneeDisplayName: 'Responsável', expectedAssignmentVersion: 0 },
+        { assigneeClerkUserId: 'u2', assigneeDisplayName: null, expectedAssignmentVersion: 0 },
         expect.anything(),
       ),
     )

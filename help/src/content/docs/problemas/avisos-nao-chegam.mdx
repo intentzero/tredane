@@ -1,0 +1,33 @@
+---
+title: Os avisos não chegam ao celular
+description: O que conferir quando o celular não avisa de mensagens, marcações ou pedidos de atendimento.
+papel: [responsavel, equipe]
+telas: [TEL-08]
+estado: confirmado
+revisado: 2026-12-12
+sidebar:
+  order: 6
+---
+
+import Captura from '../../../components/Captura.astro'
+import capAvisosBloqueados from '../../../assets/capturas/avisos-bloqueados.png'
+
+## Confira nesta ordem
+
+1. **O Tredane está instalado na tela inicial?** No iPhone, os avisos só funcionam com o app instalado e aberto pelo ícone.
+2. **Os avisos estão ligados neste aparelho?** Abra <span class="ui">Avisos no celular</span>. Se o painel diz que estão desligados neste aparelho, toque em <span class="ui">Ativar avisos</span>.
+3. **O aviso de teste chega?** Toque em <span class="ui">Enviar aviso de teste</span>. Se não aparecer em alguns segundos, veja se o modo Foco ou Não perturbe está ligado.
+4. **A permissão foi negada?** Se o painel diz «Permissão de avisos negada», ative os avisos do Tredane nas configurações do celular.
+
+## O que pode aparecer
+
+- **«O serviço de avisos do celular recusou este aparelho. Ative os avisos de novo.»:** desative e ative outra vez.
+- **«Este navegador não suporta avisos push.»:** use o celular, com o app instalado. O painel continua a funcionar sem avisos.
+
+Cada aparelho é ligado à parte: o computador da recepção e o seu celular têm cada um a sua configuração.
+
+<Captura src={capAvisosBloqueados} alt="Tela Avisos no celular com o aviso «Os avisos estão bloqueados para o Tredane nas configurações do celular»." legenda="Quando a permissão foi negada no celular." />
+
+## Relacionados
+
+- [Receber avisos no celular](/comecar/avisos-no-celular/)

@@ -77,4 +77,50 @@ describe('directório Clientes — próximo horário e última visita', () => {
       close()
     }
   })
+
+  it('«Não veio» não é visita: a última visita é a anterior, mesmo sendo a mais recente', () => {
+    const { db, close } = bootClinicDb()
+    try {
+      const tenantId = 'clinic-demo-directory-b'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      const now = systemClock.nowMs()
+      const contactId = ingestContactMessage(
+        db,
+        caller,
+        { providerEventKey: 'wa:evt:dir-3', waId: '5511999990013', displayName: 'Dani Fictícia', body: 'Oi' },
+        systemClock,
+      ).contact!.id
+      db.run(
+        `INSERT INTO services (id, tenant_id, name, duration_minutes, created_at, updated_at)
+         VALUES ('svc-b', ?, 'Limpeza de pele', 60, ?, ?)`,
+        tenantId,
+        now,
+        now,
+      )
+      const H = 3_600_000
+      const appt = (startsAt: number, attendance: 'arrived' | 'no_show' | null) =>
+        db.run(
+          `INSERT INTO appointments (
+            id, tenant_id, service_id, professional_id, room_resource_id,
+            starts_at, ends_at, status, contact_label, created_at, contact_id, attendance
+          ) VALUES (?, ?, 'svc-b', 'pro-x', NULL, ?, ?, 'confirmed', 'Fictícia', ?, ?, ?)`,
+          newId('apt'),
+          tenantId,
+          startsAt,
+          startsAt + H,
+          now,
+          contactId,
+          attendance,
+        )
+      appt(now - 96 * H, null)
+      appt(now - 72 * H, 'arrived')
+      appt(now - 24 * H, 'no_show')
+
+      const { items } = listContactsDirectory(db, tenantId, { nowMs: now })
+      const dani = items.find((c) => c.id === contactId)!
+      expect(dani.lastVisit).toEqual({ startsAt: now - 72 * H, serviceName: 'Limpeza de pele' })
+    } finally {
+      close()
+    }
+  })
 })

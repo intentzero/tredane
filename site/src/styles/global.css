@@ -1,6 +1,6 @@
-/* Estrutura e interações do site Tredane.
-   As cores históricas abaixo são substituídas por coral-menta.css (DEC-044, revisão 16/11/2026).
-   Geist é exclusiva do site; tokens do painel permanecem separados. */
+/* Base do site Tredane: reset, .wrap e regras antigas de classes que a página inicial já não usa.
+   As cores e a fonte abaixo são substituídas por pele-e-luz.css (DEC-284, 12/12/2026).
+   A página inicial tem o seu próprio arquivo, landing.css (classes lp-). */
 :root {
   --bg: #FAFAF8;
   --card: #FFFFFF;
@@ -19,7 +19,7 @@
   --night-line: #2A3534;
   --gutter: clamp(20px, 4vw, 48px);
   --section: clamp(72px, 10vw, 128px);
-  font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 17px;
   line-height: 1.55;
   color: var(--ink);

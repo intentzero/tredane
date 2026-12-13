@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PanelApiError } from '../api'
 import { errorDetail, friendlyError, friendlyReason } from './errors'
+import { INTERRUPT_CODES } from '../../../whatsapp/account-events'
 
 describe('friendlyError', () => {
   it('traduz códigos do servidor', () => {
@@ -43,6 +44,23 @@ describe('friendlyError', () => {
     expect(friendlyError(new PanelApiError(503, 'unknown', 'algo_novo'))).toBe(
       'Algo deu errado do nosso lado. Tente de novo em instantes.',
     )
+  })
+
+  it('403 com código desconhecido não diz «só o responsável»; falha ao verificar o acesso não é recusa', () => {
+    // Staging, 12/12/2026: `authority_verification_failed` (deploy a meio) caía em byStatus(403)
+    // e uma owner ativa leu «Só o responsável pela clínica pode fazer isso.».
+    const owner = 'Só o responsável pela clínica pode fazer isso.'
+    for (const code of ['authority_verification_failed', 'authority_unavailable', 'algo_novo_403']) {
+      expect(friendlyError(new PanelApiError(403, 'unknown', code))).not.toBe(owner)
+    }
+    expect(friendlyError(new PanelApiError(503, 'unknown', 'authority_unavailable'))).toBe(
+      'Não deu para confirmar o seu acesso agora. Tente de novo em instantes.',
+    )
+    expect(friendlyError(new PanelApiError(403, 'unknown', 'authority_verification_failed'))).toBe(
+      'Não deu para confirmar o seu acesso agora. Tente de novo em instantes.',
+    )
+    // A recusa de papel continua a dizer o porquê.
+    expect(friendlyError(new PanelApiError(403, 'permission_denied', 'permission_denied'))).toBe(owner)
   })
 
   it('erro interno do servidor vira «do nosso lado», sem texto técnico', () => {
@@ -108,5 +126,19 @@ describe('friendlyReason', () => {
     )
     expect(friendlyReason('codigo_estranho')).toBeNull()
     expect(friendlyReason(null)).toBeNull()
+  })
+
+  it('cada código de interrupção vindo da Meta tem frase, sem o código cru (M-24)', () => {
+    for (const code of INTERRUPT_CODES) {
+      const text = friendlyReason(code)
+      expect(text, code).toBeTruthy()
+      expect(text).not.toMatch(/[a-z]+_[a-z_]+/)
+      expect(text).not.toMatch(/\b[A-Z]{2,}_[A-Z_]+\b/)
+    }
+  })
+
+  it('evento cru da Meta gravado antes desta tabela não aparece na tela', () => {
+    expect(friendlyReason('PARTNER_REMOVED')).toBeNull()
+    expect(friendlyReason('DISABLED_UPDATE')).toBeNull()
   })
 })

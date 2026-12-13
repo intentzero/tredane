@@ -19,6 +19,8 @@ export type TenantSummary = {
   name: string
   role: 'owner' | 'attendant' | 'professional'
   status: 'active'
+  /** Clínica de teste (`tenants.is_test`, DEC-269): o seletor mostra a etiqueta «Teste». */
+  test?: boolean
 }
 
 export type TenantContextResponse = {
@@ -503,10 +505,10 @@ export function createPanelApi(getToken: TokenGetter) {
       return { status: res.status, body }
     },
 
-    /** Exportação JSON do catálogo (owner). */
+    /** Exportação JSON da configuração (owner; DEC-192, DEC-303). */
     async exportClinicCatalog(
       tenantId: string,
-      scopes: { services: boolean; professionals: boolean },
+      scopes: ClinicCatalogScopes,
       opts?: FetchOpts,
     ): Promise<ClinicCatalogTransferDocument> {
       const res = await authFetch(
@@ -529,9 +531,7 @@ export function createPanelApi(getToken: TokenGetter) {
       input: {
         document: ClinicCatalogTransferDocument | Record<string, unknown>
         dryRun: boolean
-        services?: boolean
-        professionals?: boolean
-      },
+      } & Partial<ClinicCatalogScopes>,
       opts?: FetchOpts,
     ): Promise<ClinicCatalogImportResult> {
       const res = await authFetch(
@@ -1490,6 +1490,35 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { status: 'sent' | 'window_closed' | 'unavailable' | 'not_found' }
     },
 
+    /**
+     * DEC-304: avisa a cliente sobre um horário. Dentro da janela sai mensagem; fora dela, o
+     * modelo aprovado. `no_template` = o modelo ainda não está aprovado nesta clínica.
+     */
+    async sendAppointmentNotice(
+      tenantId: string,
+      appointmentId: string,
+      body: { clientRequestId: string; kind: 'reschedule_request' | 'talk' },
+      opts?: FetchOpts,
+    ): Promise<
+      | { status: 'sent'; channel: 'text' | 'template'; noticeId: string }
+      | { status: 'no_template' | 'failed' }
+    > {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/appointments/${encodeURIComponent(appointmentId)}/notice`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as
+        | { status: 'sent'; channel: 'text' | 'template'; noticeId: string }
+        | { status: 'no_template' | 'failed' }
+    },
+
     /** Reserva por bloco — quanto cabe no período (leitura). */
     async previewHold(
       tenantId: string,
@@ -1761,6 +1790,7 @@ export function createPanelApi(getToken: TokenGetter) {
         signalDisposition: 'refund' | 'retain'
         expectedVersion?: number | null
         note?: string | null
+        notifyContact?: boolean
       },
       opts?: FetchOpts,
     ): Promise<{
@@ -1830,6 +1860,8 @@ export function createPanelApi(getToken: TokenGetter) {
         clientRequestId: string
         reason: string
         expectedVersion?: number | null
+        /** DEC-274(5): `false` = não avisar o contato pelo WhatsApp. */
+        notifyContact?: boolean
       },
       opts?: FetchOpts,
     ): Promise<
@@ -1961,6 +1993,19 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as InboxContactListResponse
     },
 
+    /** Busca única do painel (DEC-271(c)): pessoa + conversa, etapa e visitas. */
+    async searchPeople(tenantId: string, q: string, opts?: FetchOpts): Promise<PeopleSearchResponse> {
+      const params = new URLSearchParams({ q })
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/search?${params.toString()}`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as PeopleSearchResponse
+    },
+
     async getInboxContact(
       tenantId: string,
       contactId: string,
@@ -1995,6 +2040,27 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as DeleteContactResponse
     },
 
+    /** «Lembrar» da fila do Início (DEC-271(a)): reenvia a cobrança Pix à espera. */
+    async remindPixCharge(
+      tenantId: string,
+      chargeId: string,
+      body: { authorDisplayName?: string | null },
+      opts?: FetchOpts,
+    ): Promise<{ messageId: string; viaTemplate: boolean }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/pix/charges/${encodeURIComponent(chargeId)}/remind`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body.authorDisplayName ? { authorDisplayName: body.authorDisplayName } : {}),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { messageId: string; viaTemplate: boolean }
+    },
+
     async assignInboxConversation(
       tenantId: string,
       conversationId: string,
@@ -2023,7 +2089,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       conversationId: string,
       opts?: FetchOpts,
-    ): Promise<{ aiReplyPause: null }> {
+    ): Promise<{ aiReplyPause: null; handoverNotice?: HandoverNoticeStatus }> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/inbox/conversations/${encodeURIComponent(conversationId)}/resume-ai`,
         { method: 'POST' },
@@ -2031,7 +2097,7 @@ export function createPanelApi(getToken: TokenGetter) {
       )
       assertGeneration(opts)
       if (!res.ok) throw await parseError(res)
-      return (await res.json()) as { aiReplyPause: null }
+      return (await res.json()) as { aiReplyPause: null; handoverNotice?: HandoverNoticeStatus }
     },
 
     async markInboxRead(
@@ -2413,6 +2479,27 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { contact: InboxContact }
     },
 
+    /** DEC-281 — a equipe escolhe ou limpa (null) o sexo do contato. */
+    async setContactSex(
+      tenantId: string,
+      contactId: string,
+      sex: 'feminino' | 'masculino' | null,
+      opts?: FetchOpts,
+    ): Promise<{ profile: ContactProfile }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/sex`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sex }),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { profile: ContactProfile }
+    },
+
     /** DEC-180 — isenção durável do sinal no Contato. */
     async setContactSignalWaive(
       tenantId: string,
@@ -2662,6 +2749,8 @@ export type InboxConversation = {
   needsPerson?: boolean
   /** Rascunho automático em curso — spinner na lista (WS `conversation.ai_draft`). */
   aiDrafting?: boolean
+  /** DEC-271(b): etapa do ciclo mais recente da cliente; null sem ciclo. */
+  stage?: { stage: OpportunityStage; open: boolean } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
   reviewFlaggedAt?: number | null
@@ -2669,6 +2758,9 @@ export type InboxConversation = {
   reviewFlagReason?: string | null
   /** DEC-231 (1): a espera fica em âmbar a partir deste instante (15 min de horário aberto). */
   waitAlertAt?: number | null
+  /** Quem escreveu a mensagem enviada da prévia (o prefixo da lista vem daqui, não de quem atende). */
+  lastOutboundAuthorClerkUserId?: string | null
+  lastOutboundAuthorDisplayName?: string | null
   contact: InboxContact
 }
 
@@ -2792,6 +2884,32 @@ export type InboxDirectoryContact = InboxContact & {
   lastVisit?: InboxContactVisit | null
 }
 
+export type PersonSearchConversation = {
+  id: string
+  status: 'new' | 'open' | 'closed'
+  assigneeClerkUserId: string | null
+  assigneeDisplayName: string | null
+  lastMessageAt: number | null
+  lastMessageDirection: 'inbound' | 'outbound' | 'system' | null
+  unreadCount: number
+  needsPerson: boolean
+  /** DEC-231(1): a espera fica em âmbar a partir deste instante; `null` sem cliente à espera. */
+  waitAlertAt: number | null
+}
+
+export type PersonSearchStage = {
+  stage: 'novo_contato' | 'em_atendimento' | 'horario_proposto' | 'agendado' | 'concluido' | 'perdido'
+  /** false = ciclo já fechado (Concluído ou Perdido). */
+  open: boolean
+}
+
+export type PersonSearchItem = InboxDirectoryContact & {
+  conversation: PersonSearchConversation | null
+  stage: PersonSearchStage | null
+}
+
+export type PeopleSearchResponse = { people: PersonSearchItem[] }
+
 export type InboxContactListResponse = {
   contacts: InboxDirectoryContact[]
   nextBefore: number | null
@@ -2817,10 +2935,48 @@ export type ContactAppointmentItem = {
   changeReason: string | null
   durationAdjusted?: boolean
   bookedByAi?: boolean
+  /** DEC-304: último aviso da clínica sobre este horário (só nos próximos). */
+  lastNotice?: AppointmentNoticeSummary | null
+}
+
+/** DEC-304 — estado do último aviso sobre um horário. */
+export type AppointmentNoticeSummary = {
+  id: string
+  kind: 'reschedule_request' | 'talk' | 'cancelled' | 'moved'
+  channel: 'text' | 'template'
+  sentAt: number
+  answeredAt: number | null
+  authorDisplayName: string | null
+  deliveryState: string | null
+}
+
+/** DEC-281 — perfil do contato lido das marcações; só informa a equipe. */
+export type ContactProfile = {
+  booked: number
+  attended: number
+  noShows: number
+  unrecorded: number
+  cancelled: number
+  cancelledByClient: number
+  rescheduled: number
+  rescheduledByClient: number
+  spentCents: number
+  attendedWithoutPrice: number
+  lastAttendedAt: number | null
+  procedures: Array<{ serviceId: string; name: string; count: number; lastAt: number }>
+  labels: Array<{ id: 'frequente' | 'falta' | 'desmarca' | 'remarca'; text: string; reason: string }>
+  sex: {
+    value: 'feminino' | 'masculino' | null
+    source: 'team' | 'bookings' | null
+    setByDisplayName: string | null
+    setAt: number | null
+  }
 }
 
 export type InboxContactDetail = {
   contact: InboxContact
+  /** DEC-281; ausente em respostas antigas. */
+  profile?: ContactProfile
   conversations: InboxConversation[]
   /** Contato tem Pix pendente (o bloqueio não cancela o Pix). */
   hasPendingPix?: boolean
@@ -2842,10 +2998,14 @@ export type DeleteContactResponse = {
   auditId: string
 }
 
+/** DEC-274(6): aviso ao contato na troca de mãos. */
+export type HandoverNoticeStatus = 'sent' | 'skipped' | 'window_closed' | 'failed'
+
 export type InboxAssignResponse = {
   conversation: InboxConversation
   systemMessage: InboxMessage | null
   versionMatched?: boolean
+  handoverNotice?: HandoverNoticeStatus
 }
 
 export type InboxSendResponse = {
@@ -2878,6 +3038,8 @@ export type PipelineLinkedAppointment = {
   serviceId: string
   professionalId: string
   changeReason?: string | null
+  /** Falta, por cancelamento «não compareceu» ou comparecimento «não veio». */
+  missed?: boolean
 }
 
 export type PipelineOpportunity = {
@@ -2936,11 +3098,19 @@ export type PipelineStageCount = {
   count: number
   /** DEC-251: só Concluído e Perdido — ciclos que já saíram da janela do quadro. */
   archivedCount?: number
+  /** Etapa inteira (o quadro carrega até 100 cartões): só Novo, Em atendimento e Agendado. */
+  needsPersonCount?: number
+  /** «Precisa de você» (âmbar, o mesmo de `isUrgent`): precisa de alguém ou Pix à espera. */
+  needsYouCount?: number
+  unassignedCount?: number
+  mineCount?: number
 }
 
 export type PipelineListResponse = {
   opportunities: PipelineOpportunity[]
   counts: PipelineStageCount[]
+  /** DEC-187: contatos distintos em andamento, contados no servidor (não nos cartões carregados). */
+  activeContactCount?: number
 }
 
 /** DEC-082: salas do serviço, ou «Sem espaço definido». */
@@ -3117,23 +3287,33 @@ export type ClinicBlock = {
   createdAt: number
 }
 
-/** JSON portátil do catálogo (export/import owner). */
+/** Partes da configuração no ficheiro (DEC-192; clinicRules e knowledge pela DEC-303). */
+export type ClinicCatalogScopes = {
+  services: boolean
+  professionals: boolean
+  clinicRules: boolean
+  knowledge: boolean
+}
+
+/** JSON portátil da configuração (export/import owner). */
 export type ClinicCatalogTransferDocument = {
   format: 'tredane.clinic-catalog'
   version: number
   exportedAt: string
   sourceTenantId: string
-  scopes: { services: boolean; professionals: boolean }
+  scopes: Partial<ClinicCatalogScopes>
   professionals: unknown[]
   services: unknown[]
+  clinicRules?: unknown
+  knowledge?: unknown
   personalDataNote: string
 }
 
 export type ClinicCatalogImportResult = {
   dryRun: boolean
-  scopes: { services: boolean; professionals: boolean }
+  scopes: ClinicCatalogScopes
   items: Array<{
-    scope: 'professionals' | 'services'
+    scope: 'professionals' | 'services' | 'clinicRules' | 'knowledge'
     action: 'create' | 'update' | 'skip'
     sourceId: string
     targetId: string | null
@@ -3145,6 +3325,8 @@ export type ClinicCatalogImportResult = {
     professionals: Record<string, string>
     services: Record<string, string>
     zones: Record<string, string>
+    knowledgeCategories?: Record<string, string>
+    knowledgeEntries?: Record<string, string>
   }
 }
 
@@ -3243,6 +3425,8 @@ export type ClinicConfigReview = {
     fix: {
       section: 'servico' | 'profissional' | 'sala' | 'horarios'
       entityId?: string
+      /** DEC-275(d): parte da ficha que falta. */
+      part?: 'quem'
     }
   }>
 }
@@ -3635,6 +3819,43 @@ export type AgendaProfessionalAvailability = {
 }
 
 /** Resumo do Início (TEL-14 / DEC-240); espelha `src/clinic/home/summary.ts`. */
+export type HomeQueueItem =
+  | {
+      kind: 'unassigned'
+      key: string
+      conversationId: string
+      contactLabel: string
+      since: number
+      waitAlertAt: number | null
+      needsPerson: boolean
+      assignmentVersion: number
+    }
+  | {
+      kind: 'pix'
+      key: string
+      chargeId: string
+      conversationId: string | null
+      contactLabel: string
+      amountCents: number
+      startsAt: number | null
+      expiresAt: number | null
+    }
+  | {
+      kind: 'presence'
+      key: string
+      appointmentId: string
+      contactLabel: string
+      startsAt: number
+      deadlineAt: number | null
+    }
+  | {
+      kind: 'mine'
+      key: 'mine'
+      count: number
+      since: number | null
+      single: { conversationId: string; contactLabel: string } | null
+    }
+
 export type HomeSummary = {
   timezone: string
   today: string
@@ -3646,6 +3867,14 @@ export type HomeSummary = {
     presenceAwaiting: number
     /** A presença com o prazo mais próximo. */
     nextPresence: { contactLabel: string; startsAt: number; deadlineAt: number | null } | null
+    /** Fila única (DEC-271(a)): uma linha por pessoa, as mais urgentes primeiro. */
+    queue?: HomeQueueItem[]
+    /** Tudo o que precisa de alguém, também o que não cabe na fila. */
+    total?: number
+    /** Parte do `total` que não é conversa (Pix e presença): selo do Início (DEC-306). */
+    nonConversationTotal?: number
+    /** Conversas «Precisa de alguém», o mesmo número da faixa e do separador (DEC-156). */
+    needsPersonCount?: number
   }
   assistantToday: {
     conversationsAnswered: number
@@ -3659,6 +3888,29 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
+  /** DEC-286: tendências em janelas de sete dias. Ausente em servidor antigo. */
+  indicators?: HomeIndicators
+}
+
+/** Uma janela de sete dias dos indicadores do Início (DEC-286). */
+export type HomeTrendWindow = {
+  /** Primeiro dia civil da janela (AAAA-MM-DD). */
+  startsOn: string
+  arrived: number
+  noShows: number
+  /** Horários que já terminaram sem registro de presença. */
+  unrecorded: number
+  /** `null` para quem não é a responsável. */
+  revenueCents: number | null
+  arrivedWithoutPrice: number | null
+  signalsPaidCents: number | null
+}
+
+export type HomeIndicators = {
+  /** Da mais antiga para a atual; a última termina hoje. */
+  windows: HomeTrendWindow[]
+  baselineReady: boolean
+  assistantDaily: Array<{ date: string; conversationsAnswered: number }>
 }
 
 /** DEC-248(2) — novidades da agenda por membro. */
@@ -3758,6 +4010,8 @@ export type AppointmentDetailResponse = {
   changeReason: string | null
   cancelledBy: string | null
   cancelledAt: number | null
+  /** DEC-205: chegou / não veio. */
+  attendance?: 'arrived' | 'no_show' | null
   createdAt: number
   /** DEC-234: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null

@@ -3,8 +3,9 @@
  * promover / despromover / remover (último owner protegido).
  * Aceite de convite noutra sessão invalida a lista via WS (DEC-038 / invitation.accepted).
  */
-import { Mail, MoreVertical, Plus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Mail, MoreVertical, Plus, UserRound } from 'lucide-react'
+import { avatarInitials } from '../../../ui/avatarInitials'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   Dialog,
@@ -35,6 +36,7 @@ import { SupportRequestsPanel } from '../../support/SupportRequestsPanel'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { navigatePanel } from '../../routes'
 import { writeProfessionalInviteDraft } from './professionalDraft'
+import { memberLabel } from '../../team/memberLabel'
 
 type Props = {
   tenantId: string
@@ -55,23 +57,16 @@ function roleLabel(role: string): string {
   return 'Atendente'
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase()
-}
-
 /** DEC-175: sem nome no cadastro, o e-mail faz de nome e as iniciais saem dele. */
 function memberInitials(m: TeamMemberLite): string {
   const name = m.displayName?.trim()
-  if (name) return initials(name)
+  if (name) return avatarInitials(name)
   const local = m.email?.trim().split('@')[0] ?? ''
-  return initials(local.replace(/[._+-]+/g, ' '))
+  return avatarInitials(local.replace(/[._+-]+/g, ' '))
 }
 
 function memberDisplayName(m: TeamMemberLite, viewerId: string | null): string {
-  const base = m.displayName?.trim() || m.email?.trim() || 'Sem nome'
+  const base = memberLabel(m)
   if (viewerId && m.clerkUserId === viewerId) return `${base} (você)`
   return base
 }
@@ -81,15 +76,18 @@ function memberEmail(m: TeamMemberLite): string {
   return m.email?.trim() || 'Sem e-mail'
 }
 
-function expiresInLabel(expiresAt: number, nowMs: number): string {
+// Prazo restante arredondado à unidade mais próxima, nunca para cima: o relógio da
+// tela anda de 15 em 15 s e pode diferir do servidor, e um convite de 7 dias acabado
+// de criar mostrava «expira em 8 dias» com Math.ceil (12/12/2026).
+export function expiresInLabel(expiresAt: number, nowMs: number): string {
   const ms = expiresAt - nowMs
   if (ms <= 0) return 'expirado'
-  const days = Math.ceil(ms / (24 * 60 * 60 * 1000))
-  if (days <= 1) {
-    const hours = Math.max(1, Math.ceil(ms / (60 * 60 * 1000)))
+  const hourMs = 60 * 60 * 1000
+  if (ms < 36 * hourMs) {
+    const hours = Math.max(1, Math.round(ms / hourMs))
     return hours === 1 ? 'expira em 1 hora' : `expira em ${hours} horas`
   }
-  return days === 1 ? 'expira em 1 dia' : `expira em ${days} dias`
+  return `expira em ${Math.round(ms / (24 * hourMs))} dias`
 }
 
 function cooldownLeftMs(inv: TeamInvitation, nowMs: number): number {
@@ -205,7 +203,11 @@ function EquipeScreenInner({
     action: MemberAction
   } | null>(null)
 
+  // Só a resposta do pedido mais recente vale: uma releitura mais antiga que chegue depois
+  // (o GET demora 1–2 s, os nomes vêm do Clerk) não repõe a lista de antes da ação.
+  const latestReload = useRef(0)
   const reload = useCallback(async () => {
+    const ticket = ++latestReload.current
     setLoading(true)
     setError(null)
     try {
@@ -213,18 +215,33 @@ function EquipeScreenInner({
         generation,
         expectGeneration: () => generation,
       })
+      if (ticket !== latestReload.current) return
       setSnap(next)
     } catch (err) {
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
+      if (ticket !== latestReload.current) return
       setError(friendlyError(err, 'Não foi possível carregar a equipe.'))
     } finally {
-      setLoading(false)
+      if (ticket === latestReload.current) setLoading(false)
     }
   }, [api, tenantId, generation])
 
   useEffect(() => {
     void reload()
   }, [reload])
+
+  // Uma ação da equipe só mostra a confirmação com a lista já relida. A releitura
+  // demora (os nomes vêm do Clerk) e, até 12/12/2026, «Acesso removido» aparecia
+  // por cima da lista antiga durante 1–2 s. O botão continua ocupado até aqui.
+  // Se a releitura falhar, a ação continua feita, mas a lista à vista é a de antes:
+  // a tela diz isso (aviso «A lista não foi atualizada») em vez de a mostrar como atual.
+  const reloadThen = useCallback(
+    async (show: () => void) => {
+      await reload()
+      show()
+    },
+    [reload],
+  )
 
   // Aceite / resync → refetch GET /team (WS não é fonte de verdade; DEC-038).
   useInboxRealtime(() => {
@@ -303,18 +320,20 @@ function EquipeScreenInner({
       setInviteEmail('')
       setInviteRole('attendant')
       // Não mostrar «Pronto» quando o e-mail não saiu (RCA invite-email-not-sent).
-      if (result.emailSent) {
-        setActionOk(
-          inviteRole === 'owner'
-            ? 'Convite de responsável enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.'
-            : 'Convite enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.',
-        )
-      } else {
-        setActionError(
-          'Convite criado e ficou pendente, mas o e-mail não saiu. Use Reenviar ou peça ajuda ao suporte.',
-        )
-      }
-      await reload()
+      const invitedOwner = inviteRole === 'owner'
+      await reloadThen(() => {
+        if (result.emailSent) {
+          setActionOk(
+            invitedOwner
+              ? 'Convite de responsável enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.'
+              : 'Convite enviado por e-mail. A pessoa tem 7 dias para aceitar. Depois, no ⋮, use «Também executa serviços…» se ela atender na agenda.',
+          )
+        } else {
+          setActionError(
+            'Convite criado e ficou pendente, mas o e-mail não saiu. Use Reenviar ou peça ajuda ao suporte.',
+          )
+        }
+      })
     } catch (err) {
       setActionError(friendlyError(err, 'Não foi possível enviar o convite.'))
     } finally {
@@ -331,19 +350,21 @@ function EquipeScreenInner({
         generation,
         expectGeneration: () => generation,
       })
-      if (result.emailSent) {
-        setActionOk(
-          'Convite reenviado por e-mail. O link anterior deixa de valer. Dá para reenviar de novo daqui a 10 min, até 5 vezes em 24 h.',
-        )
-      } else {
-        setActionError(
-          'O convite continua pendente, mas o e-mail de reenvio não saiu. Tente de novo ou peça ajuda ao suporte.',
-        )
-      }
-      await reload()
+      await reloadThen(() => {
+        if (result.emailSent) {
+          setActionOk(
+            'Convite reenviado por e-mail. O link anterior deixa de valer. Dá para reenviar de novo daqui a 10 min, até 5 vezes em 24 h.',
+          )
+        } else {
+          setActionError(
+            'O convite continua pendente, mas o e-mail de reenvio não saiu. Tente de novo ou peça ajuda ao suporte.',
+          )
+        }
+      })
     } catch (err) {
-      setActionError(friendlyError(err, 'Não foi possível reenviar o convite.'))
-      await reload()
+      await reloadThen(() =>
+        setActionError(friendlyError(err, 'Não foi possível reenviar o convite.')),
+      )
     } finally {
       setBusyId(null)
     }
@@ -358,9 +379,8 @@ function EquipeScreenInner({
         generation,
         expectGeneration: () => generation,
       })
-      setActionOk('Convite cancelado. O link deixa de funcionar.')
       setCancelInvite(null)
-      await reload()
+      await reloadThen(() => setActionOk('Convite cancelado. O link deixa de funcionar.'))
     } catch (err) {
       setActionError(friendlyError(err, 'Não foi possível cancelar o convite.'))
       setCancelInvite(null)
@@ -372,47 +392,47 @@ function EquipeScreenInner({
   async function onConfirmAction() {
     if (!pendingAction) return
     const { member, action } = pendingAction
-    const label = member.displayName?.trim() || member.email?.trim() || 'a pessoa'
+    const label = memberLabel(member, 'a pessoa')
     setBusyId(`${action}:${member.clerkUserId}`)
     setActionError(null)
     setActionOk(null)
     try {
+      let ok: string
       if (action === 'promote') {
         await api.promoteMember(tenantId, member.clerkUserId, {
           generation,
           expectGeneration: () => generation,
         })
-        setActionOk(`${label} agora é responsável nesta clínica.`)
+        ok = `${label} agora é responsável nesta clínica.`
       } else if (action === 'demote') {
         await api.demoteMember(tenantId, member.clerkUserId, {
           generation,
           expectGeneration: () => generation,
         })
-        setActionOk(`${label} passou a ser atendente nesta clínica.`)
+        ok = `${label} passou a ser atendente nesta clínica.`
       } else {
         await api.revokeMember(tenantId, member.clerkUserId, {
           generation,
           expectGeneration: () => generation,
         })
-        setActionOk(
-          `Acesso removido. ${label} não entra mais nesta clínica. Outras clínicas dela não mudam.`,
-        )
+        ok = `Acesso removido. ${label} não entra mais nesta clínica. Outras clínicas dela não mudam.`
       }
       setPendingAction(null)
-      await reload()
+      await reloadThen(() => setActionOk(ok))
     } catch (err) {
-      setActionError(
-        friendlyError(
-          err,
-          action === 'promote'
-            ? 'Não foi possível promover a responsável.'
-            : action === 'demote'
-              ? 'Não foi possível despromover.'
-              : 'Não foi possível remover o acesso.',
+      setPendingAction(null)
+      await reloadThen(() =>
+        setActionError(
+          friendlyError(
+            err,
+            action === 'promote'
+              ? 'Não foi possível promover a responsável.'
+              : action === 'demote'
+                ? 'Não foi possível despromover.'
+                : 'Não foi possível remover o acesso.',
+          ),
         ),
       )
-      setPendingAction(null)
-      await reload()
     } finally {
       setBusyId(null)
     }
@@ -478,6 +498,19 @@ function EquipeScreenInner({
         }}
       />
 
+      {error ? (
+        <Banner
+          tone="error"
+          title="A lista não foi atualizada"
+          action={
+            <Button className="panel-btn" onPress={() => void reload()} isDisabled={loading}>
+              Tentar de novo
+            </Button>
+          }
+        >
+          <p>{error} O que aparece abaixo pode estar desatualizado.</p>
+        </Banner>
+      ) : null}
       {actionError ? (
         <Banner tone="error" title="Não deu certo">
           <p>{actionError}</p>
@@ -508,7 +541,7 @@ function EquipeScreenInner({
                         className={`equipe-avatar${m.role === 'owner' ? ' equipe-avatar--owner' : ''}`}
                         aria-hidden
                       >
-                        {memberInitials(m)}
+                        {memberInitials(m) || <UserRound aria-hidden="true" size="1.15em" strokeWidth={2} />}
                       </span>
                       <span className="equipe-copy">
                         <strong>{name}</strong>
@@ -525,7 +558,7 @@ function EquipeScreenInner({
                       {showMenu ? (
                         <Button
                           className="equipe-row-menu"
-                          aria-label={`Ações para ${m.displayName?.trim() || memberEmail(m)}`}
+                          aria-label={`Ações para ${memberLabel(m)}`}
                           isDisabled={busyId !== null}
                           onPress={() => {
                             setActionError(null)
@@ -723,7 +756,7 @@ function EquipeScreenInner({
               className="panel-title panel-choice-title"
             >
               {menuMember
-                ? menuMember.displayName?.trim() || menuMember.email?.trim() || 'Membro'
+                ? memberLabel(menuMember, 'Membro')
                 : 'Ações'}
             </Heading>
             <div className="clinic-footer-actions" style={{ flexDirection: 'column', gap: 8 }}>

@@ -8,7 +8,7 @@ import {
 } from '../constants'
 import { NotFoundError, ValidationError } from '../errors'
 import { newId } from '../ids'
-import { conversationNeedsPerson, loadContactSummary } from '../inbox/conversations'
+import { NEEDS_PERSON_SQL, conversationNeedsPerson, loadContactSummary } from '../inbox/conversations'
 import { contactHasPendingPix } from '../inbox/pending-pix'
 import type { ClinicDb, SqlValue } from '../store'
 import {
@@ -111,8 +111,9 @@ export function loadLinkedAppointment(
     service_id: string
     professional_id: string
     change_reason: string | null
+    attendance: string | null
   }>(
-    `SELECT id, starts_at, ends_at, status, contact_label, service_id, professional_id, change_reason
+    `SELECT id, starts_at, ends_at, status, contact_label, service_id, professional_id, change_reason, attendance
      FROM appointments WHERE tenant_id = ? AND id = ?`,
     tenantId,
     appointmentId,
@@ -363,7 +364,8 @@ export function listOpportunities(
   tenantId: string,
   input: ListOpportunitiesInput = {},
   clock: Clock = { nowMs: () => Date.now() },
-): { items: OpportunityListItem[]; counts: StageCount[] } {
+  viewerId: string | null = null,
+): { items: OpportunityListItem[]; counts: StageCount[]; activeContactCount: number } {
   const limit = Math.min(Math.max(input.limit ?? 100, 1), 200)
   // Alias de compatibilidade para clientes antigos que ainda peçam a coluna removida.
   const viewInput: ListOpportunitiesInput =
@@ -373,7 +375,8 @@ export function listOpportunities(
   if (viewInput.stage === 'perdido' && viewInput.includeClosed) {
     return {
       items: loadVisibleLost(db, tenantId, limit, clock),
-      counts: countByStage(db, tenantId, clock),
+      counts: countByStage(db, tenantId, clock, viewerId),
+      activeContactCount: countActiveContacts(db, tenantId),
     }
   }
   const params: SqlValue[] = [tenantId]
@@ -412,13 +415,31 @@ export function listOpportunities(
     viewInput,
     clock,
   )
-  return { items, counts: countByStage(db, tenantId, clock) }
+  return { items, counts: countByStage(db, tenantId, clock, viewerId), activeContactCount: countActiveContacts(db, tenantId) }
 }
+
+/**
+ * DEC-187: «N contatos em andamento» — contatos distintos com ciclo aberto numa etapa em
+ * andamento (o gémeo de atendimento não conta duas vezes). Do banco, não dos cartões carregados.
+ */
+export function countActiveContacts(db: ClinicDb, tenantId: string): number {
+  const row = db.get<{ n: number }>(
+    `SELECT COUNT(DISTINCT contact_id) AS n FROM opportunities
+      WHERE tenant_id = ? AND status = 'open'
+        AND stage IN ('novo_contato', 'em_atendimento', 'horario_proposto', 'agendado')`,
+    tenantId,
+  )
+  return Number(row?.n ?? 0)
+}
+
+/** Etapas em andamento: onde o quadro mostra quem precisa de alguém, sem responsável e «Minhas». */
+const ACTIVE_BOARD_STAGES = new Set<OpportunityStage>(['novo_contato', 'em_atendimento', 'agendado'])
 
 export function countByStage(
   db: ClinicDb,
   tenantId: string,
   clock: Clock = { nowMs: () => Date.now() },
+  viewerId: string | null = null,
 ): StageCount[] {
   const rows = db.all<{ stage: string; n: number }>(
     `SELECT stage, COUNT(*) AS n FROM opportunities
@@ -440,11 +461,45 @@ export function countByStage(
     ['concluido', concluded.archived],
     ['perdido', lost.archived],
   ])
+  // Contagens da etapa inteira para os filtros e o «N esperam a equipe»: as mesmas regras
+  // do cartão (needsPerson = conversationNeedsPerson; responsável = o da oportunidade).
+  // «Precisa de você» (o cartão em âmbar, `isUrgent` no painel): precisa de alguém ou, em
+  // Em atendimento, Pix à espera dentro do prazo (`contactHasPendingPix`).
+  const now = clock.nowMs()
+  const sub = db.all<{ stage: string; needs: number; urgent: number; unassigned: number; mine: number }>(
+    `SELECT CASE o.stage WHEN 'horario_proposto' THEN 'em_atendimento' ELSE o.stage END AS stage,
+            SUM(CASE WHEN c.id IS NOT NULL AND c.status != 'closed' AND ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END) AS needs,
+            SUM(CASE WHEN (c.id IS NOT NULL AND c.status != 'closed' AND ${NEEDS_PERSON_SQL})
+                       OR (o.stage IN ('em_atendimento', 'horario_proposto') AND EXISTS (
+                             SELECT 1 FROM pix_charges p
+                              WHERE p.tenant_id = o.tenant_id AND p.contact_id = o.contact_id
+                                AND p.status = 'awaiting_payment'
+                                AND (p.expires_at IS NULL OR p.expires_at > ?)))
+                     THEN 1 ELSE 0 END) AS urgent,
+            SUM(CASE WHEN o.assignee_clerk_user_id IS NULL THEN 1 ELSE 0 END) AS unassigned,
+            SUM(CASE WHEN o.assignee_clerk_user_id = ? THEN 1 ELSE 0 END) AS mine
+       FROM opportunities o
+       LEFT JOIN conversations c ON c.tenant_id = o.tenant_id AND c.id = o.conversation_id
+      WHERE o.tenant_id = ? AND o.status = 'open'
+      GROUP BY 1`,
+    now,
+    viewerId ?? '',
+    tenantId,
+  )
+  const needs = new Map(sub.map((r) => [r.stage, Number(r.needs)]))
+  const urgent = new Map(sub.map((r) => [r.stage, Number(r.urgent)]))
+  const unassigned = new Map(sub.map((r) => [r.stage, Number(r.unassigned)]))
+  const mine = new Map(sub.map((r) => [r.stage, Number(r.mine)]))
+  const bump = (m: Map<string, number>, stage: string) => m.set(stage, (m.get(stage) ?? 0) + 1)
   // DEC-187: gémeos de atendimento entram nas contagens das colunas cedo.
   for (const cycle of loadOpenAgendado(db, tenantId, clock)) {
     if (!shouldProjectOpenAttendance(cycle)) continue
     const stage = openAttendanceBoardStage()
     map.set(stage, (map.get(stage) ?? 0) + 1)
+    if (cycle.needsPerson) bump(needs, stage)
+    if (cycle.needsPerson || cycle.hasPendingPix) bump(urgent, stage)
+    if (cycle.assigneeClerkUserId == null) bump(unassigned, stage)
+    else if (viewerId && cycle.assigneeClerkUserId === viewerId) bump(mine, stage)
   }
   return OPPORTUNITY_STAGES.map((stage) => {
     const base: StageCount = {
@@ -453,7 +508,15 @@ export function countByStage(
       count: map.get(stage) ?? 0,
     }
     const older = archived.get(stage)
-    return older === undefined ? base : { ...base, archivedCount: older }
+    const withArchive = older === undefined ? base : { ...base, archivedCount: older }
+    if (!ACTIVE_BOARD_STAGES.has(stage)) return withArchive
+    return {
+      ...withArchive,
+      needsPersonCount: needs.get(stage) ?? 0,
+      needsYouCount: urgent.get(stage) ?? 0,
+      unassignedCount: unassigned.get(stage) ?? 0,
+      mineCount: viewerId ? (mine.get(stage) ?? 0) : 0,
+    }
   })
 }
 

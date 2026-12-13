@@ -5,6 +5,7 @@ import type * as clinicSchedulingTypes from '../clinic/scheduling'
  * (`GET /agenda`) também aceita `clinic.agenda.read` da profissional (DEC-204).
  * Mensagem WhatsApp fica no inbox (#33) — falha de envio não toca reserva (REQ-033).
  */
+import { resolveOutboundAuthorDisplayName } from '../inbox/routes'
 import { setCentralClientFeedbackSetting } from '../client-feedback/central'
 import { fromD1 } from '../db/admin/async-store'
 import { Hono } from 'hono'
@@ -117,6 +118,7 @@ function createDoGateway(env: WorkerBindings, tenantId: string): SchedulingGatew
     createHold: (caller, input) => stub.createClinicHold(caller, input),
     listHolds: (caller, input) => stub.listClinicHolds(caller, input),
     sendClientWebLink: (caller, input) => stub.sendClientWebLinkFromStaff(caller, input),
+    sendAppointmentNotice: (caller, input) => stub.sendClinicAppointmentNotice(caller, input),
   }
 }
 
@@ -512,6 +514,37 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
    * DEC-202: a equipe envia o link «Abrir agenda» à cliente. Não marca nada: a cliente escolhe
    * e confirma na página (ADR-0018). Só com conversa e dentro da janela de 24 h.
    */
+  // DEC-304: a equipe avisa a cliente sobre um horário (folha «Avisar sobre este horário»).
+  app.post(
+    '/api/tenants/:tenantId/appointments/:appointmentId/notice',
+    ...tenant,
+    async (c) => {
+      try {
+        const ctx = c.get('tenantContext')!
+        requireClinicPermission(ctx, 'clinic.agenda.operate')
+        const body = await c.req.json<{ clientRequestId?: string; kind?: string }>()
+        if (!body.clientRequestId?.trim()) {
+          throw new ValidationError('client_request_id_required', 'clientRequestId obrigatório')
+        }
+        if (body.kind !== 'reschedule_request' && body.kind !== 'talk') {
+          throw new ValidationError('invalid_notice_kind', 'Motivo do aviso inválido')
+        }
+        const actor = c.get('principal').clerkUserId
+        const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+        const result = await gw.sendAppointmentNotice(callerFromContext(ctx.tenantId, actor), {
+          appointmentId: c.req.param('appointmentId'),
+          kind: body.kind,
+          clientRequestId: body.clientRequestId.trim(),
+          actorClerkUserId: actor,
+          actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, actor, null),
+        })
+        return c.json(result, result.status === 'sent' ? 201 : 200)
+      } catch (err) {
+        return schedulingErrorResponse(c, err)
+      }
+    },
+  )
+
   app.post('/api/tenants/:tenantId/client-web-links', ...tenant, async (c) => {
     try {
       const ctx = c.get('tenantContext')!
@@ -628,6 +661,8 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
           clientRequestId?: string
           reason?: string
           expectedVersion?: number | null
+          /** DEC-274(5): `false` = não avisar o contato. Por defeito avisa (DEC-095). */
+          notifyContact?: boolean
         }>()
         if (!body.clientRequestId?.trim()) {
           throw new ValidationError(
@@ -651,6 +686,10 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
             reason: body.reason.trim() as AppointmentChangeReason,
             actorClerkUserId: actor,
             expectedVersion: body.expectedVersion ?? null,
+            skipCancelNotice: body.notifyContact === false,
+            // DEC-304: fora da janela de 24 h o aviso sai pelo modelo.
+            noticeByTemplate: body.notifyContact !== false,
+            actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, actor, null),
           },
         )
         return c.json({
@@ -715,6 +754,9 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
             expectedVersion: body.expectedVersion ?? null,
             zoneIds: parseZoneIds(body.zoneIds),
             applyBookingLead: false,
+            // DEC-304: fora da janela de 24 h o aviso sai pelo modelo.
+            noticeByTemplate: true,
+            actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, actor, null),
           },
         )
         return c.json({

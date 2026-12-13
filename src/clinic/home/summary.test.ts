@@ -33,6 +33,10 @@ describe('resumo do Início', () => {
         nextPix: null,
         presenceAwaiting: 0,
         nextPresence: null,
+        queue: [],
+        total: 0,
+        nonConversationTotal: 0,
+        needsPersonCount: 0,
       })
       expect(empty.assistantToday.handlingNow).toBeNull() // IA desligada
       expect(empty.clinic).toEqual({
@@ -168,6 +172,77 @@ describe('resumo do Início', () => {
         handlingNow: 1,
       })
       expect(s.week).toEqual({ signalsPaidCount: 2, signalsPaidCents: 12000, noShows: 1 })
+
+      // DEC-271(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
+      expect(s.needsYou.total).toBe(5)
+      // DEC-306: o selo do Início conta só o que não é conversa (2 Pix + 1 presença).
+      expect(s.needsYou.nonConversationTotal).toBe(3)
+      expect(s.needsYou.queue[0]).toMatchObject({ kind: 'pix', amountCents: 4000, expiresAt: now + H })
+      expect(s.needsYou.queue.map((q) => q.kind).sort()).toEqual([
+        'mine',
+        'pix',
+        'pix',
+        'presence',
+        'unassigned',
+      ])
+      expect(s.needsYou.queue.find((q) => q.kind === 'mine')).toMatchObject({
+        count: 1,
+        single: { conversationId: convs[1]!.id },
+      })
+      expect(s.needsYou.queue.find((q) => q.kind === 'unassigned')).toMatchObject({
+        conversationId: convs[0]!.id,
+        needsPerson: false,
+      })
+      // Quem não é a dona das conversas não vê a linha «com você».
+      const other = homeSummaryOp(db, workerCaller(tenantId, 'user_synth_attendant_a'), clock)
+      expect(other.needsYou.queue.some((q) => q.kind === 'mine')).toBe(false)
+      expect(other.needsYou.total).toBe(4)
+      expect(other.needsYou.nonConversationTotal).toBe(3)
+
+      // «Precisa de alguém» entra na fila mesmo com a última mensagem nossa (frase fixa da IA, DEC-083)
+      // e com a conversa na assistente — o mesmo critério da faixa e do chip de Conversas.
+      db.run(
+        `UPDATE conversations SET unread_count = 0, last_message_direction = 'outbound',
+                assignee_clerk_user_id = 'system:ai-autodraft', ai_reply_paused_at = ?
+          WHERE tenant_id = ? AND id = ?`,
+        now - H,
+        tenantId,
+        convs[0]!.id,
+      )
+      const paused = homeSummaryOp(db, caller, clock)
+      expect(paused.needsYou.queue.find((q) => q.kind === 'unassigned')).toMatchObject({
+        conversationId: convs[0]!.id,
+        needsPerson: true,
+      })
+      // Sem pausa nem alerta, a conversa respondida pela assistente sai da fila.
+      db.run(`UPDATE conversations SET ai_reply_paused_at = NULL WHERE tenant_id = ? AND id = ?`, tenantId, convs[0]!.id)
+      const handled = homeSummaryOp(db, caller, clock)
+      expect(handled.needsYou.queue.some((q) => q.kind === 'unassigned')).toBe(false)
+    } finally {
+      close()
+    }
+  })
+})
+
+describe('rótulo do contato no Início', () => {
+  it('quem não tem nome aparece com o telefone mascarado, nunca o número inteiro', () => {
+    const clock = createControllableClock(clinicDayBounds(TZ, '2026-12-11').dayStartsAt + 10 * H)
+    const { db, close } = bootClinicDb({ clock })
+    try {
+      const tenantId = 'clinic-demo-home-mask'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      ingestContactMessage(
+        db,
+        caller,
+        { providerEventKey: 'wa:evt:mask-1', waId: '5511987650239', body: 'Oi' },
+        clock,
+      )
+      const summary = homeSummaryOp(db, caller, clock)
+      const labels = summary.needsYou.queue.map((i) =>
+        i.kind === 'mine' ? (i.single?.contactLabel ?? '') : i.contactLabel,
+      )
+      expect(labels).toEqual(['+55 11 9••••-0239'])
+      for (const l of labels) expect(l).not.toMatch(/\d{5,}/)
     } finally {
       close()
     }

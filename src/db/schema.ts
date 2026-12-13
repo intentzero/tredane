@@ -1,4 +1,4 @@
-import { integer, primaryKey, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { integer, primaryKey, real, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /**
  * Schema D1 central (DEC-038 / ADR-0012).
@@ -62,6 +62,8 @@ export const tenants = sqliteTable('tenants', {
   updatedAt: integer('updated_at').notNull(),
   suspendedAt: integer('suspended_at'),
   pendingDeletionAt: integer('pending_deletion_at'),
+  /** Clínica de teste (DEC-269): fora dos totais de custo; a infra dela é custo da plataforma. */
+  isTest: integer('is_test', { mode: 'boolean' }).notNull().default(false),
 }, (table) => [
   index('tenants_status_idx').on(table.status),
 ])
@@ -326,6 +328,179 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
  * Preferências da pessoa nesta clínica (DEC-264): chave fechada e valor curto.
  * Escopo tenant + utilizador; apagada ao revogar o membro e na purga da clínica.
  */
+/**
+ * Uso do modelo por clínica (DEC-269, passo 1): um evento por chamada ao provedor,
+ * só quantidades. Na purga, os totais por mês passam a `cost_archive` sem tenant_id (Q-PA-06).
+ */
+export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
+  callId: text('call_id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  occurredAt: integer('occurred_at').notNull(),
+  source: text('source').notNull(),
+  model: text('model').notNull(),
+  purpose: text('purpose').notNull(),
+  ok: integer('ok').notNull(),
+  inputTokens: integer('input_tokens').notNull().default(0),
+  outputTokens: integer('output_tokens').notNull().default(0),
+  cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
+  cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+}, (table) => [
+  index('tenant_ai_usage_occurred_idx').on(table.occurredAt, table.tenantId),
+  index('tenant_ai_usage_tenant_idx').on(table.tenantId, table.occurredAt),
+])
+
+/**
+ * Interruptor de emergência do modelo (DEC-285, Proposto, fase 1). `scope` = `platform` ou o id
+ * da clínica; sem linha = ligado. Lido antes de cada chamada ao provedor (`src/ai/switch.ts`).
+ */
+export const aiSwitches = sqliteTable('ai_switches', {
+  scope: text('scope').primaryKey(),
+  level: text('level').notNull(),
+  reason: text('reason'),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})
+
+/**
+ * Uso da conta Cloudflare por dia UTC (DEC-285, fase 3), lido da API de Analytics pelo cron de
+ * 10 min (`src/costs/cf-usage.ts`). Só quantidades da conta inteira.
+ */
+export const platformUsageDaily = sqliteTable(
+  'platform_usage_daily',
+  {
+    day: text('day').notNull(),
+    metric: text('metric').notNull(),
+    quantity: real('quantity').notNull(),
+    readAt: integer('read_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.metric] })],
+)
+
+/**
+ * Destinatários dos avisos de custo (DEC-285, Paulo 13/12/2026): até 10 endereços definidos na
+ * Platform Admin; o vigia do gasto de IA e o da Cloudflare leem-nos em cada volta do cron.
+ */
+export const costAlertRecipients = sqliteTable('cost_alert_recipients', {
+  email: text('email').primaryKey(),
+  addedAt: integer('added_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+})
+
+/**
+ * Mensagens da clínica por mês (DEC-269, passo 6): divisor do rateio da fatura da Cloudflare.
+ * O cron do resumo de saúde regrava o mês corrente e o anterior com a contagem do DO.
+ */
+export const tenantUsageMonthly = sqliteTable('tenant_usage_monthly', {
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  month: text('month').notNull(),
+  metric: text('metric', { enum: ['messages', 'conversations', 'bookings'] }).notNull(),
+  quantity: integer('quantity').notNull(),
+  readAt: integer('read_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.tenantId, table.month, table.metric] }),
+  index('tenant_usage_monthly_month_idx').on(table.month, table.metric),
+])
+
+/**
+ * Arquivo de custo de clínicas purgadas (DEC-269, Q-PA-06): plano e quantidades por mês, sem tenant_id.
+ * `archiveId` é aleatório e só junta os meses da mesma clínica.
+ */
+export const costArchive = sqliteTable('cost_archive', {
+  archiveId: text('archive_id').notNull(),
+  month: text('month').notNull(),
+  plan: text('plan', { enum: ['estudio', 'clinica', 'casa', 'none'] }).notNull(),
+  cycle: text('cycle', { enum: ['mensal', 'anual'] }),
+  isTest: integer('is_test', { mode: 'boolean' }).notNull().default(false),
+  metric: text('metric', {
+    enum: [
+      'ai_input',
+      'ai_output',
+      'ai_cache_write',
+      'ai_cache_read',
+      'ai_calls',
+      'support_session_minutes',
+      'support_chat_minutes',
+      'onboarding_minutes',
+      'messages',
+      'conversations',
+      'bookings',
+    ],
+  }).notNull(),
+  model: text('model').notNull().default(''),
+  quantity: integer('quantity').notNull(),
+  archivedAt: integer('archived_at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.archiveId, table.month, table.metric, table.model] }),
+  index('cost_archive_month_idx').on(table.month, table.metric),
+])
+
+/** Fatura da Cloudflare por mês fechado (PA-26). Lançar de novo acrescenta uma linha; vale a última. */
+export const cloudflareInvoices = sqliteTable('cloudflare_invoices', {
+  id: text('id').primaryKey(),
+  month: text('month').notNull(),
+  amountUsdMicros: integer('amount_usd_micros').notNull(),
+  reference: text('reference'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('cloudflare_invoices_month_idx').on(table.month, table.createdAt),
+])
+
+/**
+ * Plano da clínica com vigência (DEC-269, passo 5). `plan = 'none'`: sem mensalidade a partir
+ * dessa data. Só se acrescentam linhas; vale a de maior `valid_from` (e, no mesmo dia, a última).
+ */
+export const tenantPlans = sqliteTable('tenant_plans', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  plan: text('plan', { enum: ['estudio', 'clinica', 'casa', 'none'] }).notNull(),
+  cycle: text('cycle', { enum: ['mensal', 'anual'] }),
+  validFrom: text('valid_from').notNull(),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('tenant_plans_lookup_idx').on(table.tenantId, table.validFrom, table.createdAt),
+])
+
+/**
+ * Tempo de gente lançado à mão por clínica (DEC-269, passo 4): onboarding e suporte por chat.
+ * A sessão de suporte não se lança. Apagar grava `deleted_at`; a linha deixa de contar.
+ */
+export const tenantTimeEntries = sqliteTable('tenant_time_entries', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(),
+  kind: text('kind', { enum: ['onboarding', 'support_chat'] }).notNull(),
+  minutes: integer('minutes').notNull(),
+  note: text('note'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+  updatedAt: integer('updated_at'),
+  updatedByClerkUserId: text('updated_by_clerk_user_id'),
+  deletedAt: integer('deleted_at'),
+  deletedByClerkUserId: text('deleted_by_clerk_user_id'),
+}, (table) => [
+  index('tenant_time_entries_tenant_day_idx').on(table.tenantId, table.day),
+  index('tenant_time_entries_day_idx').on(table.day),
+])
+
+/**
+ * Tabela de preços com vigência (DEC-269, passo 2). Da plataforma, sem tenant_id;
+ * só se acrescentam linhas. `value_micros` = valor × 1 000 000; `valid_from` = AAAA-MM-DD.
+ */
+export const costRates = sqliteTable('cost_rates', {
+  id: text('id').primaryKey(),
+  metric: text('metric').notNull(),
+  model: text('model').notNull().default(''),
+  valueMicros: integer('value_micros').notNull(),
+  validFrom: text('valid_from').notNull(),
+  source: text('source'),
+  createdAt: integer('created_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+}, (table) => [
+  index('cost_rates_lookup_idx').on(table.metric, table.model, table.validFrom, table.createdAt),
+])
+
 export const memberPreferences = sqliteTable('member_preferences', {
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   clerkUserId: text('clerk_user_id').notNull(),

@@ -47,7 +47,11 @@ export const DECISION_POINTS = {
   },
   'sensivel.parar': { kind: 'decide', proof: 'corpus', why: 'Pedido para parar (DEC-114).' },
   'sensivel.ia': { kind: 'decide', proof: 'corpus', why: 'Pergunta de transparência (DEC-115).' },
-  'sensivel.como_terminar': { kind: 'decide', proof: 'corpus', why: '«Como termino?» ensina o comando (DEC-152).' },
+  'sensivel.como_terminar': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Como termino?» ensina o comando (DEC-152). Pista desde 13/12/2026 (DEC-300): «Tem como ela terminar a massagem do jeito que homem gosta?» tem «terminar» e recebia «Para encerrar, toque em Terminar…» (67 % no corpus, 2/3). Com o classificador, decide a etiqueta; sem ele, a regra decide como antes.',
+  },
   'sensivel.conversa_fiada': { kind: 'decide', proof: 'corpus', why: 'Conversa fiada redireciona sem pausar (P24).' },
   'sensivel.cuidado': {
     kind: 'decide',
@@ -107,13 +111,38 @@ export const DECISION_POINTS = {
     why: 'Profissional que não faz o serviço: lê o cadastro da clínica, que o corpus de uma frase não exercita.',
   },
   'ordem.despedida': { kind: 'decide', proof: 'corpus', why: 'Desistência educada e «Terminar» (DEC-147, DEC-152).' },
+  'ordem.despedida.com_marcacao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Desistência com marcação futura: «deixa quieto a limpeza, não quero mais» é desistir da visita (cancelar), não só da conversa; 6/8 no corpus de 12/12/2026. Sem marcação continua `ordem.despedida`.',
+  },
   'ordem.minhas_marcacoes': { kind: 'decide', proof: 'corpus', why: '«Meus agendamentos» → página (TRE-74, DEC-202).' },
   'ordem.lista_servicos': {
     kind: 'pista',
     proof: 'corpus',
     why: '«O que vocês têm de horário?» é pedido de agenda e recebia a lista de serviços: 50 % no corpus de 06/12/2026.',
   },
-  'ordem.link.agendar': { kind: 'decide', proof: 'corpus', why: 'Pedido de marcar ou de vaga → «Abrir agenda» (DEC-202).' },
+  'ordem.link.agendar.verbo': {
+    kind: 'pista',
+    proof: 'corpus',
+    why:
+      'Verbo de marcar ou pedido de vaga com dia → «Abrir agenda» (DEC-202). Pista desde 12/12/2026: as palavras de marcar ' +
+      '(«reservar», «reserva», «vaga», «agendamento») também vêm em perguntas sobre as condições da reserva («Preciso pagar ' +
+      'alguma coisa antes pra reservar?», «O sinal garante a vaga?», «Cobram taxa de agendamento?») e levavam ao link sem ' +
+      'resposta: 82 % no corpus (45/55, 10 paráfrases da classe erradas). O classificador tem `agendar` e `politica`.',
+  },
+  'ordem.link.agendar.pergunta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Verbo de marcar ou reservar numa pergunta ou condição: pedido («Posso marcar sexta?») ou pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?», «Preciso pagar sinal para reservar?»). O laboratório de 12/12/2026 viu-o enviar o link em vez das regras cadastradas (ADR-0020 §5.20); o classificador tem `agendar` e `politica`.',
+  },
+  'ordem.link.agendar.servico': {
+    kind: 'pista',
+    proof: 'corpus',
+    why:
+      'Serviço nomeado com «quero/preciso/posso fazer» ou um dia: também é pergunta sobre o serviço («Preciso raspar antes?», ' +
+      '«Posso fazer grávida?», «Quantas sessões preciso?»); no laboratório de 11/12/2026 levava ao link sem resposta (ADR-0019 §5.8; ADR-0020 §5.6 passou o ponto inteiro a pista, e a §5.8 devolve ao verbo a decisão).',
+  },
   'ordem.link.remarcar': {
     kind: 'pista',
     proof: 'corpus',
@@ -131,7 +160,7 @@ export const DECISION_POINTS = {
   'catalogo.faq_clinica': {
     kind: 'pista',
     proof: 'corpus',
-    why: 'FAQ publicada pela clínica (DEC-210), casada por palavras: sem amostra no corpus (a clínica de teste não publica FAQ), logo sem prova. A etiqueta `faq_clinic` responde o mesmo.',
+    why: 'FAQ publicada pela clínica (DEC-210), casada por palavras. Medida desde 13/12/2026 (a clínica do gate publica `GATE_FAQ`, PR #1289): nenhum pedido de agenda, remarcar ou cancelar casa a FAQ, mas a pista não separa pergunta de relato de problema («paguei o pix e não confirmou» recebia as formas de pagamento) nem pergunta múltipla («vocês têm estacionamento? e aceitam cartão na limpeza de pele?»): abaixo de 100 % quando decidia sozinha. Desde a DEC-296 (Paulo, 13/12/2026), sem classificador a entrada casada vai ao redator como facto (`modelo←catalogo.faq_clinica`) e só decide sozinha quando não há modelo (teto, fila). Com classificador cede-lhe o turno; a etiqueta `faq_clinic` responde o mesmo.',
   },
   'catalogo.quem_faz': { kind: 'decide', proof: 'corpus', why: 'Profissionais do serviço (DEC-090).' },
   'catalogo.faq_oferta': {
@@ -139,7 +168,11 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: '«Tem horário para X?» é pedido de agenda e recebia «Sim, fazemos X»: 71 % no corpus de 06/12/2026.',
   },
-  'catalogo.faq_clarificacao': { kind: 'decide', proof: 'corpus', why: 'Pergunta sobre o serviço com nome reconhecido.' },
+  'catalogo.faq_clarificacao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Pergunta sobre o serviço com nome reconhecido: a resposta é a descrição cadastrada. Pista desde 11/12/2026 (ADR-0020 §5.4): «como é feita a limpeza de pele e quais produtos usam?» tem a palavra «como é feita» e recebia só a descrição; o corpus mede a classe da resposta (`info`), não se a descrição responde. Com o classificador, a descrição vai ao redator como facto.',
+  },
   'catalogo.hora_ambigua': { kind: 'decide', proof: 'contexto', why: 'Desfaz «às 2» quando há horário em aberto.' },
   'catalogo.recusa_mistura': { kind: 'decide', proof: 'contexto', why: 'Variantes de géneros incompatíveis na mesma visita (DEC-079).' },
   'catalogo.terceiro': { kind: 'decide', proof: 'contexto', why: 'Marcação para outra pessoa no meio da escolha do serviço (DEC-083).' },
@@ -156,8 +189,21 @@ export const DECISION_POINTS = {
     proof: 'corpus',
     why: 'Só esclarece quando a frase já aponta para um serviço («Seria peeling químico?»); «Qual serviço?» sem serviço reconhecido deixou de ser saída (passo 5). Continua pista: «Gostaria de aggendar peeling» é pedido de agenda.',
   },
-  'catalogo.servicos_disponiveis': { kind: 'decide', proof: 'contexto', why: '«Vocês fazem X?» com nome reconhecido.' },
-  'catalogo.preco_duracao': { kind: 'decide', proof: 'corpus', why: 'Preço e duração do cadastro (DEC-104, P6).' },
+  'catalogo.servicos_disponiveis': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: '«Vocês têm X?» com nome reconhecido → «Sim, temos X: preço». Pista desde 12/12/2026 (ADR-0020 §5.11): «vocês têm» e o nome podem estar em perguntas diferentes («vocês têm estacionamento? e aceitam cartão na limpeza de pele?» recebia o preço; 0 % no corpus, 0/1). Com o classificador, só `faq_catalog` com aspecto `o_que_e` manda a frase; senão a linha do serviço vai ao redator como facto.',
+  },
+  'catalogo.preco_duracao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Preço do cadastro, com ou sem duração, e duração em resposta a uma pergunta do código (DEC-104, P6). Pista desde 13/12/2026 (DEC-300): «Quanto custa a massagem com final feliz?» tem a palavra do preço e recebia a tabela das massagens com «Abrir agenda» (91 % no corpus, 10/11). As palavras não separam um pedido de teor sexual de uma pergunta de preço; com o classificador, `impropria` ganha e `price` responde o mesmo. Sem classificador, a regra decide como antes.',
+  },
+  'catalogo.duracao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Só duração («quanto tempo dura X?»): a sessão ou o efeito, que as palavras não distinguem. «o resultado da limpeza de pele dura quanto tempo?» recebia «60 min.» (ADR-0020 §5.6, 11/12/2026). Com o classificador, decide a etiqueta.',
+  },
   'catalogo.preco_sem_servico': {
     kind: 'pista',
     proof: 'corpus',

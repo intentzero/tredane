@@ -1,9 +1,10 @@
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { AgendaProfessional } from './AgendaDayList'
-import { initialsOf, PROFESSIONAL_TONES, shortName } from './dayList'
+import { laneNameWidth, PROFESSIONAL_TONES, shortName } from './dayList'
 import { laneTicks, type Lane } from './lanes'
 import { LaneTrack } from './LaneTrack'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   professionals: AgendaProfessional[]
@@ -53,7 +54,11 @@ export function AgendaLanes({
   const hiddenCount = professionals.length - LANES_SHORT
   const ticks = laneTicks({ startHour, endHour })
   return (
-    <section className="agenda-lanes" aria-labelledby="agenda-lanes-h">
+    <section
+      className="agenda-lanes"
+      aria-labelledby="agenda-lanes-h"
+      style={{ '--lane-name-w': laneNameWidth(professionals.map((p) => p.name)) } as CSSProperties}
+    >
       <h2 id="agenda-lanes-h" className="agenda-lanes-h">
         <button
           type="button"
@@ -84,7 +89,7 @@ export function AgendaLanes({
                     onClick={() => onPick(p.id)}
                   >
                     <span className={`agenda-avatar agenda-tone-${tone(i)}`} aria-hidden>
-                      {initialsOf(p.name)}
+                      <AvatarMark label={p.name} />
                     </span>
                     <span>
                       {shortName(p.name)} · {n}
@@ -112,7 +117,7 @@ export function AgendaLanes({
                       onClick={() => onPick(p.id)}
                     >
                       <span className={`agenda-mini agenda-lane-avatar agenda-tone-${tone(i)}`} aria-hidden>
-                        {initialsOf(p.name)}
+                        <AvatarMark label={p.name} />
                       </span>
                       <span className="agenda-lane-name" aria-hidden>
                         {shortName(p.name)}

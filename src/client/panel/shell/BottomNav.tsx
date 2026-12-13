@@ -1,10 +1,14 @@
-import { Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import { Bell, Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useAgendaNovelties } from '../agendaNovelties'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
 import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
 import { ShellActions } from './ShellActions'
+import { useHomeBadgeCount, useHomeQueueCount } from '../screens/inicio/homeQueueCount'
+import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
+import { useMediaQuery } from '../ui/useMediaQuery'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -19,6 +23,10 @@ type Props = {
   showClinica: boolean
   /** DEC-204: profissional vê só a agenda. */
   agendaOnly?: boolean
+  /** DEC-284: no desktop a clínica e o «Ao vivo» ficam no topo do menu, ao lado do símbolo. */
+  identity?: ReactNode
+  /** DEC-284: papel de quem está logada, ao lado da conta no fundo do menu (só desktop). */
+  roleLabel?: string
 }
 
 function areaIcon(area: PanelArea) {
@@ -38,7 +46,8 @@ function areaIcon(area: PanelArea) {
   }
 }
 
-export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) {
+export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity, roleLabel }: Props) {
+  const desktop = useMediaQuery('(min-width: 1280px)')
   const areas: PanelArea[] = agendaOnly
     ? ['agenda']
     : showClinica
@@ -48,6 +57,12 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
   const novelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
+  // DEC-271(a): o total da fila do Início; é a linha «N precisam de você» do menu lateral.
+  const homeQueue = useHomeQueueCount(tenantId)
+  // DEC-306: o selo do Início conta só Pix e presença; as conversas «Precisa de alguém»
+  // têm o selo da aba Conversas (teto 99+), para o mesmo número não aparecer duas vezes.
+  const homeBadge = useHomeBadgeCount(tenantId)
+  const needsPerson = useNeedsPersonCount(tenantId)
 
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length
@@ -57,9 +72,18 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
       className={`panel-nav panel-nav-${phoneColumns}`}
       aria-label="Áreas"
     >
-      <span className="panel-nav-brand" aria-hidden="true">
-        <BrandMark size={40} label="" />
-      </span>
+      {identity ? (
+        <div className="panel-nav-head">
+          <span className="panel-nav-brand" aria-hidden="true">
+            <BrandMark size={28} label="" />
+          </span>
+          {identity}
+        </div>
+      ) : (
+        <span className="panel-nav-brand" aria-hidden="true">
+          <BrandMark size={40} label="" />
+        </span>
+      )}
       {areas.map((area) => {
         const Icon = areaIcon(area)
         const current = area === active
@@ -77,13 +101,35 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
           >
             <span className="panel-nav-icon">
               <Icon aria-hidden="true" size={24} strokeWidth={2} />
+              {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
+                <span className="panel-nav-badge" aria-hidden="true">
+                  {homeBadge > 9 ? '9+' : homeBadge}
+                </span>
+              ) : null}
+              {area === 'conversas' && needsPerson > 0 ? (
+                <span className="panel-nav-badge panel-nav-badge--attention" aria-hidden="true">
+                  {needsPerson > 99 ? '99+' : needsPerson}
+                </span>
+              ) : null}
               {area === 'agenda' && novelties > 0 ? (
                 <span className="panel-nav-badge" aria-hidden="true">
                   {novelties > 9 ? '9+' : novelties}
                 </span>
               ) : null}
             </span>
-            {areaNavLabel(area)}
+            <span className="panel-nav-label">{areaNavLabel(area)}</span>
+            {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
+              <span className="panel-sr-only">
+                {homeBadge === 1 ? ', 1 precisa de você' : `, ${homeBadge} precisam de você`}
+              </span>
+            ) : null}
+            {area === 'conversas' && needsPerson > 0 ? (
+              <span className="panel-sr-only">
+                {needsPerson === 1
+                  ? ', 1 precisa de alguém'
+                  : `, ${needsPerson} precisam de alguém`}
+              </span>
+            ) : null}
             {area === 'agenda' && novelties > 0 ? (
               <span className="panel-sr-only">
                 {novelties === 1 ? ', 1 novidade' : `, ${novelties} novidades`}
@@ -92,12 +138,32 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly }: Props) 
           </a>
         )
       })}
-      {/* Desktop ≥ 1280: sino + conta no fundo do rail (mock ConversasDesktopProposta). */}
+      {/* DEC-284: quem espera por uma pessoa, numa linha, por cima da conta (só desktop). */}
+      {desktop && homeQueue > 0 && !agendaOnly ? (
+        <a
+          className="panel-nav-attention"
+          href={panelHref(areaRoute(tenantId, 'inicio'))}
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={(e) => {
+            e.preventDefault()
+            navigatePanel(areaRoute(tenantId, 'inicio'))
+          }}
+        >
+          <Bell aria-hidden="true" size={18} strokeWidth={2} />
+          {homeQueue === 1 ? '1 precisa de você' : `${homeQueue} precisam de você`}
+        </a>
+      ) : null}
+      {/* Desktop ≥ 1280: sino + conta no fundo do menu; a busca passa para o cabeçalho (DEC-284). */}
       <ShellActions
         className="panel-nav-actions"
         tenantId={tenantId}
         accountPlacement="top"
+        showSearch={!agendaOnly && !desktop}
+        isOwner={showClinica}
       />
+      {/* Com a clínica no topo do menu o papel já vai na cápsula dela: aqui não se repete. */}
+      {desktop && roleLabel && !identity ? <span className="panel-nav-role">{roleLabel}</span> : null}
     </nav>
   )
 }

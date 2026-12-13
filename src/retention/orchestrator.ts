@@ -89,7 +89,10 @@ async function runStep(
       return { command: next, detail: frozen }
     }
     case 'push_cleared': {
-      const deleted = deleteAllPushSubscriptionsForTenant(adminDb, tenantId)
+      const deleted = await deleteAllPushSubscriptionsForTenant(adminDb, tenantId, {
+        nowMs: clock.nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
       const next = markPurgeStep(adminDb, clock, {
         commandId: command.id,
         step,

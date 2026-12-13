@@ -41,6 +41,19 @@ describe('OtpField (M-09)', () => {
     expect(container.querySelector('[data-active]')).toBeNull()
   })
 
+  it('tom das casas: a conferir e confirmado (DEC-282)', () => {
+    const { container, rerender } = render(<OtpField value="482915" onChange={() => {}} />)
+    expect(container.querySelector('.panel-otp-field')?.hasAttribute('data-tone')).toBe(false)
+    fireEvent.focus(screen.getByLabelText('Código de 6 dígitos'))
+    expect(container.querySelector('[data-active]')).toBeTruthy()
+    rerender(<OtpField value="482915" onChange={() => {}} tone="checking" />)
+    expect(container.querySelector('.panel-otp-field[data-tone="checking"]')).toBeTruthy()
+    // A conferir, nenhuma casa fica marcada como a próxima.
+    expect(container.querySelector('[data-active]')).toBeNull()
+    rerender(<OtpField value="482915" onChange={() => {}} tone="ok" isDisabled />)
+    expect(container.querySelector('.panel-otp-field[data-tone="ok"]')).toBeTruthy()
+  })
+
   it('erro marca o campo como inválido', () => {
     const { container } = render(<Harness isInvalid />)
     expect(screen.getByLabelText('Código de 6 dígitos').getAttribute('aria-invalid')).toBe('true')

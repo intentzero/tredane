@@ -334,19 +334,3 @@ export function sweepPendingCommunicationAlerts(
   }
   return out
 }
-
-export function listAlertedPendingCommunications(
-  db: ClinicDb,
-  tenantId: string,
-): PendingCommunicationRow[] {
-  assertClinicSchemaReady(db)
-  return db
-    .all<PendingSql>(
-      `SELECT p.* FROM pending_communications p
-       WHERE p.tenant_id = ? AND p.status = 'alerted'
-         AND NOT ${PROPOSAL_SEND_SUPERSEDED_SQL}
-       ORDER BY p.alerted_at DESC, p.id`,
-      tenantId,
-    )
-    .map(mapRow)
-}

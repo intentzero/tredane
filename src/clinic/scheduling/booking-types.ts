@@ -63,6 +63,14 @@ export type CancelAppointmentInput = {
    * caminho (DEC-197/198). Sem isto, `deliverCancelNotice` duplicava o aviso.
    */
   skipCancelNotice?: boolean
+  /**
+   * DEC-304: a equipe cancelou pelo painel. Fora da janela de 24 h o aviso sai pelo modelo
+   * `tredane_cancelamento_clinica`. Omitido: como antes, sem aviso fora da janela.
+   */
+  noticeByTemplate?: boolean
+  /** Nome da clínica no modelo (o DO preenche). */
+  clinicName?: string | null
+  actorDisplayName?: string | null
 }
 
 export type RescheduleAppointmentInput = {
@@ -81,6 +89,10 @@ export type RescheduleAppointmentInput = {
   skipRescheduleNotice?: boolean
   /** DEC-227: a equipe no painel ignora a antecedência mínima (padrão: aplica). */
   applyBookingLead?: boolean
+  /** DEC-304: remarcação pela equipe no painel; fora da janela sai `tredane_horario_alterado`. */
+  noticeByTemplate?: boolean
+  clinicName?: string | null
+  actorDisplayName?: string | null
 }
 
 export type AppointmentDetail = AppointmentRow & {

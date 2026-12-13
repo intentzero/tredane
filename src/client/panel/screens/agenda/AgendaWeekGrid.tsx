@@ -8,12 +8,14 @@ import { layoutDay, minutesOfDay } from './dayGrid'
 import { buildLane, buildRoomLane, laneTicks, type LaneRange } from './lanes'
 import { LaneTrack } from './LaneTrack'
 import { itemsOfRow, type LineRow } from './lineRows'
-import { PROFESSIONAL_TONES, shortName } from './dayList'
+import { PROFESSIONAL_TONES, TEAM_GUTTER_MAX_DESKTOP, TEAM_GUTTER_MAX_TABLET, shortName, teamGutterWidth } from './dayList'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
+import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -28,8 +30,6 @@ const FIT_BOTTOM = 32
 const SNAP_MIN = 30
 /** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
 const GUTTER = 56
-/** DEC-262: na vista «Todas» a primeira coluna leva o nome de cada profissional. */
-const TEAM_GUTTER = 136
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
 
@@ -122,13 +122,28 @@ export function AgendaWeekGrid({
   onOpenProDay,
   onOpenRoomDay,
 }: Props) {
-  const gutter = team ? TEAM_GUTTER : GUTTER
+  // DEC-262/270: em linhas a primeira coluna leva o nome de cada linha (profissional ou sala).
+  const rowLabels = lineRows
+    ? lineRows.map((r) => (r.kind === 'room' ? r.name : shortName(r.name)))
+    : (selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals).map((p) => shortName(p.name))
+  // No tablet a grade é estreita: a coluna dos nomes para nos 160 px para caberem pelo menos dois dias.
+  const desktop = useMediaQuery('(min-width: 1280px)')
+  const gutter = team
+    ? teamGutterWidth(rowLabels, desktop ? TEAM_GUTTER_MAX_DESKTOP : TEAM_GUTTER_MAX_TABLET)
+    : GUTTER
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const scrolling = !!onAnchorChange
   const scrollRef = useRef<HTMLDivElement>(null)
   /** Último primeiro-dia que a grade viu ou levou ao pai: só um `anchor` diferente vem de fora. */
   const reported = useRef<string | null>(null)
   const anchorOffset = useRef<number | null>(null)
+  /**
+   * Última posição da rolagem que a grade conhece: a que ela própria pôs ou a que um evento de
+   * rolagem lhe mostrou. Quando entram dias à esquerda o navegador pode já ter mexido na rolagem
+   * antes de a grade compensar (o snap volta a encaixar a coluna, o scroll anchoring segura-a);
+   * compensar a partir desta posição, e não da atual, dá o mesmo resultado com e sem esse ajuste.
+   */
+  const lastLeft = useRef(0)
   /**
    * Até quando uma rolagem conta como da pessoa: só depois de roda, toque, ponteiro ou tecla na
    * grade. A posição que muda por si (blocos novos à esquerda, corte no fim da faixa, encaixe)
@@ -161,6 +176,7 @@ export function AgendaWeekGrid({
     settle.current = window.setTimeout(() => finishRef.current(), smooth ? 1550 : 150)
     reported.current = day
     anchorOffset.current = h.offsetLeft
+    lastLeft.current = h.offsetLeft - gutter
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (typeof el.scrollTo === 'function') el.scrollTo({ left: h.offsetLeft - gutter, behavior: smooth && !reduce ? 'smooth' : 'auto' })
     else el.scrollLeft = h.offsetLeft - gutter
@@ -171,6 +187,7 @@ export function AgendaWeekGrid({
   const readScroll = (byPerson = false) => {
     const el = scrollRef.current
     if (!el) return
+    lastLeft.current = el.scrollLeft
     setEdges((cur) => {
       const left = el.scrollLeft > 1
       const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
@@ -213,6 +230,7 @@ export function AgendaWeekGrid({
   // Se a rolagem é da pessoa decide-se no próprio evento, não quando o quadro corre.
   const personScrolled = useRef(false)
   const onScroll = () => {
+    if (scrollRef.current) lastLeft.current = scrollRef.current.scrollLeft
     if (Date.now() < personUntil.current) {
       personScrolled.current = true
       // A rolagem dela continua (inércia do trackpad ou do toque): a janela acompanha.
@@ -254,13 +272,15 @@ export function AgendaWeekGrid({
         else el.scrollLeft = h.offsetLeft - gutter
       } else {
         programmatic.current = Date.now() + 100
-        const want = el.scrollLeft + h.offsetLeft - anchorOffset.current
+        // O dia fica onde estava à vista antes de os dias mudarem, ajuste o navegador ou não.
+        const want = h.offsetLeft - (anchorOffset.current - lastLeft.current)
         el.scrollLeft = want
         // Sem dias que cheguem à direita o navegador corta a rolagem: o dia volta ao sítio quando chegarem.
         if (want > el.scrollWidth - el.clientWidth + 1) misplaced.current = true
       }
     }
     anchorOffset.current = h.offsetLeft
+    lastLeft.current = el.scrollLeft
   })
 
   // O primeiro dia mudou por fora (Hoje, setas, mês pequeno): a grade vai até ele.
@@ -406,6 +426,7 @@ export function AgendaWeekGrid({
 
   const template = `var(--agenda-gutter) ${weekDays.map((d) => (closed(d) ? '44px' : scrolling ? 'var(--wgrid-col)' : 'minmax(0, 1fr)')).join(' ')}`
   const showNow = weekDays.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
+  const underNow = hoursUnderNowPill(hours, showNow ? nowMin : null, { ...WEEK_GRID_RULER, pxPerMin: hourH / 60 })
 
   // DEC-265: o mês vive no cabeçalho — o do primeiro dia à vista no canto das horas e, onde o mês
   // muda, o nome do novo mês no primeiro dia aberto dele. Rola com os dias.
@@ -454,7 +475,7 @@ export function AgendaWeekGrid({
             onClick={() => onPickRow?.(row)}
           >
             <span className={`agenda-wgrid-team-dot ${tone}`} aria-hidden />
-            <span className="agenda-wgrid-team-label">{isRoom ? row.name : shortName(row.name)}</span>
+            <span className="agenda-wgrid-team-label" title={row.name}>{isRoom ? row.name : shortName(row.name)}</span>
           </button>
           {weekDays.map((day) => {
             if (closed(day)) return <span key={day} className="agenda-wgrid-team-cell agenda-wgrid-team-cell--closed" aria-hidden />
@@ -565,7 +586,7 @@ export function AgendaWeekGrid({
           <div className="agenda-wgrid-gutter" aria-hidden>
             {hours.map((h, i) => (
               <span key={h} className="agenda-wgrid-hour" style={{ top: i * hourH }}>
-                {String(h).padStart(2, '0')}:00
+                {underNow.has(h) ? null : `${String(h).padStart(2, '0')}:00`}
               </span>
             ))}
             {showNow ? (
@@ -682,7 +703,6 @@ export function AgendaWeekGrid({
     <div className="agenda-wgrid-strip" style={gutterStyle}>
       <div className="agenda-wgrid-frame">
         {grid}
-        {edges.left ? <span className="agenda-wgrid-edge agenda-wgrid-edge--start" aria-hidden /> : null}
         {edges.right ? (
           <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
             <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>

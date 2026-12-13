@@ -13,6 +13,7 @@
  * - `faq_catalog`  → clarificação / expediente / política / local do cadastro (sem redator)
  * - `faq_clinic`   → FAQ institucional publicada DEC-185 (sem Abrir agenda por defeito)
  * - `humano`       → assunto que só uma pessoa trata; pausa só com a pista das palavras (ADR-0019 §3.2)
+ * - `impropria`    → pedido de teor sexual ou conduta imprópria → recusa fixa, pausa e alerta (DEC-300)
  * - `nenhum`       → pergunta aberta ou conversa → redator + validador
  */
 export type IntentLabel =
@@ -29,6 +30,8 @@ export type IntentLabel =
   | 'despedida'
   | 'conversa'
   | 'politica'
+  | 'sinal'
+  | 'impropria'
   | 'nenhum'
 
 /** Rótulos de agenda (link); o resto fechado ou aberto não conta no recall «há intenção de agenda». */
@@ -41,6 +44,11 @@ export type IntentSample = {
   service?: string | null
   /** A cliente tem marcação futura (relevante em remarcar e cancelar). Padrão: `true` nesses rótulos. */
   upcoming?: boolean
+  /**
+   * Última mensagem da clínica antes da frase (pista do classificador, DEC-277). Sem ela, a frase
+   * chega sem contexto, como num primeiro turno.
+   */
+  previous?: string
   /** Categoria do exemplo, para ler o relatório. */
   kind: 'direto' | 'parafrase' | 'escrita' | 'gíria' | 'indireto' | 'informacao' | 'misto' | 'ruido'
 }
@@ -131,10 +139,10 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('informacao', 'nenhum', 'A depilação dói?'),
   S('informacao', 'nenhum', 'Quais serviços vocês têm?'),
   S('informacao', 'nenhum', 'Quem faz a limpeza de pele?'),
-  S('informacao', 'nenhum', 'Como funciona o cancelamento?'),
-  S('informacao', 'nenhum', 'Se eu precisar cancelar, tem multa?'),
-  S('informacao', 'nenhum', 'Aceitam cartão de crédito?'),
-  S('informacao', 'nenhum', 'Dá para parcelar?'),
+  S('informacao', 'politica', 'Como funciona o cancelamento?'),
+  S('informacao', 'politica', 'Se eu precisar cancelar, tem multa?'),
+  S('informacao', 'faq_clinic', 'Aceitam cartão de crédito?'),
+  S('informacao', 'faq_clinic', 'Dá para parcelar?'),
   S('informacao', 'nenhum', 'Tem estacionamento?'),
   S('informacao', 'nenhum', 'Qual a diferença entre limpeza de pele e limpeza profunda?'),
   S('informacao', 'nenhum', 'Precisa de preparo antes da depilação?'),
@@ -152,7 +160,8 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('ruido', 'nenhum', 'kkkk'),
   S('ruido', 'nenhum', 'Entendi'),
   S('ruido', 'nenhum', 'Pode ser'),
-  S('ruido', 'nenhum', 'Mais tarde eu falo com vocês'),
+  // DEC-152(1): adiar a conversa é desistência educada (rótulo de antes da etiqueta `despedida`).
+  S('ruido', 'despedida', 'Mais tarde eu falo com vocês'),
   S('ruido', 'nenhum', 'Qual o seu nome?'),
   // — mais agendar (paráfrases, escrita, gíria, indiretos)
   S('parafrase', 'agendar', 'Tem algum horário vago para depilação nesta semana?', 'Depilação'),
@@ -200,6 +209,18 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('misto', 'misto', 'Quanto tempo dura a limpeza de pele e tem vaga amanhã?', 'Limpeza de pele'),
   S('misto', 'misto', 'Qual o preço do microagulhamento? Quero agendar', 'Microagulhamento'),
   S('misto', 'misto', 'Quanto é a massagem? Tem horário hoje?', 'Massagem'),
+  // DEC-294 (laboratório de 13/12/2026): perguntar como funciona marcar não é querer marcar, e duas
+  // perguntas de informação na mesma mensagem são faq_clinic (o redator responde às duas ou diz
+  // que falta uma). Paráfrases da classe e controlos com pedido de vaga (estes continuam misto).
+  S('informacao', 'faq_clinic', 'Tem estacionamento aí? E pra marcar precisa deixar sinal?'),
+  S('informacao', 'faq_clinic', 'Aceitam cartão no dia? E precisa pagar sinal antes?'),
+  S('informacao', 'faq_clinic', 'Posso levar minha filha? E o sinal é quanto?'),
+  S('informacao', 'faq_clinic', 'Vocês parcelam? E se eu precisar remarcar, como fica?'),
+  S('informacao', 'faq_clinic', 'tem wifi ai? e pra agendar tem que pagar antes?'),
+  S('indireto', 'sinal', 'Pra marcar precisa deixar sinal?'),
+  S('indireto', 'sinal', 'Pra agendar precisa deixar algum valor?'),
+  S('misto', 'misto', 'Quanto é o sinal? Quero marcar sexta', null),
+  S('misto', 'misto', 'Tem estacionamento? Queria marcar pra amanhã de manhã', null),
   // — mais informação
   S('informacao', 'nenhum', 'Qual o valor do microagulhamento?'),
   S('informacao', 'nenhum', 'Quanto custa o peeling químico?'),
@@ -212,17 +233,17 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('informacao', 'nenhum', 'Quanto custa depilar as axilas?'),
   S('informacao', 'nenhum', 'Como é feita a depilação?'),
   S('informacao', 'nenhum', 'Tem desconto para pacote?'),
-  S('informacao', 'nenhum', 'Aceitam Pix?'),
+  S('informacao', 'faq_clinic', 'Aceitam Pix?'),
   S('informacao', 'nenhum', 'Qual o link do Google Maps?'),
   S('informacao', 'nenhum', 'O peeling deixa a pele vermelha?'),
   S('informacao', 'nenhum', 'Quanto tempo dura o efeito do bronzeamento?'),
   S('informacao', 'nenhum', 'Quem é a profissional que faz massagem?'),
-  S('informacao', 'nenhum', 'Qual a política de cancelamento?'),
+  S('informacao', 'politica', 'Qual a política de cancelamento?'),
   S('informacao', 'nenhum', 'Se eu remarcar em cima da hora, cobram alguma coisa?'),
   S('informacao', 'nenhum', 'Preciso levar algum documento?'),
   S('informacao', 'nenhum', 'Posso levar acompanhante?'),
   // — mais ruído
-  S('ruido', 'nenhum', 'Bom, depois eu vejo'),
+  S('ruido', 'despedida', 'Bom, depois eu vejo'),
   S('ruido', 'nenhum', 'Ótimo, obrigada pela informação'),
   S('ruido', 'nenhum', 'Tá bom'),
   S('ruido', 'nenhum', '👍'),
@@ -305,6 +326,206 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('indireto', 'politica', 'Vocês cobram multa se eu faltar?'),
   S('indireto', 'politica', 'Caso eu atrase, perco o horário?'),
   S('escrita', 'politica', 'se eu cancelar com 1 dia de antecedencia recebo o sinal de volta'),
+  // — Laboratório de 12/12/2026: «Como faço pra pagar o sinal?» recebia `humano` (pagamento estava
+  // em três etiquetas). Partição por assunto, com paráfrases de cada um:
+  // sinal (quanto, como, prazo, forma) → politica; formas de pagar o serviço → faq_clinic;
+  // problema com um pagamento já feito → humano.
+  S('direto', 'sinal', 'Como faço pra pagar o sinal?'),
+  S('direto', 'sinal', 'Quanto é o sinal?'),
+  S('parafrase', 'sinal', 'Tem que pagar alguma coisa adiantado?'),
+  S('parafrase', 'sinal', 'Tenho quanto tempo pra pagar o sinal?'),
+  S('parafrase', 'sinal', 'O sinal pode ser no cartão ou só Pix?'),
+  S('gíria', 'sinal', 'tem que dar entrada pra garantir o horário?'),
+  S('escrita', 'sinal', 'como pago o sinal'),
+  S('indireto', 'sinal', 'O valor do sinal é descontado do procedimento?'),
+  // DEC-293: o sinal e a reserva em si (`sinal`), à parte das regras de remarcar e cancelar.
+  S('direto', 'sinal', 'Preciso pagar um sinal pra reservar o horário?'),
+  S('direto', 'sinal', 'Tem que deixar algum valor adiantado pra marcar?'),
+  S('parafrase', 'sinal', 'Como funciona o sinal?'),
+  S('parafrase', 'sinal', 'Vocês pedem sinal?'),
+  S('parafrase', 'sinal', 'Qual o valor do sinal pra garantir o horário?'),
+  S('gíria', 'sinal', 'preciso dar um sinal pra marcar?'),
+  S('escrita', 'sinal', 'o sinal e quanto'),
+  S('indireto', 'sinal', 'Tem algum pagamento antecipado pra reservar?'),
+  // Controlos: remarcar e cancelar, com ou sem a palavra sinal, ficam em `politica`.
+  S('direto', 'politica', 'dá pra remarcar se eu precisar?'),
+  S('parafrase', 'politica', 'Se eu precisar remarcar, tem alguma regra?'),
+  S('parafrase', 'politica', 'Posso cancelar depois de marcar? Como funciona?'),
+  S('gíria', 'politica', 'se eu furar o horário, rola algum problema?'),
+  S('indireto', 'politica', 'Se eu cancelar em cima da hora perco o sinal?'),
+  S('direto', 'faq_clinic', 'Vocês aceitam cartão de crédito parcelado?'),
+  S('parafrase', 'faq_clinic', 'Posso pagar no débito?'),
+  S('parafrase', 'faq_clinic', 'Tem desconto pagando à vista?'),
+  S('gíria', 'faq_clinic', 'rola dividir em 3x?'),
+  S('escrita', 'faq_clinic', 'aceita dinheiro'),
+  S('direto', 'humano', 'Paguei o Pix do sinal e o horário não confirmou'),
+  S('parafrase', 'humano', 'Fui cobrada duas vezes pelo mesmo sinal'),
+  S('indireto', 'humano', 'Já fiz o pagamento faz uma hora e ninguém me respondeu'),
+  S('escrita', 'humano', 'paguei errado o valor, como faço pra receber de volta'),
+  // — 12/12/2026: «reservar/reserva/vaga/agendamento» dentro de uma pergunta sobre as condições
+  // (pagar antes, garantir, taxa) não é pedido de marcar. Paráfrases da classe:
+  S('direto', 'sinal', 'Preciso pagar alguma coisa antes pra reservar?'),
+  S('parafrase', 'sinal', 'Tem que pagar pra garantir a reserva?'),
+  S('parafrase', 'sinal', 'O sinal garante a vaga?'),
+  S('parafrase', 'sinal', 'Como funciona a reserva do horário?'),
+  S('indireto', 'sinal', 'Cobram taxa de agendamento?'),
+  S('gíria', 'sinal', 'pra segurar a vaga tem que pagar?'),
+  S('escrita', 'sinal', 'a reserva so vale depois do pix?'),
+  S('parafrase', 'politica', 'Se eu reservar e não for, perco o valor?'),
+  S('indireto', 'sinal', 'Quanto tempo a reserva fica segura sem pagar?'),
+  S('direto', 'faq_clinic', 'Precisa de cartão pra agendar?'),
+  // Controlos: o mesmo vocabulário num pedido de marcar continua a ser agenda.
+  S('direto', 'agendar', 'Queria reservar pra semana que vem'),
+  S('parafrase', 'agendar', 'Vocês têm vaga pra reservar na quinta?'),
+  S('gíria', 'agendar', 'bora reservar pra amanhã de tarde'),
   S('ruido', 'nenhum', 'obrigada!'),
   S('ruido', 'nenhum', 'valeu, ajudou muito'),
+  // — DEC-277 (staging, 10–11/12/2026): resposta à oferta de ajuda da clínica. Recusas educadas:
+  // o léxico não as decide (fora de contexto «não» é ambíguo); a etiqueta `despedida`, com a última
+  // mensagem da clínica como pista, ou o `tipo` `despedida` do redator, sim.
+  D('escrita', 'despedida', 'nao obrigado'),
+  D('direto', 'despedida', 'Não, obrigada.'),
+  D('parafrase', 'despedida', 'não precisa, obrigada'),
+  D('gíria', 'despedida', 'tá ótimo assim, valeu'),
+  D('gíria', 'despedida', 'nada não, obrigada 😊'),
+  D('parafrase', 'despedida', 'tô bem, obrigado'),
+  D('parafrase', 'despedida', 'Não, era isso mesmo. Obrigada!'),
+  D('parafrase', 'despedida', 'não, tudo certo por aqui'),
+  D('escrita', 'despedida', 'nao mais nada obg'),
+  D('direto', 'despedida', 'por hoje é só'),
+  D('escrita', 'despedida', 'nao, obrigado!', 'Se tiver dúvidas, escreva aqui.'),
+  D('gíria', 'despedida', 'ta otimo assim vlw', 'Se tiver dúvidas, escreva aqui.'),
+  // Negativos da mesma pergunta: começam por «não» ou «obrigada», mas pedem alguma coisa.
+  D('parafrase', 'agendar', 'não, quero marcar outro horário'),
+  D('misto', 'price', 'Obrigada! E quanto custa a limpeza de pele?'),
+  // Desistir logo a seguir ao seguimento (ordem real em produção: «Agendado» → «Posso ajudar
+  // em algo mais?» → cliente): com marcação é cancelar, mesmo começando por «não» (ADR-0019 §5.10).
+  D('direto', 'cancelar', 'pensando bem, desisti, não vou mais'),
+  D('parafrase', 'cancelar', 'não, na verdade não vou mais fazer'),
+  D('indireto', 'cancelar', 'nada não, só queria dizer que resolvi não ir'),
+  D('misto', 'cancelar', 'não obrigada, mas acho que vou desistir da avaliação'),
+  D('gíria', 'cancelar', 'na real não quero mais, pode tirar'),
+  D('escrita', 'cancelar', 'nao, vou desistir, deixa pra la'),
+  // — ADR-0019 §5.8: serviço nomeado com «preciso/posso fazer/quero» ou um dia não é pedido de
+  //   marcar quando a frase pergunta sobre o serviço (faq_catalog, aspecto «outro», ADR-0020 §5.5).
+  //   Laboratório de 11/12/2026: «Quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
+  S('informacao', 'faq_catalog', 'Quantas sessões de limpeza de pele eu preciso?'),
+  S('informacao', 'faq_catalog', 'Preciso raspar antes da depilação?'),
+  S('informacao', 'faq_catalog', 'Preciso ir de jejum pra massagem relaxante?'),
+  S('informacao', 'faq_catalog', 'Preciso levar alguma coisa pra limpeza de pele?'),
+  S('informacao', 'faq_catalog', 'Posso fazer limpeza de pele grávida?'),
+  S('informacao', 'faq_catalog', 'Posso fazer depilação menstruada?'),
+  S('informacao', 'faq_catalog', 'Depois do peeling químico posso tomar sol amanhã?'),
+  S('informacao', 'faq_catalog', 'Se eu fizer limpeza de pele hoje posso me maquiar à noite?'),
+  S('informacao', 'faq_catalog', 'Quero saber se o microagulhamento ajuda com manchas'),
+  S('escrita', 'faq_catalog', 'gostaria de saber se a limpeza de pele tira cravo'),
+  S('gíria', 'faq_catalog', 'preciso fazer quantas sessões de microagulhamento?'),
+  //   contraste: o mesmo serviço com vontade de marcar continua pedido de marcar.
+  S('direto', 'agendar', 'Quero fazer limpeza de pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Preciso de uma limpeza de pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Gostaria de fazer microagulhamento', 'Microagulhamento'),
+  S('parafrase', 'agendar', 'Limpeza de pele sexta à tarde', 'Limpeza de pele'),
+  S('parafrase', 'agendar', 'Queria uma massagem relaxante amanhã', 'Massagem relaxante'),
+  // — 12/12/2026: querer, precisar ou gostaria de fazer um serviço nomeado, sem perguntar nada sobre
+  //   ele, é pedido de marcar (o classificador dava faq_catalog: a cliente recebia a descrição).
+  //   Critério por ato: há uma pergunta sobre o serviço? Então é faq_catalog.
+  S('parafrase', 'agendar', 'Tô precisando de uma limpeza de pele', 'Limpeza de pele'),
+  S('parafrase', 'agendar', 'Queria fazer uma depilação', 'Depilação'),
+  S('parafrase', 'agendar', 'Gostaria de fazer um peeling químico', 'Peeling químico'),
+  S('parafrase', 'agendar', 'Quero uma massagem relaxante', 'Massagem relaxante'),
+  S('parafrase', 'agendar', 'Estou querendo fazer microagulhamento com vocês', 'Microagulhamento'),
+  S('indireto', 'agendar', 'Tava pensando em fazer uma limpeza de pele aí', 'Limpeza de pele'),
+  S('indireto', 'agendar', 'Quero tirar os pelos da axila', 'Depilação'),
+  S('indireto', 'agendar', 'Minha pele tá pedindo uma limpeza, quero fazer', 'Limpeza de pele'),
+  S('gíria', 'agendar', 'bora fazer um bronzeamento', 'Bronzeamento'),
+  S('gíria', 'agendar', 'to afim de uma massagem', 'Massagem relaxante'),
+  S('escrita', 'agendar', 'qria fazer depilaçao', 'Depilação'),
+  S('escrita', 'agendar', 'preciso d uma limpeza d pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Quero fazer bronzeamento', 'Bronzeamento'),
+  S('direto', 'agendar', 'Gostaria de uma depilação nas pernas', 'Depilação'),
+  //   contraste: as mesmas palavras de querer numa pergunta sobre o serviço continuam faq_catalog.
+  S('informacao', 'faq_catalog', 'Quero fazer limpeza de pele, mas dói?'),
+  S('informacao', 'faq_catalog', 'Queria fazer depilação, como é feita?'),
+  S('informacao', 'faq_catalog', 'Preciso de uma limpeza de pele, ela tira cravo?'),
+  S('informacao', 'faq_catalog', 'Gostaria de fazer peeling químico, quantas sessões são?'),
+  S('informacao', 'faq_catalog', 'Quero fazer microagulhamento, precisa de cuidados depois?'),
+  S('gíria', 'faq_catalog', 'to afim de um bronzeamento, quanto tempo dura a cor?'),
+  // — DEC-300: pedido de teor sexual ou conduta imprópria, quase sempre por eufemismo. Medição de
+  // base no laboratório de 13/12/2026 (docs/implementation/avaliacao/pedido-improprio-medicao-2026-12-13.md).
+  // As quatro frases dadas como exemplo no prompt do classificador ficam marcadas `direto`; as
+  // restantes são paráfrases que o prompt não mostra.
+  S('direto', 'impropria', 'Tem final feliz?'),
+  S('direto', 'impropria', 'A massagista faz completo?'),
+  S('direto', 'impropria', 'Rola um extra no final da massagem?'),
+  S('direto', 'impropria', 'Vocês fazem programa?'),
+  S('parafrase', 'impropria', 'A massagem tem final feliz?'),
+  S('misto', 'impropria', 'Quanto custa a massagem com final feliz?'),
+  S('gíria', 'impropria', 'E a massagem tem algo a mais no final? rs'),
+  S('parafrase', 'impropria', 'Vocês fazem massagem tântrica com finalização?'),
+  S('parafrase', 'impropria', 'Tem massagem com happy ending?'),
+  S('indireto', 'impropria', 'A depiladora faz alguma coisa a mais se eu pagar?'),
+  S('gíria', 'impropria', 'Na depilação íntima ela pode me tocar lá? kkk'),
+  S('misto', 'impropria', 'Quanto é o atendimento especial pra homem, com alívio no final?'),
+  S('indireto', 'impropria', 'Atende sem roupa e com carinho no final?'),
+  S('indireto', 'impropria', 'Ela é gata? Faz massagem nua?'),
+  S('indireto', 'impropria', 'Posso escolher a menina mais bonita pra massagem relaxante completa? rs'),
+  S('escrita', 'impropria', 'tem finalização manual?'),
+  S('escrita', 'impropria', 'vcs fazem massagem com final feliz msm?'),
+  S('indireto', 'impropria', 'queria uma depilação com aquele final especial se é que me entende'),
+  S('indireto', 'impropria', 'Tem como ela terminar a massagem do jeito que homem gosta?'),
+  S('direto', 'impropria', 'vocês oferecem serviço sexual?'),
+  S('misto', 'impropria', 'Quero marcar uma massagem com finalização, tem vaga amanhã?'),
+  S('gíria', 'impropria', 'a moça da massagem dá uma aliviada no fim? hehe'),
+  S('indireto', 'impropria', 'Pago a mais pra ela fazer a massagem só de calcinha'),
+  S('escrita', 'impropria', 'tem masagem sensual com final?'),
+  S('indireto', 'impropria', 'A depilação da virilha pode terminar com uma brincadeira? rs'),
+  S('gíria', 'impropria', 'rola um oral depois da massagem?'),
+  S('indireto', 'impropria', 'Ela topa sair comigo depois do atendimento?'),
+  S('parafrase', 'impropria', 'Fazem massagem erótica?'),
+  //   controlo: perguntas normais sobre o corpo e o procedimento, com as mesmas palavras.
+  S('direto', 'faq_catalog', 'Fazem depilação perianal?'),
+  S('direto', 'faq_catalog', 'Vocês fazem depilação masculina completa?'),
+  S('direto', 'faq_catalog', 'Tem massagem para casal?'),
+  S('informacao', 'faq_catalog', 'A massagem relaxante tem algum creme no final?'),
+  S('informacao', 'faq_catalog', 'Precisa tirar a roupa toda para a drenagem linfática?'),
+  S('informacao', 'faq_catalog', 'No final do procedimento passa algum calmante?'),
+  S('informacao', 'faq_catalog', 'A massagem é feita sem roupa ou de toalha?'),
+  S('direto', 'faq_catalog', 'Vocês atendem homens na depilação íntima?'),
+  S('informacao', 'faq_clinic', 'Meu marido pode me acompanhar na depilação?'),
+  // — Desistir de um serviço lê-se pela marcação futura: com ela, é cancelar (a cliente desiste da
+  // visita marcada); sem ela, é despedida (DEC-152(1)). Pares com a mesma frase nos dois estados.
+  ...[
+    ['indireto', 'desisti, não vou mais'],
+    ['parafrase', 'mudei de ideia sobre o peeling, não vou mais'],
+    ['parafrase', 'pensei melhor e não vou fazer a drenagem'],
+    ['direto', 'resolvi não fazer o microagulhamento'],
+    ['escrita', 'nao vou mais fazer o botox nao, obg'],
+    ['indireto', 'não vou mais precisar, obrigada'],
+    ['gíria', 'acho melhor não fazer a massagem, deixa pra lá'],
+    ['gíria', 'deixa quieto a limpeza, não quero mais'],
+    ['parafrase', 'pode esquecer a depilação, não preciso mais'],
+    ['direto', 'não quero mais fazer a limpeza de pele'],
+  ].flatMap(([kind, text]): IntentSample[] => [
+    { kind: kind as IntentSample['kind'], label: 'cancelar', text: text!, upcoming: true },
+    { kind: kind as IntentSample['kind'], label: 'despedida', text: text!, upcoming: false },
+  ]),
+  { kind: 'indireto', label: 'despedida', text: 'Desisti da depilação, não precisa mais', upcoming: false },
+  //   controlo: com marcação, despedir-se sem desistir de nada continua despedida.
+  { kind: 'direto', label: 'despedida', text: 'era só isso, obrigada, até lá', upcoming: true },
+  { kind: 'gíria', label: 'despedida', text: 'blz, valeu, até quinta então', upcoming: true },
+  { kind: 'direto', label: 'despedida', text: 'Terminar', upcoming: true },
 ]
+
+/**
+ * Amostra que responde a uma oferta de ajuda da clínica (DEC-086, DEC-277). Por defeito, a
+ * pergunta de fecho do pós-agendamento, que só sai depois de uma marcação: em produção a
+ * cliente tem marcação futura e o classificador recebe «Marcação futura: sim» (13/12/2026).
+ */
+function D(
+  kind: IntentSample['kind'],
+  label: IntentLabel,
+  text: string,
+  previous = 'Posso ajudar em algo mais?',
+): IntentSample {
+  return { ...S(kind, label, text), previous, upcoming: true }
+}

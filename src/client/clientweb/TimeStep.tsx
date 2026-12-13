@@ -3,13 +3,8 @@ import type { Catalog, CatalogProfessional, EmptyDay, PickPage, PickQuery, PickR
 import { AskTimeSheet } from './AskTimeSheet'
 import { CalendarSheet } from './CalendarSheet'
 import { addDays, civilDayLabel, nextFreeWhen, pickHeading } from './booking-model'
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2)
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
-}
+import { avatarInitials } from '../ui/avatarInitials'
+import { CalendarDays } from 'lucide-react'
 
 function emptyCopy(reason: PickPage['emptyReason']): string {
   if (reason === 'closed') return 'A clínica está fechada neste dia.'
@@ -49,6 +44,7 @@ export function TimeStep({
   onPreferredProfessionalChange,
   selectedSlotId,
   lead = null,
+  confirmHint = 'Nada fica marcado antes de Confirmar.',
 }: {
   catalog: Catalog
   /** Linha por baixo do título: serviço e duração. */
@@ -72,6 +68,8 @@ export function TimeStep({
   selectedSlotId?: string | null
   /** Bloco antes de «Quem prefere?» (p. ex. hora atual e nova ao remarcar). */
   lead?: ReactNode
+  /** Frase por baixo das horas: o que acontece no último passo (DEC-287: «Pedir à equipe»). */
+  confirmHint?: string
 }) {
   const [when, setWhen] = useState<PickWhen | null>(initialWhen)
   const [requestedTime, setRequestedTime] = useState<string | null>(null)
@@ -211,7 +209,7 @@ export function TimeStep({
                 onClick={() => onPreferredProfessionalChange(p.id)}
               >
                 <span className="cw-pref-av" aria-hidden="true">
-                  {initials(p.name)}
+                  {avatarInitials(p.name) || '?'}
                 </span>
                 {p.name}
               </button>
@@ -268,9 +266,7 @@ export function TimeStep({
             className="cw-day cw-day-other"
             onClick={() => setCalendarOpen(true)}
           >
-            <span className="cw-day-num" aria-hidden="true">
-              ▦
-            </span>
+            <CalendarDays aria-hidden="true" className="cw-i" />
             Outra data
           </button>
         </div>
@@ -376,7 +372,7 @@ export function TimeStep({
           <p className="cw-muted">Nenhum serve? Fale com a equipe no WhatsApp.</p>
         </div>
       )}
-      {done && <p className="cw-muted cw-margin">Nada fica marcado antes de Confirmar.</p>}
+      {done && <p className="cw-muted cw-margin">{confirmHint}</p>}
       {askOpen && selectedDate && (
         <AskTimeSheet
           dayLabel={pickHeading(selectedDate, catalog.today)}

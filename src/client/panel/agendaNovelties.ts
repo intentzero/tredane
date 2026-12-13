@@ -97,3 +97,20 @@ export function useAgendaNovelties(
 
   return enabled ? items : []
 }
+
+/**
+ * Conta as mudanças da agenda (`appointment.*` do tempo real). Quem mostra
+ * horários de um contato (faixa «Próximo», agenda do contato, ficha) usa o
+ * valor como dependência para reler: assim uma marcação, remarcação ou
+ * cancelamento feito noutro sítio (Agendar, página da cliente, outra pessoa
+ * da equipe, a própria folha) atualiza todos os lugares, não só o que agiu.
+ */
+export function useAgendaChangedTick(): number {
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1)
+    window.addEventListener(AGENDA_CHANGED_EVENT, bump)
+    return () => window.removeEventListener(AGENDA_CHANGED_EVENT, bump)
+  }, [])
+  return tick
+}
