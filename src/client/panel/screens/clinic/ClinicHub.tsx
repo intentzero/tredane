@@ -493,7 +493,7 @@ export function ClinicHub({
 
       {catalogTransferCard ? (
         <details className="hub-staging">
-          <summary>Exportar e importar catálogo</summary>
+          <summary>Exportar e importar configuração</summary>
           {catalogTransferCard}
         </details>
       ) : null}

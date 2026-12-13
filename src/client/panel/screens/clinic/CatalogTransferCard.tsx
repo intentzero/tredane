@@ -1,10 +1,16 @@
 /**
- * Exportar / importar catálogo (serviços+variantes e profissionais). Só owner (DEC-042).
- * Paulo 16/11/2026 — Clínica › hub.
+ * Exportar / importar a configuração da clínica. Só owner (DEC-042).
+ * DEC-192 (Paulo 16/11/2026): serviços e profissionais. DEC-303 (Paulo 13/12/2026):
+ * horário e regras da clínica e base de conhecimento; profissionais desmarcadas por defeito.
  */
 import { useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
-import type { ClinicCatalogImportResult, ClinicCatalogTransferDocument, PanelApi } from '../../api'
+import type {
+  ClinicCatalogImportResult,
+  ClinicCatalogScopes,
+  ClinicCatalogTransferDocument,
+  PanelApi,
+} from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { ClinicCheck } from './ClinicCheck'
 
@@ -36,20 +42,32 @@ function summarizePlan(result: ClinicCatalogImportResult): string {
   return parts.join(' · ')
 }
 
+const SCOPE_LABELS: Array<{ key: keyof ClinicCatalogScopes; label: string }> = [
+  { key: 'services', label: 'Serviços e variantes' },
+  { key: 'clinicRules', label: 'Horário e regras da clínica' },
+  { key: 'knowledge', label: 'Base de conhecimento' },
+  { key: 'professionals', label: 'Profissionais' },
+]
+
 export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Props) {
-  const [services, setServices] = useState(true)
-  const [professionals, setProfessionals] = useState(true)
+  const [scopes, setScopes] = useState<ClinicCatalogScopes>({
+    services: true,
+    clinicRules: true,
+    knowledge: true,
+    professionals: false,
+  })
+  const { professionals } = scopes
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [preview, setPreview] = useState<ClinicCatalogImportResult | null>(null)
   const [pendingDoc, setPendingDoc] = useState<ClinicCatalogTransferDocument | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
-  const canRun = services || professionals
+  const canRun = Object.values(scopes).some(Boolean)
 
   async function onExport() {
     if (!canRun) {
-      setMessage('Escolha pelo menos serviços ou profissionais.')
+      setMessage('Escolha pelo menos uma parte para incluir.')
       return
     }
     setBusy(true)
@@ -58,12 +76,16 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
     try {
       const doc = await api.exportClinicCatalog(
         tenantId,
-        { services, professionals },
+        scopes,
         { generation, expectGeneration: () => generation },
       )
       const day = doc.exportedAt.slice(0, 10)
-      downloadJson(`tredane-catalogo-${tenantId}-${day}.json`, doc)
-      setMessage('Ficheiro JSON descarregado. Inclui nomes de profissionais se esse âmbito estiver marcado.')
+      downloadJson(`tredane-configuracao-${tenantId}-${day}.json`, doc)
+      setMessage(
+        professionals
+          ? 'Ficheiro JSON descarregado. Inclui nomes de profissionais.'
+          : 'Ficheiro JSON descarregado.',
+      )
     } catch (err) {
       setMessage(friendlyError(err, 'Não deu para exportar agora.'))
     } finally {
@@ -80,7 +102,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
       const text = await file.text()
       const parsed = JSON.parse(text) as ClinicCatalogTransferDocument
       if (!canRun) {
-        setMessage('Escolha pelo menos serviços ou profissionais para importar.')
+        setMessage('Escolha pelo menos uma parte para importar.')
         return
       }
       setBusy(true)
@@ -89,8 +111,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
         {
           document: parsed,
           dryRun: true,
-          services,
-          professionals,
+          ...scopes,
         },
         { generation, expectGeneration: () => generation },
       )
@@ -115,8 +136,7 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
         {
           document: pendingDoc,
           dryRun: false,
-          services,
-          professionals,
+          ...scopes,
         },
         { generation, expectGeneration: () => generation },
       )
@@ -134,22 +154,26 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
   return (
     <section aria-labelledby="catalog-transfer" className="whatsapp-dev-sync-section">
       <h3 id="catalog-transfer" className="whatsapp-subhead">
-        Exportar e importar catálogo
+        Exportar e importar configuração
       </h3>
       <p className="clinic-footnote">
-        Copia a configuração de serviços (com variantes, sinónimos e combos) e/ou profissionais
-        para um ficheiro JSON, ou traz de volta com pré-visualização antes de gravar. Não inclui
-        salas, agenda, contatos nem WhatsApp. Nomes de profissionais são dados pessoais — guarde
-        o ficheiro com cuidado.
+        Copia a configuração para um ficheiro JSON, por exemplo de staging para produção, e traz
+        de volta com pré-visualização antes de gravar. O horário e as regras do ficheiro
+        substituem os desta clínica; serviços e base de conhecimento juntam-se ao que já existe,
+        sem apagar nada. Não inclui salas, agenda, contatos, conta Pix, WhatsApp nem a IA ligada.
+        Nomes de profissionais são dados pessoais — guarde o ficheiro com cuidado.
       </p>
       <div className="clinic-stack" role="group" aria-label="O que incluir">
         <p className="clinic-footnote">O que incluir</p>
-        <ClinicCheck isSelected={services} onChange={setServices}>
-          Serviços e variantes
-        </ClinicCheck>
-        <ClinicCheck isSelected={professionals} onChange={setProfessionals}>
-          Profissionais
-        </ClinicCheck>
+        {SCOPE_LABELS.map(({ key, label }) => (
+          <ClinicCheck
+            key={key}
+            isSelected={scopes[key]}
+            onChange={(v) => setScopes((cur) => ({ ...cur, [key]: v }))}
+          >
+            {label}
+          </ClinicCheck>
+        ))}
       </div>
       <div className="clinic-actions">
         <Button
@@ -183,6 +207,17 @@ export function CatalogTransferCard({ tenantId, api, generation, onApplied }: Pr
           </Button>
         ) : null}
       </div>
+      {preview && preview.items.some((i) => i.scope === 'clinicRules' && i.action === 'update') ? (
+        <ul className="clinic-footnote" aria-label="Horário e regras que mudam">
+          {preview.items
+            .filter((i) => i.scope === 'clinicRules' && i.action === 'update')
+            .map((i) => (
+              <li key={i.sourceId}>
+                {i.name}: {i.detail}
+              </li>
+            ))}
+        </ul>
+      ) : null}
       {preview && preview.warnings.length > 0 ? (
         <ul className="clinic-footnote" role="status">
           {preview.warnings.slice(0, 8).map((w, i) => (
