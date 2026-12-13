@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 12/12/2026 — Boneco com disco claro no tema escuro (**Confirmado**, DEC-290)
+
+- `build_tokens.py` passa a gerar a «ilha clara» `[data-theme="light"]:not(:root)`: repõe os valores claros das cores e sombras que o tema escuro troca, para um elemento que deve ficar sempre claro. Nenhum valor de token mudou (continua a v0.15.0).
+- `Boneco` com disco leva `data-theme="light"`: no escuro deixa de parecer um fantasma e fica igual ao do tema claro. Opções no canvas privado [Boneco no tema escuro](https://claude.ai/artifact/19sr6vuz5oYBGYCTp4tWKx).
+
 ## 12/12/2026 — Platform Admin: sai a sombra do interpretador do PA-07
 
 - `admin/QualidadeIA` (PA-07) perde o cartão «Sombra do interpretador (H1)». A sombra saiu do servidor com a DEC-202 (#904), e o cartão pedia uma rota que já não existe. Ficam as métricas e as amostras. Preview refeito.

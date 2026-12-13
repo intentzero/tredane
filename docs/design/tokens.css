@@ -284,6 +284,79 @@
     color-scheme: dark;
   }
 }
+/* Ilha clara (DEC-290) */
+[data-theme="light"]:not(:root) {
+  --color-surface-app: #FAF8FD;
+  --color-surface-card: #FFFFFF;
+  --color-surface-sunken: #EEE8FB;
+  --color-surface-raised: #FFFFFF;
+  --color-text-primary: #211339;
+  --color-text-secondary: #5E5168;
+  --color-text-muted: #6A5A7A;
+  --color-text-on-primary: #FFFFFF;
+  --color-line-divider: #E9E2F3;
+  --color-line-border: #E9E2F3;
+  --color-line-control: #8E7FA8;
+  --color-line-disabled: #D6CCE8;
+  --color-primary-base: #5C32C9;
+  --color-primary-ink: #4C259E;
+  --color-primary-tint: #EEE8FB;
+  --color-primary-border: #CBB8FF;
+  --color-primary-fill: #4C259E;
+  --color-primary-on-fill: #FFFFFF;
+  --color-success-ink: #17604A;
+  --color-success-tint: #DDF1E8;
+  --color-warning-ink: #7A4B00;
+  --color-warning-tint: #FFF1D6;
+  --color-warning-border: #F1DDB0;
+  --color-danger-ink: #B42318;
+  --color-danger-tint: #FDF1F0;
+  --color-danger-border: #F1B8B2;
+  --color-care-ink: #8C2F52;
+  --color-care-tint: #F9E1E8;
+  --color-care-border: #F0CBD6;
+  --color-ai-ink: #17604A;
+  --color-ai-border: #3B8F74;
+  --color-ai-tint: #DDF1E8;
+  --color-ai-avatar: #DDF1E8;
+  --color-person-avatar: #EEE8FB;
+  --color-person-ink: #4C259E;
+  --color-attention-base: #FFF1D6;
+  --color-attention-on-base: #7A4B00;
+  --color-attention-ink: #7A4B00;
+  --color-stage-novo-ink: #2B5BA8;
+  --color-stage-novo-tint: #E3ECFA;
+  --color-stage-novo-wash: #F3F7FD;
+  --color-stage-atendimento-ink: #4C259E;
+  --color-stage-atendimento-tint: #EDE4FF;
+  --color-stage-atendimento-wash: #F6F2FF;
+  --color-stage-proposto-ink: #6E4200;
+  --color-stage-proposto-tint: #FCEBCB;
+  --color-stage-proposto-wash: #FFF8EC;
+  --color-stage-agendado-ink: #1B6F45;
+  --color-stage-agendado-tint: #C6EBD3;
+  --color-stage-agendado-wash: #E3F5E8;
+  --color-stage-concluido-ink: #544364;
+  --color-stage-concluido-tint: #ECE8F1;
+  --color-stage-concluido-wash: #F6F4F9;
+  --color-stage-perdido-ink: #B42318;
+  --color-stage-perdido-tint: #FADBD7;
+  --color-stage-perdido-wash: #FDF3F2;
+  --color-nav-base: #211339;
+  --color-nav-logo: #211339;
+  --color-nav-active: #3A2560;
+  --color-nav-icon: #CBBFE0;
+  --color-nav-icon-active: #FFFFFF;
+  --color-accent-fill: #D5FF55;
+  --color-accent-on-fill: #211339;
+  --color-accent-hover: #E4FF96;
+  --color-accent-pressed: #C2EB3C;
+  --color-accent-border: #211339;
+  --elevation-e1: 0 1px 2px rgba(33, 19, 57, 0.06), 0 4px 14px rgba(33, 19, 57, 0.05);
+  --elevation-e2: 0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);
+  --elevation-e3: 0 4px 8px rgba(76, 37, 158, 0.08), 0 24px 56px rgba(76, 37, 158, 0.20);
+  color-scheme: light;
+}
 /* Densidade de toque (Confirmado, DEC-168) */
 @media (pointer: coarse) {
   :root {

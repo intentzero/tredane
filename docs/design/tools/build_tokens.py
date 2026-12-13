@@ -56,6 +56,22 @@ out += dark_block('    ')
 out.append('    color-scheme: dark;')
 out.append('  }')
 out.append('}')
+
+def light_island_block(indent):
+    # Os valores claros das mesmas chaves que o tema escuro troca.
+    lines = []
+    for group, items in t['colorDark'].items():
+        for k in items: lines.append('%s--color-%s-%s: %s;' % (indent, kebab(group), kebab(k), t['color'][group][k]))
+    for k in t.get('elevationDark', {}): lines.append('%s--elevation-%s: %s;' % (indent, k, t['elevation'][k]))
+    return lines
+
+# Ilha clara (DEC-290): um elemento com data-theme="light" pinta-se sempre no tema claro,
+# mesmo dentro do tema escuro. Usado pelo boneco com disco (selo claro nos dois temas).
+out.append('/* Ilha clara (DEC-290) */')
+out.append('[data-theme="light"]:not(:root) {')
+out += light_island_block('  ')
+out.append('  color-scheme: light;')
+out.append('}')
 # Densidade de toque (DEC-168): aparelho de toque recebe controles maiores; desktop fica na DEC-081.
 touch = t.get('touch')
 if touch:
