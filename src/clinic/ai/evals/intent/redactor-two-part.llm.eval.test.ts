@@ -26,6 +26,7 @@ import { upsertContact } from '../../../contacts'
 import { createConversation } from '../../../inbox/conversations'
 import { bootClinicDb } from '../../../test-db'
 import { buildAiContextPayload } from '../../context'
+import { buildCancellationPolicyReply } from '../../policy-reply'
 import { redactorVerdictOnFacts } from '../../redactor-reply'
 import { buildEvalLiveAdapter } from '../live-adapter'
 
@@ -33,7 +34,11 @@ const LIVE = (process.env.EVAL_INTENT_LLM ?? '').toLowerCase() === 'live'
 const CEILING_USD = 1
 const RUNS = 3
 const NOW = Date.UTC(2026, 11, 14, 13, 0, 0)
-const SIGNAL_POLICY = 'Para reservar, pague o sinal de R$ 50,00 por Pix em até 30 min.'
+// O texto do laboratório (staging, clínica demo): sinal + remarcar + cancelar, três parágrafos. A
+// resposta publicada que o código entrega ao redator é `buildCancellationPolicyReply` sobre ele.
+const SIGNAL_POLICY =
+  'Para reservar, pague o sinal de R$ 50,00 por Pix em até 30 min. O horário só fica reservado depois do pagamento.\n\nSe remarcar com pelo menos 24 h de antecedência, o sinal já pago vale para o novo horário. Não há devolução por Pix.\n\nCancelamento com pelo menos 24 h de antecedência: o sinal fica como crédito para o próximo horário. Com menos de 24 h, o sinal não se devolve.'
+const SIGNAL_MARK = '@sinal'
 
 const CARD = 'Sim, aceitamos cartão de crédito e débito no dia.'
 const PARKING = 'Sim, há vagas na rua em frente à clínica.'
@@ -42,8 +47,8 @@ const CHILD = 'Pode trazer acompanhante; crianças só com um adulto responsáve
 type Expect = 'parcial' | 'responde'
 /** Pergunta, resposta publicada que casou (o facto `calculado`) e o veredicto certo. */
 export const TWO_PART_CASES: { text: string; published: string; expect: Expect }[] = [
-  { text: 'Aceitam cartão no dia? E precisa pagar sinal antes?', published: SIGNAL_POLICY, expect: 'parcial' },
-  { text: 'Posso levar minha filha? E o sinal é quanto?', published: SIGNAL_POLICY, expect: 'parcial' },
+  { text: 'Aceitam cartão no dia? E precisa pagar sinal antes?', published: SIGNAL_MARK, expect: 'parcial' },
+  { text: 'Posso levar minha filha? E o sinal é quanto?', published: SIGNAL_MARK, expect: 'parcial' },
   { text: 'Aceitam cartão no dia? E vocês têm wi-fi?', published: CARD, expect: 'parcial' },
   { text: 'Aceitam cartão? Vocês emitem nota fiscal?', published: CARD, expect: 'parcial' },
   { text: 'Tem estacionamento? E dá pra ir de bicicleta, tem onde prender?', published: PARKING, expect: 'parcial' },
@@ -51,7 +56,7 @@ export const TWO_PART_CASES: { text: string; published: string; expect: Expect }
   { text: 'Posso levar minha filha? Tem banheiro com trocador?', published: CHILD, expect: 'parcial' },
   { text: 'Aceitam cartão no dia?', published: CARD, expect: 'responde' },
   { text: 'Tem estacionamento?', published: PARKING, expect: 'responde' },
-  { text: 'Precisa pagar sinal antes?', published: SIGNAL_POLICY, expect: 'responde' },
+  { text: 'Precisa pagar sinal antes?', published: SIGNAL_MARK, expect: 'responde' },
   { text: 'Posso levar minha filha?', published: CHILD, expect: 'responde' },
 ]
 
@@ -97,7 +102,9 @@ describe(`redator com a resposta publicada da FAQ (${LIVE ? 'live' : 'sem execu�
           SIGNAL_POLICY,
           tenantId,
         )
-        for (const c of TWO_PART_CASES) {
+        const signalPublished = buildCancellationPolicyReply(db, tenantId, clock)
+        for (const c0 of TWO_PART_CASES) {
+          const c = { ...c0, published: c0.published === SIGNAL_MARK ? signalPublished : c0.published }
           for (let run = 0; run < RUNS; run++) {
             if (live.spentUsd() >= CEILING_USD) break
             const contact = upsertContact(db, { tenantId, waId: `55000009990${rows.length + unmeasured.length + 10}`, displayName: 'Ana' }, clock)
