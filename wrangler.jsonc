@@ -164,6 +164,10 @@
         // Secrets: CF_ACCOUNT_ID, AI_GATEWAY_ID, AI_GATEWAY_TOKEN (+ ANTHROPIC_API_KEY se BYOK).
         // Sem esses secrets o adaptador cai no simulado. Nunca definir em production sem novo OK.
         "AI_MODE": "gateway",
+        // STAGING-ONLY (Paulo, 13/12/2026): a chave da Anthropic é a que o gateway guarda sob o alias
+        // `staging` (a mesma das medições do eval-intent), não o secret ANTHROPIC_API_KEY do Worker.
+        // Com o secret presente o adaptador envia-o em `x-api-key`; apague-o para valer só o alias.
+        "AI_GATEWAY_BYOK_ALIAS": "staging",
         // DEC-188: Claude autodraft (extrator/redator) fora do Clinic DO. Rollout: demo → all staging → prod.
         "LLM_OUT_OF_DO": "demo",
         // #25 / Cloudflare Email Sending (Paulo Confirmado 2026-11-11). Sem secret de API no
