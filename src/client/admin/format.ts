@@ -255,6 +255,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'cost_invoice.set': 'Lançou a fatura da Cloudflare',
   'tenant.test_clinic.set': 'Mudou a marca de clínica de teste',
   'ai_switch.set': 'Ligou ou desligou o modelo de IA',
+  'cost_alert_recipients.set': 'Mudou os destinatários dos avisos de custo',
   'ai_spend.alert': 'Alerta de gasto de IA',
   'cf_spend.alert': 'Alerta de gasto da Cloudflare',
 }

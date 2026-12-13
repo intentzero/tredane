@@ -668,6 +668,13 @@ export function createAdminApi(getToken: TokenGetter) {
     async getCostsNow(opts?: FetchOpts): Promise<CostsNow> {
       return request<CostsNow>('/api/platform/costs-now', {}, opts)
     },
+    /** DEC-285: destinatários dos avisos de custo (até `max`), definidos em «Custos agora». */
+    async getCostAlertRecipients(opts?: FetchOpts): Promise<{ emails: string[]; max: number }> {
+      return request('/api/platform/cost-alert-recipients', {}, opts)
+    },
+    async setCostAlertRecipients(emails: string[]): Promise<{ emails: string[]; max: number }> {
+      return request('/api/platform/cost-alert-recipients', { method: 'PUT', body: JSON.stringify({ emails }) })
+    },
     /** `tenantId` nulo = plataforma inteira (DEC-285). Desligar e religar pedem um motivo. */
     async setAiSwitch(tenantId: string | null, input: { level: 'on' | 'off'; reason: string }): Promise<void> {
       const path = tenantId == null ? '/api/platform/ai-switch' : `${tenantPath(tenantId)}/ai-switch`

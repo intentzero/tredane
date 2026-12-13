@@ -19,7 +19,7 @@ A cada 10 minutos o Worker mede, por clínica, o gasto de IA do dia (America/Sao
 | Clínica | US$ 1 no dia ou 60 chamadas em 10 min | US$ 5 no dia ou 300 chamadas em 10 min: **desliga o modelo só nessa clínica** |
 | Plataforma | US$ 10 no dia | — |
 
-- O e-mail vai para o endereço em `OPS_ALERT_EMAIL`. Sem ele, o aviso fica só no log (`alert.ai.spend`) e na auditoria («Alerta de gasto de IA»). Configurar como secret, para o endereço não ficar no repositório: `npx wrangler secret put OPS_ALERT_EMAIL --env staging` (e `--env production`).
+- O e-mail vai para os endereços da lista «Quem recebe os avisos por e-mail», no fim da tela «Custos agora» (até 10, um por linha; DEC-285, Paulo 13/12/2026; tabela `cost_alert_recipients`, D1 0048). **Não há mais o segredo `OPS_ALERT_EMAIL`**: se ainda existir num Worker, é ignorado e pode ser apagado (`npx wrangler secret delete OPS_ALERT_EMAIL --env <staging|production>`). Lista vazia = sem e-mail: o aviso fica só no log (`alert.ai.spend`) e na auditoria («Alerta de gasto de IA»). Mudar a lista audita `cost_alert_recipients.set` com as contagens, não os endereços. Depois de publicar, **a lista começa vazia**: preencher em staging e em produção.
 - O mesmo aviso repete no máximo uma vez por hora. Passar de aviso a teto avisa logo.
 - Os valores mudam sem código nas variáveis `AI_SPEND_*` (ver DEC-285). Valor inválido volta ao padrão e aparece em `ops.spend_watch` como `invalidVars`.
 - Modelo sem preço na tabela não entra no gasto em US$; o aviso diz quais. O limite por chamadas continua a valer.

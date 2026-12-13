@@ -70,6 +70,7 @@ export const CENTRAL_AUDIT_ACTIONS = [
   'cost_invoice.set',
   'tenant.test_clinic.set',
   'ai_switch.set',
+  'cost_alert_recipients.set',
   'ai_spend.alert',
   'cf_spend.alert',
 ] as const

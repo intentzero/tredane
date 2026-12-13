@@ -22,6 +22,7 @@ import type { AsyncAdminDb } from '../db/admin/async-store'
 import { centralAuditInsert } from '../db/admin/central-audit'
 import type { EmailTransport } from '../email/types'
 import { emitOpsAlert } from '../ops/alerts'
+import { deliverToRecipients } from './alert-recipients'
 import { computeAiCostMonth } from './ai-cost'
 import { RateBook, listCostRates } from './rates'
 
@@ -193,8 +194,8 @@ export type SpendWatchDeps = {
   nowMs: number
   thresholds: SpendThresholds
   email: EmailTransport | null
-  /** Destino dos avisos (`OPS_ALERT_EMAIL`); sem ele, só log e auditoria. */
-  toEmail: string | null
+  /** Destinatários dos avisos (lista da Platform Admin); vazia, só log e auditoria. */
+  toEmails: string[]
   appBaseUrl: string
   newId: () => string
 }
@@ -269,22 +270,24 @@ export async function runSpendWatch(deps: SpendWatchDeps): Promise<SpendWatchOut
     if (!cutApplied && (await alreadyAlerted(db, scopeKey, v.level, nowMs - SPEND_ALERT_REPEAT_MS))) continue
 
     let emailed: 'sent' | 'failed' | 'no_recipient' = 'no_recipient'
-    if (deps.toEmail && deps.email) {
-      const res = await deps.email.sendSpendAlert({
-        toEmail: deps.toEmail,
-        level: v.level,
-        scope: v.scope,
-        tenantId: v.tenantId,
-        tenantName,
-        todayUsd: v.todayUsd,
-        calls10m: v.calls10m,
-        reasons,
-        cutApplied,
-        unpricedModels: v.unpricedModels,
-        appBaseUrl: deps.appBaseUrl,
-      })
-      emailed = res.ok ? 'sent' : 'failed'
-      if (res.ok) out.emailed += 1
+    if (deps.email) {
+      const email = deps.email
+      emailed = await deliverToRecipients(deps.toEmails, (toEmail) =>
+        email.sendSpendAlert({
+          toEmail,
+          level: v.level,
+          scope: v.scope,
+          tenantId: v.tenantId,
+          tenantName,
+          todayUsd: v.todayUsd,
+          calls10m: v.calls10m,
+          reasons,
+          cutApplied,
+          unpricedModels: v.unpricedModels,
+          appBaseUrl: deps.appBaseUrl,
+        }),
+      )
+      if (emailed === 'sent') out.emailed += 1
     }
 
     const audit = centralAuditInsert({
