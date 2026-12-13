@@ -243,7 +243,7 @@ async function callRedactWith(
     model: models.redator,
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
-    promptCache: true,
+    cacheStablePrefix: true,
     ...redactToolRequest(exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts)),
     call: { role: 'redator', ...callMeta },
   })

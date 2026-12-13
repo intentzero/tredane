@@ -81,7 +81,7 @@ export async function generateExceptionReply(
     model: modelForRole(deps.roleModels, 'redator'),
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
-    promptCache: true,
+    cacheStablePrefix: true,
     ...redactToolRequest(exceptionFactKeys(contextInspection.payload, input.computedFacts)),
     call: {
       role: 'redator',
