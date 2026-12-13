@@ -109,6 +109,9 @@ describe('PA-31 Custos agora (DEC-285)', () => {
     expect(within(ipe).getByRole('button', { name: 'Religar o modelo em Studio Ipê' })).toBeTruthy()
     const cf = screen.getByRole('region', { name: 'Cloudflare hoje, por contador' })
     expect(within(cf).getByRole('row', { name: /D1: linhas escritas/ }).textContent).toContain('US$ 0,05')
+    // O dia da Cloudflare é UTC e diz-se; o do gasto de IA é o de São Paulo.
+    expect(within(cf).getByText(/dia UTC 12\/12/)).toBeTruthy()
+    expect(screen.getByText(/Cloudflare hoje \(dia UTC\)/)).toBeTruthy()
     // Contador sem leitura hoje não aparece.
     expect(within(cf).queryByText(/Duração dos Durable Objects/)).toBeNull()
     const avisos = screen.getByRole('region', { name: 'Avisos de hoje' })
