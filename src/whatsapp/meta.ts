@@ -88,6 +88,8 @@ export type MetaSendSuccess = {
 export type MetaSendFailed = {
   outcome: 'failed'
   errorCode: string
+  /** `error.code` da Graph quando a Meta respondeu com erro (decide se a recusa é temporária). */
+  metaCode?: number | null
 }
 
 export type MetaSendUncertain = {
@@ -228,6 +230,10 @@ function syntheticSendResult(marker: string | undefined, phoneNumberId: string):
   const m = (marker ?? '').toLowerCase()
   if (m.includes('timeout') || m.includes('uncertain')) {
     return { outcome: 'uncertain', errorCode: 'meta_timeout' }
+  }
+  if (m.includes('pair_rate')) {
+    // 131056: limite por par número → mesma pessoa (recusa temporária).
+    return { outcome: 'failed', errorCode: 'meta_http_400_131056', metaCode: 131056 }
   }
   if (m.includes('fail') || m.includes('reject')) {
     return { outcome: 'failed', errorCode: 'meta_send_rejected' }
@@ -473,7 +479,7 @@ async function liveGraphSend(
           metaErrorSubcode: meta.subcode,
         },
       })
-      return { outcome: 'failed', errorCode }
+      return { outcome: 'failed', errorCode, metaCode: meta.code }
     }
     const body = (await res.json()) as {
       messages?: Array<{ id?: string }>

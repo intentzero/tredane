@@ -65,7 +65,7 @@ describe('live send — Graph error codes', () => {
       toWaId: WA_ID,
       body: BODY,
     })
-    expect(r).toEqual({ outcome: 'failed', errorCode: 'meta_http_400_131030' })
+    expect(r).toEqual({ outcome: 'failed', errorCode: 'meta_http_400_131030', metaCode: 131030 })
     const all = logs.join('\n')
     expect(all).toContain('meta.send_http_error')
     expect(all).toContain('131030')
@@ -88,7 +88,7 @@ describe('live send — Graph error codes', () => {
       language: 'pt_BR',
       bodyParams: [],
     })
-    expect(r).toEqual({ outcome: 'failed', errorCode: 'meta_http_400_100_2494010' })
+    expect(r).toEqual({ outcome: 'failed', errorCode: 'meta_http_400_100_2494010', metaCode: 100 })
   })
 
   it('falls back to meta_http_<status> for non-JSON or malformed bodies', async () => {
@@ -97,11 +97,11 @@ describe('live send — Graph error codes', () => {
     stubFetch(502, '<html>bad gateway</html>')
     expect(
       await meta.sendTextMessage({ phoneNumberId: 'p', accessToken: TOKEN, toWaId: WA_ID, body: BODY }),
-    ).toEqual({ outcome: 'failed', errorCode: 'meta_http_502' })
+    ).toEqual({ outcome: 'failed', errorCode: 'meta_http_502', metaCode: null })
     stubFetch(400, { error: { code: 'abc', error_subcode: -1 } })
     expect(
       await meta.sendTextMessage({ phoneNumberId: 'p', accessToken: TOKEN, toWaId: WA_ID, body: BODY }),
-    ).toEqual({ outcome: 'failed', errorCode: 'meta_http_400' })
+    ).toEqual({ outcome: 'failed', errorCode: 'meta_http_400', metaCode: null })
   })
 
   it('still returns the wamid on success', async () => {

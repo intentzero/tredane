@@ -6,7 +6,8 @@ import type { PanelArea } from '../routes'
 import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
 import { ShellActions } from './ShellActions'
-import { useHomeQueueCount } from '../screens/inicio/homeQueueCount'
+import { useHomeBadgeCount, useHomeQueueCount } from '../screens/inicio/homeQueueCount'
+import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
 import { useMediaQuery } from '../ui/useMediaQuery'
 
 /**
@@ -56,8 +57,12 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
   const novelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
-  // DEC-271(a): o total da fila do Início vira o selo da aba.
+  // DEC-271(a): o total da fila do Início; é a linha «N precisam de você» do menu lateral.
   const homeQueue = useHomeQueueCount(tenantId)
+  // DEC-306: o selo do Início conta só Pix e presença; as conversas «Precisa de alguém»
+  // têm o selo da aba Conversas (teto 99+), para o mesmo número não aparecer duas vezes.
+  const homeBadge = useHomeBadgeCount(tenantId)
+  const needsPerson = useNeedsPersonCount(tenantId)
 
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length
@@ -96,9 +101,14 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
           >
             <span className="panel-nav-icon">
               <Icon aria-hidden="true" size={24} strokeWidth={2} />
-              {area === 'inicio' && homeQueue > 0 && !agendaOnly ? (
+              {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
                 <span className="panel-nav-badge" aria-hidden="true">
-                  {homeQueue > 9 ? '9+' : homeQueue}
+                  {homeBadge > 9 ? '9+' : homeBadge}
+                </span>
+              ) : null}
+              {area === 'conversas' && needsPerson > 0 ? (
+                <span className="panel-nav-badge panel-nav-badge--attention" aria-hidden="true">
+                  {needsPerson > 99 ? '99+' : needsPerson}
                 </span>
               ) : null}
               {area === 'agenda' && novelties > 0 ? (
@@ -108,9 +118,16 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
               ) : null}
             </span>
             <span className="panel-nav-label">{areaNavLabel(area)}</span>
-            {area === 'inicio' && homeQueue > 0 && !agendaOnly ? (
+            {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
               <span className="panel-sr-only">
-                {homeQueue === 1 ? ', 1 precisa de você' : `, ${homeQueue} precisam de você`}
+                {homeBadge === 1 ? ', 1 precisa de você' : `, ${homeBadge} precisam de você`}
+              </span>
+            ) : null}
+            {area === 'conversas' && needsPerson > 0 ? (
+              <span className="panel-sr-only">
+                {needsPerson === 1
+                  ? ', 1 precisa de alguém'
+                  : `, ${needsPerson} precisam de alguém`}
               </span>
             ) : null}
             {area === 'agenda' && novelties > 0 ? (

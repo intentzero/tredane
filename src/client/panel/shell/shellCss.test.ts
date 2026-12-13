@@ -97,10 +97,12 @@ describe('CSS do shell e áreas guardadas (KeptAreas)', () => {
 
 /*
  * Celular (12/12/2026): o nome da clínica partilhava a linha com o espaço livre
- * do cabeçalho e as ações; o botão do nome não encolhia e um nome longo passava
- * por baixo do ícone de Configurar (Início), da busca ou da conta. A classe
- * fecha-se pela grade: no celular a clínica tem a sua própria linha, de lado a
- * lado, e nada à direita fica na mesma linha que ela.
+ * do cabeçalho e as ações num `flex`; o botão do nome não encolhia e um nome
+ * longo passava por baixo do ícone de Configurar (Início), da busca ou da conta.
+ * DEC-308 (13/12/2026) pôs a clínica de volta na linha das ações, como cápsula:
+ * a classe continua fechada pela grade — áreas nomeadas não se sobrepõem, e a
+ * coluna da clínica é a única que encolhe (minmax(0, 1fr)), com o botão a
+ * cortar o nome com reticências.
  */
 describe('cabeçalho do shell no celular', () => {
   const css = readFileSync(join(uiDir, 'panel.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -117,17 +119,39 @@ describe('cabeçalho do shell no celular', () => {
   })
   const phone = phoneBlocks.find((b) => /\.panel-shell-header\s*\{[^}]*grid-template-areas/.test(b)) ?? ''
 
-  it('põe a clínica numa linha própria, sem o espaço livre nem as ações ao lado', () => {
-    const areas = /\.panel-shell-header\s*\{[^}]*grid-template-areas:\s*([^;]+);/.exec(phone)?.[1] ?? ''
+  /** Grade de uma regra: colunas e linhas de áreas. */
+  function grid(selector: string): { columns: string[]; rows: string[][] } {
+    const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const body = new RegExp(`(?:^|\\})\\s*${esc}\\s*\\{([^}]*)\\}`).exec(phone)?.[1] ?? ''
+    const columns = (/grid-template-columns:\s*([^;]+);/.exec(body)?.[1] ?? '').match(/minmax\([^)]*\)|\S+/g) ?? []
+    const areas = /grid-template-areas:\s*([^;]+);/.exec(body)?.[1] ?? ''
     const rows = [...areas.matchAll(/'([^']*)'/g)].map((m) => m[1]!.trim().split(/\s+/))
-    const clinicRow = rows.find((r) => r.includes('clinic'))
-    expect(clinicRow).toBeDefined()
-    expect(clinicRow).not.toContain('slot')
-    expect(clinicRow).not.toContain('actions')
-    expect(phone).toMatch(/\.panel-shell-titles\s*>\s*\.panel-shell-clinic\s*\{[^}]*grid-area:\s*clinic/)
+    return { columns, rows }
+  }
+
+  /** Índices das colunas `minmax(0, …)`, as únicas que encolhem. */
+  const shrinking = (columns: string[]) =>
+    columns.map((c, i) => (c.startsWith('minmax(0') ? i : -1)).filter((i) => i >= 0)
+
+  it('aberto: a clínica, com as ações na mesma linha, é a única coluna que encolhe', () => {
+    const { columns, rows } = grid('.panel-shell-header')
+    const clinicRow = rows.find((r) => r.includes('clinic'))!
+    expect(clinicRow).toEqual(expect.arrayContaining(['clinic', 'actions']))
+    expect(shrinking(columns).map((i) => clinicRow[i])).toEqual(['clinic'])
   })
 
-  it('deixa o botão do nome encolher para cortar com reticências', () => {
-    expect(phone).toMatch(/\.panel-clinic-switch\s*\{[^}]*min-width:\s*0/)
+  it('recolhido: só o título encolhe; a cápsula fica nas iniciais', () => {
+    const { columns, rows } = grid('.panel-shell-header[data-compact]')
+    expect(rows).toHaveLength(1)
+    expect(shrinking(columns).map((i) => rows[0]![i])).toEqual(['title'])
+    expect(phone).toMatch(/\[data-compact\]\s*\.panel-clinic-pill\s*>\s*:not\(\.clinic-initials\)[^{]*\{[^}]*display:\s*none/)
+  })
+
+  it('põe a cápsula da clínica na área clinic', () => {
+    expect(phone).toMatch(/\.panel-shell-clinic\s*>\s*\.panel-clinic-pill\s*\{[^}]*grid-area:\s*clinic/)
+  })
+
+  it('deixa a cápsula do nome encolher para cortar com reticências', () => {
+    expect(phone).toMatch(/\.panel-clinic-pill\s*\{[^}]*min-width:\s*0/)
   })
 })

@@ -46,6 +46,25 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('celular (DEC-308): cápsula com iniciais e nome; com uma clínica não há botão, com várias abre a folha', async () => {
+    stubPhone(true)
+    const user = userEvent.setup()
+    const { unmount } = render(
+      <ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="conversas" tenants={[tenants[0]!]} />,
+    )
+    expect(screen.getByText('CB').getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByText('Clínica Bella Pele').closest('.panel-clinic-pill')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    unmount()
+
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="conversas" tenants={tenants} />)
+    const trigger = screen.getByRole('button', { name: 'Clínica ativa: Clínica Bella Pele. Trocar de clínica.' })
+    expect(trigger.className).toContain('panel-clinic-pill')
+    expect(within(trigger).getByText('CB')).toBeTruthy()
+    await user.click(trigger)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
   it('menu lateral (nav): cápsula com iniciais, nome inteiro no title, papel e o mesmo nome acessível', async () => {
     const user = userEvent.setup()
     const long = 'Instituto de Fisioterapia e Pilates Vila Mariana'
@@ -153,6 +172,40 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
     await user.click(await screen.findByRole('menuitemradio', { name: /Bella Pele/ }))
     expect(navigatePanel).not.toHaveBeenCalled()
+  })
+
+  it('desktop com seis ou mais clínicas: busca filtra só as clínicas e «Ver todas» fica', async () => {
+    const user = userEvent.setup()
+    const many = ['Bella Pele', 'Espaço Vita', 'Fisio Movimento', 'Nutri Vida', 'Podologia Centro', 'Renova'].map(
+      (n, i) => ({ tenantId: `c-${i}`, name: n, role: 'owner' as const, status: 'active' as const }),
+    )
+    render(<ClinicSwitcher tenantId="c-0" name="Bella Pele" area="inicio" tenants={many} />)
+    await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    const search = await screen.findByRole('searchbox', { name: 'Buscar clínica' })
+    expect(await screen.findAllByRole('menuitemradio')).toHaveLength(6)
+    await user.type(search, 'vida')
+    await waitFor(() => expect(screen.queryAllByRole('menuitemradio')).toHaveLength(1))
+    expect(await screen.findByRole('menuitemradio', { name: /Nutri Vida/ })).toBeTruthy()
+    expect(await screen.findByRole('menuitem', { name: /Ver todas as clínicas/ })).toBeTruthy()
+  })
+
+  it('desktop com menos de seis clínicas não mostra busca', async () => {
+    const user = userEvent.setup()
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="inicio" tenants={tenants} />)
+    await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    await screen.findByRole('menu')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('a profissional aparece como Profissional, não como Atendente', async () => {
+    const user = userEvent.setup()
+    const withPro = [tenants[0]!, { ...tenants[1]!, role: 'professional' as const }]
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="inicio" tenants={withPro} />)
+    await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    expect(await screen.findByRole('menuitemradio', { name: /Espaço Vita/ })).toHaveProperty(
+      'textContent',
+      expect.stringContaining('Profissional'),
+    )
   })
 
   it('celular: abre uma folha de baixo com as clínicas e troca ao escolher', async () => {

@@ -6,6 +6,11 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 import { NeedsPersonAlerts } from './NeedsPersonAlerts'
+import { resetNeedsPersonCounts, useNeedsPersonCount } from './needsPersonCount'
+
+function CountProbe({ tenantId }: { tenantId: string }) {
+  return <output data-testid="np-count">{useNeedsPersonCount(tenantId)}</output>
+}
 
 vi.mock('../../pwa', () => ({
   isPushSupported: () => false,
@@ -58,6 +63,7 @@ function makeApi(opts: {
 
 afterEach(() => {
   cleanup()
+  resetNeedsPersonCounts()
   document.title = 'Tredane | Atendimento inteligente'
 })
 
@@ -65,57 +71,55 @@ beforeEach(() => {
   document.title = 'Tredane | Atendimento inteligente'
 })
 
-describe('NeedsPersonAlerts — shell A+E', () => {
-  it('mostra faixa e altera o título do separador com needsPerson > 0', async () => {
+describe('NeedsPersonAlerts — título do separador e selo da aba (DEC-156 E, DEC-306)', () => {
+  it('altera o título, publica a contagem e não mostra faixa com needsPerson > 0', async () => {
     render(
-      <NeedsPersonAlerts
-        tenantId="t"
-        api={makeApi({ needsPerson: 1, firstId: 'cnv_1' })}
-        generation={1}
-      />,
+      <>
+        <NeedsPersonAlerts
+          tenantId="t"
+          api={makeApi({ needsPerson: 1, firstId: 'cnv_1' })}
+          generation={1}
+        />
+        <CountProbe tenantId="t" />
+      </>,
     )
     await waitFor(() => {
-      expect(screen.getByTestId('needs-person-strip')).toBeTruthy()
-      // Título sai num useEffect após o refresh async — não inferir da faixa no DOM.
       expect(document.title).toBe('Precisa de alguém · Tredane')
+      expect(screen.getByTestId('np-count').textContent).toBe('1')
     })
+    // DEC-306: a faixa amarela do shell saiu de todas as áreas.
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/precisa de alguém\. Assuma/i)).toBeNull()
   })
 
   it('usa contagem no título quando N > 1', async () => {
     render(
-      <NeedsPersonAlerts
-        tenantId="t"
-        api={makeApi({ needsPerson: 3, firstId: 'cnv_1' })}
-        generation={1}
-      />,
+      <>
+        <NeedsPersonAlerts
+          tenantId="t"
+          api={makeApi({ needsPerson: 3, firstId: 'cnv_1' })}
+          generation={1}
+        />
+        <CountProbe tenantId="t" />
+      </>,
     )
     await waitFor(() => {
-      expect(screen.getByTestId('needs-person-strip')).toBeTruthy()
       expect(document.title).toBe('(3) Precisa de alguém · Tredane')
+      expect(screen.getByTestId('np-count').textContent).toBe('3')
     })
-  })
-
-  it('esconde a faixa se a única conversa à espera é a aberta', async () => {
-    render(
-      <NeedsPersonAlerts
-        tenantId="t"
-        api={makeApi({ needsPerson: 1, firstId: 'cnv_open' })}
-        generation={1}
-        openConversationId="cnv_open"
-      />,
-    )
-    await waitFor(() =>
-      expect(document.title).toBe('Precisa de alguém · Tredane'),
-    )
-    expect(screen.queryByTestId('needs-person-strip')).toBeNull()
   })
 
   it('restaura o título por omissão quando needsPerson = 0', async () => {
     const api = makeApi({ needsPerson: 0 })
-    render(<NeedsPersonAlerts tenantId="t" api={api} generation={1} />)
+    render(
+      <>
+        <NeedsPersonAlerts tenantId="t" api={api} generation={1} />
+        <CountProbe tenantId="t" />
+      </>,
+    )
     await waitFor(() =>
       expect(document.title).toBe('Tredane | Atendimento inteligente'),
     )
-    expect(screen.queryByTestId('needs-person-strip')).toBeNull()
+    expect(screen.getByTestId('np-count').textContent).toBe('0')
   })
 })

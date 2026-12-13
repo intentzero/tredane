@@ -505,10 +505,10 @@ export function createPanelApi(getToken: TokenGetter) {
       return { status: res.status, body }
     },
 
-    /** Exportação JSON do catálogo (owner). */
+    /** Exportação JSON da configuração (owner; DEC-192, DEC-303). */
     async exportClinicCatalog(
       tenantId: string,
-      scopes: { services: boolean; professionals: boolean },
+      scopes: ClinicCatalogScopes,
       opts?: FetchOpts,
     ): Promise<ClinicCatalogTransferDocument> {
       const res = await authFetch(
@@ -531,9 +531,7 @@ export function createPanelApi(getToken: TokenGetter) {
       input: {
         document: ClinicCatalogTransferDocument | Record<string, unknown>
         dryRun: boolean
-        services?: boolean
-        professionals?: boolean
-      },
+      } & Partial<ClinicCatalogScopes>,
       opts?: FetchOpts,
     ): Promise<ClinicCatalogImportResult> {
       const res = await authFetch(
@@ -3247,23 +3245,33 @@ export type ClinicBlock = {
   createdAt: number
 }
 
-/** JSON portátil do catálogo (export/import owner). */
+/** Partes da configuração no ficheiro (DEC-192; clinicRules e knowledge pela DEC-303). */
+export type ClinicCatalogScopes = {
+  services: boolean
+  professionals: boolean
+  clinicRules: boolean
+  knowledge: boolean
+}
+
+/** JSON portátil da configuração (export/import owner). */
 export type ClinicCatalogTransferDocument = {
   format: 'tredane.clinic-catalog'
   version: number
   exportedAt: string
   sourceTenantId: string
-  scopes: { services: boolean; professionals: boolean }
+  scopes: Partial<ClinicCatalogScopes>
   professionals: unknown[]
   services: unknown[]
+  clinicRules?: unknown
+  knowledge?: unknown
   personalDataNote: string
 }
 
 export type ClinicCatalogImportResult = {
   dryRun: boolean
-  scopes: { services: boolean; professionals: boolean }
+  scopes: ClinicCatalogScopes
   items: Array<{
-    scope: 'professionals' | 'services'
+    scope: 'professionals' | 'services' | 'clinicRules' | 'knowledge'
     action: 'create' | 'update' | 'skip'
     sourceId: string
     targetId: string | null
@@ -3275,6 +3283,8 @@ export type ClinicCatalogImportResult = {
     professionals: Record<string, string>
     services: Record<string, string>
     zones: Record<string, string>
+    knowledgeCategories?: Record<string, string>
+    knowledgeEntries?: Record<string, string>
   }
 }
 
@@ -3819,6 +3829,8 @@ export type HomeSummary = {
     queue?: HomeQueueItem[]
     /** Tudo o que precisa de alguém, também o que não cabe na fila. */
     total?: number
+    /** Parte do `total` que não é conversa (Pix e presença): selo do Início (DEC-306). */
+    nonConversationTotal?: number
     /** Conversas «Precisa de alguém», o mesmo número da faixa e do separador (DEC-156). */
     needsPersonCount?: number
   }

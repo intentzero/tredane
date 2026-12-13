@@ -37,7 +37,7 @@ import { faqFramingText, type FaqFramingJob } from './faq-framing'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
-import { handleCatalogInfo, handleClosedIntentLabel, type TurnHandlerCtx } from './turn-handlers'
+import { handleCatalogInfo, handleClosedIntentLabel, handleHowToEnd, type TurnHandlerCtx } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 import { recordModelCallTowardDailyCap } from './usage'
 
@@ -114,6 +114,30 @@ function applyPauseCandidate(
     resumeAutodraft: false,
     reason,
   }
+}
+
+/**
+ * DEC-300: turno «como termino?» cedido ao classificador sem etiqueta `impropria` (ou sem etiqueta):
+ * a resposta das palavras, como antes da pista.
+ */
+function applyHowToEnd(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  tenantId: string,
+  job: LlmJobRow,
+  clock: Clock,
+  reason: string,
+): ApplyLlmResultOutcome {
+  cancelAutoDraft(db, tenantId, job.conversationId)
+  const handled = handleHowToEnd({
+    db,
+    caller,
+    clock,
+    tenantId,
+    conversationId: job.conversationId,
+    messageId: job.messageId,
+  })
+  return { status: 'applied', job: getLlmJob(db, tenantId, job.id), outbox: handled.replyOutbox, resumeAutodraft: false, reason }
 }
 
 /**
@@ -199,6 +223,12 @@ export async function applyLlmResultOp(
   // DEC-295: FAQ da clínica. Do modelo só contam as unidades e a abertura; o texto é do cadastro.
   if (snapshot.faqFraming) {
     return applyFaqFraming(db, caller, clock, deps, job, snapshot, snapshot.faqFraming, result)
+  }
+
+  // DEC-300: «como termino?» cedido ao classificador; aqui a etiqueta não é fechada (nem `impropria`).
+  if (snapshot.howToEnd && !snapshot.classifyShadow) {
+    markLlmJobDone(db, tenantId, { jobId: job.id, result }, clock)
+    return applyHowToEnd(db, caller, tenantId, job, clock, 'how_to_end')
   }
 
   // Pausa por pista: o classificador não deu etiqueta (falhou ou não respondeu) → falha segura.
@@ -612,6 +642,11 @@ export function failLlmJobOp(
   const still = isAutodraftStillCurrent(db, tenantId, job.conversationId, job.messageId)
   let outbox: OutboxRow[] = []
   const failedSnapshot = parseSnapshot<RedactSnapshot>(job)
+  if (still && failedSnapshot?.purpose === 'redact' && failedSnapshot.howToEnd) {
+    // DEC-300: sem classificador por falha, «como termino?» recebe a resposta das palavras.
+    const handled = applyHowToEnd(db, caller, tenantId, job, clock, input.errorCode)
+    return { ...handled, status: 'failed', job: getLlmJob(db, tenantId, job.id) }
+  }
   if (still && failedSnapshot?.purpose === 'redact' && failedSnapshot.pauseCandidate) {
     // Falha do Gateway ou da fila num turno com pausa por pista: a pausa mantém-se (falha segura).
     const paused = applyPauseCandidate(db, tenantId, job, failedSnapshot, clock, input.errorCode)
@@ -707,6 +742,12 @@ export async function applyClosedIntentOp(
   // só se cancela depois do handler, para o apply do redator não o ver como obsoleto.
   const informational = INFORMATION_LABELS.has(label)
   if (!informational) cancelAutoDraft(db, tenantId, job.conversationId)
+
+  // DEC-300: «como termino?» cedido ao classificador. Só `impropria` vence a resposta das palavras.
+  if (snapshot.howToEnd && label !== 'impropria') {
+    cancelAutoDraft(db, tenantId, job.conversationId)
+    return applyHowToEnd(db, caller, tenantId, job, clock, 'how_to_end')
+  }
 
   // ADR-0019 §3.2: `humano` + palavras sugeriram a pausa → pausa. `humano` sozinho nunca pausa
   // (o modelo só conversa, DEC-239): o handler manda a frase de falta de detalhe e abre o alerta

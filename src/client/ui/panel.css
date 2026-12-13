@@ -536,6 +536,12 @@
   justify-content: center;
 }
 
+/* DEC-306: selo da aba Conversas = conversas «Precisa de alguém», no âmbar do filtro. */
+.panel-nav-badge--attention {
+  background: var(--color-attention-ink);
+  color: var(--color-surface-card);
+}
+
 /* DEC-248(2): «Novo» nos cartões da agenda e faixa «Novidades». */
 .agenda-new-pill {
   display: inline-flex;
@@ -924,38 +930,143 @@
   outline-offset: 2px;
 }
 
-.clinic-menu {
-  min-width: 320px;
-  max-height: min(70vh, 480px);
-  overflow: auto;
+/* Seletor de clínicas (menu do desktop e folha do celular): linha = iniciais · nome e papel · ✓. */
+.clinic-menu-popover {
+  min-width: 332px;
+  max-width: min(400px, calc(100vw - 2 * var(--space-4)));
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e2);
+  z-index: calc(var(--layer-overlay) + 7);
 }
 
-.clinic-menu-item {
-  gap: var(--space-3);
-  min-height: 56px;
-}
-
-.clinic-menu-item[data-selected] {
-  background: var(--color-primary-tint);
-}
-
-.clinic-menu-item .panel-clinic-copy {
-  flex: 1;
-}
-
-.clinic-sheet-list {
+.clinic-menu-dialog {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  outline: none;
 }
 
-.clinic-sheet-item {
+.clinic-menu-search {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control-default);
+  margin: var(--space-1) var(--space-1) var(--space-2);
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-app);
+  color: var(--color-text-muted);
+}
+
+.clinic-menu-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+}
+
+.clinic-menu-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clinic-menu-search[data-focus-within] {
+  border-color: var(--color-primary-base);
+}
+
+.clinic-menu {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+/* Só a lista de clínicas rola; «Ver todas as clínicas» fica sempre à vista por baixo (DEC-301).
+   Altura em linhas (56 px + 2 px) mais o título: cinco linhas e meia, para a metade dizer que há mais. */
+.clinic-menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(50vh, calc(32px + 58px * 5.5));
+  overflow-y: auto;
+}
+
+.clinic-menu-header {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface-card);
+}
+
+.clinic-menu-separator {
+  height: var(--size-border-width);
+  margin: var(--space-2) var(--space-1);
+  border: 0;
+  background: var(--color-line-border);
+}
+
+.clinic-initials {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.clinic-initials--lg {
+  width: 44px;
+  height: 44px;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+}
+
+.clinic-initials[data-tone='care'] {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.clinic-initials[data-tone='success'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.clinic-initials[data-tone='warning'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.clinic-pick {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 20px;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 64px;
-  padding: var(--space-2) var(--space-3);
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -963,19 +1074,120 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
+  outline: none;
 }
 
-.clinic-sheet-item--current {
+.clinic-pick[data-focused],
+.clinic-pick[data-hovered],
+.clinic-pick--sheet:hover {
+  background: var(--color-surface-app);
+}
+
+.clinic-pick[data-selected],
+.clinic-pick--current {
   background: var(--color-primary-tint);
 }
 
-.clinic-sheet-item .panel-clinic-copy {
+.clinic-pick[data-focus-visible],
+.clinic-pick--sheet:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+
+.clinic-pick-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clinic-pick-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+  font-weight: var(--font-weight-medium);
+}
+
+.clinic-pick-meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.clinic-pick-check {
+  color: var(--color-primary-ink);
+}
+
+.clinic-pick--sheet {
+  grid-template-columns: auto minmax(0, 1fr) 24px;
+  gap: var(--space-3);
+  min-height: 68px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.clinic-pick--sheet .clinic-pick-name {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+}
+
+.clinic-pick--sheet .clinic-pick-meta {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.clinic-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Quatro linhas e meia (68 px + espaço), medidas em linhas e não em vh: a metade à vista
+     diz que a lista continua (DEC-301). Cabe com folga no iPhone SE. */
+  max-height: calc(68px * 4.5 + var(--space-1) * 4);
+  overflow-y: auto;
+}
+
+.clinic-see-all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-control-default);
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.clinic-see-all[data-focused],
+.clinic-see-all[data-hovered],
+.clinic-see-all[data-pressed] {
+  background: var(--color-surface-app);
+}
+
+.clinic-see-all[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+
+.clinic-see-all-label {
   flex: 1;
 }
 
-.clinic-sheet-all {
-  min-height: var(--size-control-default);
-  justify-content: center;
+.clinic-see-all--sheet {
+  min-height: 52px;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
 }
 
 .panel-live {
@@ -4729,23 +4941,6 @@ button.panel-auth-inline-link {
 .panel-strip-offline {
   background: var(--color-text-primary);
   color: var(--color-text-on-primary);
-}
-
-/* DEC-155 — faixa «Precisa de alguém» até Assumir. */
-.panel-strip-needs-person {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  border-bottom: var(--size-border-width) solid var(--color-warning-border);
-  justify-content: flex-start;
-}
-
-.panel-strip-needs-person p {
-  flex: 1;
-}
-
-.panel-strip-needs-person .panel-btn {
-  flex: none;
-  margin-left: auto;
 }
 
 /* Aviso global do WhatsApp: erro, porque o atendimento parou. */
@@ -13813,39 +14008,36 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Celular: a clínica tem a linha toda, por baixo do título e das ações.
- * Antes partilhava a largura com o espaço livre e as ações; o botão do nome
- * não encolhia e um nome longo passava por baixo do ícone de Configurar,
- * da busca ou da conta. Em grade, nada à direita pode cobrir o nome; o que
- * não couber na linha corta com reticências. O espaço do cabeçalho (o ícone
- * da Clínica no Início) fica na linha do título, com a busca, o sino e a
- * conta, como pedia o #1218 (DEC-272).
+ * DEC-308 (Paulo, 13/12/2026): cabeçalho do celular em duas linhas. Em cima, a clínica numa
+ * cápsula (iniciais e nome) com o espaço do cabeçalho (o ícone da Clínica no Início, #1218),
+ * a busca, o sino e a conta; em baixo, o título da tela sozinho, em Fraunces, e «Ao vivo».
+ * Sai o símbolo do Tredane. A clínica fica na coluna que encolhe (minmax(0, 1fr)): um nome
+ * longo corta com reticências e nada à direita o cobre (a classe do defeito de 12/12/2026).
+ * Ao rolar (`data-compact`, useCompactHeader) fica uma linha: iniciais, título pequeno, ações.
  */
 @media (max-width: 767.98px) {
   .panel-shell-header {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'brand title slot actions'
-      '. clinic clinic clinic';
+      'clinic slot actions'
+      'title title live';
     align-items: center;
     column-gap: 0;
-    row-gap: 0;
+    row-gap: var(--space-2);
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    padding-right: calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    padding-bottom: var(--space-3);
   }
 
   .panel-shell-lead,
-  .panel-shell-titles {
+  .panel-shell-titles,
+  .panel-shell-titles > .panel-shell-clinic {
     display: contents;
   }
 
-  /*
-   * O título mais comprido («Acompanhamento», 162 px) tem de caber a 375 px ao lado da
-   * busca, do sino e da conta: os botões de 44 px encostam uns aos outros (a área de toque
-   * não muda) e o logótipo aproxima-se do título.
-   */
   .panel-shell-lead > .brand-swap {
-    grid-area: brand;
-    margin-right: var(--space-2);
+    display: none;
   }
 
   .panel-shell-titles > .panel-title-lg {
@@ -13854,10 +14046,31 @@ button.panel-auth-inline-link {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: var(--font-size-hero);
+    line-height: var(--line-height-hero);
+    letter-spacing: var(--letter-spacing-headline);
+    font-weight: var(--font-weight-medium);
   }
 
-  .panel-shell-titles > .panel-shell-clinic {
+  .panel-shell-clinic > .panel-clinic-pill {
     grid-area: clinic;
+    justify-self: start;
+  }
+
+  .panel-shell-clinic > .panel-live {
+    grid-area: live;
+    justify-self: end;
+    padding-right: var(--space-2);
+  }
+
+  /* DEC-308 revê a DEC-162 neste ponto: ao lado do título, «Ao vivo» volta a ter o texto. */
+  .panel-shell-clinic > .panel-live:not(.panel-live--offline) .panel-live-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    color: var(--color-text-muted);
   }
 
   .panel-shell-slot {
@@ -13872,9 +14085,71 @@ button.panel-auth-inline-link {
     margin-left: 0;
   }
 
-  .panel-clinic-switch {
+  .panel-clinic-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
     max-width: 100%;
+    min-height: var(--size-control-default);
+    margin: 0;
+    padding: 0 var(--space-3) 0 var(--space-1);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-clinic-pill > .clinic-initials {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .panel-clinic-pill > svg {
+    flex: none;
+    color: var(--color-text-muted);
+  }
+
+  .panel-clinic-switch.panel-clinic-pill[data-pressed],
+  .panel-clinic-switch.panel-clinic-pill[aria-expanded='true'] {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+  }
+
+  /* Recolhido ao rolar: uma linha; a cápsula fica só com as iniciais (o nome segue no aria-label). */
+  .panel-shell-header[data-compact] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'clinic title slot actions';
+    row-gap: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .panel-shell-header[data-compact] .panel-shell-titles > .panel-title-lg {
+    padding-inline: var(--space-2);
+    font-family: var(--font-family);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    letter-spacing: normal;
+    text-align: center;
+  }
+
+  .panel-shell-header[data-compact] .panel-clinic-pill {
+    padding: 0 var(--space-1);
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* Sem ligação, a faixa «Sem conexão» já avisa por baixo do cabeçalho. */
+  .panel-shell-header[data-compact] .panel-clinic-pill > :not(.clinic-initials),
+  .panel-shell-header[data-compact] .panel-shell-clinic > .panel-live {
+    display: none;
   }
 }
 
@@ -19724,7 +19999,8 @@ button.panel-auth-inline-link {
 }
 
 /* ——— DEC-271(b) (Paulo, 11/12/2026): lista calma de Conversas ———
- * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável,
+ * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável
+ * (a partir do tablet; no celular só dentro da conversa, DEC-306),
  * os avatares têm um só tom e a etapa é texto neutro antes da prévia. */
 .inbox-row-wrap {
   display: flex;
@@ -21328,49 +21604,38 @@ button.hub-tile:focus-visible {
   .panel-clinic-switch--nav,
   .panel-clinic-current {
     grid-area: clinic;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     width: 100%;
     min-width: 0;
     min-height: 56px;
     box-sizing: border-box;
     margin: 0;
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
-    border: var(--size-border-width) solid var(--color-line-border);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+    border: 0;
     border-radius: var(--radius-lg);
-    background: var(--color-surface-card);
-    box-shadow: var(--elevation-e1);
+    background: transparent;
     color: var(--color-text-primary);
     text-align: left;
   }
 
-  .panel-clinic-current {
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
+  .panel-clinic-switch--nav .clinic-initials,
+  .panel-clinic-current .clinic-initials {
+    width: var(--size-avatar-md);
+    height: var(--size-avatar-md);
   }
 
   .panel-clinic-switch--nav > svg {
-    flex: none;
     color: var(--color-text-muted);
   }
 
-  .panel-clinic-switch--nav[data-hovered] {
-    background: var(--color-surface-sunken);
-    box-shadow: none;
-  }
-
+  .panel-clinic-switch--nav[data-hovered],
   .panel-clinic-switch--nav[data-pressed],
   .panel-clinic-switch--nav[aria-expanded='true'] {
-    border-color: var(--color-primary-base);
     background: var(--color-primary-tint);
-    box-shadow: none;
-    color: var(--color-primary-ink);
-  }
-
-  .panel-clinic-switch--nav[aria-expanded='true'] > svg {
-    color: var(--color-primary-ink);
+    color: var(--color-text-primary);
   }
 
   .panel-clinic-switch--nav[data-focus-visible] {
@@ -21378,52 +21643,27 @@ button.hub-tile:focus-visible {
     outline-offset: var(--size-focus-ring-offset);
   }
 
-  .panel-clinic-switch-avatar {
-    flex: none;
-    width: 36px;
-    height: 36px;
-    box-sizing: border-box;
-    border: var(--size-border-width) solid var(--color-care-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-care-tint);
-    color: var(--color-care-ink);
-    font-size: var(--font-size-small);
-    line-height: var(--line-height-small);
-    font-weight: var(--font-weight-semibold);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   .panel-clinic-switch-copy {
-    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 2px;
   }
 
   .panel-clinic-switch--nav .panel-clinic-switch-name,
   .panel-clinic-current .panel-clinic-switch-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     overflow: hidden;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--font-size-message);
     line-height: var(--line-height-message);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
   }
 
   .panel-clinic-switch-meta {
     font-size: var(--font-size-small);
     line-height: var(--line-height-small);
-    color: var(--color-text-muted);
-  }
-
-  .panel-clinic-switch--nav[aria-expanded='true'] .panel-clinic-switch-meta {
-    color: var(--color-primary-ink);
+    color: var(--color-text-secondary);
   }
 
   .panel-nav a {
@@ -22097,19 +22337,347 @@ button.hub-tile:focus-visible {
 }
 /* ====== PELE E LUZ: FIM ====== */
 
-/* Etiqueta «Teste» das clínicas de teste (DEC-269): ao lado do papel, no seletor, no menu e na folha. */
+/* «Teste» das clínicas de teste (DEC-269): em âmbar, depois do papel, no seletor, no menu e na folha. */
 .panel-clinic-tag {
+  color: var(--color-warning-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ——— DEC-305 (Paulo, 13/12/2026): Acompanhamento no desktop — cor por coluna, atividade e momentos ———
+ * Revê a DEC-259 só no quadro largo: cada coluna tem um fundo claro e um ponto no título; o texto
+ * continua neutro e o âmbar continua a ser só da atenção («Precisa de alguém»). Perdido é cinza, nunca
+ * vermelho. Tudo o que se mexe desliga com «reduzir movimento». */
+.acomp-wide .acomp-col[data-stage='novo_contato'] { --acomp-col-wash: var(--color-stage-novo-wash); --acomp-col-dot: var(--color-stage-novo-ink); }
+.acomp-wide .acomp-col[data-stage='em_atendimento'] { --acomp-col-wash: var(--color-stage-atendimento-wash); --acomp-col-dot: var(--color-stage-atendimento-ink); }
+.acomp-wide .acomp-col[data-stage='agendado'] { --acomp-col-wash: color-mix(in srgb, var(--color-stage-agendado-wash) 55%, var(--color-surface-app)); --acomp-col-dot: var(--color-stage-agendado-ink); }
+.acomp-wide .acomp-col[data-stage='concluido'] {
+  --acomp-col-wash: color-mix(in srgb, var(--color-care-tint) 45%, var(--color-surface-app));
+  --acomp-col-dot: var(--color-care-ink);
+}
+.acomp-wide .acomp-col[data-stage='perdido'] { --acomp-col-wash: var(--color-stage-concluido-wash); --acomp-col-dot: var(--color-text-muted); }
+
+.acomp-wide .acomp-col {
+  background: var(--acomp-col-wash, var(--color-stage-concluido-wash));
+  border: var(--size-border-width) solid color-mix(in srgb, var(--acomp-col-dot, var(--color-line-border)) 14%, transparent);
+  border-radius: var(--radius-xl);
+}
+
+.acomp-wide .acomp-col-head {
+  border-top: 0;
+}
+
+.acomp-wide .acomp-col-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--acomp-col-dot, var(--color-text-muted));
+}
+
+/* Cópia que voa entre colunas (flipLayout.flyGhost). */
+.acomp-wide-board {
+  --motion-kanban-lift-ms: 560;
+}
+
+.flip-ghost {
+  z-index: var(--layer-fixed);
+}
+
+.flip-ghost > .acomp-card {
+  box-shadow: var(--elevation-e3);
+}
+
+/* Atividade: mensagem há menos de 2 min (boardMoments.isActiveNow). Roxo da etapa, não o âmbar da atenção. */
+@keyframes acomp-breathe {
+  0%, 100% { box-shadow: var(--elevation-e1); }
+  50% { box-shadow: 0 0 0 2px var(--color-stage-atendimento-tint), var(--elevation-e2); }
+}
+
+@keyframes acomp-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-stage-atendimento-ink) 50%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@keyframes acomp-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+.acomp-card[data-active='true'] {
+  animation: acomp-breathe 2.4s ease-in-out infinite;
+}
+
+.acomp-card .inbox-avatar {
+  position: relative;
+}
+
+.acomp-live-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-surface-card);
+  background: var(--color-stage-atendimento-ink);
+  animation: acomp-ring 1.8s ease-out infinite;
+}
+
+.acomp-live {
   display: inline-flex;
   align-items: center;
-  margin-left: var(--space-2);
-  padding: 0 var(--space-2);
-  border: var(--size-border-width) solid var(--color-line-border);
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-stage-atendimento-ink);
+}
+
+.acomp-live-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.acomp-live-dots i {
+  width: 5px;
+  height: 5px;
   border-radius: var(--radius-pill);
-  color: var(--color-text-muted);
+  background: currentColor;
+  animation: acomp-dot 1.2s ease-in-out infinite;
+}
+
+.acomp-live-dots i:nth-child(2) { animation-delay: 0.15s; }
+.acomp-live-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+/* Momentos à chegada do cartão (boardMoments). */
+@keyframes acomp-pop {
+  0% { transform: scale(0.94); }
+  45% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes acomp-glow {
+  0% { box-shadow: 0 0 0 3px var(--color-stage-agendado-tint), var(--elevation-e2); }
+  100% { box-shadow: var(--elevation-e1); }
+}
+
+@keyframes acomp-lost {
+  0% { filter: none; box-shadow: 0 0 0 3px var(--color-line-border); }
+  30% { transform: translateY(4px); filter: grayscale(0.8); opacity: 0.8; }
+  55% { transform: translate(-3px, 2px); }
+  75% { transform: translateX(2px); }
+  100% { transform: none; filter: none; opacity: 1; box-shadow: var(--elevation-e1); }
+}
+
+@keyframes acomp-burst {
+  0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--burst-dx), var(--burst-dy)) scale(1) rotate(var(--burst-r)); opacity: 0; }
+}
+
+@keyframes acomp-dust {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.7; }
+  100% { transform: translate(var(--dust-dx), 12px) scale(1.4); opacity: 0; }
+}
+
+@keyframes acomp-plus {
+  0% { transform: translateY(6px); opacity: 0; }
+  15%, 80% { transform: none; opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+
+.acomp-card-wrap[data-moment='won'] > .acomp-card {
+  animation:
+    acomp-pop var(--motion-duration-slow) var(--motion-easing-standard),
+    acomp-glow calc(var(--motion-duration-slow) * 5) var(--motion-easing-standard);
+}
+
+.acomp-card-wrap[data-moment='lost'] > .acomp-card {
+  animation: acomp-lost calc(var(--motion-duration-slow) * 3.5) var(--motion-easing-standard);
+}
+
+.acomp-confetti,
+.acomp-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.acomp-confetti i {
+  /* Cada pedaço recebe a sua direção do componente (boardMoments.CONFETTI). */
+  --burst-dx: 0px;
+  --burst-dy: 0px;
+  --burst-r: 0deg;
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 6px;
+  height: 10px;
+  margin-left: -3px;
+  border-radius: 2px;
+  animation: acomp-burst calc(var(--motion-duration-slow) * 4.5) var(--motion-easing-standard) both;
+}
+
+.acomp-confetti i:nth-child(6n + 1) { background: var(--color-accent-fill); }
+.acomp-confetti i:nth-child(6n + 2) { background: var(--color-primary-base); }
+.acomp-confetti i:nth-child(6n + 3) { background: var(--color-stage-agendado-ink); border-radius: var(--radius-pill); width: 8px; height: 8px; }
+.acomp-confetti i:nth-child(6n + 4) { background: var(--color-care-ink); }
+.acomp-confetti i:nth-child(6n + 5) { background: var(--color-warning-ink); }
+.acomp-confetti i:nth-child(6n) { background: var(--color-stage-agendado-tint); border-radius: var(--radius-pill); width: 8px; height: 8px; }
+
+.acomp-dust i {
+  --dust-dx: 0px;
+  position: absolute;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-border);
+  animation: acomp-dust calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+}
+
+.acomp-col-plus {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-label);
-  text-transform: uppercase;
-  vertical-align: middle;
+  animation: acomp-plus calc(var(--motion-duration-slow) * 7) var(--motion-easing-standard) both;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .acomp-card[data-active='true'],
+  .acomp-live-dot,
+  .acomp-live-dots i,
+  .acomp-card-wrap[data-moment] > .acomp-card,
+  .acomp-col-plus {
+    animation: none;
+  }
+
+  .acomp-confetti,
+  .acomp-dust {
+    display: none;
+  }
+}
+
+/* ====== UM SÓ GUTTER NO CELULAR (DEC-307, Paulo, 13/12/2026) ======
+ * Classe do defeito: recuos laterais que se somam em camadas (gutter do shell + padding da tela
+ * ou da área de rolagem + padding do cartão + padding da linha). No Início o texto ficava a
+ * 53 px da borda de cada lado num ecrã de 390. Regra: no celular há um só gutter, de 16 px.
+ * (1) Contentor dentro do gutter não volta a pôr margem lateral. (2) Superfície que ocupa a
+ * largura vai de borda a borda: a caixa leva o texto ao gutter; a lista deixa-o às linhas, que
+ * já têm 16 px. Ladrilhos lado a lado continuam cartões. Folhas e diálogos não mudam.
+ * Guarda: `node scripts/audit-mobile-gutter.mjs` (sai com 1 se um texto passar de 20 px).
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-main
+    :is(
+      .inicio,
+      .panel-scroll,
+      .panel-scroll-sm,
+      .panel-footer,
+      .agenda-mhead,
+      .agenda-lanes,
+      .agenda-summary,
+      .agenda-wk-filter
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *),
+  .panel-shell-main .clinic-page .clinic-empty {
+    padding-inline: 0;
+  }
+
+  /* Caixas e listas de borda a borda: sem cantos nem sombra; só as linhas de cima e de baixo. */
+  :is(.panel-shell-main, .panel-avisos-body)
+    :is(
+      .panel-card,
+      .panel-card-lg,
+      .panel-banner,
+      .inicio-card,
+      .inicio-figure,
+      .acomp-m-line,
+      .hub-status,
+      .hub-next,
+      .hub-tile,
+      .agenda-week-card,
+      .agenda-wk-closed,
+      .agenda-novelties,
+      .agenda-context,
+      .hours-summary,
+      .hours-fallback,
+      .test-only,
+      .kn-card,
+      .svc-ready,
+      .hold-summary,
+      .agd-empty,
+      .equipe-roles-grid > div,
+      .inicio-lines,
+      .conferir-table,
+      .words-list,
+      .equipe-list,
+      .clinic-nav-list,
+      .vc-list
+    ):not(
+      .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
+      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
+    margin-inline: calc(-1 * var(--space-4));
+    border-radius: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    box-shadow: none;
+  }
+
+  /* A caixa põe o texto no gutter; a lista não (as linhas já o têm). */
+  :is(.panel-shell-main, .panel-avisos-body)
+    :is(
+      .panel-card,
+      .panel-card-lg,
+      .panel-banner,
+      .inicio-card,
+      .inicio-figure,
+      .acomp-m-line,
+      .hub-status,
+      .hub-next,
+      .hub-tile,
+      .agenda-week-card,
+      .agenda-wk-closed,
+      .agenda-novelties,
+      .agenda-context,
+      .hours-summary,
+      .hours-fallback,
+      .test-only,
+      .kn-card,
+      .svc-ready,
+      .hold-summary,
+      .agd-empty,
+      .equipe-roles-grid > div
+    ):not(
+      .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
+      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
+    padding-inline: var(--space-4);
+  }
+
+  /* Telas que já trazem o gutter por dentro (como a conversa): o shell não soma o seu. */
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .acomp-detail) {
+    padding-inline: 0;
+  }
+
+  .panel-shell-main .acomp-detail > .acomp-knowledge-hint {
+    padding-inline: var(--space-4);
+  }
+
+  /* Cartões da ficha do contato: o conteúdo já tem 16 px; o cartão deixa de recuar. */
+  .panel-shell-main .ic-card {
+    margin-inline: 0;
+    border-radius: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+  }
+
+  /* Dentro da caixa que já leva o gutter, as partes não somam outro. */
+  .panel-shell-main
+    .agenda-week-card
+    > :is(.agenda-week-card-head, .agenda-wk-bars, .agenda-wk-head) {
+    padding-inline: 0;
+  }
+}
+/* ====== UM SÓ GUTTER NO CELULAR: FIM ====== */
