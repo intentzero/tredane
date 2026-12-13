@@ -62,6 +62,12 @@ export {
 } from './roles'
 export { AI_MODELS, UnknownModelError, findModel, requireModel, type ModelEntry } from './models'
 export {
+  CallLoggingAdapter,
+  buildAiCallEvent,
+  type AiCallEvent,
+  type AiCallMeta,
+} from './call-log'
+export {
   MeteredAiAdapter,
   usageOf,
   type AiUsageEvent,
@@ -73,6 +79,7 @@ export { D1AiUsageRecorder, insertAiUsageEvent, sumAiUsageByTenant, type AiUsage
 import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
+import { CallLoggingAdapter } from './call-log'
 import type { AiMode } from './types'
 import { MeteredAiAdapter, type AiUsageSink } from './usage-meter'
 import { GatedAiAdapter, type AiGate } from './switch'
@@ -178,7 +185,8 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       console.error(JSON.stringify({ level: 'error', event: 'ai.unguarded_refused', missing }))
       return new UnguardedAiAdapter()
     }
-    const gateway = new AiGatewayAnthropicAdapter(input.gateway!)
+    // ADR-0021 §4.4: uma linha `ai.call` (sem texto nem custo) por chamada, falhas incluídas.
+    const gateway = new CallLoggingAdapter(new AiGatewayAnthropicAdapter(input.gateway!))
     return new GatedAiAdapter(new MeteredAiAdapter(gateway, input.meter), input.gate)
   }
   return new SimulatedAiAdapter(input.simulated)

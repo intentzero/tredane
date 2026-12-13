@@ -339,6 +339,8 @@ export const tenantAiUsage = sqliteTable('tenant_ai_usage', {
   source: text('source').notNull(),
   model: text('model').notNull(),
   purpose: text('purpose').notNull(),
+  /** ADR-0021 / DEC-271 revista: papel da chamada; NULL nas linhas antigas. */
+  role: text('role'),
   ok: integer('ok').notNull(),
   inputTokens: integer('input_tokens').notNull().default(0),
   outputTokens: integer('output_tokens').notNull().default(0),

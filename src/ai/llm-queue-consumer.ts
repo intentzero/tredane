@@ -109,6 +109,12 @@ async function callRedactWith(
   const mode = resolveAiMode(env.AI_MODE)
   // ADR-0021: modelo por papel, trocável por `AI_MODEL_<PAPEL>` sem deploy de código.
   const models = roleModelsFromEnv(env as unknown as Record<string, unknown>)
+  const callMeta = {
+    tenantId: meta.tenantId,
+    conversationId: snapshot.conversationId,
+    messageId: snapshot.messageId,
+    jobId: meta.jobId,
+  }
   const adapter = buildAiAdapter({
     mode,
     // DEC-285: medidor e interruptor de emergência; sem D1 o gateway real recusa a chamada.
@@ -124,7 +130,7 @@ async function callRedactWith(
   // DEC-295: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
   // redator. A saída que não valida chega ao DO como null e sai a entrada inteira.
   if (snapshot.faqFraming) {
-    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units, models.redator)
+    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units, models.redator, callMeta)
     return {
       ok: !framed.code,
       text: '',
@@ -153,6 +159,7 @@ async function callRedactWith(
         lastClinicMessageOf(snapshot.context as AiContextPayload),
         snapshot.hasUpcomingVisit,
         models.classificador,
+        callMeta,
       )
       if (c.result) {
         intent = {
@@ -238,6 +245,7 @@ async function callRedactWith(
     userContentOverride: userContent,
     promptCache: true,
     ...redactToolRequest(exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts)),
+    call: { role: 'redator', ...callMeta },
   })
   modelCalls += 1
   if (!gen.ok) {

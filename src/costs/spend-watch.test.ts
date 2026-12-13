@@ -64,6 +64,7 @@ const call = (over: Partial<AiUsageEvent>): AiUsageEvent => ({
   occurredAt: NOW - 60_000,
   model: 'claude-haiku-5-5',
   purpose: 'exception',
+  role: null,
   ok: true,
   inputTokens: 0,
   outputTokens: 0,

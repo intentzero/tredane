@@ -211,6 +211,8 @@ export type AiGenerateInput = {
   userContentOverride?: string
   /** Anthropic prompt caching no bloco estável (CA-05). */
   promptCache?: boolean
+  /** Papel e ids para o evento `ai.call` (ADR-0021 §4.4). Nunca vai ao provedor. */
+  call?: import('./call-log').AiCallMeta
 }
 
 /**

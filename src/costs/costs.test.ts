@@ -58,6 +58,7 @@ const usage = (over: Partial<AiUsageEvent>): AiUsageEvent => ({
   occurredAt: at(2026, 11, 10),
   model: 'claude-haiku-5-5',
   purpose: 'exception',
+  role: null,
   ok: true,
   inputTokens: 1_000_000,
   outputTokens: 0,
@@ -133,6 +134,33 @@ describe('RateBook (DEC-269)', () => {
 })
 
 describe('custo do modelo no mês (DEC-269)', () => {
+  it(
+    'custo por papel do pedido, com os mesmos preços do dia (ADR-0021; DEC-271 revista)',
+    withDb(async (db) => {
+      await set(db, '2026-11-01', '2026-11-01', haiku(1, 5, 1.25, 0.1))
+      await set(db, '2026-11-01', '2026-11-01', [{ metric: 'fx_usd_brl', value: 5 }])
+      await set(db, '2026-11-01', '2026-11-01', [{ metric: 'remittance_tax', value: 0.1 }])
+      // Classificador: 1M entrada = US$ 1. Redator: 200k saída = US$ 1, duas vezes. Linha antiga sem papel: US$ 1.
+      await insertAiUsageEvent(db, 'clinic-demo-a', 'worker_queue', usage({ role: 'classificador' }))
+      await insertAiUsageEvent(db, 'clinic-demo-a', 'worker_queue', usage({ role: 'redator', inputTokens: 0, outputTokens: 200_000 }))
+      await insertAiUsageEvent(db, 'clinic-demo-b', 'clinic_do', usage({ role: 'redator', inputTokens: 0, outputTokens: 200_000 }))
+      await insertAiUsageEvent(db, 'clinic-demo-b', 'clinic_do', usage({}))
+
+      const cost = await computeAiCostMonth(db, new RateBook(await listCostRates(db)), NOV)
+      expect(cost.roles).toEqual([
+        { role: 'redator', calls: 2, usd: 2 },
+        { role: 'classificador', calls: 1, usd: 1 },
+        { role: 'desconhecido', calls: 1, usd: 1 },
+      ])
+      const a = cost.tenants.find((t) => t.tenantId === 'clinic-demo-a')!
+      expect(a.roles).toEqual([
+        { role: 'classificador', calls: 1, usd: 1 },
+        { role: 'redator', calls: 1, usd: 1 },
+      ])
+      expect(cost.totals.usd).toBe(4)
+    }),
+  )
+
   it(
     'cada dia usa o preço e o câmbio em vigor nesse dia; os quatro tipos de token têm preço próprio',
     withDb(async (db) => {

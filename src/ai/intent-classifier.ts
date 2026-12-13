@@ -12,6 +12,7 @@ import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
   AI_TIMEOUT_MS,
   DEFAULT_ROLE_MODELS,
+  type AiCallMeta,
   type AiProviderAdapter,
 } from './index'
 import type { AiUsage } from './types'
@@ -285,6 +286,8 @@ export async function classifyIntentWithLlm(
   hasUpcomingVisit?: boolean | null,
   /** Papel `classificador` (ADR-0021); omisso = o modelo por omissão do papel. */
   model: string = DEFAULT_ROLE_MODELS.classificador,
+  /** Ids para o evento `ai.call` (ADR-0021 §4.4). */
+  meta: Omit<AiCallMeta, 'role'> = {},
 ): Promise<{
   result: LlmClassification | null
   inputTokens: number | null
@@ -318,6 +321,7 @@ export async function classifyIntentWithLlm(
     tools: [CLASSIFY_TOOL],
     toolChoice: { type: 'tool', name: CLASSIFY_TOOL_NAME },
     promptCache: true,
+    call: { role: 'classificador', ...meta },
   })
   if (!gen.ok) {
     return {

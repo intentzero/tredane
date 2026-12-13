@@ -404,6 +404,13 @@ describe('modelo por papel (ADR-0021, passo 2)', () => {
       clinicStub: () => stub,
     })
     expect(classify.mock.calls[0]?.[5]).toBe('claude-haiku-5-5')
+    // ADR-0021 §4.4: o evento ai.call liga-se ao turno por estes ids.
+    expect(classify.mock.calls[0]?.[6]).toEqual({
+      tenantId: 'tenant_dec0de000000000000000001',
+      conversationId,
+      messageId: 'msg_roles',
+      jobId: 'llm_roles',
+    })
     const applied = applyLlmResult.mock.calls[0]?.[1] as { result: { model?: string } }
     expect(applied.result.model).toBe('claude-haiku-5-5')
     const rejected = warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('ai.role_model_rejected'))

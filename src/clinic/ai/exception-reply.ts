@@ -51,6 +51,8 @@ export async function generateExceptionReply(
     question: string
     turn?: TurnContext
     computedFacts?: string
+    /** Só para o evento `ai.call` (ADR-0021). */
+    messageId?: string | null
   },
 ): Promise<ExceptionReplyResult> {
   const tenantId = caller.tenantId
@@ -81,6 +83,12 @@ export async function generateExceptionReply(
     userContentOverride: userContent,
     promptCache: true,
     ...redactToolRequest(exceptionFactKeys(contextInspection.payload, input.computedFacts)),
+    call: {
+      role: 'redator',
+      tenantId,
+      conversationId: input.conversationId,
+      messageId: input.messageId ?? null,
+    },
   })
 
   if (!gen.ok) {

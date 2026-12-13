@@ -21,6 +21,14 @@ export type AiCostModelLine = {
   usd: number
 }
 
+/** Custo por papel do pedido (ADR-0021; DEC-271 revista). `desconhecido` = linhas sem papel. */
+export type AiCostRoleLine = {
+  role: string
+  calls: number
+  /** US$ dos dias com preço; os dias sem preço não entram. */
+  usd: number
+}
+
 export type AiCostTenant = {
   tenantId: string
   calls: number
@@ -31,6 +39,7 @@ export type AiCostTenant = {
   remittanceBrl: number
   complete: boolean
   models: AiCostModelLine[]
+  roles: AiCostRoleLine[]
 }
 
 export type MissingRate = {
@@ -43,6 +52,8 @@ export type MissingRate = {
 export type AiCostMonth = {
   tenants: AiCostTenant[]
   totals: { calls: number; usd: number; brl: number; remittanceBrl: number }
+  /** Soma de todas as clínicas por papel. */
+  roles: AiCostRoleLine[]
   missing: MissingRate[]
   complete: boolean
 }
@@ -67,6 +78,7 @@ export async function computeAiCostMonth(
   const rows = await db.all<{
     tenant_id: string
     model: string
+    role: string | null
     day_index: number
     calls: number
     input_tokens: number
@@ -74,15 +86,15 @@ export async function computeAiCostMonth(
     cache_write_tokens: number
     cache_read_tokens: number
   }>(
-    `SELECT tenant_id, model,
+    `SELECT tenant_id, model, COALESCE(role, 'desconhecido') AS role,
             CAST((occurred_at + ?) / ${DAY_MS} AS INTEGER) AS day_index,
             COUNT(*) AS calls,
             SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
             SUM(cache_write_tokens) AS cache_write_tokens, SUM(cache_read_tokens) AS cache_read_tokens
        FROM tenant_ai_usage
       WHERE occurred_at >= ? AND occurred_at < ?
-      GROUP BY tenant_id, model, day_index
-      ORDER BY tenant_id, model, day_index`,
+      GROUP BY tenant_id, model, role, day_index
+      ORDER BY tenant_id, model, role, day_index`,
     window.offsetMs,
     window.fromMs,
     window.toMs,
@@ -97,6 +109,8 @@ export async function computeAiCostMonth(
 
   const tenants = new Map<string, AiCostTenant>()
   const modelLines = new Map<string, AiCostModelLine>()
+  const roleLines = new Map<string, AiCostRoleLine>()
+  const allRoles = new Map<string, AiCostRoleLine>()
 
   for (const r of rows) {
     const day = new Date(Number(r.day_index) * DAY_MS).toISOString().slice(0, 10)
@@ -108,7 +122,7 @@ export async function computeAiCostMonth(
     }
     let tenant = tenants.get(r.tenant_id)
     if (!tenant) {
-      tenant = { tenantId: r.tenant_id, calls: 0, usd: 0, brl: 0, remittanceBrl: 0, complete: true, models: [] }
+      tenant = { tenantId: r.tenant_id, calls: 0, usd: 0, brl: 0, remittanceBrl: 0, complete: true, models: [], roles: [] }
       tenants.set(r.tenant_id, tenant)
     }
     const lineKey = `${r.tenant_id}|${r.model}`
@@ -134,6 +148,22 @@ export async function computeAiCostMonth(
     }
     line.calls += Number(r.calls)
     line.usd += dayUsd
+    const role = r.role ?? 'desconhecido'
+    let roleLine = roleLines.get(`${r.tenant_id}|${role}`)
+    if (!roleLine) {
+      roleLine = { role, calls: 0, usd: 0 }
+      roleLines.set(`${r.tenant_id}|${role}`, roleLine)
+      tenant.roles.push(roleLine)
+    }
+    roleLine.calls += Number(r.calls)
+    roleLine.usd += dayUsd
+    let allRole = allRoles.get(role)
+    if (!allRole) {
+      allRole = { role, calls: 0, usd: 0 }
+      allRoles.set(role, allRole)
+    }
+    allRole.calls += Number(r.calls)
+    allRole.usd += dayUsd
     tenant.calls += Number(r.calls)
     tenant.usd += dayUsd
 
@@ -162,6 +192,7 @@ export async function computeAiCostMonth(
     brl: round(t.brl, 2),
     remittanceBrl: round(t.remittanceBrl, 2),
     models: t.models.map((m) => ({ ...m, usd: round(m.usd, 4) })),
+    roles: t.roles.map((x) => ({ ...x, usd: round(x.usd, 4) })),
   }))
   const totals = out.reduce(
     (acc, t) => ({
@@ -183,6 +214,7 @@ export async function computeAiCostMonth(
       brl: round(totals.brl, 2),
       remittanceBrl: round(totals.remittanceBrl, 2),
     },
+    roles: [...allRoles.values()].map((x) => ({ ...x, usd: round(x.usd, 4) })).sort((a, b) => b.usd - a.usd),
     missing: missingList,
     complete: missingList.length === 0,
   }

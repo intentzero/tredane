@@ -8,6 +8,7 @@
 import type { FaqFramingOutput } from '../clinic/ai/faq-framing'
 import { AI_MAX_OUTPUT_TOKENS_REPLY, AI_TIMEOUT_MS } from './budgets'
 import { DEFAULT_ROLE_MODELS } from './roles'
+import type { AiCallMeta } from './call-log'
 import type { AiProviderAdapter } from './contract'
 import { redactProhibitedFromText, sanitizeUntrusted } from './untrusted'
 
@@ -135,6 +136,8 @@ export async function frameFaqWithLlm(
   units: readonly string[],
   /** Papel `redator` (ADR-0021): a abertura da FAQ é redação, com ferramenta forçada. */
   model: string = DEFAULT_ROLE_MODELS.redator,
+  /** Ids para o medidor e a linha `ai.call` (ADR-0021 §4.4). */
+  meta: Omit<AiCallMeta, 'role'> = {},
 ): Promise<FaqFramingCall> {
   const gen = await adapter.generate({
     kind: 'reply',
@@ -159,6 +162,7 @@ export async function frameFaqWithLlm(
     tools: [FAQ_FRAMING_TOOL],
     toolChoice: { type: 'tool', name: FAQ_FRAMING_TOOL_NAME },
     promptCache: true,
+    call: { role: 'redator', ...meta },
   })
   if (!gen.ok) {
     return {
