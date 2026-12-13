@@ -22,6 +22,8 @@ export type AdminRoute =
   | { kind: 'clinica-nova' }
   /** PA-25 (DEC-269): preços dos modelos e valores da plataforma, aberta pela área Custos. */
   | { kind: 'custos-precos' }
+  /** PA-31 (DEC-285): gasto de hoje, interruptor do modelo e avisos, aberta pela área Custos. */
+  | { kind: 'custos-agora' }
   | { kind: 'not-found' }
 
 export const ADMIN_AREAS: ReadonlyArray<{ area: AdminArea; label: string; href: string }> = [
@@ -35,6 +37,7 @@ export const ADMIN_AREAS: ReadonlyArray<{ area: AdminArea; label: string; href: 
 ]
 
 export const CUSTOS_PRECOS_HREF = '/admin/custos/precos'
+export const CUSTOS_AGORA_HREF = '/admin/custos/agora'
 
 function normalize(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
@@ -54,6 +57,7 @@ export function resolveAdminRoute(pathname: string): AdminRoute | null {
   if (hit) return { kind: 'area', area: hit.area }
   if (path === '/admin/clinicas/nova') return { kind: 'clinica-nova' }
   if (path === CUSTOS_PRECOS_HREF) return { kind: 'custos-precos' }
+  if (path === CUSTOS_AGORA_HREF) return { kind: 'custos-agora' }
   const m = /^\/admin\/clinicas\/([^/]+)(?:\/([^/]+))?$/.exec(path)
   if (m) {
     let tenantId: string

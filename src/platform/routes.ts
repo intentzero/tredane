@@ -97,6 +97,9 @@ import {
   removeTimeEntry,
 } from '../costs/routes-handlers'
 import { getAiSwitches, putAiSwitch } from './ai-switch'
+import { getCostsNow } from '../costs/now'
+import { spendThresholdsFromEnv } from '../costs/spend-watch'
+import { cfWarnUsdFromEnv } from '../costs/cf-usage'
 import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import {
   d1AssignOwner,
@@ -1131,6 +1134,23 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
     try {
       requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
       const out = await getAiSwitches(healthDb(c.env))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-285 (fase 3): PA-31 «Custos agora» — gasto de hoje, interruptor e avisos; só leitura.
+  routes.get('/api/platform/costs-now', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const env = c.env as unknown as Record<string, string | undefined>
+      const out = await getCostsNow(healthDb(c.env), clockNow().nowMs(), {
+        thresholds: spendThresholdsFromEnv(env).thresholds,
+        cfWarnUsd: cfWarnUsdFromEnv(env.CF_SPEND_PLATFORM_WARN_USD).warnUsd,
+        cfConfigured: Boolean(env.CF_ACCOUNT_ID?.trim() && env.CF_ANALYTICS_TOKEN?.trim()),
+      })
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {
