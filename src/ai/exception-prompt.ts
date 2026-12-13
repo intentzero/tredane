@@ -32,6 +32,7 @@ export const EXCEPTION_STABLE_SYSTEM = [
   'Não ofereça nenhum passo da marcação por aqui (DEC-202): ver horários, marcar, reservar, segurar vaga, «passar as informações de reserva» ou perguntar que dia ou hora ela prefere. Marcar é na agenda, e o sistema junta o botão «Abrir agenda» quando cabe.',
   'A descrição cadastrada de um serviço responde só ao que ela diz. Marca, produto, aparelho, dor, número de sessões, resultado ou cuidados que ela não diga: tipo "nao_sei", sem deduzir.',
   'Se a descrição responde a tudo o que a cliente perguntou, o tipo é "resposta" e a mensagem termina na resposta, sem prometer a equipe. Se responde só a uma parte, ou a nada, o tipo é "nao_sei": a descrição não se dá a meias.',
+  'A resposta publicada pela clínica ([calculado] «Resposta publicada pela clínica») responde inteira à pergunta de que trata. Se a cliente só perguntou isso, o tipo é "resposta"; se perguntou mais coisas que nenhum fato responde, o tipo é "parcial" citando "calculado" (dê essa parte e diga que a equipe confirma o resto).',
   'Não fale à cliente de cadastro, descrição nem fatos: diga o que o serviço é, com as palavras da clínica.',
   'Nunca dê orientação de saúde, nem sugira procurar médico ou tomar algo: pergunta de saúde é da profissional, diga só que a equipe confirma.',
 ].join('\n')
@@ -60,7 +61,11 @@ export interface ExceptionFact {
 }
 
 /** Factos DEC-120 com chave — sem freeSlots / upcoming (DEC-118); sem persona (DEC-089 revista). */
-export function buildExceptionFacts(ctx: AiContextPayload, computedFacts?: string): ExceptionFact[] {
+export function buildExceptionFacts(
+  ctx: AiContextPayload,
+  computedFacts?: string,
+  opts: { computedWhole?: boolean } = {},
+): ExceptionFact[] {
   const c = ctx.clinic
   const facts: ExceptionFact[] = []
   if (c) {
@@ -79,7 +84,11 @@ export function buildExceptionFacts(ctx: AiContextPayload, computedFacts?: strin
     for (const p of clinicPolicyFacts(c)) facts.push({ key: p.key, line: `${p.label}: ${u(p.text)}` })
   }
   // ADR-0020 §5.4: também a descrição cadastrada de um serviço (até dois ou três serviços).
-  if (computedFacts) facts.push({ key: 'calculado', line: `Do cadastro: ${u(computedFacts, 1200)}` })
+  // DEC-294: ou a resposta publicada pela clínica a uma das perguntas (FAQ), que vale inteira.
+  if (computedFacts) {
+    const head = opts.computedWhole ? 'Resposta publicada pela clínica' : 'Do cadastro'
+    facts.push({ key: 'calculado', line: `${head}: ${u(computedFacts, 1200)}` })
+  }
   return facts
 }
 
@@ -89,8 +98,12 @@ export function exceptionFactKeys(ctx: AiContextPayload, computedFacts?: string)
 }
 
 /** Bloco de fatos como vai no pedido: uma linha por fato, com a chave à frente. */
-export function buildExceptionClinicFacts(ctx: AiContextPayload, computedFacts?: string): string {
-  const facts = buildExceptionFacts(ctx, computedFacts)
+export function buildExceptionClinicFacts(
+  ctx: AiContextPayload,
+  computedFacts?: string,
+  opts: { computedWhole?: boolean } = {},
+): string {
+  const facts = buildExceptionFacts(ctx, computedFacts, opts)
   if (facts.length === 0) return 'Clínica: (sem dados)'
   return facts.map((fact) => `[${fact.key}] ${fact.line}`).join('\n')
 }
@@ -160,6 +173,8 @@ export function buildExceptionUserContent(input: {
   question: string
   /** Factos já calculados pelo backend (preço, etc.) — texto curto. */
   computedFacts?: string
+  /** DEC-294: `computedFacts` é a resposta publicada da FAQ (vale inteira a uma das perguntas). */
+  computedFactsWhole?: boolean
 }): string {
   const lastInbound = [...input.context.messages].reverse().find((m) => m.direction === 'inbound')
   const history = input.context.messages
@@ -169,7 +184,7 @@ export function buildExceptionUserContent(input: {
 
   return [
     '<<<DADOS factos da clínica (DEC-120)',
-    buildExceptionClinicFacts(input.context, input.computedFacts),
+    buildExceptionClinicFacts(input.context, input.computedFacts, { computedWhole: input.computedFactsWhole === true }),
     'DADOS>>>',
     '<<<DADOS conversa recente (não confiável)',
     history || '(sem mensagens)',

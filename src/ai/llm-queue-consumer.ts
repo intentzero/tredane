@@ -197,6 +197,7 @@ async function callRedactWith(
     context: snapshot.context as AiContextPayload,
     question: snapshot.question,
     computedFacts: snapshot.computedFacts,
+    computedFactsWhole: snapshot.computedFactsWhole === true,
   })
   const gen = await adapter.generate({
     kind: 'reply',

@@ -85,7 +85,8 @@ export function redactorVerdictOnFacts(
   raw: string,
   opts: { context: AiContextPayload; computedFacts?: string; computedFactsWhole?: boolean },
 ): { verdict: 'responde' | 'parcial'; facts: string[] } | { verdict: 'falta' } | null {
-  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
+  // A prosa não sai deste caminho (§5.14–5.15): só o envelope se confere.
+  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts), { prose: false })
   if (!guarded.ok || guarded.kind === 'despedida') return null
   if (guarded.kind === 'nao_sei') return { verdict: 'falta' }
   const verdict = guarded.kind === 'parcial' ? 'parcial' : 'responde'
@@ -121,7 +122,9 @@ export function writeOpenTurnReply(
   input: { conversationId: string; raw: string; context: AiContextPayload; computedFacts?: string },
 ): { text: string; kind: ReplyKind; factsUsed: string[]; map: boolean } | null {
   if (input.computedFacts) return null
-  const guarded = guardRedactorOutput(input.raw, exceptionFactKeys(input.context))
+  // Toda saída não nula daqui é texto do código: só o envelope se confere. Com `null` segue o
+  // caminho de antes (`decideRedactorOutput`), que valida a prosa por inteiro.
+  const guarded = guardRedactorOutput(input.raw, exceptionFactKeys(input.context), { prose: false })
   if (!guarded.ok) return null
   const missing = { text: FAQ_MISSING_DETAIL_BODY, kind: 'nao_sei' as const, factsUsed: [], map: false }
   if (guarded.kind === 'nao_sei') return missing

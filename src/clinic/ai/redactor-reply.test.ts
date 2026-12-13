@@ -3,9 +3,9 @@
  * prosa que resta só recusa.
  */
 import { describe, expect, it } from 'vitest'
-import { exceptionFactKeys, type AiContextPayload } from '../../ai'
+import { buildExceptionClinicFacts, exceptionFactKeys, guardRedactorOutput, type AiContextPayload } from '../../ai'
 import { URL_IN_TEXT_RE, validateClientOutbound } from './outbound-validate'
-import { OWN_FOLLOW_UP_PROMISE, TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput } from './redactor-reply'
+import { OWN_FOLLOW_UP_PROMISE, TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput, redactorVerdictOnFacts } from './redactor-reply'
 
 const context: AiContextPayload = {
   contactFirstName: 'Carla',
@@ -225,4 +225,46 @@ describe('§5.12: valor em R$ dado ao redator como facto não é recusado', () =
       expect(d).toEqual({ ok: false, rejection: 'price_not_in_catalog' })
     })
   }
+})
+
+// DEC-294 (medição de 13/12/2026): «como pago o sinal» com o sinal ligado — o redator citou o facto
+// `sinal` e a prosa dizia «chave Pix». A prosa não sai (o código escreve o facto), mas a recusa da
+// prosa bloqueava o envelope e a cliente ouvia a frase de recurso. Propriedade: no caminho que só
+// lê o envelope, nenhuma recusa da prosa decide; no caminho que envia a prosa, todas continuam.
+describe('DEC-294: a prosa só se valida onde pode sair', () => {
+  const PROSE_REFUSED = [
+    'Pode pagar pela chave Pix da clínica.',
+    'Use o Pix copia e cola que te mando.',
+    'Seu tenant_id é abc.',
+    'Já está marcado para sexta.',
+  ]
+  for (const prose of PROSE_REFUSED) {
+    it(`«${prose}»: recusada se puder sair, o envelope vale se não sair`, () => {
+      const keys = exceptionFactKeys(withFacts)
+      const full = guardRedactorOutput(raw(prose, 'resposta', ['regras']), keys)
+      expect(full.ok).toBe(false)
+      const envelope = guardRedactorOutput(raw(prose, 'resposta', ['regras']), keys, { prose: false })
+      expect(envelope.ok && envelope.factsUsed).toEqual(['regras'])
+      // O veredicto (§5.14–5.15) decide pelo envelope; o caminho que envia a prosa recusa.
+      expect(redactorVerdictOnFacts(raw(prose, 'resposta', ['regras']), { context: withFacts })).toEqual({ verdict: 'responde', facts: ['regras'] })
+      expect(decideRedactorOutput(raw(prose, 'resposta', []), { context: withFacts }).ok).toBe(false)
+    })
+  }
+  it('o envelope continua a ser conferido: facto não enviado é recusado', () => {
+    expect(guardRedactorOutput(raw('ok', 'resposta', ['sinal']), exceptionFactKeys(withFacts), { prose: false }).ok).toBe(false)
+  })
+  it('a resposta publicada da FAQ vale a meias; a descrição não (§5.18)', () => {
+    const r = raw('Aceitamos. O resto a equipe confirma.', 'parcial', ['calculado'])
+    expect(redactorVerdictOnFacts(r, { context: withFacts, computedFacts: 'Sim, aceitamos cartão.', computedFactsWhole: true })).toEqual({
+      verdict: 'parcial',
+      facts: ['calculado'],
+    })
+    expect(redactorVerdictOnFacts(r, { context: withFacts, computedFacts: 'Limpeza com extração.' })).toEqual({ verdict: 'falta' })
+  })
+  it('o redator lê a resposta publicada como resposta inteira, não como descrição', () => {
+    expect(buildExceptionClinicFacts(withFacts, 'Sim, aceitamos cartão.', { computedWhole: true })).toContain(
+      '[calculado] Resposta publicada pela clínica: Sim, aceitamos cartão.',
+    )
+    expect(buildExceptionClinicFacts(withFacts, 'Limpeza com extração.')).toContain('[calculado] Do cadastro: Limpeza com extração.')
+  })
 })
