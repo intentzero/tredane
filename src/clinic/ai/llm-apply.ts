@@ -33,10 +33,11 @@ import {
   writeOpenTurnReply,
 } from './redactor-reply'
 import { clinicFactsPlan } from './fact-reply'
-import type { CatalogReplyPlan } from './reply-plan'
+import { faqFramingText, type FaqFramingJob } from './faq-framing'
+import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { insertSuggestion } from './suggestions'
 import { loadTurnContext } from './turn-context'
-import { handleClosedIntentLabel } from './turn-handlers'
+import { handleCatalogInfo, handleClosedIntentLabel, type TurnHandlerCtx } from './turn-handlers'
 import type { AiAssistDeps } from './types'
 import { recordModelCallTowardDailyCap } from './usage'
 
@@ -63,6 +64,8 @@ export type ApplyLlmResultOutcome = {
    * fila chama o redator com o snapshot que tem; este campo leva-lhe o que o DO acrescentou.
    */
   computedFacts?: string
+  /** Com `reason: 'faq_framing'`: a entrada da FAQ, em unidades, para o enquadramento (DEC-291). */
+  faqFraming?: FaqFramingJob
 }
 
 export type FailLlmJobInput = {
@@ -192,6 +195,11 @@ export async function applyLlmResultOp(
   }
 
   for (let i = 0; i < modelCallsOf(result); i++) recordModelCallTowardDailyCap(db, tenantId, clock)
+
+  // DEC-291: FAQ da clínica. Do modelo só contam as unidades e a abertura; o texto é do cadastro.
+  if (snapshot.faqFraming) {
+    return applyFaqFraming(db, caller, clock, deps, job, snapshot, snapshot.faqFraming, result)
+  }
 
   // Pausa por pista: o classificador não deu etiqueta (falhou ou não respondeu) → falha segura.
   if (snapshot.pauseCandidate && snapshot.classify && !snapshot.classifyShadow && !result.intent) {
@@ -420,6 +428,24 @@ async function answerFromRedactorVerdict(
   verdict: 'responde' | 'parcial' | 'falta',
   plan: CatalogReplyPlan | undefined,
 ): Promise<Awaited<ReturnType<typeof handleClosedIntentLabel>> | null> {
+  const ctx = handlerCtxForJob(db, caller, clock, deps, job, snapshot)
+  if (!ctx) return null
+  return handleClosedIntentLabel(
+    ctx,
+    label as Parameters<typeof handleClosedIntentLabel>[1],
+    { redactorVerdict: verdict, ...(plan ? { redactorPlan: plan } : {}) },
+  )
+}
+
+/** O contexto do handler para o turno do job: a pergunta do snapshot, não uma releitura. */
+function handlerCtxForJob(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  deps: AiAssistDeps,
+  job: { conversationId: string; messageId: string },
+  snapshot: RedactSnapshot,
+): TurnHandlerCtx | null {
   const tenantId = caller.tenantId
   const conv = db.get<{ contact_id: string }>(
     'SELECT contact_id FROM conversations WHERE tenant_id = ? AND id = ?',
@@ -436,23 +462,129 @@ async function answerFromRedactorVerdict(
     ),
     turnText: snapshot.question,
   }
-  return handleClosedIntentLabel(
-    {
-      db,
-      caller,
-      clock,
-      deps,
+  return {
+    db,
+    caller,
+    clock,
+    deps,
+    tenantId,
+    conversationId: job.conversationId,
+    messageId: job.messageId,
+    contactId: conv.contact_id,
+    turnText: snapshot.question,
+    turn,
+    classifierServiceId: snapshot.classifierServiceId ?? null,
+  }
+}
+
+/**
+ * DEC-291: envia a resposta da FAQ escrita pelo código (unidades da entrada e abertura validada) ou,
+ * se o modelo falhou ou o validador recusou, a entrada inteira. Pelo mesmo handler do catálogo que
+ * o modo A usava, com os mesmos botões; nunca abre alerta por falha da redação.
+ */
+async function applyFaqFraming(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  deps: AiAssistDeps,
+  job: LlmJobRow,
+  snapshot: RedactSnapshot,
+  framing: FaqFramingJob,
+  result: RedactModelResult,
+): Promise<ApplyLlmResultOutcome> {
+  const tenantId = caller.tenantId
+  const output = result.ok ? (result.faqFraming ?? null) : null
+  const written = faqFramingText(framing, snapshot.question, output)
+  const ctx = handlerCtxForJob(db, caller, clock, deps, job, snapshot)
+  const handled = ctx
+    ? await handleCatalogInfo(ctx, catalogPlan(written.text, { exit: 'faq_clinica' }), {
+        agendaCta: framing.agendaCta,
+      })
+    : null
+  logFaqFraming({
+    tenantId,
+    conversationId: job.conversationId,
+    jobId: job.id,
+    entryId: framing.entryId,
+    framed: written.framed,
+    rejection: written.rejection ?? (result.ok ? null : (result.code ?? 'provider_error')),
+    unitsTotal: framing.units.length,
+    unitsSent: written.framed && output ? output.unidades.length : framing.units.length,
+    opening: written.framed && Boolean(output?.abertura.trim()),
+  })
+  cancelAutoDraft(db, tenantId, job.conversationId)
+  markLlmJobDone(
+    db,
+    tenantId,
+    { jobId: job.id, result: { ...result, writtenBy: 'code', faqFramed: written.framed, rejection: written.rejection } },
+    clock,
+  )
+  return {
+    status: 'applied',
+    job: getLlmJob(db, tenantId, job.id),
+    outbox: handled?.replyOutbox ?? [],
+    resumeAutodraft: false,
+    reason: written.framed ? 'faq_framed' : 'faq_reserve',
+  }
+}
+
+/** Mede a redação da FAQ (DEC-291) sem texto: só códigos e contagens. */
+function logFaqFraming(detail: {
+  tenantId: string
+  conversationId: string
+  jobId: string
+  entryId: string
+  framed: boolean
+  rejection: string | null
+  unitsTotal: number
+  unitsSent: number
+  opening: boolean
+}): void {
+  console.info(JSON.stringify({ level: 'info', event: 'ai.faq_framing', ...detail }))
+}
+
+/**
+ * DEC-291: falha da fila, do provedor ou do lease num job de enquadramento → a entrada inteira,
+ * como no modo A, sem a frase DEC-107 nem alerta. `null` = o job não é de enquadramento.
+ */
+export async function failFaqFramingJobOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  deps: AiAssistDeps,
+  input: FailLlmJobInput,
+): Promise<ApplyLlmResultOutcome | null> {
+  const tenantId = caller.tenantId
+  const job = getLlmJob(db, tenantId, input.jobId)
+  if (!job || job.idempotencyKey !== input.idempotencyKey) return null
+  const snapshot = parseSnapshot<RedactSnapshot>(job)
+  const framing = snapshot?.purpose === 'redact' ? snapshot.faqFraming : undefined
+  if (!snapshot || !framing) return null
+  if (job.state === 'done') return { status: 'done', job, outbox: [], resumeAutodraft: false }
+  markLlmJobFailed(db, tenantId, { jobId: job.id, errorCode: input.errorCode }, clock)
+  let outbox: OutboxRow[] = []
+  if (isAutodraftStillCurrent(db, tenantId, job.conversationId, job.messageId)) {
+    const ctx = handlerCtxForJob(db, caller, clock, deps, job, snapshot)
+    if (ctx) {
+      const handled = await handleCatalogInfo(ctx, catalogPlan(framing.reserve, { exit: 'faq_clinica' }), {
+        agendaCta: framing.agendaCta,
+      })
+      outbox = handled.replyOutbox
+    }
+    cancelAutoDraft(db, tenantId, job.conversationId)
+    logFaqFraming({
       tenantId,
       conversationId: job.conversationId,
-      messageId: job.messageId,
-      contactId: conv.contact_id,
-      turnText: snapshot.question,
-      turn,
-      classifierServiceId: snapshot.classifierServiceId ?? null,
-    },
-    label as Parameters<typeof handleClosedIntentLabel>[1],
-    { redactorVerdict: verdict, ...(plan ? { redactorPlan: plan } : {}) },
-  )
+      jobId: job.id,
+      entryId: framing.entryId,
+      framed: false,
+      rejection: input.errorCode,
+      unitsTotal: framing.units.length,
+      unitsSent: framing.units.length,
+      opening: false,
+    })
+  }
+  return { status: 'failed', job: getLlmJob(db, tenantId, job.id), outbox, resumeAutodraft: false, reason: input.errorCode }
 }
 
 export function failLlmJobOp(
@@ -630,6 +762,8 @@ export async function applyClosedIntentOp(
       openReplyOnMissingFact: informational,
       // ADR-0020 §5.5: a etiqueta diz que a pergunta só pede o que o serviço é.
       descriptionAnswers: input.result.intent?.aspect === 'o_que_e',
+      // DEC-291: a entrada da FAQ da clínica volta ao Worker para o enquadramento.
+      faqFraming: deps.faqFramingEnabled === true,
     },
   )
   if (handled.outcome === 'open_reply') {
@@ -647,6 +781,16 @@ export async function applyClosedIntentOp(
           // ADR-0020 §5.4: a descrição do serviço vai como facto; o validador conhece a mesma chave.
           ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
         },
+      },
+      clock,
+    )
+  } else if (handled.outcome === 'faq_framing' && handled.faqFraming) {
+    reopenLlmJobForOpenReply(
+      db,
+      tenantId,
+      {
+        jobId: job.id,
+        snapshot: { ...snapshot, classify: false, classifyShadow: false, faqFraming: handled.faqFraming },
       },
       clock,
     )
@@ -678,5 +822,6 @@ export async function applyClosedIntentOp(
     resumeAutodraft: false,
     reason: handled.reason,
     ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
+    ...(handled.faqFraming ? { faqFraming: handled.faqFraming } : {}),
   }
 }

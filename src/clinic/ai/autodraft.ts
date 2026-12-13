@@ -146,6 +146,7 @@ import {
   handleCatalogList,
   handleAiTransparency,
   handleCatalogInfo,
+  faqFramingJobFor,
   handleFarewell,
   handleLinkRoute,
   handleSmallTalk,
@@ -165,8 +166,8 @@ import {
 } from '../../conversation-metrics/detect'
 import { getConversationQualityCentralDb } from '../../conversation-metrics/hook'
 import { incrementMisunderstandingTurn } from '../../conversation-metrics/session-counters'
-import { createLlmJob, hasOpenLlmJobForConversation } from './llm-jobs'
-import { buildRedactSnapshot } from './llm-snapshot'
+import { createLlmJob, hasOpenLlmJobForConversation, markLlmJobFailed } from './llm-jobs'
+import { buildRedactSnapshot, frameVersionOf, type RedactSnapshot } from './llm-snapshot'
 
 export const AUTODRAFT_ACTOR_ID = AI_ACTOR_ID
 const AUTODRAFT_ACTOR_NAME = AI_ACTOR_NAME
@@ -1321,6 +1322,72 @@ export async function runDueAutoDrafts(
         })
     // P6, botões e CTA da resposta de catálogo: `handleCatalogInfo` (turn-handlers.ts).
     if (catalogText) {
+      // DEC-291 (opção A): uma entrada da FAQ da clínica vai ao Worker, onde o modelo escolhe as
+      // unidades que respondem e escreve a abertura; o DO escreve a resposta. Sem fila, com o teto
+      // diário atingido ou se o envio à fila falhar, sai a entrada inteira, como no modo A.
+      const framing =
+        deps.faqFramingEnabled === true &&
+        deps.llmOutOfDo === true &&
+        deps.enqueueLlmJob &&
+        !getAiDailyUsage(db, tenantId, clock).capReached
+          ? faqFramingJobFor(catalogText, true)
+          : null
+      if (framing && deps.enqueueLlmJob) {
+        db.run(
+          `UPDATE ai_autodraft_jobs SET state = 'generating', updated_at = ?
+           WHERE tenant_id = ? AND conversation_id = ? AND message_id = ?`,
+          now,
+          tenantId,
+          job.conversationId,
+          job.messageId,
+        )
+        await signalTyping()
+        await opts.onStart?.(job)
+        // Só a pergunta e a entrada: o enquadramento não recebe o contexto da clínica (DEC-120).
+        const snapshot: RedactSnapshot = {
+          purpose: 'redact',
+          conversationId: job.conversationId,
+          messageId: job.messageId,
+          question: turnText,
+          frameVersion: frameVersionOf(db, tenantId, job.conversationId),
+          context: null,
+          faqFraming: framing,
+        }
+        const created = createLlmJob(
+          db,
+          tenantId,
+          {
+            conversationId: job.conversationId,
+            messageId: job.messageId,
+            purpose: 'redact',
+            frameVersion: snapshot.frameVersion,
+            snapshot,
+          },
+          clock,
+        )
+        try {
+          await deps.enqueueLlmJob(created.queueMessage)
+          record({
+            ...job,
+            status: 'awaiting_llm',
+            suggestion: null,
+            reason: 'faq_framing',
+            llmQueueMessage: created.queueMessage,
+          })
+          continue
+        } catch (err) {
+          console.warn(
+            JSON.stringify({
+              level: 'warn',
+              event: 'llm.enqueue_failed',
+              tenantId,
+              purpose: 'faq_framing',
+              error: err instanceof Error ? err.message : 'unknown',
+            }),
+          )
+          markLlmJobFailed(db, tenantId, { jobId: created.job.id, errorCode: 'llm_enqueue_failed' }, clock)
+        }
+      }
       finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
       continue
     }

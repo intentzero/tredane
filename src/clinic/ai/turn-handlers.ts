@@ -67,6 +67,7 @@ import { suppressFollowupsAfterClientEnd } from '../followup/suppress-after-end'
 import { closeOpenOpportunityIfNoFuture } from '../followup/terminar-close-opportunity'
 import { clearBookingFrame } from './schedule-session'
 import { retireActiveProposal } from '../proposals/proposals'
+import { faqUnits, type FaqFramingJob } from './faq-framing'
 
 export type TurnHandlerCtx = {
   db: ClinicDb
@@ -103,6 +104,8 @@ export type TurnHandlerOutcome =
   | 'send_refused'
   /** Etiqueta de informação sem facto pelo texto: o redator responde com os factos cadastrados. */
   | 'open_reply'
+  /** DEC-291: entrada da FAQ da clínica; o modelo escolhe unidades e abertura, o DO escreve. */
+  | 'faq_framing'
 
 export type TurnHandlerResult = {
   /** Motivo gravado no turno (`ai.turn_decided`). */
@@ -111,6 +114,8 @@ export type TurnHandlerResult = {
   outcome: TurnHandlerOutcome
   /** Com `open_reply`: facto do cadastro que o redator recebe além dos da clínica (ADR-0020 §5.4). */
   redactorFact?: string
+  /** Com `faq_framing`: a entrada que casou, em unidades (DEC-291). */
+  faqFraming?: FaqFramingJob
 }
 
 export type WebRouteInput = {
@@ -421,6 +426,18 @@ export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): 
     if (!(err instanceof ClinicError)) throw err
   }
   return { reason: 'catalog_consult', replyOutbox, outcome: agendaCta ? 'cta' : 'catalog' }
+}
+
+/**
+ * DEC-291: o job de enquadramento de uma resposta da FAQ da clínica, ou null se o plano não é uma
+ * entrada publicada. Uma entrada de uma só unidade também vai: o modelo pode juntar a abertura.
+ */
+export function faqFramingJobFor(plan: CatalogReplyPlan | null, agendaCta: boolean): FaqFramingJob | null {
+  const entry = plan?.faqEntry
+  if (!plan || !entry || plan.missing) return null
+  const units = faqUnits(entry.answer)
+  if (units.length === 0) return null
+  return { entryId: entry.id, reserve: plan.text, units, agendaCta }
 }
 
 /**
@@ -814,6 +831,11 @@ export async function handleClosedIntentLabel(
     redactorVerdict?: 'responde' | 'parcial' | 'falta'
     /** §5.15: com `responde`, o texto dos factos da clínica que o código escreveu. */
     redactorPlan?: CatalogReplyPlan
+    /**
+     * DEC-291: com uma entrada da FAQ da clínica, devolve `faq_framing` sem efeito nenhum, para o
+     * modelo escolher as unidades e a abertura. Desligado = a entrada inteira, como no modo A.
+     */
+    faqFraming?: boolean
   } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
@@ -919,6 +941,9 @@ export async function handleClosedIntentLabel(
   if (opts.openReplyOnMissingFact && body?.redactorFact && !descriptionAnswers) {
     return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply', redactorFact: body.redactorFact }
   }
+  // DEC-291: a entrada da FAQ vai ao modelo para escolher unidades e abertura; o texto é a reserva.
+  const framing = opts.faqFraming ? faqFramingJobFor(body, agendaCta) : null
+  if (framing) return { reason: 'faq_framing', replyOutbox: [], outcome: 'faq_framing', faqFraming: framing }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
   // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a

@@ -132,6 +132,10 @@
         // a variável até D5. Produção corre em sombra desde a DEC-288: INTENT_LLM_SHADOW=1 (só mede, não desvia).
         // Ver docs/implementation/intent-llm-producao.md.
         "INTENT_LLM_ENABLED": "1",
+        // DEC-291 (Paulo, 12/12/2026, opção A): a resposta da FAQ da clínica passa pelo modelo, que
+        // escolhe as unidades da entrada e uma abertura; o código escreve. Produção sem a variável
+        // até o Paulo decidir o teto de custo e latência e quando liga (DEC-291 (3) e (4)).
+        "FAQ_FRAMING_ENABLED": "1",
         "AUTH_MODE": "clerk",
         // Publishable key é pública por desenho (instância Clerk de desenvolvimento/staging).
         "CLERK_PUBLISHABLE_KEY": "pk_test_Y2xlYXItbWFja2VyZWwtODA0NS5jbGVyay5hY2NvdW50cy5kZXYk",

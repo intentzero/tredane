@@ -374,7 +374,9 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 ])
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
-type PlanTraits = Partial<Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'descriptionText'>>
+type PlanTraits = Partial<
+  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'descriptionText' | 'faqEntry'>
+>
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
 export function catalogReply(
@@ -531,7 +533,10 @@ function catalogReplyCore(
         const full = buildCancellationPolicyReply(db, tenantId, clock)
         if (full) return exit('faq_clinica', full)
       }
-      return exit('faq_clinica', knowledge.replyText)
+      // DEC-291: a entrada viaja com o texto, para a redação segundo a conversa (texto = reserva).
+      return exit('faq_clinica', knowledge.replyText, {
+        faqEntry: { id: knowledge.entry.id, answer: knowledge.replyText },
+      })
     }
   }
 
