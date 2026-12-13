@@ -2,7 +2,7 @@
  * Acessibilidade do painel — axe + teclado/landmarkas (sem Playwright / aparelho real).
  * Contraste CSS: docs/design/tools/check_contrast.py. Q-UX-01 / UX-08 em aparelho: Em aberto.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -157,7 +157,19 @@ describe('painel a11y — shell e diálogos', () => {
     expect(skip.getAttribute('href')).toBe('#panel-main')
     expect(document.getElementById('panel-main')).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Áreas' })).toBeTruthy()
-    expect(screen.getByRole('main')).toBeTruthy()
+    const main = screen.getByRole('main')
+
+    // DEC-309: o <main> só mostra o anel quando o foco veio do «Saltar para o conteúdo».
+    expect(main.hasAttribute('data-skip-target')).toBe(false)
+    main.focus()
+    expect(main.hasAttribute('data-skip-target')).toBe(false)
+    main.blur()
+    await userEvent.setup().click(skip)
+    expect(main.hasAttribute('data-skip-target')).toBe(true)
+    // O navegador leva o foco ao <main> pelo fragmento (o jsdom não); ao sair dele o anel apaga.
+    main.focus()
+    main.blur()
+    await waitFor(() => expect(main.hasAttribute('data-skip-target')).toBe(false))
 
     // DEC-162: caixa vazia não mostra busca nem filtros; mostra o primeiro passo.
     expect(await screen.findByRole('heading', { name: 'Nenhuma conversa ainda' })).toBeTruthy()
