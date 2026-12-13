@@ -16,6 +16,7 @@ import { AvaliacoesClientes } from './avaliacoes/AvaliacoesClientes'
 import { SuporteGlobal } from './suporte/SuporteGlobal'
 import { CustosGlobal } from './custos/CustosGlobal'
 import { PrecosCambio } from './custos/PrecosCambio'
+import { CustosAgora } from './custos/CustosAgora'
 
 const ICONS: Record<AdminArea, LucideIcon> = {
   'visao-geral': LayoutDashboard,
@@ -52,7 +53,7 @@ export default function AdminShell() {
       ? route.area
       : route.kind === 'clinica' || route.kind === 'clinica-nova'
         ? 'clinicas'
-        : route.kind === 'custos-precos'
+        : route.kind === 'custos-precos' || route.kind === 'custos-agora'
           ? 'custos'
           : null
 
@@ -122,6 +123,8 @@ export default function AdminShell() {
           <NovaClinica />
         ) : route.kind === 'custos-precos' ? (
           <PrecosCambio />
+        ) : route.kind === 'custos-agora' ? (
+          <CustosAgora />
         ) : route.kind === 'clinica' ? (
           <ClinicaDetalhe key={route.tenantId} tenantId={route.tenantId} tab={route.tab} />
         ) : route.area === 'clinicas' ? (

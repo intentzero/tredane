@@ -47,6 +47,31 @@ export type SupportSessionStartedEmailPayload = {
   appBaseUrl: string
 }
 
+/**
+ * Aviso de gasto de IA ao superadmin (DEC-285, fase 2). Só quantidades e ids: sem conversa,
+ * contato nem texto da clínica além do nome.
+ */
+export type SpendAlertEmailPayload = {
+  /** De onde vem o gasto: modelo (fase 2, padrão) ou conta Cloudflare (fase 3, só aviso). */
+  source?: 'ai' | 'cloudflare'
+  toEmail: string
+  level: 'warn' | 'cut'
+  scope: 'tenant' | 'platform'
+  tenantId: string | null
+  tenantName: string | null
+  /** US$ do dia (America/Sao_Paulo) com os preços em vigor; dias sem preço não entram. */
+  todayUsd: number
+  /** Chamadas ao provedor nos últimos 10 minutos (só clínica). */
+  calls10m: number | null
+  /** Motivos em texto curto, ex.: «US$ 5,20 hoje (teto US$ 5,00)». */
+  reasons: string[]
+  /** O modelo desta clínica foi desligado agora pelo teto automático. */
+  cutApplied: boolean
+  /** Modelos com uso hoje e sem preço na tabela: o custo acima fica por baixo. */
+  unpricedModels: string[]
+  appBaseUrl: string
+}
+
 export type EmailSendResult =
   | { ok: true; providerMessageId: string }
   | { ok: false; error: string; retryable: boolean }
@@ -60,6 +85,8 @@ export type EmailTransport = {
   sendSupportSessionStarted(
     payload: SupportSessionStartedEmailPayload,
   ): Promise<EmailSendResult>
+  /** DEC-285: aviso de gasto de IA ao superadmin. */
+  sendSpendAlert(payload: SpendAlertEmailPayload): Promise<EmailSendResult>
 }
 
 export type DeliveryJobRow = {
@@ -83,6 +110,15 @@ export type DeliveryJobRow = {
 
 /** Mensagem entregue no mailbox simulado (só memória de teste/dev). */
 export type SimulatedMailboxMessage =
+  | {
+      id: string
+      toEmail: string
+      template: 'ai_spend_alert'
+      subject: string
+      text: string
+      tenantId: string | null
+      sentAt: number
+    }
   | {
       id: string
       toEmail: string
