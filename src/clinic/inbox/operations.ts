@@ -2015,12 +2015,18 @@ export function appendInboundToConversation(
     occurredAtMs?: number
   },
   clock: Clock,
-): { conversation: ConversationRow; message: MessageRow; createdConversation: boolean } {
+): {
+  conversation: ConversationRow
+  message: MessageRow
+  createdConversation: boolean
+  /** A conversa estava encerrada antes desta mensagem (e esta a reabriu). */
+  reopened: boolean
+} {
   assertClinicSchemaReady(db)
   const existingMsg = findMessageByExternalId(db, input.tenantId, input.providerEventKey)
   if (existingMsg) {
     const conv = requireConversation(db, input.tenantId, existingMsg.conversationId)
-    return { conversation: conv, message: existingMsg, createdConversation: false }
+    return { conversation: conv, message: existingMsg, createdConversation: false, reopened: false }
   }
 
   let createdConversation = false
@@ -2033,6 +2039,7 @@ export function appendInboundToConversation(
     )
     createdConversation = true
   }
+  const reopened = conversation.status === 'closed'
 
   const now =
     input.occurredAtMs != null && Number.isFinite(input.occurredAtMs)
@@ -2060,6 +2067,7 @@ export function appendInboundToConversation(
         conversation: requireConversation(db, input.tenantId, again.conversationId),
         message: again,
         createdConversation: false,
+        reopened: false,
       }
     }
     throw err
@@ -2083,7 +2091,7 @@ export function appendInboundToConversation(
     /* schema/idle best-effort */
   }
 
-  return { conversation, message, createdConversation }
+  return { conversation, message, createdConversation, reopened }
 }
 
 export function flagConversationForReviewOp(

@@ -20723,6 +20723,11 @@ button.panel-auth-inline-link {
   margin: 0 0 var(--space-2);
 }
 
+/* A nota que segue a prévia (modelo da Meta) não cola no balão. */
+.contact-agenda-preview + .panel-field-hint {
+  margin-top: var(--space-2);
+}
+
 .contact-agenda-preview-cta {
   display: block;
   padding-top: var(--space-2);

@@ -274,6 +274,7 @@ export function ingestContactMessage(
       meta.tenantId,
       appended.conversation.id,
       clock,
+      { reopened: appended.reopened },
     )
     if (noticeReplyOutbox.length > 0) {
       appended.conversation = requireConversation(db, meta.tenantId, appended.conversation.id)

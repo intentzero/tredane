@@ -19,6 +19,7 @@ import {
 const TENANT = 'clinic-demo-a'
 const OWNER = 'user_synth_owner_a'
 const ATTENDANT = 'user_synth_attendant_a'
+const OTHER = 'user_synth_ana'
 const H = 60 * 60_000
 /** Hora de São Paulo (UTC−3). Dezembro de 2026. */
 const sp = (day: number, hour: number) => Date.UTC(2026, 11, day, hour + 3)
@@ -72,11 +73,24 @@ function boot() {
       TENANT,
       conversationId,
     )!
-  const closeConversation = () =>
+  // Encerrar não limpa o responsável: `leftover` é quem fica registado depois.
+  const closeConversation = (leftover: string | null = null) =>
     db.run(
-      `UPDATE conversations SET status = 'closed', closed_reason = 'idle',
-         assignee_clerk_user_id = NULL, assignee_display_name = NULL, idle_due_at = NULL
+      `UPDATE conversations SET status = 'closed', closed_reason = ?,
+         assignee_clerk_user_id = ?, assignee_display_name = ?, idle_due_at = NULL
        WHERE tenant_id = ? AND id = ?`,
+      leftover ? 'staff' : 'idle',
+      leftover,
+      leftover ? 'Ana' : null,
+      TENANT,
+      conversationId,
+    )
+  const assignOpen = (who: string) =>
+    db.run(
+      `UPDATE conversations SET status = 'open', closed_reason = NULL,
+         assignee_clerk_user_id = ?, assignee_display_name = 'Ana'
+       WHERE tenant_id = ? AND id = ?`,
+      who,
       TENANT,
       conversationId,
     )
@@ -100,7 +114,18 @@ function boot() {
        WHERE tenant_id = ? AND direction = 'outbound' ORDER BY created_at DESC, id DESC LIMIT 1`,
       TENANT,
     )!
-  return { clock, db, closeDb, inbound, conv, closeConversation, notice, lastOutbound, conversationId }
+  return {
+    clock,
+    db,
+    closeDb,
+    inbound,
+    conv,
+    closeConversation,
+    assignOpen,
+    notice,
+    lastOutbound,
+    conversationId,
+  }
 }
 
 const sendPayload = (outbox: Array<{ type: string; payloadJson: string }>) => {
@@ -169,6 +194,38 @@ describe('avisos sobre um horário (DEC-304)', () => {
       const view = latestAppointmentNotices(t.db, TENANT, ['apt_n']).get('apt_n')
       expect(view?.answeredAt).toBe(t.clock.nowMs())
       expect(view?.channel).toBe('template')
+    } finally {
+      t.closeDb()
+    }
+  })
+
+  it('numa conversa encerrada, o responsável que ficou do encerramento não fica com a resposta', () => {
+    // Encerrar mantém o responsável registado; ninguém está a atender, então a
+    // resposta passa a quem avisou (como a folha promete), por qualquer motivo.
+    for (const kind of ['reschedule_request', 'talk'] as const) {
+      const t = boot()
+      try {
+        t.closeConversation(OTHER)
+        t.clock.advance(25 * H)
+        t.notice(kind, ATTENDANT)
+        t.clock.advance(H)
+        t.inbound('Pode ser')
+        expect(t.conv()).toMatchObject({ status: 'open', assignee: ATTENDANT })
+      } finally {
+        t.closeDb()
+      }
+    }
+  })
+
+  it('com a conversa aberta e outra pessoa a atender, a resposta fica com ela', () => {
+    const t = boot()
+    try {
+      t.assignOpen(OTHER)
+      t.notice('talk', ATTENDANT)
+      t.clock.advance(H)
+      t.inbound('Oi, diga')
+      expect(t.conv()).toMatchObject({ status: 'open', assignee: OTHER })
+      expect(t.conv().paused).not.toBeNull()
     } finally {
       t.closeDb()
     }

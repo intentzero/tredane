@@ -373,6 +373,7 @@ export function claimAppointmentNoticeReply(
   tenantId: string,
   conversationId: string,
   clock: Clock,
+  opts: { reopened?: boolean } = {},
 ): OutboxRow[] {
   const now = clock.nowMs()
   const open = db.all<{
@@ -408,8 +409,11 @@ export function claimAppointmentNoticeReply(
     tenantId,
     conversationId,
   )
-  // Outra pessoa da equipe já está com a conversa: fica com ela.
-  if (!isHumanStaffAuthor(conv?.assignee)) {
+  // Outra pessoa da equipe já está com a conversa: fica com ela. Numa conversa
+  // encerrada ninguém está a atender: o responsável que ficou do encerramento não
+  // conta (encerrar não o limpa), e a resposta passa a quem avisou.
+  const someoneAttending = !opts.reopened && isHumanStaffAuthor(conv?.assignee)
+  if (!someoneAttending && conv?.assignee !== latest.author_clerk_user_id) {
     setConversationAssignee(db, {
       tenantId,
       conversationId,

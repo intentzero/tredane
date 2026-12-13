@@ -437,7 +437,7 @@ A única mensagem por modelo que o produto envia é a confirmação de presença
 
 Um só caminho, `deliverAppointmentNotice` em `src/clinic/scheduling/appointment-notice.ts`, para os quatro avisos; os textos ficam em `appointment-notice-copy.ts` (a folha do painel mostra a mesma frase). Cada aviso grava uma linha em `appointment_notices` (migração 0090, SQLite da clínica, apagada com o contato e nos resets). Padrões implementados para os pontos ainda **Em aberto**:
 
-- **(iii)** A resposta (mensagem ou toque) passa a conversa a **quem avisou** e pausa a IA, sem frase automática (`claimAppointmentNoticeReply`, no ingest antes da oportunidade). Se outra pessoa da equipe já está com a conversa, fica com ela. Vale durante 7 dias após o aviso. Cancelamento e remarcação feitos pela equipe dentro da janela mantêm o texto curto de antes («Cancelado: …», «O horário passou de … para …») e não mudam o responsável.
+- **(iii)** A resposta (mensagem ou toque) passa a conversa a **quem avisou** e pausa a IA, sem frase automática (`claimAppointmentNoticeReply`, no ingest antes da oportunidade). Se outra pessoa da equipe já está com a conversa aberta, fica com ela; numa conversa encerrada ninguém está a atender e a resposta vai a quem avisou, mesmo que o encerramento tenha deixado um nome no responsável. Vale durante 7 dias após o aviso. Cancelamento e remarcação feitos pela equipe dentro da janela mantêm o texto curto de antes («Cancelado: …», «O horário passou de … para …») e não mudam o responsável.
 - **(iv)** Pedido de parar (DEC-114) e contato bloqueado **bloqueiam** os avisos da folha.
 - **(v)** Um aviso do mesmo motivo por horário a cada 24 h (`notice_too_soon`); o outro motivo pode sair.
 - **(vi)** O custo não aparece no painel.
