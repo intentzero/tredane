@@ -266,6 +266,8 @@ const total = report.reduce(
   (s, r) => s + r.groups.reduce((x, g) => x + g.n, 0),
   0,
 );
+// Uma tela sem nenhum texto não passou: não carregou (servidor errado, sessão perdida).
+const empty = report.filter((r) => r.texts === 0).map((r) => r.path || "/");
 if (asJson) {
   console.log(JSON.stringify(report, null, 2));
 } else {
@@ -279,4 +281,9 @@ if (asJson) {
   }
   console.log(`\n${total} textos acima de ${LIMIT} px da borda.`);
 }
-process.exit(total > 0 ? 1 : 0);
+if (empty.length) {
+  console.error(
+    `\n${empty.length} tela(s) sem nenhum texto medido (não carregaram?): ${empty.join(", ")}`,
+  );
+}
+process.exit(total > 0 || empty.length ? 1 : 0);
