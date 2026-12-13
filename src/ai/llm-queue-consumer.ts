@@ -8,7 +8,8 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
-  REDACT_TOOL_REQUEST,
+  redactToolRequest,
+  exceptionFactKeys,
   buildAiAdapter,
   buildExceptionUserContent,
   resolveAiMode,
@@ -58,7 +59,7 @@ export type LlmClinicStub = {
     reason?: string
     /** Com `open_reply`: facto do cadastro para o redator (ADR-0020 §5.4). */
     computedFacts?: string
-    /** Com `faq_framing`: a entrada da FAQ da clínica, em unidades (DEC-291). */
+    /** Com `faq_framing`: a entrada da FAQ da clínica, em unidades (DEC-295). */
     faqFraming?: FaqFramingJob
   }>
   failLlmJob: (
@@ -118,7 +119,7 @@ async function callRedactWith(
       ...(env.AI_GATEWAY_BYOK_ALIAS ? { byokAlias: env.AI_GATEWAY_BYOK_ALIAS } : {}),
     },
   })
-  // DEC-291: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
+  // DEC-295: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
   // redator. A saída que não valida chega ao DO como null e sai a entrada inteira.
   if (snapshot.faqFraming) {
     const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units)
@@ -148,6 +149,7 @@ async function callRedactWith(
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
         lastClinicMessageOf(snapshot.context as AiContextPayload),
+        snapshot.hasUpcomingVisit,
       )
       if (c.result) {
         intent = {
@@ -216,6 +218,7 @@ async function callRedactWith(
     context: snapshot.context as AiContextPayload,
     question: snapshot.question,
     computedFacts: snapshot.computedFacts,
+    computedFactsWhole: snapshot.computedFactsWhole === true,
   })
   const gen = await adapter.generate({
     kind: 'reply',
@@ -231,7 +234,7 @@ async function callRedactWith(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
-    ...REDACT_TOOL_REQUEST,
+    ...redactToolRequest(exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts)),
   })
   modelCalls += 1
   if (!gen.ok) {
@@ -356,7 +359,7 @@ export async function processLlmJob(
         result: open,
       })
     }
-    // DEC-291: etiqueta `faq_clinic` com uma entrada publicada → o DO reabriu o job com a entrada em
+    // DEC-295: etiqueta `faq_clinic` com uma entrada publicada → o DO reabriu o job com a entrada em
     // unidades; uma chamada de enquadramento, sem classificador.
     if (applied.reason === 'faq_framing' && applied.faqFraming) {
       const framed = await callRedact(

@@ -211,7 +211,7 @@ describe('processLlmJob (redator de exceção)', () => {
     // Classificador e redator correram: duas chamadas contam no teto diário (#491).
     expect((applied.result as { modelCalls?: number }).modelCalls).toBe(2)
   })
-  describe('FAQ da clínica redigida segundo a conversa (DEC-291)', () => {
+  describe('FAQ da clínica redigida segundo a conversa (DEC-295)', () => {
     const conversationId = 'cnv_faq_1'
     const msg: LlmQueueMessage = {
       source: 'llm_job',

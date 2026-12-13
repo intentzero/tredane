@@ -22,10 +22,11 @@ import {
  * DEC-273 com ADR-0020 §5.14–5.15: a parte que o cadastro responde vem antes; esta frase fecha a
  * resposta parcial e abre o alerta à equipe, sem pausar.
  */
-export const FAQ_PARTIAL_DETAIL_SUFFIX = 'O resto não tenho no cadastro; a equipe confirma.'
+export const FAQ_PARTIAL_DETAIL_SUFFIX = 'O resto não tenho aqui; a equipe confirma com você.'
 
+/** DEC-291 (Paulo, 12/12/2026): sem a palavra interna «cadastro»; diz quem responde. */
 export const FAQ_MISSING_DETAIL_BODY =
-  'Não tenho esse detalhe no cadastro; a equipe confirma.'
+  'Não tenho essa informação aqui; a equipe confirma com você.'
 
 /** Etiqueta `faq_catalog` com vários serviços nomeados — frase fixa (TRE-113). */
 export const FAQ_WHICH_SERVICE_BODY = 'De qual serviço?'

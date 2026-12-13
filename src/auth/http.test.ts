@@ -124,15 +124,32 @@ describe('HTTP — Clerk/tenant auth (#21)', () => {
             name: 'Clínica Aurora (fictícia)',
             role: 'owner',
             status: 'active',
+            test: false,
           },
           {
             tenantId: 'clinic-demo-b',
             name: 'Estúdio Horizonte (fictício)',
             role: 'attendant',
             status: 'active',
+            test: false,
           },
         ],
       })
+    } finally {
+      close()
+    }
+  })
+
+  it('GET /api/me/tenants traz `test` do cadastro (DEC-269), nunca deduzido do nome', async () => {
+    const { app, close, auth, boot } = testApp()
+    try {
+      boot.db.run(`UPDATE tenants SET is_test = 1 WHERE id = 'clinic-demo-b'`)
+      const res = await app.request('http://localhost/api/me/tenants', auth('user_synth_multi'))
+      const body = (await res.json()) as { tenants: Array<{ tenantId: string; test: boolean }> }
+      expect(body.tenants.map((t) => [t.tenantId, t.test])).toEqual([
+        ['clinic-demo-a', false],
+        ['clinic-demo-b', true],
+      ])
     } finally {
       close()
     }

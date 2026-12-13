@@ -8,7 +8,8 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
-  REDACT_TOOL_REQUEST,
+  redactToolRequest,
+  exceptionFactKeys,
   buildExceptionUserContent,
   type ReplyKind,
 } from '../../ai'
@@ -79,7 +80,7 @@ export async function generateExceptionReply(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
-    ...REDACT_TOOL_REQUEST,
+    ...redactToolRequest(exceptionFactKeys(contextInspection.payload, input.computedFacts)),
   })
 
   if (!gen.ok) {

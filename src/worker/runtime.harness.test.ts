@@ -289,12 +289,14 @@ describe('Cloudflare runtime harness — F0', () => {
           name: 'Clínica Aurora (fictícia)',
           role: 'owner',
           status: 'active',
+          test: false,
         },
         {
           tenantId: 'clinic-demo-b',
           name: 'Estúdio Horizonte (fictício)',
           role: 'attendant',
           status: 'active',
+          test: false,
         },
       ],
     })

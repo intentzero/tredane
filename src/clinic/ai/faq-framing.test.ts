@@ -1,5 +1,5 @@
 /**
- * DEC-291 (opção A): a FAQ da clínica redigida segundo a conversa.
+ * DEC-295 (opção A): a FAQ da clínica redigida segundo a conversa.
  *
  * Prova da classe (DEC-244), não do caso: seja qual for a saída do modelo, o que sai à cliente é
  * (a) a entrada inteira, ou (b) unidades da entrada palavra por palavra, precedidas de uma abertura

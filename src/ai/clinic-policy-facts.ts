@@ -11,6 +11,9 @@
  */
 import type { AiClinicContext } from './types'
 
+/** DEC-291 (Paulo, 12/12/2026): o que se diz quando a clínica não pede sinal. */
+export const NO_SIGNAL_FACT = 'Não pedimos sinal para marcar.'
+
 export type ClinicPolicyFactKey = 'sinal' | 'remarcacao' | 'cancelamento' | 'regras'
 
 export type ClinicPolicyFact = { key: ClinicPolicyFactKey; label: string; text: string }
@@ -29,7 +32,7 @@ export const CLINIC_POLICY_LABELS = {
  * sinal». Regras gerais → `regras`.
  */
 export function clinicPolicyFacts(
-  c: Pick<AiClinicContext, 'reschedulePolicy' | 'cancellationPolicy' | 'signalPolicy'>,
+  c: Pick<AiClinicContext, 'reschedulePolicy' | 'cancellationPolicy' | 'signalPolicy' | 'signalEnabled'>,
 ): ClinicPolicyFact[] {
   const out: ClinicPolicyFact[] = []
   const parts = c.signalPolicy
@@ -42,6 +45,9 @@ export function clinicPolicyFacts(
     push('cancelamento', CLINIC_POLICY_LABELS.cancelamento, parts.cancel)
   } else if (c.cancellationPolicy?.trim()) {
     out.push({ key: 'sinal', label: CLINIC_POLICY_LABELS.sinalInteiro, text: c.cancellationPolicy.trim() })
+  } else if (c.signalEnabled === false) {
+    // DEC-291: com o sinal desligado, a falta do texto do sinal é um facto, não um «não sei».
+    out.push({ key: 'sinal', label: CLINIC_POLICY_LABELS.sinal, text: NO_SIGNAL_FACT })
   }
   if (c.reschedulePolicy?.trim()) {
     out.push({ key: 'regras', label: CLINIC_POLICY_LABELS.regras, text: c.reschedulePolicy.trim() })

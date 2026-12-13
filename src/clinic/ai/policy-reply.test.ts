@@ -10,7 +10,9 @@ import {
   POLICY_JOIN_PHRASE,
   POLICY_OVERFLOW_PHRASE,
   POLICY_REPLY_MAX_CHARS,
+  NO_SIGNAL_SENTENCE,
   buildCancellationPolicyReply,
+  cancellationPolicyReplyParts,
 } from './policy-reply'
 
 const TENANT = 'clinic-demo-a'
@@ -23,20 +25,24 @@ function boot() {
 }
 
 describe('resposta «Remarcar e cancelar» (DEC-210)', () => {
-  it('sem sinal e sem regras gerais: vazio (a pergunta passa à equipe)', () => {
+  it('sem sinal e sem regras gerais: só a frase «sem sinal», marcada como parcial (DEC-291)', () => {
     const { db, close, clock } = boot()
     try {
-      expect(buildCancellationPolicyReply(db, TENANT, clock)).toBe('')
+      expect(buildCancellationPolicyReply(db, TENANT, clock)).toBe(NO_SIGNAL_SENTENCE)
+      expect(cancellationPolicyReplyParts(db, TENANT, clock).onlyNoSignal).toBe(true)
     } finally {
       close()
     }
   })
 
-  it('sinal desligado: sai só o texto geral da clínica', () => {
+  it('sinal desligado: a frase «sem sinal» e o texto geral da clínica (DEC-291)', () => {
     const { db, close, clock, caller } = boot()
     try {
       setAiProfileOp(db, caller, { reschedulePolicy: 'Avise com 24 h de antecedência.' }, clock)
-      expect(buildCancellationPolicyReply(db, TENANT, clock)).toBe('Avise com 24 h de antecedência.')
+      expect(buildCancellationPolicyReply(db, TENANT, clock)).toBe(
+        `${NO_SIGNAL_SENTENCE}\n\n${POLICY_JOIN_PHRASE}\nAvise com 24 h de antecedência.`,
+      )
+      expect(cancellationPolicyReplyParts(db, TENANT, clock).onlyNoSignal).toBe(false)
     } finally {
       close()
     }

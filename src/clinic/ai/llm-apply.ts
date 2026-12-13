@@ -64,7 +64,7 @@ export type ApplyLlmResultOutcome = {
    * fila chama o redator com o snapshot que tem; este campo leva-lhe o que o DO acrescentou.
    */
   computedFacts?: string
-  /** Com `reason: 'faq_framing'`: a entrada da FAQ, em unidades, para o enquadramento (DEC-291). */
+  /** Com `reason: 'faq_framing'`: a entrada da FAQ, em unidades, para o enquadramento (DEC-295). */
   faqFraming?: FaqFramingJob
 }
 
@@ -196,7 +196,7 @@ export async function applyLlmResultOp(
 
   for (let i = 0; i < modelCallsOf(result); i++) recordModelCallTowardDailyCap(db, tenantId, clock)
 
-  // DEC-291: FAQ da clínica. Do modelo só contam as unidades e a abertura; o texto é do cadastro.
+  // DEC-295: FAQ da clínica. Do modelo só contam as unidades e a abertura; o texto é do cadastro.
   if (snapshot.faqFraming) {
     return applyFaqFraming(db, caller, clock, deps, job, snapshot, snapshot.faqFraming, result)
   }
@@ -217,6 +217,7 @@ export async function applyLlmResultOp(
       ? redactorVerdictOnFacts(result.text, {
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
+          computedFactsWhole: snapshot.computedFactsWhole === true,
         })
       : null
   if (reopenedLabel && verdict) {
@@ -478,7 +479,7 @@ function handlerCtxForJob(
 }
 
 /**
- * DEC-291: envia a resposta da FAQ escrita pelo código (unidades da entrada e abertura validada) ou,
+ * DEC-295: envia a resposta da FAQ escrita pelo código (unidades da entrada e abertura validada) ou,
  * se o modelo falhou ou o validador recusou, a entrada inteira. Pelo mesmo handler do catálogo que
  * o modo A usava, com os mesmos botões; nunca abre alerta por falha da redação.
  */
@@ -528,7 +529,7 @@ async function applyFaqFraming(
   }
 }
 
-/** Mede a redação da FAQ (DEC-291) sem texto: só códigos e contagens. */
+/** Mede a redação da FAQ (DEC-295) sem texto: só códigos e contagens. */
 function logFaqFraming(detail: {
   tenantId: string
   conversationId: string
@@ -544,7 +545,7 @@ function logFaqFraming(detail: {
 }
 
 /**
- * DEC-291: falha da fila, do provedor ou do lease num job de enquadramento → a entrada inteira,
+ * DEC-295: falha da fila, do provedor ou do lease num job de enquadramento → a entrada inteira,
  * como no modo A, sem a frase DEC-107 nem alerta. `null` = o job não é de enquadramento.
  */
 export async function failFaqFramingJobOp(
@@ -762,7 +763,7 @@ export async function applyClosedIntentOp(
       openReplyOnMissingFact: informational,
       // ADR-0020 §5.5: a etiqueta diz que a pergunta só pede o que o serviço é.
       descriptionAnswers: input.result.intent?.aspect === 'o_que_e',
-      // DEC-291: a entrada da FAQ da clínica volta ao Worker para o enquadramento.
+      // DEC-295: a entrada da FAQ da clínica volta ao Worker para o enquadramento.
       faqFraming: deps.faqFramingEnabled === true,
     },
   )
@@ -780,6 +781,7 @@ export async function applyClosedIntentOp(
           classifierServiceId,
           // ADR-0020 §5.4: a descrição do serviço vai como facto; o validador conhece a mesma chave.
           ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
+          ...(handled.redactorFactWhole ? { computedFactsWhole: true } : {}),
         },
       },
       clock,

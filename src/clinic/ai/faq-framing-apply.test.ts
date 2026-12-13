@@ -1,5 +1,5 @@
 /**
- * DEC-291 (opção A), de ponta a ponta no DO: a pergunta que casa com uma entrada publicada da FAQ
+ * DEC-295 (opção A), de ponta a ponta no DO: a pergunta que casa com uma entrada publicada da FAQ
  * vai ao Worker para o enquadramento (pelo léxico, em produção, e pela etiqueta `faq_clinic`, em
  * staging), e o que sai à cliente é sempre texto da entrada, com ou sem uma abertura validada. Toda
  * falha (saída hostil, provedor, fila, lease) envia a entrada inteira, sem a frase DEC-107.
@@ -180,7 +180,7 @@ const ok = (faqFraming: FaqFramingOutput | null): RedactModelResult => ({
   modelCalls: 1,
 })
 
-describe('FAQ redigida segundo a conversa (DEC-291), caminho do léxico (produção)', () => {
+describe('FAQ redigida segundo a conversa (DEC-295), caminho do léxico (produção)', () => {
   it('cada paráfrase vai ao enquadramento e sai a abertura com unidades da entrada', async () => {
     for (const p of PARAPHRASES) {
       const s = await setup({ body: p.text })
@@ -287,7 +287,7 @@ describe('FAQ redigida segundo a conversa (DEC-291), caminho do léxico (produç
   })
 })
 
-describe('FAQ redigida segundo a conversa (DEC-291), etiqueta `faq_clinic` (staging)', () => {
+describe('FAQ redigida segundo a conversa (DEC-295), etiqueta `faq_clinic` (staging)', () => {
   it('a etiqueta reabre o job com a entrada em unidades; o enquadramento escreve a resposta', async () => {
     const s = await setup({ body: 'tem estacionamento perto? vou de carro', classify: true })
     try {

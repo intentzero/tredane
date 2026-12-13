@@ -23,7 +23,7 @@ import type { ClinicCaller } from '../envelopes'
 import { ClinicError } from '../errors'
 import { ensureClinicSettings, isClinicAiAssistEnabled } from '../config/settings'
 import { listServices } from '../config/services'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { cancellationPolicyReplyParts } from './policy-reply'
 import { handleIdleTextReply, lastOutboundIsIdleAutoClose } from '../followup/idle'
 import {
   clearIdleSuppressed,
@@ -95,6 +95,7 @@ import { notifyModelFallback } from './model-fallback'
 import {
   HOW_TO_END_REPLY,
   isHowToEndQuestion,
+  isTerminarCommand,
   markEndHelpHintSent,
 } from './end-help-hint'
 import {
@@ -151,6 +152,7 @@ import {
   handleLinkRoute,
   handleSmallTalk,
   handlePolicyQuestion,
+  farewellVetoedByQuestion,
   finalizeFarewellState,
   lastOutboundBody,
   handleTeamOffer,
@@ -475,7 +477,11 @@ function conversationAwaitingPostBookingFarewell(
  * Id do ponto de decisão de `classifyTurn` (ADR-0019, `decision-points.ts`): a regra que disparou,
  * não o propósito do link (sem marcação futura, cancelar e remarcar abrem agendar). `null` = info.
  */
-function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string | null {
+function turnDecisionPoint(
+  turnClass: TurnClass<unknown>,
+  text: string,
+  opts: { desistWithUpcoming?: boolean } = {},
+): string | null {
   switch (turnClass.kind) {
     case 'link_early':
       if (turnClass.route.purpose === 'home') return 'ordem.inicio.cumprimento'
@@ -488,13 +494,21 @@ function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string 
     case 'handoff':
       return handoffDecisionPoint((turnClass.reason as HandoffVerdict).cause)
     case 'farewell':
-      return 'ordem.despedida'
+      // Desistir com uma marcação futura pode ser desistir da visita (cancelar), não só da conversa.
+      return opts.desistWithUpcoming ? 'ordem.despedida.com_marcacao' : 'ordem.despedida'
     case 'my_appointments':
       return 'ordem.minhas_marcacoes'
     case 'catalog_list':
       return 'ordem.lista_servicos'
     case 'link_route':
-      if (turnClass.route.purpose === 'agendar') return `ordem.link.agendar.${turnClass.route.rule ?? 'verbo'}`
+      if (turnClass.route.purpose === 'agendar') {
+        const rule = turnClass.route.rule ?? 'verbo'
+        // Verbo de marcar ou reservar em pergunta ou condição: pedido («Posso marcar sexta?») ou
+        // pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?»), como o
+        // `ordem.inicio.pergunta` para remarcar e cancelar (ADR-0020 §5.20).
+        if (rule === 'verbo' && isQuestionForm(text)) return 'ordem.link.agendar.pergunta'
+        return `ordem.link.agendar.${rule}`
+      }
       return `ordem.link.${turnClass.route.purpose}`
     case 'info':
       return null
@@ -1068,11 +1082,15 @@ export async function runDueAutoDrafts(
     // encerrar, regra de 14/11/2026); qualquer outro turno da cliente abre um atendimento novo,
     // por isso a supressão sai e o fecho por inatividade volta a contar (DEC-208).
     const afterEnd = isIdleSuppressed(db, tenantId, job.conversationId)
+    // DEC-277(4): um turno com pergunta nunca é despedida, venha a classe do léxico, da etiqueta
+    // ou do `tipo` (um só veto, `farewellVetoedByQuestion`). «O sinal é devolvido se eu desistir?»
+    // encerrava pela palavra «desistir» (laboratório de 12/12/2026, ADR-0020 §5.20).
     const farewellTurn =
-      hasSoftDeclineRequest(sensitiveHits) ||
+      !farewellVetoedByQuestion(turnText) &&
+      (hasSoftDeclineRequest(sensitiveHits) ||
       (afterEnd && (FAREWELL_RE.test(turnText.trim()) || isThanksOnly(turnText))) ||
       (FAREWELL_RE.test(turnText.trim()) &&
-        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId))
+        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId)))
     if (afterEnd && !farewellTurn) {
       clearIdleSuppressed(db, tenantId, job.conversationId, clock.nowMs())
       rescheduleConversationIdle(db, tenantId, job.conversationId, clock, {
@@ -1087,7 +1105,9 @@ export async function runDueAutoDrafts(
     if (hasPolicyQuestion(sensitiveHits) && !policyDefers) {
       // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos. Mesmo handler da etiqueta
       // `politica` (DEC-239). Sem regras cadastradas, o léxico não decide e a ordem segue.
-      if (buildCancellationPolicyReply(db, tenantId, clock)) {
+      // A frase «sem sinal» sozinha (DEC-291) não é regra cadastrada: o léxico só decide com regras.
+      const policyParts = cancellationPolicyReplyParts(db, tenantId, clock)
+      if (policyParts.text && !policyParts.onlyNoSignal) {
         decisionPoint = 'sensivel.politica'
         finishHandled(await handlePolicyQuestion(handlerCtx))
         continue
@@ -1211,7 +1231,9 @@ export async function runDueAutoDrafts(
     // classificador (Worker, `intentLlmEnabled`): o turno segue para ele sem passar pelo catálogo.
     // Sem classificador a regra decide como antes — é o caminho seguro até haver quem decida.
     const classifierDecides = deps.llmOutOfDo === true && deps.intentLlmEnabled === true
-    const turnPoint = turnDecisionPoint(lexicalClass, turnText)
+    const turnPoint = turnDecisionPoint(lexicalClass, turnText, {
+      desistWithUpcoming: hasUpcoming && hasSoftDeclineRequest(sensitiveHits) && !isTerminarCommand(turnText),
+    })
     const deferTurn = classifierDecides && turnPoint !== null && isPista(turnPoint)
     if (deferTurn) decisionPoint = `modelo←${turnPoint}`
     // ADR-0019 §3.2: pausa por pista cede ao classificador, mas o candidato a pausa viaja com o
@@ -1322,7 +1344,7 @@ export async function runDueAutoDrafts(
         })
     // P6, botões e CTA da resposta de catálogo: `handleCatalogInfo` (turn-handlers.ts).
     if (catalogText) {
-      // DEC-291 (opção A): uma entrada da FAQ da clínica vai ao Worker, onde o modelo escolhe as
+      // DEC-295 (opção A): uma entrada da FAQ da clínica vai ao Worker, onde o modelo escolhe as
       // unidades que respondem e escreve a abertura; o DO escreve a resposta. Sem fila, com o teto
       // diário atingido ou se o envio à fila falhar, sai a entrada inteira, como no modo A.
       const framing =

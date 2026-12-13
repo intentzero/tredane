@@ -1,5 +1,5 @@
 /**
- * FAQ da clínica redigida segundo a conversa (DEC-291, opção A, Paulo 12/12/2026).
+ * FAQ da clínica redigida segundo a conversa (DEC-295, opção A, Paulo 12/12/2026).
  *
  * O código decide o ato (`informar_conhecimento_clinica`) e a entrada; o modelo só escolhe quais
  * unidades da entrada respondem e escreve uma abertura curta. Quem escreve a resposta é o código:
@@ -224,7 +224,7 @@ export function faqFramingText(job: FaqFramingJob, question: string, output: Faq
     : { text: job.reserve.trim(), framed: false, rejection: result.rejection }
 }
 
-/** `FAQ_FRAMING_ENABLED` (DEC-291): ligada só onde a variável o diz. */
+/** `FAQ_FRAMING_ENABLED` (DEC-295): ligada só onde a variável o diz. */
 export function isFaqFramingEnabled(env: { FAQ_FRAMING_ENABLED?: string }): boolean {
   const v = (env.FAQ_FRAMING_ENABLED ?? '').trim().toLowerCase()
   return v === '1' || v === 'true' || v === 'on'

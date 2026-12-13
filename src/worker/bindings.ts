@@ -125,7 +125,7 @@ export type WorkerBindings = {
    */
   LLM_OUT_OF_DO?: string
   /**
-   * DEC-291 (opção A): `1` liga a resposta da FAQ da clínica redigida segundo a conversa (o modelo
+   * DEC-295 (opção A): `1` liga a resposta da FAQ da clínica redigida segundo a conversa (o modelo
    * escolhe unidades e abertura; o código escreve). Só staging até o Paulo decidir a produção.
    */
   FAQ_FRAMING_ENABLED?: string

@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 12/12/2026 — Página da cliente: o boneco de «Cancelar marcação?» deixa de ficar cinzento no escuro (DEC-290)
+
+- O invólucro `.cw-figure-soft` punha `opacity: 0.8` no boneco. No tema escuro o fundo passava pelo selo e o disco rosé ficava cinza-malva, contra a DEC-290 (selo claro igual nos dois temas). A classe sai; no tema claro o boneco fica a 100% em vez de 80%. O mock C-08 já não tinha a transparência e não muda.
+- `src/client/ui/boneco-selo.test.ts` lê cada `<Boneco` do cliente e recusa opacidade, filtro ou mistura no invólucro mais próximo e no próprio boneco. Limite: um antepassado mais acima não é visto.
+
 ## 12/12/2026 — Boneco com disco claro no tema escuro (**Confirmado**, DEC-290)
 
 - `build_tokens.py` passa a gerar a «ilha clara» `[data-theme="light"]:not(:root)`: repõe os valores claros das cores e sombras que o tema escuro troca, para um elemento que deve ficar sempre claro. Nenhum valor de token mudou (continua a v0.15.0).

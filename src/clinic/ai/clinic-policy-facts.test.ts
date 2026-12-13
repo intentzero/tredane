@@ -2,12 +2,13 @@
  * Matriz das políticas como factos (12/12/2026): cada tipo de política do sinal × regras gerais
  * com ou sem texto. Cada facto leva o rótulo do que diz e só o texto da sua parte, no pedido ao
  * redator e na resposta escrita pelo código (mesma fonte). `desligado_depois` = sinal ligado e
- * depois desligado, com o texto antigo ainda guardado: nenhum facto do sinal, e a resposta
- * «Remarcar e cancelar» (DEC-210) diz o mesmo que os factos (`signalPolicyInForce`).
+ * depois desligado, com o texto antigo ainda guardado: o texto antigo não chega, o facto `sinal`
+ * diz «Não pedimos sinal para marcar.» (DEC-291), e a resposta «Remarcar e cancelar» (DEC-210)
+ * diz o mesmo que os factos (`signalPolicyInForce`).
  */
 import { describe, expect, it } from 'vitest'
 import { buildExceptionClinicFacts, exceptionFactKeys } from '../../ai/exception-prompt'
-import { clinicPolicyFacts, type ClinicPolicyFact } from '../../ai/clinic-policy-facts'
+import { NO_SIGNAL_FACT, clinicPolicyFacts, type ClinicPolicyFact } from '../../ai/clinic-policy-facts'
 import type { AiContextPayload } from '../../ai'
 import { bootClinicDb } from '../test-db'
 import { setClinicAiProfile } from '../config/settings'
@@ -64,8 +65,8 @@ describe('políticas da clínica como factos rotulados', () => {
             return f
           }
 
-          const expectedKeys =
-            kind === 'off' || kind === 'desligado_depois' ? [] : kind === 'custom' ? ['sinal'] : ['sinal', 'remarcacao', 'cancelamento']
+          const off = kind === 'off' || kind === 'desligado_depois'
+          const expectedKeys = off || kind === 'custom' ? ['sinal'] : ['sinal', 'remarcacao', 'cancelamento']
           expect(facts.map((f) => f.key)).toEqual(general ? [...expectedKeys, 'regras'] : expectedKeys)
           // As chaves enviadas ao redator incluem exactamente estas.
           for (const k of expectedKeys) expect(exceptionFactKeys(ctx)).toContain(k)
@@ -79,6 +80,7 @@ describe('políticas da clínica como factos rotulados', () => {
             expect(fact('cancelamento').text).toMatch(/[Cc]ancelamento/)
             expect(fact('cancelamento').text).not.toMatch(/Para reservar|Se remarcar/)
           }
+          if (off) expect(fact('sinal')).toEqual({ key: 'sinal', label: 'Sinal', text: NO_SIGNAL_FACT })
           if (kind === 'custom') {
             expect(fact('sinal').label).toBe('Política do sinal')
             expect(fact('sinal').text).toBe('Sinal de R$ 50 por Pix; não devolvemos.')
@@ -93,11 +95,12 @@ describe('políticas da clínica como factos rotulados', () => {
 
           // A resposta «Remarcar e cancelar» e os factos da IA dizem o mesmo sobre o sinal.
           const reply = buildCancellationPolicyReply(db, T, clock)
-          const signalFact = facts.some((f) => f.key === 'sinal')
-          expect(/pague o sinal|Sinal de R\$ 50/.test(reply)).toBe(signalFact)
-          if (!signalFact) {
-            expect(block).not.toMatch(/sinal/i)
-            for (const k of ['sinal', 'remarcacao', 'cancelamento']) expect(exceptionFactKeys(ctx)).not.toContain(k)
+          expect(/pague o sinal|Sinal de R\$ 50/.test(reply)).toBe(!off)
+          if (off) {
+            // DEC-291: a mesma frase nos dois caminhos; o texto antigo não chega a nenhum.
+            expect(reply.startsWith(NO_SIGNAL_FACT)).toBe(true)
+            expect(block).not.toMatch(/pague o sinal|R\$ ?50/)
+            for (const k of ['remarcacao', 'cancelamento']) expect(exceptionFactKeys(ctx)).not.toContain(k)
           }
 
           // A resposta escrita pelo código usa o mesmo rótulo e só a parte citada.

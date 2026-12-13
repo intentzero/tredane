@@ -40,6 +40,8 @@ export type RedactSnapshot = {
   /** Contexto DEC-120 já montado no DO (Worker não lê SQLite). */
   context: unknown
   computedFacts?: string
+  /** DEC-294: `computedFacts` é uma entrada publicada da FAQ (resposta inteira a uma pergunta). */
+  computedFactsWhole?: boolean
   /** DEC-221: o Worker classifica a intenção (etiqueta) antes de redigir. */
   classify?: boolean
   /**
@@ -65,10 +67,15 @@ export type RedactSnapshot = {
    */
   serviceChoices?: ServiceChoice[]
   /**
-   * DEC-291: o turno é a FAQ da clínica e o modelo só escolhe as unidades da entrada e a abertura.
+   * DEC-295: o turno é a FAQ da clínica e o modelo só escolhe as unidades da entrada e a abertura.
    * Sem classificador nem redator; o DO escreve a resposta e, em qualquer falha, envia a entrada.
    */
   faqFraming?: FaqFramingJob
+  /**
+   * A cliente tem marcação futura (o mesmo `turn.upcoming` dos handlers). Só o sim/não vai ao
+   * classificador: desistir de um serviço é cancelar com marcação e despedida sem ela.
+   */
+  hasUpcomingVisit?: boolean
 }
 
 /**
@@ -105,7 +112,7 @@ export type RedactModelResult = {
    * conta chamadas (#491); sem este campo o job contava sempre uma.
    */
   modelCalls?: number
-  /** DEC-291: saída da ferramenta de enquadramento (índices 0); null = falhou ou não validou. */
+  /** DEC-295: saída da ferramenta de enquadramento (índices 0); null = falhou ou não validou. */
   faqFraming?: FaqFramingOutput | null
 }
 
@@ -165,5 +172,6 @@ export async function buildRedactSnapshot(
     ...(input.classifyShadow ? { classifyShadow: true } : {}),
     ...(input.pauseCandidate ? { pauseCandidate: input.pauseCandidate } : {}),
     ...(serviceChoices.length > 0 ? { serviceChoices } : {}),
+    ...(input.classify && input.turn ? { hasUpcomingVisit: Boolean(input.turn.upcoming) } : {}),
   }
 }

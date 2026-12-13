@@ -294,7 +294,7 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
         ) : (
           <>
             <p className="cw-note">Depois de cancelar, o horário fica livre para outras pessoas.</p>
-            <div className="cw-figure-end cw-figure-soft">
+            <div className="cw-figure-end">
               <Boneco gesto="abracar" size={88} halo="var(--color-care-tint)" />
             </div>
           </>

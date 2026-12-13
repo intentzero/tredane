@@ -86,7 +86,7 @@ export type AiAssistDeps = {
    */
   enqueueLlmJob?: (msg: import('./llm-queue-types').LlmQueueEnvelope) => Promise<void>
   /**
-   * DEC-291 (opção A): a resposta da FAQ da clínica passa pelo modelo, que escolhe as unidades da
+   * DEC-295 (opção A): a resposta da FAQ da clínica passa pelo modelo, que escolhe as unidades da
    * entrada e escreve uma abertura. Só com `llmOutOfDo`; sem isto, a entrada inteira (modo A).
    */
   faqFramingEnabled?: boolean

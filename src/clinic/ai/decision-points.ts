@@ -107,6 +107,11 @@ export const DECISION_POINTS = {
     why: 'Profissional que não faz o serviço: lê o cadastro da clínica, que o corpus de uma frase não exercita.',
   },
   'ordem.despedida': { kind: 'decide', proof: 'corpus', why: 'Desistência educada e «Terminar» (DEC-147, DEC-152).' },
+  'ordem.despedida.com_marcacao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Desistência com marcação futura: «deixa quieto a limpeza, não quero mais» é desistir da visita (cancelar), não só da conversa; 6/8 no corpus de 12/12/2026. Sem marcação continua `ordem.despedida`.',
+  },
   'ordem.minhas_marcacoes': { kind: 'decide', proof: 'corpus', why: '«Meus agendamentos» → página (TRE-74, DEC-202).' },
   'ordem.lista_servicos': {
     kind: 'pista',
@@ -121,6 +126,11 @@ export const DECISION_POINTS = {
       '(«reservar», «reserva», «vaga», «agendamento») também vêm em perguntas sobre as condições da reserva («Preciso pagar ' +
       'alguma coisa antes pra reservar?», «O sinal garante a vaga?», «Cobram taxa de agendamento?») e levavam ao link sem ' +
       'resposta: 82 % no corpus (45/55, 10 paráfrases da classe erradas). O classificador tem `agendar` e `politica`.',
+  },
+  'ordem.link.agendar.pergunta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Verbo de marcar ou reservar numa pergunta ou condição: pedido («Posso marcar sexta?») ou pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?», «Preciso pagar sinal para reservar?»). O laboratório de 12/12/2026 viu-o enviar o link em vez das regras cadastradas (ADR-0020 §5.20); o classificador tem `agendar` e `politica`.',
   },
   'ordem.link.agendar.servico': {
     kind: 'pista',

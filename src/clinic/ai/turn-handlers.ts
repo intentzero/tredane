@@ -56,7 +56,7 @@ import {
 } from './human-handoff'
 import { locationMapOfferInteractive } from './location-map-offer'
 import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { rulesPolicyReply, signalAnswer } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
@@ -104,7 +104,7 @@ export type TurnHandlerOutcome =
   | 'send_refused'
   /** Etiqueta de informação sem facto pelo texto: o redator responde com os factos cadastrados. */
   | 'open_reply'
-  /** DEC-291: entrada da FAQ da clínica; o modelo escolhe unidades e abertura, o DO escreve. */
+  /** DEC-295: entrada da FAQ da clínica; o modelo escolhe unidades e abertura, o DO escreve. */
   | 'faq_framing'
 
 export type TurnHandlerResult = {
@@ -114,8 +114,10 @@ export type TurnHandlerResult = {
   outcome: TurnHandlerOutcome
   /** Com `open_reply`: facto do cadastro que o redator recebe além dos da clínica (ADR-0020 §5.4). */
   redactorFact?: string
-  /** Com `faq_framing`: a entrada que casou, em unidades (DEC-291). */
+  /** Com `faq_framing`: a entrada que casou, em unidades (DEC-295). */
   faqFraming?: FaqFramingJob
+  /** DEC-294: o facto responde inteiro a uma das perguntas (FAQ publicada); `parcial` vale. */
+  redactorFactWhole?: boolean
 }
 
 export type WebRouteInput = {
@@ -429,7 +431,7 @@ export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): 
 }
 
 /**
- * DEC-291: o job de enquadramento de uma resposta da FAQ da clínica, ou null se o plano não é uma
+ * DEC-295: o job de enquadramento de uma resposta da FAQ da clínica, ou null se o plano não é uma
  * entrada publicada. Uma entrada de uma só unidade também vai: o modelo pode juntar a abertura.
  */
 export function faqFramingJobFor(plan: CatalogReplyPlan | null, agendaCta: boolean): FaqFramingJob | null {
@@ -761,14 +763,38 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
  * a própria marcação e esta classe só existia para quem acertasse a expressão regular.
  */
 export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
-  const policy = buildCancellationPolicyReply(db, tenantId, clock)
+  const { db, clock, tenantId } = ctx
+  // DEC-293: `politica` = regras de remarcar, cancelar e faltar. Sem texto cadastrado (e, com o
+  // sinal desligado, sem regras gerais) a frase de falta de detalhe com alerta à equipe, sem pausar.
+  const policy = rulesPolicyReply(db, tenantId, clock)
   if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  return sendPolicyText(ctx, policy)
+}
+
+/**
+ * DEC-293 (Paulo, 12/12/2026, «Split the label»): a etiqueta `sinal` é a pergunta sobre o sinal ou a
+ * reserva em si. Responde só pelo sinal; desligado, «Não pedimos sinal para marcar.» sem alerta
+ * (DEC-291). A classe que fechou: a etiqueta `politica` juntava sinal, remarcar e cancelar e o
+ * handler não sabia de qual delas a cliente perguntou.
+ */
+export async function handleSignalQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const answer = signalAnswer(ctx.db, ctx.tenantId, ctx.clock)
+  if (!answer) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  if (answer.off) return sendPolicyText(ctx, answer.text, { teamOffer: false })
+  return sendPolicyText(ctx, answer.text)
+}
+
+async function sendPolicyText(
+  ctx: TurnHandlerCtx,
+  policy: string,
+  opts: { teamOffer?: boolean } = {},
+): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
   let replyOutbox: OutboxRow[] = []
   let outcome: TurnHandlerOutcome = 'catalog'
   try {
-    const buttons = humanTeamOfferButtons(db, tenantId, clock)
+    const buttons = opts.teamOffer === false ? [] : humanTeamOfferButtons(db, tenantId, clock)
     const sent = sendOutboundMessageOp(
       db,
       caller,
@@ -832,7 +858,7 @@ export async function handleClosedIntentLabel(
     /** §5.15: com `responde`, o texto dos factos da clínica que o código escreveu. */
     redactorPlan?: CatalogReplyPlan
     /**
-     * DEC-291: com uma entrada da FAQ da clínica, devolve `faq_framing` sem efeito nenhum, para o
+     * DEC-295: com uma entrada da FAQ da clínica, devolve `faq_framing` sem efeito nenhum, para o
      * modelo escolher as unidades e a abertura. Desligado = a entrada inteira, como no modo A.
      */
     faqFraming?: boolean
@@ -857,6 +883,7 @@ export async function handleClosedIntentLabel(
   if (label === 'despedida') return handleFarewell(ctx)
   if (label === 'conversa') return handleSmallTalk(ctx)
   if (label === 'politica') return handlePolicyQuestion(ctx)
+  if (label === 'sinal') return handleSignalQuestion(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)
@@ -934,16 +961,24 @@ export async function handleClosedIntentLabel(
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {
     return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply' }
   }
+  // DEC-295: a entrada da FAQ vai ao modelo para escolher unidades e abertura; o texto é a reserva.
+  // Vem antes do redator da DEC-294: a entrada traz as duas vias e, onde a redação está ligada, ela
+  // ganha (o seu rasto de falha é a entrada inteira, nunca a frase de falta nem o alerta).
+  const framing = opts.faqFraming ? faqFramingJobFor(body, agendaCta) : null
+  if (framing) return { reason: 'faq_framing', replyOutbox: [], outcome: 'faq_framing', faqFraming: framing }
   // ADR-0020 §5.4: a descrição de um serviço diz o que ele é, não a marca, a dor ou as sessões. O
   // código não sabe se ela responde ao que foi perguntado; o redator recebe-a como facto, responde
   // só com o que ela diz e, se ela não responde, devolve `nao_sei` (alerta à equipe, sem pausar).
   const descriptionAnswers = opts.descriptionAnswers === true && body?.kind !== 'qual_servico'
   if (opts.openReplyOnMissingFact && body?.redactorFact && !descriptionAnswers) {
-    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply', redactorFact: body.redactorFact }
+    return {
+      reason: 'open_reply',
+      replyOutbox: [],
+      outcome: 'open_reply',
+      redactorFact: body.redactorFact,
+      ...(body.redactorFactWhole ? { redactorFactWhole: true } : {}),
+    }
   }
-  // DEC-291: a entrada da FAQ vai ao modelo para escolher unidades e abertura; o texto é a reserva.
-  const framing = opts.faqFraming ? faqFramingJobFor(body, agendaCta) : null
-  if (framing) return { reason: 'faq_framing', replyOutbox: [], outcome: 'faq_framing', faqFraming: framing }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.
   // Antes, `price`/`faq_clinic` sem facto só mandavam a oferta de equipe e a cliente não ficava a

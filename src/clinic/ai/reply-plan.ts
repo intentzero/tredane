@@ -37,12 +37,17 @@ export interface CatalogReplyPlan {
    */
   redactorFact: string | null
   /**
+   * DEC-294: o facto é a resposta inteira a uma das perguntas (entrada publicada da FAQ), não um
+   * bloco que responde a meias à mesma pergunta (a descrição, §5.18): `parcial` do redator vale.
+   */
+  redactorFactWhole: boolean
+  /**
    * Com `redactorFact` de vários serviços: o texto que o código envia se o redator disser que as
    * descrições respondem. Com um só serviço, esse texto é `text`.
    */
   descriptionText: string | null
   /**
-   * DEC-291: o texto é uma entrada publicada da FAQ da clínica (DEC-185). Com a redação ligada, o
+   * DEC-295: o texto é uma entrada publicada da FAQ da clínica (DEC-185). Com a redação ligada, o
    * modelo escolhe as unidades que respondem e escreve a abertura; o texto é a reserva.
    */
   faqEntry: { id: string; answer: string } | null
@@ -59,6 +64,7 @@ export function catalogPlan(
     severalPrices: over.severalPrices === true,
     exit: over.exit ?? null,
     redactorFact: over.redactorFact ?? null,
+    redactorFactWhole: over.redactorFactWhole === true,
     descriptionText: over.descriptionText ?? null,
     faqEntry: over.faqEntry ?? null,
   }

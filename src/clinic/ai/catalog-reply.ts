@@ -375,7 +375,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
 type PlanTraits = Partial<
-  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'descriptionText' | 'faqEntry'>
+  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'redactorFactWhole' | 'descriptionText' | 'faqEntry'>
 >
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
@@ -529,12 +529,20 @@ function catalogReplyCore(
     if (knowledge) {
       if (defers('faq_clinica')) return null
       // DEC-210: a entrada do sinal responde com o texto completo (sinal + regras gerais).
+      // DEC-294: a entrada casada por palavras não sabe se responde a tudo o que foi perguntado
+      // («Aceitam cartão no dia? E precisa pagar sinal?»). Com uma etiqueta de informação ela vai ao
+      // redator como facto, como a descrição de um serviço (§5.4); `parcial` junta a frase da parte
+      // em falta e o alerta. Sem classificador, responde como antes.
       if (knowledge.entry.sourceKey === KNOWLEDGE_SIGNAL_SOURCE_KEY) {
         const full = buildCancellationPolicyReply(db, tenantId, clock)
-        if (full) return exit('faq_clinica', full)
+        if (full) return exit('faq_clinica', full, { redactorFact: full, redactorFactWhole: true })
       }
-      // DEC-291: a entrada viaja com o texto, para a redação segundo a conversa (texto = reserva).
+      // DEC-295: a entrada viaja com o texto, para a redação segundo a conversa (texto = reserva).
+      // DEC-294: com o classificador e sem a redação ligada, o mesmo texto vai ao redator como facto
+      // inteiro. Quem decide qual dos dois corre é o handler de informação (a redação ganha se ligada).
       return exit('faq_clinica', knowledge.replyText, {
+        redactorFact: knowledge.replyText,
+        redactorFactWhole: true,
         faqEntry: { id: knowledge.entry.id, answer: knowledge.replyText },
       })
     }

@@ -19,6 +19,8 @@ export type TenantSummary = {
   name: string
   role: 'owner' | 'attendant' | 'professional'
   status: 'active'
+  /** Clínica de teste (`tenants.is_test`, DEC-269): o seletor mostra a etiqueta «Teste». */
+  test?: boolean
 }
 
 export type TenantContextResponse = {

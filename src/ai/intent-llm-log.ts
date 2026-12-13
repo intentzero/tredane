@@ -23,7 +23,7 @@ export type IntentLlmOutcome =
   | 'catalog_missing'
   /** Informação sem facto pelo texto → o redator responde com os factos cadastrados (ADR-0020 §5.2). */
   | 'open_reply'
-  /** `faq_clinic` com entrada publicada → enquadramento da entrada pelo modelo (DEC-291). */
+  /** `faq_clinic` com entrada publicada → enquadramento da entrada pelo modelo (DEC-295). */
   | 'faq_framing'
   /** Fechado → oferta «Falar com a equipe». */
   | 'team'

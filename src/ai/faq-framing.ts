@@ -1,5 +1,5 @@
 /**
- * Chamada ao modelo para a FAQ redigida segundo a conversa (DEC-291, opção A).
+ * Chamada ao modelo para a FAQ redigida segundo a conversa (DEC-295, opção A).
  *
  * Entra a pergunta da cliente (cercada como não confiável) e a entrada que casou, em unidades
  * numeradas. Sai, por ferramenta forçada, só a abertura e os números das unidades. O modelo não
