@@ -117,17 +117,20 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
       if (moment && claimMoment(m.key, m.to, now)) showMoment(m.key, moment, landsInMs)
     }
   })
-  // Entrou há pouco sem que este quadro o visse mudar (voltar do Agendar, primeira leitura).
-  useEffect(() => {
-    if (!byStage) return
-    for (const e of recentEntries(byStage, Date.now())) showMoment(e.key, e.moment, 0)
-  }, [byStage])
-  // DEC-305: «Conversa ativa» depende da hora; relê-se a cada 30 s.
+  // DEC-305: «Conversa ativa» depende da hora. O relógio relê-se a cada 30 s e sempre que chegam
+  // dados novos: um cartão com interação posterior ao último tique não pode ficar de fora.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(t)
   }, [])
+  // Entrou há pouco sem que este quadro o visse mudar (voltar do Agendar, primeira leitura).
+  useEffect(() => {
+    if (!byStage) return
+    const at = Date.now()
+    setNow(at)
+    for (const e of recentEntries(byStage, at)) showMoment(e.key, e.moment, 0)
+  }, [byStage])
   const [dragging, setDragging] = useState<PipelineOpportunity | null>(null)
   const [overStage, setOverStage] = useState<OpportunityStage | null>(null)
   const notice = useToast()

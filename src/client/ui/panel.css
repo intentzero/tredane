@@ -536,6 +536,12 @@
   justify-content: center;
 }
 
+/* DEC-306: selo da aba Conversas = conversas «Precisa de alguém», no âmbar do filtro. */
+.panel-nav-badge--attention {
+  background: var(--color-attention-ink);
+  color: var(--color-surface-card);
+}
+
 /* DEC-248(2): «Novo» nos cartões da agenda e faixa «Novidades». */
 .agenda-new-pill {
   display: inline-flex;
@@ -4935,73 +4941,6 @@ button.panel-auth-inline-link {
 .panel-strip-offline {
   background: var(--color-text-primary);
   color: var(--color-text-on-primary);
-}
-
-/* DEC-155 — faixa «Precisa de alguém» até Assumir. */
-.panel-strip-needs-person {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  border-bottom: var(--size-border-width) solid var(--color-warning-border);
-  justify-content: flex-start;
-}
-
-.panel-strip-needs-person p {
-  flex: 1;
-}
-
-.panel-strip-needs-person .panel-btn {
-  flex: none;
-  margin-left: auto;
-}
-
-/*
- * DEC-308: no celular a faixa vira um cartão de uma linha por baixo do cabeçalho — o número
- * grande em Fraunces, «precisam de alguém» e o botão em cápsula. «conversas» e «Assuma para
- * continuar» ficam só para o leitor de tela; nada corta nem sai da tela.
- */
-@media (max-width: 767.98px) {
-  .panel-strip-needs-person {
-    margin: var(--space-3) var(--space-4);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-    gap: var(--space-3);
-    border: var(--size-border-width) solid var(--color-warning-border);
-    border-radius: var(--radius-xl);
-    font-size: var(--font-size-body);
-    line-height: var(--line-height-body);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .panel-strip-needs-person > svg,
-  .needs-person-extra {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-
-  .panel-strip-needs-person p {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .needs-person-count {
-    font-family: var(--font-family-display);
-    font-size: var(--font-size-display);
-    line-height: var(--line-height-display);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .panel-strip-needs-person .panel-btn {
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-card);
-    border: var(--size-border-width) solid var(--color-warning-border);
-    color: var(--color-warning-ink);
-  }
 }
 
 /* Aviso global do WhatsApp: erro, porque o atendimento parou. */
@@ -20060,7 +19999,8 @@ button.panel-auth-inline-link {
 }
 
 /* ——— DEC-271(b) (Paulo, 11/12/2026): lista calma de Conversas ———
- * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável,
+ * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável
+ * (a partir do tablet; no celular só dentro da conversa, DEC-306),
  * os avatares têm um só tom e a etapa é texto neutro antes da prévia. */
 .inbox-row-wrap {
   display: flex;

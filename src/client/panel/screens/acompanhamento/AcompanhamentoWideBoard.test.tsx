@@ -768,6 +768,42 @@ describe('AcompanhamentoWideBoard — atividade e momentos (DEC-305)', () => {
     expect(screen.getByRole('button', { name: 'Abrir Carla Mendes' }).getAttribute('data-active')).toBeNull()
   })
 
+  it('mensagem chega depois da última leitura do relógio: «Conversa ativa» logo, sem esperar o próximo tique', async () => {
+    let clock = Date.now()
+    const spy = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    try {
+      const fernanda = card('c', 'Fernanda Araújo', 'em_atendimento', { lastInteractionAt: clock - 5 * 60_000 })
+      const data: Record<string, PipelineOpportunity[]> = { em_atendimento: [fernanda] }
+      mount(undefined, apiWith(data))
+      await screen.findByText('Fernanda Araújo')
+      // 20 s depois (antes do tique de 30 s) chega uma mensagem nova e o quadro relê.
+      clock += 20_000
+      data.em_atendimento = [
+        fernanda,
+        card('b', 'Sérgio Teixeira', 'em_atendimento', { lastInteractionAt: clock }),
+      ]
+      await act(async () => {
+        emitWideSignal?.([
+          {
+            kind: 'event',
+            event: {
+              type: 'event',
+              seq: 1,
+              eventId: 'e1',
+              eventType: 'appointment.rescheduled',
+              entity: { type: 'appointment', id: 'ap1' },
+              occurredAt: clock,
+              payload: { opportunityId: 'b', conversationId: 'cnv_b' },
+            },
+          },
+        ])
+      })
+      expect(await screen.findByRole('button', { name: 'Abrir Sérgio Teixeira. Conversa ativa' })).toBeTruthy()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('entrou há pouco em Agendado: confete e «+1»; em Perdido: assenta sem confete; só uma vez', async () => {
     const now = Date.now()
     const api = apiWith({

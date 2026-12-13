@@ -1,16 +1,23 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Selo da aba Início (DEC-271(a)): quantas coisas precisam de alguém, por clínica.
- * O Início publica o total cada vez que carrega o resumo; a barra só lê. Sem Início
- * carregado nesta sessão, não há selo.
+ * Contagens da fila do Início, por clínica. O Início publica-as cada vez que carrega o
+ * resumo; a barra só lê. Sem Início carregado nesta sessão, não há selo.
+ *
+ * - `total` (DEC-271(a)): tudo o que precisa de alguém; é a linha «N precisam de você» do
+ *   menu lateral no desktop (DEC-284).
+ * - `badge` (DEC-306): só o que não é conversa (Pix e presença); é o selo da aba Início. As
+ *   conversas «Precisa de alguém» têm o selo da aba Conversas, para o número não se repetir.
  */
-const counts = new Map<string, number>()
+type Counts = { total: number; badge: number }
+
+const counts = new Map<string, Counts>()
 const listeners = new Set<() => void>()
 
-export function publishHomeQueueCount(tenantId: string, total: number) {
-  if (counts.get(tenantId) === total) return
-  counts.set(tenantId, total)
+export function publishHomeQueueCount(tenantId: string, total: number, badge: number) {
+  const prev = counts.get(tenantId)
+  if (prev?.total === total && prev.badge === badge) return
+  counts.set(tenantId, { total, badge })
   for (const l of listeners) l()
 }
 
@@ -22,7 +29,16 @@ function subscribe(l: () => void) {
 export function useHomeQueueCount(tenantId: string): number {
   return useSyncExternalStore(
     subscribe,
-    () => counts.get(tenantId) ?? 0,
+    () => counts.get(tenantId)?.total ?? 0,
+    () => 0,
+  )
+}
+
+/** Selo da aba Início (DEC-306): Pix e presença, sem as conversas. */
+export function useHomeBadgeCount(tenantId: string): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => counts.get(tenantId)?.badge ?? 0,
     () => 0,
   )
 }
