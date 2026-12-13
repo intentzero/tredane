@@ -11924,6 +11924,13 @@ button.panel-auth-inline-link {
   align-items: center;
 }
 
+/* DEC-304 (M-124): fora das 24 h, a frase e o botão «Avisar sobre um horário» empilhados. */
+.inbox-dock > .inbox-composer-template:has(> .panel-btn-secondary) {
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+}
+
 /* Desktop / tablet: bolhas até 65 %; timeline, compositor e handoff com o
    mesmo padding mínimo nas laterais do pai (~12 px, WhatsApp Web), sem
    coluna centrada nem margem de 7 %. Em ≥1024 3-col o dock ocupa a largura
@@ -20683,8 +20690,17 @@ button.panel-auth-inline-link {
 
 .contact-agenda-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+/* DEC-304(8): estado do último aviso sobre o horário. */
+.contact-agenda-notice {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
 }
 
 .contact-agenda-actions > .panel-btn-secondary {
@@ -20775,6 +20791,11 @@ button.panel-auth-inline-link {
 
 .contact-agenda-preview > p {
   margin: 0 0 var(--space-2);
+}
+
+/* A nota que segue a prévia (modelo da Meta) não cola no balão. */
+.contact-agenda-preview + .panel-field-hint {
+  margin-top: var(--space-2);
 }
 
 .contact-agenda-preview-cta {

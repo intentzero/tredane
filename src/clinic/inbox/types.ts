@@ -248,6 +248,11 @@ export type SendOutboundTemplateInput = {
   name: string
   language: string
   params: Record<string, string>
+  /**
+   * DEC-304: payload de cada botão de resposta rápida do modelo, pela ordem do catálogo.
+   * Vai só na fila de envio (componentes `button` da Cloud API); o toque devolve-o como id.
+   */
+  quickReplyPayloads?: string[]
 }
 
 /** Botões reply da Cloud API (interactive type=button) — S4 / #175. */

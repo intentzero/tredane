@@ -4,6 +4,8 @@ import {
   type ClientFeedbackOverview,
   type ClientFeedbackSettings,
 } from '../clinic/feedback/client-feedback'
+import { staffNoticeOp } from '../clinic/scheduling/appointment-notice'
+import type { StaffNoticeInput } from '../clinic/scheduling/appointment-notice'
 import {
   getPresenceSettingsOp,
   setPresenceByTeamOp,
@@ -125,7 +127,16 @@ export type SchedulingGateway = {
     caller: ClinicCaller,
     input: StaffClientWebLinkInput,
   ): Promise<StaffClientWebLinkResult>
+  /** DEC-304: avisa a cliente sobre um horário (texto na janela, modelo fora dela). */
+  sendAppointmentNotice(
+    caller: ClinicCaller,
+    input: StaffNoticeInput,
+  ): Promise<StaffNoticeResult>
 }
+
+export type StaffNoticeResult =
+  | { status: 'sent'; channel: 'text' | 'template'; noticeId: string }
+  | { status: 'no_template' | 'failed' }
 
 export function createMemorySchedulingGateway(
   db: ClinicDb,
@@ -197,6 +208,9 @@ export function createMemorySchedulingGateway(
     async sendClientWebLink() {
       // O link emite-se no D1 central: sem ele (testes em memória) não há link possível.
       return { status: 'unavailable' as const }
+    },
+    async sendAppointmentNotice(caller, input) {
+      return staffNoticeOp(db, caller, input, { clinicName: null }, clock).value
     },
   }
 }

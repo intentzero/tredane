@@ -230,6 +230,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   return <TenantCtx.Provider value={value}>{children}</TenantCtx.Provider>
 }
 
+/** Nome da clínica ativa, ou null fora do provider (testes de tela) ou antes de abrir. */
+export function useActiveClinicName(): string | null {
+  const ctx = useContext(TenantCtx)
+  return ctx?.active.phase === 'ready' ? ctx.active.context.name : null
+}
+
 export function useTenant(): TenantContextValue {
   const ctx = useContext(TenantCtx)
   if (!ctx) throw new Error('useTenant fora de TenantProvider')
