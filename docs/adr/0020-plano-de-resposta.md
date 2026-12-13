@@ -565,6 +565,13 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **Laboratório com o sinal desligado:** «Tem que deixar algum valor adiantado pra marcar?» e «Vocês pedem sinal?» → «Não pedimos sinal para marcar.», sem alerta; «dá pra remarcar se eu precisar?» e «Se eu cancelar em cima da hora, o que acontece?» → «Não tenho essa informação aqui; a equipe confirma com você.». Com o sinal ligado, a pergunta do sinal deu o texto do sinal; a de remarcar deu o mesmo texto completo (DEC-210 junta as partes).
 - **Em aberto:** o léxico (`sensivel.politica`) ainda decide pelo verbo; sem classificador, em produção, as duas classes não se separam. O caminho do redator com o facto `sinal` continua provado só por testes.
 
+**Lacunas da DEC-293 e perguntas com duas partes (DEC-294, aead3acf, versão 48d06fea, 13/12/2026):**
+
+- **Léxico em produção (sem classificador):** propriedade sobre as 47 amostras `sinal` e `politica` × sinal ligado/desligado × com/sem regras gerais. O léxico decide 7, todas de regras e todas certas; nenhuma do sinal. Fechada sem mudar código; o teste falha se o léxico passar a apanhar o sinal.
+- **Redator com o facto `sinal` (produção sem classificador), modelo real** (`eval-intent.yml`, passo novo): primeira corrida 91/94 (duas recusas `privileged_content` em «como pago o sinal»: a prosa dizia «chave Pix» e a recusa bloqueava o envelope num caminho em que a prosa não sai). Depois da correção (só o envelope se confere onde o código escreve a mensagem, §5.16), corrida 49052403181: **94/94**, 0 não medidas.
+- **Classificador:** `misto` exige pedir vaga; duas perguntas de informação são `faq_clinic`. Corrida 49052403181: `sinal` 26/26, `politica` 21/21, `misto` 12/12, `faq_clinic` 22/24.
+- **FAQ publicada com duas perguntas:** com a etiqueta, a entrada vai ao redator como «Resposta publicada pela clínica» e `parcial` vale para ela. Provado nos testes. **Em aberto:** no laboratório o modelo real ainda responde `nao_sei` nesse caminho («Aceitam cartão no dia? E precisa pagar sinal antes?», «Posso levar minha filha? E o sinal é quanto?»): a cliente ouve a frase de falta com alerta à equipe, em vez de a parte do sinal com o resto para a equipe. Antes desta DEC ouvia só o sinal, sem alerta. Falta medir este caminho com o modelo real sobre um corpus de perguntas com duas partes e corrigir a camada que a medição apontar.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
