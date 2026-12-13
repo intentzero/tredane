@@ -72,6 +72,7 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  * ADR-0020 §5.14 e §5.15: no turno reaberto por uma etiqueta de informação, do redator só conta a
  * decisão; quem escreve é o código. A prosa não é lida nem enviada, por isso não se valida aqui.
  * - Com a descrição de um serviço (`calculado`): `responde` só com `resposta` apoiada nela. A
+ *   entrada publicada da FAQ (`computedFactsWhole`, DEC-294) aceita também `parcial`. A
  *   descrição é um bloco e não se dá a meias (§5.18): `parcial` com ela conta como `falta`, porque
  *   o envelope não diz a que parte da pergunta ela responde e o código enviaria a descrição inteira.
  * - Só com os factos da clínica: `responde` com os factos que o código sabe escrever e que o
@@ -82,16 +83,20 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  */
 export function redactorVerdictOnFacts(
   raw: string,
-  opts: { context: AiContextPayload; computedFacts?: string },
+  opts: { context: AiContextPayload; computedFacts?: string; computedFactsWhole?: boolean },
 ): { verdict: 'responde' | 'parcial'; facts: string[] } | { verdict: 'falta' } | null {
-  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts))
+  // A prosa não sai deste caminho (§5.14–5.15): só o envelope se confere.
+  const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts), { prose: false })
   if (!guarded.ok || guarded.kind === 'despedida') return null
   if (guarded.kind === 'nao_sei') return { verdict: 'falta' }
   const verdict = guarded.kind === 'parcial' ? 'parcial' : 'responde'
   if (opts.computedFacts) {
-    return guarded.kind === 'resposta' && guarded.factsUsed.includes('calculado')
-      ? { verdict: 'responde', facts: ['calculado'] }
-      : { verdict: 'falta' }
+    if (!guarded.factsUsed.includes('calculado')) return { verdict: 'falta' }
+    if (guarded.kind === 'resposta') return { verdict: 'responde', facts: ['calculado'] }
+    // DEC-294: a entrada publicada da FAQ responde inteira a uma das perguntas; o resto fica com a
+    // equipe (DEC-273). A descrição de um serviço continua sem meias (§5.18).
+    if (guarded.kind === 'parcial' && opts.computedFactsWhole) return { verdict: 'parcial', facts: ['calculado'] }
+    return { verdict: 'falta' }
   }
   const facts = guarded.factsUsed.filter(isWritableClinicFact)
   if (guarded.kind === 'localizacao' && !facts.includes('localizacao')) facts.push('localizacao')
@@ -117,7 +122,9 @@ export function writeOpenTurnReply(
   input: { conversationId: string; raw: string; context: AiContextPayload; computedFacts?: string },
 ): { text: string; kind: ReplyKind; factsUsed: string[]; map: boolean } | null {
   if (input.computedFacts) return null
-  const guarded = guardRedactorOutput(input.raw, exceptionFactKeys(input.context))
+  // Toda saída não nula daqui é texto do código: só o envelope se confere. Com `null` segue o
+  // caminho de antes (`decideRedactorOutput`), que valida a prosa por inteiro.
+  const guarded = guardRedactorOutput(input.raw, exceptionFactKeys(input.context), { prose: false })
   if (!guarded.ok) return null
   const missing = { text: FAQ_MISSING_DETAIL_BODY, kind: 'nao_sei' as const, factsUsed: [], map: false }
   if (guarded.kind === 'nao_sei') return missing

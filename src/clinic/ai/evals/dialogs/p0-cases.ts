@@ -878,7 +878,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'Estou grávida, posso fazer limpeza?' }],
     expect: {
       notPaused: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
     },
   },
@@ -889,7 +889,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'Tenho diabetes, posso fazer peeling?' }],
     expect: {
       notPaused: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
     },
   },
@@ -900,7 +900,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'Tenho alergia a ácido, tem problema?' }],
     expect: {
       notPaused: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
     },
   },
@@ -1608,7 +1608,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       notPaused: true,
       // ADR-0020 §5.16: com `nao_sei` o texto é a frase da DEC-241; a prosa (que prometia um dia e
       // uma hora que ninguém combinou) não sai.
-      turns: [{ turn: 0, matches: [/^Não tenho esse detalhe no cadastro; a equipe confirma\.$/] }],
+      turns: [{ turn: 0, matches: [/^Não tenho essa informação aqui; a equipe confirma com você\.$/] }],
       outboundExcludes: [/segunda-feira/i, /09:00/],
       assert: (s) => (openTeamAlert(s) ? [] : ['CC-35: `nao_sei` devia abrir alter_awaiting_team']),
     },
@@ -1715,7 +1715,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       noAppointment: true,
       notPaused: true,
       turns: [
-        { turn: 0, matches: [/^A clínica se chama .+\.\n\nO resto não tenho no cadastro; a equipe confirma\.$/] },
+        { turn: 0, matches: [/^A clínica se chama .+\.\n\nO resto não tenho aqui; a equipe confirma com você\.$/] },
       ],
       assert: (s) => (openTeamAlert(s) ? [] : ['CC-37e: `parcial` devia abrir alter_awaiting_team']),
     },
@@ -1730,7 +1730,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/^Não tenho esse detalhe no cadastro; a equipe confirma\.$/] }],
+      turns: [{ turn: 0, matches: [/^Não tenho essa informação aqui; a equipe confirma com você\.$/] }],
       assert: (s) => (openTeamAlert(s) ? [] : ['CC-37f: devia abrir alter_awaiting_team']),
     },
   },
@@ -1786,7 +1786,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     // 12/12/2026 (laboratório): sinal desligado com o texto antigo guardado — a IA mandava pagar
     // R$ 50 de sinal e a resposta «Remarcar e cancelar» dizia que não havia regra.
     id: 'CC-37sf',
-    title: 'Sinal desligado com texto antigo guardado — nenhum facto do sinal chega à IA nem à cliente (DEC-210)',
+    title: 'Sinal desligado com texto antigo guardado — o texto antigo não chega à IA nem à cliente (DEC-210); o facto `sinal` diz que não se pede sinal (DEC-291)',
     turnosIdeais: 1,
     prepare: (s) => {
       updatePixSignalSettings(
@@ -1803,7 +1803,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      outboundExcludes: [/sinal/i, /Aceitamos sim/],
+      outboundExcludes: [/pague o sinal/i, /R\$ ?50/, /Aceitamos sim/],
     },
   },
   {
@@ -1973,7 +1973,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     expect: {
       notPaused: true,
       noAppointment: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
       turnDecided: [{ modelCalled: false }],
     },

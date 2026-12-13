@@ -31,6 +31,9 @@ import type { IntentModelResult } from './llm-snapshot'
 import { AI_TRANSPARENCY_TEXT, HUMAN_TEAM_OFFER_TEXT, OFF_TOPIC_SMALL_TALK_TEXT } from './human-handoff'
 import { isIdleSuppressed } from '../followup/idle-state'
 import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
+import { NO_SIGNAL_SENTENCE } from './policy-reply'
+import { INTENT_CORPUS } from './evals/intent/corpus'
+import { listOpenPendingCommunicationsForConversation } from '../proposals/pending-communication'
 import { replaceServiceZonesOp, setAiProfileOp, setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
@@ -64,7 +67,13 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     expect(closedIntentLabel(openSure)).toBeNull()
   })
 
-  async function setup(opts: { classify: boolean; paused?: boolean; body?: string }) {
+  async function setup(opts: {
+    classify: boolean
+    paused?: boolean
+    body?: string
+    /** Configuração da clínica antes do turno (o snapshot do job lê-a). */
+    before?: (db: ReturnType<typeof bootClinicDb>['db'], tenantId: string) => void
+  }) {
     const clock = createControllableClock(NOW)
     const { db, close } = bootClinicDb({ clock })
     const tenantId = 'clinic-demo-intent'
@@ -84,6 +93,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
       clock,
     )
     setClinicAiAssistEnabled(db, tenantId, true, clock)
+    opts.before?.(db, tenantId)
     const contact = upsertContact(db, { tenantId, waId: '5511900000001', displayName: 'Bia' }, clock)
     const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
     const msg = insertMessage(
@@ -234,7 +244,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  it('etiqueta `politica` sem regras cadastradas: falta de detalhe com alerta, sem pausa (DEC-241)', async () => {
+  it('etiqueta `politica` sem sinal e sem regras: frase de falta de detalhe e alerta, sem «sem sinal» e sem pausa (DEC-293)', async () => {
     const s = await setup({ classify: true })
     try {
       s.db.run(
@@ -254,12 +264,297 @@ describe('classe de intenção por LLM (DEC-221)', () => {
         )
         .map((r) => r.body)
       expect(bodies).toContain(FAQ_MISSING_DETAIL_BODY)
+      expect(bodies.join('\n')).not.toContain(NO_SIGNAL_SENTENCE)
+      expect(
+        listOpenPendingCommunicationsForConversation(s.db, s.tenantId, s.convId).length,
+      ).toBeGreaterThan(0)
       const paused = s.db.get<{ ai_reply_paused_at: number | null }>(
         `SELECT ai_reply_paused_at FROM conversations WHERE tenant_id = ? AND id = ?`,
         s.tenantId,
         s.convId,
       )
       expect(paused?.ai_reply_paused_at ?? null).toBeNull()
+    } finally {
+      s.close()
+    }
+  })
+
+  // ADR-0020 §5.20 (laboratório de 12/12/2026): a pergunta sobre a reserva ou o sinal chegava ao
+  // link («Como funciona a reserva?») ou à despedida («… se eu desistir?») pelas palavras, antes do
+  // classificador. Com o classificador, cede-lhe o turno e a etiqueta `politica` responde as regras.
+  const SIGNAL_POLICY = 'Para reservar, pague o sinal de R$ 50,00 por Pix em até 30 min.'
+  const POLICY_ASKS = [
+    'Como funciona a reserva com sinal? Queria entender antes de decidir.',
+    'Como funciona a reserva?',
+    'Preciso pagar sinal para reservar?',
+    'Pra agendar tem que pagar alguma coisa antes?',
+    'Se eu marcar e não puder ir, perco o valor?',
+    'como que funciona pra marcar aí, tem sinal?',
+    'O sinal da reserva é devolvido se eu desistir?',
+  ]
+  for (const body of POLICY_ASKS) {
+    it(`§5.20: «${body}» cede ao classificador e \`politica\` responde o sinal cadastrado`, async () => {
+      const s = await setup({ classify: true, body })
+      try {
+        expect(s.job, 'o turno devia ir ao classificador').toBeTruthy()
+        s.db.run(
+          `UPDATE clinic_settings SET signal_enabled = 1, signal_cancellation_policy = ? WHERE id = 1 AND tenant_id = ?`,
+          SIGNAL_POLICY,
+          s.tenantId,
+        )
+        const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+        })
+        expect(out.status).toBe('applied')
+        const bodies = s.db
+          .all<{ body: string }>(
+            `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+            s.tenantId,
+            s.convId,
+          )
+          .map((r) => r.body)
+        expect(bodies).toHaveLength(1)
+        expect(bodies[0]).toContain('R$ 50,00')
+        expect(bodies[0]).not.toMatch(/Para agendar, toque|Não tenho esse detalhe/)
+        const conv = s.db.get<{ status: string }>(
+          `SELECT status FROM conversations WHERE tenant_id = ? AND id = ?`,
+          s.tenantId,
+          s.convId,
+        )
+        expect(conv?.status).toBe('open')
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  // ADR-0020 §5.20 (laboratório de 12/12/2026): o texto do sinal saía com o sinal desligado pela
+  // etiqueta `faq_clinic` e não saía pela `politica`. Um facto, uma regra (DEC-210: só com o sinal
+  // ligado), qualquer que seja a etiqueta. DEC-291: com ele desligado, as duas dizem «sem sinal». DEC-293: a etiqueta do sinal é `sinal`.
+  const SIGNAL_ASKS = [
+    'Preciso pagar sinal para reservar?',
+    'Como funciona o sinal?',
+    'Tem que deixar algum valor adiantado pra marcar?',
+  ]
+  for (const signalOn of [true, false]) {
+    for (const label of ['sinal', 'faq_clinic'] as const) {
+      for (const body of SIGNAL_ASKS) {
+        it(`§5.20: sinal ${signalOn ? 'ligado' : 'desligado'}, etiqueta \`${label}\`, «${body}» → ${signalOn ? 'texto do sinal' : '«sem sinal»'}`, async () => {
+          const s = await setup({
+            classify: true,
+            body,
+            before: (db, tenantId) =>
+              db.run(
+                `UPDATE clinic_settings SET signal_enabled = ?, signal_cancellation_policy = ? WHERE id = 1 AND tenant_id = ?`,
+                signalOn ? 1 : 0,
+                SIGNAL_POLICY,
+                tenantId,
+              ),
+          })
+          try {
+            expect(s.job, 'o turno devia ir ao classificador').toBeTruthy()
+            await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+              jobId: s.job.id,
+              idempotencyKey: s.job.idempotencyKey,
+              result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent(label, 0.9) },
+            })
+            // `faq_clinic` vai ao redator, que cita o facto e o código escreve-o (§5.15): o caminho
+            // que no laboratório disse «pague o sinal» com o sinal desligado. Desligado, o redator só
+            // recebe o facto `sinal` (DEC-291).
+            if (label === 'faq_clinic') {
+              await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+                jobId: s.job.id,
+                idempotencyKey: s.job.idempotencyKey,
+                result: {
+                  ok: true,
+                  model: 'm',
+                  inputTokens: 1,
+                  outputTokens: 1,
+                  latencyMs: null,
+                  text: JSON.stringify({ mensagem: 'Sim, tem sinal.', notas: '', tipo: 'resposta', fatos_usados: ['sinal'] }),
+                  intent: null,
+                  modelCalls: 1,
+                },
+              })
+            }
+            const text = s.db
+              .all<{ body: string }>(
+                `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+                s.tenantId,
+                s.convId,
+              )
+              .map((r) => r.body)
+              .join('\n')
+            // O que o modelo recebe (snapshot do job) e o que a cliente lê seguem a mesma regra.
+            const snapshot =
+              s.db.get<{ snapshot_json: string }>(
+                `SELECT snapshot_json FROM llm_jobs WHERE tenant_id = ? AND id = ?`,
+                s.tenantId,
+                s.job.id,
+              )?.snapshot_json ?? ''
+            if (signalOn) {
+              expect(text).toContain('R$ 50,00')
+              expect(snapshot).toContain('R$ 50,00')
+            } else {
+              expect(text).not.toMatch(/R\$\s?50|sinal de/)
+              expect(snapshot).not.toContain('R$ 50,00')
+              expect(text).toContain(NO_SIGNAL_SENTENCE)
+            }
+          } finally {
+            s.close()
+          }
+        })
+      }
+    }
+  }
+
+  // DEC-293 (Paulo, 12/12/2026): `politica` é só remarcar, cancelar e faltar. Com o sinal desligado
+  // a frase «não pedimos sinal» não responde a essas perguntas e não sai: laboratório de 13/12/2026,
+  // «dá pra remarcar se eu precisar?» ouvia «Não pedimos sinal para marcar.».
+  const RULES_ASKS = [
+    'dá pra remarcar se eu precisar?',
+    'Se eu precisar remarcar, tem alguma regra?',
+    'Posso cancelar depois de marcar? Como funciona?',
+  ]
+  for (const hasRules of [false, true]) {
+    for (const body of RULES_ASKS) {
+      it(`DEC-293: sinal desligado, etiqueta \`politica\`, ${hasRules ? 'com' : 'sem'} regras gerais, «${body}» → nunca «sem sinal»`, async () => {
+        const s = await setup({
+          classify: true,
+          body,
+          before: (db, tenantId) =>
+            db.run(
+              `UPDATE clinic_settings SET signal_enabled = 0, reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+              hasRules ? 'Remarque com 24 h de antecedência.' : '',
+              tenantId,
+            ),
+        })
+        try {
+          expect(s.job, 'o turno devia ir ao classificador').toBeTruthy()
+          await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+            jobId: s.job.id,
+            idempotencyKey: s.job.idempotencyKey,
+            result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+          })
+          const text = s.db
+            .all<{ body: string }>(
+              `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+              s.tenantId,
+              s.convId,
+            )
+            .map((r) => r.body)
+            .join('\n')
+          expect(text).not.toContain(NO_SIGNAL_SENTENCE)
+          expect(text).toContain(hasRules ? 'Remarque com 24 h de antecedência.' : FAQ_MISSING_DETAIL_BODY)
+        } finally {
+          s.close()
+        }
+      })
+    }
+  }
+
+  // DEC-293, lacuna em produção (sem classificador): o léxico `sensivel.politica` não separa `sinal`
+  // de `politica`. Propriedade sobre todas as amostras das duas classes do corpus × sinal ligado ou
+  // desligado × com ou sem regras gerais: quando o léxico decide, a resposta responde à classe da
+  // pergunta e não diz nada falso sobre o sinal; quando não decide, o turno vai ao modelo.
+  {
+    const RULES = 'Remarque ou cancele com 24 h de antecedência.'
+    const samples = INTENT_CORPUS.filter((x) => x.label === 'sinal' || x.label === 'politica')
+    for (const signalOn of [true, false]) {
+      for (const hasRules of [true, false]) {
+        it(`produção sem classificador: sinal ${signalOn ? 'ligado' : 'desligado'}, ${hasRules ? 'com' : 'sem'} regras, ${samples.length} perguntas de sinal e de regras`, async () => {
+          const wrong: string[] = []
+          const lexicalSignal: string[] = []
+          let decided = 0
+          for (const sample of samples) {
+            const s = await setup({
+              classify: false,
+              body: sample.text,
+              before: (db, tenantId) =>
+                db.run(
+                  `UPDATE clinic_settings SET signal_enabled = ?, signal_cancellation_policy = ?, reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+                  signalOn ? 1 : 0,
+                  SIGNAL_POLICY,
+                  hasRules ? RULES : '',
+                  tenantId,
+                ),
+            })
+            try {
+              const text = s.db
+                .all<{ body: string }>(
+                  `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+                  s.tenantId,
+                  s.convId,
+                )
+                .map((r) => r.body)
+                .join('\n')
+              if (!text) continue
+              const policyAnswer = text.includes('R$ 50,00') || text.includes(NO_SIGNAL_SENTENCE) || text.includes(RULES)
+              if (!policyAnswer) continue // outra classe decidiu (fora desta propriedade)
+              decided++
+              if (sample.label === 'sinal') lexicalSignal.push(sample.text)
+              const falseAboutSignal = signalOn ? text.includes(NO_SIGNAL_SENTENCE) : /R\$\s?50/.test(text)
+              const answersSignal = signalOn ? text.includes('R$ 50,00') : text.includes(NO_SIGNAL_SENTENCE)
+              const answersRules = signalOn ? text.includes('R$ 50,00') || text.includes(RULES) : text.includes(RULES)
+              const ok = !falseAboutSignal && (sample.label === 'sinal' ? answersSignal : answersRules)
+              if (!ok) wrong.push(`${sample.label} «${sample.text}» → ${JSON.stringify(text.slice(0, 90))}`)
+            } finally {
+              s.close()
+            }
+          }
+          expect(wrong, `léxico decidiu ${decided}`).toEqual([])
+          // Medido a 13/12/2026: o léxico decide 7 perguntas de regras e nenhuma de sinal; as do
+          // sinal vão ao redator (facto `sinal`). Se o léxico passar a apanhar o sinal, esta linha diz.
+          expect(lexicalSignal).toEqual([])
+        })
+      }
+    }
+  }
+
+  // O pedido em forma de pergunta também cede, e a etiqueta `agendar` dá o mesmo link.
+  for (const body of ['Posso marcar uma limpeza de pele para sexta?', 'consigo agendar pra amanhã de manhã?']) {
+    it(`§5.20: pedido em pergunta «${body}» → etiqueta \`agendar\` envia o link`, async () => {
+      const s = await setup({ classify: true, body })
+      try {
+        expect(s.job).toBeTruthy()
+        await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('agendar', 0.9) },
+        })
+        const sent = s.db.all<{ interactive_json: string | null }>(
+          `SELECT o.interactive_json FROM outbound_messages o WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-web-%'`,
+          s.tenantId,
+        )
+        expect(sent).toHaveLength(1)
+        expect(sent[0]!.interactive_json).toMatch(/ctaUrl/)
+      } finally {
+        s.close()
+      }
+    })
+  }
+
+  // Sem classificador (produção até D5) a pista decide como antes, mas a despedida por palavra já
+  // não encerra uma pergunta (DEC-277(4)).
+  it('§5.20: sem classificador, «… se eu desistir?» não encerra a conversa', async () => {
+    const s = await setup({ classify: false, body: 'O sinal da reserva é devolvido se eu desistir?' })
+    try {
+      const conv = s.db.get<{ status: string }>(
+        `SELECT status FROM conversations WHERE tenant_id = ? AND id = ?`,
+        s.tenantId,
+        s.convId,
+      )
+      expect(conv?.status).toBe('open')
+      const bodies = s.db
+        .all<{ body: string }>(
+          `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+          s.tenantId,
+          s.convId,
+        )
+        .map((r) => r.body)
+      expect(bodies.join('\n')).not.toMatch(/Qualquer coisa, estamos por aqui/)
     } finally {
       s.close()
     }
@@ -542,51 +837,68 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   // «O que inclui a íntima?» e «Sobre a íntima» (TRE-113) passaram à matriz §5.4 mais abaixo: a
   // descrição da variante vai ao redator como facto em vez de sair do catálogo.
 
-  it('etiqueta faq_clinic → texto DEC-185 publicado, sem Abrir agenda nem redator', async () => {
-    const s = await setup({ classify: true })
-    try {
-      const cat = upsertKnowledgeCategory(s.db, s.tenantId, { name: 'Acesso' }, s.clock)
-      upsertKnowledgeEntry(
-        s.db,
-        s.tenantId,
-        {
-          categoryId: cat.id,
-          question: 'Tem estacionamento?',
-          answer: 'Sim, há vagas na rua em frente à clínica.',
-          matchCues: ['estacionamento'],
-          status: 'published',
-        },
-        'owner',
-        s.clock,
-      )
-      patchSnapshotQuestion(s.db, s.tenantId, s.job.id, 'Vocês têm estacionamento perto?')
-      const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
-        jobId: s.job.id,
-        idempotencyKey: s.job.idempotencyKey,
-        result: {
-          ok: true,
-          text: '',
-          model: 'm',
-          inputTokens: 1,
-          outputTokens: 1,
-          latencyMs: null,
-          intent: intent('faq_clinic', 0.9),
-        },
-      })
-      expect(out.status).toBe('applied')
-      const sent = s.db.all<{ body: string; interactive_json: string | null }>(
-        `SELECT m.body AS body, o.interactive_json FROM outbound_messages o
-         JOIN messages m ON m.tenant_id = o.tenant_id AND m.id = o.message_id
-         WHERE o.tenant_id = ? AND o.client_request_id LIKE 'ai-catalog:%'`,
-        s.tenantId,
-      )
-      expect(sent).toHaveLength(1)
-      expect(sent[0]!.body).toMatch(/vagas na rua/i)
-      expect(sent[0]!.interactive_json).toBeNull()
-    } finally {
-      s.close()
-    }
-  })
+  // DEC-294 (laboratório de 13/12/2026): a entrada publicada, casada por palavras, respondia ao
+  // turno inteiro e deixava cair a outra pergunta («Aceitam cartão no dia? E precisa pagar sinal?»).
+  // Com a etiqueta, a entrada vai ao redator como facto (`calculado`); ele diz se responde a tudo.
+  for (const [question, tipo] of [
+    ['Vocês têm estacionamento perto?', 'resposta'],
+    ['Vocês têm estacionamento perto? E aceitam cartão?', 'parcial'],
+    ['Tem estacionamento? E precisa deixar sinal?', 'parcial'],
+  ] as const) {
+    it(`DEC-294: etiqueta faq_clinic, «${question}» → entrada publicada ao redator → ${tipo}`, async () => {
+      const s = await setup({ classify: true })
+      try {
+        const cat = upsertKnowledgeCategory(s.db, s.tenantId, { name: 'Acesso' }, s.clock)
+        upsertKnowledgeEntry(
+          s.db,
+          s.tenantId,
+          {
+            categoryId: cat.id,
+            question: 'Tem estacionamento?',
+            answer: 'Sim, há vagas na rua em frente à clínica.',
+            matchCues: ['estacionamento'],
+            status: 'published',
+          },
+          'owner',
+          s.clock,
+        )
+        patchSnapshotQuestion(s.db, s.tenantId, s.job.id, question)
+        const out = await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('faq_clinic', 0.9) },
+        })
+        expect(out.reason).toBe('open_reply')
+        expect(sentBodies(s)).toEqual([])
+        const snapshot =
+          s.db.get<{ snapshot_json: string }>(`SELECT snapshot_json FROM llm_jobs WHERE tenant_id = ? AND id = ?`, s.tenantId, s.job.id)
+            ?.snapshot_json ?? ''
+        expect(snapshot).toContain('vagas na rua')
+        await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job.id,
+          idempotencyKey: s.job.idempotencyKey,
+          result: {
+            ok: true,
+            model: 'm',
+            inputTokens: 1,
+            outputTokens: 1,
+            latencyMs: null,
+            text: JSON.stringify({ mensagem: 'Tem sim, pode estacionar na rua.', notas: '', tipo, fatos_usados: ['calculado'] }),
+            intent: null,
+            modelCalls: 1,
+          },
+        })
+        const sent = sentBodies(s).join('\n')
+        expect(sent).toContain('Sim, há vagas na rua em frente à clínica.')
+        expect(sent).not.toContain('pode estacionar')
+        expect(sent.includes(FAQ_PARTIAL_DETAIL_SUFFIX)).toBe(tipo === 'parcial')
+        expect(teamAlertOpen(s)).toBe(tipo === 'parcial')
+        expect(aiPaused(s)).toBe(false)
+      } finally {
+        s.close()
+      }
+    })
+  }
   // Lab de staging 05/12/2026: etiquetas fechadas sem facto no cadastro e a etiqueta `ia`.
   function teamAlertOpen(s: Awaited<ReturnType<typeof setup>>): boolean {
     return Boolean(

@@ -24,9 +24,11 @@ export {
 } from './extractor-prompt'
 export {
   EXCEPTION_FACT_KEYS,
+  NO_SIGNAL_FACT,
   EXCEPTION_STABLE_SYSTEM,
   REDACT_TOOL,
   REDACT_TOOL_NAME,
+  redactToolRequest,
   REDACT_TOOL_REQUEST,
   buildExceptionClinicFacts,
   buildExceptionFacts,

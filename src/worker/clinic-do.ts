@@ -3172,6 +3172,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         }
         return settings
       }
+      case 'signal':
+        // DEC-292: só o interruptor global; valor, prazo e regras ficam como estão.
+        return this.updatePixSignalSettings(caller, { enabled: payload.enabled === true })
       case 'unmatched_terms':
         return this.listClinicUnmatchedTerms(caller)
       default:

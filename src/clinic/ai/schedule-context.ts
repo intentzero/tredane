@@ -11,7 +11,7 @@ import type {
 } from '../../ai/types'
 import { listServices } from '../config/services'
 import { ensureClinicSettings } from '../config/settings'
-import { effectiveSignalPolicyParts, signalPolicyInForce } from '../pix/signal-settings'
+import { effectiveSignalPolicyParts, getPixSignalSettings, signalPolicyInForce } from '../pix/signal-settings'
 import type { ClinicDb } from '../store'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import { queryAvailability } from '../scheduling/query'
@@ -244,6 +244,7 @@ export async function buildClinicAiContext(
       // «Remarcar e cancelar» (`signalPolicyInForce`).
       cancellationPolicy: signalPolicyInForce(db, tenantId, clock) || null,
       signalPolicy: effectiveSignalPolicyParts(db, tenantId, clock),
+      signalEnabled: getPixSignalSettings(db, tenantId, clock).enabled,
     },
     agendaFacts: { freeSlots, upcomingAppointments },
   }
