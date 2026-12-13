@@ -59,7 +59,7 @@ describe('catalog-transfer — reconciliação', () => {
       const doc = exportClinicCatalogOp(
         db,
         caller,
-        { services: true, professionals: true },
+        { services: true, professionals: true, clinicRules: false, knowledge: false },
         clock,
       )
       expect(doc.services[0]?.zones).toHaveLength(2)
@@ -84,7 +84,7 @@ describe('catalog-transfer — reconciliação', () => {
 
       const dry = importClinicCatalogOp(db, caller, mutated, clock, {
         dryRun: true,
-        scopes: { services: true, professionals: true },
+        scopes: { services: true, professionals: true, clinicRules: false, knowledge: false },
       })
       expect(dry.items.find((i) => i.name === 'Massagem')?.action).toBe('update')
       expect(dry.items.find((i) => i.name === 'Drenagem')?.action).toBe('create')
@@ -92,7 +92,7 @@ describe('catalog-transfer — reconciliação', () => {
 
       const applied = importClinicCatalogOp(db, caller, mutated, clock, {
         dryRun: false,
-        scopes: { services: true, professionals: true },
+        scopes: { services: true, professionals: true, clinicRules: false, knowledge: false },
       })
       expect(applied.dryRun).toBe(false)
       expect(listServices(db, 'clinic-demo-a').map((s) => s.name).sort()).toEqual([

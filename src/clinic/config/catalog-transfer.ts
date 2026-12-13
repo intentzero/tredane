@@ -1,13 +1,26 @@
 /**
- * Export / import do catálogo da clínica (serviços+variantes e profissionais).
- * Reconciliação Proposta (C + fusão de zonas): Project store
+ * Export / import da configuração da clínica (DEC-192; âmbitos novos da DEC-301).
+ * Âmbitos: serviços+variantes, profissionais, horário e regras da clínica, base de
+ * conhecimento. Reconciliação (C + fusão de zonas): Project store
  * docs/importacao-reconciliacao-clinica.md — Paulo 16/11/2026.
  */
 import type { Clock } from '../../db/clock'
 import { ValidationError } from '../errors'
 import type { ClinicDb } from '../store'
 import { listWeeklyWindows, setWeeklyWindows } from './availability'
+import {
+  exportClinicRules,
+  importClinicRules,
+  parseClinicRules,
+  type CatalogExportClinicRules,
+} from './clinic-rules-transfer'
 import { listCombos, replaceCombos } from './combos'
+import {
+  exportKnowledge,
+  importKnowledge,
+  parseKnowledge,
+  type CatalogExportKnowledge,
+} from './knowledge-transfer'
 import { getResource, listResources, upsertResource } from './resources'
 import { getService, listServices, upsertService } from './services'
 import type {
@@ -22,12 +35,20 @@ import type {
 import { replaceZones } from './zones'
 
 export const CATALOG_TRANSFER_FORMAT = 'tredane.clinic-catalog' as const
-export const CATALOG_TRANSFER_VERSION = 1 as const
+/** v2 (DEC-301): âmbitos clinicRules e knowledge. O import aceita v1 e v2. */
+export const CATALOG_TRANSFER_VERSION = 2 as const
+const SUPPORTED_VERSIONS: readonly number[] = [1, 2]
 
 export type CatalogTransferScopes = {
   services: boolean
   professionals: boolean
+  /** Horário e regras da clínica (DEC-301). */
+  clinicRules: boolean
+  /** Base de conhecimento (DEC-301). */
+  knowledge: boolean
 }
+
+export type { CatalogExportClinicRules, CatalogExportKnowledge }
 
 export type CatalogExportProfessional = {
   id: string
@@ -91,17 +112,20 @@ export type CatalogExportService = {
 
 export type CatalogTransferDocument = {
   format: typeof CATALOG_TRANSFER_FORMAT
-  version: typeof CATALOG_TRANSFER_VERSION
+  version: number
   exportedAt: string
   sourceTenantId: string
   scopes: CatalogTransferScopes
   professionals: CatalogExportProfessional[]
   services: CatalogExportService[]
+  /** null quando o âmbito não foi exportado (ou ficheiro v1). */
+  clinicRules: CatalogExportClinicRules | null
+  knowledge: CatalogExportKnowledge | null
   personalDataNote: string
 }
 
 export type CatalogImportPlanItem = {
-  scope: 'professionals' | 'services'
+  scope: 'professionals' | 'services' | 'clinicRules' | 'knowledge'
   action: 'create' | 'update' | 'skip'
   sourceId: string
   targetId: string | null
@@ -124,6 +148,8 @@ export type CatalogImportResult = {
     professionals: Record<string, string>
     services: Record<string, string>
     zones: Record<string, string>
+    knowledgeCategories: Record<string, string>
+    knowledgeEntries: Record<string, string>
   }
 }
 
@@ -131,11 +157,17 @@ function foldName(value: string): string {
   return value.trim().toLocaleLowerCase('pt-BR')
 }
 
+export const CATALOG_SCOPE_KEYS = ['services', 'professionals', 'clinicRules', 'knowledge'] as const
+
+export function hasAnyCatalogScope(scopes: CatalogTransferScopes): boolean {
+  return CATALOG_SCOPE_KEYS.some((k) => scopes[k])
+}
+
 function assertScopes(scopes: CatalogTransferScopes): void {
-  if (!scopes.services && !scopes.professionals) {
+  if (!hasAnyCatalogScope(scopes)) {
     throw new ValidationError(
       'catalog_transfer_empty_scopes',
-      'selecione pelo menos um: serviços ou profissionais',
+      'escolha pelo menos uma parte da configuração para incluir',
     )
   }
 }
@@ -145,6 +177,8 @@ export function normalizeCatalogScopes(input: unknown): CatalogTransferScopes {
   return {
     services: raw.services === true,
     professionals: raw.professionals === true,
+    clinicRules: raw.clinicRules === true,
+    knowledge: raw.knowledge === true,
   }
 }
 
@@ -230,6 +264,8 @@ export function exportClinicCatalog(
     scopes: { ...scopes },
     professionals,
     services,
+    clinicRules: scopes.clinicRules ? exportClinicRules(db, tenantId, clock) : null,
+    knowledge: scopes.knowledge ? exportKnowledge(db, tenantId) : null,
     personalDataNote:
       'Este ficheiro pode incluir nomes de profissionais. Guarde-o com o mesmo cuidado dos dados da clínica; não partilhe fora da equipa autorizada.',
   }
@@ -271,10 +307,10 @@ export function parseCatalogTransferDocument(input: unknown): CatalogTransferDoc
       'formato desconhecido (esperado tredane.clinic-catalog)',
     )
   }
-  if (input.version !== CATALOG_TRANSFER_VERSION) {
+  if (typeof input.version !== 'number' || !SUPPORTED_VERSIONS.includes(input.version)) {
     throw new ValidationError(
       'invalid_catalog_transfer_version',
-      `versão não suportada (esperado ${CATALOG_TRANSFER_VERSION})`,
+      `versão não suportada (esperado ${SUPPORTED_VERSIONS.join(' ou ')})`,
     )
   }
   const sourceTenantId = asString(input.sourceTenantId)
@@ -429,14 +465,25 @@ export function parseCatalogTransferDocument(input: unknown): CatalogTransferDoc
     }
   }
 
+  const clinicRules =
+    scopes.clinicRules && input.clinicRules != null ? parseClinicRules(input.clinicRules) : null
+  const knowledge =
+    scopes.knowledge && input.knowledge != null ? parseKnowledge(input.knowledge) : null
+
   return {
     format: CATALOG_TRANSFER_FORMAT,
-    version: CATALOG_TRANSFER_VERSION,
+    version: input.version,
     exportedAt: asString(input.exportedAt) ?? new Date(0).toISOString(),
     sourceTenantId,
-    scopes,
+    scopes: {
+      ...scopes,
+      clinicRules: scopes.clinicRules && clinicRules != null,
+      knowledge: scopes.knowledge && knowledge != null,
+    },
     professionals,
     services,
+    clinicRules,
+    knowledge,
     personalDataNote:
       asString(input.personalDataNote) ??
       'Este ficheiro pode incluir nomes de profissionais.',
@@ -688,7 +735,7 @@ export function importClinicCatalog(
   tenantId: string,
   doc: CatalogTransferDocument,
   clock: Clock,
-  opts: { dryRun: boolean; scopes: CatalogTransferScopes },
+  opts: { dryRun: boolean; scopes: CatalogTransferScopes; actor?: string },
 ): CatalogImportResult {
   assertScopes(opts.scopes)
   const warnings: CatalogImportWarning[] = []
@@ -948,6 +995,38 @@ export function importClinicCatalog(
     }
   }
 
+  // Regras depois dos serviços: ligar ou desligar o sinal espelha-se nos serviços (DEC-180).
+  if (opts.scopes.clinicRules) {
+    if (doc.clinicRules) {
+      importClinicRules(db, tenantId, doc.clinicRules, clock, { apply, items, warnings })
+    } else {
+      warnings.push({
+        code: 'scope_missing_in_file',
+        message: 'O ficheiro não traz o horário e as regras da clínica; nada mudou nessa parte.',
+      })
+    }
+  }
+
+  let knowledgeIds: { categories: Record<string, string>; entries: Record<string, string> } = {
+    categories: {},
+    entries: {},
+  }
+  if (opts.scopes.knowledge) {
+    if (doc.knowledge) {
+      knowledgeIds = importKnowledge(db, tenantId, doc.knowledge, clock, {
+        apply,
+        actor: opts.actor ?? 'system:catalog-import',
+        items,
+        warnings,
+      })
+    } else {
+      warnings.push({
+        code: 'scope_missing_in_file',
+        message: 'O ficheiro não traz a base de conhecimento; nada mudou nessa parte.',
+      })
+    }
+  }
+
   return {
     dryRun: opts.dryRun,
     scopes: { ...opts.scopes },
@@ -957,6 +1036,8 @@ export function importClinicCatalog(
       professionals: Object.fromEntries(proMap),
       services: Object.fromEntries(serviceMap),
       zones: Object.fromEntries(zoneMap),
+      knowledgeCategories: knowledgeIds.categories,
+      knowledgeEntries: knowledgeIds.entries,
     },
   }
 }
