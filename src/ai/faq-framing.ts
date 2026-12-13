@@ -6,7 +6,8 @@
  * escreve a resposta: o DO copia as unidades da entrada e valida a abertura (`faq-framing.ts`).
  */
 import type { FaqFramingOutput } from '../clinic/ai/faq-framing'
-import { AI_MAX_OUTPUT_TOKENS_REPLY, AI_MODEL_EXCEPTION, AI_TIMEOUT_MS } from './budgets'
+import { AI_MAX_OUTPUT_TOKENS_REPLY, AI_TIMEOUT_MS } from './budgets'
+import { DEFAULT_ROLE_MODELS } from './roles'
 import type { AiProviderAdapter } from './contract'
 import { redactProhibitedFromText, sanitizeUntrusted } from './untrusted'
 
@@ -132,6 +133,8 @@ export async function frameFaqWithLlm(
   adapter: AiProviderAdapter,
   question: string,
   units: readonly string[],
+  /** Papel `redator` (ADR-0021): a abertura da FAQ é redação, com ferramenta forçada. */
+  model: string = DEFAULT_ROLE_MODELS.redator,
 ): Promise<FaqFramingCall> {
   const gen = await adapter.generate({
     kind: 'reply',
@@ -150,7 +153,7 @@ export async function frameFaqWithLlm(
     explanationSources: [],
     maxOutputTokens: Math.min(200, AI_MAX_OUTPUT_TOKENS_REPLY),
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model,
     systemPromptOverride: FAQ_FRAMING_SYSTEM,
     userContentOverride: faqFramingUserContent(question, units),
     tools: [FAQ_FRAMING_TOOL],

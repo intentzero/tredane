@@ -4,9 +4,9 @@
  * Nunca lê SQLite de outra clínica; o snapshot vem no job.
  */
 import {
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
+  roleModelsFromEnv,
   EXCEPTION_STABLE_SYSTEM,
   redactToolRequest,
   exceptionFactKeys,
@@ -107,6 +107,8 @@ async function callRedactWith(
   usage: D1AiUsageRecorder | null,
 ): Promise<RedactModelResult> {
   const mode = resolveAiMode(env.AI_MODE)
+  // ADR-0021: modelo por papel, trocável por `AI_MODEL_<PAPEL>` sem deploy de código.
+  const models = roleModelsFromEnv(env as unknown as Record<string, unknown>)
   const adapter = buildAiAdapter({
     mode,
     // DEC-285: medidor e interruptor de emergência; sem D1 o gateway real recusa a chamada.
@@ -122,7 +124,7 @@ async function callRedactWith(
   // DEC-295: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
   // redator. A saída que não valida chega ao DO como null e sai a entrada inteira.
   if (snapshot.faqFraming) {
-    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units)
+    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units, models.redator)
     return {
       ok: !framed.code,
       text: '',
@@ -150,6 +152,7 @@ async function callRedactWith(
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
         lastClinicMessageOf(snapshot.context as AiContextPayload),
         snapshot.hasUpcomingVisit,
+        models.classificador,
       )
       if (c.result) {
         intent = {
@@ -230,7 +233,7 @@ async function callRedactWith(
     explanationSources: [],
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model: models.redator,
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
