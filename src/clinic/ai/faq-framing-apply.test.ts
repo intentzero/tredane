@@ -259,12 +259,20 @@ describe('FAQ redigida segundo a conversa (DEC-295), caminho do léxico (produç
     }
   })
 
-  it('desligada → a entrada sai logo, sem job nem chamada ao modelo (modo A)', async () => {
+  // DEC-296 (Paulo, 13/12/2026): desligado o enquadramento e sem classificador (produção de hoje),
+  // a entrada já não sai sozinha — vai ao redator como facto, pelo caminho da DEC-294(1). Sem fila
+  // continua a sair logo (modo A). A volta inteira está em `faq-agenda-words.test.ts`.
+  it('desligada → sem enquadramento: a entrada vai ao redator como facto (DEC-296)', async () => {
     const s = await setup({ body: 'Vocês têm estacionamento?', framing: false })
     try {
-      expect(s.job).toBeNull()
-      expect(s.queued).toEqual([])
-      expect(s.outbound()).toEqual([PARKING])
+      expect(s.job).toBeTruthy()
+      const snapshot = parseSnapshot<RedactSnapshot>(s.job!)
+      expect(snapshot?.faqFraming).toBeUndefined()
+      expect(snapshot?.computedFacts).toBe(PARKING)
+      expect(snapshot?.computedFactsWhole).toBe(true)
+      expect(snapshot?.openAfterLabel).toBe('faq_clinic')
+      expect(s.queued).toHaveLength(1)
+      expect(s.outbound()).toEqual([])
     } finally {
       s.close()
     }

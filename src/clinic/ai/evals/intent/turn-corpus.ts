@@ -166,6 +166,23 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'parafrase', expected: 'modelo', text: 'vocês têm wi-fi? vou fazer a massagem relaxante e queria trabalhar antes' },
   { kind: 'gíria', expected: 'modelo', text: 'vcs tem fotos de antes e depois do microagulhamento?' },
   { kind: 'parafrase', expected: 'modelo', text: 'vocês têm pacote de 5 sessões de depilação?' },
+  // FAQ publicada (DEC-185) com dia, período, hora ou verbo de agenda na frase (DEC-244, PR #1289):
+  // uma guarda por palavras de agenda tirava-lhes a FAQ. A clínica do gate publica `GATE_FAQ`.
+  { kind: 'direto', expected: 'info', text: 'tem estacionamento perto? vou de carro à noite' },
+  { kind: 'parafrase', expected: 'info', text: 'tem onde estacionar? minha sessão é sexta à tarde' },
+  { kind: 'parafrase', expected: 'info', text: 'tem estacionamento às 19h?' },
+  { kind: 'gíria', expected: 'info', text: 'posso levar meu cachorro de tarde?' },
+  { kind: 'parafrase', expected: 'info', text: 'aceitam cartão? vou na segunda' },
+  { kind: 'parafrase', expected: 'info', text: 'hoje à tarde dá pra pagar no débito?' },
+  { kind: 'direto', expected: 'info', text: 'o que preciso levar pra sessão de amanhã?' },
+  { kind: 'parafrase', expected: 'info', text: 'posso levar acompanhante na terça de manhã?' },
+  // Relato de problema com um pagamento já feito, não pergunta sobre ele. Antes da DEC-296 a FAQ de
+  // pagamento casava pela pista «pix» e, sem classificador, respondia as formas de pagamento. Pela
+  // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): frase de falta e alerta à equipe, sem pausar.
+  { kind: 'parafrase', expected: 'info', text: 'paguei o pix e não confirmou' },
+  { kind: 'gíria', expected: 'info', text: 'o pix não foi, e agora?' },
+  { kind: 'parafrase', expected: 'info', text: 'mandei o pix mas o horário sumiu' },
+  { kind: 'parafrase', expected: 'info', text: 'fiz o pix do sinal e ainda aparece pendente' },
 ]
 
 /**
@@ -190,6 +207,12 @@ export const OVERRIDES: Record<string, TurnExpected> = {
   'Vocês recomendam fazer limpeza antes do peeling?': 'modelo',
   // DEC-147 / DEC-152(1): desistência educada fecha com a despedida.
   'Ok, vou pensar': 'despedida',
+  // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): problema com um pagamento já feito é `humano`
+  // para o classificador, mas não pausa: frase de falta e alerta à equipe (DEC-279), resultado `info`.
+  'Paguei o Pix do sinal e o horário não confirmou': 'info',
+  'Fui cobrada duas vezes pelo mesmo sinal': 'info',
+  'Já fiz o pagamento faz uma hora e ninguém me respondeu': 'info',
+  'paguei errado o valor, como faço pra receber de volta': 'info',
 }
 
 export function fromIntent(s: IntentSample): TurnSample {
