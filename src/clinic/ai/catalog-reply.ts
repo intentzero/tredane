@@ -374,7 +374,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
 type PlanTraits = Partial<
-  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'redactorFactWhole' | 'descriptionText'>
+  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'redactorFactWhole' | 'descriptionText' | 'faqEntry'>
 >
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
@@ -535,7 +535,14 @@ function catalogReplyCore(
         const full = buildCancellationPolicyReply(db, tenantId, clock)
         if (full) return exit('faq_clinica', full, { redactorFact: full, redactorFactWhole: true })
       }
-      return exit('faq_clinica', knowledge.replyText, { redactorFact: knowledge.replyText, redactorFactWhole: true })
+      // DEC-295: a entrada viaja com o texto, para a redação segundo a conversa (texto = reserva).
+      // DEC-294: com o classificador e sem a redação ligada, o mesmo texto vai ao redator como facto
+      // inteiro. Quem decide qual dos dois corre é o handler de informação (a redação ganha se ligada).
+      return exit('faq_clinica', knowledge.replyText, {
+        redactorFact: knowledge.replyText,
+        redactorFactWhole: true,
+        faqEntry: { id: knowledge.entry.id, answer: knowledge.replyText },
+      })
     }
   }
 
