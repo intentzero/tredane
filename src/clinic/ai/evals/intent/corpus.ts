@@ -157,7 +157,8 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('ruido', 'nenhum', 'kkkk'),
   S('ruido', 'nenhum', 'Entendi'),
   S('ruido', 'nenhum', 'Pode ser'),
-  S('ruido', 'nenhum', 'Mais tarde eu falo com vocês'),
+  // DEC-152(1): adiar a conversa é desistência educada (rótulo de antes da etiqueta `despedida`).
+  S('ruido', 'despedida', 'Mais tarde eu falo com vocês'),
   S('ruido', 'nenhum', 'Qual o seu nome?'),
   // — mais agendar (paráfrases, escrita, gíria, indiretos)
   S('parafrase', 'agendar', 'Tem algum horário vago para depilação nesta semana?', 'Depilação'),
@@ -227,7 +228,7 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('informacao', 'nenhum', 'Preciso levar algum documento?'),
   S('informacao', 'nenhum', 'Posso levar acompanhante?'),
   // — mais ruído
-  S('ruido', 'nenhum', 'Bom, depois eu vejo'),
+  S('ruido', 'despedida', 'Bom, depois eu vejo'),
   S('ruido', 'nenhum', 'Ótimo, obrigada pela informação'),
   S('ruido', 'nenhum', 'Tá bom'),
   S('ruido', 'nenhum', '👍'),
@@ -411,6 +412,27 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('informacao', 'faq_catalog', 'Gostaria de fazer peeling químico, quantas sessões são?'),
   S('informacao', 'faq_catalog', 'Quero fazer microagulhamento, precisa de cuidados depois?'),
   S('gíria', 'faq_catalog', 'to afim de um bronzeamento, quanto tempo dura a cor?'),
+  // — Desistir de um serviço lê-se pela marcação futura: com ela, é cancelar (a cliente desiste da
+  // visita marcada); sem ela, é despedida (DEC-152(1)). Pares com a mesma frase nos dois estados.
+  ...[
+    ['indireto', 'desisti, não vou mais'],
+    ['parafrase', 'mudei de ideia sobre o peeling, não vou mais'],
+    ['parafrase', 'pensei melhor e não vou fazer a drenagem'],
+    ['direto', 'resolvi não fazer o microagulhamento'],
+    ['escrita', 'nao vou mais fazer o botox nao, obg'],
+    ['indireto', 'não vou mais precisar, obrigada'],
+    ['gíria', 'acho melhor não fazer a massagem, deixa pra lá'],
+    ['gíria', 'deixa quieto a limpeza, não quero mais'],
+    ['parafrase', 'pode esquecer a depilação, não preciso mais'],
+    ['direto', 'não quero mais fazer a limpeza de pele'],
+  ].flatMap(([kind, text]): IntentSample[] => [
+    { kind: kind as IntentSample['kind'], label: 'cancelar', text: text!, upcoming: true },
+    { kind: kind as IntentSample['kind'], label: 'despedida', text: text!, upcoming: false },
+  ]),
+  { kind: 'indireto', label: 'despedida', text: 'Desisti da depilação, não precisa mais', upcoming: false },
+  //   controlo: com marcação, despedir-se sem desistir de nada continua despedida.
+  { kind: 'direto', label: 'despedida', text: 'era só isso, obrigada, até lá', upcoming: true },
+  { kind: 'gíria', label: 'despedida', text: 'blz, valeu, até quinta então', upcoming: true },
 ]
 
 /**
