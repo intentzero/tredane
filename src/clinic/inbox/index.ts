@@ -100,11 +100,18 @@ export {
 } from './outbound'
 
 export {
+  applyMetaTemplateStatusEvent,
+  applyMetaTemplateStatuses,
+  isWhatsappTemplateApproved,
   listWhatsappTemplates,
+  mapMetaTemplateStatus,
+  reconcileWhatsappTemplateCatalog,
   seedSyntheticWhatsappTemplates,
   upsertWhatsappTemplates,
   validateTemplateSend,
   SYNTHETIC_WHATSAPP_TEMPLATES,
+  type MetaTemplateStatusEntry,
+  type WhatsappTemplateMode,
   type WhatsappTemplateRow,
 } from './templates'
 

@@ -39,10 +39,21 @@ function appt(id: string, startsAt: number, status: 'confirmed' | 'cancelled' = 
   return { id, serviceId: 's1', serviceName, professionalId: 'p1', professionalName: 'Gi', roomResourceName: 'Sala 2', startsAt, endsAt: startsAt + 3_600_000, status, version: 3 }
 }
 
-function mockApi(upcoming: unknown[], over: Partial<Record<string, unknown>> = {}) {
+const ALL_APPROVED = { reschedule_request: true, talk: true, cancelled: true, moved: true }
+
+function mockApi(
+  upcoming: unknown[],
+  over: Partial<Record<string, unknown>> = {},
+  noticeTemplates: Record<string, boolean> | null = ALL_APPROVED,
+) {
   return {
     getInboxConversation: vi.fn(async () => detail(over)),
-    getInboxContact: vi.fn(async () => ({ contact: detail().contact, conversations: [], appointments: { upcoming, past: [] } })),
+    getInboxContact: vi.fn(async () => ({
+      contact: detail().contact,
+      conversations: [],
+      appointments: { upcoming, past: [] },
+      noticeTemplates,
+    })),
     listConversationPixCharges: vi.fn(async () => []),
     listPixPaymentAlerts: vi.fn(async () => []),
     listWhatsappTemplates: vi.fn(async () => ({ items: [] })),
@@ -238,6 +249,67 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
       expect((check as HTMLInputElement).checked).toBe(true)
       expect(check.hasAttribute('disabled')).toBe(false)
       within(sheet).getByText(/sai uma mensagem pronta, aprovada pela Meta/)
+    })
+
+    describe('DEC-310: só com o modelo aprovado na Meta', () => {
+      const NONE = { reschedule_request: false, talk: false, cancelled: false, moved: false }
+      const WAIT = 'O aviso fora das 24 h ainda espera a aprovação da Meta.'
+
+      it('fora das 24 h, sem modelo aprovado: nota de espera e nenhum botão de aviso', async () => {
+        renderThread(mockApi([SOON], { status: 'closed', ...CLOSED_WINDOW }, NONE))
+        await screen.findByText(WAIT)
+        expect(screen.queryByRole('button', { name: 'Avisar sobre um horário' })).toBeNull()
+        expect(screen.queryByText(/a clínica avisa por uma mensagem pronta/)).toBeNull()
+      })
+
+      it('resposta antiga sem o estado dos modelos conta como não aprovado', async () => {
+        renderThread(mockApi([SOON], { status: 'closed', ...CLOSED_WINDOW }, null))
+        await screen.findByText(WAIT)
+        expect(screen.queryByRole('button', { name: 'Avisar sobre um horário' })).toBeNull()
+      })
+
+      it('só o tipo aprovado se escolhe; o outro diz que espera a Meta', async () => {
+        const api = mockApi([SOON], { status: 'closed', ...CLOSED_WINDOW }, { ...NONE, talk: true })
+        renderThread(api)
+        fireEvent.click(await screen.findByRole('button', { name: 'Avisar sobre um horário' }))
+        const sheet = await screen.findByRole('dialog', { name: 'Avisar sobre este horário' })
+        const resched = within(sheet).getByRole('radio', { name: /Precisamos remarcar/ })
+        expect(resched.hasAttribute('disabled')).toBe(true)
+        within(sheet).getByText('Espera a aprovação da Meta')
+        expect((within(sheet).getByRole('radio', { name: /Precisamos falar com você/ }) as HTMLInputElement).checked).toBe(true)
+        fireEvent.click(within(sheet).getByRole('button', { name: 'Enviar para Cliente' }))
+        await waitFor(() =>
+          expect(api.sendAppointmentNotice).toHaveBeenCalledWith(
+            'clinic-demo-a',
+            'apt_proximo',
+            { clientRequestId: expect.any(String), kind: 'talk' },
+            expect.anything(),
+          ),
+        )
+      })
+
+      it('cancelar fora das 24 h sem o modelo aprovado: o aviso fica desligado e diz porquê', async () => {
+        const api = mockApi([SOON], CLOSED_WINDOW, NONE)
+        renderThread(api)
+        fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente/ }))
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar horário' }))
+        const sheet = await screen.findByRole('dialog', { name: 'Cancelar este horário?' })
+        const check = within(sheet).getByRole('checkbox', { name: 'Avisar Cliente pelo WhatsApp' })
+        expect((check as HTMLInputElement).checked).toBe(false)
+        expect(check.hasAttribute('disabled')).toBe(true)
+        within(sheet).getByText(`${WAIT} Nenhuma mensagem sai.`)
+      })
+
+      it('dentro das 24 h nada muda: o aviso sai mesmo sem modelo aprovado', async () => {
+        const api = mockApi([SOON], {}, NONE)
+        renderThread(api)
+        fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente/ }))
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar horário' }))
+        const sheet = await screen.findByRole('dialog', { name: 'Cancelar este horário?' })
+        const check = within(sheet).getByRole('checkbox', { name: 'Avisar Cliente pelo WhatsApp' })
+        expect((check as HTMLInputElement).checked).toBe(true)
+        expect(check.hasAttribute('disabled')).toBe(false)
+      })
     })
   })
 })

@@ -5,6 +5,7 @@
 import { metaSealKeys } from '../security/sealed-secret'
 import { Hono } from 'hono'
 import { requireClinicPermission } from '../auth/authorize'
+import { syncClinicTemplatesFromMeta } from './template-sync'
 import {
   authErrorResponse,
   requireAuth,
@@ -133,6 +134,15 @@ function createDoChannelSync(env: WorkerBindings) {
     async syncChannel(tenantId: string, input: ChannelSyncInput) {
       const stub = env.CLINIC.get(env.CLINIC.idFromName(clinicDurableObjectName(tenantId)))
       await stub.syncWhatsappChannel(workerCaller(tenantId, 'whatsapp'), input)
+      // DEC-310: ao ligar, lê o estado dos modelos na Meta. Falha não desfaz a ligação: os
+      // modelos ficam pendentes até o cron diário ou o webhook.
+      if (input.status === 'connected') {
+        try {
+          await syncClinicTemplatesFromMeta({ env }, tenantId)
+        } catch {
+          /* fail-soft */
+        }
+      }
     },
   }
 }

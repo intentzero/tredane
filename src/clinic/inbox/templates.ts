@@ -20,13 +20,27 @@ export type WhatsappTemplateRow = {
   pricingCategory: string | null
   pricingNote: string
   syncedAt: number
+  /** De onde vem o estado (DEC-310): Meta, catálogo sintético ou linha sem leitura. */
+  source: WhatsappTemplateSource
 }
+
+/**
+ * DEC-310: `meta` = estado lido da conta Meta da clínica; `synthetic` = catálogo aprovado do
+ * modo sintético; `catalog` = linha criada sem leitura da Meta (pendente fora do sintético).
+ */
+export type WhatsappTemplateSource = 'catalog' | 'synthetic' | 'meta'
+
+/** Modo de envio do ambiente: sintético (fixtures) ou Meta real. */
+export type WhatsappTemplateMode = 'synthetic' | 'live'
 
 /**
  * Entrada do catálogo local. `quickReplies`: títulos dos botões de resposta rápida, pela ordem
  * em que a Meta os aprovou; o envio pode pôr um payload em cada um (DEC-304).
  */
-export type WhatsappTemplateCatalogEntry = Omit<WhatsappTemplateRow, 'tenantId' | 'syncedAt'> & {
+export type WhatsappTemplateCatalogEntry = Omit<
+  WhatsappTemplateRow,
+  'tenantId' | 'syncedAt' | 'source'
+> & {
   quickReplies?: readonly string[]
 }
 
@@ -159,6 +173,7 @@ type TplSql = {
   pricing_category: string | null
   pricing_note: string
   synced_at: number
+  source?: string | null
 }
 
 function mapRow(row: TplSql): WhatsappTemplateRow {
@@ -182,6 +197,7 @@ function mapRow(row: TplSql): WhatsappTemplateRow {
     pricingCategory: row.pricing_category,
     pricingNote: row.pricing_note,
     syncedAt: row.synced_at,
+    source: (row.source as WhatsappTemplateSource | null | undefined) ?? 'catalog',
   }
 }
 
@@ -190,6 +206,7 @@ export function upsertWhatsappTemplates(
   tenantId: string,
   templates: readonly WhatsappTemplateCatalogEntry[],
   clock: Clock,
+  source: WhatsappTemplateSource = 'synthetic',
 ): WhatsappTemplateRow[] {
   assertClinicSchemaReady(db)
   const now = clock.nowMs()
@@ -198,10 +215,11 @@ export function upsertWhatsappTemplates(
       db.run(
         `INSERT INTO whatsapp_templates (
           tenant_id, name, language, status, category, body_preview,
-          param_keys_json, pricing_category, pricing_note, synced_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          param_keys_json, pricing_category, pricing_note, synced_at, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(tenant_id, name, language) DO UPDATE SET
           status = excluded.status,
+          source = excluded.source,
           category = excluded.category,
           body_preview = excluded.body_preview,
           param_keys_json = excluded.param_keys_json,
@@ -218,6 +236,7 @@ export function upsertWhatsappTemplates(
         t.pricingCategory,
         t.pricingNote,
         now,
+        source,
       )
     }
     return listWhatsappTemplates(db, tenantId)
@@ -229,7 +248,149 @@ export function seedSyntheticWhatsappTemplates(
   tenantId: string,
   clock: Clock,
 ): WhatsappTemplateRow[] {
-  return upsertWhatsappTemplates(db, tenantId, SYNTHETIC_WHATSAPP_TEMPLATES, clock)
+  return upsertWhatsappTemplates(db, tenantId, SYNTHETIC_WHATSAPP_TEMPLATES, clock, 'synthetic')
+}
+
+/**
+ * DEC-310: põe o catálogo da clínica de acordo com o modo do ambiente.
+ *
+ * - Sintético: o catálogo inteiro fica aprovado (local e testes de ponta a ponta).
+ * - Meta: cria pendente cada modelo que falte e atualiza textos e parâmetros sem mexer no
+ *   estado; nenhuma linha que não veio da Meta fica aprovada (as do catálogo sintético
+ *   antigo passam a pendentes). Só `applyMetaTemplateStatuses` ou o webhook aprovam.
+ */
+export function reconcileWhatsappTemplateCatalog(
+  db: ClinicDb,
+  tenantId: string,
+  mode: WhatsappTemplateMode,
+  clock: Clock,
+): WhatsappTemplateRow[] {
+  if (mode === 'synthetic') return seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  assertClinicSchemaReady(db)
+  const now = clock.nowMs()
+  return db.transactionSync(() => {
+    for (const t of SYNTHETIC_WHATSAPP_TEMPLATES) {
+      db.run(
+        `INSERT INTO whatsapp_templates (
+          tenant_id, name, language, status, category, body_preview,
+          param_keys_json, pricing_category, pricing_note, synced_at, source
+        ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 'catalog')
+        ON CONFLICT(tenant_id, name, language) DO UPDATE SET
+          category = excluded.category,
+          body_preview = excluded.body_preview,
+          param_keys_json = excluded.param_keys_json,
+          pricing_category = excluded.pricing_category,
+          pricing_note = excluded.pricing_note`,
+        tenantId,
+        t.name,
+        t.language,
+        t.category,
+        t.bodyPreview,
+        JSON.stringify(t.paramKeys),
+        t.pricingCategory,
+        t.pricingNote,
+        now,
+      )
+    }
+    db.run(
+      `UPDATE whatsapp_templates SET status = 'pending', source = 'catalog', synced_at = ?
+       WHERE tenant_id = ? AND source != 'meta' AND status != 'pending'`,
+      now,
+      tenantId,
+    )
+    return listWhatsappTemplates(db, tenantId)
+  })
+}
+
+/**
+ * Estado da Meta → estado do Tredane (DEC-310). Só `APPROVED` aprova; pausado fica pausado;
+ * rejeitado, desativado, apagado ou arquivado fica rejeitado; o resto (pendente, em recurso,
+ * a apagar, limite excedido, valor desconhecido ou modelo ausente da conta) fica pendente.
+ */
+export function mapMetaTemplateStatus(raw: string | null | undefined): WhatsappTemplateStatus {
+  switch ((raw ?? '').trim().toUpperCase()) {
+    case 'APPROVED':
+      return 'approved'
+    case 'PAUSED':
+      return 'paused'
+    case 'REJECTED':
+    case 'DISABLED':
+    case 'DELETED':
+    case 'ARCHIVED':
+      return 'rejected'
+    default:
+      return 'pending'
+  }
+}
+
+export type MetaTemplateStatusEntry = { name: string; language: string; status: string }
+
+/**
+ * DEC-310: grava o estado lido da conta Meta para cada modelo do catálogo. Modelo do catálogo
+ * que não está na conta fica pendente. Modelos da conta fora do catálogo são ignorados (o
+ * Tredane não sabe usá-los).
+ */
+export function applyMetaTemplateStatuses(
+  db: ClinicDb,
+  tenantId: string,
+  entries: readonly MetaTemplateStatusEntry[],
+  clock: Clock,
+): WhatsappTemplateRow[] {
+  reconcileWhatsappTemplateCatalog(db, tenantId, 'live', clock)
+  const byKey = new Map(entries.map((e) => [`${e.name}\u0000${e.language}`, e.status]))
+  const now = clock.nowMs()
+  return db.transactionSync(() => {
+    for (const t of SYNTHETIC_WHATSAPP_TEMPLATES) {
+      const status = mapMetaTemplateStatus(byKey.get(`${t.name}\u0000${t.language}`))
+      db.run(
+        `UPDATE whatsapp_templates SET status = ?, source = 'meta', synced_at = ?
+         WHERE tenant_id = ? AND name = ? AND language = ?`,
+        status,
+        now,
+        tenantId,
+        t.name,
+        t.language,
+      )
+    }
+    return listWhatsappTemplates(db, tenantId)
+  })
+}
+
+/**
+ * DEC-310: mudança de estado de um modelo avisada pela Meta (webhook
+ * `message_template_status_update`). Só toca modelos do catálogo; devolve se mudou algo.
+ */
+export function applyMetaTemplateStatusEvent(
+  db: ClinicDb,
+  tenantId: string,
+  event: MetaTemplateStatusEntry,
+  clock: Clock,
+): boolean {
+  const known = SYNTHETIC_WHATSAPP_TEMPLATES.some(
+    (t) => t.name === event.name && t.language === event.language,
+  )
+  if (!known) return false
+  reconcileWhatsappTemplateCatalog(db, tenantId, 'live', clock)
+  db.run(
+    `UPDATE whatsapp_templates SET status = ?, source = 'meta', synced_at = ?
+     WHERE tenant_id = ? AND name = ? AND language = ?`,
+    mapMetaTemplateStatus(event.status),
+    clock.nowMs(),
+    tenantId,
+    event.name,
+    event.language,
+  )
+  return true
+}
+
+/** O modelo está aprovado nesta clínica (DEC-310: só o estado gravado decide). */
+export function isWhatsappTemplateApproved(
+  db: ClinicDb,
+  tenantId: string,
+  name: string,
+  language: string,
+): boolean {
+  return getWhatsappTemplate(db, tenantId, name, language)?.status === 'approved'
 }
 
 export function listWhatsappTemplates(
