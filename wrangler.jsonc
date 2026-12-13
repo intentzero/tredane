@@ -129,7 +129,7 @@
       "vars": {
         "ENVIRONMENT": "staging",
         // DEC-221: classificador de intenção (etiqueta) antes do redator. Staging on; produção sem
-        // a variável até D5. Opcional pré-D5 em produção: INTENT_LLM_SHADOW=1 (só mede, não desvia).
+        // a variável até D5. Produção corre em sombra desde a DEC-288: INTENT_LLM_SHADOW=1 (só mede, não desvia).
         // Ver docs/implementation/intent-llm-producao.md.
         "INTENT_LLM_ENABLED": "1",
         "AUTH_MODE": "clerk",
@@ -293,8 +293,11 @@
         "AI_MODE": "gateway",
         // DEC-188: Claude do autodraft no Worker via fila tredane-llm-production. Produção não tem
         // tenant demo, por isso «demo» equivaleria a desligado; «on» aplica a DEC-188 ao piloto.
-        "LLM_OUT_OF_DO": "on"
+        "LLM_OUT_OF_DO": "on",
         // INTENT_LLM_ENABLED fica omisso até D5 (intent-llm-producao.md); decisão do Paulo.
+        // DEC-288 (Paulo, 12/12/2026): sombra do classificador ligada. Classifica e regista
+        // ai.intent_llm com mode=shadow, sem mudar a resposta; não conta para o teto diário.
+        "INTENT_LLM_SHADOW": "1"
       },
       "send_email": [
         {
