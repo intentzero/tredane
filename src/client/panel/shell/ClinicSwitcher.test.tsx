@@ -163,11 +163,11 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     render(<ClinicSwitcher tenantId="c-0" name="Bella Pele" area="inicio" tenants={many} />)
     await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
     const search = await screen.findByRole('searchbox', { name: 'Buscar clínica' })
-    expect(screen.getAllByRole('menuitemradio')).toHaveLength(6)
+    expect(await screen.findAllByRole('menuitemradio')).toHaveLength(6)
     await user.type(search, 'vida')
-    await waitFor(() => expect(screen.getAllByRole('menuitemradio')).toHaveLength(1))
-    expect(screen.getByRole('menuitemradio', { name: /Nutri Vida/ })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: /Ver todas as clínicas/ })).toBeTruthy()
+    await waitFor(async () => expect(await screen.findAllByRole('menuitemradio')).toHaveLength(1))
+    expect(await screen.findByRole('menuitemradio', { name: /Nutri Vida/ })).toBeTruthy()
+    expect(await screen.findByRole('menuitem', { name: /Ver todas as clínicas/ })).toBeTruthy()
   })
 
   it('desktop com menos de seis clínicas não mostra busca', async () => {
