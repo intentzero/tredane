@@ -65,6 +65,11 @@ export type RedactSnapshot = {
    * posição; o DO traduz para o id e volta a validar que o serviço está ativo.
    */
   serviceChoices?: ServiceChoice[]
+  /**
+   * A cliente tem marcação futura (o mesmo `turn.upcoming` dos handlers). Só o sim/não vai ao
+   * classificador: desistir de um serviço é cancelar com marcação e despedida sem ela.
+   */
+  hasUpcomingVisit?: boolean
 }
 
 /**
@@ -159,5 +164,6 @@ export async function buildRedactSnapshot(
     ...(input.classifyShadow ? { classifyShadow: true } : {}),
     ...(input.pauseCandidate ? { pauseCandidate: input.pauseCandidate } : {}),
     ...(serviceChoices.length > 0 ? { serviceChoices } : {}),
+    ...(input.classify && input.turn ? { hasUpcomingVisit: Boolean(input.turn.upcoming) } : {}),
   }
 }

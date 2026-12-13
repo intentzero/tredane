@@ -107,6 +107,11 @@ export const DECISION_POINTS = {
     why: 'Profissional que não faz o serviço: lê o cadastro da clínica, que o corpus de uma frase não exercita.',
   },
   'ordem.despedida': { kind: 'decide', proof: 'corpus', why: 'Desistência educada e «Terminar» (DEC-147, DEC-152).' },
+  'ordem.despedida.com_marcacao': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Desistência com marcação futura: «deixa quieto a limpeza, não quero mais» é desistir da visita (cancelar), não só da conversa; 6/8 no corpus de 12/12/2026. Sem marcação continua `ordem.despedida`.',
+  },
   'ordem.minhas_marcacoes': { kind: 'decide', proof: 'corpus', why: '«Meus agendamentos» → página (TRE-74, DEC-202).' },
   'ordem.lista_servicos': {
     kind: 'pista',
