@@ -17,6 +17,7 @@ import { ShellActions } from './ShellActions'
 import { PeopleSearchButton, SearchShortcut } from './PeopleSearch'
 import { ShellIdentity } from './ShellIdentity'
 import { ShellSlotProvider } from './ShellSlot'
+import { useCompactHeader } from './useCompactHeader'
 import { OfflineStrip } from '../states/OfflineStrip'
 import { BrandMark } from '../ui/Brand'
 import { AppLoading } from '../ui/AuthAtmosphere'
@@ -32,11 +33,6 @@ type Props = {
   hideNav?: boolean
   /** Conversa aberta: no celular fica em tela cheia, sem barra inferior (ux-ui.md). */
   immersiveOnPhone?: boolean
-  /**
-   * DEC-161 / DEC-156: thread aberta — se for a única «Precisa de alguém»,
-   * a faixa do shell some (o cartão da conversa já avisa).
-   */
-  openConversationId?: string | null
 }
 
 export function PanelShell({
@@ -45,7 +41,6 @@ export function PanelShell({
   children,
   hideNav,
   immersiveOnPhone,
-  openConversationId = null,
 }: Props) {
   const { active, selectTenant, listState, generation } = useTenant()
   const { api } = useAuthSession()
@@ -55,6 +50,10 @@ export function PanelShell({
   useKeyboardViewport()
   // DEC-284: a partir de 1280 px a clínica vai para o topo do menu e o cabeçalho ganha busca e «Agendar».
   const desktop = useMediaQuery('(min-width: 1280px)')
+  // DEC-308: no celular o título grande recolhe ao rolar a tela.
+  const phone = useMediaQuery('(max-width: 767.98px)')
+  const [mainEl, setMainEl] = useState<HTMLElement | null>(null)
+  const compact = useCompactHeader(mainEl, phone, area)
 
   useEffect(() => {
     const on = () => setOffline(false)
@@ -201,7 +200,7 @@ export function PanelShell({
         Saltar para o conteúdo
       </a>
       {!avisosOnly ? (
-        <header className="panel-shell-header">
+        <header className="panel-shell-header" data-compact={compact ? '' : undefined}>
           <div className="panel-shell-lead">
             <BrandMark size={32} />
             <div className="panel-shell-titles">
@@ -253,11 +252,11 @@ export function PanelShell({
           tenantId={ctx.tenantId}
           api={api}
           generation={generation}
-          openConversationId={openConversationId}
         />
       ) : null}
 
       <main
+        ref={setMainEl}
         id="panel-main"
         tabIndex={-1}
         className={`panel-shell-main${avisosOnly ? ' panel-shell-main--flush' : ''}`}
