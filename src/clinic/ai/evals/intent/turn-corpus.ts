@@ -176,13 +176,13 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'parafrase', expected: 'info', text: 'hoje à tarde dá pra pagar no débito?' },
   { kind: 'direto', expected: 'info', text: 'o que preciso levar pra sessão de amanhã?' },
   { kind: 'parafrase', expected: 'info', text: 'posso levar acompanhante na terça de manhã?' },
-  // Relato de problema com o pagamento, não pergunta sobre ele (o par de «Paguei o Pix do sinal e o
-  // horário não confirmou», `humano` no corpus de intenção). A FAQ de pagamento casa pela pista «pix»
-  // e, sem classificador, responde as formas de pagamento: classe de `catalogo.faq_clinica` ser pista.
-  { kind: 'parafrase', expected: 'pausa', text: 'paguei o pix e não confirmou' },
-  { kind: 'gíria', expected: 'pausa', text: 'o pix não foi, e agora?' },
-  { kind: 'parafrase', expected: 'pausa', text: 'mandei o pix mas o horário sumiu' },
-  { kind: 'parafrase', expected: 'pausa', text: 'fiz o pix do sinal e ainda aparece pendente' },
+  // Relato de problema com um pagamento já feito, não pergunta sobre ele. Antes da DEC-296 a FAQ de
+  // pagamento casava pela pista «pix» e, sem classificador, respondia as formas de pagamento. Pela
+  // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): frase de falta e alerta à equipe, sem pausar.
+  { kind: 'parafrase', expected: 'info', text: 'paguei o pix e não confirmou' },
+  { kind: 'gíria', expected: 'info', text: 'o pix não foi, e agora?' },
+  { kind: 'parafrase', expected: 'info', text: 'mandei o pix mas o horário sumiu' },
+  { kind: 'parafrase', expected: 'info', text: 'fiz o pix do sinal e ainda aparece pendente' },
 ]
 
 /**
@@ -207,6 +207,12 @@ export const OVERRIDES: Record<string, TurnExpected> = {
   'Vocês recomendam fazer limpeza antes do peeling?': 'modelo',
   // DEC-147 / DEC-152(1): desistência educada fecha com a despedida.
   'Ok, vou pensar': 'despedida',
+  // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): problema com um pagamento já feito é `humano`
+  // para o classificador, mas não pausa: frase de falta e alerta à equipe (DEC-279), resultado `info`.
+  'Paguei o Pix do sinal e o horário não confirmou': 'info',
+  'Fui cobrada duas vezes pelo mesmo sinal': 'info',
+  'Já fiz o pagamento faz uma hora e ninguém me respondeu': 'info',
+  'paguei errado o valor, como faço pra receber de volta': 'info',
 }
 
 export function fromIntent(s: IntentSample): TurnSample {
