@@ -98,4 +98,5 @@ Banner global de interrupção no `PanelShell` (todos os membros).
 - `META_MODE=live` + secrets no dashboard Cloudflare
 - Textos finais Embedded Signup; modelos aprovados (GATE-10)
 - Envio (#33); webhooks entregues em [#32](f3-whatsapp-webhooks.md)
+- Limites de chamadas da Meta no envio (só o limite de registo tem tratamento): **Em aberto**, ver [f3-whatsapp-send.md](f3-whatsapp-send.md#limites-de-chamadas-da-meta-em-aberto)
 - Onboarding pós-signup (subscribed_apps + register): implementado (ver acima), por correr contra a Meta real; método de pagamento da clínica continua do lado dela (runbook passo 7)
