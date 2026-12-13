@@ -62,6 +62,12 @@ export type RedactSnapshot = {
    */
   pauseCandidate?: PauseCandidate
   /**
+   * DEC-300: «como termino?» que a pista `sensivel.como_terminar` cedeu ao classificador. Só a
+   * etiqueta `impropria` a vence; qualquer outra, a falta de etiqueta ou a falha do caminho mandam a
+   * resposta das palavras (`handleHowToEnd`), como antes.
+   */
+  howToEnd?: boolean
+  /**
    * DEC-246(2): serviços ativos oferecidos ao classificador, na ordem enviada. O resultado traz a
    * posição; o DO traduz para o id e volta a validar que o serviço está ativo.
    */
@@ -146,6 +152,7 @@ export async function buildRedactSnapshot(
     classify?: boolean
     classifyShadow?: boolean
     pauseCandidate?: PauseCandidate
+    howToEnd?: boolean
   },
 ): Promise<RedactSnapshot> {
   const serviceChoices =
@@ -171,6 +178,7 @@ export async function buildRedactSnapshot(
     ...(input.classify ? { classify: true } : {}),
     ...(input.classifyShadow ? { classifyShadow: true } : {}),
     ...(input.pauseCandidate ? { pauseCandidate: input.pauseCandidate } : {}),
+    ...(input.howToEnd ? { howToEnd: true } : {}),
     ...(serviceChoices.length > 0 ? { serviceChoices } : {}),
     ...(input.classify && input.turn ? { hasUpcomingVisit: Boolean(input.turn.upcoming) } : {}),
   }

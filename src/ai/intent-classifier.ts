@@ -32,6 +32,8 @@ export type IntentLabel =
   | 'conversa'
   | 'politica'
   | 'sinal'
+  /** DEC-300: pedido de teor sexual ou conduta imprópria → frase fixa, pausa e alerta com motivo. */
+  | 'impropria'
   | 'nenhum'
 
 /**
@@ -59,6 +61,7 @@ export const INTENT_CLASSES = [
   'conversa',
   'politica',
   'sinal',
+  'impropria',
   'informacao',
   'outro',
 ] as const
@@ -80,6 +83,7 @@ export const CLOSED_INTENT_LABELS = [
   'conversa',
   'politica',
   'sinal',
+  'impropria',
 ] as const satisfies ReadonlyArray<Exclude<IntentLabel, 'nenhum'>>
 
 export type ClosedIntentLabel = (typeof CLOSED_INTENT_LABELS)[number]
@@ -106,6 +110,8 @@ export const CLASSIFIER_SYSTEM = [
   '- conversa: piada, conversa fiada ou assunto que não é da clínica (futebol, tempo, receita), sem nenhum pedido.',
   '- politica: pergunta sobre as regras de remarcar, cancelar, faltar ou atrasar: multa, se perde ou recupera o valor, até quando pode, como funciona; em geral ou «e se eu…», sem pedir para remarcar ou cancelar agora. «Tem multa se eu cancelar?» e «e se eu faltar, perco o valor?» são politica. «Se eu precisar mudar o dia, como funciona?» é politica; «quero mudar o dia da minha marcação» é remarcar.',
   '- sinal: pergunta sobre o sinal ou a reserva em si, antes de marcar: se tem que pagar alguma coisa para marcar ou reservar, quanto é o sinal, como e em que prazo se paga, se pode ser no cartão, se é descontado do procedimento, se garante a vaga. «Como pago o sinal?», «preciso pagar sinal para reservar?» e «tem que dar entrada?» são sinal. Se a pergunta é o que acontece com o sinal depois de cancelar, remarcar ou faltar, é politica.',
+  '- impropria: pede ou insinua um serviço ou ato sexual, ou um toque ou exposição de teor sexual, com a profissional («tem final feliz?», «faz completo?», «rola um extra no final?», «faz programa?»), mesmo por eufemismo, gíria ou piada, e mesmo junto com preço, serviço ou vaga.',
+  'impropria tem prioridade sobre todas as outras classes. Perguntas normais sobre o corpo e o procedimento NÃO são impropria: depilação íntima, perianal, de virilha ou masculina completa, se precisa tirar a roupa, se é de toalha, escolher profissional mulher, levar acompanhante, massagem para casal, creme ou calmante no final.',
   '- outro: agradecimento sozinho, ou nada disto.',
   'Mais de uma pergunta de informação na mesma mensagem, sem pedir vaga («Tem estacionamento? E precisa deixar sinal?», «Aceitam cartão? E o sinal é quanto?»), é faq_clinic, mesmo que uma delas seja sobre o sinal ou as regras: sinal e politica são só quando a mensagem pergunta apenas isso.',
   'Quanto tempo dura o efeito ou o resultado («o botox dura quanto tempo?», «o resultado dura quanto?») é faq_catalog com aspecto outro, não price. «Quantas sessões eu preciso?» é faq_catalog com aspecto outro, não agendar.',
