@@ -25,13 +25,23 @@ type Props = {
   area: PanelArea
   tenants: TenantSummary[]
   offline: boolean
+  /** `nav`: no menu lateral do desktop (cápsula da clínica e «Ao vivo» na linha do símbolo). */
+  variant?: 'inline' | 'nav'
+  roleLabel?: string
 }
 
 /** Clínica ativa (com a troca) e estado da ligação em tempo real. */
-export function ShellIdentity({ tenantId, name, area, tenants, offline }: Props) {
+export function ShellIdentity({ tenantId, name, area, tenants, offline, variant, roleLabel }: Props) {
   return (
     <div className="panel-shell-clinic">
-      <ClinicSwitcher tenantId={tenantId} name={name} area={area} tenants={tenants} />
+      <ClinicSwitcher
+        tenantId={tenantId}
+        name={name}
+        area={area}
+        tenants={tenants}
+        variant={variant}
+        roleLabel={roleLabel}
+      />
       <span
         className={`panel-live${offline ? ' panel-live--offline' : ''}`}
         role="status"

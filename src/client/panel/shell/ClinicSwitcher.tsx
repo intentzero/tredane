@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -39,6 +39,13 @@ type Props = {
   /** Área aberta: a troca recarrega esta mesma área na clínica nova. */
   area: PanelArea
   tenants: TenantSummary[]
+  /**
+   * `nav`: cápsula de largura inteira no menu lateral do desktop (iniciais, nome em até duas linhas,
+   * papel e setas). `inline`: texto com chevron, no cabeçalho do celular e do tablet.
+   */
+  variant?: 'inline' | 'nav'
+  /** Papel na clínica ativa, por baixo do nome (só no `nav`). */
+  roleLabel?: string
 }
 
 /**
@@ -46,11 +53,28 @@ type Props = {
  * `selectTenant` revalida o membership e limpa cache e conexões da clínica anterior). Com uma só clínica não há escolha:
  * o nome é texto. Desktop: menu; celular: folha de baixo.
  */
-export function ClinicSwitcher({ tenantId, name, area, tenants }: Props) {
+export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inline', roleLabel: role }: Props) {
   const phone = useMediaQuery('(max-width: 767.98px)')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const nav = variant === 'nav'
+
+  // Conteúdo da cápsula do menu lateral: o nome inteiro fica no `title` quando corta em duas linhas.
+  const navContent = (
+    <>
+      <span className="panel-clinic-switch-avatar" aria-hidden="true">
+        {clinicInitials(name)}
+      </span>
+      <span className="panel-clinic-switch-copy">
+        <span className="panel-clinic-switch-name" title={name}>
+          {name}
+        </span>
+        {role ? <span className="panel-clinic-switch-meta">{role}</span> : null}
+      </span>
+    </>
+  )
 
   if (tenants.length < 2) {
+    if (nav) return <div className="panel-clinic-current">{navContent}</div>
     return <span className="panel-subtitle">{name}</span>
   }
 
@@ -155,9 +179,18 @@ export function ClinicSwitcher({ tenantId, name, area, tenants }: Props) {
 
   return (
     <MenuTrigger>
-      <Button className="panel-clinic-switch" aria-label={label}>
-        <span className="panel-clinic-switch-name">{name}</span>
-        <ChevronDown aria-hidden="true" size={16} strokeWidth={2} />
+      <Button className={`panel-clinic-switch${nav ? ' panel-clinic-switch--nav' : ''}`} aria-label={label}>
+        {nav ? (
+          <>
+            {navContent}
+            <ChevronsUpDown aria-hidden="true" size={16} strokeWidth={2} />
+          </>
+        ) : (
+          <>
+            <span className="panel-clinic-switch-name">{name}</span>
+            <ChevronDown aria-hidden="true" size={16} strokeWidth={2} />
+          </>
+        )}
       </Button>
       <Popover className="panel-popover clinic-menu-popover" placement="bottom start">
         <Menu
