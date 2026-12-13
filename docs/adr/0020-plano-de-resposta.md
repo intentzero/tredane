@@ -548,6 +548,12 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 
 **Laboratório depois do merge (589d1832, versão e8e416ae, 00:00 UTC de 13/12):** com o sinal da clínica demo ligado, «Preciso pagar sinal para reservar?» (etiqueta `politica`), «dá pra remarcar se eu precisar?» e «Tem que deixar algum valor adiantado pra marcar?» receberam o mesmo texto do sinal. «Vocês têm estacionamento?» recebeu a frase nova da falta de facto. Não houve recusa nem frase da DEC-107. O caminho do redator com a chave `sinal` não voltou a ser escolhido neste turno, por isso a ferramenta por pedido continua provada só nos testes. O caminho com o sinal desligado também, porque o laboratório não desliga o sinal.
 
+**Medição do classificador com o modelo real (corrida 49043361958, 07ef2883, 13/12/2026):** as duas corridas anteriores (49034095679 e 49035299483) saíram antes do código do #1258 chegar ao ramo, que espera e tenta de novo no limite do provedor e põe o que continua a falhar numa lista «não medidas». Com esse código: 169 frases sem decisão do léxico, 0 saídas inválidas, 0 não medidas, custo cerca de US$ 0,012.
+
+- **Resultado:** recall de agenda 99%; informação tratada como agenda 0/174 (0/146 das que chegaram ao modelo). `team` e `price` 100% de recall, `humano` 100%, `faq_clinic` 95%, `agendar`, `remarcar` e `misto` 100% de recall.
+- **O que a medição não prova:** a matriz junta o léxico e o modelo, mas o léxico decide primeiro, como em produção sem classificador. As 13 perguntas de `politica` que saem como `agendar` e as 11 de `faq_catalog` são decisões do léxico, que com o classificador ligado cedem (ADR-0019, pistas). Esse caminho, léxico a ceder, só o teste de turnos e o laboratório o medem. Muitas das 46 divergências do modelo são frases de informação que o corpus antigo rotula `nenhum` e o modelo rotula bem (`price`, `faq_catalog`): são convenção do corpus, não erro.
+- **Para a decisão do classificador em produção (decisão 2):** a medição que faltava existe e não mostra informação tratada como agenda. Continua **Em aberto** para o Paulo ligá-lo com o piloto.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
