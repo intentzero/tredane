@@ -69,6 +69,8 @@ type Props = {
   pendingPix: PixChargeDetail | null;
   /** Janela de 24 h aberta: sem ela não se envia nada ao contato. */
   windowOpen: boolean;
+  /** DEC-310: modelo de cada aviso aprovado na Meta (só conta fora das 24 h). */
+  noticeTemplates: NoticeTemplateApprovals;
   busy: boolean;
   onClose: () => void;
   onBookNew: () => void;
@@ -79,6 +81,12 @@ type Props = {
 };
 
 type Purpose = "agendar" | "remarcar" | "cancelar";
+
+/** DEC-310: aprovado na Meta por tipo de aviso; ausente = não aprovado. */
+export type NoticeTemplateApprovals = Partial<Record<AppointmentNoticeSummary["kind"], boolean>>;
+
+/** DEC-310: fora das 24 h, sem o modelo aprovado, não há botão de envio. */
+export const NOTICE_WAITING_META = "O aviso fora das 24 h ainda espera a aprovação da Meta.";
 
 function whenLabel(a: ContactAppointmentItem, tz: string): string {
   return `${formatShortDate(civilDateInZone(a.startsAt, tz), tz)} · ${formatSlotTime(a.startsAt, tz)}`;
@@ -395,7 +403,12 @@ function CancelAppointment(
   const [reasons, setReasons] = useState<AppointmentReasonOption[]>([]);
   const [reason, setReason] = useState<string>("");
   const [paidSignal, setPaidSignal] = useState<PixChargeDetail | null | undefined>(undefined);
-  const [notify, setNotify] = useState(true);
+  // DEC-310: fora das 24 h só se avisa com o modelo de cancelamento aprovado na Meta.
+  const canNotify = props.windowOpen || props.noticeTemplates.cancelled === true;
+  const [notify, setNotify] = useState(canNotify);
+  useEffect(() => {
+    if (!canNotify) setNotify(false);
+  }, [canNotify]);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -526,13 +539,16 @@ function CancelAppointment(
             <Checkbox
               className="contact-agenda-check"
               isSelected={notify}
+              isDisabled={!canNotify}
               onChange={setNotify}
             >
               <span className="contact-agenda-check-box" aria-hidden="true" />
               <span>Avisar {name} pelo WhatsApp</span>
             </Checkbox>
             <p className="panel-field-hint" role="note">
-              {!notify
+              {!canNotify
+                ? `${NOTICE_WAITING_META} Nenhuma mensagem sai.`
+                : !notify
                 ? `Nenhuma mensagem sai. Avise ${name} você mesmo na conversa.`
                 : props.windowOpen
                   ? "Sai a mensagem de cancelamento com o serviço, o dia e a hora."
@@ -594,7 +610,12 @@ function NoticeAppointment(
   const { timezone: tz, contactFirstName: name } = props;
   const clinicName = useActiveClinicName();
   const appt = props.upcoming.find((a) => a.id === props.appointmentId) ?? null;
-  const [kind, setKind] = useState<NoticeKind>("reschedule_request");
+  // DEC-310: dentro das 24 h sai mensagem normal; fora, só o tipo com modelo aprovado na Meta.
+  const available = (k: NoticeKind) => props.windowOpen || props.noticeTemplates[k] === true;
+  const [kind, setKind] = useState<NoticeKind>(
+    available("reschedule_request") || !available("talk") ? "reschedule_request" : "talk",
+  );
+  const kindReady = available(kind);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const preview = appt
@@ -621,7 +642,7 @@ function NoticeAppointment(
         props.onChanged(`Aviso enviado para ${name}. Quando responder, a conversa fica com você.`);
         props.onClose();
       } else if (res.status === "no_template") {
-        setError("A mensagem pronta ainda não está aprovada pela Meta. Fale com o suporte do Tredane.");
+        setError(NOTICE_WAITING_META);
       } else {
         setError("O aviso não saiu. Tente de novo.");
       }
@@ -660,14 +681,24 @@ function NoticeAppointment(
           onChange={(v) => setKind(v as NoticeKind)}
         >
           <Label className="contact-agenda-section">O que precisa?</Label>
-          <Radio value="reschedule_request" className="contact-agenda-option">
+          <Radio
+            value="reschedule_request"
+            className="contact-agenda-option"
+            isDisabled={!available("reschedule_request")}
+          >
             <span className="contact-agenda-what">Precisamos remarcar</span>
-            <span className="contact-agenda-who">{name} escolhe outro horário pela agenda</span>
+            <span className="contact-agenda-who">
+              {available("reschedule_request")
+                ? `${name} escolhe outro horário pela agenda`
+                : "Espera a aprovação da Meta"}
+            </span>
           </Radio>
-          <Radio value="talk" className="contact-agenda-option">
+          <Radio value="talk" className="contact-agenda-option" isDisabled={!available("talk")}>
             <span className="contact-agenda-what">Precisamos falar com você</span>
             <span className="contact-agenda-who">
-              Quando {name} responder, você continua a conversa
+              {available("talk")
+                ? `Quando ${name} responder, você continua a conversa`
+                : "Espera a aprovação da Meta"}
             </span>
           </Radio>
         </RadioGroup>
@@ -681,7 +712,9 @@ function NoticeAppointment(
         <p className="panel-field-hint" role="note">
           {props.windowOpen
             ? `Sai como mensagem na conversa. Quando ${name} responder, a conversa fica com você.`
-            : `Passaram 24 horas desde a última mensagem de ${name}, por isso vai uma mensagem pronta, aprovada pela Meta. O texto não muda.`}
+            : kindReady
+              ? `Passaram 24 horas desde a última mensagem de ${name}, por isso vai uma mensagem pronta, aprovada pela Meta. O texto não muda.`
+              : NOTICE_WAITING_META}
         </p>
         {error ? (
           <p className="inbox-notice" role="alert">
@@ -695,7 +728,7 @@ function NoticeAppointment(
         </Button>
         <Button
           className="panel-btn-primary"
-          isDisabled={sending || !appt}
+          isDisabled={sending || !appt || !kindReady}
           onPress={() => void send()}
         >
           {sending ? "Enviando…" : `Enviar para ${name}`}

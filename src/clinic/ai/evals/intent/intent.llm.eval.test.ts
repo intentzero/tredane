@@ -139,7 +139,13 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
               out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming)
             }
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
-              spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+              spent += costUsd({
+            model: out.model,
+            inputTokens: out.inputTokens,
+            outputTokens: out.outputTokens,
+            cacheReadTokens: out.usage?.cacheReadTokens,
+            cacheWriteTokens: out.usage?.cacheWriteTokens,
+          })
             }
             if (!out.result && out.failure?.startsWith('rate_limit')) {
               unmeasured.push(sample.text)

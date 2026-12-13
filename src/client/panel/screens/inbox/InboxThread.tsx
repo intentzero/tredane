@@ -51,7 +51,12 @@ import {
   type ThreadAction,
 } from "./ThreadActionsSheet";
 import { TransferSheet } from "./TransferSheet";
-import { ContactAgendaSheet, type ContactAgendaView } from "./ContactAgendaSheet";
+import {
+  ContactAgendaSheet,
+  NOTICE_WAITING_META,
+  type ContactAgendaView,
+  type NoticeTemplateApprovals,
+} from "./ContactAgendaSheet";
 import { PixPendingBar, PixPendingSheet } from "./PixPendingSheet";
 import { useMediaQuery } from "../../ui/useMediaQuery";
 import { navigatePanel } from "../../routes";
@@ -537,6 +542,8 @@ export function InboxThread({
   const [upcoming, setUpcoming] = useState<ContactAppointmentItem[]>([]);
   // Falha ao carregar não é «sem horários»: a agenda mostra o erro e deixa tentar de novo.
   const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
+  // DEC-310: modelos de aviso aprovados na Meta (só contam fora das 24 h).
+  const [noticeTemplates, setNoticeTemplates] = useState<NoticeTemplateApprovals>({});
   const nextAppointment = upcoming[0] ?? null;
   const [agendaSheet, setAgendaSheet] = useState<ContactAgendaView | null>(null);
   const [agendaRefresh, setAgendaRefresh] = useState(0);
@@ -562,6 +569,7 @@ export function InboxThread({
         if (cancelled) return;
         const now = Date.now();
         setUpcomingLoad("ready");
+        setNoticeTemplates(res.noticeTemplates ?? {});
         setUpcoming(
           (res.appointments?.upcoming ?? [])
             .filter((a) => a.status === "confirmed" && a.startsAt > now)
@@ -1293,6 +1301,9 @@ export function InboxThread({
   const closedConv = detail.status === "closed";
   const composerShown =
     !blocked && !unassignedClosed && (!closedConv || windowOpen || upcoming.length > 0);
+  // DEC-310: fora das 24 h só se avisa com uma mensagem pronta aprovada pela Meta.
+  const noticeOutsideReady =
+    noticeTemplates.reschedule_request === true || noticeTemplates.talk === true;
   const openNotice = () =>
     setAgendaSheet(
       upcoming.length === 1 && upcoming[0]
@@ -1625,6 +1636,7 @@ export function InboxThread({
         onRetryUpcoming={() => setAgendaRefresh((n) => n + 1)}
         pendingPix={pendingPix}
         windowOpen={windowOpen}
+        noticeTemplates={noticeTemplates}
         busy={busy}
         onClose={() => setAgendaSheet(null)}
         onBookNew={() => {
@@ -1918,10 +1930,13 @@ export function InboxThread({
               Ninguém respondeu · janela de 24 h fechada
             </strong>
             <p>
-              {upcoming.length > 0
+              {upcoming.length > 0 && noticeOutsideReady
                 ? `Para falar de um horário marcado, avise ${contactFirstName} por uma mensagem pronta. Para o resto, espere uma nova mensagem de ${contactFirstName}.`
                 : `Para voltar a falar com ${contactFirstName}, espere uma nova mensagem de ${contactFirstName}.`}
             </p>
+            {upcoming.length > 0 && !noticeOutsideReady ? (
+              <p className="inbox-meta-wait">{NOTICE_WAITING_META}</p>
+            ) : null}
           </div>
           <Button
             className="panel-btn-primary inbox-handoff-btn"
@@ -1930,7 +1945,7 @@ export function InboxThread({
           >
             {busy ? "Assumindo…" : "Assumir conversa"}
           </Button>
-          {upcoming.length > 0 ? (
+          {upcoming.length > 0 && noticeOutsideReady ? (
             <Button
               className="panel-btn-secondary inbox-handoff-btn"
               onPress={openNotice}
@@ -2084,11 +2099,14 @@ export function InboxThread({
             ) : (
               <div className="inbox-composer inbox-composer-template" role="status">
                 <p className="panel-subtitle" style={{ margin: 0 }}>
-                  {upcoming.length > 0
+                  {upcoming.length > 0 && noticeOutsideReady
                     ? "Passaram 24 horas. Para falar de um horário, a clínica avisa por uma mensagem pronta."
                     : `Passaram 24 horas. Espere ${contactFirstName} escrever de novo para reabrir a conversa.`}
                 </p>
-                {upcoming.length > 0 ? (
+                {upcoming.length > 0 && !noticeOutsideReady ? (
+                  <p className="inbox-meta-wait">{NOTICE_WAITING_META}</p>
+                ) : null}
+                {upcoming.length > 0 && noticeOutsideReady ? (
                   <Button
                     className="panel-btn-secondary"
                     isDisabled={busy}

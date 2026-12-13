@@ -60,7 +60,13 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
           services.map((s) => ({ name: s.name })),
         )
         if (out.model && out.inputTokens != null && out.outputTokens != null) {
-          spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })
+          spent += costUsd({
+            model: out.model,
+            inputTokens: out.inputTokens,
+            outputTokens: out.outputTokens,
+            cacheReadTokens: out.usage?.cacheReadTokens,
+            cacheWriteTokens: out.usage?.cacheWriteTokens,
+          })
         }
         if (!out.result) {
           invalid += 1

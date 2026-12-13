@@ -328,6 +328,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
           past: result.appointments.past,
         },
         profile: result.profile,
+        noticeTemplates: result.noticeTemplates ?? null,
       })
     } catch (err) {
       return inboxErrorResponse(c, err)

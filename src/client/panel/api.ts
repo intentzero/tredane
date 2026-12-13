@@ -2980,6 +2980,11 @@ export type InboxContactDetail = {
   conversations: InboxConversation[]
   /** Contato tem Pix pendente (o bloqueio não cancela o Pix). */
   hasPendingPix?: boolean
+  /**
+   * DEC-310: modelo Meta de cada aviso aprovado na conta da clínica (fora das 24 h só sai
+   * com o modelo aprovado). `null`/ausente em respostas antigas: tratar como não aprovado.
+   */
+  noticeTemplates?: Record<AppointmentNoticeSummary['kind'], boolean> | null
   /** Horários do contacto (fase 1 Clientes / paridade Contato). */
   appointments?: {
     upcoming: ContactAppointmentItem[]
@@ -3792,6 +3797,8 @@ export type ClinicPresenceSettings = {
   /** Prazo de cancelar em vigor (janela do sinal; sem sinal, 24 h). */
   cancelWindowMinutes: number
   cancelWindowSource: 'signal' | 'default'
+  /** DEC-310: o modelo da pergunta está aprovado na Meta. Ausente em servidor antigo. */
+  templateApproved?: boolean
 }
 
 export type AgendaInterval = { startsAt: number; endsAt: number }

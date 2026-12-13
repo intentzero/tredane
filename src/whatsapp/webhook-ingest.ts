@@ -64,6 +64,14 @@ export type WebhookIngestDeps = {
   queue: { send(message: WhatsappWebhookQueueMessage): Promise<void> }
   env: WebhookVerifyEnv
   log?: (entry: WebhookIngestLog) => void
+  /**
+   * DEC-310: grava no DO da clínica a mudança de estado de um modelo. Sem recibo nem fila:
+   * aplicar duas vezes dá o mesmo estado, e o cron diário repõe o que se perder.
+   */
+  applyTemplateStatus?: (
+    tenantId: string,
+    event: { name: string; language: string; status: string },
+  ) => Promise<void>
 }
 
 export type WebhookIngestResult =
@@ -243,10 +251,38 @@ export async function ingestWhatsappWebhook(
     return { ok: false, status: 401, error: 'invalid_json' }
   }
 
-  const { items: parsedItems, discarded: parseDiscarded } = parseWhatsappWebhookPayload(
-    parsedJson,
-    { appId: deps.env.META_APP_ID ?? null },
-  )
+  const {
+    items: parsedItems,
+    discarded: parseDiscarded,
+    templateStatus,
+  } = parseWhatsappWebhookPayload(parsedJson, { appId: deps.env.META_APP_ID ?? null })
+
+  for (const t of templateStatus ?? []) {
+    try {
+      const bindings = await deps.store.resolveBindingsByWaba(t.wabaId)
+      const tenants = [...new Set(bindings.map((b) => b.tenantId))]
+      if (tenants.length === 0) {
+        safeLog(deps.log, 'info', 'webhook.template_status_unbound', { name: t.name })
+      }
+      for (const tenantId of tenants) {
+        await deps.applyTemplateStatus?.(tenantId, {
+          name: t.name,
+          language: t.language,
+          status: t.status,
+        })
+        safeLog(deps.log, 'info', 'webhook.template_status', {
+          tenantId,
+          name: t.name,
+          status: t.status,
+        })
+      }
+    } catch (err) {
+      safeLog(deps.log, 'warn', 'webhook.template_status_failed', {
+        name: t.name,
+        error: err instanceof Error ? err.message : 'unknown',
+      })
+    }
+  }
   let enqueued = 0
   let duplicates = 0
   let discarded = parseDiscarded.length

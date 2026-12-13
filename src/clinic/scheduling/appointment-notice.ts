@@ -25,11 +25,7 @@ import { newId } from '../ids'
 import { setConversationAssignee } from '../inbox/conversations'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import {
-  SYNTHETIC_WHATSAPP_TEMPLATES,
-  getWhatsappTemplate,
-  upsertWhatsappTemplates,
-} from '../inbox/templates'
+import { isWhatsappTemplateApproved } from '../inbox/templates'
 import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
@@ -38,7 +34,12 @@ import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { formatBookedWhenAt } from './format-booked-when'
 
-import type { AppointmentNoticeKind, NoticeChannel } from './appointment-notice-view'
+import {
+  NOTICE_TEMPLATE_LANGUAGE,
+  NOTICE_TEMPLATES,
+  type AppointmentNoticeKind,
+  type NoticeChannel,
+} from './appointment-notice-view'
 import { appointmentNoticeBody, type NoticeFacts } from './appointment-notice-copy'
 
 export { appointmentNoticeBody, type NoticeFacts } from './appointment-notice-copy'
@@ -55,14 +56,7 @@ export function isStaffNoticeKind(v: unknown): v is StaffNoticeKind {
 }
 
 export const APPOINTMENT_NOTICE_ACTOR = 'system:appointment-notice'
-export const NOTICE_TEMPLATE_LANGUAGE = 'pt_BR'
-
-export const NOTICE_TEMPLATES: Record<AppointmentNoticeKind, string> = {
-  reschedule_request: 'tredane_remarcar_horario',
-  talk: 'tredane_falar_sobre_horario',
-  cancelled: 'tredane_cancelamento_clinica',
-  moved: 'tredane_horario_alterado',
-}
+export { NOTICE_TEMPLATE_LANGUAGE, NOTICE_TEMPLATES } from './appointment-notice-view'
 
 export const NOTICE_AGENDA_TITLE = 'Abrir agenda'
 export const NOTICE_TALK_TITLE = 'Pode falar'
@@ -126,16 +120,12 @@ export function noticeFacts(
   }
 }
 
-/** Modelo aprovado nesta clínica; acrescenta-o do catálogo se a clínica é anterior a ele. */
-function ensureNoticeTemplate(db: ClinicDb, tenantId: string, name: string, clock: Clock): boolean {
-  const existing = getWhatsappTemplate(db, tenantId, name, NOTICE_TEMPLATE_LANGUAGE)
-  if (existing) return existing.status === 'approved'
-  const seed = SYNTHETIC_WHATSAPP_TEMPLATES.find(
-    (t) => t.name === name && t.language === NOTICE_TEMPLATE_LANGUAGE,
-  )
-  if (!seed) return false
-  upsertWhatsappTemplates(db, tenantId, [seed], clock)
-  return seed.status === 'approved'
+/**
+ * DEC-310: o modelo do aviso está aprovado nesta clínica. Só o estado gravado decide (lido da
+ * Meta, ou o catálogo do modo sintético); o envio nunca cria nem aprova o modelo.
+ */
+function noticeTemplateApproved(db: ClinicDb, tenantId: string, name: string): boolean {
+  return isWhatsappTemplateApproved(db, tenantId, name, NOTICE_TEMPLATE_LANGUAGE)
 }
 
 export type DeliverNoticeResult =
@@ -224,7 +214,7 @@ export function deliverAppointmentNotice(
     } else {
       channel = 'template'
       const name = NOTICE_TEMPLATES[input.kind]
-      if (!ensureNoticeTemplate(db, tenantId, name, clock)) return { status: 'no_template', outbox: [] }
+      if (!noticeTemplateApproved(db, tenantId, name)) return { status: 'no_template', outbox: [] }
       const sent = sendOutboundMessageOp(
         db,
         caller,

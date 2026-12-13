@@ -104,6 +104,10 @@ export type InboxGateway = {
       past: ContactAppointmentItem[]
     }
     profile: import('../clinic/profile/contact-profile').ContactProfile
+    noticeTemplates?: Record<
+      import('../clinic/scheduling/appointment-notice-view').AppointmentNoticeKind,
+      boolean
+    >
   }>
   assign(
     caller: ClinicCaller,

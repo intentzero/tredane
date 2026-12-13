@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import {
+  applyMetaTemplateStatusEvent,
+  reconcileWhatsappTemplateCatalog,
+  seedSyntheticWhatsappTemplates,
+} from '../inbox/templates'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import {
@@ -279,6 +283,44 @@ describe('avisos sobre um horário (DEC-304)', () => {
         t.clock,
       )
       expect(t.conv()).toMatchObject({ status: 'open', assignee: ATTENDANT })
+    } finally {
+      t.closeDb()
+    }
+  })
+
+  it('fora da janela, sem o modelo aprovado na Meta, o servidor recusa e nada sai (DEC-310)', () => {
+    const t = boot()
+    try {
+      reconcileWhatsappTemplateCatalog(t.db, TENANT, 'live', t.clock)
+      t.clock.advance(25 * H)
+      const before = t.lastOutbound()
+      expect(t.notice('talk')).toMatchObject({ status: 'no_template' })
+      expect(t.lastOutbound()).toEqual(before)
+      // Pausado ou rejeitado também não conta.
+      applyMetaTemplateStatusEvent(
+        t.db,
+        TENANT,
+        { name: 'tredane_falar_sobre_horario', language: 'pt_BR', status: 'PAUSED' },
+        t.clock,
+      )
+      expect(t.notice('talk')).toMatchObject({ status: 'no_template' })
+      applyMetaTemplateStatusEvent(
+        t.db,
+        TENANT,
+        { name: 'tredane_falar_sobre_horario', language: 'pt_BR', status: 'APPROVED' },
+        t.clock,
+      )
+      expect(t.notice('talk')).toMatchObject({ status: 'sent', channel: 'template' })
+    } finally {
+      t.closeDb()
+    }
+  })
+
+  it('dentro da janela nada muda: sai a mensagem mesmo sem modelo aprovado (DEC-310)', () => {
+    const t = boot()
+    try {
+      reconcileWhatsappTemplateCatalog(t.db, TENANT, 'live', t.clock)
+      expect(t.notice('talk')).toMatchObject({ status: 'sent', channel: 'text' })
     } finally {
       t.closeDb()
     }

@@ -2,11 +2,37 @@
  * DEC-304 — leitura dos avisos da clínica sobre um horário (sem envio: a ficha do contato e
  * a agenda importam isto sem puxar o caminho de envio).
  */
+import { isWhatsappTemplateApproved } from '../inbox/templates'
 import { allInChunks } from '../sql-in'
 import type { ClinicDb } from '../store'
 
 export type AppointmentNoticeKind = 'reschedule_request' | 'talk' | 'cancelled' | 'moved'
 export type NoticeChannel = 'text' | 'template'
+
+export const NOTICE_TEMPLATE_LANGUAGE = 'pt_BR'
+
+/** Modelo Meta de cada aviso, usado fora da janela de 24 h (TMPL-07 a TMPL-10). */
+export const NOTICE_TEMPLATES: Record<AppointmentNoticeKind, string> = {
+  reschedule_request: 'tredane_remarcar_horario',
+  talk: 'tredane_falar_sobre_horario',
+  cancelled: 'tredane_cancelamento_clinica',
+  moved: 'tredane_horario_alterado',
+}
+
+/**
+ * DEC-310: o modelo de cada aviso está aprovado na conta Meta desta clínica? O painel só
+ * oferece o envio fora da janela com o modelo aprovado; o servidor recusa na mesma regra.
+ */
+export function noticeTemplateApprovals(
+  db: ClinicDb,
+  tenantId: string,
+): Record<AppointmentNoticeKind, boolean> {
+  const out = {} as Record<AppointmentNoticeKind, boolean>
+  for (const kind of Object.keys(NOTICE_TEMPLATES) as AppointmentNoticeKind[]) {
+    out[kind] = isWhatsappTemplateApproved(db, tenantId, NOTICE_TEMPLATES[kind], NOTICE_TEMPLATE_LANGUAGE)
+  }
+  return out
+}
 
 export type AppointmentNoticeView = {
   id: string

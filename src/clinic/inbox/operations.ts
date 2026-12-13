@@ -1,6 +1,8 @@
 import type { Clock } from '../../db/clock'
 import {
   latestAppointmentNotices,
+  noticeTemplateApprovals,
+  type AppointmentNoticeKind,
   type AppointmentNoticeView,
 } from '../scheduling/appointment-notice-view'
 import { readContactProfile, type ContactProfile } from '../profile/contact-profile'
@@ -402,6 +404,8 @@ export function getContactDetailOp(
   appointments: { upcoming: ContactAppointmentItem[]; past: ContactAppointmentItem[] }
   /** DEC-281: o que as marcações dizem do contato; só informa a equipe. */
   profile: ContactProfile
+  /** DEC-310: modelo de cada aviso aprovado na Meta (envio fora das 24 h). */
+  noticeTemplates: Record<AppointmentNoticeKind, boolean>
 } {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
@@ -419,7 +423,8 @@ export function getContactDetailOp(
   const hasPendingPix = contactHasPendingPix(db, meta.tenantId, contactId, clock.nowMs())
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
   const profile = readContactProfile(db, meta.tenantId, contactId, clock)!
-  return { contact, conversations, hasPendingPix, appointments, profile }
+  const noticeTemplates = noticeTemplateApprovals(db, meta.tenantId)
+  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates }
 }
 
 function timelinePartyLabel(

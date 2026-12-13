@@ -14,6 +14,7 @@ import {
   AI_TIMEOUT_MS,
   type AiProviderAdapter,
 } from './index'
+import type { AiUsage } from './types'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
 
 /** Etiquetas estáveis que o backend trata (fechadas) ou `nenhum` (aberta → redator). */
@@ -286,6 +287,8 @@ export async function classifyIntentWithLlm(
   result: LlmClassification | null
   inputTokens: number | null
   outputTokens: number | null
+  /** Uso completo, com cache (DEC-269). Ausente no adaptador simulado. */
+  usage?: AiUsage
   model: string | null
   /** Só para medição: porque não houve resultado (falha do gateway ou saída que não valida). */
   failure?: string
@@ -330,6 +333,7 @@ export async function classifyIntentWithLlm(
     ...(result ? {} : { failure: 'parse' }),
     inputTokens: gen.inputTokens,
     outputTokens: gen.outputTokens,
+    ...(gen.usage ? { usage: gen.usage } : {}),
     model: gen.model,
   }
 }
