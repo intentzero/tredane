@@ -612,6 +612,8 @@ Laboratório de 13/12/2026: «Vocês têm estacionamento? E aceitam cartão?» r
 
 A [DEC-297](../product/decisions.md) (Paulo, 13/12/2026) **confirma a opção (B)**: o envelope ganha `partes` (`trecho` da pergunta e `fato` que o responde, ou `null`), e com `parcial` o código só escreve os factos ligados a uma parte cujo trecho existe na pergunta (`factsForPartial`); sem partes que valham, frase de falta com alerta. Revê a DEC-273 só neste ponto; `resposta` não muda. Não se acrescenta filtro por palavras entre a pergunta e o facto (DEC-244).
 
+**`partes` obrigatório (Paulo, 13/12/2026).** O eval do sinal e das regras com o juiz por pergunta (#1323) mostrou `parcial` sem `partes` a perder respostas que o modelo tinha («como pago o sinal»). `partes` passa a obrigatório na ferramenta com qualquer `tipo`. O leitor do envelope fica como estava: sem `partes`, um `parcial` dá a frase de falta. **Com franqueza:** isto fecha só a omissão do campo, e só na medida em que o modelo cumpre o esquema. Os outros erros do mesmo eval (o modelo liga um facto a uma parte que ele não responde, ou diz `null` onde responde) são juízo do modelo, e o código não os confere.
+
 ### 5.23 Perguntas de duas partes noutros caminhos (13/12/2026, DEC-298 e DEC-299, Proposto)
 
 Depois da DEC-297 medi o `parcial` com o modelo real: «Aceitam cartão?» já dá a frase de falta e o modelo preenche `partes`. As perguntas de duas partes que tentei não passaram pelo redator e perdem uma parte em silêncio, sem alerta:
