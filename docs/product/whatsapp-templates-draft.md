@@ -89,7 +89,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Texto proposto:** «Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está chegando. Serviço: {{servico}}. Quando: {{data_hora}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{prazo}}.» Dois botões de resposta rápida: «Confirmo presença» e «Remarcar ou cancelar». O texto dos botões na Meta tem de ser exatamente este: a resposta é reconhecida pelo texto do botão.
 
-**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado, por implementar; até lá o envio falha e fica «Não foi entregue»). A função fica desligada por defeito em cada clínica.
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado e implementado em 13/12/2026: o cartão em Clínica › Assistente diz «A pergunta ainda espera a aprovação da Meta. Até lá, nenhuma sai.» e o servidor não envia). A função fica desligada por defeito em cada clínica.
 
 ## TMPL-07 — Aviso: precisamos remarcar (DEC-304) — **Em aberto**
 
@@ -99,7 +99,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Texto proposto:** «Olá, {{1}}. A {{2}} precisa remarcar o seu horário de {{3}} ({{4}}). Escolha outro horário no botão abaixo.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Abrir agenda» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:agenda`, não pelo texto do botão.
 
-**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado, por implementar; até lá o envio falha e fica «Não foi entregue»). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado e implementado em 13/12/2026: «O aviso fora das 24 h ainda espera a aprovação da Meta.», sem botão; o servidor também recusa). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
 
 ## TMPL-08 — Aviso: precisamos falar com você (DEC-304) — **Em aberto**
 
@@ -109,7 +109,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Texto proposto:** «Olá, {{1}}. A {{2}} precisa falar com você sobre o seu horário de {{3}} ({{4}}). Pode responder aqui quando puder.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Pode falar» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:talk`, não pelo texto do botão.
 
-**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado, por implementar; até lá o envio falha e fica «Não foi entregue»). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado e implementado em 13/12/2026: «O aviso fora das 24 h ainda espera a aprovação da Meta.», sem botão; o servidor também recusa). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
 
 ## TMPL-09 — Aviso: a clínica cancelou (DEC-304) — **Em aberto**
 
@@ -119,7 +119,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Texto proposto:** «Olá, {{1}}. A {{2}} cancelou o seu horário de {{3}} ({{4}}). Se quiser marcar outro, use o botão abaixo.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Abrir agenda» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:agenda`, não pelo texto do botão.
 
-**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado, por implementar; até lá o envio falha e fica «Não foi entregue»). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado e implementado em 13/12/2026: «O aviso fora das 24 h ainda espera a aprovação da Meta.», sem botão; o servidor também recusa). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
 
 ## TMPL-10 — Aviso: o horário mudou (DEC-304) — **Em aberto**
 
@@ -129,7 +129,7 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Texto proposto:** «Olá, {{1}}. O seu horário na {{2}} mudou para {{3}} ({{4}}). Se não puder, use o botão abaixo.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Abrir agenda» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:agenda`, não pelo texto do botão.
 
-**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado, por implementar; até lá o envio falha e fica «Não foi entregue»). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) o modelo consta como aprovado; em staging e produção o estado passa a vir da Meta e, sem aprovação real, o painel deixa de oferecer o envio fora da janela ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado e implementado em 13/12/2026: «O aviso fora das 24 h ainda espera a aprovação da Meta.», sem botão; o servidor também recusa). Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
 
 ## Fora deste recorte
 

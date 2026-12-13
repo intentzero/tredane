@@ -11930,8 +11930,10 @@ button.panel-auth-inline-link {
   align-items: center;
 }
 
-/* DEC-304 (M-124): fora das 24 h, a frase e o botão «Avisar sobre um horário» empilhados. */
-.inbox-dock > .inbox-composer-template:has(> .panel-btn-secondary) {
+/* DEC-304 (M-124): fora das 24 h, a frase e o botão «Avisar sobre um horário» empilhados.
+   DEC-310: sem o modelo aprovado na Meta, a nota de espera fica no lugar do botão. */
+.inbox-dock > .inbox-composer-template:has(> .panel-btn-secondary),
+.inbox-dock > .inbox-composer-template:has(> .inbox-meta-wait) {
   flex-direction: column;
   gap: var(--space-2);
   text-align: center;
@@ -22713,3 +22715,21 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== UM SÓ GUTTER NO CELULAR: FIM ====== */
+
+/* DEC-310: o aviso fora das 24 h espera a aprovação da Meta — nota, sem botão. */
+.inbox-meta-wait {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inbox-handoff--closed .inbox-handoff-text .inbox-meta-wait {
+  display: inline-block;
+  margin-top: var(--space-2);
+  white-space: normal;
+}

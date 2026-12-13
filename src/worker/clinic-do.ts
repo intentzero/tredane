@@ -48,6 +48,7 @@ import {
   type ClaimOutboundSendResult,
 } from '../clinic/inbox/dispatch'
 import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
+import { resolveMetaSendMode } from '../whatsapp/meta'
 import { llmOutOfDoEnabled } from '../clinic/ai/llm-out-of-do'
 import {
   claimLlmJobForTenant,
@@ -338,6 +339,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       if (this.env.DB) {
         setConversationQualityCentralDb(fromD1(this.env.DB))
       }
+      this.#reconcileTemplateCatalogOnWake()
       this.#ready = true
       // Auto-ping/pong sem acordar o DO (hibernação).
       try {
@@ -348,6 +350,33 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         /* runtime sem auto-response — ok */
       }
     })
+  }
+
+  /**
+   * DEC-310: modo de envio do ambiente. Configuração live incompleta conta como Meta (nunca
+   * se aprova um modelo por defeito); sem `META_MODE=live` é o catálogo sintético.
+   */
+  #templateMode(): clinicInbox.WhatsappTemplateMode {
+    try {
+      return resolveMetaSendMode(this.env) === 'live' ? 'live' : 'synthetic'
+    } catch {
+      return 'live'
+    }
+  }
+
+  /**
+   * DEC-310: ao acordar, uma clínica com WhatsApp ligado tem o catálogo de acordo com o modo
+   * (modelos novos do catálogo entram; fora do sintético, nada que não veio da Meta fica aprovado).
+   */
+  #reconcileTemplateCatalogOnWake(): void {
+    try {
+      const tenantId = getBoundTenant(this.#db)?.tenantId
+      if (!tenantId) return
+      if (clinicWhatsapp.getWhatsappChannel(this.#db, tenantId)?.status !== 'connected') return
+      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
+    } catch {
+      /* fail-soft: o envio continua a recusar modelo não aprovado */
+    }
   }
 
   #ensureReady(): void {
@@ -3871,9 +3900,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       input,
       this.#clock,
     )
-    // Catálogo sintético de modelos no connect/reconnect (#33; GATE-10 para live).
+    // DEC-310: catálogo de modelos no connect/reconnect. Sintético = aprovado; Meta = pendente
+    // até a leitura da conta (o Worker chama `applyWhatsappTemplateStatuses` a seguir).
     if (input.status === 'connected') {
-      clinicInbox.seedSyntheticWhatsappTemplates(this.#db, tenantId, this.#clock)
+      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
     }
     await this.#fanoutConfigEvent(
       caller,
@@ -3906,9 +3936,45 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(caller)
     const meta = bindOrAssertTenant(this.#db, caller, this.#clock)
     if (clinicInbox.listWhatsappTemplates(this.#db, meta.tenantId).length === 0) {
-      clinicInbox.seedSyntheticWhatsappTemplates(this.#db, meta.tenantId, this.#clock)
+      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, meta.tenantId, this.#templateMode(), this.#clock)
     }
     return clinicInbox.listWhatsappTemplates(this.#db, meta.tenantId, opts)
+  }
+
+  /**
+   * DEC-310: estado dos modelos lido da conta Meta da clínica (ligação e cron diário).
+   * Modelo do catálogo ausente da conta fica pendente.
+   */
+  async applyWhatsappTemplateStatuses(
+    caller: ClinicCaller,
+    entries: clinicInbox.MetaTemplateStatusEntry[],
+  ) {
+    this.#ensureReady()
+    const tenantId = this.#assertInstanceTenant(caller)
+    bindOrAssertTenant(this.#db, caller, this.#clock)
+    const rows = clinicInbox.applyMetaTemplateStatuses(this.#db, tenantId, entries, this.#clock)
+    await this.#fanoutConfigEvent(caller, 'whatsapp.templates_updated', 'whatsapp_channel', tenantId, {
+      approved: rows.filter((r) => r.status === 'approved').map((r) => r.name),
+    })
+    return rows
+  }
+
+  /** DEC-310: mudança de estado de um modelo avisada pela Meta (webhook). */
+  async applyWhatsappTemplateStatusEvent(
+    caller: ClinicCaller,
+    event: clinicInbox.MetaTemplateStatusEntry,
+  ) {
+    this.#ensureReady()
+    const tenantId = this.#assertInstanceTenant(caller)
+    bindOrAssertTenant(this.#db, caller, this.#clock)
+    const changed = clinicInbox.applyMetaTemplateStatusEvent(this.#db, tenantId, event, this.#clock)
+    if (changed) {
+      const rows = clinicInbox.listWhatsappTemplates(this.#db, tenantId)
+      await this.#fanoutConfigEvent(caller, 'whatsapp.templates_updated', 'whatsapp_channel', tenantId, {
+        approved: rows.filter((r) => r.status === 'approved').map((r) => r.name),
+      })
+    }
+    return { changed }
   }
 
   async setClinicAiAssistEnabled(caller: ClinicCaller, enabled: boolean) {
