@@ -68,7 +68,7 @@ type Props = {
   area: PanelArea
   tenants: TenantSummary[]
   /**
-   * `nav`: linha de largura inteira no menu lateral do desktop (iniciais, nome numa linha,
+   * `nav`: linha de largura inteira no menu lateral do desktop (iniciais, nome inteiro em várias linhas,
    * papel e setas). `inline`: no tablet, texto com chevron; no celular, cápsula com as iniciais (DEC-308).
    */
   variant?: 'inline' | 'nav'
@@ -88,14 +88,12 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
   const nav = variant === 'nav'
   const activeIsTest = tenants.find((t) => t.tenantId === tenantId)?.test === true
 
-  // Conteúdo da linha do menu lateral: o nome corta numa linha e fica inteiro no `title`.
+  // Conteúdo da linha do menu lateral: o nome nunca se corta, quebra em quantas linhas precisar.
   const navContent = (
     <>
       <ClinicInitials tenantId={tenantId} name={name} />
       <span className="panel-clinic-switch-copy">
-        <span className="panel-clinic-switch-name" title={name}>
-          {name}
-        </span>
+        <span className="panel-clinic-switch-name">{name}</span>
         <ClinicMeta role={role} test={activeIsTest} className="panel-clinic-switch-meta" />
       </span>
     </>
