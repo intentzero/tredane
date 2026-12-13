@@ -165,7 +165,7 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     const search = await screen.findByRole('searchbox', { name: 'Buscar clínica' })
     expect(await screen.findAllByRole('menuitemradio')).toHaveLength(6)
     await user.type(search, 'vida')
-    await waitFor(async () => expect(await screen.findAllByRole('menuitemradio')).toHaveLength(1))
+    await waitFor(() => expect(screen.queryAllByRole('menuitemradio')).toHaveLength(1))
     expect(await screen.findByRole('menuitemradio', { name: /Nutri Vida/ })).toBeTruthy()
     expect(await screen.findByRole('menuitem', { name: /Ver todas as clínicas/ })).toBeTruthy()
   })
