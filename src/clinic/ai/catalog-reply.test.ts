@@ -1270,7 +1270,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
         clock,
       )
       const missing = catalogReply(boot.db, tenantId, 'O que inclui a íntima?', clock)
-      expect(missing).toBe('Não tenho esse detalhe no cadastro; a equipe confirma.')
+      expect(missing).toBe('Não tenho essa informação aqui; a equipe confirma com você.')
       expect(missing).not.toMatch(/Remoção dos pelos|cera/i)
     } finally {
       boot.close()

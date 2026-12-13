@@ -122,6 +122,11 @@ export type WorkerBindings = {
    * `off` (omisso) | `demo` (só tenant demo) | `on` (todos os tenants do env).
    */
   LLM_OUT_OF_DO?: string
+  /**
+   * DEC-295 (opção A): `1` liga a resposta da FAQ da clínica redigida segundo a conversa (o modelo
+   * escolhe unidades e abertura; o código escreve). Só staging até o Paulo decidir a produção.
+   */
+  FAQ_FRAMING_ENABLED?: string
   /** S7 (#178): «on» liga os limites de abuso (padrão desligado). Valores: ABUSE_LIMIT_* (Proposto). */
   ABUSE_LIMITS?: string
   CF_ACCOUNT_ID?: string

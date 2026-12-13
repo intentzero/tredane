@@ -131,6 +131,11 @@ export type AiClinicContext = {
    * próprio da clínica ou em contexto antigo (snapshot da fila). Ver `clinic-policy-facts.ts`.
    */
   signalPolicy?: { booking: string; reschedule: string; cancel: string } | null
+  /**
+   * DEC-291: `false` quando a clínica não pede sinal; sai o facto `sinal` «Não pedimos sinal para
+   * marcar.». Opcional: um snapshot gravado antes deste campo não o tem, e então não sai o facto.
+   */
+  signalEnabled?: boolean
 }
 
 /**

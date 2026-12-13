@@ -8,7 +8,8 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
-  REDACT_TOOL_REQUEST,
+  redactToolRequest,
+  exceptionFactKeys,
   buildAiAdapter,
   buildExceptionUserContent,
   resolveAiMode,
@@ -30,6 +31,8 @@ import {
 import type { RedactModelResult, RedactSnapshot } from '../clinic/ai/llm-snapshot'
 import { classifyIntentWithLlm, isClosedIntent, lastClinicMessageOf } from './intent-classifier'
 import { logIntentLlm } from './intent-llm-log'
+import { frameFaqWithLlm } from './faq-framing'
+import type { FaqFramingJob } from '../clinic/ai/faq-framing'
 
 export type LlmProcessOutcome = 'ack' | { retryDelaySeconds: number }
 
@@ -56,6 +59,8 @@ export type LlmClinicStub = {
     reason?: string
     /** Com `open_reply`: facto do cadastro para o redator (ADR-0020 §5.4). */
     computedFacts?: string
+    /** Com `faq_framing`: a entrada da FAQ da clínica, em unidades (DEC-295). */
+    faqFraming?: FaqFramingJob
   }>
   failLlmJob: (
     caller: ReturnType<typeof queueCaller>,
@@ -114,6 +119,22 @@ async function callRedactWith(
       ...(env.AI_GATEWAY_BYOK_ALIAS ? { byokAlias: env.AI_GATEWAY_BYOK_ALIAS } : {}),
     },
   })
+  // DEC-295: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
+  // redator. A saída que não valida chega ao DO como null e sai a entrada inteira.
+  if (snapshot.faqFraming) {
+    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units)
+    return {
+      ok: !framed.code,
+      text: '',
+      model: framed.model,
+      inputTokens: framed.inputTokens,
+      outputTokens: framed.outputTokens,
+      latencyMs: framed.latencyMs,
+      ...(framed.code ? { code: framed.code } : {}),
+      faqFraming: framed.output,
+      modelCalls: 1,
+    }
+  }
   // DEC-221 / DEC-239: classifica a etiqueta antes de redigir. Etiqueta fechada → handler no DO
   // (salvo sombra); a confiança declarada só se regista. Falha do classificador = segue o redator.
   let intent: RedactModelResult['intent'] = null
@@ -197,6 +218,7 @@ async function callRedactWith(
     context: snapshot.context as AiContextPayload,
     question: snapshot.question,
     computedFacts: snapshot.computedFacts,
+    computedFactsWhole: snapshot.computedFactsWhole === true,
   })
   const gen = await adapter.generate({
     kind: 'reply',
@@ -212,7 +234,7 @@ async function callRedactWith(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
-    ...REDACT_TOOL_REQUEST,
+    ...redactToolRequest(exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts)),
   })
   modelCalls += 1
   if (!gen.ok) {
@@ -335,6 +357,20 @@ export async function processLlmJob(
         jobId: msg.jobId,
         idempotencyKey: msg.idempotencyKey,
         result: open,
+      })
+    }
+    // DEC-295: etiqueta `faq_clinic` com uma entrada publicada → o DO reabriu o job com a entrada em
+    // unidades; uma chamada de enquadramento, sem classificador.
+    if (applied.reason === 'faq_framing' && applied.faqFraming) {
+      const framed = await callRedact(
+        deps.env,
+        { ...snapshot, classify: false, classifyShadow: false, faqFraming: applied.faqFraming },
+        { tenantId: msg.tenantId, jobId: msg.jobId },
+      )
+      applied = await stub.applyLlmResult(caller, {
+        jobId: msg.jobId,
+        idempotencyKey: msg.idempotencyKey,
+        result: framed,
       })
     }
     log({

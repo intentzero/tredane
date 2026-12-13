@@ -12,6 +12,7 @@ import type { AiAssistDeps } from './types'
 import type { TurnContext } from './turn-context'
 import type { PauseCandidate } from './human-handoff'
 import { servicesCitedInText, type RouteServiceHint } from '../../clientweb/route-intent'
+import type { FaqFramingJob, FaqFramingOutput } from './faq-framing'
 
 /** DEC-246: serviço oferecido ao classificador; o id fica no job, ao modelo só vai o nome. */
 export type ServiceChoice = { id: string; name: string }
@@ -39,6 +40,8 @@ export type RedactSnapshot = {
   /** Contexto DEC-120 já montado no DO (Worker não lê SQLite). */
   context: unknown
   computedFacts?: string
+  /** DEC-294: `computedFacts` é uma entrada publicada da FAQ (resposta inteira a uma pergunta). */
+  computedFactsWhole?: boolean
   /** DEC-221: o Worker classifica a intenção (etiqueta) antes de redigir. */
   classify?: boolean
   /**
@@ -63,6 +66,11 @@ export type RedactSnapshot = {
    * posição; o DO traduz para o id e volta a validar que o serviço está ativo.
    */
   serviceChoices?: ServiceChoice[]
+  /**
+   * DEC-295: o turno é a FAQ da clínica e o modelo só escolhe as unidades da entrada e a abertura.
+   * Sem classificador nem redator; o DO escreve a resposta e, em qualquer falha, envia a entrada.
+   */
+  faqFraming?: FaqFramingJob
   /**
    * A cliente tem marcação futura (o mesmo `turn.upcoming` dos handlers). Só o sim/não vai ao
    * classificador: desistir de um serviço é cancelar com marcação e despedida sem ela.
@@ -104,6 +112,8 @@ export type RedactModelResult = {
    * conta chamadas (#491); sem este campo o job contava sempre uma.
    */
   modelCalls?: number
+  /** DEC-295: saída da ferramenta de enquadramento (índices 0); null = falhou ou não validou. */
+  faqFraming?: FaqFramingOutput | null
 }
 
 /** Chamadas a registar no teto: o que o consumer contou, entre 1 e 2; sem o campo, 1. */

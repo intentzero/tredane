@@ -23,7 +23,7 @@ import type { ClinicCaller } from '../envelopes'
 import { ClinicError } from '../errors'
 import { ensureClinicSettings, isClinicAiAssistEnabled } from '../config/settings'
 import { listServices } from '../config/services'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { cancellationPolicyReplyParts } from './policy-reply'
 import { handleIdleTextReply, lastOutboundIsIdleAutoClose } from '../followup/idle'
 import {
   clearIdleSuppressed,
@@ -147,10 +147,12 @@ import {
   handleCatalogList,
   handleAiTransparency,
   handleCatalogInfo,
+  faqFramingJobFor,
   handleFarewell,
   handleLinkRoute,
   handleSmallTalk,
   handlePolicyQuestion,
+  farewellVetoedByQuestion,
   finalizeFarewellState,
   lastOutboundBody,
   handleTeamOffer,
@@ -166,8 +168,8 @@ import {
 } from '../../conversation-metrics/detect'
 import { getConversationQualityCentralDb } from '../../conversation-metrics/hook'
 import { incrementMisunderstandingTurn } from '../../conversation-metrics/session-counters'
-import { createLlmJob, hasOpenLlmJobForConversation } from './llm-jobs'
-import { buildRedactSnapshot } from './llm-snapshot'
+import { createLlmJob, hasOpenLlmJobForConversation, markLlmJobFailed } from './llm-jobs'
+import { buildRedactSnapshot, frameVersionOf, type RedactSnapshot } from './llm-snapshot'
 
 export const AUTODRAFT_ACTOR_ID = AI_ACTOR_ID
 const AUTODRAFT_ACTOR_NAME = AI_ACTOR_NAME
@@ -499,7 +501,14 @@ function turnDecisionPoint(
     case 'catalog_list':
       return 'ordem.lista_servicos'
     case 'link_route':
-      if (turnClass.route.purpose === 'agendar') return `ordem.link.agendar.${turnClass.route.rule ?? 'verbo'}`
+      if (turnClass.route.purpose === 'agendar') {
+        const rule = turnClass.route.rule ?? 'verbo'
+        // Verbo de marcar ou reservar em pergunta ou condição: pedido («Posso marcar sexta?») ou
+        // pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?»), como o
+        // `ordem.inicio.pergunta` para remarcar e cancelar (ADR-0020 §5.20).
+        if (rule === 'verbo' && isQuestionForm(text)) return 'ordem.link.agendar.pergunta'
+        return `ordem.link.agendar.${rule}`
+      }
       return `ordem.link.${turnClass.route.purpose}`
     case 'info':
       return null
@@ -1073,11 +1082,15 @@ export async function runDueAutoDrafts(
     // encerrar, regra de 14/11/2026); qualquer outro turno da cliente abre um atendimento novo,
     // por isso a supressão sai e o fecho por inatividade volta a contar (DEC-208).
     const afterEnd = isIdleSuppressed(db, tenantId, job.conversationId)
+    // DEC-277(4): um turno com pergunta nunca é despedida, venha a classe do léxico, da etiqueta
+    // ou do `tipo` (um só veto, `farewellVetoedByQuestion`). «O sinal é devolvido se eu desistir?»
+    // encerrava pela palavra «desistir» (laboratório de 12/12/2026, ADR-0020 §5.20).
     const farewellTurn =
-      hasSoftDeclineRequest(sensitiveHits) ||
+      !farewellVetoedByQuestion(turnText) &&
+      (hasSoftDeclineRequest(sensitiveHits) ||
       (afterEnd && (FAREWELL_RE.test(turnText.trim()) || isThanksOnly(turnText))) ||
       (FAREWELL_RE.test(turnText.trim()) &&
-        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId))
+        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId)))
     if (afterEnd && !farewellTurn) {
       clearIdleSuppressed(db, tenantId, job.conversationId, clock.nowMs())
       rescheduleConversationIdle(db, tenantId, job.conversationId, clock, {
@@ -1092,7 +1105,9 @@ export async function runDueAutoDrafts(
     if (hasPolicyQuestion(sensitiveHits) && !policyDefers) {
       // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos. Mesmo handler da etiqueta
       // `politica` (DEC-239). Sem regras cadastradas, o léxico não decide e a ordem segue.
-      if (buildCancellationPolicyReply(db, tenantId, clock)) {
+      // A frase «sem sinal» sozinha (DEC-291) não é regra cadastrada: o léxico só decide com regras.
+      const policyParts = cancellationPolicyReplyParts(db, tenantId, clock)
+      if (policyParts.text && !policyParts.onlyNoSignal) {
         decisionPoint = 'sensivel.politica'
         finishHandled(await handlePolicyQuestion(handlerCtx))
         continue
@@ -1327,8 +1342,93 @@ export async function runDueAutoDrafts(
           },
           deferExit: (exit) => classifierDecides && isPista(`catalogo.${exit}`),
         })
+    // DEC-296 (Paulo, 13/12/2026, opção (c)): sem classificador, a FAQ casada por palavras não
+    // responde sozinha ao turno inteiro. Vai ao redator como facto pelo caminho da DEC-294(1) (como
+    // se a etiqueta fosse `faq_clinic`): `resposta` manda a entrada publicada, `parcial` a entrada e
+    // a frase da parte em falta, `nao_sei` a frase de falta; os dois últimos abrem o alerta, sem
+    // pausar. Sem fila ou com o teto diário atingido, não há modelo: a entrada sai como antes. Com o
+    // enquadramento da DEC-295 ligado (`FAQ_FRAMING_ENABLED`, só staging), ele vem primeiro.
+    const faqForRedactor =
+      catalogText &&
+      catalogText.exit === 'faq_clinica' &&
+      catalogText.redactorFactWhole === true &&
+      catalogText.redactorFact &&
+      deps.llmOutOfDo === true &&
+      !classifierDecides &&
+      // Onde o enquadramento da DEC-295 está ligado, ele ganha, como no handler da etiqueta.
+      deps.faqFramingEnabled !== true &&
+      !getAiDailyUsage(db, tenantId, clock).capReached
+        ? catalogText.redactorFact
+        : null
+    if (faqForRedactor) decisionPoint = 'modelo←catalogo.faq_clinica'
     // P6, botões e CTA da resposta de catálogo: `handleCatalogInfo` (turn-handlers.ts).
-    if (catalogText) {
+    if (catalogText && !faqForRedactor) {
+      // DEC-295 (opção A): uma entrada da FAQ da clínica vai ao Worker, onde o modelo escolhe as
+      // unidades que respondem e escreve a abertura; o DO escreve a resposta. Sem fila, com o teto
+      // diário atingido ou se o envio à fila falhar, sai a entrada inteira, como no modo A.
+      const framing =
+        deps.faqFramingEnabled === true &&
+        deps.llmOutOfDo === true &&
+        deps.enqueueLlmJob &&
+        !getAiDailyUsage(db, tenantId, clock).capReached
+          ? faqFramingJobFor(catalogText, true)
+          : null
+      if (framing && deps.enqueueLlmJob) {
+        db.run(
+          `UPDATE ai_autodraft_jobs SET state = 'generating', updated_at = ?
+           WHERE tenant_id = ? AND conversation_id = ? AND message_id = ?`,
+          now,
+          tenantId,
+          job.conversationId,
+          job.messageId,
+        )
+        await signalTyping()
+        await opts.onStart?.(job)
+        // Só a pergunta e a entrada: o enquadramento não recebe o contexto da clínica (DEC-120).
+        const snapshot: RedactSnapshot = {
+          purpose: 'redact',
+          conversationId: job.conversationId,
+          messageId: job.messageId,
+          question: turnText,
+          frameVersion: frameVersionOf(db, tenantId, job.conversationId),
+          context: null,
+          faqFraming: framing,
+        }
+        const created = createLlmJob(
+          db,
+          tenantId,
+          {
+            conversationId: job.conversationId,
+            messageId: job.messageId,
+            purpose: 'redact',
+            frameVersion: snapshot.frameVersion,
+            snapshot,
+          },
+          clock,
+        )
+        try {
+          await deps.enqueueLlmJob(created.queueMessage)
+          record({
+            ...job,
+            status: 'awaiting_llm',
+            suggestion: null,
+            reason: 'faq_framing',
+            llmQueueMessage: created.queueMessage,
+          })
+          continue
+        } catch (err) {
+          console.warn(
+            JSON.stringify({
+              level: 'warn',
+              event: 'llm.enqueue_failed',
+              tenantId,
+              purpose: 'faq_framing',
+              error: err instanceof Error ? err.message : 'unknown',
+            }),
+          )
+          markLlmJobFailed(db, tenantId, { jobId: created.job.id, errorCode: 'llm_enqueue_failed' }, clock)
+        }
+      }
       finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
       continue
     }
@@ -1336,7 +1436,7 @@ export async function runDueAutoDrafts(
     // da lista — inteiro ou início único — resolve esse serviço. Início partilhado
     // pergunta qual, sem adivinhar. Sem isto, «limpeza de pele» e «Microagulhamento»
     // caíam no modelo («Não entendi») e, à segunda, no handoff (triagem 07/12/2026).
-    {
+    if (!faqForRedactor) {
       const lastOutbound = [...turn.messages].reverse().find((message) => message.direction === 'outbound')
       if (isCatalogServiceListBody(lastOutbound?.body)) {
         const pick = pickServiceFromOfferedList(turn.catalog.services, turnText)
@@ -1421,7 +1521,7 @@ export async function runDueAutoDrafts(
         continue
       }
       if (deps.llmOutOfDo) {
-        const snapshot = await buildRedactSnapshot(db, caller, clock, deps, {
+        const built = await buildRedactSnapshot(db, caller, clock, deps, {
           conversationId: job.conversationId,
           messageId: job.messageId,
           question: liveTurn.turnText,
@@ -1429,7 +1529,12 @@ export async function runDueAutoDrafts(
           classify: deps.intentLlmEnabled === true || deps.intentLlmShadow === true,
           classifyShadow: deps.intentLlmShadow === true && deps.intentLlmEnabled !== true,
           ...(pauseCandidate ? { pauseCandidate } : {}),
+          ...(faqForRedactor ? { computedFacts: faqForRedactor } : {}),
         })
+        // DEC-296: o resultado volta pelo handler da etiqueta `faq_clinic` (`answerFromRedactorVerdict`).
+        const snapshot = faqForRedactor
+          ? { ...built, computedFactsWhole: true, openAfterLabel: 'faq_clinic' }
+          : built
         const created = createLlmJob(
           db,
           tenantId,
@@ -1455,6 +1560,12 @@ export async function runDueAutoDrafts(
                 error: err instanceof Error ? err.message : 'unknown',
               }),
             )
+            if (faqForRedactor && catalogText) {
+              // DEC-296: fila indisponível, sem redator: a entrada publicada sai como antes.
+              decisionPoint = 'catalogo.faq_clinica'
+              finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
+              continue
+            }
             if (pauseCandidate) {
               // Fila indisponível: sem classificador, a pausa por palavras mantém-se (falha segura).
               const paused = confirmPauseCandidate(

@@ -10,6 +10,9 @@ import { openPendingCommunication } from '../proposals/pending-communication'
 import type { ClinicDb } from '../store'
 import { readAiReplyPause } from './human-handoff'
 
+/** Comentário da revisão que a lista mostra: o resto do detalhe fica só no pedido pendente. */
+export const TEAM_ALERT_COMMENT_MAX = 200
+
 /**
  * Quem, na frase, fala pela clínica: a equipe, a recepção, as atendentes, «alguém da equipe».
  * A profissional fica de fora: «a profissional avalia na sessão» descreve o atendimento.
@@ -137,7 +140,7 @@ export function promiseTeamFollowUp(
       tenantId,
       input.conversationId,
       clock,
-      detail.slice(0, 200),
+      detail.slice(0, TEAM_ALERT_COMMENT_MAX),
     )
     return { opened: true, already: false, paused, outbox: flagged.outbox }
   }
@@ -161,7 +164,7 @@ export function promiseTeamFollowUp(
     tenantId,
     input.conversationId,
     clock,
-    detail.slice(0, 200),
+    detail.slice(0, TEAM_ALERT_COMMENT_MAX),
   )
   return { opened: false, already: true, paused, outbox: flagged.outbox }
 }

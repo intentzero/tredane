@@ -127,6 +127,11 @@ export const DECISION_POINTS = {
       'alguma coisa antes pra reservar?», «O sinal garante a vaga?», «Cobram taxa de agendamento?») e levavam ao link sem ' +
       'resposta: 82 % no corpus (45/55, 10 paráfrases da classe erradas). O classificador tem `agendar` e `politica`.',
   },
+  'ordem.link.agendar.pergunta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Verbo de marcar ou reservar numa pergunta ou condição: pedido («Posso marcar sexta?») ou pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?», «Preciso pagar sinal para reservar?»). O laboratório de 12/12/2026 viu-o enviar o link em vez das regras cadastradas (ADR-0020 §5.20); o classificador tem `agendar` e `politica`.',
+  },
   'ordem.link.agendar.servico': {
     kind: 'pista',
     proof: 'corpus',
@@ -151,7 +156,7 @@ export const DECISION_POINTS = {
   'catalogo.faq_clinica': {
     kind: 'pista',
     proof: 'corpus',
-    why: 'FAQ publicada pela clínica (DEC-210), casada por palavras: sem amostra no corpus (a clínica de teste não publica FAQ), logo sem prova. A etiqueta `faq_clinic` responde o mesmo.',
+    why: 'FAQ publicada pela clínica (DEC-210), casada por palavras. Medida desde 13/12/2026 (a clínica do gate publica `GATE_FAQ`, PR #1289): nenhum pedido de agenda, remarcar ou cancelar casa a FAQ, mas a pista não separa pergunta de relato de problema («paguei o pix e não confirmou» recebia as formas de pagamento) nem pergunta múltipla («vocês têm estacionamento? e aceitam cartão na limpeza de pele?»): abaixo de 100 % quando decidia sozinha. Desde a DEC-296 (Paulo, 13/12/2026), sem classificador a entrada casada vai ao redator como facto (`modelo←catalogo.faq_clinica`) e só decide sozinha quando não há modelo (teto, fila). Com classificador cede-lhe o turno; a etiqueta `faq_clinic` responde o mesmo.',
   },
   'catalogo.quem_faz': { kind: 'decide', proof: 'corpus', why: 'Profissionais do serviço (DEC-090).' },
   'catalogo.faq_oferta': {

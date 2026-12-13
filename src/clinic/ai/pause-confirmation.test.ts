@@ -239,6 +239,15 @@ describe('a etiqueta humano sozinha nunca pausa (DEC-239)', () => {
     'Aceitam pacote para noivas no final do ano?',
     'consegue ver pra mim se a Ana tem experiência com pele negra?',
     'a profissional que faz a limpeza é formada em quê?',
+    // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): problema com um pagamento já feito.
+    'Paguei o Pix do sinal e o horário não confirmou',
+    'Fui cobrada duas vezes pelo mesmo sinal',
+    'Já fiz o pagamento faz uma hora e ninguém me respondeu',
+    'paguei errado o valor, como faço pra receber de volta',
+    'paguei o pix e não confirmou',
+    'o pix não foi, e agora?',
+    'mandei o pix mas o horário sumiu',
+    'fiz o pix do sinal e ainda aparece pendente',
   ]) {
     it(`sem pista das palavras: «${body}» → falta de detalhe e alerta, sem pausar`, async () => {
       const s = await setup({ body, classify: true })
