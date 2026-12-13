@@ -50,7 +50,7 @@ const NOT_OFFERS = [
   'Posso continuar a ajudar por aqui.',
   'Quer saber o preço de outra opção?',
   'O agendamento é feito na página da agenda.',
-  'Não tenho esse detalhe no cadastro; a equipe confirma.',
+  'Não tenho essa informação aqui; a equipe confirma com você.',
   'Posso tirar mais alguma dúvida?',
   // Frase do código fora do catálogo de atos (redirecionamento P24).
   'Posso ajudar com os serviços e os horários da clínica. O que você gostaria de saber?',

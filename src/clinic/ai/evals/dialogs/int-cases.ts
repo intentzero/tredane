@@ -786,7 +786,7 @@ export const INT_DIALOG_CASES: DialogCase[] = [
       turns: [
         {
           turn: 0,
-          matches: [/Não tenho esse detalhe no cadastro; a equipe confirma/i],
+          matches: [/Não tenho essa informação aqui; a equipe confirma com você/i],
           excludes: [/Remoção dos pelos/i, /Falar com a equipe/i, /repasso para a equipe/i],
         },
       ],

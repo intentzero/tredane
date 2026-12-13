@@ -21,6 +21,15 @@ Conferido no painel developers.facebook.com em 09/12/2026 (app «Tredane», `365
 
 **Em aberto (Paulo):** confirmar que «Lucimark» é a empresa que deve aparecer às clínicas no Embedded Signup.
 
+**Lacuna de teste: queda por evento real da Meta (**Em aberto**, registada a 13/12/2026).** A tabela de eventos da conta (`src/whatsapp/account-events.ts`, #1272) está coberta por testes automáticos, incluindo `PARTNER_REMOVED` só com o WABA a levar a ligação a `interrupted` (`src/whatsapp/account-events.test.ts`, `src/whatsapp/webhook.test.ts`). Nunca foi exercitada com um evento real da Meta, e em staging isso não se consegue reproduzir com o que existe hoje:
+
+- A única ligação `active` de staging usa a conta de teste da própria Meta («Test Messaging Account», portfólio Lucimark, o mesmo dono da app). O Tredane não é parceiro dela (a aba Partners mostra 0), por isso não há acesso a remover e a Meta não emite `PARTNER_REMOVED`.
+- O botão «Test» do campo `account_update` no painel da app envia só um exemplo fixo (`VERIFIED_ACCOUNT`, número fictício) e não deixa escolher o evento. Serve para provar que o callback de staging recebe da Meta com assinatura válida (feito a 13/12/2026: «Successfully tested» às 9:05, sem ler o efeito no servidor); não prova a queda.
+- O mesmo vale para `ACCOUNT_OFFBOARDED`, `PARTNER_APP_UNINSTALLED` e `ACCOUNT_DELETED`: dependem de uma conta de WhatsApp de uma empresa de fora.
+- Não se envia um webhook assinado à mão: o `META_APP_SECRET` real fica só no Worker e o caminho sintético não existe em staging nem em produção.
+
+**Como fechar:** com a primeira clínica real ligada (staging com uma conta de uma empresa de fora, ou o piloto), a pessoa dona da conta remove o acesso do Tredane em Configurações do negócio → Contas do WhatsApp → Parceiros. Conferir então no D1 que `whatsapp_phone_bindings` ficou `interrupted` com `interrupt_reason = meta_partner_removed` e que o painel mostra a frase de `src/client/panel/copy/errors.ts`; depois, reconectar pelo Embedded Signup. Até lá a cobertura é só a dos testes automáticos, e a primeira clínica do piloto é o teste real (como no passo 6).
+
 ## 2. Passos, por ordem
 
 Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valor de segredo entra no git.

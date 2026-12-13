@@ -8,7 +8,8 @@ import {
   AI_TIMEOUT_MS,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
-  REDACT_TOOL_REQUEST,
+  redactToolRequest,
+  exceptionFactKeys,
   buildAiAdapter,
   buildExceptionUserContent,
   resolveAiMode,
@@ -197,6 +198,7 @@ async function callRedactWith(
     context: snapshot.context as AiContextPayload,
     question: snapshot.question,
     computedFacts: snapshot.computedFacts,
+    computedFactsWhole: snapshot.computedFactsWhole === true,
   })
   const gen = await adapter.generate({
     kind: 'reply',
@@ -212,7 +214,7 @@ async function callRedactWith(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
-    ...REDACT_TOOL_REQUEST,
+    ...redactToolRequest(exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts)),
   })
   modelCalls += 1
   if (!gen.ok) {

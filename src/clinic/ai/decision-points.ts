@@ -127,6 +127,11 @@ export const DECISION_POINTS = {
       'alguma coisa antes pra reservar?», «O sinal garante a vaga?», «Cobram taxa de agendamento?») e levavam ao link sem ' +
       'resposta: 82 % no corpus (45/55, 10 paráfrases da classe erradas). O classificador tem `agendar` e `politica`.',
   },
+  'ordem.link.agendar.pergunta': {
+    kind: 'pista',
+    proof: 'corpus',
+    why: 'Verbo de marcar ou reservar numa pergunta ou condição: pedido («Posso marcar sexta?») ou pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?», «Preciso pagar sinal para reservar?»). O laboratório de 12/12/2026 viu-o enviar o link em vez das regras cadastradas (ADR-0020 §5.20); o classificador tem `agendar` e `politica`.',
+  },
   'ordem.link.agendar.servico': {
     kind: 'pista',
     proof: 'corpus',

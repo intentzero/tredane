@@ -64,16 +64,41 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_GATEWAY_BYOK_ALIAS: staging
         run: npx vitest run src/clinic/ai/evals/intent/service.llm.eval.test.ts
+      - name: Redator com o facto sinal, produção sem classificador (DEC-293)
+        if: always()
+        env:
+          EVAL_INTENT_LLM: live
+          AI_GATEWAY_ID: ${{ secrets.AI_GATEWAY_ID }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_GATEWAY_BYOK_ALIAS: staging
+        run: npx vitest run src/clinic/ai/evals/intent/redactor-signal.llm.eval.test.ts
+      - name: Redator com a resposta publicada da FAQ, duas partes (DEC-294)
+        if: always()
+        env:
+          EVAL_INTENT_LLM: live
+          AI_GATEWAY_ID: ${{ secrets.AI_GATEWAY_ID }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_GATEWAY_BYOK_ALIAS: staging
+        run: npx vitest run src/clinic/ai/evals/intent/redactor-two-part.llm.eval.test.ts
       - name: Relatório no resumo do job
         if: always()
         run: |
           if [ -f .eval/intent-llm.md ]; then cat .eval/intent-llm.md >> "$GITHUB_STEP_SUMMARY"; fi
           if [ -f .eval/service-llm.md ]; then cat .eval/service-llm.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f .eval/redactor-signal.md ]; then cat .eval/redactor-signal.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f .eval/redactor-two-part.md ]; then cat .eval/redactor-two-part.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Guardar relatório
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: intent-llm
-          path: .eval/intent-llm.md
+          path: |
+            .eval/intent-llm.md
+            .eval/redactor-signal.md
+            .eval/redactor-two-part.md
           if-no-files-found: ignore
           retention-days: 14

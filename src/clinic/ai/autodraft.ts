@@ -23,7 +23,7 @@ import type { ClinicCaller } from '../envelopes'
 import { ClinicError } from '../errors'
 import { ensureClinicSettings, isClinicAiAssistEnabled } from '../config/settings'
 import { listServices } from '../config/services'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { cancellationPolicyReplyParts } from './policy-reply'
 import { handleIdleTextReply, lastOutboundIsIdleAutoClose } from '../followup/idle'
 import {
   clearIdleSuppressed,
@@ -151,6 +151,7 @@ import {
   handleLinkRoute,
   handleSmallTalk,
   handlePolicyQuestion,
+  farewellVetoedByQuestion,
   finalizeFarewellState,
   lastOutboundBody,
   handleTeamOffer,
@@ -499,7 +500,14 @@ function turnDecisionPoint(
     case 'catalog_list':
       return 'ordem.lista_servicos'
     case 'link_route':
-      if (turnClass.route.purpose === 'agendar') return `ordem.link.agendar.${turnClass.route.rule ?? 'verbo'}`
+      if (turnClass.route.purpose === 'agendar') {
+        const rule = turnClass.route.rule ?? 'verbo'
+        // Verbo de marcar ou reservar em pergunta ou condição: pedido («Posso marcar sexta?») ou
+        // pergunta sobre as regras da reserva e do sinal («Como funciona a reserva?»), como o
+        // `ordem.inicio.pergunta` para remarcar e cancelar (ADR-0020 §5.20).
+        if (rule === 'verbo' && isQuestionForm(text)) return 'ordem.link.agendar.pergunta'
+        return `ordem.link.agendar.${rule}`
+      }
       return `ordem.link.${turnClass.route.purpose}`
     case 'info':
       return null
@@ -1073,11 +1081,15 @@ export async function runDueAutoDrafts(
     // encerrar, regra de 14/11/2026); qualquer outro turno da cliente abre um atendimento novo,
     // por isso a supressão sai e o fecho por inatividade volta a contar (DEC-208).
     const afterEnd = isIdleSuppressed(db, tenantId, job.conversationId)
+    // DEC-277(4): um turno com pergunta nunca é despedida, venha a classe do léxico, da etiqueta
+    // ou do `tipo` (um só veto, `farewellVetoedByQuestion`). «O sinal é devolvido se eu desistir?»
+    // encerrava pela palavra «desistir» (laboratório de 12/12/2026, ADR-0020 §5.20).
     const farewellTurn =
-      hasSoftDeclineRequest(sensitiveHits) ||
+      !farewellVetoedByQuestion(turnText) &&
+      (hasSoftDeclineRequest(sensitiveHits) ||
       (afterEnd && (FAREWELL_RE.test(turnText.trim()) || isThanksOnly(turnText))) ||
       (FAREWELL_RE.test(turnText.trim()) &&
-        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId))
+        conversationAwaitingPostBookingFarewell(db, tenantId, job.conversationId)))
     if (afterEnd && !farewellTurn) {
       clearIdleSuppressed(db, tenantId, job.conversationId, clock.nowMs())
       rescheduleConversationIdle(db, tenantId, job.conversationId, clock, {
@@ -1092,7 +1104,9 @@ export async function runDueAutoDrafts(
     if (hasPolicyQuestion(sensitiveHits) && !policyDefers) {
       // DEC-210: sinal (Recebimento) + regras gerais (Assistente), juntos. Mesmo handler da etiqueta
       // `politica` (DEC-239). Sem regras cadastradas, o léxico não decide e a ordem segue.
-      if (buildCancellationPolicyReply(db, tenantId, clock)) {
+      // A frase «sem sinal» sozinha (DEC-291) não é regra cadastrada: o léxico só decide com regras.
+      const policyParts = cancellationPolicyReplyParts(db, tenantId, clock)
+      if (policyParts.text && !policyParts.onlyNoSignal) {
         decisionPoint = 'sensivel.politica'
         finishHandled(await handlePolicyQuestion(handlerCtx))
         continue

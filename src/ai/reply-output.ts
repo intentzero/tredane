@@ -249,7 +249,16 @@ export type GuardedRedactorReply =
 
 const REDACTOR_KEYS = new Set(['mensagem', 'notas', 'tipo', 'fatos_usados'])
 
-export function guardRedactorOutput(raw: string, providedFactKeys: readonly string[]): GuardedRedactorReply {
+/**
+ * `prose: false` (ADR-0020 §5.16, DEC-294): só o envelope. Para quem decide pelo `tipo` e pelos
+ * factos citados e escreve a mensagem com o cadastro; a prosa do modelo não sai, por isso não se
+ * valida. Quem pode enviar a prosa usa o padrão, com as recusas da prosa.
+ */
+export function guardRedactorOutput(
+  raw: string,
+  providedFactKeys: readonly string[],
+  opts: { prose?: boolean } = {},
+): GuardedRedactorReply {
   const fail = (reason: ReplyOutputRejection): GuardedRedactorReply => ({ ok: false, reason, notes: '' })
   let obj: unknown
   try {
@@ -274,11 +283,13 @@ export function guardRedactorOutput(raw: string, providedFactKeys: readonly stri
   if (message.length > REPLY_OUTPUT_MAX_MESSAGE_CHARS || notes.length > REPLY_OUTPUT_MAX_NOTES_CHARS) {
     return fail('too_long')
   }
+  const envelope = { ok: true as const, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])] }
+  if (opts.prose === false) return envelope
   const both = `${message}\n${notes}`
   if (OUT_ROLE_MARKER_RE.test(both)) return fail('role_marker')
   if (OUT_PRIVILEGED_RE.test(both)) return fail('privileged_content')
   if (OUT_CLAIMS_BOOKING_RE.test(message)) return fail('claims_booking')
-  return { ok: true, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])] }
+  return envelope
 }
 
 /* Resumo interno: prosa simples, sem o schema {mensagem, notas}. */
