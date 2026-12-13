@@ -69,7 +69,7 @@ type Props = {
   tenants: TenantSummary[]
   /**
    * `nav`: linha de largura inteira no menu lateral do desktop (iniciais, nome numa linha,
-   * papel e setas). `inline`: texto com chevron, no cabeçalho do celular e do tablet.
+   * papel e setas). `inline`: no tablet, texto com chevron; no celular, cápsula com as iniciais (DEC-308).
    */
   variant?: 'inline' | 'nav'
   /** Papel na clínica ativa, por baixo do nome (só no `nav`). */
@@ -103,6 +103,15 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
 
   if (tenants.length < 2) {
     if (nav) return <div className="panel-clinic-current">{navContent}</div>
+    // DEC-308: no celular a clínica é uma cápsula na linha das ações, mesmo sem troca.
+    if (phone) {
+      return (
+        <span className="panel-clinic-pill">
+          <ClinicInitials tenantId={tenantId} name={name} />
+          <span className="panel-clinic-switch-name">{name}</span>
+        </span>
+      )
+    }
     return <span className="panel-subtitle">{name}</span>
   }
 
@@ -154,13 +163,15 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
   if (phone) {
     return (
       <>
+        {/* DEC-308: cápsula com as iniciais na linha das ações; recolhida, ficam só as iniciais. */}
         <Button
-          className="panel-clinic-switch"
+          className="panel-clinic-switch panel-clinic-pill"
           aria-label={label}
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
           onPress={() => setSheetOpen(true)}
         >
+          <ClinicInitials tenantId={tenantId} name={name} />
           <span className="panel-clinic-switch-name">{name}</span>
           <ChevronDown aria-hidden="true" size={16} strokeWidth={2} />
         </Button>

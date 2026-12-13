@@ -15,10 +15,6 @@ type Props = {
 
 export function NeedsPersonStrip({ tenantId, count, conversationId }: Props) {
   if (count <= 0) return null
-  const label =
-    count === 1
-      ? 'Uma conversa precisa de alguém. Assuma para continuar.'
-      : `${count} conversas precisam de alguém. Assuma para continuar.`
   return (
     <div
       className="panel-strip panel-strip-needs-person"
@@ -27,7 +23,16 @@ export function NeedsPersonStrip({ tenantId, count, conversationId }: Props) {
       data-testid="needs-person-strip"
     >
       <Bell size={16} aria-hidden strokeWidth={2} />
-      <p>{label}</p>
+      {/*
+        DEC-308: no celular a faixa é um cartão de uma linha — o número grande, «precisam de
+        alguém» e o botão; «conversas» e «Assuma para continuar» ficam só para o leitor de tela.
+      */}
+      <p>
+        <span className="needs-person-count">{count}</span>{' '}
+        <span className="needs-person-extra">{count === 1 ? 'conversa' : 'conversas'} </span>
+        {count === 1 ? 'precisa' : 'precisam'} de alguém
+        <span className="needs-person-extra">. Assuma para continuar.</span>
+      </p>
       <Button
         className="panel-btn panel-btn-ghost panel-btn-sm"
         onPress={() => {

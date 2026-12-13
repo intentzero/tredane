@@ -4954,6 +4954,56 @@ button.panel-auth-inline-link {
   margin-left: auto;
 }
 
+/*
+ * DEC-308: no celular a faixa vira um cartão de uma linha por baixo do cabeçalho — o número
+ * grande em Fraunces, «precisam de alguém» e o botão em cápsula. «conversas» e «Assuma para
+ * continuar» ficam só para o leitor de tela; nada corta nem sai da tela.
+ */
+@media (max-width: 767.98px) {
+  .panel-strip-needs-person {
+    margin: var(--space-3) var(--space-4);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    gap: var(--space-3);
+    border: var(--size-border-width) solid var(--color-warning-border);
+    border-radius: var(--radius-xl);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-strip-needs-person > svg,
+  .needs-person-extra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .panel-strip-needs-person p {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .needs-person-count {
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-display);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-strip-needs-person .panel-btn {
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    border: var(--size-border-width) solid var(--color-warning-border);
+    color: var(--color-warning-ink);
+  }
+}
+
 /* Aviso global do WhatsApp: erro, porque o atendimento parou. */
 .whatsapp-global-banner {
   display: flex;
@@ -14019,39 +14069,36 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Celular: a clínica tem a linha toda, por baixo do título e das ações.
- * Antes partilhava a largura com o espaço livre e as ações; o botão do nome
- * não encolhia e um nome longo passava por baixo do ícone de Configurar,
- * da busca ou da conta. Em grade, nada à direita pode cobrir o nome; o que
- * não couber na linha corta com reticências. O espaço do cabeçalho (o ícone
- * da Clínica no Início) fica na linha do título, com a busca, o sino e a
- * conta, como pedia o #1218 (DEC-272).
+ * DEC-308 (Paulo, 13/12/2026): cabeçalho do celular em duas linhas. Em cima, a clínica numa
+ * cápsula (iniciais e nome) com o espaço do cabeçalho (o ícone da Clínica no Início, #1218),
+ * a busca, o sino e a conta; em baixo, o título da tela sozinho, em Fraunces, e «Ao vivo».
+ * Sai o símbolo do Tredane. A clínica fica na coluna que encolhe (minmax(0, 1fr)): um nome
+ * longo corta com reticências e nada à direita o cobre (a classe do defeito de 12/12/2026).
+ * Ao rolar (`data-compact`, useCompactHeader) fica uma linha: iniciais, título pequeno, ações.
  */
 @media (max-width: 767.98px) {
   .panel-shell-header {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'brand title slot actions'
-      '. clinic clinic clinic';
+      'clinic slot actions'
+      'title title live';
     align-items: center;
     column-gap: 0;
-    row-gap: 0;
+    row-gap: var(--space-2);
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    padding-right: calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    padding-bottom: var(--space-3);
   }
 
   .panel-shell-lead,
-  .panel-shell-titles {
+  .panel-shell-titles,
+  .panel-shell-titles > .panel-shell-clinic {
     display: contents;
   }
 
-  /*
-   * O título mais comprido («Acompanhamento», 162 px) tem de caber a 375 px ao lado da
-   * busca, do sino e da conta: os botões de 44 px encostam uns aos outros (a área de toque
-   * não muda) e o logótipo aproxima-se do título.
-   */
   .panel-shell-lead > .brand-swap {
-    grid-area: brand;
-    margin-right: var(--space-2);
+    display: none;
   }
 
   .panel-shell-titles > .panel-title-lg {
@@ -14060,10 +14107,31 @@ button.panel-auth-inline-link {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: var(--font-size-hero);
+    line-height: var(--line-height-hero);
+    letter-spacing: var(--letter-spacing-headline);
+    font-weight: var(--font-weight-medium);
   }
 
-  .panel-shell-titles > .panel-shell-clinic {
+  .panel-shell-clinic > .panel-clinic-pill {
     grid-area: clinic;
+    justify-self: start;
+  }
+
+  .panel-shell-clinic > .panel-live {
+    grid-area: live;
+    justify-self: end;
+    padding-right: var(--space-2);
+  }
+
+  /* DEC-308 revê a DEC-162 neste ponto: ao lado do título, «Ao vivo» volta a ter o texto. */
+  .panel-shell-clinic > .panel-live:not(.panel-live--offline) .panel-live-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    color: var(--color-text-muted);
   }
 
   .panel-shell-slot {
@@ -14078,9 +14146,71 @@ button.panel-auth-inline-link {
     margin-left: 0;
   }
 
-  .panel-clinic-switch {
+  .panel-clinic-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
     max-width: 100%;
+    min-height: var(--size-control-default);
+    margin: 0;
+    padding: 0 var(--space-3) 0 var(--space-1);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-clinic-pill > .clinic-initials {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .panel-clinic-pill > svg {
+    flex: none;
+    color: var(--color-text-muted);
+  }
+
+  .panel-clinic-switch.panel-clinic-pill[data-pressed],
+  .panel-clinic-switch.panel-clinic-pill[aria-expanded='true'] {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+  }
+
+  /* Recolhido ao rolar: uma linha; a cápsula fica só com as iniciais (o nome segue no aria-label). */
+  .panel-shell-header[data-compact] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'clinic title slot actions';
+    row-gap: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .panel-shell-header[data-compact] .panel-shell-titles > .panel-title-lg {
+    padding-inline: var(--space-2);
+    font-family: var(--font-family);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    letter-spacing: normal;
+    text-align: center;
+  }
+
+  .panel-shell-header[data-compact] .panel-clinic-pill {
+    padding: 0 var(--space-1);
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* Sem ligação, a faixa «Sem conexão» já avisa por baixo do cabeçalho. */
+  .panel-shell-header[data-compact] .panel-clinic-pill > :not(.clinic-initials),
+  .panel-shell-header[data-compact] .panel-shell-clinic > .panel-live {
+    display: none;
   }
 }
 

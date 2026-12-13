@@ -46,6 +46,25 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('celular (DEC-308): cápsula com iniciais e nome; com uma clínica não há botão, com várias abre a folha', async () => {
+    stubPhone(true)
+    const user = userEvent.setup()
+    const { unmount } = render(
+      <ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="conversas" tenants={[tenants[0]!]} />,
+    )
+    expect(screen.getByText('CB').getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByText('Clínica Bella Pele').closest('.panel-clinic-pill')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    unmount()
+
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="conversas" tenants={tenants} />)
+    const trigger = screen.getByRole('button', { name: 'Clínica ativa: Clínica Bella Pele. Trocar de clínica.' })
+    expect(trigger.className).toContain('panel-clinic-pill')
+    expect(within(trigger).getByText('CB')).toBeTruthy()
+    await user.click(trigger)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
   it('menu lateral (nav): cápsula com iniciais, nome inteiro no title, papel e o mesmo nome acessível', async () => {
     const user = userEvent.setup()
     const long = 'Instituto de Fisioterapia e Pilates Vila Mariana'
