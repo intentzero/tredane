@@ -1058,6 +1058,33 @@
       "title": "M-122 Início: horário de quem falta com frequência (Proposto, Em aberto, DEC-281)",
       "is_interactive": false,
       "radius": 32
+    },
+    "ConversaEncerradaFora.dc.html": {
+      "x": 1410,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-124 Conversa encerrada, fora das 24 h: Avisar sobre um horário (Proposto, DEC-304)",
+      "is_interactive": false,
+      "radius": 32
+    },
+    "AvisarHorarioFolha.dc.html": {
+      "x": 940,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-123 Avisar sobre este horário (Proposto, DEC-304)",
+      "is_interactive": true,
+      "radius": 32
+    },
+    "ConversaEncerradaDentro.dc.html": {
+      "x": 1880,
+      "y": 28922,
+      "w": 390,
+      "h": 844,
+      "title": "M-125 Conversa encerrada, dentro das 24 h: escrever reabre (Proposto, DEC-304)",
+      "is_interactive": false,
+      "radius": 32
     }
   },
   "order": [
@@ -1179,7 +1206,10 @@
     "AvisoTransferenciaContato.dc.html",
     "ContatoHistorico.dc.html",
     "ClientesEtiquetas.dc.html",
-    "InicioPerfilProposta.dc.html"
+    "InicioPerfilProposta.dc.html",
+    "AvisarHorarioFolha.dc.html",
+    "ConversaEncerradaFora.dc.html",
+    "ConversaEncerradaDentro.dc.html"
   ],
   "notes": {
     "row1": {
