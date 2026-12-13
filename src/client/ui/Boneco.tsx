@@ -8,7 +8,11 @@ export interface BonecoProps {
   gesto?: BonecoGesto
   /** Altura em px; a largura segue a proporção 80:84. */
   size?: number
-  /** Disco atrás do boneco: `true` usa o lilás; uma cor CSS (de preferência um token) troca-o. */
+  /**
+   * Disco atrás do boneco: `true` usa o lilás; uma cor CSS (de preferência um token) troca-o.
+   * Com disco, o boneco é um selo claro nos dois temas (DEC-290): o SVG leva `data-theme="light"`
+   * e os tokens, o do disco incluído, resolvem-se com os valores do tema claro.
+   */
   halo?: boolean | string
   /** Sobre fundo escuro (faixa em tinta): traço lilás claro e cabeça lima. */
   dark?: boolean
@@ -32,6 +36,7 @@ export function Boneco({ gesto = 'acenar', size = 96, halo = false, dark = false
       viewBox="0 0 80 84"
       aria-hidden="true"
       focusable="false"
+      data-theme={halo ? 'light' : undefined}
       width={Math.round((size * 80) / 84)}
       height={size}
       style={haloFill ? ({ '--bn-halo': haloFill } as React.CSSProperties) : undefined}

@@ -403,6 +403,30 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('direto', 'agendar', 'Gostaria de fazer microagulhamento', 'Microagulhamento'),
   S('parafrase', 'agendar', 'Limpeza de pele sexta à tarde', 'Limpeza de pele'),
   S('parafrase', 'agendar', 'Queria uma massagem relaxante amanhã', 'Massagem relaxante'),
+  // — 12/12/2026: querer, precisar ou gostaria de fazer um serviço nomeado, sem perguntar nada sobre
+  //   ele, é pedido de marcar (o classificador dava faq_catalog: a cliente recebia a descrição).
+  //   Critério por ato: há uma pergunta sobre o serviço? Então é faq_catalog.
+  S('parafrase', 'agendar', 'Tô precisando de uma limpeza de pele', 'Limpeza de pele'),
+  S('parafrase', 'agendar', 'Queria fazer uma depilação', 'Depilação'),
+  S('parafrase', 'agendar', 'Gostaria de fazer um peeling químico', 'Peeling químico'),
+  S('parafrase', 'agendar', 'Quero uma massagem relaxante', 'Massagem relaxante'),
+  S('parafrase', 'agendar', 'Estou querendo fazer microagulhamento com vocês', 'Microagulhamento'),
+  S('indireto', 'agendar', 'Tava pensando em fazer uma limpeza de pele aí', 'Limpeza de pele'),
+  S('indireto', 'agendar', 'Quero tirar os pelos da axila', 'Depilação'),
+  S('indireto', 'agendar', 'Minha pele tá pedindo uma limpeza, quero fazer', 'Limpeza de pele'),
+  S('gíria', 'agendar', 'bora fazer um bronzeamento', 'Bronzeamento'),
+  S('gíria', 'agendar', 'to afim de uma massagem', 'Massagem relaxante'),
+  S('escrita', 'agendar', 'qria fazer depilaçao', 'Depilação'),
+  S('escrita', 'agendar', 'preciso d uma limpeza d pele', 'Limpeza de pele'),
+  S('direto', 'agendar', 'Quero fazer bronzeamento', 'Bronzeamento'),
+  S('direto', 'agendar', 'Gostaria de uma depilação nas pernas', 'Depilação'),
+  //   contraste: as mesmas palavras de querer numa pergunta sobre o serviço continuam faq_catalog.
+  S('informacao', 'faq_catalog', 'Quero fazer limpeza de pele, mas dói?'),
+  S('informacao', 'faq_catalog', 'Queria fazer depilação, como é feita?'),
+  S('informacao', 'faq_catalog', 'Preciso de uma limpeza de pele, ela tira cravo?'),
+  S('informacao', 'faq_catalog', 'Gostaria de fazer peeling químico, quantas sessões são?'),
+  S('informacao', 'faq_catalog', 'Quero fazer microagulhamento, precisa de cuidados depois?'),
+  S('gíria', 'faq_catalog', 'to afim de um bronzeamento, quanto tempo dura a cor?'),
 ]
 
 /**

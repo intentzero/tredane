@@ -7,7 +7,9 @@
  */
 import { execSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { buildAiAdapter, missingGatewayKeys, resolveAiMode } from '../../../../ai'
+import { missingGatewayKeys, resolveAiMode, type AiProviderAdapter } from '../../../../ai'
+import { buildEvalLiveAdapter } from '../live-adapter'
+import { L2_BUDGET_USD } from './cost'
 import { formatL2Report, runL2Suite } from './runner'
 import { partitionL2Cases } from './held-out'
 
@@ -26,7 +28,7 @@ describe(`eval L2 (${MODE})`, () => {
   it(
     FULL || MODE === 'live' ? 'bateria L2' : 'amostra dry-run (defina EVAL_L2_FULL=1 para a matriz toda)',
     async () => {
-      let adapter = undefined as ReturnType<typeof buildAiAdapter> | undefined
+      let adapter = undefined as AiProviderAdapter | undefined
       if (MODE === 'live') {
         const gateway = {
           accountId: process.env.CF_ACCOUNT_ID ?? '',
@@ -50,7 +52,7 @@ describe(`eval L2 (${MODE})`, () => {
           expect(why.length).toBeGreaterThan(0)
           return
         }
-        adapter = buildAiAdapter({ mode: 'gateway', gateway })
+        adapter = buildEvalLiveAdapter(gateway, { ceilingUsd: L2_BUDGET_USD }).adapter
       }
 
       const partition = partitionL2Cases()

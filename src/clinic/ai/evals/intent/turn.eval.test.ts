@@ -17,114 +17,12 @@
  * se a classe não fecha a 100 %, passa o ponto a pista em `decision-points.ts`. Uma pista só é medida.
  */
 import { describe, expect, it } from 'vitest'
-import { enqueueAutoDraft, runDueAutoDrafts } from '../../index'
-import { AI_TRANSPARENCY_TEXT } from '../../human-handoff'
-import { zonedCivilToUtc } from '../../../scheduling'
-import { createClientWebHarness } from '../dialogs/clientweb-driver'
-import { GU_TZ, seedFutureAppointment } from '../dialogs/gu-cases'
-import { bootDialogScenario } from '../dialogs/scenario'
 import { INTENT_CORPUS } from './corpus'
-import { OVERRIDES, TURN_CORPUS, type TurnOutcome, type TurnSample } from './turn-corpus'
+import { OVERRIDES, TURN_CORPUS } from './turn-corpus'
+import { DEFERRED_PREFIX, isRight, measure, type Measured } from './turn-order'
 import { DECISION_POINTS, type DecisionPointSpec } from '../../decision-points'
 
 const REGISTRY = DECISION_POINTS as Record<string, DecisionPointSpec>
-/** `modelo←<id>`: a regra reconheceu, mas é pista e cedeu ao classificador. */
-const DEFERRED_PREFIX = 'modelo←'
-
-/** `info_agenda`: resposta do cadastro e «Abrir agenda» na mesma bolha (P6, turno misto). */
-type Measured = {
-  sample: TurnSample
-  outcome: TurnOutcome | 'info_agenda' | `outro:${string}`
-  reply: string
-  /** Ponto de decisão que fechou o turno (ADR-0019 passo 2), ou `modelo`. */
-  point: string
-}
-
-/** O resultado cumpre o esperado? `info_agenda` serve a quem pediu informação e a quem pediu agenda. */
-function isRight(r: Measured): boolean {
-  if (r.outcome === r.sample.expected) return true
-  return r.outcome === 'info_agenda' && (r.sample.expected === 'info' || r.sample.expected === 'agenda')
-}
-
-const ECHO_RE = /Não entendi/i
-/** P6: preço ou duração de um serviço com «Abrir agenda» é resposta de informação (mesma regra de `handleCatalogInfo`). */
-const SERVICE_FACT_RE = /R\$\s*\d|\b\d+\s*min\b/i
-
-function outcomeOf(status: string, reason: string | undefined, reply: string): Measured['outcome'] {
-  if (status === 'awaiting_llm') return 'modelo'
-  switch (reason) {
-    case 'web_agendar_link':
-      return SERVICE_FACT_RE.test(reply) ? 'info_agenda' : 'agenda'
-    case 'web_home_link':
-    case 'hub_opening':
-    case 'hub_meus':
-      return 'agenda'
-    case 'web_remarcar_link':
-      return 'remarcar'
-    case 'web_cancelar_link':
-      return 'cancelar'
-    case 'catalog_reply':
-    case 'catalog_consult':
-      if (reply.includes(AI_TRANSPARENCY_TEXT)) return 'ia'
-      if (ECHO_RE.test(reply)) return 'eco'
-      return 'info'
-    case 'human_team_offer':
-    case 'health_safety_notice':
-      return 'team'
-    case 'human_handoff':
-    case 'human_only':
-    case 'customer_requested':
-      return 'pausa'
-    case 'post_booking_farewell':
-    case 'how_to_end':
-      return 'despedida'
-    case 'off_topic_redirect':
-      return 'conversa'
-    default:
-      return `outro:${reason ?? status}`
-  }
-}
-
-async function measure(sample: TurnSample): Promise<Measured> {
-  const s = bootDialogScenario()
-  try {
-    const clientWeb = createClientWebHarness()
-    s.prepareClientWebOffer = clientWeb.prepareOffer
-    if (sample.upcoming) {
-      seedFutureAppointment(s, {
-        id: 'apt_turn_corpus',
-        serviceId: s.ids.peeling,
-        professionalId: s.ids.bia,
-        startsAt: zonedCivilToUtc(GU_TZ, 2026, 11, 25, 10, 0),
-      })
-    }
-    const before = s.outboundBodies().length
-    const messageId = s.sayInbound(sample.text)
-    enqueueAutoDraft(s.db, s.tenantId, { conversationId: s.conversationId, messageId }, s.clock)
-    s.clock.advance(7_000)
-    const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {
-      mode: 'synthetic',
-      adapter: s.adapter,
-      prepareClientWebOffer: clientWeb.prepareOffer,
-      clinicName: 'Clínica Teste Paulo',
-      // Sem fila: o turno que chega ao modelo fica `awaiting_llm` e não chama o adaptador.
-      llmOutOfDo: true,
-      // Classificador ligado (staging): as pistas de `decision-points.ts` cedem-lhe o turno.
-      // EVAL_NO_CLASSIFIER=1 mede a produção de hoje (sem classificador): as pistas decidem sozinhas.
-      intentLlmEnabled: process.env.EVAL_NO_CLASSIFIER ? false : true,
-    })
-    const reply = s.outboundBodies().slice(before).join('\n')
-    const first = out[0]
-    return {
-      sample,
-      outcome: first ? outcomeOf(first.status, first.reason, reply) : 'outro:sem_resultado',
-      reply,
-      point: first?.decisionPoint ?? 'sem_ponto',
-    }
-  } finally {
-    s.close()
-  }
-}
 
 function pct(n: number, d: number): string {
   return d === 0 ? '—' : `${Math.round((100 * n) / d)} %`
@@ -207,7 +105,7 @@ describe('corpus da ordem completa do turno (medição e gate, ADR-0019 passos 1
 
   it('relatório: o que o léxico decide antes do modelo', async () => {
     const rows: Measured[] = []
-    for (const sample of TURN_CORPUS) rows.push(await measure(sample))
+    for (const sample of TURN_CORPUS) rows.push(await measure(sample, { classifier: !process.env.EVAL_NO_CLASSIFIER }))
     console.log(report(rows))
     // Integridade: todo turno tem um resultado conhecido.
     expect(rows.filter((r) => r.outcome.startsWith('outro:')).map((r) => `${r.outcome} «${r.sample.text}»`)).toEqual([])

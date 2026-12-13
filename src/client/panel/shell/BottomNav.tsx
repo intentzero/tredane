@@ -70,7 +70,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       {identity ? (
         <div className="panel-nav-head">
           <span className="panel-nav-brand" aria-hidden="true">
-            <BrandMark size={32} label="" />
+            <BrandMark size={28} label="" />
           </span>
           {identity}
         </div>
@@ -145,7 +145,8 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         showSearch={!agendaOnly && !desktop}
         isOwner={showClinica}
       />
-      {desktop && roleLabel ? <span className="panel-nav-role">{roleLabel}</span> : null}
+      {/* Com a clínica no topo do menu o papel já vai na cápsula dela: aqui não se repete. */}
+      {desktop && roleLabel && !identity ? <span className="panel-nav-role">{roleLabel}</span> : null}
     </nav>
   )
 }
