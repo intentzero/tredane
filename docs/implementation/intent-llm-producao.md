@@ -54,6 +54,8 @@ Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
 
 Este recorte (telemetria + sombra + corpus) **não** duplica #1021; com ele merged, `outcome=catalog|catalog_missing` cobre paráfrases sem cues. Prompt do classificador já alinha oferta e «mostra a agenda» à mesma etiqueta dos handlers.
 
+**Entra com o D5 (DEC-300, Confirmado, Paulo, 13/12/2026):** a etiqueta fechada `impropria` (pedido de teor sexual ou conduta imprópria) com frase fixa, pausa da IA e alerta à equipe com o motivo visível. Implementada e provada em staging antes de ligar o D5; sem ela, o D5 não muda este defeito.
+
 ## Explicitamente diferido (não bloqueia staging)
 
 **Saiu da lista (DEC-288, Paulo, 12/12/2026):** a chamada extra da sombra **não conta** para o teto diário. Fica limitada pelo próprio teto: só corre num pedido do redator, que conta, e com o teto esgotado o pedido não é criado. A sombra usa o modelo mais económico do registo (hoje `claude-haiku-5-5`).

@@ -54,6 +54,7 @@ import {
   notifyHumanHandoff,
   replyHumanTeamOffer,
 } from './human-handoff'
+import { HOW_TO_END_REPLY, markEndHelpHintSent } from './end-help-hint'
 import { locationMapOfferInteractive } from './location-map-offer'
 import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
 import { rulesPolicyReply, signalAnswer } from './policy-reply'
@@ -395,6 +396,57 @@ export async function handleLinkRoute(
 }
 
 /** Pedido de pessoa por texto: sugere o botão, sem pausar (DEC-219). */
+/**
+ * DEC-152: «como termino?» ensina o comando; não encerra, não pausa. Um só handler para as palavras
+ * e para o turno que a pista `sensivel.como_terminar` cedeu ao classificador (DEC-300): sem etiqueta
+ * própria, a resposta das palavras mantém-se, exceto quando a etiqueta é `impropria`.
+ */
+export function handleHowToEnd(
+  ctx: Pick<TurnHandlerCtx, 'db' | 'caller' | 'clock' | 'tenantId' | 'conversationId' | 'messageId'>,
+): TurnHandlerResult {
+  let replyOutbox: OutboxRow[] = []
+  try {
+    const sent = sendOutboundMessageOp(
+      ctx.db,
+      ctx.caller,
+      {
+        conversationId: ctx.conversationId,
+        body: HOW_TO_END_REPLY,
+        clientRequestId: `ai-how-to-end:${ctx.messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      ctx.clock,
+    )
+    replyOutbox = sent.outbox
+    markEndHelpHintSent(ctx.db, ctx.tenantId, ctx.conversationId)
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { reason: 'how_to_end', replyOutbox, outcome: 'redirect' }
+}
+
+/**
+ * DEC-300 (Paulo, 13/12/2026, opção A2): pedido de teor sexual ou conduta imprópria (etiqueta
+ * `impropria`). Um só handler: a frase fixa de recusa (`IMPROPER_REQUEST_TEXT`), a pausa da IA e o
+ * alerta à equipe com o motivo visível. Nunca catálogo, preço, «Abrir agenda» nem «a equipe
+ * confirma»; o modelo não escreve nada.
+ */
+export function handleImproperRequest(ctx: TurnHandlerCtx): TurnHandlerResult {
+  const handoff = notifyHumanHandoff(
+    ctx.db,
+    ctx.tenantId,
+    {
+      conversationId: ctx.conversationId,
+      reason: 'improper_request',
+      clientRequestId: `ai-improper:${ctx.messageId}`,
+      inboundText: ctx.turnText,
+    },
+    ctx.clock,
+  )
+  return { reason: 'improper_request', replyOutbox: handoff.outbox, outcome: 'handoff' }
+}
+
 export function handleTeamOffer(ctx: TurnHandlerCtx, clientRequestId?: string): TurnHandlerResult {
   const offer = replyHumanTeamOffer(
     ctx.db,
@@ -877,6 +929,8 @@ export async function handleClosedIntentLabel(
   const hasUpcoming = Boolean(turn.upcoming)
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
+  // DEC-300: ganha a qualquer outra leitura da mesma mensagem (preço, catálogo, FAQ).
+  if (label === 'impropria') return handleImproperRequest(ctx)
   // Pedido de pessoa: só oferece o botão, sem pausar (DEC-219).
   if (label === 'team') return handleTeamOffer(ctx)
   // ADR-0020 §5.13 (Paulo, 12/12/2026, revê a DEC-239 só neste caminho): `humano` sem candidato a

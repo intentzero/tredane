@@ -40,7 +40,9 @@ import { DurableObject } from 'cloudflare:workers'
 import {
   claimOutboundSendOp,
   releaseOutboundSendOp,
+  deferOutboundSendOp,
   sweepStuckOutboundOp,
+  OUTBOUND_CLAIM_STALE_MS,
   OUTBOUND_INLINE_FALLBACK_DELAY_S,
   OUTBOUND_PENDING_STALE_MS,
   type ClaimOutboundSendResult,
@@ -2755,6 +2757,19 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return releaseOutboundSendOp(this.#db, caller, input)
   }
 
+  /** DEC-302 — recusa temporária da Meta: troca o claim por uma espera. */
+  async deferOutboundSend(
+    caller: ClinicCaller,
+    input: { outboxEventId: string; idempotencyKey: string },
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const r = deferOutboundSendOp(this.#db, caller, input, this.#clock)
+    // O sweep tem de acordar depois da espera, caso ninguém volte a tentar.
+    if (r.deferred) await this.#scheduleAlarmNoLaterThan(r.retryAt + OUTBOUND_CLAIM_STALE_MS + 1_000)
+    return r
+  }
+
   /** DEC-188 — reivindica job LLM antes do AI Gateway (consumer da fila). */
   async claimLlmJob(
     caller: ClinicCaller,
@@ -4301,6 +4316,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         caller.tenantId,
         { items: result.items.length, warnings: result.warnings.length },
       )
+      // DEC-303: a confirmação de presença pode ter mudado com as regras da clínica.
+      if (result.scopes.clinicRules) await this.#syncPresence(caller)
     }
     return result
   }
