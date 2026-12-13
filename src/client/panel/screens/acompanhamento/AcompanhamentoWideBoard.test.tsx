@@ -45,7 +45,7 @@ function card(
     cycleNumber: 1,
     assigneeClerkUserId: 'user_eu',
     assigneeDisplayName: 'Você',
-    // Fora da janela de «Conversa ativa» (DEC-302): os testes de atividade dão a sua hora.
+    // Fora da janela de «Conversa ativa» (DEC-305): os testes de atividade dão a sua hora.
     lastInteractionAt: NOW - 10 * 60_000,
     linkedAppointmentId: null,
     createdAt: 1,
@@ -158,7 +158,7 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     const maria = within(board).getByRole('button', { name: 'Abrir Maria Souza' })
     expect(maria.querySelector('.inbox-avatar')?.textContent).toBe('MS')
     expect(maria.querySelector('.acomp-card-unassigned')?.textContent).toBe('Sem responsável')
-    // DEC-302 (revê a DEC-259 no quadro largo): cada coluna tem o seu ponto de cor no título.
+    // DEC-305 (revê a DEC-259 no quadro largo): cada coluna tem o seu ponto de cor no título.
     expect(board.querySelectorAll('.acomp-col-dot')).toHaveLength(5)
     const heads = Array.from(board.querySelectorAll('.acomp-col')).map((c) => c.getAttribute('data-stage'))
     expect(heads).toEqual(['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido'])
@@ -732,7 +732,7 @@ describe('AcompanhamentoWideBoard — evento remoto durante o arrastar (TEL-03)'
   })
 })
 
-describe('AcompanhamentoWideBoard — atividade e momentos (DEC-302)', () => {
+describe('AcompanhamentoWideBoard — atividade e momentos (DEC-305)', () => {
   beforeEach(() => {
     navigatePanel.mockReset()
     resetMomentsForTest()

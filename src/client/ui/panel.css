@@ -22273,7 +22273,7 @@ button.hub-tile:focus-visible {
   font-weight: var(--font-weight-medium);
 }
 
-/* ——— DEC-302 (Paulo, 13/12/2026): Acompanhamento no desktop — cor por coluna, atividade e momentos ———
+/* ——— DEC-305 (Paulo, 13/12/2026): Acompanhamento no desktop — cor por coluna, atividade e momentos ———
  * Revê a DEC-259 só no quadro largo: cada coluna tem um fundo claro e um ponto no título; o texto
  * continua neutro e o âmbar continua a ser só da atenção («Precisa de alguém»). Perdido é cinza, nunca
  * vermelho. Tudo o que se mexe desliga com «reduzir movimento». */

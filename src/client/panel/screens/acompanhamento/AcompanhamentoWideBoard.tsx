@@ -92,7 +92,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
-  // DEC-302: momento ao entrar em Agendado (confete) ou Perdido (assenta em cinza), à chegada do voo.
+  // DEC-305: momento ao entrar em Agendado (confete) ou Perdido (assenta em cinza), à chegada do voo.
   const [moments, setMoments] = useState<Record<string, BoardMoment>>({})
   const momentTimers = useRef<number[]>([])
   function showMoment(key: string, moment: BoardMoment, delayMs: number) {
@@ -122,7 +122,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
     if (!byStage) return
     for (const e of recentEntries(byStage, Date.now())) showMoment(e.key, e.moment, 0)
   }, [byStage])
-  // DEC-302: «Conversa ativa» depende da hora; relê-se a cada 30 s.
+  // DEC-305: «Conversa ativa» depende da hora; relê-se a cada 30 s.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30_000)

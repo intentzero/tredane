@@ -1,7 +1,7 @@
 import type { OpportunityStage, PipelineOpportunity } from '../../api'
 
 /**
- * DEC-302 (Paulo, 13/12/2026): sinais visuais do quadro largo.
+ * DEC-305 (Paulo, 13/12/2026): sinais visuais do quadro largo.
  *
  * - Atividade: o cartão de Novo contato ou Em atendimento cuja conversa teve mensagem há pouco
  *   «respira». O painel não sabe se alguém está a escrever (a API oficial do WhatsApp não o

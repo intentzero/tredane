@@ -27,7 +27,7 @@ export type FlipMotionTokens = {
   durationMs: number
   easing: string
   reducedFadeMs: number
-  /** Voo do cartão que muda de coluna (DEC-302): mais longo que o deslize dos vizinhos. */
+  /** Voo do cartão que muda de coluna (DEC-305): mais longo que o deslize dos vizinhos. */
   liftMs: number
 }
 
@@ -61,7 +61,7 @@ export type PlayFlipOptions = {
   /** When true, skip all movement (used in tests and for reduced motion). */
   forceReducedMotion?: boolean
   /**
-   * Cartões que mudaram de coluna (DEC-302): voam numa cópia fixa por cima do quadro, porque a
+   * Cartões que mudaram de coluna (DEC-305): voam numa cópia fixa por cima do quadro, porque a
    * lista de cada coluna tem rolagem própria e cortaria o cartão à saída. Os outros só deslizam.
    */
   lift?: Iterable<string>

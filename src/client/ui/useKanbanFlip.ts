@@ -32,7 +32,7 @@ export function buildStageKeyMap(
 export function useKanbanFlip(
   boardRef: RefObject<HTMLElement | null>,
   byStage: Partial<Record<string, { boardKey?: string; id: string }[]>> | null,
-  /** DEC-302: avisa quem mudou de coluna e quando pousa (ms), para o momento começar à chegada. */
+  /** DEC-305: avisa quem mudou de coluna e quando pousa (ms), para o momento começar à chegada. */
   onMoved?: (moves: KanbanMove[], landsInMs: number) => void,
 ) {
   const onMovedRef = useRef(onMoved)
@@ -47,7 +47,7 @@ export function useKanbanFlip(
     flipBeforeRef.current = readFlipRects(root)
     // As etapas de antes são as do último quadro pintado (o efeito abaixo guarda-as). Lê-las aqui
     // do `byStage` do fecho dava etapas antigas quando a releitura vem depois de um movimento
-    // otimista, e o cartão voava duas vezes (DEC-302).
+    // otimista, e o cartão voava duas vezes (DEC-305).
   }
 
   useLayoutEffect(() => {
@@ -74,7 +74,7 @@ export function useKanbanFlip(
     stageBeforeRef.current = nextStages
 
     if (moved.length === 0) return
-    // DEC-302: quem muda de coluna voa; os vizinhos que abrem ou fecham o espaço deslizam.
+    // DEC-305: quem muda de coluna voa; os vizinhos que abrem ou fecham o espaço deslizam.
     const shifted = [...nextStages.keys()].filter((k) => beforeRects.has(k))
     const landsInMs = playFlipAnimations(root, beforeRects, shifted, { lift: moved })
     onMovedRef.current?.(

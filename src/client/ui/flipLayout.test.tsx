@@ -116,7 +116,7 @@ describe('flipLayout', () => {
     expect(keyframes[0]?.transform).toMatch(/translate\(/)
   })
 
-  it('playFlipAnimations faz voar numa cópia o cartão que muda de coluna (DEC-302)', async () => {
+  it('playFlipAnimations faz voar numa cópia o cartão que muda de coluna (DEC-305)', async () => {
     mockReducedMotion(false)
     document.body.innerHTML = `
       <div id="board" style="--motion-kanban-lift-ms: 500">

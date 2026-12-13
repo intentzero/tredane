@@ -23,7 +23,7 @@ function card(over: Partial<PipelineOpportunity>): PipelineOpportunity {
   } as PipelineOpportunity
 }
 
-describe('boardMoments (DEC-302)', () => {
+describe('boardMoments (DEC-305)', () => {
   beforeEach(() => resetMomentsForTest())
 
   it('momento só em Agendado (celebra) e Perdido (assenta)', () => {
