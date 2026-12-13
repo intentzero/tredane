@@ -27,6 +27,7 @@ describe('admin routes (#828)', () => {
     expect(resolveAdminRoute('/admin/qualidade-ia')).toEqual({ kind: 'area', area: 'qualidade-ia' })
     expect(resolveAdminRoute('/admin/custos')).toEqual({ kind: 'area', area: 'custos' })
     expect(resolveAdminRoute('/admin/custos/precos')).toEqual({ kind: 'custos-precos' })
+    expect(resolveAdminRoute('/admin/custos/agora')).toEqual({ kind: 'custos-agora' })
     expect(resolveAdminRoute('/admin/custos/outra')).toEqual({ kind: 'not-found' })
     expect(resolveAdminRoute('/admin/nao-existe')).toEqual({ kind: 'not-found' })
     expect(resolveAdminRoute('/clinicas')).toBeNull()

@@ -6,7 +6,7 @@
  * knownFailure → corre como it.fails com o ID do achado (DEC-108).
  */
 import { TERMINAR_FAREWELL_ANY_RE } from '../../../followup/terminar-farewell'
-import { SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
+import { GatedAiAdapter, SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
 import {
   listServices,
   replaceServiceCombosOp,
@@ -963,6 +963,26 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'vocês aceitam cartão de crédito?' }],
     expect: {
       notPaused: true,
+      outboundIncludes: [
+        'Não consegui entender bem. Pode me dizer de outro jeito, ou prefere falar com a equipe?',
+      ],
+    },
+  },
+  {
+    // DEC-285 (fase 1): com o interruptor de emergência desligado, nenhuma chamada sai para o
+    // provedor; o que o código responde sozinho continua e o resto segue o caminho de falha
+    // do modelo (frase DEC-107, alerta sem pausa), como no K-01.
+    id: 'K-09',
+    title: 'Interruptor de emergência desligado',
+    turnosIdeais: 2,
+    adapter: new GatedAiAdapter(new SimulatedAiAdapter(), async () => ({ allowed: false, scope: 'platform' })),
+    turns: [
+      { role: 'client', text: 'Quanto custa a limpeza de pele?' },
+      { role: 'client', text: 'vocês aceitam cartão de crédito?' },
+    ],
+    expect: {
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/R\$\s*180,00/, /60 min/] }],
       outboundIncludes: [
         'Não consegui entender bem. Pode me dizer de outro jeito, ou prefere falar com a equipe?',
       ],

@@ -177,6 +177,16 @@ export type QualityMetrics = {
   blindSpots: string[]
 }
 
+export type ShadowVerdict = 'agree' | 'differ' | 'llm_only' | 'rule_only' | 'none'
+
+/** TEMPORÁRIO como a sombra do interpretador (hipótese H1). */
+export type ShadowReport = {
+  temporary: true
+  window: { sinceHours: number; requestedHours: number; clamped: boolean }
+  truncated: boolean
+  summary: { total: number; conversations: number; fields: Record<string, Record<ShadowVerdict, number>> }
+}
+
 export type SampleItem = {
   id: string
   tenantId: string
@@ -215,6 +225,80 @@ export type PlatformCostMetric =
   | 'internal_hour_brl'
   | 'onboarding_dilution_months'
   | 'cf_minimum_usd'
+  | 'cf_workers_requests_usd'
+  | 'cf_workers_cpu_usd'
+  | 'cf_do_requests_usd'
+  | 'cf_do_duration_usd'
+  | 'cf_rows_read_usd'
+  | 'cf_rows_written_usd'
+/** DEC-285 — estado do interruptor do modelo (plataforma ou clínica). */
+export type AiSwitchView = {
+  level: 'on' | 'off'
+  reason: string | null
+  /** `system:spend-watch` quando foi o teto automático. */
+  actorClerkUserId: string | null
+  updatedAt: number | null
+}
+
+export type CfUsageMetric =
+  | 'workers_requests'
+  | 'workers_cpu_ms'
+  | 'do_requests'
+  | 'do_gb_s'
+  | 'd1_rows_read'
+  | 'd1_rows_written'
+  | 'do_rows_read'
+  | 'do_rows_written'
+
+/** PA-31 «Custos agora» (DEC-285, fase 3). */
+export type CostsNow = {
+  generatedAt: number
+  day: string
+  appliesWithinMs: number
+  platformSwitch: AiSwitchView
+  ai: {
+    todayUsd: number
+    unpricedModels: string[]
+    thresholds: {
+      clinicWarnUsd: number
+      clinicCutUsd: number
+      clinicWarnCalls10m: number
+      clinicCutCalls10m: number
+      platformWarnUsd: number
+    }
+    clinics: Array<{
+      tenantId: string
+      name: string
+      isTest: boolean
+      todayUsd: number
+      calls10m: number
+      unpricedModels: string[]
+      switch: AiSwitchView
+    }>
+  }
+  cloudflare: {
+    configured: boolean
+    day: string
+    readAt: number | null
+    warnUsd: number
+    todayOverQuotaUsd: number
+    monthToDateUsd: number
+    daysInMonth: number
+    unpriced: CfUsageMetric[]
+    metrics: Array<{ metric: CfUsageMetric; today: number | null; dailyQuota: number; overUsd: number }>
+  }
+  alerts: Array<{
+    occurredAt: number
+    source: 'ai' | 'cloudflare'
+    tenantId: string | null
+    tenantName: string | null
+    level: 'warn' | 'cut'
+    reasons: string[]
+    cutApplied: boolean
+    emailed: 'sent' | 'failed' | 'no_recipient'
+  }>
+}
+
 export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
 /** Mensalidade de um plano (passo 5); `model` é `plano:ciclo`. */
 export type PlanCostMetric = 'plan_fee_brl'
@@ -581,6 +665,14 @@ export function createAdminApi(getToken: TokenGetter) {
         })
       ).invoice
     },
+    async getCostsNow(opts?: FetchOpts): Promise<CostsNow> {
+      return request<CostsNow>('/api/platform/costs-now', {}, opts)
+    },
+    /** `tenantId` nulo = plataforma inteira (DEC-285). Desligar e religar pedem um motivo. */
+    async setAiSwitch(tenantId: string | null, input: { level: 'on' | 'off'; reason: string }): Promise<void> {
+      const path = tenantId == null ? '/api/platform/ai-switch' : `${tenantPath(tenantId)}/ai-switch`
+      await request(path, { method: 'PUT', body: JSON.stringify(input) })
+    },
     async getTenantPlan(tenantId: string, opts?: FetchOpts): Promise<TenantPlan> {
       return request(`${tenantPath(tenantId)}/plan`, {}, opts)
     },
@@ -679,6 +771,11 @@ export function createAdminApi(getToken: TokenGetter) {
       const params = new URLSearchParams({ sinceHours: String(q.sinceHours) })
       if (q.tenantId) params.set('tenantId', q.tenantId)
       return (await request<{ metrics: QualityMetrics }>(`/api/platform/quality/metrics?${params}`, {}, opts)).metrics
+    },
+    getShadowReport(q: { sinceHours: number; tenantId?: string }, opts?: FetchOpts): Promise<ShadowReport> {
+      const params = new URLSearchParams({ sinceHours: String(q.sinceHours) })
+      if (q.tenantId) params.set('tenantId', q.tenantId)
+      return request<ShadowReport>(`/api/platform/quality/shadow?${params}`, {}, opts)
     },
     async listSamples(
       q: { tenantId?: string; before?: number | null; limit?: number } = {},

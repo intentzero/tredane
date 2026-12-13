@@ -55,6 +55,12 @@ export const PLATFORM_METRIC_LABEL: Record<PlatformCostMetric, string> = {
   internal_hour_brl: 'Hora interna',
   onboarding_dilution_months: 'Diluição do onboarding',
   cf_minimum_usd: 'Mínimo da Cloudflare',
+  cf_workers_requests_usd: 'Cloudflare · pedidos aos Workers',
+  cf_workers_cpu_usd: 'Cloudflare · CPU dos Workers (ms)',
+  cf_do_requests_usd: 'Cloudflare · pedidos aos Durable Objects',
+  cf_do_duration_usd: 'Cloudflare · duração dos Durable Objects (GB-s)',
+  cf_rows_read_usd: 'Cloudflare · linhas lidas',
+  cf_rows_written_usd: 'Cloudflare · linhas escritas',
 }
 
 /** Onde o valor entra hoje no custo; os que ainda não entram dizem-no. */
@@ -65,6 +71,12 @@ export const PLATFORM_METRIC_NOTE: Record<PlatformCostMetric, string> = {
   internal_hour_brl: 'Custo do suporte e do onboarding',
   onboarding_dilution_months: 'Meses em que o onboarding se reparte',
   cf_minimum_usd: 'Sai da fatura antes do rateio; custo fixo da plataforma',
+  cf_workers_requests_usd: 'Por milhão; só estima o uso do dia em Custos agora',
+  cf_workers_cpu_usd: 'Por milhão; só estima o uso do dia em Custos agora',
+  cf_do_requests_usd: 'Por milhão; só estima o uso do dia em Custos agora',
+  cf_do_duration_usd: 'Por milhão; só estima o uso do dia em Custos agora',
+  cf_rows_read_usd: 'Por milhão; só estima o uso do dia em Custos agora',
+  cf_rows_written_usd: 'Por milhão; só estima o uso do dia em Custos agora',
 }
 
 export const PLATFORM_METRICS: readonly PlatformCostMetric[] = [
@@ -74,6 +86,12 @@ export const PLATFORM_METRICS: readonly PlatformCostMetric[] = [
   'internal_hour_brl',
   'onboarding_dilution_months',
   'cf_minimum_usd',
+  'cf_workers_requests_usd',
+  'cf_workers_cpu_usd',
+  'cf_do_requests_usd',
+  'cf_do_duration_usd',
+  'cf_rows_read_usd',
+  'cf_rows_written_usd',
 ]
 
 export const PRICE_FIELDS: ReadonlyArray<{ field: ModelPriceField; metric: ModelCostMetric; label: string }> = [
@@ -139,6 +157,12 @@ export const PLATFORM_UNIT: Record<PlatformCostMetric, ValueUnit> = {
   internal_hour_brl: { prefix: 'R$' },
   onboarding_dilution_months: { suffix: 'meses', integer: true },
   cf_minimum_usd: { prefix: 'US$' },
+  cf_workers_requests_usd: { prefix: 'US$', suffix: 'por milhão' },
+  cf_workers_cpu_usd: { prefix: 'US$', suffix: 'por milhão' },
+  cf_do_requests_usd: { prefix: 'US$', suffix: 'por milhão' },
+  cf_do_duration_usd: { prefix: 'US$', suffix: 'por milhão' },
+  cf_rows_read_usd: { prefix: 'US$', suffix: 'por milhão' },
+  cf_rows_written_usd: { prefix: 'US$', suffix: 'por milhão' },
 }
 
 const isPercent = (m: PlatformCostMetric) => m === 'remittance_tax' || m === 'invoice_tax'
@@ -159,6 +183,13 @@ export function formatMetricValue(metric: CostMetric, value: number): string {
       return `${value} ${value === 1 ? 'mês' : 'meses'}`
     case 'cf_minimum_usd':
       return formatUsd(value)
+    case 'cf_workers_requests_usd':
+    case 'cf_workers_cpu_usd':
+    case 'cf_do_requests_usd':
+    case 'cf_do_duration_usd':
+    case 'cf_rows_read_usd':
+    case 'cf_rows_written_usd':
+      return `US$ ${NUM(2, 4).format(value)} por milhão`
   }
 }
 
@@ -200,6 +231,13 @@ export function platformValueError(metric: PlatformCostMetric, value: number | n
       return Number.isInteger(value) && value >= 1 && value <= 60 ? null : 'Um número inteiro de 1 a 60 meses.'
     case 'cf_minimum_usd':
       return value >= 0 && value <= 1_000 ? null : 'O mínimo fica entre 0 e 1 000 dólares.'
+    case 'cf_workers_requests_usd':
+    case 'cf_workers_cpu_usd':
+    case 'cf_do_requests_usd':
+    case 'cf_do_duration_usd':
+    case 'cf_rows_read_usd':
+    case 'cf_rows_written_usd':
+      return value >= 0 && value <= 1_000 ? null : 'Entre 0 e 1 000 dólares por milhão.'
   }
 }
 
