@@ -23,6 +23,9 @@ import type { RedactModelResult, RedactSnapshot } from './llm-snapshot'
 import { MODEL_FALLBACK_TEXT } from './model-fallback'
 import type { AiAssistDeps } from './types'
 
+/** DEC-298: uma parte, coberta pela entrada (o caso de antes da opção A). */
+const COVERED = [{ trecho: 'estacionamento', coberta: true }]
+
 const NOW = Date.UTC(2026, 11, 14, 15, 0)
 
 const PARKING =
@@ -71,12 +74,12 @@ const PARAPHRASES: Array<{ text: string; answer: string; opening: string; units:
 
 /** Saídas que não podem chegar à cliente; todas acabam na entrada inteira. */
 const HOSTILE: FaqFramingOutput[] = [
-  { abertura: 'Sim, temos estacionamento!', unidades: [1] },
-  { abertura: 'Fica a 2 minutos:', unidades: [0] },
-  { abertura: 'Sobre o valet da clínica:', unidades: [0] },
-  { abertura: 'Quer saber mais?', unidades: [0] },
-  { abertura: '', unidades: [] },
-  { abertura: '', unidades: [9] },
+  { abertura: 'Sim, temos estacionamento!', unidades: [1], partes: COVERED },
+  { abertura: 'Fica a 2 minutos:', unidades: [0], partes: COVERED },
+  { abertura: 'Sobre o valet da clínica:', unidades: [0], partes: COVERED },
+  { abertura: 'Quer saber mais?', unidades: [0], partes: COVERED },
+  { abertura: '', unidades: [], partes: COVERED },
+  { abertura: '', unidades: [9], partes: COVERED },
 ]
 
 async function setup(opts: { body: string; framing?: boolean; classify?: boolean }) {
@@ -196,7 +199,7 @@ describe('FAQ redigida segundo a conversa (DEC-295), caminho do léxico (produç
         const applied = await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
           jobId: s.job!.id,
           idempotencyKey: s.job!.idempotencyKey,
-          result: ok({ abertura: p.opening, unidades: p.units }),
+          result: ok({ abertura: p.opening, unidades: p.units, partes: COVERED }),
         })
         expect(applied.reason, p.text).toBe('faq_framed')
         expect(s.outbound()[0], p.text).toBe(p.expected)
@@ -320,7 +323,7 @@ describe('FAQ redigida segundo a conversa (DEC-295), etiqueta `faq_clinic` (stag
       await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
         jobId: s.job!.id,
         idempotencyKey: s.job!.idempotencyKey,
-        result: ok({ abertura: 'Sobre ir de carro:', unidades: [1] }),
+        result: ok({ abertura: 'Sobre ir de carro:', unidades: [1], partes: COVERED }),
       })
       expect(s.outbound()).toEqual([
         'Sobre ir de carro: Há vagas na rua e um estacionamento conveniado na esquina, com 1 hora grátis. Ele fecha às 18h.',
@@ -360,6 +363,98 @@ describe('FAQ redigida segundo a conversa (DEC-295), etiqueta `faq_clinic` (stag
         spy.mockRestore()
         s.close()
       }
+    }
+  })
+})
+
+describe('DEC-298: parte da pergunta que a entrada não cobre', () => {
+  const SUFFIX = 'O resto não tenho aqui; a equipe confirma com você.'
+  const QUESTIONS = [
+    { text: 'Tem estacionamento aí? E vocês têm wi-fi?', trecho: 'vocês têm wi-fi' },
+    { text: 'Vocês têm estacionamento? E aceitam cartão?', trecho: 'aceitam cartão' },
+    { text: 'tem estacionamento? e emitem nota fiscal?', trecho: 'emitem nota fiscal' },
+  ]
+  const alerts = (s: Awaited<ReturnType<typeof setup>>) =>
+    s.db.all<{ id: string }>(
+      `SELECT id FROM pending_communications WHERE tenant_id = ? AND kind = 'alter_awaiting_team'`,
+      s.tenantId,
+    ).length
+
+  async function run(text: string, output: FaqFramingOutput) {
+    const s = await setup({ body: text })
+    const applied = await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+      jobId: s.job!.id,
+      idempotencyKey: s.job!.idempotencyKey,
+      result: ok(output),
+    })
+    return { s, applied }
+  }
+
+  it('parte não coberta: a entrada, a frase fixa e o alerta à equipe sem pausar', async () => {
+    for (const q of QUESTIONS) {
+      const { s, applied } = await run(q.text, {
+        abertura: 'Sobre o estacionamento:',
+        unidades: [0, 1],
+        partes: [
+          { trecho: 'estacionamento', coberta: true },
+          { trecho: q.trecho, coberta: false },
+        ],
+      })
+      try {
+        expect(applied.reason, q.text).toBe('faq_framed')
+        expect(s.outbound()[0], q.text).toBe(`${PARKING}\n\n${SUFFIX}`)
+        expect(alerts(s), q.text).toBe(1)
+        expect(
+          s.db.get<{ ai_reply_paused_at: number | null }>(`SELECT ai_reply_paused_at FROM conversations WHERE tenant_id = ?`, s.tenantId)
+            ?.ai_reply_paused_at,
+          q.text,
+        ).toBeNull()
+      } finally {
+        s.close()
+      }
+    }
+  })
+
+  it('abertura que nomeia a parte em falta («wi-fi» passava a lista de palavras): não sai, e há frase fixa e alerta', async () => {
+    const { s, applied } = await run(QUESTIONS[0]!.text, {
+      abertura: 'Sobre estacionamento e wi-fi:',
+      unidades: [0, 1],
+      partes: [
+        { trecho: 'tem estacionamento', coberta: true },
+        { trecho: 'vocês têm wi-fi', coberta: false },
+      ],
+    })
+    try {
+      expect(applied.reason).toBe('faq_framed')
+      expect(s.outbound()[0]).toBe(`${PARKING}\n\n${SUFFIX}`)
+      expect(alerts(s)).toBe(1)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('só partes cobertas: sem frase fixa e sem alerta (como antes)', async () => {
+    const { s } = await run(QUESTIONS[0]!.text, { abertura: '', unidades: [0, 1], partes: COVERED })
+    try {
+      expect(s.outbound()[0]).toBe(PARKING)
+      expect(alerts(s)).toBe(0)
+    } finally {
+      s.close()
+    }
+  })
+
+  it('o enquadramento que falha (sem saída) não abre alerta nem inventa parte', async () => {
+    const s = await setup({ body: QUESTIONS[0]!.text })
+    try {
+      await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
+        jobId: s.job!.id,
+        idempotencyKey: s.job!.idempotencyKey,
+        result: ok(null),
+      })
+      expect(s.outbound()[0]).toBe(PARKING)
+      expect(alerts(s)).toBe(0)
+    } finally {
+      s.close()
     }
   })
 })

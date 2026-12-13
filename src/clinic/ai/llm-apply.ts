@@ -530,7 +530,9 @@ async function applyFaqFraming(
   const written = faqFramingText(framing, snapshot.question, output)
   const ctx = handlerCtxForJob(db, caller, clock, deps, job, snapshot)
   const handled = ctx
-    ? await handleCatalogInfo(ctx, catalogPlan(written.text, { exit: 'faq_clinica' }), {
+    ? // DEC-298: parte da pergunta não coberta → a frase fixa já está no texto e `missing` abre o
+      // alerta à equipe sem pausar (DEC-273), como o `parcial` do redator.
+      await handleCatalogInfo(ctx, catalogPlan(written.text, { exit: 'faq_clinica', missing: written.missing }), {
         agendaCta: framing.agendaCta,
       })
     : null
@@ -544,6 +546,7 @@ async function applyFaqFraming(
     unitsTotal: framing.units.length,
     unitsSent: written.framed && output ? output.unidades.length : framing.units.length,
     opening: written.framed && Boolean(output?.abertura.trim()),
+    partsMissing: written.missing,
   })
   cancelAutoDraft(db, tenantId, job.conversationId)
   markLlmJobDone(
@@ -572,6 +575,7 @@ function logFaqFraming(detail: {
   unitsTotal: number
   unitsSent: number
   opening: boolean
+  partsMissing?: boolean
 }): void {
   console.info(JSON.stringify({ level: 'info', event: 'ai.faq_framing', ...detail }))
 }

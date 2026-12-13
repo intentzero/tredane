@@ -10,7 +10,7 @@
  * do §1 do ADR-0020). Classe que isto **não** deixa abrir: o modelo afirmar um facto que a entrada
  * não diz. Por isso o modelo não reescreve as unidades e a abertura não pode afirmar nada.
  */
-import { foldFaqText } from './faq-clarification'
+import { FAQ_PARTIAL_DETAIL_SUFFIX, foldFaqText } from './faq-clarification'
 
 /** O que o job leva da entrada que casou. Montado no DO; o Worker não lê o SQLite. */
 export type FaqFramingJob = {
@@ -27,6 +27,12 @@ export type FaqFramingJob = {
 export type FaqFramingOutput = {
   abertura: string
   unidades: number[]
+  /**
+   * DEC-298 (opção A): uma entrada por coisa que a cliente perguntou, com o `trecho` copiado da
+   * mensagem dela e se a entrada o responde. Só o `trecho` que existe na pergunta conta; a
+   * parte não coberta nunca sai como respondida (frase fixa e alerta) e, havendo uma, a abertura não sai.
+   */
+  partes: { trecho: string; coberta: boolean }[]
 }
 
 export type FaqFramingRejection =
@@ -43,7 +49,7 @@ export type FaqFramingRejection =
   | 'abertura_palavra_nova'
 
 export type FaqFramingResult =
-  | { ok: true; text: string; units: number[]; opening: boolean }
+  | { ok: true; text: string; units: number[]; opening: boolean; missing: boolean }
   | { ok: false; rejection: FaqFramingRejection }
 
 export const FAQ_OPENING_MAX_CHARS = 140
@@ -174,6 +180,20 @@ function numbersNotFrom(opening: string, question: string): boolean {
   return (opening.match(/\d+/g) ?? []).some((run) => !asked.has(run))
 }
 
+/**
+ * DEC-298: os trechos das partes que o modelo diz não cobertas, só os que a cliente escreveu (o
+ * trecho tem de estar na pergunta, sem acentos nem maiúsculas). Um trecho inventado não liga nada.
+ */
+export function uncoveredParts(partes: FaqFramingOutput['partes'] | undefined, question: string): string[] {
+  const asked = foldFaqText(question)
+  const out: string[] = []
+  for (const part of partes ?? []) {
+    const trecho = foldFaqText(part.trecho).trim()
+    if (part.coberta === false && trecho && asked.includes(trecho)) out.push(part.trecho)
+  }
+  return out
+}
+
 /** Recusa da abertura, ou null. Exportada para a matriz de testes. */
 export function openingRejection(opening: string, question: string, answer: string): FaqFramingRejection | null {
   const text = opening.trim()
@@ -213,13 +233,18 @@ export function composeFaqFraming(
   ) {
     return { ok: false, rejection: 'unidades_invalidas' }
   }
-  const opening = typeof output.abertura === 'string' ? output.abertura.trim() : ''
+  const missing = uncoveredParts(output.partes, question).length > 0
+  // DEC-298: com uma parte não coberta a abertura não sai. Uma abertura escrita pelo modelo pode
+  // nomear essa parte de formas que nenhuma lista de palavras apanha («wi-fi» tem palavras curtas),
+  // e uma abertura que a nomeia promete o que o corpo não dá. Sem abertura não há o que conferir.
+  const opening = missing ? '' : typeof output.abertura === 'string' ? output.abertura.trim() : ''
   const rejection = openingRejection(opening, question, job.reserve)
   if (rejection) return { ok: false, rejection }
   const units = [...chosen].sort((a, b) => a - b)
   const all = units.length === job.units.length
   const body = all ? job.reserve.trim() : joinUnits(job.reserve, job.units, units)
-  return { ok: true, text: opening ? `${opening} ${body}` : body, units, opening: Boolean(opening) }
+  const text = opening ? `${opening} ${body}` : body
+  return { ok: true, text: missing ? `${text}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}` : text, units, opening: Boolean(opening), missing }
 }
 
 /** O texto que sai: a redação se passou, senão a entrada inteira. */
@@ -227,11 +252,21 @@ export function faqFramingText(job: FaqFramingJob, question: string, output: Faq
   text: string
   framed: boolean
   rejection: FaqFramingRejection | null
+  /** DEC-298: há parte da pergunta que a entrada não cobre; a frase fixa já vai no texto. */
+  missing: boolean
 } {
   const result = composeFaqFraming(job, question, output)
-  return result.ok
-    ? { text: result.text, framed: true, rejection: null }
-    : { text: job.reserve.trim(), framed: false, rejection: result.rejection }
+  if (result.ok) return { text: result.text, framed: true, rejection: null, missing: result.missing }
+  // A abertura recusada devolve a entrada inteira, mas a parte em falta continua a dizer-se: o que
+  // o modelo declarou como não coberto não depende de a abertura passar.
+  const missing = uncoveredParts(output?.partes, question).length > 0
+  const reserve = job.reserve.trim()
+  return {
+    text: missing ? `${reserve}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}` : reserve,
+    framed: false,
+    rejection: result.rejection,
+    missing,
+  }
 }
 
 /** `FAQ_FRAMING_ENABLED` (DEC-295): ligada só onde a variável o diz. */
