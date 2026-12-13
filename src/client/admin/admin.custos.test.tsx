@@ -331,7 +331,17 @@ type Server = {
   invoice?: boolean
   /** Clínicas marcadas como de teste. */
   testIds?: string[]
+  /**
+   * Atraso (ms) das leituras que cada parte da aba Custos da clínica faz por conta própria
+   * (plano e tempo do mês). Com a suíte inteira a correr elas chegam depois do resto; o atraso
+   * torna essa ordem certa em vez de depender da carga.
+   */
+  slowSectionsMs?: number
 }
+
+/** Partes da aba Custos da clínica que carregam sozinhas, com o seu «Carregando…». */
+const SECTION_READS = ['/api/platform/tenants/lume/plan', '/api/platform/tenants/lume/time?month=']
+const SLOW_SECTIONS_MS = Number(process.env.CUSTOS_SLOW_MS ?? 0)
 
 function mount(server: Server) {
   const requests: string[] = []
@@ -341,6 +351,10 @@ function mount(server: Server) {
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+      const slow = server.slowSectionsMs ?? SLOW_SECTIONS_MS
+      if (slow > 0 && (!init?.method || init.method === 'GET') && SECTION_READS.some((p) => url.startsWith(p))) {
+        await new Promise((resolve) => setTimeout(resolve, slow))
+      }
       if (url.includes('/api/auth/client-config')) return j({ authMode: 'synthetic', clerkPublishableKey: null })
       if (url.endsWith('/api/me')) return j({ kind: 'human', clerkUserId: 'u', sessionId: 's', isSuperadmin: true })
       if (url === '/api/platform/tenants') {
@@ -431,6 +445,18 @@ function mount(server: Server) {
   return requests
 }
 
+/**
+ * Espera que nenhuma parte da tela ainda esteja a carregar (`LoadingState`: `role="status"` com
+ * `aria-busy`). A aba Custos da clínica tem partes que leem sozinhas (plano, tempo do mês): esperar
+ * por um texto de uma delas não garante que as outras já chegaram.
+ */
+async function sectionsLoaded(): Promise<void> {
+  await waitFor(
+    () => expect(screen.queryAllByRole('status').filter((el) => el.getAttribute('aria-busy') === 'true')).toEqual([]),
+    { timeout: 5000 },
+  )
+}
+
 describe('Platform Admin — custos (DEC-269, passo 3)', () => {
   beforeEach(() => {
     sessionStorage.clear()
@@ -506,10 +532,12 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
   })
 
   it('aba Custos da clínica: linha a linha com suporte, onboarding diluído e o tempo do mês', async () => {
-    mount({ missing: false, previousEmpty: true, posts: [] })
+    // As partes que leem sozinhas chegam depois do resto, como com a suíte inteira a correr.
+    mount({ missing: false, previousEmpty: true, posts: [], slowSectionsMs: 50 })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { container } = render(<AdminApp />)
     expect(await screen.findByText('Linha a linha')).toBeTruthy()
+    await sectionsLoaded()
     expect(screen.getByRole('link', { name: 'Custos', current: 'page' })).toBeTruthy()
     expect(screen.getByText('600 mil de entrada · 70 mil de saída · 1 M lidos do cache')).toBeTruthy()
     expect(screen.getAllByText('não medido').length).toBe(1)
@@ -521,7 +549,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(screen.getByText('R$ 122,46')).toBeTruthy()
     expect(screen.getByRole('row', { name: /^Suporte/ }).textContent).toContain('1 h · 1 sessão de suporte e 1 lançamento')
     expect(screen.getByRole('row', { name: /^Onboarding/ }).textContent).toMatch(/4 h em \S+, diluído em 12 meses.*R\$ 26,67/)
-    const time = await screen.findByRole('region', { name: /Tempo lançado em/ })
+    const time = screen.getByRole('region', { name: /Tempo lançado em/ })
     expect(within(time).getByRole('row', { name: /Sessão de suporte/ }).textContent).toContain('automático')
     expect(within(time).getByRole('row', { name: /Dúvida sobre bloqueio de agenda/ }).textContent).toContain('25 min')
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
@@ -624,6 +652,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount(server)
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { baseElement } = render(<AdminApp />)
+    await sectionsLoaded()
     await waitFor(() =>
       expect((screen.getByRole('combobox', { name: 'Mês' }) as unknown as { value: string }).value).toBe(PREVIOUS),
     )
@@ -662,6 +691,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount(server)
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     render(<AdminApp />)
+    await sectionsLoaded()
     const session = await screen.findByRole('row', { name: /Sessão de suporte/ })
     expect(within(session).queryByRole('button')).toBeNull()
 
@@ -678,6 +708,8 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
       method: 'PATCH',
       body: { minutes: 35, kind: 'support_chat', note: 'Dúvida sobre bloqueio de agenda' },
     })
+    // Guardar relê o tempo do mês.
+    await sectionsLoaded()
 
     await userEvent.click(await screen.findByRole('button', { name: /^Apagar suporte por chat de/ }))
     const confirm = await screen.findByRole('dialog', { name: 'Apagar este lançamento?' })
@@ -691,6 +723,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount(server)
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { baseElement } = render(<AdminApp />)
+    await sectionsLoaded()
     await userEvent.click(await screen.findByRole('button', { name: 'Mudar plano' }))
     const dialog = await screen.findByRole('dialog', { name: 'Mudar plano' })
     expect((within(dialog).getByLabelText('Começa em') as HTMLInputElement).min).toBe(TODAY)
@@ -780,8 +813,11 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount(server)
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     render(<AdminApp />)
+    await sectionsLoaded()
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar como clínica de teste' }))
     expect(server.posts).toContainEqual({ url: '/api/platform/tenants/lume/test-clinic', method: 'POST', body: { isTest: true } })
+    // A aba relê tudo, incluindo as partes que leem sozinhas.
+    await sectionsLoaded()
     expect(await screen.findByRole('button', { name: 'Tirar a marca de teste' })).toBeTruthy()
     expect(await screen.findByText('Sobra: clínica de teste, fora da sobra')).toBeTruthy()
     const infra = screen.getByRole('row', { name: /^Infra Cloudflare/ })
@@ -792,6 +828,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount({ missing: false, previousEmpty: false, posts: [] })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     render(<AdminApp />)
+    await sectionsLoaded()
     expect(await screen.findByText(/Falta a fatura da Cloudflare de \S+: a infra fica «não medido»/)).toBeTruthy()
     const infra = screen.getByRole('row', { name: /^Infra Cloudflare/ })
     expect(infra.textContent).toContain('300 mensagens, 75 % das do mês')
@@ -803,6 +840,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     render(<AdminApp />)
+    await sectionsLoaded()
     const infra = await screen.findByRole('row', { name: /^Infra Cloudflare/ })
     expect(infra.textContent).toContain('Fatura de US$ 25,00 menos o mínimo da conta (US$ 5,00)')
     expect(infra.textContent).toContain('R$ 82,50')
@@ -814,6 +852,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { container } = render(<AdminApp />)
+    await sectionsLoaded()
     const six = await screen.findByRole('region', { name: 'Últimos seis meses' })
     const rows = await within(six).findAllByRole('row')
     // Cabeçalho + os meses desde outubro de 2026, do mais recente ao mais antigo. T0 é 0h UTC de 20/10,
@@ -856,6 +895,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount({ missing: false, previousEmpty: false, posts: [], invoice: true })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     const { container } = render(<AdminApp />)
+    await sectionsLoaded()
     const ia = await screen.findByRole('row', { name: /^IA/ })
     // IA 2,87 medido contra 2,44 do estudo.
     expect(ia.textContent).toMatch(/R\$ 2,87R\$ 2,44\+R\$ 0,43$/)
@@ -872,6 +912,7 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     mount({ missing: false, previousEmpty: true, posts: [] })
     window.history.replaceState(null, '', '/admin/clinicas/lume/custos')
     render(<AdminApp />)
+    await sectionsLoaded()
     const ia = await screen.findByRole('row', { name: /^IA/ })
     expect(ia.textContent).toMatch(/R\$ 2,44—$/)
     expect(screen.getByRole('row', { name: /^Custo até agora/ }).textContent).toMatch(/R\$ 158,19—$/)

@@ -68,6 +68,29 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(await screen.findByRole('menu')).toBeTruthy()
   })
 
+  it('clínica de teste: a etiqueta «Teste» vem do campo, na cápsula e no menu; sem o campo não há etiqueta', async () => {
+    const user = userEvent.setup()
+    const withTest = [{ ...tenants[0]!, test: true }, tenants[1]!]
+    render(
+      <ClinicSwitcher
+        tenantId="clinic-a"
+        name="Clínica Bella Pele (demo)"
+        area="inicio"
+        tenants={withTest}
+        variant="nav"
+        roleLabel="Responsável"
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Trocar de clínica/ })
+    expect(within(trigger).getByText('Teste')).toBeTruthy()
+    await user.click(trigger)
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getAllByText('Teste')).toHaveLength(1)
+    cleanup()
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele (demo)" area="inicio" tenants={tenants} variant="nav" />)
+    expect(screen.queryByText('Teste')).toBeNull()
+  })
+
   it('menu lateral (nav) com uma só clínica: o mesmo bloco, sem botão', () => {
     render(
       <ClinicSwitcher

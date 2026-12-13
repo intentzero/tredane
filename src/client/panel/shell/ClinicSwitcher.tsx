@@ -25,6 +25,11 @@ function roleLabel(role: TenantSummary['role']): string {
   return role === 'owner' ? 'Responsável' : 'Atendente'
 }
 
+/** Etiqueta das clínicas de teste (campo `test`, DEC-269): nunca se deduz do nome. */
+function TestTag() {
+  return <span className="panel-clinic-tag">Teste</span>
+}
+
 function clinicInitials(name: string): string {
   const parts = name.replace(/\([^)]*\)/g, '').trim().split(/\s+/).filter(Boolean)
   const significant = parts.filter((p) => p.length > 2)
@@ -57,6 +62,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
   const phone = useMediaQuery('(max-width: 767.98px)')
   const [sheetOpen, setSheetOpen] = useState(false)
   const nav = variant === 'nav'
+  const activeIsTest = tenants.find((t) => t.tenantId === tenantId)?.test === true
 
   // Conteúdo da cápsula do menu lateral: o nome inteiro fica no `title` quando corta em duas linhas.
   const navContent = (
@@ -68,7 +74,12 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
         <span className="panel-clinic-switch-name" title={name}>
           {name}
         </span>
-        {role ? <span className="panel-clinic-switch-meta">{role}</span> : null}
+        {role || activeIsTest ? (
+          <span className="panel-clinic-switch-meta">
+            {role}
+            {activeIsTest ? <TestTag /> : null}
+          </span>
+        ) : null}
       </span>
     </>
   )
@@ -155,6 +166,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
                       <span className="panel-clinic-meta">
                         {roleLabel(t.role)}
                         {current ? ' · atual' : ''}
+                        {t.test ? <TestTag /> : null}
                       </span>
                     </span>
                     {current ? <Check aria-hidden="true" size={20} strokeWidth={2.5} /> : null}
@@ -219,7 +231,10 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
               </span>
               <span className="panel-clinic-copy">
                 <span className="panel-clinic-name">{t.name}</span>
-                <span className="panel-clinic-meta">{roleLabel(t.role)}</span>
+                <span className="panel-clinic-meta">
+                  {roleLabel(t.role)}
+                  {t.test ? <TestTag /> : null}
+                </span>
               </span>
               {current ? <Check aria-hidden="true" size={18} strokeWidth={2.5} /> : null}
             </MenuItem>
