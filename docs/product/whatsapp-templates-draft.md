@@ -91,6 +91,46 @@ No MVP S4 (#175), com janela aberta usa-se `type=interactive` / `button` (Confir
 
 **Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético o modelo consta como aprovado; em produção, sem aprovação real, o envio fora da janela falha e a agenda mostra «Não foi entregue». A função fica desligada por defeito em cada clínica.
 
+## TMPL-07 — Aviso: precisamos remarcar (DEC-304) — **Em aberto**
+
+**Objetivo:** com a janela de 24 h fechada, avisar que a clínica precisa remarcar um horário já marcado.
+
+**Nome no catálogo:** `tredane_remarcar_horario` (pt_BR, UTILITY).
+
+**Texto proposto:** «Olá, {{1}}. A {{2}} precisa remarcar o seu horário de {{3}} ({{4}}). Escolha outro horário no botão abaixo.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Abrir agenda» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:agenda`, não pelo texto do botão.
+
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético o modelo consta como aprovado; em produção, sem aprovação real, o envio fora da janela falha e a agenda mostra «Não foi entregue». Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+
+## TMPL-08 — Aviso: precisamos falar com você (DEC-304) — **Em aberto**
+
+**Objetivo:** com a janela fechada, pedir que a cliente responda para a equipe tratar de um horário. A resposta passa a conversa a quem avisou.
+
+**Nome no catálogo:** `tredane_falar_sobre_horario` (pt_BR, UTILITY).
+
+**Texto proposto:** «Olá, {{1}}. A {{2}} precisa falar com você sobre o seu horário de {{3}} ({{4}}). Pode responder aqui quando puder.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Pode falar» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:talk`, não pelo texto do botão.
+
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético o modelo consta como aprovado; em produção, sem aprovação real, o envio fora da janela falha e a agenda mostra «Não foi entregue». Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+
+## TMPL-09 — Aviso: a clínica cancelou (DEC-304) — **Em aberto**
+
+**Objetivo:** com a janela fechada, avisar o cancelamento feito pela equipe (a responsável pode desligar o aviso na tela de cancelar).
+
+**Nome no catálogo:** `tredane_cancelamento_clinica` (pt_BR, UTILITY).
+
+**Texto proposto:** «Olá, {{1}}. A {{2}} cancelou o seu horário de {{3}} ({{4}}). Se quiser marcar outro, use o botão abaixo.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Abrir agenda» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:agenda`, não pelo texto do botão.
+
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético o modelo consta como aprovado; em produção, sem aprovação real, o envio fora da janela falha e a agenda mostra «Não foi entregue». Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+
+## TMPL-10 — Aviso: o horário mudou (DEC-304) — **Em aberto**
+
+**Objetivo:** com a janela fechada, avisar que a equipe remarcou o horário.
+
+**Nome no catálogo:** `tredane_horario_alterado` (pt_BR, UTILITY).
+
+**Texto proposto:** «Olá, {{1}}. O seu horário na {{2}} mudou para {{3}} ({{4}}). Se não puder, use o botão abaixo.» Variáveis, por esta ordem: `{{1}}` nome do contato, `{{2}}` nome da clínica, `{{3}}` data e hora, `{{4}}` serviço. Um botão de **resposta rápida** «Abrir agenda» (não botão de URL: o link da página dura 60 min, DEC-199; o toque abre a janela e só então sai o link novo). O código identifica a resposta pelo payload `notice:<id>:agenda`, não pelo texto do botão.
+
+**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético o modelo consta como aprovado; em produção, sem aprovação real, o envio fora da janela falha e a agenda mostra «Não foi entregue». Dentro das 24 h o aviso sai como mensagem normal com botão, sem modelo.
+
 ## Fora deste recorte
 
 - Lembrete automático de consulta sem pergunta (**posterior**, Q-UX-06). A confirmação de presença (TMPL-06, DEC-234) é a exceção Confirmada.
