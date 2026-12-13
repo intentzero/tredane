@@ -24,7 +24,7 @@ import {
  */
 export const FAQ_PARTIAL_DETAIL_SUFFIX = 'O resto não tenho aqui; a equipe confirma com você.'
 
-/** DEC-285 (Paulo, 12/12/2026): sem a palavra interna «cadastro»; diz quem responde. */
+/** DEC-288 (Paulo, 12/12/2026): sem a palavra interna «cadastro»; diz quem responde. */
 export const FAQ_MISSING_DETAIL_BODY =
   'Não tenho essa informação aqui; a equipe confirma com você.'
 

@@ -243,7 +243,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  it('etiqueta `politica` sem sinal e sem regras: «sem sinal», a parte em falta e alerta, sem pausa (DEC-285, DEC-273)', async () => {
+  it('etiqueta `politica` sem sinal e sem regras: «sem sinal», a parte em falta e alerta, sem pausa (DEC-288, DEC-273)', async () => {
     const s = await setup({ classify: true })
     try {
       s.db.run(
@@ -330,7 +330,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.20 (laboratório de 12/12/2026): o texto do sinal saía com o sinal desligado pela
   // etiqueta `faq_clinic` e não saía pela `politica`. Um facto, uma regra (DEC-210: só com o sinal
-  // ligado), qualquer que seja a etiqueta. DEC-285: com ele desligado, as duas dizem «sem sinal».
+  // ligado), qualquer que seja a etiqueta. DEC-288: com ele desligado, as duas dizem «sem sinal».
   const SIGNAL_ASKS = [
     'Preciso pagar sinal para reservar?',
     'Como funciona o sinal?',
@@ -360,7 +360,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
             })
             // `faq_clinic` vai ao redator, que cita o facto e o código escreve-o (§5.15): o caminho
             // que no laboratório disse «pague o sinal» com o sinal desligado. Desligado, o redator só
-            // recebe o facto `sinal` (DEC-285).
+            // recebe o facto `sinal` (DEC-288).
             if (label === 'faq_clinic') {
               await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
                 jobId: s.job.id,

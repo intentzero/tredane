@@ -1766,7 +1766,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     // 12/12/2026 (laboratório): sinal desligado com o texto antigo guardado — a IA mandava pagar
     // R$ 50 de sinal e a resposta «Remarcar e cancelar» dizia que não havia regra.
     id: 'CC-37sf',
-    title: 'Sinal desligado com texto antigo guardado — o texto antigo não chega à IA nem à cliente (DEC-210); o facto `sinal` diz que não se pede sinal (DEC-285)',
+    title: 'Sinal desligado com texto antigo guardado — o texto antigo não chega à IA nem à cliente (DEC-210); o facto `sinal` diz que não se pede sinal (DEC-288)',
     turnosIdeais: 1,
     prepare: (s) => {
       updatePixSignalSettings(

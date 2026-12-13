@@ -748,7 +748,7 @@ export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHan
   const parts = cancellationPolicyReplyParts(db, tenantId, clock)
   const policy = parts.text
   if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
-  // DEC-285: sinal desligado e nenhuma regra geral. «Não pedimos sinal» responde a quem perguntou
+  // DEC-288: sinal desligado e nenhuma regra geral. «Não pedimos sinal» responde a quem perguntou
   // pelo sinal; quem perguntou por cancelar ou remarcar fica sem resposta, por isso sai a frase da
   // parte em falta e o alerta à equipe, sem pausar (DEC-273).
   if (parts.onlyNoSignal) {

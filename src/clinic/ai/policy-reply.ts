@@ -20,7 +20,7 @@ export {
 } from './policy-join'
 
 /**
- * DEC-285 (Paulo, 12/12/2026): com o sinal desligado na clínica, a cliente que pergunta pelo sinal
+ * DEC-288 (Paulo, 12/12/2026): com o sinal desligado na clínica, a cliente que pergunta pelo sinal
  * ouve que não se pede sinal. O interruptor é um facto do cadastro, por isso não há alerta.
  */
 export const NO_SIGNAL_SENTENCE = NO_SIGNAL_FACT
@@ -34,7 +34,7 @@ export type PolicyReplyParts = {
 
 /**
  * A resposta de `politica`: a parte do sinal (o texto em vigor com ele ligado, DEC-210; a frase da
- * DEC-285 com ele desligado) e as regras gerais. O redator recebe a mesma frase como facto `sinal`
+ * DEC-288 com ele desligado) e as regras gerais. O redator recebe a mesma frase como facto `sinal`
  * (`clinicPolicyFacts`).
  */
 export function cancellationPolicyReplyParts(db: ClinicDb, tenantId: string, clock: Clock): PolicyReplyParts {
