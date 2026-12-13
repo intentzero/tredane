@@ -29,6 +29,7 @@ export type IntentLabel =
   | 'despedida'
   | 'conversa'
   | 'politica'
+  | 'sinal'
   | 'nenhum'
 
 /** Rótulos de agenda (link); o resto fechado ou aberto não conta no recall «há intenção de agenda». */
@@ -314,14 +315,29 @@ export const INTENT_CORPUS: IntentSample[] = [
   // em três etiquetas). Partição por assunto, com paráfrases de cada um:
   // sinal (quanto, como, prazo, forma) → politica; formas de pagar o serviço → faq_clinic;
   // problema com um pagamento já feito → humano.
-  S('direto', 'politica', 'Como faço pra pagar o sinal?'),
-  S('direto', 'politica', 'Quanto é o sinal?'),
-  S('parafrase', 'politica', 'Tem que pagar alguma coisa adiantado?'),
-  S('parafrase', 'politica', 'Tenho quanto tempo pra pagar o sinal?'),
-  S('parafrase', 'politica', 'O sinal pode ser no cartão ou só Pix?'),
-  S('gíria', 'politica', 'tem que dar entrada pra garantir o horário?'),
-  S('escrita', 'politica', 'como pago o sinal'),
-  S('indireto', 'politica', 'O valor do sinal é descontado do procedimento?'),
+  S('direto', 'sinal', 'Como faço pra pagar o sinal?'),
+  S('direto', 'sinal', 'Quanto é o sinal?'),
+  S('parafrase', 'sinal', 'Tem que pagar alguma coisa adiantado?'),
+  S('parafrase', 'sinal', 'Tenho quanto tempo pra pagar o sinal?'),
+  S('parafrase', 'sinal', 'O sinal pode ser no cartão ou só Pix?'),
+  S('gíria', 'sinal', 'tem que dar entrada pra garantir o horário?'),
+  S('escrita', 'sinal', 'como pago o sinal'),
+  S('indireto', 'sinal', 'O valor do sinal é descontado do procedimento?'),
+  // DEC-290: o sinal e a reserva em si (`sinal`), à parte das regras de remarcar e cancelar.
+  S('direto', 'sinal', 'Preciso pagar um sinal pra reservar o horário?'),
+  S('direto', 'sinal', 'Tem que deixar algum valor adiantado pra marcar?'),
+  S('parafrase', 'sinal', 'Como funciona o sinal?'),
+  S('parafrase', 'sinal', 'Vocês pedem sinal?'),
+  S('parafrase', 'sinal', 'Qual o valor do sinal pra garantir o horário?'),
+  S('gíria', 'sinal', 'preciso dar um sinal pra marcar?'),
+  S('escrita', 'sinal', 'o sinal e quanto'),
+  S('indireto', 'sinal', 'Tem algum pagamento antecipado pra reservar?'),
+  // Controlos: remarcar e cancelar, com ou sem a palavra sinal, ficam em `politica`.
+  S('direto', 'politica', 'dá pra remarcar se eu precisar?'),
+  S('parafrase', 'politica', 'Se eu precisar remarcar, tem alguma regra?'),
+  S('parafrase', 'politica', 'Posso cancelar depois de marcar? Como funciona?'),
+  S('gíria', 'politica', 'se eu furar o horário, rola algum problema?'),
+  S('indireto', 'politica', 'Se eu cancelar em cima da hora perco o sinal?'),
   S('direto', 'faq_clinic', 'Vocês aceitam cartão de crédito parcelado?'),
   S('parafrase', 'faq_clinic', 'Posso pagar no débito?'),
   S('parafrase', 'faq_clinic', 'Tem desconto pagando à vista?'),
@@ -333,15 +349,15 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('escrita', 'humano', 'paguei errado o valor, como faço pra receber de volta'),
   // — 12/12/2026: «reservar/reserva/vaga/agendamento» dentro de uma pergunta sobre as condições
   // (pagar antes, garantir, taxa) não é pedido de marcar. Paráfrases da classe:
-  S('direto', 'politica', 'Preciso pagar alguma coisa antes pra reservar?'),
-  S('parafrase', 'politica', 'Tem que pagar pra garantir a reserva?'),
-  S('parafrase', 'politica', 'O sinal garante a vaga?'),
-  S('parafrase', 'politica', 'Como funciona a reserva do horário?'),
-  S('indireto', 'politica', 'Cobram taxa de agendamento?'),
-  S('gíria', 'politica', 'pra segurar a vaga tem que pagar?'),
-  S('escrita', 'politica', 'a reserva so vale depois do pix?'),
+  S('direto', 'sinal', 'Preciso pagar alguma coisa antes pra reservar?'),
+  S('parafrase', 'sinal', 'Tem que pagar pra garantir a reserva?'),
+  S('parafrase', 'sinal', 'O sinal garante a vaga?'),
+  S('parafrase', 'sinal', 'Como funciona a reserva do horário?'),
+  S('indireto', 'sinal', 'Cobram taxa de agendamento?'),
+  S('gíria', 'sinal', 'pra segurar a vaga tem que pagar?'),
+  S('escrita', 'sinal', 'a reserva so vale depois do pix?'),
   S('parafrase', 'politica', 'Se eu reservar e não for, perco o valor?'),
-  S('indireto', 'politica', 'Quanto tempo a reserva fica segura sem pagar?'),
+  S('indireto', 'sinal', 'Quanto tempo a reserva fica segura sem pagar?'),
   S('direto', 'faq_clinic', 'Precisa de cartão pra agendar?'),
   // Controlos: o mesmo vocabulário num pedido de marcar continua a ser agenda.
   S('direto', 'agendar', 'Queria reservar pra semana que vem'),

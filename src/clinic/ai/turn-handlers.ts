@@ -56,7 +56,7 @@ import {
 } from './human-handoff'
 import { locationMapOfferInteractive } from './location-map-offer'
 import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
-import { cancellationPolicyReplyParts } from './policy-reply'
+import { rulesPolicyReply, signalAnswer } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
@@ -744,25 +744,38 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
  * a própria marcação e esta classe só existia para quem acertasse a expressão regular.
  */
 export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
-  const parts = cancellationPolicyReplyParts(db, tenantId, clock)
-  const policy = parts.text
+  const { db, clock, tenantId } = ctx
+  // DEC-290: `politica` = regras de remarcar, cancelar e faltar. Sem texto cadastrado (e, com o
+  // sinal desligado, sem regras gerais) a frase de falta de detalhe com alerta à equipe, sem pausar.
+  const policy = rulesPolicyReply(db, tenantId, clock)
   if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
-  // DEC-288: sinal desligado e nenhuma regra geral. «Não pedimos sinal» responde a quem perguntou
-  // pelo sinal; quem perguntou por cancelar ou remarcar fica sem resposta, por isso sai a frase da
-  // parte em falta e o alerta à equipe, sem pausar (DEC-273).
-  if (parts.onlyNoSignal) {
-    return handleCatalogInfo(
-      ctx,
-      catalogPlan(`${policy}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, { missing: true }),
-      { agendaCta: false },
-    )
-  }
+  return sendPolicyText(ctx, policy)
+}
+
+/**
+ * DEC-290 (Paulo, 12/12/2026, «Split the label»): a etiqueta `sinal` é a pergunta sobre o sinal ou a
+ * reserva em si. Responde só pelo sinal; desligado, «Não pedimos sinal para marcar.» sem alerta
+ * (DEC-288). A classe que fechou: a etiqueta `politica` juntava sinal, remarcar e cancelar e o
+ * handler não sabia de qual delas a cliente perguntou.
+ */
+export async function handleSignalQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const answer = signalAnswer(ctx.db, ctx.tenantId, ctx.clock)
+  if (!answer) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  if (answer.off) return sendPolicyText(ctx, answer.text, { teamOffer: false })
+  return sendPolicyText(ctx, answer.text)
+}
+
+async function sendPolicyText(
+  ctx: TurnHandlerCtx,
+  policy: string,
+  opts: { teamOffer?: boolean } = {},
+): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
   let replyOutbox: OutboxRow[] = []
   let outcome: TurnHandlerOutcome = 'catalog'
   try {
-    const buttons = humanTeamOfferButtons(db, tenantId, clock)
+    const buttons = opts.teamOffer === false ? [] : humanTeamOfferButtons(db, tenantId, clock)
     const sent = sendOutboundMessageOp(
       db,
       caller,
@@ -846,6 +859,7 @@ export async function handleClosedIntentLabel(
   if (label === 'despedida') return handleFarewell(ctx)
   if (label === 'conversa') return handleSmallTalk(ctx)
   if (label === 'politica') return handlePolicyQuestion(ctx)
+  if (label === 'sinal') return handleSignalQuestion(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)

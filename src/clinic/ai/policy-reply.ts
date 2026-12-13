@@ -45,6 +45,26 @@ export function cancellationPolicyReplyParts(db: ClinicDb, tenantId: string, clo
   return { text: joinPolicyParts(a, b), onlyNoSignal: !on && !b }
 }
 
+/**
+ * ADR-0020 §5.20 (DEC-290): a etiqueta `sinal` responde só pelo sinal. Ligado, o texto em vigor
+ * (DEC-210); desligado, a frase da DEC-288, sem alerta. `null` se ligado e sem texto para dizer.
+ */
+export function signalAnswer(db: ClinicDb, tenantId: string, clock: Clock): { text: string; off: boolean } | null {
+  if (!getPixSignalSettings(db, tenantId, clock).enabled) return { text: NO_SIGNAL_SENTENCE, off: true }
+  const text = signalPolicyInForce(db, tenantId, clock)
+  return text ? { text, off: false } : null
+}
+
+/**
+ * A etiqueta `politica` responde pelas regras de remarcar, cancelar e faltar. Com o sinal
+ * desligado a frase «não pedimos sinal» não responde a essa pergunta e sai da resposta: ficam só
+ * as regras gerais (vazio se não houver).
+ */
+export function rulesPolicyReply(db: ClinicDb, tenantId: string, clock: Clock): string {
+  if (!getPixSignalSettings(db, tenantId, clock).enabled) return ensureClinicSettings(db, tenantId, clock).reschedulePolicy.trim()
+  return cancellationPolicyReplyParts(db, tenantId, clock).text
+}
+
 export function buildCancellationPolicyReply(db: ClinicDb, tenantId: string, clock: Clock): string {
   return cancellationPolicyReplyParts(db, tenantId, clock).text
 }

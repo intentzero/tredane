@@ -243,7 +243,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  it('etiqueta `politica` sem sinal e sem regras: «sem sinal», a parte em falta e alerta, sem pausa (DEC-288, DEC-273)', async () => {
+  it('etiqueta `politica` sem sinal e sem regras: frase de falta de detalhe e alerta, sem «sem sinal» e sem pausa (DEC-290)', async () => {
     const s = await setup({ classify: true })
     try {
       s.db.run(
@@ -262,7 +262,8 @@ describe('classe de intenção por LLM (DEC-221)', () => {
           s.convId,
         )
         .map((r) => r.body)
-      expect(bodies).toContain(`${NO_SIGNAL_SENTENCE}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`)
+      expect(bodies).toContain(FAQ_MISSING_DETAIL_BODY)
+      expect(bodies.join('\n')).not.toContain(NO_SIGNAL_SENTENCE)
       expect(
         listOpenPendingCommunicationsForConversation(s.db, s.tenantId, s.convId).length,
       ).toBeGreaterThan(0)
@@ -330,14 +331,14 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.20 (laboratório de 12/12/2026): o texto do sinal saía com o sinal desligado pela
   // etiqueta `faq_clinic` e não saía pela `politica`. Um facto, uma regra (DEC-210: só com o sinal
-  // ligado), qualquer que seja a etiqueta. DEC-288: com ele desligado, as duas dizem «sem sinal».
+  // ligado), qualquer que seja a etiqueta. DEC-288: com ele desligado, as duas dizem «sem sinal». DEC-290: a etiqueta do sinal é `sinal`.
   const SIGNAL_ASKS = [
     'Preciso pagar sinal para reservar?',
     'Como funciona o sinal?',
     'Tem que deixar algum valor adiantado pra marcar?',
   ]
   for (const signalOn of [true, false]) {
-    for (const label of ['politica', 'faq_clinic'] as const) {
+    for (const label of ['sinal', 'faq_clinic'] as const) {
       for (const body of SIGNAL_ASKS) {
         it(`§5.20: sinal ${signalOn ? 'ligado' : 'desligado'}, etiqueta \`${label}\`, «${body}» → ${signalOn ? 'texto do sinal' : '«sem sinal»'}`, async () => {
           const s = await setup({
@@ -405,6 +406,51 @@ describe('classe de intenção por LLM (DEC-221)', () => {
           }
         })
       }
+    }
+  }
+
+  // DEC-290 (Paulo, 12/12/2026): `politica` é só remarcar, cancelar e faltar. Com o sinal desligado
+  // a frase «não pedimos sinal» não responde a essas perguntas e não sai: laboratório de 13/12/2026,
+  // «dá pra remarcar se eu precisar?» ouvia «Não pedimos sinal para marcar.».
+  const RULES_ASKS = [
+    'dá pra remarcar se eu precisar?',
+    'Se eu precisar remarcar, tem alguma regra?',
+    'Posso cancelar depois de marcar? Como funciona?',
+  ]
+  for (const hasRules of [false, true]) {
+    for (const body of RULES_ASKS) {
+      it(`DEC-290: sinal desligado, etiqueta \`politica\`, ${hasRules ? 'com' : 'sem'} regras gerais, «${body}» → nunca «sem sinal»`, async () => {
+        const s = await setup({
+          classify: true,
+          body,
+          before: (db, tenantId) =>
+            db.run(
+              `UPDATE clinic_settings SET signal_enabled = 0, reschedule_policy = ? WHERE id = 1 AND tenant_id = ?`,
+              hasRules ? 'Remarque com 24 h de antecedência.' : '',
+              tenantId,
+            ),
+        })
+        try {
+          expect(s.job, 'o turno devia ir ao classificador').toBeTruthy()
+          await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+            jobId: s.job.id,
+            idempotencyKey: s.job.idempotencyKey,
+            result: { ok: true, text: '', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: null, intent: intent('politica', 0.9) },
+          })
+          const text = s.db
+            .all<{ body: string }>(
+              `SELECT body FROM messages WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'`,
+              s.tenantId,
+              s.convId,
+            )
+            .map((r) => r.body)
+            .join('\n')
+          expect(text).not.toContain(NO_SIGNAL_SENTENCE)
+          expect(text).toContain(hasRules ? 'Remarque com 24 h de antecedência.' : FAQ_MISSING_DETAIL_BODY)
+        } finally {
+          s.close()
+        }
+      })
     }
   }
 

@@ -31,6 +31,7 @@ export type IntentLabel =
   | 'despedida'
   | 'conversa'
   | 'politica'
+  | 'sinal'
   | 'nenhum'
 
 /**
@@ -57,6 +58,7 @@ export const INTENT_CLASSES = [
   'despedida',
   'conversa',
   'politica',
+  'sinal',
   'informacao',
   'outro',
 ] as const
@@ -77,6 +79,7 @@ export const CLOSED_INTENT_LABELS = [
   'despedida',
   'conversa',
   'politica',
+  'sinal',
 ] as const satisfies ReadonlyArray<Exclude<IntentLabel, 'nenhum'>>
 
 export type ClosedIntentLabel = (typeof CLOSED_INTENT_LABELS)[number]
@@ -100,14 +103,15 @@ export const CLASSIFIER_SYSTEM = [
   '- despedida: a cliente encerra a conversa ou desiste com educação («era só isso, tchau», «deixa pra lá», «não quero mais, obrigada», «fica para outra hora»), ou recusa a ajuda que a clínica acabou de oferecer («não, obrigada», «nada não, valeu», «tá ótimo assim», «tô bem, obrigado»). Só agradecer («obrigada!», «valeu») NÃO é despedida: é outro. Se além disso pergunta ou pede alguma coisa, não é despedida.',
   'Quando vier a última mensagem da clínica, use-a só para entender a resposta da cliente: depois de «Posso ajudar em algo mais?» ou «Se tiver dúvidas, escreva aqui», «não, obrigado», «nada não, valeu» e «tá ótimo assim» são despedida; «não, quero outro horário» é agendar.',
   '- conversa: piada, conversa fiada ou assunto que não é da clínica (futebol, tempo, receita), sem nenhum pedido.',
-  '- politica: pergunta sobre o sinal ou sobre as regras de remarcar, cancelar, faltar ou atrasar: quanto é o sinal, como e em que prazo se paga, se pode ser no cartão, se é descontado, multa, se perde ou recupera o valor, como funciona; em geral ou «e se eu…», sem pedir para remarcar ou cancelar agora. «Como pago o sinal?» e «tem multa se eu cancelar?» são politica. «Se eu precisar mudar o dia, como funciona?» é politica; «quero mudar o dia da minha marcação» é remarcar.',
+  '- politica: pergunta sobre as regras de remarcar, cancelar, faltar ou atrasar: multa, se perde ou recupera o valor, até quando pode, como funciona; em geral ou «e se eu…», sem pedir para remarcar ou cancelar agora. «Tem multa se eu cancelar?» e «e se eu faltar, perco o valor?» são politica. «Se eu precisar mudar o dia, como funciona?» é politica; «quero mudar o dia da minha marcação» é remarcar.',
+  '- sinal: pergunta sobre o sinal ou a reserva em si, antes de marcar: se tem que pagar alguma coisa para marcar ou reservar, quanto é o sinal, como e em que prazo se paga, se pode ser no cartão, se é descontado do procedimento, se garante a vaga. «Como pago o sinal?», «preciso pagar sinal para reservar?» e «tem que dar entrada?» são sinal. Se a pergunta é o que acontece com o sinal depois de cancelar, remarcar ou faltar, é politica.',
   '- outro: agradecimento sozinho, ou nada disto.',
   'Quanto tempo dura o efeito ou o resultado («o botox dura quanto tempo?», «o resultado dura quanto?») é faq_catalog com aspecto outro, não price. «Quantas sessões eu preciso?» é faq_catalog com aspecto outro, não agendar.',
   '«O que inclui a íntima?», «como é a depilação?», «inclui ânus?», «Fazem depilação íntima?» são faq_catalog, não faq_clinic nem informacao.',
   // Oferta nomeada: alinhado a TRE-112 / #1020 (cue léxico + mesma etiqueta no classificador).
   '«Vocês têm limpeza de pele?» (serviço/zona nomeados, sem pedir vaga) é faq_catalog.',
   '«Tem estacionamento?», «posso levar o pet?», «o que eu levo?», «aceitam cartão no dia?» são faq_clinic.',
-  'Pagamento, por assunto: o sinal (quanto, como, prazo, forma) é politica; formas de pagar o serviço (cartão, parcelar, débito, à vista) são faq_clinic; um pagamento já feito que deu problema é humano.',
+  'Pagamento, por assunto: o sinal (quanto, como, prazo, forma, se tem que pagar para marcar) é sinal; as regras de remarcar, cancelar ou faltar são politica; formas de pagar o serviço (cartão, parcelar, débito, à vista) são faq_clinic; um pagamento já feito que deu problema é humano.',
   '«Me mostra a agenda», «quero ver a grade de horários», «consultar a agenda» são agendar (ver agenda para marcar), não informacao.',
   '«Tenho agendamentos?», «ver agendamentos», «quais meus horários» também são agendar (Abrir agenda / marcações), não informacao.',
   'Na dúvida entre agendar e price/faq_catalog/faq_clinic, prefira agendar se houver pedido de vaga ou marcar.',
