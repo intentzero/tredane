@@ -65,8 +65,9 @@ function costsNow(over: Partial<CostsNow> = {}): CostsNow {
   }
 }
 
-function mount(data: () => CostsNow) {
+function mount(data: () => CostsNow, recipients: string[] = []) {
   const puts: Array<{ url: string; body: unknown }> = []
+  let saved = recipients
   const j = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
     'fetch',
@@ -75,6 +76,14 @@ function mount(data: () => CostsNow) {
       if (url.includes('/api/auth/client-config')) return j({ authMode: 'synthetic', clerkPublishableKey: null })
       if (url.endsWith('/api/me')) return j({ kind: 'human', clerkUserId: 'u', sessionId: 's', isSuperadmin: true })
       if (url === '/api/platform/costs-now') return j(data())
+      if (url === '/api/platform/cost-alert-recipients') {
+        if (init?.method === 'PUT') {
+          const body = JSON.parse(String(init.body)) as { emails: string[] }
+          puts.push({ url, body })
+          saved = body.emails.map((e) => e.toLowerCase())
+        }
+        return j({ emails: saved, max: 10 })
+      }
       if (init?.method === 'PUT' && url.endsWith('/ai-switch')) {
         puts.push({ url, body: JSON.parse(String(init.body)) })
         return j({ level: 'off', changed: true, appliesWithinMs: 30_000 })
@@ -178,5 +187,37 @@ describe('PA-31 Custos agora (DEC-285)', () => {
     await screen.findByRole('heading', { level: 1, name: 'Custos agora' })
     await user.click(screen.getByRole('link', { name: '‹ Custos' }))
     expect(window.location.pathname).toBe('/admin/custos')
+  })
+
+  it('destinatários dos avisos: mostra a lista, valida por linha, guarda sem repetidos e a lista vazia desliga os e-mails', async () => {
+    const user = userEvent.setup()
+    const { puts } = mount(() => costsNow(), ['ops@exemplo.test'])
+    const box = await screen.findByRole('textbox', { name: /Endereços, um por linha/ })
+    await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe('ops@exemplo.test'))
+    const save = screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    await user.click(box)
+    await user.type(box, '{Enter}mau{Enter}Paulo@Exemplo.test')
+    expect(screen.getByText('A linha 2 não parece um e-mail.')).toBeTruthy()
+    expect(save.disabled).toBe(true)
+    await user.clear(box)
+    await user.type(box, 'ops@exemplo.test{Enter}Paulo@Exemplo.test{Enter}paulo@exemplo.test')
+    expect(screen.getByText('2/10')).toBeTruthy()
+    await user.click(save)
+    await waitFor(() => expect(puts).toEqual([{ url: '/api/platform/cost-alert-recipients', body: { emails: ['ops@exemplo.test', 'paulo@exemplo.test'] } }]))
+    expect((await screen.findByText('Guardado: 2 destinatários.')).getAttribute('role')).toBe('status')
+    await user.clear(box)
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('E-mails desligados: nenhum destinatário.')).toBeTruthy()
+  })
+
+  it('mais de 10 endereços não deixa guardar', async () => {
+    const user = userEvent.setup()
+    mount(() => costsNow())
+    const box = await screen.findByRole('textbox', { name: /Endereços, um por linha/ })
+    await user.click(box)
+    await user.type(box, Array.from({ length: 11 }, (_, i) => `p${i}@exemplo.test`).join('{Enter}'))
+    expect(screen.getByText('No máximo 10 endereços.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

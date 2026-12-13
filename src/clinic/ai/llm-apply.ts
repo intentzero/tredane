@@ -218,6 +218,7 @@ export async function applyLlmResultOp(
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
           computedFactsWhole: snapshot.computedFactsWhole === true,
+          question: snapshot.question,
         })
       : null
   if (reopenedLabel && verdict) {
@@ -266,6 +267,7 @@ export async function applyLlmResultOp(
           raw: result.text,
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
+          question: snapshot.question,
         })
       : null
   if (written) {
@@ -812,6 +814,9 @@ export async function applyClosedIntentOp(
     closed: true,
     handler: label,
     outcome: handled.outcome,
+    ...(handled.openReplyWhy ? { openReplyWhy: handled.openReplyWhy } : {}),
+    ...(handled.planExit !== undefined ? { planExit: handled.planExit } : {}),
+    ...(informational ? { faqFramingEnabled: deps.faqFramingEnabled === true } : {}),
     sent: handled.replyOutbox.length > 0,
     model: input.result.intent?.model,
     inputTokens: input.result.intent?.inputTokens,

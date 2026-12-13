@@ -118,6 +118,15 @@ export type TurnHandlerResult = {
   faqFraming?: FaqFramingJob
   /** DEC-294: o facto responde inteiro a uma das perguntas (FAQ publicada); `parcial` vale. */
   redactorFactWhole?: boolean
+  /**
+   * Com `open_reply` de uma etiqueta de informação: porque o turno foi ao redator (só códigos, para
+   * o registo `ai.intent_llm`). `sem_plano` = o texto não casou com nenhum facto do cadastro;
+   * `plano_em_falta` = casou, mas o plano diz que falta o detalhe; `facto_ao_redator` = o facto vai
+   * ao redator (descrição do serviço, §5.4, ou FAQ da DEC-294).
+   */
+  openReplyWhy?: 'sem_plano' | 'plano_em_falta' | 'facto_ao_redator'
+  /** A saída do catálogo que o texto escolheu, ou null (registo). */
+  planExit?: string | null
 }
 
 export type WebRouteInput = {
@@ -959,7 +968,13 @@ export async function handleClosedIntentLabel(
   // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {
-    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply' }
+    return {
+      reason: 'open_reply',
+      replyOutbox: [],
+      outcome: 'open_reply',
+      openReplyWhy: body ? 'plano_em_falta' : 'sem_plano',
+      planExit: body?.exit ?? null,
+    }
   }
   // DEC-295: a entrada da FAQ vai ao modelo para escolher unidades e abertura; o texto é a reserva.
   // Vem antes do redator da DEC-294: a entrada traz as duas vias e, onde a redação está ligada, ela
@@ -977,6 +992,8 @@ export async function handleClosedIntentLabel(
       outcome: 'open_reply',
       redactorFact: body.redactorFact,
       ...(body.redactorFactWhole ? { redactorFactWhole: true } : {}),
+      openReplyWhy: 'facto_ao_redator',
+      planExit: body.exit ?? null,
     }
   }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })

@@ -164,6 +164,16 @@ function sameRoot(a: string, b: string): boolean {
   return n >= Math.max(4, Math.ceil(0.6 * Math.min(a.length, b.length)))
 }
 
+/**
+ * Números da abertura que a cliente não escreveu. Um número só pode repetir o que está na mensagem
+ * dela («Sobre levar seu filho de 6 anos:»), nunca trazer um facto (preço, hora, prazo, distância):
+ * cada sequência de algarismos da abertura tem de estar, igual, entre as da pergunta.
+ */
+function numbersNotFrom(opening: string, question: string): boolean {
+  const asked = new Set(question.match(/\d+/g) ?? [])
+  return (opening.match(/\d+/g) ?? []).some((run) => !asked.has(run))
+}
+
 /** Recusa da abertura, ou null. Exportada para a matriz de testes. */
 export function openingRejection(opening: string, question: string, answer: string): FaqFramingRejection | null {
   const text = opening.trim()
@@ -171,7 +181,7 @@ export function openingRejection(opening: string, question: string, answer: stri
   if (text.length > FAQ_OPENING_MAX_CHARS) return 'abertura_longa'
   if (/[\r\n\u2028\u2029]/.test(text)) return 'abertura_linhas'
   if (/[.!…]\s+\S/.test(text)) return 'abertura_frases'
-  if (/\d/.test(text)) return 'abertura_numero'
+  if (numbersNotFrom(text, question)) return 'abertura_numero'
   if (/R\$|\breais\b|%|\$/i.test(text)) return 'abertura_moeda'
   if (/https?:|www\.|\.[a-z]{2,3}\b\/?|@/i.test(text)) return 'abertura_link'
   if (/[?¿]/.test(text)) return 'abertura_pergunta'

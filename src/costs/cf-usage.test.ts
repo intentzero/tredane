@@ -155,7 +155,7 @@ describe('runCfWatch', () => {
   it('grava o uso do mês, avisa por e-mail e auditoria acima do limite, sem desligar nada', async () => {
     const { db } = await seededPrices()
     const email = createSimulatedEmailTransport()
-    const out = await runCfWatch({ db, nowMs: NOW, warnUsd: 5, fetchUsage: async () => spike(), email, toEmail: 'ops@example.test', appBaseUrl: 'https://app.example.test', newId })
+    const out = await runCfWatch({ db, nowMs: NOW, warnUsd: 5, fetchUsage: async () => spike(), email, toEmails: ['ops@example.test'], appBaseUrl: 'https://app.example.test', newId })
     expect(out.ok && out.alerted && out.emailed).toBe('sent')
     const rows = await db.all<{ day: string; metric: string; quantity: number }>('SELECT day, metric, quantity FROM platform_usage_daily ORDER BY day, metric')
     expect(rows).toEqual([
@@ -180,7 +180,7 @@ describe('runCfWatch', () => {
 
   it('repete no máximo uma vez por hora; abaixo do limite não avisa; regravar o mesmo dia atualiza', async () => {
     const { db } = await seededPrices()
-    const base = { db, warnUsd: 5, email: null, toEmail: null, appBaseUrl: 'https://app.example.test', newId }
+    const base = { db, warnUsd: 5, email: null, toEmails: [], appBaseUrl: 'https://app.example.test', newId }
     expect((await runCfWatch({ ...base, nowMs: NOW, fetchUsage: async () => spike() })).ok).toBe(true)
     const again = await runCfWatch({ ...base, nowMs: NOW + 10 * 60_000, fetchUsage: async () => spike() })
     expect(again.ok && again.alerted).toBe(false)
@@ -198,7 +198,7 @@ describe('runCfWatch', () => {
 
   it('falha da API não grava nem avisa', async () => {
     const { db } = await seededPrices()
-    const out = await runCfWatch({ db, nowMs: NOW, warnUsd: 5, fetchUsage: async () => ({ ok: false, error: 'API de Analytics respondeu 403' }), email: null, toEmail: null, appBaseUrl: 'https://app.example.test', newId })
+    const out = await runCfWatch({ db, nowMs: NOW, warnUsd: 5, fetchUsage: async () => ({ ok: false, error: 'API de Analytics respondeu 403' }), email: null, toEmails: [], appBaseUrl: 'https://app.example.test', newId })
     expect(out).toEqual({ ok: false, error: 'API de Analytics respondeu 403' })
     expect(await db.get('SELECT 1 FROM platform_usage_daily')).toBeFalsy()
     expect(await db.get(`SELECT 1 FROM central_audit_events WHERE action = 'cf_spend.alert'`)).toBeFalsy()

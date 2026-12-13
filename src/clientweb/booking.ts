@@ -20,7 +20,7 @@ import { clinicDayBounds } from '../clinic/scheduling/timezone'
 import { addCivilDays, localHHMM } from '../clinic/ai/slot-offer'
 import type { AbuseLimits } from '../clinic/ai/abuse-limits'
 import type { ClinicDb } from '../clinic/store'
-import { isPixChargeAvailable, resolveBookingSignal, type BookingSignal } from '../clinic/pix/booking-signal'
+import { isPixChargeAvailable, isSignalRequired, resolveBookingSignal, type BookingSignal } from '../clinic/pix/booking-signal'
 import type { ServiceRow } from '../clinic/config/types'
 import {
   createOrSupersedeProposal,
@@ -196,6 +196,20 @@ export function readClientWebCatalog(
 
 export type ClientWebSlot = { id: string; date: string; time: string }
 
+/**
+ * DEC-287/DEC-256: a antecedência do sinal só vale quando esta marcação leva sinal para esta
+ * cliente (a mesma regra do catálogo e da proposta), não pelo espelho do serviço.
+ */
+function webSignalLead(
+  db: ClinicDb,
+  tenantId: string,
+  contactId: string | null | undefined,
+  service: ServiceRow,
+  clock: Clock,
+): { signalRequired?: boolean } {
+  return contactId ? { signalRequired: isSignalRequired(db, tenantId, { contactId, service }, clock) } : {}
+}
+
 export function visitDurationMinutes(db: ClinicDb, tenantId: string, service: ServiceRow, zoneIds: string[]): number {
   if (zoneIds.length === 0 && service.zones.every((z) => !z.active)) return service.durationMinutes
   return quoteVisit(db, tenantId, service, zoneIds.length > 0 ? zoneIds : null).durationMinutes
@@ -233,6 +247,8 @@ export async function listClientWebSlots(
     professionalId?: string | null
     /** Calendário: só a primeira hora de cada dia (sem o teto de horas). */
     daysOnly?: boolean
+    /** A cliente da página: decide se o sinal impõe a antecedência (DEC-287). */
+    contactId?: string | null
   },
 ): Promise<ClientWebSlotsResult> {
   const service = getService(db, tenantId, input.serviceId)
@@ -256,6 +272,7 @@ export async function listClientWebSlots(
   const slots: ClientWebSlot[] = []
   const datesWithoutSlots: string[] = []
   const shared = prepareAvailabilityShared(db, tenantId, clock)
+  const signal = webSignalLead(db, tenantId, input.contactId, service, clock)
   for (let date = range.from; date <= range.to; date = addCivilDays(date, 1)) {
     if (!input.daysOnly && slots.length >= CLIENT_WEB_MAX_SLOTS) break
     let avail: { slots: Array<{ startsAt: number }> }
@@ -268,6 +285,7 @@ export async function listClientWebSlots(
           date,
           durationMinutesOverride: duration,
           ...(preferredId ? { professionalId: preferredId } : {}),
+          ...signal,
         },
         clock,
         shared,
@@ -456,6 +474,7 @@ export async function planWebProposal(
   // DEC-218: preferência fixa, ou rodízio entre quem está livre nesta hora.
   let slot: { startsAt: number; professionalId: string } | undefined
   let usedRoundRobin = false
+  const signal = webSignalLead(db, tenantId, session.contactId, service, clock)
   try {
     if (preferredId) {
       const avail = queryAvailability(
@@ -466,6 +485,7 @@ export async function planWebProposal(
           date,
           durationMinutesOverride: duration,
           professionalId: preferredId,
+          ...signal,
         },
         clock,
       )
@@ -486,6 +506,7 @@ export async function planWebProposal(
             date,
             durationMinutesOverride: duration,
             professionalId: proId,
+            ...signal,
           },
           clock,
         )

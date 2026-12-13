@@ -8,6 +8,7 @@ import { fromD1 } from '../db/admin/async-store'
 import type { WorkerBindings } from '../worker/bindings'
 import { refreshAllHealth } from './health-summary'
 import { emitOpsLog, newCorrelationId } from './log'
+import { listCostAlertRecipients } from '../costs/alert-recipients'
 import { runSpendWatch, spendThresholdsFromEnv } from '../costs/spend-watch'
 import { cfWarnUsdFromEnv, fetchCfUsage, runCfWatch } from '../costs/cf-usage'
 import { resolveAppBaseUrlFromEnv, resolveEmailTransport } from '../email/resolve'
@@ -44,13 +45,14 @@ export async function runSpendWatchCron(env: WorkerBindings, nowMs = Date.now())
   const correlationId = newCorrelationId('spend')
   try {
     const { thresholds, invalid } = spendThresholdsFromEnv(env as unknown as Record<string, string | undefined>)
-    const toEmail = env.OPS_ALERT_EMAIL?.trim() || null
+    const db = fromD1(env.DB)
+    const toEmails = await listCostAlertRecipients(db)
     const result = await runSpendWatch({
-      db: fromD1(env.DB),
+      db,
       nowMs,
       thresholds,
-      email: toEmail ? resolveEmailTransport(env) : null,
-      toEmail,
+      email: toEmails.length > 0 ? resolveEmailTransport(env) : null,
+      toEmails,
       appBaseUrl: resolveAppBaseUrlFromEnv(env),
       newId: () => crypto.randomUUID(),
     })
@@ -67,7 +69,7 @@ export async function runSpendWatchCron(env: WorkerBindings, nowMs = Date.now())
         emailed: result.emailed,
         cut: result.cut,
         invalidVars: invalid,
-        recipient: toEmail ? 'configured' : 'missing',
+        recipients: toEmails.length,
       },
     })
   } catch (err) {
@@ -102,14 +104,15 @@ export async function runCfWatchCron(
   }
   try {
     const { warnUsd, invalid } = cfWarnUsdFromEnv(env.CF_SPEND_PLATFORM_WARN_USD)
-    const toEmail = env.OPS_ALERT_EMAIL?.trim() || null
+    const db = fromD1(env.DB)
+    const toEmails = await listCostAlertRecipients(db)
     const result = await runCfWatch({
-      db: fromD1(env.DB),
+      db,
       nowMs,
       warnUsd,
       fetchUsage: (fromDate, toDate) => fetchCfUsage({ accountId, token, fromDate, toDate, fetchImpl }),
-      email: toEmail ? resolveEmailTransport(env) : null,
-      toEmail,
+      email: toEmails.length > 0 ? resolveEmailTransport(env) : null,
+      toEmails,
       appBaseUrl: resolveAppBaseUrlFromEnv(env),
       newId: () => crypto.randomUUID(),
     })

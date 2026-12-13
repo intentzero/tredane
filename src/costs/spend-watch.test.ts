@@ -86,7 +86,7 @@ const run = (db: AsyncAdminDb, nowMs = NOW, email = createSimulatedEmailTranspor
     nowMs,
     thresholds: DEFAULT_SPEND_THRESHOLDS,
     email,
-    toEmail: 'ops@exemplo.test',
+    toEmails: ['ops@exemplo.test'],
     appBaseUrl: 'https://staging.exemplo.test',
     newId,
   }).then((out) => ({ out, email }))
@@ -203,6 +203,31 @@ describe('vigia (DEC-285)', () => {
     }
   })
 
+  it('com vários destinatários, cada um recebe o aviso; um que falha não impede os outros', async () => {
+    const { b, db } = await boot()
+    try {
+      await spend(db, A, 6, 0)
+      const email = createSimulatedEmailTransport()
+      const send = email.sendSpendAlert.bind(email)
+      email.sendSpendAlert = async (p) => (p.toEmail === 'quebrado@exemplo.test' ? { ok: false as const, error: 'rejeitado', retryable: false } : send(p))
+      const out = await runSpendWatch({
+        db,
+        nowMs: NOW,
+        thresholds: DEFAULT_SPEND_THRESHOLDS,
+        email,
+        toEmails: ['ops@exemplo.test', 'quebrado@exemplo.test', 'paulo@exemplo.test'],
+        appBaseUrl: 'https://staging.exemplo.test',
+        newId,
+      })
+      expect(out.emailed).toBe(1)
+      expect(email.mailbox.map((m) => m.toEmail)).toEqual(['ops@exemplo.test', 'paulo@exemplo.test'])
+      const row = await db.get<{ metadata_json: string }>(`SELECT metadata_json FROM central_audit_events WHERE action = 'ai_spend.alert'`)
+      expect(JSON.parse(row!.metadata_json)).toMatchObject({ emailed: 'sent' })
+    } finally {
+      b.close()
+    }
+  })
+
   it('aviso da plataforma e sem destino: fica na auditoria sem e-mail', async () => {
     const { b, db } = await boot()
     try {
@@ -213,7 +238,7 @@ describe('vigia (DEC-285)', () => {
         nowMs: NOW,
         thresholds: { ...DEFAULT_SPEND_THRESHOLDS, platformWarnUsd: 1.5 },
         email: null,
-        toEmail: null,
+        toEmails: [],
         appBaseUrl: '',
         newId,
       })

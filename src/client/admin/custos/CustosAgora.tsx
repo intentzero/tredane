@@ -8,6 +8,8 @@ import { Stat } from './CostParts'
 import { CostDialog } from './RateDialogs'
 import { COST_TIME_ZONE, formatUsd } from './costFormat'
 
+/** Mesma forma que `EMAIL_RE` em `src/costs/alert-recipients.ts`; o servidor é quem decide. */
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
 /** Igual a `AI_SWITCH_REASON_MAX` no servidor (`src/ai/switch.ts`). */
 const MAX_REASON = 200
 /** O cron mede a cada 10 min; a tela relê a cada minuto enquanto está aberta. */
@@ -98,6 +100,7 @@ export function CustosAgora() {
       {load.phase === 'loading' ? <AdminLoading label="Carregando os custos de hoje…" /> : null}
       {load.phase === 'error' ? <AdminLoadError what="os custos de hoje" onRetry={() => setAttempt((n) => n + 1)} /> : null}
       {data ? <Ready data={data} onSwitch={setTarget} /> : null}
+      {data ? <AlertRecipients /> : null}
       {target ? (
         <SwitchDialog
           target={target}
@@ -353,6 +356,128 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
         )}
       </section>
     </>
+  )
+}
+
+/**
+ * Destinatários dos avisos de custo (DEC-285, Paulo 13/12/2026): um endereço por linha, até 10.
+ * Guardar com a caixa vazia desliga os e-mails; o aviso continua na auditoria e em «Avisos de hoje».
+ */
+function AlertRecipients() {
+  const api = useAdminApi()
+  const [saved, setSaved] = useState<string[] | null>(null)
+  const [max, setMax] = useState(10)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .getCostAlertRecipients({ signal: controller.signal })
+      .then((r) => {
+        if (controller.signal.aborted) return
+        setSaved(r.emails)
+        setMax(r.max)
+        setText(r.emails.join('\n'))
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadFailed(true)
+      })
+    return () => controller.abort()
+  }, [api])
+
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const unique = [...new Set(lines.map((l) => l.toLowerCase()))]
+  const dirty = saved != null && unique.join('\n') !== saved.join('\n')
+  const badLine = lines.findIndex((l) => l.length > 254 || !EMAIL_RE.test(l))
+  const problem =
+    badLine >= 0 ? `A linha ${badLine + 1} não parece um e-mail.` : unique.length > max ? `No máximo ${max} endereços.` : null
+
+  const save = () => {
+    setBusy(true)
+    setError(null)
+    setDone(null)
+    api
+      .setCostAlertRecipients(unique)
+      .then((r) => {
+        setSaved(r.emails)
+        setText(r.emails.join('\n'))
+        setBusy(false)
+        setDone(r.emails.length === 0 ? 'E-mails desligados: nenhum destinatário.' : `Guardado: ${r.emails.length} destinatário${r.emails.length === 1 ? '' : 's'}.`)
+      })
+      .catch(() => {
+        setBusy(false)
+        setError('Não foi possível guardar. Confira os endereços, a internet e tente de novo.')
+      })
+  }
+
+  return (
+    <section className="admin-card" aria-labelledby="adm-agora-dest">
+      <h2 id="adm-agora-dest" className="admin-card-title">
+        Quem recebe os avisos por e-mail
+      </h2>
+      {loadFailed ? (
+        <p className="admin-field-error" role="alert">
+          Não foi possível ler os destinatários. Recarregue a página.
+        </p>
+      ) : saved == null ? (
+        <AdminLoading label="Carregando os destinatários…" />
+      ) : (
+        <form
+          className="admin-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (dirty && !busy && !problem) save()
+          }}
+        >
+          <label className="admin-field">
+            Endereços, um por linha (até {max})
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value)
+                setDone(null)
+              }}
+              rows={4}
+              disabled={busy}
+              spellCheck={false}
+              autoCapitalize="none"
+              aria-describedby="adm-agora-dest-meta"
+              aria-invalid={problem ? true : undefined}
+            />
+            <span id="adm-agora-dest-meta" className="admin-field-meta">
+              {unique.length}/{max}
+            </span>
+            {problem ? (
+              <span className="admin-field-error" role="alert">
+                {problem}
+              </span>
+            ) : null}
+          </label>
+          <span className="admin-muted">
+            Recebem o aviso de gasto de IA, o teto que desligou uma clínica e o aviso da Cloudflare. Vazio = sem e-mail; o aviso continua em «Avisos de hoje» e na auditoria. O e-mail leva só valores e o nome da clínica, nunca mensagens.
+          </span>
+          {error ? (
+            <span className="admin-field-error" role="alert">
+              {error}
+            </span>
+          ) : null}
+          {done ? (
+            <span className="admin-muted" role="status">
+              {done}
+            </span>
+          ) : null}
+          <div className="admin-form-actions">
+            <button type="submit" className="admin-btn admin-btn--primary" disabled={!dirty || busy || problem != null}>
+              {busy ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
 

@@ -204,6 +204,10 @@ export function applyRemainingFromAdmin(db: DatabaseSync): void {
     (sql) => db.exec(sql),
     join(MIGRATIONS_DIR, '0047_platform_usage.sql'),
   )
+  applySqlFile(
+    (sql) => db.exec(sql),
+    join(MIGRATIONS_DIR, '0048_cost_alert_recipients.sql'),
+  )
 }
 
 export function seedDb(db: DatabaseSync): void {
