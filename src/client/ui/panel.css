@@ -22096,3 +22096,20 @@ button.hub-tile:focus-visible {
   max-width: 240px;
 }
 /* ====== PELE E LUZ: FIM ====== */
+
+/* Etiqueta «Teste» das clínicas de teste (DEC-269): ao lado do papel, no seletor, no menu e na folha. */
+.panel-clinic-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  vertical-align: middle;
+}
