@@ -1492,6 +1492,35 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { status: 'sent' | 'window_closed' | 'unavailable' | 'not_found' }
     },
 
+    /**
+     * DEC-304: avisa a cliente sobre um horário. Dentro da janela sai mensagem; fora dela, o
+     * modelo aprovado. `no_template` = o modelo ainda não está aprovado nesta clínica.
+     */
+    async sendAppointmentNotice(
+      tenantId: string,
+      appointmentId: string,
+      body: { clientRequestId: string; kind: 'reschedule_request' | 'talk' },
+      opts?: FetchOpts,
+    ): Promise<
+      | { status: 'sent'; channel: 'text' | 'template'; noticeId: string }
+      | { status: 'no_template' | 'failed' }
+    > {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/appointments/${encodeURIComponent(appointmentId)}/notice`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as
+        | { status: 'sent'; channel: 'text' | 'template'; noticeId: string }
+        | { status: 'no_template' | 'failed' }
+    },
+
     /** Reserva por bloco — quanto cabe no período (leitura). */
     async previewHold(
       tenantId: string,
@@ -2908,6 +2937,19 @@ export type ContactAppointmentItem = {
   changeReason: string | null
   durationAdjusted?: boolean
   bookedByAi?: boolean
+  /** DEC-304: último aviso da clínica sobre este horário (só nos próximos). */
+  lastNotice?: AppointmentNoticeSummary | null
+}
+
+/** DEC-304 — estado do último aviso sobre um horário. */
+export type AppointmentNoticeSummary = {
+  id: string
+  kind: 'reschedule_request' | 'talk' | 'cancelled' | 'moved'
+  channel: 'text' | 'template'
+  sentAt: number
+  answeredAt: number | null
+  authorDisplayName: string | null
+  deliveryState: string | null
 }
 
 /** DEC-281 — perfil do contato lido das marcações; só informa a equipe. */

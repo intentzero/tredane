@@ -8,6 +8,8 @@ import {
 import type { ClinicCaller } from './envelopes'
 import { assertValidCaller } from './envelopes'
 import { appendInboundToConversation } from './inbox/operations'
+import { requireConversation } from './inbox/conversations'
+import { claimAppointmentNoticeReply } from './scheduling/appointment-notice'
 import type { ConversationRow, MessageRow } from './inbox/types'
 import { findInboundByKey, recordInboundEvent, type InboundRow } from './inbound'
 import { assertClinicSchemaReady } from './migrations'
@@ -265,6 +267,18 @@ export function ingestContactMessage(
       input.occurredAtMs ?? clock.nowMs(),
     )
 
+    // DEC-304(7): resposta a um aviso da clínica passa a quem avisou e pausa a IA,
+    // antes de a oportunidade copiar o responsável e de o autodraft decidir responder.
+    const noticeReplyOutbox = claimAppointmentNoticeReply(
+      db,
+      meta.tenantId,
+      appended.conversation.id,
+      clock,
+    )
+    if (noticeReplyOutbox.length > 0) {
+      appended.conversation = requireConversation(db, meta.tenantId, appended.conversation.id)
+    }
+
     // AC-04: conversa + oportunidade; VAL-02 hipótese = 1 open / conversa.
     const ensured = ensureOpenOpportunity(
       db,
@@ -383,6 +397,7 @@ export function ingestContactMessage(
       messageOutbox,
       conversationOutbox,
       ...ensured.outbox,
+      ...noticeReplyOutbox,
     ]
     return {
       duplicate: false,

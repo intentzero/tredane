@@ -25,7 +25,31 @@ export type MetaSendTemplateInput = {
   language: string
   /** Ordem dos parâmetros do corpo (body components). */
   bodyParams: string[]
+  /**
+   * DEC-304: payload de cada botão de resposta rápida, pela ordem do modelo aprovado.
+   * Sem payload, a Meta devolve o texto do botão no toque.
+   */
+  quickReplyPayloads?: string[]
   clientRequestId?: string
+}
+
+/** Componentes `body` + um `button` quick_reply por payload (Cloud API, modelos). */
+export function templateComponents(
+  bodyParams: string[],
+  quickReplyPayloads?: string[],
+): Array<Record<string, unknown>> {
+  const components: Array<Record<string, unknown>> = [
+    { type: 'body', parameters: bodyParams.map((text) => ({ type: 'text', text })) },
+  ]
+  ;(quickReplyPayloads ?? []).forEach((payload, index) => {
+    components.push({
+      type: 'button',
+      sub_type: 'quick_reply',
+      index: String(index),
+      parameters: [{ type: 'payload', payload }],
+    })
+  })
+  return components
 }
 
 /** Cloud API interactive type=button (até 3 reply buttons). */
@@ -682,12 +706,7 @@ export function createLiveMetaAdapter(env: MetaEnv): MetaAdapter {
         template: {
           name: input.templateName,
           language: { code: input.language },
-          components: [
-            {
-              type: 'body',
-              parameters: input.bodyParams.map((text) => ({ type: 'text', text })),
-            },
-          ],
+          components: templateComponents(input.bodyParams, input.quickReplyPayloads),
         },
       })
     },

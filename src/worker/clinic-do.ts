@@ -1,4 +1,10 @@
 import { formatBookedWhenAt } from '../clinic/scheduling/format-booked-when'
+import {
+  loadAppointmentNotice,
+  parseNoticeButtonId,
+  staffNoticeOp,
+  type StaffNoticeInput,
+} from '../clinic/scheduling/appointment-notice'
 import type { ContactDirectoryFilter } from '../clinic/inbox'
 import { countUnreadConversations, getConversation, touchConversationMessage } from '../clinic/inbox/conversations'
 import { appointmentPushKindFor } from '../push/appointment-change'
@@ -1727,6 +1733,48 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
       return { handled: true, action: 'web_link' as const }
     }
+    // DEC-304: botão de um aviso da clínica. «Abrir agenda» envia agora o link da página
+    // (remarcar o horário avisado, ou marcar outro se foi cancelado); «Pode falar» só abre a
+    // janela: a conversa já passou a quem avisou no ingest, sem frase automática.
+    const noticeTap = parseNoticeButtonId(input.buttonId)
+    if (noticeTap) {
+      cancelAutoDraft(this.#db, caller.tenantId, conversationId)
+      const notice = loadAppointmentNotice(this.#db, caller.tenantId, noticeTap.noticeId)
+      if (noticeTap.action === 'agenda' && notice && notice.conversationId === conversationId) {
+        const apt = this.#db.get<{ status: string; starts_at: number }>(
+          `SELECT status, starts_at FROM appointments WHERE tenant_id = ? AND id = ?`,
+          caller.tenantId,
+          notice.appointmentId,
+        )
+        const live = apt?.status === 'confirmed' && apt.starts_at > this.#clock.nowMs()
+        const remarcar = live && notice.kind !== 'cancelled'
+        const outbox = await this.#offerWebLinkInChat(
+          caller,
+          conversationId,
+          remarcar ? 'remarcar' : 'home',
+          input.providerEventKey,
+          null,
+          remarcar
+            ? {
+                appointmentId: notice.appointmentId,
+                body: clientWebRouteBody({
+                  purpose: 'remarcar',
+                  rescheduleWhen: formatBookedWhenAt(
+                    clinicConfig.ensureClinicSettings(this.#db, caller.tenantId, this.#clock).timezone,
+                    apt!.starts_at,
+                  ),
+                }),
+              }
+            : { body: CLIENT_WEB_BOOK_BODY },
+        )
+        if (outbox.length > 0) {
+          await this.#fanoutOutboxes(caller, outbox, true)
+          await this.#drain(caller)
+        }
+        return { handled: true, action: 'web_link' as const }
+      }
+      return { handled: true, action: 'notice_reply' as const }
+    }
     // DEC-234: confirmação de presença. «Confirmo presença» só regista a resposta;
     // «Remarcar ou cancelar» (ou um horário que já não existe) recebe o link da página.
     const presenceTap = handlePresenceButtonClick(
@@ -1846,7 +1894,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     purpose: 'home' | 'agendar' | 'remarcar' | 'cancelar',
     eventKey?: string | null,
     serviceId?: string | null,
-    opts?: { body?: string },
+    opts?: { body?: string; appointmentId?: string },
   ): Promise<OutboxRow[]> {
     const key = eventKey ?? `${purpose}:${this.#clock.nowMs()}`
     const prepare = this.#prepareClientWebOffer()
@@ -1869,7 +1917,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
           tenantId: caller.tenantId,
           conversationId,
           purpose: linkPurpose,
-          appointmentId: deepLink && future.length === 1 ? (future[0]?.id ?? null) : null,
+          appointmentId: deepLink
+            ? (opts?.appointmentId ?? (future.length === 1 ? (future[0]?.id ?? null) : null))
+            : null,
           serviceId: null,
         })
       } catch {
@@ -4392,7 +4442,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const result = clinicScheduling.cancelAppointmentOp(
       this.#db,
       caller,
-      input,
+      // DEC-304: o modelo fora da janela leva o nome da clínica.
+      input.noticeByTemplate ? { ...input, clinicName: await this.#clinicName(caller.tenantId) } : input,
       this.#clock,
     )
     if (result.outbox.length > 0) {
@@ -4404,6 +4455,24 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result
   }
 
+  /** DEC-304: folha «Avisar sobre este horário» — texto na janela, modelo fora dela. */
+  async sendClinicAppointmentNotice(caller: ClinicCaller, input: StaffNoticeInput) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = staffNoticeOp(
+      this.#db,
+      caller,
+      input,
+      { clinicName: await this.#clinicName(caller.tenantId) },
+      this.#clock,
+    )
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
+    return result.value
+  }
+
   async rescheduleClinicAppointment(
     caller: ClinicCaller,
     input: RescheduleAppointmentInput,
@@ -4413,7 +4482,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const result = clinicScheduling.rescheduleAppointmentOp(
       this.#db,
       caller,
-      input,
+      input.noticeByTemplate ? { ...input, clinicName: await this.#clinicName(caller.tenantId) } : input,
       this.#clock,
     )
     if (result.outbox.length > 0) {

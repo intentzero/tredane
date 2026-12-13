@@ -31,6 +31,7 @@ export const OPERATIONAL_RESET_TABLES: readonly string[] = [
   'pix_charge_commands',
   'pix_charges',
   'scheduling_intents',
+  'appointment_notices',
   'outbound_messages',
   'attachments',
   'messages',

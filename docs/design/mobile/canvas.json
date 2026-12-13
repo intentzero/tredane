@@ -1064,7 +1064,7 @@
       "y": 28922,
       "w": 390,
       "h": 844,
-      "title": "M-124 Conversa encerrada, fora das 24 h: Avisar sobre um horário (Proposto, DEC-304)",
+      "title": "M-124 Conversa encerrada, fora das 24 h: Avisar sobre um horário (DEC-304)",
       "is_interactive": false,
       "radius": 32
     },
@@ -1073,7 +1073,7 @@
       "y": 28922,
       "w": 390,
       "h": 844,
-      "title": "M-123 Avisar sobre este horário (Proposto, DEC-304)",
+      "title": "M-123 Avisar sobre este horário (DEC-304)",
       "is_interactive": true,
       "radius": 32
     },
@@ -1082,7 +1082,7 @@
       "y": 28922,
       "w": 390,
       "h": 844,
-      "title": "M-125 Conversa encerrada, dentro das 24 h: escrever reabre (Proposto, DEC-304)",
+      "title": "M-125 Conversa encerrada, dentro das 24 h: escrever reabre (DEC-304)",
       "is_interactive": false,
       "radius": 32
     }

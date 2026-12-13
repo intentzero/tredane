@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 13/12/2026 — DEC-304 Confirmada e implementada (M-123 a M-125)
+
+- Paulo confirmou a direção (B). O painel segue os três mocks: compositor numa conversa encerrada dentro das 24 h, «Avisar sobre um horário» fora delas e a folha «Avisar sobre este horário» na agenda do contato (`ContactAgendaSheet.tsx`, `InboxThread.tsx`). Os mocks não mudam: o botão «Abrir agenda» da prévia é agora uma resposta rápida (o link sai depois do toque), com o mesmo aspeto.
+- A entrada pelo compromisso (TEL-06) fica por fazer.
+
 ## 13/12/2026 — M-123 a M-125: avisar a cliente sobre um horário (**Proposto**, DEC-304)
 
 - Mocks novos: `mobile/AvisarHorarioFolha` (M-123, interativo: troca o motivo), `mobile/ConversaEncerradaFora` (M-124) e `mobile/ConversaEncerradaDentro` (M-125). Entradas em `mobile/canvas.json` e previews PNG; linhas em [screens.md](screens.md) e nota Proposta em [ux-ui.md](../product/ux-ui.md) TEL-01.

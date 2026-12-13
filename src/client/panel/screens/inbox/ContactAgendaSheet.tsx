@@ -1,4 +1,4 @@
-import { CalendarPlus, ChevronLeft, SendHorizontal, X } from "lucide-react";
+import { BellRing, CalendarPlus, ChevronLeft, SendHorizontal, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import {
   Button,
@@ -12,6 +12,7 @@ import {
   Label,
 } from "react-aria-components";
 import type {
+  AppointmentNoticeSummary,
   AppointmentReasonOption,
   ContactAppointmentItem,
   PanelApi,
@@ -23,6 +24,8 @@ import {
   clientWebRouteBody,
 } from "../../../../clientweb/offer";
 import { formatBookedWhenAt } from "../../../../clinic/scheduling/format-booked-when";
+import { appointmentNoticeBody } from "../../../../clinic/scheduling/appointment-notice-copy";
+import { useActiveClinicName } from "../../tenant/TenantContext";
 import { friendlyError } from "../../copy/errors";
 import { InlineLoading } from "../../states/InlineLoading";
 import { navigatePanel } from "../../routes";
@@ -37,11 +40,16 @@ import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/form
  * horário, e o cancelamento pela equipe com «Avisar … pelo WhatsApp» (ligado por defeito).
  * Nada aqui decide conflito de agenda: remarcar e marcar abrem o Agendar (DEC-096), e o
  * cancelamento é o mesmo comando da Agenda. Os textos não supõem o género do contato.
+ *
+ * DEC-304 (M-123): «Avisar» num horário abre a quarta vista. Dentro das 24 h sai mensagem;
+ * fora delas, a mensagem pronta aprovada pela Meta. Quem chama não testa a janela: o
+ * servidor escolhe, e a folha só explica o que vai sair.
  */
 export type ContactAgendaView =
   | { kind: "list" }
   | { kind: "send" }
-  | { kind: "cancel"; appointmentId: string };
+  | { kind: "cancel"; appointmentId: string }
+  | { kind: "notice"; appointmentId: string };
 
 type Props = {
   open: boolean;
@@ -108,6 +116,13 @@ export function ContactAgendaSheet(props: Props) {
             <AgendaList {...props} titleId={titleId} onView={setView} />
           ) : view.kind === "send" ? (
             <SendLink {...props} titleId={titleId} onBack={() => setView({ kind: "list" })} />
+          ) : view.kind === "notice" ? (
+            <NoticeAppointment
+              {...props}
+              titleId={titleId}
+              appointmentId={view.appointmentId}
+              onBack={() => setView({ kind: "list" })}
+            />
           ) : (
             <CancelAppointment
               {...props}
@@ -182,6 +197,11 @@ function AgendaList(
               </p>
               <p className="contact-agenda-what">{a.serviceName}</p>
               <p className="contact-agenda-who">{whoLine(a)}</p>
+              {a.lastNotice ? (
+                <p className="contact-agenda-notice" role="note">
+                  {noticeStatusLine(a.lastNotice, tz)}
+                </p>
+              ) : null}
               <div className="contact-agenda-actions">
                 <Button
                   className="panel-btn-secondary"
@@ -196,6 +216,14 @@ function AgendaList(
                   onPress={() => props.onView({ kind: "cancel", appointmentId: a.id })}
                 >
                   Cancelar horário
+                </Button>
+                <Button
+                  className="panel-btn-secondary"
+                  isDisabled={props.busy}
+                  onPress={() => props.onView({ kind: "notice", appointmentId: a.id })}
+                >
+                  <BellRing aria-hidden size={16} strokeWidth={2} />
+                  Avisar
                 </Button>
               </div>
             </li>
@@ -411,7 +439,8 @@ function CancelAppointment(
           clientRequestId: crypto.randomUUID(),
           reason,
           expectedVersion: appt.version,
-          notifyContact: notify && props.windowOpen,
+          // DEC-304: fora das 24 h o aviso sai pela mensagem pronta (o servidor escolhe).
+          notifyContact: notify,
         },
         { generation: props.generation, expectGeneration: () => props.generation },
       );
@@ -419,7 +448,7 @@ function CancelAppointment(
         res.cancelNotice === "sent"
           ? `Horário cancelado. Aviso enviado a ${name} pelo WhatsApp.`
           : res.cancelNotice === "window_closed"
-            ? "Horário cancelado. A janela de 24 h está fechada: o aviso não foi enviado."
+            ? "Horário cancelado. A mensagem pronta ainda não está aprovada: o aviso não foi enviado."
             : res.cancelNotice === "failed"
               ? "Horário cancelado. O aviso no WhatsApp não saiu."
               : "Horário cancelado. Nenhuma mensagem saiu.",
@@ -496,19 +525,18 @@ function CancelAppointment(
             />
             <Checkbox
               className="contact-agenda-check"
-              isSelected={notify && props.windowOpen}
-              isDisabled={!props.windowOpen}
+              isSelected={notify}
               onChange={setNotify}
             >
               <span className="contact-agenda-check-box" aria-hidden="true" />
               <span>Avisar {name} pelo WhatsApp</span>
             </Checkbox>
             <p className="panel-field-hint" role="note">
-              {!props.windowOpen
-                ? `Passaram 24 horas: o aviso não pode sair. Avise ${name} quando escrever de novo.`
-                : notify
+              {!notify
+                ? `Nenhuma mensagem sai. Avise ${name} você mesmo na conversa.`
+                : props.windowOpen
                   ? "Sai a mensagem de cancelamento com o serviço, o dia e a hora."
-                  : `Nenhuma mensagem sai. Avise ${name} você mesmo na conversa.`}
+                  : `Passaram 24 horas: sai uma mensagem pronta, aprovada pela Meta, com o serviço, o dia e a hora e o botão «${CLIENT_WEB_CTA_TEXT}».`}
             </p>
           </>
         )}
@@ -532,6 +560,147 @@ function CancelAppointment(
           </Button>
         </div>
       )}
+    </>
+  );
+}
+
+const NOTICE_KIND_LABEL: Record<AppointmentNoticeSummary["kind"], string> = {
+  reschedule_request: "Pedido para remarcar",
+  talk: "Pedido para falar",
+  cancelled: "Aviso de cancelamento",
+  moved: "Aviso de horário alterado",
+};
+
+/** DEC-304(8): o último aviso fica no horário até a cliente responder. */
+export function noticeStatusLine(n: AppointmentNoticeSummary, tz: string): string {
+  const when = `${formatShortDate(civilDateInZone(n.sentAt, tz), tz)} às ${formatSlotTime(n.sentAt, tz)}`;
+  const by = n.authorDisplayName ? ` por ${n.authorDisplayName}` : "";
+  const state =
+    n.answeredAt != null
+      ? "respondido"
+      : n.deliveryState === "failed"
+        ? "não foi entregue"
+        : n.deliveryState === "read"
+          ? "lido, sem resposta"
+          : "sem resposta";
+  return `${NOTICE_KIND_LABEL[n.kind]} enviado ${when}${by} · ${state}`;
+}
+
+type NoticeKind = "reschedule_request" | "talk";
+
+function NoticeAppointment(
+  props: Props & { titleId: string; appointmentId: string; onBack: () => void },
+) {
+  const { timezone: tz, contactFirstName: name } = props;
+  const clinicName = useActiveClinicName();
+  const appt = props.upcoming.find((a) => a.id === props.appointmentId) ?? null;
+  const [kind, setKind] = useState<NoticeKind>("reschedule_request");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const preview = appt
+    ? appointmentNoticeBody(kind, {
+        nome_contato: name,
+        nome_clinica: clinicName?.trim() || "clínica",
+        data_hora: formatBookedWhenAt(tz, appt.startsAt),
+        servico: appt.serviceName,
+      })
+    : "";
+
+  async function send() {
+    if (!appt) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await props.api.sendAppointmentNotice(
+        props.tenantId,
+        appt.id,
+        { clientRequestId: crypto.randomUUID(), kind },
+        { generation: props.generation, expectGeneration: () => props.generation },
+      );
+      if (res.status === "sent") {
+        props.onChanged(`Aviso enviado para ${name}. Quando responder, a conversa fica com você.`);
+        props.onClose();
+      } else if (res.status === "no_template") {
+        setError("A mensagem pronta ainda não está aprovada pela Meta. Fale com o suporte do Tredane.");
+      } else {
+        setError("O aviso não saiu. Tente de novo.");
+      }
+    } catch (err) {
+      setError(friendlyError(err, "Não foi possível enviar o aviso agora. Tente de novo."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
+      <SheetHeader
+        titleId={props.titleId}
+        title="Avisar sobre este horário"
+        onBack={props.onBack}
+        onClose={props.onClose}
+      />
+      <div className="contact-agenda-body">
+        {appt ? (
+          <div className="contact-agenda-item">
+            <p className="contact-agenda-when">
+              {whenLabel(appt, tz)}–{formatSlotTime(appt.endsAt, tz)}
+            </p>
+            <p className="contact-agenda-what">{appt.serviceName}</p>
+            <p className="contact-agenda-who">
+              {name} · {whoLine(appt)}
+            </p>
+          </div>
+        ) : (
+          <p className="panel-field-hint">Este horário já não está na agenda.</p>
+        )}
+        <RadioGroup
+          className="contact-agenda-radios"
+          value={kind}
+          onChange={(v) => setKind(v as NoticeKind)}
+        >
+          <Label className="contact-agenda-section">O que precisa?</Label>
+          <Radio value="reschedule_request" className="contact-agenda-option">
+            <span className="contact-agenda-what">Precisamos remarcar</span>
+            <span className="contact-agenda-who">{name} escolhe outro horário pela agenda</span>
+          </Radio>
+          <Radio value="talk" className="contact-agenda-option">
+            <span className="contact-agenda-what">Precisamos falar com você</span>
+            <span className="contact-agenda-who">
+              Quando {name} responder, você continua a conversa
+            </span>
+          </Radio>
+        </RadioGroup>
+        <h3 className="contact-agenda-section">{name} recebe</h3>
+        <div className="contact-agenda-preview" aria-live="polite">
+          <p>{preview}</p>
+          <span className="contact-agenda-preview-cta">
+            {kind === "talk" ? "Pode falar" : CLIENT_WEB_CTA_TEXT}
+          </span>
+        </div>
+        <p className="panel-field-hint" role="note">
+          {props.windowOpen
+            ? `Sai como mensagem na conversa. Quando ${name} responder, a conversa fica com você.`
+            : `Passaram 24 horas desde a última mensagem de ${name}, por isso vai uma mensagem pronta, aprovada pela Meta. O texto não muda.`}
+        </p>
+        {error ? (
+          <p className="inbox-notice" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <div className="contact-agenda-foot contact-agenda-foot--row">
+        <Button className="panel-btn-secondary" onPress={props.onBack}>
+          Cancelar
+        </Button>
+        <Button
+          className="panel-btn-primary"
+          isDisabled={sending || !appt}
+          onPress={() => void send()}
+        >
+          {sending ? "Enviando…" : `Enviar para ${name}`}
+        </Button>
+      </div>
     </>
   );
 }
