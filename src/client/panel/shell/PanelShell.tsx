@@ -176,6 +176,18 @@ export function PanelShell({
   )
   const agendarRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId: ctx.tenantId, section: 'agendar' }
   const roleLabel = isOwner ? 'Responsável' : isProfessional ? 'Profissional' : 'Atendente'
+  // Menu lateral do desktop: a clínica numa cápsula com o papel, «Ao vivo» na linha do símbolo.
+  const navIdentity = (
+    <ShellIdentity
+      tenantId={ctx.tenantId}
+      name={ctx.name}
+      area={area}
+      tenants={listState.phase === 'ready' ? listState.tenants : []}
+      offline={offline}
+      variant="nav"
+      roleLabel={roleLabel}
+    />
+  )
 
   return (
     // Quem atende aparece pelo nome do cadastro ou e-mail em todo o painel (TeamDirectory).
@@ -262,7 +274,7 @@ export function PanelShell({
           active={area}
           showClinica={isOwner}
           agendaOnly={isProfessional}
-          identity={desktop ? identity : undefined}
+          identity={desktop ? navIdentity : undefined}
           roleLabel={roleLabel}
         />
       ) : null}
