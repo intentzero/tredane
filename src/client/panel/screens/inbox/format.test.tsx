@@ -120,6 +120,47 @@ describe('previewLine — sem evento de transferência na lista', () => {
       ),
     ).toBe('IA: Para agendar, toque em Abrir agenda')
   })
+
+  it('o prefixo vem de quem escreveu, não de quem atende agora', () => {
+    // Paulo assumiu depois da resposta da IA: a prévia continua a ser da IA.
+    expect(
+      previewLine(
+        conv({
+          lastMessagePreview: 'Fazemos limpeza de pele',
+          lastMessageDirection: 'outbound',
+          lastOutboundAuthorClerkUserId: 'system:ai-autodraft',
+          lastOutboundAuthorDisplayName: 'IA',
+        }),
+        'user_paulo',
+      ),
+    ).toBe('IA: Fazemos limpeza de pele')
+    // A IA voltou a atender depois de uma mensagem de Paulo: continua «Você».
+    expect(
+      previewLine(
+        conv({
+          assigneeClerkUserId: 'system:ai-autodraft',
+          assigneeDisplayName: 'IA',
+          lastMessagePreview: 'Já confirmei',
+          lastMessageDirection: 'outbound',
+          lastOutboundAuthorClerkUserId: 'user_paulo',
+          lastOutboundAuthorDisplayName: 'Paulo',
+        }),
+        'user_paulo',
+      ),
+    ).toBe('Você: Já confirmei')
+    // Outra pessoa da equipe escreveu: o nome dela.
+    expect(
+      previewLine(
+        conv({
+          lastMessagePreview: 'Até amanhã',
+          lastMessageDirection: 'outbound',
+          lastOutboundAuthorClerkUserId: 'user_ana',
+          lastOutboundAuthorDisplayName: 'Ana',
+        }),
+        'user_paulo',
+      ),
+    ).toBe('Ana: Até amanhã')
+  })
 })
 
 describe('dualUnreadCount (DEC-160)', () => {

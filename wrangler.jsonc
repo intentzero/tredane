@@ -129,9 +129,13 @@
       "vars": {
         "ENVIRONMENT": "staging",
         // DEC-221: classificador de intenção (etiqueta) antes do redator. Staging on; produção sem
-        // a variável até D5. Opcional pré-D5 em produção: INTENT_LLM_SHADOW=1 (só mede, não desvia).
+        // a variável até D5. Produção corre em sombra desde a DEC-288: INTENT_LLM_SHADOW=1 (só mede, não desvia).
         // Ver docs/implementation/intent-llm-producao.md.
         "INTENT_LLM_ENABLED": "1",
+        // DEC-295 (Paulo, 12/12/2026, opção A): a resposta da FAQ da clínica passa pelo modelo, que
+        // escolhe as unidades da entrada e uma abertura; o código escreve. Produção sem a variável
+        // até o Paulo decidir o teto de custo e latência e quando liga (DEC-295 (3) e (4)).
+        "FAQ_FRAMING_ENABLED": "1",
         "AUTH_MODE": "clerk",
         // Publishable key é pública por desenho (instância Clerk de desenvolvimento/staging).
         "CLERK_PUBLISHABLE_KEY": "pk_test_Y2xlYXItbWFja2VyZWwtODA0NS5jbGVyay5hY2NvdW50cy5kZXYk",
@@ -160,6 +164,10 @@
         // Secrets: CF_ACCOUNT_ID, AI_GATEWAY_ID, AI_GATEWAY_TOKEN (+ ANTHROPIC_API_KEY se BYOK).
         // Sem esses secrets o adaptador cai no simulado. Nunca definir em production sem novo OK.
         "AI_MODE": "gateway",
+        // STAGING-ONLY (Paulo, 13/12/2026): a chave da Anthropic é a que o gateway guarda sob o alias
+        // `staging` (a mesma das medições do eval-intent), não o secret ANTHROPIC_API_KEY do Worker.
+        // Com o secret presente o adaptador envia-o em `x-api-key`; apague-o para valer só o alias.
+        "AI_GATEWAY_BYOK_ALIAS": "staging",
         // DEC-188: Claude autodraft (extrator/redator) fora do Clinic DO. Rollout: demo → all staging → prod.
         "LLM_OUT_OF_DO": "demo",
         // #25 / Cloudflare Email Sending (Paulo Confirmado 2026-11-11). Sem secret de API no
@@ -293,8 +301,11 @@
         "AI_MODE": "gateway",
         // DEC-188: Claude do autodraft no Worker via fila tredane-llm-production. Produção não tem
         // tenant demo, por isso «demo» equivaleria a desligado; «on» aplica a DEC-188 ao piloto.
-        "LLM_OUT_OF_DO": "on"
+        "LLM_OUT_OF_DO": "on",
         // INTENT_LLM_ENABLED fica omisso até D5 (intent-llm-producao.md); decisão do Paulo.
+        // DEC-288 (Paulo, 12/12/2026): sombra do classificador ligada. Classifica e regista
+        // ai.intent_llm com mode=shadow, sem mudar a resposta; não conta para o teto diário.
+        "INTENT_LLM_SHADOW": "1"
       },
       "send_email": [
         {

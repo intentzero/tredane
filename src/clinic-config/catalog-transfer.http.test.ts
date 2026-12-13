@@ -117,9 +117,16 @@ describe('HTTP — export/import catálogo (owner)', () => {
       expect(ok.status).toBe(200)
       const doc = (await ok.json()) as CatalogTransferDocument
       expect(doc.format).toBe('tredane.clinic-catalog')
-      expect(doc.version).toBe(1)
+      expect(doc.version).toBe(2)
       expect(doc.sourceTenantId).toBe(TENANT)
-      expect(doc.scopes).toEqual({ services: true, professionals: true })
+      expect(doc.scopes).toEqual({
+        services: true,
+        professionals: true,
+        clinicRules: false,
+        knowledge: false,
+      })
+      expect(doc.clinicRules).toBeNull()
+      expect(doc.knowledge).toBeNull()
       expect(doc.professionals).toHaveLength(1)
       expect(doc.professionals[0]?.name).toBe('Gi Fictícia')
       expect(doc.services).toHaveLength(1)
@@ -228,7 +235,12 @@ describe('HTTP — export/import catálogo (owner)', () => {
       const doc = (await res.json()) as CatalogTransferDocument
       expect(doc.services).toEqual([])
       expect(doc.professionals).toHaveLength(1)
-      expect(doc.scopes).toEqual({ services: false, professionals: true })
+      expect(doc.scopes).toEqual({
+        services: false,
+        professionals: true,
+        clinicRules: false,
+        knowledge: false,
+      })
     } finally {
       h.close()
     }

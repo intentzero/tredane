@@ -20,12 +20,13 @@ import { InicioScreen } from './screens/inicio/InicioScreen'
 import { PanelShell } from './shell/PanelShell'
 import { KeptAreas, type ShellAreaRoute } from './shell/KeptAreas'
 import { SupportView } from './support/SupportView'
-import { ErrorState, LoadingState } from './states/StatusScreens'
+import { ErrorState, NotFoundState } from './states/StatusScreens'
 import { AppLoading } from './ui/AuthAtmosphere'
-import { TenantProvider, useTenant } from './tenant/TenantContext'
+import { activeTenantIdOf, TenantProvider, useTenant } from './tenant/TenantContext'
 import { captureInstallPrompt, registerServiceWorker } from './pwa'
 import { takeAdminReturn } from '../admin/routes'
 import {
+  fallbackPanelRoute,
   navigatePanel,
   resolvePanelRoute,
   type PanelRoute,
@@ -65,12 +66,12 @@ function PanelRouter() {
     if (!authResolved) return
     if (!route) return
 
-    // Link do e-mail: guarda o token e manda para cadastro (conta nova) — DEC-021.
-    // Quem já tem conta usa «Entrar» a partir de /cadastro.
+    // Link do e-mail: guarda o token e manda para Entrar — DEC-021, DEC-280. O e-mail
+    // decide: com conta, recebe o código; sem conta, o Entrar segue ao cadastro.
     if (route.kind === 'invite-accept') {
       captureInviteTokenFromLocation()
       if (!signedIn) {
-        navigatePanel({ kind: 'cadastro' }, true)
+        navigatePanel({ kind: 'entrar' }, true)
         return
       }
     }
@@ -116,15 +117,19 @@ function PanelRouter() {
   useEffect(() => {
     if (!route || route.kind !== 'area') return
     if (!signedIn) return
-    if (active.phase === 'ready' && active.context.tenantId === route.tenantId) return
-    if (active.phase === 'switching' && active.tenantId === route.tenantId) return
-    if (active.phase === 'forbidden' && active.tenantId === route.tenantId) return
+    // Uma vez por clínica do endereço: falha, sem acesso ou encerrada ficam na tela de estado.
+    if (activeTenantIdOf(active) === route.tenantId) return
     void selectTenant(route.tenantId)
   }, [route, signedIn, active, selectTenant])
 
   if (!route) {
     return (
-      <LoadingState label="Rota do painel inválida. Use /entrar." />
+      <NotFoundState
+        title="Esta página não existe"
+        description="O endereço não leva a nenhuma tela do painel."
+        actionLabel="Ir para o painel"
+        onAction={() => navigatePanel(fallbackPanelRoute(window.location.pathname, signedIn))}
+      />
     )
   }
 
@@ -187,11 +192,6 @@ function PanelRouter() {
       area={route.area}
       tenantId={route.tenantId}
       immersiveOnPhone={route.area === 'conversas' && route.section === 'thread'}
-      openConversationId={
-        route.area === 'conversas' && route.section === 'thread'
-          ? (route.conversationId ?? null)
-          : null
-      }
     >
       <KeptAreas
         route={route}
@@ -212,7 +212,12 @@ function renderArea(route: ShellAreaRoute) {
       return <InicioScreen tenantId={route.tenantId} />
     case 'clinica':
       return (
-        <ClinicArea tenantId={route.tenantId} section={route.section} entityId={route.entityId} />
+        <ClinicArea
+          tenantId={route.tenantId}
+          section={route.section}
+          entityId={route.entityId}
+          part={route.part}
+        />
       )
     case 'conversas':
       return (
@@ -221,6 +226,7 @@ function renderArea(route: ShellAreaRoute) {
           section={route.section}
           conversationId={route.conversationId}
           contactId={route.contactId}
+          filter={route.filter}
         />
       )
     case 'acompanhamento':

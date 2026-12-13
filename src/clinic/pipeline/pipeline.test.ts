@@ -554,4 +554,78 @@ describe('Pipeline / Acompanhamento (#30)', () => {
       close()
     }
   })
+
+  it('contagens da etapa inteira: o quadro carrega até `limit`, os números contam tudo', () => {
+    const { db, clock, close } = bootClinicDb()
+    try {
+      const tenantId = 'clinic-demo-counts'
+      const caller = workerCaller(tenantId, 'user_synth_owner_a')
+      for (let i = 0; i < 7; i++) {
+        ingestContactMessage(
+          db,
+          caller,
+          { providerEventKey: `wa:counts:${i}`, waId: `55119999900${10 + i}`, body: 'Oi' },
+          clock,
+        )
+      }
+      const convs = db.all<{ id: string }>(
+        `SELECT id FROM conversations WHERE tenant_id = ? ORDER BY id`,
+        tenantId,
+      )
+      // Duas pausadas sem responsável (precisam de alguém), uma comigo, uma com uma colega.
+      db.run(`UPDATE conversations SET ai_reply_paused_at = 1 WHERE id IN (?, ?)`, convs[0]!.id, convs[1]!.id)
+      db.run(
+        `UPDATE opportunities SET assignee_clerk_user_id = 'user_synth_owner_a' WHERE conversation_id = ?`,
+        convs[2]!.id,
+      )
+      db.run(
+        `UPDATE opportunities SET assignee_clerk_user_id = 'user_synth_colega' WHERE conversation_id = ?`,
+        convs[3]!.id,
+      )
+
+      const page = listOpportunitiesOp(db, caller, { stage: 'novo_contato', limit: 2 }, clock)
+      expect(page.items).toHaveLength(2)
+      const novo = page.counts.find((c) => c.stage === 'novo_contato')!
+      expect(novo.count).toBe(7)
+      expect(novo.needsPersonCount).toBe(2)
+      expect(novo.needsYouCount).toBe(2)
+      expect(novo.unassignedCount).toBe(5)
+      expect(novo.mineCount).toBe(1)
+      expect(page.activeContactCount).toBe(7)
+      // Etapas finais não ganham estas contagens.
+      expect(page.counts.find((c) => c.stage === 'perdido')?.needsPersonCount).toBeUndefined()
+
+      // Em Em atendimento, Pix à espera também é «precisa de você» (o âmbar do cartão).
+      const contact = db.get<{ contact_id: string }>(
+        `SELECT contact_id FROM opportunities WHERE conversation_id = ?`,
+        convs[4]!.id,
+      )!
+      db.run(
+        `UPDATE opportunities SET stage = 'em_atendimento' WHERE conversation_id IN (?, ?)`,
+        convs[4]!.id,
+        convs[0]!.id,
+      )
+      db.run(
+        `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, contact_id,
+           amount_cents, status, expires_at, created_at, updated_at)
+         VALUES ('pix_counts_1', ?, 'acc', 'woovi', 'ref_counts_1', ?, 5000, 'awaiting_payment', ?, ?, ?)`,
+        tenantId,
+        contact.contact_id,
+        clock.nowMs() + 3_600_000,
+        clock.nowMs(),
+        clock.nowMs(),
+      )
+      const att = listOpportunitiesOp(db, caller, { stage: 'em_atendimento', limit: 1 }, clock)
+        .counts.find((c) => c.stage === 'em_atendimento')!
+      expect(att.count).toBe(2)
+      expect(att.needsPersonCount).toBe(1)
+      expect(att.needsYouCount).toBe(2)
+
+      // Sem quem pede, «Minhas» é zero.
+      const anon = listOpportunitiesOp(db, workerCaller(tenantId), { limit: 1 }, clock)
+      expect(anon.counts.find((c) => c.stage === 'novo_contato')?.mineCount).toBe(0)
+    } finally {
+      close()
+    }
+  })
 })

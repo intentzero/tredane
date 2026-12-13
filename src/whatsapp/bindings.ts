@@ -95,6 +95,32 @@ export function resolveTenantByPhoneNumberId(
   }
 }
 
+/** Eventos da conta (WABA) sem número: todos os números ativos/interrompidos dessa conta. */
+export function resolveBindingsByWabaId(
+  db: AdminDb,
+  wabaId: string,
+): Array<{
+  tenantId: string
+  bindingId: string
+  status: WhatsappBindingStatus
+  phoneNumberId: string
+}> {
+  assertAdminSchemaReady(db)
+  return db
+    .all<BindingSql>(
+      `SELECT * FROM whatsapp_phone_bindings
+       WHERE waba_id = ? AND status IN ('active', 'interrupted')`,
+      wabaId,
+    )
+    .map(mapBinding)
+    .map((b) => ({
+      tenantId: b.tenantId,
+      bindingId: b.id,
+      status: b.status,
+      phoneNumberId: b.phoneNumberId,
+    }))
+}
+
 export type SignupSessionRow = {
   id: string
   tenantId: string

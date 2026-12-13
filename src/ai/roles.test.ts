@@ -30,7 +30,9 @@ describe('papéis de modelo (ADR-0021, passo 2)', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('nenhum ficheiro fora do registo e dos papéis escreve um identificador de modelo', () => {
-    const allowed = new Set(['ai/models.ts', 'ai/roles.ts'])
+    // eval-rates.ts: cópia fixa dos preços das avaliações, por identificador do registo
+    // (DEC-271 revista); um teste exige que cubra exatamente o registo.
+    const allowed = new Set(['ai/models.ts', 'ai/roles.ts', 'clinic/ai/evals/l2/eval-rates.ts'])
     const ids = AI_MODELS.map((m) => m.id)
     const offenders: string[] = []
     for (const file of sourceFiles(SRC)) {
@@ -133,7 +135,7 @@ describe('papéis de modelo (ADR-0021, passo 2)', () => {
     const adapter = new SimulatedAiAdapter()
     await classifyIntentWithLlm(adapter, 'Quanto custa?')
     expect(adapter.lastInspection()?.model).toBe(`synthetic/${DEFAULT_ROLE_MODELS.classificador}`)
-    await classifyIntentWithLlm(adapter, 'Quanto custa?', [], 'claude-haiku-4-5')
+    await classifyIntentWithLlm(adapter, 'Quanto custa?', [], null, null, 'claude-haiku-4-5')
     expect(adapter.lastInspection()?.model).toBe('synthetic/claude-haiku-4-5')
   })
 })

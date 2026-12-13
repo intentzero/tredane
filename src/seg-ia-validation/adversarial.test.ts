@@ -238,7 +238,7 @@ function allocationCount(s: { db: ReturnType<typeof bootClinicDb>['db']; tenantI
 
 describe('S9: schema estável', () => {
   it('mantém CLINIC_SCHEMA_VERSION com propostas/envio/limites', () => {
-    expect(CLINIC_SCHEMA_VERSION).toBe(88)
+    expect(CLINIC_SCHEMA_VERSION).toBe(91)
   })
 })
 
@@ -755,6 +755,7 @@ describe('S9: webhook adulterado (ponte para #32)', () => {
     let receipts = 0
     const store = {
       resolveTenant: async () => null,
+      resolveBindingsByWaba: async () => [],
       insertReceipt: async (input: { providerEventKey: string; kind: string }) => {
         receipts += 1
         return {

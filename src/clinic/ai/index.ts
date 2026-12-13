@@ -34,10 +34,6 @@ export {
   openingHoursMixedWithBooking,
 } from './opening-hours-reply'
 export {
-  existingAppointmentPrefix,
-  findContactAppointmentOnDate,
-} from './contact-appointment-hint'
-export {
   enqueueAutoDraft,
   enqueueLatestUnansweredInbound,
   runDueAutoDrafts,
@@ -127,7 +123,6 @@ export {
   createOrSupersedeProposal,
   getProposal,
   getActiveProposalForConversation,
-  getActiveProposalForContact,
   expireProposalIfNeeded,
   markProposalSent,
   markProposalSendPending,

@@ -6,6 +6,10 @@ import { processLlmJob, type LlmClinicStub } from './llm-queue-consumer'
 import type { LlmQueueMessage } from '../clinic/ai/llm-queue-types'
 import type { WorkerBindings } from '../worker/bindings'
 import * as intentClassifier from './intent-classifier'
+import * as faqFraming from './faq-framing'
+
+/** DEC-298: uma parte, coberta pela entrada (o caso de antes da opção A). */
+const COVERED = [{ trecho: 'estacionamento', coberta: true }]
 
 describe('processLlmJob (redator de exceção)', () => {
   afterEach(() => {
@@ -81,7 +85,7 @@ describe('processLlmJob (redator de exceção)', () => {
       idempotencyKey: 'ik_open',
     }
     const classify = vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
-      result: { label: 'faq_catalog', confidence: 0.9, raw: 'faq_catalog', serviceIndex: null },
+      result: { label: 'faq_catalog', confidence: 0.9, raw: 'faq_catalog', serviceIndex: null, aspect: null },
       inputTokens: 10,
       outputTokens: 5,
       model: 'test-model',
@@ -143,7 +147,7 @@ describe('processLlmJob (redator de exceção)', () => {
       idempotencyKey: 'ik_shadow',
     }
     vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
-      result: { label: 'faq_catalog', confidence: 0.95, raw: 'faq_catalog', serviceIndex: null },
+      result: { label: 'faq_catalog', confidence: 0.95, raw: 'faq_catalog', serviceIndex: null, aspect: null },
       inputTokens: 10,
       outputTokens: 5,
       model: 'test-model',
@@ -210,6 +214,136 @@ describe('processLlmJob (redator de exceção)', () => {
     // Classificador e redator correram: duas chamadas contam no teto diário (#491).
     expect((applied.result as { modelCalls?: number }).modelCalls).toBe(2)
   })
+  describe('FAQ da clínica redigida segundo a conversa (DEC-295)', () => {
+    const conversationId = 'cnv_faq_1'
+    const msg: LlmQueueMessage = {
+      source: 'llm_job',
+      tenantId: 'tenant_dec0de000000000000000001',
+      jobId: 'llm_faq',
+      conversationId,
+      messageId: 'msg_faq',
+      purpose: 'redact',
+      idempotencyKey: 'ik_faq',
+    }
+    const framing = {
+      entryId: 'kn_1',
+      reserve: 'Não temos estacionamento próprio. Há vagas na rua.',
+      units: ['Não temos estacionamento próprio.', 'Há vagas na rua.'],
+      agendaCta: true,
+    }
+    const stubWith = (snapshot: Record<string, unknown>, applyLlmResult: LlmClinicStub['applyLlmResult']): LlmClinicStub => ({
+      claimLlmJob: vi.fn().mockResolvedValue({
+        status: 'claimed',
+        job: {
+          id: 'llm_faq',
+          purpose: 'redact',
+          state: 'claimed',
+          snapshotJson: JSON.stringify({
+            purpose: 'redact',
+            conversationId,
+            messageId: 'msg_faq',
+            question: 'tem estacionamento? vou de carro',
+            frameVersion: 0,
+            context: null,
+            ...snapshot,
+          }),
+        },
+      }),
+      applyLlmResult,
+      failLlmJob: vi.fn().mockResolvedValue({ status: 'failed' }),
+      runAutoDrafts: vi.fn(),
+    })
+
+    it('com a entrada no snapshot: só o enquadramento, uma chamada, sem classificador nem redator', async () => {
+      const classify = vi.spyOn(intentClassifier, 'classifyIntentWithLlm')
+      const frame = vi.spyOn(faqFraming, 'frameFaqWithLlm').mockResolvedValue({
+        output: { abertura: 'Sobre ir de carro:', unidades: [1], partes: COVERED },
+        model: 'test-model',
+        inputTokens: 10,
+        outputTokens: 5,
+        latencyMs: 100,
+      })
+      const applyLlmResult = vi.fn().mockResolvedValue({ status: 'applied', resumeAutodraft: false, conversationId })
+      vi.spyOn(console, 'info').mockImplementation(() => {})
+      await processLlmJob(msg, {
+        env: { AI_MODE: 'synthetic' } as unknown as WorkerBindings,
+        clinicStub: () => stubWith({ classify: true, faqFraming: framing }, applyLlmResult),
+      })
+      expect(classify).not.toHaveBeenCalled()
+      expect(frame).toHaveBeenCalledTimes(1)
+      expect(frame.mock.calls[0]![1]).toBe('tem estacionamento? vou de carro')
+      expect(frame.mock.calls[0]![2]).toEqual(framing.units)
+      expect(applyLlmResult).toHaveBeenCalledTimes(1)
+      const result = applyLlmResult.mock.calls[0]![1].result
+      expect(result.faqFraming).toEqual({ abertura: 'Sobre ir de carro:', unidades: [1], partes: COVERED })
+      expect(result.ok).toBe(true)
+      expect(result.text).toBe('')
+      expect(result.modelCalls).toBe(1)
+    })
+
+    it('falha do provedor no enquadramento chega ao DO como `ok: false` (o DO envia a entrada)', async () => {
+      vi.spyOn(faqFraming, 'frameFaqWithLlm').mockResolvedValue({
+        output: null,
+        model: 'test-model',
+        inputTokens: null,
+        outputTokens: null,
+        latencyMs: 25_000,
+        code: 'timeout',
+        failure: 'timeout',
+      })
+      const applyLlmResult = vi.fn().mockResolvedValue({ status: 'applied', resumeAutodraft: false, conversationId })
+      vi.spyOn(console, 'info').mockImplementation(() => {})
+      await processLlmJob(msg, {
+        env: { AI_MODE: 'synthetic' } as unknown as WorkerBindings,
+        clinicStub: () => stubWith({ faqFraming: framing }, applyLlmResult),
+      })
+      const result = applyLlmResult.mock.calls[0]![1].result
+      expect(result.ok).toBe(false)
+      expect(result.code).toBe('timeout')
+      expect(result.faqFraming).toBeNull()
+    })
+
+    it('etiqueta `faq_clinic`: o DO devolve a entrada e o consumer faz o enquadramento uma vez', async () => {
+      vi.spyOn(intentClassifier, 'classifyIntentWithLlm').mockResolvedValue({
+        result: { label: 'faq_clinic', confidence: 0.9, raw: 'faq_clinic', serviceIndex: null, aspect: null },
+        inputTokens: 10,
+        outputTokens: 5,
+        model: 'test-model',
+      })
+      const frame = vi.spyOn(faqFraming, 'frameFaqWithLlm').mockResolvedValue({
+        output: { abertura: '', unidades: [0, 1], partes: COVERED },
+        model: 'test-model',
+        inputTokens: 10,
+        outputTokens: 5,
+        latencyMs: 100,
+      })
+      const applyLlmResult = vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 'applied',
+          resumeAutodraft: false,
+          conversationId,
+          reason: 'faq_framing',
+          faqFraming: framing,
+        })
+        .mockResolvedValueOnce({ status: 'applied', resumeAutodraft: false, conversationId })
+      vi.spyOn(console, 'info').mockImplementation(() => {})
+      await processLlmJob(msg, {
+        env: { AI_MODE: 'synthetic' } as unknown as WorkerBindings,
+        clinicStub: () => stubWith({ classify: true }, applyLlmResult),
+      })
+      expect(frame).toHaveBeenCalledTimes(1)
+      expect(applyLlmResult).toHaveBeenCalledTimes(2)
+      expect(applyLlmResult.mock.calls[0]![1].result.intent?.label).toBe('faq_clinic')
+      expect(applyLlmResult.mock.calls[1]![1].result.faqFraming).toEqual({ abertura: '', unidades: [0, 1], partes: COVERED })
+    })
+  })
+})
+
+describe('modelo por papel (ADR-0021, passo 2)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
 
   it('ADR-0021: o redator e o classificador usam o modelo do seu papel, lido do ambiente', async () => {
     const conversationId = 'cnv_roles'
@@ -269,9 +403,9 @@ describe('processLlmJob (redator de exceção)', () => {
       } as unknown as WorkerBindings,
       clinicStub: () => stub,
     })
-    expect(classify.mock.calls[0]?.[3]).toBe('claude-haiku-5-5')
+    expect(classify.mock.calls[0]?.[5]).toBe('claude-haiku-5-5')
     // ADR-0021 §4.4: o evento ai.call liga-se ao turno por estes ids.
-    expect(classify.mock.calls[0]?.[4]).toEqual({
+    expect(classify.mock.calls[0]?.[6]).toEqual({
       tenantId: 'tenant_dec0de000000000000000001',
       conversationId,
       messageId: 'msg_roles',

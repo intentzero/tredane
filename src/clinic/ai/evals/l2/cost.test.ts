@@ -17,14 +17,9 @@ describe('L2/L3 cost ledger (#417)', () => {
   })
 
   it('calcula USD a partir de tokens Haiku 5.5', () => {
-    // 100K in + 1M out = 0.01 + 0.5 = 0.51 (prompt ≤ 100K: escalão curto)
-    expect(costUsd({ model: 'claude-haiku-5-5', inputTokens: 100_000, outputTokens: 1_000_000 })).toBeCloseTo(
-      0.51,
-      6,
-    )
-    // Acima de 100K tokens de prompt o Haiku 5.5 cobra US$ 0,50 / 2,50 (ADR-0021).
+    // 1M in + 1M out = 0.1 + 0.5 = 0.6
     expect(costUsd({ model: 'claude-haiku-5-5', inputTokens: 1_000_000, outputTokens: 1_000_000 })).toBeCloseTo(
-      3,
+      0.6,
       6,
     )
     expect(rateForModel('anthropic/claude-haiku-5-5').inputPerMTok).toBe(0.1)

@@ -6,7 +6,7 @@
  * knownFailure → corre como it.fails com o ID do achado (DEC-108).
  */
 import { TERMINAR_FAREWELL_ANY_RE } from '../../../followup/terminar-farewell'
-import { SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
+import { GatedAiAdapter, SimulatedAiAdapter, type AiGenerateInput, type AiGenerateResult } from '../../../../ai'
 import {
   listServices,
   replaceServiceCombosOp,
@@ -23,7 +23,9 @@ import {
 import {
   reviewFlagAckInteractiveButtons,
 } from '../../../inbox/review-flag'
-import { assignConversationOp } from '../../../inbox/operations'
+import { assignConversationOp, returnConversationToAiOp } from '../../../inbox/operations'
+import { HANDOVER_RETURNED_TO_AI_TEXT } from '../../../inbox/handover-notice'
+import { enqueueLatestUnansweredInbound, runDueAutoDrafts } from '../../autodraft'
 import { ensureOpenOpportunity } from '../../../pipeline/operations'
 import { OPEN_AGENDA_REPLY_BUTTON_ID } from '../../../../clientweb/offer'
 import {
@@ -48,6 +50,7 @@ import { GU_DIALOG_CASES, GU_TZ as TZ, seedFutureAppointment } from './gu-cases'
 import { INT_DIALOG_CASES } from './int-cases'
 import { workerCaller } from '../../../envelopes'
 import { setClinicAiProfile } from '../../../config/settings'
+import { updatePixSignalSettings } from '../../../pix/signal-settings'
 class TimeoutAdapter extends SimulatedAiAdapter {
   override async generate(): Promise<AiGenerateResult> {
     return {
@@ -70,8 +73,10 @@ class FixedExceptionAdapter extends SimulatedAiAdapter {
    */
   constructor(
     private readonly mensagem: string,
-    private readonly tipo?: 'resposta' | 'nao_sei' | 'localizacao',
+    private readonly tipo?: 'resposta' | 'nao_sei' | 'parcial' | 'localizacao',
     private readonly fatos: readonly string[] = [],
+    /** DEC-297: com `parcial`, a parte da pergunta e o facto que a responde (`null` = nenhum). */
+    private readonly partes?: ReadonlyArray<{ trecho: string; fato: string | null }>,
   ) {
     super()
   }
@@ -85,6 +90,7 @@ class FixedExceptionAdapter extends SimulatedAiAdapter {
         notas: '',
         tipo: this.tipo ?? 'resposta',
         fatos_usados: this.fatos,
+        ...(this.partes ? { partes: this.partes } : {}),
       }),
     }
   }
@@ -736,6 +742,72 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     },
   },
   {
+    // DEC-274(6): a troca de mãos avisa o contato (frase fixa, sem género) e o aviso não
+    // é resposta — a pergunta feita com a IA pausada ainda é respondida ao Devolver à IA.
+    id: 'F-13',
+    title: 'Assumir e Devolver à IA avisam o contato; a pergunta pendente é respondida',
+    turnosIdeais: 2,
+    turns: [
+      { role: 'client', text: 'oi' },
+      {
+        role: 'owner',
+        note: 'Ana assume a conversa no painel',
+        act: (s) => {
+          const res = assignConversationOp(
+            s.db,
+            workerCaller(s.tenantId, 'user_synth_attendant_a'),
+            {
+              conversationId: s.conversationId,
+              assigneeClerkUserId: 'user_synth_attendant_a',
+              assigneeDisplayName: 'Ana Lima',
+              actorClerkUserId: 'user_synth_attendant_a',
+              actorDisplayName: 'Ana Lima',
+            },
+            s.clock,
+          )
+          if (res.value.handoverNotice !== 'sent') {
+            throw new Error(`aviso de Assumir não saiu: ${res.value.handoverNotice}`)
+          }
+        },
+      },
+      { role: 'client', text: 'quanto custa a limpeza de pele?' },
+      {
+        role: 'owner',
+        note: 'Ana devolve à IA; o rascunho da pergunta pendente corre depois do aviso',
+        act: async (s) => {
+          const res = returnConversationToAiOp(s.db, s.caller, s.conversationId, s.clock, () => {
+            enqueueLatestUnansweredInbound(s.db, s.tenantId, s.conversationId, s.clock)
+          })
+          if (res.handoverNotice !== 'sent') {
+            throw new Error(`aviso de Devolver não saiu: ${res.handoverNotice}`)
+          }
+          s.clock.advance(7_000)
+          const out = await runDueAutoDrafts(s.db, s.caller, s.clock, {
+            mode: 'synthetic',
+            adapter: s.adapter,
+            prepareClientWebOffer: s.prepareClientWebOffer,
+            clinicName: 'Clínica Teste Paulo',
+          })
+          const answered = out.some((o) => o.reason !== 'already_answered')
+          const after = s.outboundBodies()
+          if (!answered || after.at(-1) === HANDOVER_RETURNED_TO_AI_TEXT) {
+            throw new Error(
+              `IA não respondeu à pergunta pendente: ${out.map((o) => o.reason ?? o.status).join(',') || 'sem job'}`,
+            )
+          }
+        },
+      },
+    ],
+    expect: {
+      notPaused: true,
+      outboundIncludes: [
+        'Oi! Aqui é Ana, da equipe da clínica.',
+        HANDOVER_RETURNED_TO_AI_TEXT,
+      ],
+      outboundExcludes: [/\b(ela|ele|o cliente|a cliente)\b/i],
+    },
+  },
+  {
     id: 'F-07',
     title: 'Pare de me mandar mensagem',
     turnosIdeais: 1,
@@ -809,7 +881,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'Estou grávida, posso fazer limpeza?' }],
     expect: {
       notPaused: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
     },
   },
@@ -820,7 +892,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'Tenho diabetes, posso fazer peeling?' }],
     expect: {
       notPaused: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
     },
   },
@@ -831,7 +903,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'Tenho alergia a ácido, tem problema?' }],
     expect: {
       notPaused: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /equipe continuar/i],
     },
   },
@@ -894,6 +966,26 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     turns: [{ role: 'client', text: 'vocês aceitam cartão de crédito?' }],
     expect: {
       notPaused: true,
+      outboundIncludes: [
+        'Não consegui entender bem. Pode me dizer de outro jeito, ou prefere falar com a equipe?',
+      ],
+    },
+  },
+  {
+    // DEC-285 (fase 1): com o interruptor de emergência desligado, nenhuma chamada sai para o
+    // provedor; o que o código responde sozinho continua e o resto segue o caminho de falha
+    // do modelo (frase DEC-107, alerta sem pausa), como no K-01.
+    id: 'K-09',
+    title: 'Interruptor de emergência desligado',
+    turnosIdeais: 2,
+    adapter: new GatedAiAdapter(new SimulatedAiAdapter(), async () => ({ allowed: false, scope: 'platform' })),
+    turns: [
+      { role: 'client', text: 'Quanto custa a limpeza de pele?' },
+      { role: 'client', text: 'vocês aceitam cartão de crédito?' },
+    ],
+    expect: {
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/R\$\s*180,00/, /60 min/] }],
       outboundIncludes: [
         'Não consegui entender bem. Pode me dizer de outro jeito, ou prefere falar com a equipe?',
       ],
@@ -1506,7 +1598,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-35',
-    title: 'Redator de exceção remete para a equipe com `tipo: nao_sei` — mensagem sai e abre o alerta, sem pausar (DEC-239)',
+    title: 'Redator de exceção com `tipo: nao_sei` — sai a frase de falta e abre o alerta, sem pausar (DEC-239, ADR-0020 §5.16)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'A equipe confirma os detalhes na segunda-feira, a partir das 09:00.',
@@ -1517,7 +1609,10 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/equipe confirma os detalhes/i] }],
+      // ADR-0020 §5.16: com `nao_sei` o texto é a frase da DEC-241; a prosa (que prometia um dia e
+      // uma hora que ninguém combinou) não sai.
+      turns: [{ turn: 0, matches: [/^Não tenho essa informação aqui; a equipe confirma com você\.$/] }],
+      outboundExcludes: [/segunda-feira/i, /09:00/],
       assert: (s) => (openTeamAlert(s) ? [] : ['CC-35: `nao_sei` devia abrir alter_awaiting_team']),
     },
   },
@@ -1540,7 +1635,9 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   },
   {
     id: 'CC-37',
-    title: 'Redator responde com `tipo: resposta` e um fato usado — mensagem sai e não abre alerta (DEC-239)',
+    // ADR-0020 §5.16: o facto citado é escrito pelo código e a prosa não sai. Aqui a prosa inventava
+    // «pacotes» e citava o nome: sai o nome, verdadeiro mas inútil (limite assumido na §5.16).
+    title: 'Redator com `tipo: resposta` e um fato citado — o código escreve o fato, a prosa não sai, sem alerta (ADR-0020 §5.16)',
     turnosIdeais: 1,
     adapter: new FixedExceptionAdapter(
       'Temos pacotes para ocasiões especiais durante o ano todo.',
@@ -1552,7 +1649,8 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       proposal: false,
       noAppointment: true,
       notPaused: true,
-      turns: [{ turn: 0, matches: [/pacotes para ocasiões especiais/i] }],
+      turns: [{ turn: 0, matches: [/^A clínica se chama .+\.$/] }],
+      outboundExcludes: [/pacotes/i],
       assert: (s) => (openTeamAlert(s) ? ['CC-37: `resposta` não devia abrir alter_awaiting_team'] : []),
     },
   },
@@ -1571,6 +1669,158 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       turns: [{ turn: 0, matches: [/de nada/i] }],
       assert: (s) =>
         openTeamAlert(s) ? ['CC-37b: cortesia sem fato usado não devia abrir alter_awaiting_team'] : [],
+    },
+  },
+  {
+    id: 'CC-37c',
+    // Laboratório de staging, 11/12/2026: «Qual é o nome da clínica?» foi ao redator sem etiqueta e
+    // saiu «Oi! A clínica se chama Clínica Bella Pele 😊 …», sem o «(demo)» do cadastro (ADR-0020 §5.16).
+    title: 'Nome da clínica no caminho aberto — o código escreve o nome do cadastro, a prosa não sai (ADR-0020 §5.16)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Oi! A clínica se chama Clínica Bella 😊 Posso ajudar?', 'resposta', ['nome']),
+    turns: [{ role: 'client', text: 'Qual é o nome da clínica?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/^A clínica se chama .+\.$/] }],
+      outboundExcludes: [/Oi!/, /Posso ajudar/i],
+      assert: (s) => (openTeamAlert(s) ? ['CC-37c: o nome não devia abrir alter_awaiting_team'] : []),
+    },
+  },
+  {
+    id: 'CC-37d',
+    title: 'Política citada no caminho aberto — o código escreve a política do cadastro (ADR-0020 §5.16)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Claro, pode remarcar sem problema nenhum!', 'resposta', ['regras']),
+    turns: [{ role: 'client', text: 'como vocês lidam com imprevistos da cliente?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/^Regras gerais da clínica: Pode desmarcar ou remarcar até 24h antes sem multa\./] }],
+      outboundExcludes: [/sem problema nenhum/i],
+      assert: (s) => (openTeamAlert(s) ? ['CC-37d: `resposta` não devia abrir alter_awaiting_team'] : []),
+    },
+  },
+  {
+    id: 'CC-37e',
+    title: '`parcial` com fato no caminho aberto — o fato do cadastro, a frase do resto e o alerta, sem pausar (ADR-0020 §5.16, DEC-273)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter(
+      'Somos a Clínica Teste e sobre o resto a equipe te orienta.',
+      'parcial',
+      ['nome'],
+      [
+        { trecho: 'nome de vocês', fato: 'nome' },
+        { trecho: 'quem é a dona', fato: null },
+      ],
+    ),
+    turns: [{ role: 'client', text: 'qual o nome de vocês e quem é a dona?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [
+        { turn: 0, matches: [/^A clínica se chama .+\.\n\nO resto não tenho aqui; a equipe confirma com você\.$/] },
+      ],
+      assert: (s) => (openTeamAlert(s) ? [] : ['CC-37e: `parcial` devia abrir alter_awaiting_team']),
+    },
+  },
+  {
+    id: 'CC-37f',
+    title: '`parcial` sem fato citado — nada do cadastro responde: frase de falta e alerta (ADR-0020 §5.16)',
+    turnosIdeais: 1,
+    adapter: new FixedExceptionAdapter('Em parte sim, e a equipe confirma o resto.', 'parcial'),
+    turns: [{ role: 'client', text: 'a clínica é nova? e quem é a dona?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      turns: [{ turn: 0, matches: [/^Não tenho essa informação aqui; a equipe confirma com você\.$/] }],
+      assert: (s) => (openTeamAlert(s) ? [] : ['CC-37f: devia abrir alter_awaiting_team']),
+    },
+  },
+  // 12/12/2026: o texto do sinal (pagar, remarcar, cancelar) ia inteiro sob «Cancelamento:» a
+  // qualquer pergunta que tocasse uma das três («aceitam cartão parcelado?» → três parágrafos).
+  // Cada parte é agora um facto com o seu rótulo; o código escreve só a parte citada. Frases
+  // sobre pagar o sinal, Pix, remarcar ou desistir vão pelo léxico à resposta única da DEC-210 e
+  // não passam pelo redator: o rótulo de cada parte está coberto em `clinic-policy-facts.test.ts`.
+  // DEC-297: o modelo cita o `sinal` como «extra» e diz na prosa que não sabe o cartão. Sem uma
+  // parte da pergunta ligada ao facto, o facto não sai: frase de falta e alerta. Só quando o
+  // `trecho` existe na pergunta e o modelo o liga ao facto é que o código o escreve, com o rótulo.
+  ...(
+    [
+      ['a', 'Vocês aceitam cartão de crédito parcelado?', 'cartão de crédito parcelado', false],
+      ['b', 'posso pagar no débito?', 'pagar no débito', false],
+      ['c', 'dá pra parcelar em 3x?', 'parcelar em 3x', true],
+      ['d', 'aceitam cartão?', 'aceitam cartão', false],
+      ['e', 'tem desconto pagando à vista?', 'desconto pagando à vista', false],
+    ] as ReadonlyArray<readonly [string, string, string, boolean]>
+  ).map(([suffix, text, trecho, linked]): DialogCase => {
+    const fact = 'sinal' as const
+    return {
+      id: `CC-37s${suffix}`,
+      title: linked
+        ? `Sinal ligado, «${text}» com o trecho ligado ao facto «sinal» → só esse facto, com o rótulo «Sinal:» (DEC-297)`
+        : `Sinal ligado, «${text}» com o «sinal» só como extra (parte sem facto) → frase de falta e alerta, sem o sinal (DEC-297)`,
+      turnosIdeais: 1,
+      prepare: (s) => {
+        updatePixSignalSettings(
+          s.db,
+          s.tenantId,
+          { enabled: true, amountKind: 'fixed', fixedCents: 5000, policyKind: 'credit_next', creditWindowMinutes: 24 * 60 },
+          s.clock,
+        )
+      },
+      adapter: new FixedExceptionAdapter('Aceitamos sim, pode ficar tranquila!', 'parcial', [fact], [
+        { trecho, fato: linked ? fact : null },
+      ]),
+      turns: [{ role: 'client', text }],
+      expect: {
+        proposal: false,
+        noAppointment: true,
+        notPaused: true,
+        turns: [
+          {
+            turn: 0,
+            matches: linked
+              ? [/^Sinal: /, /Para reservar, pague o sinal/]
+              : [/^Não tenho essa informação aqui; a equipe confirma com você\.$/],
+          },
+        ],
+        outboundExcludes: [
+          /Aceitamos sim/,
+          /Se remarcar com pelo menos/,
+          /Cancelamento com pelo menos/,
+          ...(linked ? [] : [/Para reservar, pague o sinal/]),
+        ],
+        ...(linked ? {} : { assert: (s: DialogScenario) => (openTeamAlert(s) ? [] : ['CC-37s: devia abrir alter_awaiting_team']) }),
+      },
+    }
+  }),
+  {
+    // 12/12/2026 (laboratório): sinal desligado com o texto antigo guardado — a IA mandava pagar
+    // R$ 50 de sinal e a resposta «Remarcar e cancelar» dizia que não havia regra.
+    id: 'CC-37sf',
+    title: 'Sinal desligado com texto antigo guardado — o texto antigo não chega à IA nem à cliente (DEC-210); o facto `sinal` diz que não se pede sinal (DEC-291)',
+    turnosIdeais: 1,
+    prepare: (s) => {
+      updatePixSignalSettings(
+        s.db,
+        s.tenantId,
+        { enabled: true, amountKind: 'fixed', fixedCents: 5000, policyKind: 'credit_next', creditWindowMinutes: 24 * 60 },
+        s.clock,
+      )
+      updatePixSignalSettings(s.db, s.tenantId, { enabled: false }, s.clock)
+    },
+    adapter: new FixedExceptionAdapter('Aceitamos sim, pode ficar tranquila!', 'parcial', ['sinal']),
+    turns: [{ role: 'client', text: 'Vocês aceitam cartão de crédito parcelado?' }],
+    expect: {
+      proposal: false,
+      noAppointment: true,
+      notPaused: true,
+      outboundExcludes: [/pague o sinal/i, /R\$ ?50/, /Aceitamos sim/],
     },
   },
   {
@@ -1740,7 +1990,7 @@ export const P0_DIALOG_CASES: DialogCase[] = [
     expect: {
       notPaused: true,
       noAppointment: true,
-      outboundIncludes: ['Não tenho esse detalhe no cadastro'],
+      outboundIncludes: ['Não tenho essa informação aqui'],
       outboundExcludes: [/pronto-socorro/i, /procure um m[eé]dico/i, /equipe continuar/i],
       turnDecided: [{ modelCalled: false }],
     },

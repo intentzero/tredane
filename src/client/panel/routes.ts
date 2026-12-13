@@ -26,6 +26,9 @@ export type ClientesSection = 'lista' | 'ficha'
 /** Filtros da lista Clientes que se podem abrir por link (o resto fica no estado da tela). */
 export type ClientesListFilter = 'concluded'
 
+/** DEC-275(d): parte da ficha do serviço a abrir em foco. */
+export type ClinicaFichaPart = 'quem'
+
 export type ClinicaSection =
   | 'hub'
   | 'conferir'
@@ -73,6 +76,8 @@ export type PanelRoute =
       section: ConversasSection
       conversationId?: string
       contactId?: string
+      /** DEC-271(a): «N conversas com você» do Início abre a lista já em «Minhas» (`?filtro=minhas`). */
+      filter?: 'mine'
     }
   | {
       kind: 'area'
@@ -116,6 +121,8 @@ export type PanelRoute =
       tenantId: string
       section: ClinicaSection
       entityId?: string
+      /** DEC-275(d): «Resolver na ficha» abre a ficha do serviço já em «Quem faz» (`?parte=quem`). */
+      part?: ClinicaFichaPart
     }
   | {
       kind: 'area'
@@ -212,6 +219,23 @@ function parseConversasRest(rest: string | undefined): {
   return { section: 'thread', conversationId }
 }
 
+/**
+ * Para onde leva «Ir para o painel» quando o endereço não leva a nenhuma tela: o Início da
+ * clínica que está no endereço (`/c/:clínica/…` ou `/t/:clínica/…`), se houver; senão a
+ * escolha da clínica, ou a entrada sem sessão. O acesso à clínica é revalidado ao abrir (DEC-017).
+ */
+export function fallbackPanelRoute(pathname: string, signedIn: boolean): PanelRoute {
+  if (!signedIn) return { kind: 'entrar' }
+  const m = /^\/[ct]\/([^/]+)/.exec(pathname)
+  let tenantId = ''
+  try {
+    tenantId = m ? decodeURIComponent(m[1]!).trim() : ''
+  } catch {
+    tenantId = ''
+  }
+  return tenantId ? { kind: 'area', area: 'inicio', tenantId } : { kind: 'clinicas' }
+}
+
 export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | null {
   const path = pathname.replace(/\/+$/, '') || '/'
   // Prefixo: links antigos do Clerk SignIn (/entrar/factor-one etc.) caem no formulário próprio.
@@ -243,10 +267,19 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
   }
   if (area === 'clinica') {
     const { section, entityId } = parseClinicaRest(match[3])
-    return { kind: 'area', area: 'clinica', tenantId, section, entityId }
+    const parte = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('parte')
+    return {
+      kind: 'area',
+      area: 'clinica',
+      tenantId,
+      section,
+      entityId,
+      ...(section === 'servico' && parte === 'quem' ? { part: 'quem' as const } : {}),
+    }
   }
   if (area === 'conversas') {
     const parsed = parseConversasRest(match[3])
+    const filtro = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('filtro')
     return {
       kind: 'area',
       area: 'conversas',
@@ -254,6 +287,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
       section: parsed.section,
       conversationId: parsed.conversationId,
       contactId: parsed.contactId,
+      ...(parsed.section === 'lista' && filtro === 'minhas' ? { filter: 'mine' as const } : {}),
     }
   }
   if (area === 'acompanhamento') {
@@ -346,7 +380,7 @@ export function panelHref(route: PanelRoute): string {
       const base = `/c/${encodeURIComponent(route.tenantId)}/${AREA_PATH[route.area]}`
       if (route.area === 'avisos' || route.area === 'inicio') return base
       if (route.area === 'conversas') {
-        if (route.section === 'lista') return base
+        if (route.section === 'lista') return route.filter === 'mine' ? `${base}?filtro=minhas` : base
         if (route.section === 'contato' && route.contactId && !route.conversationId) {
           return `${base}/contato/${encodeURIComponent(route.contactId)}`
         }
@@ -404,7 +438,7 @@ export function panelHref(route: PanelRoute): string {
         case 'servicos':
           return `${base}/servicos`
         case 'servico':
-          return `${base}/servicos/${encodeURIComponent(route.entityId ?? 'novo')}`
+          return `${base}/servicos/${encodeURIComponent(route.entityId ?? 'novo')}${route.part === 'quem' ? '?parte=quem' : ''}`
         case 'palavras':
           return `${base}/servicos/palavras`
         case 'recursos':

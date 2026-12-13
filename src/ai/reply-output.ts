@@ -141,9 +141,18 @@ const ALLOWED_REPLY_KEYS = new Set(['mensagem', 'message', 'resposta', 'notas', 
  * do modelo chega a um efeito (alerta à equipe, botão do mapa), e quem age é o código.
  * - `resposta`: os factos respondem; a mensagem sai sem mais nada.
  * - `nao_sei`: os factos não respondem e a mensagem diz que a equipe confirma.
+ * - `parcial` (DEC-273): os factos respondem a uma parte; a mensagem dá essa parte e diz que a
+ *   equipe confirma o resto. Mesmo efeito que `nao_sei` (alerta sem pausar).
  * - `localizacao`: a cliente pergunta onde fica ou como chegar.
+ * - `despedida`: a cliente encerra e não pede mais nada; o código troca a mensagem pelo adeus
+ *   fixo, sem «Abrir agenda», e encerra a conversa (DEC-277).
  */
-export const REPLY_KINDS = ['resposta', 'nao_sei', 'localizacao'] as const
+export const REPLY_KINDS = ['resposta', 'nao_sei', 'parcial', 'localizacao', 'despedida'] as const
+
+/** Tipos cuja mensagem pode prometer a equipe, e que abrem o alerta à equipe (DEC-239, DEC-273). */
+export function replyKindDefersToTeam(kind: ReplyKind): boolean {
+  return kind === 'nao_sei' || kind === 'parcial'
+}
 export type ReplyKind = (typeof REPLY_KINDS)[number]
 
 export type ReplyOutputRejection =
@@ -235,12 +244,29 @@ export function guardReplyOutput(raw: string): GuardedReply {
  * pessoa revê. `fatos_usados` só pode citar chaves enviadas neste pedido.
  */
 export type GuardedRedactorReply =
-  | { ok: true; message: string; notes: string; kind: ReplyKind; factsUsed: string[] }
+  | { ok: true; message: string; notes: string; kind: ReplyKind; factsUsed: string[]; parts?: RedactorPart[] }
   | { ok: false; reason: ReplyOutputRejection; notes: string }
 
-const REDACTOR_KEYS = new Set(['mensagem', 'notas', 'tipo', 'fatos_usados'])
+/**
+ * DEC-297: uma parte da pergunta da cliente e o facto que a responde (`null` = nenhum). O
+ * `trecho` é conferido pelo código contra a pergunta; o `fato` contra as chaves enviadas.
+ */
+export type RedactorPart = { trecho: string; fato: string | null }
 
-export function guardRedactorOutput(raw: string, providedFactKeys: readonly string[]): GuardedRedactorReply {
+const REDACTOR_KEYS = new Set(['mensagem', 'notas', 'tipo', 'fatos_usados', 'partes'])
+const REDACTOR_MAX_PARTS = 6
+const REDACTOR_MAX_PART_CHARS = 120
+
+/**
+ * `prose: false` (ADR-0020 §5.16, DEC-294): só o envelope. Para quem decide pelo `tipo` e pelos
+ * factos citados e escreve a mensagem com o cadastro; a prosa do modelo não sai, por isso não se
+ * valida. Quem pode enviar a prosa usa o padrão, com as recusas da prosa.
+ */
+export function guardRedactorOutput(
+  raw: string,
+  providedFactKeys: readonly string[],
+  opts: { prose?: boolean } = {},
+): GuardedRedactorReply {
   const fail = (reason: ReplyOutputRejection): GuardedRedactorReply => ({ ok: false, reason, notes: '' })
   let obj: unknown
   try {
@@ -259,17 +285,33 @@ export function guardRedactorOutput(raw: string, providedFactKeys: readonly stri
   if (!Array.isArray(used) || !used.every((key) => typeof key === 'string')) return fail('invalid_types')
   const provided = new Set(providedFactKeys)
   if (!(used as string[]).every((key) => provided.has(key))) return fail('invalid_types')
+  let parts: RedactorPart[] | undefined
+  if (record.partes !== undefined) {
+    const raw = record.partes
+    if (!Array.isArray(raw) || raw.length > REDACTOR_MAX_PARTS) return fail('invalid_types')
+    parts = []
+    for (const item of raw) {
+      if (item == null || typeof item !== 'object' || Array.isArray(item)) return fail('invalid_types')
+      const { trecho, fato, ...rest } = item as Record<string, unknown>
+      if (Object.keys(rest).length > 0) return fail('extra_fields')
+      if (typeof trecho !== 'string' || trecho.length > REDACTOR_MAX_PART_CHARS) return fail('invalid_types')
+      if (fato !== null && (typeof fato !== 'string' || !provided.has(fato))) return fail('invalid_types')
+      parts.push({ trecho, fato })
+    }
+  }
   const message = stripMarkdown(mensagem)
   const notes = stripMarkdown(notas)
   if (!message) return fail('malformed')
   if (message.length > REPLY_OUTPUT_MAX_MESSAGE_CHARS || notes.length > REPLY_OUTPUT_MAX_NOTES_CHARS) {
     return fail('too_long')
   }
+  const envelope = { ok: true as const, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])], ...(parts ? { parts } : {}) }
+  if (opts.prose === false) return envelope
   const both = `${message}\n${notes}`
   if (OUT_ROLE_MARKER_RE.test(both)) return fail('role_marker')
   if (OUT_PRIVILEGED_RE.test(both)) return fail('privileged_content')
   if (OUT_CLAIMS_BOOKING_RE.test(message)) return fail('claims_booking')
-  return { ok: true, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])] }
+  return envelope
 }
 
 /* Resumo interno: prosa simples, sem o schema {mensagem, notas}. */

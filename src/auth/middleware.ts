@@ -157,14 +157,21 @@ export function requireTenantAccess(opts: {
   }
 }
 
+/**
+ * Recusa (AuthError) → 401/403 com o código. Qualquer outra exceção é falha ao verificar,
+ * não recusa: 503 `authority_unavailable`, sem conceder nada (fail closed). Até 12/12/2026 saía
+ * 403, e o painel lia «só o responsável pode» e o tempo real desistia de religar — por exemplo,
+ * na janela de um deploy em que a migração já subiu `admin_schema_state` e o Worker antigo
+ * ainda responde (`SchemaNotReadyError`).
+ */
 export function authErrorResponse(
-  c: { json: (body: unknown, status: 401 | 403 | 500) => Response },
+  c: { json: (body: unknown, status: 401 | 403 | 500 | 503) => Response },
   err: unknown,
 ): Response {
   if (isAuthError(err)) {
     return c.json({ error: err.code }, err.status)
   }
-  return c.json({ error: 'authority_verification_failed' }, 403)
+  return c.json({ error: 'authority_unavailable' }, 503)
 }
 
 /** Helpers para montar AsyncAdminDb em testes ou Worker. */

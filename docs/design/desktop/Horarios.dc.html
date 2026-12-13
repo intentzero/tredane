@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;font-family:Inter,system-ui,sans-serif}
-.d{--app:#FBF9FF;--card:#fff;--sunk:#F0E9FF;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#B9A2F0;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--bd:#DFD5EF;--ctl:#8E7FA8}
+.d{--app:#FAF8FD;--card:#fff;--sunk:#EEE8FB;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#CBB8FF;--ok:#17604A;--okT:#DDF1E8;--wa:#6E4200;--waT:#FFF1D6;--bd:#E9E2F3;--ctl:#8E7FA8}
 .d button,.d a,.d select,.d input{font-family:inherit}
 .d button,.d a{color:inherit;cursor:pointer}
 .rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size: 12px; line-height: 16px;color:var(--mu);text-decoration:none}
@@ -73,7 +73,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
           <p style="margin:4px 0 0;font-size:14px; line-height: 20px;color:var(--tx2)">Seg–qui 08:00–12:00 e 13:00–18:00 · sex 08:00–17:00 · sáb 08:00–13:00. Horário de Brasília.</p>
         </div>
         <sc-if value="{{dirty}}" hint-placeholder-val="{{ true }}">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--waT);border:1px solid #EBCB94;border-radius:12px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--waT);border:1px solid #F1DDB0;border-radius:12px">
             <span style="font-size:14px; line-height: 20px;color:var(--wa)"><b style="font-weight:600">Quarta alterada.</b> Vale para Paula e Tiago.</span>
             <button type="button" style="height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--ctl);background:#fff;font-size:14px; line-height: 20px;font-weight:600">Descartar</button>
             <button type="button" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Salvar horário</button>
@@ -269,7 +269,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
       <label style="display:flex;align-items:center;gap:10px;font-size:16px; line-height: 22px;min-height:36px"><input type="checkbox" checked="checked" style="width:18px;height:18px;accent-color:#5C32C9">Dia inteiro · 11 dias</label>
 
       <sc-if value="{{hasWarn}}" hint-placeholder-val="{{ true }}">
-        <div role="status" style="display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--waT);border:1px solid #EBCB94;color:var(--wa)">
+        <div role="status" style="display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--waT);border:1px solid #F1DDB0;color:var(--wa)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4">
             <b style="font-weight:600">{{warnTitle}}</b>
@@ -407,7 +407,7 @@ class Component extends DCLogic {
       const on = who.includes(o.id);
       return {
         ...o, checked: on, on: on ? 'true' : 'false',
-        border: i === 0 ? '0' : (i === 1 ? '1px solid #CFC4E2' : '1px solid #F0E9FF'),
+        border: i === 0 ? '0' : (i === 1 ? '1px solid #D6CCE8' : '1px solid #EEE8FB'),
         bg: on ? '#EDE4FF' : '#FFFFFF',
         box: on ? '2px solid #5C32C9' : '2px solid #8E7FA8',
         boxBg: on ? '#5C32C9' : '#FFFFFF',

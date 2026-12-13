@@ -8,6 +8,8 @@ revisado: 2026-12-05
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capConversaComVoce from '../../../assets/capturas/conversa-com-voce.png'
 
 ## Quando usar
 
@@ -23,6 +25,8 @@ Quando você já resolveu o que precisava e quer que a IA volte a responder dúv
 <Aside type="note">
 **Assumir** não religa a IA; só <span class="ui">Devolver à IA</span> faz isso.
 </Aside>
+
+<Captura src={capConversaComVoce} alt="Conversa em atendimento por uma pessoa da equipe, com o menu ⋮ no topo." />
 
 ## Quando a IA volta sozinha
 

@@ -39,7 +39,7 @@ Estados permitidos: **Pendente** · **Em andamento** · **Evidência anexada** �
 | GATE-07 | E-mail transacional: provedor, DPA, região | Engenharia + Produto + Jurídico | **Pendente** | Convites e avisos de suporte em produção | Provedor ainda **Em aberto** |
 | GATE-08 | Pix: DPA, papel do Tredane e taxas contratuais (DEC-047, DEC-049, DEC-233, ADR-0014) | Engenharia + Produto + Jurídico | **Pendente** (provedores Confirmados: Woovi e Mercado Pago; faltam DPA/taxas de cada um — o gate fecha por provedor) | Sinal com clientes reais | [sinal.md](sinal.md); [ADR-0014](../adr/0014-pix-provider.md) |
 | GATE-09 | Cloudflare: DPA e regiões (Workers, DO, D1, R2) | Engenharia + Jurídico | **Pendente** | Go-live | — |
-| GATE-10 | Modelos WhatsApp aprovados (retomada, confirmação, cobrança Pix) | Produto + Engenharia | **Pendente** | Envio fora da janela de 24 h | Rascunhos em [whatsapp-templates-draft.md](whatsapp-templates-draft.md) |
+| GATE-10 | Modelos WhatsApp aprovados (retomada, confirmação, cobrança Pix, presença, avisos sobre horário) | Produto + Engenharia | **Pendente** | Envio fora da janela de 24 h | Rascunhos em [whatsapp-templates-draft.md](whatsapp-templates-draft.md). Estado de cada modelo lido da Meta, envio só com aprovado ([DEC-310](decisions.md#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado), Confirmado; implementado em 13/12/2026; falta subscrever o campo `message_template_status_update` no app Meta). |
 | GATE-11 | Termos / política de cancelamento / requisitos fiscais do sinal | Jurídico + Clínica + Produto | **Pendente** | Sinal com clientes reais | Perguntas 10 do dossiê; política da clínica |
 | GATE-12 | Configuração do piloto (serviços, recursos, aparelhos, anexos/logs) | Produto + Clínica | **Pendente** | Aceite de usabilidade e F6 | Checklist §5 (sintético até autorização) |
 | GATE-13 | Critérios de avaliação do piloto e consentimentos | Produto + Clínica | **Pendente** | Liberação F6 / issue #45 | §6; matriz E2E sintética em [evidence-matrix.md](evidence-matrix.md) — activação ainda **Em aberto** |
@@ -90,10 +90,10 @@ Preencher só com evidência datada. Células vazias = não verificado.
 
 | Item | Estado | Evidência / data | Notas |
 | --- | --- | --- | --- |
-| Gateway com logging de **payload** desligado (ou `cf-aig-collect-log-payload: false`) | Pendente | — | Doc: [Logging](https://developers.cloudflare.com/ai-gateway/observability/logging/); default guarda prompt/resposta |
+| Gateway com logging de **payload** desligado (ou `cf-aig-collect-log-payload: false`) | Pendente | Produção: desligado no gateway `tredane-production`, conferido no painel em 12/12/2026 ([go-live-meta.md §5](../implementation/runbooks/go-live-meta.md#5-ai-gateway-de-produção)); staging por conferir | Doc: [Logging](https://developers.cloudflare.com/ai-gateway/observability/logging/); default guarda prompt/resposta |
 | Métricas (tokens, custo, latência) sem conteúdo | Pendente | — | Permitido e desejável |
 | Contrato / confirmação de não retenção Anthropic | Pendente | — | Gate de dados reais |
-| Zero Data Retention (Unified Billing) | Em aberto | — | ZDR **não** substitui desligar logging do Gateway; só aplica a credenciais geridas pela CF em Unified Billing |
+| Zero Data Retention (Unified Billing) | Em aberto | Produção: Unified Billing para terceiros desligado em 12/12/2026 (chave da Anthropic guardada no gateway) | ZDR **não** substitui desligar logging do Gateway; só aplica a credenciais geridas pela CF em Unified Billing |
 
 ### 4.3 E-mail, Pix, armazenamento
 

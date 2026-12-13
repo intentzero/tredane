@@ -32,8 +32,7 @@ export function StagingDestructiveConfirmDialog({
       onOpenChange={(next) => {
         if (!next && !busy) onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable={!busy}
     >
       <Modal>

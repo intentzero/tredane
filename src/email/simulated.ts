@@ -6,7 +6,9 @@ import type {
   SimulatedMailboxMessage,
   SupportAccessRequestEmailPayload,
   SupportSessionStartedEmailPayload,
+  SpendAlertEmailPayload,
 } from './types'
+import { renderSpendAlertEmail } from './templates'
 
 export type SimulatedEmailTransport = EmailTransport & {
   readonly mailbox: SimulatedMailboxMessage[]
@@ -103,6 +105,24 @@ export function createSimulatedEmailTransport(opts: {
         sessionUrl,
         tenantId: payload.tenantId,
         supportSessionId: payload.supportSessionId,
+        sentAt: clock.nowMs(),
+      })
+      return { ok: true, providerMessageId: id }
+    },
+    async sendSpendAlert(payload: SpendAlertEmailPayload): Promise<EmailSendResult> {
+      if (failRemaining > 0) {
+        failRemaining -= 1
+        return { ok: false, error: failError, retryable: true }
+      }
+      const id = `msg_${generateOpaqueToken(8)}`
+      const rendered = renderSpendAlertEmail(payload)
+      mailbox.push({
+        id,
+        toEmail: payload.toEmail,
+        template: 'ai_spend_alert',
+        subject: rendered.subject,
+        text: rendered.text,
+        tenantId: payload.tenantId,
         sentAt: clock.nowMs(),
       })
       return { ok: true, providerMessageId: id }

@@ -9,7 +9,6 @@ import {
   workerCaller,
 } from '../clinic'
 import { enqueueLatestUnansweredInbound } from '../clinic/ai/autodraft'
-import { resumeAiReply } from '../clinic/ai/human-handoff'
 import type {
   AssignConversationInput,
   BlockContactInput,
@@ -17,6 +16,7 @@ import type {
   ContactAppointmentItem,
   ContactDirectoryItem,
   ConversationDetail,
+  PersonSearchItem,
   ConversationListItem,
   InboxCounts,
   ListConversationsInput,
@@ -43,6 +43,7 @@ export function createClinicDoInboxGateway(
     listConversations: (caller, input) => stub.listInboxConversations(caller, input),
     getConversation: (caller, input) => stub.getInboxConversation(caller, input),
     listContacts: (caller, input) => stub.listInboxContacts(caller, input),
+    searchPeople: (caller, input) => stub.searchInboxPeople(caller, input),
     getContact: (caller, contactId) => stub.getInboxContact(caller, contactId),
     assign: (caller, input) => stub.assignInboxConversation(caller, input),
     resumeAiReply: (caller, conversationId) => stub.resumeInboxAiReply(caller, conversationId),
@@ -57,6 +58,7 @@ export function createClinicDoInboxGateway(
     blockContact: (caller, input) => stub.blockInboxContact(caller, input),
     unblockContact: (caller, input) => stub.unblockInboxContact(caller, input),
     setContactSignalWaive: (caller, input) => stub.setInboxContactSignalWaive(caller, input),
+    setContactSex: (caller, input) => stub.setInboxContactSex(caller, input),
     sendOutbound: (caller, input) => stub.sendInboxOutbound(caller, input),
     seedDemo: (caller, opts) => stub.seedInboxDemo(caller, opts),
   }
@@ -86,6 +88,10 @@ export type InboxGateway = {
     contacts: ContactDirectoryItem[]
     nextBefore: null
   }>
+  searchPeople(
+    caller: ClinicCaller,
+    input: { q?: string | null; limit?: number },
+  ): Promise<{ people: PersonSearchItem[] }>
   getContact(
     caller: ClinicCaller,
     contactId: string,
@@ -97,6 +103,11 @@ export type InboxGateway = {
       upcoming: ContactAppointmentItem[]
       past: ContactAppointmentItem[]
     }
+    profile: import('../clinic/profile/contact-profile').ContactProfile
+    noticeTemplates?: Record<
+      import('../clinic/scheduling/appointment-notice-view').AppointmentNoticeKind,
+      boolean
+    >
   }>
   assign(
     caller: ClinicCaller,
@@ -105,8 +116,12 @@ export type InboxGateway = {
     conversation: ConversationListItem
     systemMessage: MessageRow | null
     versionMatched: boolean
+    handoverNotice?: clinicInbox.HandoverNoticeStatus
   }>
-  resumeAiReply(caller: ClinicCaller, conversationId: string): Promise<{ aiReplyPause: null }>
+  resumeAiReply(
+    caller: ClinicCaller,
+    conversationId: string,
+  ): Promise<{ aiReplyPause: null; handoverNotice?: clinicInbox.HandoverNoticeStatus }>
   markRead(
     caller: ClinicCaller,
     input: MarkReadInput,
@@ -153,6 +168,10 @@ export type InboxGateway = {
       actorDisplayName: string
     },
   ): Promise<{ contact: ConversationListItem['contact'] }>
+  setContactSex(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-sex').SetContactSexInput,
+  ): Promise<{ profile: import('../clinic/profile/contact-profile').ContactProfile }>
   sendOutbound(
     caller: ClinicCaller,
     input: SendOutboundInput,
@@ -252,6 +271,9 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
     async listContacts(caller, input) {
       return clinicInbox.listContactsDirectoryOp(db, caller, input, clock)
     },
+    async searchPeople(caller, input) {
+      return clinicInbox.searchPeopleOp(db, caller, input, clock)
+    },
     async getContact(caller, contactId) {
       return clinicInbox.getContactDetailOp(db, caller, contactId, clock)
     },
@@ -259,9 +281,16 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
       return clinicInbox.assignConversationOp(db, caller, input, clock).value
     },
     async resumeAiReply(caller, conversationId) {
-      resumeAiReply(db, caller.tenantId, conversationId, clock)
-      enqueueLatestUnansweredInbound(db, caller.tenantId, conversationId, clock)
-      return { aiReplyPause: null }
+      const { handoverNotice } = clinicInbox.returnConversationToAiOp(
+        db,
+        caller,
+        conversationId,
+        clock,
+        () => {
+          enqueueLatestUnansweredInbound(db, caller.tenantId, conversationId, clock)
+        },
+      )
+      return { aiReplyPause: null, handoverNotice }
     },
     async markRead(caller, input) {
       return clinicInbox.markConversationReadOp(db, caller, input, clock).value
@@ -305,6 +334,10 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
     async setContactSignalWaive(caller, input) {
       const { setContactSignalWaiveOp } = await import('../clinic/pix/contact-signal-waive')
       return setContactSignalWaiveOp(db, caller, input, clock)
+    },
+    async setContactSex(caller, input) {
+      const { setContactSexOp } = await import('../clinic/profile/contact-sex')
+      return setContactSexOp(db, caller, input, clock)
     },
     async sendOutbound(caller, input) {
       const result = clinicInbox.sendOutboundMessageOp(db, caller, input, clock)

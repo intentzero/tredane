@@ -112,6 +112,11 @@ export function PresenceAskCard({
                   </label>
                 ))}
               </fieldset>
+              {settings.templateApproved !== true ? (
+                <p className="clinic-footnote clinic-footnote-warn" role="note">
+                  A pergunta ainda espera a aprovação da Meta. Até lá, nenhuma sai.
+                </p>
+              ) : null}
               <p className="panel-muted-sm">
                 A pergunta sai {hoursLabel(totalMinutes)} antes do horário, sempre entre 8h e 20h.
                 Quem marcou há pouco não recebe a pergunta. Se ela não responder, o horário continua

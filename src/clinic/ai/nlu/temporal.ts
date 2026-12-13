@@ -250,7 +250,7 @@ function mergeDates(
   return { dates: [...new Set([...explicit, ...weekdays.dates, ...relative])].sort(), dateConflict: false }
 }
 
-/** Alinhado a `inPeriodHHMM` (tarde ≥ 13:00). */
+/** Tarde começa às 13:00 (S01). */
 function periodFromHour(hour: number): Period {
   if (hour < 12) return 'manha'
   if (hour < 13) return 'manha'

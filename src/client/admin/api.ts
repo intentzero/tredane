@@ -217,6 +217,301 @@ export type SampleMessage = {
 
 export type SampleDetail = SampleItem & { messages: SampleMessage[] }
 
+/** DEC-269 — valores da plataforma na tabela de preços (PA-25, PA-28). */
+export type PlatformCostMetric =
+  | 'fx_usd_brl'
+  | 'remittance_tax'
+  | 'invoice_tax'
+  | 'internal_hour_brl'
+  | 'onboarding_dilution_months'
+  | 'cf_minimum_usd'
+  | 'cf_workers_requests_usd'
+  | 'cf_workers_cpu_usd'
+  | 'cf_do_requests_usd'
+  | 'cf_do_duration_usd'
+  | 'cf_rows_read_usd'
+  | 'cf_rows_written_usd'
+/** DEC-285 — estado do interruptor do modelo (plataforma ou clínica). */
+export type AiSwitchView = {
+  level: 'on' | 'off'
+  reason: string | null
+  /** `system:spend-watch` quando foi o teto automático. */
+  actorClerkUserId: string | null
+  updatedAt: number | null
+}
+
+export type CfUsageMetric =
+  | 'workers_requests'
+  | 'workers_cpu_ms'
+  | 'do_requests'
+  | 'do_gb_s'
+  | 'd1_rows_read'
+  | 'd1_rows_written'
+  | 'do_rows_read'
+  | 'do_rows_written'
+
+/** PA-31 «Custos agora» (DEC-285, fase 3). */
+export type CostsNow = {
+  generatedAt: number
+  day: string
+  appliesWithinMs: number
+  platformSwitch: AiSwitchView
+  ai: {
+    todayUsd: number
+    unpricedModels: string[]
+    thresholds: {
+      clinicWarnUsd: number
+      clinicCutUsd: number
+      clinicWarnCalls10m: number
+      clinicCutCalls10m: number
+      platformWarnUsd: number
+    }
+    clinics: Array<{
+      tenantId: string
+      name: string
+      isTest: boolean
+      todayUsd: number
+      calls10m: number
+      unpricedModels: string[]
+      switch: AiSwitchView
+    }>
+  }
+  cloudflare: {
+    configured: boolean
+    day: string
+    readAt: number | null
+    warnUsd: number
+    todayOverQuotaUsd: number
+    monthToDateUsd: number
+    daysInMonth: number
+    unpriced: CfUsageMetric[]
+    metrics: Array<{ metric: CfUsageMetric; today: number | null; dailyQuota: number; overUsd: number }>
+  }
+  alerts: Array<{
+    occurredAt: number
+    source: 'ai' | 'cloudflare'
+    tenantId: string | null
+    tenantName: string | null
+    level: 'warn' | 'cut'
+    reasons: string[]
+    cutApplied: boolean
+    emailed: 'sent' | 'failed' | 'no_recipient'
+  }>
+}
+
+export type ModelCostMetric = 'ai_input' | 'ai_output' | 'ai_cache_write' | 'ai_cache_read'
+/** Mensalidade de um plano (passo 5); `model` é `plano:ciclo`. */
+export type PlanCostMetric = 'plan_fee_brl'
+/** Premissa do estudo (DEC-269); `model` é `plano:linha`. */
+export type PremiseCostMetric = 'premise_brl'
+export type CostMetric = PlatformCostMetric | ModelCostMetric | PlanCostMetric | PremiseCostMetric
+export type PremiseLine = 'ai' | 'infra' | 'remittance' | 'support' | 'onboarding'
+export type PlanId = 'estudio' | 'clinica' | 'casa'
+export type BillingCycle = 'mensal' | 'anual'
+export type ModelPriceField = 'input' | 'output' | 'cacheWrite' | 'cacheRead'
+
+export type RateCell = { value: number; validFrom: string } | null
+
+export type CostRates = {
+  /** Dia de hoje no fuso de referência (`America/Sao_Paulo`), AAAA-MM-DD. */
+  today: string
+  timeZone: string
+  models: Array<{ model: string; prices: Record<ModelPriceField, RateCell>; unpriced: boolean }>
+  platform: Record<PlatformCostMetric, RateCell>
+  plans: Array<{ plan: PlanId; cycle: BillingCycle; fee: RateCell }>
+  /** Premissa do estudo em vigor hoje, por plano e linha. */
+  premises: Array<{ plan: PlanId; lines: Record<PremiseLine, RateCell> }>
+  /** Faturas da Cloudflare (PA-26), mais recente primeiro; a primeira de cada mês é a que vale. */
+  invoices: CloudflareInvoice[]
+  /** Mais recente primeiro. */
+  history: Array<{
+    id: string
+    metric: CostMetric
+    model: string | null
+    value: number
+    validFrom: string
+    source: string | null
+    createdAt: number
+    actorClerkUserId: string
+  }>
+}
+
+export type CloudflareInvoice = {
+  id: string
+  month: string
+  amountUsd: number
+  reference: string | null
+  createdAt: number
+  actorClerkUserId: string
+}
+
+/** Infra Cloudflare por clínica (DEC-269, passo 6; Q-PA-07): rateio da fatura pelas mensagens. */
+export type InfraTenant = { tenantId: string; messages: number; usd: number; brl: number; remittanceBrl: number }
+
+export type InfraMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  /** `null` até a fatura do mês ser lançada: a infra fica «não medido». */
+  invoice: CloudflareInvoice | null
+  messagesTotal: number
+  messages: Array<{ tenantId: string; messages: number }>
+  minimumUsd: number | null
+  fxUsdBrl: number | null
+  remittanceTax: number | null
+  sharedUsd: number
+  /** O mínimo da conta, custo fixo da plataforma. */
+  fixed: { usd: number; brl: number; remittanceBrl: number } | null
+  unallocatedUsd: number
+  /** Só as clínicas reais. */
+  tenants: InfraTenant[]
+  /** Clínicas marcadas como de teste (DEC-269): à parte na área Custos. */
+  testTenantIds: string[]
+  /** Parte das clínicas de teste na fatura: custo da plataforma. */
+  test: { messages: number; usd: number; brl: number; remittanceBrl: number } | null
+  missing: CostMissing[]
+  complete: boolean
+}
+
+/** Premissa do estudo e volume do mês (DEC-269; Paulo, 12/12/2026). */
+export type PremiseMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  /** Dia cuja premissa vale: o último do mês, ou hoje no mês aberto. */
+  refDay: string
+  premises: Array<{ plan: PlanId; lines: Record<PremiseLine, number | null>; total: number | null }>
+  /** Só as clínicas com conversas ou marcações no mês. */
+  volume: Array<{ tenantId: string; conversations: number; bookings: number }>
+}
+
+export type AiCostModelLine = { model: string; calls: number; tokens: Record<ModelCostMetric, number>; usd: number }
+
+export type AiCostTenant = {
+  tenantId: string
+  calls: number
+  usd: number
+  brl: number
+  remittanceBrl: number
+  complete: boolean
+  models: AiCostModelLine[]
+}
+
+export type AiCostMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  tenants: AiCostTenant[]
+  totals: { calls: number; usd: number; brl: number; remittanceBrl: number }
+  missing: CostMissing[]
+  complete: boolean
+}
+
+export type CostMissing = { metric: CostMetric; model: string | null; firstDay: string }
+
+/** Tempo de gente por clínica no mês (DEC-269, passo 4). */
+export type PeopleCostTenant = {
+  tenantId: string
+  support: { minutes: number; brl: number; sessions: number; sessionMinutes: number; chatEntries: number; chatMinutes: number }
+  onboarding: { brl: number; minutesInMonth: number; sources: Array<{ month: string; minutes: number; months: number }> }
+  brl: number
+  complete: boolean
+}
+
+export type PeopleCostMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  tenants: PeopleCostTenant[]
+  totals: { supportMinutes: number; onboardingMinutesInMonth: number; supportBrl: number; onboardingBrl: number; brl: number }
+  missing: CostMissing[]
+  complete: boolean
+}
+
+/** Mensalidade e imposto da nota por clínica (DEC-269, passo 5). */
+export type RevenueTenant = {
+  tenantId: string
+  plan: PlanId
+  cycle: BillingCycle
+  planSince: string
+  feeBrl: number | null
+  invoiceTaxBrl: number | null
+}
+
+export type RevenueMonth = {
+  month: string
+  timeZone: string
+  closed: boolean
+  /** Dia que decide plano, preço e alíquota: o último do mês, ou hoje no mês aberto. */
+  refDay: string
+  tenants: RevenueTenant[]
+  totals: { feeBrl: number; invoiceTaxBrl: number }
+  missing: CostMissing[]
+  complete: boolean
+}
+
+export type TenantPlanRow = {
+  id: string
+  tenantId: string
+  plan: PlanId | 'none'
+  cycle: BillingCycle | null
+  validFrom: string
+  createdAt: number
+  actorClerkUserId: string
+  feeBrl: number | null
+}
+
+export type TenantPlan = {
+  today: string
+  createdDay: string
+  timeZone: string
+  /** Clínica de teste (DEC-269): fora dos totais; a infra dela é custo da plataforma. */
+  testClinic: boolean
+  current: TenantPlanRow | null
+  /** Mais recente primeiro (inclui mudanças marcadas para depois de hoje). */
+  history: TenantPlanRow[]
+}
+
+export type TenantPlanInput = { plan: PlanId | 'none'; cycle: BillingCycle | null; validFrom: string }
+
+export type TimeKind = 'onboarding' | 'support_chat'
+
+export type TimeEntry = {
+  id: string
+  tenantId: string
+  day: string
+  kind: TimeKind
+  minutes: number
+  note: string | null
+  createdAt: number
+  actorClerkUserId: string
+  updatedAt: number | null
+  updatedByClerkUserId: string | null
+}
+
+export type SupportSessionTime = {
+  id: string
+  tenantId: string
+  day: string
+  minutes: number
+  inProgress: boolean
+  actorClerkUserId: string
+}
+
+export type RateStep = { validFrom: string; value: number | null }
+
+export type TenantTime = {
+  month: string
+  timeZone: string
+  today: string
+  createdDay: string
+  entries: TimeEntry[]
+  sessions: SupportSessionTime[]
+  rates: { internalHourBrl: RateStep[]; onboardingDilutionMonths: RateStep[] }
+}
+
+export type TimeEntryInput = { day: string; minutes: number; kind: TimeKind; note: string | null }
+
 export type InviteResult = { invitation: AdminInvitation; emailSent: boolean }
 
 export type AdminTenantDetail = {
@@ -338,6 +633,106 @@ export function createAdminApi(getToken: TokenGetter) {
       }
       if (!res.ok) throw new PanelApiError(res.status, res.status === 403 ? 'permission_denied' : 'unknown')
       return res.blob()
+    },
+    async getAiCost(month: string, opts?: FetchOpts): Promise<AiCostMonth> {
+      return request(`/api/platform/ai-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getPeopleCost(month: string, opts?: FetchOpts): Promise<PeopleCostMonth> {
+      return request(`/api/platform/people-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getRevenue(month: string, opts?: FetchOpts): Promise<RevenueMonth> {
+      return request(`/api/platform/revenue?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getInfraCost(month: string, opts?: FetchOpts): Promise<InfraMonth> {
+      return request(`/api/platform/infra-cost?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async getPremise(month: string, opts?: FetchOpts): Promise<PremiseMonth> {
+      return request(`/api/platform/premise?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async setPremise(input: {
+      plan: PlanId
+      values: Record<PremiseLine, number>
+      validFrom: string
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/premises', { method: 'POST', body: JSON.stringify(input) })
+    },
+    async setCloudflareInvoice(input: { month: string; amountUsd: number; reference?: string }): Promise<CloudflareInvoice> {
+      return (
+        await request<{ invoice: CloudflareInvoice }>('/api/platform/cloudflare-invoices', {
+          method: 'POST',
+          body: JSON.stringify(input),
+        })
+      ).invoice
+    },
+    async getCostsNow(opts?: FetchOpts): Promise<CostsNow> {
+      return request<CostsNow>('/api/platform/costs-now', {}, opts)
+    },
+    /** DEC-285: destinatários dos avisos de custo (até `max`), definidos em «Custos agora». */
+    async getCostAlertRecipients(opts?: FetchOpts): Promise<{ emails: string[]; max: number }> {
+      return request('/api/platform/cost-alert-recipients', {}, opts)
+    },
+    async setCostAlertRecipients(emails: string[]): Promise<{ emails: string[]; max: number }> {
+      return request('/api/platform/cost-alert-recipients', { method: 'PUT', body: JSON.stringify({ emails }) })
+    },
+    /** `tenantId` nulo = plataforma inteira (DEC-285). Desligar e religar pedem um motivo. */
+    async setAiSwitch(tenantId: string | null, input: { level: 'on' | 'off'; reason: string }): Promise<void> {
+      const path = tenantId == null ? '/api/platform/ai-switch' : `${tenantPath(tenantId)}/ai-switch`
+      await request(path, { method: 'PUT', body: JSON.stringify(input) })
+    },
+    async getTenantPlan(tenantId: string, opts?: FetchOpts): Promise<TenantPlan> {
+      return request(`${tenantPath(tenantId)}/plan`, {}, opts)
+    },
+    async setTenantPlan(tenantId: string, input: TenantPlanInput): Promise<void> {
+      await request(`${tenantPath(tenantId)}/plan`, { method: 'POST', body: JSON.stringify(input) })
+    },
+    async setTestClinic(tenantId: string, isTest: boolean): Promise<void> {
+      await request(`${tenantPath(tenantId)}/test-clinic`, { method: 'POST', body: JSON.stringify({ isTest }) })
+    },
+    async setPlanFee(input: {
+      plan: PlanId
+      cycle: BillingCycle
+      value: number
+      validFrom: string
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/plans', { method: 'POST', body: JSON.stringify(input) })
+    },
+    async getTenantTime(tenantId: string, month: string, opts?: FetchOpts): Promise<TenantTime> {
+      return request(`${tenantPath(tenantId)}/time?month=${encodeURIComponent(month)}`, {}, opts)
+    },
+    async createTimeEntry(tenantId: string, input: TimeEntryInput): Promise<TimeEntry> {
+      return (await request<{ entry: TimeEntry }>(`${tenantPath(tenantId)}/time`, { method: 'POST', body: JSON.stringify(input) })).entry
+    },
+    async updateTimeEntry(tenantId: string, id: string, input: TimeEntryInput): Promise<TimeEntry> {
+      return (
+        await request<{ entry: TimeEntry }>(`${tenantPath(tenantId)}/time/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(input),
+        })
+      ).entry
+    },
+    async deleteTimeEntry(tenantId: string, id: string): Promise<void> {
+      await request(`${tenantPath(tenantId)}/time/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    },
+    async getCostRates(opts?: FetchOpts): Promise<CostRates> {
+      return request('/api/platform/cost-rates', {}, opts)
+    },
+    async setModelPrices(input: {
+      model: string
+      validFrom: string
+      prices: Record<ModelPriceField, number>
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/models', { method: 'POST', body: JSON.stringify(input) })
+    },
+    async setPlatformValue(input: {
+      metric: PlatformCostMetric
+      value: number
+      validFrom: string
+      source?: string
+    }): Promise<{ ids: string[] }> {
+      return request('/api/platform/cost-rates/values', { method: 'POST', body: JSON.stringify(input) })
     },
     async listTenants(opts?: FetchOpts): Promise<AdminTenantRow[]> {
       return (await request<{ tenants: AdminTenantRow[] }>('/api/platform/tenants', {}, opts)).tenants
@@ -549,6 +944,42 @@ export function adminErrorMessage(err: unknown): string {
     case 'handoff_clerk_session_mismatch':
     case 'handoff_actor_mismatch':
       return 'Não foi possível abrir a sessão neste navegador. A sessão já começou: encerre-a e faça novo pedido.'
+    case 'date_in_past':
+      return 'Um valor novo começa hoje ou depois: os meses fechados não mudam.'
+    case 'date_too_far':
+      return 'A data de início fica a mais de um ano.'
+    case 'invalid_date':
+      return 'Escolha uma data válida.'
+    case 'invalid_value':
+      return 'O valor está fora do intervalo aceito.'
+    case 'invalid_source':
+      return 'A fonte pode ter no máximo 200 caracteres.'
+    case 'invalid_month':
+      return 'O mês escolhido não é válido.'
+    case 'invalid_day':
+      return 'Escolha um dia válido.'
+    case 'day_in_future':
+      return 'O dia não pode ser futuro.'
+    case 'day_before_clinic':
+      return 'O dia é anterior à criação da clínica.'
+    case 'invalid_minutes':
+      return 'Os minutos vão de 1 a 600.'
+    case 'invalid_kind':
+      return 'Escolha Onboarding ou Suporte por chat.'
+    case 'invalid_note':
+      return 'A nota tem uma linha e no máximo 120 caracteres.'
+    case 'invalid_plan':
+      return 'Escolha um plano.'
+    case 'invalid_cycle':
+      return 'Escolha mensal ou anual.'
+    case 'month_open':
+      return 'A fatura lança-se depois de o mês fechar.'
+    case 'invalid_amount':
+      return 'O valor da fatura fica entre US$ 0,01 e US$ 100 000.'
+    case 'invalid_reference':
+      return 'A referência tem uma linha e no máximo 120 caracteres.'
+    case 'time_entry_not_found':
+      return 'Este lançamento já não existe. Atualize a página.'
     case 'permission_denied':
     case 'superadmin_required':
       return 'Sem permissão para esta ação.'

@@ -12,9 +12,9 @@ import { friendlyError } from '../../copy/errors'
 import {
   avatarTone,
   contactLabel,
-  initials,
   maskPhone,
 } from '../inbox/format'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Filter = 'all' | 'with_appointment' | 'blocked' | ClientesListFilter
 
@@ -240,10 +240,10 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
                   }
                 >
                   <span
-                    className={`inbox-avatar inbox-avatar-tone-${avatarTone(label)}`}
+                    className={`inbox-avatar inbox-avatar--${avatarTone(label)}`}
                     aria-hidden
                   >
-                    {initials(label)}
+                    <AvatarMark label={label} />
                   </span>
                   <span className="inbox-row-main">
                     <span className="inbox-row-top">

@@ -3,9 +3,10 @@ import type { AgendaAppointmentItem, AgendaPendingPix, ScheduleHold } from '../.
 import { NeedsYouList } from './NeedsYouList'
 import { AgendaDayList, durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { AgendaMiniMonth } from './AgendaMiniMonth'
-import { initialsOf, PROFESSIONAL_TONES, shortName } from './dayList'
+import { PROFESSIONAL_TONES, shortName } from './dayList'
 import { formatSlotTime } from './format'
 import { toneClass } from './tones'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 export type AgendaRoom = { id: string; name: string }
 
@@ -102,7 +103,7 @@ export function AgendaContext({
           </h2>
           <button type="button" className="agenda-next-main" onClick={() => onOpen(next.id)}>
             <span className="agenda-next-avatar" aria-hidden>
-              {initialsOf(next.contactLabel ?? '?')}
+              <AvatarMark label={next.contactLabel ?? '?'} />
             </span>
             <span className="agenda-next-text">
               <span className="agenda-next-name">{next.contactLabel ?? 'Sem nome'}</span>
@@ -144,7 +145,7 @@ export function AgendaContext({
                   onClick={() => onTogglePro(p.id)}
                 >
                   <span className="agenda-filter-avatar" aria-hidden>
-                    {initialsOf(p.name)}
+                    <AvatarMark label={p.name} />
                   </span>
                   <span className="agenda-filter-name">{shortName(p.name)}</span>
                   <span className="agenda-filter-count" aria-hidden>

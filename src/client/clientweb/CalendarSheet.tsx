@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { Catalog, Slot, SlotsResult } from './api'
 import { addDays, civilDayLabel } from './booking-model'
 
@@ -135,7 +136,7 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
             Escolher data
           </h2>
           <button ref={closeRef} type="button" className="cw-icon-btn" aria-label="Fechar" onClick={onClose}>
-            <span aria-hidden="true">×</span>
+            <X aria-hidden="true" className="cw-i" />
           </button>
         </div>
         <fieldset className="cw-wish">
@@ -185,13 +186,13 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
         </fieldset>
         <div className="cw-sheet-month">
           <button type="button" className="cw-icon-btn" aria-label="Mês anterior" disabled={month <= firstMonth} onClick={() => setMonth(shiftMonth(month, -1))}>
-            ‹
+            <ChevronLeft aria-hidden="true" className="cw-i" />
           </button>
           <span aria-live="polite" className="cw-month">
             {monthLabel(month)}
           </span>
           <button type="button" className="cw-icon-btn" aria-label="Próximo mês" disabled={month >= lastMonth} onClick={() => setMonth(shiftMonth(month, 1))}>
-            ›
+            <ChevronRight aria-hidden="true" className="cw-i" />
           </button>
         </div>
         <table className="cw-cal" aria-label={monthLabel(month)}>
@@ -218,7 +219,7 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
                       {free ? (
                         <button
                           type="button"
-                          className={`cw-cal-day${date === day ? ' is-on' : ''}`}
+                          className={`cw-cal-day is-free${date === day ? ' is-on' : ''}${date === catalog.today ? ' is-today' : ''}`}
                           aria-label={`${l.weekday} ${l.dayMonth}, com horários`}
                           aria-pressed={date === day}
                           onClick={() => setDay(date)}
@@ -227,7 +228,7 @@ export function CalendarSheet({ catalog, selected, loadDays, onPick, onClose, on
                           <span aria-hidden="true" className="cw-cal-dot" />
                         </button>
                       ) : (
-                        <span className="cw-cal-day is-off" aria-label={`${l.weekday} ${l.dayMonth}, sem horários`}>
+                        <span className={`cw-cal-day is-off${date === catalog.today ? ' is-today' : ''}`} aria-label={`${l.weekday} ${l.dayMonth}, sem horários`}>
                           {num}
                         </span>
                       )}

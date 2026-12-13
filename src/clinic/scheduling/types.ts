@@ -47,6 +47,12 @@ export type AvailabilityQueryInput = {
    * passa `false` (DEC-227): o passado continua recusado, só a antecedência é ignorada.
    */
   applyBookingLead?: boolean
+  /**
+   * DEC-287/DEC-256: esta marcação leva sinal para esta cliente (regra única `isSignalRequired`).
+   * Quem conhece a cliente decide; omitido, vale o espelho do serviço (`requiresSignal`).
+   * A antecedência do sinal só se aplica quando é `true`.
+   */
+  signalRequired?: boolean
 }
 
 export type AvailableSlot = {
@@ -103,6 +109,12 @@ export type CheckSlotInput = {
    * passa `false` (DEC-227): o passado continua recusado, só a antecedência é ignorada.
    */
   applyBookingLead?: boolean
+  /**
+   * DEC-287/DEC-256: esta marcação leva sinal para esta cliente (regra única `isSignalRequired`).
+   * Quem conhece a cliente decide; omitido, vale o espelho do serviço (`requiresSignal`).
+   * A antecedência do sinal só se aplica quando é `true`.
+   */
+  signalRequired?: boolean
 }
 
 export type CheckSlotResult = {

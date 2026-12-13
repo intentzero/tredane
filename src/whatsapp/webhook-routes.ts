@@ -6,6 +6,8 @@
 import { Hono } from 'hono'
 import { systemClock, type Clock } from '../db/clock'
 import type { AdminDb } from '../db/admin/store'
+import { workerCaller } from '../clinic'
+import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { createChannelLogger } from '../ops/log'
 import type { WorkerBindings } from '../worker/bindings'
 import {
@@ -109,10 +111,20 @@ function verifyEnv(env: WorkerBindings | undefined): WebhookVerifyEnv {
     META_APP_SECRET: env?.META_APP_SECRET,
     META_VERIFY_TOKEN: env?.META_VERIFY_TOKEN,
     ENVIRONMENT: env?.ENVIRONMENT,
+    META_APP_ID: env?.META_APP_ID,
   }
 }
 
 const defaultLog = createChannelLogger('whatsapp_webhook')
+
+/** DEC-310: mudança de estado de um modelo → Clinic DO da clínica. */
+function templateStatusApplier(env: WorkerBindings | undefined) {
+  if (!env?.CLINIC) return undefined
+  return async (tenantId: string, event: { name: string; language: string; status: string }) => {
+    const stub = env.CLINIC.get(env.CLINIC.idFromName(clinicDurableObjectName(tenantId)))
+    await stub.applyWhatsappTemplateStatusEvent(workerCaller(tenantId, 'whatsapp:templates'), event)
+  }
+}
 
 export function createWhatsappWebhookRoutes(opts: WhatsappWebhookRouteOptions = {}) {
   const app = new Hono<AppEnv>()
@@ -178,6 +190,7 @@ export function createWhatsappWebhookRoutes(opts: WhatsappWebhookRouteOptions = 
         queue,
         env: verifyEnv(c.env),
         log,
+        applyTemplateStatus: templateStatusApplier(c.env),
       },
       { rawBody, signatureHeader: signature },
     )

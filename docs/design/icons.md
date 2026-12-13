@@ -43,6 +43,12 @@
 | Compartilhar (instalar no iPhone) | M-14 | `share` |
 | Modelo de mensagem | M-11 | `file-text` |
 | Sem conexão em tempo real | Estados | `wifi-off` |
+| Falha sem causa conhecida (`ErrorState` por defeito) | Estados | `triangle-alert` (DEC-283: o `wifi-off` só quando a falha é sem rede) |
+| Convite expirado | Aceite do convite | `timer-off` |
+| Convite inválido, link incompleto | Aceite do convite | `link-2-off` |
+| E-mail diferente do convite | Aceite do convite | `mail-x` |
+| E-mail não confirmado; aviso «não é o e-mail do convite» | Aceite, Entrar, Criar conta | `mail-warning` |
+| Sessão encerrada | Aceite do convite | `log-in` |
 
 ## Licença e instalação (issue #16)
 

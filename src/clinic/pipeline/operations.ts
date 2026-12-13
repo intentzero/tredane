@@ -134,11 +134,11 @@ export function listOpportunitiesOp(
   caller: ClinicCaller,
   input: ListOpportunitiesInput,
   clock: Clock,
-): { items: OpportunityListItem[]; counts: StageCount[] } {
+): { items: OpportunityListItem[]; counts: StageCount[]; activeContactCount: number } {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
   const meta = bindOrAssertTenant(db, caller, clock)
-  return listOpportunities(db, meta.tenantId, input, clock)
+  return listOpportunities(db, meta.tenantId, input, clock, caller.actorId ?? null)
 }
 
 export function getOpportunityOp(

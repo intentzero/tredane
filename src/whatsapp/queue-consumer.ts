@@ -596,6 +596,9 @@ export async function handleInboundQueueBatch(
                   releaseOutboundSend: s.releaseOutboundSend
                     ? (caller, input) => s.releaseOutboundSend!(caller, input)
                     : undefined,
+                  deferOutboundSend: s.deferOutboundSend
+                    ? (caller, input) => s.deferOutboundSend!(caller, input)
+                    : undefined,
                 }
               }
             : undefined,

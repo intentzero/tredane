@@ -1,3 +1,10 @@
+import { formatBookedWhenAt } from '../clinic/scheduling/format-booked-when'
+import {
+  loadAppointmentNotice,
+  parseNoticeButtonId,
+  staffNoticeOp,
+  type StaffNoticeInput,
+} from '../clinic/scheduling/appointment-notice'
 import type { ContactDirectoryFilter } from '../clinic/inbox'
 import { countUnreadConversations, getConversation, touchConversationMessage } from '../clinic/inbox/conversations'
 import { appointmentPushKindFor } from '../push/appointment-change'
@@ -14,6 +21,8 @@ import { isDevelopmentEnv } from '../security/env-gate'
 import { clinicDurableObjectName, isDemoTenantId, seedDemoClinicOp } from '../clinic/demo'
 import { parseServiceComboInputs } from '../clinic/config/combo-input'
 import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
+import { usageMonthWindows, type MonthlyMessageCount } from '../ops/usage-months'
+import { monthlyVolume } from '../clinic/usage/monthly-volume'
 import { labMaxTurnsDaily } from '../lab/gate'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
 import {
@@ -22,6 +31,7 @@ import {
   readLabState,
   runLabTurn,
   type LabStateResult,
+  type LabTurnCursor,
   type LabTurnInput,
   type LabTurnResult,
 } from '../lab/turn'
@@ -30,18 +40,22 @@ import { DurableObject } from 'cloudflare:workers'
 import {
   claimOutboundSendOp,
   releaseOutboundSendOp,
+  deferOutboundSendOp,
   sweepStuckOutboundOp,
+  OUTBOUND_CLAIM_STALE_MS,
   OUTBOUND_INLINE_FALLBACK_DELAY_S,
   OUTBOUND_PENDING_STALE_MS,
   type ClaimOutboundSendResult,
 } from '../clinic/inbox/dispatch'
 import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
+import { resolveMetaSendMode } from '../whatsapp/meta'
 import { llmOutOfDoEnabled } from '../clinic/ai/llm-out-of-do'
 import {
   claimLlmJobForTenant,
   applyClosedIntentOp,
   applyLlmResultOp,
   failLlmJobOp,
+  failFaqFramingJobOp,
   type ApplyLlmResultInput,
   type FailLlmJobInput,
 } from '../clinic/ai/llm-apply'
@@ -147,7 +161,6 @@ import {
   notifyHumanHandoff,
   replyAfterHoursHumanRequest,
   resumeAiAfterClientWebSuccess,
-  resumeAiReply,
   sweepDueHandoffTimeouts,
 } from '../clinic/ai/human-handoff'
 import { parseLegacyFunnelButton } from '../clientweb/legacy-buttons'
@@ -242,6 +255,9 @@ import {
 } from './clinic-do-timing'
 import type { SqlInvocationStats } from '../clinic'
 import { fromD1 } from '../db/admin/async-store'
+import { D1AiUsageRecorder } from '../ai/usage-store'
+import { aiGateFor, type AiGate } from '../ai/switch'
+import type { AiUsageSink } from '../ai/usage-meter'
 import { setConversationQualityCentralDb } from '../conversation-metrics/hook'
 import {
   appendRealtimeEvent,
@@ -251,6 +267,7 @@ import {
   createD1AccessAuthority,
   createMapAccessAuthority,
   deliverEventToSockets,
+  fanoutLogEntry,
   denyUserAccess,
   encodeServerMessage,
   ensureRealtimeFence,
@@ -262,8 +279,10 @@ import {
   WORKER_WS_ASSERTION,
   WS_INTERNAL_HEADERS,
   type AccessAuthority,
+  type DeliveryResult,
   type DeliverySocket,
   type FenceSource,
+  type RealtimeEventRow,
   type SocketAttachment,
 } from '../realtime'
 import {
@@ -273,12 +292,15 @@ import {
   type WsTicketStorage,
 } from '../realtime/ticket'
 import { newId } from '../clinic/ids'
+import { resolveBookingSignal } from '../clinic/pix/booking-signal'
+import { callTeamFromWeb, signalTeamAlertDetail } from '../clientweb/team'
 import type { WorkerBindings } from './bindings'
 import {
   closedIntentLabel,
   isIntentLlmEnabled,
   isIntentLlmShadowEnabled,
 } from '../ai/intent-classifier'
+import { isFaqFramingEnabled } from '../clinic/ai/faq-framing'
 
 type ClinicEnv = WorkerBindings
 
@@ -317,6 +339,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       if (this.env.DB) {
         setConversationQualityCentralDb(fromD1(this.env.DB))
       }
+      this.#reconcileTemplateCatalogOnWake()
       this.#ready = true
       // Auto-ping/pong sem acordar o DO (hibernação).
       try {
@@ -327,6 +350,33 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         /* runtime sem auto-response — ok */
       }
     })
+  }
+
+  /**
+   * DEC-310: modo de envio do ambiente. Configuração live incompleta conta como Meta (nunca
+   * se aprova um modelo por defeito); sem `META_MODE=live` é o catálogo sintético.
+   */
+  #templateMode(): clinicInbox.WhatsappTemplateMode {
+    try {
+      return resolveMetaSendMode(this.env) === 'live' ? 'live' : 'synthetic'
+    } catch {
+      return 'live'
+    }
+  }
+
+  /**
+   * DEC-310: ao acordar, uma clínica com WhatsApp ligado tem o catálogo de acordo com o modo
+   * (modelos novos do catálogo entram; fora do sintético, nada que não veio da Meta fica aprovado).
+   */
+  #reconcileTemplateCatalogOnWake(): void {
+    try {
+      const tenantId = getBoundTenant(this.#db)?.tenantId
+      if (!tenantId) return
+      if (clinicWhatsapp.getWhatsappChannel(this.#db, tenantId)?.status !== 'connected') return
+      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
+    } catch {
+      /* fail-soft: o envio continua a recusar modelo não aprovado */
+    }
   }
 
   #ensureReady(): void {
@@ -438,6 +488,27 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return createD1AccessAuthority(fromD1(this.env.DB))
   }
 
+  /**
+   * Único caminho de entrega de um evento aos sockets da clínica. Regista no log os sockets que
+   * ficaram sem o evento (autoridade indisponível ou acesso revogado) e soma as contagens à
+   * medição do passo, para se saber o que um deploy ou uma falha do D1 deixou por entregar.
+   */
+  async #deliver(evt: RealtimeEventRow): Promise<DeliveryResult> {
+    const result = await deliverEventToSockets(
+      this.#db,
+      this.#asDeliverySockets(),
+      evt,
+      this.#authority(),
+      this.#clock,
+    )
+    this.#currentTimer?.addPhase('fanout_delivered', result.delivered.length)
+    this.#currentTimer?.addPhase('fanout_skipped_unavailable', result.skippedUnavailable.length)
+    this.#currentTimer?.addPhase('fanout_revoked', result.revoked.length)
+    const entry = fanoutLogEntry(evt, result)
+    if (entry) console.log(JSON.stringify(entry))
+    return result
+  }
+
   #asDeliverySockets(): DeliverySocket[] {
     return this.ctx.getWebSockets().map((ws) => ({
       send: (data: string) => ws.send(data),
@@ -521,6 +592,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     /** DEC-188: jobs de IA abertos (queued/claimed) e falhados na última hora — só contagens. */
     llmJobsOpen: number
     llmJobsFailed1h: number
+    /** DEC-269 (passo 6): mensagens do mês corrente e do anterior, divisor do rateio da infra. */
+    messagesByMonth: MonthlyMessageCount[]
     eventSeq: number
   }> {
     this.#ensureReady()
@@ -569,6 +642,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         meta.tenantId,
         this.#clock.nowMs() - 60 * 60 * 1000,
       )?.n ?? 0
+    const messagesByMonth = monthlyVolume(this.#db, meta.tenantId, usageMonthWindows(this.#clock.nowMs()))
     return {
       tenantId: meta.tenantId,
       schemaVersion: schema?.version ?? null,
@@ -582,6 +656,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       attachmentMetaCount,
       llmJobsOpen,
       llmJobsFailed1h,
+      messagesByMonth,
       eventSeq: getLastEventSeq(this.#db),
     }
   }
@@ -679,13 +754,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       },
       this.#clock,
     )
-    const fanout = await deliverEventToSockets(
-      this.#db,
-      this.#asDeliverySockets(),
-      evt,
-      this.#authority(),
-      this.#clock,
-    )
+    const fanout = await this.#deliver(evt)
     return {
       seq: evt.seq,
       eventId: evt.eventId,
@@ -1036,9 +1105,27 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         })
       : null
     if (!offered) return { status: 'unavailable' }
+    // DEC-274(4): a equipe escolheu o horário — a frase nomeia-o (só se for do contato da conversa).
+    const chosen =
+      deepLink && input.appointmentId
+        ? this.#db.get<{ startsAt: number }>(
+            `SELECT starts_at AS startsAt FROM appointments
+             WHERE tenant_id = ? AND id = ? AND contact_id = ? AND status = 'confirmed'`,
+            tenantId,
+            input.appointmentId,
+            conv.contactId,
+          )
+        : undefined
+    const rescheduleWhen =
+      linkPurpose === 'remarcar' && chosen
+        ? formatBookedWhenAt(
+            clinicConfig.ensureClinicSettings(this.#db, tenantId, this.#clock).timezone,
+            chosen.startsAt,
+          )
+        : null
     const body =
       linkPurpose === 'remarcar' || linkPurpose === 'cancelar'
-        ? clientWebRouteBody({ purpose: linkPurpose })
+        ? clientWebRouteBody({ purpose: linkPurpose, rescheduleWhen })
         : CLIENT_WEB_BOOK_BODY
     const sent = clinicInbox.sendOutboundMessageOp(
       this.#db,
@@ -1087,10 +1174,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   }
 
   /** Página web da cliente (ADR-0018): catálogo marcável e horizonte. Só leitura. */
-  async clientWebCatalog(input: { tenantId: string }): Promise<ClientWebCatalog | null> {
+  async clientWebCatalog(input: { tenantId: string; contactId?: string | null }): Promise<ClientWebCatalog | null> {
     this.#ensureReady()
     this.#assertInstanceTenant(workerCaller(input.tenantId))
-    return readClientWebCatalog(this.#db, input.tenantId, this.#clock)
+    return readClientWebCatalog(this.#db, input.tenantId, this.#clock, input.contactId ?? null)
   }
 
   /** Página web da cliente: horas livres de um intervalo. O contacto da sessão tem de ser o da conversa. */
@@ -1113,6 +1200,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       variantIds: input.variantIds,
       from: input.from,
       to: input.to,
+      contactId: input.contactId,
       daysOnly: input.daysOnly === true,
       professionalId: input.professionalId ?? null,
     })
@@ -1151,6 +1239,23 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       clinicConfig.clinicAbuseRowFromSettings(settings),
       env,
     )
+    // DEC-287: pede sinal e a clínica não consegue cobrar agora → não marca, chama a equipe.
+    const bookedService = clinicConfig.getService(this.#db, caller.tenantId, input.serviceId)
+    if (
+      bookedService
+      && resolveBookingSignal(
+        this.#db,
+        caller.tenantId,
+        { contactId: input.contactId, service: bookedService },
+        this.#clock,
+      ) === 'team'
+    ) {
+      const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team', {
+        afterHoursAlert: signalTeamAlertDetail(bookedService, input.variantIds, input.slotId),
+      })
+      return { status: 'signal_team', team }
+    }
+
     const planned = await planWebProposal(
       this.#db,
       caller.tenantId,
@@ -1450,30 +1555,37 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const caller = workerCaller(input.tenantId)
     this.#assertInstanceTenant(caller)
     if (!sessionOwnsConversation(this.#db, input)) return null
-    const clientRequestId = `web-ask-team:${input.conversationId}:${this.#clock.nowMs()}`
-    if (!isHumanTeamOfferAllowed(this.#db, caller.tenantId, this.#clock)) {
-      const afterHours = replyAfterHoursHumanRequest(
-        this.#db,
-        caller.tenantId,
-        { conversationId: input.conversationId, clientRequestId },
-        this.#clock,
-      )
-      await this.#fanoutOutboxes(caller, afterHours.outbox, true)
-      await this.#drain(caller)
-      return { status: 'after_hours' }
-    }
-    const handoff = notifyHumanHandoff(
+    return { status: await this.#clientWebCallTeam(caller, input.conversationId, 'web-ask-team') }
+  }
+
+  /** Página web da cliente: chama a equipe (fora do horário, explica a próxima abertura, DEC-113). */
+  async #clientWebCallTeam(
+    caller: ClinicCaller,
+    conversationId: string,
+    requestPrefix: string,
+    /**
+     * DEC-287: fora do horário o «Falar com a equipe» não abre alerta (DEC-224). O pedido de
+     * marcação com sinal sem conta Pix é exceção: abre o alerta à equipe sem pausar a IA, com
+     * este texto (serviço e hora pedidos), para alguém retomar quando a clínica abrir.
+     */
+    opts: { afterHoursAlert?: string } = {},
+  ): Promise<'asked' | 'after_hours'> {
+    const call = callTeamFromWeb(
       this.#db,
       caller.tenantId,
-      { conversationId: input.conversationId, reason: 'customer_requested', clientRequestId },
+      {
+        conversationId,
+        clientRequestId: `${requestPrefix}:${conversationId}:${this.#clock.nowMs()}`,
+        afterHoursAlert: opts.afterHoursAlert ?? null,
+      },
       this.#clock,
     )
-    if (handoff.outbox.length > 0) {
-      await this.#fanoutOutboxes(caller, handoff.outbox, true)
+    if (call.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, call.outbox, true)
       await this.#drain(caller)
     }
-    await this.#scheduleNextHandoffTimeout(caller.tenantId)
-    return { status: 'asked' }
+    if (call.status === 'asked') await this.#scheduleNextHandoffTimeout(caller.tenantId)
+    return call.status
   }
 
   /**
@@ -1652,6 +1764,48 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
       return { handled: true, action: 'web_link' as const }
     }
+    // DEC-304: botão de um aviso da clínica. «Abrir agenda» envia agora o link da página
+    // (remarcar o horário avisado, ou marcar outro se foi cancelado); «Pode falar» só abre a
+    // janela: a conversa já passou a quem avisou no ingest, sem frase automática.
+    const noticeTap = parseNoticeButtonId(input.buttonId)
+    if (noticeTap) {
+      cancelAutoDraft(this.#db, caller.tenantId, conversationId)
+      const notice = loadAppointmentNotice(this.#db, caller.tenantId, noticeTap.noticeId)
+      if (noticeTap.action === 'agenda' && notice && notice.conversationId === conversationId) {
+        const apt = this.#db.get<{ status: string; starts_at: number }>(
+          `SELECT status, starts_at FROM appointments WHERE tenant_id = ? AND id = ?`,
+          caller.tenantId,
+          notice.appointmentId,
+        )
+        const live = apt?.status === 'confirmed' && apt.starts_at > this.#clock.nowMs()
+        const remarcar = live && notice.kind !== 'cancelled'
+        const outbox = await this.#offerWebLinkInChat(
+          caller,
+          conversationId,
+          remarcar ? 'remarcar' : 'home',
+          input.providerEventKey,
+          null,
+          remarcar
+            ? {
+                appointmentId: notice.appointmentId,
+                body: clientWebRouteBody({
+                  purpose: 'remarcar',
+                  rescheduleWhen: formatBookedWhenAt(
+                    clinicConfig.ensureClinicSettings(this.#db, caller.tenantId, this.#clock).timezone,
+                    apt!.starts_at,
+                  ),
+                }),
+              }
+            : { body: CLIENT_WEB_BOOK_BODY },
+        )
+        if (outbox.length > 0) {
+          await this.#fanoutOutboxes(caller, outbox, true)
+          await this.#drain(caller)
+        }
+        return { handled: true, action: 'web_link' as const }
+      }
+      return { handled: true, action: 'notice_reply' as const }
+    }
     // DEC-234: confirmação de presença. «Confirmo presença» só regista a resposta;
     // «Remarcar ou cancelar» (ou um horário que já não existe) recebe o link da página.
     const presenceTap = handlePresenceButtonClick(
@@ -1771,7 +1925,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     purpose: 'home' | 'agendar' | 'remarcar' | 'cancelar',
     eventKey?: string | null,
     serviceId?: string | null,
-    opts?: { body?: string },
+    opts?: { body?: string; appointmentId?: string },
   ): Promise<OutboxRow[]> {
     const key = eventKey ?? `${purpose}:${this.#clock.nowMs()}`
     const prepare = this.#prepareClientWebOffer()
@@ -1794,7 +1948,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
           tenantId: caller.tenantId,
           conversationId,
           purpose: linkPurpose,
-          appointmentId: deepLink && future.length === 1 ? (future[0]?.id ?? null) : null,
+          appointmentId: deepLink
+            ? (opts?.appointmentId ?? (future.length === 1 ? (future[0]?.id ?? null) : null))
+            : null,
           serviceId: null,
         })
       } catch {
@@ -1873,13 +2029,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         },
         this.#clock,
       )
-      await deliverEventToSockets(
-        this.#db,
-        this.#asDeliverySockets(),
-        evt,
-        this.#authority(),
-        this.#clock,
-      )
+      await this.#deliver(evt)
     }
     return { status: channel?.status ?? 'interrupted' }
   }
@@ -1977,13 +2127,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       eventSeq = evt.seq
       if (fanout) {
         const fanoutStarted = this.#clock.nowMs()
-        const delivered = await deliverEventToSockets(
-          this.#db,
-          this.#asDeliverySockets(),
-          evt,
-          this.#authority(),
-          this.#clock,
-        )
+        const delivered = await this.#deliver(evt)
         fanoutResult = delivered
         this.#currentTimer?.addPhase('fanout_ws', this.#clock.nowMs() - fanoutStarted)
         this.#currentTimer?.addPhase('fanout_membership', delivered.membershipCheckMs ?? 0)
@@ -2381,6 +2525,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicInbox.listContactsDirectoryOp(this.#db, caller, input, this.#clock)
   }
 
+  /** Busca única do painel (DEC-271(c)): pessoa + conversa, etapa e visitas. */
+  async searchInboxPeople(caller: ClinicCaller, input: { q?: string | null; limit?: number }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicInbox.searchPeopleOp(this.#db, caller, input, this.#clock)
+  }
+
   async getInboxContact(caller: ClinicCaller, contactId: string) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -2401,20 +2552,31 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async resumeInboxAiReply(caller: ClinicCaller, conversationId: string) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
-    const outbox = resumeAiReply(this.#db, caller.tenantId, conversationId, this.#clock)
-    try {
-      const job = clinicAi.enqueueLatestUnansweredInbound(
-        this.#db,
-        caller.tenantId,
-        conversationId,
-        this.#clock,
-      )
-      if (job) {
-        await this.#scheduleAlarmNoLaterThan(job.dueAt)
-        await this.#emitAiDraftEvent(caller, job.conversationId, { state: 'queued' })
-      }
-    } catch {
-      /* a retomada não falha se o rascunho não enfileirar */
+    // DEC-274(6): Devolver à IA avisa o contato; o rascunho da última mensagem do contato
+    // enfileira-se antes de o aviso ficar como a última da conversa.
+    let job: ReturnType<typeof clinicAi.enqueueLatestUnansweredInbound> = null
+    const { outbox, handoverNotice } = clinicInbox.returnConversationToAiOp(
+      this.#db,
+      caller,
+      conversationId,
+      this.#clock,
+      () => {
+        try {
+          job = clinicAi.enqueueLatestUnansweredInbound(
+            this.#db,
+            caller.tenantId,
+            conversationId,
+            this.#clock,
+          )
+        } catch {
+          /* a retomada não falha se o rascunho não enfileirar */
+        }
+      },
+    )
+    const queued = job as ReturnType<typeof clinicAi.enqueueLatestUnansweredInbound>
+    if (queued) {
+      await this.#scheduleAlarmNoLaterThan(queued.dueAt)
+      await this.#emitAiDraftEvent(caller, queued.conversationId, { state: 'queued' })
     }
     if (outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outbox, true)
@@ -2422,7 +2584,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     } else {
       await this.#scheduleNextHandoffTimeout(caller.tenantId)
     }
-    return { aiReplyPause: null as null }
+    return { aiReplyPause: null as null, handoverNotice }
   }
 
   async markInboxConversationRead(caller: ClinicCaller, input: MarkReadInput) {
@@ -2519,6 +2681,17 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result.value
   }
 
+  /** DEC-281 — sexo do contato escolhido pela equipe. */
+  async setInboxContactSex(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-sex').SetContactSexInput,
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const { setContactSexOp } = await import('../clinic/profile/contact-sex')
+    return setContactSexOp(this.#db, caller, input, this.#clock)
+  }
+
   /** DEC-180 — isenção durável do sinal no Contato. */
   async setInboxContactSignalWaive(
     caller: ClinicCaller,
@@ -2613,6 +2786,19 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return releaseOutboundSendOp(this.#db, caller, input)
   }
 
+  /** DEC-302 — recusa temporária da Meta: troca o claim por uma espera. */
+  async deferOutboundSend(
+    caller: ClinicCaller,
+    input: { outboxEventId: string; idempotencyKey: string },
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const r = deferOutboundSendOp(this.#db, caller, input, this.#clock)
+    // O sweep tem de acordar depois da espera, caso ninguém volte a tentar.
+    if (r.deferred) await this.#scheduleAlarmNoLaterThan(r.retryAt + OUTBOUND_CLAIM_STALE_MS + 1_000)
+    return r
+  }
+
   /** DEC-188 — reivindica job LLM antes do AI Gateway (consumer da fila). */
   async claimLlmJob(
     caller: ClinicCaller,
@@ -2642,13 +2828,15 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   ) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
+    const usage = this.#aiUsageRecorder(caller.tenantId)
     const deps = this.#aiAssistDeps(
-      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId)),
+      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), this.#aiGuards(caller.tenantId, usage)),
     )
     // DEC-239: etiqueta fechada → handler do código; aberta → redator validado.
-    const outcome = closedIntentLabel(input.result.intent)
-      ? await applyClosedIntentOp(this.#db, caller, this.#clock, deps, input)
-      : await applyLlmResultOp(this.#db, caller, this.#clock, deps, input)
+    const outcome = await (closedIntentLabel(input.result.intent)
+      ? applyClosedIntentOp(this.#db, caller, this.#clock, deps, input)
+      : applyLlmResultOp(this.#db, caller, this.#clock, deps, input)
+    ).finally(() => usage?.flush())
     if (outcome.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outcome.outbox, true)
       await this.#drain(caller)
@@ -2663,6 +2851,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       resumeAutodraft: outcome.resumeAutodraft,
       conversationId: outcome.job?.conversationId ?? null,
       reason: outcome.reason,
+      ...(outcome.computedFacts ? { computedFacts: outcome.computedFacts } : {}),
+      ...(outcome.faqFraming ? { faqFraming: outcome.faqFraming } : {}),
     }
   }
 
@@ -2670,7 +2860,14 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async failLlmJob(caller: ClinicCaller, input: FailLlmJobInput) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
-    const outcome = failLlmJobOp(this.#db, caller, this.#clock, input)
+    // DEC-295: a falha de um job de enquadramento da FAQ envia a entrada inteira, não a DEC-107.
+    const usage = this.#aiUsageRecorder(caller.tenantId)
+    const deps = this.#aiAssistDeps(
+      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), this.#aiGuards(caller.tenantId, usage)),
+    )
+    const outcome =
+      (await failFaqFramingJobOp(this.#db, caller, this.#clock, deps, input).finally(() => usage?.flush())) ??
+      failLlmJobOp(this.#db, caller, this.#clock, input)
     if (outcome.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outcome.outbox, true)
       await this.#drain(caller)
@@ -2966,7 +3163,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    */
   async labCollectAfterLlm(
     caller: ClinicCaller,
-    input: { conversationId: string; sinceMs: number; waId: string },
+    input: { conversationId: string; sinceMs: number; cursor?: LabTurnCursor; waId: string },
   ): Promise<LabTurnResult> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -2975,7 +3172,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return collectLabTurnAfterLlm(
       this.#db,
       caller.tenantId,
-      { conversationId: input.conversationId, sinceMs: input.sinceMs },
+      { conversationId: input.conversationId, sinceMs: input.sinceMs, cursor: input.cursor },
       {
         nowMs: () => this.#clock.nowMs(),
         settleOutbound: async (row) => {
@@ -3081,6 +3278,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         }
         return settings
       }
+      case 'signal':
+        // DEC-292: só o interruptor global; valor, prazo e regras ficam como estão.
+        return this.updatePixSignalSettings(caller, { enabled: payload.enabled === true })
       case 'unmatched_terms':
         return this.listClinicUnmatchedTerms(caller)
       default:
@@ -3650,13 +3850,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       },
       this.#clock,
     )
-    await deliverEventToSockets(
-      this.#db,
-      this.#asDeliverySockets(),
-      evt,
-      this.#authority(),
-      this.#clock,
-    )
+    await this.#deliver(evt)
   }
 
   async getConfigSnapshot(caller: ClinicCaller) {
@@ -3706,9 +3900,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       input,
       this.#clock,
     )
-    // Catálogo sintético de modelos no connect/reconnect (#33; GATE-10 para live).
+    // DEC-310: catálogo de modelos no connect/reconnect. Sintético = aprovado; Meta = pendente
+    // até a leitura da conta (o Worker chama `applyWhatsappTemplateStatuses` a seguir).
     if (input.status === 'connected') {
-      clinicInbox.seedSyntheticWhatsappTemplates(this.#db, tenantId, this.#clock)
+      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, tenantId, this.#templateMode(), this.#clock)
     }
     await this.#fanoutConfigEvent(
       caller,
@@ -3741,9 +3936,45 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(caller)
     const meta = bindOrAssertTenant(this.#db, caller, this.#clock)
     if (clinicInbox.listWhatsappTemplates(this.#db, meta.tenantId).length === 0) {
-      clinicInbox.seedSyntheticWhatsappTemplates(this.#db, meta.tenantId, this.#clock)
+      clinicInbox.reconcileWhatsappTemplateCatalog(this.#db, meta.tenantId, this.#templateMode(), this.#clock)
     }
     return clinicInbox.listWhatsappTemplates(this.#db, meta.tenantId, opts)
+  }
+
+  /**
+   * DEC-310: estado dos modelos lido da conta Meta da clínica (ligação e cron diário).
+   * Modelo do catálogo ausente da conta fica pendente.
+   */
+  async applyWhatsappTemplateStatuses(
+    caller: ClinicCaller,
+    entries: clinicInbox.MetaTemplateStatusEntry[],
+  ) {
+    this.#ensureReady()
+    const tenantId = this.#assertInstanceTenant(caller)
+    bindOrAssertTenant(this.#db, caller, this.#clock)
+    const rows = clinicInbox.applyMetaTemplateStatuses(this.#db, tenantId, entries, this.#clock)
+    await this.#fanoutConfigEvent(caller, 'whatsapp.templates_updated', 'whatsapp_channel', tenantId, {
+      approved: rows.filter((r) => r.status === 'approved').map((r) => r.name),
+    })
+    return rows
+  }
+
+  /** DEC-310: mudança de estado de um modelo avisada pela Meta (webhook). */
+  async applyWhatsappTemplateStatusEvent(
+    caller: ClinicCaller,
+    event: clinicInbox.MetaTemplateStatusEntry,
+  ) {
+    this.#ensureReady()
+    const tenantId = this.#assertInstanceTenant(caller)
+    bindOrAssertTenant(this.#db, caller, this.#clock)
+    const changed = clinicInbox.applyMetaTemplateStatusEvent(this.#db, tenantId, event, this.#clock)
+    if (changed) {
+      const rows = clinicInbox.listWhatsappTemplates(this.#db, tenantId)
+      await this.#fanoutConfigEvent(caller, 'whatsapp.templates_updated', 'whatsapp_channel', tenantId, {
+        approved: rows.filter((r) => r.status === 'approved').map((r) => r.name),
+      })
+    }
+    return { changed }
   }
 
   async setClinicAiAssistEnabled(caller: ClinicCaller, enabled: boolean) {
@@ -4151,6 +4382,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         caller.tenantId,
         { items: result.items.length, warnings: result.warnings.length },
       )
+      // DEC-303: a confirmação de presença pode ter mudado com as regras da clínica.
+      if (result.scopes.clinicRules) await this.#syncPresence(caller)
     }
     return result
   }
@@ -4292,7 +4525,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const result = clinicScheduling.cancelAppointmentOp(
       this.#db,
       caller,
-      input,
+      // DEC-304: o modelo fora da janela leva o nome da clínica.
+      input.noticeByTemplate ? { ...input, clinicName: await this.#clinicName(caller.tenantId) } : input,
       this.#clock,
     )
     if (result.outbox.length > 0) {
@@ -4304,6 +4538,24 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result
   }
 
+  /** DEC-304: folha «Avisar sobre este horário» — texto na janela, modelo fora dela. */
+  async sendClinicAppointmentNotice(caller: ClinicCaller, input: StaffNoticeInput) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = staffNoticeOp(
+      this.#db,
+      caller,
+      input,
+      { clinicName: await this.#clinicName(caller.tenantId) },
+      this.#clock,
+    )
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
+    return result.value
+  }
+
   async rescheduleClinicAppointment(
     caller: ClinicCaller,
     input: RescheduleAppointmentInput,
@@ -4313,7 +4565,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const result = clinicScheduling.rescheduleAppointmentOp(
       this.#db,
       caller,
-      input,
+      input.noticeByTemplate ? { ...input, clinicName: await this.#clinicName(caller.tenantId) } : input,
       this.#clock,
     )
     if (result.outbox.length > 0) {
@@ -4720,6 +4972,18 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       await this.#drain(caller)
     }
     await this.#scheduleNextPixExpiry(caller)
+    return result
+  }
+
+  /** «Lembrar» da fila do Início (DEC-271(a)): reenvia a cobrança à espera. */
+  async remindPixCharge(caller: ClinicCaller, input: { chargeId: string; authorDisplayName?: string | null }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock)
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
     return result
   }
 
@@ -5209,6 +5473,25 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return this.#clinicNameCache
   }
 
+  /**
+   * DEC-269: razão de uso do modelo desta clínica no D1 central. Sem D1 (testes
+   * do DO sem binding) não mede; a gravação nunca bloqueia nem parte o turno.
+   */
+  #aiUsageRecorder(tenantId: string): D1AiUsageRecorder | null {
+    const db = (this.env as WorkerBindings).DB
+    return db ? new D1AiUsageRecorder(fromD1(db), tenantId, 'clinic_do') : null
+  }
+
+  /**
+   * DEC-285: medidor e interruptor de emergência para o adaptador. Sem D1 da plataforma (testes
+   * do DO sem binding) não há nenhum dos dois e o gateway real recusa a chamada.
+   */
+  #aiGuards(tenantId: string, usage: D1AiUsageRecorder | null): { meter?: AiUsageSink; gate?: AiGate } {
+    const db = (this.env as WorkerBindings).DB
+    if (!db || !usage) return {}
+    return { meter: usage.sink, gate: aiGateFor(db, fromD1(db), tenantId) }
+  }
+
   async #aiRpcDeps(tenantId: string, rpcDeps?: AiAssistRpcDeps): Promise<AiAssistRpcDeps> {
     const base = rpcDeps ?? this.#aiDepsOverride ?? clinicAi.rpcDepsFromEnv(this.env)
     const env = this.#abuseEnv()
@@ -5240,7 +5523,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       },
       this.#clock,
     )
-    await deliverEventToSockets(this.#db, this.#asDeliverySockets(), evt, this.#authority(), this.#clock)
+    await this.#deliver(evt)
   }
 
   /** Processa rascunhos automáticos vencidos (alarme). Público para testes. */
@@ -5298,6 +5581,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const env = this.env as WorkerBindings
     let withIntent = base
     if (isIntentLlmEnabled(env)) withIntent = { ...withIntent, intentLlmEnabled: true }
+    if (isFaqFramingEnabled(env)) withIntent = { ...withIntent, faqFramingEnabled: true }
     if (isIntentLlmShadowEnabled(env) && !isIntentLlmEnabled(env)) {
       withIntent = { ...withIntent, intentLlmShadow: true }
     }
@@ -5325,9 +5609,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const turnPhase = (name: string, ms: number) => {
       timer?.addPhase(name, ms)
     }
+    const usage = this.#aiUsageRecorder(caller.tenantId)
     try {
       const deps = this.#aiAssistDeps(
-        clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId)),
+        clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), this.#aiGuards(caller.tenantId, usage)),
       )
       const llmOut = llmOutOfDoEnabled(this.env, caller.tenantId)
       outcomes = await clinicAi.runDueAutoDrafts(
@@ -5416,6 +5701,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         ]
       }
     }
+    await usage?.flush()
     const next = clinicAi.nextAutoDraftDueAt(this.#db, caller.tenantId)
     if (next != null) await this.#scheduleAlarmNoLaterThan(next)
     await this.#scheduleNextHandoffTimeout(caller.tenantId)

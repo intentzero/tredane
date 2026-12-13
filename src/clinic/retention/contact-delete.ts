@@ -135,6 +135,11 @@ export function deleteContactOp(
     // Outbound + mensagens.
     for (const conversationId of conversationIds) {
       db.run(
+        `DELETE FROM appointment_notices WHERE tenant_id = ? AND conversation_id = ?`,
+        meta.tenantId,
+        conversationId,
+      )
+      db.run(
         `DELETE FROM outbound_messages WHERE tenant_id = ? AND conversation_id = ?`,
         meta.tenantId,
         conversationId,

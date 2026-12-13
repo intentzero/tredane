@@ -115,4 +115,31 @@ describe('flipLayout', () => {
     const keyframes = animateSpy.mock.calls[0]![0] as Keyframe[]
     expect(keyframes[0]?.transform).toMatch(/translate\(/)
   })
+
+  it('playFlipAnimations faz voar numa cópia o cartão que muda de coluna (DEC-305)', async () => {
+    mockReducedMotion(false)
+    document.body.innerHTML = `
+      <div id="board" style="--motion-kanban-lift-ms: 500">
+        <div data-flip-key="z">Z</div>
+      </div>
+    `
+    const board = document.getElementById('board')!
+    const el = board.querySelector<HTMLElement>('[data-flip-key="z"]')!
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 80, 200, 100))
+    const animateSpy = stubElementAnimate()
+
+    const lands = playFlipAnimations(board, new Map([['z', new DOMRect(0, 80, 200, 100)]]), ['z'], { lift: ['z'] })
+
+    expect(lands).toBe(500)
+    const ghost = board.querySelector<HTMLElement>('.flip-ghost')!
+    expect(ghost).toBeTruthy()
+    expect(ghost.getAttribute('data-flip-key')).toBeNull()
+    expect(ghost.getAttribute('aria-hidden')).toBe('true')
+    expect(ghost.style.position).toBe('fixed')
+    expect(el.style.visibility).toBe('hidden')
+    expect(animateSpy).toHaveBeenCalledTimes(1)
+    await Promise.resolve()
+    expect(board.querySelector('.flip-ghost')).toBeNull()
+    expect(el.style.visibility).toBe('')
+  })
 })

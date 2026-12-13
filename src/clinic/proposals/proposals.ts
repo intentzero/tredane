@@ -8,6 +8,7 @@
  * - Envio WhatsApp e resultados determinísticos: S4 (`send.ts` / `results.ts`).
  * - Clique autenticado → S5 (`buttons.ts` deixa a costura pronta).
  */
+import { isSignalRequired } from '../pix/booking-signal'
 import type { Clock } from '../../db/clock'
 import {
   checkAutomationQuota,
@@ -392,26 +393,6 @@ export function getActiveProposalForConversation(
   return refreshed
 }
 
-export function getActiveProposalForContact(
-  db: ClinicDb,
-  tenantId: string,
-  contactId: string,
-  clock: Clock,
-): AppointmentProposalRow | null {
-  const row = db.get<ProposalSql>(
-    `SELECT * FROM appointment_proposals
-     WHERE tenant_id = ? AND contact_id = ? AND state IN ('preparada', 'envio_pendente', 'envio_incerto', 'enviada')
-     ORDER BY version DESC, created_at DESC
-     LIMIT 1`,
-    tenantId,
-    contactId,
-  )
-  if (!row) return null
-  const refreshed = expireProposalIfNeeded(db, tenantId, row.id, clock)
-  if (!refreshed || !isOpenState(refreshed.state)) return null
-  return refreshed
-}
-
 function resolveFacts(
   db: ClinicDb,
   tenantId: string,
@@ -512,9 +493,11 @@ function resolveFacts(
   }
 
   const settings = ensureClinicSettings(db, tenantId, clock)
+  // DEC-287: a regra efetiva (global, serviço e dispensa da cliente), não o espelho no serviço.
+  const signalRequired = isSignalRequired(db, tenantId, { contactId: contact.id, service }, clock)
   const signalConditions =
     input.signalConditionsText?.trim() ||
-    (service.requiresSignal ? effectiveSignalCancellationPolicy(db, tenantId, clock) : '')
+    (signalRequired ? effectiveSignalCancellationPolicy(db, tenantId, clock) : '')
 
   const replacesAppointmentId: string | null = input.replacesAppointmentId?.trim() || null
   if (replacesAppointmentId) {
@@ -572,10 +555,10 @@ function resolveFacts(
     zones: quote.zones,
     combo: quote.combo,
     // Remarcação de compromisso já confirmado: não reabre Pix (DEC-091).
-    requiresSignal: replacesAppointmentId ? false : service.requiresSignal,
-    signalKind: replacesAppointmentId ? null : service.signalKind,
-    signalFixedCents: replacesAppointmentId ? null : service.signalFixedCents,
-    signalPercent: replacesAppointmentId ? null : service.signalPercent,
+    requiresSignal: replacesAppointmentId ? false : signalRequired,
+    signalKind: replacesAppointmentId || !signalRequired ? null : service.signalKind,
+    signalFixedCents: replacesAppointmentId || !signalRequired ? null : service.signalFixedCents,
+    signalPercent: replacesAppointmentId || !signalRequired ? null : service.signalPercent,
     signalConditionsText: replacesAppointmentId ? '' : signalConditions,
     replacesAppointmentId,
     sendOutboundId: null,
@@ -819,7 +802,6 @@ export function createOrSupersedeProposal(
  * CF-23 (#436).
  */
 
-
 export function retireActiveProposal(
   db: ClinicDb,
   tenantId: string,
@@ -1021,54 +1003,4 @@ export function evaluateProposalAuthorization(
     return { allowed: false, reason: 'expired', proposal: expired ?? proposal }
   }
   return { allowed: true, proposal }
-}
-
-/** Contagem para limites de abuso (S7) — propostas criadas na janela. */
-export function countProposalsCreated(
-  db: ClinicDb,
-  tenantId: string,
-  since: number,
-  contactId?: string,
-): number {
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM appointment_proposals
-     WHERE tenant_id = ? AND created_at >= ?${contactId ? ' AND contact_id = ?' : ''}`,
-    ...[tenantId, since, ...(contactId ? [contactId] : [])],
-  )
-  return row?.n ?? 0
-}
-
-/** Propostas ainda abertas (não consumidas / terminais) por contacto. */
-export function countPendingProposalsForContact(
-  db: ClinicDb,
-  tenantId: string,
-  contactId: string,
-): number {
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM appointment_proposals
-     WHERE tenant_id = ? AND contact_id = ?
-       AND state IN ('preparada', 'envio_pendente', 'envio_incerto', 'enviada')`,
-    tenantId,
-    contactId,
-  )
-  return row?.n ?? 0
-}
-
-/** Contagem de propostas (qualquer estado) por serviço — apagar serviço / histórico. */
-export function countProposalsForService(
-  db: ClinicDb,
-  tenantId: string,
-  serviceId: string,
-  onlyOpen = false,
-): number {
-  const extra = onlyOpen
-    ? ` AND state IN ('preparada', 'envio_pendente', 'envio_incerto', 'enviada')`
-    : ''
-  const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM appointment_proposals
-     WHERE tenant_id = ? AND service_id = ?${extra}`,
-    tenantId,
-    serviceId,
-  )
-  return row?.n ?? 0
 }

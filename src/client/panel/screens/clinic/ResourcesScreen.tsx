@@ -15,7 +15,7 @@ import { PanelApiError } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel } from '../../routes'
 import { PanelSelect } from '../../ui/PanelSelect'
-import { avatarTone, initials } from '../inbox/format'
+import { avatarTone } from '../inbox/format'
 import {
   ProfessionalExtras,
   RoomExtras,
@@ -39,6 +39,8 @@ import {
   type FutureChoice,
 } from './ResourceLifecycleDialogs'
 import { takeProfessionalInviteDraft } from './professionalDraft'
+import { AvatarMark } from '../../ui/AvatarMark'
+import { memberLabel } from '../../team/memberLabel'
 
 type ListProps = {
   tenantId: string
@@ -137,7 +139,7 @@ export function ResourcesList({ tenantId, snap, tab = 'professional' }: ListProp
                 {pro ? (
                   // M-20: avatar com iniciais nas pessoas (as mesmas cores de Conversas).
                   <span className={`inbox-avatar inbox-avatar--${avatarTone(r.name)}`} aria-hidden>
-                    {initials(r.name)}
+                    <AvatarMark label={r.name} />
                   </span>
                 ) : null}
                 <span className="clinic-nav-copy">
@@ -442,6 +444,11 @@ export function ResourceForm({
   }
 
   function discardDraft() {
+    // Tudo o que `changeCount` conta tem de voltar aqui, senão a barra fica com alterações
+    // que já não existem. Os campos de acesso voltam ao último valor gravado ou carregado.
+    setEmail(savedLogin.email)
+    setAlsoAttendant(savedLogin.alsoAttendant)
+    setBoundClerkUserId(savedLogin.clerkUserId)
     if (!existing) {
       setName('')
       setCategory('')
@@ -832,7 +839,7 @@ export function ResourceForm({
               options={eligibleMembers.map((m) => ({
                 id: m.clerkUserId,
                 label:
-                  `${m.displayName?.trim() || m.email?.trim() || 'Sem nome'}`
+                  memberLabel(m)
                   + (m.email?.trim() ? ` · ${m.email.trim()}` : ''),
               }))}
               onChange={(id) => {

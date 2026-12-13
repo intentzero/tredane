@@ -18,9 +18,11 @@ export {
 } from './extractor-prompt'
 export {
   EXCEPTION_FACT_KEYS,
+  NO_SIGNAL_FACT,
   EXCEPTION_STABLE_SYSTEM,
   REDACT_TOOL,
   REDACT_TOOL_NAME,
+  redactToolRequest,
   REDACT_TOOL_REQUEST,
   buildExceptionClinicFacts,
   buildExceptionFacts,
@@ -37,7 +39,6 @@ export {
 } from './continuity'
 export {
   analyzeContentRules,
-  warningLabel,
   redactProhibitedFromText,
   type ContentRuleHit,
 } from './rules'
@@ -59,6 +60,7 @@ export {
   type RoleModelIssue,
   type RoleModels,
 } from './roles'
+export { AI_MODELS, UnknownModelError, findModel, requireModel, type ModelEntry } from './models'
 export {
   CallLoggingAdapter,
   buildAiCallEvent,
@@ -66,19 +68,63 @@ export {
   type AiCallMeta,
 } from './call-log'
 export {
-  AI_MODELS,
-  UnknownModelError,
-  callCostUsd,
-  findModel,
-  requireModel,
-  type ModelEntry,
-} from './models'
+  MeteredAiAdapter,
+  usageOf,
+  type AiUsageEvent,
+  type AiUsageSink,
+  type AiUsageSource,
+} from './usage-meter'
+export { D1AiUsageRecorder, insertAiUsageEvent, sumAiUsageByTenant, type AiUsageMonthRow } from './usage-store'
 
 import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
 import { CallLoggingAdapter } from './call-log'
 import type { AiMode } from './types'
+import { MeteredAiAdapter, type AiUsageSink } from './usage-meter'
+import { GatedAiAdapter, type AiGate } from './switch'
+import type { AiGatewayRequestInspection, AiGenerateInput, AiGenerateResult } from './types'
+import { AI_PROVIDER_ANTHROPIC } from './budgets'
+
+/**
+ * Gateway real pedido sem medidor ou sem interruptor (DEC-285): nunca chama o provedor.
+ * Em produção o D1 da plataforma está sempre ligado, por isso isto só aparece num erro de montagem.
+ */
+export class UnguardedAiAdapter implements AiProviderAdapter {
+  readonly providerId = AI_PROVIDER_ANTHROPIC
+  readonly mode = 'gateway' as const
+  lastInspection(): AiGatewayRequestInspection | null {
+    return null
+  }
+  async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
+    return {
+      ok: false,
+      code: 'provider_error',
+      message: 'Chamada ao modelo recusada: sem medidor ou sem interruptor.',
+      retryable: false,
+      latencyMs: 0,
+      provider: this.providerId,
+      model: input.model ?? 'none',
+    }
+  }
+}
+export {
+  AI_SWITCH_CACHE_MS,
+  AI_SWITCH_LEVELS,
+  AI_SWITCH_PLATFORM_SCOPE,
+  AiSwitchCache,
+  AiSwitchInputError,
+  GatedAiAdapter,
+  aiGateFor,
+  listAiSwitches,
+  readAiGateDecision,
+  setAiSwitch,
+  validateAiSwitchInput,
+  type AiGate,
+  type AiGateDecision,
+  type AiSwitchLevel,
+  type AiSwitchRow,
+} from './switch'
 
 export type BuildAiAdapterInput = {
   mode: AiMode
@@ -86,6 +132,16 @@ export type BuildAiAdapterInput = {
   simulated?: SimulatedAiOptions
   /** Injecção de testes. */
   override?: AiProviderAdapter
+  /**
+   * DEC-269: recebe o uso de cada chamada ao gateway. Só mede o gateway real:
+   * o simulado não custa nada e o `override` de testes fica como veio.
+   */
+  meter?: AiUsageSink
+  /**
+   * DEC-285: interruptor de emergência, lido antes de cada chamada ao gateway real.
+   * O gateway real exige `meter` e `gate` (`UnguardedAiAdapter`).
+   */
+  gate?: AiGate
 }
 
 export function resolveAiMode(raw: string | undefined | null): AiMode {
@@ -122,8 +178,16 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       )
       return new SimulatedAiAdapter(input.simulated)
     }
-    // ADR-0021 §4.4: um evento `ai.call` (sem texto, com custo) por chamada real.
-    return new CallLoggingAdapter(new AiGatewayAnthropicAdapter(input.gateway!))
+    // DEC-285: uma chamada paga que não se mede ou não se pode desligar não sai. Sem medidor ou
+    // sem porta (D1 da plataforma em falta), o adaptador recusa e o turno segue o caminho de falha.
+    if (!input.meter || !input.gate) {
+      const missing = [input.meter ? null : 'meter', input.gate ? null : 'gate'].filter(Boolean)
+      console.error(JSON.stringify({ level: 'error', event: 'ai.unguarded_refused', missing }))
+      return new UnguardedAiAdapter()
+    }
+    // ADR-0021 §4.4: uma linha `ai.call` (sem texto nem custo) por chamada, falhas incluídas.
+    const gateway = new CallLoggingAdapter(new AiGatewayAnthropicAdapter(input.gateway!))
+    return new GatedAiAdapter(new MeteredAiAdapter(gateway, input.meter), input.gate)
   }
   return new SimulatedAiAdapter(input.simulated)
 }
@@ -136,6 +200,7 @@ export {
   REPLY_OUTPUT_MAX_MESSAGE_CHARS,
   REPLY_OUTPUT_MAX_NOTES_CHARS,
   REPLY_KINDS,
+  replyKindDefersToTeam,
   type GuardedRedactorReply,
   type GuardedReply,
   type ReplyKind,

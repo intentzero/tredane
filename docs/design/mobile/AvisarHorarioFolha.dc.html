@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Avisar sobre este horário</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
+button{font-family:inherit}
+input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #211339; font-family: Roboto, system-ui, sans-serif; color: #211339; overflow: hidden">
+  <a href="ConversaEncerradaFora.dc.html" aria-label="Voltar à conversa com Rafael" style="flex: 1; min-height: 56px; display: flex; align-items: flex-start; padding: 18px 16px 0; box-sizing: border-box; color: #CBBFE0; font-size: 14px">Conversa com Rafael</a>
+  <div style="background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; padding: 8px 16px 16px; gap: 14px">
+    <div style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #D6CCE8"></div>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 500">Avisar sobre este horário</h1>
+
+    <div style="border: 1px solid #E9E2F3; border-radius: 12px; padding: 12px; display: flex; gap: 12px">
+      <div style="width: 48px; flex: none; border-radius: 8px; background: #EDE4FF; color: #4C259E; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 0">
+        <span style="font-size: 12px; font-weight: 500; text-transform: uppercase">qui</span>
+        <span style="font-size: 20px; font-weight: 700; line-height: 1.1">17</span>
+        <span style="font-size: 12px">dez</span>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 16px; font-weight: 500">Qui, 17 dez, 10:00–10:45</span>
+        <span style="font-size: 14px">Depilação a laser · Axilas</span>
+        <span style="font-size: 13px; color: #544364">Rafael · com Gi · Sala 2</span>
+      </div>
+    </div>
+
+    <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+      <legend style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 500; color: #544364">O que precisa?</legend>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 12px; border: 1px solid {{remarcarBorder}}; background: {{remarcarBg}}; cursor: pointer">
+        <input type="radio" name="motivo" checked="{{isRemarcar}}" onChange="{{pickRemarcar}}">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 500">Precisamos remarcar</span>
+          <span style="font-size: 13px; color: #544364">Rafael escolhe outro horário pela agenda</span>
+        </span>
+      </label>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 12px; border: 1px solid {{falarBorder}}; background: {{falarBg}}; cursor: pointer">
+        <input type="radio" name="motivo" checked="{{isFalar}}" onChange="{{pickFalar}}">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 500">Precisamos falar com você</span>
+          <span style="font-size: 13px; color: #544364">Quando Rafael responder, você continua a conversa</span>
+        </span>
+      </label>
+    </fieldset>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 500; color: #544364">Rafael recebe</span>
+      <div style="background: #ECE8F1; border-radius: 12px; padding: 10px; display: flex">
+        <div style="width: 90%; box-sizing: border-box; background: #FFFFFF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,38,37,.10)">
+          <sc-if value="{{isRemarcar}}" hint-placeholder-val="{{ true }}">
+            <p style="margin: 0; padding: 8px 10px; font-size: 14px; line-height: 1.4">Olá, Rafael. A Clínica Aurora precisa remarcar o seu horário de quinta, 17 de dezembro, às 10:00 (Depilação a laser). Escolha outro horário no botão abaixo.</p>
+            <div style="border-top: 1px solid #E9E2F3; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #2563A8; font-size: 14px">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+              Abrir agenda
+            </div>
+          </sc-if>
+          <sc-if value="{{isFalar}}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 0; padding: 8px 10px; font-size: 14px; line-height: 1.4">Olá, Rafael. A Clínica Aurora precisa falar com você sobre o seu horário de quinta, 17 de dezembro, às 10:00 (Depilação a laser). Pode responder aqui quando puder.</p>
+            <div style="border-top: 1px solid #E9E2F3; height: 36px; display: flex; align-items: center; justify-content: center; color: #2563A8; font-size: 14px">Pode falar</div>
+          </sc-if>
+        </div>
+      </div>
+      <p style="margin: 0; display: flex; gap: 8px; font-size: 13px; line-height: 1.4; color: #544364">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.01"/></svg>
+        <span>Passaram 24 horas desde a última mensagem de Rafael, por isso vai uma mensagem pronta, aprovada pela Meta. O texto não muda.</span>
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 8px">
+      <a href="ConversaEncerradaFora.dc.html" style="flex: 1; height: 48px; box-sizing: border-box; border-radius: 999px; border: 1px solid #8E7FA8; color: #211339; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center">Cancelar</a>
+      <a href="ConversaEncerradaFora.dc.html" style="flex: 1.4; height: 48px; border-radius: 999px; background: #4C259E; color: #FFFFFF; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center">Enviar para Rafael</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { motivo: 'remarcar' }; }
+  renderVals() {
+    const r = this.state.motivo === 'remarcar';
+    return {
+      isRemarcar: r,
+      isFalar: !r,
+      remarcarBorder: r ? '#4C259E' : '#E9E2F3',
+      remarcarBg: r ? '#F6F2FF' : '#FFFFFF',
+      falarBorder: r ? '#E9E2F3' : '#4C259E',
+      falarBg: r ? '#FFFFFF' : '#F6F2FF',
+      pickRemarcar: () => this.setState({ motivo: 'remarcar' }),
+      pickFalar: () => this.setState({ motivo: 'falar' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

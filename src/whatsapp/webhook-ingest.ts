@@ -4,9 +4,10 @@
  */
 import type { Clock } from '../db/clock'
 import type { AdminDb } from '../db/admin/store'
-import { resolveTenantByPhoneNumberId } from './bindings'
+import { resolveBindingsByWabaId, resolveTenantByPhoneNumberId } from './bindings'
 import {
   parseWhatsappWebhookPayload,
+  type ParsedAccountInterrupt,
   type ParsedWebhookItem,
 } from './webhook-parse'
 import {
@@ -37,9 +38,13 @@ export type WebhookTenantResolve = {
   status: WhatsappBindingStatus
 }
 
+export type WebhookWabaBinding = WebhookTenantResolve & { phoneNumberId: string }
+
 /** Abstração sync (testes) / async (D1). */
 export type WebhookReceiptStore = {
   resolveTenant(phoneNumberId: string): Promise<WebhookTenantResolve | null>
+  /** Números ativos/interrompidos de uma conta (WABA) — eventos da conta não trazem o número. */
+  resolveBindingsByWaba(wabaId: string): Promise<WebhookWabaBinding[]>
   insertReceipt(input: {
     providerEventKey: string
     phoneNumberId?: string | null
@@ -59,6 +64,14 @@ export type WebhookIngestDeps = {
   queue: { send(message: WhatsappWebhookQueueMessage): Promise<void> }
   env: WebhookVerifyEnv
   log?: (entry: WebhookIngestLog) => void
+  /**
+   * DEC-310: grava no DO da clínica a mudança de estado de um modelo. Sem recibo nem fila:
+   * aplicar duas vezes dá o mesmo estado, e o cron diário repõe o que se perder.
+   */
+  applyTemplateStatus?: (
+    tenantId: string,
+    event: { name: string; language: string; status: string },
+  ) => Promise<void>
 }
 
 export type WebhookIngestResult =
@@ -79,6 +92,9 @@ export function storeFromAdminDb(db: AdminDb, clock: Clock): WebhookReceiptStore
     async resolveTenant(phoneNumberId) {
       return resolveTenantByPhoneNumberId(db, phoneNumberId)
     },
+    async resolveBindingsByWaba(wabaId) {
+      return resolveBindingsByWabaId(db, wabaId)
+    },
     async insertReceipt(input) {
       return insertWebhookReceipt(db, clock, input)
     },
@@ -91,14 +107,20 @@ export function storeFromAdminDb(db: AdminDb, clock: Clock): WebhookReceiptStore
 export function storeFromD1Ops(ops: D1WebhookOps): WebhookReceiptStore {
   return {
     resolveTenant: (phoneNumberId) => ops.resolveTenantByPhoneNumberId(phoneNumberId),
+    resolveBindingsByWaba: (wabaId) => ops.resolveBindingsByWabaId(wabaId),
     insertReceipt: (input) => ops.insertReceipt(input),
     markEnqueued: (id) => ops.markEnqueued(id),
   }
 }
 
+/** Item já com número: a interrupção de uma conta (WABA) desdobra-se num item por número. */
+type RoutedItem =
+  | Exclude<ParsedWebhookItem, ParsedAccountInterrupt>
+  | (ParsedAccountInterrupt & { phoneNumberId: string })
+
 function itemToQueueMessage(
   receipt: WebhookReceiptRow,
-  item: ParsedWebhookItem,
+  item: RoutedItem,
   tenantId: string,
   bindingId: string,
 ): WhatsappWebhookQueueMessage {
@@ -229,7 +251,38 @@ export async function ingestWhatsappWebhook(
     return { ok: false, status: 401, error: 'invalid_json' }
   }
 
-  const { items, discarded: parseDiscarded } = parseWhatsappWebhookPayload(parsedJson)
+  const {
+    items: parsedItems,
+    discarded: parseDiscarded,
+    templateStatus,
+  } = parseWhatsappWebhookPayload(parsedJson, { appId: deps.env.META_APP_ID ?? null })
+
+  for (const t of templateStatus ?? []) {
+    try {
+      const bindings = await deps.store.resolveBindingsByWaba(t.wabaId)
+      const tenants = [...new Set(bindings.map((b) => b.tenantId))]
+      if (tenants.length === 0) {
+        safeLog(deps.log, 'info', 'webhook.template_status_unbound', { name: t.name })
+      }
+      for (const tenantId of tenants) {
+        await deps.applyTemplateStatus?.(tenantId, {
+          name: t.name,
+          language: t.language,
+          status: t.status,
+        })
+        safeLog(deps.log, 'info', 'webhook.template_status', {
+          tenantId,
+          name: t.name,
+          status: t.status,
+        })
+      }
+    } catch (err) {
+      safeLog(deps.log, 'warn', 'webhook.template_status_failed', {
+        name: t.name,
+        error: err instanceof Error ? err.message : 'unknown',
+      })
+    }
+  }
   let enqueued = 0
   let duplicates = 0
   let discarded = parseDiscarded.length
@@ -241,10 +294,45 @@ export async function ingestWhatsappWebhook(
       processingState: 'discarded',
       detail: { reason: d.reason },
     })
-    safeLog(deps.log, 'info', 'webhook.discarded', {
+    // Evento da conta fora da tabela (account-events.ts): avisa para se rever a tabela.
+    const unknownAccountEvent = d.reason.startsWith('account_event_unknown:')
+    safeLog(deps.log, unknownAccountEvent ? 'warn' : 'info', 'webhook.discarded', {
       reason: d.reason,
       providerEventKey: d.providerEventKey,
     })
+  }
+
+  const items: RoutedItem[] = []
+  for (const item of parsedItems) {
+    if (item.kind !== 'account_interrupt' || item.phoneNumberId) {
+      items.push(item as RoutedItem)
+      continue
+    }
+    const wabaId = item.wabaId ?? ''
+    const bindings = wabaId ? await deps.store.resolveBindingsByWaba(wabaId) : []
+    if (bindings.length === 0) {
+      discarded += 1
+      await deps.store.insertReceipt({
+        providerEventKey: item.providerEventKey,
+        kind: 'discarded',
+        processingState: 'discarded',
+        providerTimestamp: item.providerTimestamp,
+        detail: { reason: 'unknown_or_released_waba', metaEvent: item.metaEvent },
+      })
+      safeLog(deps.log, 'info', 'webhook.unresolved_waba', {
+        wabaId,
+        providerEventKey: item.providerEventKey,
+        metaEvent: item.metaEvent,
+      })
+      continue
+    }
+    for (const binding of bindings) {
+      items.push({
+        ...item,
+        phoneNumberId: binding.phoneNumberId,
+        providerEventKey: `${item.providerEventKey}:${binding.phoneNumberId}`,
+      })
+    }
   }
 
   for (const item of items) {

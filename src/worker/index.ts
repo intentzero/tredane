@@ -11,9 +11,10 @@ import { runReviewSamplesPurge } from '../review-samples'
 import { purgeExpiredClientWebRows } from '../clientweb/cleanup'
 import { purgeSupportRecords } from '../support/retention'
 import { systemClock } from '../db/clock'
-import { HEALTH_CRON, runHealthRefresh } from '../ops/health-cron'
+import { HEALTH_CRON, runCfWatchCron, runHealthRefresh, runSpendWatchCron } from '../ops/health-cron'
 import type { WorkerBindings } from './bindings'
 import type { InboundQueueMessage } from '../whatsapp/queue-types'
+import { syncAllClinicTemplatesFromMeta } from '../whatsapp/template-sync'
 
 export { ClinicDurableObject } from './clinic-do'
 /** Workflow de expurgo — binding TENANT_PURGE em wrangler.jsonc. */
@@ -47,10 +48,23 @@ const worker = {
   ): Promise<void> {
     // Dois crons em `wrangler.jsonc`: o diário (purge, DEC-159) e o de 10 min (saúde, DEC-193).
     if (controller.cron === HEALTH_CRON) {
-      await runHealthRefresh(env)
+      try {
+        await runHealthRefresh(env)
+      } finally {
+        // DEC-285 (fase 2): o vigia do gasto corre mesmo se a saúde falhar.
+        await runSpendWatchCron(env)
+        // DEC-285 (fase 3): cada vigia tem o seu try; a Cloudflare corre mesmo se a IA falhar.
+        await runCfWatchCron(env)
+      }
       return
     }
     await runReviewSamplesPurge(env)
+    // DEC-310: estado real dos modelos de WhatsApp de cada clínica ligada, lido da Meta.
+    try {
+      await syncAllClinicTemplatesFromMeta({ env })
+    } catch {
+      /* fail-soft: os outros trabalhos do cron diário continuam */
+    }
     // ADR-0018 §7a: links, sessões e contadores expirados da página da cliente.
     if (env.DB) await purgeExpiredClientWebRows(env.DB, systemClock)
     // VAL-09 / decisão 3 (17/11/2026, #896): registos de suporte com mais de 5 anos.

@@ -11,17 +11,13 @@ import { clientWebFirstName } from '../../clientweb/first-name'
 import { writeOperationalAudit } from '../audit'
 import { getResource } from '../config/resources'
 import { getService } from '../config/services'
-import { ensureClinicSettings } from '../config/settings'
+import { ensureClinicSettings, writePresenceAskSettings } from '../config/settings'
 import { readZoneSnapshots, zoneLabel } from '../config/zones'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import {
-  SYNTHETIC_WHATSAPP_TEMPLATES,
-  getWhatsappTemplate,
-  upsertWhatsappTemplates,
-} from '../inbox/templates'
+import { isWhatsappTemplateApproved } from '../inbox/templates'
 import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
@@ -77,6 +73,8 @@ export type PresenceSettings = {
   cancelWindowMinutes: number
   cancelWindowSource: 'signal' | 'default'
   timezone: string
+  /** DEC-310: o modelo da pergunta está aprovado na Meta (sem ele, nenhuma pergunta sai). */
+  templateApproved: boolean
 }
 
 export type UpdatePresenceSettingsInput = {
@@ -105,6 +103,7 @@ export function getPresenceSettings(db: ClinicDb, tenantId: string, clock: Clock
       : PRESENCE_DEFAULT_CANCEL_WINDOW_MINUTES,
     cancelWindowSource: fromSignal ? 'signal' : 'default',
     timezone: settings.timezone,
+    templateApproved: presenceTemplateApproved(db, tenantId),
   }
 }
 
@@ -144,15 +143,7 @@ export function updatePresenceSettingsOp(
   }
   const enabled = input.enabled ?? before.enabled
   const responseMinutes = input.responseMinutes ?? before.responseMinutes
-  db.run(
-    `UPDATE clinic_settings
-       SET presence_ask_enabled = ?, presence_response_minutes = ?, updated_at = ?
-     WHERE id = 1 AND tenant_id = ?`,
-    enabled ? 1 : 0,
-    responseMinutes,
-    clock.nowMs(),
-    meta.tenantId,
-  )
+  writePresenceAskSettings(db, meta.tenantId, { enabled, responseMinutes }, clock)
   writeOperationalAudit(
     db,
     {
@@ -397,16 +388,13 @@ export function presenceAskBody(input: {
   return lines.join('\n')
 }
 
-function ensurePresenceTemplate(db: ClinicDb, tenantId: string, clock: Clock): boolean {
-  const existing = getWhatsappTemplate(db, tenantId, PRESENCE_TEMPLATE_NAME, PRESENCE_TEMPLATE_LANGUAGE)
-  if (existing) return existing.status === 'approved'
-  // Clínica semeada antes deste modelo existir: acrescenta-o do catálogo sintético (GATE-10).
-  const seed = SYNTHETIC_WHATSAPP_TEMPLATES.find(
-    (t) => t.name === PRESENCE_TEMPLATE_NAME && t.language === PRESENCE_TEMPLATE_LANGUAGE,
-  )
-  if (!seed) return false
-  upsertWhatsappTemplates(db, tenantId, [seed], clock)
-  return seed.status === 'approved'
+/**
+ * DEC-310: o modelo da presença está aprovado nesta clínica. Só o estado gravado decide (lido
+ * da Meta, ou o catálogo do modo sintético); quem cria as linhas é a reconciliação do catálogo
+ * (`reconcileWhatsappTemplateCatalog`), nunca este envio.
+ */
+function presenceTemplateApproved(db: ClinicDb, tenantId: string): boolean {
+  return isWhatsappTemplateApproved(db, tenantId, PRESENCE_TEMPLATE_NAME, PRESENCE_TEMPLATE_LANGUAGE)
 }
 
 type SendAskResult =
@@ -462,7 +450,7 @@ function sendPresenceAsk(
       )
       return { ok: true, messageId: sent.value.message.id, outbox: sent.outbox }
     }
-    if (!ensurePresenceTemplate(db, tenantId, clock)) return { ok: false, reason: 'no_template' }
+    if (!presenceTemplateApproved(db, tenantId)) return { ok: false, reason: 'no_template' }
     const sent = sendOutboundMessageOp(
       db,
       caller,

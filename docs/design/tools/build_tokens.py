@@ -16,6 +16,8 @@ def add(name, value):
     out.append('  --%s: %s;' % (name, value))
 
 add('font-family', t['font']['family'])
+# DEC-284: família de destaque (saudação, título de tela, número grande).
+if t['font'].get('familyDisplay'): add('font-family-display', t['font']['familyDisplay'])
 for k, v in t['font']['weight'].items(): add('font-weight-' + k, v)
 for k, v in t['font']['size'].items(): add('font-size-' + k, '%dpx' % v)
 for k, v in t['font']['lineHeight'].items(): add('line-height-' + kebab(k), v)
@@ -24,6 +26,8 @@ for group, items in t['color'].items():
     for k, v in items.items(): add('color-%s-%s' % (kebab(group), kebab(k)), v)
 for k, v in t['radius'].items(): add('radius-' + k, '%dpx' % v)
 for k, v in t.get('elevation', {}).items(): add('elevation-' + k, v)
+# Camadas (DEC-272): z-index com nome para o que se sobrepõe à tela.
+for k, v in t.get('layer', {}).items(): add('layer-' + kebab(k), v)
 for k, v in t['space'].items(): add('space-' + k, '%dpx' % v)
 for k, v in t['size'].items():
     add('size-' + kebab(k), '%dpx' % v)
@@ -51,6 +55,22 @@ out.append('  :root:not([data-theme="light"]) {')
 out += dark_block('    ')
 out.append('    color-scheme: dark;')
 out.append('  }')
+out.append('}')
+
+def light_island_block(indent):
+    # Os valores claros das mesmas chaves que o tema escuro troca.
+    lines = []
+    for group, items in t['colorDark'].items():
+        for k in items: lines.append('%s--color-%s-%s: %s;' % (indent, kebab(group), kebab(k), t['color'][group][k]))
+    for k in t.get('elevationDark', {}): lines.append('%s--elevation-%s: %s;' % (indent, k, t['elevation'][k]))
+    return lines
+
+# Ilha clara (DEC-290): um elemento com data-theme="light" pinta-se sempre no tema claro,
+# mesmo dentro do tema escuro. Usado pelo boneco com disco (selo claro nos dois temas).
+out.append('/* Ilha clara (DEC-290) */')
+out.append('[data-theme="light"]:not(:root) {')
+out += light_island_block('  ')
+out.append('  color-scheme: light;')
 out.append('}')
 # Densidade de toque (DEC-168): aparelho de toque recebe controles maiores; desktop fica na DEC-081.
 touch = t.get('touch')

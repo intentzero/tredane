@@ -63,6 +63,8 @@ export type ClientWebState = {
   timezone: string
   /** DEC-211: «Como chegar» (link do Google Business). */
   locationUrl?: string | null
+  /** DEC-281: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
+  suggestedLine?: 'feminino' | 'masculino' | null
   appointments: ClientWebAppointment[]
   sessionExpiresAt: number
 }
@@ -358,7 +360,7 @@ export function createClientWebRoutes(opts: ClientWebRouteOptions = {}) {
     if ('response' in got) return got.response
     const catalog = opts.catalogLookup
       ? await opts.catalogLookup(c.env, got.session)
-      : await clinicStub(c.env, got.session).clientWebCatalog({ tenantId: got.session.tenantId })
+      : await clinicStub(c.env, got.session).clientWebCatalog({ tenantId: got.session.tenantId, contactId: got.session.contactId })
     return catalog ? c.json(catalog) : c.json({ error: 'session_required' }, 401)
   })
 

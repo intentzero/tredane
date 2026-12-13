@@ -160,6 +160,8 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros, e o preview l
 
 ## Direção violeta e lima (23/11/2026)
 
+> **Substituída em 12/12/2026** pela [«Direção Pele e luz»](#direção-pele-e-luz-12122026) (DEC-284). O que segue é o registro da direção anterior; `violeta-lima.css` e `coral-menta.css` foram apagados.
+
 **Confirmado** (Paulo Santos, 23/11/2026, «implementa», depois da [avaliação em canvas privado](https://claude.ai/artifact/1L3UWK8Ux8aXHYJ4rhZAAh) da versão ajustada). **Revê** só a paleta «Coral & Menta» da landing (16/11/2026, DEC-044); o texto e a estrutura não mudam. Painel, ícone do app, favicon, imagem de partilha e logo oficial seguem em Petróleo/Damasco: mudar a identidade é uma decisão à parte (DEC-050). Implementado em `site/src/styles/violeta-lima.css` (carregada depois de `coral-menta.css`).
 
 | Papel | Cor |
@@ -234,7 +236,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 
 | Ordem | Secção | O que mostra |
 | --- | --- | --- |
-| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026) |
+| 1 | Abertura | Até 09/12/2026: hero D da DEC-253, seletor «Estética \| Saúde» e os três passos (WhatsApp, página, agenda). Desde 10/12/2026: ver [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026); desde 11/12/2026, [«Hero com molduras de iPhone»](#hero-com-molduras-de-iphone-11122026); revista no mesmo dia por [«Hero com um aparelho e passos à vista»](#hero-com-um-aparelho-e-passos-à-vista-11122026) |
 | 2 | Para quem é (nova) | Cartão Estética e cartão Saúde por sessão, com exemplos; linha «O que o Tredane não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia» |
 | 3 | Por que um agente | «Sem agente» e «Com o Tredane» na mesma noite, e «De dia é igual» |
 | 4 | Como funciona | Marcar, remarcar e cancelar na página; tirar dúvidas no chat (DEC-202) |
@@ -287,6 +289,214 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 **Em aberto:**
 - Paulo: ver a redação nova no site (título, aviso «Já está na agenda. Ninguém parou para responder.» e rótulo do seletor).
 - Teste manual com leitor de tela; o canvas do mock não foi exportado para `docs/design/landing`.
+
+## Hero com molduras de iPhone (11/12/2026)
+
+**Confirmado** (Paulo Santos, 11/12/2026, America/Sao_Paulo, «implementa» sobre o canvas privado [«Hero da landing com frames de iPhone»](https://claude.ai/artifact/9BZkniSa32BhGL9ZXq9qWF)). Origem: «quero melhorar o hero da landing page, podemos criar frames de iphone nas conversas de whatsapp?», com três pedidos de ajuste no canvas: trazer de volta a animação e a marcação passo a passo; no celular, um aparelho só e sem precisar rolar para ver a cena («dois celulares lado a lado não funcionam bem em vista de celular»); legendas em balão, ao lado do aparelho no celular e por cima no computador. **Revê** a cena da secção [«Hero: o agente em ação»](#hero-o-agente-em-ação-10122026); título, linha de apoio, botão, benefícios, paleta e DEC-253 não mudam. A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Ainda não publicado.**
+
+| Onde | Antes (10/12/2026) | Agora |
+| --- | --- | --- |
+| Cena | Cartão da conversa, com «A equipe: Em atendimento» e «O agente Tredane: Respondendo…» por cima | A conversa e a página da agenda em molduras de iPhone desenhadas em CSS (sem barra de estado nem imagem). Os dois estados «A equipe» e «O agente» saíram; quem fica parado é dito no aviso final |
+| Marcação | Implícita no toque em «Abrir agenda» | Mostrada na página da clínica: escolhe sexta, escolhe 10:00, toca em «Confirmar sexta, 10:00» e vê «Horário marcado». Segue a DEC-202: o chat só encaminha, quem marca é a cliente na página |
+| Legendas | Nenhuma | Balões lima numerados: 1 «Lívia pergunta o preço», 2 «O agente responde na hora», 3 «Lívia toca em «Abrir agenda»», 4 «Escolhe o dia e o horário», 5 «Pronto: horário marcado» (Rafael no exemplo de saúde) |
+| Celular e tablet (até 1000 px) | Cartão da conversa | Um aparelho, cortado na base (336 px à vista), cuja tela passa da conversa à página; o balão fica à esquerda e acompanha a altura do passo. Título 32 px e linha de apoio 17 px até 600 px |
+| Computador | Texto à esquerda, cartão à direita (até 440 px), seletor abaixo do cartão | Dois aparelhos lado a lado (até 608 px), cada um com o seu balão; a página fica esbatida até ser aberta; seletor «Estética \| Saúde» abaixo do botão |
+
+**Movimento:** laço de cerca de 14 s (16 passos de 900 ms) com as mesmas regras de antes: só enquanto a abertura está na tela, para no estado final ao rolar para fora, e sem JavaScript ou com «menos movimento» fica parado no estado final (página marcada, legenda 5, aviso visível). O seletor alterna a cada recomeço, como antes.
+
+**Verificado em local (11/12/2026):** `astro check` sem erros e build. No navegador, a 1440 px os dois aparelhos e as legendas; a 375 × 812 a cena acaba a 511 px e o seletor a 544 px, tudo na primeira tela; a 360 × 740 sem rolagem horizontal, balão e aparelho sem se sobrepor (aparelho com 228 px), cena a tocar e console sem erros. Lima `#D5FF55` com texto `#211339` nos balões: 15,0:1; «Escolha um horário» (`#544364` sobre `#DFD5EF`) 6,3:1; branco sobre o violeta da hora escolhida 7,6:1.
+
+**Em aberto:**
+- Paulo: ver no site a redação das legendas e das telas da página («Escolha o horário», «Escolha um horário», «Horário marcado»).
+- axe e Lighthouse sobre a versão nova; teste com leitor de tela.
+- A tela da página no hero é simplificada e não segue os mocks `docs/design/cliente/` (DEC-268, **Proposto**); a imagem de partilha não muda.
+
+## Hero com um aparelho e passos à vista (11/12/2026)
+
+**Confirmado** (Paulo Santos, 11/12/2026, America/Sao_Paulo, «implementa a A» sobre o canvas privado [«Landing hero no desktop»](https://claude.ai/artifact/7m2EnGrYSUFKJWx4ovqU8v), direção A; a direção B, três quadros sem aparelho, não foi escolhida). Origem: «não gosto da versão desktop com dois celulares lado a lado, muito confuso» e, sobre o celular do canvas, «o celular deve ser visível [sem rolar], encontra uma alternativa da legenda dos passos». **Revê** a cena, as legendas e as duas linhas de tamanho de tela da secção [«Hero com molduras de iPhone»](#hero-com-molduras-de-iphone-11122026); título, linha de apoio, botão, seletor, telas dentro do aparelho, benefícios e regras de movimento não mudam.
+
+| Onde | Antes (11/12/2026, primeira versão) | Agora |
+| --- | --- | --- |
+| Aparelhos | Um no celular, dois lado a lado no computador (a página esbatida até ser aberta) | Um só em todas as larguras: a tela passa da conversa à página da agenda e a «Horário marcado» |
+| Legendas | Balões lima numerados, ao lado do aparelho no celular e por cima de cada aparelho no computador | Os mesmos cinco textos, fora do aparelho, como lista de passos (`.lp-steps`); o passo aberto fica em lima |
+| Computador (a partir de 1001 px) | Dois aparelhos (até 608 px) | Lista dos cinco passos à esquerda do aparelho, com a linha «Um atendimento, do «oi» ao horário» por cima (**Proposto** como redação) |
+| Celular e tablet (até 1000 px) | Balão à esquerda do aparelho, acompanhando a altura do passo | Barra de progresso de cinco traços e uma frase só (número e passo aberto) por cima do aparelho, centrado e cortado na base (336 px à vista) |
+| Tocar num passo | Não havia | Para o laço e mostra esse passo; tocar no passo aberto mostra o seguinte. No celular só a frase do passo aberto é tocável (44 px de altura); os traços são indicação |
+
+**Movimento:** o mesmo laço (16 passos de 900 ms, só com a abertura na tela, parado no estado final sem JavaScript ou com «menos movimento»). Depois de um toque num passo o laço não recomeça; com «menos movimento» os passos continuam a responder ao toque, sem animação.
+
+**Verificado em local (11/12/2026):** `astro check` sem erros e build. No navegador, a 1440 × 900 a lista e o aparelho lado a lado, com o passo 4 aberto pelo toque; a 390 × 844 o botão acaba a 376 px, a barra e a frase vão de 396 a 456 px, o aparelho de 462 a 798 px e o seletor começa a 818 px; sem rolagem horizontal e console sem erros. O toque na frase passou de 5 a 1 e a 2.
+
+**Botões numa linha só (Paulo, 12/12/2026, «corrige esse cta, esta muito grande»):** no celular, «Quero minha agenda cheia» quebrava em duas linhas e o ícone ficava no meio. Todos os `.lp-btn` passam a não quebrar a frase: até 600 px a letra desce a 16 px, o ícone a 20 px e as margens a 14 × 20 px; até 340 px, letra de 15 px. Verificado a 320, 336 e 390 px: os quatro botões ficam numa linha, com 48 px de altura e sem transbordar.
+
+**Em aberto:**
+- Paulo: ver no site a linha «Um atendimento, do «oi» ao horário».
+- Não foram feitos: larguras de 360 e 375 px, tablet, axe, Lighthouse e leitor de tela sobre esta versão.
+- Sem JavaScript, os botões da lista ficam à vista mas não fazem nada.
+
+## Hero com a legenda na figura (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, implementa» sobre o canvas privado [«Hero: a figura conta a sequência»](https://claude.ai/artifact/4mDm2S2HCfLXqUBGFaMgJ6)). Origem: «o usuário tem de olhar para a figura e para a legenda de lado para acompanhar a sequência»; depois, «a sequência está muito monótona e mecânica», «a legenda em baixo da tela parece fazer parte do aplicativo», a barra de estado do iOS, uma imagem final da agenda da clínica, as quatro funções no hero e um indicador de quem é o celular. **Revê** a cena e a lista de passos da secção [«Hero com um aparelho e passos à vista»](#hero-com-um-aparelho-e-passos-à-vista-11122026); título, linha de apoio, botão, seletor, benefícios e nota de ilustração não mudam.
+
+| Onde | Agora |
+| --- | --- |
+| Lista de passos | Sai. A legenda é uma etiqueta lima, ligeiramente inclinada, que sai da moldura do aparelho ao lado do que acabou de acontecer: lê-se como anotação, não como parte do aplicativo |
+| Legendas (**Proposto** como redação) | «21:40. A clínica já fechou.», «Resposta na hora, com o seu preço.», «Um toque e a agenda abre.», «Só aparecem horários livres.», «Marcado. Ninguém parou para responder.», «De manhã, já está na agenda da clínica.» |
+| De quem é o celular | Por cima do aparelho, «Celular do cliente» (discreto, ícone de pessoa) e, no último momento, «Celular da clínica» (lima, ícone de casa); a moldura passa a lima e a tela entra da direita |
+| Aparelho | Um só, inteiro também no celular (290 px; 330 px a partir de 1001 px), com a barra de estado do iOS: o relógio acompanha a história (21:40, 21:41, 21:42 e 08:00 na manhã seguinte) |
+| Sexto momento | A agenda da clínica, «Agenda · sexta», com a marcação nova destacada e a etiqueta «Novo». Ilustração simplificada, não segue a tela real do painel (**Proposto**) |
+| Movimento | Doze momentos com duração própria (cerca de 21 s por volta), toque visível em «Abrir agenda», «Sexta», «10:00» e «Confirmar», balões que saltam, a página que sobe e o visto que se desenha; seis pontos de progresso por baixo do aparelho |
+| Conversa | A cliente acrescenta «Queria ir ainda esta semana.»; a resposta começa por «Oi, Lívia!» e o fecho diz «Até sexta, Lívia!» (**Proposto**: não conferido com as frases reais do produto) |
+| O que o Tredane faz | Entre a linha de apoio e o botão: «Pelo WhatsApp, a cliente resolve sozinha:» e quatro etiquetas «Marcar», «Remarcar», «Cancelar», «Tirar dúvidas»; no celular, uma linha só, sem a introdução |
+
+**Fidelidade (DEC-202):** marcar acontece no toque em «Confirmar» da página; a conversa só leva ao botão «Abrir agenda». A linha das quatro funções não diz onde cada uma acontece; isso fica em «Como funciona».
+
+**Sem JavaScript ou com «menos movimento»:** a cena fica no último momento, a agenda da clínica. Deixa de haver passos tocáveis.
+
+**Verificado em local (12/12/2026):** build sem erros. No navegador, a 1440 × 900, 1024 × 768, 390 × 844 e 320 × 640: a cena passa pela conversa, pela página, pelo horário marcado e pela agenda; a legenda e a etiqueta de dono trocam; o console não mostra erros. A 320 px a página transbordava 7 px por causa do botão do cabeçalho (corrigido na secção seguinte).
+
+**Em aberto:**
+- Paulo: a redação das legendas e se a agenda ilustrada basta ou deve seguir a tela real do painel.
+- Não foram feitos: «menos movimento» emulado, tablet a 768 px, axe, Lighthouse e leitor de tela.
+
+## Logotipo do Tredane na cena do hero (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «adiciona logos do tredane nas imagens da sequência», «no topo», «implementa»; canvas privado [«Hero: logotipo do Tredane na sequência»](https://claude.ai/artifact/YUooWKY91CNzJxWfYN2AA6)). O logotipo horizontal em cores (`/tredane-horizontal-cor.svg`) aparece no topo das quatro telas da cena:
+
+| Tela | Onde |
+| --- | --- |
+| Conversa | À direita do cabeçalho «WhatsApp da clínica» (12 px de altura; 14 px a partir de 1001 px) |
+| Página da agenda | Faixa logo abaixo da barra de estado, antes do serviço |
+| Horário marcado | A mesma faixa, no topo |
+| Painel da clínica | A mesma faixa, com «Painel da clínica» ao lado; substitui «Tredane · painel da clínica» |
+
+**Fidelidade (Proposto):** no WhatsApp real a mensagem sai em nome da clínica e não mostra o Tredane, e os mocks da página da cliente (`docs/design/cliente/`) não têm o logotipo no topo. Nestas duas telas o logotipo é marca na ilustração, não retrato do produto. O painel é do Tredane.
+
+**Verificado em local (12/12/2026):** build sem erros; a 320, 390, 1024 e 1440 px a página não transborda, o logotipo fica dentro da tela nas quatro vistas, «WhatsApp da clínica» fica numa linha sem cortar (a 320 px a letra desce para 13 px) e a agenda continua a caber (73 px livres a 320 px). O canvas ainda mostra a versão anterior, com rodapés.
+
+## Cabeçalho em todas as larguras (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, corrige»). Classe do defeito: o cabeçalho deixava um item quebrar ou sair da tela quando o conteúdo não cabia na largura. Camada: CSS do cabeçalho em `site/src/styles/landing.css`.
+
+- Os links do menu e «Entrar» nunca quebram em duas linhas; o espaço entre links desce de 28 para 24 px.
+- O menu some até 1100 px (antes, 1000 px), largura em que deixa de caber com «Entrar» e o botão.
+- O logotipo não encolhe. Até 340 px, o botão «Conversar no WhatsApp» usa letra de 13 px e margens menores; continua com 44 px de altura.
+
+**Verificado em local (12/12/2026)**, com «Entrar» presente, em quinze larguras de 320 a 1440 px (incluindo os dois lados de cada ponto de quebra: 340/341, 400/401, 480/481, 1100/1101): a página não transborda em nenhuma, e com o menu à vista nenhum link quebra (62 px livres antes de «Entrar» a 1101 px). Não cobre larguras abaixo de 320 px nem letra ampliada pelo navegador.
+
+## Ordem das seções, repetições e perguntas (12/12/2026)
+
+**Confirmado** como direção (Paulo Santos, 12/12/2026, America/Sao_Paulo, «Sim, implementa» sobre a análise de copy e estrutura feita na conversa). A redação dos textos novos segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `91eae74d` do Worker `tredane-site-staging`) a 12/12/2026, a partir do branch do PR #1209, a pedido do Paulo («publica em staging»), antes da integração em `main`; e em produção (tredane.com, versão `eabed497` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»). **Revê** a ordem da tabela de [«Landing redesenhada para estética e saúde»](#landing-redesenhada-para-estética-e-saúde-09122026); título do hero, rótulos dos botões, preços, Pix e textos legais não mudam.
+
+Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada três vezes (cena do hero, linha do tempo de «Por que um agente» e «Como funciona»); «Confiança» só chegava na 7.ª seção; e entre o hero e os planos não havia botão no corpo da página.
+
+| O quê | Agora |
+| --- | --- |
+| Ordem | Abertura, Por que um agente, Como funciona, Confiança, Feito para equipe, Sinal por Pix, Para quem é, Planos, Piloto, Perguntas. Os atalhos do topo seguem a mesma ordem |
+| Por que um agente | Sai a linha do tempo «Sem agente» / «Com o Tredane» (repetia a cena do hero). Fica o título e um parágrafo: «À noite, a mensagem fica esperando até de manhã, e a vontade de marcar não espera. Com o Tredane, a resposta sai na hora. De dia é igual: enquanto a equipe atende quem está na clínica, ninguém no WhatsApp fica sem resposta.» (**Proposto**) |
+| Linha do botão do hero | Reposta a linha **Confirmada** em 23/11/2026 (item B), perdida no redesenho de 09/12: «Abre uma conversa no WhatsApp com o Paulo. Sem formulário.» |
+| De quem é o celular | «Celular da cliente» em Estética e «Celular do paciente» em Saúde (era «Celular do cliente») |
+| Saúde vai para a equipe | Dita na faixa da «Confiança» e na pergunta «O que a IA responde sozinha?»; sai do cartão «Saúde por sessão», da nota de «Como funciona» e da pergunta «Funciona para clínica de saúde?» |
+| «Horas» e «horários» | «Só em horários livres da agenda.» (era «Só em horas que cabem na agenda.») |
+| Botões no corpo | «Conversar no WhatsApp» no fim de «Confiança» e de «Feito para equipe», com a mensagem pronta do topo («Quero conhecer o piloto do Tredane»): não distingue a posição |
+| Perguntas | Nova ordem, a começar por «O que a IA responde sozinha?»; «Isso me ajuda a faturar mais?» desce; «Quanto custa?» aponta para os planos em vez de repetir os três preços. Três novas (**Propostas**): «E se a IA errar?» (preço e duração vêm do cadastro; sem a informação, «a equipe confirma» e a conversa sobe no painel, DEC-241; nada é marcado sem Confirmar, DEC-202), «Posso assumir a conversa?» (Assumir e Devolver à IA, DEC-274) e «Quanto tempo leva para começar?» (não cita prazo: depende da conexão do número pela Meta, DEC-009) |
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e build. No navegador, a 375 × 812 e a 1440 × 900: sem rolagem horizontal; a página passa de 16,5 para 15,9 telas a 375 px («Por que um agente» de 1,6 para 0,5; as perguntas de 1,2 para 1,5). Não foram feitos em local: 320 px, tablet e leitor de tela.
+
+**Medido em produção (tredane.com, versão `eabed497`, 12/12/2026):**
+- **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, Chromium do Playwright, menos movimento): **0 violações** a 390 e a 1440 px, com o seletor em Estética e em Saúde, e sem rolagem horizontal. Os itens «a rever» (18 a 21 nós) são contraste sobre o degradê do hero, que o axe não calcula, e dois da cena animada; a linha nova por baixo do botão é `#E3D9F6`, mais clara que o pior caso de 09/12 (`#DCCBFF` sobre `#3B1F7A`, 8,4:1).
+- **Lighthouse** 12.8.2: **100 nas quatro categorias** no celular (LCP 1,0 s, CLS 0, TBT 0 ms) e no computador (LCP 0,4 s, CLS 0,01, TBT 0 ms). Cumpre o LP-AC-06. Avisos sem efeito na nota: cache curto dos arquivos e CSS que bloqueia a primeira pintura.
+- **Em aberto:** teste manual com leitor de tela.
+
+**Em aberto (Paulo):**
+- ~~Dizer que o piloto é gratuito~~: decidido a 12/12/2026, ver [«Piloto gratuito na página»](#piloto-gratuito-na-página-12122026).
+- A seção «Sinal por Pix» no presente, enquanto o go-to-market (Proposto) pede que o Pix só se anuncie em produção.
+- Dizer a cidade e o número de vagas do piloto.
+- Título do hero e rótulo «Quero minha agenda cheia» (Confirmados; a análise propôs revê-los).
+- Fundir Planos e Piloto, e escolher um só nome entre «agente», «IA» e «atendimento automático».
+- O mock em `docs/design/landing` continua por atualizar.
+
+## Piloto gratuito na página (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «diz que o piloto é gratuito na landing»). Alinha a página ao [go-to-market](go-to-market.md) («Piloto: gratuito», Confirmado em 27/11/2026). A redação segue **Proposta** até Paulo a ver no site. **Publicado** em staging (staging.tredane.com, versão `e4b33d42` do Worker) a 12/12/2026, a partir do branch do PR #1215, a pedido do Paulo («PR e staging»); e em produção (tredane.com, versão `0dca8d12` do Worker `tredane-site-production`) no mesmo dia, a pedido do Paulo («publica em produção»).
+
+| Onde | Agora |
+| --- | --- |
+| Linha por baixo do botão do hero | «O piloto é gratuito. Abre uma conversa no WhatsApp com o Paulo. Sem formulário.» |
+| Planos | «O piloto é gratuito; estes são os preços depois dele. Toda a equipe acessa, em qualquer plano.» (era «… No piloto alinhamos o plano à sua clínica.») |
+| Piloto | «O piloto é gratuito. Conectamos o WhatsApp com você, …» (era «No piloto, conectamos …») |
+| Perguntas, «Quanto custa?» | «O piloto é gratuito. Depois dele, a partir de R$ 149/mês para 1 profissional; …» |
+| Descrição da página (busca e partilha) | Termina em «Piloto gratuito.» (era «Em piloto.») |
+
+**Não diz** quanto tempo dura o piloto nem o que acontece no fim: duração e condição de saída continuam **Em aberto** no go-to-market. A imagem de partilha passou a dizer «Para clínicas de estética e de saúde. Piloto gratuito.» no mesmo dia (`site/capturas/og-image.html`; só `og-image.png` foi gerada de novo, com o comando da imagem de partilha em `gerar.sh`; `?v=20261212` no `Base.astro`). **Publicada** a 12/12/2026 a partir do branch do PR #1217, a pedido do Paulo («PR, staging e produção»): staging versão `2a5dfa9d`, produção versão `fea46fa3`.
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
+
+## Direção Pele e luz (12/12/2026)
+
+**Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «implementa tudo do canvas»; [DEC-284](decisions.md)). **Substitui** a [«Direção violeta e lima»](#direção-violeta-e-lima-23112026) na landing. É uma mudança só de visual: textos, ordem das seções, links, preços, perguntas, rodapé legal, meta tags e o comportamento da cena do hero e do seletor «Estética | Saúde» ficam como estavam. Desenho aprovado: os quadros «Landing no desktop» (1440 px) e «Landing no celular» (390 px) do canvas privado da direção. **Ainda não publicado.**
+
+| O quê | Agora |
+| --- | --- |
+| Fundo e cartões | Página clara `#FAF8FD`; cartões brancos com contorno `#E9E2F3`, cantos de 20 px e sombra violeta suave |
+| Uma cor por assunto | Abertura com dois banhos de cor (rosé e lilás); «Por que um agente» num cartão lilás `#EEE8FB`; «Como funciona» com uma cor por função (marcar em sálvia, remarcar em lilás, cancelar em rosé, tirar dúvidas em âmbar); «Pode confiar» numa faixa sálvia `#DDF1E8`; «Sinal por Pix» num cartão âmbar `#FFF1D6`; «Para quem é» com um cartão rosé `#F9E1E8` (Estética) e um sálvia (Saúde por sessão); «Planos» numa faixa branca |
+| Único bloco escuro | O piloto, num cartão Tinta `#211339` com botão branco e a citação num cartão branco. A abertura, «Pode confiar» e o Pix deixam de ser escuros |
+| Botões | Cápsulas. «Quero minha agenda cheia» em violeta `#4C259E` com texto branco; «Conversar no WhatsApp» em Tinta (branco no cartão do piloto); «Prefiro e-mail» em contorno |
+| Lima `#D5FF55` | Só nos botões «Abrir agenda» e «Confirmar» dentro do aparelho da cena, com texto e contorno Tinta. Sai do resto da página |
+| Fontes | Fraunces 500 nos títulos (H1, H2), nos preços dos planos, na citação do piloto, em «Estética», «Saúde por sessão», na frase da faixa de confiança e nos títulos das telas da cena; Roboto 400, 500 e 700 no resto. Hospedadas no site (`@fontsource/fraunces` 5.3.2 e `@fontsource/roboto` 5.3.0, só o recorte latino e esses pesos, `font-display: swap`). A Geist sai da página; o pacote fica só para gerar a imagem de partilha (`site/capturas/og-image.html`), que não mudou |
+| Logotipo | Cabeçalho e rodapé passam ao horizontal em cores (`/tredane-horizontal-cor.svg`, símbolo violeta), que já era usado na cena |
+| Boneco | O boneco do símbolo aparece cinco vezes: acena ao lado do aparelho na abertura, espera em «Por que um agente», acolhe em «Pode confiar» (só no computador), acena pequeno na citação do piloto e olha para os lados junto às perguntas (só no computador). É SVG em linha com SMIL e CSS (`site/src/components/Boneco.astro`, gerado de `docs/design/tools/boneco.py`), sempre `aria-hidden`, sem biblioteca e sem JavaScript; com «menos movimento» fica parado |
+| Cena do hero | Os mesmos doze momentos, legendas, relógio, pontos e etiquetas de dono. Muda a pele: moldura Tinta sobre fundo claro, balões brancos e sálvia, legenda em etiqueta rosé (à esquerda do aparelho no computador, à direita no celular), «Celular da clínica» e o aro do aparelho em sálvia no último momento |
+| Abertura | As três provas e «Ver planos» passam a um cartão branco. No celular, o seletor «Estética \| Saúde» fica antes do aparelho e as quatro funções voltam a ser etiquetas |
+| Piloto | A citação e a foto do Paulo ficam num cartão branco ao lado do título; «A clínica recebe» e «O que pedimos» ficam lado a lado por baixo |
+| Perguntas | Lista num cartão branco; o «+» fica num círculo lilás e, aberto, num círculo Tinta |
+
+**Onde o site difere do desenho, de propósito** (o desenho abrevia; vale o conteúdo e o comportamento do site):
+- A agenda da clínica não é um cartão fixo ao lado do aparelho: continua a ser o último momento da cena, dentro do aparelho.
+- O rodapé mantém as quatro linhas legais; as perguntas abrem e fecham com `<details>` e o «+» roda para «×» (o desenho mostra uma seta); a citação usa a foto do Paulo, não as iniciais.
+- «Entrar» continua a sair do cabeçalho até 480 px e o menu até 1100 px, pela regra do [cabeçalho](#cabeçalho-em-todas-as-larguras-12122026).
+- Os títulos usam o corte fixo da Fraunces 500. O desenho usa a Fraunces variável do Google Fonts, com tamanho óptico, que deixa os títulos grandes com traços mais finos.
+- O exemplo escolhido no seletor leva um aro violeta, que o desenho não tem: branco sobre lilás não chega a 3:1.
+- A meta tag `theme-color` continua `#FBF9FF` (as meta tags não mudaram nesta rodada); o fundo novo é `#FAF8FD`.
+
+**Camadas de CSS:** `global.css` → `pele-e-luz.css` (cores de base, fonte e foco de todas as páginas, incluindo as legais) e, só na página inicial, `landing.css`, reescrito nesta direção. `coral-menta.css` e `violeta-lima.css` foram apagados: só restavam neles as variáveis de cor e o foco. `global.css` ainda guarda regras de classes antigas que nenhuma página usa.
+
+**Contraste** (calculado pela fórmula da WCAG 2; texto normal pede 4,5:1):
+
+| Texto | Fundo | Razão |
+| --- | --- | --- |
+| Tinta `#211339` | página `#FAF8FD` / branco | 16,4:1 / 17,3:1 |
+| Tinta | lilás `#EEE8FB` / sálvia `#DDF1E8` / âmbar `#FFF1D6` / rosé `#F9E1E8` | 14,4:1 / 14,7:1 / 15,5:1 / 13,9:1 |
+| Secundário `#5E5168` | página / branco | 7,0:1 / 7,4:1 |
+| Secundário | lilás / sálvia / âmbar | 6,2:1 / 6,3:1 / 6,6:1 |
+| Secundário | rosé (pior ponto do banho de cor da abertura) | 6,0:1 |
+| Secundário | `#E9E2F3` («Escolha um horário») | 5,8:1 |
+| Violeta `#4C259E` (sobretítulo, link, linha de apoio, foco) | página / branco / lilás / rosé | 9,6:1 / 10,2:1 / 8,5:1 / 8,2:1 |
+| Violeta (foco) | sálvia / âmbar | 8,6:1 / 9,1:1 |
+| Branco | violeta `#4C259E`; ao passar o mouse `#3B1D7E` | 10,2:1; 12,6:1 |
+| Branco | Tinta; ao passar o mouse `#3A2560` | 17,3:1; 13,0:1 |
+| Sálvia `#17604A` | sálvia `#DDF1E8` / branco / página | 6,4:1 / 7,5:1 / 7,1:1 |
+| Âmbar `#7A4B00` | âmbar `#FFF1D6` | 6,6:1 |
+| Rosé `#8C2F52` | rosé `#F9E1E8` / branco | 6,4:1 / 7,9:1 |
+| Tinta | lima `#D5FF55`; pressionado `#C2EB3C` | 15,0:1; 12,5:1 |
+| `#E3D9F6` (piloto) | Tinta / caixas do piloto (`#2E2145`) | 12,8:1 / 10,9:1 |
+| `#CBB8FF` («Em piloto», «Vamos começar?») | Tinta; pior ponto do brilho (`#412488`) | 9,7:1; 6,5:1 |
+
+O lima nunca aparece como texto nem sobre fundo claro sem o contorno Tinta. Contornos de cartão (`#E9E2F3`) e tracejados (`#CBB8FF`) são decorativos e ficam abaixo de 3:1; os cartões distinguem-se também pela sombra.
+
+**Verificado em local (12/12/2026):** `astro check` sem erros e `astro build` concluído. No Chromium do Playwright, sobre o build servido em local, com «Entrar» presente:
+- sem rolagem horizontal em 24 larguras de 320 a 1920 px (incluindo os dois lados de 340, 400, 480, 600, 1000 e 1100 px), em Estética e em Saúde; o menu aparece só a partir de 1101 px, nenhum link do cabeçalho quebra e nenhum botão fica em duas linhas;
+- **axe** 4.14.0 (WCAG 2.0 a 2.2 AA e boas práticas, «menos movimento»): 0 violações a 390 e a 1440 px, em Estética e em Saúde, com a cena na conversa, na página e na agenda e com duas perguntas abertas. Os itens «a rever» são o contraste sobre o degradê da abertura e sobre o cartão da citação, calculados à mão na tabela acima;
+- a cena toca os momentos todos e alterna o exemplo, sem erros no console; sem JavaScript fica na agenda da clínica e o seletor não aparece; o foco é visível no cabeçalho, nos botões, no seletor, nas perguntas e no rodapé (branco no cartão do piloto);
+- a página só pede arquivos do próprio site (quatro fontes `woff2`, cerca de 84 KB no total);
+- revisão visual a 1440, 1100, 768 e 390 px, seção a seção contra os dois quadros do desenho.
+
+**Em aberto:**
+- Lighthouse não foi medido de novo (local nem publicado); o 100 de 12/12/2026 é da versão anterior.
+- Não foi visto em aparelho real nem no iOS Simulator; o boneco (SMIL) só foi visto no Chromium.
+- Teste manual com leitor de tela.
+- Paulo: se os títulos devem usar a Fraunces variável (com tamanho óptico, como no desenho), que pesa mais; se a agenda deve também aparecer como cartão fixo ao lado do aparelho; se «Entrar» volta ao cabeçalho no celular, como no desenho; e a cor do `theme-color`.
+- A imagem de partilha (`og-image.png`), o favicon e os mocks de `docs/design/landing` continuam na direção anterior.
 
 ## Proof do hero: remarcação e cancelamento (19/11/2026)
 
@@ -411,7 +621,7 @@ Origem: pedido de Paulo Santos (05/12/2026, America/Sao_Paulo): fundos dinâmico
 | E-mail de contato (hoje `contato@tredane.example`) | Responsável pelo produto |
 | WhatsApp do Tredane para o CTA (`PUBLIC_WHATSAPP_URL`) e nome/foto de quem acompanha o piloto | **Confirmado** (Paulo Santos, 19/11/2026): `+55 61 99588 8039`; piloto acompanhado por Paulo Santos com foto em `site/src/assets/paulo-santos-piloto.jpg`. Mensagem pronta do `wa.me` **Proposta** («Quero conhecer o piloto do Tredane») |
 | Política de privacidade publicada em `/privacidade`; depende do parecer jurídico ([dossiê](legal-review-brief.md)) e do CNPJ (VAL-13); rastreio GATE-03 em [pilot-gates.md](pilot-gates.md) | Responsável pelo produto + advogado |
-| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). Condições comerciais do piloto com cada clínica (desconto, adesão, quem paga a Meta) continuam **Em aberto** |
+| Preços de referência da assinatura na landing (Estúdio / Clínica / Casa) | **Confirmado** (Paulo Santos, 19/11/2026): Estúdio R$ 149 mensal · R$ 124 no anual (1 profissional); Clínica R$ 247 · R$ 206 (até 4 profissionais); Casa R$ 397 · R$ 331 (até 10 profissionais). Alinhado a [unit-economics-assinatura.md](unit-economics-assinatura.md). O piloto é gratuito (**Confirmado**, Paulo Santos, 12/12/2026; ver «Piloto gratuito na página»). Duração do piloto, condição de saída e quem paga a Meta continuam **Em aberto** |
 | Logo e marca definitivos (hoje provisórios) | Responsável pelo produto |
 | `SITE_URL` de **produção** (canônica, Open Graph e mapa do site; staging usa `https://staging.tredane.com` via `npm run build:staging`) e o e-mail em `PUBLIC_CONTACT_EMAIL` | Responsável pelo produto |
 | Medição de visitas: só com ferramenta sem cookies e após a política de privacidade | Responsável pelo produto |

@@ -12,6 +12,7 @@ import {
   deliverEventToSockets,
   denyUserAccess,
   ensureRealtimeFence,
+  fanoutLogEntry,
   getAccessDenial,
   getLastEventSeq,
   isEventVisibleToRole,
@@ -382,9 +383,39 @@ describe('Realtime — fence e fan-out fail-closed (#23)', () => {
       expect(result.skippedUnavailable).toEqual(['ws_x'])
       expect(result.delivered).toEqual([])
       expect(ws.sent).toEqual([])
+      // ADR-0023 §2.1: o socket saltado fica no log, sem payload nem ids de pessoas.
+      const entry = fanoutLogEntry(evt, result)
+      expect(entry).toEqual({
+        level: 'warn',
+        event: 'realtime.fanout',
+        tenantId: 'clinic-demo-a',
+        eventType: 'contact.upserted',
+        seq: evt.seq,
+        delivered: 0,
+        skippedUnavailable: 1,
+        revoked: 0,
+      })
+      expect(JSON.stringify(entry)).not.toContain('secret')
+      expect(JSON.stringify(entry)).not.toContain('user_synth')
     } finally {
       close()
     }
+  })
+
+  it('fanoutLogEntry: entrega completa não gera linha; revogação sozinha é info', () => {
+    const evt = { tenantId: 't', type: 'x', seq: 7 }
+    expect(fanoutLogEntry(evt, { delivered: ['a', 'b'], revoked: [], skippedUnavailable: [] })).toBeNull()
+    expect(fanoutLogEntry(evt, { delivered: [], revoked: [], skippedUnavailable: [] })).toBeNull()
+    expect(fanoutLogEntry(evt, { delivered: ['a'], revoked: ['b'], skippedUnavailable: [] })).toMatchObject({
+      level: 'info',
+      delivered: 1,
+      revoked: 1,
+      skippedUnavailable: 0,
+    })
+    expect(fanoutLogEntry(evt, { delivered: ['a'], revoked: ['b'], skippedUnavailable: ['c'] })).toMatchObject({
+      level: 'warn',
+      skippedUnavailable: 1,
+    })
   })
 
   it('cache positivo antigo: attachment não concede após deny no D1', async () => {

@@ -15,7 +15,7 @@ import {
 import { useClinicTimezone } from '../../clinicTimezone'
 import { navigatePanel } from '../../routes'
 import { ErrorState, LoadingState } from '../../states/StatusScreens'
-import { civilDateInZone, formatLongDate, formatSlotTime } from './format'
+import { civilDateInZone, compromissoStatusLabel, formatLongDate, formatSlotTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 
@@ -291,7 +291,7 @@ export function CompromissoScreen({
             <h1 className="panel-title">Compromisso</h1>
           )}
           <span className="panel-subtitle">
-            {detail.status === 'confirmed' ? 'Confirmado' : 'Cancelado'}
+            {compromissoStatusLabel(detail)}
           </span>
         </div>
         {onClose ? (

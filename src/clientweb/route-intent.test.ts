@@ -22,7 +22,7 @@ const route = (text: string, hasUpcoming = false) => routeToClientWeb({ text, se
 
 describe('encaminhamento do chat para a página (DEC-202)', () => {
   it('marcar com serviço único reconhecido leva o serviço', () => {
-    expect(route('Quero marcar massagem relaxante amanhã às 10h')).toEqual({ purpose: 'agendar', serviceId: 'masrel', noUpcoming: false })
+    expect(route('Quero marcar massagem relaxante amanhã às 10h')).toEqual({ purpose: 'agendar', serviceId: 'masrel', noUpcoming: false, rule: 'verbo' })
     expect(route('quero agendar limpeza de pele')).toMatchObject({ purpose: 'agendar', serviceId: 'lim' })
     expect(route('tem horário para depilação sexta?')).toMatchObject({ purpose: 'agendar', serviceId: 'dep' })
   })
@@ -72,8 +72,24 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
     expect(ids('limpeza de pele profunda')).toEqual(['limp'])
   })
 
+  it('ADR-0019 §5.8: a rota diz se foi o verbo ou só o serviço com «quero/preciso» ou um dia', () => {
+    // Verbo inequívoco ou pedido de vaga: decide.
+    expect(route('quero agendar limpeza de pele')).toMatchObject({ rule: 'verbo' })
+    expect(route('tem horário para depilação sexta?')).toMatchObject({ rule: 'verbo' })
+    // Só o serviço com sinal fraco: pedido ou pergunta sobre o serviço; o classificador decide.
+    for (const text of [
+      'Quero fazer limpeza de pele',
+      'Limpeza de pele sexta à tarde',
+      'Quantas sessões de limpeza de pele eu preciso?',
+      'Preciso raspar antes da depilação?',
+      'Posso fazer limpeza de pele grávida?',
+    ]) {
+      expect(route(text), text).toMatchObject({ purpose: 'agendar', rule: 'servico' })
+    }
+  })
+
   it('pedido de marcar sem serviço único abre sem serviço', () => {
-    expect(route('quero marcar')).toEqual({ purpose: 'agendar', serviceId: null, noUpcoming: false })
+    expect(route('quero marcar')).toEqual({ purpose: 'agendar', serviceId: null, noUpcoming: false, rule: 'verbo' })
     expect(route('tem vaga amanhã?')).toMatchObject({ purpose: 'agendar', serviceId: null })
     expect(route('quero marcar massagem e depilação')).toMatchObject({ purpose: 'agendar', serviceId: null })
   })
@@ -83,6 +99,7 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
       purpose: 'agendar',
       serviceId: null,
       noUpcoming: false,
+      rule: 'verbo',
     })
     expect(route('Você pode me atender esta tarde?')).toMatchObject({
       purpose: 'agendar',
@@ -97,6 +114,7 @@ describe('encaminhamento do chat para a página (DEC-202)', () => {
       purpose: 'agendar',
       serviceId: null,
       noUpcoming: false,
+      rule: 'verbo',
     })
     expect(route('quero ver a agenda')).toMatchObject({ purpose: 'agendar', serviceId: null })
     expect(route('mostrar agenda')).toMatchObject({ purpose: 'agendar' })

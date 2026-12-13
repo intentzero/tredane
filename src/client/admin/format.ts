@@ -247,6 +247,17 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'support.retention.purge': 'Apagou registos de suporte antigos',
   'clinic.operational_reset': 'Limpou os dados operacionais (staging)',
   'clinic.appointments_cleared': 'Limpou a agenda (staging)',
+  'cost_rate.set': 'Mudou um preço ou valor de custo',
+  'cost_time.create': 'Lançou tempo de gente',
+  'cost_time.update': 'Corrigiu tempo de gente',
+  'cost_time.delete': 'Apagou tempo de gente',
+  'tenant.plan_set': 'Mudou o plano da clínica',
+  'cost_invoice.set': 'Lançou a fatura da Cloudflare',
+  'tenant.test_clinic.set': 'Mudou a marca de clínica de teste',
+  'ai_switch.set': 'Ligou ou desligou o modelo de IA',
+  'cost_alert_recipients.set': 'Mudou os destinatários dos avisos de custo',
+  'ai_spend.alert': 'Alerta de gasto de IA',
+  'cf_spend.alert': 'Alerta de gasto da Cloudflare',
 }
 
 /** Linhas antigas podem trazer uma ação que já não existe: mostra o código em vez de falhar. */

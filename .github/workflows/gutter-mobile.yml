@@ -1,0 +1,125 @@
+# Auditoria do gutter lateral no celular (DEC-307).
+# Abre o painel local (AUTH_MODE=synthetic, clínica demo) a 390 px e falha se algum texto passar
+# de 20 px da borda, ou se uma tela não medir nenhum texto.
+#
+# Corre em todo PR e decide por dentro se há o que auditar (como o `ci.yml`): assim o check
+# `gutter-mobile` aparece sempre e pode ser exigido nas regras da `main` sem prender os PRs que
+# não tocam na interface. Fora de `src/client/**` o job só confirma que não havia nada a medir.
+# Fica à parte do job `verify` para não lhe gastar tempo.
+name: Gutter mobile
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gutter-mobile-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gutter-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Caminhos que podem mudar o desenho no celular. Na dúvida (diff impossível), audita.
+      - name: Detect scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          run=false
+          if files=$(git diff --name-only "${BASE_SHA}...HEAD" 2>/dev/null); then
+            while IFS= read -r f; do
+              case "$f" in
+                src/client/*|docs/design/tokens.css|scripts/audit-mobile-gutter.mjs|.github/workflows/gutter-mobile.yml) run=true ;;
+              esac
+            done <<< "$files"
+          else
+            echo "Diff range unclear — auditing"
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "scope: run=$run"
+
+      - name: Nothing to audit
+        if: steps.scope.outputs.run != 'true'
+        run: echo "PR does not touch src/client/**, tokens or the audit script — mobile gutter audit skipped."
+
+      - uses: actions/setup-node@v4
+        if: steps.scope.outputs.run == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium
+        if: steps.scope.outputs.run == 'true'
+        run: npx playwright install --with-deps chromium
+
+      # Nenhum segredo do repositório. A clínica demo só se semeia com o Worker em modo staging
+      # (token gerado agora, válido só neste runner e mascarado), mas nesse modo a auth sintética
+      # fica recusada. Por isso: 1) semeia em modo staging; 2) reinicia em modo normal sobre o
+      # mesmo estado local (AUTH_MODE=synthetic do exemplo) e audita.
+      - name: Local D1 and seed
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          npm run db:migrate:local
+          npm run db:seed:local
+
+      - name: Seed the demo clinic (staging mode)
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          TOKEN=$(openssl rand -hex 24)
+          echo "::add-mask::$TOKEN"
+          cp .dev.vars.example .dev.vars
+          {
+            echo "ENVIRONMENT=staging"
+            echo "DEMO_SEED_ENABLED=true"
+            echo "DEMO_SEED_TOKEN=$TOKEN"
+          } >> .dev.vars
+          nohup npx vite --port 5199 --strictPort --host 127.0.0.1 > vite-seed.log 2>&1 &
+          echo $! > vite.pid
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5199/; then break; fi
+            sleep 1
+          done
+          curl -fsS -X POST http://127.0.0.1:5199/api/ops/demo-clinic/seed \
+            -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"ownerClerkUserId":"user_synth_owner_a"}'
+          echo
+          kill "$(cat vite.pid)" || true
+          pkill -f "vite --port 5199" || true
+          sleep 2
+
+      - name: Start the panel (normal mode)
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          cp .dev.vars.example .dev.vars
+          nohup npx vite --port 5199 --strictPort --host 127.0.0.1 > vite.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5199/; then echo "up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "vite did not start"; cat vite.log; exit 1
+
+      - name: Audit mobile gutter
+        if: steps.scope.outputs.run == 'true'
+        run: node scripts/audit-mobile-gutter.mjs --base http://127.0.0.1:5199
+
+      - name: Vite log
+        if: failure() && steps.scope.outputs.run == 'true'
+        run: tail -n 80 vite.log || true

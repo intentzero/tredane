@@ -122,8 +122,20 @@ export type AiClinicContext = {
   /** YYYY-MM-DD de hoje no fuso da clínica. */
   today: string
   openingHours: string[]
+  /** Regras gerais da clínica (Assistente, parte B da DEC-210). */
   reschedulePolicy: string | null
+  /** Texto inteiro do sinal (Recebimento, DEC-180): pagar, remarcar e cancelar juntos. */
   cancellationPolicy: string | null
+  /**
+   * As três partes do sinal quando o texto é o gerado pelas regras; `null`/ausente com texto
+   * próprio da clínica ou em contexto antigo (snapshot da fila). Ver `clinic-policy-facts.ts`.
+   */
+  signalPolicy?: { booking: string; reschedule: string; cancel: string } | null
+  /**
+   * DEC-291: `false` quando a clínica não pede sinal; sai o facto `sinal` «Não pedimos sinal para
+   * marcar.». Opcional: um snapshot gravado antes deste campo não o tem, e então não sai o facto.
+   */
+  signalEnabled?: boolean
 }
 
 /**
@@ -203,6 +215,18 @@ export type AiGenerateInput = {
   call?: import('./call-log').AiCallMeta
 }
 
+/**
+ * Tokens cobrados por uma chamada (DEC-269). `inputTokens` é a entrada sem cache;
+ * a escrita e a leitura de cache vêm à parte porque têm preço próprio.
+ * `null` = o provedor não devolveu o campo.
+ */
+export type AiUsage = {
+  inputTokens: number | null
+  outputTokens: number | null
+  cacheWriteTokens: number | null
+  cacheReadTokens: number | null
+}
+
 export type AiGenerateSuccess = {
   ok: true
   text: string
@@ -212,10 +236,8 @@ export type AiGenerateSuccess = {
   /** Métricas sem conteúdo pessoal. */
   inputTokens: number | null
   outputTokens: number | null
-  /** Tokens lidos da cache de prompt (fora de `inputTokens`). Ausente no simulado. */
-  cacheReadTokens?: number | null
-  /** Tokens escritos na cache de prompt (fora de `inputTokens`). Ausente no simulado. */
-  cacheWriteTokens?: number | null
+  /** Uso completo, com cache (DEC-269). Ausente no adaptador simulado. */
+  usage?: AiUsage
   /** Nome da ferramenta quando a saída veio de tool_use (extrator). */
   toolName?: string | null
 }
@@ -228,10 +250,14 @@ export type AiGenerateFailure = {
     | 'provider_error'
     | 'invalid_response'
     | 'budget_exceeded'
+    /** DEC-285: o interruptor de emergência estava desligado; a chamada ao provedor não saiu. */
+    | 'switched_off'
   message: string
   retryable: boolean
   /** Estado HTTP do AI Gateway quando houve resposta; ausente em rede ou timeout. */
   httpStatus?: number
+  /** Tokens cobrados mesmo sem resposta útil (ex.: `invalid_response`). DEC-269. */
+  usage?: AiUsage
   latencyMs: number
   provider: string
   model: string

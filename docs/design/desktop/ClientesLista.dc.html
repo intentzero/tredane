@@ -2,15 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Clientes — lista (Confirmado)</title>
+<title>Clientes — lista (Confirmado; filtro por etiqueta Proposto, DEC-281)</title>
 <style>
 body{margin:0}
 button,input{font:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offset:2px}
-.d{--app:#FBF9FF;--card:#FFFFFF;--sunk:#F0E9FF;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#B9A2F0;--ok:#1F7A4D;--okT:#EAF5EF;--wa:#6E4200;--waT:#FFF7EA;--bd:#DFD5EF;--div:#DFD5EF;--ctl:#8E7FA8;--nav:#211339;--navIc:#CBBFE0;--navOn:#3A2560}
+.d{--app:#FAF8FD;--card:#FFFFFF;--sunk:#EEE8FB;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#CBB8FF;--ok:#17604A;--okT:#DDF1E8;--wa:#6E4200;--waT:#FFF1D6;--bd:#E9E2F3;--div:#E9E2F3;--ctl:#8E7FA8;--nav:#211339;--navIc:#CBBFE0;--navOn:#3A2560}
 .rl a{width:68px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:12px; line-height: 16px;color:var(--navIc);text-decoration:none}
 .rl a.on{background:var(--navOn);color:#fff;font-weight:600}
 .chip{flex:none;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctl);background:var(--card);font-size:13px; line-height: 18px;color:var(--tx);display:inline-flex;align-items:center;gap:6px}
+.chip{white-space:nowrap}
 .chip.on{border-color:var(--tx);background:var(--tx);color:#fff;font-weight:600}
 .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;padding:12px 16px;min-height:64px;box-sizing:border-box;border-bottom:1px solid var(--div);cursor:pointer}
 .row.on{background:var(--prT);box-shadow:inset 4px 0 0 var(--pr)}
@@ -18,7 +19,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
 .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .nm{font-size:16px; line-height: 22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sn{font-size:13px; line-height: 18px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tag{padding:1px 8px;border-radius:6px;font-weight:600;font-size:12px; line-height: 16px}
+.tag{padding:1px 8px;border-radius:8px;font-weight:600;font-size:12px; line-height: 16px}
 .tag.ok{background:var(--okT);color:var(--ok)}
 .tag.wa{background:var(--waT);color:var(--wa)}
 .tag.pr{background:var(--prT);color:var(--prInk)}
@@ -28,7 +29,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
 <body>
 <!-- Confirmado — wire desktop lista Clientes. Chrome = .panel-shell-header (como Agenda; Paulo 19/11/2026). Exemplos fictícios. -->
 <div class="d" style="width:1440px;height:900px;box-sizing:border-box;display:grid;grid-template-columns:84px minmax(0,1fr);background:var(--app);color:var(--tx);font-family:Roboto,&quot;Helvetica Neue&quot;,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.35;overflow:hidden;position:relative">
-  <span class="badge">Confirmado · Opção C · navbar = Agenda</span>
+  <span class="badge">Confirmado · Opção C · navbar = Agenda · filtro por etiqueta: Proposto (DEC-281)</span>
 
   <nav class="rl" aria-label="Áreas" style="background:var(--nav);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0">
     <div style="width:40px;height:40px;border-radius:10px;background:#3A2560;color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:10px" aria-hidden="true">T</div>
@@ -60,45 +61,28 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5A7A" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             <input type="search" placeholder="Buscar nome ou telefone" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px; line-height: 20px;color:var(--tx)">
           </label>
-          <div role="group" aria-label="Filtros" style="display:flex;gap:6px;overflow-x:auto">
-            <button type="button" class="chip on">Todas</button>
-            <button type="button" class="chip">Com horário</button>
-            <button type="button" class="chip">Bloqueadas</button>
+          <div role="group" aria-label="Filtros" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+            <button type="button" class="chip" aria-pressed="false">Todas</button>
+            <button type="button" class="chip" aria-pressed="false">Com horário</button>
+            <button type="button" class="chip" aria-pressed="false">Bloqueadas</button>
             <!-- DEC-251: destino de «Ver em Clientes» da coluna Concluído (?filtro=concluidos). -->
-            <button type="button" class="chip">Concluídos</button>
+            <button type="button" class="chip" aria-pressed="false">Concluídos</button>
           </div>
+          <!-- DEC-281 (Proposto): filtros por etiqueta do perfil, numa segunda linha que rola para o lado; cada filtro é um botão com aria-pressed. «Sem voltar há 60 dias» é etiqueta nova, Em aberto. Sem envio em massa (Fora do MVP). -->
+          <div role="group" aria-label="Filtrar por etiqueta" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+            <button type="button" class="chip on" aria-pressed="true">Cliente frequente · 12</button>
+            <button type="button" class="chip" aria-pressed="false">Falta · 4</button>
+            <button type="button" class="chip" aria-pressed="false">Sem voltar há 60 dias · 9</button>
+          </div>
+          <p aria-live="polite" style="margin:0;font-size:13px; line-height: 18px;color:var(--tx2)">12 clientes compareceram 5 vezes ou mais. Ordem: atendimento mais antigo primeiro.</p>
         </div>
-        <ul style="list-style:none;margin:0;padding:0;overflow-y:auto;flex:1">
-          <li>
-            <button type="button" class="row on" aria-current="true">
-              <span class="av" style="background:var(--prT);color:var(--prInk)">JP</span>
-              <span class="meta">
-                <span class="nm">Juliana Prado</span>
-                <span class="sn">Próximo: amanhã 15:00 · Limpeza de pele</span>
-                <span style="display:flex;gap:6px;margin-top:4px"><span class="tag ok">Em atendimento</span><span class="tag pr">Limpeza de pele</span></span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="row">
-              <span class="av" style="background:var(--prT);color:var(--prInk)">MA</span>
-              <span class="meta">
-                <span class="nm">Marina Alves</span>
-                <span class="sn">Sem horários</span>
-                <span style="display:flex;gap:6px;margin-top:4px"><span class="tag pr">Nova</span></span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="row">
-              <span class="av" style="background:var(--sunk);color:var(--mu)">CS</span>
-              <span class="meta">
-                <span class="nm">Carla Santos</span>
-                <span class="sn">Última visita 12/10 · Peeling</span>
-                <span style="display:flex;gap:6px;margin-top:4px"><span class="tag wa">Concluído</span></span>
-              </span>
-            </button>
-          </li>
+        <ul style="list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;border-top:1px solid var(--div)">
+<li><button type="button" aria-label="Abrir a ficha de Helena Duarte" style="display:flex;align-items:center;gap:12px;width:100%;min-height:64px;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid #E9E2F3;background:none;text-align:left;color:#211339"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size: 13px; line-height: 18px;font-weight:600;display:flex;align-items:center;justify-content:center">HD</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="min-width:0;font-size: 16px; line-height: 22px;font-weight:600">Helena Duarte</span><span style="flex:none;font-size: 14px; line-height: 20px;font-weight:500;white-space:nowrap">R$ 1.960,00</span></span><span style="font-size: 13px; line-height: 18px;color:#544364">Compareceu 8 · última vez há 74 dias</span></span></button></li>
+<li><button type="button" aria-label="Abrir a ficha de Beatriz Lima" style="display:flex;align-items:center;gap:12px;width:100%;min-height:64px;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid #E9E2F3;background:none;text-align:left;color:#211339"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size: 13px; line-height: 18px;font-weight:600;display:flex;align-items:center;justify-content:center">BL</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="min-width:0;font-size: 16px; line-height: 22px;font-weight:600">Beatriz Lima</span><span style="flex:none;font-size: 14px; line-height: 20px;font-weight:500;white-space:nowrap">R$ 820,00</span></span><span style="font-size: 13px; line-height: 18px;color:#544364">Compareceu 5 · última vez há 51 dias</span></span></button></li>
+<li><button type="button" aria-label="Abrir a ficha de Sofia Reis" style="display:flex;align-items:center;gap:12px;width:100%;min-height:64px;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid #E9E2F3;background:none;text-align:left;color:#211339"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size: 13px; line-height: 18px;font-weight:600;display:flex;align-items:center;justify-content:center">SR</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="min-width:0;font-size: 16px; line-height: 22px;font-weight:600">Sofia Reis</span><span style="flex:none;font-size: 14px; line-height: 20px;font-weight:500;white-space:nowrap">R$ 2.730,00</span></span><span style="font-size: 13px; line-height: 18px;color:#544364">Compareceu 11 · última vez há 38 dias</span></span></button></li>
+<li><button type="button" aria-label="Abrir a ficha de Luíza Fernandes" style="display:flex;align-items:center;gap:12px;width:100%;min-height:64px;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid #E9E2F3;background:none;text-align:left;color:#211339"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size: 13px; line-height: 18px;font-weight:600;display:flex;align-items:center;justify-content:center">LF</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="min-width:0;font-size: 16px; line-height: 22px;font-weight:600">Luíza Fernandes</span><span style="flex:none;font-size: 14px; line-height: 20px;font-weight:500;white-space:nowrap">R$ 1.140,00</span></span><span style="font-size: 13px; line-height: 18px;color:#544364">Compareceu 6 · última vez há 21 dias</span></span></button></li>
+<li><button type="button" aria-label="Abrir a ficha de Carla Nunes" style="display:flex;align-items:center;gap:12px;width:100%;min-height:64px;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid #E9E2F3;background:none;text-align:left;color:#211339"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size: 13px; line-height: 18px;font-weight:600;display:flex;align-items:center;justify-content:center">CN</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="min-width:0;font-size: 16px; line-height: 22px;font-weight:600">Carla Nunes</span><span style="flex:none;font-size: 14px; line-height: 20px;font-weight:500;white-space:nowrap">R$ 1.450,00</span></span><span style="font-size: 13px; line-height: 18px;color:#544364">Compareceu 7 · próximo: sex, 18 dez</span></span></button></li>
+<li><button type="button" aria-label="Abrir a ficha de Juliana Prado" aria-current="true" style="display:flex;align-items:center;gap:12px;width:100%;min-height:64px;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid #E9E2F3;background:#EDE4FF;text-align:left;color:#211339;box-shadow:inset 4px 0 0 #5C32C9"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:999px;background:#FFFFFF;color:#4C259E;font-size: 13px; line-height: 18px;font-weight:600;display:flex;align-items:center;justify-content:center">JP</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="min-width:0;font-size: 16px; line-height: 22px;font-weight:600">Juliana Prado</span><span style="flex:none;font-size: 14px; line-height: 20px;font-weight:500;white-space:nowrap">R$ 1.140,00</span></span><span style="font-size: 13px; line-height: 18px;color:#544364">Compareceu 6 · próximo: amanhã, 15:00</span></span></button></li>
         </ul>
       </section>
 
@@ -116,7 +100,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #5C32C9;outline-offse
           <dt style="color:var(--mu)">Próximo horário</dt><dd style="margin:0;font-weight:500">Amanhã, 15:00 · Limpeza de pele · Sala 2</dd>
           <dt style="color:var(--mu)">Últimas conversas</dt><dd style="margin:0;font-weight:500">2 abertas · ver lista na ficha completa</dd>
         </dl>
-        <p style="margin:24px 0 0;font-size:13px;color:var(--mu);line-height:1.45">Wire Confirmado · chrome full-width como Agenda. Sem sexo na ficha. Dados derivados de contactos, conversas e agenda (DEC-038).</p>
+        <p style="margin:24px 0 0;font-size:13px;color:var(--mu);line-height:1.45">Wire Confirmado · chrome full-width como Agenda. Sexo e Histórico na ficha completa (ClientesFicha, DEC-281). Dados derivados de contactos, conversas e agenda (DEC-038).</p>
       </section>
     </div>
   </div>

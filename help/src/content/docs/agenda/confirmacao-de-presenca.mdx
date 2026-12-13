@@ -1,0 +1,66 @@
+---
+title: Perguntar à cliente se ela vem
+description: Como ligar a pergunta de presença pelo WhatsApp, quando ela sai, o que a cliente responde e como ler o estado na Agenda.
+papel: [responsavel, equipe]
+telas: [TEL-04, TEL-06, TEL-09]
+jornadas: [JRN-05]
+estado: confirmado
+revisado: 2026-12-13
+sidebar:
+  order: 4
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+## Quando usar
+
+Para saber antes do dia se a cliente vem, sem a equipe ter de escrever a cada uma. A pergunta vem desligada; só a responsável liga.
+
+## Ligar a pergunta
+
+<Steps>
+
+1. Em <span class="ui">Clínica</span> → <span class="ui">Assistente</span>, ligue <span class="ui">Perguntar presença pelo WhatsApp</span>.
+2. Escolha o **Tempo que a cliente tem para responder**: 12 h, 24 h ou 48 h.
+3. Confira a frase que diz quantas horas antes do horário a pergunta sai.
+
+</Steps>
+
+## Como funciona
+
+- A cliente recebe uma pergunta com dois botões: confirmar a presença, ou abrir a agenda para remarcar ou cancelar.
+- A pergunta sai antes do **prazo de cancelar**. Esse prazo vem das regras do sinal, em Recebimento; sem sinal com crédito, o painel usa o prazo padrão e mostra qual é.
+- Ela só sai entre 8h e 20h.
+- Quem marcou há pouco não recebe a pergunta: já confirmou ao marcar.
+- Confirmar só registra a resposta. Para remarcar ou cancelar, a cliente usa a página da agenda.
+
+<Aside type="caution">
+Se a cliente não responder, **o horário continua marcado**. O Tredane não cancela por falta de resposta.
+</Aside>
+
+## Ler o estado na Agenda
+
+| Estado | O que significa |
+|---|---|
+| **Aguardando resposta** | A pergunta saiu e o prazo ainda não acabou. |
+| **Presença confirmada** | A cliente confirmou, ou a equipe registrou por ela. |
+| **Sem resposta** | O prazo passou sem resposta. |
+| **Não foi entregue** | A pergunta saiu, mas o WhatsApp não entregou. |
+
+Quando a pergunta não sai, o compromisso diz por quê: «Sem conversa no WhatsApp», «Contato bloqueado», «Marcou há pouco» ou «Sem modelo aprovado».
+
+A pergunta é uma mensagem pronta que a Meta tem de aprovar na conta WhatsApp da clínica. Enquanto não estiver aprovada, o cartão em Clínica → Assistente diz «A pergunta ainda espera a aprovação da Meta. Até lá, nenhuma sai.»
+
+## Registrar ou perguntar de novo
+
+Abra o compromisso e veja a parte **Presença**:
+
+- <span class="ui">Ela confirmou por outro meio</span> registra a presença quando a cliente avisou por telefone ou pessoalmente.
+- <span class="ui">Perguntar de novo</span> envia a pergunta outra vez.
+
+No dia, registre o que aconteceu com [Chegou ou Não veio](/agenda/marcar-presenca/).
+
+## Relacionados
+
+- [Ligar o atendimento automático](/clinica/assistente/)
+- [Reagendar ou cancelar](/agenda/reagendar-ou-cancelar/)
