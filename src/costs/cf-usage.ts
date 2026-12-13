@@ -19,6 +19,7 @@ import type { AsyncAdminDb } from '../db/admin/async-store'
 import { centralAuditInsert } from '../db/admin/central-audit'
 import type { EmailTransport } from '../email/types'
 import { emitOpsAlert } from '../ops/alerts'
+import { deliverToRecipients } from './alert-recipients'
 import { RateBook, listCostRates, type PlatformMetric } from './rates'
 
 export const CF_USAGE_METRICS = [
@@ -244,7 +245,8 @@ export type CfWatchDeps = {
   warnUsd: number
   fetchUsage: (fromDate: string, toDate: string) => Promise<CfUsageFetch>
   email: EmailTransport | null
-  toEmail: string | null
+  /** Destinatários dos avisos (lista da Platform Admin); vazia, só log e auditoria. */
+  toEmails: string[]
   appBaseUrl: string
   newId: () => string
 }
@@ -303,10 +305,12 @@ export async function runCfWatch(deps: CfWatchDeps): Promise<CfWatchOutcome> {
   ]
 
   let emailed: 'sent' | 'failed' | 'no_recipient' = 'no_recipient'
-  if (deps.toEmail && deps.email) {
-    const res = await deps.email.sendSpendAlert({
+  if (deps.email) {
+    const email = deps.email
+    emailed = await deliverToRecipients(deps.toEmails, (toEmail) =>
+      email.sendSpendAlert({
       source: 'cloudflare',
-      toEmail: deps.toEmail,
+      toEmail,
       level: 'warn',
       scope: 'platform',
       tenantId: null,
@@ -317,8 +321,8 @@ export async function runCfWatch(deps: CfWatchDeps): Promise<CfWatchOutcome> {
       cutApplied: false,
       unpricedModels: estimate.unpriced,
       appBaseUrl: deps.appBaseUrl,
-    })
-    emailed = res.ok ? 'sent' : 'failed'
+      }),
+    )
   }
 
   const audit = centralAuditInsert({

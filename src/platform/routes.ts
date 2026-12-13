@@ -97,6 +97,7 @@ import {
   removeTimeEntry,
 } from '../costs/routes-handlers'
 import { getAiSwitches, putAiSwitch } from './ai-switch'
+import { getCostAlertRecipients, putCostAlertRecipients } from './cost-alerts'
 import { getCostsNow } from '../costs/now'
 import { spendThresholdsFromEnv } from '../costs/spend-watch'
 import { cfWarnUsdFromEnv } from '../costs/cf-usage'
@@ -1151,6 +1152,30 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
         cfWarnUsd: cfWarnUsdFromEnv(env.CF_SPEND_PLATFORM_WARN_USD).warnUsd,
         cfConfigured: Boolean(env.CF_ACCOUNT_ID?.trim() && env.CF_ANALYTICS_TOKEN?.trim()),
       })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-285: destinatários dos avisos de custo (até 10), definidos em «Custos agora».
+  routes.get('/api/platform/cost-alert-recipients', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getCostAlertRecipients(healthDb(c.env))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.put('/api/platform/cost-alert-recipients', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await putCostAlertRecipients(healthDb(c.env), body, timeCtx(c, ''))
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {

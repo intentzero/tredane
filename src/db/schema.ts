@@ -377,6 +377,16 @@ export const platformUsageDaily = sqliteTable(
 )
 
 /**
+ * Destinatários dos avisos de custo (DEC-285, Paulo 13/12/2026): até 10 endereços definidos na
+ * Platform Admin; o vigia do gasto de IA e o da Cloudflare leem-nos em cada volta do cron.
+ */
+export const costAlertRecipients = sqliteTable('cost_alert_recipients', {
+  email: text('email').primaryKey(),
+  addedAt: integer('added_at').notNull(),
+  actorClerkUserId: text('actor_clerk_user_id').notNull(),
+})
+
+/**
  * Mensagens da clínica por mês (DEC-269, passo 6): divisor do rateio da fatura da Cloudflare.
  * O cron do resumo de saúde regrava o mês corrente e o anterior com a contagem do DO.
  */
