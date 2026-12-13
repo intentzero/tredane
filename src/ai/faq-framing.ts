@@ -8,15 +8,18 @@
 import type { FaqFramingOutput } from '../clinic/ai/faq-framing'
 import { AI_MAX_OUTPUT_TOKENS_REPLY, AI_TIMEOUT_MS } from './budgets'
 import { DEFAULT_ROLE_MODELS } from './roles'
+import type { AiCallMeta } from './call-log'
 import type { AiProviderAdapter } from './contract'
+import type { AiStructuredOutput } from './types'
 import { redactProhibitedFromText, sanitizeUntrusted } from './untrusted'
 
 export const FAQ_FRAMING_TOOL_NAME = 'enquadrar_resposta'
 
-export const FAQ_FRAMING_TOOL = {
+export const FAQ_FRAMING_TOOL: AiStructuredOutput = {
   name: FAQ_FRAMING_TOOL_NAME,
   description: 'Regista as unidades da resposta da clínica que respondem à cliente e a abertura.',
-  input_schema: {
+  forced: true,
+  schema: {
     type: 'object',
     properties: {
       unidades: {
@@ -135,6 +138,8 @@ export async function frameFaqWithLlm(
   units: readonly string[],
   /** Papel `redator` (ADR-0021): a abertura da FAQ é redação, com ferramenta forçada. */
   model: string = DEFAULT_ROLE_MODELS.redator,
+  /** Ids para o medidor e a linha `ai.call` (ADR-0021 §4.4). */
+  meta: Omit<AiCallMeta, 'role'> = {},
 ): Promise<FaqFramingCall> {
   const gen = await adapter.generate({
     kind: 'reply',
@@ -156,9 +161,9 @@ export async function frameFaqWithLlm(
     model,
     systemPromptOverride: FAQ_FRAMING_SYSTEM,
     userContentOverride: faqFramingUserContent(question, units),
-    tools: [FAQ_FRAMING_TOOL],
-    toolChoice: { type: 'tool', name: FAQ_FRAMING_TOOL_NAME },
-    promptCache: true,
+    structuredOutput: FAQ_FRAMING_TOOL,
+    cacheStablePrefix: true,
+    call: { role: 'redator', ...meta },
   })
   if (!gen.ok) {
     return {

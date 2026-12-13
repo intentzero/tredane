@@ -143,6 +143,7 @@ export async function runJudge(opts: {
   const gen = await tracker.generate({
     kind: 'reply',
     model: opts.model ?? DEFAULT_ROLE_MODELS.juiz,
+    call: { role: 'juiz' },
     // CA-07 / #416: sem temperature — modelos 5-5 rejeitam o campo no gateway.
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
     timeoutMs: 25_000,

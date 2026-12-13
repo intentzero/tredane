@@ -73,6 +73,7 @@ export async function nextClientMessage(opts: {
   const gen = await tracker.generate({
     kind: 'reply',
     model: opts.model ?? DEFAULT_ROLE_MODELS.cliente_simulada,
+    call: { role: 'cliente_simulada' },
     // CA-07 / #416: sem temperature — modelos 5-5 rejeitam o campo no gateway.
     maxOutputTokens: Math.min(256, AI_MAX_OUTPUT_TOKENS_REPLY),
     timeoutMs: 25_000,

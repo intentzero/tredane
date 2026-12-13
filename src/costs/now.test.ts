@@ -27,6 +27,7 @@ function usage(at: number, input: number): AiUsageEvent {
     occurredAt: at,
     model: 'claude-haiku-5-5',
     purpose: 'classify',
+    role: null,
     ok: true,
     inputTokens: input,
     outputTokens: 0,

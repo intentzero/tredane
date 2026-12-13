@@ -1,6 +1,6 @@
 /**
  * Gravação e leitura do uso do modelo por clínica no D1 central (DEC-269, passo 1).
- * Tabela `tenant_ai_usage` (migração 0038): um evento por chamada ao provedor.
+ * Tabela `tenant_ai_usage` (migração 0038; `role` na 0049): um evento por chamada ao provedor.
  */
 import type { AsyncAdminDb } from '../db/admin/async-store'
 import type { AiUsageEvent, AiUsageSink, AiUsageSource } from './usage-meter'
@@ -13,9 +13,9 @@ export async function insertAiUsageEvent(
 ): Promise<void> {
   await db.run(
     `INSERT INTO tenant_ai_usage
-       (call_id, tenant_id, occurred_at, source, model, purpose, ok,
+       (call_id, tenant_id, occurred_at, source, model, purpose, role, ok,
         input_tokens, output_tokens, cache_write_tokens, cache_read_tokens)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(call_id) DO NOTHING`,
     e.callId,
     tenantId,
@@ -23,6 +23,7 @@ export async function insertAiUsageEvent(
     source,
     e.model,
     e.purpose,
+    e.role ?? null,
     e.ok ? 1 : 0,
     e.inputTokens ?? 0,
     e.outputTokens ?? 0,

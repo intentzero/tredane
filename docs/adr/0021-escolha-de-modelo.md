@@ -73,9 +73,12 @@ A fábrica escolhe o adaptador pelo `fornecedor` do registo. Os cabeçalhos do g
 
 ### 4.4 Registo de uso
 
-Um evento `ai.call` por chamada, sem texto: clínica, papel, modelo, fornecedor, tokens (entrada, saída, leitura e escrita de cache), latência, código do resultado e custo calculado pelo registo. O desfecho do turno (etiqueta, recusa do validador, frase DEC-107) já está em `ai.turn_decided` e `ai.intent_llm`; liga-se pelo identificador do job ou da mensagem.
+**Revisto (Paulo, 13/12/2026, America/Sao_Paulo — «Papel no medidor»).** O custo de cada chamada já se grava no D1 pelo medidor da DEC-269 (`tenant_ai_usage`) e o preço vem da tabela do admin. Para não haver duas contas do mesmo gasto:
 
-A medida de eficiência que interessa é **custo e latência por turno resolvido**, por papel, não custo por token. Primeiro sai de um relatório sobre os logs, como `scripts/intent-llm-report.mjs`. Não há tabela por clínica e dia: o uso soma-se só nos logs (8(4)). O histórico vai até onde os logs forem guardados.
+- **Medidor (D1):** cada linha de `tenant_ai_usage` leva o **papel** do pedido (`role`, migração D1 `0049`; `NULL` nas linhas antigas e quando o local não o disse). O custo por clínica, modelo **e papel** sai daí com os preços do dia (`computeAiCostMonth`, campo `roles`).
+- **Linha `ai.call` (logs):** uma por chamada ao gateway, falhas incluídas, sem texto e **sem custo**: papel, ids da clínica, conversa, mensagem e job, modelo, latência, código do resultado e tokens. Leva o que o D1 não guarda de propósito (latência, falhas, ids de conversa). Fica por baixo do medidor e do interruptor (DEC-285): `Gated(Metered(CallLogging(gateway)))`.
+
+O desfecho do turno (etiqueta, recusa do validador, frase DEC-107) já está em `ai.turn_decided` e `ai.intent_llm`; liga-se pelo identificador do job ou da mensagem. A medida de eficiência que interessa é **custo e latência por turno resolvido**, por papel, não custo por token: a latência e as falhas por papel saem de `npm run report:ai-call` sobre os logs; o custo por papel, do D1.
 
 ### 4.5 Comparação de um candidato
 
@@ -104,8 +107,8 @@ Cada passo é um PR com scorecard. Os passos 1 a 5 não mudam nenhuma mensagem n
 
 1. **Registo de modelos**, sem preços; tokens de cache no uso. Prova: identificador desconhecido falha; o custo das corridas em dry-run não muda. (Feito a 11/12/2026 e refeito a 13/12/2026 sobre a DEC-269: `src/ai/models.ts` guarda fornecedor, capacidades e estado; o preço vem da tabela do admin e, nas avaliações, da cópia `eval-rates.ts`, com a leitura de cache do Sonnet 5.5 a 0,05×. Sai o Sonnet 4.5, retirado a 30/11/2026; o Sonnet 5.5 fica marcado sem ferramenta forçada, que o classificador usa.)
 2. **Papéis** e variável por ambiente. Prova: um teste que falha se um local de chamada fora do registo escrever um identificador de modelo. (Feito a 11/12/2026: `src/ai/roles.ts`, variáveis `AI_MODEL_<PAPEL>`; saem as constantes `AI_MODEL_*` de `budgets.ts`; o classificador e, desde o ADR-0020 §3.4, o redator recusam um modelo sem ferramenta forçada.)
-3. **Evento `ai.call`** com custo, e relatório por papel.
-4. **Pedido neutro**, com o adaptador Anthropic a traduzir. Prova: o corpo enviado ao gateway é igual ao de hoje, byte a byte, para cada papel (alarga `gateway-body-m6.test.ts`).
+3. **Papel no medidor e linha `ai.call`**, e relatório por papel. (Feito a 11/12/2026 e refeito a 13/12/2026 sobre a DEC-269: o medidor grava o papel em `tenant_ai_usage.role` e o custo por papel sai do D1 com os preços do admin; `src/ai/call-log.ts` emite uma linha por chamada, sem texto nem custo; `npm run report:ai-call -- eventos.ndjson` soma chamadas, falhas, tokens e latência p50/p95 por papel, modelo, clínica e modo. O modo simulado não emite.)
+4. **Pedido neutro**, com o adaptador Anthropic a traduzir. Prova: o corpo enviado ao gateway é igual ao de hoje, byte a byte, para cada papel (alarga `gateway-body-m6.test.ts`). (Feito a 11/12/2026, junto à main a 13/12/2026 com os corpos regravados sobre ela: `structuredOutput` e `cacheStablePrefix` substituem `tools`, `toolChoice` e `promptCache`; o adaptador Anthropic traduz e só põe cache se o registo disser que o modelo a tem; `gateway/vendor-router.ts` escolhe o adaptador pelo fornecedor e recusa, sem rede, um modelo fora do registo; os cabeçalhos de privacidade do gateway ficam em `gateway/headers.ts`. Sete corpos gravados antes da mudança, um por papel e o redator no DO, em `src/ai/gateway/__golden__/`.)
 5. **Comparação em avaliação:** variáveis na linha de comando, juiz fixo, relatório lado a lado, e a primeira linha de base real com os modelos de hoje (G-03).
 6. **Segundo adaptador (OpenAI)**, usado só em avaliação, depois da linha de base do passo 5.
 7. **Sombra no staging** com um candidato que tenha passado o critério de 8(3) em avaliação.

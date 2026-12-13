@@ -16,7 +16,7 @@ describe('extractor-prompt (DEC-109)', () => {
       professionals: [{ id: 'pro_1', name: 'Ana' }],
     })
     expect(tool.name).toBe(EXTRACT_TOOL_NAME)
-    const schema = tool.input_schema as {
+    const schema = tool.schema as {
       properties: { serviceId: { enum: string[] }; variantIds: { items: { enum: string[] } } }
     }
     expect(schema.properties.serviceId.enum).toEqual(['svc_a'])

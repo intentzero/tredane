@@ -27,7 +27,7 @@ function context(f: Flags): AiContextPayload {
 }
 
 function enumOf(req: ReturnType<typeof redactToolRequest>): string[] {
-  const schema = req.tools![0]!.input_schema as { properties: { fatos_usados: { items: { enum: string[] } } } }
+  const schema = req.structuredOutput!.schema as { properties: { fatos_usados: { items: { enum: string[] } } } }
   return schema.properties.fatos_usados.items.enum
 }
 
@@ -54,13 +54,14 @@ describe('ferramenta do redator: só os factos enviados (ADR-0020 §5.20)', () =
 
   it('o resto da ferramenta fica igual à fixa', () => {
     const req = redactToolRequest(['nome'])
-    const tool = req.tools![0]!
+    const tool = req.structuredOutput!
     expect(tool.name).toBe(REDACT_TOOL.name)
     const without = (schema: unknown) =>
       Object.fromEntries(
         Object.entries((schema as { properties: Record<string, unknown> }).properties).filter(([k]) => k !== 'fatos_usados'),
       )
-    expect(without(tool.input_schema)).toEqual(without(REDACT_TOOL.input_schema))
+    expect(without(tool.schema)).toEqual(without(REDACT_TOOL.schema))
+    expect(tool.forced).toBe(true)
     expect(enumOf(redactToolRequest([...EXCEPTION_FACT_KEYS]))).toEqual([...EXCEPTION_FACT_KEYS])
   })
 })

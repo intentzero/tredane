@@ -5,7 +5,7 @@
 import { clinicPolicyFacts } from './clinic-policy-facts'
 export { NO_SIGNAL_FACT } from './clinic-policy-facts'
 import { REPLY_KINDS } from './reply-output'
-import type { AiContextPayload, AiGenerateInput, AiToolDefinition } from './types'
+import type { AiContextPayload, AiGenerateInput, AiStructuredOutput } from './types'
 import { clientTextForModel, sanitizeUntrusted } from './untrusted'
 
 const u = (t: string | null | undefined, max?: number) => sanitizeUntrusted(t, max)
@@ -121,10 +121,10 @@ export const REDACT_TOOL_NAME = 'redigir_resposta'
  * Saída do redator por ferramenta forçada (ADR-0020 §3.4): o provedor valida o esquema, e o
  * código deixa de recuperar JSON de dentro de prosa.
  */
-export const REDACT_TOOL: AiToolDefinition = {
+export const REDACT_TOOL: AiStructuredOutput = {
   name: REDACT_TOOL_NAME,
   description: 'Entrega a próxima mensagem à cliente e diz de que fatos ela depende.',
-  input_schema: {
+  schema: {
     type: 'object',
     additionalProperties: false,
     // DEC-297 (Paulo, 13/12/2026): `partes` obrigatório. Opcional, o modelo omitia-o em `parcial`
@@ -154,12 +154,12 @@ export const REDACT_TOOL: AiToolDefinition = {
       },
     },
   },
+  forced: true,
 }
 
 /** Campos de ferramenta do pedido do redator: os mesmos no DO e na fila. */
-export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'tools' | 'toolChoice'> = {
-  tools: [REDACT_TOOL],
-  toolChoice: { type: 'tool', name: REDACT_TOOL_NAME },
+export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'structuredOutput'> = {
+  structuredOutput: REDACT_TOOL,
 }
 
 /**
@@ -168,24 +168,21 @@ export const REDACT_TOOL_REQUEST: Pick<AiGenerateInput, 'tools' | 'toolChoice'> 
  * sinal ligado e texto próprio, a pergunta pelo sinal citou uma chave ausente), e o código recusava
  * a resposta inteira. A recusa em `guardRedactorOutput` fica como segunda barreira.
  */
-export function redactToolRequest(sentKeys: readonly ExceptionFactKey[]): Pick<AiGenerateInput, 'tools' | 'toolChoice'> {
+export function redactToolRequest(sentKeys: readonly ExceptionFactKey[]): Pick<AiGenerateInput, 'structuredOutput'> {
   const keys = EXCEPTION_FACT_KEYS.filter((key) => sentKeys.includes(key))
-  const base = REDACT_TOOL.input_schema as { properties: Record<string, unknown> }
+  const base = REDACT_TOOL.schema as { properties: Record<string, unknown> }
   const used = base.properties.fatos_usados as { items: Record<string, unknown> }
   return {
-    tools: [
-      {
-        ...REDACT_TOOL,
-        input_schema: {
-          ...REDACT_TOOL.input_schema,
-          properties: {
-            ...base.properties,
-            fatos_usados: { ...used, items: { ...used.items, enum: [...keys] } },
-          },
+    structuredOutput: {
+      ...REDACT_TOOL,
+      schema: {
+        ...REDACT_TOOL.schema,
+        properties: {
+          ...base.properties,
+          fatos_usados: { ...used, items: { ...used.items, enum: [...keys] } },
         },
       },
-    ],
-    toolChoice: { type: 'tool', name: REDACT_TOOL_NAME },
+    },
   }
 }
 
