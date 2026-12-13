@@ -9,7 +9,8 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
+import { missingGatewayKeys } from '../../../../ai'
+import { buildEvalLiveAdapter } from '../live-adapter'
 import { costUsd } from '../l2/cost'
 import { AGENDA_INTENT_LABELS, INTENT_CORPUS, type IntentLabel } from './corpus'
 import { classifyIntentWithLlm } from './llm-classifier'
@@ -80,7 +81,7 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         expect(missing.length).toBeGreaterThan(0)
         return
       }
-      const adapter = buildAiAdapter({ mode: 'gateway', gateway })
+      const { adapter } = buildEvalLiveAdapter(gateway, { ceilingUsd: CEILING_USD + 0.5 })
       {
         const confusion = new Map<string, number>()
         const wrong: string[] = []
@@ -204,6 +205,9 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
         mkdirSync('.eval', { recursive: true })
         writeFileSync('.eval/intent-llm.md', ['### Intenção por LLM (DEC-221)', '', '```', ...lines.slice(1), '```', ''].join('\n'))
         expect(spent).toBeLessThanOrEqual(CEILING_USD + 0.5)
+        // Um modelo que não responde não é medição: falha em vez de contar tudo como `nenhum`
+        // (12/12/2026: sem medidor e porta, a DEC-285 recusou as 260 chamadas e o job passou).
+        expect(invalid, `o modelo não respondeu: ${[...failures].map(([k, n]) => `${k}: ${n}`).join(', ')}`).toBeLessThan(Math.max(1, undecided * 0.1))
       }
     },
     600_000,

@@ -6,7 +6,8 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
+import { missingGatewayKeys } from '../../../../ai'
+import { buildEvalLiveAdapter } from '../live-adapter'
 import { servicesCitedInText } from '../../../../clientweb/route-intent'
 import { costUsd } from '../l2/cost'
 import { classifyIntentWithLlm } from './llm-classifier'
@@ -36,7 +37,7 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
         process.stdout.write(`\nServiço por LLM bloqueado: segredos em falta (${missing.join(', ')}).\n`)
         return
       }
-      const adapter = buildAiAdapter({ mode: 'gateway', gateway })
+      const { adapter } = buildEvalLiveAdapter(gateway, { ceilingUsd: CEILING_USD + 0.5 })
       let spent = 0
       let asked = 0
       let invalid = 0

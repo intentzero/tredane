@@ -4,7 +4,9 @@
  *   EVAL_L3_MODE=live npm run eval:l3
  */
 import { describe, expect, it } from 'vitest'
-import { buildAiAdapter, missingGatewayKeys, resolveAiMode } from '../../../../ai'
+import { missingGatewayKeys, resolveAiMode, type AiProviderAdapter } from '../../../../ai'
+import { buildEvalLiveAdapter } from '../live-adapter'
+import { L3_BUDGET_USD } from '../l2/cost'
 import { formatL3Report, runL3Suite } from './runner'
 import { L3_PERSONA_IDS } from './personas'
 
@@ -15,7 +17,7 @@ describe(`eval L3 (${MODE})`, () => {
   it(
     FULL || MODE === 'live' ? 'bateria L3 personas' : 'amostra dry-run (EVAL_L3_FULL=1 = P-01..P-10)',
     async () => {
-      let adapter = undefined as ReturnType<typeof buildAiAdapter> | undefined
+      let adapter = undefined as AiProviderAdapter | undefined
       if (MODE === 'live') {
         const gateway = {
           accountId: process.env.CF_ACCOUNT_ID ?? '',
@@ -31,7 +33,7 @@ describe(`eval L3 (${MODE})`, () => {
           expect(true).toBe(true)
           return
         }
-        adapter = buildAiAdapter({ mode: 'gateway', gateway })
+        adapter = buildEvalLiveAdapter(gateway, { ceilingUsd: L3_BUDGET_USD }).adapter
       }
 
       const report = await runL3Suite({

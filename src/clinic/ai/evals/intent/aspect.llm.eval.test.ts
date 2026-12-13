@@ -8,7 +8,8 @@
  * Frases fictícias.
  */
 import { describe, expect, it } from 'vitest'
-import { buildAiAdapter, missingGatewayKeys } from '../../../../ai'
+import { missingGatewayKeys } from '../../../../ai'
+import { buildEvalLiveAdapter } from '../live-adapter'
 import { classifyIntentWithLlm } from './llm-classifier'
 
 /** Perguntas a que a descrição do serviço responde. */
@@ -65,7 +66,7 @@ describe(`aspecto do classificador (${LIVE ? 'live' : 'sem execução'})`, () =>
         process.stdout.write(`\nAspecto LLM bloqueado: segredos em falta (${missing.join(', ')}).\n`)
         return
       }
-      const adapter = buildAiAdapter({ mode: 'gateway', gateway })
+      const { adapter } = buildEvalLiveAdapter(gateway, { ceilingUsd: 1 })
       const falseWhat: string[] = []
       const missedWhat: string[] = []
       for (const [text, expectWhat] of [
