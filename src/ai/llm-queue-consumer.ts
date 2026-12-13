@@ -124,7 +124,7 @@ async function callRedactWith(
   // DEC-295: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
   // redator. A saída que não valida chega ao DO como null e sai a entrada inteira.
   if (snapshot.faqFraming) {
-    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units)
+    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units, models.redator)
     return {
       ok: !framed.code,
       text: '',
