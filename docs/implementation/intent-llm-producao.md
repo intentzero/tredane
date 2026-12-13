@@ -29,6 +29,8 @@ Contrato das flags (`1` / `true` / `on`):
 
 Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
 
+**Enquanto o D5 não liga:** em produção as pistas decidem sozinhas. A FAQ casada por palavras (`catalogo.faq_clinica`) mede 27/33 sem classificador no gate da ordem completa: lê relatos de problema com o Pix como perguntas e responde a uma só parte das perguntas duplas. A [DEC-295](../product/decisions.md) (**Proposto**) põe três caminhos ao Paulo: esperar o D5, antecipá-lo, ou mandar já ao redator a FAQ casada.
+
 ## Checklist antes de ligar em produção (**Proposto** — D5)
 
 | # | Item | Estado | Quem |
