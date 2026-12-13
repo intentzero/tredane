@@ -28,7 +28,7 @@ const NOW = Date.UTC(2026, 11, 14, 13, 0, 0)
 const SIGNAL_POLICY = 'Para reservar, pague o sinal de R$ 50,00 por Pix em até 30 min.'
 const RULES = 'Remarque ou cancele com 24 h de antecedência.'
 
-type Row = { label: string; text: string; signalOn: boolean; reply: string; ok: boolean; why: string }
+type Row = { label: string; text: string; signalOn: boolean; reply: string; ok: boolean; why: string; raw: string }
 
 /** O que a mensagem tem de dizer, pela classe da pergunta e pelo estado do sinal. */
 export function judgeSignalReply(label: 'sinal' | 'politica', signalOn: boolean, reply: string): { ok: boolean; why: string } {
@@ -72,6 +72,17 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
       const missing = missingGatewayKeys(gateway)
       if (missing.length > 0) throw new Error(`Faltam variáveis do gateway: ${missing.join(', ')}`)
       const live = buildEvalLiveAdapter(gateway, { ceilingUsd: CEILING_USD })
+      // A saída bruta do modelo (envelope com tipo, fatos_usados e partes) vai ao relatório das
+      // erradas: sem ela não se distingue `nao_sei` de `parcial` sem parte que valha (DEC-297).
+      let lastRaw = ''
+      const adapter = {
+        ...live.adapter,
+        generate: async (req: Parameters<typeof live.adapter.generate>[0]) => {
+          const gen = await live.adapter.generate(req)
+          lastRaw = gen.ok ? gen.text : `(erro: ${gen.code})`
+          return gen
+        },
+      }
 
       const samples = INTENT_CORPUS.filter((s) => s.label === 'sinal' || s.label === 'politica')
       const rows: Row[] = []
@@ -94,7 +105,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
             )
             const contact = upsertContact(db, { tenantId, waId: '5500000999001', displayName: 'Ana' }, clock)
             const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
-            const deps = { mode: 'live', adapter: live.adapter } as unknown as AiAssistDeps
+            const deps = { mode: 'live', adapter } as unknown as AiAssistDeps
             const ask = () =>
               generateExceptionReply(db, caller, clock, deps, { conversationId: conv.id, question: sample.text })
             let out = await ask()
@@ -109,7 +120,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
             }
             const reply = out.ok ? out.text : `(recusada: ${out.rejection ?? 'sem código'})`
             const verdict = out.ok ? judgeSignalReply(sample.label as 'sinal' | 'politica', signalOn, reply) : { ok: false, why: 'recusada' }
-            rows.push({ label: sample.label, text: sample.text, signalOn, reply, ...verdict })
+            rows.push({ label: sample.label, text: sample.text, signalOn, reply, raw: lastRaw, ...verdict })
           } finally {
             close()
           }
@@ -131,7 +142,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
         line('politica', true),
         line('politica', false),
         `  não medidas (limite do provedor): ${unmeasured.length}`,
-        ...(wrong.length ? ['  Erradas:', ...wrong.map((r) => `    [${r.label}, sinal ${r.signalOn ? 'ligado' : 'desligado'}] «${r.text}» → ${r.why}: ${JSON.stringify(r.reply.slice(0, 120))}`)] : []),
+        ...(wrong.length ? ['  Erradas:', ...wrong.map((r) => `    [${r.label}, sinal ${r.signalOn ? 'ligado' : 'desligado'}] «${r.text}» → ${r.why}: ${JSON.stringify(r.reply.slice(0, 120))}\n      bruto: ${r.raw.replace(/\s+/g, ' ').slice(0, 600)}`)] : []),
         ...(unmeasured.length ? ['  Não medidas:', ...unmeasured.map((t) => `    ${t}`)] : []),
         '```',
         '',
