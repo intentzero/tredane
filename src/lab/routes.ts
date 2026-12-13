@@ -400,6 +400,7 @@ export async function callLabTool(name: string, rawArgs: unknown, env: WorkerBin
           const after = (await stub.labCollectAfterLlm(caller, {
             conversationId: result.conversationId,
             sinceMs: result.startedAt,
+            cursor: result.cursor,
             waId: waId!,
           })) as LabTurnResult
           result = keepEarlierCtaUrls(before, after)

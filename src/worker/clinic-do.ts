@@ -25,6 +25,7 @@ import {
   readLabState,
   runLabTurn,
   type LabStateResult,
+  type LabTurnCursor,
   type LabTurnInput,
   type LabTurnResult,
 } from '../lab/turn'
@@ -3067,7 +3068,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    */
   async labCollectAfterLlm(
     caller: ClinicCaller,
-    input: { conversationId: string; sinceMs: number; waId: string },
+    input: { conversationId: string; sinceMs: number; cursor?: LabTurnCursor; waId: string },
   ): Promise<LabTurnResult> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -3076,7 +3077,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return collectLabTurnAfterLlm(
       this.#db,
       caller.tenantId,
-      { conversationId: input.conversationId, sinceMs: input.sinceMs },
+      { conversationId: input.conversationId, sinceMs: input.sinceMs, cursor: input.cursor },
       {
         nowMs: () => this.#clock.nowMs(),
         settleOutbound: async (row) => {
