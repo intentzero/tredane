@@ -143,8 +143,8 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             model: out.model,
             inputTokens: out.inputTokens,
             outputTokens: out.outputTokens,
-            cacheReadTokens: out.cacheReadTokens,
-            cacheWriteTokens: out.cacheWriteTokens,
+            cacheReadTokens: out.usage?.cacheReadTokens,
+            cacheWriteTokens: out.usage?.cacheWriteTokens,
           })
             }
             if (!out.result && out.failure?.startsWith('rate_limit')) {

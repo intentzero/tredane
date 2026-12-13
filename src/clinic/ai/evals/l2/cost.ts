@@ -1,22 +1,22 @@
 /**
  * Contabilidade de custo L2/L3 (#417 · DEC-117 · DEC-126).
- * As taxas vêm do registo de modelos (`src/ai/models.ts`, ADR-0021). Modelo fora do registo
+ * As taxas são a cópia fixa de avaliação (`eval-rates.ts`); o preço que conta para as clínicas
+ * vive só na tabela do admin (DEC-269). Modelo fora do registo (`src/ai/models.ts`, ADR-0021)
  * é erro: a corrida não arranca nem conta a um preço adivinhado.
  * O teto de aplicação é transacional neste ledger; o limite do AI Gateway pode
  * ser eventualmente consistente — por isso paramos aqui, não só no gateway.
  */
-import { callCostUsd, ratesFor, requireModel } from '../../../../ai/models'
+import { evalRateFor } from './eval-rates'
 
 export const L2_BUDGET_USD = 10
 export const L3_BUDGET_USD = 10
 
-/** USD por milhão de tokens (entrada / saída), no escalão de prompt curto. */
+/** USD por milhão de tokens (entrada / saída). */
 export type ModelRate = { inputPerMTok: number; outputPerMTok: number }
 
-/** Taxa de entrada e saída do registo. Modelo desconhecido: `UnknownModelError`. */
+/** Taxa de entrada e saída de avaliação. Modelo desconhecido: `UnknownModelError`. */
 export function rateForModel(model: string): ModelRate {
-  const entry = requireModel(model)
-  const r = ratesFor(entry, { model, inputTokens: 0, outputTokens: 0 })
+  const r = evalRateFor(model)
   return { inputPerMTok: r.input, outputPerMTok: r.output }
 }
 
@@ -44,7 +44,14 @@ export function costUsd(usage: {
   cacheReadTokens?: number | null
   cacheWriteTokens?: number | null
 }): number {
-  return callCostUsd(usage)
+  const r = evalRateFor(usage.model)
+  return (
+    (usage.inputTokens * r.input +
+      usage.outputTokens * r.output +
+      (usage.cacheReadTokens ?? 0) * r.cacheRead +
+      (usage.cacheWriteTokens ?? 0) * r.cacheWrite) /
+    1_000_000
+  )
 }
 
 export class CostLedger {

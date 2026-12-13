@@ -64,8 +64,8 @@ describe(`nome de serviço fora do cadastro — classificador (${LIVE ? 'live' :
             model: out.model,
             inputTokens: out.inputTokens,
             outputTokens: out.outputTokens,
-            cacheReadTokens: out.cacheReadTokens,
-            cacheWriteTokens: out.cacheWriteTokens,
+            cacheReadTokens: out.usage?.cacheReadTokens,
+            cacheWriteTokens: out.usage?.cacheWriteTokens,
           })
         }
         if (!out.result) {
