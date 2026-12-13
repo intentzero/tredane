@@ -127,6 +127,19 @@ export type ParseWebhookResult = {
   items: ParsedWebhookItem[]
   /** Entradas sem phone_number_id / estrutura — não entram em clínica. */
   discarded: Array<{ reason: string; providerEventKey: string }>
+  /**
+   * DEC-310: mudanças de estado de modelos (`message_template_status_update`). Vêm por conta
+   * (WABA), sem número; não têm recibo: aplicar duas vezes dá o mesmo estado.
+   */
+  templateStatus?: ParsedTemplateStatus[]
+}
+
+export type ParsedTemplateStatus = {
+  wabaId: string
+  name: string
+  language: string
+  /** Estado cru da Meta (`APPROVED`, `REJECTED`, `PAUSED`, …); o DO traduz. */
+  status: string
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -255,6 +268,7 @@ export function parseWhatsappWebhookPayload(
 ): ParseWebhookResult {
   const items: ParsedWebhookItem[] = []
   const discarded: ParseWebhookResult['discarded'] = []
+  const templateStatus: ParsedTemplateStatus[] = []
   const root = asRecord(rawJson)
   if (!root) {
     discarded.push({ reason: 'invalid_json_root', providerEventKey: 'wa:discard:invalid_root' })
@@ -280,6 +294,22 @@ export function parseWhatsappWebhookPayload(
       const metadata = asRecord(value.metadata)
       const phoneNumberId = metadata ? asString(metadata.phone_number_id) : null
       const field = asString(changeObj.field) ?? 'messages'
+
+      if (field === 'message_template_status_update') {
+        const wabaId = asString(entryObj.id)
+        const name = asString(value.message_template_name)
+        const language = asString(value.message_template_language)
+        const status = asString(value.event)
+        if (wabaId && name && language && status) {
+          templateStatus.push({ wabaId, name, language, status })
+        } else {
+          discarded.push({
+            reason: 'template_status_incomplete',
+            providerEventKey: `wa:discard:template:${wabaId ?? 'unknown'}:${name ?? 'unknown'}`,
+          })
+        }
+        continue
+      }
 
       if (field === 'account_update' || field === 'account_alerts') {
         parseAccountChange({
@@ -488,7 +518,7 @@ export function parseWhatsappWebhookPayload(
     }
   }
 
-  return { items, discarded }
+  return templateStatus.length > 0 ? { items, discarded, templateStatus } : { items, discarded }
 }
 
 function isWhatsappMessageMedia(type: string): type is WhatsappMediaType {
