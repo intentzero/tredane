@@ -10,8 +10,8 @@
  */
 import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
-  AI_MODEL_EXCEPTION,
   AI_TIMEOUT_MS,
+  DEFAULT_ROLE_MODELS,
   type AiProviderAdapter,
 } from './index'
 import type { AiUsage } from './types'
@@ -283,6 +283,8 @@ export async function classifyIntentWithLlm(
   choices: readonly ClassifierServiceChoice[] = [],
   lastClinicMessage?: string | null,
   hasUpcomingVisit?: boolean | null,
+  /** Papel `classificador` (ADR-0021); omisso = o modelo por omissão do papel. */
+  model: string = DEFAULT_ROLE_MODELS.classificador,
 ): Promise<{
   result: LlmClassification | null
   inputTokens: number | null
@@ -310,7 +312,7 @@ export async function classifyIntentWithLlm(
     explanationSources: [],
     maxOutputTokens: Math.min(128, AI_MAX_OUTPUT_TOKENS_REPLY),
     timeoutMs: AI_TIMEOUT_MS,
-    model: AI_MODEL_EXCEPTION,
+    model,
     systemPromptOverride: CLASSIFIER_SYSTEM,
     userContentOverride: classifierUserContent(text, choices, lastClinicMessage, hasUpcomingVisit),
     tools: [CLASSIFY_TOOL],

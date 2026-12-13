@@ -37,8 +37,8 @@ export const AI_MODELS: readonly ModelEntry[] = [
   {
     id: 'claude-sonnet-5-5',
     vendor: 'anthropic',
-    // A referência diz que a ferramenta forçada dá 400 no Sonnet 5.5. Hoje só o redator e o
-    // painel o usam, sem ferramenta forçada; o registo recusa a combinação no passo 2.
+    // A referência diz que a ferramenta forçada dá 400 no Sonnet 5.5. O classificador e, desde o
+    // ADR-0020 §3.4, o redator forçam-na: o Sonnet só serve a sugestão do painel e o resumo.
     capabilities: { forcedToolChoice: false, promptCache: true, reasoningCountsInOutput: true },
     status: 'producao',
   },

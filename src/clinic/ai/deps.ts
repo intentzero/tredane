@@ -1,7 +1,10 @@
 import {
   buildAiAdapter,
   isSyntheticFallback,
+  modelForRole,
   resolveAiMode,
+  roleModelsFromEnv,
+  type RoleModels,
   type AiGate,
   type AiGatewayConfig,
   type AiUsageSink,
@@ -25,6 +28,8 @@ export type AiAssistRpcDeps = {
   simulated?: SimulatedAiOptions
   /** Nome da clínica (D1 tenants.name), preenchido pelo DO. */
   clinicName?: string | null
+  /** Modelo por papel, lido de `AI_MODEL_<PAPEL>` (ADR-0021). Objeto simples: passa por RPC. */
+  roleModels?: RoleModels
   /**
    * Owner pausou novas propostas e cliques de confirmação nesta clínica.
    * A capacidade em si está sempre ligada (Paulo, 29/10/2026): não há var de ambiente.
@@ -58,8 +63,8 @@ export function toAiAssistDeps(
         gatewayToken: rpc.gateway.gatewayToken,
         anthropicApiKey: rpc.gateway.anthropicApiKey,
         ...(rpc.gateway.byokAlias ? { byokAlias: rpc.gateway.byokAlias } : {}),
-        replyModel: rpc.gateway.replyModel,
-        summaryModel: rpc.gateway.summaryModel,
+        replyModel: rpc.gateway.replyModel ?? modelForRole(rpc.roleModels, 'sugestao_painel'),
+        summaryModel: rpc.gateway.summaryModel ?? modelForRole(rpc.roleModels, 'resumo'),
       }
     : undefined
   const build = { mode: rpc.mode, gateway, simulated: rpc.simulated }
@@ -72,6 +77,7 @@ export function toAiAssistDeps(
     }),
     syntheticFallback: isSyntheticFallback(build),
     clinicName: rpc.clinicName ?? null,
+    ...(rpc.roleModels ? { roleModels: rpc.roleModels } : {}),
     autoBookPaused: rpc.autoBookPaused === true,
     ...(rpc.abuseLimits ? { abuseLimits: rpc.abuseLimits } : {}),
   }
@@ -86,10 +92,12 @@ export function rpcDepsFromEnv(env: {
   AI_GATEWAY_BYOK_ALIAS?: string
   ABUSE_LIMITS?: string
   [key: `ABUSE_LIMIT_${string}`]: string | undefined
+  [key: `AI_MODEL_${string}`]: string | undefined
 }): AiAssistRpcDeps {
   const mode = resolveAiMode(env.AI_MODE)
   return {
     mode,
+    roleModels: roleModelsFromEnv(env),
     abuseLimits: abuseLimitsFromEnv(env as Record<string, string | undefined>),
     gateway: {
       accountId: env.CF_ACCOUNT_ID ?? '',

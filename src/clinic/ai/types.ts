@@ -56,6 +56,8 @@ export type AiAssistDeps = {
   syntheticFallback?: boolean
   /** Nome da clínica (D1) para o contexto. */
   clinicName?: string | null
+  /** Modelo por papel (ADR-0021). Ausente = os modelos por omissão de `roles.ts`. */
+  roleModels?: import('../../ai/roles').RoleModels
   /**
    * Owner pausou novas propostas e cliques de confirmação nesta clínica.
    * Sem pausa, a capacidade está ligada.

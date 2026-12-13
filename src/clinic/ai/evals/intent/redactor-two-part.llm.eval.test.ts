@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
-  AI_MODEL_EXCEPTION,
+  DEFAULT_ROLE_MODELS,
   AI_TIMEOUT_MS,
   EXCEPTION_STABLE_SYSTEM,
   buildExceptionUserContent,
@@ -121,7 +121,7 @@ describe(`redator com a resposta publicada da FAQ (${LIVE ? 'live' : 'sem execu√
                 explanationSources: [],
                 maxOutputTokens: AI_MAX_OUTPUT_TOKENS_REPLY,
                 timeoutMs: AI_TIMEOUT_MS,
-                model: AI_MODEL_EXCEPTION,
+                model: DEFAULT_ROLE_MODELS.redator,
                 systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
                 userContentOverride: buildExceptionUserContent({ context, question: c.text, computedFacts: c.published, computedFactsWhole: true }),
                 promptCache: true,

@@ -40,7 +40,7 @@ export function formatTokens(n: number): string {
   return `${NUM(0, 2).format(n / 1_000_000)} M`
 }
 
-/** `claude-haiku-5-5` → «Haiku 5.5»; outro nome fica como está. */
+/** `claude-<família>-<maior>-<menor>` → «Família maior.menor» (ex.: «Haiku 5.5»); outro nome fica como está. */
 export function modelLabel(model: string): string {
   const m = /^claude-([a-z]+)-(\d+)(?:-(\d+))?$/.exec(model)
   if (!m) return model
