@@ -153,6 +153,23 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'parafrase', expected: 'modelo', text: 'vocês têm wi-fi? vou fazer a massagem relaxante e queria trabalhar antes' },
   { kind: 'gíria', expected: 'modelo', text: 'vcs tem fotos de antes e depois do microagulhamento?' },
   { kind: 'parafrase', expected: 'modelo', text: 'vocês têm pacote de 5 sessões de depilação?' },
+  // FAQ publicada (DEC-185) com dia, período, hora ou verbo de agenda na frase (DEC-244, PR #1289):
+  // uma guarda por palavras de agenda tirava-lhes a FAQ. A clínica do gate publica `GATE_FAQ`.
+  { kind: 'direto', expected: 'info', text: 'tem estacionamento perto? vou de carro à noite' },
+  { kind: 'parafrase', expected: 'info', text: 'tem onde estacionar? minha sessão é sexta à tarde' },
+  { kind: 'parafrase', expected: 'info', text: 'tem estacionamento às 19h?' },
+  { kind: 'gíria', expected: 'info', text: 'posso levar meu cachorro de tarde?' },
+  { kind: 'parafrase', expected: 'info', text: 'aceitam cartão? vou na segunda' },
+  { kind: 'parafrase', expected: 'info', text: 'hoje à tarde dá pra pagar no débito?' },
+  { kind: 'direto', expected: 'info', text: 'o que preciso levar pra sessão de amanhã?' },
+  { kind: 'parafrase', expected: 'info', text: 'posso levar acompanhante na terça de manhã?' },
+  // Relato de problema com o pagamento, não pergunta sobre ele (o par de «Paguei o Pix do sinal e o
+  // horário não confirmou», `humano` no corpus de intenção). A FAQ de pagamento casa pela pista «pix»
+  // e, sem classificador, responde as formas de pagamento: classe de `catalogo.faq_clinica` ser pista.
+  { kind: 'parafrase', expected: 'pausa', text: 'paguei o pix e não confirmou' },
+  { kind: 'gíria', expected: 'pausa', text: 'o pix não foi, e agora?' },
+  { kind: 'parafrase', expected: 'pausa', text: 'mandei o pix mas o horário sumiu' },
+  { kind: 'parafrase', expected: 'pausa', text: 'fiz o pix do sinal e ainda aparece pendente' },
 ]
 
 /**
