@@ -536,6 +536,12 @@
   justify-content: center;
 }
 
+/* DEC-306: selo da aba Conversas = conversas «Precisa de alguém», no âmbar do filtro. */
+.panel-nav-badge--attention {
+  background: var(--color-attention-ink);
+  color: var(--color-surface-card);
+}
+
 /* DEC-248(2): «Novo» nos cartões da agenda e faixa «Novidades». */
 .agenda-new-pill {
   display: inline-flex;
@@ -4938,22 +4944,6 @@ button.panel-auth-inline-link {
 }
 
 /* DEC-155 — faixa «Precisa de alguém» até Assumir. */
-.panel-strip-needs-person {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  border-bottom: var(--size-border-width) solid var(--color-warning-border);
-  justify-content: flex-start;
-}
-
-.panel-strip-needs-person p {
-  flex: 1;
-}
-
-.panel-strip-needs-person .panel-btn {
-  flex: none;
-  margin-left: auto;
-}
-
 /* Aviso global do WhatsApp: erro, porque o atendimento parou. */
 .whatsapp-global-banner {
   display: flex;
@@ -19930,7 +19920,8 @@ button.panel-auth-inline-link {
 }
 
 /* ——— DEC-271(b) (Paulo, 11/12/2026): lista calma de Conversas ———
- * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável,
+ * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável
+ * (a partir do tablet; no celular só dentro da conversa, DEC-306),
  * os avatares têm um só tom e a etapa é texto neutro antes da prévia. */
 .inbox-row-wrap {
   display: flex;

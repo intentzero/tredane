@@ -35,6 +35,7 @@ import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 
 /** DEC-271(b): etapa do ciclo aberto em texto neutro antes da prévia. */
 export function rowStageLabel(c: InboxConversation): string | null {
@@ -147,6 +148,8 @@ export function InboxList({
   initialFilter,
 }: Props) {
   const staffName = useStaffLabel()
+  // DEC-306: no celular a linha não tem «Assumir».
+  const phone = useMediaQuery('(max-width: 767.98px)')
   const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? 'all')
   // A área não remonta ao voltar a Conversas: um novo link com filtro aplica-o.
   useEffect(() => {
@@ -330,7 +333,9 @@ export function InboxList({
     const showAssignee =
       !isClosedAttendance(badge.kind) && badge.kind !== 'ai' && c.assigneeClerkUserId != null
     // DEC-271(b): «Assumir» na própria linha quando a conversa está sem responsável.
-    const canTake = c.status !== 'closed' && !c.assigneeClerkUserId
+    // DEC-306: no celular não — o botão roubava a largura da prévia; lá assume-se
+    // dentro da conversa (barra colada ao compositor, DEC-169).
+    const canTake = !phone && c.status !== 'closed' && !c.assigneeClerkUserId
     const takeState = takeById[c.id]
     const stage = rowStageLabel(c)
     return (

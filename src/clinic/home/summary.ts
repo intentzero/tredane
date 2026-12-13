@@ -50,6 +50,11 @@ export type HomeSummary = {
     queue: HomeQueueItem[]
     total: number
     /**
+     * Parte do `total` que não é conversa (Pix e presença). É o selo da aba Início no
+     * painel: as conversas têm o selo próprio na aba Conversas (DEC-306).
+     */
+    nonConversationTotal: number
+    /**
      * Conversas «Precisa de alguém», contadas como a faixa e o separador (DEC-156). O `total`
      * soma também o Pix, a presença e as conversas sem resposta: o cartão diz a parte.
      */
@@ -351,7 +356,7 @@ function buildHomeQueue(
   viewerId: string | null,
   clock: Clock,
   now: number,
-): { queue: HomeQueueItem[]; total: number } {
+): { queue: HomeQueueItem[]; total: number; nonConversationTotal: number } {
   const waitAlertAt = makeWaitAlertCalculator(db, tenantId, clock)
   const candidates: QueueCandidate[] = []
 
@@ -505,5 +510,12 @@ function buildHomeQueue(
     a.late !== b.late ? (a.late ? -1 : 1) : a.urgentAt - b.urgentAt || a.item.key.localeCompare(b.item.key),
   )
   const total = candidates.reduce((n, c) => n + (c.item.kind === 'mine' ? c.item.count : 1), 0)
-  return { queue: candidates.slice(0, HOME_QUEUE_LIMIT).map((c) => c.item), total }
+  const nonConversationTotal = candidates.filter(
+    (c) => c.item.kind === 'pix' || c.item.kind === 'presence',
+  ).length
+  return {
+    queue: candidates.slice(0, HOME_QUEUE_LIMIT).map((c) => c.item),
+    total,
+    nonConversationTotal,
+  }
 }

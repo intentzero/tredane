@@ -89,6 +89,34 @@ describe('lista calma de Conversas (DEC-271(b))', () => {
     expect(sergio.querySelector('.inbox-avatar')?.className).toContain('inbox-avatar--neutral')
   })
 
+  it('no celular a linha não tem «Assumir»; assume-se dentro da conversa (DEC-306)', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: q.includes('767.98'),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const go = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+    try {
+      render(
+        <InboxList
+          tenantId="t"
+          api={apiWith([conv('a', 'João Pedro'), conv('b', 'Maria Souza')])}
+          generation={1}
+          viewerClerkUserId="u"
+        />,
+      )
+      await screen.findByRole('heading', { name: /Sem responsável · 2/ })
+      expect(screen.queryByRole('button', { name: /^Assumir/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /^João Pedro/ }))
+      expect(go).toHaveBeenCalledWith(
+        expect.objectContaining({ section: 'thread', conversationId: 'a' }),
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('sem espera vencida a dica fica neutra', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
