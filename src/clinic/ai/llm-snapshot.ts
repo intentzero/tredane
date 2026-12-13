@@ -39,6 +39,8 @@ export type RedactSnapshot = {
   /** Contexto DEC-120 já montado no DO (Worker não lê SQLite). */
   context: unknown
   computedFacts?: string
+  /** DEC-294: `computedFacts` é uma entrada publicada da FAQ (resposta inteira a uma pergunta). */
+  computedFactsWhole?: boolean
   /** DEC-221: o Worker classifica a intenção (etiqueta) antes de redigir. */
   classify?: boolean
   /**

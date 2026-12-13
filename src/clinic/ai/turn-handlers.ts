@@ -111,6 +111,8 @@ export type TurnHandlerResult = {
   outcome: TurnHandlerOutcome
   /** Com `open_reply`: facto do cadastro que o redator recebe além dos da clínica (ADR-0020 §5.4). */
   redactorFact?: string
+  /** DEC-294: o facto responde inteiro a uma das perguntas (FAQ publicada); `parcial` vale. */
+  redactorFactWhole?: boolean
 }
 
 export type WebRouteInput = {
@@ -942,7 +944,13 @@ export async function handleClosedIntentLabel(
   // só com o que ela diz e, se ela não responde, devolve `nao_sei` (alerta à equipe, sem pausar).
   const descriptionAnswers = opts.descriptionAnswers === true && body?.kind !== 'qual_servico'
   if (opts.openReplyOnMissingFact && body?.redactorFact && !descriptionAnswers) {
-    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply', redactorFact: body.redactorFact }
+    return {
+      reason: 'open_reply',
+      replyOutbox: [],
+      outcome: 'open_reply',
+      redactorFact: body.redactorFact,
+      ...(body.redactorFactWhole ? { redactorFactWhole: true } : {}),
+    }
   }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.

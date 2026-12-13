@@ -92,7 +92,7 @@ export const CLASSIFIER_SYSTEM = [
   '- agendar: quer marcar, pergunta por vaga, horário livre, ou ver a agenda para ela; também quando diz que quer, precisa, gostaria ou está a pensar em fazer um serviço, sem perguntar nada sobre ele («quero fazer limpeza de pele», «tô precisando de uma depilação», «queria tirar os pelos da axila»).',
   '- remarcar: quer mudar o dia ou a hora de uma marcação que já tem.',
   '- cancelar: quer desmarcar ou desistir de uma marcação que já tem.',
-  '- misto: pergunta informação (preço, duração, o que é) E quer marcar, na mesma mensagem.',
+  '- misto: pergunta informação (preço, duração, o que é) E quer marcar, na mesma mensagem. Querer marcar é pedir vaga, dia ou horário («tem vaga sexta?», «quero marcar»); perguntar como funciona marcar («pra marcar precisa deixar sinal?», «precisa agendar antes?») não é querer marcar.',
   '- price: pergunta só preço ou valor de um serviço/procedimento, ou quanto tempo dura a sessão (sem pedir marcar).',
   '- team: quer falar com uma pessoa, atendente ou a equipe (não é dúvida de catálogo).',
   '- ia: pergunta se está a falar com um robô, uma IA ou uma pessoa, ou quem está a responder.',
@@ -106,6 +106,7 @@ export const CLASSIFIER_SYSTEM = [
   '- politica: pergunta sobre as regras de remarcar, cancelar, faltar ou atrasar: multa, se perde ou recupera o valor, até quando pode, como funciona; em geral ou «e se eu…», sem pedir para remarcar ou cancelar agora. «Tem multa se eu cancelar?» e «e se eu faltar, perco o valor?» são politica. «Se eu precisar mudar o dia, como funciona?» é politica; «quero mudar o dia da minha marcação» é remarcar.',
   '- sinal: pergunta sobre o sinal ou a reserva em si, antes de marcar: se tem que pagar alguma coisa para marcar ou reservar, quanto é o sinal, como e em que prazo se paga, se pode ser no cartão, se é descontado do procedimento, se garante a vaga. «Como pago o sinal?», «preciso pagar sinal para reservar?» e «tem que dar entrada?» são sinal. Se a pergunta é o que acontece com o sinal depois de cancelar, remarcar ou faltar, é politica.',
   '- outro: agradecimento sozinho, ou nada disto.',
+  'Mais de uma pergunta de informação na mesma mensagem, sem pedir vaga («Tem estacionamento? E precisa deixar sinal?», «Aceitam cartão? E o sinal é quanto?»), é faq_clinic, mesmo que uma delas seja sobre o sinal ou as regras: sinal e politica são só quando a mensagem pergunta apenas isso.',
   'Quanto tempo dura o efeito ou o resultado («o botox dura quanto tempo?», «o resultado dura quanto?») é faq_catalog com aspecto outro, não price. «Quantas sessões eu preciso?» é faq_catalog com aspecto outro, não agendar.',
   '«O que inclui a íntima?», «como é a depilação?», «inclui ânus?», «Fazem depilação íntima?» são faq_catalog, não faq_clinic nem informacao.',
   // Oferta nomeada: alinhado a TRE-112 / #1020 (cue léxico + mesma etiqueta no classificador).

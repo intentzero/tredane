@@ -206,6 +206,18 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('misto', 'misto', 'Quanto tempo dura a limpeza de pele e tem vaga amanhã?', 'Limpeza de pele'),
   S('misto', 'misto', 'Qual o preço do microagulhamento? Quero agendar', 'Microagulhamento'),
   S('misto', 'misto', 'Quanto é a massagem? Tem horário hoje?', 'Massagem'),
+  // DEC-294 (laboratório de 13/12/2026): perguntar como funciona marcar não é querer marcar, e duas
+  // perguntas de informação na mesma mensagem são faq_clinic (o redator responde às duas ou diz
+  // que falta uma). Paráfrases da classe e controlos com pedido de vaga (estes continuam misto).
+  S('informacao', 'faq_clinic', 'Tem estacionamento aí? E pra marcar precisa deixar sinal?'),
+  S('informacao', 'faq_clinic', 'Aceitam cartão no dia? E precisa pagar sinal antes?'),
+  S('informacao', 'faq_clinic', 'Posso levar minha filha? E o sinal é quanto?'),
+  S('informacao', 'faq_clinic', 'Vocês parcelam? E se eu precisar remarcar, como fica?'),
+  S('informacao', 'faq_clinic', 'tem wifi ai? e pra agendar tem que pagar antes?'),
+  S('indireto', 'sinal', 'Pra marcar precisa deixar sinal?'),
+  S('indireto', 'sinal', 'Pra agendar precisa deixar algum valor?'),
+  S('misto', 'misto', 'Quanto é o sinal? Quero marcar sexta', null),
+  S('misto', 'misto', 'Tem estacionamento? Queria marcar pra amanhã de manhã', null),
   // — mais informação
   S('informacao', 'nenhum', 'Qual o valor do microagulhamento?'),
   S('informacao', 'nenhum', 'Quanto custa o peeling químico?'),

@@ -209,6 +209,7 @@ export async function applyLlmResultOp(
       ? redactorVerdictOnFacts(result.text, {
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
+          computedFactsWhole: snapshot.computedFactsWhole === true,
         })
       : null
   if (reopenedLabel && verdict) {
@@ -646,6 +647,7 @@ export async function applyClosedIntentOp(
           classifierServiceId,
           // ADR-0020 §5.4: a descrição do serviço vai como facto; o validador conhece a mesma chave.
           ...(handled.redactorFact ? { computedFacts: handled.redactorFact } : {}),
+          ...(handled.redactorFactWhole ? { computedFactsWhole: true } : {}),
         },
       },
       clock,
