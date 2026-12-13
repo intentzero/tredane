@@ -152,7 +152,7 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
         <Stat value={formatUsd(ai.todayUsd)} label={`IA hoje, todas as clínicas · aviso da plataforma a ${formatUsd(t.platformWarnUsd)}`} />
         <Stat
           value={cfRead ? formatUsd(cf.todayOverQuotaUsd) : '—'}
-          label={`Cloudflare hoje acima do incluído · aviso provisório a ${formatUsd(cf.warnUsd)}`}
+          label={`Cloudflare hoje (dia UTC) acima do incluído · aviso provisório a ${formatUsd(cf.warnUsd)}`}
         />
         <Stat
           value={cfRead ? formatUsd(cf.monthToDateUsd) : '—'}
@@ -265,7 +265,7 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
           </h2>
           <span className="admin-toolbar-spacer" />
           <span className="admin-muted">
-            Conta inteira, staging e produção{cf.readAt != null ? ` · lido às ${hhmm(cf.readAt)}` : ''}
+            Conta inteira, staging e produção · dia UTC {utcDay(cf.day)}{cf.readAt != null ? ` · lido às ${hhmm(cf.readAt)}` : ''}
           </span>
         </div>
         {!cf.configured ? (
@@ -310,7 +310,7 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
           </span>
         ) : null}
         <span className="admin-muted">
-          Quota do dia = quota mensal do plano ÷ {cf.daysInMonth} dias. Preços públicos em Preços e câmbio. Passar do aviso só avisa: a
+          O dia da Cloudflare é o dia UTC e começa às 21:00 em São Paulo; o gasto de IA conta o dia de São Paulo. Quota do dia = quota mensal do plano ÷ {cf.daysInMonth} dias. Preços públicos em Preços e câmbio. Passar do aviso só avisa: a
           Cloudflare não é cortada pelo Tredane.
         </span>
       </section>
@@ -354,6 +354,11 @@ function Ready({ data, onSwitch }: { data: CostsNow; onSwitch: (t: Target) => vo
       </section>
     </>
   )
+}
+
+/** «2026-12-13» → «13/12». */
+function utcDay(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}`
 }
 
 function switchWhen(s: AiSwitchView): string {
