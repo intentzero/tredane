@@ -396,6 +396,14 @@ export const INTENT_CORPUS: IntentSample[] = [
   // Negativos da mesma pergunta: começam por «não» ou «obrigada», mas pedem alguma coisa.
   D('parafrase', 'agendar', 'não, quero marcar outro horário'),
   D('misto', 'price', 'Obrigada! E quanto custa a limpeza de pele?'),
+  // Desistir logo a seguir ao seguimento (ordem real em produção: «Agendado» → «Posso ajudar
+  // em algo mais?» → cliente): com marcação é cancelar, mesmo começando por «não» (ADR-0019 §5.10).
+  D('direto', 'cancelar', 'pensando bem, desisti, não vou mais'),
+  D('parafrase', 'cancelar', 'não, na verdade não vou mais fazer'),
+  D('indireto', 'cancelar', 'nada não, só queria dizer que resolvi não ir'),
+  D('misto', 'cancelar', 'não obrigada, mas acho que vou desistir da avaliação'),
+  D('gíria', 'cancelar', 'na real não quero mais, pode tirar'),
+  D('escrita', 'cancelar', 'nao, vou desistir, deixa pra la'),
   // — ADR-0019 §5.8: serviço nomeado com «preciso/posso fazer/quero» ou um dia não é pedido de
   //   marcar quando a frase pergunta sobre o serviço (faq_catalog, aspecto «outro», ADR-0020 §5.5).
   //   Laboratório de 11/12/2026: «Quantas sessões de limpeza de pele eu preciso?» recebia só «Abrir agenda».
@@ -466,7 +474,8 @@ export const INTENT_CORPUS: IntentSample[] = [
 
 /**
  * Amostra que responde a uma oferta de ajuda da clínica (DEC-086, DEC-277). Por defeito, a
- * pergunta de fecho do pós-agendamento.
+ * pergunta de fecho do pós-agendamento, que só sai depois de uma marcação: em produção a
+ * cliente tem marcação futura e o classificador recebe «Marcação futura: sim» (13/12/2026).
  */
 function D(
   kind: IntentSample['kind'],
@@ -474,5 +483,5 @@ function D(
   text: string,
   previous = 'Posso ajudar em algo mais?',
 ): IntentSample {
-  return { ...S(kind, label, text), previous }
+  return { ...S(kind, label, text), previous, upcoming: true }
 }

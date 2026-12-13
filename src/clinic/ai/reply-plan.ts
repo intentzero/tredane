@@ -46,6 +46,11 @@ export interface CatalogReplyPlan {
    * descrições respondem. Com um só serviço, esse texto é `text`.
    */
   descriptionText: string | null
+  /**
+   * DEC-295: o texto é uma entrada publicada da FAQ da clínica (DEC-185). Com a redação ligada, o
+   * modelo escolhe as unidades que respondem e escreve a abertura; o texto é a reserva.
+   */
+  faqEntry: { id: string; answer: string } | null
 }
 
 export function catalogPlan(
@@ -61,5 +66,6 @@ export function catalogPlan(
     redactorFact: over.redactorFact ?? null,
     redactorFactWhole: over.redactorFactWhole === true,
     descriptionText: over.descriptionText ?? null,
+    faqEntry: over.faqEntry ?? null,
   }
 }

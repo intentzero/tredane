@@ -25,6 +25,7 @@ import {
   readLabState,
   runLabTurn,
   type LabStateResult,
+  type LabTurnCursor,
   type LabTurnInput,
   type LabTurnResult,
 } from '../lab/turn'
@@ -45,6 +46,7 @@ import {
   applyClosedIntentOp,
   applyLlmResultOp,
   failLlmJobOp,
+  failFaqFramingJobOp,
   type ApplyLlmResultInput,
   type FailLlmJobInput,
 } from '../clinic/ai/llm-apply'
@@ -289,6 +291,7 @@ import {
   isIntentLlmEnabled,
   isIntentLlmShadowEnabled,
 } from '../ai/intent-classifier'
+import { isFaqFramingEnabled } from '../clinic/ai/faq-framing'
 
 type ClinicEnv = WorkerBindings
 
@@ -2754,6 +2757,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       conversationId: outcome.job?.conversationId ?? null,
       reason: outcome.reason,
       ...(outcome.computedFacts ? { computedFacts: outcome.computedFacts } : {}),
+      ...(outcome.faqFraming ? { faqFraming: outcome.faqFraming } : {}),
     }
   }
 
@@ -2761,7 +2765,14 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async failLlmJob(caller: ClinicCaller, input: FailLlmJobInput) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
-    const outcome = failLlmJobOp(this.#db, caller, this.#clock, input)
+    // DEC-295: a falha de um job de enquadramento da FAQ envia a entrada inteira, não a DEC-107.
+    const usage = this.#aiUsageRecorder(caller.tenantId)
+    const deps = this.#aiAssistDeps(
+      clinicAi.toAiAssistDeps(await this.#aiRpcDeps(caller.tenantId), this.#aiGuards(caller.tenantId, usage)),
+    )
+    const outcome =
+      (await failFaqFramingJobOp(this.#db, caller, this.#clock, deps, input).finally(() => usage?.flush())) ??
+      failLlmJobOp(this.#db, caller, this.#clock, input)
     if (outcome.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outcome.outbox, true)
       await this.#drain(caller)
@@ -3057,7 +3068,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
    */
   async labCollectAfterLlm(
     caller: ClinicCaller,
-    input: { conversationId: string; sinceMs: number; waId: string },
+    input: { conversationId: string; sinceMs: number; cursor?: LabTurnCursor; waId: string },
   ): Promise<LabTurnResult> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
@@ -3066,7 +3077,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return collectLabTurnAfterLlm(
       this.#db,
       caller.tenantId,
-      { conversationId: input.conversationId, sinceMs: input.sinceMs },
+      { conversationId: input.conversationId, sinceMs: input.sinceMs, cursor: input.cursor },
       {
         nowMs: () => this.#clock.nowMs(),
         settleOutbound: async (row) => {
@@ -5417,6 +5428,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const env = this.env as WorkerBindings
     let withIntent = base
     if (isIntentLlmEnabled(env)) withIntent = { ...withIntent, intentLlmEnabled: true }
+    if (isFaqFramingEnabled(env)) withIntent = { ...withIntent, faqFramingEnabled: true }
     if (isIntentLlmShadowEnabled(env) && !isIntentLlmEnabled(env)) {
       withIntent = { ...withIntent, intentLlmShadow: true }
     }

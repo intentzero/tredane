@@ -28,7 +28,6 @@ import {
 } from './client-copy'
 import {
   catalogInfoAsk,
-  hasSchedulingAvailabilityIntent,
   isCatalogInfoAsk,
   isShortBookingAffirm,
 } from './booking-intent-text'
@@ -375,7 +374,7 @@ export const CATALOG_FACT_EXITS: ReadonlySet<CatalogExit> = new Set<CatalogExit>
 
 type CatalogReplyOpts = Parameters<typeof catalogReplyCore>[4]
 type PlanTraits = Partial<
-  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'redactorFactWhole' | 'descriptionText'>
+  Pick<CatalogReplyPlan, 'kind' | 'missing' | 'severalPrices' | 'redactorFact' | 'redactorFactWhole' | 'descriptionText' | 'faqEntry'>
 >
 
 /** Texto determinístico, ou null para seguir o modelo / a proposta. */
@@ -515,16 +514,15 @@ function catalogReplyCore(
     if (hoursReply) return defers('expediente') ? null : exit('expediente', hoursReply, { missing: hoursMissing })
   }
 
-  const bookingIntentCold = hasSchedulingAvailabilityIntent(body) && !isCatalogInfoAsk(body)
   const frameCold = opts.conversationId ? getBookingFrame(db, tenantId, opts.conversationId) : null
   const midFunnelCatalog = Boolean(frameCold?.serviceId)
-  // Cumprimento «boa tarde»/«boa noite» não é período — senão saltava a FAQ DEC-185.
-  if (
-    !midFunnelCatalog &&
-    !bookingIntentCold &&
-    !CLOCK.test(body) &&
-    !(hasPeriod(body) && !CLOCK.test(body))
-  ) {
+  // DEC-185 / DEC-244: a FAQ publicada responde pelo que casa. Pedido de agenda contra pergunta
+  // decide-o a ordem do turno, antes do catálogo (`ordem.link.*` no léxico; etiqueta `agendar` ou
+  // `misto` com o classificador). Uma guarda por palavras de agenda sobre a frase inteira (período,
+  // dia, relógio, «quero», «preciso») repetia essa decisão aqui e tirava a FAQ a «tem
+  // estacionamento? vou à noite» e a «o que preciso levar?», também com a etiqueta `faq_clinic` já
+  // decidida. Prova: `faq-agenda-words.test.ts` (paráfrases e controlo de pedidos de horário).
+  if (!midFunnelCatalog) {
     const knowledge = answerClinicKnowledge(db, tenantId, body)
     if (knowledge) {
       if (defers('faq_clinica')) return null
@@ -537,7 +535,14 @@ function catalogReplyCore(
         const full = buildCancellationPolicyReply(db, tenantId, clock)
         if (full) return exit('faq_clinica', full, { redactorFact: full, redactorFactWhole: true })
       }
-      return exit('faq_clinica', knowledge.replyText, { redactorFact: knowledge.replyText, redactorFactWhole: true })
+      // DEC-295: a entrada viaja com o texto, para a redação segundo a conversa (texto = reserva).
+      // DEC-294: com o classificador e sem a redação ligada, o mesmo texto vai ao redator como facto
+      // inteiro. Quem decide qual dos dois corre é o handler de informação (a redação ganha se ligada).
+      return exit('faq_clinica', knowledge.replyText, {
+        redactorFact: knowledge.replyText,
+        redactorFactWhole: true,
+        faqEntry: { id: knowledge.entry.id, answer: knowledge.replyText },
+      })
     }
   }
 
