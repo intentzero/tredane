@@ -75,6 +75,8 @@ class FixedExceptionAdapter extends SimulatedAiAdapter {
     private readonly mensagem: string,
     private readonly tipo?: 'resposta' | 'nao_sei' | 'parcial' | 'localizacao',
     private readonly fatos: readonly string[] = [],
+    /** DEC-297: com `parcial`, a parte da pergunta e o facto que a responde (`null` = nenhum). */
+    private readonly partes?: ReadonlyArray<{ trecho: string; fato: string | null }>,
   ) {
     super()
   }
@@ -88,6 +90,7 @@ class FixedExceptionAdapter extends SimulatedAiAdapter {
         notas: '',
         tipo: this.tipo ?? 'resposta',
         fatos_usados: this.fatos,
+        ...(this.partes ? { partes: this.partes } : {}),
       }),
     }
   }
@@ -1708,6 +1711,10 @@ export const P0_DIALOG_CASES: DialogCase[] = [
       'Somos a Clínica Teste e sobre o resto a equipe te orienta.',
       'parcial',
       ['nome'],
+      [
+        { trecho: 'nome de vocês', fato: 'nome' },
+        { trecho: 'quem é a dona', fato: null },
+      ],
     ),
     turns: [{ role: 'client', text: 'qual o nome de vocês e quem é a dona?' }],
     expect: {
@@ -1739,25 +1746,24 @@ export const P0_DIALOG_CASES: DialogCase[] = [
   // Cada parte é agora um facto com o seu rótulo; o código escreve só a parte citada. Frases
   // sobre pagar o sinal, Pix, remarcar ou desistir vão pelo léxico à resposta única da DEC-210 e
   // não passam pelo redator: o rótulo de cada parte está coberto em `clinic-policy-facts.test.ts`.
+  // DEC-297: o modelo cita o `sinal` como «extra» e diz na prosa que não sabe o cartão. Sem uma
+  // parte da pergunta ligada ao facto, o facto não sai: frase de falta e alerta. Só quando o
+  // `trecho` existe na pergunta e o modelo o liga ao facto é que o código o escreve, com o rótulo.
   ...(
     [
-      ['a', 'Vocês aceitam cartão de crédito parcelado?', 'parcial', 'sinal'],
-      ['b', 'posso pagar no débito?', 'parcial', 'sinal'],
-      ['c', 'dá pra parcelar em 3x?', 'parcial', 'sinal'],
-      ['d', 'aceitam cartão?', 'parcial', 'sinal'],
-      ['e', 'tem desconto pagando à vista?', 'parcial', 'sinal'],
-    ] as ReadonlyArray<readonly [string, string, 'parcial' | 'resposta', 'sinal' | 'remarcacao' | 'cancelamento']>
-  ).map(([suffix, text, tipo, fact]): DialogCase => {
-    const heading = { sinal: 'Sinal', remarcacao: 'Remarcação', cancelamento: 'Cancelamento' }[fact]
-    const others = (['sinal', 'remarcacao', 'cancelamento'] as const).filter((k) => k !== fact)
-    const sentence = {
-      sinal: /Para reservar, pague o sinal/,
-      remarcacao: /Se remarcar com pelo menos/,
-      cancelamento: /Cancelamento com pelo menos/,
-    }
+      ['a', 'Vocês aceitam cartão de crédito parcelado?', 'cartão de crédito parcelado', false],
+      ['b', 'posso pagar no débito?', 'pagar no débito', false],
+      ['c', 'dá pra parcelar em 3x?', 'parcelar em 3x', true],
+      ['d', 'aceitam cartão?', 'aceitam cartão', false],
+      ['e', 'tem desconto pagando à vista?', 'desconto pagando à vista', false],
+    ] as ReadonlyArray<readonly [string, string, string, boolean]>
+  ).map(([suffix, text, trecho, linked]): DialogCase => {
+    const fact = 'sinal' as const
     return {
       id: `CC-37s${suffix}`,
-      title: `Sinal ligado, «${text}» → só o facto «${fact}», com o rótulo «${heading}:»`,
+      title: linked
+        ? `Sinal ligado, «${text}» com o trecho ligado ao facto «sinal» → só esse facto, com o rótulo «Sinal:» (DEC-297)`
+        : `Sinal ligado, «${text}» com o «sinal» só como extra (parte sem facto) → frase de falta e alerta, sem o sinal (DEC-297)`,
       turnosIdeais: 1,
       prepare: (s) => {
         updatePixSignalSettings(
@@ -1767,18 +1773,29 @@ export const P0_DIALOG_CASES: DialogCase[] = [
           s.clock,
         )
       },
-      adapter: new FixedExceptionAdapter('Aceitamos sim, pode ficar tranquila!', tipo, [fact]),
+      adapter: new FixedExceptionAdapter('Aceitamos sim, pode ficar tranquila!', 'parcial', [fact], [
+        { trecho, fato: linked ? fact : null },
+      ]),
       turns: [{ role: 'client', text }],
       expect: {
         proposal: false,
         noAppointment: true,
         notPaused: true,
-        turns: [{ turn: 0, matches: [new RegExp(`^${heading}: `), sentence[fact]] }],
+        turns: [
+          {
+            turn: 0,
+            matches: linked
+              ? [/^Sinal: /, /Para reservar, pague o sinal/]
+              : [/^Não tenho essa informação aqui; a equipe confirma com você\.$/],
+          },
+        ],
         outboundExcludes: [
           /Aceitamos sim/,
-          ...others.map((k) => sentence[k]),
-          ...(fact === 'cancelamento' ? [] : [/^Cancelamento:/m]),
+          /Se remarcar com pelo menos/,
+          /Cancelamento com pelo menos/,
+          ...(linked ? [] : [/Para reservar, pague o sinal/]),
         ],
+        ...(linked ? {} : { assert: (s: DialogScenario) => (openTeamAlert(s) ? [] : ['CC-37s: devia abrir alter_awaiting_team']) }),
       },
     }
   }),

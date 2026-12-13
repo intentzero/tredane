@@ -604,8 +604,8 @@ Pedido do Paulo: «quero considerar uma mudança na utilização do knowledgebas
 
 Os passos 1 a 3 do plano podem começar sem estas decisões, se o Paulo o disser.
 
-### 5.22 `parcial` com facto da clínica: o facto pode não responder à pergunta (13/12/2026, DEC-297, Proposto)
+### 5.22 `parcial` com facto da clínica: o facto pode não responder à pergunta (13/12/2026, DEC-297)
 
 Laboratório de 13/12/2026: «Vocês têm estacionamento? E aceitam cartão?» recebeu o texto do sinal mais «O resto não tenho aqui; a equipe confirma com você.». Nenhuma das duas partes é sobre o sinal. As perguntas com uma parte só se comportam bem. A causa ficou **confirmada** no mesmo dia pelo `lab_state.llmJobs` (PR #1294): o modelo declarou `parcial` com `fatos_usados: ["sinal"]` e escreveu, na prosa descartada, «não tenho essa informação» sobre o cartão e o sinal só como extra; o código escreve o facto citado inteiro (§5.15) e perde essa ressalva, porque só lê o `tipo`. É a classe que a §5.18 fechou para a descrição do serviço.
 
-A [DEC-297](../product/decisions.md) (**Proposto**, nada decidido) regista as opções: tratar `parcial` com facto da clínica como `nao_sei`, fazer o envelope dizer que facto responde a que parte da pergunta, ou medir antes com o modelo real. Até decisão vale a DEC-273 como está. Não se acrescenta filtro por palavras entre a pergunta e o facto (DEC-244).
+A [DEC-297](../product/decisions.md) (Paulo, 13/12/2026) **confirma a opção (B)**: o envelope ganha `partes` (`trecho` da pergunta e `fato` que o responde, ou `null`), e com `parcial` o código só escreve os factos ligados a uma parte cujo trecho existe na pergunta (`factsForPartial`); sem partes que valham, frase de falta com alerta. Revê a DEC-273 só neste ponto; `resposta` não muda. Não se acrescenta filtro por palavras entre a pergunta e o facto (DEC-244).

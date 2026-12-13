@@ -38,6 +38,18 @@ import { replaceServiceZonesOp, setAiProfileOp, setWeeklyWindowsOp, upsertResour
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0)
 
+/** DEC-297: as partes que o modelo liga a factos no `parcial`; o resto da pergunta fica sem facto. */
+const PARTES: Record<string, ReadonlyArray<{ trecho: string; fato: string | null }>> = {
+  'tá aberto agora? e tem estacionamento?': [
+    { trecho: 'tá aberto agora', fato: 'agora' },
+    { trecho: 'estacionamento', fato: null },
+  ],
+  'qual o nome e quem é a dona?': [
+    { trecho: 'qual o nome', fato: 'nome' },
+    { trecho: 'quem é a dona', fato: null },
+  ],
+}
+
 describe('classe de intenção por LLM (DEC-221)', () => {
   it('interruptor por ambiente: só 1, true ou on ligam', () => {
     expect(isIntentLlmEnabled({})).toBe(false)
@@ -1114,7 +1126,13 @@ describe('classe de intenção por LLM (DEC-221)', () => {
               inputTokens: 1,
               outputTokens: 1,
               latencyMs: null,
-              text: JSON.stringify({ mensagem: prose, notas: '', tipo, fatos_usados: [...facts] }),
+              text: JSON.stringify({
+                mensagem: prose,
+                notas: '',
+                tipo,
+                fatos_usados: [...facts],
+                ...(tipo === 'parcial' && PARTES[question] ? { partes: PARTES[question] } : {}),
+              }),
               intent: null,
               modelCalls: 1,
             },
@@ -1212,7 +1230,13 @@ describe('classe de intenção por LLM (DEC-221)', () => {
               inputTokens: 1,
               outputTokens: 1,
               latencyMs: null,
-              text: JSON.stringify({ mensagem: prose, notas: '', tipo, fatos_usados: [...facts] }),
+              text: JSON.stringify({
+                mensagem: prose,
+                notas: '',
+                tipo,
+                fatos_usados: [...facts],
+                ...(tipo === 'parcial' && PARTES[question] ? { partes: PARTES[question] } : {}),
+              }),
               intent: null,
               modelCalls: 1,
             },

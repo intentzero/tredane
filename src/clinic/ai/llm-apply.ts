@@ -218,6 +218,7 @@ export async function applyLlmResultOp(
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
           computedFactsWhole: snapshot.computedFactsWhole === true,
+          question: snapshot.question,
         })
       : null
   if (reopenedLabel && verdict) {
@@ -266,6 +267,7 @@ export async function applyLlmResultOp(
           raw: result.text,
           context: snapshot.context as AiContextPayload,
           computedFacts: snapshot.computedFacts,
+          question: snapshot.question,
         })
       : null
   if (written) {

@@ -244,10 +244,18 @@ export function guardReplyOutput(raw: string): GuardedReply {
  * pessoa revê. `fatos_usados` só pode citar chaves enviadas neste pedido.
  */
 export type GuardedRedactorReply =
-  | { ok: true; message: string; notes: string; kind: ReplyKind; factsUsed: string[] }
+  | { ok: true; message: string; notes: string; kind: ReplyKind; factsUsed: string[]; parts?: RedactorPart[] }
   | { ok: false; reason: ReplyOutputRejection; notes: string }
 
-const REDACTOR_KEYS = new Set(['mensagem', 'notas', 'tipo', 'fatos_usados'])
+/**
+ * DEC-297: uma parte da pergunta da cliente e o facto que a responde (`null` = nenhum). O
+ * `trecho` é conferido pelo código contra a pergunta; o `fato` contra as chaves enviadas.
+ */
+export type RedactorPart = { trecho: string; fato: string | null }
+
+const REDACTOR_KEYS = new Set(['mensagem', 'notas', 'tipo', 'fatos_usados', 'partes'])
+const REDACTOR_MAX_PARTS = 6
+const REDACTOR_MAX_PART_CHARS = 120
 
 /**
  * `prose: false` (ADR-0020 §5.16, DEC-294): só o envelope. Para quem decide pelo `tipo` e pelos
@@ -277,13 +285,27 @@ export function guardRedactorOutput(
   if (!Array.isArray(used) || !used.every((key) => typeof key === 'string')) return fail('invalid_types')
   const provided = new Set(providedFactKeys)
   if (!(used as string[]).every((key) => provided.has(key))) return fail('invalid_types')
+  let parts: RedactorPart[] | undefined
+  if (record.partes !== undefined) {
+    const raw = record.partes
+    if (!Array.isArray(raw) || raw.length > REDACTOR_MAX_PARTS) return fail('invalid_types')
+    parts = []
+    for (const item of raw) {
+      if (item == null || typeof item !== 'object' || Array.isArray(item)) return fail('invalid_types')
+      const { trecho, fato, ...rest } = item as Record<string, unknown>
+      if (Object.keys(rest).length > 0) return fail('extra_fields')
+      if (typeof trecho !== 'string' || trecho.length > REDACTOR_MAX_PART_CHARS) return fail('invalid_types')
+      if (fato !== null && (typeof fato !== 'string' || !provided.has(fato))) return fail('invalid_types')
+      parts.push({ trecho, fato })
+    }
+  }
   const message = stripMarkdown(mensagem)
   const notes = stripMarkdown(notas)
   if (!message) return fail('malformed')
   if (message.length > REPLY_OUTPUT_MAX_MESSAGE_CHARS || notes.length > REPLY_OUTPUT_MAX_NOTES_CHARS) {
     return fail('too_long')
   }
-  const envelope = { ok: true as const, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])] }
+  const envelope = { ok: true as const, message, notes, kind: tipo as ReplyKind, factsUsed: [...new Set(used as string[])], ...(parts ? { parts } : {}) }
   if (opts.prose === false) return envelope
   const both = `${message}\n${notes}`
   if (OUT_ROLE_MARKER_RE.test(both)) return fail('role_marker')
