@@ -124,7 +124,7 @@ describe(`redator com a resposta publicada da FAQ (${LIVE ? 'live' : 'sem execu√
                 model: DEFAULT_ROLE_MODELS.redator,
                 systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
                 userContentOverride: buildExceptionUserContent({ context, question: c.text, computedFacts: c.published, computedFactsWhole: true }),
-                promptCache: true,
+                cacheStablePrefix: true,
                 ...redactToolRequest(exceptionFactKeys(context, c.published)),
               })
             let gen = await ask()

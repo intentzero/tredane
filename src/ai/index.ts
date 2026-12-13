@@ -80,6 +80,7 @@ import type { AiProviderAdapter } from './contract'
 import { AiGatewayAnthropicAdapter, type AiGatewayConfig } from './gateway/anthropic'
 import { SimulatedAiAdapter, type SimulatedAiOptions } from './simulated/adapter'
 import { CallLoggingAdapter } from './call-log'
+import { VendorRouterAdapter } from './gateway/vendor-router'
 import type { AiMode } from './types'
 import { MeteredAiAdapter, type AiUsageSink } from './usage-meter'
 import { GatedAiAdapter, type AiGate } from './switch'
@@ -186,7 +187,9 @@ export function buildAiAdapter(input: BuildAiAdapterInput): AiProviderAdapter {
       return new UnguardedAiAdapter()
     }
     // ADR-0021 §4.4: uma linha `ai.call` (sem texto nem custo) por chamada, falhas incluídas.
-    const gateway = new CallLoggingAdapter(new AiGatewayAnthropicAdapter(input.gateway!))
+    // §4.3: um adaptador por fornecedor, escolhido pelo registo de modelos.
+    const router = new VendorRouterAdapter({ anthropic: new AiGatewayAnthropicAdapter(input.gateway!) }, 'anthropic')
+    const gateway = new CallLoggingAdapter(router)
     return new GatedAiAdapter(new MeteredAiAdapter(gateway, input.meter), input.gate)
   }
   return new SimulatedAiAdapter(input.simulated)

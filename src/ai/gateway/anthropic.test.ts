@@ -84,15 +84,13 @@ describe('AiGatewayAnthropicAdapter', () => {
       profile: 'extract',
       systemPromptOverride: 'stable',
       userContentOverride: 'turno',
-      promptCache: true,
-      tools: [
-        {
-          name: 'extract_turn_slots',
-          description: 'x',
-          input_schema: { type: 'object', properties: {} },
-        },
-      ],
-      toolChoice: { type: 'tool', name: 'extract_turn_slots' },
+      cacheStablePrefix: true,
+      structuredOutput: {
+        name: 'extract_turn_slots',
+        description: 'x',
+        schema: { type: 'object', properties: {} },
+        forced: true,
+      },
     })
     expect(result.ok).toBe(true)
     if (result.ok) {

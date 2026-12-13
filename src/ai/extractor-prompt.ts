@@ -3,6 +3,7 @@
  * Contexto mínimo: turno actual, pergunta pendente e nomes do catálogo.
  * Enums = ids do grafo. Confiança do modelo nunca autoriza.
  */
+import type { AiStructuredOutput } from './types'
 import { sanitizeUntrusted, UNTRUSTED_MAX_MESSAGE_CHARS } from './untrusted'
 
 const u = (t: string | null | undefined, max?: number) => sanitizeUntrusted(t, max)
@@ -71,11 +72,8 @@ export function buildExtractorUserContent(input: {
   ].join('\n\n')
 }
 
-export function buildExtractTool(catalog: ExtractorCatalogNames): {
-  name: string
-  description: string
-  input_schema: Record<string, unknown>
-} {
+/** Saída estruturada do extrator (ADR-0021 §4.3; o extrator saiu pela DEC-202). */
+export function buildExtractTool(catalog: ExtractorCatalogNames): AiStructuredOutput {
   const serviceEnum = catalog.services.map((s) => s.id)
   const variantEnum = catalog.variants.map((v) => v.id)
   const proEnum = catalog.professionals.map((p) => p.id)
@@ -88,7 +86,8 @@ export function buildExtractTool(catalog: ExtractorCatalogNames): {
     name: EXTRACT_TOOL_NAME,
     description:
       'Extrai atos e slots do turno da cliente. Só ids do catálogo; datas/horas como trecho literal.',
-    input_schema: {
+    forced: true,
+    schema: {
       type: 'object',
       additionalProperties: false,
       properties: {
