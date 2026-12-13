@@ -81,7 +81,13 @@ export function buildExceptionFacts(
     // O contexto pode vir de um snapshot gravado (fila DEC-188): campo em falta não é erro.
     const hours = c.openingHours ?? []
     if (hours.length > 0) facts.push({ key: 'expediente', line: `Expediente: ${hours.join('; ')}` })
-    for (const p of clinicPolicyFacts(c)) facts.push({ key: p.key, line: `${p.label}: ${u(p.text)}` })
+    // DEC-294: um facto da clínica cujo texto já está inteiro na resposta publicada (o sinal dentro do
+    // texto do sinal e das regras) não vai à parte. Com duas chaves para o mesmo conteúdo, a escolha
+    // do modelo entre elas decidia se a resposta se perdia; com uma só, só há `calculado` para citar.
+    for (const p of clinicPolicyFacts(c)) {
+      if (computedFacts && computedFacts.includes(p.text)) continue
+      facts.push({ key: p.key, line: `${p.label}: ${u(p.text)}` })
+    }
   }
   // ADR-0020 §5.4: também a descrição cadastrada de um serviço (até dois ou três serviços).
   // DEC-294: ou a resposta publicada pela clínica a uma das perguntas (FAQ), que vale inteira.
