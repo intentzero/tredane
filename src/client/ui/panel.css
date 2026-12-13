@@ -90,7 +90,13 @@
   outline: none;
 }
 
-.panel-shell-main:focus-visible {
+/*
+ * DEC-309: o <main> é só o alvo do «Saltar para o conteúdo» (tabindex -1), não um controle. Tocar
+ * ou clicar numa área vazia também o foca e, depois de digitar (teclado de hardware, ou o código
+ * do login), o `:focus-visible` desenhava o anel na tela inteira. O anel fica para quando o foco
+ * veio do atalho (PanelShell põe `data-skip-target`); os controles de dentro têm o seu.
+ */
+.panel-shell-main[data-skip-target]:focus {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: calc(var(--size-focus-ring-offset) * -1);
 }
@@ -14021,14 +14027,16 @@ button.panel-auth-inline-link {
  * Sai o símbolo do Tredane. A clínica fica na coluna que encolhe (minmax(0, 1fr)): um nome
  * longo corta com reticências e nada à direita o cobre (a classe do defeito de 12/12/2026).
  * Ao rolar (`data-compact`, useCompactHeader) fica uma linha: iniciais, título pequeno, ações.
+ * DEC-309: o espaço do cabeçalho (o ícone da Clínica no Início) desce para a linha do título,
+ * ao lado de «Ao vivo»: com quatro ícones à direita a cápsula ficava com ~116 px de nome.
  */
 @media (max-width: 767.98px) {
   .panel-shell-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'clinic slot actions'
-      'title title live';
+      'clinic actions actions'
+      'title slot live';
     align-items: center;
     column-gap: 0;
     row-gap: var(--space-2);
@@ -14088,6 +14096,7 @@ button.panel-auth-inline-link {
 
   .panel-shell-actions {
     grid-area: actions;
+    justify-self: end;
     gap: 0;
     margin-left: 0;
   }
