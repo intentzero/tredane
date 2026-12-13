@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpportunityStage, PanelApi, PipelineOpportunity } from '../../api'
 import type { InboxRealtimeSignal } from '../../realtime/InboxRealtime'
 import { AcompanhamentoWideBoard } from './AcompanhamentoWideBoard'
+import { resetMomentsForTest } from './boardMoments'
 
 const navigatePanel = vi.fn()
 vi.mock('../../routes', async (orig) => ({
@@ -44,7 +45,8 @@ function card(
     cycleNumber: 1,
     assigneeClerkUserId: 'user_eu',
     assigneeDisplayName: 'Você',
-    lastInteractionAt: NOW - 60_000,
+    // Fora da janela de «Conversa ativa» (DEC-302): os testes de atividade dão a sua hora.
+    lastInteractionAt: NOW - 10 * 60_000,
     linkedAppointmentId: null,
     createdAt: 1,
     updatedAt: 1,
@@ -156,8 +158,8 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     const maria = within(board).getByRole('button', { name: 'Abrir Maria Souza' })
     expect(maria.querySelector('.inbox-avatar')?.textContent).toBe('MS')
     expect(maria.querySelector('.acomp-card-unassigned')?.textContent).toBe('Sem responsável')
-    // DEC-259: a etapa diz-se pelo nome e pela posição, sem ponto de cor no título.
-    expect(board.querySelector('.acomp-col-dot')).toBeNull()
+    // DEC-302 (revê a DEC-259 no quadro largo): cada coluna tem o seu ponto de cor no título.
+    expect(board.querySelectorAll('.acomp-col-dot')).toHaveLength(5)
     const heads = Array.from(board.querySelectorAll('.acomp-col')).map((c) => c.getAttribute('data-stage'))
     expect(heads).toEqual(['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido'])
     const empty = within(board).getByRole('region', { name: 'Concluído, 0' })
@@ -727,5 +729,68 @@ describe('AcompanhamentoWideBoard — evento remoto durante o arrastar (TEL-03)'
     expect(list.mock.calls.length).toBe(before)
     fireEvent.dragEnd(wrap)
     await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before))
+  })
+})
+
+describe('AcompanhamentoWideBoard — atividade e momentos (DEC-302)', () => {
+  beforeEach(() => {
+    navigatePanel.mockReset()
+    resetMomentsForTest()
+  })
+  afterEach(cleanup)
+
+  function apiWith(data: Record<string, PipelineOpportunity[]>): PanelApi {
+    return {
+      getMe: async () => ({ clerkUserId: 'user_eu' }),
+      listPipelineOpportunities: vi.fn(async (_t: string, q: { stage: string }) => ({
+        opportunities: data[q.stage] ?? [],
+        counts: [],
+      })),
+    } as unknown as PanelApi
+  }
+
+  it('mensagem há menos de 2 min em Em atendimento: «Conversa ativa»; noutra etapa ou mais antiga, não', async () => {
+    const now = Date.now()
+    mount(
+      undefined,
+      apiWith({
+        em_atendimento: [
+          card('b', 'Sérgio Teixeira', 'em_atendimento', { lastInteractionAt: now - 30_000 }),
+          card('c', 'Fernanda Araújo', 'em_atendimento', { lastInteractionAt: now - 5 * 60_000 }),
+        ],
+        agendado: [card('d', 'Carla Mendes', 'agendado', { lastInteractionAt: now - 30_000 })],
+      }),
+    )
+    const sergio = await screen.findByRole('button', { name: 'Abrir Sérgio Teixeira. Conversa ativa' })
+    expect(sergio.getAttribute('data-active')).toBe('true')
+    expect(within(sergio).getByText('Conversa ativa')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir Fernanda Araújo' }).getAttribute('data-active')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Abrir Carla Mendes' }).getAttribute('data-active')).toBeNull()
+  })
+
+  it('entrou há pouco em Agendado: confete e «+1»; em Perdido: assenta sem confete; só uma vez', async () => {
+    const now = Date.now()
+    const api = apiWith({
+      agendado: [
+        card('d', 'Carla Mendes', 'agendado', { stageEnteredAt: now - 10_000 }),
+        card('f', 'Paula Reis', 'agendado', { stageEnteredAt: now - 3 * DAY }),
+      ],
+      perdido: [card('e', 'Renata Lopes', 'perdido', { stageEnteredAt: now - 10_000 })],
+    })
+    const first = mount(undefined, api)
+    const carla = await screen.findByRole('button', { name: 'Abrir Carla Mendes' })
+    await waitFor(() => expect(carla.parentElement?.getAttribute('data-moment')).toBe('won'))
+    expect(carla.parentElement?.querySelectorAll('.acomp-confetti i').length).toBeGreaterThan(10)
+    expect(within(screen.getByRole('region', { name: /^Agendado/ })).getByText('+1')).toBeTruthy()
+    const paula = screen.getByRole('button', { name: 'Abrir Paula Reis' })
+    expect(paula.parentElement?.getAttribute('data-moment')).toBeNull()
+    const renata = screen.getByRole('button', { name: 'Abrir Renata Lopes' })
+    expect(renata.parentElement?.getAttribute('data-moment')).toBe('lost')
+    expect(renata.parentElement?.querySelector('.acomp-confetti')).toBeNull()
+    // Voltar ao quadro (ex.: depois do Agendar) não repete o momento.
+    first.unmount()
+    mount(undefined, api)
+    const again = await screen.findByRole('button', { name: 'Abrir Carla Mendes' })
+    expect(again.parentElement?.getAttribute('data-moment')).toBeNull()
   })
 })

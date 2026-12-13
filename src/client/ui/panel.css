@@ -22272,3 +22272,214 @@ button.hub-tile:focus-visible {
   color: var(--color-warning-ink);
   font-weight: var(--font-weight-medium);
 }
+
+/* ——— DEC-302 (Paulo, 13/12/2026): Acompanhamento no desktop — cor por coluna, atividade e momentos ———
+ * Revê a DEC-259 só no quadro largo: cada coluna tem um fundo claro e um ponto no título; o texto
+ * continua neutro e o âmbar continua a ser só da atenção («Precisa de alguém»). Perdido é cinza, nunca
+ * vermelho. Tudo o que se mexe desliga com «reduzir movimento». */
+.acomp-wide .acomp-col[data-stage='novo_contato'] { --acomp-col-wash: var(--color-stage-novo-wash); --acomp-col-dot: var(--color-stage-novo-ink); }
+.acomp-wide .acomp-col[data-stage='em_atendimento'] { --acomp-col-wash: var(--color-stage-atendimento-wash); --acomp-col-dot: var(--color-stage-atendimento-ink); }
+.acomp-wide .acomp-col[data-stage='agendado'] { --acomp-col-wash: color-mix(in srgb, var(--color-stage-agendado-wash) 55%, var(--color-surface-app)); --acomp-col-dot: var(--color-stage-agendado-ink); }
+.acomp-wide .acomp-col[data-stage='concluido'] {
+  --acomp-col-wash: color-mix(in srgb, var(--color-care-tint) 45%, var(--color-surface-app));
+  --acomp-col-dot: var(--color-care-ink);
+}
+.acomp-wide .acomp-col[data-stage='perdido'] { --acomp-col-wash: var(--color-stage-concluido-wash); --acomp-col-dot: var(--color-text-muted); }
+
+.acomp-wide .acomp-col {
+  background: var(--acomp-col-wash, var(--color-stage-concluido-wash));
+  border: var(--size-border-width) solid color-mix(in srgb, var(--acomp-col-dot, var(--color-line-border)) 14%, transparent);
+  border-radius: var(--radius-xl);
+}
+
+.acomp-wide .acomp-col-head {
+  border-top: 0;
+}
+
+.acomp-wide .acomp-col-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--acomp-col-dot, var(--color-text-muted));
+}
+
+/* Cópia que voa entre colunas (flipLayout.flyGhost). */
+.acomp-wide-board {
+  --motion-kanban-lift-ms: 560;
+}
+
+.flip-ghost {
+  z-index: var(--layer-fixed);
+}
+
+.flip-ghost > .acomp-card {
+  box-shadow: var(--elevation-e3);
+}
+
+/* Atividade: mensagem há menos de 2 min (boardMoments.isActiveNow). Roxo da etapa, não o âmbar da atenção. */
+@keyframes acomp-breathe {
+  0%, 100% { box-shadow: var(--elevation-e1); }
+  50% { box-shadow: 0 0 0 2px var(--color-stage-atendimento-tint), var(--elevation-e2); }
+}
+
+@keyframes acomp-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-stage-atendimento-ink) 50%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@keyframes acomp-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+.acomp-card[data-active='true'] {
+  animation: acomp-breathe 2.4s ease-in-out infinite;
+}
+
+.acomp-card .inbox-avatar {
+  position: relative;
+}
+
+.acomp-live-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-surface-card);
+  background: var(--color-stage-atendimento-ink);
+  animation: acomp-ring 1.8s ease-out infinite;
+}
+
+.acomp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-stage-atendimento-ink);
+}
+
+.acomp-live-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.acomp-live-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  animation: acomp-dot 1.2s ease-in-out infinite;
+}
+
+.acomp-live-dots i:nth-child(2) { animation-delay: 0.15s; }
+.acomp-live-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+/* Momentos à chegada do cartão (boardMoments). */
+@keyframes acomp-pop {
+  0% { transform: scale(0.94); }
+  45% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes acomp-glow {
+  0% { box-shadow: 0 0 0 3px var(--color-stage-agendado-tint), var(--elevation-e2); }
+  100% { box-shadow: var(--elevation-e1); }
+}
+
+@keyframes acomp-lost {
+  0% { filter: none; box-shadow: 0 0 0 3px var(--color-line-border); }
+  30% { transform: translateY(4px); filter: grayscale(0.8); opacity: 0.8; }
+  55% { transform: translate(-3px, 2px); }
+  75% { transform: translateX(2px); }
+  100% { transform: none; filter: none; opacity: 1; box-shadow: var(--elevation-e1); }
+}
+
+@keyframes acomp-burst {
+  0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--r)); opacity: 0; }
+}
+
+@keyframes acomp-dust {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.7; }
+  100% { transform: translate(var(--dx), 12px) scale(1.4); opacity: 0; }
+}
+
+@keyframes acomp-plus {
+  0% { transform: translateY(6px); opacity: 0; }
+  15%, 80% { transform: none; opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+
+.acomp-card-wrap[data-moment='won'] > .acomp-card {
+  animation:
+    acomp-pop var(--motion-duration-slow) var(--motion-easing-standard),
+    acomp-glow calc(var(--motion-duration-slow) * 5) var(--motion-easing-standard);
+}
+
+.acomp-card-wrap[data-moment='lost'] > .acomp-card {
+  animation: acomp-lost calc(var(--motion-duration-slow) * 3.5) var(--motion-easing-standard);
+}
+
+.acomp-confetti,
+.acomp-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.acomp-confetti i {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 6px;
+  height: 10px;
+  margin-left: -3px;
+  border-radius: 2px;
+  animation: acomp-burst calc(var(--motion-duration-slow) * 4.5) var(--motion-easing-standard) both;
+}
+
+.acomp-confetti i:nth-child(6n + 1) { background: var(--color-accent-fill); }
+.acomp-confetti i:nth-child(6n + 2) { background: var(--color-primary-base); }
+.acomp-confetti i:nth-child(6n + 3) { background: var(--color-stage-agendado-ink); border-radius: var(--radius-pill); width: 8px; height: 8px; }
+.acomp-confetti i:nth-child(6n + 4) { background: var(--color-care-ink); }
+.acomp-confetti i:nth-child(6n + 5) { background: var(--color-warning-ink); }
+.acomp-confetti i:nth-child(6n) { background: var(--color-stage-agendado-tint); border-radius: var(--radius-pill); width: 8px; height: 8px; }
+
+.acomp-dust i {
+  position: absolute;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-border);
+  animation: acomp-dust calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+}
+
+.acomp-col-plus {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  animation: acomp-plus calc(var(--motion-duration-slow) * 7) var(--motion-easing-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acomp-card[data-active='true'],
+  .acomp-live-dot,
+  .acomp-live-dots i,
+  .acomp-card-wrap[data-moment] > .acomp-card,
+  .acomp-col-plus {
+    animation: none;
+  }
+
+  .acomp-confetti,
+  .acomp-dust {
+    display: none;
+  }
+}

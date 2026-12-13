@@ -8,6 +8,9 @@ import {
 
 export type StageKeyMap = Map<string, string>
 
+/** Um cartão que mudou de coluna entre duas leituras do quadro. */
+export type KanbanMove = { key: string; from: string; to: string }
+
 /** Build boardKey → pipeline stage from columnized data. */
 export function buildStageKeyMap(
   byStage: Partial<Record<string, { boardKey?: string; id: string }[]>> | null,
@@ -29,7 +32,11 @@ export function buildStageKeyMap(
 export function useKanbanFlip(
   boardRef: RefObject<HTMLElement | null>,
   byStage: Partial<Record<string, { boardKey?: string; id: string }[]>> | null,
+  /** DEC-302: avisa quem mudou de coluna e quando pousa (ms), para o momento começar à chegada. */
+  onMoved?: (moves: KanbanMove[], landsInMs: number) => void,
 ) {
+  const onMovedRef = useRef(onMoved)
+  onMovedRef.current = onMoved
   const flipBeforeRef = useRef<FlipRectMap | null>(null)
   const stageBeforeRef = useRef<StageKeyMap>(new Map())
   const initialPaintRef = useRef(true)
@@ -38,7 +45,9 @@ export function useKanbanFlip(
     const root = boardRef.current
     if (!root || initialPaintRef.current) return
     flipBeforeRef.current = readFlipRects(root)
-    stageBeforeRef.current = buildStageKeyMap(byStage)
+    // As etapas de antes são as do último quadro pintado (o efeito abaixo guarda-as). Lê-las aqui
+    // do `byStage` do fecho dava etapas antigas quando a releitura vem depois de um movimento
+    // otimista, e o cartão voava duas vezes (DEC-302).
   }
 
   useLayoutEffect(() => {
@@ -59,12 +68,19 @@ export function useKanbanFlip(
       return
     }
 
+    const prevStages = stageBeforeRef.current
     const nextStages = buildStageKeyMap(byStage)
-    const moved = keysWithStageChange(stageBeforeRef.current, nextStages)
+    const moved = keysWithStageChange(prevStages, nextStages)
     stageBeforeRef.current = nextStages
 
     if (moved.length === 0) return
-    playFlipAnimations(root, beforeRects, moved)
+    // DEC-302: quem muda de coluna voa; os vizinhos que abrem ou fecham o espaço deslizam.
+    const shifted = [...nextStages.keys()].filter((k) => beforeRects.has(k))
+    const landsInMs = playFlipAnimations(root, beforeRects, shifted, { lift: moved })
+    onMovedRef.current?.(
+      moved.map((key) => ({ key, from: prevStages.get(key) ?? '', to: nextStages.get(key) ?? '' })),
+      landsInMs,
+    )
   }, [byStage, boardRef])
 
   return { captureBeforeUpdate }
