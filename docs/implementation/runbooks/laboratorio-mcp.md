@@ -111,8 +111,9 @@ eventos em tempo real). Lista fechada, sem apagar:
 | `lab_config_windows` | Substitui as faixas semanais de um recurso. |
 | `lab_config_block` | Cria um bloqueio de agenda (`dryRun: true` só lista os compromissos afetados). |
 | `lab_config_ai_assist` | Liga ou desliga a IA assistiva (mesmo opt-in do painel). Sem isto, `lab_say` grava o inbound e não responde. O seed da demo liga a IA por defeito. |
+| `lab_config_signal` | Liga ou desliga o interruptor global do sinal Pix da demo (valor, prazo e regras ficam). Só para ver a resposta «Não pedimos sinal para marcar.» (DEC-289). A demo é partilhada com outras sessões: desligar, testar e voltar a ligar no mesmo teste. Não cria conta nem cobrança. |
 
-Fora desta fase: apagar serviços ou salas (desativar chega), Pix e cobrança, e «repor seed». Alterações ficam na
+Fora desta fase: apagar serviços ou salas (desativar chega), Pix e cobrança (salvo o interruptor do sinal, DEC-289) e «repor seed». Alterações ficam na
 clínica demo e persistem entre sessões: anotar o que se mudou e desfazer no fim do teste.
 
 ## Repor agenda (`lab_reset`)

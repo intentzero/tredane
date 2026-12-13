@@ -102,6 +102,7 @@ describe('MCP de laboratório (DEC-186)', () => {
       'lab_config_windows',
       'lab_config_block',
       'lab_config_ai_assist',
+      'lab_config_signal',
       'lab_reset',
     ])
   })
@@ -211,6 +212,7 @@ describe('MCP de laboratório (DEC-186)', () => {
     await post(env, call('lab_config_service_active', { serviceId: 's1', active: false }))
     await post(env, call('lab_config_resource_active', { resourceId: 'r1', active: true }))
     await post(env, call('lab_config_ai_assist', { enabled: true }))
+    await post(env, call('lab_config_signal', { enabled: false }))
     expect(labConfig.mock.calls.map((c) => c[1])).toEqual([
       'get',
       'service',
@@ -222,6 +224,7 @@ describe('MCP de laboratório (DEC-186)', () => {
       'service_active',
       'resource_active',
       'ai_assist',
+      'signal',
     ])
     expect(labConfig.mock.calls[0]![0].actorId).toBe('lab:user_super')
     expect(labConfig.mock.calls[1]![2]).toMatchObject({ name: 'Massagem', professionalIds: ['p1'] })
@@ -234,6 +237,7 @@ describe('MCP de laboratório (DEC-186)', () => {
       combos: [{ name: 'Axila + pernas', priceCents: 11000, zoneIds: ['z1', 'z2'] }],
     })
     expect(labConfig.mock.calls[9]![2]).toEqual({ enabled: true })
+    expect(labConfig.mock.calls[10]![2]).toEqual({ enabled: false })
   })
 
   it('lab_reset chama labReset no DO com dryRun true por defeito', async () => {
