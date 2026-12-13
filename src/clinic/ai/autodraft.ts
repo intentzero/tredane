@@ -1341,7 +1341,7 @@ export async function runDueAutoDrafts(
           },
           deferExit: (exit) => classifierDecides && isPista(`catalogo.${exit}`),
         })
-    // DEC-295 (Paulo, 13/12/2026, opção (c)): sem classificador, a FAQ casada por palavras não
+    // DEC-296 (Paulo, 13/12/2026, opção (c)): sem classificador, a FAQ casada por palavras não
     // responde sozinha ao turno inteiro. Vai ao redator como facto pelo caminho da DEC-294(1) (como
     // se a etiqueta fosse `faq_clinic`): `resposta` manda a entrada publicada, `parcial` a entrada e
     // a frase da parte em falta, `nao_sei` a frase de falta; os dois últimos abrem o alerta, sem
@@ -1461,7 +1461,7 @@ export async function runDueAutoDrafts(
           ...(pauseCandidate ? { pauseCandidate } : {}),
           ...(faqForRedactor ? { computedFacts: faqForRedactor } : {}),
         })
-        // DEC-295: o resultado volta pelo handler da etiqueta `faq_clinic` (`answerFromRedactorVerdict`).
+        // DEC-296: o resultado volta pelo handler da etiqueta `faq_clinic` (`answerFromRedactorVerdict`).
         const snapshot = faqForRedactor
           ? { ...built, computedFactsWhole: true, openAfterLabel: 'faq_clinic' }
           : built
@@ -1491,7 +1491,7 @@ export async function runDueAutoDrafts(
               }),
             )
             if (faqForRedactor && catalogText) {
-              // DEC-295: fila indisponível, sem redator: a entrada publicada sai como antes.
+              // DEC-296: fila indisponível, sem redator: a entrada publicada sai como antes.
               decisionPoint = 'catalogo.faq_clinica'
               finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
               continue

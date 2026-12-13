@@ -207,7 +207,7 @@ function labelPlan(text: string) {
 
 describe('FAQ da clínica com palavras de agenda (DEC-185, DEC-244)', () => {
   describe('caminho do léxico: a FAQ casa, por mais que a frase nomeie dia, período ou hora', () => {
-    // DEC-295: sem classificador, a entrada casada vai ao redator como facto e sai se ele diz
+    // DEC-296: sem classificador, a entrada casada vai ao redator como facto e sai se ele diz
     // `resposta`. Antes da correção a FAQ nem casava e o redator não recebia a entrada.
     for (const [text, tag] of FAQ_WITH_AGENDA_WORDS) {
       it(`«${text}» → [${tag}]`, async () => {
@@ -263,9 +263,9 @@ describe('FAQ da clínica com palavras de agenda (DEC-185, DEC-244)', () => {
     }
   })
 
-  // DEC-295 (Paulo, 13/12/2026, opção (c)): o que a pista não sabe, o redator decide; a resposta é
+  // DEC-296 (Paulo, 13/12/2026, opção (c)): o que a pista não sabe, o redator decide; a resposta é
   // sempre texto do cadastro ou frase fixa, nunca a prosa do modelo.
-  describe('DEC-295: sem classificador, a FAQ casada vai ao redator', () => {
+  describe('DEC-296: sem classificador, a FAQ casada vai ao redator', () => {
     const PIX_COMPLAINTS = [
       'paguei o pix e não confirmou',
       'o pix não foi, e agora?',
