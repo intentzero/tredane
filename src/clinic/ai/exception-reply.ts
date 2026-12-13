@@ -103,6 +103,7 @@ export async function generateExceptionReply(
     raw: gen.text,
     context: contextInspection.payload,
     computedFacts: input.computedFacts,
+    question: input.question,
   })
   if (written) {
     return {

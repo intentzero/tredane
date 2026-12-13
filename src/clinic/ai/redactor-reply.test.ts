@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildExceptionClinicFacts, exceptionFactKeys, guardRedactorOutput, type AiContextPayload } from '../../ai'
 import { URL_IN_TEXT_RE, validateClientOutbound } from './outbound-validate'
-import { OWN_FOLLOW_UP_PROMISE, TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput, redactorVerdictOnFacts } from './redactor-reply'
+import { OWN_FOLLOW_UP_PROMISE, TEAM_PROMISE_WITHOUT_KIND, decideRedactorOutput, factsForPartial, redactorVerdictOnFacts } from './redactor-reply'
 
 const context: AiContextPayload = {
   contactFirstName: 'Carla',
@@ -266,5 +266,41 @@ describe('DEC-294: a prosa só se valida onde pode sair', () => {
       '[calculado] Resposta publicada pela clínica: Sim, aceitamos cartão.',
     )
     expect(buildExceptionClinicFacts(withFacts, 'Limpeza com extração.')).toContain('[calculado] Do cadastro: Limpeza com extração.')
+  })
+})
+
+describe('`parcial` com factos da clínica: só os factos ligados a uma parte da pergunta (DEC-297)', () => {
+  const ctx = (body: string) =>
+    ({ messages: [{ direction: 'inbound', body }], hasClinicOutbound: false, clinicOutboundCount: 0 }) as unknown as AiContextPayload
+
+  it('o facto citado como extra, sem parte que o responda, não sai', () => {
+    const parts = [{ trecho: 'cartão', fato: null }]
+    expect(factsForPartial(parts, ctx('Aceitam cartão?'), ['sinal'])).toEqual([])
+  })
+
+  it('o facto ligado a um trecho que existe na pergunta sai', () => {
+    const parts = [
+      { trecho: 'Tá aberto agora', fato: 'agora' },
+      { trecho: 'estacionamento', fato: null },
+    ]
+    expect(factsForPartial(parts, ctx('tá aberto agora? e tem estacionamento?'), ['agora'])).toEqual(['agora'])
+  })
+
+  it('um trecho que a cliente não escreveu não liga nada', () => {
+    const parts = [{ trecho: 'pagar no cartão', fato: 'sinal' }]
+    expect(factsForPartial(parts, ctx('Aceitam cartão?'), ['sinal'])).toEqual([])
+  })
+
+  it('sem `partes` não há o que escrever', () => {
+    expect(factsForPartial(undefined, ctx('Aceitam cartão?'), ['sinal'])).toEqual([])
+  })
+
+  it('o envelope recusa parte com chave que não foi enviada ou campo a mais', () => {
+    const base = { mensagem: 'x', notas: '', tipo: 'parcial', fatos_usados: ['sinal'] }
+    const keys = ['sinal']
+    expect(guardRedactorOutput(JSON.stringify({ ...base, partes: [{ trecho: 'a', fato: 'nome' }] }), keys).ok).toBe(false)
+    expect(guardRedactorOutput(JSON.stringify({ ...base, partes: [{ trecho: 'a', fato: null, x: 1 }] }), keys).ok).toBe(false)
+    const ok = guardRedactorOutput(JSON.stringify({ ...base, partes: [{ trecho: 'a', fato: 'sinal' }] }), keys)
+    expect(ok.ok && ok.parts).toEqual([{ trecho: 'a', fato: 'sinal' }])
   })
 })

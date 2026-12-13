@@ -23,7 +23,7 @@ export const EXCEPTION_STABLE_SYSTEM = [
   'O campo "tipo" é um de: "resposta", "nao_sei", "parcial", "localizacao", "despedida".',
   '- "resposta": os fatos dados respondem à pergunta.',
   '- "nao_sei": os fatos dados não respondem; a mensagem diz que a equipe confirma — não invente.',
-  '- "parcial": os fatos respondem a uma parte; a mensagem dá essa parte e diz que a equipe confirma o resto.',
+  '- "parcial": os fatos respondem a uma parte; a mensagem dá essa parte e diz que a equipe confirma o resto. Com "parcial" preencha "partes": uma entrada por coisa que a cliente perguntou, com "trecho" copiado da pergunta dela e "fato" a chave do fato que responde a esse trecho, ou null se nenhum responde. Um fato que só é parecido ou relacionado não responde: use null. O sistema só escreve os fatos ligados a um trecho.',
   '- "localizacao": a cliente pergunta onde fica a clínica ou como chegar. O sistema envia o botão do mapa.',
   '- "despedida": a cliente encerra a conversa e não pede mais nada (recusa a ajuda oferecida: «não, obrigada», «nada não», «tá ótimo assim»; «é só isso»; despede-se). O sistema envia o adeus e encerra. Se ela também pergunta ou pede algo, não é despedida.',
   'Só diga que a equipe confirma, responde, retorna, orienta, explica ou ajuda quando o tipo for "nao_sei" ou "parcial". Com "resposta" não prometa nada da equipe: «a equipe pode te orientar» já é promessa, e o tipo é "parcial".',
@@ -129,6 +129,19 @@ export const REDACT_TOOL: AiToolDefinition = {
         type: 'array',
         items: { type: 'string', enum: [...EXCEPTION_FACT_KEYS] },
         description: 'Chaves dos fatos de que a mensagem depende; vazio se nenhum.',
+      },
+      partes: {
+        type: 'array',
+        description: 'Só com tipo parcial: cada coisa que a cliente perguntou e o fato que a responde (null se nenhum).',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['trecho', 'fato'],
+          properties: {
+            trecho: { type: 'string', description: 'Palavras da pergunta da cliente, copiadas.' },
+            fato: { type: ['string', 'null'], description: 'Chave do fato que responde a este trecho, ou null.' },
+          },
+        },
       },
     },
   },

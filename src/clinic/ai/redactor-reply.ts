@@ -81,9 +81,56 @@ export const OWN_FOLLOW_UP_PROMISE = 'own_follow_up_promise'
  *   confirma o resto e o alerta.
  * - `nao_sei` é sempre `falta`. `despedida` e envelope inválido → `null` (caminho normal).
  */
+const foldText = (t: string): string =>
+  t
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+
+/** O que a cliente escreveu desde a última mensagem da clínica (o turno a que o redator responde). */
+function currentQuestion(context: AiContextPayload): string {
+  const msgs = context.messages ?? []
+  let start = msgs.length
+  while (start > 0 && msgs[start - 1]!.direction !== 'outbound') start -= 1
+  return foldText(
+    msgs
+      .slice(start)
+      .filter((m) => m.direction === 'inbound')
+      .map((m) => m.body)
+      .join(' '),
+  )
+}
+
+/**
+ * DEC-297: `parcial` com factos da clínica só escreve os factos que o modelo liga a uma parte da
+ * pergunta, e só se o `trecho` existir na pergunta da cliente. Um facto citado sem parte que o
+ * responda (o «extra» relacionado) não sai. Sem `partes`, ou sem nenhuma parte que valha, não há
+ * o que escrever: vale `falta`.
+ */
+export function factsForPartial<T extends string>(
+  parts: readonly { trecho: string; fato: string | null }[] | undefined,
+  context: AiContextPayload,
+  facts: readonly T[],
+  question?: string,
+): T[] {
+  if (!parts) return []
+  // O trecho tem de estar na pergunta do turno: o texto que o pedido leva, ou o que a cliente
+  // escreveu desde a última mensagem da clínica.
+  const asked = [foldText(question ?? ''), currentQuestion(context)]
+  const linked = new Set<string>()
+  for (const part of parts) {
+    const trecho = foldText(part.trecho)
+    if (!part.fato || !trecho || !asked.some((q) => q.includes(trecho))) continue
+    if ((facts as readonly string[]).includes(part.fato)) linked.add(part.fato)
+  }
+  return facts.filter((fact) => linked.has(fact))
+}
+
 export function redactorVerdictOnFacts(
   raw: string,
-  opts: { context: AiContextPayload; computedFacts?: string; computedFactsWhole?: boolean },
+  opts: { context: AiContextPayload; computedFacts?: string; computedFactsWhole?: boolean; question?: string },
 ): { verdict: 'responde' | 'parcial'; facts: string[] } | { verdict: 'falta' } | null {
   // A prosa não sai deste caminho (§5.14–5.15): só o envelope se confere.
   const guarded = guardRedactorOutput(raw, exceptionFactKeys(opts.context, opts.computedFacts), { prose: false })
@@ -98,7 +145,8 @@ export function redactorVerdictOnFacts(
     if (guarded.kind === 'parcial' && opts.computedFactsWhole) return { verdict: 'parcial', facts: ['calculado'] }
     return { verdict: 'falta' }
   }
-  const facts = guarded.factsUsed.filter(isWritableClinicFact)
+  let facts = guarded.factsUsed.filter(isWritableClinicFact)
+  if (guarded.kind === 'parcial') facts = factsForPartial(guarded.parts, opts.context, facts, opts.question)
   if (guarded.kind === 'localizacao' && !facts.includes('localizacao')) facts.push('localizacao')
   return facts.length > 0 ? { verdict, facts } : { verdict: 'falta' }
 }
@@ -119,7 +167,7 @@ export function writeOpenTurnReply(
   db: ClinicDb,
   tenantId: string,
   clock: Clock,
-  input: { conversationId: string; raw: string; context: AiContextPayload; computedFacts?: string },
+  input: { conversationId: string; raw: string; context: AiContextPayload; computedFacts?: string; question?: string },
 ): { text: string; kind: ReplyKind; factsUsed: string[]; map: boolean } | null {
   if (input.computedFacts) return null
   // Toda saída não nula daqui é texto do código: só o envelope se confere. Com `null` segue o
@@ -129,7 +177,9 @@ export function writeOpenTurnReply(
   const missing = { text: FAQ_MISSING_DETAIL_BODY, kind: 'nao_sei' as const, factsUsed: [], map: false }
   if (guarded.kind === 'nao_sei') return missing
   if (guarded.kind !== 'resposta' && guarded.kind !== 'parcial') return null
-  const facts = guarded.factsUsed.filter(isWritableClinicFact)
+  let facts = guarded.factsUsed.filter(isWritableClinicFact)
+  // DEC-297: com `parcial`, só os factos que o modelo liga a uma parte da pergunta.
+  if (guarded.kind === 'parcial') facts = factsForPartial(guarded.parts, input.context, facts, input.question)
   if (facts.length === 0) return guarded.kind === 'parcial' ? missing : null
   const plan = clinicFactsPlan(db, tenantId, clock, input.conversationId, input.context, facts)
   if (!plan) return missing
