@@ -32,7 +32,6 @@
 .cw-i-sm { width: 16px; height: 16px; }
 .cw-i-lg { width: 36px; height: 36px; }
 .cw-figure-end { margin-top: auto; padding-top: 16px; display: flex; justify-content: center; }
-.cw-figure-soft { opacity: 0.8; }
 .cw-figure { align-self: center; }
 
 /* Movimento calmo: o cartão sobe ao entrar e o botão cede ao toque. Para com «reduzir movimento». */

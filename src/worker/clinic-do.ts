@@ -282,6 +282,7 @@ import {
 } from '../realtime/ticket'
 import { newId } from '../clinic/ids'
 import { resolveBookingSignal } from '../clinic/pix/booking-signal'
+import { callTeamFromWeb, signalTeamAlertDetail } from '../clientweb/team'
 import type { WorkerBindings } from './bindings'
 import {
   closedIntentLabel,
@@ -1208,7 +1209,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         this.#clock,
       ) === 'team'
     ) {
-      const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team')
+      const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team', {
+        afterHoursAlert: signalTeamAlertDetail(bookedService, input.variantIds, input.slotId),
+      })
       return { status: 'signal_team', team }
     }
 
@@ -1519,31 +1522,29 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     caller: ClinicCaller,
     conversationId: string,
     requestPrefix: string,
+    /**
+     * DEC-287: fora do horário o «Falar com a equipe» não abre alerta (DEC-224). O pedido de
+     * marcação com sinal sem conta Pix é exceção: abre o alerta à equipe sem pausar a IA, com
+     * este texto (serviço e hora pedidos), para alguém retomar quando a clínica abrir.
+     */
+    opts: { afterHoursAlert?: string } = {},
   ): Promise<'asked' | 'after_hours'> {
-    const clientRequestId = `${requestPrefix}:${conversationId}:${this.#clock.nowMs()}`
-    if (!isHumanTeamOfferAllowed(this.#db, caller.tenantId, this.#clock)) {
-      const afterHours = replyAfterHoursHumanRequest(
-        this.#db,
-        caller.tenantId,
-        { conversationId, clientRequestId },
-        this.#clock,
-      )
-      await this.#fanoutOutboxes(caller, afterHours.outbox, true)
-      await this.#drain(caller)
-      return 'after_hours'
-    }
-    const handoff = notifyHumanHandoff(
+    const call = callTeamFromWeb(
       this.#db,
       caller.tenantId,
-      { conversationId, reason: 'customer_requested', clientRequestId },
+      {
+        conversationId,
+        clientRequestId: `${requestPrefix}:${conversationId}:${this.#clock.nowMs()}`,
+        afterHoursAlert: opts.afterHoursAlert ?? null,
+      },
       this.#clock,
     )
-    if (handoff.outbox.length > 0) {
-      await this.#fanoutOutboxes(caller, handoff.outbox, true)
+    if (call.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, call.outbox, true)
       await this.#drain(caller)
     }
-    await this.#scheduleNextHandoffTimeout(caller.tenantId)
-    return 'asked'
+    if (call.status === 'asked') await this.#scheduleNextHandoffTimeout(caller.tenantId)
+    return call.status
   }
 
   /**

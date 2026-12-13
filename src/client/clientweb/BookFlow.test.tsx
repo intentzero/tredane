@@ -514,6 +514,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
         const user = await openBooking()
         await user.click(await screen.findByRole('button', { name: 'Feminino' }))
         await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+        expect(await screen.findByText('Nada fica marcado por aqui: no fim, você pede à equipe.')).toBeTruthy()
         await user.click(await screen.findByRole('button', { name: '14:15' }))
         expect(screen.getByText(/Nada é marcado por aqui/)).toBeTruthy()
         expect(screen.queryByText(/Ao confirmar, você marca este horário/)).toBeNull()
