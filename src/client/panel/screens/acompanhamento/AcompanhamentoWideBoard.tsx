@@ -15,6 +15,16 @@ import { isAiActorId } from '../../../../clinic/ai-actor'
 import { avatarTone } from '../inbox/format'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
+import {
+  CONFETTI,
+  DUST,
+  MOMENT_HOLD_MS,
+  claimMoment,
+  isActiveNow,
+  momentFor,
+  recentEntries,
+  type BoardMoment,
+} from './boardMoments'
 import { canMoveCard, canUndoMove, moveIntent, shortDate, useClinicNames, boardColumnCount, notLoadedText, type BoardFilter } from './boardModel'
 
 /** DEC-251: cartões visíveis por coluna antes de «Ver mais». */
@@ -82,7 +92,42 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
-  const { captureBeforeUpdate } = useKanbanFlip(boardRef, byStage)
+  // DEC-305: momento ao entrar em Agendado (confete) ou Perdido (assenta em cinza), à chegada do voo.
+  const [moments, setMoments] = useState<Record<string, BoardMoment>>({})
+  const momentTimers = useRef<number[]>([])
+  function showMoment(key: string, moment: BoardMoment, delayMs: number) {
+    momentTimers.current.push(
+      window.setTimeout(() => setMoments((cur) => ({ ...cur, [key]: moment })), delayMs),
+      window.setTimeout(
+        () =>
+          setMoments((cur) => {
+            const rest = { ...cur }
+            delete rest[key]
+            return rest
+          }),
+        delayMs + MOMENT_HOLD_MS,
+      ),
+    )
+  }
+  useEffect(() => () => momentTimers.current.forEach((t) => window.clearTimeout(t)), [])
+  const { captureBeforeUpdate } = useKanbanFlip(boardRef, byStage, (moves, landsInMs) => {
+    const now = Date.now()
+    for (const m of moves) {
+      const moment = momentFor(m.to)
+      if (moment && claimMoment(m.key, m.to, now)) showMoment(m.key, moment, landsInMs)
+    }
+  })
+  // Entrou há pouco sem que este quadro o visse mudar (voltar do Agendar, primeira leitura).
+  useEffect(() => {
+    if (!byStage) return
+    for (const e of recentEntries(byStage, Date.now())) showMoment(e.key, e.moment, 0)
+  }, [byStage])
+  // DEC-305: «Conversa ativa» depende da hora; relê-se a cada 30 s.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(t)
+  }, [])
   const [dragging, setDragging] = useState<PipelineOpportunity | null>(null)
   const [overStage, setOverStage] = useState<OpportunityStage | null>(null)
   const notice = useToast()
@@ -478,7 +523,13 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
               }}
             >
               <h2 className="acomp-col-head">
+                <span className="acomp-col-dot" aria-hidden />
                 {STAGE_LABELS[stage]}
+                {stage === 'agendado' && Object.values(moments).includes('won') ? (
+                  <span className="acomp-col-plus" aria-hidden>
+                    +1
+                  </span>
+                ) : null}
                 <span className="acomp-col-count">{columnCount}</span>
               </h2>
               <p className="acomp-col-sub" data-tone={sub.tone}>
@@ -500,12 +551,15 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                   const terminal = card.stage === 'concluido' || card.stage === 'perdido'
                   const movable = canMoveCard(card)
                   const cardKey = card.boardKey ?? card.id
+                  const active = isActiveNow(card, now)
+                  const moment = moments[cardKey]
                   return (
                     <div
                       key={cardKey}
                       className="acomp-card-wrap"
                       data-flip-key={cardKey}
                       data-dragging={dragging?.id === card.id && movable ? 'true' : undefined}
+                      data-moment={moment}
                       draggable={movable}
                       onDragStart={(e) => {
                         if (!movable) return
@@ -519,7 +573,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                     <button
                       type="button"
                       className={`acomp-card${openId === card.id ? ' acomp-card--open' : ''}${needsPerson || pendingPix ? ' acomp-card--needs-person' : ''}`}
-                      aria-label={`Abrir ${name}${needsPerson ? '. Precisa de alguém' : ''}`}
+                      aria-label={`Abrir ${name}${needsPerson ? '. Precisa de alguém' : ''}${active ? '. Conversa ativa' : ''}`}
+                      data-active={active ? 'true' : undefined}
                       aria-expanded={openId === card.id}
                       aria-controls="acomp-panel"
                       data-card-kind={card.cardKind ?? 'cycle'}
@@ -542,6 +597,7 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           aria-hidden
                         >
                           <AvatarMark label={name} />
+                          {active ? <span className="acomp-live-dot" /> : null}
                         </span>
                         <span className="acomp-card-name">{name}</span>
                         {!isAttendanceTwin && card.stage === 'agendado' && aptCount > 1 ? (
@@ -578,6 +634,16 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                           )}
                         </span>
                       ) : null}
+                      {active ? (
+                        <span className="acomp-live">
+                          <span className="acomp-live-dots" aria-hidden>
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                          Conversa ativa
+                        </span>
+                      ) : null}
                       <span className="acomp-card-foot">
                         {needsPerson ? (
                           <span className="acomp-chip-needs-person">Precisa de alguém</span>
@@ -598,6 +664,22 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         ) : null}
                       </span>
                     </button>
+                    {moment === 'won' ? (
+                      <span className="acomp-confetti" aria-hidden>
+                        {CONFETTI.map((p, i) => (
+                          <i
+                            key={i}
+                            style={{ ['--burst-dx' as string]: `${p.dx}px`, ['--burst-dy' as string]: `${p.dy}px`, ['--burst-r' as string]: `${p.r}deg` }}
+                          />
+                        ))}
+                      </span>
+                    ) : moment === 'lost' ? (
+                      <span className="acomp-dust" aria-hidden>
+                        {DUST.map((d, i) => (
+                          <i key={i} style={{ left: `${d.x}%`, ['--dust-dx' as string]: `${d.dx}px` }} />
+                        ))}
+                      </span>
+                    ) : null}
                     {movable ? (
                       <MenuTrigger>
                         <Button className="acomp-card-move" aria-label={`Mover ${name}`}>
