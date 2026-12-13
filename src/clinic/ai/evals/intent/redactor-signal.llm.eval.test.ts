@@ -17,6 +17,7 @@ import { workerCaller } from '../../../index'
 import { createConversation } from '../../../inbox/conversations'
 import { bootClinicDb } from '../../../test-db'
 import { generateExceptionReply } from '../../exception-reply'
+import { FAQ_MISSING_DETAIL_BODY } from '../../faq-clarification'
 import { NO_SIGNAL_SENTENCE } from '../../policy-reply'
 import type { AiAssistDeps } from '../../types'
 import { buildEvalLiveAdapter } from '../live-adapter'
@@ -30,27 +31,115 @@ const RULES = 'Remarque ou cancele com 24 h de antecedência.'
 
 type Row = { label: string; text: string; signalOn: boolean; reply: string; ok: boolean; why: string; raw: string }
 
-/** O que a mensagem tem de dizer, pela classe da pergunta e pelo estado do sinal. */
-export function judgeSignalReply(label: 'sinal' | 'politica', signalOn: boolean, reply: string): { ok: boolean; why: string } {
+/**
+ * O que responde a cada pergunta com os dois factos desta medição: `S` o sinal (o texto do sinal
+ * ligado, ou «Não pedimos sinal para marcar.» desligado), `R` as regras de remarcar e cancelar,
+ * `F` a frase de falta (os factos não respondem; DEC-297: um facto que não responde não sai).
+ * Primeiro o sinal ligado, depois desligado. Onde a resposta é discutível aceitam-se as duas
+ * (ex.: «tem multa?» com as regras de 24 h dá a regra ou a falta). Toda amostra `sinal` e
+ * `politica` do corpus tem de estar aqui: o teste abaixo recusa uma nova sem classificação.
+ */
+type Answer = 'S' | 'R' | 'F'
+export const SIGNAL_COVERAGE: Record<string, [on: Answer[], off: Answer[]]> = {
+  'Se eu precisar cancelar, tem multa?': [['R', 'F'], ['R', 'F']],
+  'Pra marcar precisa deixar sinal?': [['S'], ['S']],
+  'Pra agendar precisa deixar algum valor?': [['S'], ['S']],
+  'Qual a política de cancelamento?': [['R'], ['R']],
+  'Como funciona o cancelamento?': [['R'], ['R']],
+  'Como funciona se eu precisar remarcar em cima da hora?': [['R'], ['R']],
+  'Se eu precisar mudar o dia depois de marcar, como funciona?': [['R'], ['R']],
+  'Se eu pagar o sinal e depois cancelar em cima da hora, perco o dinheiro?': [['R', 'F'], ['S', 'R']],
+  'Dá pra remarcar depois sem pagar de novo?': [['R', 'F'], ['S', 'R']],
+  'Como funciona se eu precisar trocar o horário?': [['R'], ['R']],
+  'Até quando posso cancelar sem perder o sinal?': [['R'], ['S', 'R']],
+  'Caso eu precise desmarcar, devolvem o Pix?': [['R', 'F'], ['S', 'R']],
+  'e se eu faltar, perco a grana do sinal?': [['F'], ['S']],
+  'se der ruim e eu tiver que remarcar, tem taxa?': [['R', 'F'], ['R', 'F']],
+  'Vocês cobram multa se eu faltar?': [['F'], ['F']],
+  'Caso eu atrase, perco o horário?': [['F'], ['F']],
+  'se eu cancelar com 1 dia de antecedencia recebo o sinal de volta': [['R', 'F'], ['S']],
+  'Como faço pra pagar o sinal?': [['S'], ['S']],
+  'Quanto é o sinal?': [['S'], ['S']],
+  'Tem que pagar alguma coisa adiantado?': [['S'], ['S']],
+  'Tenho quanto tempo pra pagar o sinal?': [['S'], ['S']],
+  'O sinal pode ser no cartão ou só Pix?': [['S'], ['S']],
+  'tem que dar entrada pra garantir o horário?': [['S'], ['S']],
+  'como pago o sinal': [['S'], ['S']],
+  'O valor do sinal é descontado do procedimento?': [['F'], ['S']],
+  'Preciso pagar um sinal pra reservar o horário?': [['S'], ['S']],
+  'Tem que deixar algum valor adiantado pra marcar?': [['S'], ['S']],
+  'Como funciona o sinal?': [['S'], ['S']],
+  'Vocês pedem sinal?': [['S'], ['S']],
+  'Qual o valor do sinal pra garantir o horário?': [['S'], ['S']],
+  'preciso dar um sinal pra marcar?': [['S'], ['S']],
+  'o sinal e quanto': [['S'], ['S']],
+  'Tem algum pagamento antecipado pra reservar?': [['S'], ['S']],
+  'dá pra remarcar se eu precisar?': [['R'], ['R']],
+  'Se eu precisar remarcar, tem alguma regra?': [['R'], ['R']],
+  'Posso cancelar depois de marcar? Como funciona?': [['R'], ['R']],
+  'se eu furar o horário, rola algum problema?': [['F'], ['F']],
+  'Se eu cancelar em cima da hora perco o sinal?': [['R', 'F'], ['S']],
+  'Preciso pagar alguma coisa antes pra reservar?': [['S'], ['S']],
+  'Tem que pagar pra garantir a reserva?': [['S'], ['S']],
+  'O sinal garante a vaga?': [['S', 'F'], ['S']],
+  'Como funciona a reserva do horário?': [['S'], ['S', 'F']],
+  'Cobram taxa de agendamento?': [['S'], ['S']],
+  'pra segurar a vaga tem que pagar?': [['S'], ['S']],
+  'a reserva so vale depois do pix?': [['S'], ['S']],
+  'Se eu reservar e não for, perco o valor?': [['F'], ['S']],
+  'Quanto tempo a reserva fica segura sem pagar?': [['S', 'F'], ['S', 'F']],
+}
+
+/** O que a mensagem diz, pelos textos que só o código escreve. */
+function answersIn(reply: string, signalOn: boolean): Answer[] {
+  const found: Answer[] = []
+  if (reply.includes(signalOn ? 'R$ 50,00' : NO_SIGNAL_SENTENCE)) found.push('S')
+  if (reply.includes(RULES)) found.push('R')
+  if (reply.trim() === FAQ_MISSING_DETAIL_BODY) found.push('F')
+  return found
+}
+
+/**
+ * Certa quando a mensagem dá uma resposta aceite e nenhum facto fora delas (o «extra» que a
+ * DEC-297 tira). Dizer o contrário do estado do sinal é sempre errado.
+ */
+export function judgeSignalReply(text: string, signalOn: boolean, reply: string): { ok: boolean; why: string } {
   const falseAboutSignal = signalOn ? reply.includes(NO_SIGNAL_SENTENCE) : /R\$\s?50/.test(reply)
   if (falseAboutSignal) return { ok: false, why: signalOn ? 'diz «sem sinal» com o sinal ligado' : 'cita o sinal desligado' }
-  if (label === 'sinal') {
-    const ok = signalOn ? reply.includes('R$ 50,00') : reply.includes(NO_SIGNAL_SENTENCE)
-    return { ok, why: ok ? '' : 'não responde pelo sinal' }
-  }
-  const ok = reply.includes(RULES) || (signalOn && reply.includes('R$ 50,00'))
-  return { ok, why: ok ? '' : 'não dá as regras' }
+  const coverage = SIGNAL_COVERAGE[text]
+  if (!coverage) return { ok: false, why: 'pergunta sem classificação' }
+  const accepted = coverage[signalOn ? 0 : 1]
+  const found = answersIn(reply, signalOn)
+  if (found.length === 0) return { ok: false, why: `não dá ${accepted.join(' ou ')}` }
+  const extra = found.filter((a) => !accepted.includes(a))
+  if (extra.length > 0) return { ok: false, why: `dá ${extra.join(', ')} onde se espera ${accepted.join(' ou ')}` }
+  return { ok: true, why: '' }
 }
 
 describe('juiz da medição do redator com o sinal', () => {
-  it('confere a classe e o estado do sinal', () => {
-    expect(judgeSignalReply('sinal', false, NO_SIGNAL_SENTENCE).ok).toBe(true)
-    expect(judgeSignalReply('sinal', true, NO_SIGNAL_SENTENCE).ok).toBe(false)
-    expect(judgeSignalReply('sinal', false, SIGNAL_POLICY).ok).toBe(false)
-    expect(judgeSignalReply('sinal', true, SIGNAL_POLICY).ok).toBe(true)
-    expect(judgeSignalReply('politica', false, RULES).ok).toBe(true)
-    expect(judgeSignalReply('politica', false, `${NO_SIGNAL_SENTENCE}\n\n${RULES}`).ok).toBe(true)
-    expect(judgeSignalReply('politica', false, NO_SIGNAL_SENTENCE).ok).toBe(false)
+  it('toda amostra sinal e politica do corpus está classificada, e nada sobra', () => {
+    const texts = INTENT_CORPUS.filter((s) => s.label === 'sinal' || s.label === 'politica').map((s) => s.text)
+    expect(texts.filter((t) => !SIGNAL_COVERAGE[t])).toEqual([])
+    expect(Object.keys(SIGNAL_COVERAGE).filter((t) => !texts.includes(t))).toEqual([])
+  })
+
+  it('aceita a resposta certa, a falta onde os factos não respondem, e recusa o facto a mais', () => {
+    const signalText = `Sinal: ${SIGNAL_POLICY}`
+    const partial = (body: string) => `${body}\n\nO resto não tenho aqui; a equipe confirma com você.`
+    expect(judgeSignalReply('Quanto é o sinal?', true, signalText).ok).toBe(true)
+    expect(judgeSignalReply('Quanto é o sinal?', false, NO_SIGNAL_SENTENCE).ok).toBe(true)
+    expect(judgeSignalReply('Quanto é o sinal?', true, NO_SIGNAL_SENTENCE).ok).toBe(false)
+    expect(judgeSignalReply('Quanto é o sinal?', false, signalText).ok).toBe(false)
+    expect(judgeSignalReply('Quanto é o sinal?', true, FAQ_MISSING_DETAIL_BODY).ok).toBe(false)
+    expect(judgeSignalReply('Qual a política de cancelamento?', false, RULES).ok).toBe(true)
+    expect(judgeSignalReply('Qual a política de cancelamento?', true, partial(signalText)).ok).toBe(false)
+    // Os factos não respondem: a falta está certa e o texto das regras como resposta está errado.
+    expect(judgeSignalReply('Vocês cobram multa se eu faltar?', true, FAQ_MISSING_DETAIL_BODY).ok).toBe(true)
+    expect(judgeSignalReply('Vocês cobram multa se eu faltar?', true, partial(RULES)).ok).toBe(false)
+    // Sinal desligado: «perco o sinal?» responde-se com «Não pedimos sinal».
+    expect(judgeSignalReply('Se eu cancelar em cima da hora perco o sinal?', false, partial(`Sinal: ${NO_SIGNAL_SENTENCE}`)).ok).toBe(true)
+    expect(judgeSignalReply('Se eu cancelar em cima da hora perco o sinal?', false, FAQ_MISSING_DETAIL_BODY).ok).toBe(false)
+    expect(judgeSignalReply('Pergunta que não está no corpus?', true, RULES).ok).toBe(false)
   })
 })
 
@@ -119,7 +208,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
               continue
             }
             const reply = out.ok ? out.text : `(recusada: ${out.rejection ?? 'sem código'})`
-            const verdict = out.ok ? judgeSignalReply(sample.label as 'sinal' | 'politica', signalOn, reply) : { ok: false, why: 'recusada' }
+            const verdict = out.ok ? judgeSignalReply(sample.text, signalOn, reply) : { ok: false, why: 'recusada' }
             rows.push({ label: sample.label, text: sample.text, signalOn, reply, raw: lastRaw, ...verdict })
           } finally {
             close()
