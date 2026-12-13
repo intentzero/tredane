@@ -183,9 +183,19 @@ export function InicioContent({
     summary.state.phase === 'ready'
       ? (summary.state.data.needsYou.total ?? summary.state.data.needsYou.queue?.length ?? 0)
       : null
+  // DEC-306: o selo do Início não conta conversas (elas têm o selo da aba Conversas).
+  const summaryBadge =
+    summary.state.phase === 'ready'
+      ? (summary.state.data.needsYou.nonConversationTotal ??
+          (summary.state.data.needsYou.queue ?? []).filter(
+            (i) => i.kind === 'pix' || i.kind === 'presence',
+          ).length)
+      : null
   useEffect(() => {
-    if (summaryTotal !== null) publishHomeQueueCount(tenantId, summaryTotal)
-  }, [tenantId, summaryTotal])
+    if (summaryTotal !== null && summaryBadge !== null) {
+      publishHomeQueueCount(tenantId, summaryTotal, summaryBadge)
+    }
+  }, [tenantId, summaryTotal, summaryBadge])
   const agenda = useBlock<AgendaViewResponse>(
     () => api.queryAgenda(tenantId, { date: today, view: 'day' }, opts),
     [tenantId, generation, today],

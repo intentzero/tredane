@@ -3819,6 +3819,8 @@ export type HomeSummary = {
     queue?: HomeQueueItem[]
     /** Tudo o que precisa de alguém, também o que não cabe na fila. */
     total?: number
+    /** Parte do `total` que não é conversa (Pix e presença): selo do Início (DEC-306). */
+    nonConversationTotal?: number
     /** Conversas «Precisa de alguém», o mesmo número da faixa e do separador (DEC-156). */
     needsPersonCount?: number
   }
