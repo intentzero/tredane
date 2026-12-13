@@ -572,7 +572,7 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **Classificador:** `misto` exige pedir vaga; duas perguntas de informação são `faq_clinic`. Corrida 49052403181: `sinal` 26/26, `politica` 21/21, `misto` 12/12, `faq_clinic` 22/24.
 - **FAQ publicada com duas perguntas:** com a etiqueta, a entrada vai ao redator como «Resposta publicada pela clínica» e `parcial` vale para ela. Provado nos testes. **Em aberto:** no laboratório o modelo real ainda responde `nao_sei` nesse caminho («Aceitam cartão no dia? E precisa pagar sinal antes?», «Posso levar minha filha? E o sinal é quanto?»): a cliente ouve a frase de falta com alerta à equipe, em vez de a parte do sinal com o resto para a equipe. Antes desta DEC ouvia só o sinal, sem alerta. Falta medir este caminho com o modelo real sobre um corpus de perguntas com duas partes e corrigir a camada que a medição apontar.
 
-### 5.21 A FAQ da clínica redigida segundo a conversa (12/12/2026, DEC-291)
+### 5.21 A FAQ da clínica redigida segundo a conversa (12/12/2026, DEC-295)
 
 Pedido do Paulo: «quero considerar uma mudança na utilização do knowledgebase da clínica […] para não saírem respostas genéricas»; aprovou a opção (A) da [DEC-295](../product/decisions.md) («aprovo a opção A, pode implementar»). **Confirmado** o desenho; ligado **só em staging** (`FAQ_FRAMING_ENABLED`). Produção espera os pontos (3) e (4) da DEC-295.
 
@@ -603,3 +603,9 @@ Pedido do Paulo: «quero considerar uma mudança na utilização do knowledgebas
 6. Se a redação só liga em produção depois do classificador (D5).
 
 Os passos 1 a 3 do plano podem começar sem estas decisões, se o Paulo o disser.
+
+### 5.22 `parcial` com facto da clínica: o facto pode não responder à pergunta (13/12/2026, DEC-297, Proposto)
+
+Laboratório de 13/12/2026: «Vocês têm estacionamento? E aceitam cartão?» recebeu o texto do sinal mais «O resto não tenho aqui; a equipe confirma com você.». Nenhuma das duas partes é sobre o sinal. As perguntas com uma parte só se comportam bem. A causa provável, **inferida do código e não vista nos logs**, é que o modelo cita o facto do sinal para o «cartão» e declara `parcial`, e o código escreve o facto citado inteiro (§5.15) sem poder conferir que ele responde a parte alguma. É a classe que a §5.18 fechou para a descrição do serviço.
+
+A [DEC-297](../product/decisions.md) (**Proposto**, nada decidido) regista as opções: tratar `parcial` com facto da clínica como `nao_sei`, fazer o envelope dizer que facto responde a que parte da pergunta, ou medir antes com o modelo real. Até decisão vale a DEC-273 como está. Não se acrescenta filtro por palavras entre a pergunta e o facto (DEC-244).
