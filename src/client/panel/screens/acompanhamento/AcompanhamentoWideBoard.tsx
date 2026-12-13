@@ -669,14 +669,14 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
                         {CONFETTI.map((p, i) => (
                           <i
                             key={i}
-                            style={{ ['--dx' as string]: `${p.dx}px`, ['--dy' as string]: `${p.dy}px`, ['--r' as string]: `${p.r}deg` }}
+                            style={{ ['--burst-dx' as string]: `${p.dx}px`, ['--burst-dy' as string]: `${p.dy}px`, ['--burst-r' as string]: `${p.r}deg` }}
                           />
                         ))}
                       </span>
                     ) : moment === 'lost' ? (
                       <span className="acomp-dust" aria-hidden>
                         {DUST.map((d, i) => (
-                          <i key={i} style={{ left: `${d.x}%`, ['--dx' as string]: `${d.dx}px` }} />
+                          <i key={i} style={{ left: `${d.x}%`, ['--dust-dx' as string]: `${d.dx}px` }} />
                         ))}
                       </span>
                     ) : null}
