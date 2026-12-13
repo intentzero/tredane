@@ -1163,6 +1163,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       variantIds: input.variantIds,
       from: input.from,
       to: input.to,
+      contactId: input.contactId,
       daysOnly: input.daysOnly === true,
       professionalId: input.professionalId ?? null,
     })

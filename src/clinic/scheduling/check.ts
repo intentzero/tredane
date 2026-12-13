@@ -70,7 +70,7 @@ export function checkSlotAvailability(
       asOf,
       input.applyBookingLead === false
         ? 0
-        : bookingLeadForService(settings.bookingLeadMinutes, service.requiresSignal),
+        : bookingLeadForService(settings.bookingLeadMinutes, input.signalRequired ?? service.requiresSignal),
     )
   ) {
     reasons.push('past_slot')

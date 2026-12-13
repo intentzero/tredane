@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../../db/clock'
 import { createWooviSandboxFixture } from '../../pix'
-import { readClientWebCatalog } from '../../clientweb/booking'
-import { upsertResourceOp, upsertServiceOp } from '../config'
+import { listClientWebSlots, readClientWebCatalog } from '../../clientweb/booking'
+import { setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
 import { getService } from '../config/services'
 import { upsertContact } from '../contacts'
 import { workerCaller } from '../index'
@@ -14,13 +14,15 @@ import { createConversation } from '../inbox/conversations'
 import { createProposal } from '../proposals/proposals'
 import { bootClinicDb } from '../test-db'
 import { resolveBookingSignal } from './booking-signal'
+import { SIGNAL_MIN_LEAD_MINUTES } from './signal-deadline'
 import { setContactSignalWaiveOp } from './contact-signal-waive'
 import { connectPixAccountOp, updatePixSignalSettingsOp } from './index'
 
 const TENANT = 'clinic-demo-a'
 
 async function seed(opts: { signalOn: boolean; waived: boolean; pixConnected: boolean }) {
-  const clock = createControllableClock(Date.UTC(2024, 0, 8, 12))
+  // 09:05 em São Paulo: a antecedência do sinal (15 min) corta o 09:15 mas não a clínica sem sinal.
+  const clock = createControllableClock(Date.UTC(2024, 0, 8, 12, 5))
   const { db } = bootClinicDb({ clock })
   const caller = workerCaller(TENANT, 'user_synth_owner_a')
   const pro = upsertResourceOp(db, caller, { kind: 'professional', name: 'Dra. Paula Reis' }, clock)
@@ -28,6 +30,12 @@ async function seed(opts: { signalOn: boolean; waived: boolean; pixConnected: bo
     db,
     caller,
     { name: 'Limpeza de pele', durationMinutes: 60, bufferMinutes: 0, priceCents: 20_000, professionalIds: [pro.id], roomRequirement: { mode: 'none' } },
+    clock,
+  )
+  setWeeklyWindowsOp(
+    db,
+    caller,
+    { resourceId: pro.id, windows: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ dayOfWeek: d, startMinute: 360, endMinute: 1320 })) },
     clock,
   )
   updatePixSignalSettingsOp(
@@ -101,6 +109,20 @@ describe('DEC-287 — sinal efetivo da marcação', () => {
         clock,
       )
       expect(proposal.requiresSignal).toBe(row.expected !== 'none')
+
+      // DEC-256: a antecedência do sinal só vale para quem leva sinal (a regra única, não o
+      // espelho do serviço): a cliente dispensada ou com o sinal desligado vê o 09:15.
+      const slots = await listClientWebSlots(db, TENANT, clock, {
+        serviceId: service.id,
+        variantIds: [],
+        from: '2024-01-08',
+        to: '2024-01-08',
+        contactId: contact.id,
+      })
+      expect(slots.ok).toBe(true)
+      if (!slots.ok) return
+      expect(slots.slots[0]!.time).toBe(row.expected === 'none' ? '09:15' : '09:30')
+      expect(SIGNAL_MIN_LEAD_MINUTES).toBe(15)
     })
   }
 })

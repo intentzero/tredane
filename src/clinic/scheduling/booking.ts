@@ -38,6 +38,7 @@ import { ensureClinicSettings } from '../config/settings'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { deleteAllocationsForAppointment, insertAllocations } from './allocations'
+import { isSignalRequired } from '../pix/booking-signal'
 import { checkSlotAvailability } from './check'
 import { refusalMessageForReasons } from './refusal-messages'
 import { moveStage } from './stage'
@@ -385,6 +386,17 @@ export function confirmAppointmentInTransaction(
       excludeHoldId: input.excludeHoldId,
       durationMinutesOverride: durationOverride,
       ...(input.applyBookingLead === false ? { applyBookingLead: false } : {}),
+      // DEC-287: a antecedência do sinal vale para a cliente que o paga, não pelo espelho do serviço.
+      ...(input.contactId && svcForDuration
+        ? {
+            signalRequired: isSignalRequired(
+              db,
+              meta.tenantId,
+              { contactId: input.contactId, service: svcForDuration },
+              clock,
+            ),
+          }
+        : {}),
     },
     clock,
   )
@@ -938,6 +950,8 @@ export function rescheduleAppointmentOp(
         startsAt: input.startsAt,
         excludeAppointmentId: before.id,
         ...(input.applyBookingLead === false ? { applyBookingLead: false } : {}),
+        // Remarcar não cobra sinal (DEC-287): vale a antecedência da clínica.
+        signalRequired: false,
         // DEC-076 / DEC-078: reagendar mantém a duração gravada. Com zonas,
         // o conjunto antigo permanece até o pedido trazer outro.
         durationMinutesOverride:
