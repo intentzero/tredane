@@ -78,7 +78,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
-      'Olá, {{nome_contato}}! Sinal de {{valor_sinal}} por Pix para {{servico}} em {{data_hora}} na {{nome_clinica}}. Prazo: {{prazo_pagamento}}. Pagamento: {{link_ou_codigo_pix}}.',
+      'Olá, {{nome_contato}}! A {{nome_clinica}} pede um sinal para {{servico}} em {{data_hora}}. Valor: {{valor_sinal}} por Pix. Prazo para pagar: {{prazo_pagamento}}. Pix copia-e-cola: {{link_ou_codigo_pix}}. O horário só fica reservado depois do pagamento.',
     paramKeys: [
       'nome_contato',
       'nome_clinica',
