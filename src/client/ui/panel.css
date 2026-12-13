@@ -22558,3 +22558,126 @@ button.hub-tile:focus-visible {
     display: none;
   }
 }
+
+/* ====== UM SÓ GUTTER NO CELULAR (DEC-307, Paulo, 13/12/2026) ======
+ * Classe do defeito: recuos laterais que se somam em camadas (gutter do shell + padding da tela
+ * ou da área de rolagem + padding do cartão + padding da linha). No Início o texto ficava a
+ * 53 px da borda de cada lado num ecrã de 390. Regra: no celular há um só gutter, de 16 px.
+ * (1) Contentor dentro do gutter não volta a pôr margem lateral. (2) Superfície que ocupa a
+ * largura vai de borda a borda: a caixa leva o texto ao gutter; a lista deixa-o às linhas, que
+ * já têm 16 px. Ladrilhos lado a lado continuam cartões. Folhas e diálogos não mudam.
+ * Guarda: `node scripts/audit-mobile-gutter.mjs` (sai com 1 se um texto passar de 20 px).
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-main
+    :is(
+      .inicio,
+      .panel-scroll,
+      .panel-scroll-sm,
+      .panel-footer,
+      .agenda-mhead,
+      .agenda-lanes,
+      .agenda-summary,
+      .agenda-wk-filter
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *),
+  .panel-shell-main .clinic-page .clinic-empty {
+    padding-inline: 0;
+  }
+
+  /* Caixas e listas de borda a borda: sem cantos nem sombra; só as linhas de cima e de baixo. */
+  :is(.panel-shell-main, .panel-avisos-body)
+    :is(
+      .panel-card,
+      .panel-card-lg,
+      .panel-banner,
+      .inicio-card,
+      .inicio-figure,
+      .acomp-m-line,
+      .hub-status,
+      .hub-next,
+      .hub-tile,
+      .agenda-week-card,
+      .agenda-wk-closed,
+      .agenda-novelties,
+      .agenda-context,
+      .hours-summary,
+      .hours-fallback,
+      .test-only,
+      .kn-card,
+      .svc-ready,
+      .hold-summary,
+      .agd-empty,
+      .equipe-roles-grid > div,
+      .inicio-lines,
+      .conferir-table,
+      .words-list,
+      .equipe-list,
+      .clinic-nav-list,
+      .vc-list
+    ):not(
+      .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
+      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
+    margin-inline: calc(-1 * var(--space-4));
+    border-radius: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    box-shadow: none;
+  }
+
+  /* A caixa põe o texto no gutter; a lista não (as linhas já o têm). */
+  :is(.panel-shell-main, .panel-avisos-body)
+    :is(
+      .panel-card,
+      .panel-card-lg,
+      .panel-banner,
+      .inicio-card,
+      .inicio-figure,
+      .acomp-m-line,
+      .hub-status,
+      .hub-next,
+      .hub-tile,
+      .agenda-week-card,
+      .agenda-wk-closed,
+      .agenda-novelties,
+      .agenda-context,
+      .hours-summary,
+      .hours-fallback,
+      .test-only,
+      .kn-card,
+      .svc-ready,
+      .hold-summary,
+      .agd-empty,
+      .equipe-roles-grid > div
+    ):not(
+      .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
+      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
+    padding-inline: var(--space-4);
+  }
+
+  /* Telas que já trazem o gutter por dentro (como a conversa): o shell não soma o seu. */
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .acomp-detail) {
+    padding-inline: 0;
+  }
+
+  .panel-shell-main .acomp-detail > .acomp-knowledge-hint {
+    padding-inline: var(--space-4);
+  }
+
+  /* Cartões da ficha do contato: o conteúdo já tem 16 px; o cartão deixa de recuar. */
+  .panel-shell-main .ic-card {
+    margin-inline: 0;
+    border-radius: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+  }
+
+  /* Dentro da caixa que já leva o gutter, as partes não somam outro. */
+  .panel-shell-main
+    .agenda-week-card
+    > :is(.agenda-week-card-head, .agenda-wk-bars, .agenda-wk-head) {
+    padding-inline: 0;
+  }
+}
+/* ====== UM SÓ GUTTER NO CELULAR: FIM ====== */

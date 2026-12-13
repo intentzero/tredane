@@ -64,6 +64,8 @@ TEL-07 Estados globais: conexão, sincronização, acesso revogado, erro de carr
 
 **Estado:** Proposto, decorrente de DEC-039. A linha **Desktop** foi confirmada em 29/10/2026 (DEC-068, DEC-069, DEC-072); o restante continua Proposto.
 
+**Um só gutter no celular (Confirmado, [DEC-307](decisions.md), Paulo 13/12/2026):** abaixo de 768 px o conteúdo tem um só recuo lateral de 16 px (`--space-4`). Contentores não voltam a pôr margem; caixas e listas de largura inteira vão de borda a borda, sem cantos nem sombra; ladrilhos lado a lado continuam cartões; folhas e diálogos não mudam. Quem acrescenta uma superfície no celular corre `node scripts/audit-mobile-gutter.mjs` (servidor local, `AUTH_MODE=synthetic`).
+
 | Largura | Navegação | Conversas | Acompanhamento | Agenda | Clientes |
 | --- | --- | --- | --- | --- | --- |
 | Base (360–767 px) | Barra inferior com Conversas, Acompanhamento, Agenda e Clientes (e **Clínica**, só para o responsável); badge de novas conversas. | Lista em tela cheia → conversa em tela cheia (sem barra inferior) → “Detalhes” em tela própria. | Abas roláveis por etapa; cartões em lista; mover pelo botão **Mover** em folha inferior. | Lista cronológica do dia com filtros por profissional e sala; só compromissos (sem cartões «Livre»); **+ Agendar** no FAB. | Lista → ficha (TEL-12); mesma ficha que Contato; **lista full-bleed** com gutter `--space-4` (16 px) na busca/linha (**Confirmado**, Paulo 20/11/2026). |
