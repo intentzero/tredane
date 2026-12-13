@@ -392,9 +392,51 @@ export type LabStateResult = {
   messages: LabMessage[]
   proposals: Array<Record<string, unknown>>
   autodraftJobs: Array<Record<string, unknown>>
+  /** Jobs do modelo da conversa (staging, clínica demo): etiqueta e saída bruta do redator. */
+  llmJobs: Array<Record<string, unknown>>
   appointments: Array<Record<string, unknown>>
   turnsUsedToday: number
   turnsCapToday: number
+}
+
+/**
+ * O que o modelo disse nos últimos jobs da conversa: a etiqueta do classificador e a saída
+ * bruta do redator (`{mensagem, notas, tipo, …}` com as chaves dos factos que cita). Só o
+ * laboratório a lê (staging, tenant demo); sem isto o facto citado não se via (DEC-297).
+ */
+function readLabLlmJobs(db: ClinicDb, tenantId: string, conversationId: string): Array<Record<string, unknown>> {
+  const rows = db.all<{
+    id: string
+    purpose: string
+    state: string
+    error_code: string | null
+    result_json: string | null
+    created_at: number
+  }>(
+    `SELECT id, purpose, state, error_code, result_json, created_at FROM llm_jobs
+     WHERE tenant_id = ? AND conversation_id = ? ORDER BY created_at DESC LIMIT 5`,
+    tenantId,
+    conversationId,
+  )
+  return rows.map((r) => {
+    let result: { text?: unknown; model?: unknown; intent?: { label?: unknown; confidence?: unknown } | null } = {}
+    try {
+      result = r.result_json ? JSON.parse(r.result_json) : {}
+    } catch {
+      result = {}
+    }
+    return {
+      id: r.id,
+      purpose: r.purpose,
+      state: r.state,
+      errorCode: r.error_code,
+      createdAt: r.created_at,
+      model: result.model ?? null,
+      intentLabel: result.intent?.label ?? null,
+      intentConfidence: result.intent?.confidence ?? null,
+      redactorRaw: typeof result.text === 'string' ? result.text : null,
+    }
+  })
 }
 
 export function readLabState(
@@ -448,6 +490,7 @@ export function readLabState(
     `SELECT * FROM ai_autodraft_jobs WHERE tenant_id = ?`,
     tenantId,
   )
+  const llmJobs = convId ? readLabLlmJobs(db, tenantId, convId) : []
   const appointments = db.all<Record<string, unknown>>(
     `SELECT * FROM appointments WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 20`,
     tenantId,
@@ -459,6 +502,7 @@ export function readLabState(
     messages,
     proposals,
     autodraftJobs,
+    llmJobs,
     appointments,
     turnsUsedToday: budget.used,
     turnsCapToday: budget.cap,
