@@ -72,18 +72,18 @@ describe('ferramenta do redator: `partes` obrigatório (DEC-297, Paulo 13/12/202
   const requiredOf = (schema: unknown) => (schema as { required: string[] }).required
 
   it('a ferramenta fixa e a de cada pedido exigem `partes`, com qualquer conjunto de factos', () => {
-    expect(requiredOf(REDACT_TOOL.input_schema)).toContain('partes')
+    expect(requiredOf(REDACT_TOOL.schema)).toContain('partes')
     const keys = [...EXCEPTION_FACT_KEYS]
     for (let mask = 0; mask < 1 << keys.length; mask++) {
       const sent = keys.filter((_, i) => mask & (1 << i))
-      expect(requiredOf(redactToolRequest(sent).tools![0]!.input_schema)).toContain('partes')
+      expect(requiredOf(redactToolRequest(sent).structuredOutput!.schema)).toContain('partes')
     }
   })
 
   it('o pedido diz que `partes` vai com qualquer tipo, e não só com `parcial`', () => {
     expect(EXCEPTION_STABLE_SYSTEM).toContain('"partes" vai sempre, com qualquer tipo')
     expect(EXCEPTION_STABLE_SYSTEM).not.toMatch(/Com "parcial" preencha "partes"/)
-    const partes = (REDACT_TOOL.input_schema as { properties: { partes: { description: string } } }).properties.partes
+    const partes = (REDACT_TOOL.schema as { properties: { partes: { description: string } } }).properties.partes
     expect(partes.description).not.toMatch(/Só com tipo parcial/)
   })
 })
