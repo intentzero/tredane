@@ -3,7 +3,7 @@
  *
  * Prova da classe (DEC-244), não do caso: seja qual for a saída do modelo, o que sai à cliente é
  * (a) a entrada inteira, ou (b) unidades da entrada palavra por palavra, precedidas de uma abertura
- * que não afirma, não nega, não tem número, link nem pergunta, e não traz palavra de conteúdo que não
+ * que não afirma, não nega, não tem número que a cliente não escreveu, link nem pergunta, e não traz palavra de conteúdo que não
  * esteja na pergunta nem na entrada.
  */
 import { describe, expect, it } from 'vitest'
@@ -105,6 +105,29 @@ describe('openingRejection: a abertura não informa nada', () => {
   for (const [opening, code] of hostile) {
     it(`recusa «${opening.slice(0, 40)}» (${code})`, () => expect(openingRejection(opening, q, PARKING)).toBe(code))
   }
+})
+
+describe('openingRejection: números só da mensagem da cliente (laboratório, 13/12/2026)', () => {
+  const kid = 'Posso levar meu filho de 6 anos junto? Não tenho com quem deixar'
+  it('aceita o número que a cliente escreveu', () => {
+    expect(openingRejection('Sobre levar seu filho de 6 anos:', kid, COMPANION)).toBeNull()
+  })
+  // Classe: qualquer sequência de algarismos que a cliente não escreveu é um facto novo.
+  const invented: Array<[string, string]> = [
+    ['Sobre levar seu filho de 7 anos:', kid],
+    ['Sobre levar seu filho de 16 anos:', kid],
+    ['Sobre levar seu filho de 6 anos, até 2:', kid],
+    ['Sobre acompanhante, 1 pessoa:', 'posso levar acompanhante?'],
+    // O número da entrada também não: a abertura não repete factos da clínica.
+    ['Sobre estacionar, 1 hora:', 'Tem estacionamento?'],
+  ]
+  for (const [opening, question] of invented) {
+    it(`recusa «${opening}» para «${question.slice(0, 30)}»`, () =>
+      expect(openingRejection(opening, question, PARKING)).toBe('abertura_numero'))
+  }
+  it('número da cliente com valor continua recusado por moeda', () => {
+    expect(openingRejection('Sobre os R$ 50:', 'paga R$ 50 o estacionamento?', PARKING)).toBe('abertura_moeda')
+  })
 })
 
 describe('composeFaqFraming', () => {

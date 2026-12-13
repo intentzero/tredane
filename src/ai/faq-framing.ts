@@ -47,7 +47,7 @@ export const FAQ_FRAMING_SYSTEM = [
   'Escreva uma abertura: uma frase curta, em português do Brasil, que mostre que você leu o que a',
   'cliente disse (por exemplo «Sobre estacionar à noite:»). A abertura não informa nada:',
   '- não diz sim nem não, não diz que a clínica tem, aceita, faz ou inclui alguma coisa;',
-  '- não tem números, horas, valores, links nem perguntas;',
+  '- não tem números (exceto os que a cliente escreveu), horas, valores, links nem perguntas;',
   '- só usa palavras da mensagem da cliente ou da resposta da clínica, e palavras de ligação.',
   'Se não houver abertura que cumpra isto, deixe-a vazia.',
   '',
