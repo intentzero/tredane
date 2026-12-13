@@ -92,12 +92,7 @@ import {
   MEDIA_ASK_TEXT,
 } from './media-ask-text'
 import { notifyModelFallback } from './model-fallback'
-import {
-  HOW_TO_END_REPLY,
-  isHowToEndQuestion,
-  isTerminarCommand,
-  markEndHelpHintSent,
-} from './end-help-hint'
+import { isHowToEndQuestion, isTerminarCommand } from './end-help-hint'
 import {
   flagConversationForReview,
   isReviewFlagRequest,
@@ -149,6 +144,7 @@ import {
   handleCatalogInfo,
   faqFramingJobFor,
   handleFarewell,
+  handleHowToEnd,
   handleLinkRoute,
   handleSmallTalk,
   handlePolicyQuestion,
@@ -1145,36 +1141,18 @@ export async function runDueAutoDrafts(
       continue
     }
     // Meta «como termino?» — DEC-152 ensina o comando; não encerra, não handoff, sem LLM.
-    if (isHowToEndQuestion(turnText)) {
+    // DEC-300: pista. Com classificador, cede-lhe o turno (`howToEnd` no snapshot): só a etiqueta
+    // `impropria` vence a resposta das palavras («terminar a massagem do jeito que homem gosta»).
+    const howToEndAsked = isHowToEndQuestion(turnText)
+    const howToEndDefers =
+      howToEndAsked &&
+      deps.llmOutOfDo === true &&
+      deps.intentLlmEnabled === true &&
+      isPista('sensivel.como_terminar')
+    if (howToEndAsked && !howToEndDefers) {
       decisionPoint = 'sensivel.como_terminar'
       await signalTyping()
-      let replyOutbox: OutboxRow[] = []
-      try {
-        const sent = sendOutboundMessageOp(
-          db,
-          caller,
-          {
-            conversationId: job.conversationId,
-            body: HOW_TO_END_REPLY,
-            clientRequestId: `ai-how-to-end:${job.messageId}`,
-            authorClerkUserId: AUTODRAFT_ACTOR_ID,
-            authorDisplayName: AUTODRAFT_ACTOR_NAME,
-          },
-          clock,
-        )
-        replyOutbox = sent.outbox
-        markEndHelpHintSent(db, tenantId, job.conversationId)
-      } catch (err) {
-        if (!(err instanceof ClinicError)) throw err
-      }
-      cancelAutoDraft(db, tenantId, job.conversationId)
-      record({
-        ...job,
-        status: 'skipped',
-        suggestion: null,
-        reason: 'how_to_end',
-        replyOutbox,
-      })
+      finishHandled(handleHowToEnd(handlerCtx))
       continue
     }
     // Triagem 07/12/2026: gravidez, diabetes, alergia e medicamento são pergunta de cuidado,
@@ -1234,8 +1212,8 @@ export async function runDueAutoDrafts(
     const turnPoint = turnDecisionPoint(lexicalClass, turnText, {
       desistWithUpcoming: hasUpcoming && hasSoftDeclineRequest(sensitiveHits) && !isTerminarCommand(turnText),
     })
-    const deferTurn = classifierDecides && turnPoint !== null && isPista(turnPoint)
-    if (deferTurn) decisionPoint = `modelo←${turnPoint}`
+    const deferTurn = (classifierDecides && turnPoint !== null && isPista(turnPoint)) || howToEndDefers
+    if (deferTurn) decisionPoint = `modelo←${howToEndDefers ? 'sensivel.como_terminar' : turnPoint}`
     // ADR-0019 §3.2: pausa por pista cede ao classificador, mas o candidato a pausa viaja com o
     // turno: só a etiqueta `humano` o confirma, e qualquer falha do caminho (teto, fila, classificador)
     // pausa, como antes (falha segura).
@@ -1506,6 +1484,12 @@ export async function runDueAutoDrafts(
     if (needsOpenReply) {
       if (getAiDailyUsage(db, tenantId, clock).capReached) {
         cancelAutoDraft(db, tenantId, job.conversationId)
+        // DEC-300: sem classificador neste turno, «como termino?» recebe a resposta das palavras.
+        if (howToEndDefers) {
+          decisionPoint = 'sensivel.como_terminar'
+          finishHandled(handleHowToEnd(handlerCtx))
+          continue
+        }
         // Sem classificador neste turno (teto diário): a pausa que as palavras sugeriram mantém-se.
         if (pauseCandidate) {
           const paused = confirmPauseCandidate(
@@ -1529,6 +1513,7 @@ export async function runDueAutoDrafts(
           classify: deps.intentLlmEnabled === true || deps.intentLlmShadow === true,
           classifyShadow: deps.intentLlmShadow === true && deps.intentLlmEnabled !== true,
           ...(pauseCandidate ? { pauseCandidate } : {}),
+          ...(howToEndDefers ? { howToEnd: true } : {}),
           ...(faqForRedactor ? { computedFacts: faqForRedactor } : {}),
         })
         // DEC-296: o resultado volta pelo handler da etiqueta `faq_clinic` (`answerFromRedactorVerdict`).
@@ -1564,6 +1549,12 @@ export async function runDueAutoDrafts(
               // DEC-296: fila indisponível, sem redator: a entrada publicada sai como antes.
               decisionPoint = 'catalogo.faq_clinica'
               finishHandled(await handleCatalogInfo(handlerCtx, catalogText))
+              continue
+            }
+            if (howToEndDefers) {
+              // DEC-300: fila indisponível, sem classificador: a resposta das palavras.
+              decisionPoint = 'sensivel.como_terminar'
+              finishHandled(handleHowToEnd(handlerCtx))
               continue
             }
             if (pauseCandidate) {
