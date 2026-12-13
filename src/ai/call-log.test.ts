@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { CallLoggingAdapter, buildAiCallEvent, type AiCallEvent } from './call-log'
 import type { AiProviderAdapter } from './contract'
 import { buildAiAdapter } from './index'
+import { GatedAiAdapter } from './switch'
+import { MeteredAiAdapter, type AiUsageEvent } from './usage-meter'
+import type { AiGate } from './switch'
 import { SimulatedAiAdapter } from './simulated/adapter'
 import type { AiGenerateInput, AiGenerateResult } from './types'
 
@@ -44,8 +47,7 @@ const OK: AiGenerateResult = {
   latencyMs: 820,
   inputTokens: 1_000,
   outputTokens: 100,
-  cacheReadTokens: 2_000,
-  cacheWriteTokens: 0,
+  usage: { inputTokens: 1_000, outputTokens: 100, cacheReadTokens: 2_000, cacheWriteTokens: 0 },
 }
 
 function fixed(result: AiGenerateResult): AiProviderAdapter {
@@ -68,7 +70,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('evento ai.call (ADR-0021, passo 3)', () => {
-  it('leva papel, ids, tokens com cache e custo pelo registo, sem texto', () => {
+  it('leva papel, ids e tokens com cache, sem texto nem custo (o custo é do D1, DEC-269)', () => {
     const event = buildAiCallEvent('gateway', input(), OK, 1)
     expect(event).toMatchObject({
       event: 'ai.call',
@@ -83,13 +85,13 @@ describe('evento ai.call (ADR-0021, passo 3)', () => {
       latencyMs: 820,
       cacheReadTokens: 2_000,
     })
-    expect(event.costUsd).toBeCloseTo((1_000 * 0.1 + 100 * 0.5 + 2_000 * 0.01) / 1_000_000, 12)
+    expect(event).not.toHaveProperty('costUsd')
     const json = JSON.stringify(event)
     expect(json).not.toContain(SECRET_TEXT)
     expect(json).not.toContain('Ana')
   })
 
-  it('falha: código e estado HTTP, sem tokens nem custo', () => {
+  it('falha: código e estado HTTP, sem tokens', () => {
     const event = buildAiCallEvent('gateway', input(), {
       ok: false,
       code: 'provider_error',
@@ -100,13 +102,13 @@ describe('evento ai.call (ADR-0021, passo 3)', () => {
       provider: 'anthropic',
       model: 'claude-sonnet-5-5',
     })
-    expect(event).toMatchObject({ ok: false, code: 'provider_error', httpStatus: 400, costUsd: null, inputTokens: null })
+    expect(event).toMatchObject({ ok: false, code: 'provider_error', httpStatus: 400, inputTokens: null })
   })
 
   it('modelo fora do registo ou papel em falta não rebentam o registo', () => {
     const event = buildAiCallEvent('gateway', input({ call: undefined }), { ...OK, model: 'outro-modelo' })
     expect(event.role).toBe('desconhecido')
-    expect(event.costUsd).toBeNull()
+    expect(event.model).toBe('outro-modelo')
   })
 
   it('o adaptador emite um evento por chamada e devolve o resultado intacto', async () => {
@@ -121,13 +123,25 @@ describe('evento ai.call (ADR-0021, passo 3)', () => {
     expect(await broken.generate(input())).toBe(OK)
   })
 
-  it('só o gateway emite: o simulado não tem custo real', () => {
+  it('só o gateway emite, por baixo do medidor e do interruptor (DEC-285)', () => {
     const gateway = buildAiAdapter({
       mode: 'gateway',
       gateway: { accountId: 'a', gatewayId: 'g', gatewayToken: 't' },
+      meter: () => {},
+      gate: async () => ({ allowed: true }) as Awaited<ReturnType<AiGate>>,
     })
-    expect(gateway).toBeInstanceOf(CallLoggingAdapter)
+    expect(gateway).toBeInstanceOf(GatedAiAdapter)
     expect(buildAiAdapter({ mode: 'synthetic' })).toBeInstanceOf(SimulatedAiAdapter)
+  })
+
+  it('o medidor grava o papel do pedido (DEC-271 revista: custo por papel no D1)', async () => {
+    const usage: AiUsageEvent[] = []
+    const lines: AiCallEvent[] = []
+    const chain = new MeteredAiAdapter(new CallLoggingAdapter(fixed(OK), (e) => lines.push(e)), (e) => usage.push(e))
+    await chain.generate(input())
+    await chain.generate(input({ call: undefined }))
+    expect(usage.map((u) => u.role)).toEqual(['redator', null])
+    expect(lines.map((l) => l.role)).toEqual(['redator', 'desconhecido'])
   })
 
   it('todo pedido ao modelo em src/ diz o papel', () => {
@@ -157,29 +171,28 @@ describe('evento ai.call (ADR-0021, passo 3)', () => {
 
 describe('relatório ai.call (npm run report:ai-call)', () => {
   const rows = [
-    { event: 'ai.call', role: 'classificador', model: 'claude-haiku-5-5', tenantId: 't1', mode: 'gateway', ok: true, code: 'ok', latencyMs: 100, inputTokens: 10, outputTokens: 2, costUsd: 0.001, messageId: 'm1' },
-    { event: 'ai.call', role: 'redator', model: 'claude-haiku-5-5', tenantId: 't1', mode: 'gateway', ok: true, code: 'ok', latencyMs: 300, inputTokens: 20, outputTokens: 5, costUsd: 0.002, messageId: 'm1' },
-    { event: 'ai.call', role: 'redator', model: 'claude-haiku-5-5', tenantId: 't2', mode: 'gateway', ok: false, code: 'timeout', latencyMs: 25_000, inputTokens: null, outputTokens: null, costUsd: null, messageId: 'm2' },
+    { event: 'ai.call', role: 'classificador', model: 'claude-haiku-5-5', tenantId: 't1', mode: 'gateway', ok: true, code: 'ok', latencyMs: 100, inputTokens: 10, outputTokens: 2, messageId: 'm1' },
+    { event: 'ai.call', role: 'redator', model: 'claude-haiku-5-5', tenantId: 't1', mode: 'gateway', ok: true, code: 'ok', latencyMs: 300, inputTokens: 20, outputTokens: 5, messageId: 'm1' },
+    { event: 'ai.call', role: 'redator', model: 'claude-haiku-5-5', tenantId: 't2', mode: 'gateway', ok: false, code: 'timeout', latencyMs: 25_000, inputTokens: null, outputTokens: null, messageId: 'm2' },
     { event: 'ai.intent_llm', outcome: 'cta' },
   ]
 
-  it('soma por papel, modelo e clínica, com custo por mil turnos e percentis', async () => {
+  it('soma por papel, modelo e clínica, com falhas, turnos e percentis, sem custo', async () => {
     const mod = (await import(REPORT)) as {
       summarizeAiCalls: (r: unknown[]) => {
-        total: { calls: number; costUsd: number; turns: number; costPerThousandTurnsUsd: number }
+        total: { calls: number; turns: number } & Record<string, unknown>
         byRole: Record<string, { calls: number; failures: Record<string, number>; latencyP95Ms: number }>
-        byTenant: Record<string, { costUsd: number }>
+        byTenant: Record<string, { calls: number }>
       }
     }
     const s = mod.summarizeAiCalls(rows)
     expect(s.total.calls).toBe(3)
-    expect(s.total.costUsd).toBeCloseTo(0.003, 9)
+    expect(s.total).not.toHaveProperty('costUsd')
     expect(s.total.turns).toBe(2)
-    expect(s.total.costPerThousandTurnsUsd).toBeCloseTo(1.5, 9)
     expect(s.byRole.redator!.calls).toBe(2)
     expect(s.byRole.redator!.failures).toEqual({ timeout: 1 })
     expect(s.byRole.redator!.latencyP95Ms).toBe(25_000)
-    expect(s.byTenant.t1!.costUsd).toBeCloseTo(0.003, 9)
+    expect(s.byTenant.t1!.calls).toBe(2)
   })
 
   it('lê NDJSON de um ficheiro e imprime o resumo', () => {

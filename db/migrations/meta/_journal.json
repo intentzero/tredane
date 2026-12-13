@@ -337,6 +337,13 @@
       "when": 1798000000000,
       "tag": "0048_cost_alert_recipients",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1798001000000,
+      "tag": "0049_tenant_ai_usage_role",
+      "breakpoints": true
     }
   ]
 }

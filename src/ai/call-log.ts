@@ -1,13 +1,14 @@
 /**
  * Evento `ai.call` (ADR-0021 §4.4, DEC-271, passo 3).
  *
- * Um evento por chamada ao modelo, sem texto: clínica, papel, modelo, fornecedor, tokens
- * (entrada, saída, cache lida e escrita), latência, resultado e custo calculado pelo registo.
- * O desfecho do turno continua em `ai.turn_decided` e `ai.intent_llm`; liga-se por
- * `messageId` / `jobId`. O uso soma-se só nos logs (DEC-271 (4)): `npm run report:ai-call`.
+ * Uma linha de log por chamada ao modelo, sem texto e **sem custo**: papel, ids para ligar ao
+ * desfecho do turno (`ai.turn_decided`, `ai.intent_llm`), modelo, latência, resultado (falhas
+ * incluídas) e tokens. Leva o que o medidor da DEC-269 não guarda no D1 de propósito
+ * (latência, falhas, ids de conversa). O custo, por clínica, modelo e papel, sai só do D1
+ * (`tenant_ai_usage.role`) com a tabela de preços do admin (DEC-271 revista, Paulo 13/12/2026:
+ * «Papel no medidor»). Latência e falhas por papel: `npm run report:ai-call`.
  */
 import type { AiProviderAdapter } from './contract'
-import { callCostUsd, findModel } from './models'
 import type { AiRole } from './roles'
 import type {
   AiGatewayRequestInspection,
@@ -46,8 +47,6 @@ export type AiCallEvent = {
   outputTokens: number | null
   cacheReadTokens: number | null
   cacheWriteTokens: number | null
-  /** USD pelo registo. `null` sem tokens (falha) ou com modelo fora do registo. */
-  costUsd: number | null
 }
 
 export function buildAiCallEvent(
@@ -60,18 +59,8 @@ export function buildAiCallEvent(
   const ok = result.ok
   const inputTokens = ok ? result.inputTokens : null
   const outputTokens = ok ? result.outputTokens : null
-  const cacheReadTokens = ok ? (result.cacheReadTokens ?? null) : null
-  const cacheWriteTokens = ok ? (result.cacheWriteTokens ?? null) : null
-  let costUsd: number | null = null
-  if (ok && inputTokens != null && outputTokens != null && findModel(result.model)) {
-    costUsd = callCostUsd({
-      model: result.model,
-      inputTokens,
-      outputTokens,
-      cacheReadTokens,
-      cacheWriteTokens,
-    })
-  }
+  const cacheReadTokens = ok ? (result.usage?.cacheReadTokens ?? null) : null
+  const cacheWriteTokens = ok ? (result.usage?.cacheWriteTokens ?? null) : null
   return {
     level: 'info',
     event: 'ai.call',
@@ -92,7 +81,6 @@ export function buildAiCallEvent(
     outputTokens,
     cacheReadTokens,
     cacheWriteTokens,
-    costUsd,
   }
 }
 

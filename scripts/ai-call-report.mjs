@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Agrega eventos `ai.call` (ADR-0021 §4.4, DEC-271 (4)): uso e custo do modelo por papel,
+ * Agrega linhas `ai.call` (ADR-0021 §4.4): chamadas, falhas, latência e tokens por papel,
  * por modelo e por clínica, a partir de NDJSON (export de Workers Observability).
+ * **Sem custo:** o custo por papel sai só do D1 (`tenant_ai_usage.role`) com a tabela de preços
+ * do admin (DEC-269; DEC-271 revista, Paulo 13/12/2026).
  * Só lê; não chama rede nem o modelo. O texto da conversa nunca está nos eventos.
  *
  * Uso:
@@ -9,7 +11,7 @@
  *   cat eventos.ndjson | npm run report:ai-call -- -
  *
  * «Turnos» = mensagens distintas (`messageId`) com pelo menos uma chamada.
- * Custo e latência por turno são a medida do ADR-0021, não o custo por token.
+ * A latência por turno é a medida do ADR-0021; o custo por turno junta-se a partir do D1.
  */
 import { createReadStream } from 'node:fs'
 import { stdin, argv } from 'node:process'
@@ -31,9 +33,6 @@ function emptyBucket() {
     outputTokens: 0,
     cacheReadTokens: 0,
     cacheWriteTokens: 0,
-    costUsd: 0,
-    /** Chamadas ok sem custo (modelo fora do registo ou sem tokens). */
-    uncosted: 0,
     latencies: [],
     turns: new Set(),
   }
@@ -47,8 +46,6 @@ function add(bucket, row) {
   bucket.outputTokens += row.outputTokens ?? 0
   bucket.cacheReadTokens += row.cacheReadTokens ?? 0
   bucket.cacheWriteTokens += row.cacheWriteTokens ?? 0
-  if (typeof row.costUsd === 'number') bucket.costUsd += row.costUsd
-  else if (row.ok) bucket.uncosted += 1
   if (typeof row.latencyMs === 'number') bucket.latencies.push(row.latencyMs)
   if (row.messageId) bucket.turns.add(row.messageId)
 }
@@ -64,12 +61,9 @@ function finish(bucket) {
     outputTokens: bucket.outputTokens,
     cacheReadTokens: bucket.cacheReadTokens,
     cacheWriteTokens: bucket.cacheWriteTokens,
-    costUsd: bucket.costUsd,
-    uncosted: bucket.uncosted,
     latencyP50Ms: quantile(sorted, 0.5),
     latencyP95Ms: quantile(sorted, 0.95),
     turns,
-    costPerThousandTurnsUsd: turns ? (1000 * bucket.costUsd) / turns : null,
   }
 }
 
@@ -94,7 +88,7 @@ export function summarizeAiCalls(rows) {
     }
   }
   const out = (map) =>
-    Object.fromEntries([...map.entries()].sort((a, b) => b[1].costUsd - a[1].costUsd).map(([k, v]) => [k, finish(v)]))
+    Object.fromEntries([...map.entries()].sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => [k, finish(v)]))
   return {
     total: finish(total),
     byRole: out(byRole),
@@ -104,7 +98,6 @@ export function summarizeAiCalls(rows) {
   }
 }
 
-const usd = (v) => (v == null ? '—' : `US$ ${v.toFixed(4)}`)
 const ms = (v) => (v == null ? '—' : `${Math.round(v)} ms`)
 const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(1)} %` : '—')
 
@@ -114,26 +107,24 @@ function line(name, s) {
     .join(' ')
   return (
     `    ${name}: ${s.calls} chamadas, ok ${pct(s.ok, s.calls)}` +
-    `, ${usd(s.costUsd)}` +
-    `, ${s.turns} turnos (${usd(s.costPerThousandTurnsUsd)} por mil)` +
+    `, ${s.turns} turnos` +
     `, p50 ${ms(s.latencyP50Ms)}, p95 ${ms(s.latencyP95Ms)}` +
     `, tokens in=${s.inputTokens} out=${s.outputTokens} cache lida=${s.cacheReadTokens} escrita=${s.cacheWriteTokens}` +
-    (fails ? `, falhas ${fails}` : '') +
-    (s.uncosted ? `, ${s.uncosted} sem custo` : '')
+    (fails ? `, falhas ${fails}` : '')
   )
 }
 
 export function formatAiCallReport(summary) {
   const section = (title, obj) => [`  ${title}:`, ...Object.entries(obj).map(([k, v]) => line(k, v))]
   return [
-    `ai.call: ${summary.total.calls} chamadas · ${usd(summary.total.costUsd)} · ${summary.total.turns} turnos`,
+    `ai.call: ${summary.total.calls} chamadas · ${summary.total.turns} turnos`,
     ...section('por papel', summary.byRole),
     ...section('por modelo', summary.byModel),
     ...section('por clínica', summary.byTenant),
     ...section('por modo', summary.byMode),
     '',
-    'Custo pelo registo de modelos (src/ai/models.ts) na hora da chamada; modo synthetic não',
-    'passa pelo gateway e não emite ai.call.',
+    'Sem custo: o custo por papel sai do D1 (tenant_ai_usage.role) com a tabela de preços do',
+    'admin (DEC-269). O modo synthetic não passa pelo gateway e não emite ai.call.',
   ].join('\n')
 }
 

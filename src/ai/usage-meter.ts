@@ -10,6 +10,7 @@
  * gravação do mesmo evento duas vezes não conta (chave `call_id`).
  */
 import type { AiProviderAdapter } from './contract'
+import type { AiRole } from './roles'
 import type { AiGenerateInput, AiGenerateResult, AiGatewayRequestInspection, AiUsage } from './types'
 
 export type AiUsageSource = 'worker_queue' | 'clinic_do'
@@ -20,6 +21,8 @@ export type AiUsageEvent = {
   model: string
   /** `profile` do pedido (extract, exception…) ou, sem ele, o `kind` (reply, summary). */
   purpose: string
+  /** Papel do pedido (ADR-0021; DEC-271 revista, Paulo 13/12/2026). `null` se o local não o disse. */
+  role: AiRole | null
   ok: boolean
 } & AiUsage
 
@@ -84,6 +87,7 @@ export class MeteredAiAdapter implements AiProviderAdapter {
           occurredAt: this.#now(),
           model: result.model,
           purpose: purposeOf(input),
+          role: input.call?.role ?? null,
           ok: result.ok,
           ...usage,
         })
