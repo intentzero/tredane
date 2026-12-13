@@ -559,6 +559,12 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **Defeito encontrado (Em aberto, desta DEC-291):** «dá pra remarcar se eu precisar?» recebeu a mesma resposta, que começa por «Não pedimos sinal para marcar.». A frase não responde à pergunta, e a cliente pode entender que remarcar também não tem regras. Classe e camada: a etiqueta `politica` junta sinal, remarcar e cancelar, e o handler (`handlePolicyQuestion`, `cancellationPolicyReplyParts`) não sabe de qual das três a cliente perguntou. A correção não é uma palavra a ler na frase (DEC-244): é a etiqueta distinguir a pergunta pelo sinal das de remarcar e cancelar, ou o handler dizer «sem sinal» só quando a pergunta é sobre o sinal. Fica **Em aberto** para o Paulo escolher; até lá a frase sai antes das regras gerais, como a DEC-291 manda.
 - **O que o laboratório não viu:** as quatro perguntas foram pela etiqueta `politica`. O caminho do redator com o facto `sinal` e a ferramenta por pedido continuam provados só pelos testes.
 
+**Etiqueta `sinal` à parte de `politica` (DEC-293, 94d4c24e, versão 833a4bc0):** o defeito do laboratório anterior («dá pra remarcar se eu precisar?» ouvia «Não pedimos sinal para marcar.») vinha de uma etiqueta que juntava assuntos com respostas diferentes. A correção é da classe: `sinal` responde só pelo sinal, `politica` só pelas regras de remarcar e cancelar, e com o sinal desligado `politica` nunca diz «sem sinal».
+
+- **Medição com o modelo real (corrida 49047628799):** 0 saídas inválidas, 0 não medidas; `sinal` 24 de 24 e `politica` 21 de 21, sem troca entre as duas; informação tratada como agenda 0/193.
+- **Laboratório com o sinal desligado:** «Tem que deixar algum valor adiantado pra marcar?» e «Vocês pedem sinal?» → «Não pedimos sinal para marcar.», sem alerta; «dá pra remarcar se eu precisar?» e «Se eu cancelar em cima da hora, o que acontece?» → «Não tenho essa informação aqui; a equipe confirma com você.». Com o sinal ligado, a pergunta do sinal deu o texto do sinal; a de remarcar deu o mesmo texto completo (DEC-210 junta as partes).
+- **Em aberto:** o léxico (`sensivel.politica`) ainda decide pelo verbo; sem classificador, em produção, as duas classes não se separam. O caminho do redator com o facto `sinal` continua provado só por testes.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
