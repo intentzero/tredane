@@ -46,6 +46,7 @@ export function createAuthRoutes(): Hono<AuthEnv> {
         name: m.tenantName,
         role: m.role,
         status: m.status,
+        test: m.tenantIsTest,
       })),
     })
   })
