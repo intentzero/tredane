@@ -2,7 +2,7 @@
 
 **Estado:** **Proposto** (09/12/2026; passos 3 a 5 atualizados em 12/12/2026). Lista ordenada do que falta para a clínica piloto conectar o WhatsApp em `app.tredane.com` depois da aprovação da Meta. Não autoriza dados reais: o GATE-04 (parecer LGPD) continua a bloquear ([pilot-gates.md](../../product/pilot-gates.md)).
 
-**Onde estamos (12/12/2026):** os passos 3 e 4 estão feitos e o passo 5 está feito em parte. Faltam os passos 1, 2, 6 e 7.
+**Onde estamos (13/12/2026):** os passos 2, 3 e 4 estão feitos e o passo 5 está feito em parte. Faltam os passos 1, 6 e 7. Deploy de produção de 13/12/2026: `main` em `9bbe7e4e`, com a migração `0048` aplicada.
 
 ## 1. O que a Meta já aprovou
 
@@ -35,7 +35,7 @@ Conferido no painel developers.facebook.com em 09/12/2026 (app «Tredane», `365
 Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valor de segredo entra no git.
 
 1. **Publicar a app** (Meta → Publish → Publish). Enquanto a app não está publicada a Meta não entrega webhooks reais, nem de administradores; só os testes do painel.
-2. **Decidir para onde vão os webhooks.** Staging e produção usam o mesmo App ID e a app só tem um callback. Hoje todos os eventos iriam para staging. Ver §3.
+2. **Decidir para onde vão os webhooks. Feito (Paulo, 13/12/2026).** O callback da app fica em staging e a clínica de produção chega a produção pelo override da sua WABA, posto pelo código no passo 6. Ver §3.
 3. **Secrets do Worker `tredane-dev-production`. Feito (Paulo, 12/12/2026).** O `check:env -- production` passa. O Worker tem `ATTACHMENT_TOKEN_SECRET` (o nome com erro, `ATTACHEMENT_TOKEN_SECRET`, foi apagado), `CF_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN`, os três `VAPID_*` e os secrets de Clerk e Meta. Não tem `ANTHROPIC_API_KEY`: ver §5. Para conferir de novo:
 
    ```bash
@@ -60,6 +60,8 @@ A Meta permite um callback por app e um *override* por WABA (`override_callback_
 | **A (Proposto)** | Callback da app → `https://app.tredane.com/api/webhooks/whatsapp`. Cada ambiente subscreve as suas WABAs com `override_callback_uri = APP_BASE_URL + /api/webhooks/whatsapp` (feito pelo código no passo 6). A WABA de teste do staging, ligada antes deste código, recebe o override uma vez: à mão ou voltando a ligá-la pelo Embedded Signup em staging | Uma alteração de código, que já é precisa para o passo 6 |
 | B | App Meta separada para staging | Segunda App Review e segunda configuração de Embedded Signup |
 | C | Manter o callback em staging e reencaminhar | Dados da clínica real passam por staging; contraria o isolamento de ambientes |
+
+**Decisão para o piloto (Confirmado, Paulo, 13/12/2026):** por agora, a opção A **sem** mudar o callback da app. O callback continua em `https://staging.app.tredane.com/api/webhooks/whatsapp`, por isso o laboratório e a WABA de teste do staging não mudam. Cada WABA ligada em produção recebe, no passo 6, o override para `https://app.tredane.com/api/webhooks/whatsapp`. Uma WABA sem override (por exemplo, se o passo 6 falhar a meio) entrega em staging: a conexão não fica activa nesse caso e o responsável repete o Embedded Signup. **Proposto:** mudar o callback da app para produção mais tarde, depois de pôr o override na WABA de teste do staging. **Em aberto:** ainda não provado contra a Meta real; a primeira mensagem da clínica piloto deve aparecer em `whatsapp_webhook_receipts` do D1 de produção.
 
 O `META_VERIFY_TOKEN` do override tem de ser o do Worker que recebe. Se o callback da app mudar para produção antes de existir o override do staging, o laboratório e a clínica demo deixam de receber mensagens reais.
 
