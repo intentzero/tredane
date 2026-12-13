@@ -1,5 +1,6 @@
 import {
   Ban,
+  BellRing,
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
@@ -1287,8 +1288,17 @@ export function InboxThread({
     !windowOpen &&
     !needsAlert &&
     otherPending.length === 0;
+  // DEC-304: encerrada não fecha o canal. Dentro das 24 h a equipe escreve (e a conversa
+  // reabre com quem enviou); fora delas, com horário marcado, avisa pela mensagem pronta.
+  const closedConv = detail.status === "closed";
   const composerShown =
-    !blocked && detail.status !== "closed" && !unassignedClosed;
+    !blocked && !unassignedClosed && (!closedConv || windowOpen || upcoming.length > 0);
+  const openNotice = () =>
+    setAgendaSheet(
+      upcoming.length === 1 && upcoming[0]
+        ? { kind: "notice", appointmentId: upcoming[0].id }
+        : { kind: "list" },
+    );
   // Assumir em linha colada ao compositor (DEC-169): 44 px. Alerta e «sem
   // responsável» mantêm o botão cheio. IA a atender sai daqui (DEC-209).
   const pendingNotice = otherPending.length > 0;
@@ -1908,8 +1918,9 @@ export function InboxThread({
               Ninguém respondeu · janela de 24 h fechada
             </strong>
             <p>
-              Para voltar a falar com {contactFirstName}, espere uma nova mensagem
-              de {contactFirstName}. No MVP não enviamos modelos de mensagem.
+              {upcoming.length > 0
+                ? `Para falar de um horário marcado, avise ${contactFirstName} por uma mensagem pronta. Para o resto, espere uma nova mensagem de ${contactFirstName}.`
+                : `Para voltar a falar com ${contactFirstName}, espere uma nova mensagem de ${contactFirstName}.`}
             </p>
           </div>
           <Button
@@ -1919,6 +1930,16 @@ export function InboxThread({
           >
             {busy ? "Assumindo…" : "Assumir conversa"}
           </Button>
+          {upcoming.length > 0 ? (
+            <Button
+              className="panel-btn-secondary inbox-handoff-btn"
+              onPress={openNotice}
+              isDisabled={busy}
+            >
+              <BellRing aria-hidden size={18} strokeWidth={2} />
+              Avisar sobre um horário
+            </Button>
+          ) : null}
         </section>
       ) : composerShown ? null : (
         handoffStrip
@@ -1993,13 +2014,18 @@ export function InboxThread({
                   <span className="inbox-next-appt-more">Marcar</span>
                 </Button>
               ) : null}
-              {!windowOpen ? (
+              {!windowOpen && upcoming.length === 0 ? (
                 <p
                   className="inbox-window-banner inbox-window-banner--soon"
                   role="status"
                 >
                   <Clock aria-hidden size={14} strokeWidth={2} />
                   Passaram 24 horas: espere {contactFirstName} escrever de novo
+                </p>
+              ) : null}
+              {closedConv && windowOpen ? (
+                <p className="inbox-window-banner" role="status">
+                  Conversa encerrada. Ao enviar, ela reabre e fica com você.
                 </p>
               ) : null}
             </div>
@@ -2058,9 +2084,20 @@ export function InboxThread({
             ) : (
               <div className="inbox-composer inbox-composer-template" role="status">
                 <p className="panel-subtitle" style={{ margin: 0 }}>
-                  Passaram 24 horas. Espere {contactFirstName} escrever de novo
-                  para reabrir a conversa.
+                  {upcoming.length > 0
+                    ? "Passaram 24 horas. Para falar de um horário, a clínica avisa por uma mensagem pronta."
+                    : `Passaram 24 horas. Espere ${contactFirstName} escrever de novo para reabrir a conversa.`}
                 </p>
+                {upcoming.length > 0 ? (
+                  <Button
+                    className="panel-btn-secondary"
+                    isDisabled={busy}
+                    onPress={openNotice}
+                  >
+                    <BellRing aria-hidden size={18} strokeWidth={2} />
+                    Avisar sobre um horário
+                  </Button>
+                ) : null}
               </div>
             )}
           </div>

@@ -156,7 +156,7 @@ function displayNameFromAuth(_clerkUserId: string, role: string): string {
  * Preferência: body.authorDisplayName → Clerk firstName → persona sintética → «Equipe».
  * Nunca o rótulo do papel (Responsável / Atendente).
  */
-async function resolveOutboundAuthorDisplayName(
+export async function resolveOutboundAuthorDisplayName(
   env: WorkerBindings,
   clerkUserId: string,
   bodyDisplayName?: string | null,

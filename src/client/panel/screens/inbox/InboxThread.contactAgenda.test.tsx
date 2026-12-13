@@ -52,6 +52,7 @@ function mockApi(upcoming: unknown[], over: Partial<Record<string, unknown>> = {
     getAppointmentPaidSignal: vi.fn(async () => null),
     cancelAppointment: vi.fn(async () => ({ idempotentReplay: false, cancelNotice: 'skipped' })),
     sendClientWebLink: vi.fn(async () => ({ status: 'sent' })),
+    sendAppointmentNotice: vi.fn(async () => ({ status: 'sent', channel: 'template', noticeId: 'ntc_1' })),
   } as unknown as PanelApi & Record<string, ReturnType<typeof vi.fn>>
 }
 
@@ -194,5 +195,49 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     expect(screen.queryByRole('button', { name: /Próximo/ })).toBeNull()
     fireEvent.click(strip)
     expect(await screen.findByText('Nenhum horário marcado.')).toBeTruthy()
+  })
+
+  describe('avisar sobre um horário (DEC-304)', () => {
+    const CLOSED_WINDOW = {
+      messagingWindow: { open: false, lastInboundAt: NOW - 2 * 86_400_000, closesAt: NOW - 86_400_000, remainingMs: 0 },
+    }
+
+    it('conversa encerrada fora das 24 h: «Avisar sobre um horário» abre a folha e envia o motivo', async () => {
+      const api = mockApi([SOON], { status: 'closed', ...CLOSED_WINDOW })
+      renderThread(api)
+      await screen.findByText(/Para falar de um horário, a clínica avisa por uma mensagem pronta/)
+      fireEvent.click(await screen.findByRole('button', { name: 'Avisar sobre um horário' }))
+      const sheet = await screen.findByRole('dialog', { name: 'Avisar sobre este horário' })
+      within(sheet).getByText(/mensagem pronta, aprovada pela Meta/)
+      fireEvent.click(within(sheet).getByRole('radio', { name: /Precisamos falar com você/ }))
+      within(sheet).getByText(/precisa falar com você sobre o seu horário/)
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Enviar para Cliente' }))
+      await waitFor(() =>
+        expect(api.sendAppointmentNotice).toHaveBeenCalledWith(
+          'clinic-demo-a',
+          'apt_proximo',
+          { clientRequestId: expect.any(String), kind: 'talk' },
+          expect.anything(),
+        ),
+      )
+    })
+
+    it('conversa encerrada dentro das 24 h: o compositor aparece e diz que ela reabre', async () => {
+      renderThread(mockApi([], { status: 'closed' }))
+      await screen.findByText('Conversa encerrada. Ao enviar, ela reabre e fica com você.')
+      expect(screen.getByRole('textbox', { name: 'Mensagem' })).toBeTruthy()
+    })
+
+    it('fora das 24 h o cancelamento ainda avisa, pela mensagem pronta', async () => {
+      const api = mockApi([SOON], CLOSED_WINDOW)
+      renderThread(api)
+      fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancelar horário' }))
+      const sheet = await screen.findByRole('dialog', { name: 'Cancelar este horário?' })
+      const check = within(sheet).getByRole('checkbox', { name: 'Avisar Cliente pelo WhatsApp' })
+      expect((check as HTMLInputElement).checked).toBe(true)
+      expect(check.hasAttribute('disabled')).toBe(false)
+      within(sheet).getByText(/sai uma mensagem pronta, aprovada pela Meta/)
+    })
   })
 })

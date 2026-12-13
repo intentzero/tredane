@@ -37,6 +37,12 @@ const BY_CODE: Record<string, string> = {
   network: NETWORK,
   unknown: GENERIC,
 
+  // DEC-304: avisos sobre um horário
+  notice_too_soon: 'Este aviso já saiu nas últimas 24 horas. Espere a resposta antes de insistir.',
+  notice_not_applicable: 'Este horário já passou ou foi cancelado: não há o que avisar.',
+  notice_no_conversation: 'Este horário não tem conversa no WhatsApp.',
+  contact_stopped: 'O contato pediu para não receber mensagens automáticas.',
+
   // dados
   invalid_body: CHECK_DATA,
   invalid_json: CHECK_DATA,

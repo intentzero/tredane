@@ -22,11 +22,19 @@ export type WhatsappTemplateRow = {
   syncedAt: number
 }
 
+/**
+ * Entrada do catálogo local. `quickReplies`: títulos dos botões de resposta rápida, pela ordem
+ * em que a Meta os aprovou; o envio pode pôr um payload em cada um (DEC-304).
+ */
+export type WhatsappTemplateCatalogEntry = Omit<WhatsappTemplateRow, 'tenantId' | 'syncedAt'> & {
+  quickReplies?: readonly string[]
+}
+
+const UTILITY_PRICING_NOTE =
+  'Consultar tabela vigente Meta (categoria utility) — sem preço fixo no Tredane.'
+
 /** Catálogo sintético do piloto (DEC-040 / whatsapp-templates-draft.md). */
-export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly Omit<
-  WhatsappTemplateRow,
-  'tenantId' | 'syncedAt'
->[] = [
+export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry[] = [
   {
     name: 'tredane_retomada_contato',
     language: 'pt_BR',
@@ -83,6 +91,60 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly Omit<
     paramKeys: ['nome_contato', 'nome_clinica', 'servico', 'data_hora', 'prazo'],
     pricingCategory: 'utility',
     pricingNote: 'Consultar tabela vigente Meta (categoria utility) — sem preço fixo no Tredane.',
+    quickReplies: ['Confirmo presença', 'Remarcar ou cancelar'],
+  },
+  /*
+   * DEC-304: avisos da clínica sobre um horário já marcado, fora da janela de 24 h.
+   * Textos Propostos (DEC-104); aprovação na Meta = GATE-10. O botão é de resposta rápida:
+   * o toque abre a janela e só então sai o link da página (o link dura 60 min, DEC-199).
+   */
+  {
+    name: 'tredane_remarcar_horario',
+    language: 'pt_BR',
+    status: 'approved',
+    category: 'UTILITY',
+    bodyPreview:
+      'Olá, {{nome_contato}}. A {{nome_clinica}} precisa remarcar o seu horário de {{data_hora}} ({{servico}}). Escolha outro horário no botão abaixo.',
+    paramKeys: ['nome_contato', 'nome_clinica', 'data_hora', 'servico'],
+    pricingCategory: 'utility',
+    pricingNote: UTILITY_PRICING_NOTE,
+    quickReplies: ['Abrir agenda'],
+  },
+  {
+    name: 'tredane_falar_sobre_horario',
+    language: 'pt_BR',
+    status: 'approved',
+    category: 'UTILITY',
+    bodyPreview:
+      'Olá, {{nome_contato}}. A {{nome_clinica}} precisa falar com você sobre o seu horário de {{data_hora}} ({{servico}}). Pode responder aqui quando puder.',
+    paramKeys: ['nome_contato', 'nome_clinica', 'data_hora', 'servico'],
+    pricingCategory: 'utility',
+    pricingNote: UTILITY_PRICING_NOTE,
+    quickReplies: ['Pode falar'],
+  },
+  {
+    name: 'tredane_cancelamento_clinica',
+    language: 'pt_BR',
+    status: 'approved',
+    category: 'UTILITY',
+    bodyPreview:
+      'Olá, {{nome_contato}}. A {{nome_clinica}} cancelou o seu horário de {{data_hora}} ({{servico}}). Se quiser marcar outro, use o botão abaixo.',
+    paramKeys: ['nome_contato', 'nome_clinica', 'data_hora', 'servico'],
+    pricingCategory: 'utility',
+    pricingNote: UTILITY_PRICING_NOTE,
+    quickReplies: ['Abrir agenda'],
+  },
+  {
+    name: 'tredane_horario_alterado',
+    language: 'pt_BR',
+    status: 'approved',
+    category: 'UTILITY',
+    bodyPreview:
+      'Olá, {{nome_contato}}. O seu horário na {{nome_clinica}} mudou para {{data_hora}} ({{servico}}). Se não puder, use o botão abaixo.',
+    paramKeys: ['nome_contato', 'nome_clinica', 'data_hora', 'servico'],
+    pricingCategory: 'utility',
+    pricingNote: UTILITY_PRICING_NOTE,
+    quickReplies: ['Abrir agenda'],
   },
 ]
 
@@ -126,7 +188,7 @@ function mapRow(row: TplSql): WhatsappTemplateRow {
 export function upsertWhatsappTemplates(
   db: ClinicDb,
   tenantId: string,
-  templates: readonly Omit<WhatsappTemplateRow, 'tenantId' | 'syncedAt'>[],
+  templates: readonly WhatsappTemplateCatalogEntry[],
   clock: Clock,
 ): WhatsappTemplateRow[] {
   assertClinicSchemaReady(db)
