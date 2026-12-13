@@ -1,9 +1,12 @@
 /**
  * Contabilidade de custo L2/L3 (#417 · DEC-117 · DEC-126).
- * Taxas **Propostas** a partir da tabela Anthropic (platform.claude.com/docs, nov/2026).
+ * As taxas são a cópia fixa de avaliação (`eval-rates.ts`); o preço que conta para as clínicas
+ * vive só na tabela do admin (DEC-269). Modelo fora do registo (`src/ai/models.ts`, ADR-0021)
+ * é erro: a corrida não arranca nem conta a um preço adivinhado.
  * O teto de aplicação é transacional neste ledger; o limite do AI Gateway pode
  * ser eventualmente consistente — por isso paramos aqui, não só no gateway.
  */
+import { evalRateFor } from './eval-rates'
 
 export const L2_BUDGET_USD = 10
 export const L3_BUDGET_USD = 10
@@ -11,23 +14,18 @@ export const L3_BUDGET_USD = 10
 /** USD por milhão de tokens (entrada / saída). */
 export type ModelRate = { inputPerMTok: number; outputPerMTok: number }
 
-/**
- * Mapa dos IDs usados no Tredane → taxa de lista Anthropic.
- * Desconhecido: trata como Sonnet 5.5 (conservador).
- */
-export const MODEL_RATES_USD: Record<string, ModelRate> = {
-  'claude-haiku-5-5': { inputPerMTok: 0.1, outputPerMTok: 0.5 },
-  'claude-haiku-4-5': { inputPerMTok: 1, outputPerMTok: 5 },
-  'claude-sonnet-5-5': { inputPerMTok: 2, outputPerMTok: 10 },
-  'claude-sonnet-4-5': { inputPerMTok: 3, outputPerMTok: 15 },
+/** Taxa de entrada e saída de avaliação. Modelo desconhecido: `UnknownModelError`. */
+export function rateForModel(model: string): ModelRate {
+  const r = evalRateFor(model)
+  return { inputPerMTok: r.input, outputPerMTok: r.output }
 }
-
-const FALLBACK_RATE: ModelRate = MODEL_RATES_USD['claude-sonnet-5-5']!
 
 export type TokenUsage = {
   model: string
   inputTokens: number
   outputTokens: number
+  cacheReadTokens?: number
+  cacheWriteTokens?: number
   /** agent | judge | simulated_client */
   role: 'agent' | 'judge' | 'simulated_client'
   caseId?: string
@@ -39,18 +37,21 @@ export type CostEntry = TokenUsage & {
   atMs: number
 }
 
-export function rateForModel(model: string): ModelRate {
-  const bare = model.replace(/^anthropic\//, '').replace(/^synthetic\//, '')
-  return MODEL_RATES_USD[bare] ?? FALLBACK_RATE
-}
-
 export function costUsd(usage: {
   model: string
   inputTokens: number
   outputTokens: number
+  cacheReadTokens?: number | null
+  cacheWriteTokens?: number | null
 }): number {
-  const rate = rateForModel(usage.model)
-  return (usage.inputTokens / 1_000_000) * rate.inputPerMTok + (usage.outputTokens / 1_000_000) * rate.outputPerMTok
+  const r = evalRateFor(usage.model)
+  return (
+    (usage.inputTokens * r.input +
+      usage.outputTokens * r.output +
+      (usage.cacheReadTokens ?? 0) * r.cacheRead +
+      (usage.cacheWriteTokens ?? 0) * r.cacheWrite) /
+    1_000_000
+  )
 }
 
 export class CostLedger {
