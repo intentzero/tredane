@@ -22,7 +22,7 @@ body{margin:0}
       </sc-for>
     </div>
     <span style="flex: 1"></span>
-    <span style="padding: 4px 12px; border-radius: 999px; background: #FFF7EA; color: #6E4200; font-size: 12px; line-height: 16px; font-weight: 600">Falta 1 passo: cadastrar um serviço</span>
+    <span style="padding: 4px 12px; border-radius: 999px; background: #FFF1D6; color: #6E4200; font-size: 12px; line-height: 16px; font-weight: 600">Falta 1 passo: cadastrar um serviço</span>
   </header>
 
   <div style="flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr) 340px; min-height: 0">
@@ -79,8 +79,8 @@ body{margin:0}
       <h3 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Quem trabalha nesse dia</h3>
       <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
         <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #0E5A5C"></i><span style="flex: 1">Dra. Paula</span><span style="color: #566160">8h – 18h</span></li>
-        <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #007F78"></i><span style="flex: 1">Bruna</span><span style="color: #566160">8h – 18h</span></li>
-        <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #EBCB94"></i><span style="flex: 1">Lívia</span><span style="color: #566160">9h – 17h (próprio)</span></li>
+        <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #3B8F74"></i><span style="flex: 1">Bruna</span><span style="color: #566160">8h – 18h</span></li>
+        <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #F1DDB0"></i><span style="flex: 1">Lívia</span><span style="color: #566160">9h – 17h (próprio)</span></li>
       </ul>
       <button type="button" style="margin-top: auto; min-height: 48px; border: 0; border-radius: 12px; background: #0E5A5C; color: #FFFFFF; font: inherit; font-weight: 600">Salvar horário</button>
     </aside>
@@ -99,8 +99,8 @@ class Component extends DCLogic {
     }))
     const P = [
       { id: 'paula', nome: 'Dra. Paula', cor: '#0E5A5C', sub: 'Horário da clínica' },
-      { id: 'bruna', nome: 'Bruna', cor: '#007F78', sub: 'Horário da clínica' },
-      { id: 'livia', nome: 'Lívia', cor: '#EBCB94', sub: 'Férias 10–20/11' },
+      { id: 'bruna', nome: 'Bruna', cor: '#3B8F74', sub: 'Horário da clínica' },
+      { id: 'livia', nome: 'Lívia', cor: '#F1DDB0', sub: 'Férias 10–20/11' },
     ]
     const pessoas = P.map((p) => {
       const on = sel.includes(p.id)

@@ -49,7 +49,7 @@ a{color:#0A4547}a:hover{color:#142625}
 class Component extends DCLogic {
 renderVals() {
 const svc = (name, syn) => ({ name, kind: 'Serviço', syn, warn: '', bg: '#FFFFFF', weight: '500' });
-const opt = (name, syn, warn) => ({ name: '   ' + name, kind: 'Zona ou tipo', syn, warn: warn || '', bg: warn ? '#FFF7EA' : '#FFFFFF', weight: '400' });
+const opt = (name, syn, warn) => ({ name: '   ' + name, kind: 'Zona ou tipo', syn, warn: warn || '', bg: warn ? '#FFF1D6' : '#FFFFFF', weight: '400' });
 return { rows: [
   svc('Depilação', 'depilar'),
   opt('Depilação › Axila', 'sovaco, axilas'),

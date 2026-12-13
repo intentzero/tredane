@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   areaNavLabel,
   areaTitle,
+  fallbackPanelRoute,
   panelHref,
   resolvePanelRoute,
   resolveRootRedirect,
@@ -183,6 +184,29 @@ describe('panel routes (#22)', () => {
     ).toBe('/c/clinic-demo-a/clinica')
   })
 
+  it('ficha do serviço em «Quem faz» com ?parte=quem (DEC-275(d))', () => {
+    const route = {
+      kind: 'area',
+      area: 'clinica',
+      tenantId: 'clinic-demo-a',
+      section: 'servico',
+      entityId: 'svc_1',
+      part: 'quem',
+    } as const
+    expect(panelHref(route)).toBe('/c/clinic-demo-a/clinica/servicos/svc_1?parte=quem')
+    expect(resolvePanelRoute('/c/clinic-demo-a/clinica/servicos/svc_1', '?parte=quem')).toEqual(
+      route,
+    )
+    // Só vale na ficha do serviço; noutras telas o parâmetro é ignorado.
+    expect(resolvePanelRoute('/c/clinic-demo-a/clinica/conferir', '?parte=quem')).toEqual({
+      kind: 'area',
+      area: 'clinica',
+      tenantId: 'clinic-demo-a',
+      section: 'conferir',
+      entityId: undefined,
+    })
+  })
+
   it('resolve Equipe (S1)', () => {
     expect(resolvePanelRoute('/c/clinic-demo-a/clinica/equipe')).toEqual({
       kind: 'area',
@@ -289,6 +313,23 @@ describe('panel routes (#22)', () => {
       tenantId: 'clinic-demo-a',
       section: 'lista',
     })
+  })
+
+  it('Conversas em «Minhas» vai e volta pelo endereço (DEC-271(a))', () => {
+    const route = {
+      kind: 'area' as const,
+      area: 'conversas' as const,
+      tenantId: 'clinic-demo-a',
+      section: 'lista' as const,
+      filter: 'mine' as const,
+    }
+    expect(panelHref(route)).toBe('/c/clinic-demo-a/conversas?filtro=minhas')
+    expect(resolvePanelRoute('/c/clinic-demo-a/conversas', '?filtro=minhas')).toEqual(route)
+    expect(resolvePanelRoute('/c/clinic-demo-a/conversas/c1', '?filtro=minhas')).toMatchObject({
+      section: 'thread',
+      conversationId: 'c1',
+    })
+    expect(resolvePanelRoute('/c/clinic-demo-a/conversas/c1', '?filtro=minhas')).not.toHaveProperty('filter')
   })
 
   it('resolve Clientes lista e ficha (Opção C)', () => {
@@ -402,5 +443,21 @@ describe('root redirect', () => {
     expect(resolveRootRedirect('/entrar')).toBeNull()
     expect(resolveRootRedirect('/clinicas')).toBeNull()
     expect(resolveRootRedirect('/prova')).toBeNull()
+  })
+})
+
+describe('rota inválida: «Ir para o painel» volta à clínica do endereço', () => {
+  it('endereço com clínica e área ou resto desconhecidos → Início dessa clínica', () => {
+    for (const path of ['/c/tenant_a/nao-existe', '/c/tenant_a', '/t/tenant_a/outra']) {
+      expect(resolvePanelRoute(path)).toBeNull()
+      expect(fallbackPanelRoute(path, true)).toEqual({ kind: 'area', area: 'inicio', tenantId: 'tenant_a' })
+    }
+  })
+
+  it('sem clínica no endereço → escolha da clínica; sem sessão → entrada', () => {
+    expect(fallbackPanelRoute('/qualquer', true)).toEqual({ kind: 'clinicas' })
+    expect(fallbackPanelRoute('/c/', true)).toEqual({ kind: 'clinicas' })
+    expect(fallbackPanelRoute('/c/%E0%A4%A/x', true)).toEqual({ kind: 'clinicas' })
+    expect(fallbackPanelRoute('/c/tenant_a/nao-existe', false)).toEqual({ kind: 'entrar' })
   })
 })

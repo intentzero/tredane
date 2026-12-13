@@ -298,6 +298,13 @@ FAQ de preço a frio quando o serviço tem zonas F/M e a linha ainda não está 
 2. `{serviço} fica entre {mínimo} e {máximo}, conforme a zona ou o tipo.`
 3. `Os valores de {serviço} vão de {mínimo} a {máximo}.`
 
+### informar_preco_unico
+
+**Proposto** (laboratório ADR-0020, 11/12/2026; falta a revisão do texto pela owner): o serviço tem opções e todas custam o mesmo. Antes saía `informar_preco_faixa` com as duas pontas iguais («de R$ 30,00 a R$ 30,00»). Nenhum ato de faixa se usa com `{mínimo}` igual a `{máximo}`: o código recusa essa redação.
+
+1. `Para {serviço}, o valor é {preço}.`
+2. `O valor de {serviço} é {preço}.`
+
 ### informar_combos
 
 Combos que valem hoje (DEC-080 (4)), juntos da resposta de preço de um serviço com opções: tabela, faixa, ou a opção nomeada que entra num combo. `{lista}` é uma linha por combo (`Combo Nome (Opção + Opção) — R$ … (N min)`; sem nome próprio, só as opções). A tabela de uma linha F/M só lista os combos dessa linha. Combo inativo, com opção fora de uso ou sem preço, ou que não sai mais barato que a soma, não aparece. Duração sozinha não fala de combos.

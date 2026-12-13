@@ -260,6 +260,83 @@
       "when": 1796900000000,
       "tag": "0037_member_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1797000000000,
+      "tag": "0038_tenant_ai_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1797100000000,
+      "tag": "0039_cost_rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1797200000000,
+      "tag": "0040_tenant_time_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1797300000000,
+      "tag": "0041_tenant_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797400000000,
+      "tag": "0042_infra_share",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797500000000,
+      "tag": "0043_test_clinics",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797600000000,
+      "tag": "0044_premises_volume",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1797700000000,
+      "tag": "0045_cost_archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1797800000000,
+      "tag": "0046_ai_switches",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1797900000000,
+      "tag": "0047_platform_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798000000000,
+      "tag": "0048_cost_alert_recipients",
+      "breakpoints": true
     }
   ]
 }

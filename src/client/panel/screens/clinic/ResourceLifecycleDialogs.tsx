@@ -65,8 +65,7 @@ export function FutureAppointmentsDialog({
       onOpenChange={(next) => {
         if (!next && !busy) onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable={!busy}
     >
       <Modal>
@@ -188,8 +187,7 @@ export function DeleteResourceDialog({ open, resourceName, busy, error, onClose,
       onOpenChange={(next) => {
         if (!next && !busy) onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable={!busy}
     >
       <Modal>
@@ -241,8 +239,7 @@ export function DeleteServiceDialog({ open, serviceName, busy, error, onClose, o
       onOpenChange={(next) => {
         if (!next && !busy) onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable={!busy}
     >
       <Modal>

@@ -1,0 +1,40 @@
+---
+title: Ver o que as clientes acharam da agenda online
+description: Como ligar a pergunta «Foi fácil?» depois de a cliente marcar, remarcar ou cancelar, e como ler as respostas e os comentários.
+papel: [responsavel]
+telas: [TEL-09]
+jornadas: [JRN-20]
+estado: confirmado
+draft: true
+revisado: 2026-12-12
+sidebar:
+  order: 9
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A avaliação da cliente (DEC-252) ainda não está em produção e depende da página web da cliente (ADR-0018). Este artigo só vai ao ar quando estiverem.
+</Aside>
+
+## Quando usar
+
+Para saber se as clientes acham fácil usar a agenda online, sem perguntar a cada uma.
+
+## Ligar a pergunta
+
+Em <span class="ui">Clínica</span> → <span class="ui">Assistente</span>, abra <span class="ui">Avaliações das clientes</span> e ligue <span class="ui">Perguntar depois de marcar</span>.
+
+A pergunta aparece na página da agenda, depois de a cliente marcar, remarcar ou cancelar, com três respostas de um toque: **Fácil**, **Mais ou menos** ou **Difícil**. Quem não escolhe «Fácil» pode deixar um comentário. Cada cliente vê a pergunta no máximo uma vez a cada 30 dias. Nada é enviado pelo WhatsApp.
+
+## Ler as respostas
+
+A tela mostra quantas acharam fácil, separado por Marcar, Remarcar e Cancelar, e os **Comentários**.
+
+- Nome e telefone da cliente não aparecem.
+- Os comentários somem 90 dias depois; a resposta continua a contar.
+- Uma resposta «Difícil» não abre alerta nem chama a equipe. Serve só para você acompanhar.
+
+## Relacionados
+
+- [Pausar ou retomar a agenda online](/clinica/pausar-agenda-online/)

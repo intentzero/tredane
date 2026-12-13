@@ -6,6 +6,7 @@ import type {
   AiGenerateInput,
   AiGenerateResult,
   AiGatewayRequestInspection,
+  AiUsage,
 } from '../types'
 
 export type AiGatewayConfig = {
@@ -172,6 +173,8 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
       const data: unknown = await res.json()
       const tool = extractAnthropicToolUse(data)
       const text = tool?.inputJson ?? extractAnthropicText(data)
+      // DEC-269: o provedor cobra a chamada mesmo quando a resposta não serve.
+      const usage = extractUsage(data)
       if (!text) {
         return {
           ok: false,
@@ -181,20 +184,19 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
           latencyMs,
           provider: this.providerId,
           model,
+          ...(usage ? { usage } : {}),
         }
       }
 
-      const usage = extractUsage(data)
       return {
         ok: true,
         text,
         provider: this.providerId,
         model,
         latencyMs,
-        inputTokens: usage.input,
-        outputTokens: usage.output,
-        cacheReadTokens: usage.cacheRead,
-        cacheWriteTokens: usage.cacheWrite,
+        inputTokens: usage?.inputTokens ?? null,
+        outputTokens: usage?.outputTokens ?? null,
+        ...(usage ? { usage } : {}),
         toolName: tool?.name ?? null,
       }
     } catch (err) {
@@ -295,25 +297,20 @@ function extractAnthropicToolUse(
   return null
 }
 
-type UsageCounts = {
-  input: number | null
-  output: number | null
-  /** `cache_read_input_tokens`: fora de `input_tokens`, cobrado à taxa de leitura. */
-  cacheRead: number | null
-  /** `cache_creation_input_tokens`: fora de `input_tokens`, cobrado à taxa de escrita. */
-  cacheWrite: number | null
-}
-
-function extractUsage(data: unknown): UsageCounts {
-  const none: UsageCounts = { input: null, output: null, cacheRead: null, cacheWrite: null }
-  if (!data || typeof data !== 'object') return none
-  const usage = (data as { usage?: Record<string, unknown> }).usage
-  if (!usage || typeof usage !== 'object') return none
-  const num = (v: unknown): number | null => (typeof v === 'number' ? v : null)
+/**
+ * Lê o bloco `usage` da Messages API. A entrada sem cache, a escrita e a leitura
+ * de cache vêm em campos separados e têm preço próprio (DEC-269).
+ */
+export function extractUsage(data: unknown): AiUsage | null {
+  if (!data || typeof data !== 'object') return null
+  const usage = (data as { usage?: unknown }).usage
+  if (!usage || typeof usage !== 'object') return null
+  const u = usage as Record<string, unknown>
+  const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
   return {
-    input: num(usage.input_tokens),
-    output: num(usage.output_tokens),
-    cacheRead: num(usage.cache_read_input_tokens),
-    cacheWrite: num(usage.cache_creation_input_tokens),
+    inputTokens: num(u.input_tokens),
+    outputTokens: num(u.output_tokens),
+    cacheWriteTokens: num(u.cache_creation_input_tokens),
+    cacheReadTokens: num(u.cache_read_input_tokens),
   }
 }

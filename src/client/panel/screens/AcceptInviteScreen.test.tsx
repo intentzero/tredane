@@ -14,7 +14,9 @@ vi.mock('../routes', async (orig) => ({
 }))
 
 vi.mock('../auth/ClerkBridge', () => ({
-  SignOutButton: () => <button type="button">Sair</button>,
+  SignOutButton: ({ label = 'Sair' }: { label?: string }) => (
+    <button type="button">{label}</button>
+  ),
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -31,7 +33,14 @@ vi.mock('../ui/Brand', () => ({
 
 let mockApi: PanelApi
 
+let previewEmail: string | null = null
+
 beforeEach(() => {
+  previewEmail = null
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ email: previewEmail }), { status: 200 })),
+  )
   sessionStorage.clear()
   navigatePanel.mockReset()
   selectTenant.mockReset()
@@ -40,7 +49,18 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/invite/accept')
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function failWith(status: number, code: string) {
+  mockApi = {
+    acceptInvitation: vi.fn(async () => {
+      throw new PanelApiError(status, 'unknown', code)
+    }),
+  } as unknown as PanelApi
+}
 
 async function mount() {
   const { AcceptInviteScreen } = await import('./AcceptInviteScreen')
@@ -127,8 +147,75 @@ describe('AcceptInviteScreen — S3', () => {
     await waitFor(() => {
       expect(screen.getByText('E-mail diferente')).toBeTruthy()
     })
-    expect(screen.getByText(/outro e-mail/i)).toBeTruthy()
+    expect(screen.getByText(/Este convite é para outro e-mail/)).toBeTruthy()
     expect(screen.queryByText(/tok_email/i)).toBeNull()
+  })
+
+  it('e-mail diferente: ícone de e-mail, «Sair e entrar com outro e-mail» e o convite fica na aba', async () => {
+    writePendingInviteToken('tok_email_errado')
+    previewEmail = 'pa•••2@lucimark.com'
+    failWith(409, 'invitation_email_mismatch')
+    const { container } = await mount()
+    await waitFor(() => expect(screen.getByText('E-mail diferente')).toBeTruthy())
+    expect(container.querySelector('.lucide-mail-x')).toBeTruthy()
+    expect(container.querySelector('.lucide-wifi-off')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sair e entrar com outro e-mail' })).toBeTruthy()
+    await waitFor(() =>
+      expect(screen.getByTestId('accept-invite-mask').textContent).toBe(
+        'O convite foi enviado para pa•••2@lucimark.com.',
+      ),
+    )
+    // O Entrar volta a este convite depois de sair.
+    expect(sessionStorage.getItem('tredane.pendingInviteToken')).toBe('tok_email_errado')
+    await userEvent.click(screen.getByRole('button', { name: 'Ir para clínicas' }))
+    expect(navigatePanel).toHaveBeenCalledWith({ kind: 'clinicas' }, true)
+  })
+
+  it('e-mail diferente com o token ainda na URL: mostra para onde foi o convite', async () => {
+    window.history.replaceState(null, '', '/invite/accept?token=tok_na_url')
+    previewEmail = 'an•••e@exemplo.example'
+    failWith(409, 'invitation_email_mismatch')
+    await mount()
+    await waitFor(() =>
+      expect(screen.getByTestId('accept-invite-mask').textContent).toBe(
+        'O convite foi enviado para an•••e@exemplo.example.',
+      ),
+    )
+    expect(window.location.search).toBe('')
+    expect(sessionStorage.getItem('tredane.pendingInviteToken')).toBe('tok_na_url')
+  })
+
+  it('cada causa tem o seu ícone; o wi-fi só aparece sem rede', async () => {
+    const cases: Array<[number, string, string, string]> = [
+      [409, 'invitation_expired', 'Convite expirado', '.lucide-timer-off'],
+      [409, 'invitation_token_invalid', 'Convite inválido', '.lucide-link-2-off'],
+      [403, 'invitation_email_unverified', 'E-mail não confirmado', '.lucide-mail-warning'],
+      [401, 'unauthenticated', 'Sessão encerrada', '.lucide-log-in'],
+      [0, 'network', 'Sem conexão', '.lucide-wifi-off'],
+      [500, 'internal', 'Não foi possível aceitar', '.lucide-triangle-alert'],
+    ]
+    for (const [status, code, title, icon] of cases) {
+      writePendingInviteToken('tok_x')
+      mockApi = {
+        acceptInvitation: vi.fn(async () => {
+          throw new PanelApiError(status, code === 'network' ? 'network' : 'unknown', code)
+        }),
+      } as unknown as PanelApi
+      const { container } = await mount()
+      await waitFor(() => expect(screen.getByText(title)).toBeTruthy())
+      expect(container.querySelector(icon), `${code} → ${icon}`).toBeTruthy()
+      if (code !== 'network') expect(container.querySelector('.lucide-wifi-off')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('sessão encerrada guarda o convite e oferece entrar de novo', async () => {
+    writePendingInviteToken('tok_sessao')
+    failWith(401, 'unauthenticated')
+    await mount()
+    await waitFor(() => expect(screen.getByText('Sessão encerrada')).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Entrar de novo' })).toBeTruthy()
+    expect(sessionStorage.getItem('tredane.pendingInviteToken')).toBe('tok_sessao')
   })
 
   it('mostra convite cancelado/usado como inválido', async () => {

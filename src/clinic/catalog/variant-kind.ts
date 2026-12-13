@@ -2,6 +2,7 @@
  * Nome do tipo das variantes no singular e no plural (DEC-079, texto livre).
  * O plural gravado vale; sem ele, sugere-se pelas regras comuns do português.
  */
+import { variantKindWord } from '../../ai/types'
 
 export const VARIANT_KIND_MAX = 40
 
@@ -61,4 +62,31 @@ export function variantKindLabels(
     plural,
     count: (n) => `${n} ${n === 1 ? lowerS : lowerP}`,
   }
+}
+
+/**
+ * Quantas opções o serviço oferece, como a ficha as mostra (DEC-176): pelo nome.
+ * «Axila» feminino e «Axila» masculino são duas variantes gravadas (DEC-079) e
+ * uma só opção. Toda a tela que escreve «N zonas» conta por aqui.
+ */
+export function countVariantOptions(
+  zones: readonly { name: string; active?: boolean }[] | null | undefined,
+): number {
+  const names = new Set<string>()
+  for (const zone of zones ?? []) {
+    if (zone.active === false) continue
+    const key = zone.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+    if (key) names.add(key)
+  }
+  return names.size
+}
+
+/** «1 zona», «8 zonas»; vazio quando o serviço não tem opções em uso. */
+export function variantOptionsLabel(
+  svc: VariantKindSource & { zones?: readonly { name: string; active?: boolean }[] | null },
+): string {
+  const n = countVariantOptions(svc.zones)
+  if (n === 0) return ''
+  const word = variantKindWord(svc.variantKind, svc.variantKindPlural, n)
+  return `${n} ${word.toLocaleLowerCase('pt-BR')}`
 }

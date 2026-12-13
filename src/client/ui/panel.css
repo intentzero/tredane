@@ -65,7 +65,7 @@
   position: absolute;
   left: var(--space-3);
   top: var(--space-3);
-  z-index: 100;
+  z-index: var(--layer-toast);
   padding: var(--space-2) var(--space-4);
   min-height: var(--size-control-default);
   display: inline-flex;
@@ -76,7 +76,7 @@
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
   transform: translateY(-160%);
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .panel-skip-link:focus,
@@ -90,7 +90,13 @@
   outline: none;
 }
 
-.panel-shell-main:focus-visible {
+/*
+ * DEC-309: o <main> é só o alvo do «Saltar para o conteúdo» (tabindex -1), não um controle. Tocar
+ * ou clicar numa área vazia também o foca e, depois de digitar (teclado de hardware, ou o código
+ * do login), o `:focus-visible` desenhava o anel na tela inteira. O anel fica para quando o foco
+ * veio do atalho (PanelShell põe `data-skip-target`); os controles de dentro têm o seu.
+ */
+.panel-shell-main[data-skip-target]:focus {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: calc(var(--size-focus-ring-offset) * -1);
 }
@@ -254,7 +260,7 @@
   border-radius: var(--radius-md);
   padding: var(--space-1);
   box-shadow: none;
-  z-index: 40;
+  z-index: calc(var(--layer-overlay) + 7);
   max-height: 280px;
   overflow: auto;
   min-width: var(--trigger-width, 240px);
@@ -536,6 +542,12 @@
   justify-content: center;
 }
 
+/* DEC-306: selo da aba Conversas = conversas «Precisa de alguém», no âmbar do filtro. */
+.panel-nav-badge--attention {
+  background: var(--color-attention-ink);
+  color: var(--color-surface-card);
+}
+
 /* DEC-248(2): «Novo» nos cartões da agenda e faixa «Novidades». */
 .agenda-new-pill {
   display: inline-flex;
@@ -627,7 +639,22 @@
   position: absolute;
   inset: 0;
   background: rgba(20, 20, 22, 0.45);
-  z-index: 10;
+  z-index: var(--layer-overlay);
+}
+
+/*
+ * Camadas do que se sobrepõe à tela (DEC-272): dentro de --layer-overlay,
+ * fundo escurecido do painel lateral + 0, painel lateral + 1, painel por cima
+ * de painel + 2, folha ou diálogo modal + 3, seletor em folha + 4 e + 5, folha
+ * aberta de dentro de outra folha + 6, menu, popover e lista de seletor + 7.
+ */
+.panel-overlay--modal {
+  position: fixed;
+  z-index: calc(var(--layer-overlay) + 3);
+}
+
+.panel-overlay--modal.panel-overlay--nested {
+  z-index: calc(var(--layer-overlay) + 6);
 }
 
 .panel-sheet {
@@ -644,7 +671,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  z-index: 11;
+  z-index: 1;
   transform: none;
 }
 
@@ -716,7 +743,7 @@
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-md);
   padding: var(--space-2);
-  z-index: 40;
+  z-index: calc(var(--layer-overlay) + 7);
 }
 
 .panel-listbox {
@@ -909,38 +936,143 @@
   outline-offset: 2px;
 }
 
-.clinic-menu {
-  min-width: 320px;
-  max-height: min(70vh, 480px);
-  overflow: auto;
+/* Seletor de clínicas (menu do desktop e folha do celular): linha = iniciais · nome e papel · ✓. */
+.clinic-menu-popover {
+  min-width: 332px;
+  max-width: min(400px, calc(100vw - 2 * var(--space-4)));
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e2);
+  z-index: calc(var(--layer-overlay) + 7);
 }
 
-.clinic-menu-item {
-  gap: var(--space-3);
-  min-height: 56px;
-}
-
-.clinic-menu-item[data-selected] {
-  background: var(--color-primary-tint);
-}
-
-.clinic-menu-item .panel-clinic-copy {
-  flex: 1;
-}
-
-.clinic-sheet-list {
+.clinic-menu-dialog {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  outline: none;
 }
 
-.clinic-sheet-item {
+.clinic-menu-search {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control-default);
+  margin: var(--space-1) var(--space-1) var(--space-2);
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-app);
+  color: var(--color-text-muted);
+}
+
+.clinic-menu-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+}
+
+.clinic-menu-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clinic-menu-search[data-focus-within] {
+  border-color: var(--color-primary-base);
+}
+
+.clinic-menu {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+/* Só a lista de clínicas rola; «Ver todas as clínicas» fica sempre à vista por baixo (DEC-301).
+   Altura em linhas (56 px + 2 px) mais o título: cinco linhas e meia, para a metade dizer que há mais. */
+.clinic-menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(50vh, calc(32px + 58px * 5.5));
+  overflow-y: auto;
+}
+
+.clinic-menu-header {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface-card);
+}
+
+.clinic-menu-separator {
+  height: var(--size-border-width);
+  margin: var(--space-2) var(--space-1);
+  border: 0;
+  background: var(--color-line-border);
+}
+
+.clinic-initials {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.clinic-initials--lg {
+  width: 44px;
+  height: 44px;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+}
+
+.clinic-initials[data-tone='care'] {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.clinic-initials[data-tone='success'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.clinic-initials[data-tone='warning'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.clinic-pick {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 20px;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 64px;
-  padding: var(--space-2) var(--space-3);
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -948,19 +1080,120 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
+  outline: none;
 }
 
-.clinic-sheet-item--current {
+.clinic-pick[data-focused],
+.clinic-pick[data-hovered],
+.clinic-pick--sheet:hover {
+  background: var(--color-surface-app);
+}
+
+.clinic-pick[data-selected],
+.clinic-pick--current {
   background: var(--color-primary-tint);
 }
 
-.clinic-sheet-item .panel-clinic-copy {
+.clinic-pick[data-focus-visible],
+.clinic-pick--sheet:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+
+.clinic-pick-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clinic-pick-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+  font-weight: var(--font-weight-medium);
+}
+
+.clinic-pick-meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.clinic-pick-check {
+  color: var(--color-primary-ink);
+}
+
+.clinic-pick--sheet {
+  grid-template-columns: auto minmax(0, 1fr) 24px;
+  gap: var(--space-3);
+  min-height: 68px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.clinic-pick--sheet .clinic-pick-name {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+}
+
+.clinic-pick--sheet .clinic-pick-meta {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.clinic-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Quatro linhas e meia (68 px + espaço), medidas em linhas e não em vh: a metade à vista
+     diz que a lista continua (DEC-301). Cabe com folga no iPhone SE. */
+  max-height: calc(68px * 4.5 + var(--space-1) * 4);
+  overflow-y: auto;
+}
+
+.clinic-see-all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-control-default);
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.clinic-see-all[data-focused],
+.clinic-see-all[data-hovered],
+.clinic-see-all[data-pressed] {
+  background: var(--color-surface-app);
+}
+
+.clinic-see-all[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+
+.clinic-see-all-label {
   flex: 1;
 }
 
-.clinic-sheet-all {
-  min-height: var(--size-control-default);
-  justify-content: center;
+.clinic-see-all--sheet {
+  min-height: 52px;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
 }
 
 .panel-live {
@@ -1146,8 +1379,7 @@
     var(--auth-orb-lavender),
     transparent
   );
-  animation-name: panel-auth-drift-b;
-  animation-duration: 30s;
+  animation: panel-auth-drift-b 30s ease-in-out infinite alternate;
 }
 
 .panel-auth-orb--lime {
@@ -1159,8 +1391,7 @@
     var(--auth-orb-lime),
     transparent
   );
-  animation-name: panel-auth-drift-c;
-  animation-duration: 27s;
+  animation: panel-auth-drift-c 27s ease-in-out infinite alternate;
 }
 
 .panel-auth-orb--teal {
@@ -1172,8 +1403,7 @@
     var(--auth-orb-teal),
     transparent
   );
-  animation-name: panel-auth-drift-d;
-  animation-duration: 34s;
+  animation: panel-auth-drift-d 34s ease-in-out infinite alternate;
 }
 
 .panel-auth-dots {
@@ -1250,17 +1480,47 @@
   background: color-mix(in srgb, var(--color-surface-card) 84%, transparent);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
-  box-shadow:
-    0 24px 60px color-mix(in srgb, var(--color-text-primary) 12%, transparent),
-    0 2px 6px color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  box-shadow: var(--elevation-e3);
   animation: panel-auth-in var(--motion-duration-slow) var(--motion-easing-standard) both;
-  /* As casas do código medem-se pela largura útil do cartão (ver `.panel-otp-field`). */
-  container-type: inline-size;
 }
 
-/* Seis casas + cinco intervalos + folga do meio (6 × var(--space-2)) cabem no cartão a 360 px. */
-.panel-auth-card .panel-otp-field {
-  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch), calc((100cqi - 48px) / 6));
+/* No cartão o texto alinha à esquerda (DEC-282); fora dele o bloco continua centrado. */
+.panel-auth-card .panel-auth-copy,
+.panel-auth-card .panel-auth-error,
+.panel-auth-card .panel-auth-copy .panel-auth-hint {
+  text-align: left;
+}
+
+.panel-auth-card .panel-auth-copy p,
+.panel-auth-card .panel-auth-error {
+  max-width: none;
+}
+
+/* Erro com o ícone à frente, nos dois passos, como no M-09 (DEC-282). */
+.panel-auth-card .panel-auth-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-auth-card .panel-auth-error svg {
+  flex: none;
+}
+
+/* Nota por baixo do cartão numa linha só: a pergunta e a resposta seguidas (DEC-282). */
+.panel-auth--form .panel-auth-note {
+  max-width: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.panel-auth--form .panel-auth-note-lead {
+  display: inline;
+  margin: 0;
+}
+
+.panel-auth-card .panel-control {
+  height: var(--size-control-lg);
 }
 
 @keyframes panel-auth-in {
@@ -1270,13 +1530,27 @@
   }
 }
 
-.panel-auth-copy .panel-auth-step {
+/* «Passo 1 de 2»: duas barras e o texto ao lado (DEC-282). */
+.panel-auth-steps {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--letter-spacing-label);
-  text-transform: uppercase;
-  color: var(--color-primary-ink);
+  color: var(--color-text-secondary);
+}
+
+.panel-auth-steps-bar {
+  flex: 1;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-divider);
+}
+
+.panel-auth-steps-bar[data-on] {
+  background: var(--color-primary-base);
 }
 
 /* Abertura em tela cheia (`AppLoading`): marca no lugar da entrada, barra e frase. */
@@ -1555,6 +1829,35 @@ button.panel-auth-inline-link {
   .panel-auth-dots {
     background-size: 24px 24px;
   }
+
+  /*
+   * Telas com formulário (entrar, código, cadastro): o bloco sobe para o topo, para o
+   * campo e a mensagem ficarem acima do teclado (DEC-282).
+   */
+  .panel-auth--form {
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+  }
+
+  .panel-auth--form .panel-auth-hero {
+    align-items: flex-start;
+  }
+
+  .panel-auth--form .panel-auth-brand {
+    padding-inline-start: var(--space-2);
+  }
+
+  .panel-auth--form .panel-auth-brand .brand-horizontal {
+    height: 32px;
+  }
+
+  .panel-auth--form .panel-auth-note {
+    align-self: flex-start;
+    max-width: none;
+    padding-inline: var(--space-2);
+    text-align: left;
+    text-wrap: wrap;
+  }
 }
 
 @media (min-width: 768px) {
@@ -1569,30 +1872,24 @@ button.panel-auth-inline-link {
   .panel-auth-card {
     padding: var(--space-8);
   }
-
-  /* No desktop há largura: casas do código maiores, como no cartão do mock. */
-  .panel-auth-card .panel-otp-field {
-    --panel-otp-digit: min(48px, calc((100cqi - 48px) / 6));
-  }
 }
 
 /*
  * Código de 6 dígitos (M-09, `OtpField`): seis casas sobre um único <input>
  * transparente — colar e `autocomplete="one-time-code"` continuam a funcionar.
- * Largura da casa: controlLg no desktop (DEC-081) e no máximo o alvo de toque
- * (DEC-168): 6 casas + intervalos + folga do meio cabem em 360 px.
+ * As seis casas repartem a largura do cartão (DEC-282); a altura é o alvo de
+ * toque (DEC-168) mais a folga.
  */
 .panel-otp-field {
-  --panel-otp-digit: min(var(--size-control-lg), var(--size-touch));
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-2);
 }
 
 .panel-otp-label {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
 
@@ -1603,9 +1900,9 @@ button.panel-auth-inline-link {
 }
 
 .panel-otp-cell {
-  flex: none;
-  width: var(--panel-otp-digit);
-  height: calc(var(--panel-otp-digit) + var(--space-3));
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(var(--size-touch) + var(--space-3));
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1639,7 +1936,21 @@ button.panel-auth-inline-link {
 
 .panel-otp-field[data-disabled] .panel-otp-cell {
   border-color: var(--color-line-disabled);
+  background: var(--color-surface-app);
   color: var(--color-text-muted);
+}
+
+/* Conferindo e confirmado: as casas mudam de tom no lugar (DEC-282). */
+.panel-otp-field[data-tone='checking'] .panel-otp-cell {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+}
+
+.panel-otp-field[data-tone='ok'] .panel-otp-cell {
+  border-color: var(--color-success-ink);
+  background: var(--color-success-tint);
+  color: var(--color-text-primary);
 }
 
 .panel-otp-caret {
@@ -1668,7 +1979,6 @@ button.panel-auth-inline-link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   column-gap: var(--space-1);
   max-width: 100%;
 }
@@ -1686,7 +1996,6 @@ button.panel-auth-inline-link {
 .panel-auth-msg {
   min-height: calc(2 * var(--font-size-small) * var(--line-height-relaxed));
   display: flex;
-  justify-content: center;
   margin-top: calc(var(--space-3) * -1);
 }
 
@@ -1694,10 +2003,18 @@ button.panel-auth-inline-link {
 .panel-auth-copy .panel-auth-hint,
 .panel-auth-resend {
   margin: 0;
-  max-width: 22rem;
   font-size: var(--font-size-small);
   line-height: var(--line-height-relaxed);
-  text-align: center;
+}
+
+.panel-auth-msg p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-auth-msg svg {
+  flex: none;
 }
 
 .panel-auth-hint,
@@ -1710,32 +2027,97 @@ button.panel-auth-inline-link {
   color: var(--color-success-ink);
 }
 
-/* «Código confirmado» enquanto a clínica abre (M-09, DEC-237). */
-.panel-auth-done {
+/* «Código confirmado» no lugar do título enquanto a clínica abre (DEC-282). */
+.panel-auth-title--ok {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  text-align: center;
+  gap: var(--space-2);
 }
 
-.panel-auth-done-mark {
-  width: calc(var(--size-avatar-md) + var(--space-6));
-  height: calc(var(--size-avatar-md) + var(--space-6));
-  border-radius: var(--radius-pill);
-  background: var(--color-success-tint);
+.panel-auth-title--ok svg {
+  flex: none;
   color: var(--color-success-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .panel-auth-resend {
-  align-self: center;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+}
+
+/* E-mail do convite (DEC-283): para onde foi, colado ao campo; o aviso de «não é este». */
+.panel-auth-invite,
+.panel-auth-warn {
+  margin: calc(var(--space-3) * -1) 0 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-relaxed);
+  text-align: left;
+}
+
+.panel-auth-invite strong,
+.panel-auth-warn strong {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.panel-auth-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-warning-ink);
+}
+
+.panel-auth-warn svg {
+  flex: none;
+}
+
+/* «O convite foi enviado para …» no aceite: centrado, com a largura do texto do estado. */
+.panel-auth-accept-mask {
+  max-width: 28rem;
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Aceite com saída por «Sair e entrar com outro e-mail»: primário e, por baixo, o link. */
+.panel-auth-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel-auth-actions .panel-status-action {
+  width: 100%;
+  margin-top: 0;
+}
+
+/* Reenvio (DEC-282): uma frase e um botão que conta o tempo até poder reenviar. */
+.panel-auth-resend-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.panel-auth-resend-area p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.panel-auth-resend-area .panel-btn-secondary {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A contagem lê-se: sem a opacidade dos outros botões desativados. */
+.panel-auth-resend-area .panel-btn-secondary[data-disabled] {
+  opacity: 1;
+  border-color: var(--color-line-disabled);
+  background: var(--color-surface-app);
+  color: var(--color-text-muted);
 }
 
 .panel-link-btn {
@@ -1892,13 +2274,13 @@ button.panel-auth-inline-link {
  */
 .panel-clerk-profile-backdrop,
 .cl-modalBackdrop.panel-clerk-profile-backdrop {
-  z-index: 200 !important;
+  z-index: var(--layer-dialog) !important;
   background: rgba(33, 19, 57, 0.45) !important;
 }
 
 .panel-clerk-profile-modal,
 .cl-modalContent.panel-clerk-profile-modal {
-  z-index: 201 !important;
+  z-index: calc(var(--layer-dialog) + 1) !important;
 }
 
 .panel-clerk-profile-root {
@@ -1910,7 +2292,7 @@ button.panel-auth-inline-link {
 .cl-card.panel-clerk-profile-card {
   background: var(--color-surface-card) !important;
   border: var(--size-border-width) solid var(--color-line-border) !important;
-  box-shadow: 0 12px 40px rgba(33, 19, 57, 0.18) !important;
+  box-shadow: var(--elevation-e3) !important;
   border-radius: var(--radius-lg) !important;
 }
 
@@ -1981,21 +2363,29 @@ button.panel-auth-inline-link {
     max-width: none;
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    /* Cabeçalho, até duas faixas (sem conexão, «Precisa de alguém», WhatsApp) e o conteúdo. */
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
 
   .panel-shell-header {
     grid-column: 1 / -1;
   }
 
+  /* As faixas ocupam a largura toda por baixo do cabeçalho; sem lugar marcado caíam na coluna
+   * do menu (200 px), com uma palavra por linha. */
+  .panel-strip,
+  .whatsapp-global-banner {
+    grid-column: 1 / -1;
+  }
+
   .panel-shell-main {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 4;
   }
 
   .panel-nav {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 4;
     grid-template-columns: 1fr;
     border-top: 0;
     border-right: var(--size-border-width) solid var(--color-line-border);
@@ -2466,14 +2856,12 @@ button.panel-auth-inline-link {
   text-decoration: underline;
 }
 
+/* Moldura (recuo, borda, raio, fundo) vem de .ic-card. */
 .ic-signal-waive {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--color-surface-card);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
 }
 
 .ic-signal-waive-head {
@@ -3109,7 +3497,7 @@ button.panel-auth-inline-link {
   border: var(--size-border-width) solid var(--color-line-border);
   background: var(--color-surface-card);
   color: var(--color-text-secondary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--elevation-e2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4067,7 +4455,7 @@ button.panel-auth-inline-link {
   cursor: pointer;
   position: relative;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard), border-color var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .panel-btn-primary,
@@ -4191,6 +4579,63 @@ button.panel-auth-inline-link {
   cursor: not-allowed;
 }
 
+/*
+ * Seis estados em todo botão (DEC-272): padrão, ponteiro por cima, foco do
+ * teclado (anel global em .panel-root :focus-visible), pressionado, enviando
+ * (aria-busy: mesma largura, cursor de espera) e desativado. O ponteiro só
+ * em aparelhos com ponteiro, para o toque não ficar «preso» no estado.
+ */
+@media (hover: hover) {
+  .panel-btn-primary:not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-primary-fill) 90%, black);
+  }
+
+  :is(.panel-btn-secondary, .panel-btn):not(.panel-btn-primary, .panel-btn-accent, .panel-btn-ghost, .panel-btn-danger):not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface-card));
+  }
+
+  .panel-btn-ghost:not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-primary-tint) 60%, transparent);
+  }
+
+  .panel-btn-danger:not(:disabled, [data-disabled], [aria-busy='true']):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-danger-tint) 60%, var(--color-surface-card));
+  }
+
+  .panel-chip:not([aria-selected='true'], [aria-pressed='true'], [data-selected], :disabled, [data-disabled]):is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface-card));
+  }
+}
+
+.panel-btn-primary:is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
+  background: color-mix(in srgb, var(--color-primary-fill) 80%, black);
+}
+
+.panel-chip:is(:active, [data-pressed]):not([aria-selected='true'], [aria-pressed='true'], [data-selected], :disabled, [data-disabled]) {
+  background: var(--color-surface-sunken);
+}
+
+:is(.panel-btn, .panel-btn-primary, .panel-btn-secondary, .panel-btn-ghost, .panel-btn-danger, .panel-btn-accent, .panel-chip)[aria-busy='true'] {
+  cursor: progress;
+}
+
+.panel-btn-spinner {
+  flex: none;
+  animation: panel-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-btn-spinner {
+    animation: none;
+  }
+}
+
+.panel-chip:disabled,
+.panel-chip[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Chip de filtro, com contador. Selecionado = text.primary (spec v0.2; cor da marca só com decisão nova). */
 .panel-chip {
   flex: none;
@@ -4256,17 +4701,21 @@ button.panel-auth-inline-link {
   color: var(--color-text-on-primary);
 }
 
-/* Badge: estado, não clicável. */
+/* Badge: estado, não clicável. Fica com a largura do texto e nunca passa da largura de onde está:
+   se não cabe numa linha, quebra (nunca sai do cartão nem é cortada). Numa fila não encolhe
+   antes de ocupar a fila toda. */
 .panel-badge {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-1);
+  max-width: 100%;
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-default);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .panel-badge-new {
@@ -4500,23 +4949,6 @@ button.panel-auth-inline-link {
   color: var(--color-text-on-primary);
 }
 
-/* DEC-155 — faixa «Precisa de alguém» até Assumir. */
-.panel-strip-needs-person {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  border-bottom: var(--size-border-width) solid var(--color-warning-border);
-  justify-content: flex-start;
-}
-
-.panel-strip-needs-person p {
-  flex: 1;
-}
-
-.panel-strip-needs-person .panel-btn {
-  flex: none;
-  margin-left: auto;
-}
-
 /* Aviso global do WhatsApp: erro, porque o atendimento parou. */
 .whatsapp-global-banner {
   display: flex;
@@ -4625,14 +5057,22 @@ button.panel-auth-inline-link {
   gap: 2px;
 }
 
+/*
+ * O nome (muitas vezes só o telefone com máscara) nunca cede lugar à espera ou à hora:
+ * sem espaço, a hora desce de linha; o nome só se corta se não couber na linha inteira.
+ */
 .inbox-row-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
 }
 
 .inbox-row-name {
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
   font-weight: var(--font-weight-medium);
@@ -5560,7 +6000,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(33, 19, 57, 0.14);
+  box-shadow: var(--elevation-e2);
   outline: none;
 }
 
@@ -6117,7 +6557,7 @@ button.panel-auth-inline-link {
 .panel-choice-overlay {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: calc(var(--layer-overlay) + 4);
 }
 
 .panel-choice-sheet {
@@ -6125,7 +6565,7 @@ button.panel-auth-inline-link {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 61;
+  z-index: calc(var(--layer-overlay) + 5);
   max-height: 70dvh;
   padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   outline: none;
@@ -6546,14 +6986,14 @@ button.panel-auth-inline-link {
   right: 0;
   bottom: 0;
   width: min(360px, 90%);
-  z-index: 20;
-  box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+  z-index: calc(var(--layer-overlay) + 1);
+  box-shadow: var(--elevation-e2);
 }
 
 .conversas-contact-scrim {
   position: absolute;
   inset: 0;
-  z-index: 19;
+  z-index: var(--layer-overlay);
   background: rgb(0 0 0 / 18%);
 }
 
@@ -6818,6 +7258,29 @@ button.panel-auth-inline-link {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/*
+ * Celular: etapa e responsável numa linha (o responsável corta com reticências) e a espera
+ * na linha de baixo, inteira — nada fica cortado a meio da palavra nem escondido ao lado de «Agendar».
+ */
+@media (max-width: 767.98px) {
+  .inbox-thread-person .inbox-thread-sub {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .inbox-thread-person .inbox-thread-sub > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inbox-thread-person .inbox-thread-sub > .inbox-thread-wait {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ── Rascunho da IA em cartão de largura total (mobile first) ── */
@@ -7571,7 +8034,7 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   font-weight: var(--font-weight-semibold);
-  box-shadow: 0 6px 16px rgba(33, 19, 57, 0.25);
+  box-shadow: var(--elevation-e2);
   cursor: pointer;
 }
 
@@ -7674,7 +8137,7 @@ button.panel-auth-inline-link {
   height: 22px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  transition: left 0.12s;
+  transition: left var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .week-switch[aria-checked='true'] .week-switch-knob {
@@ -7958,7 +8421,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
-  box-shadow: 0 1px 3px rgba(33, 19, 57, 0.15);
+  box-shadow: var(--elevation-e1);
 }
 
 .service-more {
@@ -7997,7 +8460,7 @@ button.panel-auth-inline-link {
 
 .service-more-chev {
   color: var(--color-text-muted);
-  transition: transform 0.12s;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .service-more-chev[data-open] {
@@ -8181,29 +8644,6 @@ button.panel-auth-inline-link {
   min-width: 0;
 }
 
-.conferir-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-tint, #fff7ea);
-  border: var(--size-border-width) solid var(--color-warning-border, #ebcb94);
-  color: var(--color-warning-ink, #6e4200);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
-
-.conferir-summary[data-tone='ok'] {
-  background: var(--color-success-tint, #D6F4E8);
-  border-color: var(--color-primary-base, #007F78);
-  color: var(--color-primary-ink, #00665F);
-}
-
-.conferir-summary strong {
-  font-weight: var(--font-weight-semibold);
-}
-
 .conferir-card {
   display: flex;
   flex-direction: column;
@@ -8367,20 +8807,6 @@ button.panel-auth-inline-link {
   border-radius: var(--radius-pill);
 }
 
-.hub-week {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 0;
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-card);
-  font: inherit;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-}
-
 .hub-week-bars {
   display: flex;
   align-items: flex-end;
@@ -8408,17 +8834,6 @@ button.panel-auth-inline-link {
 
 .hub-week-col i[data-open='true'] {
   background: var(--color-primary-fill);
-}
-
-.hub-week-text {
-  display: flex;
-  flex-direction: column;
-  color: var(--color-text-muted);
-}
-
-.hub-week-text strong {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
 }
 
 /* Desktop da Clínica (≥ 1280 px): Horário em duas colunas; navegação na coluna de contexto. */
@@ -8486,7 +8901,7 @@ button.panel-auth-inline-link {
   height: 26px;
   border-radius: var(--radius-pill);
   background: var(--color-line-control);
-  transition: background 0.15s;
+  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .clinic-switch-thumb {
@@ -8497,7 +8912,7 @@ button.panel-auth-inline-link {
   height: 20px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  transition: transform 0.15s;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .clinic-switch[data-selected] .clinic-switch-track {
@@ -8808,17 +9223,17 @@ button.panel-auth-inline-link {
   bottom: 0;
   width: 380px;
   max-width: 100%;
-  z-index: 45;
+  z-index: calc(var(--layer-overlay) + 1);
   padding: var(--space-2) 0 var(--space-4);
   box-sizing: border-box;
   border-left: var(--size-border-width) solid var(--color-line-border);
-  box-shadow: -16px 0 40px rgb(20 38 37 / 16%);
+  box-shadow: var(--elevation-e2);
   background: var(--color-surface-card);
   transform: translateX(104%);
   visibility: hidden;
   transition:
     transform var(--motion-duration-base) var(--motion-easing-standard),
-    visibility 0s linear 200ms;
+    visibility 0s var(--motion-duration-base);
   outline: none;
 }
 
@@ -8850,12 +9265,12 @@ button.panel-auth-inline-link {
   bottom: 0;
   width: 420px;
   max-width: 100%;
-  z-index: 46;
+  z-index: calc(var(--layer-overlay) + 2);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   border-left: var(--size-border-width) solid var(--color-line-border);
-  box-shadow: -16px 0 40px rgb(20 38 37 / 16%);
+  box-shadow: var(--elevation-e2);
   background: var(--color-surface-app);
   outline: none;
   animation: conversas-agendar-in var(--motion-duration-base) var(--motion-easing-standard);
@@ -9032,7 +9447,7 @@ button.panel-auth-inline-link {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: box-shadow 0.15s, transform 0.15s;
+  transition: box-shadow var(--motion-duration-fast) var(--motion-easing-standard), transform var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 /* DEC-184: elevação E2 só onde há hover real (nunca em toque). */
@@ -9063,19 +9478,29 @@ button.panel-auth-inline-link {
   box-shadow: 0 0 0 2px var(--color-primary-base), var(--elevation-e2);
 }
 
+/*
+ * O nome (muitas vezes só o telefone) nunca cede lugar à hora: numa coluna estreita a hora
+ * desce para a linha de baixo, e o nome só se corta se não couber nem na linha inteira.
+ */
 .acomp-card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
 }
 
 .acomp-card-top .acomp-card-name {
-  flex: 1;
+  flex: 1 0 auto;
   min-width: 0;
+  max-width: calc(100% - var(--size-avatar-sm) - var(--space-2));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: var(--font-weight-semibold);
+}
+
+.acomp-card-top .acomp-card-time {
+  margin-left: auto;
 }
 
 .acomp-card-time,
@@ -9115,7 +9540,7 @@ button.panel-auth-inline-link {
   bottom: 0;
   width: 380px;
   max-width: 100%;
-  z-index: 45;
+  z-index: calc(var(--layer-overlay) + 1);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -9124,7 +9549,7 @@ button.panel-auth-inline-link {
   padding: var(--space-4);
   background: var(--color-surface-card);
   border-left: var(--size-border-width) solid var(--color-line-border);
-  box-shadow: -16px 0 40px rgb(20 38 37 / 16%);
+  box-shadow: var(--elevation-e2);
   outline: none;
   animation: acomp-panel-in var(--motion-duration-base) var(--motion-easing-standard);
 }
@@ -9288,7 +9713,7 @@ button.panel-auth-inline-link {
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
-  box-shadow: 0 -6px 16px rgba(33, 19, 57, 0.08);
+  box-shadow: var(--elevation-e2);
 }
 
 .hours-savebar p {
@@ -9787,8 +10212,8 @@ button.panel-auth-inline-link {
     max-height: none;
     border-radius: 0;
     border-left: var(--size-border-width) solid var(--color-line-border);
-    box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
-    animation: clinic-panel-in 160ms ease-out;
+    box-shadow: var(--elevation-e2);
+    animation: clinic-panel-in var(--motion-duration-base) var(--motion-easing-standard);
   }
 
   .clinic-sheet .panel-sheet-handle {
@@ -10211,19 +10636,37 @@ button.panel-auth-inline-link {
   outline-offset: calc(var(--size-focus-ring-offset) * -1);
 }
 
-.clinic-context-pending {
+.clinic-context-value {
   margin-left: auto;
-  padding: 2px var(--space-2);
-  border: var(--size-border-width) solid var(--color-warning-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
-@media (max-width: 1279px) {
+.clinic-context-value[data-tone='ok'] {
+  color: var(--color-success-ink);
+}
+
+.clinic-context-value[data-tone='ok']::before,
+.clinic-context-value[data-tone='warn']::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+.clinic-context-value[data-tone='warn'] {
+  color: var(--color-warning-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (max-width: 1279.98px) {
   .clinic-context {
     display: none;
   }
@@ -10377,7 +10820,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
-  box-shadow: 0 1px 2px rgb(20 38 37 / 14%);
+  box-shadow: var(--elevation-e1);
 }
 
 .vc-seg-item[data-focus-visible] {
@@ -11069,67 +11512,6 @@ button.panel-auth-inline-link {
   align-self: stretch;
 }
 
-.hub-alert {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-warning-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-warning-tint);
-  color: var(--color-warning-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.hub-alert > span {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
-
-.hub-alert strong {
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
-
-/* Clínica pronta: áreas em cartões no desktop (M-61, Proposto). */
-.hub-groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.hub-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-@media (min-width: 1280px) {
-  .clinic-work > .clinic-stack--hub {
-    max-width: 1040px;
-  }
-
-  .clinic-stack--hub .hub-groups {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) var(--space-6);
-    align-items: start;
-  }
-
-  /* Quando atende e Como fala empilham à esquerda; Quem, o quê e onde ocupa a direita. */
-  .clinic-stack--hub .hub-group:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-}
-
 /* ───────────── Conversa ao estilo WhatsApp Web (Confirmado, Paulo 01/11/2026) ─────────────
    Fundo com textura própria, bolhas sem borda com sombra fina e cauda na primeira de cada
    grupo, hora em linha no fim do texto, compositor em barra flutuante sobre o fundo. */
@@ -11160,7 +11542,7 @@ button.panel-auth-inline-link {
   position: relative;
   z-index: 1;
   border-bottom: 0;
-  box-shadow: 0 1px 3px rgba(11, 20, 26, 0.08);
+  box-shadow: var(--elevation-e1);
 }
 
 .inbox-timeline {
@@ -11282,7 +11664,7 @@ button.panel-auth-inline-link {
   border: 0;
   border-radius: var(--radius-bubble);
   background: var(--color-surface-card);
-  box-shadow: 0 1px 0.5px var(--chat-shadow);
+  box-shadow: var(--elevation-e1);
   color: var(--color-text-secondary);
   font-size: 0.78rem;
   font-weight: var(--font-weight-regular, 400);
@@ -11367,43 +11749,61 @@ button.panel-auth-inline-link {
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  box-shadow: 0 1px 0.5px var(--chat-shadow);
+  box-shadow: var(--elevation-e1);
   color: var(--color-text-secondary);
   font-size: 0.78rem;
 }
 
-/* DEC-231 (2): «Remarcar por ela» — pílula com área de toque de 44 px (UX-08). */
-.inbox-dock-pills > .inbox-reschedule-chip {
+/* DEC-274(2): faixa «Próximo» — abre a agenda do contato (substitui «Remarcar por ela»). */
+.inbox-dock-pills > .inbox-next-appt {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-touch);
   margin: 0;
   padding: 0 var(--space-3);
   border: var(--size-border-width) solid var(--color-primary-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--color-primary-tint);
   color: var(--color-primary-ink);
   font: inherit;
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
-  font-weight: var(--font-weight-medium);
+  text-align: left;
   cursor: pointer;
 }
 
-.inbox-dock-pills > .inbox-reschedule-chip::after {
-  content: "";
-  position: absolute;
-  inset: -6px 0;
+.inbox-next-appt-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
-.inbox-dock-pills > .inbox-reschedule-chip[data-focus-visible] {
+.inbox-next-appt-text > strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-next-appt-text > span {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-next-appt-more {
+  flex: none;
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-dock-pills > .inbox-next-appt[data-focus-visible] {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: var(--size-focus-ring-offset);
 }
 
-.inbox-dock-pills > .inbox-reschedule-chip[data-disabled] {
+.inbox-dock-pills > .inbox-next-appt[data-disabled] {
   opacity: 0.6;
   cursor: default;
 }
@@ -11433,9 +11833,7 @@ button.panel-auth-inline-link {
   margin: 0;
   border: 0;
   border-radius: var(--radius-xl);
-  box-shadow:
-    0 1px 2px rgba(11, 20, 26, 0.12),
-    0 2px 8px rgba(11, 20, 26, 0.06);
+  box-shadow: var(--elevation-e1);
 }
 
 .inbox-dock > .ai-block:not(.ai-block-unavailable) {
@@ -11451,9 +11849,7 @@ button.panel-auth-inline-link {
   border: 0;
   border-radius: 28px;
   background: var(--color-surface-card);
-  box-shadow:
-    0 1px 2px rgba(11, 20, 26, 0.12),
-    0 2px 8px rgba(11, 20, 26, 0.06);
+  box-shadow: var(--elevation-e1);
 }
 
 .inbox-dock > .inbox-composer:not(.inbox-ai-card) .inbox-composer-field {
@@ -11479,7 +11875,7 @@ button.panel-auth-inline-link {
 .inbox-dock > .inbox-composer:focus-within:not(.inbox-ai-card) {
   box-shadow:
     0 0 0 var(--size-focus-ring-width) var(--color-primary-border),
-    0 2px 8px rgba(11, 20, 26, 0.06);
+    var(--elevation-e1);
 }
 
 .inbox-composer-icon {
@@ -11532,6 +11928,13 @@ button.panel-auth-inline-link {
 .inbox-dock > .inbox-composer-template {
   justify-content: center;
   align-items: center;
+}
+
+/* DEC-304 (M-124): fora das 24 h, a frase e o botão «Avisar sobre um horário» empilhados. */
+.inbox-dock > .inbox-composer-template:has(> .panel-btn-secondary) {
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
 }
 
 /* Desktop / tablet: bolhas até 65 %; timeline, compositor e handoff com o
@@ -12069,14 +12472,19 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-small);
 }
 
-.ic-now {
-  display: flex;
-  flex-direction: column;
-  margin: 0 var(--space-4);
-  padding: 0 var(--space-4);
+/* Cartão do painel do contato: o mesmo recuo lateral, borda, raio e fundo em todos. Cada cartão
+   só diz o que tem de seu (o bloqueado troca a cor da borda e do fundo). */
+.ic-card {
+  margin-inline: var(--space-4);
   border: var(--size-border-width) solid var(--color-line-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
+}
+
+.ic-now {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-4);
 }
 
 .ic-now > div {
@@ -12187,10 +12595,8 @@ button.panel-auth-inline-link {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border: var(--size-border-width) solid var(--color-danger-border);
-  border-radius: var(--radius-lg);
+  border-color: var(--color-danger-border);
   background: var(--color-danger-tint);
   color: var(--color-danger-ink);
 }
@@ -12263,23 +12669,15 @@ button.panel-auth-inline-link {
   border-color: var(--color-text-primary);
 }
 
-/* Celular: Agendar vira ícone primário de 44 px no cabeçalho (sem faixa de contexto). */
+/* DEC-274(1): no celular, Agendar mantém o texto (revê o só-ícone da DEC-161(3)). */
 @media (max-width: 767.98px) {
   .inbox-thread-header .panel-header-action--primary {
-    width: var(--size-touch);
     height: var(--size-touch);
     min-height: var(--size-touch);
-    padding: 0;
+    padding: 0 var(--space-3);
+    gap: var(--space-1);
     justify-content: center;
-  }
-
-  .inbox-thread-header .panel-header-action--primary > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    flex: none;
   }
 }
 
@@ -12511,8 +12909,12 @@ button.panel-auth-inline-link {
   }
 }
 
-/* Ficha do contato em coluna fixa de ~300 px a partir de 1440 px (abaixo: painel DEC-069). */
-@media (min-width: 1440px) {
+/*
+ * Ficha do contato em coluna fixa de ~300 px a partir de 1280 px (DEC-161, revista a 12/12/2026);
+ * abaixo, painel DEC-069. A 1280 px cabe: lista 440 + conversa 456 (mín. 400) + ficha 300; com o
+ * painel por cima, a ficha — que abre aberta desde 1280 px — tapava o Enviar.
+ */
+@media (min-width: 1280px) {
   .conversas-3col[data-contact='open']:not([data-agendar='open']),
   .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
     grid-template-columns:
@@ -12722,7 +13124,7 @@ button.panel-auth-inline-link {
 .conversas-agendar-sheet-overlay {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: calc(var(--layer-overlay) + 1);
   display: flex;
   align-items: flex-end;
   background: rgba(33, 19, 57, 0.45);
@@ -12845,10 +13247,7 @@ button.panel-auth-inline-link {
 .ic-danger-rows {
   display: flex;
   flex-direction: column;
-  margin: var(--space-4) var(--space-4) var(--space-6);
-  border: var(--size-border-width) solid var(--color-line-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-card);
+  margin-block: var(--space-4) var(--space-6);
   overflow: hidden;
 }
 
@@ -13084,10 +13483,14 @@ button.panel-auth-inline-link {
   white-space: nowrap;
 }
 
+/* Duração, profissionais e sala: até duas linhas antes de cortar (numa só, a 768 px, o nome da
+ * profissional já cortava). */
 .clinic-service-list .clinic-nav-copy > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hours-fallback {
@@ -13449,7 +13852,7 @@ button.panel-auth-inline-link {
   background: var(--color-surface-card);
   border: var(--size-border-width) solid var(--color-line-divider);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgb(33 19 57 / 0.16);
+  box-shadow: var(--elevation-e2);
 }
 
 .agenda-attendance-menu-item {
@@ -13617,6 +14020,155 @@ button.panel-auth-inline-link {
   display: none;
 }
 
+/*
+ * DEC-308 (Paulo, 13/12/2026): cabeçalho do celular em duas linhas. Em cima, a clínica numa
+ * cápsula (iniciais e nome) com o espaço do cabeçalho (o ícone da Clínica no Início, #1218),
+ * a busca, o sino e a conta; em baixo, o título da tela sozinho, em Fraunces, e «Ao vivo».
+ * Sai o símbolo do Tredane. A clínica fica na coluna que encolhe (minmax(0, 1fr)): um nome
+ * longo corta com reticências e nada à direita o cobre (a classe do defeito de 12/12/2026).
+ * Ao rolar (`data-compact`, useCompactHeader) fica uma linha: iniciais, título pequeno, ações.
+ * DEC-309: o espaço do cabeçalho (o ícone da Clínica no Início) desce para a linha do título,
+ * ao lado de «Ao vivo»: com quatro ícones à direita a cápsula ficava com ~116 px de nome.
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'clinic actions actions'
+      'title slot live';
+    align-items: center;
+    column-gap: 0;
+    row-gap: var(--space-2);
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    padding-right: calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    padding-bottom: var(--space-3);
+  }
+
+  .panel-shell-lead,
+  .panel-shell-titles,
+  .panel-shell-titles > .panel-shell-clinic {
+    display: contents;
+  }
+
+  .panel-shell-lead > .brand-swap {
+    display: none;
+  }
+
+  .panel-shell-titles > .panel-title-lg {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-hero);
+    line-height: var(--line-height-hero);
+    letter-spacing: var(--letter-spacing-headline);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-shell-clinic > .panel-clinic-pill {
+    grid-area: clinic;
+    justify-self: start;
+  }
+
+  .panel-shell-clinic > .panel-live {
+    grid-area: live;
+    justify-self: end;
+    padding-right: var(--space-2);
+  }
+
+  /* DEC-308 revê a DEC-162 neste ponto: ao lado do título, «Ao vivo» volta a ter o texto. */
+  .panel-shell-clinic > .panel-live:not(.panel-live--offline) .panel-live-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    color: var(--color-text-muted);
+  }
+
+  .panel-shell-slot {
+    grid-area: slot;
+    flex: none;
+    margin-left: var(--space-1);
+  }
+
+  .panel-shell-actions {
+    grid-area: actions;
+    justify-self: end;
+    gap: 0;
+    margin-left: 0;
+  }
+
+  .panel-clinic-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--size-control-default);
+    margin: 0;
+    padding: 0 var(--space-3) 0 var(--space-1);
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-clinic-pill > .clinic-initials {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .panel-clinic-pill > svg {
+    flex: none;
+    color: var(--color-text-muted);
+  }
+
+  .panel-clinic-switch.panel-clinic-pill[data-pressed],
+  .panel-clinic-switch.panel-clinic-pill[aria-expanded='true'] {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+  }
+
+  /* Recolhido ao rolar: uma linha; a cápsula fica só com as iniciais (o nome segue no aria-label). */
+  .panel-shell-header[data-compact] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'clinic title slot actions';
+    row-gap: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .panel-shell-header[data-compact] .panel-shell-titles > .panel-title-lg {
+    padding-inline: var(--space-2);
+    font-family: var(--font-family);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    letter-spacing: normal;
+    text-align: center;
+  }
+
+  .panel-shell-header[data-compact] .panel-clinic-pill {
+    padding: 0 var(--space-1);
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* Sem ligação, a faixa «Sem conexão» já avisa por baixo do cabeçalho. */
+  .panel-shell-header[data-compact] .panel-clinic-pill > :not(.clinic-initials),
+  .panel-shell-header[data-compact] .panel-shell-clinic > .panel-live {
+    display: none;
+  }
+}
+
 .agenda-bar {
   flex: 1;
   min-width: 0;
@@ -13679,6 +14231,30 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-title);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
+}
+
+.agenda-bar-title-short {
+  display: none;
+}
+
+@media (max-width: 1439.98px) {
+  /* A forma curta é curta: não encolhe até desaparecer (a 768 px a data ficava com 0 px). */
+  .agenda-bar-title {
+    flex: none;
+  }
+
+  .agenda-bar-title-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .agenda-bar-title-short {
+    display: inline;
+  }
 }
 
 .agenda-bar-badge {
@@ -13803,8 +14379,12 @@ button.panel-auth-inline-link {
   }
 }
 
-/* 768–1023 px: a barra da Agenda desce para uma segunda linha do cabeçalho. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
+/*
+ * 768–1279 px: a barra da Agenda desce para uma segunda linha do cabeçalho. Na mesma linha do
+ * título e das ações (1024–1279 px) passava por baixo da busca, do sino e da conta; e quando nem
+ * a linha inteira chega (768 px), quebra dentro de si em vez de esconder a data ou sair da tela.
+ */
+@media (min-width: 768px) and (max-width: 1279.98px) {
   .panel-shell-header:has(.panel-shell-slot:not(:empty)) {
     flex-wrap: wrap;
   }
@@ -13812,6 +14392,16 @@ button.panel-auth-inline-link {
   .panel-shell-slot:not(:empty) {
     order: 3;
     flex-basis: 100%;
+  }
+
+  .panel-shell-slot .agenda-bar {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  /* Se o Agendar quebrar para a linha de baixo, fica à direita, como na de cima. */
+  .panel-shell-slot .agenda-bar > .agenda-add {
+    margin-left: auto;
   }
 }
 
@@ -14283,7 +14873,7 @@ button.panel-auth-inline-link {
 
 .conferir-chevron {
   grid-column: 2;
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 5;
   align-self: center;
   color: var(--color-text-muted);
 }
@@ -14292,11 +14882,98 @@ button.panel-auth-inline-link {
   margin: 0 var(--space-4) var(--space-3);
 }
 
+/* DEC-275(d): filtros, pílula de estado e o caminho para resolver na ficha. */
+.conferir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.conferir-filter {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  cursor: pointer;
+}
+
+.conferir-filter[data-tone='warn'] {
+  color: var(--color-warning-ink);
+}
+
+.conferir-filter[aria-pressed='true'] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.conferir-filter[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.conferir-empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.conferir-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.conferir-state[data-label]::before {
+  content: none;
+}
+
+.conferir-pill {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.conferir-pill[data-tone='ok'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.conferir-pill[data-tone='warn'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.conferir-state .conferir-reason {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.conferir-resolve {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+}
+
+.conferir-item[data-ready='false'] {
+  box-shadow: inset 3px 0 0 var(--color-warning-border);
+}
+
 @media (min-width: 768px) {
   .conferir-table-head,
   .conferir-row {
     grid-template-columns:
-      minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 18px;
+      minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.4fr) 18px;
     gap: var(--space-4);
   }
 
@@ -15066,7 +15743,7 @@ button.panel-auth-inline-link {
   border-radius: var(--radius-pill);
   background: var(--color-line-control);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .panel-switch::before {
@@ -15078,7 +15755,7 @@ button.panel-auth-inline-link {
   height: 20px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  transition: transform 0.15s;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .panel-switch:checked {
@@ -15182,7 +15859,7 @@ button.panel-auth-inline-link {
 .support-banner {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--layer-fixed);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -15230,7 +15907,7 @@ button.panel-auth-inline-link {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .support-columns {
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   }
@@ -15467,8 +16144,8 @@ button.panel-auth-inline-link {
 
 .kn-switch-row { padding: var(--space-3) var(--space-4); }
 .kn-switch { display: flex; align-items: center; gap: var(--space-3); width: 100%; cursor: pointer; }
-.kn-switch-track { order: 2; flex: none; width: 52px; height: 32px; padding: 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--color-line-control); display: flex; align-items: center; transition: background 0.15s; }
-.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: #fff; box-shadow: var(--elevation-e1); transition: transform 0.15s; }
+.kn-switch-track { order: 2; flex: none; width: 52px; height: 32px; padding: 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--color-line-control); display: flex; align-items: center; transition: background var(--motion-duration-fast) var(--motion-easing-standard); }
+.kn-switch-knob { width: 24px; height: 24px; border-radius: var(--radius-pill); background: #fff; box-shadow: var(--elevation-e1); transition: transform var(--motion-duration-fast) var(--motion-easing-standard); }
 .kn-switch[data-selected] .kn-switch-track { background: var(--color-primary-fill); }
 .kn-switch[data-selected] .kn-switch-knob { transform: translateX(20px); }
 .kn-switch[data-focus-visible] .kn-switch-track { outline: var(--size-focus-ring-width) solid var(--color-primary-base); outline-offset: var(--size-focus-ring-offset); }
@@ -16512,7 +17189,8 @@ button.panel-auth-inline-link {
 
 .agenda-wk-bar-name {
   flex: none;
-  width: 56px;
+  /* Do nome mais comprido da lista (`laneNameWidth`); 56 px sem a variável. */
+  width: var(--lane-name-w, 56px);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -16831,13 +17509,10 @@ button.panel-auth-inline-link {
   pointer-events: none;
 }
 
-/* À esquerda o esbatido é estreito: o primeiro dia à vista (muitas vezes hoje) fica legível. */
-.agenda-wgrid-edge--start {
-  left: calc(var(--agenda-gutter, 56px) + 1px);
-  width: 24px;
-  padding-left: var(--space-2);
-  background: linear-gradient(to right, var(--color-surface-card), transparent);
-}
+/*
+ * À esquerda não há esbatido (revisão da DEC-266, 12/12/2026): tapava o contorno de hoje e o início
+ * do texto do primeiro dia à vista. A pista de que há dias antes é a seta ‹ no canto das horas.
+ */
 
 .agenda-wgrid-edge--end {
   right: 1px;
@@ -17590,11 +18265,11 @@ button.panel-auth-inline-link {
 }
 
 :root[data-nav='tab']::view-transition-old(root) {
-  animation: panel-nav-fade-out var(--motion-duration-fast) ease both;
+  animation: panel-nav-fade-out var(--motion-duration-fast) var(--motion-easing-standard) both;
 }
 
 :root[data-nav='tab']::view-transition-new(root) {
-  animation: panel-nav-rise var(--motion-duration-fast) ease both;
+  animation: panel-nav-rise var(--motion-duration-fast) var(--motion-easing-standard) both;
 }
 
 :root[data-nav='forward']::view-transition-old(root) {
@@ -17615,7 +18290,7 @@ button.panel-auth-inline-link {
 }
 
 :root[data-nav='next']::view-transition-old(root) {
-  animation: panel-nav-out-next var(--motion-duration-fast) ease both;
+  animation: panel-nav-out-next var(--motion-duration-fast) var(--motion-easing-standard) both;
 }
 
 :root[data-nav='next']::view-transition-new(root) {
@@ -17623,7 +18298,7 @@ button.panel-auth-inline-link {
 }
 
 :root[data-nav='prev']::view-transition-old(root) {
-  animation: panel-nav-out-prev var(--motion-duration-fast) ease both;
+  animation: panel-nav-out-prev var(--motion-duration-fast) var(--motion-easing-standard) both;
 }
 
 :root[data-nav='prev']::view-transition-new(root) {
@@ -18182,13 +18857,7 @@ button.panel-auth-inline-link {
 
 @media (prefers-reduced-motion: no-preference) {
   .inicio-skel {
-    animation: inicio-pulse 1.4s ease-in-out infinite;
-  }
-
-  @keyframes inicio-pulse {
-    50% {
-      opacity: 0.55;
-    }
+    animation: panel-pulse 1.4s ease-in-out infinite;
   }
 }
 
@@ -18522,7 +19191,9 @@ button.panel-auth-inline-link {
     minmax(240px, 1.15fr)
     minmax(240px, 1.15fr)
     minmax(200px, 0.85fr)
-    minmax(180px, 0.7fr);
+    /* Concluído e Perdido também mostram o telefone mascarado inteiro («+55 00 9••••-0000»,
+       ~112 px): com 180 px o cartão cortava os últimos dígitos, que são os que distinguem. */
+    minmax(200px, 0.7fr);
 }
 
 .acomp-col .acomp-col-count {
@@ -19020,3 +19691,3025 @@ button.panel-auth-inline-link {
 .cf-comment-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
 .cf-comment-meta strong { color: var(--color-text-primary); }
 .cf-comments q { font-size: var(--font-size-body); line-height: var(--line-height-body); quotes: '«' '»'; }
+
+/*
+ * Busca única (DEC-271(c), mocks M-111 e BuscaComandos): a lupa do cabeçalho abre
+ * a busca por pessoa. No celular ocupa a tela; a partir do tablet é uma caixa
+ * no topo, por cima da área. O âmbar só marca a espera (DEC-231(1), DEC-259).
+ */
+.people-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  background: rgba(20, 20, 22, 0.45);
+}
+
+.people-search-modal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.people-search {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--color-surface-app);
+  outline: none;
+}
+
+.people-search-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--color-surface-card);
+  border-bottom: var(--size-border-width) solid var(--color-line-border);
+}
+
+.people-search-field {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.people-search-icon {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.people-search-input {
+  width: 100%;
+  min-height: var(--size-control-default);
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 26px);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.people-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.people-search-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+
+.people-search-hint {
+  margin: var(--space-4) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.people-search-hint p {
+  margin: 0;
+}
+
+.people-search-count {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.people-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.people-search-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.people-search-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.people-search-avatar {
+  flex: none;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.people-search-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.people-search-name h3 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people-search-name span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+/* DEC-259: a etapa não tem cor própria. */
+.people-search-stage {
+  flex: none;
+  padding: 2px var(--space-2);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.people-search-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.people-search-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.people-search-facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  min-width: 0;
+}
+
+.people-search-facts dd[data-late] {
+  color: var(--color-attention-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.people-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.people-search-actions > a {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: var(--size-control-md);
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .people-search-modal {
+    padding: var(--space-8) var(--space-4);
+    align-items: flex-start;
+  }
+
+  .people-search {
+    width: min(640px, 100%);
+    height: auto;
+    max-height: calc(100dvh - 2 * var(--space-8));
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: var(--color-surface-card);
+  }
+
+  .people-search-head {
+    padding-top: var(--space-3);
+  }
+
+  .people-search-actions > a {
+    flex: 0 0 auto;
+    padding-inline: var(--space-4);
+  }
+}
+
+/*
+ * Fila única do Início (DEC-271(a), mock M-109): uma linha por pessoa, o nome leva ao
+ * sítio da coisa e o botão age ali. Âmbar só no prazo vencido ou no Pix que vence em
+ * menos de 1 h (DEC-231(1), DEC-259); o texto diz o mesmo que a cor.
+ */
+.inicio-queue {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-queue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: var(--size-border-width) solid var(--color-line-border);
+}
+
+.inicio-queue-row:first-child {
+  border-top: 0;
+}
+
+.inicio-queue-main {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.inicio-queue-who {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.inicio-queue-what,
+.inicio-queue-note {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* O prazo («espera há 6 dias», «vence às 14:00») é uma unidade: muda de linha inteiro. */
+.inicio-queue-due {
+  white-space: nowrap;
+}
+
+.inicio-queue-row[data-late] .inicio-queue-due {
+  color: var(--color-attention-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-queue-note {
+  color: var(--color-text-primary);
+}
+
+.inicio-queue-action {
+  flex: none;
+  min-height: var(--size-touch);
+}
+
+.inicio-queue-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-ink);
+}
+
+/* ——— DEC-271(b) (Paulo, 11/12/2026): lista calma de Conversas ———
+ * A urgência vai para o cabeçalho do grupo, «Assumir» fica na linha sem responsável
+ * (a partir do tablet; no celular só dentro da conversa, DEC-306),
+ * os avatares têm um só tom e a etapa é texto neutro antes da prévia. */
+.inbox-row-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.inbox-row-wrap > .inbox-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.inbox-row-wrap--take > .inbox-row {
+  padding-right: var(--space-2);
+}
+
+.inbox-row-take {
+  flex: none;
+  width: auto;
+  min-height: var(--size-touch);
+  margin-right: var(--space-4);
+  padding-inline: var(--space-4);
+}
+
+.inbox-row-take-note {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.inbox-avatar--neutral {
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-secondary);
+}
+
+.inbox-row-stage {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.inbox-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.inbox-group-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.inbox-group-hint {
+  flex: none;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.inbox-group-hint--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+/* ——— DEC-271(d) (Paulo, 11/12/2026): Acompanhar no celular ———
+ * As cinco etapas numa grade fixa com a contagem (a escolhida cheia na tinta do texto,
+ * DEC-259(a)); uma linha por pessoa com o tempo na etapa e o próximo passo; âmbar só
+ * para quem precisa de você (DEC-259(c)). */
+.acomp-header--grid {
+  padding: var(--space-3) 0;
+  background: transparent;
+}
+
+.acomp-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.acomp-stage-cell {
+  min-height: var(--size-touch);
+  padding: var(--space-2) 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: var(--size-border-width) solid var(--color-stage-concluido-tint);
+  background: var(--color-stage-concluido-tint);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.acomp-stage-cell[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.acomp-stage-cell[data-selected] {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-surface-card);
+}
+
+.acomp-stage-n {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.acomp-stage-label {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.acomp-stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.acomp-stage-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.acomp-stage-hint {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-stage-hint--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+.acomp-root .acomp-list {
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-4);
+}
+
+.acomp-m-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-divider);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.acomp-m-line-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.acomp-m-line-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.acomp-m-line .acomp-m-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.acomp-m-what {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-age {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.acomp-m-age--late {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-attention-ink);
+}
+
+.acomp-m-next {
+  flex: none;
+  width: auto;
+  min-height: var(--size-touch);
+  padding-inline: var(--space-3);
+}
+
+/* ——— DEC-271(a) (Paulo, 11/12/2026): Assistente e Esta semana numa linha cada abaixo de 1280 px ——— */
+.inicio-lines {
+  display: flex;
+  flex-direction: column;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  overflow: hidden;
+}
+
+.inicio-line {
+  margin: 0;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-line + .inicio-line {
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.inicio-line strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.inicio-line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Título por cima; os dados quebram só entre si (Paulo, 12/12/2026). */
+.inicio-line-title {
+  display: block;
+}
+
+.inicio-line-fact {
+  white-space: nowrap;
+}
+
+/* O ponto da assistente acompanha o título, não o meio das duas linhas. */
+.inicio-line > .inicio-ai-dot {
+  flex: none;
+  align-self: flex-start;
+  margin-top: calc((var(--line-height-small) * 1em - 8px) / 2);
+}
+
+.inicio-line-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* ——— DEC-271(f) (Paulo, 11/12/2026): «Ir para» na busca única (⌘K) ——— */
+.people-search-goto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.people-search-group {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.people-search-goto-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.people-search-goto-link {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.people-search-goto-link:hover,
+.people-search-goto-link:focus-visible {
+  background: var(--color-surface-sunken);
+}
+
+.people-search-goto-link:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: -2px;
+}
+
+.people-search-goto-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.people-search-goto-where {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.people-search-goto-enter {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* ——— DEC-271(g) (Paulo, 11/12/2026): arrastar no quadro largo, com «Mover» e a tecla M ——— */
+.acomp-card-wrap {
+  position: relative;
+  flex: none;
+}
+
+.acomp-card-wrap[draggable='true'] > .acomp-card {
+  cursor: grab;
+}
+
+.acomp-card-wrap[data-dragging='true'] {
+  opacity: 0.5;
+}
+
+.acomp-card-move {
+  position: absolute;
+  /* Em baixo à direita: em cima ficaria por cima da hora do cartão. */
+  bottom: var(--space-2);
+  right: var(--space-2);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.acomp-card-wrap:hover .acomp-card-move,
+.acomp-card-wrap:focus-within .acomp-card-move,
+.acomp-card-move[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.acomp-card-move[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.acomp-col[data-drop='ok'] .acomp-col-list,
+.acomp-col[data-drop='over'] .acomp-col-list {
+  outline: var(--size-border-width) dashed var(--color-line-border);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.acomp-col[data-drop='over'] .acomp-col-list {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  background: var(--color-surface-sunken);
+}
+
+.acomp-col[data-drop='no'] {
+  opacity: 0.55;
+}
+
+/* ——— DEC-271(e) (Paulo, 11/12/2026): Início no desktop, fila à esquerda e pré-visualização ——— */
+@media (min-width: 1280px) {
+  .inicio-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 1.1fr);
+  }
+
+  .inicio-queue-row[data-selected='true'] {
+    background: var(--color-primary-tint);
+    border-radius: var(--radius-md);
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+  }
+}
+
+.inicio-preview {
+  gap: var(--space-3);
+}
+
+.inicio-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-preview-who {
+  min-width: 0;
+}
+
+.inicio-preview-head .inicio-card-sub[data-late='true'] {
+  color: var(--color-warning-ink);
+}
+
+.inicio-preview-msgs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-preview-msg {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+}
+
+.inicio-preview-msg--out {
+  align-self: flex-end;
+  background: var(--color-primary-tint);
+}
+
+.inicio-preview-msg-who {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-msg-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inicio-preview-msg-time {
+  align-self: flex-end;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.inicio-preview-reason,
+.inicio-preview-blocker,
+.inicio-preview-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-reason {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-ink);
+}
+
+.inicio-preview-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.inicio-preview-field {
+  align-self: stretch;
+  display: flex;
+}
+
+.inicio-preview-input {
+  flex: 1;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  resize: vertical;
+}
+
+.inicio-preview-input[data-focused] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 1px;
+}
+
+.inicio-preview-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.inicio-preview-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.inicio-preview-facts dd {
+  margin: 0;
+}
+
+.inicio-preview-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.inicio-preview-plain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/*
+ * DEC-271(a) — correção: a fila única é um cartão claro (mocks M-109 e
+ * `desktop/InicioFilaPrevia`), com o total numa pastilha lima. As linhas usam a tinta do
+ * tema; o fundo escuro de `.inicio-card--needs` era do cartão antigo (M-96) e deixava os
+ * nomes sem contraste. «Tudo em dia» continua no cartão escuro.
+ */
+.inicio-card--queue .inicio-needs-head {
+  align-items: center;
+}
+
+.inicio-card--queue .inicio-needs-count {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-on-fill);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+/* DEC-274 (M-115 a M-117): agenda do contato aberta da conversa. */
+.contact-agenda-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.contact-agenda-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.contact-agenda-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.contact-agenda-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.contact-agenda-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.contact-agenda-section {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.contact-agenda-list,
+.contact-agenda-effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-agenda-effects {
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.contact-agenda-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.contact-agenda-item--pix {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-tint);
+}
+
+.contact-agenda-when,
+.contact-agenda-what,
+.contact-agenda-who {
+  margin: 0;
+}
+
+.contact-agenda-when {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.contact-agenda-what {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.contact-agenda-who {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.contact-agenda-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* DEC-304(8): estado do último aviso sobre o horário. */
+.contact-agenda-notice {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.contact-agenda-actions > .panel-btn-secondary {
+  flex: 1;
+}
+
+.contact-agenda-danger {
+  color: var(--color-danger-ink);
+}
+
+.contact-agenda-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.contact-agenda-foot--row {
+  flex-direction: row;
+}
+
+.contact-agenda-foot > [class^='panel-btn'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+}
+
+.contact-agenda-foot--row > [class^='panel-btn'] {
+  flex: 1;
+}
+
+.contact-agenda-radios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contact-agenda-segment {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.contact-agenda-segment > .react-aria-Radio,
+.contact-agenda-option {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.contact-agenda-segment > .react-aria-Radio {
+  align-items: center;
+}
+
+.contact-agenda-segment > .react-aria-Radio[data-selected],
+.contact-agenda-option[data-selected] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.contact-agenda-segment > .react-aria-Radio[data-focus-visible],
+.contact-agenda-option[data-focus-visible],
+.contact-agenda-check[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.contact-agenda-preview {
+  align-self: flex-start;
+  max-width: 90%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+}
+
+.contact-agenda-preview > p {
+  margin: 0 0 var(--space-2);
+}
+
+/* A nota que segue a prévia (modelo da Meta) não cola no balão. */
+.contact-agenda-preview + .panel-field-hint {
+  margin-top: var(--space-2);
+}
+
+.contact-agenda-preview-cta {
+  display: block;
+  padding-top: var(--space-2);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
+.contact-agenda-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--size-border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.contact-agenda-rule > p {
+  margin: 0;
+}
+
+.contact-agenda-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.contact-agenda-check-box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
+}
+
+.contact-agenda-check[data-selected] .contact-agenda-check-box {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-base);
+  box-shadow: inset 0 0 0 3px var(--color-surface-card);
+}
+
+.contact-agenda-check[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* DEC-274(6): aviso automático de troca de mãos — tracejado, não é resposta. */
+.inbox-msg-bubble.inbox-msg-bubble--notice {
+  border: var(--size-border-width) dashed var(--color-line-control);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+}
+
+/* DEC-275 — início da Clínica: um só estado no topo e quadros com o valor atual. */
+.hub-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+}
+
+.hub-status[data-tone='warn'] {
+  border-color: var(--color-warning-border);
+}
+
+.hub-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.hub-status[data-tone='warn'] .hub-status-icon {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.hub-status-text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.hub-status-text strong {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.hub-status-text b {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.hub-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+}
+
+.hub-status-actions > * {
+  flex: 1 1 auto;
+  min-height: var(--size-touch);
+  white-space: nowrap;
+}
+
+.hub-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.hub-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+button.hub-tile {
+  cursor: pointer;
+}
+
+button.hub-tile:hover {
+  background: var(--color-surface-raised);
+}
+
+button.hub-tile:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.hub-tile--who,
+.hub-tile--channels {
+  grid-column: 1 / -1;
+}
+
+.hub-tile-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.hub-tile-title {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.hub-tile-meta,
+.hub-tile-note {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.hub-tile-value {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hub-tile-big {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hub-tile-big span {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-regular, 400);
+  color: var(--color-text-secondary);
+}
+
+.hub-tile-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: auto;
+}
+
+.hub-pill {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.hub-pill[data-tone='ok'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.hub-pill[data-tone='warn'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.hub-week-bars--compact {
+  height: 48px;
+}
+
+/* No celular o quadro é estreito: as barras e as horas bastam; o texto da semana fica no Horário. */
+@media (max-width: 767.98px) {
+  .hub-tile-note--week {
+    display: none;
+  }
+}
+
+.hub-weekrows {
+  display: none;
+}
+
+.hub-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.hub-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hub-link[data-hovered] {
+  background: var(--color-surface-raised);
+}
+
+.hub-link[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: 2px;
+}
+
+.hub-link-label {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.hub-link-value {
+  max-width: 100%;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.hub-link-state {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.hub-link-state::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--space-1);
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+  vertical-align: 1px;
+}
+
+.hub-link-state[data-tone='ok'] {
+  color: var(--color-success-ink);
+}
+
+.hub-link-state[data-tone='ok']::before {
+  background: currentColor;
+}
+
+.hub-link-state[data-tone='warn'] {
+  color: var(--color-warning-ink);
+}
+
+.hub-tile--who {
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .hub-status-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .hub-links {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Desktop (≥ 1280 px): faixas por dia com a régua de horas no lugar das barras. */
+@media (min-width: 1280px) {
+  .clinic-work > .clinic-stack--hub {
+    max-width: 1040px;
+  }
+
+  .hub-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .hub-tile {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .hub-tile--when,
+  .hub-tile--channels {
+    grid-column: span 2;
+  }
+
+  .hub-tile--who {
+    grid-column: auto;
+  }
+
+  .hub-week-bars--compact {
+    display: none;
+  }
+
+  .hub-weekrows {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    row-gap: var(--space-1);
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .hub-weekrow {
+    display: contents;
+  }
+
+  .hub-weekrow-label {
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-muted);
+  }
+
+  .hub-weekrow-track {
+    position: relative;
+    height: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+  }
+
+  .hub-weekrow-track i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-fill);
+  }
+
+  .hub-weekrow-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-muted);
+  }
+
+  .hub-links {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Aviso com Desfazer (DEC-272): um só desenho em todas as áreas. Fica por
+ * cima da barra inferior no celular e no canto inferior no desktop, na camada
+ * --layer-toast; some sozinho e para de contar com o ponteiro ou o foco nele.
+ */
+.panel-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--size-bottom-nav) + 2 * var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--layer-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: min(calc(100vw - var(--space-6)), 480px);
+  min-height: var(--size-touch);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
+  background: var(--color-nav-base);
+  color: var(--color-nav-icon-active);
+  box-shadow: var(--elevation-e2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  transform: translateX(-50%);
+  animation: panel-toast-in var(--motion-duration-base) var(--motion-easing-standard);
+}
+
+.panel-toast-text {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+
+.panel-toast-action {
+  flex: none;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-accent-fill);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .panel-toast-action:is(:hover, [data-hovered]) {
+    background: color-mix(in srgb, var(--color-accent-fill) 14%, transparent);
+  }
+}
+
+.panel-toast-action:focus-visible {
+  outline-color: var(--color-accent-fill);
+}
+
+@media (min-width: 1280px) {
+  .panel-toast {
+    bottom: var(--space-6);
+  }
+}
+
+@keyframes panel-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-toast {
+    animation: none;
+  }
+}
+
+/* Carregando dentro de uma folha, de um campo ou de uma lista curta (DEC-272). */
+.panel-inline-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+/* DEC-281 — histórico do contato na ficha. */
+.ic-profile {
+  gap: var(--space-2);
+}
+
+.ic-profile-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-labels li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ic-profile-reason,
+.ic-profile-sub,
+.ic-profile-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-note {
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 var(--space-4);
+}
+
+.ic-profile-facts > div {
+  min-width: 0;
+}
+
+.ic-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.ic-profile-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-profile-facts dd {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-facts dd .ic-profile-sub {
+  font-weight: var(--font-weight-regular);
+}
+
+.ic-profile-h3 {
+  margin: var(--space-2) var(--space-4) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-profile-procs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ic-profile-procs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+/* DEC-281 — o Sexo é um cartão, como os vizinhos da ficha. */
+.ic-sex {
+  padding: var(--space-3) 0;
+}
+
+.ic-sex .ic-h {
+  margin-top: 0;
+}
+
+.ic-sex .panel-segmented {
+  margin: 0 var(--space-4);
+}
+
+/* ====== PELE E LUZ: INICIO ====== */
+/*
+ * ——— Direção «Pele e luz» (DEC-284, Paulo, 12/12/2026) ———
+ * Uma camada só, no fim, para a direção valer em todas as telas pelas mesmas regras:
+ * forma (cápsula, cantos de 20 px), profundidade (sombra violeta em repouso), título e número
+ * em Fraunces, e a moldura do desktop com menu claro. As cores vêm dos tokens v0.15.0.
+ */
+:root {
+  --radius-bubble: var(--radius-lg);
+  --radius-button: var(--radius-pill);
+}
+
+/* Cartão em repouso: cantos de 20 px e a sombra violeta mais leve (elevationUsage). */
+.panel-card,
+.panel-card-lg,
+.inicio-card,
+.acomp-card,
+.hub-tile,
+.hub-next,
+.hub-status,
+.kn-card,
+.mode-card,
+.people-search-card,
+.clinic-sk-card,
+.clinic-nav-list,
+.hold-summary,
+.hours-summary,
+.agenda-context,
+.agenda-novelties,
+.agenda-wk-past,
+.vc-list,
+.words-list,
+.svc-ready {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-e1);
+}
+
+/* Saudação, título de tela e número grande em Fraunces; o texto de trabalho segue em Roboto. */
+.panel-title-lg,
+.inicio-greeting,
+.inicio-needs-count,
+.agenda-head-title,
+.clinic-page-title,
+.clinic-sub-title,
+.clinic-h2,
+.hub-next-title,
+.hub-tile-big,
+.acomp-strip-total,
+.ic-name,
+.kn-quota-n,
+.panel-auth-title,
+.pix-sheet-amount,
+.appt-when-time,
+.block-contact-title,
+.panel-figure {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-headline);
+}
+
+.inicio-greeting {
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+}
+
+.panel-figure {
+  font-size: var(--font-size-figure);
+  line-height: var(--line-height-figure);
+  color: var(--color-text-primary);
+}
+
+/* Etiqueta rosé: atenção com carinho (falta, desmarca), nunca erro. */
+.panel-tag-care {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+/* Movimento calmo (DEC-284): chegar em cascata e respirar. Para com «reduzir movimento». */
+@keyframes pl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pl-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success-ink) 45%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-grid .inicio-card,
+  .inicio-hero,
+  .inicio-figures > *,
+  .inicio-kpis-grid > * {
+    animation: pl-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-col > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .inicio-col > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+
+  .panel-live:not(.panel-live--offline) .panel-live-dot {
+    animation: pl-breathe 2.4s ease-out infinite;
+  }
+}
+
+/* O boneco nas telas do painel: centrado, nunca por cima de texto. */
+.panel-boneco {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6) 0 var(--space-2);
+}
+
+/* Campo de busca em cápsula no cabeçalho do desktop. */
+.panel-search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 260px;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--elevation-e1);
+}
+
+.panel-search-field[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.panel-shell-desk,
+.panel-nav-head,
+.panel-nav-attention,
+.panel-nav-role {
+  display: none;
+}
+
+/* ——— Moldura do desktop (≥ 1280 px): menu claro de 232 px com nomes, cabeçalho com título
+ * em Fraunces, busca e «Agendar». Substitui o rail escuro de 84 px. ——— */
+@media (min-width: 1280px) {
+  .panel-app {
+    grid-template-columns: 232px minmax(0, 1fr);
+    background: var(--color-surface-app);
+  }
+
+  .panel-nav {
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-3) var(--space-4);
+    background: var(--color-surface-app);
+    border-right: var(--size-border-width) solid var(--color-line-border);
+  }
+
+  /* Topo do menu: símbolo e «Ao vivo» na mesma linha; por baixo, a clínica numa cápsula de
+   * largura inteira (iniciais em rosé, nome em até duas linhas, papel, setas). */
+  .panel-nav-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'brand live'
+      'clinic clinic';
+    align-items: center;
+    row-gap: var(--space-3);
+    min-width: 0;
+    padding: 0 0 var(--space-4);
+  }
+
+  .panel-nav-head .panel-nav-brand {
+    grid-area: brand;
+    flex: none;
+    margin: 0;
+    padding: 0 0 0 var(--space-2);
+    background: none;
+  }
+
+  .panel-nav-head .panel-shell-clinic {
+    display: contents;
+  }
+
+  .panel-nav-head .panel-live {
+    grid-area: live;
+    justify-self: end;
+    padding-right: var(--space-2);
+  }
+
+  .panel-clinic-switch--nav,
+  .panel-clinic-current {
+    grid-area: clinic;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--color-text-primary);
+    text-align: left;
+  }
+
+  .panel-clinic-switch--nav .clinic-initials,
+  .panel-clinic-current .clinic-initials {
+    width: var(--size-avatar-md);
+    height: var(--size-avatar-md);
+  }
+
+  .panel-clinic-switch--nav > svg {
+    color: var(--color-text-muted);
+  }
+
+  .panel-clinic-switch--nav[data-hovered],
+  .panel-clinic-switch--nav[data-pressed],
+  .panel-clinic-switch--nav[aria-expanded='true'] {
+    background: var(--color-primary-tint);
+    color: var(--color-text-primary);
+  }
+
+  .panel-clinic-switch--nav[data-focus-visible] {
+    outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+    outline-offset: var(--size-focus-ring-offset);
+  }
+
+  .panel-clinic-switch-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .panel-clinic-switch--nav .panel-clinic-switch-name,
+  .panel-clinic-current .panel-clinic-switch-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-clinic-switch-meta {
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+  }
+
+  .panel-nav a {
+    width: auto;
+    min-height: 48px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-message);
+    text-align: left;
+  }
+
+  .panel-nav a[data-hovered],
+  .panel-nav a:hover {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-primary);
+  }
+
+  .panel-nav a[aria-current='page'] {
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Foco do teclado: anel fino por dentro do item, para não parecer um segundo estado «ativo». */
+  .panel-nav a:focus-visible {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: -2px;
+  }
+
+  /* O ícone, o selo e o nome passam a ser itens da mesma linha: o selo vai para o fim. */
+  .panel-nav a .panel-nav-icon {
+    display: contents;
+  }
+
+  .panel-nav a .panel-nav-icon svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  .panel-nav a .panel-nav-badge {
+    position: static;
+    order: 3;
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+    border: 0;
+    background: var(--color-attention-base);
+    color: var(--color-attention-on-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .panel-nav a.panel-nav-attention {
+    display: flex;
+    margin-top: auto;
+    min-height: 44px;
+    background: var(--color-warning-tint);
+    color: var(--color-warning-ink);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-nav-actions {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2) 0;
+    color: var(--color-text-primary);
+  }
+
+  .panel-nav-attention + .panel-nav-actions {
+    margin-top: 0;
+  }
+
+  .panel-nav-role {
+    display: block;
+    padding: var(--space-1) var(--space-3) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .panel-shell-header {
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 96px;
+    padding: var(--space-6) var(--space-8) var(--space-3);
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  .panel-shell-header .panel-title-lg {
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+  }
+
+  .panel-shell-desk {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+    flex: none;
+  }
+
+  .panel-shell-agendar {
+    width: auto;
+    height: 44px;
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-message);
+  }
+
+  /* Conversas: o cabeçalho do shell volta (título, busca, Agendar) e as três colunas são cartões. */
+  .panel-app:has(:where(.panel-area[data-active]) .conversas-3col) .panel-shell-header {
+    display: flex;
+  }
+
+  .conversas-list-head {
+    display: none;
+  }
+
+  .conversas-3col,
+  .conversas-3col:not(.conversas-3col--drawer) {
+    --conversas-list-width: clamp(324px, 26vw, 400px);
+    gap: var(--space-5);
+    padding: 0 var(--space-8) var(--space-6);
+  }
+
+  .conversas-3col > .conversas-3col-list,
+  .conversas-3col > .conversas-3col-thread,
+  .conversas-3col > .conversas-3col-contact,
+  .conversas-3col > .conversas-empty-pane {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+
+  .conversas-3col > .conversas-3col-thread {
+    overflow: hidden;
+  }
+
+  .conversas-3col[data-contact='open']:not([data-agendar='open']),
+  .conversas-3col:not(.conversas-3col--drawer)[data-contact='open']:not([data-agendar='open']) {
+    grid-template-columns:
+      var(--conversas-list-width)
+      minmax(var(--conversas-thread-min), 1fr)
+      284px;
+  }
+}
+
+/* ——— Avatar com tom (DEC-284): cada pessoa tem o seu, igual em todas as listas. ——— */
+.panel-avatar-tone {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel-avatar-tone[data-tone='rose'] {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.panel-avatar-tone[data-tone='salvia'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.panel-avatar-tone[data-tone='ambar'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+/* ——— Início (quadros 1 e 9) ——— */
+.inicio-card {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.inicio-agenda-row {
+  border-radius: var(--radius-md);
+}
+
+.inicio-stats dd,
+.inicio-line-fact strong {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-top {
+  display: grid;
+  /* As mesmas colunas da grade de baixo, para o cartão do dia alinhar com a fila. */
+  /* DEC-286: o cartão do dia ocupa a linha; os números ficam em «Como vai a clínica». */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.inicio-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
+  border: var(--size-border-width) solid var(--color-care-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-care-tint);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-hero-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inicio-hero-eyebrow {
+  margin: 0;
+  color: var(--color-care-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.inicio-hero-sentence {
+  margin: 0;
+  max-width: 22em;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-hero);
+  line-height: var(--line-height-headline);
+  letter-spacing: var(--letter-spacing-headline);
+}
+
+.inicio-hero-cta {
+  height: 44px;
+  padding: 0 var(--space-5);
+  background: var(--color-nav-base);
+  color: var(--color-nav-icon-active);
+  text-decoration: none;
+}
+
+.inicio-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.inicio-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-figure--ai {
+  border-color: var(--color-ai-tint);
+  background: var(--color-ai-tint);
+}
+
+.inicio-figure-title {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-figure-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-figure .panel-figure {
+  margin: 0;
+}
+
+.inicio-figure-sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.inicio-ring-track {
+  stroke: var(--color-primary-tint);
+}
+
+.inicio-ring-value {
+  stroke: var(--color-primary-base);
+  stroke-linecap: round;
+}
+
+@media (min-width: 1280px) {
+  .inicio {
+    padding: var(--space-2) var(--space-8) var(--space-8);
+  }
+
+  /* A saudação é o título da tela: o «Início» do cabeçalho fica só para leitor de tela. */
+  .panel-app[data-area='inicio'] .panel-shell-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot {
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .panel-shell-slot .inicio-hello p {
+    margin: 0;
+  }
+
+  .panel-shell-slot .inicio-greeting {
+    font-size: var(--font-size-jumbo);
+    line-height: var(--line-height-jumbo);
+    letter-spacing: var(--letter-spacing-hero);
+  }
+
+  .panel-shell-slot .inicio-clinic-link {
+    display: none;
+  }
+
+  .inicio-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  }
+
+  /* Só a mais antiga tem o botão cheio; as outras ficam em contorno (quadro 9). */
+  .inicio-queue-row:not(:first-child) .panel-btn-primary {
+    background: var(--color-surface-card);
+    border-color: var(--color-line-border);
+    color: var(--color-primary-ink);
+  }
+}
+
+/* ——— Agenda no desktop (quadro 11): os controles da tela vão para uma segunda linha do
+ * cabeçalho; o «Agendar» é o do cabeçalho, igual em todas as telas. ——— */
+@media (min-width: 1280px) {
+  .panel-app[data-area='agenda'] .panel-shell-header {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot .agenda-bar {
+    width: 100%;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-desk ~ .panel-shell-slot .agenda-add,
+  .panel-app[data-area='agenda'] .panel-shell-slot:has(~ .panel-shell-desk) .agenda-add {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* O conteúdo alinha com o título do cabeçalho (32 px), menos nas telas que já ocupam a largura toda. */
+  .panel-app:not([data-area='conversas'], [data-area='inicio']) .panel-shell-main {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* As faixas de aviso do shell (precisa de alguém, reconexão) alinham com o conteúdo e têm
+   * a forma dos cartões, em vez de uma barra de ponta a ponta colada ao que vem abaixo. */
+  .panel-app > .panel-strip {
+    margin: 0 var(--space-8) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Clientes e Clínica: a coluna da esquerda é um cartão, como a lista de Conversas. */
+  .clientes-2col,
+  .clinic-wide {
+    gap: var(--space-5);
+  }
+
+  .clientes-2col > .clientes-2col-list,
+  .clinic-wide > .clinic-context {
+    border: var(--size-border-width) solid var(--color-line-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    overflow: hidden auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Com a fila vazia, o cartão do dia já diz «Tudo em dia»: a faixa de baixo seria a mesma frase outra vez. */
+  .inicio-top ~ .inicio-grid .inicio-card--done {
+    display: none;
+  }
+}
+
+/* DEC-286: «Como vai a clínica» — indicadores com a linha das oito semanas. */
+.inicio-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inicio-kpis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.inicio-kpis-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-kpis-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.inicio-kpis-grid > .inicio-figure {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+/* No celular a ocupação e o faturamento ocupam a linha; comparências e faltas ficam lado a lado. */
+.inicio-kpis-grid > :first-child,
+.inicio-kpis-grid > [data-kpi='revenue'] {
+  grid-column: 1 / -1;
+}
+
+.inicio-kpi {
+  appearance: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inicio-kpi[aria-expanded='true'] {
+  border-color: var(--color-primary-base);
+}
+
+.inicio-kpi:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.inicio-kpis .panel-figure {
+  font-size: var(--font-size-jumbo);
+  line-height: var(--line-height-jumbo);
+  white-space: nowrap;
+}
+
+.inicio-spark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.inicio-spark-area {
+  fill: var(--color-primary-tint);
+}
+
+.inicio-spark-line {
+  fill: none;
+  stroke: var(--color-primary-base);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inicio-spark-dot {
+  fill: var(--color-primary-base);
+  stroke: var(--color-surface-card);
+  stroke-width: 2;
+}
+
+/* Sem nada registado a linha é a base tracejada e discreta: não é um valor, é a falta dele. */
+.inicio-spark[data-kind='empty'] .inicio-spark-line {
+  stroke: var(--color-line-control);
+  stroke-dasharray: 3 5;
+}
+
+.inicio-figure--ai .inicio-spark-area {
+  fill: transparent;
+}
+
+.inicio-figure--ai .inicio-spark-line {
+  stroke: var(--color-ai-ink);
+}
+
+.inicio-figure--ai .inicio-spark-dot {
+  fill: var(--color-ai-ink);
+  stroke: var(--color-ai-tint);
+}
+
+.inicio-kpi-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.inicio-kpi-span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-base);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inicio-kpi-chip[data-direction='none'] {
+  padding-left: var(--space-3);
+}
+
+.inicio-kpi-chip[data-tone='good'] {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.inicio-kpi-chip[data-tone='warn'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.inicio-kpi-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-kpi-detail-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inicio-kpi-detail-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+
+.inicio-kpi-detail-plot {
+  flex: 2 1 320px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.inicio-kpi-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-spark--big {
+  min-width: 420px;
+}
+
+.inicio-kpi-table th {
+  padding: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.inicio-kpi-table td {
+  padding: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (min-width: 768px) {
+  .inicio-kpis-grid {
+    grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+    gap: var(--space-5);
+  }
+
+  .inicio-kpis-grid > :first-child,
+  .inicio-kpis-grid > [data-kpi='revenue'] {
+    grid-column: auto;
+  }
+
+  .inicio-kpis-grid > .inicio-figure {
+    padding: var(--space-5);
+  }
+}
+
+.inicio-kpi .inicio-spark {
+  max-width: 240px;
+}
+/* ====== PELE E LUZ: FIM ====== */
+
+/* «Teste» das clínicas de teste (DEC-269): em âmbar, depois do papel, no seletor, no menu e na folha. */
+.panel-clinic-tag {
+  color: var(--color-warning-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ——— DEC-305 (Paulo, 13/12/2026): Acompanhamento no desktop — cor por coluna, atividade e momentos ———
+ * Revê a DEC-259 só no quadro largo: cada coluna tem um fundo claro e um ponto no título; o texto
+ * continua neutro e o âmbar continua a ser só da atenção («Precisa de alguém»). Perdido é cinza, nunca
+ * vermelho. Tudo o que se mexe desliga com «reduzir movimento». */
+.acomp-wide .acomp-col[data-stage='novo_contato'] { --acomp-col-wash: var(--color-stage-novo-wash); --acomp-col-dot: var(--color-stage-novo-ink); }
+.acomp-wide .acomp-col[data-stage='em_atendimento'] { --acomp-col-wash: var(--color-stage-atendimento-wash); --acomp-col-dot: var(--color-stage-atendimento-ink); }
+.acomp-wide .acomp-col[data-stage='agendado'] { --acomp-col-wash: color-mix(in srgb, var(--color-stage-agendado-wash) 55%, var(--color-surface-app)); --acomp-col-dot: var(--color-stage-agendado-ink); }
+.acomp-wide .acomp-col[data-stage='concluido'] {
+  --acomp-col-wash: color-mix(in srgb, var(--color-care-tint) 45%, var(--color-surface-app));
+  --acomp-col-dot: var(--color-care-ink);
+}
+.acomp-wide .acomp-col[data-stage='perdido'] { --acomp-col-wash: var(--color-stage-concluido-wash); --acomp-col-dot: var(--color-text-muted); }
+
+.acomp-wide .acomp-col {
+  background: var(--acomp-col-wash, var(--color-stage-concluido-wash));
+  border: var(--size-border-width) solid color-mix(in srgb, var(--acomp-col-dot, var(--color-line-border)) 14%, transparent);
+  border-radius: var(--radius-xl);
+}
+
+.acomp-wide .acomp-col-head {
+  border-top: 0;
+}
+
+.acomp-wide .acomp-col-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--acomp-col-dot, var(--color-text-muted));
+}
+
+/* Cópia que voa entre colunas (flipLayout.flyGhost). */
+.acomp-wide-board {
+  --motion-kanban-lift-ms: 560;
+}
+
+.flip-ghost {
+  z-index: var(--layer-fixed);
+}
+
+.flip-ghost > .acomp-card {
+  box-shadow: var(--elevation-e3);
+}
+
+/* Atividade: mensagem há menos de 2 min (boardMoments.isActiveNow). Roxo da etapa, não o âmbar da atenção. */
+@keyframes acomp-breathe {
+  0%, 100% { box-shadow: var(--elevation-e1); }
+  50% { box-shadow: 0 0 0 2px var(--color-stage-atendimento-tint), var(--elevation-e2); }
+}
+
+@keyframes acomp-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-stage-atendimento-ink) 50%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@keyframes acomp-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+.acomp-card[data-active='true'] {
+  animation: acomp-breathe 2.4s ease-in-out infinite;
+}
+
+.acomp-card .inbox-avatar {
+  position: relative;
+}
+
+.acomp-live-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-surface-card);
+  background: var(--color-stage-atendimento-ink);
+  animation: acomp-ring 1.8s ease-out infinite;
+}
+
+.acomp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-stage-atendimento-ink);
+}
+
+.acomp-live-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.acomp-live-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  animation: acomp-dot 1.2s ease-in-out infinite;
+}
+
+.acomp-live-dots i:nth-child(2) { animation-delay: 0.15s; }
+.acomp-live-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+/* Momentos à chegada do cartão (boardMoments). */
+@keyframes acomp-pop {
+  0% { transform: scale(0.94); }
+  45% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes acomp-glow {
+  0% { box-shadow: 0 0 0 3px var(--color-stage-agendado-tint), var(--elevation-e2); }
+  100% { box-shadow: var(--elevation-e1); }
+}
+
+@keyframes acomp-lost {
+  0% { filter: none; box-shadow: 0 0 0 3px var(--color-line-border); }
+  30% { transform: translateY(4px); filter: grayscale(0.8); opacity: 0.8; }
+  55% { transform: translate(-3px, 2px); }
+  75% { transform: translateX(2px); }
+  100% { transform: none; filter: none; opacity: 1; box-shadow: var(--elevation-e1); }
+}
+
+@keyframes acomp-burst {
+  0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--burst-dx), var(--burst-dy)) scale(1) rotate(var(--burst-r)); opacity: 0; }
+}
+
+@keyframes acomp-dust {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.7; }
+  100% { transform: translate(var(--dust-dx), 12px) scale(1.4); opacity: 0; }
+}
+
+@keyframes acomp-plus {
+  0% { transform: translateY(6px); opacity: 0; }
+  15%, 80% { transform: none; opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+
+.acomp-card-wrap[data-moment='won'] > .acomp-card {
+  animation:
+    acomp-pop var(--motion-duration-slow) var(--motion-easing-standard),
+    acomp-glow calc(var(--motion-duration-slow) * 5) var(--motion-easing-standard);
+}
+
+.acomp-card-wrap[data-moment='lost'] > .acomp-card {
+  animation: acomp-lost calc(var(--motion-duration-slow) * 3.5) var(--motion-easing-standard);
+}
+
+.acomp-confetti,
+.acomp-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.acomp-confetti i {
+  /* Cada pedaço recebe a sua direção do componente (boardMoments.CONFETTI). */
+  --burst-dx: 0px;
+  --burst-dy: 0px;
+  --burst-r: 0deg;
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 6px;
+  height: 10px;
+  margin-left: -3px;
+  border-radius: 2px;
+  animation: acomp-burst calc(var(--motion-duration-slow) * 4.5) var(--motion-easing-standard) both;
+}
+
+.acomp-confetti i:nth-child(6n + 1) { background: var(--color-accent-fill); }
+.acomp-confetti i:nth-child(6n + 2) { background: var(--color-primary-base); }
+.acomp-confetti i:nth-child(6n + 3) { background: var(--color-stage-agendado-ink); border-radius: var(--radius-pill); width: 8px; height: 8px; }
+.acomp-confetti i:nth-child(6n + 4) { background: var(--color-care-ink); }
+.acomp-confetti i:nth-child(6n + 5) { background: var(--color-warning-ink); }
+.acomp-confetti i:nth-child(6n) { background: var(--color-stage-agendado-tint); border-radius: var(--radius-pill); width: 8px; height: 8px; }
+
+.acomp-dust i {
+  --dust-dx: 0px;
+  position: absolute;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-border);
+  animation: acomp-dust calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+}
+
+.acomp-col-plus {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  animation: acomp-plus calc(var(--motion-duration-slow) * 7) var(--motion-easing-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acomp-card[data-active='true'],
+  .acomp-live-dot,
+  .acomp-live-dots i,
+  .acomp-card-wrap[data-moment] > .acomp-card,
+  .acomp-col-plus {
+    animation: none;
+  }
+
+  .acomp-confetti,
+  .acomp-dust {
+    display: none;
+  }
+}
+
+/* ====== UM SÓ GUTTER NO CELULAR (DEC-307, Paulo, 13/12/2026) ======
+ * Classe do defeito: recuos laterais que se somam em camadas (gutter do shell + padding da tela
+ * ou da área de rolagem + padding do cartão + padding da linha). No Início o texto ficava a
+ * 53 px da borda de cada lado num ecrã de 390. Regra: no celular há um só gutter, de 16 px.
+ * (1) Contentor dentro do gutter não volta a pôr margem lateral. (2) Superfície que ocupa a
+ * largura vai de borda a borda: a caixa leva o texto ao gutter; a lista deixa-o às linhas, que
+ * já têm 16 px. Ladrilhos lado a lado continuam cartões. Folhas e diálogos não mudam.
+ * Guarda: `node scripts/audit-mobile-gutter.mjs` (sai com 1 se um texto passar de 20 px).
+ */
+@media (max-width: 767.98px) {
+  .panel-shell-main
+    :is(
+      .inicio,
+      .panel-scroll,
+      .panel-scroll-sm,
+      .panel-footer,
+      .agenda-mhead,
+      .agenda-lanes,
+      .agenda-summary,
+      .agenda-wk-filter
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *),
+  .panel-shell-main .clinic-page .clinic-empty {
+    padding-inline: 0;
+  }
+
+  /* Caixas e listas de borda a borda: sem cantos nem sombra; só as linhas de cima e de baixo. */
+  :is(.panel-shell-main, .panel-avisos-body)
+    :is(
+      .panel-card,
+      .panel-card-lg,
+      .panel-banner,
+      .inicio-reconnecting,
+      .inicio-card,
+      .inicio-figure,
+      .acomp-m-line,
+      .hub-status,
+      .hub-next,
+      .hub-tile,
+      .agenda-week-card,
+      .agenda-wk-closed,
+      .agenda-novelties,
+      .agenda-context,
+      .hours-summary,
+      .hours-fallback,
+      .test-only,
+      .kn-card,
+      .svc-ready,
+      .hold-summary,
+      .agd-empty,
+      .equipe-roles-grid > div,
+      .inicio-lines,
+      .conferir-table,
+      .words-list,
+      .equipe-list,
+      .clinic-nav-list,
+      .vc-list
+    ):not(
+      .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
+      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
+    margin-inline: calc(-1 * var(--space-4));
+    border-radius: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    box-shadow: none;
+  }
+
+  /* A caixa põe o texto no gutter; a lista não (as linhas já o têm). */
+  :is(.panel-shell-main, .panel-avisos-body)
+    :is(
+      .panel-card,
+      .panel-card-lg,
+      .panel-banner,
+      .inicio-reconnecting,
+      .inicio-card,
+      .inicio-figure,
+      .acomp-m-line,
+      .hub-status,
+      .hub-next,
+      .hub-tile,
+      .agenda-week-card,
+      .agenda-wk-closed,
+      .agenda-novelties,
+      .agenda-context,
+      .hours-summary,
+      .hours-fallback,
+      .test-only,
+      .kn-card,
+      .svc-ready,
+      .hold-summary,
+      .agd-empty,
+      .equipe-roles-grid > div
+    ):not(
+      .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
+      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+    ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
+    padding-inline: var(--space-4);
+  }
+
+  /* Telas que já trazem o gutter por dentro (como a conversa): o shell não soma o seu. */
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .acomp-detail) {
+    padding-inline: 0;
+  }
+
+  .panel-shell-main .acomp-detail > .acomp-knowledge-hint {
+    padding-inline: var(--space-4);
+  }
+
+  /* Cartões da ficha do contato: o conteúdo já tem 16 px; o cartão deixa de recuar. */
+  .panel-shell-main .ic-card {
+    margin-inline: 0;
+    border-radius: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+  }
+
+  /* Dentro da caixa que já leva o gutter, as partes não somam outro. */
+  .panel-shell-main
+    .agenda-week-card
+    > :is(.agenda-week-card-head, .agenda-wk-bars, .agenda-wk-head) {
+    padding-inline: 0;
+  }
+}
+/* ====== UM SÓ GUTTER NO CELULAR: FIM ====== */

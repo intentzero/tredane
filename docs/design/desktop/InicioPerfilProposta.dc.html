@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início desktop: horário de quem falta com frequência (Proposto, DEC-281)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#5C32C9}a:hover{color:#4C259E}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:900px;display:flex;flex-wrap:wrap;background:#FAF8FD;font-family:Roboto,Arial,sans-serif;color:#211339;font-size:14px;line-height:1.35">
+
+<nav aria-label="Áreas" style="flex:1 0 72px;max-width:72px;background:#211339;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0">
+<div aria-hidden="true" style="width:40px;height:40px;border-radius:10px;background:#D5FF55;color:#211339;display:flex;align-items:center;justify-content:center;font-weight:600;font-size: 20px; line-height: 24px; letter-spacing: -0.01em;margin-bottom:8px">T</div>
+<a href="Inicio.dc.html" aria-label="Início" aria-current="page" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#FFFFFF;background:#3A2560"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg></a>
+<a href="#conversas" aria-label="Conversas" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></a>
+<a href="#acompanhar" aria-label="Acompanhar" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg></a>
+<a href="#agenda" aria-label="Agenda" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></a>
+<a href="#clientes" aria-label="Clientes" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg></a>
+<a href="#clinica" aria-label="Clínica" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#CBBFE0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></a>
+</nav>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+
+<header style="background:#FFFFFF;border-bottom:1px solid #E9E2F3;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px">
+<div style="flex:1 1 260px;min-width:0">
+<h1 style="margin:0;font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Início</h1>
+<div style="font-size: 13px; line-height: 18px;color:#544364">Boa tarde, Larissa · quinta, 10 de dezembro · 14:20</div>
+</div>
+<button style="height:36px;padding:0 12px;border:1px solid #E9E2F3;border-radius:8px;background:#FFFFFF;color:#544364;font-size: 13px; line-height: 18px;display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#17604A"></span>Clínica Bella Pele (demo) ▾</button>
+<button style="height:40px;padding:0 18px;border:2px solid #211339;border-radius:999px;background:#D5FF55;color:#211339;font-size: 14px; line-height: 20px;font-weight:600">+ Agendar</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;padding:24px 24px 32px;align-items:flex-start;max-width:1320px">
+
+<div style="flex:2 1 520px;min-width:0;display:flex;flex-direction:column;gap:24px">
+
+<section aria-labelledby="d-precisa" style="background:#211339;border-radius:16px;padding:20px 20px 8px;color:#FFFFFF">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px">
+<span style="font-size:40px;font-weight:600;line-height:1;color:#D5FF55">5</span>
+<h2 id="d-precisa" style="margin:0;font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">coisas precisam de você</h2>
+<span style="font-size: 13px; line-height: 18px;color:#CBBFE0">A mais antiga espera há 42 min.</span>
+</div>
+<div style="margin-top:14px;display:flex;flex-direction:column">
+<a href="#conversas-sem-responsavel" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="font-weight:600">2 conversas sem responsável</strong><span style="color:#CBBFE0"> · João Pedro Almeida e Maria Conceição Souza</span></span>
+<span style="font-size: 13px; line-height: 18px;font-weight:600;color:#7A4B00;background:#FFF1D6;border-radius:999px;padding:2px 8px;white-space:nowrap">42 min</span>
+<span style="font-size: 13px; line-height: 18px;font-weight:600;color:#D5FF55;white-space:nowrap">Atender ›</span>
+</a>
+<a href="#conversas-sua-resposta" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="font-weight:600">3 esperam a sua resposta</strong><span style="color:#CBBFE0"> · com você desde as 13:47</span></span>
+<span style="font-size: 13px; line-height: 18px;font-weight:600;color:#D5FF55;white-space:nowrap">Responder ›</span>
+</a>
+<a href="#pix-pendente" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="font-weight:600">1 sinal aguarda o Pix</strong><span style="color:#CBBFE0"> · Camila Rocha · R$ 50 · sexta 10:00</span></span>
+<span style="font-size: 13px; line-height: 18px;color:#CBBFE0;white-space:nowrap">vence em 18 min</span>
+<span style="font-size: 13px; line-height: 18px;font-weight:600;color:#D5FF55;white-space:nowrap">Ver ›</span>
+</a>
+<a href="#presenca-sem-resposta" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0"><strong style="font-weight:600">1 presença sem resposta</strong><span style="color:#CBBFE0"> · Renata Dias · amanhã 9:00</span></span>
+<span style="font-size: 13px; line-height: 18px;color:#CBBFE0;white-space:nowrap">prazo 18:00</span>
+<span style="font-size: 13px; line-height: 18px;font-weight:600;color:#D5FF55;white-space:nowrap">Ver ›</span>
+</a>
+<!-- DEC-281 (Proposto; Em aberto): horário de amanhã de quem tem a etiqueta «Falta com frequência». Abre o painel do horário. -->
+<a href="AgendaHorarioPainel.dc.html" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid #3A2560;text-decoration:none;color:#FFFFFF">
+<span style="flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><strong style="font-weight:600">Amanhã 10:00 · Renata Lima</strong><span style="font-size: 12px; line-height: 16px;font-weight:600;color:#7A4B00;background:#FFF1D6;border-radius:999px;padding:1px 8px">Falta com frequência</span><span style="font-size: 13px; line-height: 18px;color:#CBBFE0">faltou 2 de 5</span></span>
+<span style="font-size: 13px; line-height: 18px;font-weight:600;color:#D5FF55;white-space:nowrap">Ver ›</span>
+</a>
+</div>
+</section>
+
+<p style="margin:0;padding:12px 16px;border:1px dashed #8E7FA8;border-radius:12px;font-size: 13px; line-height: 18px;color:#544364">Proposta, não é a tela de hoje. Em aberto: se este item entra na faixa ou fica só na Agenda, e com quantos dias de antecedência. O item só informa e abre a folha do horário: não muda o sinal, não bloqueia o horário e não envia mensagem.</p>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

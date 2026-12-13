@@ -46,7 +46,7 @@ import { recordUnmatchedTerm } from '../config/unmatched-terms'
 import { CATALOG_FACT_EXITS, catalogReply, catalogReplyPlan } from './catalog-reply'
 import { catalogPlan, type CatalogReplyPlan } from './reply-plan'
 import { ownAppointmentRoute } from './classify-turn'
-import { FAQ_MISSING_DETAIL_BODY } from './faq-clarification'
+import { FAQ_MISSING_DETAIL_BODY, FAQ_PARTIAL_DETAIL_SUFFIX } from './faq-clarification'
 import {
   AI_TRANSPARENCY_TEXT,
   OFF_TOPIC_SMALL_TALK_TEXT,
@@ -54,9 +54,10 @@ import {
   notifyHumanHandoff,
   replyHumanTeamOffer,
 } from './human-handoff'
+import { HOW_TO_END_REPLY, markEndHelpHintSent } from './end-help-hint'
 import { locationMapOfferInteractive } from './location-map-offer'
-import { buildOpeningHoursReply } from './opening-hours-reply'
-import { buildCancellationPolicyReply } from './policy-reply'
+import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
+import { rulesPolicyReply, signalAnswer } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
 import type { TurnContext } from './turn-context'
 import type { AiAssistDeps } from './types'
@@ -67,6 +68,7 @@ import { suppressFollowupsAfterClientEnd } from '../followup/suppress-after-end'
 import { closeOpenOpportunityIfNoFuture } from '../followup/terminar-close-opportunity'
 import { clearBookingFrame } from './schedule-session'
 import { retireActiveProposal } from '../proposals/proposals'
+import { faqUnits, type FaqFramingJob } from './faq-framing'
 
 export type TurnHandlerCtx = {
   db: ClinicDb
@@ -103,12 +105,29 @@ export type TurnHandlerOutcome =
   | 'send_refused'
   /** Etiqueta de informação sem facto pelo texto: o redator responde com os factos cadastrados. */
   | 'open_reply'
+  /** DEC-295: entrada da FAQ da clínica; o modelo escolhe unidades e abertura, o DO escreve. */
+  | 'faq_framing'
 
 export type TurnHandlerResult = {
   /** Motivo gravado no turno (`ai.turn_decided`). */
   reason: string
   replyOutbox: OutboxRow[]
   outcome: TurnHandlerOutcome
+  /** Com `open_reply`: facto do cadastro que o redator recebe além dos da clínica (ADR-0020 §5.4). */
+  redactorFact?: string
+  /** Com `faq_framing`: a entrada que casou, em unidades (DEC-295). */
+  faqFraming?: FaqFramingJob
+  /** DEC-294: o facto responde inteiro a uma das perguntas (FAQ publicada); `parcial` vale. */
+  redactorFactWhole?: boolean
+  /**
+   * Com `open_reply` de uma etiqueta de informação: porque o turno foi ao redator (só códigos, para
+   * o registo `ai.intent_llm`). `sem_plano` = o texto não casou com nenhum facto do cadastro;
+   * `plano_em_falta` = casou, mas o plano diz que falta o detalhe; `facto_ao_redator` = o facto vai
+   * ao redator (descrição do serviço, §5.4, ou FAQ da DEC-294).
+   */
+  openReplyWhy?: 'sem_plano' | 'plano_em_falta' | 'facto_ao_redator'
+  /** A saída do catálogo que o texto escolheu, ou null (registo). */
+  planExit?: string | null
 }
 
 export type WebRouteInput = {
@@ -362,7 +381,11 @@ export async function handleLinkRoute(
   } else if (route.purpose === 'agendar' && deps.autoBookPaused !== true) {
     // TRE-77 / DEC-202: «pode me atender amanhã?» — expediente do dia + Abrir agenda;
     // sem pedir serviço/procedimento e sem «Falar com a equipe» (CTA URL só).
-    const hours = buildOpeningHoursReply(db, tenantId, clock, turnText, conversationId)
+    // ADR-0020 §5.19: dia ou hora nomeados → o expediente desse dia (e onde cai a hora) sai sempre,
+    // venha a rota do léxico ou da etiqueta `agendar`; sem dia nem hora, a pergunta de expediente.
+    const hours =
+      buildNamedDayTimeHoursReply(db, tenantId, clock, turnText, conversationId) ??
+      buildOpeningHoursReply(db, tenantId, clock, turnText, conversationId)
     if (hours) {
       const serviceName = serviceNameOf(ctx, route.serviceId)
       const combined = `${hours}\n\n${clientWebRouteBody({ purpose: 'agendar', serviceName })}`
@@ -373,6 +396,57 @@ export async function handleLinkRoute(
 }
 
 /** Pedido de pessoa por texto: sugere o botão, sem pausar (DEC-219). */
+/**
+ * DEC-152: «como termino?» ensina o comando; não encerra, não pausa. Um só handler para as palavras
+ * e para o turno que a pista `sensivel.como_terminar` cedeu ao classificador (DEC-300): sem etiqueta
+ * própria, a resposta das palavras mantém-se, exceto quando a etiqueta é `impropria`.
+ */
+export function handleHowToEnd(
+  ctx: Pick<TurnHandlerCtx, 'db' | 'caller' | 'clock' | 'tenantId' | 'conversationId' | 'messageId'>,
+): TurnHandlerResult {
+  let replyOutbox: OutboxRow[] = []
+  try {
+    const sent = sendOutboundMessageOp(
+      ctx.db,
+      ctx.caller,
+      {
+        conversationId: ctx.conversationId,
+        body: HOW_TO_END_REPLY,
+        clientRequestId: `ai-how-to-end:${ctx.messageId}`,
+        authorClerkUserId: AI_ACTOR_ID,
+        authorDisplayName: AI_ACTOR_NAME,
+      },
+      ctx.clock,
+    )
+    replyOutbox = sent.outbox
+    markEndHelpHintSent(ctx.db, ctx.tenantId, ctx.conversationId)
+  } catch (err) {
+    if (!(err instanceof ClinicError)) throw err
+  }
+  return { reason: 'how_to_end', replyOutbox, outcome: 'redirect' }
+}
+
+/**
+ * DEC-300 (Paulo, 13/12/2026, opção A2): pedido de teor sexual ou conduta imprópria (etiqueta
+ * `impropria`). Um só handler: a frase fixa de recusa (`IMPROPER_REQUEST_TEXT`), a pausa da IA e o
+ * alerta à equipe com o motivo visível. Nunca catálogo, preço, «Abrir agenda» nem «a equipe
+ * confirma»; o modelo não escreve nada.
+ */
+export function handleImproperRequest(ctx: TurnHandlerCtx): TurnHandlerResult {
+  const handoff = notifyHumanHandoff(
+    ctx.db,
+    ctx.tenantId,
+    {
+      conversationId: ctx.conversationId,
+      reason: 'improper_request',
+      clientRequestId: `ai-improper:${ctx.messageId}`,
+      inboundText: ctx.turnText,
+    },
+    ctx.clock,
+  )
+  return { reason: 'improper_request', replyOutbox: handoff.outbox, outcome: 'handoff' }
+}
+
 export function handleTeamOffer(ctx: TurnHandlerCtx, clientRequestId?: string): TurnHandlerResult {
   const offer = replyHumanTeamOffer(
     ctx.db,
@@ -415,6 +489,18 @@ export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): 
     if (!(err instanceof ClinicError)) throw err
   }
   return { reason: 'catalog_consult', replyOutbox, outcome: agendaCta ? 'cta' : 'catalog' }
+}
+
+/**
+ * DEC-295: o job de enquadramento de uma resposta da FAQ da clínica, ou null se o plano não é uma
+ * entrada publicada. Uma entrada de uma só unidade também vai: o modelo pode juntar a abertura.
+ */
+export function faqFramingJobFor(plan: CatalogReplyPlan | null, agendaCta: boolean): FaqFramingJob | null {
+  const entry = plan?.faqEntry
+  if (!plan || !entry || plan.missing) return null
+  const units = faqUnits(entry.answer)
+  if (units.length === 0) return null
+  return { entryId: entry.id, reserve: plan.text, units, agendaCta }
 }
 
 /**
@@ -599,10 +685,38 @@ export function finalizeFarewellState(
  * `despedida` do classificador (ADR-0020 §3.6): limpa o estado, despede-se sem CTA e encerra.
  */
 export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
-  const farewell = pickTerminarFarewell({
+  const replyOutbox = closeWithFarewell(ctx.db, ctx.caller, ctx.clock, {
+    conversationId: ctx.conversationId,
+    messageId: ctx.messageId,
     timezone: timezoneOf(ctx),
+  })
+  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+}
+
+/**
+ * DEC-277 (veto, ADR-0019 §3.1): um turno com pergunta não é só despedida («obrigada! e quanto
+ * custa?»). A etiqueta ou o `tipo` `despedida` sobre um turno destes não encerra. Leitura do texto
+ * da cliente que só **impede** a classe, nunca a escolhe; igual a `vetoFarewellLabel` no Worker.
+ */
+export function farewellVetoedByQuestion(turnText: string): boolean {
+  return turnText.includes('?')
+}
+
+/**
+ * O efeito da classe despedida, partilhado pelo handler (léxico e etiqueta) e pelo `tipo`
+ * `despedida` do redator (DEC-277): limpa o estado, envia o adeus fixo sem CTA e encerra.
+ */
+export function closeWithFarewell(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  clock: Clock,
+  input: { conversationId: string; messageId: string; timezone: string; aiSuggestionId?: string },
+): OutboxRow[] {
+  const tenantId = caller.tenantId
+  const { conversationId, messageId } = input
+  const farewell = pickTerminarFarewell({
+    timezone: input.timezone,
     nowMs: clock.nowMs(),
     avoid: lastOutboundBody(db, tenantId, conversationId),
     hasUpcomingVisit: conversationHasUpcomingVisit(db, tenantId, conversationId, clock.nowMs()),
@@ -626,6 +740,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
         clientRequestId: `ai-post-booking-farewell:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
         authorDisplayName: AI_ACTOR_NAME,
+        ...(input.aiSuggestionId ? { aiSuggestionId: input.aiSuggestionId } : {}),
       },
       clock,
     )
@@ -634,11 +749,7 @@ export async function handleFarewell(ctx: TurnHandlerCtx): Promise<TurnHandlerRe
     if (!(err instanceof ClinicError)) throw err
   }
   // DEC-254: depois do adeus — encerrada pela cliente.
-  replyOutbox = [
-    ...replyOutbox,
-    ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock),
-  ]
-  return { reason: 'post_booking_farewell', replyOutbox, outcome: 'farewell' }
+  return [...replyOutbox, ...closeAttendance(db, { tenantId, conversationId, reason: 'client' }, clock)]
 }
 
 /**
@@ -713,14 +824,38 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
  * a própria marcação e esta classe só existia para quem acertasse a expressão regular.
  */
 export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
-  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
-  const policy = buildCancellationPolicyReply(db, tenantId, clock)
+  const { db, clock, tenantId } = ctx
+  // DEC-293: `politica` = regras de remarcar, cancelar e faltar. Sem texto cadastrado (e, com o
+  // sinal desligado, sem regras gerais) a frase de falta de detalhe com alerta à equipe, sem pausar.
+  const policy = rulesPolicyReply(db, tenantId, clock)
   if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  return sendPolicyText(ctx, policy)
+}
+
+/**
+ * DEC-293 (Paulo, 12/12/2026, «Split the label»): a etiqueta `sinal` é a pergunta sobre o sinal ou a
+ * reserva em si. Responde só pelo sinal; desligado, «Não pedimos sinal para marcar.» sem alerta
+ * (DEC-291). A classe que fechou: a etiqueta `politica` juntava sinal, remarcar e cancelar e o
+ * handler não sabia de qual delas a cliente perguntou.
+ */
+export async function handleSignalQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
+  const answer = signalAnswer(ctx.db, ctx.tenantId, ctx.clock)
+  if (!answer) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  if (answer.off) return sendPolicyText(ctx, answer.text, { teamOffer: false })
+  return sendPolicyText(ctx, answer.text)
+}
+
+async function sendPolicyText(
+  ctx: TurnHandlerCtx,
+  policy: string,
+  opts: { teamOffer?: boolean } = {},
+): Promise<TurnHandlerResult> {
+  const { db, caller, clock, tenantId, conversationId, messageId } = ctx
   await ctx.signalTyping?.()
   let replyOutbox: OutboxRow[] = []
   let outcome: TurnHandlerOutcome = 'catalog'
   try {
-    const buttons = humanTeamOfferButtons(db, tenantId, clock)
+    const buttons = opts.teamOffer === false ? [] : humanTeamOfferButtons(db, tenantId, clock)
     const sent = sendOutboundMessageOp(
       db,
       caller,
@@ -764,21 +899,54 @@ export async function handleClosedIntentLabel(
   /**
    * ADR-0020 §5.2: etiqueta de informação cujo texto não escolhe nenhum facto. `true` devolve
    * `open_reply` sem efeito nenhum, para o redator responder com todos os factos cadastrados
-   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`.
+   * (validador e envelope); a falta só se conclui se ele devolver `nao_sei`. §5.4: o mesmo quando
+   * o catálogo só tem a descrição do serviço (`redactorFact`), que vai ao redator como facto.
    */
-  opts: { openReplyOnMissingFact?: boolean } = {},
+  opts: {
+    openReplyOnMissingFact?: boolean
+    /**
+     * ADR-0020 §5.5: o classificador disse que a pergunta só pede o que o serviço é (`aspecto:
+     * o_que_e`). A descrição responde, e sai sem redator. Com dois serviços nomeados continua a ir
+     * ao redator, que responde aos dois.
+     */
+    descriptionAnswers?: boolean
+    /**
+     * O redator já leu a descrição como facto e decidiu (`tipo`): `responde` envia a descrição do
+     * cadastro, `falta` a frase da DEC-241 com alerta. Quem escreve é este handler; a prosa do
+     * modelo não sai (ADR-0020 §5.14).
+     */
+    redactorVerdict?: 'responde' | 'parcial' | 'falta'
+    /** §5.15: com `responde`, o texto dos factos da clínica que o código escreveu. */
+    redactorPlan?: CatalogReplyPlan
+    /**
+     * DEC-295: com uma entrada da FAQ da clínica, devolve `faq_framing` sem efeito nenhum, para o
+     * modelo escolher as unidades e a abertura. Desligado = a entrada inteira, como no modo A.
+     */
+    faqFraming?: boolean
+  } = {},
 ): Promise<TurnHandlerResult> {
   const { db, clock, tenantId, conversationId, turnText, turn } = ctx
   const hasUpcoming = Boolean(turn.upcoming)
   const services = turn.catalog.services as readonly RouteServiceHint[]
 
-  // `humano` sem candidato a pausa (as palavras não o sugeriram) é pedido de pessoa: só oferece (DEC-239).
-  if (label === 'team' || label === 'humano') return handleTeamOffer(ctx)
+  // DEC-300: ganha a qualquer outra leitura da mesma mensagem (preço, catálogo, FAQ).
+  if (label === 'impropria') return handleImproperRequest(ctx)
+  // Pedido de pessoa: só oferece o botão, sem pausar (DEC-219).
+  if (label === 'team') return handleTeamOffer(ctx)
+  // ADR-0020 §5.13 (Paulo, 12/12/2026, revê a DEC-239 só neste caminho): `humano` sem candidato a
+  // pausa diz que o assunto é de uma pessoa, não que a cliente pediu uma. Só o botão deixava a
+  // pergunta sem resposta e sem ninguém avisado («consegue ver se a Conceição tem experiência com
+  // pele negra?»). Sai a frase de falta de detalhe e abre o alerta à equipe, sem pausar (DEC-241);
+  // nenhum modelo redige. Com candidato a pausa, `llm-apply.ts` pausa antes de chegar aqui.
+  if (label === 'humano') {
+    return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
+  }
   if (label === 'ia') return handleAiTransparency(ctx)
   // ADR-0020 §3.6: classes que só o léxico tinha passam a ter etiqueta, com o mesmo handler.
   if (label === 'despedida') return handleFarewell(ctx)
   if (label === 'conversa') return handleSmallTalk(ctx)
   if (label === 'politica') return handlePolicyQuestion(ctx)
+  if (label === 'sinal') return handleSignalQuestion(ctx)
 
   if (label === 'remarcar' || label === 'cancelar') {
     const route = ownAppointmentRoute(label, hasUpcoming)
@@ -829,10 +997,58 @@ export async function handleClosedIntentLabel(
     suggestTermForService(ctx, classifierServiceId)
   }
   const agendaCta = label !== 'faq_clinic'
+  // ADR-0020 §5.14–5.15: o redator decidiu se os factos respondem; o texto é do cadastro. Com
+  // `parcial` (DEC-273), a parte do cadastro e a frase fixa de que a equipe confirma o resto.
+  if (opts.redactorVerdict) {
+    const missing = catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true })
+    let answer: CatalogReplyPlan | null = null
+    if (opts.redactorVerdict !== 'falta') {
+      if (opts.redactorPlan) answer = opts.redactorPlan
+      else if (body?.redactorFact) {
+        answer =
+          body.kind === 'qual_servico' || body.descriptionText
+            ? body.descriptionText
+              ? catalogPlan(body.descriptionText, { exit: body.exit })
+              : null
+            : { ...body, redactorFact: null }
+      }
+    }
+    if (!answer) return handleCatalogInfo(ctx, missing, { agendaCta })
+    if (opts.redactorVerdict === 'parcial') {
+      answer = { ...answer, text: `${answer.text}\n\n${FAQ_PARTIAL_DETAIL_SUFFIX}`, missing: true }
+    }
+    return handleCatalogInfo(ctx, answer, { agendaCta })
+  }
   // ADR-0020 §5.2: sem facto escolhido pelo texto (nenhum plano, ou um plano que só diz que falta),
   // a falta não se conclui aqui: o redator vê todos os factos cadastrados e decide `nao_sei`.
   if (opts.openReplyOnMissingFact && (!body || body.missing)) {
-    return { reason: 'open_reply', replyOutbox: [], outcome: 'open_reply' }
+    return {
+      reason: 'open_reply',
+      replyOutbox: [],
+      outcome: 'open_reply',
+      openReplyWhy: body ? 'plano_em_falta' : 'sem_plano',
+      planExit: body?.exit ?? null,
+    }
+  }
+  // DEC-295: a entrada da FAQ vai ao modelo para escolher unidades e abertura; o texto é a reserva.
+  // Vem antes do redator da DEC-294: a entrada traz as duas vias e, onde a redação está ligada, ela
+  // ganha (o seu rasto de falha é a entrada inteira, nunca a frase de falta nem o alerta).
+  const framing = opts.faqFraming ? faqFramingJobFor(body, agendaCta) : null
+  if (framing) return { reason: 'faq_framing', replyOutbox: [], outcome: 'faq_framing', faqFraming: framing }
+  // ADR-0020 §5.4: a descrição de um serviço diz o que ele é, não a marca, a dor ou as sessões. O
+  // código não sabe se ela responde ao que foi perguntado; o redator recebe-a como facto, responde
+  // só com o que ela diz e, se ela não responde, devolve `nao_sei` (alerta à equipe, sem pausar).
+  const descriptionAnswers = opts.descriptionAnswers === true && body?.kind !== 'qual_servico'
+  if (opts.openReplyOnMissingFact && body?.redactorFact && !descriptionAnswers) {
+    return {
+      reason: 'open_reply',
+      replyOutbox: [],
+      outcome: 'open_reply',
+      redactorFact: body.redactorFact,
+      ...(body.redactorFactWhole ? { redactorFactWhole: true } : {}),
+      openReplyWhy: 'facto_ao_redator',
+      planExit: body.exit ?? null,
+    }
   }
   if (body) return handleCatalogInfo(ctx, body, { agendaCta })
   // Sem facto no cadastro: dizer que falta o detalhe e abrir o alerta à equipe, sem pausar.

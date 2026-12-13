@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronLeft } from 'lucide-react'
 import type { ClientWebAppointment } from './api'
 import { formatPrice } from './booking-model'
 import { addAppointmentToCalendar } from './calendar'
@@ -9,18 +10,22 @@ export function CalendarButton({
   appointment,
   clinicName,
   locationUrl,
+  quiet = false,
 }: {
   appointment: ClientWebAppointment
   clinicName: string
   locationUrl: string | null | undefined
+  /** Só aparência: ligação discreta em vez de botão com contorno. */
+  quiet?: boolean
 }) {
   return (
     <button
       type="button"
-      className="cw-btn cw-btn-secondary"
+      className={`cw-btn ${quiet ? 'cw-btn-text' : 'cw-btn-secondary'}`}
       aria-label={`Pôr no calendário: ${appointment.serviceName}`}
       onClick={() => addAppointmentToCalendar(appointment, clinicName, locationUrl)}
     >
+      <CalendarDays aria-hidden="true" className="cw-i" />
       Pôr no calendário
     </button>
   )
@@ -53,7 +58,7 @@ export function AppointmentDetails({
       <header className="cw-stepbar">
         <div className="cw-step-header">
           <button type="button" className="cw-icon-btn" onClick={onBack} aria-label="Voltar">
-            <span aria-hidden="true">‹</span>
+            <ChevronLeft aria-hidden="true" className="cw-i" />
           </button>
         </div>
         <div className="cw-step-title">
@@ -62,7 +67,7 @@ export function AppointmentDetails({
         </div>
       </header>
       <main className="cw-main">
-        <dl className="cw-dl">
+        <dl className="cw-dl cw-rise">
           <div><dt>Serviço</dt><dd>{a.serviceName}</dd></div>
           {options && <div><dt>{a.comboName?.trim() ? 'Combo' : 'Inclui'}</dt><dd>{options}</dd></div>}
           <div><dt>Com</dt><dd>{a.professionalName}</dd></div>
@@ -79,13 +84,13 @@ export function AppointmentDetails({
         </section>
         <p className="cw-caption">«Pôr no calendário» guarda um evento no seu celular com a data, a hora e a clínica.</p>
       </main>
-      <footer className="cw-bar cw-bar-col">
+      <footer className="cw-bar cw-bar-pair">
         <button type="button" className="cw-btn cw-btn-secondary" aria-label={`Remarcar ${a.serviceName}`} onClick={onReschedule}>
           Remarcar
         </button>
         <button
           type="button"
-          className="cw-btn cw-btn-text"
+          className={`cw-btn cw-btn-secondary${a.hasPaidSignal ? '' : ' cw-btn-warn'}`}
           aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`}
           onClick={onCancel}
         >

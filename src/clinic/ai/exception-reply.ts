@@ -8,7 +8,8 @@ import {
   modelForRole,
   AI_MAX_OUTPUT_TOKENS_REPLY,
   EXCEPTION_STABLE_SYSTEM,
-  REDACT_TOOL_REQUEST,
+  redactToolRequest,
+  exceptionFactKeys,
   buildExceptionUserContent,
   type ReplyKind,
 } from '../../ai'
@@ -16,7 +17,7 @@ import type { Clock } from '../../db/clock'
 import type { ClinicCaller } from '../envelopes'
 import type { ClinicDb } from '../store'
 import { buildAiContextPayload } from './context'
-import { decideRedactorOutput } from './redactor-reply'
+import { decideRedactorOutput, writeOpenTurnReply } from './redactor-reply'
 import type { AiAssistDeps } from './types'
 import type { TurnContext } from './turn-context'
 
@@ -33,6 +34,8 @@ export type ExceptionReplyResult = {
   latencyMs: number | null
   /** Validador ou provedor falhou → autodraft usa DEC-107 (sem pausa). */
   rejection?: string
+  /** ADR-0020 §5.16: o texto foi escrito pelo código a partir dos factos; `map` junta o mapa. */
+  written?: { map: boolean }
 }
 
 /**
@@ -77,7 +80,7 @@ export async function generateExceptionReply(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
-    ...REDACT_TOOL_REQUEST,
+    ...redactToolRequest(exceptionFactKeys(contextInspection.payload, input.computedFacts)),
   })
 
   if (!gen.ok) {
@@ -91,6 +94,29 @@ export async function generateExceptionReply(
       outputTokens: null,
       latencyMs: gen.latencyMs,
       rejection: gen.code,
+    }
+  }
+
+  // ADR-0020 §5.16: o mesmo que a fila (`llm-apply`): factos citados ou `nao_sei` → texto do código.
+  const written = writeOpenTurnReply(db, caller.tenantId, clock, {
+    conversationId: input.conversationId,
+    raw: gen.text,
+    context: contextInspection.payload,
+    computedFacts: input.computedFacts,
+    question: input.question,
+  })
+  if (written) {
+    return {
+      ok: true,
+      text: written.text,
+      notes: '',
+      kind: written.kind,
+      modelCalled: true,
+      model: gen.model,
+      inputTokens: gen.inputTokens,
+      outputTokens: gen.outputTokens,
+      latencyMs: gen.latencyMs,
+      written: { map: written.map },
     }
   }
 

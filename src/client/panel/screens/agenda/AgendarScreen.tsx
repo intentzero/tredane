@@ -1,4 +1,5 @@
 import { variantKindWord } from '../../../../ai/types'
+import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
 import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, TriangleAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -43,7 +44,6 @@ import {
   defaultNotify,
   formatBrl,
   formatDeadline,
-  initials,
   nearestAlternatives,
   seatsLabel,
   originLabel,
@@ -56,6 +56,8 @@ import {
 } from './agendarModel'
 import { pendingPixIn } from './freeSlots'
 import './agendar.css'
+import { InlineLoading } from '../../states/InlineLoading'
+import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   tenantId: string
@@ -298,6 +300,13 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   /** Horário (slotKey) em que a equipe já tocou «Marcar mesmo assim». */
   const [pixAck, setPixAck] = useState<string | null>(null)
   const conflictRef = useRef<HTMLDivElement | null>(null)
+  /**
+   * Pedido de marcação desta tela em curso. Enquanto dura, a grade não se recarrega:
+   * o horário que a própria tela está a ocupar sairia dos livres e seria lido como
+   * «acabou de ficar indisponível», fechando a revisão antes do aviso ao contato.
+   * Um conflito verdadeiro chega como erro do pedido (`onConflict`).
+   */
+  const submittingRef = useRef(false)
   const prefillTime = useRef<string | null>(ctx.time ?? null)
 
   const timezone = config?.settings.timezone ?? 'America/Sao_Paulo'
@@ -390,6 +399,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
 
   const reloadSlots = useCallback(async () => {
     if (!serviceId || !date) return
+    if (submittingRef.current) return
     const svc = config?.services.find((s) => s.id === serviceId)
     const visit = visitQuote(svc, zoneIds)
     if (visit.zoned && visit.zones.length === 0) {
@@ -564,6 +574,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   }
 
   async function onConflict(message: string) {
+    submittingRef.current = false
     const lost = selected?.startsAt ?? null
     setReviewOpen(false)
     setSelected(null)
@@ -600,7 +611,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
       </Button>
       {contact?.name ? (
         <span className="agd-avatar" aria-hidden="true">
-          {initials(contact.name)}
+          <AvatarMark label={contact.name} />
         </span>
       ) : null}
       <div className="agd-header-text">
@@ -765,10 +776,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
                 >
                   <span className="agd-service-name">{s.name}</span>
                   {activeZonesOf(s).length > 0 ? (
-                    <span className="agd-service-meta">
-                      {activeZonesOf(s).length}{' '}
-                      {variantTitle(s, activeZonesOf(s).length).toLocaleLowerCase('pt-BR')}
-                    </span>
+                    <span className="agd-service-meta">{variantOptionsLabel(s)}</span>
                   ) : (
                     <>
                       <span className="agd-service-meta">{s.durationMinutes} min</span>
@@ -977,7 +985,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
 
         <section aria-labelledby="agd-time" aria-busy={loadingSlots}>
           <h2 id="agd-time" className="agd-label">Horário</h2>
-          {loadingSlots && times.length === 0 ? <p className="panel-meta">Carregando horários…</p> : null}
+          {loadingSlots && times.length === 0 ? <InlineLoading label="Carregando horários…" /> : null}
           {availability && availability.date === date && times.length === 0 && !loadingSlots ? (
             <div className="agd-empty" role="status">
               <Clock aria-hidden size={22} strokeWidth={2} />
@@ -1109,6 +1117,9 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
           deadlineSeconds={pix?.signalSettings.deadlineSeconds ?? config.settings.signalDeadlineSeconds ?? DEFAULT_DEADLINE_SECONDS}
           reschedule={reschedule}
           onConflict={onConflict}
+          onSubmitting={(on) => {
+            submittingRef.current = on
+          }}
           onSuccess={(s) => {
             setReviewOpen(false)
             setSuccess(s)
@@ -1227,6 +1238,8 @@ type ReviewProps = {
   canCreateCharge: boolean
   deadlineSeconds: number
   onConflict: (message: string) => Promise<void>
+  /** Liga enquanto um pedido de marcação desta revisão está em curso (a grade não recarrega). */
+  onSubmitting: (on: boolean) => void
   onSuccess: (s: Success) => void
   reschedule: { id: string; version: number } | null
 }
@@ -1326,6 +1339,7 @@ function ReviewSheet(p: ReviewProps) {
   async function run(action: () => Promise<void>) {
     setBusy(true)
     setErr(null)
+    p.onSubmitting(true)
     try {
       await action()
     } catch (e) {
@@ -1342,6 +1356,7 @@ function ReviewSheet(p: ReviewProps) {
         setClientRequestId(crypto.randomUUID())
       }
     } finally {
+      p.onSubmitting(false)
       setBusy(false)
     }
   }

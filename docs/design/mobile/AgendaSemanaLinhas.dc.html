@@ -15,9 +15,9 @@ a{color:#4C259E}a:hover{color:#211339}
 button{font-family:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="width:390px;height:844px;box-sizing:border-box;background:#FBF9FF;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column;overflow:hidden">
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FAF8FD;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column;overflow:hidden">
 
-<header style="background:#FFFFFF;border-bottom:1px solid #DFD5EF;padding:12px 16px 10px;display:flex;flex-direction:column;gap:10px">
+<header style="background:#FFFFFF;border-bottom:1px solid #E9E2F3;padding:12px 16px 10px;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;align-items:center;gap:4px">
 <button aria-label="7 dias antes" style="width:44px;height:44px;margin-left:-12px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
 <div style="flex:1;min-width:0">
@@ -25,16 +25,16 @@ button{font-family:inherit;cursor:pointer}
 <div style="font-size:13px;color:#544364">Hoje + 6 dias</div>
 </div>
 <button aria-label="7 dias depois" style="width:44px;height:44px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
-<div role="group" aria-label="Vista" style="display:flex;background:#F0E9FF;border-radius:8px;padding:3px">
-<a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:38px;padding:0 12px;border-radius:6px;font-size:13px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
-<button aria-pressed="true" style="height:38px;padding:0 12px;border:0;border-radius:6px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
+<div role="group" aria-label="Vista" style="display:flex;background:#EEE8FB;border-radius:8px;padding:3px">
+<a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:38px;padding:0 12px;border-radius:8px;font-size:13px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
+<button aria-pressed="true" style="height:38px;padding:0 12px;border:0;border-radius:8px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
 </div>
 </div>
 <div role="group" aria-label="Quem atende" style="display:flex;gap:8px">
 <button aria-pressed="true" style="height:38px;padding:0 14px;border:1px solid #211339;border-radius:999px;background:#211339;color:#FFFFFF;font-size:13px;font-weight:500">Todas</button>
-<button aria-pressed="false" style="height:38px;padding:0 12px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#5C32C9"></span>Gi</button>
-<button aria-pressed="false" style="height:38px;padding:0 12px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#2563A8"></span>Paulo</button>
-<button aria-pressed="false" style="height:38px;padding:0 12px;border:1px solid #DFD5EF;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#C2410C"></span>Samuel</button>
+<button aria-pressed="false" style="height:38px;padding:0 12px;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#5C32C9"></span>Gi</button>
+<button aria-pressed="false" style="height:38px;padding:0 12px;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#2563A8"></span>Paulo</button>
+<button aria-pressed="false" style="height:38px;padding:0 12px;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#C2410C"></span>Samuel</button>
 </div>
 </header>
 
@@ -52,7 +52,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-for list="{{today}}" as="b" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#544364">
 <span style="flex:none;width:48px;font-weight:500;color:#211339">{{b.name}}</span>
-<span role="img" aria-label="{{b.aria}}" style="flex:1;position:relative;height:10px;border-radius:3px;background:#F0E9FF;overflow:hidden">
+<span role="img" aria-label="{{b.aria}}" style="flex:1;position:relative;height:10px;border-radius:3px;background:#EEE8FB;overflow:hidden">
 <sc-for list="{{b.segs}}" as="s" hint-placeholder-count="2"><span style="position:absolute;top:0;bottom:0;left:{{s.left}};width:{{s.width}};background:{{b.color}};border-radius:2px"></span></sc-for>
 <span style="position:absolute;top:0;bottom:0;left:0;width:21.8%;background:rgba(255,255,255,.6)"></span>
 <span style="position:absolute;top:0;bottom:0;left:21.8%;width:2px;background:#B42318"></span>
@@ -60,7 +60,7 @@ button{font-family:inherit;cursor:pointer}
 <span style="flex:none;width:62px;text-align:right">{{b.free}}</span>
 </div>
 </sc-for>
-<div style="display:flex;flex-direction:column;border-top:1px solid #DFD5EF;padding-top:6px">
+<div style="display:flex;flex-direction:column;border-top:1px solid #E9E2F3;padding-top:6px">
 <a href="AgendaHorarioFolha.dc.html" style="display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:#211339;text-decoration:none"><span style="width:40px;color:#544364">10:00</span><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#5C32C9"></span><span style="flex:1"><strong style="font-weight:600">Carla Mendes</strong> · Limpeza de pele</span><span style="font-size:11px;font-weight:600;color:#4C259E;background:#EDE4FF;border-radius:999px;padding:1px 8px">Agora</span></a>
 <a href="AgendaHorarioFolha.dc.html" style="display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:#211339;text-decoration:none"><span style="width:40px;color:#544364">11:30</span><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#2563A8"></span><span style="flex:1"><strong style="font-weight:600">Renata Lima</strong> · Massagem</span><span style="font-size:11px;color:#544364">em 1 h 06</span></a>
 <a href="AgendaHorarioFolha.dc.html" style="display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:#211339;text-decoration:none"><span style="width:40px;color:#544364">13:00</span><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#5C32C9"></span><span style="flex:1"><strong style="font-weight:600">Juliana Prado</strong> · Depilação</span><span style="font-size:11px;font-weight:600;color:#6E4200;background:#FCEBCB;border-radius:999px;padding:1px 8px">Aguarda Pix</span></a>
@@ -68,7 +68,7 @@ button{font-family:inherit;cursor:pointer}
 <a href="AgendaHorarioFolha.dc.html" style="display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:#211339;text-decoration:none"><span style="width:40px;color:#544364">16:00</span><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#C2410C"></span><span style="flex:1"><strong style="font-weight:600">Lívia Costa</strong> · Peeling</span></a>
 </div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-<a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:44px;border-radius:8px;background:#F0E9FF;color:#4C259E;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center">Abrir o dia</a>
+<a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:44px;border-radius:8px;background:#EEE8FB;color:#4C259E;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center">Abrir o dia</a>
 <button style="height:44px;border:2px solid #211339;border-radius:8px;background:#D5FF55;color:#211339;font-size:14px;font-weight:600">+ Agendar hoje</button>
 </div>
 </section>
@@ -78,9 +78,9 @@ button{font-family:inherit;cursor:pointer}
 <div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px dashed #8E7FA8;border-radius:12px;font-size:13px;color:#6A5A7A"><span style="width:52px;font-weight:600">{{d.label}}</span><span style="flex:1">Clínica fechada</span></div>
 </sc-if>
 <sc-if value="{{d.open}}" hint-placeholder-val="{{true}}">
-<section style="background:#FFFFFF;border:1px solid #DFD5EF;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
+<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
 <div style="display:flex;align-items:center;gap:10px">
-<div aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:12px;background:#F0E9FF;color:#211339;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1">{{d.wd}}<strong style="font-size:16px;font-weight:600">{{d.n}}</strong></div>
+<div aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:12px;background:#EEE8FB;color:#211339;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1">{{d.wd}}<strong style="font-size:16px;font-weight:600">{{d.n}}</strong></div>
 <div style="flex:1">
 <h2 style="margin:0;font-size:15px;font-weight:600">{{d.title}}</h2>
 <div style="font-size:13px;color:#544364">{{d.sub}}</div>
@@ -92,7 +92,7 @@ button{font-family:inherit;cursor:pointer}
 <span style="flex:none;width:48px;font-weight:500;color:#211339">{{b.name}}</span>
 <span role="img" aria-label="{{b.aria}}" style="flex:1;position:relative;height:10px;border-radius:3px;background:{{b.track}};overflow:hidden">
 <sc-for list="{{b.segs}}" as="s" hint-placeholder-count="2"><span style="position:absolute;top:0;bottom:0;left:{{s.left}};width:{{s.width}};background:{{b.color}};border-radius:2px"></span></sc-for>
-<span style="position:absolute;top:0;bottom:0;right:0;width:{{b.closed}};background:repeating-linear-gradient(135deg,#DFD5EF 0 3px,#FBF9FF 3px 6px)"></span>
+<span style="position:absolute;top:0;bottom:0;right:0;width:{{b.closed}};background:repeating-linear-gradient(135deg,#E9E2F3 0 3px,#FAF8FD 3px 6px)"></span>
 </span>
 <span style="flex:none;width:62px;text-align:right">{{b.free}}</span>
 </div>
@@ -102,7 +102,7 @@ button{font-family:inherit;cursor:pointer}
 </sc-for>
 </div>
 
-<nav aria-label="Principal" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #DFD5EF;padding:6px 0 10px">
+<nav aria-label="Principal" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #E9E2F3;padding:6px 0 10px">
 <a href="#conversas" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#544364;font-size:11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Conversas</a>
 <a href="#acompanhar" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#544364;font-size:11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v10M18 4v6"></path></svg>Acompanhar</a>
 <a href="#agenda" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#5C32C9;font-weight:600;font-size:11px;min-height:44px;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Agenda</a>
@@ -117,7 +117,7 @@ class Component extends DCLogic {
     var SPAN = 660, DAY0 = 480;
     var segs = function (busy) { return busy.map(function (b) { return { left: ((b[0] - DAY0) / SPAN * 100).toFixed(1) + '%', width: ((b[1] - b[0]) / SPAN * 100).toFixed(1) + '%' }; }); };
     var bar = function (name, color, busy, free, off, closed) {
-      return { name: name, color: color, segs: segs(busy), free: free, closed: closed || '0', aria: name + ': ' + (off ? 'não atende' : free + ' livres'), track: off ? 'repeating-linear-gradient(135deg,#F0E9FF 0 4px,#FBF9FF 4px 8px)' : '#F0E9FF' };
+      return { name: name, color: color, segs: segs(busy), free: free, closed: closed || '0', aria: name + ': ' + (off ? 'não atende' : free + ' livres'), track: off ? 'repeating-linear-gradient(135deg,#EEE8FB 0 4px,#FAF8FD 4px 8px)' : '#EEE8FB' };
     };
     return {
       today: [

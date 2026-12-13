@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpportunityStage, PanelApi, PipelineOpportunity } from '../../api'
 import type { InboxRealtimeSignal } from '../../realtime/InboxRealtime'
 import { AcompanhamentoWideBoard } from './AcompanhamentoWideBoard'
+import { resetMomentsForTest } from './boardMoments'
 
 const navigatePanel = vi.fn()
 vi.mock('../../routes', async (orig) => ({
@@ -44,7 +45,8 @@ function card(
     cycleNumber: 1,
     assigneeClerkUserId: 'user_eu',
     assigneeDisplayName: 'Você',
-    lastInteractionAt: NOW - 60_000,
+    // Fora da janela de «Conversa ativa» (DEC-305): os testes de atividade dão a sua hora.
+    lastInteractionAt: NOW - 10 * 60_000,
     linkedAppointmentId: null,
     createdAt: 1,
     updatedAt: 1,
@@ -111,6 +113,28 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     expect(screen.queryByRole('button', { name: 'Perdidos' })).toBeNull()
   })
 
+  it('a coluna conta a etapa inteira pelo servidor, não só os cartões carregados', async () => {
+    const api = {
+      getMe: async () => ({ clerkUserId: 'user_eu' }),
+      listPipelineOpportunities: vi.fn(async (_t: string, q: { stage: string }) => ({
+        opportunities: DATA[q.stage] ?? [],
+        counts: [
+          { stage: 'novo_contato', label: 'Novo contato', count: 1, needsPersonCount: 0, unassignedCount: 1, mineCount: 0 },
+          { stage: 'em_atendimento', label: 'Em atendimento', count: 378, needsPersonCount: 188, unassignedCount: 300, mineCount: 4 },
+          { stage: 'agendado', label: 'Agendado', count: 1, needsPersonCount: 0, unassignedCount: 0, mineCount: 1 },
+          { stage: 'concluido', label: 'Concluído', count: 0, archivedCount: 0 },
+          { stage: 'perdido', label: 'Perdido', count: 1, archivedCount: 0 },
+        ],
+        activeContactCount: 380,
+      })),
+    } as unknown as PanelApi
+    mount(undefined, api)
+    const col = await screen.findByRole('region', { name: 'Em atendimento, 378' })
+    expect(within(col).getByText('Mais 376 nesta etapa, mais antigos, fora do quadro.')).toBeTruthy()
+    expect(within(col).getByText('188 esperam a equipe')).toBeTruthy()
+    expect(screen.getByText('380 contatos em andamento')).toBeTruthy()
+  })
+
   it('pede ao servidor as oportunidades encerradas só para Concluído e Perdido', async () => {
     const api = makeApi()
     mount(undefined, api)
@@ -134,8 +158,8 @@ describe('AcompanhamentoWideBoard (quadro em largura total)', () => {
     const maria = within(board).getByRole('button', { name: 'Abrir Maria Souza' })
     expect(maria.querySelector('.inbox-avatar')?.textContent).toBe('MS')
     expect(maria.querySelector('.acomp-card-unassigned')?.textContent).toBe('Sem responsável')
-    // DEC-259: a etapa diz-se pelo nome e pela posição, sem ponto de cor no título.
-    expect(board.querySelector('.acomp-col-dot')).toBeNull()
+    // DEC-305 (revê a DEC-259 no quadro largo): cada coluna tem o seu ponto de cor no título.
+    expect(board.querySelectorAll('.acomp-col-dot')).toHaveLength(5)
     const heads = Array.from(board.querySelectorAll('.acomp-col')).map((c) => c.getAttribute('data-stage'))
     expect(heads).toEqual(['novo_contato', 'em_atendimento', 'agendado', 'concluido', 'perdido'])
     const empty = within(board).getByRole('region', { name: 'Concluído, 0' })
@@ -523,5 +547,286 @@ describe('AcompanhamentoWideBoard — cartões ao vivo', () => {
       DATA.agendado = prevAg
       DATA.novo_contato = [card('a', 'Maria Souza', 'novo_contato', { assigneeClerkUserId: null, assigneeDisplayName: null })]
     }
+  })
+})
+
+describe('AcompanhamentoWideBoard — arrastar e «Mover» (DEC-271(g))', () => {
+  beforeEach(() => navigatePanel.mockReset())
+  afterEach(cleanup)
+
+  function moveApi() {
+    const movePipelineStage = vi.fn(async () => ({ opportunity: {} }))
+    return Object.assign(makeApi(), { movePipelineStage }) as unknown as PanelApi & {
+      movePipelineStage: typeof movePipelineStage
+    }
+  }
+
+  /** jsdom não tem DataTransfer: um objeto com o que o quadro usa. */
+  function dataTransfer() {
+    return { dropEffect: 'none', effectAllowed: 'all', setData: vi.fn(), getData: vi.fn() }
+  }
+
+  function column(name: RegExp) {
+    return within(screen.getByRole('group', { name: 'Quadro por etapa' })).getByRole('region', { name })
+  }
+
+  function dragTo(cardName: string, col: RegExp) {
+    const wrap = screen.getByRole('button', { name: `Abrir ${cardName}` }).parentElement!
+    const dt = dataTransfer()
+    fireEvent.dragStart(wrap, { dataTransfer: dt })
+    const target = column(col)
+    const over = fireEvent.dragOver(target, { dataTransfer: dt })
+    fireEvent.drop(target, { dataTransfer: dt })
+    fireEvent.dragEnd(wrap, { dataTransfer: dt })
+    // dragOver devolve false quando o quadro aceitou (preventDefault).
+    return { accepted: !over }
+  }
+
+  it('só ciclos em etapas em andamento se arrastam; gémeo e finais não', async () => {
+    mount()
+    await screen.findByText('Maria Souza')
+    const wrap = (n: string) => screen.getByRole('button', { name: `Abrir ${n}` }).parentElement!
+    expect(wrap('Maria Souza').getAttribute('draggable')).toBe('true')
+    expect(wrap('Carla Mendes').getAttribute('draggable')).toBe('true')
+    expect(wrap('Renata Lopes').getAttribute('draggable')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Mover Renata Lopes' })).toBeNull()
+  })
+
+  it('soltar em Em atendimento move com a versão do cartão e avisa', async () => {
+    const api = moveApi()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    const { accepted } = dragTo('Maria Souza', /^Em atendimento/)
+    expect(accepted).toBe(true)
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenCalledWith(
+        't',
+        'a',
+        { toStage: 'em_atendimento', expectedUpdatedAt: 1 },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText('Maria Souza foi para Em atendimento.')).toBeTruthy()
+  })
+
+  it('Desfazer volta à etapa de antes com a versão devolvida (DEC-272)', async () => {
+    const api = moveApi()
+    api.movePipelineStage.mockResolvedValueOnce({ opportunity: { updatedAt: 7 } })
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    dragTo('Maria Souza', /^Em atendimento/)
+    await screen.findByText('Maria Souza foi para Em atendimento.')
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenLastCalledWith(
+        't',
+        'a',
+        { toStage: 'novo_contato', expectedUpdatedAt: 7, note: 'Desfeito no quadro' },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText('Maria Souza voltou para Novo contato.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
+  })
+
+  it('soltar em Agendado abre o Agendar e não muda a etapa (DEC-062)', async () => {
+    const api = moveApi()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    dragTo('Maria Souza', /^Agendado/)
+    expect(navigatePanel).toHaveBeenCalledWith({
+      kind: 'area',
+      area: 'agenda',
+      tenantId: 't',
+      section: 'agendar',
+      conversationId: 'cnv_a',
+      contactId: 'ct_a',
+      opportunityId: 'a',
+    })
+    expect(api.movePipelineStage).not.toHaveBeenCalled()
+  })
+
+  it('Concluído e Perdido não aceitam o cartão', async () => {
+    const api = moveApi()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    expect(dragTo('Maria Souza', /^Perdido/).accepted).toBe(false)
+    expect(dragTo('Maria Souza', /^Concluído/).accepted).toBe(false)
+    expect(api.movePipelineStage).not.toHaveBeenCalled()
+  })
+
+  it('durante o arrastar, as colunas dizem o que acontece', async () => {
+    mount()
+    await screen.findByText('Maria Souza')
+    const wrap = screen.getByRole('button', { name: 'Abrir Maria Souza' }).parentElement!
+    fireEvent.dragStart(wrap, { dataTransfer: dataTransfer() })
+    expect(column(/^Em atendimento/).getAttribute('data-drop')).toBe('ok')
+    expect(within(column(/^Em atendimento/)).getByText('Solte para mover')).toBeTruthy()
+    expect(within(column(/^Agendado/)).getByText('Solte para agendar')).toBeTruthy()
+    expect(column(/^Perdido/).getAttribute('data-drop')).toBe('no')
+    expect(within(column(/^Perdido/)).getByText('Pelo menu ou pelo detalhe')).toBeTruthy()
+    fireEvent.dragEnd(wrap)
+    expect(column(/^Perdido/).getAttribute('data-drop')).toBeNull()
+  })
+
+  it('a tecla M abre o menu; Perdido só por ali; falha repõe e explica', async () => {
+    const api = moveApi()
+    api.movePipelineStage.mockRejectedValueOnce(new Error('conflito'))
+    const user = userEvent.setup()
+    mount(undefined, api)
+    await screen.findByText('Maria Souza')
+    screen.getByRole('button', { name: 'Abrir Maria Souza' }).focus()
+    await user.keyboard('m')
+    const menu = await screen.findByRole('menu')
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true))
+    const items = await within(menu).findAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual([
+      'Mover para Em atendimento',
+      'Agendar horário…',
+      'Mover para Concluído',
+      'Mover para Perdido',
+    ])
+    await user.click(await within(menu).findByRole('menuitem', { name: 'Mover para Perdido' }))
+    await waitFor(() =>
+      expect(api.movePipelineStage).toHaveBeenCalledWith(
+        't',
+        'a',
+        { toStage: 'perdido', expectedUpdatedAt: 1 },
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    // A releitura do servidor devolve a Maria a Novo contato.
+    await waitFor(() => expect(within(column(/^Novo contato/)).getByText('Maria Souza')).toBeTruthy())
+  })
+
+  it('o botão «Mover» abre o mesmo menu e Agendar horário… abre o Agendar', async () => {
+    const api = moveApi()
+    const user = userEvent.setup()
+    mount(undefined, api)
+    await screen.findByText('Carla Mendes')
+    await user.click(screen.getByRole('button', { name: 'Mover Maria Souza' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Agendar horário…' }))
+    expect(navigatePanel).toHaveBeenCalledWith(
+      expect.objectContaining({ area: 'agenda', section: 'agendar', opportunityId: 'a' }),
+    )
+    expect(api.movePipelineStage).not.toHaveBeenCalled()
+  })
+})
+
+describe('AcompanhamentoWideBoard — evento remoto durante o arrastar (TEL-03)', () => {
+  afterEach(cleanup)
+
+  it('não relê enquanto arrasta; relê ao largar fora', async () => {
+    const api = makeApi()
+    render(<AcompanhamentoWideBoard tenantId="t" api={api} generation={1} />)
+    await screen.findByText('Maria Souza')
+    const list = api.listPipelineOpportunities as ReturnType<typeof vi.fn>
+    const before = list.mock.calls.length
+    const wrap = screen.getByRole('button', { name: 'Abrir Maria Souza' }).parentElement!
+    fireEvent.dragStart(wrap, { dataTransfer: { setData: vi.fn(), effectAllowed: 'all' } })
+    act(() => emitWideSignal?.([{ type: 'pipeline.changed' } as unknown as InboxRealtimeSignal]))
+    expect(list.mock.calls.length).toBe(before)
+    fireEvent.dragEnd(wrap)
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before))
+  })
+})
+
+describe('AcompanhamentoWideBoard — atividade e momentos (DEC-305)', () => {
+  beforeEach(() => {
+    navigatePanel.mockReset()
+    resetMomentsForTest()
+  })
+  afterEach(cleanup)
+
+  function apiWith(data: Record<string, PipelineOpportunity[]>): PanelApi {
+    return {
+      getMe: async () => ({ clerkUserId: 'user_eu' }),
+      listPipelineOpportunities: vi.fn(async (_t: string, q: { stage: string }) => ({
+        opportunities: data[q.stage] ?? [],
+        counts: [],
+      })),
+    } as unknown as PanelApi
+  }
+
+  it('mensagem há menos de 2 min em Em atendimento: «Conversa ativa»; noutra etapa ou mais antiga, não', async () => {
+    const now = Date.now()
+    mount(
+      undefined,
+      apiWith({
+        em_atendimento: [
+          card('b', 'Sérgio Teixeira', 'em_atendimento', { lastInteractionAt: now - 30_000 }),
+          card('c', 'Fernanda Araújo', 'em_atendimento', { lastInteractionAt: now - 5 * 60_000 }),
+        ],
+        agendado: [card('d', 'Carla Mendes', 'agendado', { lastInteractionAt: now - 30_000 })],
+      }),
+    )
+    const sergio = await screen.findByRole('button', { name: 'Abrir Sérgio Teixeira. Conversa ativa' })
+    expect(sergio.getAttribute('data-active')).toBe('true')
+    expect(within(sergio).getByText('Conversa ativa')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abrir Fernanda Araújo' }).getAttribute('data-active')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Abrir Carla Mendes' }).getAttribute('data-active')).toBeNull()
+  })
+
+  it('mensagem chega depois da última leitura do relógio: «Conversa ativa» logo, sem esperar o próximo tique', async () => {
+    let clock = Date.now()
+    const spy = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    try {
+      const fernanda = card('c', 'Fernanda Araújo', 'em_atendimento', { lastInteractionAt: clock - 5 * 60_000 })
+      const data: Record<string, PipelineOpportunity[]> = { em_atendimento: [fernanda] }
+      mount(undefined, apiWith(data))
+      await screen.findByText('Fernanda Araújo')
+      // 20 s depois (antes do tique de 30 s) chega uma mensagem nova e o quadro relê.
+      clock += 20_000
+      data.em_atendimento = [
+        fernanda,
+        card('b', 'Sérgio Teixeira', 'em_atendimento', { lastInteractionAt: clock }),
+      ]
+      await act(async () => {
+        emitWideSignal?.([
+          {
+            kind: 'event',
+            event: {
+              type: 'event',
+              seq: 1,
+              eventId: 'e1',
+              eventType: 'appointment.rescheduled',
+              entity: { type: 'appointment', id: 'ap1' },
+              occurredAt: clock,
+              payload: { opportunityId: 'b', conversationId: 'cnv_b' },
+            },
+          },
+        ])
+      })
+      expect(await screen.findByRole('button', { name: 'Abrir Sérgio Teixeira. Conversa ativa' })).toBeTruthy()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('entrou há pouco em Agendado: confete e «+1»; em Perdido: assenta sem confete; só uma vez', async () => {
+    const now = Date.now()
+    const api = apiWith({
+      agendado: [
+        card('d', 'Carla Mendes', 'agendado', { stageEnteredAt: now - 10_000 }),
+        card('f', 'Paula Reis', 'agendado', { stageEnteredAt: now - 3 * DAY }),
+      ],
+      perdido: [card('e', 'Renata Lopes', 'perdido', { stageEnteredAt: now - 10_000 })],
+    })
+    const first = mount(undefined, api)
+    const carla = await screen.findByRole('button', { name: 'Abrir Carla Mendes' })
+    await waitFor(() => expect(carla.parentElement?.getAttribute('data-moment')).toBe('won'))
+    expect(carla.parentElement?.querySelectorAll('.acomp-confetti i').length).toBeGreaterThan(10)
+    expect(within(screen.getByRole('region', { name: /^Agendado/ })).getByText('+1')).toBeTruthy()
+    const paula = screen.getByRole('button', { name: 'Abrir Paula Reis' })
+    expect(paula.parentElement?.getAttribute('data-moment')).toBeNull()
+    const renata = screen.getByRole('button', { name: 'Abrir Renata Lopes' })
+    expect(renata.parentElement?.getAttribute('data-moment')).toBe('lost')
+    expect(renata.parentElement?.querySelector('.acomp-confetti')).toBeNull()
+    // Voltar ao quadro (ex.: depois do Agendar) não repete o momento.
+    first.unmount()
+    mount(undefined, api)
+    const again = await screen.findByRole('button', { name: 'Abrir Carla Mendes' })
+    expect(again.parentElement?.getAttribute('data-moment')).toBeNull()
   })
 })

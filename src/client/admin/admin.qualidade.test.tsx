@@ -4,7 +4,7 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../ui/panel.css'
 import { writeSynthUserId } from '../panel/auth/session'
-import type { QualityMetrics, SampleDetail, SampleItem, ShadowReport } from './api'
+import type { QualityMetrics, SampleDetail, SampleItem } from './api'
 import { AdminApp } from './AdminApp'
 
 const NOW = Date.now()
@@ -18,21 +18,6 @@ const metrics = (over: Partial<QualityMetrics> = {}): QualityMetrics => ({
   misunderstandingsPerConversation: { mean: 0.4, totalTurns: 40, episodes: 100 },
   attendance: { aiBooked: 20, fulfilled: 15, fulfillmentRate: 0.75, note: 'x' },
   blindSpots: ['Não vê conversas que nunca abriram um episódio de marcação.'],
-  ...over,
-})
-
-const shadowReport = (over: Partial<ShadowReport> = {}): ShadowReport => ({
-  temporary: true,
-  window: { sinceHours: 168, requestedHours: 168, clamped: false },
-  truncated: false,
-  summary: {
-    total: 1284,
-    conversations: 300,
-    fields: {
-      service: { agree: 81, differ: 5, llm_only: 14, rule_only: 0, none: 900 },
-      period: { agree: 74, differ: 9, llm_only: 17, rule_only: 0, none: 800 },
-    },
-  },
   ...over,
 })
 
@@ -57,7 +42,6 @@ const item = (n: number, over: Partial<SampleItem> = {}): SampleItem => ({
 
 type Server = {
   metrics: QualityMetrics
-  shadow: ShadowReport
   samples: SampleItem[]
   requests: string[]
   failMetrics: boolean
@@ -68,7 +52,6 @@ type Server = {
 function mount(over: Partial<Server> = {}): Server {
   const server: Server = {
     metrics: metrics(),
-    shadow: shadowReport(),
     samples: [item(1), item(2, { flagSource: 'auto', tenantId: 'lume', tenantName: 'Espaço Lume', contactDisplayName: null })],
     requests: [],
     failMetrics: false,
@@ -100,7 +83,6 @@ function mount(over: Partial<Server> = {}): Server {
         }
         return j({ metrics: server.metrics, clinicalAccess: false })
       }
-      if (url.startsWith('/api/platform/quality/shadow')) return j(server.shadow)
       const sm = /^\/api\/platform\/quality\/samples\/([^/?]+)$/.exec(url)
       if (sm) {
         if (server.failSample) return j({ error: 'review_sample_not_found' }, 404)
@@ -193,32 +175,12 @@ describe('Platform Admin — qualidade da IA (#834, AC-86)', () => {
     expect(screen.queryByText('O que estas métricas não veem')).toBeNull()
   })
 
-  it('sombra: percentagens por campo sobre os turnos medidos, marcada como temporária', async () => {
-    mount()
+  it('não mostra nem pede a sombra do interpretador, que saiu com a DEC-202', async () => {
+    const server = mount()
     await open()
-    const heading = await screen.findByRole('heading', { name: /Sombra do interpretador/ })
-    const section = heading.closest('section')!
-    expect(within(section).getByText('Temporário')).toBeTruthy()
-    const service = (await within(section).findByText('Serviço')).closest('tr')!
-    // 81 + 5 + 14 = 100 medidos → 81 %, 5 %, 14 %, 0 %.
-    expect(service.textContent).toContain('81 %')
-    expect(service.textContent).toContain('5 %')
-    expect(service.textContent).toContain('14 %')
-    expect(section.textContent).toContain('1284 turnos em 300 conversas')
-    expect(section.textContent).toContain('não dizem quem tem razão')
-  })
-
-  it('sombra: avisa quando o período foi limitado a 7 dias e quando o resumo foi truncado', async () => {
-    mount({ shadow: shadowReport({ window: { sinceHours: 168, requestedHours: 720, clamped: true }, truncated: true }) })
-    await open()
-    expect(await screen.findByText(/A sombra só guarda 7 dias: mostra os últimos 7 dias/)).toBeTruthy()
-    expect(screen.getByText(/Resumo truncado/)).toBeTruthy()
-  })
-
-  it('sombra sem turnos diz isso', async () => {
-    mount({ shadow: shadowReport({ summary: { total: 0, conversations: 0, fields: {} } }) })
-    await open()
-    expect(await screen.findByText('Sem turnos medidos neste período.')).toBeTruthy()
+    await screen.findByText(/Conversas de marcação/)
+    expect(screen.queryByRole('heading', { name: /Sombra do interpretador/ })).toBeNull()
+    expect(server.requests.some((u) => u.includes('/quality/shadow'))).toBe(false)
   })
 
   it('o período e a clínica mudam as consultas (7 dias por omissão)', async () => {
@@ -229,7 +191,6 @@ describe('Platform Admin — qualidade da IA (#834, AC-86)', () => {
     expect(server.requests.some((u) => u.includes('metrics?sinceHours=168'))).toBe(true)
     await user.click(screen.getByRole('button', { name: '30 dias' }))
     await waitFor(() => expect(server.requests.some((u) => u.includes('metrics?sinceHours=720'))).toBe(true))
-    expect(server.requests.some((u) => u.includes('shadow?sinceHours=720'))).toBe(true)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Clínica' }), 'lume')
     await waitFor(() => expect(server.requests.some((u) => u.includes('metrics?sinceHours=720&tenantId=lume'))).toBe(true))
     await waitFor(() => expect(server.requests.some((u) => u.includes('samples?tenantId=lume'))).toBe(true))

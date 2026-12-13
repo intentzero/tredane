@@ -11,6 +11,7 @@ import {
   AiGatewayAnthropicAdapter,
   EXCEPTION_STABLE_SYSTEM,
   buildExceptionUserContent,
+  exceptionFactKeys,
 } from '../../ai'
 import { createControllableClock } from '../../db/clock'
 import { setWeeklyWindowsOp, upsertResourceOp, upsertServiceOp } from '../config'
@@ -253,6 +254,12 @@ describe('M6b-2 gateway body (#490 / DEC-109 · 118 · 120)', () => {
         question: COLLOQUIAL,
       })
       expect(user).toBe(expectedUser)
+
+      // ADR-0020 §5.20: `fatos_usados` só oferece as chaves que vão no pedido.
+      const sentKeys = exceptionFactKeys(built.payload)
+      const tool = (body.tools as Array<{ input_schema: { properties: { fatos_usados: { items: { enum: string[] } } } } }>)[0]!
+      expect(sentKeys.length).toBeGreaterThan(0)
+      expect([...tool.input_schema.properties.fatos_usados.items.enum].sort()).toEqual([...sentKeys].sort())
 
       const scrubbed = `${sys}\n${user}`
         .split('\n')

@@ -6,11 +6,9 @@ import { navigatePanel } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import {
   assigneeLine,
-  avatarTone,
   contactLabel,
   dualUnreadCount,
   filterLabel,
-  initials,
   previewLine,
   conversationBadge,
   relativeTime,
@@ -34,6 +32,38 @@ import {
   waitingLabel,
 } from './urgency'
 import { InboxEmptyStart } from './InboxEmptyStart'
+import { STAGE_TAB_LABELS } from '../acompanhamento/format'
+import { AvatarMark } from '../../ui/AvatarMark'
+import { useStaffLabel } from '../../team/TeamDirectory'
+import { useMediaQuery } from '../../ui/useMediaQuery'
+
+/** DEC-271(b): etapa do ciclo aberto em texto neutro antes da prévia. */
+export function rowStageLabel(c: InboxConversation): string | null {
+  if (!c.stage?.open) return null
+  return STAGE_TAB_LABELS[c.stage.stage] ?? null
+}
+
+/**
+ * DEC-271(b): a urgência do grupo vai para o cabeçalho — a espera mais antiga
+ * entre as linhas em que a cliente falou por último.
+ */
+export function oldestWaitSince(rows: InboxConversation[]): number | null {
+  let oldest: number | null = null
+  for (const c of rows) {
+    if (!isWaitingOnTeam(c)) continue
+    const at = c.lastMessageAt as number
+    if (oldest == null || at < oldest) oldest = at
+  }
+  return oldest
+}
+
+/** «a mais antiga há 42 min» a partir do mesmo formato da linha (DEC-231). */
+export function oldestWaitHint(since: number, now: number): string {
+  const label = waitingLabel(since, now)
+  return label === 'espera agora' ? 'a mais antiga agora' : label.replace(/^espera há/, 'a mais antiga há')
+}
+
+type TakeState = { busy: boolean; note?: string | null }
 
 // DEC-161: «Precisam de alguém» logo a seguir a «Todas» (a ação mais urgente fica à vista).
 const FILTERS: InboxFilter[] = [
@@ -53,6 +83,8 @@ type Props = {
   viewerClerkUserId: string
   /** Conversa aberta ao lado (desktop): a linha fica marcada. */
   activeConversationId?: string
+  /** Filtro pedido pelo endereço (`?filtro=minhas`); a área fica montada entre navegações. */
+  initialFilter?: 'mine'
 }
 
 /** Aplica sinais WS ao mapa de drafting (imutável se nada mudar). */
@@ -113,8 +145,27 @@ export function InboxList({
   generation,
   viewerClerkUserId,
   activeConversationId,
+  initialFilter,
 }: Props) {
-  const [filter, setFilter] = useState<InboxFilter>('all')
+  const staffName = useStaffLabel()
+  // DEC-306: no celular a linha não tem «Assumir».
+  const phone = useMediaQuery('(max-width: 767.98px)')
+  const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? 'all')
+  // A área não remonta ao voltar a Conversas: um novo link com filtro aplica-o.
+  useEffect(() => {
+    if (initialFilter) setFilter(initialFilter)
+  }, [initialFilter])
+  function chooseFilter(f: InboxFilter) {
+    setFilter(f)
+    // O endereço acompanha «Minhas», para o mesmo link do Início voltar a aplicá-lo.
+    if (!activeConversationId && (f === 'mine') !== (initialFilter === 'mine')) {
+      navigatePanel(
+        f === 'mine'
+          ? { kind: 'area', area: 'conversas', tenantId, section: 'lista', filter: 'mine' }
+          : { kind: 'area', area: 'conversas', tenantId, section: 'lista' },
+      )
+    }
+  }
   const [q, setQ] = useState('')
   const [items, setItems] = useState<InboxConversation[] | null>(null)
   const [counts, setCounts] = useState<InboxCounts | null>(null)
@@ -130,6 +181,49 @@ export function InboxList({
   const [draftingById, setDraftingById] = useState<Record<string, boolean>>({})
   /** DEC-155: reforço aos 5 min — destaque até Assumir / refetch. */
   const [escalatedById, setEscalatedById] = useState<Record<string, boolean>>({})
+  /** DEC-271(b): estado do «Assumir» por linha (a ocupar, ou quem assumiu antes). */
+  const [takeById, setTakeById] = useState<Record<string, TakeState>>({})
+
+  async function take(c: InboxConversation) {
+    setTakeById((prev) => ({ ...prev, [c.id]: { busy: true } }))
+    try {
+      const res = await api.assignInboxConversation(
+        tenantId,
+        c.id,
+        { expectedAssignmentVersion: c.assignmentVersion },
+        { generation, expectGeneration: () => generation },
+      )
+      if (res.versionMatched === false) {
+        setTakeById((prev) => ({
+          ...prev,
+          [c.id]: {
+            busy: false,
+            note: `${staffName(res.conversation.assigneeClerkUserId, res.conversation.assigneeDisplayName, 'Outra pessoa')} assumiu antes de você.`,
+          },
+        }))
+        void load({ keep: true })
+        return
+      }
+      setTakeById((prev) => {
+        const next = { ...prev }
+        delete next[c.id]
+        return next
+      })
+      navigatePanel({
+        kind: 'area',
+        area: 'conversas',
+        tenantId,
+        section: 'thread',
+        conversationId: c.id,
+      })
+      void load({ keep: true })
+    } catch (err) {
+      setTakeById((prev) => ({
+        ...prev,
+        [c.id]: { busy: false, note: friendlyError(err, 'Não deu para assumir. Tente de novo.') },
+      }))
+    }
+  }
 
   async function load(opts?: { keep?: boolean }) {
     if (!opts?.keep) setLoading(true)
@@ -238,8 +332,14 @@ export function InboxList({
     const showBadge = badge.kind !== 'staff' && badge.kind !== 'unassigned'
     const showAssignee =
       !isClosedAttendance(badge.kind) && badge.kind !== 'ai' && c.assigneeClerkUserId != null
+    // DEC-271(b): «Assumir» na própria linha quando a conversa está sem responsável.
+    // DEC-306: no celular não — o botão roubava a largura da prévia; lá assume-se
+    // dentro da conversa (barra colada ao compositor, DEC-169).
+    const canTake = !phone && c.status !== 'closed' && !c.assigneeClerkUserId
+    const takeState = takeById[c.id]
+    const stage = rowStageLabel(c)
     return (
-      <li key={c.id}>
+      <li key={c.id} className={`inbox-row-wrap${canTake ? ' inbox-row-wrap--take' : ''}`}>
         <button
           type="button"
           className={`inbox-row${attentionUnread > 0 ? ' inbox-row--unread' : ''}${c.needsPerson ? ' inbox-row--needs-person' : ''}${escalated ? ' inbox-row--needs-person-escalate' : ''}${c.id === activeConversationId ? ' inbox-row--active' : ''}`}
@@ -254,8 +354,8 @@ export function InboxList({
             })
           }
         >
-          <span className={`inbox-avatar inbox-avatar--${avatarTone(label)}`} aria-hidden>
-            {initials(label)}
+          <span className="inbox-avatar inbox-avatar--neutral" aria-hidden>
+            <AvatarMark label={label} />
           </span>
           <span className="inbox-row-main">
             <span className="inbox-row-top">
@@ -267,7 +367,10 @@ export function InboxList({
               </span>
             </span>
             <span className="inbox-row-preview-line">
-              <span className="inbox-row-preview">{previewLine(c, viewerClerkUserId)}</span>
+              <span className="inbox-row-preview">
+                {stage ? <span className="inbox-row-stage">{stage} · </span> : null}
+                {previewLine(c, viewerClerkUserId, staffName)}
+              </span>
               {attentionUnread > 0 ? (
                 <span className="inbox-unread" aria-label={`${attentionUnread} não lidas`}>
                   {attentionUnread}
@@ -280,12 +383,27 @@ export function InboxList({
               {drafting ? <InboxAiDraftingIndicator /> : null}
               {showAssignee ? (
                 <span className="inbox-row-assignee">
-                  {assigneeLine(c, viewerClerkUserId)}
+                  {assigneeLine(c, viewerClerkUserId, staffName)}
+                </span>
+              ) : null}
+              {takeState?.note ? (
+                <span className="inbox-row-take-note" role="status">
+                  {takeState.note}
                 </span>
               ) : null}
             </span>
           </span>
         </button>
+        {canTake && !takeState?.note ? (
+          <Button
+            className="panel-btn-primary inbox-row-take"
+            aria-label={`Assumir: ${label}`}
+            isDisabled={takeState?.busy === true}
+            onPress={() => void take(c)}
+          >
+            Assumir
+          </Button>
+        ) : null}
       </li>
     )
   }
@@ -335,7 +453,7 @@ export function InboxList({
               key={f}
               className={`panel-chip${f === 'needs_person' && count != null && count > 0 ? ' panel-chip--warn' : ''}`}
               aria-pressed={selected}
-              onPress={() => setFilter(f)}
+              onPress={() => chooseFilter(f)}
             >
               {filterLabel(f)}
               {/* DEC-161: contador 0 não aparece (menos ruído); «Encerradas» nunca leva contador quente. */}
@@ -357,7 +475,7 @@ export function InboxList({
           description="Escolha outro filtro ou limpe a busca."
           actionLabel="Limpar filtro"
           onAction={() => {
-            setFilter('all')
+            chooseFilter('all')
             setQ('')
           }}
         />
@@ -375,7 +493,10 @@ export function InboxList({
                 aria-labelledby={`inbox-group-${group}`}
               >
                 <h2 id={`inbox-group-${group}`} className="inbox-group-title">
-                  {urgencyGroupLabel(group)} · {rows.length}
+                  <span className="inbox-group-label">
+                    {urgencyGroupLabel(group)} · {rows.length}
+                  </span>
+                  {group === 'unassigned' ? <GroupWaitHint rows={rows} now={now} /> : null}
                 </h2>
                 <ul className="inbox-list">{rows.map(renderRow)}</ul>
               </section>
@@ -384,5 +505,17 @@ export function InboxList({
         </div>
       )}
     </div>
+  )
+}
+
+/** DEC-271(b): «a mais antiga há N» no cabeçalho; âmbar só pela DEC-231(1). */
+function GroupWaitHint({ rows, now }: { rows: InboxConversation[]; now: number }) {
+  const since = oldestWaitSince(rows)
+  if (since == null) return null
+  const late = rows.some((c) => isWaitOverdue(c, now))
+  return (
+    <span className={`inbox-group-hint${late ? ' inbox-group-hint--late' : ''}`}>
+      {oldestWaitHint(since, now)}
+    </span>
   )
 }

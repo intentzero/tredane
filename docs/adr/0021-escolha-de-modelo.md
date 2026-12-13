@@ -44,11 +44,12 @@ Um ficheiro (`src/ai/models.ts`) com uma entrada por modelo conhecido:
 | Campo | O que é |
 | --- | --- |
 | `id`, `fornecedor` | Identificador que vai no pedido e quem o serve |
-| Taxas | USD por milhão de tokens: entrada, saída, leitura de cache, escrita de cache. Com a data em que foram lidas |
 | Capacidades | Saída estruturada forçada, cache de prompt, raciocínio que conta no limite de saída |
 | `estado` | `producao` ou `avaliacao` |
 
-É a «lista de modelos disponíveis»: curta, escrita à mão, revista quando um preço muda. Não se lê dos fornecedores em tempo de execução. Um identificador fora do registo é **erro**, nunca um preço adivinhado. `evals/l2/cost.ts` passa a ler as taxas daqui.
+É a «lista de modelos disponíveis»: curta, escrita à mão. Não se lê dos fornecedores em tempo de execução. Um identificador fora do registo é **erro**.
+
+**Sem preços (revisto, Paulo, 13/12/2026, America/Sao_Paulo — «Tabela do admin»).** A primeira versão deste desenho punha as taxas no registo. Entretanto entrou a tabela de preços do admin (DEC-269, PA-25, D1 `cost_rates`, com vigência e auditoria), e as duas eram duas fontes do mesmo preço. Fica uma só: **o preço de cada modelo vive só na tabela do admin**, que se muda sem deploy. O uso com cache vem no `AiUsage` da DEC-269. As avaliações, que correm no CI sem D1, usam uma cópia fixa marcada como tal (`src/clinic/ai/evals/l2/eval-rates.ts`): só serve para o teto de uma corrida, um teste exige que cada modelo do registo a tenha, e não conta para nenhuma clínica. **Em aberto:** o escalão de prompt longo do Haiku 5.5 (acima de 100K tokens) não existe na tabela do admin nem na cópia; hoje nenhuma chamada do Tredane passa desse tamanho.
 
 ### 4.2 Papéis
 
@@ -101,7 +102,7 @@ A medida de eficiência que interessa é **custo e latência por turno resolvido
 
 Cada passo é um PR com scorecard. Os passos 1 a 5 não mudam nenhuma mensagem nem nenhum fornecedor.
 
-1. **Registo de modelos** e custo lido dele; tokens de cache no uso. Prova: identificador desconhecido falha; o custo das corridas em dry-run não muda. (Feito a 11/12/2026: `src/ai/models.ts`. O registo leva o escalão de prompt longo do Haiku 5.5 e a leitura de cache do Sonnet 5.5 a 0,05×; sai o Sonnet 4.5, retirado a 30/11/2026; o Sonnet 5.5 fica marcado sem ferramenta forçada, que o classificador usa.)
+1. **Registo de modelos**, sem preços; tokens de cache no uso. Prova: identificador desconhecido falha; o custo das corridas em dry-run não muda. (Feito a 11/12/2026 e refeito a 13/12/2026 sobre a DEC-269: `src/ai/models.ts` guarda fornecedor, capacidades e estado; o preço vem da tabela do admin e, nas avaliações, da cópia `eval-rates.ts`, com a leitura de cache do Sonnet 5.5 a 0,05×. Sai o Sonnet 4.5, retirado a 30/11/2026; o Sonnet 5.5 fica marcado sem ferramenta forçada, que o classificador usa.)
 2. **Papéis** e variável por ambiente. Prova: um teste que falha se um local de chamada fora do registo escrever um identificador de modelo. (Feito a 11/12/2026: `src/ai/roles.ts`, variáveis `AI_MODEL_<PAPEL>`; saem as constantes `AI_MODEL_*` de `budgets.ts`; o classificador e, desde o ADR-0020 §3.4, o redator recusam um modelo sem ferramenta forçada.)
 3. **Evento `ai.call`** com custo, e relatório por papel.
 4. **Pedido neutro**, com o adaptador Anthropic a traduzir. Prova: o corpo enviado ao gateway é igual ao de hoje, byte a byte, para cada papel (alarga `gateway-body-m6.test.ts`).

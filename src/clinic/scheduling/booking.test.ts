@@ -8,11 +8,13 @@ import {
   upsertServiceOp,
 } from '../config'
 import { upsertContact } from '../contacts'
-import { createConversation } from '../inbox/conversations'
+import { createConversation, listContactsDirectory } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 import { sweepEndedAppointments } from '../pipeline/appointment-stage'
+import { getOpportunityDetail } from '../pipeline/opportunities'
+import { setAppointmentAttendanceOp } from './attendance'
 import {
   cancelAppointmentOp,
   confirmAppointmentOp,
@@ -637,6 +639,82 @@ describe('agendamento atómico (#36)', () => {
     } finally {
       close()
     }
+  })
+
+  // Classe: «confirmado e já passou» não é visita. As duas formas de registar a falta
+  // (cancelar com «não compareceu», DEC-092; «Não veio» na Agenda, DEC-205) têm de dar
+  // o mesmo em todas as leituras: etapa, nota, cartão do quadro e última visita.
+  describe.each([
+    { way: 'cancelamento «não compareceu»', mark: 'cancel' as const },
+    { way: '«Não veio» na Agenda', mark: 'attendance' as const },
+    { way: 'sem marca (a visita aconteceu)', mark: 'none' as const },
+  ])('falta em todas as leituras — $way', ({ mark }) => {
+    it('etapa, nota, cartão e última visita concordam', () => {
+      const clock = createControllableClock(Date.UTC(2024, 0, 1))
+      const { db, close } = bootClinicDb({ clock })
+      try {
+        const { caller, pro, room, svc, tenantId } = seedClinic(db, clock)
+        const contact = upsertContact(db, { tenantId, waId: '5511900003333', displayName: 'Marina Alves' }, clock)
+        const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
+        const opp = ensureOpenOpportunity(
+          db,
+          { tenantId, contactId: contact.id, conversationId: cnv.id },
+          clock,
+        ).opportunity
+        const apt = confirmAppointmentOp(
+          db,
+          caller,
+          {
+            clientRequestId: 'req-missed-1',
+            serviceId: svc.id,
+            professionalId: pro.id,
+            roomResourceId: room.id,
+            startsAt: zonedCivilToUtc(TZ, 2024, 1, 8, 9, 0),
+            contactId: contact.id,
+            conversationId: cnv.id,
+            opportunityId: opp.id,
+            actorClerkUserId: 'user_synth_owner_a',
+          },
+          clock,
+        )
+        if (mark === 'cancel') {
+          cancelAppointmentOp(
+            db,
+            caller,
+            {
+              clientRequestId: 'req-missed-2',
+              appointmentId: apt.value.id,
+              reason: 'nao_compareceu',
+              actorClerkUserId: 'user_synth_owner_a',
+            },
+            clock,
+          )
+        }
+        if (mark === 'attendance') {
+          setAppointmentAttendanceOp(db, caller, { appointmentId: apt.value.id, attendance: 'no_show' }, clock)
+        }
+        clock.advance(10 * 24 * 60 * 60 * 1000)
+        sweepEndedAppointments(db, tenantId, clock)
+
+        const missed = mark !== 'none'
+        const detail = getOpportunityDetail(db, tenantId, opp.id, clock)
+        expect(detail.stage).toBe('concluido')
+        expect(detail.linkedAppointment?.id).toBe(apt.value.id)
+        expect(detail.linkedAppointment?.missed).toBe(missed)
+        const note = db.get<{ note: string | null }>(
+          `SELECT note FROM opportunity_stage_history
+           WHERE opportunity_id = ? AND to_stage = 'concluido'`,
+          opp.id,
+        )
+        expect(note?.note).toBe(missed ? 'Não compareceu' : 'Automática: o horário confirmado terminou')
+
+        const { items } = listContactsDirectory(db, tenantId, { nowMs: clock.nowMs() })
+        const row = items.find((c) => c.id === contact.id)!
+        expect(row.lastVisit === null).toBe(missed)
+      } finally {
+        close()
+      }
+    })
   })
 
   it('reagendar avisa no WhatsApp dentro da janela e não desfaz fora dela (DEC-097)', () => {

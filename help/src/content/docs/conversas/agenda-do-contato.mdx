@@ -1,0 +1,53 @@
+---
+title: Ver e mudar os horários da cliente a partir da conversa
+description: Como abrir a agenda do contato na conversa para remarcar, cancelar, marcar outro horário ou enviar o botão «Abrir agenda».
+papel: [responsavel, equipe]
+telas: [TEL-02, M-115, M-116, M-117, M-123]
+jornadas: [JRN-03, JRN-05]
+estado: confirmado
+draft: true
+revisado: 2026-12-13
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A agenda do contato na conversa (DEC-274) foi implementada em 12/12/2026 e ainda não está em produção. Este artigo só vai ao ar quando estiver.
+</Aside>
+
+## Quando usar
+
+Quando a cliente pede, na conversa, para mudar ou cancelar um horário, e você quer resolver sem sair dali.
+
+## Abrir a agenda do contato
+
+Acima do campo de mensagem, a faixa mostra o próximo horário da cliente. Toque em <span class="ui">Ver</span>, ou no menu ⋮ escolha <span class="ui">Agenda do contato</span>. Sem horários, a faixa diz «Sem horários marcados» e oferece <span class="ui">Marcar</span>.
+
+A folha lista os **Próximos horários**. Em cada um confirmado:
+
+- <span class="ui">Remarcar</span> abre o Agendar com o horário atual.
+- <span class="ui">Cancelar horário</span> pede um motivo e mostra o que acontece: o horário volta a ficar livre na Agenda, a conversa registra que você cancelou e sai a mensagem de cancelamento com o serviço, o dia e a hora. Depois das 24 horas do WhatsApp sai uma mensagem pronta, aprovada pela Meta, com o mesmo conteúdo.
+- <span class="ui">Avisar</span> pede à cliente para remarcar ou para falar com a clínica sobre aquele horário. Veja [Avisar a cliente sobre um horário](/conversas/avisar-sobre-um-horario/).
+
+Um horário que ainda aguarda o Pix não tem essas ações, porque só fica marcado depois do pagamento. Use <span class="ui">Ver cobrança</span>.
+
+<Aside>
+Se o horário tem sinal pago, devolver ou reter o sinal decide-se no compromisso. Toque em <span class="ui">Abrir compromisso</span>.
+</Aside>
+
+## Marcar outro ou deixar a cliente escolher
+
+No fim da folha:
+
+- <span class="ui">Marcar novo horário</span> abre o Agendar com a cliente já escolhida.
+- <span class="ui">Enviar «Abrir agenda»</span> manda o link da agenda. Escolha para que serve, **Marcar**, **Remarcar** ou **Cancelar**, e, nos dois últimos, qual horário. Nada muda na agenda até a cliente confirmar na página.
+
+## Quando a conversa muda de mãos
+
+Ao assumir ou transferir uma conversa, a cliente recebe um aviso da troca. Fora das 24 horas do WhatsApp o aviso não sai, e o painel diz isso.
+
+## O que pode dar errado
+
+- **«Horário cancelado. A janela de 24 h está fechada: o aviso não foi enviado.»:** o horário foi cancelado, mas a cliente não foi avisada. Fale com ela por outro meio.
+- **«Este horário já não está na agenda.»:** alguém já mudou ou cancelou. Feche a folha e abra de novo.
+- **«A página de agenda não está disponível agora.»:** tente mais tarde ou marque você mesma.

@@ -89,6 +89,8 @@ export const HANDOFF_REASON_PUSH_LABELS: Readonly<Record<string, string>> = {
   payment_proof: 'comprovativo',
   human_only: 'outro',
   media_after_ask: 'outro',
+  // DEC-300: motivo visível à equipe.
+  improper_request: 'pedido de teor sexual',
 }
 
 const ALLOWED_HANDOFF_REASON_LABELS = new Set(

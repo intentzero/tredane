@@ -34,8 +34,7 @@ export function ThreadActionsSheet({ open, title, actions, onAction, onClose }: 
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      className="panel-overlay"
-      style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+      className="panel-overlay panel-overlay--modal"
       isDismissable
     >
       <Modal>

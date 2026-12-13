@@ -1,5 +1,74 @@
 # Histórico do design
 
+## 13/12/2026 — DEC-304 Confirmada e implementada (M-123 a M-125)
+
+- Paulo confirmou a direção (B). O painel segue os três mocks: compositor numa conversa encerrada dentro das 24 h, «Avisar sobre um horário» fora delas e a folha «Avisar sobre este horário» na agenda do contato (`ContactAgendaSheet.tsx`, `InboxThread.tsx`). Os mocks não mudam: o botão «Abrir agenda» da prévia é agora uma resposta rápida (o link sai depois do toque), com o mesmo aspeto.
+- A entrada pelo compromisso (TEL-06) fica por fazer.
+
+## 13/12/2026 — M-123 a M-125: avisar a cliente sobre um horário (**Proposto**, DEC-304)
+
+- Mocks novos: `mobile/AvisarHorarioFolha` (M-123, interativo: troca o motivo), `mobile/ConversaEncerradaFora` (M-124) e `mobile/ConversaEncerradaDentro` (M-125). Entradas em `mobile/canvas.json` e previews PNG; linhas em [screens.md](screens.md) e nota Proposta em [ux-ui.md](../product/ux-ui.md) TEL-01.
+- O botão do WhatsApp na pré-visualização da mensagem usa `#2563A8` da paleta das pessoas, já aceite pelo `check_mocks.py`; nenhum token novo.
+- Nada implementado: o painel continua como a DEC-208 descreve até o Paulo decidir.
+
+## 12/12/2026 — Página da cliente: o boneco de «Cancelar marcação?» deixa de ficar cinzento no escuro (DEC-290)
+
+- O invólucro `.cw-figure-soft` punha `opacity: 0.8` no boneco. No tema escuro o fundo passava pelo selo e o disco rosé ficava cinza-malva, contra a DEC-290 (selo claro igual nos dois temas). A classe sai; no tema claro o boneco fica a 100% em vez de 80%. O mock C-08 já não tinha a transparência e não muda.
+- `src/client/ui/boneco-selo.test.ts` lê cada `<Boneco` do cliente e recusa opacidade, filtro ou mistura no invólucro mais próximo e no próprio boneco. Limite: um antepassado mais acima não é visto.
+
+## 12/12/2026 — Boneco com disco claro no tema escuro (**Confirmado**, DEC-290)
+
+- `build_tokens.py` passa a gerar a «ilha clara» `[data-theme="light"]:not(:root)`: repõe os valores claros das cores e sombras que o tema escuro troca, para um elemento que deve ficar sempre claro. Nenhum valor de token mudou (continua a v0.15.0).
+- `Boneco` com disco leva `data-theme="light"`: no escuro deixa de parecer um fantasma e fica igual ao do tema claro. Opções no canvas privado [Boneco no tema escuro](https://claude.ai/artifact/19sr6vuz5oYBGYCTp4tWKx).
+
+## 12/12/2026 — Platform Admin: sai a sombra do interpretador do PA-07
+
+- `admin/QualidadeIA` (PA-07) perde o cartão «Sombra do interpretador (H1)». A sombra saiu do servidor com a DEC-202 (#904), e o cartão pedia uma rota que já não existe. Ficam as métricas e as amostras. Preview refeito.
+
+## 12/12/2026 — Perfil do contato onde a equipe decide (**Proposto**, DEC-281)
+
+- Mocks alterados: `mobile/Conversa` (M-02) e `desktop/ConversaFocada` ganham a linha do perfil por baixo do nome; `mobile/AgendaHorarioFolha` (M-102) ganha o bloco Histórico; `desktop/ClientesLista` ganha o filtro por etiqueta, o resumo e as linhas com gasto.
+- Mocks novos: `mobile/ClientesEtiquetas` (M-121), `mobile/InicioPerfilProposta` (M-122), `desktop/AgendaHorarioPainel` e `desktop/InicioPerfilProposta`. Entradas nos dois `canvas.json`, previews novos; `check_mocks.py` verde.
+- O M-102 tinha um `</div>` a mais que fechava a tela antes dos botões (o preview saía com 988 px de altura e os botões fora da folha); corrigido.
+- Nenhum mock dá ao perfil um efeito automático: não há botão nem texto que ligue a etiqueta a sinal, bloqueio, mensagem ou IA. Nenhum mock da página web da cliente mudou.
+
+## 12/12/2026 — Tokens v0.15.0: direção «Pele e luz» implementada (**Confirmado**, DEC-284)
+
+- **Cor (tema claro):** fundo `#FAF8FD`, rebaixado e seleção em lilás `#EEE8FB`, texto secundário `#5E5168`, linhas `#E9E2F3`, sálvia `#DDF1E8` / `#17604A` no sucesso e na assistente, âmbar `#FFF1D6` / `#7A4B00` no aviso e na atenção; grupo novo `care` (rosé `#F9E1E8`, borda `#F0CBD6`, texto `#8C2F52`). Tema escuro sem mudança (**Em aberto**).
+- **Forma e sombra:** raios 8 / 12 / 16 / 20; três elevações tingidas de violeta; o cartão em repouso leva `e1` além da borda (revê a DEC-272 nesse ponto).
+- **Tipografia:** `font.familyDisplay` (Fraunces 500, servida pelo Tredane) e dois tamanhos novos, `jumbo` (34) e `figure` (44), só para saudação, título de tela e número grande.
+- **Boneco:** `tools/boneco.py` gera o SVG animado dos dez gestos para o painel, a página da cliente e a landing.
+- `check_contrast.py`: 150 pares passam (cinco novos do rosé e dos tons de superfície). Mocks e previews **não** redesenhados; ver o [README](README.md).
+
+## 12/12/2026 — Direção visual «Pele e luz» registada (**Proposto**, DEC-284)
+
+- Registo da proposta em [decisions.md](../product/decisions.md) (DEC-284). A direção só existe no canvas privado «Painel Tredane no celular: revisão de UI/UX»; nenhum token, mock ou preview deste diretório mudou.
+- Até haver decisão, os mocks continuam só com valores de `tokens.json`.
+
+## 12/12/2026 — M-09 `Entrar`: passo do código sem botão e bloco no topo (**Confirmado**, DEC-282)
+
+- `mobile/Entrar` redesenhado a partir do canvas «Telas de sign-in OTP»: bloco no topo com o logotipo à esquerda, texto do cartão à esquerda, «Passo N de 2» em duas barras, passo do código «Digite o código» sem botão «Entrar», reenvio como botão que conta o tempo e «Código confirmado» no mesmo cartão. O tweak `inicio` passa de sete para dez estados (novos: e-mail sem convite, conferindo e muitas tentativas).
+- `mobile/EntrarEscuro` (M-93), `desktop/Entrar` e `desktop/EntrarEscuro` acompanham; no desktop o bloco continua centrado na tela. Previews dos quatro regenerados; `check_mocks.py` e `check_contrast.py` verdes.
+- No painel: `ClerkLogin`, `OtpField` (prop `tone`) e `.panel-auth--form` em `panel.css`. Com muitas tentativas o reenvio continua à vista (**Confirmado**, Paulo 12/12/2026; o quadro do canvas foi atualizado).
+
+## 11/12/2026 — DEC-274 implementada no painel (**Confirmado**)
+
+- `InboxThread.tsx` e `ContactAgendaSheet.tsx` seguem M-114 a M-118: Agendar com texto no celular (também encerrada), faixa «Próximo» ou «Sem horários marcados · Marcar», agenda do contato em folha, enviar «Abrir agenda» com propósito e horário, cancelar com «Avisar {nome} pelo WhatsApp». O aviso de troca de mãos aparece tracejado (`.inbox-msg-bubble--notice`). Diferenças: «Horários anteriores (N)» ainda não está na folha; com sinal pago a folha leva a «Abrir compromisso» em vez de mostrar a regra do mock. CSS só com tokens (`check_css_vars.py` verde); mocks sem mudança.
+- Depois do teste em staging: sem horários marcados, «Enviar «Abrir agenda»» não mostra Remarcar nem Cancelar (saiu o estilo `[data-disabled]` do segmento); «Assumir mesmo assim» só acompanha o aviso «X assumiu esta conversa antes de você»; a prévia da lista prefixa pelo autor da mensagem.
+- Se os horários do contato não carregam, a faixa diz «A agenda não carregou · Ver» e a folha mostra o erro com «Tentar de novo» (`.contact-agenda-error`), em vez de «Sem horários marcados».
+- A faixa «Próximo», a agenda do contato e a ficha do contato releem os horários quando a agenda muda em qualquer sítio (antes a ficha ficava com o horário cancelado na conversa).
+
+## 11/12/2026 — M-114 a M-119: agenda do contato na conversa e aviso de transferência (**Proposto**, DEC-274)
+
+- Seis mocks novos em `mobile/` (390×844): `ConversaAgendaContato`, `AgendaContatoFolha`, `EnviarAbrirAgenda`, `CancelarHorarioEquipe`, `AssumirDevolverAviso` e `AvisoTransferenciaContato`, exportados do canvas «Conversa assumida: telas melhoradas (v2)». Entradas no `canvas.json`, previews novos; `check_mocks.py` verde. Nenhum mock existente mudou.
+
+## 11/12/2026 — Tokens v0.14.0: acabamento do painel (**Confirmado**, DEC-272)
+
+- Camadas com nome (`--layer-base`, `fixed`, `overlay`, `dialog`, `toast`) e regras de uso de elevação, camada e movimento em `tokens.json`; `build_tokens.py` gera `--layer-*`.
+- Tema claro: `surface.app` `#FBF9FF` → `#F3EEFB` e `surface.sunken` `#F0E9FF` → `#EBE3FB` (três planos: cartão, área, rebaixado). Escuro sem mudança. `check_contrast.py`: 140 pares verdes.
+- Mocks `.dc.html` e `cliente/*.html` passados às cores novas; catálogo e previews regenerados; `check_mocks.py` verde.
+- Seis estados em botões e chips, aviso com **Desfazer** (`UndoToast`), carregando dentro de folha (`InlineLoading`) e cinco pontos de quebra (480, 768, 1024, 1280, 1440), com guardas em `finish.test.ts`.
+
 ## 11/12/2026 — PA-29 e PA-30: mês aberto e infra «não medido» (**Proposto**, DEC-269)
 
 - Novos `admin/CustosMesAberto` e `admin/ClinicaCustosMesAberto` (1440×900): dezembro aberto, infra à espera da fatura, sobra e comparação com a premissa adiadas. Previews em `admin/previews/`; `check_mocks.py` verde.
@@ -27,6 +96,10 @@
 ## 10/12/2026 — PA-22 e PA-23: custos por clínica na Platform Admin (**Proposto**, DEC-269)
 
 - Dois mocks novos em `admin/` (1440×900): `Custos` (PA-22, todas as clínicas no mês, com medido e premissa do estudo por plano) e `ClinicaCustos` (PA-23, aba Custos do detalhe, linha a linha, últimos seis meses e tempo lançado). Só estes dois mostram o item «Custos» no menu e a aba Custos. Valores fictícios. Previews em `admin/previews/`; `check_mocks.py` verde.
+
+## 10/12/2026 — M-109 a M-112 e três telas largas: fila única, busca única, lista calma e Acompanhar (**Proposto**, DEC-271)
+
+- Quatro mocks novos em `mobile/` (390×844): `InicioFilaUnica` (M-109), `ConversasListaCalma` (M-110), `BuscaCliente` (M-111) e `AcompanharEtapas` (M-112). Três em `desktop/` (1440×900): `InicioFilaPrevia`, `BuscaComandos` e `AcompanharArrastar`. Exportados do canvas «Tredane: análise e propostas de UI/UX»; no repositório, o Acompanhar e a lista seguem a DEC-228 (sem «Horário proposto») e a DEC-259 (etapas neutras). Entradas nos dois `canvas.json`; previews novos; `check_mocks.py` verde (os três desktop conferidos com as mesmas regras). Nenhum mock existente mudou.
 
 ## 10/12/2026 — C-28 a C-36: página web da cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
 

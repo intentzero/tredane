@@ -11,10 +11,9 @@ import { clearBookingFrame } from '../ai/schedule-session'
 import { writeOperationalAudit } from '../audit'
 import { isStopRequested } from '../feedback/client-feedback'
 import type { ClinicCaller } from '../envelopes'
-import { assertValidCaller, workerCaller } from '../envelopes'
+import { workerCaller } from '../envelopes'
 import { closeAttendance } from '../inbox/close-attendance'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import { findOpenOpportunityForConversation } from '../pipeline'
@@ -26,11 +25,9 @@ import { bindOrAssertTenant } from '../tenant'
 import {
   clearConversationIdle,
   clearIdleSuppressed,
-  IDLE_CLOSE_AFTER_MS,
   IDLE_TIMEOUT_MS,
   lastUsefulMessageAt,
   rescheduleConversationIdle,
-  setConversationIdle,
   setIdleSuppressed,
 } from './idle-state'
 import { ensureClinicSettings } from '../config/settings'
@@ -225,93 +222,6 @@ export function sweepDueIdleConversations(
   }
 
   return results
-}
-
-export type SendIdlePromptResult =
-  | { status: 'queued'; outbox: OutboxRow[]; duplicate: boolean }
-  | { status: 'skipped_closed_window' }
-  | { status: 'skipped' }
-
-export function sendIdlePromptOp(
-  db: ClinicDb,
-  caller: ClinicCaller,
-  input: { conversationId: string },
-  clock: Clock,
-): SendIdlePromptResult {
-  assertClinicSchemaReady(db)
-  assertValidCaller(caller)
-  const meta = bindOrAssertTenant(db, caller, clock)
-  const now = clock.nowMs()
-  const window = messagingWindowForConversation(
-    db,
-    meta.tenantId,
-    input.conversationId,
-    now,
-  )
-  if (!window.open) return { status: 'skipped_closed_window' }
-
-  const buttons = [
-    {
-      id: idleButtonId(input.conversationId, 'continue'),
-      title: IDLE_BUTTONS.continue.title,
-    },
-    {
-      id: idleButtonId(input.conversationId, 'end'),
-      title: IDLE_BUTTONS.end.title,
-    },
-  ]
-
-  const sendCaller = caller.actorId
-    ? caller
-    : workerCaller(meta.tenantId, FOLLOWUP_ACTOR)
-
-  const sent = sendOutboundMessageOp(
-    db,
-    sendCaller,
-    {
-      conversationId: input.conversationId,
-      body: IDLE_PROMPT_BODY,
-      clientRequestId: `followup.idle.prompt:${input.conversationId}:${now}`,
-      authorClerkUserId: FOLLOWUP_ACTOR,
-      authorDisplayName: FOLLOWUP_ACTOR_DISPLAY,
-      interactive: { buttons },
-    },
-    clock,
-  )
-
-  // promptSentAt = instante da mensagem do prompt (não o `now` pré-envio).
-  // Se ficar atrás de createdAt do outbound, o próprio prompt cancela o fecho
-  // (progress > idle_prompt_sent_at) e o segundo prazo nunca corre.
-  const promptSentAt =
-    sent.value.message.createdAt ??
-    lastUsefulMessageAt(db, meta.tenantId, input.conversationId) ??
-    now
-  const closeDueAt = promptSentAt + IDLE_CLOSE_AFTER_MS
-  setConversationIdle(db, meta.tenantId, input.conversationId, {
-    phase: 'close',
-    dueAt: closeDueAt,
-    promptSentAt,
-    updatedAt: clock.nowMs(),
-  })
-
-  writeOperationalAudit(
-    db,
-    {
-      tenantId: meta.tenantId,
-      actor: FOLLOWUP_ACTOR,
-      action: 'followup.idle_prompt',
-      objectType: 'conversation',
-      objectId: input.conversationId,
-      detail: { dueAt: closeDueAt },
-    },
-    clock,
-  )
-
-  return {
-    status: 'queued',
-    outbox: sent.outbox,
-    duplicate: sent.value.duplicate,
-  }
 }
 
 function settleIdle(

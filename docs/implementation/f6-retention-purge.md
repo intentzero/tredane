@@ -42,7 +42,7 @@ Fonte de verdade operacional: máquina de estados em `tenant_deletion_commands` 
 | --- | --- |
 | claim | `queued`→`in_progress`; garante `deadline_at = pending_deletion_at + 30d` |
 | integrations_frozen | Liberta binding WhatsApp (webhooks deixam de rotear) |
-| push_cleared | Apaga `push_subscriptions` do tenant e, desde a DEC-264, `member_preferences` (preferências dos membros) |
+| push_cleared | Apaga `push_subscriptions` do tenant e, desde a DEC-264, `member_preferences` (preferências dos membros) e, desde a DEC-269, `tenant_ai_usage`, `tenant_time_entries`, `tenant_plans` e `tenant_usage_monthly` (razão de custo); pela Q-PA-06 (Paulo, 12/12/2026) grava antes, no mesmo lote, os totais por mês em `cost_archive`, sem `tenant_id` |
 | r2_prefix_cleared | Lista+apaga `tenants/{id}/attachments/` |
 | clinic_sqlite_wiped | RPC DO: wipe tabelas operacionais; idempotente |
 | d1_scrubbed | Revoga memberships; cancela convites; limpa `detail_json` de receipts |

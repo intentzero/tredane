@@ -187,5 +187,10 @@ describe('SupportRequestsPanel (#897, TEL-10 M-27, AC-84 do lado da clínica)', 
     expect(remainingLabel(NOW + 59 * 60_000, NOW)).toBe('expira em 59 min')
     expect(remainingLabel(NOW + 1, NOW)).toBe('expira em 1 min')
     expect(remainingLabel(NOW - 1, NOW)).toBe('expirou')
+    // Relógio da tela segundos atrás do servidor: o prazo não cresce um minuto.
+    for (const lag of [1, 15_000, 29_000]) {
+      expect(remainingLabel(NOW + 30 * 60_000, NOW - lag)).toBe('expira em 30 min')
+      expect(remainingLabel(NOW + 4 * H, NOW - lag)).toBe('expira em 4 h')
+    }
   })
 })

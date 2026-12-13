@@ -1,4 +1,5 @@
 import type { OpportunityStage, OpportunityStatus } from '../constants'
+import { isMissedAppointment } from '../scheduling/outcome'
 import type {
   LinkedAppointmentSummary,
   OpportunityRow,
@@ -70,6 +71,7 @@ export function mapLinkedAppointment(row: {
   service_id: string
   professional_id: string
   change_reason: string | null
+  attendance?: string | null
 }): LinkedAppointmentSummary {
   return {
     id: row.id,
@@ -80,5 +82,6 @@ export function mapLinkedAppointment(row: {
     serviceId: row.service_id,
     professionalId: row.professional_id,
     changeReason: row.change_reason,
+    missed: isMissedAppointment({ changeReason: row.change_reason, attendance: row.attendance }),
   }
 }

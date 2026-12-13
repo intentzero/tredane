@@ -8,12 +8,16 @@ import {
   AI_MAX_OUTPUT_TOKENS_REPLY,
   roleModelsFromEnv,
   EXCEPTION_STABLE_SYSTEM,
-  REDACT_TOOL_REQUEST,
+  redactToolRequest,
+  exceptionFactKeys,
   buildAiAdapter,
   buildExceptionUserContent,
   resolveAiMode,
   type AiContextPayload,
 } from './index'
+import { D1AiUsageRecorder } from './usage-store'
+import { aiGateFor } from './switch'
+import { fromD1 } from '../db/admin/async-store'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { queueCaller } from '../clinic'
 import { systemClock, type Clock } from '../db/clock'
@@ -25,8 +29,10 @@ import {
   type LlmQueueMessage,
 } from '../clinic/ai/llm-queue-types'
 import type { RedactModelResult, RedactSnapshot } from '../clinic/ai/llm-snapshot'
-import { classifyIntentWithLlm, isClosedIntent } from './intent-classifier'
+import { classifyIntentWithLlm, isClosedIntent, lastClinicMessageOf } from './intent-classifier'
 import { logIntentLlm } from './intent-llm-log'
+import { frameFaqWithLlm } from './faq-framing'
+import type { FaqFramingJob } from '../clinic/ai/faq-framing'
 
 export type LlmProcessOutcome = 'ack' | { retryDelaySeconds: number }
 
@@ -51,6 +57,10 @@ export type LlmClinicStub = {
     conversationId?: string | null
     /** Código da recusa ou da falha (enumeração do validador; nunca o texto da mensagem). */
     reason?: string
+    /** Com `open_reply`: facto do cadastro para o redator (ADR-0020 §5.4). */
+    computedFacts?: string
+    /** Com `faq_framing`: a entrada da FAQ da clínica, em unidades (DEC-295). */
+    faqFraming?: FaqFramingJob
   }>
   failLlmJob: (
     caller: ReturnType<typeof queueCaller>,
@@ -81,11 +91,28 @@ async function callRedact(
   snapshot: RedactSnapshot,
   meta: { tenantId: string; jobId: string },
 ): Promise<RedactModelResult> {
+  // DEC-269: cada chamada ao gateway entra na razão de uso da clínica antes de a mensagem terminar.
+  const usage = env.DB ? new D1AiUsageRecorder(fromD1(env.DB), meta.tenantId, 'worker_queue') : null
+  try {
+    return await callRedactWith(env, snapshot, meta, usage)
+  } finally {
+    await usage?.flush()
+  }
+}
+
+async function callRedactWith(
+  env: WorkerBindings,
+  snapshot: RedactSnapshot,
+  meta: { tenantId: string; jobId: string },
+  usage: D1AiUsageRecorder | null,
+): Promise<RedactModelResult> {
   const mode = resolveAiMode(env.AI_MODE)
   // ADR-0021: modelo por papel, trocável por `AI_MODEL_<PAPEL>` sem deploy de código.
   const models = roleModelsFromEnv(env as unknown as Record<string, unknown>)
   const adapter = buildAiAdapter({
     mode,
+    // DEC-285: medidor e interruptor de emergência; sem D1 o gateway real recusa a chamada.
+    ...(usage && env.DB ? { meter: usage.sink, gate: aiGateFor(env.DB, fromD1(env.DB), meta.tenantId) } : {}),
     gateway: {
       accountId: env.CF_ACCOUNT_ID ?? '',
       gatewayId: env.AI_GATEWAY_ID ?? 'default',
@@ -94,6 +121,22 @@ async function callRedact(
       ...(env.AI_GATEWAY_BYOK_ALIAS ? { byokAlias: env.AI_GATEWAY_BYOK_ALIAS } : {}),
     },
   })
+  // DEC-295: FAQ da clínica. Só o enquadramento (unidades e abertura): sem classificador nem
+  // redator. A saída que não valida chega ao DO como null e sai a entrada inteira.
+  if (snapshot.faqFraming) {
+    const framed = await frameFaqWithLlm(adapter, snapshot.question, snapshot.faqFraming.units)
+    return {
+      ok: !framed.code,
+      text: '',
+      model: framed.model,
+      inputTokens: framed.inputTokens,
+      outputTokens: framed.outputTokens,
+      latencyMs: framed.latencyMs,
+      ...(framed.code ? { code: framed.code } : {}),
+      faqFraming: framed.output,
+      modelCalls: 1,
+    }
+  }
   // DEC-221 / DEC-239: classifica a etiqueta antes de redigir. Etiqueta fechada → handler no DO
   // (salvo sombra); a confiança declarada só se regista. Falha do classificador = segue o redator.
   let intent: RedactModelResult['intent'] = null
@@ -107,6 +150,8 @@ async function callRedact(
         adapter,
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
+        lastClinicMessageOf(snapshot.context as AiContextPayload),
+        snapshot.hasUpcomingVisit,
         models.classificador,
       )
       if (c.result) {
@@ -115,6 +160,7 @@ async function callRedact(
           raw: c.result.raw,
           confidence: c.result.confidence,
           serviceIndex: c.result.serviceIndex,
+          aspect: c.result.aspect,
           model: c.model,
           inputTokens: c.inputTokens,
           outputTokens: c.outputTokens,
@@ -175,6 +221,7 @@ async function callRedact(
     context: snapshot.context as AiContextPayload,
     question: snapshot.question,
     computedFacts: snapshot.computedFacts,
+    computedFactsWhole: snapshot.computedFactsWhole === true,
   })
   const gen = await adapter.generate({
     kind: 'reply',
@@ -190,7 +237,7 @@ async function callRedact(
     systemPromptOverride: EXCEPTION_STABLE_SYSTEM,
     userContentOverride: userContent,
     promptCache: true,
-    ...REDACT_TOOL_REQUEST,
+    ...redactToolRequest(exceptionFactKeys(snapshot.context as AiContextPayload, snapshot.computedFacts)),
   })
   modelCalls += 1
   if (!gen.ok) {
@@ -300,13 +347,33 @@ export async function processLlmJob(
     if (applied.reason === 'open_reply') {
       const open = await callRedact(
         deps.env,
-        { ...snapshot, classify: false, classifyShadow: false },
+        {
+          ...snapshot,
+          classify: false,
+          classifyShadow: false,
+          // ADR-0020 §5.4: a descrição do serviço que o DO escolheu como facto.
+          ...(applied.computedFacts ? { computedFacts: applied.computedFacts } : {}),
+        },
         { tenantId: msg.tenantId, jobId: msg.jobId },
       )
       applied = await stub.applyLlmResult(caller, {
         jobId: msg.jobId,
         idempotencyKey: msg.idempotencyKey,
         result: open,
+      })
+    }
+    // DEC-295: etiqueta `faq_clinic` com uma entrada publicada → o DO reabriu o job com a entrada em
+    // unidades; uma chamada de enquadramento, sem classificador.
+    if (applied.reason === 'faq_framing' && applied.faqFraming) {
+      const framed = await callRedact(
+        deps.env,
+        { ...snapshot, classify: false, classifyShadow: false, faqFraming: applied.faqFraming },
+        { tenantId: msg.tenantId, jobId: msg.jobId },
+      )
+      applied = await stub.applyLlmResult(caller, {
+        jobId: msg.jobId,
+        idempotencyKey: msg.idempotencyKey,
+        result: framed,
       })
     }
     log({

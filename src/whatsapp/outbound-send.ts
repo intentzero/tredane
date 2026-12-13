@@ -19,7 +19,8 @@ import { metaSealKeys } from '../security/sealed-secret'
 import { createMetaSendAdapter, type MetaAdapter, type MetaSendResult } from './meta'
 import type { ClinicOutboxQueueMessage } from './queue-types'
 import { SYNTHETIC_WHATSAPP_TEMPLATES } from '../clinic/inbox/templates'
-import type { ClaimOutboundSendResult } from '../clinic/inbox/dispatch'
+import type { ClaimOutboundSendResult, DeferOutboundSendResult } from '../clinic/inbox/dispatch'
+import { temporarySendRefusalOf } from './send-refusals'
 
 export type OutboundSendClinicStub = {
   applyOutboundSendResult: (
@@ -32,6 +33,10 @@ export type OutboundSendClinicStub = {
   releaseOutboundSend?: (
     ...args: Parameters<ClinicDurableObject['releaseOutboundSend']>
   ) => Promise<unknown>
+  /** DEC-302: recusa temporária da Meta → espera e nova tentativa. */
+  deferOutboundSend?: (
+    ...args: Parameters<ClinicDurableObject['deferOutboundSend']>
+  ) => Promise<DeferOutboundSendResult>
 }
 
 /** Resultado para o consumer da fila. */
@@ -325,6 +330,9 @@ export async function processClinicOutboxMessage(
     payload.templateParams && typeof payload.templateParams === 'object'
       ? (payload.templateParams as Record<string, string>)
       : null
+  const templateQuickReplies = Array.isArray(payload.templateQuickReplies)
+    ? (payload.templateQuickReplies as unknown[]).filter((p): p is string => typeof p === 'string' && p.length > 0)
+    : []
   const interactiveButtons = Array.isArray(payload.interactiveButtons)
     ? (payload.interactiveButtons as Array<{ id?: unknown; title?: unknown }>)
         .map((b) => ({
@@ -444,6 +452,10 @@ export async function processClinicOutboxMessage(
         // Outro envio em curso: volta mais tarde (sweep resolve se ficar órfão).
         return { retryDelaySeconds: 60 }
       }
+      if (claim.status === 'deferred') {
+        // À espera depois de uma recusa temporária (DEC-302): volta à hora marcada.
+        return { retryDelaySeconds: Math.max(1, Math.ceil((claim.retryAt - clock.nowMs()) / 1000)) }
+      }
       return 'ack'
     }
   }
@@ -479,6 +491,7 @@ export async function processClinicOutboxMessage(
           templateName,
           language: templateLanguage,
           bodyParams: orderedTemplateParams(templateName, templateLanguage, templateParams),
+          ...(templateQuickReplies.length > 0 ? { quickReplyPayloads: templateQuickReplies } : {}),
           clientRequestId,
         })
       } else if (kind === 'interactive') {
@@ -540,6 +553,58 @@ export async function processClinicOutboxMessage(
     }
   }
   const metaMs = clock.nowMs() - startedAt
+
+  // 3b) Recusa temporária (DEC-302): a Meta recusou com certeza, por isso tentar
+  // de novo não duplica. O DO guarda a espera e a contagem; esgotada, segue como falha.
+  const refusal = temporarySendRefusalOf(sendResult)
+  if (refusal && typeof stub.deferOutboundSend === 'function') {
+    let deferred: DeferOutboundSendResult | null = null
+    try {
+      deferred = await stub.deferOutboundSend(queueCaller(msg.tenantId), claimInput)
+    } catch {
+      deferred = null
+    }
+    if (deferred?.deferred) {
+      const delaySeconds = Math.max(1, Math.ceil((deferred.retryAt - clock.nowMs()) / 1000))
+      log({
+        level: 'warn',
+        event: 'whatsapp_send.temporary_refusal',
+        detail: {
+          tenantId: msg.tenantId,
+          eventId: msg.eventId,
+          mode,
+          metaErrorCode: refusal.metaCode,
+          reason: refusal.reason,
+          attempt: deferred.attempt,
+          delaySeconds,
+        },
+      })
+      const rq = resultQueueFor(deps)
+      if (rq) {
+        try {
+          await rq.send({ ...msg }, { delaySeconds })
+          return 'ack'
+        } catch {
+          /* cai no retry da própria mensagem */
+        }
+      }
+      // Sem fila: na fila, a própria mensagem volta; inline, o fallback da fila tenta depois.
+      return mode === 'queue' ? { retryDelaySeconds: delaySeconds } : 'ack'
+    }
+    if (deferred && !deferred.deferred) {
+      log({
+        level: 'warn',
+        event: 'whatsapp_send.temporary_refusal_final',
+        detail: {
+          tenantId: msg.tenantId,
+          eventId: msg.eventId,
+          mode,
+          metaErrorCode: refusal.metaCode,
+          reason: deferred.reason,
+        },
+      })
+    }
+  }
 
   // 4) Persistir resultado no DO (fan-out WS acontece lá). Nunca descartar.
   const applyInput: ApplyInput = {

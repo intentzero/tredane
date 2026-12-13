@@ -64,6 +64,12 @@ export function createDemoSeedRoutes() {
         })
         tenantCreated = true
       } else {
+        // Clínicas criadas antes da etiqueta «Teste» trazem «(demo)» no nome: o seed idempotente corrige-o.
+        if (existing.name !== DEMO_CLINIC_NAME) {
+          await c.env.DB.prepare('UPDATE tenants SET name = ?, updated_at = ? WHERE id = ?')
+            .bind(DEMO_CLINIC_NAME, Date.now(), DEMO_CLINIC_TENANT_ID)
+            .run()
+        }
         await c.env.DB.prepare(
           `INSERT OR IGNORE INTO tenant_memberships (tenant_id, clerk_user_id, role, status, created_at, revoked_at)
            VALUES (?, ?, 'owner', 'active', ?, NULL)`,

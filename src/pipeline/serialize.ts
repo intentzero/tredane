@@ -20,6 +20,7 @@ export function serializeLinkedAppointment(a: LinkedAppointmentSummary | null) {
     serviceId: a.serviceId,
     professionalId: a.professionalId,
     changeReason: a.changeReason,
+    missed: a.missed,
   }
 }
 
@@ -82,5 +83,10 @@ export function serializeStageCounts(counts: StageCount[]) {
     stage: c.stage,
     label: c.label,
     count: c.count,
+    ...(c.archivedCount !== undefined ? { archivedCount: c.archivedCount } : {}),
+    ...(c.needsPersonCount !== undefined ? { needsPersonCount: c.needsPersonCount } : {}),
+    ...(c.needsYouCount !== undefined ? { needsYouCount: c.needsYouCount } : {}),
+    ...(c.unassignedCount !== undefined ? { unassignedCount: c.unassignedCount } : {}),
+    ...(c.mineCount !== undefined ? { mineCount: c.mineCount } : {}),
   }))
 }

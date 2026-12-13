@@ -10,6 +10,7 @@ import type { PanelApi, SupportRequestLite, TeamMemberLite } from '../api'
 import { PanelApiError } from '../api'
 import { friendlyError } from '../copy/errors'
 import { Banner } from '../states/Banner'
+import { memberLabel } from '../team/memberLabel'
 
 const POLL_MS = 30_000
 
@@ -30,7 +31,9 @@ type Props = {
 export function remainingLabel(expiresAt: number, nowMs: number): string {
   const ms = expiresAt - nowMs
   if (ms <= 0) return 'expirou'
-  const mins = Math.ceil(ms / 60_000)
+  // Ao minuto mais próximo, nunca para cima: um pedido de 30 min acabado de abrir não
+  // pode mostrar «31 min» por o relógio da tela estar segundos atrás (ver Equipe).
+  const mins = Math.max(1, Math.round(ms / 60_000))
   if (mins < 60) return mins === 1 ? 'expira em 1 min' : `expira em ${mins} min`
   const hours = Math.floor(mins / 60)
   const rest = mins % 60
@@ -38,7 +41,7 @@ export function remainingLabel(expiresAt: number, nowMs: number): string {
 }
 
 function personName(m: TeamMemberLite | undefined): string {
-  return m?.displayName?.trim() || m?.email?.trim() || 'uma pessoa da clínica'
+  return memberLabel(m, 'uma pessoa da clínica')
 }
 
 function roleLabel(role: string | undefined): string {

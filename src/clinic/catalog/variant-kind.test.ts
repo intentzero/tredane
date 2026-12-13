@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { suggestVariantKindPlural, suggestVariantKindSingular, variantKindLabels } from './variant-kind'
+import {
+  countVariantOptions,
+  suggestVariantKindPlural,
+  suggestVariantKindSingular,
+  variantKindLabels,
+  variantOptionsLabel,
+} from './variant-kind'
 
 describe('suggestVariantKindPlural', () => {
   it.each([
@@ -49,5 +55,30 @@ describe('suggestVariantKindSingular (DEC-176)', () => {
     ['Canais', 'Canal'],
   ])('%s → %s', (plural, singular) => {
     expect(suggestVariantKindSingular(plural)).toBe(singular)
+  })
+})
+
+describe('countVariantOptions / variantOptionsLabel (DEC-176)', () => {
+  const zone = (name: string, active = true) => ({ name, active })
+
+  it('conta nomes, não variantes: feminino e masculino do mesmo nome são uma opção', () => {
+    const zones = [zone('Axila'), zone('Axila'), zone('Buço'), zone('Virilha'), zone('virilha ')]
+    expect(countVariantOptions(zones)).toBe(3)
+  })
+
+  it('ignora acento, caixa, inativas e nomes vazios', () => {
+    expect(countVariantOptions([zone('Buço'), zone('BUCO'), zone('Perna', false), zone('  ')])).toBe(1)
+  })
+
+  it('sem lista: zero', () => {
+    expect(countVariantOptions(null)).toBe(0)
+    expect(countVariantOptions(undefined)).toBe(0)
+  })
+
+  it('escreve o número com a palavra do serviço, singular ou plural', () => {
+    const kind = { variantKind: 'Zona', variantKindPlural: 'Zonas' }
+    expect(variantOptionsLabel({ ...kind, zones: [zone('Axila'), zone('Axila')] })).toBe('1 zona')
+    expect(variantOptionsLabel({ ...kind, zones: [zone('Axila'), zone('Axila'), zone('Buço')] })).toBe('2 zonas')
+    expect(variantOptionsLabel({ ...kind, zones: [] })).toBe('')
   })
 })

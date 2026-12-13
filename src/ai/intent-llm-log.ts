@@ -23,6 +23,8 @@ export type IntentLlmOutcome =
   | 'catalog_missing'
   /** Informação sem facto pelo texto → o redator responde com os factos cadastrados (ADR-0020 §5.2). */
   | 'open_reply'
+  /** `faq_clinic` com entrada publicada → enquadramento da entrada pelo modelo (DEC-295). */
+  | 'faq_framing'
   /** Fechado → oferta «Falar com a equipe». */
   | 'team'
   /** Fechado → frase de transparência sobre IA (DEC-115). */
@@ -63,6 +65,12 @@ export type IntentLlmLogDetail = {
   model?: string | null
   inputTokens?: number | null
   outputTokens?: number | null
+  /** Com `open_reply`: porque o turno foi ao redator (`TurnHandlerResult.openReplyWhy`). */
+  openReplyWhy?: string | null
+  /** A saída do catálogo que o texto escolheu (código, nunca texto da cliente). */
+  planExit?: string | null
+  /** DEC-295: a redação da FAQ estava ligada neste DO (diagnóstico do laboratório). */
+  faqFramingEnabled?: boolean
 }
 
 /** Emite o evento estruturado (Workers Observability / NDJSON). */

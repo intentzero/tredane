@@ -57,6 +57,7 @@ export {
 } from './events'
 export {
   deliverEventToSockets,
+  fanoutLogEntry,
   closeUserSockets,
   closeAllSockets,
   closeSupportSessionSockets,

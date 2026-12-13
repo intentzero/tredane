@@ -1,5 +1,6 @@
 import userEvent from '@testing-library/user-event'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { AGENDA_CHANGED_EVENT } from '../../agendaNovelties'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 import { InboxContactScreen } from './InboxContact'
@@ -63,6 +64,34 @@ describe('InboxContact — painel simplificado', () => {
     expect(screen.getByRole('button', { name: 'Ocultar telefone' })).toBeTruthy()
   })
 
+  it('relê o próximo horário quando a agenda muda noutro sítio (cancelado na conversa)', async () => {
+    const appt = {
+      id: 'apt_1', serviceId: 's1', serviceName: 'Avaliação', professionalId: 'p1', professionalName: 'Gi',
+      roomResourceName: null, startsAt: NOW + 86_400_000, endsAt: NOW + 90_000_000, status: 'confirmed', version: 1,
+    }
+    const getInboxContact = vi
+      .fn()
+      .mockResolvedValueOnce({ contact, conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [appt], past: [] } })
+      .mockResolvedValue({ contact, conversations: [conv('c1', 'open', 'Ana')], appointments: { upcoming: [], past: [] } })
+    render(
+      <InboxContactScreen
+        tenantId="t"
+        contactId={contact.id}
+        conversationId="c1"
+        api={{ getInboxContact } as unknown as PanelApi}
+        generation={1}
+        isOwner={false}
+      />,
+    )
+    await screen.findByRole('heading', { name: 'Mariana Fictícia' })
+    expect(screen.queryByText('Nenhum marcado')).toBeNull()
+    act(() => {
+      window.dispatchEvent(new Event(AGENDA_CHANGED_EVENT))
+    })
+    await waitFor(() => expect(screen.getByText('Nenhum marcado')).toBeTruthy())
+    expect(getInboxContact).toHaveBeenCalledTimes(2)
+  })
+
   it('não repete a conversa aberta e esconde seções vazias', async () => {
     renderPanel({
       conversations: [conv('c1', 'open', null), conv('c0', 'closed', 'Bia')],
@@ -96,6 +125,17 @@ describe('InboxContact — painel simplificado', () => {
     // DEC-162: até 3 horários anteriores aparecem sem clicar em «Ver N anteriores».
     expect(screen.queryByRole('button', { name: 'Ver 1 anterior' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Anteriores' })).toBeTruthy()
+  })
+
+  it('todo o cartão do painel tem a mesma moldura (recuo lateral, borda, fundo)', async () => {
+    // Visto em staging a 12/12/2026: «Dispensar sinal nesta cliente» não tinha o recuo dos outros
+    // cartões e passava da borda do painel. A moldura vem de .ic-card; as listas .ic-sec não são cartões.
+    renderPanel({ conversations: [conv('c1', 'closed', null)], appointments: { upcoming: [], past: [] } })
+    await screen.findByRole('heading', { name: 'Mariana Fictícia' })
+    const root = document.querySelector('.inbox-contact')!
+    const cards = [...root.children].filter((el) => /^(SECTION|DL)$/.test(el.tagName) && !el.classList.contains('ic-sec'))
+    expect(cards.map((el) => el.className)).toContain('ic-card ic-signal-waive')
+    expect(cards.filter((el) => !el.classList.contains('ic-card')).map((el) => el.className)).toEqual([])
   })
 
   it('mostra Bloquear no documento; Excluir só para owner', async () => {

@@ -20,6 +20,7 @@ import { clinicDayBounds } from '../clinic/scheduling/timezone'
 import { addCivilDays, localHHMM } from '../clinic/ai/slot-offer'
 import type { AbuseLimits } from '../clinic/ai/abuse-limits'
 import type { ClinicDb } from '../clinic/store'
+import { isPixChargeAvailable, isSignalRequired, resolveBookingSignal, type BookingSignal } from '../clinic/pix/booking-signal'
 import type { ServiceRow } from '../clinic/config/types'
 import {
   createOrSupersedeProposal,
@@ -86,8 +87,11 @@ export type ClientWebCatalogService = {
   zones: ClientWebCatalogZone[]
   /** DEC-080 — vazio = sem combos. */
   combos: ClientWebCatalogCombo[]
-  /** Há sinal a pagar por Pix no chat (a página só avisa). */
-  requiresSignal: boolean
+  /**
+   * DEC-287: `pix` = o sinal chega por Pix no WhatsApp (a página só avisa); `team` = pede sinal mas a
+   * clínica não consegue cobrar agora, a página não marca e pede à equipe; `none` = sem sinal.
+   */
+  signal: BookingSignal
   /** Profissionais ativas ligadas ao serviço (DEC-218). Ordenadas por nome. */
   professionals: ClientWebCatalogProfessional[]
 }
@@ -111,8 +115,15 @@ function isBookable(service: ServiceRow, activeProfessionalIds: ReadonlySet<stri
   return true
 }
 
-export function readClientWebCatalog(db: ClinicDb, tenantId: string, clock: Clock): ClientWebCatalog {
+export function readClientWebCatalog(
+  db: ClinicDb,
+  tenantId: string,
+  clock: Clock,
+  /** Contacto da sessão: a dispensa do sinal (DEC-180) é dela. Sem ele, não há dispensa. */
+  contactId: string | null = null,
+): ClientWebCatalog {
   const settings = ensureClinicSettings(db, tenantId, clock)
+  const pixAvailable = isPixChargeAvailable(db, tenantId)
   const timezone = settings.timezone || 'America/Sao_Paulo'
   const activePros = listResources(db, tenantId, clock)
     .filter((r) => r.kind === 'professional' && r.active)
@@ -169,7 +180,7 @@ export function readClientWebCatalog(db: ClinicDb, tenantId: string, clock: Cloc
         variantKind: s.variantKind,
         variantKindPlural: s.variantKindPlural,
         variantSelection: s.variantSelection,
-        requiresSignal: s.requiresSignal,
+        signal: resolveBookingSignal(db, tenantId, { contactId: contactId ?? '', service: s }, clock, pixAvailable),
         professionals,
         zones,
         combos,
@@ -184,6 +195,20 @@ export function readClientWebCatalog(db: ClinicDb, tenantId: string, clock: Cloc
 }
 
 export type ClientWebSlot = { id: string; date: string; time: string }
+
+/**
+ * DEC-287/DEC-256: a antecedência do sinal só vale quando esta marcação leva sinal para esta
+ * cliente (a mesma regra do catálogo e da proposta), não pelo espelho do serviço.
+ */
+function webSignalLead(
+  db: ClinicDb,
+  tenantId: string,
+  contactId: string | null | undefined,
+  service: ServiceRow,
+  clock: Clock,
+): { signalRequired?: boolean } {
+  return contactId ? { signalRequired: isSignalRequired(db, tenantId, { contactId, service }, clock) } : {}
+}
 
 export function visitDurationMinutes(db: ClinicDb, tenantId: string, service: ServiceRow, zoneIds: string[]): number {
   if (zoneIds.length === 0 && service.zones.every((z) => !z.active)) return service.durationMinutes
@@ -222,6 +247,8 @@ export async function listClientWebSlots(
     professionalId?: string | null
     /** Calendário: só a primeira hora de cada dia (sem o teto de horas). */
     daysOnly?: boolean
+    /** A cliente da página: decide se o sinal impõe a antecedência (DEC-287). */
+    contactId?: string | null
   },
 ): Promise<ClientWebSlotsResult> {
   const service = getService(db, tenantId, input.serviceId)
@@ -245,6 +272,7 @@ export async function listClientWebSlots(
   const slots: ClientWebSlot[] = []
   const datesWithoutSlots: string[] = []
   const shared = prepareAvailabilityShared(db, tenantId, clock)
+  const signal = webSignalLead(db, tenantId, input.contactId, service, clock)
   for (let date = range.from; date <= range.to; date = addCivilDays(date, 1)) {
     if (!input.daysOnly && slots.length >= CLIENT_WEB_MAX_SLOTS) break
     let avail: { slots: Array<{ startsAt: number }> }
@@ -257,6 +285,7 @@ export async function listClientWebSlots(
           date,
           durationMinutesOverride: duration,
           ...(preferredId ? { professionalId: preferredId } : {}),
+          ...signal,
         },
         clock,
         shared,
@@ -299,6 +328,8 @@ export type ClientWebBookResult =
       }
     }
   | { status: 'pix_signal' }
+  /** DEC-287: pede sinal e a clínica não consegue cobrar agora; nada marcado, a equipe foi chamada. */
+  | { status: 'signal_team'; team: 'asked' | 'after_hours' }
   | { status: 'slot_taken' }
   | { status: 'paused' }
   | { status: 'error'; error: WebBookingError | 'expired' | 'not_allowed' | 'appointment_not_found' }
@@ -443,6 +474,7 @@ export async function planWebProposal(
   // DEC-218: preferência fixa, ou rodízio entre quem está livre nesta hora.
   let slot: { startsAt: number; professionalId: string } | undefined
   let usedRoundRobin = false
+  const signal = webSignalLead(db, tenantId, session.contactId, service, clock)
   try {
     if (preferredId) {
       const avail = queryAvailability(
@@ -453,6 +485,7 @@ export async function planWebProposal(
           date,
           durationMinutesOverride: duration,
           professionalId: preferredId,
+          ...signal,
         },
         clock,
       )
@@ -473,6 +506,7 @@ export async function planWebProposal(
             date,
             durationMinutesOverride: duration,
             professionalId: proId,
+            ...signal,
           },
           clock,
         )

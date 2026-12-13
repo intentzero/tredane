@@ -135,6 +135,7 @@ export function createPipelineRoutes(opts: PipelineRouteOptions = {}) {
       return c.json({
         opportunities: result.items.map((o) => serializeOpportunity(o)),
         counts: serializeStageCounts(result.counts),
+        activeContactCount: result.activeContactCount,
       })
     } catch (err) {
       return pipelineErrorResponse(c, err)

@@ -44,6 +44,19 @@ export type WorkerBindings = {
    * Domínio tem de estar onboarded no Email Service antes do Deploy live.
    */
   EMAIL_FROM?: string
+  /** DEC-285 (fase 2): limiares do vigia de gasto; ausentes ou inválidos = os padrões de `spend-watch.ts`. */
+  AI_SPEND_CLINIC_WARN_USD?: string
+  AI_SPEND_CLINIC_CUT_USD?: string
+  AI_SPEND_CLINIC_WARN_CALLS_10M?: string
+  AI_SPEND_CLINIC_CUT_CALLS_10M?: string
+  AI_SPEND_PLATFORM_WARN_USD?: string
+  /**
+   * DEC-285 (fase 3): token da Cloudflare só com «Account Analytics: Read», para medir o uso da
+   * conta (`src/costs/cf-usage.ts`). Secret. Sem ele (ou sem `CF_ACCOUNT_ID`), a medição não corre.
+   */
+  CF_ANALYTICS_TOKEN?: string
+  /** US$ por dia acima do incluído no plano que dispara o aviso da Cloudflare (padrão 5, provisório). */
+  CF_SPEND_PLATFORM_WARN_USD?: string
   /**
    * Binding Wrangler `send_email` nomeado `EMAIL` (Cloudflare Email Sending).
    * Ausente em development local — aí o transporte fica `simulated`.
@@ -109,6 +122,11 @@ export type WorkerBindings = {
    * `off` (omisso) | `demo` (só tenant demo) | `on` (todos os tenants do env).
    */
   LLM_OUT_OF_DO?: string
+  /**
+   * DEC-295 (opção A): `1` liga a resposta da FAQ da clínica redigida segundo a conversa (o modelo
+   * escolhe unidades e abertura; o código escreve). Só staging até o Paulo decidir a produção.
+   */
+  FAQ_FRAMING_ENABLED?: string
   /** S7 (#178): «on» liga os limites de abuso (padrão desligado). Valores: ABUSE_LIMIT_* (Proposto). */
   ABUSE_LIMITS?: string
   CF_ACCOUNT_ID?: string

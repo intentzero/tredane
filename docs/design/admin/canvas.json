@@ -244,6 +244,14 @@
       "h": 1320,
       "title": "PA-30 Clínica · Custos, mês aberto (Proposto DEC-269)",
       "expand": "fill"
+    },
+    "CustosAgora.dc.html": {
+      "x": 3040,
+      "y": 10100,
+      "w": 1440,
+      "h": 1620,
+      "title": "PA-31 Custos agora (Confirmado DEC-285)",
+      "expand": "fill"
     }
   },
   "order": [

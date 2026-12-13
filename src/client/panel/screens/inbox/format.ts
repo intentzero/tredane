@@ -1,29 +1,19 @@
 import type { InboxConversation, InboxFilter } from '../../api'
 import type { BadgeTone } from '../../states/Badge'
+import { AI_ASSIGNEE_ID } from './urgency'
+import type { StaffLabel } from '../../team/TeamDirectory'
 import {
   attendanceLabel,
   attendanceOf,
   type AttendanceInput,
   type AttendanceKind,
 } from '../../../../clinic/inbox/attendance'
+import { contactDisplayLabel, maskPhone } from '../../../../clinic/inbox/contact-label'
+
+export { maskPhone }
 
 export function contactLabel(c: { displayName: string | null; waId: string }): string {
-  if (c.displayName?.trim()) return c.displayName.trim()
-  return maskPhone(c.waId)
-}
-
-export function maskPhone(waId: string): string {
-  const digits = waId.replace(/\D/g, '')
-  if (digits.length < 4) return waId
-  const last = digits.slice(-4)
-  return `+${digits.slice(0, 2)} ${digits.slice(2, 4)} 9••••-${last}`
-}
-
-export function initials(label: string): string {
-  const parts = label.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '#'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
+  return contactDisplayLabel(c.displayName, c.waId, c.waId)
 }
 
 /**
@@ -114,15 +104,18 @@ export function filterLabel(filter: InboxFilter): string {
   }
 }
 
+/** Nome guardado como está — para telas sem diretório da equipe (ver TeamDirectory). */
+const storedStaffLabel: StaffLabel = (_id, stored, fallback) => stored?.trim() || fallback
+
 export function assigneeLine(
   c: InboxConversation,
   viewerId: string | null,
+  label: StaffLabel = storedStaffLabel,
 ): string {
   if (!c.assigneeClerkUserId) return 'Sem responsável'
-  if (viewerId && c.assigneeClerkUserId === viewerId) {
-    return c.assigneeDisplayName ? `Você` : 'Você'
-  }
-  return c.assigneeDisplayName ?? 'Membro da equipe'
+  if (viewerId && c.assigneeClerkUserId === viewerId) return 'Você'
+  if (c.assigneeClerkUserId === AI_ASSIGNEE_ID) return c.assigneeDisplayName ?? 'IA'
+  return label(c.assigneeClerkUserId, c.assigneeDisplayName, 'Membro da equipe')
 }
 
 /**
@@ -141,14 +134,35 @@ export function isAssignmentHandoffPreview(preview: string): boolean {
   )
 }
 
-export function previewLine(c: InboxConversation, viewerId: string | null): string {
+/**
+ * Quem escreveu a mensagem enviada da prévia: a IA, você ou o nome de quem enviou. Vem do
+ * autor da mensagem; quem atende agora só serve para dados sem autor (antes desta leitura).
+ */
+function outboundPreviewAuthor(
+  c: InboxConversation,
+  viewerId: string | null,
+  label: StaffLabel,
+): string {
+  const author = c.lastOutboundAuthorClerkUserId ?? null
+  if (author) {
+    if (viewerId && author === viewerId) return 'Você'
+    if (author === AI_ASSIGNEE_ID) return 'IA'
+    return label(author, c.lastOutboundAuthorDisplayName, 'Equipe')
+  }
+  if (viewerId && c.assigneeClerkUserId === viewerId) return 'Você'
+  return label(c.assigneeClerkUserId, c.assigneeDisplayName, 'Equipe')
+}
+
+export function previewLine(
+  c: InboxConversation,
+  viewerId: string | null,
+  label: StaffLabel = storedStaffLabel,
+): string {
   const preview = c.lastMessagePreview ?? ''
   // Dados antigos: direction=system + «X transferiu…». Novos assigns já preservam a prévia útil.
   if (isAssignmentHandoffPreview(preview)) return ''
   if (c.lastMessageDirection === 'outbound') {
-    const mine =
-      viewerId && c.assigneeClerkUserId === viewerId ? 'Você' : c.assigneeDisplayName ?? 'Equipe'
-    return `${mine}: ${preview}`
+    return `${outboundPreviewAuthor(c, viewerId, label)}: ${preview}`
   }
   return preview
 }

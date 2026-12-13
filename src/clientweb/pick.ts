@@ -25,6 +25,7 @@ import {
   visitDurationMinutes,
   type ClientWebSlot,
 } from './booking'
+import { isSignalRequired } from '../clinic/pix/booking-signal'
 import { bookingLeadForService } from '../clinic/pix/signal-deadline'
 
 export type ClientWebDayPart = 'manha' | 'tarde' | 'noite'
@@ -82,6 +83,8 @@ export type PickContext = {
   excludeStartsAt?: number | null
   timezone: string
   today: string
+  /** DEC-287: a marcação leva sinal para esta cliente; omitido, vale o espelho do serviço. */
+  signalRequired?: boolean
 }
 
 export type PickRequest = {
@@ -168,6 +171,7 @@ function dayCandidates(
           professionalId: proId,
           ...(ctx.excludeAppointmentId ? { excludeAppointmentId: ctx.excludeAppointmentId } : {}),
           ...(applyBookingLead ? {} : { applyBookingLead: false }),
+          ...(ctx.signalRequired === undefined ? {} : { signalRequired: ctx.signalRequired }),
         },
         clock,
         shared,
@@ -258,7 +262,7 @@ export function pickWebSlots(
   // DEC-256: com sinal, a antecedência é pelo menos a que deixa tempo para pagar.
   const lead = bookingLeadForService(
     shared.settings.bookingLeadMinutes,
-    getService(db, tenantId, ctx.serviceId)?.requiresSignal ?? false,
+    ctx.signalRequired ?? getService(db, tenantId, ctx.serviceId)?.requiresSignal ?? false,
   )
 
   const all = dayCandidates(db, tenantId, clock, ctx, win.date, true, shared)
@@ -339,6 +343,8 @@ export function pickClientWebSlots(
     serviceId: string
     variantIds: string[]
     professionalId?: string | null
+    /** A cliente da página: decide se o sinal impõe a antecedência (DEC-287). */
+    contactId?: string | null
   } & PickRequest,
 ): ClientWebPickResult {
   const service = getService(db, tenantId, input.serviceId)
@@ -366,6 +372,9 @@ export function pickClientWebSlots(
       preferredId,
       timezone: catalog.timezone,
       today: catalog.today,
+      ...(input.contactId
+        ? { signalRequired: isSignalRequired(db, tenantId, { contactId: input.contactId, service }, clock) }
+        : {}),
     },
     input,
   )

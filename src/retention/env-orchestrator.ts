@@ -5,6 +5,7 @@
  */
 import { deleteCentralClientFeedbackForTenant } from '../client-feedback/central'
 import { fromD1 } from '../db/admin/async-store'
+import { archiveStatements, costLedgerDeletes } from '../costs/archive'
 import { centralAuditStatement, type CentralAuditAction } from '../db/admin/central-audit'
 import { newId } from '../db/admin/ids'
 import { systemClock } from '../db/clock'
@@ -347,6 +348,14 @@ async function runEnvStep(
       const pushDeleted = result.meta.changes ?? 0
       // DEC-264: as preferências dos membros saem no mesmo passo.
       await db.prepare(`DELETE FROM member_preferences WHERE tenant_id = ?`).bind(tenantId).run()
+      // DEC-269, Q-PA-06 (Paulo, 12/12/2026: «Totais sem a clínica»): os totais por mês, sem tenant_id,
+      // ficam em cost_archive, no mesmo lote atómico que apaga a razão de uso.
+      const archive = await archiveStatements(fromD1(db), {
+        tenantId,
+        nowMs: systemClock.nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      await db.batch([...archive, ...costLedgerDeletes(tenantId)].map((s) => db.prepare(s.sql).bind(...s.params)))
       await markStep(db, cmd, step, actorClerkUserId, { pushDeleted })
       return { pushDeleted }
     }

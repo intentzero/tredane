@@ -55,6 +55,7 @@ import {
   formatDayLabel,
   formatLongDate,
   formatShortDate,
+  formatShortDateRange,
   formatSlotTime,
   isCivilDateParam,
   upcomingCivilDates,
@@ -612,7 +613,9 @@ export function AgendaDayWeek({
   const onToday = view === 'day' ? date === today : weekDays[0] === today
   const offToday = !onToday
   const headTitle =
-    view === 'week' ? subtitle : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
+    view === 'week'
+      ? formatShortDateRange(weekDays[0]!, weekDays[6]!, timezone)
+      : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
   const viewToggle = (
     <ToggleButtonGroup
       className="panel-segmented agenda-view-toggle"
@@ -698,7 +701,14 @@ export function AgendaDayWeek({
                 Hoje
               </Button>
             </div>
-            <h2 className="agenda-bar-title">{subtitle}</h2>
+            {/* Abaixo de 1440 px a barra não tem lugar para a data por extenso: mostra a forma
+                curta do celular e o leitor de tela continua a ler a longa. */}
+            <h2 className="agenda-bar-title">
+              <span className="agenda-bar-title-full">{subtitle}</span>
+              <span className="agenda-bar-title-short" aria-hidden="true">
+                {view === 'week' ? formatShortDateRange(weekDays[0]!, weekDays[6]!, timezone) : formatShortDate(date, timezone)}
+              </span>
+            </h2>
             {onToday ? <span className="agenda-bar-badge">Hoje</span> : null}
             <span className="agenda-bar-spacer" />
             {viewToggle}

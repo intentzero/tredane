@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * Capturas de tela da central de ajuda (390×844, celular primeiro).
+ *
+ * Fotografa o painel a correr localmente com a clínica demo fictícia
+ * («Clínica Bella Pele (demo)»: contatos com DDD 00, nada real) e grava em
+ * help/src/assets/capturas/<nome>.png. Sem WhatsApp: localmente a tela mostra
+ * o aviso «Só em testes» da conexão simulada, que não existe para a clínica. Ver «Capturas de tela» em docs/product/ajuda.md.
+ *
+ * Antes (na raiz do repositório, uma vez):
+ *   1. npm run db:migrate:local && npm run db:seed:local
+ *   2. semear a clínica demo localmente (ver docs/product/ajuda.md)
+ *   3. npm run dev   (painel em http://localhost:5173, auth sintético)
+ * Depois, em help/:
+ *   npm run capturas            # todas
+ *   npm run capturas -- agenda  # só as que têm «agenda» no nome
+ */
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const BASE = process.env.CAPTURAS_URL ?? 'http://localhost:5173'
+const TENANT = 'tenant_dec0de000000000000000001'
+const OWNER = 'user_synth_owner_a'
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'capturas')
+
+const c = (rest) => `/c/${TENANT}/${rest}`
+
+/**
+ * nome: ficheiro (sem .png) · rota: caminho do painel · espera: texto que tem de
+ * estar visível · tocar: textos a tocar por ordem antes da captura. Toda captura
+ * espera que nenhum «Carregando…» esteja à vista.
+ */
+const CAPTURAS = [
+  { nome: 'clinicas', rota: '/clinicas', espera: 'Escolha a clínica' },
+  { nome: 'inicio', rota: c('inicio'), espera: 'precisam de você' },
+  // O navegador das capturas recusa avisos: a tela mostra o estado «bloqueados».
+  { nome: 'avisos-bloqueados', rota: c('avisos'), espera: 'Avisos no celular' },
+  { nome: 'conversas-lista', rota: c('conversas'), espera: 'Sem responsável' },
+  { nome: 'conversa-sem-responsavel', rota: c('conversas'), espera: 'Sem responsável', tocar: ['Maria Conceição'] },
+  { nome: 'conversa-com-voce', rota: c('conversas'), espera: 'Sem responsável', tocar: ['Sérgio Teixeira'] },
+  { nome: 'agenda-dia', rota: c('agenda'), espera: 'Quem atende' },
+  { nome: 'agenda-semana', rota: c('agenda/semana'), espera: 'Semana' },
+  { nome: 'agenda-agendar', rota: c('agenda/agendar'), espera: 'Escolha a cliente' },
+  { nome: 'agenda-compromisso', rota: c('agenda'), espera: 'Quem atende', tocar: ['Cláudia Peixoto'] },
+  { nome: 'acompanhar', rota: c('acompanhamento'), espera: 'Em atendimento' },
+  { nome: 'clientes', rota: c('clientes'), espera: 'Com horário' },
+  { nome: 'clinica', rota: c('clinica'), espera: 'Quando atende' },
+  { nome: 'clinica-horario', rota: c('clinica/horarios'), espera: 'Quando a clínica atende' },
+  { nome: 'clinica-profissionais', rota: c('clinica/recursos'), espera: 'profissionais ativas' },
+  { nome: 'clinica-salas', rota: c('clinica/recursos/salas'), espera: 'Salas e equipamentos' },
+  { nome: 'clinica-servicos', rota: c('clinica/servicos'), espera: 'serviços ativos' },
+  { nome: 'clinica-equipe', rota: c('clinica/equipe'), espera: 'Quem entra no painel' },
+  { nome: 'clinica-assistente', rota: c('clinica/assistente'), espera: 'Atendimento automático' },
+  { nome: 'clinica-conferir', rota: c('clinica/conferir'), espera: 'Quem faz' },
+]
+
+const filtro = process.argv[2]
+const lista = filtro ? CAPTURAS.filter((x) => x.nome.includes(filtro)) : CAPTURAS
+mkdirSync(OUT, { recursive: true })
+
+const browser = await chromium.launch(
+  process.env.CAPTURAS_CHROMIUM ? { executablePath: process.env.CAPTURAS_CHROMIUM } : {},
+)
+const ctx = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  locale: 'pt-BR',
+  timezoneId: 'America/Sao_Paulo',
+  reducedMotion: 'reduce',
+})
+await ctx.addInitScript(
+  /* global window -- corre no navegador */
+  ([tenant, user]) => {
+    sessionStorage.setItem('tredane.synthUserId', user)
+    // /clinicas só mostra a lista sem clínica ativa; nas outras rotas, a demo.
+    if (window.location.pathname === '/clinicas') sessionStorage.removeItem('tredane.activeTenantId')
+    else sessionStorage.setItem('tredane.activeTenantId', tenant)
+  },
+  [TENANT, OWNER],
+)
+const page = await ctx.newPage()
+let falhas = 0
+for (const cap of lista) {
+  try {
+    await page.goto(BASE + cap.rota, { waitUntil: 'load' })
+    await page.getByText(cap.espera, { exact: false }).first().waitFor({ state: 'visible', timeout: 30000 })
+    for (const alvo of cap.tocar ?? []) {
+      await page.getByText(alvo, { exact: false }).first().click()
+    }
+    // Nenhuma captura com «Carregando…» à vista.
+    await page.getByText('Carregando').first().waitFor({ state: 'hidden', timeout: 30000 })
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: join(OUT, `${cap.nome}.png`) })
+    console.log('ok   ', cap.nome)
+  } catch (err) {
+    falhas++
+    console.log('falha', cap.nome, String(err.message).split('\n')[0])
+  }
+}
+await browser.close()
+process.exit(falhas ? 1 : 0)
