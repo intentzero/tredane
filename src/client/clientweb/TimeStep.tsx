@@ -44,6 +44,7 @@ export function TimeStep({
   onPreferredProfessionalChange,
   selectedSlotId,
   lead = null,
+  confirmHint = 'Nada fica marcado antes de Confirmar.',
 }: {
   catalog: Catalog
   /** Linha por baixo do título: serviço e duração. */
@@ -67,6 +68,8 @@ export function TimeStep({
   selectedSlotId?: string | null
   /** Bloco antes de «Quem prefere?» (p. ex. hora atual e nova ao remarcar). */
   lead?: ReactNode
+  /** Frase por baixo das horas: o que acontece no último passo (DEC-287: «Pedir à equipe»). */
+  confirmHint?: string
 }) {
   const [when, setWhen] = useState<PickWhen | null>(initialWhen)
   const [requestedTime, setRequestedTime] = useState<string | null>(null)
@@ -369,7 +372,7 @@ export function TimeStep({
           <p className="cw-muted">Nenhum serve? Fale com a equipe no WhatsApp.</p>
         </div>
       )}
-      {done && <p className="cw-muted cw-margin">Nada fica marcado antes de Confirmar.</p>}
+      {done && <p className="cw-muted cw-margin">{confirmHint}</p>}
       {askOpen && selectedDate && (
         <AskTimeSheet
           dayLabel={pickHeading(selectedDate, catalog.today)}

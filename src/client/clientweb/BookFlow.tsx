@@ -293,6 +293,11 @@ export function BookFlow({
         <TimeStep
           catalog={catalog}
           subtitle={`${service.name} · ${visitTotals(service, zoneIds).minutes} min`}
+          confirmHint={
+            service.signal === 'team'
+              ? 'Nada fica marcado por aqui: no fim, você pede à equipe.'
+              : 'Nada fica marcado antes de Confirmar.'
+          }
           depsKey={`${service.id}:${zoneIds.join(',')}:${preferredProfessionalId ?? 'any'}`}
           initialWhen={initialWhen}
           pick={(q) =>
