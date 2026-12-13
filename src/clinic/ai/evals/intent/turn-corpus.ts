@@ -47,7 +47,7 @@ export type TurnSample = {
   source: 'intent' | 'turn'
 }
 
-const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
+export const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   agendar: 'agenda',
   misto: 'agenda',
   remarcar: 'remarcar',
@@ -179,7 +179,7 @@ export const OVERRIDES: Record<string, TurnExpected> = {
   'Ok, vou pensar': 'despedida',
 }
 
-function fromIntent(s: IntentSample): TurnSample {
+export function fromIntent(s: IntentSample): TurnSample {
   const upcoming = s.upcoming ?? (s.label === 'remarcar' || s.label === 'cancelar')
   return { text: s.text, expected: expectedFor(s), upcoming, kind: s.kind, source: 'intent' }
 }

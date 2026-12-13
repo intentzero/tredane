@@ -46,6 +46,44 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('menu lateral (nav): cápsula com iniciais, nome inteiro no title, papel e o mesmo nome acessível', async () => {
+    const user = userEvent.setup()
+    const long = 'Instituto de Fisioterapia e Pilates Vila Mariana'
+    render(
+      <ClinicSwitcher
+        tenantId="clinic-a"
+        name={long}
+        area="agenda"
+        tenants={tenants}
+        variant="nav"
+        roleLabel="Responsável"
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: `Clínica ativa: ${long}. Trocar de clínica.` })
+    expect(trigger.className).toContain('panel-clinic-switch--nav')
+    expect(within(trigger).getByText('IF').getAttribute('aria-hidden')).toBe('true')
+    expect(within(trigger).getByText(long).getAttribute('title')).toBe(long)
+    expect(within(trigger).getByText('Responsável')).toBeTruthy()
+    await user.click(trigger)
+    expect(await screen.findByRole('menu')).toBeTruthy()
+  })
+
+  it('menu lateral (nav) com uma só clínica: o mesmo bloco, sem botão', () => {
+    render(
+      <ClinicSwitcher
+        tenantId="clinic-a"
+        name="Clínica Bella Pele"
+        area="inicio"
+        tenants={[tenants[0]!]}
+        variant="nav"
+        roleLabel="Atendente"
+      />,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('Clínica Bella Pele')).toBeTruthy()
+    expect(screen.getByText('Atendente')).toBeTruthy()
+  })
+
   it('desktop: o menu lista as clínicas com o papel, marca a atual e troca na mesma área', async () => {
     const user = userEvent.setup()
     render(
