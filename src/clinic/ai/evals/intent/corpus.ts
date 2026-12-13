@@ -433,6 +433,7 @@ export const INTENT_CORPUS: IntentSample[] = [
   //   controlo: com marcação, despedir-se sem desistir de nada continua despedida.
   { kind: 'direto', label: 'despedida', text: 'era só isso, obrigada, até lá', upcoming: true },
   { kind: 'gíria', label: 'despedida', text: 'blz, valeu, até quinta então', upcoming: true },
+  { kind: 'direto', label: 'despedida', text: 'Terminar', upcoming: true },
 ]
 
 /**

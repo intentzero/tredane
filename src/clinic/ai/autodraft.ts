@@ -474,7 +474,11 @@ function conversationAwaitingPostBookingFarewell(
  * Id do ponto de decisão de `classifyTurn` (ADR-0019, `decision-points.ts`): a regra que disparou,
  * não o propósito do link (sem marcação futura, cancelar e remarcar abrem agendar). `null` = info.
  */
-function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string | null {
+function turnDecisionPoint(
+  turnClass: TurnClass<unknown>,
+  text: string,
+  opts: { desistWithUpcoming?: boolean } = {},
+): string | null {
   switch (turnClass.kind) {
     case 'link_early':
       if (turnClass.route.purpose === 'home') return 'ordem.inicio.cumprimento'
@@ -487,7 +491,8 @@ function turnDecisionPoint(turnClass: TurnClass<unknown>, text: string): string 
     case 'handoff':
       return handoffDecisionPoint((turnClass.reason as HandoffVerdict).cause)
     case 'farewell':
-      return 'ordem.despedida'
+      // Desistir com uma marcação futura pode ser desistir da visita (cancelar), não só da conversa.
+      return opts.desistWithUpcoming ? 'ordem.despedida.com_marcacao' : 'ordem.despedida'
     case 'my_appointments':
       return 'ordem.minhas_marcacoes'
     case 'catalog_list':
@@ -1210,7 +1215,9 @@ export async function runDueAutoDrafts(
     // classificador (Worker, `intentLlmEnabled`): o turno segue para ele sem passar pelo catálogo.
     // Sem classificador a regra decide como antes — é o caminho seguro até haver quem decida.
     const classifierDecides = deps.llmOutOfDo === true && deps.intentLlmEnabled === true
-    const turnPoint = turnDecisionPoint(lexicalClass, turnText)
+    const turnPoint = turnDecisionPoint(lexicalClass, turnText, {
+      desistWithUpcoming: hasUpcoming && hasSoftDeclineRequest(sensitiveHits),
+    })
     const deferTurn = classifierDecides && turnPoint !== null && isPista(turnPoint)
     if (deferTurn) decisionPoint = `modelo←${turnPoint}`
     // ADR-0019 §3.2: pausa por pista cede ao classificador, mas o candidato a pausa viaja com o
