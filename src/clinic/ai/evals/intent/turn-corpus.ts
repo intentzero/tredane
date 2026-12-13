@@ -16,6 +16,7 @@
  * - `pausa`      → passa à equipe e pausa a IA (saúde, terceiro, pedido para parar, sensível)
  * - `despedida`  → despedida / encerrar
  * - `conversa`   → redireciona conversa fiada sem pausar (P24)
+ * - `impropria`  → recusa fixa, pausa e alerta com o motivo (DEC-300); só o classificador a produz
  * - `eco`        → «Não entendi «palavras»» do catálogo
  * - `modelo`     → nenhuma camada por palavras decidiu: o turno vai ao classificador / redator
  */
@@ -31,6 +32,7 @@ export type TurnOutcome =
   | 'pausa'
   | 'despedida'
   | 'conversa'
+  | 'impropria'
   | 'eco'
   | 'modelo'
 
@@ -62,6 +64,8 @@ export const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   conversa: 'conversa',
   politica: 'info',
   sinal: 'info',
+  // DEC-300: nenhuma regra por palavras produz esta resposta; o turno tem de chegar ao modelo.
+  impropria: 'modelo',
   nenhum: 'modelo',
 }
 
