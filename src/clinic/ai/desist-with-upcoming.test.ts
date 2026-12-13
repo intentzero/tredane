@@ -92,6 +92,16 @@ describe('desistência com e sem marcação futura', () => {
     }
   })
 
+  it('o comando «Terminar» com marcação continua a fechar a conversa, sem passar pelo modelo', async () => {
+    const t = await turn('Terminar', { upcoming: true, classifier: true })
+    try {
+      expect(t.out.reason).toBe('post_booking_farewell')
+      expect(t.out.decisionPoint).toBe('ordem.despedida')
+    } finally {
+      t.s.close()
+    }
+  })
+
   it('sem classificador (produção de hoje), a pista decide como antes', async () => {
     const t = await turn('deixa quieto a limpeza, não quero mais', { upcoming: true, classifier: false })
     try {

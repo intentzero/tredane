@@ -95,6 +95,7 @@ import { notifyModelFallback } from './model-fallback'
 import {
   HOW_TO_END_REPLY,
   isHowToEndQuestion,
+  isTerminarCommand,
   markEndHelpHintSent,
 } from './end-help-hint'
 import {
@@ -1216,7 +1217,7 @@ export async function runDueAutoDrafts(
     // Sem classificador a regra decide como antes — é o caminho seguro até haver quem decida.
     const classifierDecides = deps.llmOutOfDo === true && deps.intentLlmEnabled === true
     const turnPoint = turnDecisionPoint(lexicalClass, turnText, {
-      desistWithUpcoming: hasUpcoming && hasSoftDeclineRequest(sensitiveHits),
+      desistWithUpcoming: hasUpcoming && hasSoftDeclineRequest(sensitiveHits) && !isTerminarCommand(turnText),
     })
     const deferTurn = classifierDecides && turnPoint !== null && isPista(turnPoint)
     if (deferTurn) decisionPoint = `modelo←${turnPoint}`

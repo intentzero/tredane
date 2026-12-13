@@ -35,6 +35,15 @@ const EXACT_TERMINAR_RE =
   /^(?:(?:ok|pode|podes|quero)[,.\s!]*)*terminar(?:\s+a\s+sess[aã]o)?[.!?\s]*$/i
 
 /**
+ * O comando «Terminar» (DEC-152, DEC-154(1)): fim da conversa, nunca desistência de uma marcação.
+ * Difere da desistência em texto livre («deixa pra lá, não quero mais»), que com uma marcação
+ * futura pode ser desistir da visita.
+ */
+export function isTerminarCommand(text: string): boolean {
+  return EXACT_TERMINAR_RE.test(text.trim())
+}
+
+/**
  * «Como faço para terminar esta conversa?» / «como termino?» e equivalentes.
  * Não casa o abandono exacto «Terminar» / «quero terminar a sessão».
  * Pacote 1–7 (DEC-154): «como termino» (1.ª pessoa) também instrui — sem soft-close.
