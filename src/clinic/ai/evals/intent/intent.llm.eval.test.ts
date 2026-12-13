@@ -129,11 +129,11 @@ describe(`intenção por LLM (${LIVE ? 'live' : 'sem execução'})`, () => {
             if (spent >= CEILING_USD) break
             // Limite de pedidos do provedor não é resposta do modelo: espera e tenta de novo; se ainda
             // falhar, a frase fica fora da contagem (lista «não medidas»), em vez de contar como nenhum.
-            let out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null)
+            let out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming)
             for (const waitMs of [2_000, 5_000, 10_000, 20_000]) {
               if (out.result || !out.failure?.startsWith('rate_limit')) break
               await new Promise((r) => setTimeout(r, waitMs))
-              out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null)
+              out = await classifyIntentWithLlm(adapter, sample.text, [], sample.previous ?? null, turnSample.upcoming)
             }
             if (out.model && out.inputTokens != null && out.outputTokens != null) {
               spent += costUsd({ model: out.model, inputTokens: out.inputTokens, outputTokens: out.outputTokens })

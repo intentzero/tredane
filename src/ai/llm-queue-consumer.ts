@@ -128,6 +128,7 @@ async function callRedactWith(
         snapshot.question,
         (snapshot.serviceChoices ?? []).map((choice) => ({ name: choice.name })),
         lastClinicMessageOf(snapshot.context as AiContextPayload),
+        snapshot.hasUpcomingVisit,
       )
       if (c.result) {
         intent = {
