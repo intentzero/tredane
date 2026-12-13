@@ -4,7 +4,7 @@
  * staging), e o que sai à cliente é sempre texto da entrada, com ou sem uma abertura validada. Toda
  * falha (saída hostil, provedor, fila, lease) envia a entrada inteira, sem a frase DEC-107.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SimulatedAiAdapter } from '../../ai'
 import { createControllableClock } from '../../db/clock'
 import { upsertKnowledgeCategory, upsertKnowledgeEntry } from '../config/knowledge'
@@ -319,6 +319,39 @@ describe('FAQ redigida segundo a conversa (DEC-295), etiqueta `faq_clinic` (stag
       ])
     } finally {
       s.close()
+    }
+  })
+
+  it('o registo diz porque a etiqueta foi ao redator (laboratório, 13/12/2026)', async () => {
+    // Em staging as cinco perguntas com `faq_clinic` foram ao redator e o registo não dizia porquê.
+    // Agora `ai.intent_llm` leva o motivo, a saída do catálogo e se a redação estava ligada.
+    const label = { label: 'faq_clinic' as const, raw: 'faq_clinic', confidence: 0.9, model: 'm', inputTokens: 1, outputTokens: 1 }
+    const events = (spy: { mock: { calls: unknown[][] } }) =>
+      spy.mock.calls
+        .map((c: unknown[]) => (typeof c[0] === 'string' && c[0].startsWith('{') ? JSON.parse(c[0]) : null))
+        .filter((e: Record<string, unknown> | null): e is Record<string, unknown> => e?.event === 'ai.intent_llm')
+    for (const [body, expected] of [
+      ['vocês têm wifi na sala de espera?', { outcome: 'open_reply', openReplyWhy: 'sem_plano', planExit: null }],
+      ['tem estacionamento perto? vou de carro', { outcome: 'faq_framing', planExit: undefined }],
+    ] as const) {
+      const s = await setup({ body, classify: true })
+      const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
+      try {
+        expect(s.job).toBeTruthy()
+        await applyClosedIntentOp(s.db, s.caller, s.clock, s.deps, {
+          jobId: s.job!.id,
+          idempotencyKey: s.job!.idempotencyKey,
+          result: { ...ok(null), intent: label },
+        })
+        const [event] = events(spy)
+        expect(event).toMatchObject({ outcome: expected.outcome, faqFramingEnabled: true })
+        expect(event?.openReplyWhy).toBe('openReplyWhy' in expected ? expected.openReplyWhy : undefined)
+        expect(event?.planExit).toBe(expected.planExit)
+        expect(JSON.stringify(event)).not.toContain(body)
+      } finally {
+        spy.mockRestore()
+        s.close()
+      }
     }
   })
 })

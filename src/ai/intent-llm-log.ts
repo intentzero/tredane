@@ -65,6 +65,12 @@ export type IntentLlmLogDetail = {
   model?: string | null
   inputTokens?: number | null
   outputTokens?: number | null
+  /** Com `open_reply`: porque o turno foi ao redator (`TurnHandlerResult.openReplyWhy`). */
+  openReplyWhy?: string | null
+  /** A saída do catálogo que o texto escolheu (código, nunca texto da cliente). */
+  planExit?: string | null
+  /** DEC-295: a redação da FAQ estava ligada neste DO (diagnóstico do laboratório). */
+  faqFramingEnabled?: boolean
 }
 
 /** Emite o evento estruturado (Workers Observability / NDJSON). */
