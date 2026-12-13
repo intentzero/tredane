@@ -23,6 +23,7 @@ const LABELS: IntentLabel[] = [
   'conversa',
   'politica',
   'sinal',
+  'impropria',
   'nenhum',
 ]
 
