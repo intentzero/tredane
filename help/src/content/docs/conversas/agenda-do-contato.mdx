@@ -2,11 +2,11 @@
 title: Ver e mudar os horários da cliente a partir da conversa
 description: Como abrir a agenda do contato na conversa para remarcar, cancelar, marcar outro horário ou enviar o botão «Abrir agenda».
 papel: [responsavel, equipe]
-telas: [TEL-02, M-115, M-116, M-117]
+telas: [TEL-02, M-115, M-116, M-117, M-123]
 jornadas: [JRN-03, JRN-05]
 estado: confirmado
 draft: true
-revisado: 2026-12-12
+revisado: 2026-12-13
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components'
@@ -26,7 +26,8 @@ Acima do campo de mensagem, a faixa mostra o próximo horário da cliente. Toque
 A folha lista os **Próximos horários**. Em cada um confirmado:
 
 - <span class="ui">Remarcar</span> abre o Agendar com o horário atual.
-- <span class="ui">Cancelar horário</span> pede um motivo e mostra o que acontece: o horário volta a ficar livre na Agenda, a conversa registra que você cancelou e sai a mensagem de cancelamento com o serviço, o dia e a hora.
+- <span class="ui">Cancelar horário</span> pede um motivo e mostra o que acontece: o horário volta a ficar livre na Agenda, a conversa registra que você cancelou e sai a mensagem de cancelamento com o serviço, o dia e a hora. Depois das 24 horas do WhatsApp sai uma mensagem pronta, aprovada pela Meta, com o mesmo conteúdo.
+- <span class="ui">Avisar</span> pede à cliente para remarcar ou para falar com a clínica sobre aquele horário. Veja [Avisar a cliente sobre um horário](/conversas/avisar-sobre-um-horario/).
 
 Um horário que ainda aguarda o Pix não tem essas ações, porque só fica marcado depois do pagamento. Use <span class="ui">Ver cobrança</span>.
 

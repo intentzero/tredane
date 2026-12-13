@@ -23,11 +23,10 @@ import {
 import type { AppointmentRow } from '../config/types'
 import { writeOperationalAudit } from '../audit'
 import type { ClinicCaller } from '../envelopes'
-import { assertValidCaller, workerCaller } from '../envelopes'
-import { ConflictError, ClinicError, NotFoundError, ValidationError } from '../errors'
+import { assertValidCaller } from '../envelopes'
+import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { newId } from '../ids'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
+import { deliverAppointmentNotice } from './appointment-notice'
 import { formatBookedWhenAt } from './format-booked-when'
 import { assertClinicSchemaReady } from '../migrations'
 import { endBookingSession } from '../ai/booking-session'
@@ -767,7 +766,12 @@ export function cancelAppointmentOp(
   const cancelNotice =
     input.skipCancelNotice || !committed.value.conversationId
       ? { status: 'skipped' as const, outbox: [] as OutboxRow[] }
-      : deliverCancelNotice(db, committed.value, clock)
+      : deliverCancelNotice(db, committed.value, clock, {
+          actorClerkUserId: actorId,
+          actorDisplayName: input.actorDisplayName ?? null,
+          clinicName: input.clinicName ?? null,
+          allowTemplate: input.noticeByTemplate === true,
+        })
   rememberAppointmentNotice(db, meta.tenantId, clientRequestId, 'cancelNotice', cancelNotice.status)
   return {
     ...committed,
@@ -776,37 +780,41 @@ export function cancelAppointmentOp(
   }
 }
 
+type NoticeDeps = {
+  actorClerkUserId: string
+  actorDisplayName: string | null
+  clinicName: string | null
+  allowTemplate: boolean
+}
+
+/** DEC-304(4): o aviso de cancelamento passa pelo caminho único dos avisos. */
 function deliverCancelNotice(
   db: ClinicDb,
   detail: AppointmentDetail,
   clock: Clock,
+  deps: NoticeDeps,
 ): { status: 'sent' | 'window_closed' | 'failed'; outbox: OutboxRow[] } {
-  const conversationId = detail.conversationId
-  if (!conversationId) return { status: 'failed', outbox: [] }
-  const now = clock.nowMs()
-  const window = messagingWindowForConversation(db, detail.tenantId, conversationId, now)
-  if (!window.open) return { status: 'window_closed', outbox: [] }
+  if (!detail.conversationId) return { status: 'failed', outbox: [] }
   const tz = ensureClinicSettings(db, detail.tenantId, clock).timezone
   const when = formatBookedWhenAt(tz, detail.startsAt)
   const service = detail.serviceName?.trim() || 'Atendimento'
-  try {
-    const sent = sendOutboundMessageOp(
-      db,
-      workerCaller(detail.tenantId, 'system:cancel-notice'),
-      {
-        conversationId,
-        body: `Cancelado: ${service} · ${when}.`,
-        clientRequestId: `cancel.notice:${detail.id}`,
-        authorClerkUserId: 'system:cancel-notice',
-        authorDisplayName: 'Sistema',
-      },
-      clock,
-    )
-    return { status: 'sent', outbox: sent.outbox }
-  } catch (err) {
-    if (err instanceof ClinicError) return { status: 'failed', outbox: [] }
-    throw err
-  }
+  const r = deliverAppointmentNotice(
+    db,
+    detail.tenantId,
+    {
+      appointmentId: detail.id,
+      kind: 'cancelled',
+      clientRequestId: `cancel.notice:${detail.id}`,
+      actorClerkUserId: deps.actorClerkUserId,
+      actorDisplayName: deps.actorDisplayName,
+      clinicName: deps.clinicName,
+      inWindowBody: `Cancelado: ${service} · ${when}.`,
+      inWindowAuthor: { id: 'system:cancel-notice', displayName: 'Sistema' },
+      allowTemplate: deps.allowTemplate,
+    },
+    clock,
+  )
+  return { status: r.status === 'sent' || r.status === 'window_closed' ? r.status : 'failed', outbox: r.outbox }
 }
 
 function slotWhen(
@@ -839,32 +847,28 @@ function deliverRescheduleNotice(
   detail: AppointmentDetail,
   clientRequestId: string,
   clock: Clock,
+  deps: NoticeDeps,
 ): { status: 'sent' | 'window_closed' | 'failed'; outbox: OutboxRow[] } {
-  const conversationId = detail.conversationId
-  if (!conversationId) return { status: 'failed', outbox: [] }
-  const now = clock.nowMs()
-  const window = messagingWindowForConversation(db, detail.tenantId, conversationId, now)
-  if (!window.open) return { status: 'window_closed', outbox: [] }
+  if (!detail.conversationId) return { status: 'failed', outbox: [] }
   const from = slotWhen(db, detail.tenantId, previousStartsAt, clock)
   const to = slotWhen(db, detail.tenantId, detail.startsAt, clock)
-  try {
-    const sent = sendOutboundMessageOp(
-      db,
-      workerCaller(detail.tenantId, 'system:reschedule-notice'),
-      {
-        conversationId,
-        body: `O horário passou de ${from.day} às ${from.hour} para ${to.day} às ${to.hour}.`,
-        clientRequestId: `reschedule.notice:${clientRequestId}`,
-        authorClerkUserId: 'system:reschedule-notice',
-        authorDisplayName: 'Sistema',
-      },
-      clock,
-    )
-    return { status: 'sent', outbox: sent.outbox }
-  } catch (err) {
-    if (err instanceof ClinicError) return { status: 'failed', outbox: [] }
-    throw err
-  }
+  const r = deliverAppointmentNotice(
+    db,
+    detail.tenantId,
+    {
+      appointmentId: detail.id,
+      kind: 'moved',
+      clientRequestId: `reschedule.notice:${clientRequestId}`,
+      actorClerkUserId: deps.actorClerkUserId,
+      actorDisplayName: deps.actorDisplayName,
+      clinicName: deps.clinicName,
+      inWindowBody: `O horário passou de ${from.day} às ${from.hour} para ${to.day} às ${to.hour}.`,
+      inWindowAuthor: { id: 'system:reschedule-notice', displayName: 'Sistema' },
+      allowTemplate: deps.allowTemplate,
+    },
+    clock,
+  )
+  return { status: r.status === 'sent' || r.status === 'window_closed' ? r.status : 'failed', outbox: r.outbox }
 }
 
 /**
@@ -1121,6 +1125,12 @@ export function rescheduleAppointmentOp(
           committed.value,
           clientRequestId,
           clock,
+          {
+            actorClerkUserId: actorId,
+            actorDisplayName: input.actorDisplayName ?? null,
+            clinicName: input.clinicName ?? null,
+            allowTemplate: input.noticeByTemplate === true,
+          },
         )
   rememberAppointmentNotice(
     db,

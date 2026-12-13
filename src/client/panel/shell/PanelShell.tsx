@@ -53,6 +53,8 @@ export function PanelShell({
   // DEC-308: no celular o título grande recolhe ao rolar a tela.
   const phone = useMediaQuery('(max-width: 767.98px)')
   const [mainEl, setMainEl] = useState<HTMLElement | null>(null)
+  // DEC-309: o <main> (tabindex -1) só mostra o anel quando o foco veio do «Saltar para o conteúdo».
+  const [skipTarget, setSkipTarget] = useState(false)
   const compact = useCompactHeader(mainEl, phone, area)
 
   useEffect(() => {
@@ -196,7 +198,7 @@ export function PanelShell({
       data-area={area}
       lang="pt-BR"
     >
-      <a className="panel-skip-link" href="#panel-main">
+      <a className="panel-skip-link" href="#panel-main" onClick={() => setSkipTarget(true)}>
         Saltar para o conteúdo
       </a>
       {!avisosOnly ? (
@@ -258,6 +260,8 @@ export function PanelShell({
       <main
         ref={setMainEl}
         id="panel-main"
+        data-skip-target={skipTarget ? '' : undefined}
+        onBlur={() => setSkipTarget(false)}
         tabIndex={-1}
         className={`panel-shell-main${avisosOnly ? ' panel-shell-main--flush' : ''}`}
       >

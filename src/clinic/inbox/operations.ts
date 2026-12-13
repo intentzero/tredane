@@ -1,4 +1,8 @@
 import type { Clock } from '../../db/clock'
+import {
+  latestAppointmentNotices,
+  type AppointmentNoticeView,
+} from '../scheduling/appointment-notice-view'
 import { readContactProfile, type ContactProfile } from '../profile/contact-profile'
 import { attachSuggestionToOutboundOp } from '../ai/operations'
 import { clearBookingFrame, getBookingFrame, getScheduleSession } from '../ai/schedule-session'
@@ -258,7 +262,10 @@ export function getConversationDetailOp(
   }
 }
 
-export type ContactAppointmentItem = AppointmentListItem
+export type ContactAppointmentItem = AppointmentListItem & {
+  /** DEC-304(8): último aviso da clínica sobre este horário. */
+  lastNotice?: AppointmentNoticeView | null
+}
 
 function listAppointmentsForContact(
   db: ClinicDb,
@@ -340,6 +347,15 @@ function listAppointmentsForContact(
     })
   }
 
+  const notices = latestAppointmentNotices(
+    db,
+    tenantId,
+    items.filter((a) => a.startsAt > now && a.status === 'confirmed').map((a) => a.id),
+  )
+  for (const a of items) {
+    const n = notices.get(a.id)
+    if (n) a.lastNotice = n
+  }
   const upcoming = items
     .filter((a) => a.startsAt > now && a.status === 'confirmed')
     .sort((a, b) => a.startsAt - b.startsAt)
@@ -1275,6 +1291,7 @@ export function sendOutboundMessageOp(
     let templateName: string | null = null
     let templateLanguage: string | null = null
     let templateParams: Record<string, string> | null = null
+    let templateQuickReplies: string[] | null = null
     let interactiveButtons: Array<{ id: string; title: string }> | null = null
     type InteractiveListPayload = {
       button: string
@@ -1307,6 +1324,14 @@ export function sendOutboundMessageOp(
       templateName = validated.template.name
       templateLanguage = validated.template.language
       templateParams = { ...tpl.params }
+      const payloads = (tpl.quickReplyPayloads ?? []).map((p) => p.trim())
+      if (payloads.some((p) => !p || p.length > 256)) {
+        throw new ValidationError(
+          'template_quick_reply_invalid',
+          'Payload de botão do modelo vazio ou com mais de 256 caracteres',
+        )
+      }
+      templateQuickReplies = payloads.length > 0 ? payloads : null
     } else if (hasInteractive) {
       if (!window.open) {
         throw new ValidationError(
@@ -1525,6 +1550,11 @@ export function sendOutboundMessageOp(
 
     // DEC-274(6): o aviso de troca de mãos não é resposta — não muda a prévia nem a direção.
     const handoverNotice = isHandoverNoticeAuthor(input.authorClerkUserId)
+    // DEC-304(6): um modelo só sai com a janela fechada. Não reabre a conversa, não rearma
+    // o fecho por inatividade (a despedida não poderia sair) e não toma o responsável:
+    // a conversa abre quando a cliente responder.
+    const isTemplateSend = kind === 'template'
+    const wasClosed = convForSend.status === 'closed'
     touchConversationMessage(db, {
       tenantId: meta.tenantId,
       conversationId: input.conversationId,
@@ -1532,7 +1562,7 @@ export function sendOutboundMessageOp(
       direction: 'outbound',
       at: now,
       bumpUnread: false,
-      reopenIfClosed: true,
+      reopenIfClosed: !isTemplateSend,
       keepListPreview: handoverNotice,
     })
     // DEC-087 / DEC-202: outbound útil reinicia idle. «Abrir agenda» é nova intenção de
@@ -1542,7 +1572,7 @@ export function sendOutboundMessageOp(
       if (interactiveCtaUrl?.displayText === CLIENT_WEB_CTA_TEXT) {
         clearIdleSuppressed(db, meta.tenantId, input.conversationId, now)
       }
-      if (!handoverNotice) {
+      if (!handoverNotice && !isTemplateSend) {
         rescheduleConversationIdle(db, meta.tenantId, input.conversationId, clock, {
           progressAt: now,
         })
@@ -1553,8 +1583,12 @@ export function sendOutboundMessageOp(
     const afterTouch = requireConversation(db, meta.tenantId, input.conversationId)
     // Aviso de sistema (cancelar, reagendar, follow-up) não toma o cartão. A IA e a equipe tomam.
     const claimsAssignee =
-      !input.authorClerkUserId.startsWith('system:') || input.authorClerkUserId === 'system:ai-autodraft'
-    if (!afterTouch.assigneeClerkUserId && claimsAssignee) {
+      !isTemplateSend &&
+      (!input.authorClerkUserId.startsWith('system:') || input.authorClerkUserId === 'system:ai-autodraft')
+    // DEC-304(1): quem da equipe escreve numa conversa encerrada reabre-a e fica com ela.
+    const staffReopens =
+      wasClosed && !isTemplateSend && isHumanStaffAuthor(input.authorClerkUserId)
+    if ((!afterTouch.assigneeClerkUserId || staffReopens) && claimsAssignee) {
       setConversationAssignee(db, {
         tenantId: meta.tenantId,
         conversationId: input.conversationId,
@@ -1615,6 +1649,7 @@ export function sendOutboundMessageOp(
           // Texto livre humano: body com prefixo [Nome] (DEC-088).
           body: whatsappBody,
           templateParams,
+          templateQuickReplies,
           interactiveButtons,
           interactiveList,
           interactiveFlow,
@@ -1644,7 +1679,7 @@ export function sendOutboundMessageOp(
 
     // DEC-062: a primeira resposta humana tira a oportunidade de «Novo contato».
     // O aviso de troca de mãos não é resposta (transferir não altera a etapa).
-    const stageOutbox = handoverNotice
+    const stageOutbox = handoverNotice || isTemplateSend
       ? null
       : advanceToInServiceIfNew(
           db,
@@ -1665,7 +1700,7 @@ export function sendOutboundMessageOp(
       meta.tenantId,
       input.clientRequestId,
     )!
-    const staffPauseOutbox = isHumanStaffAuthor(input.authorClerkUserId)
+    const staffPauseOutbox = isHumanStaffAuthor(input.authorClerkUserId) && !isTemplateSend
       ? pauseAiForStaffTakeover(db, meta.tenantId, input.conversationId, clock)
       : []
     const baseOutbox = stageOutbox
@@ -1980,12 +2015,18 @@ export function appendInboundToConversation(
     occurredAtMs?: number
   },
   clock: Clock,
-): { conversation: ConversationRow; message: MessageRow; createdConversation: boolean } {
+): {
+  conversation: ConversationRow
+  message: MessageRow
+  createdConversation: boolean
+  /** A conversa estava encerrada antes desta mensagem (e esta a reabriu). */
+  reopened: boolean
+} {
   assertClinicSchemaReady(db)
   const existingMsg = findMessageByExternalId(db, input.tenantId, input.providerEventKey)
   if (existingMsg) {
     const conv = requireConversation(db, input.tenantId, existingMsg.conversationId)
-    return { conversation: conv, message: existingMsg, createdConversation: false }
+    return { conversation: conv, message: existingMsg, createdConversation: false, reopened: false }
   }
 
   let createdConversation = false
@@ -1998,6 +2039,7 @@ export function appendInboundToConversation(
     )
     createdConversation = true
   }
+  const reopened = conversation.status === 'closed'
 
   const now =
     input.occurredAtMs != null && Number.isFinite(input.occurredAtMs)
@@ -2025,6 +2067,7 @@ export function appendInboundToConversation(
         conversation: requireConversation(db, input.tenantId, again.conversationId),
         message: again,
         createdConversation: false,
+        reopened: false,
       }
     }
     throw err
@@ -2048,7 +2091,7 @@ export function appendInboundToConversation(
     /* schema/idle best-effort */
   }
 
-  return { conversation, message, createdConversation }
+  return { conversation, message, createdConversation, reopened }
 }
 
 export function flagConversationForReviewOp(

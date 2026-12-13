@@ -140,6 +140,14 @@ describe('cabeçalho do shell no celular', () => {
     expect(shrinking(columns).map((i) => clinicRow[i])).toEqual(['clinic'])
   })
 
+  it('aberto: o espaço do cabeçalho fica na linha do título, não na da clínica (DEC-309)', () => {
+    const { rows } = grid('.panel-shell-header')
+    const clinicRow = rows.find((r) => r.includes('clinic'))!
+    const titleRow = rows.find((r) => r.includes('title'))!
+    expect(clinicRow).not.toContain('slot')
+    expect(titleRow).toContain('slot')
+  })
+
   it('recolhido: só o título encolhe; a cápsula fica nas iniciais', () => {
     const { columns, rows } = grid('.panel-shell-header[data-compact]')
     expect(rows).toHaveLength(1)
@@ -153,5 +161,22 @@ describe('cabeçalho do shell no celular', () => {
 
   it('deixa a cápsula do nome encolher para cortar com reticências', () => {
     expect(phone).toMatch(/\.panel-clinic-pill\s*\{[^}]*min-width:\s*0/)
+  })
+})
+
+/*
+ * DEC-309: o <main> tem tabindex -1 só para ser o alvo do «Saltar para o conteúdo». Um toque numa
+ * área vazia também o foca e, depois de digitar, o `:focus-visible` desenhava um anel do tamanho
+ * da tela. A classe fecha-se na regra: o anel do <main> depende de `data-skip-target`.
+ */
+describe('anel de foco do <main>', () => {
+  const css = readFileSync(join(uiDir, 'panel.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('nenhuma regra desenha o anel do <main> só por `:focus-visible`', () => {
+    expect(css).not.toMatch(/\.panel-shell-main:focus-visible/)
+  })
+
+  it('o anel do <main> só existe com `data-skip-target`', () => {
+    expect(css).toMatch(/\.panel-shell-main\[data-skip-target\]:focus\s*\{[^}]*outline:\s*var\(--size-focus-ring-width\)/)
   })
 })

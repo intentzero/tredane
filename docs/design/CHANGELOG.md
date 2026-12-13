@@ -1,5 +1,16 @@
 # Histórico do design
 
+## 13/12/2026 — DEC-304 Confirmada e implementada (M-123 a M-125)
+
+- Paulo confirmou a direção (B). O painel segue os três mocks: compositor numa conversa encerrada dentro das 24 h, «Avisar sobre um horário» fora delas e a folha «Avisar sobre este horário» na agenda do contato (`ContactAgendaSheet.tsx`, `InboxThread.tsx`). Os mocks não mudam: o botão «Abrir agenda» da prévia é agora uma resposta rápida (o link sai depois do toque), com o mesmo aspeto.
+- A entrada pelo compromisso (TEL-06) fica por fazer.
+
+## 13/12/2026 — M-123 a M-125: avisar a cliente sobre um horário (**Proposto**, DEC-304)
+
+- Mocks novos: `mobile/AvisarHorarioFolha` (M-123, interativo: troca o motivo), `mobile/ConversaEncerradaFora` (M-124) e `mobile/ConversaEncerradaDentro` (M-125). Entradas em `mobile/canvas.json` e previews PNG; linhas em [screens.md](screens.md) e nota Proposta em [ux-ui.md](../product/ux-ui.md) TEL-01.
+- O botão do WhatsApp na pré-visualização da mensagem usa `#2563A8` da paleta das pessoas, já aceite pelo `check_mocks.py`; nenhum token novo.
+- Nada implementado: o painel continua como a DEC-208 descreve até o Paulo decidir.
+
 ## 12/12/2026 — Página da cliente: o boneco de «Cancelar marcação?» deixa de ficar cinzento no escuro (DEC-290)
 
 - O invólucro `.cw-figure-soft` punha `opacity: 0.8` no boneco. No tema escuro o fundo passava pelo selo e o disco rosé ficava cinza-malva, contra a DEC-290 (selo claro igual nos dois temas). A classe sai; no tema claro o boneco fica a 100% em vez de 80%. O mock C-08 já não tinha a transparência e não muda.

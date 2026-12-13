@@ -330,6 +330,9 @@ export async function processClinicOutboxMessage(
     payload.templateParams && typeof payload.templateParams === 'object'
       ? (payload.templateParams as Record<string, string>)
       : null
+  const templateQuickReplies = Array.isArray(payload.templateQuickReplies)
+    ? (payload.templateQuickReplies as unknown[]).filter((p): p is string => typeof p === 'string' && p.length > 0)
+    : []
   const interactiveButtons = Array.isArray(payload.interactiveButtons)
     ? (payload.interactiveButtons as Array<{ id?: unknown; title?: unknown }>)
         .map((b) => ({
@@ -488,6 +491,7 @@ export async function processClinicOutboxMessage(
           templateName,
           language: templateLanguage,
           bodyParams: orderedTemplateParams(templateName, templateLanguage, templateParams),
+          ...(templateQuickReplies.length > 0 ? { quickReplyPayloads: templateQuickReplies } : {}),
           clientRequestId,
         })
       } else if (kind === 'interactive') {
