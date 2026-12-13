@@ -131,12 +131,12 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
   const row = (t: TenantSummary, current: boolean, size?: 'lg') => (
     <>
       <ClinicInitials tenantId={t.tenantId} name={t.name} size={size} />
-      <span className="clinic-row-copy">
-        <span className="clinic-row-name">{t.name}</span>
-        <ClinicMeta role={roleLabel(t.role)} test={t.test} className="clinic-row-meta" />
+      <span className="clinic-pick-copy">
+        <span className="clinic-pick-name">{t.name}</span>
+        <ClinicMeta role={roleLabel(t.role)} test={t.test} className="clinic-pick-meta" />
       </span>
       {current ? (
-        <Check className="clinic-row-check" aria-hidden="true" size={size === 'lg' ? 22 : 20} strokeWidth={2.5} />
+        <Check className="clinic-pick-check" aria-hidden="true" size={size === 'lg' ? 22 : 20} strokeWidth={2.5} />
       ) : (
         <span aria-hidden="true" />
       )}
@@ -186,7 +186,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
                   return (
                     <button
                       key={t.tenantId}
-                      className={`clinic-row clinic-row--sheet${current ? ' clinic-row--current' : ''}`}
+                      className={`clinic-pick clinic-pick--sheet${current ? ' clinic-pick--current' : ''}`}
                       type="button"
                       role="radio"
                       aria-checked={current}
@@ -239,7 +239,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
           {searchable ? `Suas clínicas · ${tenants.length}` : 'Suas clínicas'}
         </Header>
         {tenants.map((t) => (
-          <MenuItem key={t.tenantId} id={t.tenantId} textValue={t.name} className="clinic-row">
+          <MenuItem key={t.tenantId} id={t.tenantId} textValue={t.name} className="clinic-pick">
             {row(t, t.tenantId === tenantId)}
           </MenuItem>
         ))}

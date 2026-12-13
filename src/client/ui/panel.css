@@ -1045,7 +1045,7 @@
   color: var(--color-warning-ink);
 }
 
-.clinic-row {
+.clinic-pick {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) 20px;
   align-items: center;
@@ -1064,31 +1064,31 @@
   outline: none;
 }
 
-.clinic-row[data-focused],
-.clinic-row[data-hovered],
-.clinic-row--sheet:hover {
+.clinic-pick[data-focused],
+.clinic-pick[data-hovered],
+.clinic-pick--sheet:hover {
   background: var(--color-surface-app);
 }
 
-.clinic-row[data-selected],
-.clinic-row--current {
+.clinic-pick[data-selected],
+.clinic-pick--current {
   background: var(--color-primary-tint);
 }
 
-.clinic-row[data-focus-visible],
-.clinic-row--sheet:focus-visible {
+.clinic-pick[data-focus-visible],
+.clinic-pick--sheet:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-base);
   outline-offset: calc(var(--size-focus-ring-width) * -1);
 }
 
-.clinic-row-copy {
+.clinic-pick-copy {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.clinic-row-name {
+.clinic-pick-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1097,17 +1097,18 @@
   font-weight: var(--font-weight-medium);
 }
 
-.clinic-row-meta {
+.clinic-pick-meta {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
 
-.clinic-row-check {
+.clinic-pick-check {
   color: var(--color-primary-ink);
 }
 
-.clinic-row--sheet {
+.clinic-pick--sheet {
+  flex: none;
   grid-template-columns: auto minmax(0, 1fr) 24px;
   gap: var(--space-3);
   min-height: 68px;
@@ -1115,12 +1116,12 @@
   border-radius: var(--radius-lg);
 }
 
-.clinic-row--sheet .clinic-row-name {
+.clinic-pick--sheet .clinic-pick-name {
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
 }
 
-.clinic-row--sheet .clinic-row-meta {
+.clinic-pick--sheet .clinic-pick-meta {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
@@ -1129,7 +1130,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  max-height: 50vh;
+  /* Quatro linhas e meia (68 px + espaço), medidas em linhas e não em vh: a metade à vista
+     diz que a lista continua (DEC-301). Cabe com folga no iPhone SE. */
+  max-height: calc(68px * 4.5 + var(--space-1) * 4);
   overflow-y: auto;
 }
 
