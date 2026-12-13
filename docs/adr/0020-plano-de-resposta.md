@@ -554,6 +554,11 @@ A classe desta secção fecha em staging: nenhuma pergunta sobre as regras receb
 - **O que a medição não prova:** a matriz junta o léxico e o modelo, mas o léxico decide primeiro, como em produção sem classificador. As 13 perguntas de `politica` que saem como `agendar` e as 11 de `faq_catalog` são decisões do léxico, que com o classificador ligado cedem (ADR-0019, pistas). Esse caminho, léxico a ceder, só o teste de turnos e o laboratório o medem. Muitas das 46 divergências do modelo são frases de informação que o corpus antigo rotula `nenhum` e o modelo rotula bem (`price`, `faq_catalog`): são convenção do corpus, não erro.
 - **Para a decisão do classificador em produção (decisão 2):** a medição que faltava existe e não mostra informação tratada como agenda. Continua **Em aberto** para o Paulo ligá-lo com o piloto.
 
+**Laboratório com o sinal desligado (8c3e633e, versão 7f1ad4d2, 00:35 UTC de 13/12, com `lab_config_signal`):** a demo sem sinal e sem regras gerais. «Tem que deixar algum valor adiantado pra marcar?», «Preciso pagar sinal para reservar?» e «Como funciona o sinal?» receberam «Não pedimos sinal para marcar.» e a frase da parte em falta, sem alerta de pausa. O sinal voltou a ligar no fim, com o mesmo valor e as mesmas regras.
+
+- **Defeito encontrado (Em aberto, desta DEC-288):** «dá pra remarcar se eu precisar?» recebeu a mesma resposta, que começa por «Não pedimos sinal para marcar.». A frase não responde à pergunta, e a cliente pode entender que remarcar também não tem regras. Classe e camada: a etiqueta `politica` junta sinal, remarcar e cancelar, e o handler (`handlePolicyQuestion`, `cancellationPolicyReplyParts`) não sabe de qual das três a cliente perguntou. A correção não é uma palavra a ler na frase (DEC-244): é a etiqueta distinguir a pergunta pelo sinal das de remarcar e cancelar, ou o handler dizer «sem sinal» só quando a pergunta é sobre o sinal. Fica **Em aberto** para o Paulo escolher; até lá a frase sai antes das regras gerais, como a DEC-288 manda.
+- **O que o laboratório não viu:** as quatro perguntas foram pela etiqueta `politica`. O caminho do redator com o facto `sinal` e a ferramenta por pedido continuam provados só pelos testes.
+
 ## 6. O que este ADR não afirma
 
 - Que a conversa fica mais natural. É a hipótese; só o passo 5 a mede.
