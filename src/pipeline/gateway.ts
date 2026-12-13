@@ -19,7 +19,7 @@ export type PipelineGateway = {
   list(
     caller: ClinicCaller,
     input: ListOpportunitiesInput,
-  ): Promise<{ items: OpportunityListItem[]; counts: StageCount[] }>
+  ): Promise<{ items: OpportunityListItem[]; counts: StageCount[]; activeContactCount: number }>
   get(caller: ClinicCaller, opportunityId: string): Promise<OpportunityDetail>
   move(
     caller: ClinicCaller,

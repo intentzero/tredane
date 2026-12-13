@@ -75,6 +75,33 @@ import {
   type OwnerInviteServices,
 } from './owner-invite'
 import { startTenantPurgeWorkflow } from '../retention/workflow-start'
+import { AI_USAGE_MONTH_TIMEZONE, aiUsageMonthBounds, sumAiUsageByTenant } from '../ai/usage-store'
+import {
+  getAiCost,
+  getCostRates,
+  getInfraCost,
+  getPeopleCost,
+  getRevenue,
+  getTenantPlan,
+  getTenantTime,
+  patchTimeEntry,
+  postCloudflareInvoice,
+  postModelPrices,
+  postPlanFee,
+  postPlatformValue,
+  postTenantPlan,
+  postPremise,
+  getPremise,
+  postTestClinic,
+  postTimeEntry,
+  removeTimeEntry,
+} from '../costs/routes-handlers'
+import { getAiSwitches, putAiSwitch } from './ai-switch'
+import { getCostAlertRecipients, putCostAlertRecipients } from './cost-alerts'
+import { getCostsNow } from '../costs/now'
+import { spendThresholdsFromEnv } from '../costs/spend-watch'
+import { cfWarnUsdFromEnv } from '../costs/cf-usage'
+import { clinicCivilDateFromUtc, zonedCivilToUtc } from '../clinic/scheduling/timezone'
 import {
   d1AssignOwner,
   d1CreateTenantWithOwner,
@@ -828,6 +855,354 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       const report = await fetchConversationMetricsReport(healthDb(c.env), window, nowMs)
       c.header('Cache-Control', 'no-store')
       return c.json({ metrics: report, clinicalAccess: false })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 1): tokens por clínica e modelo num mês. Só quantidades; o custo
+  // entra com a tabela de preços (passo 3) e a tela com a PA-22 (passo 4).
+  routes.get('/api/platform/ai-usage', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const nowMs = clockNow().nowMs()
+      const month =
+        c.req.query('month')?.trim() ||
+        clinicCivilDateFromUtc(AI_USAGE_MONTH_TIMEZONE, nowMs).slice(0, 7)
+      const bounds = aiUsageMonthBounds(month, (y, m, d) =>
+        zonedCivilToUtc(AI_USAGE_MONTH_TIMEZONE, y, m, d, 0, 0, 0),
+      )
+      if (!bounds) return c.json({ error: 'invalid_month' }, 400)
+      const rows = await sumAiUsageByTenant(healthDb(c.env), bounds.fromMs, bounds.toMs)
+      c.header('Cache-Control', 'no-store')
+      return c.json({
+        month,
+        timeZone: AI_USAGE_MONTH_TIMEZONE,
+        closed: nowMs >= bounds.toMs,
+        rows,
+        clinicalAccess: false,
+      })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 2): tabela de preços com vigência e custo do modelo calculado na leitura.
+  routes.get('/api/platform/cost-rates', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getCostRates(healthDb(c.env), clockNow().nowMs())
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/models', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postModelPrices(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/premises', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const principal = c.get('principal')
+      const out = await postPremise(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/premise', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getPremise(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/plans', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postPlanFee(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cost-rates/values', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postPlatformValue(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/ai-cost', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getAiCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 4): tempo de gente — lançado à mão (PA-24) e sessões de suporte pela duração.
+  routes.get('/api/platform/people-cost', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getPeopleCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/tenants/:tenantId/time', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getTenantTime(healthDb(c.env), clockNow().nowMs(), c.req.param('tenantId'), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  const timeCtx = (c: { get(k: 'principal'): { clerkUserId: string } }, tenantId: string) => ({
+    tenantId,
+    actorClerkUserId: c.get('principal').clerkUserId,
+    nowMs: clockNow().nowMs(),
+    newId: () => crypto.randomUUID(),
+  })
+
+  routes.post('/api/platform/tenants/:tenantId/time', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postTimeEntry(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.patch('/api/platform/tenants/:tenantId/time/:entryId', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await patchTimeEntry(healthDb(c.env), c.req.param('entryId'), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.delete('/api/platform/tenants/:tenantId/time/:entryId', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const out = await removeTimeEntry(healthDb(c.env), c.req.param('entryId'), timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 6; Q-PA-07): infra Cloudflare pelo rateio da fatura nas mensagens do mês.
+  routes.get('/api/platform/infra-cost', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getInfraCost(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/cloudflare-invoices', requireSuperadmin(), async (c) => {
+    try {
+      const principal = c.get('principal')
+      requirePlatformPermission(principal, 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postCloudflareInvoice(healthDb(c.env), body, {
+        actorClerkUserId: principal.clerkUserId,
+        nowMs: clockNow().nowMs(),
+        newId: () => crypto.randomUUID(),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-269 (passo 5; Q-PA-08): mensalidade pelo plano da clínica e preço dos planos.
+  routes.get('/api/platform/revenue', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getRevenue(healthDb(c.env), clockNow().nowMs(), c.req.query('month'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.get('/api/platform/tenants/:tenantId/plan', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getTenantPlan(healthDb(c.env), clockNow().nowMs(), c.req.param('tenantId'))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/tenants/:tenantId/plan', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postTenantPlan(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.post('/api/platform/tenants/:tenantId/test-clinic', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await postTestClinic(healthDb(c.env), body, timeCtx(c, c.req.param('tenantId')))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-285 (Proposto, fase 1): interruptor de emergência do modelo, da plataforma e por clínica.
+  routes.get('/api/platform/ai-switch', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getAiSwitches(healthDb(c.env))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-285 (fase 3): PA-31 «Custos agora» — gasto de hoje, interruptor e avisos; só leitura.
+  routes.get('/api/platform/costs-now', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const env = c.env as unknown as Record<string, string | undefined>
+      const out = await getCostsNow(healthDb(c.env), clockNow().nowMs(), {
+        thresholds: spendThresholdsFromEnv(env).thresholds,
+        cfWarnUsd: cfWarnUsdFromEnv(env.CF_SPEND_PLATFORM_WARN_USD).warnUsd,
+        cfConfigured: Boolean(env.CF_ACCOUNT_ID?.trim() && env.CF_ANALYTICS_TOKEN?.trim()),
+      })
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-285: destinatários dos avisos de custo (até 10), definidos em «Custos agora».
+  routes.get('/api/platform/cost-alert-recipients', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const out = await getCostAlertRecipients(healthDb(c.env))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.put('/api/platform/cost-alert-recipients', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await putCostAlertRecipients(healthDb(c.env), body, timeCtx(c, ''))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.put('/api/platform/ai-switch', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const out = await putAiSwitch(healthDb(c.env), null, body, timeCtx(c, ''))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  routes.put('/api/platform/tenants/:tenantId/ai-switch', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const body: unknown = await c.req.json().catch(() => null)
+      const tenantId = c.req.param('tenantId')
+      const out = await putAiSwitch(healthDb(c.env), tenantId, body, timeCtx(c, tenantId))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
     } catch (err) {
       return adminErrorResponse(c, err)
     }

@@ -289,12 +289,14 @@ describe('Cloudflare runtime harness — F0', () => {
           name: 'Clínica Aurora (fictícia)',
           role: 'owner',
           status: 'active',
+          test: false,
         },
         {
           tenantId: 'clinic-demo-b',
           name: 'Estúdio Horizonte (fictício)',
           role: 'attendant',
           status: 'active',
+          test: false,
         },
       ],
     })
@@ -746,6 +748,23 @@ describe('Cloudflare runtime harness — F0', () => {
       }),
     })
     expect(await noMsg).toBe('timeout')
+
+    // ADR-0023 §2.1: o socket saltado fica no log do DO. O harness guarda os logs do workerd em
+    // `server.getLogs()` e não os escreve no stdout do vitest.
+    const fanoutLogs = server
+      .getLogs()
+      .map((log) => log.message)
+      .filter((message) => message.includes('"event":"realtime.fanout"'))
+      .map((message) => JSON.parse(message.slice(message.indexOf('{'))) as Record<string, unknown>)
+    expect(fanoutLogs).toContainEqual(
+      expect.objectContaining({
+        level: 'warn',
+        tenantId: 'clinic-demo-a',
+        skippedUnavailable: 1,
+        delivered: 0,
+      }),
+    )
+    expect(JSON.stringify(fanoutLogs)).not.toContain('não deve chegar')
 
     // Restaura authority e simula revalidação pós-hibernação com membership ainda ativo.
     await worker.fetch('http://localhost/api/f1/clinic/clinic-demo-a/authority-override', {

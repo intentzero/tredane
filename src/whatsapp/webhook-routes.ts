@@ -109,6 +109,7 @@ function verifyEnv(env: WorkerBindings | undefined): WebhookVerifyEnv {
     META_APP_SECRET: env?.META_APP_SECRET,
     META_VERIFY_TOKEN: env?.META_VERIFY_TOKEN,
     ENVIRONMENT: env?.ENVIRONMENT,
+    META_APP_ID: env?.META_APP_ID,
   }
 }
 

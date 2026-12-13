@@ -5,11 +5,9 @@ import {
   type AdminTenantRow,
   type QualityMetrics,
   type SampleItem,
-  type ShadowReport,
-  type ShadowVerdict,
 } from '../api'
 import { AdminLoadError, AdminLoading, PageHeader, Pill } from '../AdminUi'
-import { SAMPLE_SOURCE_LABEL, SHADOW_FIELD_LABEL, formatReading, formatRate } from '../format'
+import { SAMPLE_SOURCE_LABEL, formatReading, formatRate } from '../format'
 import { useAdminApi } from '../useAdminApi'
 import { SampleDialog } from './SampleDialog'
 
@@ -48,7 +46,6 @@ function Stat({ value, label, tone }: { value: string; label: string; tone?: 'ba
   )
 }
 
-const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)} %` : '—')
 
 /** PA-07 — métricas de conversa, sombra do interpretador e amostras de revisão (DEC-159, DEC-193). */
 export function QualidadeIA() {
@@ -73,10 +70,6 @@ export function QualidadeIA() {
   const scope = tenantId || undefined
   const [metrics, reloadMetrics] = useBlock<QualityMetrics>(
     (signal) => api.getQualityMetrics({ sinceHours: hours, tenantId: scope }, { signal }),
-    [api, hours, tenantId],
-  )
-  const [shadow, reloadShadow] = useBlock<ShadowReport>(
-    (signal) => api.getShadowReport({ sinceHours: hours, tenantId: scope }, { signal }),
     [api, hours, tenantId],
   )
   const [samples, reloadSamples] = useBlock<{ samples: SampleItem[]; nextBefore: number | null }>(
@@ -174,62 +167,6 @@ export function QualidadeIA() {
       ) : null}
 
       <div className="admin-grid">
-        <section className="admin-card" aria-labelledby="adm-shadow">
-          <div className="admin-toolbar">
-            <h2 id="adm-shadow" className="admin-card-title admin-toolbar-spacer">Sombra do interpretador (H1)</h2>
-            <Pill tone="neutral">Temporário</Pill>
-          </div>
-          {shadow.phase === 'loading' ? <AdminLoading label="Carregando a sombra…" /> : null}
-          {shadow.phase === 'error' ? <AdminLoadError what="a sombra" onRetry={reloadShadow} /> : null}
-          {shadow.phase === 'ready' ? (
-            shadow.data.summary.total === 0 ? (
-              <p className="admin-muted">Sem turnos medidos neste período.</p>
-            ) : (
-              <>
-                <div className="admin-table-scroll">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Campo</th>
-                        <th scope="col" className="admin-num">Concorda</th>
-                        <th scope="col" className="admin-num">Diverge</th>
-                        <th scope="col" className="admin-num">Só LLM</th>
-                        <th scope="col" className="admin-num">Só regra</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(shadow.data.summary.fields).map(([field, v]) => {
-                        const n = (k: ShadowVerdict) => v[k] ?? 0
-                        const measured = n('agree') + n('differ') + n('llm_only') + n('rule_only')
-                        return (
-                          <tr key={field}>
-                            <th scope="row">{SHADOW_FIELD_LABEL[field] ?? field}</th>
-                            <td className="admin-num">{pct(n('agree'), measured)}</td>
-                            <td className="admin-num">{pct(n('differ'), measured)}</td>
-                            <td className="admin-num">{pct(n('llm_only'), measured)}</td>
-                            <td className="admin-num">{pct(n('rule_only'), measured)}</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                <span className="admin-muted">
-                  {shadow.data.summary.total} turnos em {shadow.data.summary.conversations} conversas. Percentagens sobre
-                  os turnos em que o campo apareceu. Sem rótulo humano, «Só LLM» e «Diverge» não dizem quem tem razão: é a
-                  lista do que rever.
-                </span>
-              </>
-            )
-          ) : null}
-          {shadow.phase === 'ready' && shadow.data.window.clamped ? (
-            <span className="admin-muted" role="note">A sombra só guarda 7 dias: mostra os últimos {shadow.data.window.sinceHours / 24} dias.</span>
-          ) : null}
-          {shadow.phase === 'ready' && shadow.data.truncated ? (
-            <span className="admin-muted" role="note">Resumo truncado: há mais turnos do que o teto do relatório.</span>
-          ) : null}
-        </section>
-
         <section className="admin-card" aria-labelledby="adm-samples">
           <div className="admin-toolbar">
             <h2 id="adm-samples" className="admin-card-title admin-toolbar-spacer">Amostras para revisão</h2>

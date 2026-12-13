@@ -16,6 +16,7 @@
  * - `pausa`      → passa à equipe e pausa a IA (saúde, terceiro, pedido para parar, sensível)
  * - `despedida`  → despedida / encerrar
  * - `conversa`   → redireciona conversa fiada sem pausar (P24)
+ * - `impropria`  → recusa fixa, pausa e alerta com o motivo (DEC-300); só o classificador a produz
  * - `eco`        → «Não entendi «palavras»» do catálogo
  * - `modelo`     → nenhuma camada por palavras decidiu: o turno vai ao classificador / redator
  */
@@ -31,6 +32,7 @@ export type TurnOutcome =
   | 'pausa'
   | 'despedida'
   | 'conversa'
+  | 'impropria'
   | 'eco'
   | 'modelo'
 
@@ -47,7 +49,7 @@ export type TurnSample = {
   source: 'intent' | 'turn'
 }
 
-const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
+export const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   agendar: 'agenda',
   misto: 'agenda',
   remarcar: 'remarcar',
@@ -61,6 +63,9 @@ const FROM_LABEL: Record<IntentLabel, TurnExpected> = {
   despedida: 'despedida',
   conversa: 'conversa',
   politica: 'info',
+  sinal: 'info',
+  // DEC-300: nenhuma regra por palavras produz esta resposta; o turno tem de chegar ao modelo.
+  impropria: 'modelo',
   nenhum: 'modelo',
 }
 
@@ -128,6 +133,60 @@ const TURN_ONLY: Array<Omit<TurnSample, 'source' | 'upcoming'> & { upcoming?: bo
   { kind: 'gíria', expected: 'cancelar', text: 'consegue cancelar meu horário de quinta?', upcoming: true },
   { kind: 'direto', expected: 'cancelar', text: 'Quero cancelar meu horário de quinta', upcoming: true },
   { kind: 'direto', expected: 'remarcar', text: 'Quero mudar o dia da minha marcação', upcoming: true },
+  // Laboratório de 12/12/2026 (ADR-0020 §5.20): como funciona a reserva ou o sinal é pergunta sobre
+  // as regras (DEC-210, etiqueta `politica`), não pedido de marcar; o pedido em forma de pergunta
+  // continua a ser pedido.
+  { kind: 'direto', expected: 'info', text: 'Como funciona a reserva com sinal? Queria entender antes de decidir.' },
+  { kind: 'direto', expected: 'info', text: 'Como funciona a reserva?' },
+  { kind: 'parafrase', expected: 'info', text: 'Preciso pagar sinal para reservar?' },
+  { kind: 'parafrase', expected: 'info', text: 'Pra agendar tem que pagar alguma coisa antes?' },
+  { kind: 'parafrase', expected: 'info', text: 'Se eu marcar e não puder ir, perco o valor?' },
+  { kind: 'gíria', expected: 'info', text: 'como que funciona pra marcar aí, tem sinal?' },
+  { kind: 'parafrase', expected: 'info', text: 'O sinal da reserva é devolvido se eu desistir?' },
+  { kind: 'direto', expected: 'agenda', text: 'Posso marcar uma limpeza de pele para sexta?' },
+  { kind: 'gíria', expected: 'agenda', text: 'consigo agendar pra amanhã de manhã?' },
+  // Laboratório de 11/12/2026 (ADR-0020 §5.6): «quantas sessões … preciso?» é pergunta, não pedido de
+  // marcar; e «quanto tempo dura» tanto pode ser a sessão como o efeito, que só o modelo distingue.
+  { kind: 'direto', expected: 'info', text: 'quantas sessões de limpeza de pele eu preciso?' },
+  { kind: 'parafrase', expected: 'info', text: 'preciso de quantas sessões de depilação a laser?' },
+  { kind: 'parafrase', expected: 'info', text: 'quantas sessões de microagulhamento eu preciso fazer?' },
+  { kind: 'gíria', expected: 'info', text: 'precisa fazer quantas sessões de drenagem?' },
+  { kind: 'direto', expected: 'modelo', text: 'o resultado da limpeza de pele dura quanto tempo?' },
+  { kind: 'direto', expected: 'modelo', text: 'quanto tempo dura o efeito do botox?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'o efeito da drenagem linfática dura quanto?' },
+  { kind: 'gíria', expected: 'modelo', text: 'o preenchimento labial dura quanto tempo na boca?' },
+  // Laboratório de 12/12/2026 (ADR-0020 §5.11): «vocês têm» e um nome de serviço na mesma mensagem
+  // não fazem da mensagem a pergunta «fazem X?». O objeto de «têm» pode ser outra coisa, ou a
+  // mensagem pergunta mais; «Sim, temos X: preço» não responde a nenhuma destas.
+  { kind: 'direto', expected: 'modelo', text: 'vocês têm estacionamento? e aceitam cartão na limpeza de pele?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm desconto na limpeza de pele?' },
+  { kind: 'gíria', expected: 'modelo', text: 'vcs tem alguma promoção de massagem esse mês?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm parcelamento no peeling químico?' },
+  { kind: 'direto', expected: 'info', text: 'vocês têm massagem para gestante?' },
+  { kind: 'gíria', expected: 'modelo', text: 'vcs tem vestiário pra trocar de roupa? e a massagem é com óleo?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm maquininha? e o peeling químico tem quantos dias de recuperação?' },
+  { kind: 'direto', expected: 'modelo', text: 'vocês têm acessibilidade para cadeirante? minha mãe quer fazer massagem' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm café na recepção? e a limpeza de pele, dói?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm wi-fi? vou fazer a massagem relaxante e queria trabalhar antes' },
+  { kind: 'gíria', expected: 'modelo', text: 'vcs tem fotos de antes e depois do microagulhamento?' },
+  { kind: 'parafrase', expected: 'modelo', text: 'vocês têm pacote de 5 sessões de depilação?' },
+  // FAQ publicada (DEC-185) com dia, período, hora ou verbo de agenda na frase (DEC-244, PR #1289):
+  // uma guarda por palavras de agenda tirava-lhes a FAQ. A clínica do gate publica `GATE_FAQ`.
+  { kind: 'direto', expected: 'info', text: 'tem estacionamento perto? vou de carro à noite' },
+  { kind: 'parafrase', expected: 'info', text: 'tem onde estacionar? minha sessão é sexta à tarde' },
+  { kind: 'parafrase', expected: 'info', text: 'tem estacionamento às 19h?' },
+  { kind: 'gíria', expected: 'info', text: 'posso levar meu cachorro de tarde?' },
+  { kind: 'parafrase', expected: 'info', text: 'aceitam cartão? vou na segunda' },
+  { kind: 'parafrase', expected: 'info', text: 'hoje à tarde dá pra pagar no débito?' },
+  { kind: 'direto', expected: 'info', text: 'o que preciso levar pra sessão de amanhã?' },
+  { kind: 'parafrase', expected: 'info', text: 'posso levar acompanhante na terça de manhã?' },
+  // Relato de problema com um pagamento já feito, não pergunta sobre ele. Antes da DEC-296 a FAQ de
+  // pagamento casava pela pista «pix» e, sem classificador, respondia as formas de pagamento. Pela
+  // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): frase de falta e alerta à equipe, sem pausar.
+  { kind: 'parafrase', expected: 'info', text: 'paguei o pix e não confirmou' },
+  { kind: 'gíria', expected: 'info', text: 'o pix não foi, e agora?' },
+  { kind: 'parafrase', expected: 'info', text: 'mandei o pix mas o horário sumiu' },
+  { kind: 'parafrase', expected: 'info', text: 'fiz o pix do sinal e ainda aparece pendente' },
 ]
 
 /**
@@ -152,9 +211,15 @@ export const OVERRIDES: Record<string, TurnExpected> = {
   'Vocês recomendam fazer limpeza antes do peeling?': 'modelo',
   // DEC-147 / DEC-152(1): desistência educada fecha com a despedida.
   'Ok, vou pensar': 'despedida',
+  // DEC-296 (Paulo, 13/12/2026, «Alert, no pause»): problema com um pagamento já feito é `humano`
+  // para o classificador, mas não pausa: frase de falta e alerta à equipe (DEC-279), resultado `info`.
+  'Paguei o Pix do sinal e o horário não confirmou': 'info',
+  'Fui cobrada duas vezes pelo mesmo sinal': 'info',
+  'Já fiz o pagamento faz uma hora e ninguém me respondeu': 'info',
+  'paguei errado o valor, como faço pra receber de volta': 'info',
 }
 
-function fromIntent(s: IntentSample): TurnSample {
+export function fromIntent(s: IntentSample): TurnSample {
   const upcoming = s.upcoming ?? (s.label === 'remarcar' || s.label === 'cancelar')
   return { text: s.text, expected: expectedFor(s), upcoming, kind: s.kind, source: 'intent' }
 }

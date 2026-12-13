@@ -11,7 +11,7 @@ import type {
 } from '../../ai/types'
 import { listServices } from '../config/services'
 import { ensureClinicSettings } from '../config/settings'
-import { effectiveSignalCancellationPolicy } from '../pix/signal-settings'
+import { effectiveSignalPolicyParts, getPixSignalSettings, signalPolicyInForce } from '../pix/signal-settings'
 import type { ClinicDb } from '../store'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
 import { queryAvailability } from '../scheduling/query'
@@ -240,8 +240,11 @@ export async function buildClinicAiContext(
       today,
       openingHours: windows.length > 0 ? [...openingHours, ...closureLines] : [],
       reschedulePolicy: settings.reschedulePolicy || null,
-      // DEC-180: mesmo texto efectivo que Recebimento/cobrança (não a coluna legada só).
-      cancellationPolicy: effectiveSignalCancellationPolicy(db, tenantId, clock) || null,
+      // DEC-180/210: o texto do sinal só com o sinal ligado — a mesma regra da resposta
+      // «Remarcar e cancelar» (`signalPolicyInForce`).
+      cancellationPolicy: signalPolicyInForce(db, tenantId, clock) || null,
+      signalPolicy: effectiveSignalPolicyParts(db, tenantId, clock),
+      signalEnabled: getPixSignalSettings(db, tenantId, clock).enabled,
     },
     agendaFacts: { freeSlots, upcomingAppointments },
   }

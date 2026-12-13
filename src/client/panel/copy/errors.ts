@@ -13,6 +13,10 @@ const OUR_SIDE = 'Algo deu errado do nosso lado. Tente de novo em instantes.'
 const SUPPORT_WHATSAPP =
   'A conexão com o WhatsApp ainda não está configurada. Fale com o suporte do Tredane.'
 const CONFLICT = 'Outra pessoa acabou de mudar isso. Atualize a tela e tente de novo.'
+/** 403 com código que o painel não conhece: recusa, mas sem inventar a razão (não é «só o responsável»). */
+const DENIED = 'Não foi possível fazer isso com o seu acesso. Atualize a tela e tente de novo.'
+/** O servidor não conseguiu verificar o acesso (falha passageira, ex. durante um deploy): nada foi recusado. */
+const ACCESS_UNCHECKED = 'Não deu para confirmar o seu acesso agora. Tente de novo em instantes.'
 
 const BY_CODE: Record<string, string> = {
   // pedidos de suporte do Tredane (#897, DEC-030)
@@ -26,10 +30,18 @@ const BY_CODE: Record<string, string> = {
   permission_denied: 'Só o responsável pela clínica pode fazer isso.',
   forbidden: 'Só o responsável pela clínica pode fazer isso.',
   forged_role_rejected: 'Só o responsável pela clínica pode fazer isso.',
+  authority_unavailable: ACCESS_UNCHECKED,
+  authority_verification_failed: ACCESS_UNCHECKED,
   clinical_access_denied: 'Você não tem acesso a esta informação.',
   tenant_not_active: 'Esta clínica está pausada no Tredane. Fale com o suporte.',
   network: NETWORK,
   unknown: GENERIC,
+
+  // DEC-304: avisos sobre um horário
+  notice_too_soon: 'Este aviso já saiu nas últimas 24 horas. Espere a resposta antes de insistir.',
+  notice_not_applicable: 'Este horário já passou ou foi cancelado: não há o que avisar.',
+  notice_no_conversation: 'Este horário não tem conversa no WhatsApp.',
+  contact_stopped: 'O contato pediu para não receber mensagens automáticas.',
 
   // dados
   invalid_body: CHECK_DATA,
@@ -81,6 +93,17 @@ const BY_CODE: Record<string, string> = {
     'Essa conta do Facebook não tem número de WhatsApp. Escolha ou crie um número e tente de novo.',
   code_invalid: 'A autorização do Facebook expirou. Tente conectar de novo.',
   unknown_or_released_phone: 'Esse número não está mais conectado a esta clínica.',
+  // motivos da interrupção vindos da Meta (InterruptCode em src/whatsapp/account-events.ts)
+  meta_partner_removed:
+    'O acesso do Tredane ao WhatsApp da clínica foi retirado na conta da Meta. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
+  meta_app_uninstalled:
+    'A permissão do Tredane foi retirada na conta da Meta. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
+  meta_account_offboarded:
+    'O número foi registrado de novo no WhatsApp ou passou para outro aparelho. Toque em Reconectar WhatsApp para voltar a atender por aqui.',
+  meta_account_deleted:
+    'A conta do WhatsApp da clínica foi apagada na Meta. Para voltar, conecte um número de novo.',
+  meta_account_disabled:
+    'A Meta desativou a conta do WhatsApp da clínica por não seguir as regras dela. Veja o aviso na conta da Meta antes de reconectar.',
 
   // Equipe / convites
   email_required: 'Informe o e-mail da pessoa.',
@@ -121,7 +144,7 @@ const BY_CODE: Record<string, string> = {
 
 function byStatus(status: number): string | null {
   if (status === 401) return BY_CODE.unauthenticated!
-  if (status === 403) return BY_CODE.permission_denied!
+  if (status === 403) return DENIED
   if (status === 404) return BY_CODE.not_found!
   if (status === 409) return CONFLICT
   if (status === 400 || status === 422) return CHECK_DATA
@@ -177,6 +200,7 @@ export function friendlyReason(reason: string | null | undefined): string | null
   if (BY_CODE[reason]) return BY_CODE[reason]
   const status = reason.match(/^meta_http_(\d{3})/)
   if (status) return 'A Meta recusou o envio. Fale com o suporte do Tredane se isso se repetir.'
-  if (/^[a-z0-9_]+$/.test(reason)) return null
+  // Código sem frase (inclui eventos crus da Meta gravados antes, ex. «PARTNER_REMOVED»): nunca cru.
+  if (/^[A-Za-z0-9_]+$/.test(reason)) return null
   return reason
 }

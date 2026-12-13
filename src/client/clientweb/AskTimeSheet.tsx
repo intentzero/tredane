@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import type { PickQuery, PickResult, PickWhen, Slot } from './api'
 
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 7)
@@ -52,11 +53,11 @@ export function AskTimeSheet({
       <div className="cw-sheet" role="dialog" aria-modal="true" aria-labelledby="cw-ask-title">
         <div className="cw-sheet-grip" aria-hidden="true" />
         <div className="cw-sheet-head">
-          <h2 id="cw-ask-title" className="cw-sheet-title">
+          <h2 id="cw-ask-title" className="cw-title cw-sheet-title">
             Que hora procura?
           </h2>
           <button type="button" className="cw-icon-btn" aria-label="Fechar" onClick={onClose}>
-            ×
+            <X aria-hidden="true" className="cw-i" />
           </button>
         </div>
         <p className="cw-muted">{dayLabel}</p>

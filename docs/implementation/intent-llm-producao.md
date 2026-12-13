@@ -1,6 +1,6 @@
 # INTENT_LLM — o que falta para produção
 
-**Estado:** **Proposto** (DEC-221 / DEC-202; D5). Staging já corre com `INTENT_LLM_ENABLED=1` em `wrangler.jsonc` (`env.staging`). Produção **não** define a variável — o classificador fica desligado até esta lista fechar e o Paulo confirmar.
+**Estado:** **Proposto** (DEC-221 / DEC-202; D5). Staging já corre com `INTENT_LLM_ENABLED=1` em `wrangler.jsonc` (`env.staging`). Produção **não** define `INTENT_LLM_ENABLED` — o classificador não decide até esta lista fechar e o Paulo confirmar; desde a DEC-288 (12/12/2026) corre em sombra (`INTENT_LLM_SHADOW=1`).
 
 ## Já em staging (Confirmado no código)
 
@@ -18,7 +18,7 @@
 | Passo | O quê | Onde | Estado |
 | --- | --- | --- | --- |
 | A | Live em staging | `wrangler.jsonc` → `env.staging.vars.INTENT_LLM_ENABLED=1` | **Confirmado** |
-| B | Sombra em produção (opcional, pré-D5) | `env.production.vars.INTENT_LLM_SHADOW=1` (**sem** `INTENT_LLM_ENABLED`) | **Proposto** — mede `shadow_would_close` / `shadow_open` sem mudar UX |
+| B | Sombra em produção (opcional, pré-D5) | `env.production.vars.INTENT_LLM_SHADOW=1` (**sem** `INTENT_LLM_ENABLED`) | **Confirmado** (Paulo, 12/12/2026, [DEC-288](../product/decisions.md)) — mede `shadow_would_close` / `shadow_open` sem mudar UX; modelo, teto e uso dos casos na mesma DEC |
 | C | Amostra + eval live + checklist abaixo | Review MCP / lab / `eval:intent` | **Em aberto** |
 | D | Live em produção (D5) | `INTENT_LLM_ENABLED=1` em `env.production`; remover sombra se ligada | **Fora** até Paulo confirmar |
 
@@ -28,6 +28,8 @@ Contrato das flags (`1` / `true` / `on`):
 - `INTENT_LLM_SHADOW` — classifica e loga; **não** desvia. Se ambas ligadas, o live prevalece (sombra só-só quando enabled está off).
 
 Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
+
+**Enquanto o D5 não liga:** em produção as pistas decidem sozinhas, exceto a FAQ casada por palavras (`catalogo.faq_clinica`). Pela [DEC-296](../product/decisions.md) (**Confirmado**, Paulo, 13/12/2026), a entrada casada vai ao redator como facto, pelo caminho da DEC-294(1). Só sai sozinha quando não há modelo (teto diário atingido ou fila indisponível).
 
 ## Checklist antes de ligar em produção (**Proposto** — D5)
 
@@ -52,10 +54,13 @@ Rollback: remover a variável ou pôr `0` — o chat volta a léxico + redator.
 
 Este recorte (telemetria + sombra + corpus) **não** duplica #1021; com ele merged, `outcome=catalog|catalog_missing` cobre paráfrases sem cues. Prompt do classificador já alinha oferta e «mostra a agenda» à mesma etiqueta dos handlers.
 
+**Entra com o D5 (DEC-300, Confirmado, Paulo, 13/12/2026):** a etiqueta fechada `impropria` (pedido de teor sexual ou conduta imprópria) com frase fixa, pausa da IA e alerta à equipe com o motivo visível. Implementada e provada em staging antes de ligar o D5; sem ela, o D5 não muda este defeito.
+
 ## Explicitamente diferido (não bloqueia staging)
 
+**Saiu da lista (DEC-288, Paulo, 12/12/2026):** a chamada extra da sombra **não conta** para o teto diário. Fica limitada pelo próprio teto: só corre num pedido do redator, que conta, e com o teto esgotado o pedido não é criado. A sombra usa o modelo mais económico do registo (hoje `claude-haiku-5-5`).
+
 - Fine-tune online / treino contínuo em produção — **fora** (DEC-221 / análise §4.2).
-- Contagem do teto diário para a *chamada extra* da sombra no consumer (o redator continua a contar no apply).
 - L1 dialog harness com classificador LLM live (hoje INT cobre léxico; apply cobre etiqueta→handler).
 - Patches pontuais de léxico (passo 6 do plano) — só padrões de alto valor.
 - Classe `misto` vs duas etiquetas + junção (D4).

@@ -272,6 +272,18 @@ export const LAB_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
+    name: 'lab_config_signal',
+    description:
+      'Liga ou desliga o sinal Pix da clínica demo (o interruptor global do Recebimento; mantém valor e regras). Serve para ver a resposta «Não pedimos sinal para marcar.» (DEC-292). A demo é partilhada: desfazer no fim do teste.',
+    inputSchema: {
+      type: 'object',
+      properties: { enabled: { type: 'boolean' } },
+      required: ['enabled'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+  },
+  {
     name: 'lab_reset',
     description:
       'Hard reset da agenda e estado conversacional no Clinic DO (só staging). Apaga marcações (passadas e futuras), propostas, holds e conversas no âmbito do tenant ou de um waId. Proteções obrigatórias no tenant Teste Paulo. dryRun=true por defeito.',
@@ -388,6 +400,7 @@ export async function callLabTool(name: string, rawArgs: unknown, env: WorkerBin
           const after = (await stub.labCollectAfterLlm(caller, {
             conversationId: result.conversationId,
             sinceMs: result.startedAt,
+            cursor: result.cursor,
             waId: waId!,
           })) as LabTurnResult
           result = keepEarlierCtaUrls(before, after)
@@ -437,6 +450,11 @@ export async function callLabTool(name: string, rawArgs: unknown, env: WorkerBin
           return toolErrorResult('enabled (boolean) obrigatório.')
         }
         return toolTextResult(await stub.labConfig(caller, 'ai_assist', { enabled: args.enabled }))
+      case 'lab_config_signal':
+        if (typeof args.enabled !== 'boolean') {
+          return toolErrorResult('enabled (boolean) obrigatório.')
+        }
+        return toolTextResult(await stub.labConfig(caller, 'signal', { enabled: args.enabled }))
       default:
         return toolErrorResult(`Ferramenta desconhecida: ${name}`)
     }

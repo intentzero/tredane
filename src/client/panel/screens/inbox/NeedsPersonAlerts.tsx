@@ -1,16 +1,17 @@
 /**
- * DEC-156 — faixa persistente + pedido suave de permissão de notificações
- * enquanto houver conversas «Precisa de alguém».
+ * DEC-156 — contagem «Precisa de alguém» no shell + pedido suave de permissão de
+ * notificações enquanto houver conversas à espera.
  * Limpa com `conversation.assigned.clearedAwaitingTeam` / resume (DEC-155).
  *
- * Confirmado (Paulo, 16/11/2026): faixa no **shell** (qualquer área) + título
- * do separador `(N) Precisa de alguém · Tredane` (opções A+E).
+ * Confirmado (Paulo, 16/11/2026): título do separador `(N) Precisa de alguém · Tredane`
+ * (opção E). A faixa amarela do shell (opção A) saiu pela DEC-306 (Paulo, 13/12/2026):
+ * a contagem vai para o selo da aba Conversas (`needsPersonCount`).
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import type { PanelApi } from '../../api'
 import { isPushSupported, subscribePush } from '../../pwa'
 import { useInboxRealtime } from '../../realtime/InboxRealtime'
-import { NeedsPersonStrip } from './NeedsPersonStrip'
+import { publishNeedsPersonCount } from './needsPersonCount'
 
 const PERMISSION_PROMPTED_KEY = 'tredane.push.needs_person_prompted'
 /** Áreas com WS pedem refresh da faixa do shell sem segundo socket. */
@@ -22,20 +23,10 @@ type Props = {
   tenantId: string
   api: PanelApi
   generation: number
-  /** DEC-161: conversa aberta; se for a única à espera, o cartão da conversa já avisa. */
-  openConversationId?: string | null
-  children?: ReactNode
 }
 
-export function NeedsPersonAlerts({
-  tenantId,
-  api,
-  generation,
-  openConversationId = null,
-  children,
-}: Props) {
+export function NeedsPersonAlerts({ tenantId, api, generation }: Props) {
   const [count, setCount] = useState(0)
-  const [firstId, setFirstId] = useState<string | null>(null)
 
   async function refresh() {
     if (typeof api.listInboxConversations !== 'function') return
@@ -47,7 +38,7 @@ export function NeedsPersonAlerts({
       )
       const n = res.counts?.needsPerson ?? 0
       setCount(n)
-      setFirstId(res.conversations[0]?.id ?? null)
+      publishNeedsPersonCount(tenantId, n)
       if (n > 0) void maybeAskNotificationPermission(api)
     } catch {
       /* silencioso — o resto do painel continua */
@@ -104,19 +95,7 @@ export function NeedsPersonAlerts({
     }
   }, [count])
 
-  const stripCount =
-    count === 1 && firstId != null && firstId === openConversationId ? 0 : count
-
-  return (
-    <>
-      <NeedsPersonStrip
-        tenantId={tenantId}
-        count={stripCount}
-        conversationId={firstId}
-      />
-      {children}
-    </>
-  )
+  return null
 }
 
 async function maybeAskNotificationPermission(api: PanelApi): Promise<void> {

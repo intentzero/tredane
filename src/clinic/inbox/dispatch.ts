@@ -21,8 +21,17 @@ export const OUTBOUND_PENDING_STALE_MS = 120_000
 /** Atraso do fallback da fila quando o envio inline foi agendado. */
 export const OUTBOUND_INLINE_FALLBACK_DELAY_S = 20
 
+/**
+ * Esperas entre tentativas depois de uma recusa temporária da Meta (DEC-302):
+ * 4^X segundos com X = 0, 1, 2, 3, como a Meta pede para o 131056. Esgotadas,
+ * o envio acaba em «Não enviada» como qualquer recusa.
+ */
+export const OUTBOUND_TEMPORARY_RETRY_DELAYS_S: readonly number[] = [1, 4, 16, 64]
+
 export type ClaimOutboundSendResult =
   | { status: 'claimed' }
+  /** Recusa temporária: a próxima tentativa só a partir de `retryAt`. */
+  | { status: 'deferred'; retryAt: number }
   | { status: 'done'; deliveryState: string }
   | { status: 'in_flight'; claimedAt: number }
   | { status: 'resolved_stale' }
@@ -91,6 +100,9 @@ export function claimOutboundSendOp(
       if (now - claimedAt < staleAfter) return { status: 'in_flight', claimedAt }
       return { status: 'stale', outboundId: row.aggregate_id }
     }
+    const retryAt = typeof payload.dispatchRetryAt === 'number' ? payload.dispatchRetryAt : null
+    if (retryAt != null && retryAt > now) return { status: 'deferred', retryAt }
+    delete payload.dispatchRetryAt
     payload.dispatchClaimedAt = now
     db.run(
       `UPDATE outbox_events SET payload_json = ?, attempt_count = attempt_count + 1
@@ -145,6 +157,66 @@ export function releaseOutboundSendOp(
   })
 }
 
+export type DeferOutboundSendResult =
+  | { deferred: true; retryAt: number; attempt: number }
+  /** Sem claim deste envio, já resolvido, ou tentativas esgotadas: aplicar a recusa. */
+  | { deferred: false; reason: 'not_claimed' | 'exhausted' }
+
+/**
+ * Recusa temporária da Meta (DEC-302): troca o claim por uma espera. A Meta
+ * recusou com certeza, por isso a próxima tentativa não duplica o envio.
+ * A contagem vive no outbox (não na fila), para o inline e a fila partilharem
+ * o mesmo limite de tentativas.
+ */
+export function deferOutboundSendOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  input: { outboxEventId: string; idempotencyKey: string },
+  clock: Clock,
+  delaysS: readonly number[] = OUTBOUND_TEMPORARY_RETRY_DELAYS_S,
+): DeferOutboundSendResult {
+  const now = clock.nowMs()
+  return db.transactionSync((): DeferOutboundSendResult => {
+    const row = db.get<OutboxSql>(
+      `SELECT id, aggregate_id, type, processing_state, payload_json, idempotency_key
+       FROM outbox_events WHERE tenant_id = ? AND id = ?`,
+      caller.tenantId,
+      input.outboxEventId,
+    )
+    if (!row || row.type !== 'whatsapp.send' || row.idempotency_key !== input.idempotencyKey) {
+      return { deferred: false, reason: 'not_claimed' }
+    }
+    const ob = db.get<{ delivery_state: string }>(
+      `SELECT delivery_state FROM outbound_messages WHERE tenant_id = ? AND id = ?`,
+      caller.tenantId,
+      row.aggregate_id,
+    )
+    const payload = parsePayload(row.payload_json)
+    if (
+      !ob ||
+      ob.delivery_state !== 'pending' ||
+      row.processing_state === 'acknowledged' ||
+      row.processing_state === 'failed' ||
+      typeof payload.dispatchClaimedAt !== 'number'
+    ) {
+      return { deferred: false, reason: 'not_claimed' }
+    }
+    const done = typeof payload.dispatchRetryCount === 'number' ? payload.dispatchRetryCount : 0
+    if (done >= delaysS.length) return { deferred: false, reason: 'exhausted' }
+    const retryAt = now + delaysS[done]! * 1000
+    delete payload.dispatchClaimedAt
+    payload.dispatchRetryAt = retryAt
+    payload.dispatchRetryCount = done + 1
+    db.run(
+      `UPDATE outbox_events SET payload_json = ? WHERE tenant_id = ? AND id = ?`,
+      JSON.stringify(payload),
+      caller.tenantId,
+      row.id,
+    )
+    return { deferred: true, retryAt, attempt: done + 1 }
+  })
+}
+
 /**
  * Resolve envios presos em `pending` (resultado perdido: claim antigo, ou
  * mensagem da fila consumida sem resultado — caso 13:06 de 2026-10-27).
@@ -176,7 +248,14 @@ export function sweepStuckOutboundOp(
     const payload = parsePayload(row.payload_json)
     const claimedAt =
       typeof payload.dispatchClaimedAt === 'number' ? payload.dispatchClaimedAt : null
-    const dueAt = claimedAt != null ? claimedAt + claimStale : row.created_at + pendingStale
+    const retryAt = typeof payload.dispatchRetryAt === 'number' ? payload.dispatchRetryAt : null
+    // À espera de nova tentativa (DEC-302): só se perde se ninguém a reclamar depois da hora.
+    const dueAt =
+      claimedAt != null
+        ? claimedAt + claimStale
+        : retryAt != null
+          ? Math.max(retryAt + claimStale, row.created_at + pendingStale)
+          : row.created_at + pendingStale
     if (dueAt > now) {
       nextCheckAt = nextCheckAt == null ? dueAt : Math.min(nextCheckAt, dueAt)
       continue

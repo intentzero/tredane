@@ -11,7 +11,7 @@
 import type { Clock } from '../../db/clock'
 import { writeOperationalAudit } from '../audit'
 import { getService } from '../config/services'
-import { ensureClinicSettings } from '../config/settings'
+import { ensureClinicSettings, writeClientFeedbackEnabled } from '../config/settings'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { ValidationError } from '../errors'
@@ -138,12 +138,7 @@ export function updateClientFeedbackSettingsOp(
     throw new ValidationError('invalid_client_feedback_enabled', 'enabled deve ser verdadeiro ou falso')
   }
   const before = getClientFeedbackSettings(db, meta.tenantId, clock)
-  db.run(
-    `UPDATE clinic_settings SET client_feedback_enabled = ?, updated_at = ? WHERE id = 1 AND tenant_id = ?`,
-    input.enabled ? 1 : 0,
-    clock.nowMs(),
-    meta.tenantId,
-  )
+  writeClientFeedbackEnabled(db, meta.tenantId, input.enabled, clock)
   writeOperationalAudit(
     db,
     {

@@ -1,0 +1,62 @@
+---
+title: Ver o dia e a semana na Agenda
+description: Como alternar entre Dia e Semana, ver por profissionais ou por salas, achar horários livres e reconhecer o que é novo.
+papel: [responsavel, equipe]
+telas: [TEL-04]
+jornadas: [JRN-03]
+estado: confirmado
+draft: true
+revisado: 2026-12-12
+sidebar:
+  order: 0
+---
+
+import { Aside } from '@astrojs/starlight/components'
+import Captura from '../../../components/Captura.astro'
+import capAgendaDia from '../../../assets/capturas/agenda-dia.png'
+import capAgendaSemana from '../../../assets/capturas/agenda-semana.png'
+
+<Aside type="caution" title="Rascunho">
+A Semana que começa hoje, as linhas por profissional e o «Ver por» (DEC-260 a DEC-266 e DEC-270) foram confirmados entre 10/12 e 11/12/2026 e ainda não estão em produção. Este artigo só vai ao ar quando estiverem.
+</Aside>
+
+## Dia e Semana
+
+No topo da Agenda, escolha <span class="ui">Dia</span> ou <span class="ui">Semana</span>. As setas andam um dia (ou sete dias, na Semana) e <span class="ui">Hoje</span> volta a hoje.
+
+- **Dia:** os horários de cada profissional. No celular é uma lista por hora, com «Agora» a marcar o momento atual.
+- **Semana:** começa **hoje** e mostra os sete dias seguintes. No computador e no tablet, role para os lados para ver outros dias; o mês pequeno acompanha.
+
+Na Semana, o que já passou fica em cinza, hoje fica destacado e os próximos dias ficam em branco.
+
+<Captura src={capAgendaDia} alt="Agenda no Dia: faixa «precisam de você», a linha de cada profissional e os horários com Chegou e Não veio." legenda="O Dia no celular." />
+
+## Ver por Profissionais ou por Salas
+
+No computador e no tablet, quando a clínica tem salas, o seletor <span class="ui">Ver por</span> escolhe:
+
+- **Profissionais:** uma linha por profissional; o cartão diz a sala.
+- **Salas:** uma linha por sala, com as marcações de todas as profissionais nela; o cartão diz quem atende.
+
+Os horários livres e o atalho para marcar só aparecem por profissional: a sala é compartilhada, e quem fica livre é a profissional.
+
+Com várias profissionais, a Semana mostra uma linha por profissional com o tempo livre de cada dia («2 h 30 livres», «Sem livres» ou «Folga»). Toque num dia para abrir o Dia dessa profissional, ou no nome para ver só a semana dela. <span class="ui">Ver todas</span> volta ao conjunto.
+
+<Captura src={capAgendaSemana} alt="Agenda na Semana no celular, com os sete dias a contar de hoje e o resumo de cada dia." legenda="A Semana no celular." />
+
+## Resumo da semana
+
+Por cima da Semana, uma linha resume os próximos 7 dias: marcações, ocupação e horas livres. Quando há presenças por marcar ou Pix pendentes, o resumo avisa; sem pendências, diz «Tudo em dia».
+
+## O que é novo
+
+Quando a cliente marca, remarca ou cancela pela página da agenda, o horário aparece com o selo <span class="ui">Novo</span> para cada pessoa da equipe até ela ver. <span class="ui">Marcar como vistas</span> limpa os selos.
+
+## Filtrar
+
+Em <span class="ui">Quem atende</span>, escolha uma profissional para ver só os horários dela.
+
+## Relacionados
+
+- [Marcar um horário](/agenda/marcar-horario/)
+- [Marcar se a cliente chegou ou não veio](/agenda/marcar-presenca/)

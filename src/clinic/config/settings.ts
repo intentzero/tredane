@@ -222,3 +222,41 @@ export function setClinicAiProfile(
   )
   return ensureClinicSettings(db, tenantId, clock)
 }
+
+/**
+ * Confirmação de presença (DEC-234): grava o interruptor e o tempo para responder.
+ * Quem valida as opções é o chamador; usado pela rota da owner e pelo import (DEC-303).
+ */
+export function writePresenceAskSettings(
+  db: ClinicDb,
+  tenantId: string,
+  input: { enabled: boolean; responseMinutes: number },
+  clock: Clock,
+): void {
+  ensureClinicSettings(db, tenantId, clock)
+  db.run(
+    `UPDATE clinic_settings
+       SET presence_ask_enabled = ?, presence_response_minutes = ?, updated_at = ?
+     WHERE id = 1 AND tenant_id = ?`,
+    input.enabled ? 1 : 0,
+    input.responseMinutes,
+    clock.nowMs(),
+    tenantId,
+  )
+}
+
+/** Mensagem de avaliação no fim do atendimento (DEC-252). */
+export function writeClientFeedbackEnabled(
+  db: ClinicDb,
+  tenantId: string,
+  enabled: boolean,
+  clock: Clock,
+): void {
+  ensureClinicSettings(db, tenantId, clock)
+  db.run(
+    `UPDATE clinic_settings SET client_feedback_enabled = ?, updated_at = ? WHERE id = 1 AND tenant_id = ?`,
+    enabled ? 1 : 0,
+    clock.nowMs(),
+    tenantId,
+  )
+}

@@ -110,7 +110,7 @@ Leitura: os erros concentram-se em duas camadas. O eco do catálogo nunca acerta
 1. Cada ramo de `runDueAutoDrafts` que fecha um turno sem modelo tem um id estável (`AutoDraftOutcome.decisionPoint`): `sensivel.*`, `ordem.*` (a regra de `classifyTurn` que disparou, não o propósito do link) e `catalogo.*` (as 18 saídas `CatalogExit` de `catalogReply`). A regra de remarcar foi separada nas três sub-regras que já tinha (`verbo`, `mudanca`, `ausencia`), porque cada uma tem precisão própria.
 2. `src/clinic/ai/decision-points.ts` diz o tipo de cada id e porquê. Prova `corpus` = medido no corpus da ordem completa; prova `contexto` = a regra só responde a uma pergunta que o próprio código fez (hora ambígua, linha, variantes, serviço que mudou…), que o corpus de uma frase não exercita.
 3. **Pista cede ao classificador** antes de qualquer gravação: em `classifyTurn` o turno salta o resto do léxico e o catálogo; em `catalogReply` a saída devolve `null` antes de gravar sujeito ou sessão. O handler de uma etiqueta do classificador nunca recebe `deferExit` (a etiqueta já decidiu).
-4. **Só cede quando há classificador** (`llmOutOfDo` e `intentLlmEnabled`, hoje staging). Em produção, sem classificador até D5, a regra decide como antes: mandar uma pista ao redator perderia o link «Abrir agenda» que só o código põe (DEC-239). Comportamento de produção inalterado.
+4. **Só cede quando há classificador** (`llmOutOfDo` e `intentLlmEnabled`, hoje staging). Em produção, sem classificador até D5, a regra decide como antes: mandar uma pista ao redator perderia o link «Abrir agenda» que só o código põe (DEC-239). Comportamento de produção inalterado. **Exceção (DEC-296, Paulo, 13/12/2026):** a FAQ casada por palavras (`catalogo.faq_clinica`) vai ao redator como facto também sem classificador. Responde pelo handler de `faq_clinic`, que não põe esse link: a resposta da FAQ pelo léxico levava «Abrir agenda» e deixa de o levar.
 
 **Medição com o classificador ligado** (226 amostras, 15 novas para pontos que não tinham amostra; «Ok, vou pensar» passa a esperar despedida pela DEC-152(1)):
 
@@ -247,6 +247,75 @@ Pedido do Paulo («Fix the policy questions answered as no bookings»), no ramo 
 - **Produção** (sem classificador até D5) continua como antes: as pistas decidem sozinhas, logo a pergunta sobre as regras com verbo ainda recebe «sem marcações» lá.
 - Em staging, os pedidos em forma de pergunta («Posso mudar o horário da minha marcação?») passam a custar uma chamada ao classificador.
 - A precisão da etiqueta `politica` com o modelo real não foi medida (`npm run eval:intent`). Só o laboratório a vê.
+
+### 5.8 Serviço nomeado com «preciso» ou «posso fazer» não é pedido de marcar (11/12/2026)
+
+Pedido do Paulo («Sim, aplica», depois do diagnóstico), no ramo do [#1174](https://github.com/intentzero/tredane/pull/1174). Aplicação da direção **Confirmada** deste ADR; **Proposto** até revisão do PR.
+
+**Defeito:** no laboratório de staging de 11/12/2026, «Quantas sessões de limpeza de pele eu preciso?» recebeu só «Para agendar…, toque em «Abrir agenda»», sem modelo e sem resposta.
+
+**Classe e camada:** em `routeToClientWeb` (`src/clientweb/route-intent.ts`), um serviço nomeado com um sinal fraco (`WANT`: «quero», «preciso», «posso fazer», «gostaria»; ou `WHEN`: «hoje», «amanhã», «tarde», «noite») contava como pedido de marcar. Só escapavam as perguntas da lista fechada `INFO` (preço, duração, «o que é», «dói»). Qualquer outra pergunta sobre o serviço com esses sinais ia ao link: «Preciso raspar antes da depilação?», «Posso fazer limpeza de pele grávida?», «Se eu fizer limpeza de pele hoje posso me maquiar à noite?». As duas regras partilhavam o ponto `ordem.link.agendar`, declarado **decide** porque o corpus de 06/12 não tinha estas perguntas.
+
+**Correção:**
+1. A rota diz que regra disparou (`ClientWebRoute.rule`), e o ponto separa-se em dois:
+   - `ordem.link.agendar.verbo` (verbo inequívoco de marcar, ou pedido de vaga com dia) continua **decide**;
+   - `ordem.link.agendar.servico` (serviço com sinal fraco) passa a **pista**. Com o classificador ligado, a etiqueta decide: `agendar` dá o link, e a pergunta sobre o serviço é `faq_catalog` com aspecto `outro`, que leva a descrição ao redator como facto ([ADR-0020](0020-plano-de-resposta.md) §5.4 e §5.5).
+2. Não se acrescentam palavras a `INFO`: seria um remédio por frase (DEC-244).
+
+**Prova:** 11 perguntas (rótulo `faq_catalog`) e 5 pedidos de marcar com o mesmo serviço no corpus de intenção. No corpus da ordem completa, `ordem.link.agendar.servico` disparou em 26 amostras: 16 eram pedidos de marcar e 10 perguntas, uma precisão de 62 %. `ordem.link.agendar.verbo` fica a 100 % (42/42). O gate passa: 316 amostras, o léxico decide 133 com 100 % de precisão e 183 vão ao classificador.
+
+**Com franqueza:**
+- **Produção** (sem classificador até D5) continua como antes: a pista decide sozinha e a pergunta recebe o link lá.
+- Em staging, pedidos como «Quero fazer limpeza de pele» passam a custar uma chamada ao classificador e dependem da etiqueta `agendar`. A precisão dessa etiqueta nestas frases com o modelo real não foi medida (`npm run eval:intent`); só o laboratório a vê.
+- «Posso fazer limpeza de pele amanhã?» é ambígua (pedido ou pergunta) e fica com o classificador.
+
+### 5.9 Palavras de marcar numa pergunta sobre as condições da reserva (12/12/2026)
+
+Pedido do Paulo («Sim, passa a pista», depois do diagnóstico). Aplicação da direção **Confirmada** deste ADR e da regra do registo (um ponto abaixo de 100 % passa a pista); **Proposto** até revisão do PR. Revê o ponto 1 da §5.8 nesta parte: `ordem.link.agendar.verbo` deixa de decidir.
+
+**Defeito:** ao acrescentar ao corpus as perguntas de pagamento do laboratório de 12/12/2026, «Preciso pagar alguma coisa antes pra reservar?» recebeu só «Para agendar…, toque em «Abrir agenda»», sem modelo e sem resposta.
+
+**Classe e camada:** em `routeToClientWeb`, `BOOK_STRONG` («marcar», «agendar», «reservar», «reserva», «vaga», «agendamento»…) conta como pedido de marcar, e o ponto `ordem.link.agendar.verbo` decidia sozinho. As mesmas palavras vêm em perguntas sobre as condições da reserva: pagar antes, garantir a vaga, taxa, prazo.
+
+**Correção:** `ordem.link.agendar.verbo` passa a **pista** em `decision-points.ts`. Com o classificador ligado, a etiqueta decide: `agendar` dá o link, `politica` dá as regras do sinal e da clínica (DEC-210), `faq_clinic` as formas de pagar. Não se tiram palavras de `BOOK_STRONG` nem se acrescenta uma exceção por frase (DEC-244).
+
+**Prova:** 10 paráfrases da classe no corpus de intenção (por exemplo «O sinal garante a vaga?», «Cobram taxa de agendamento?», «a reserva so vale depois do pix?», «Precisa de cartão pra agendar?») e 3 pedidos de controlo com as mesmas palavras. No corpus da ordem completa o ponto disparou em 55 amostras: 45 pedidos e as 10 perguntas, uma precisão de 82 %. Com o ponto em pista o gate passa: as 55 vão ao classificador e as regras que decidem ficam a 100 %.
+
+**Com franqueza:**
+- **Produção** (sem classificador até D5) continua como antes: a pista decide sozinha e estas perguntas recebem o link.
+- Em staging, todo pedido com verbo de marcar («Quero marcar», «Tem vaga na sexta?») passa a custar uma chamada ao classificador (Haiku) e a esperar por ela. Na medição live de 12/12/2026 (#1258) a etiqueta `agendar` teve recall de 100 % no corpus.
+- A medição live (`npm run eval:intent`) chama `routeToClientWeb` fora da ordem real do turno: conta como «léxico» o que na ordem real é pista e não manda essas frases ao modelo. Fica por corrigir.
+
+### 5.10 Desistir de um serviço com marcação futura (12/12/2026)
+
+Pedido do Paulo («Sim, implementa e mede», depois do diagnóstico das despedidas vagas). Aplicação da direção **Confirmada** deste ADR e da DEC-244; **Proposto** até revisão do PR.
+
+**Defeito:** quem tem uma marcação e escreve «desisti, não vou mais» ou «deixa quieto a limpeza, não quero mais» recebia a despedida com marcação («Combinado. … e até a sua visita.»). A marcação continuava de pé e a cliente não recebia «Abrir agenda» para cancelar.
+
+**Classe e camada:** a mesma desistência é `cancelar` quando a cliente tem uma marcação futura e `despedida` quando não tem (DEC-152(1)). Duas camadas decidiam sem saber se havia marcação:
+- o classificador só recebia o texto e a última mensagem da clínica;
+- `ordem.despedida` decidia toda a desistência lida pelas palavras (`hasSoftDeclineRequest`).
+
+**Correção:**
+1. O classificador recebe a linha «Marcação futura: sim|não». Vem do mesmo `turn.upcoming` dos handlers e fica no snapshot como `hasUpcomingVisit`. Não recebe data, serviço nem profissional. A regra fica no prompt: desistir do serviço ou de ir é `cancelar` com marcação e `despedida` sem ela. Despedir-se sem desistir de nada continua `despedida`, e agradecer sozinho continua `outro`.
+2. A desistência por palavras com marcação passa ao ponto **pista** `ordem.despedida.com_marcacao`, e a etiqueta decide. Fica de fora o comando «Terminar» (DEC-152, DEC-154(1)), que fecha a conversa e não desiste de nada. Sem marcação, `ordem.despedida` decide como antes. Sem classificador, a pista decide como antes.
+
+**Prova:**
+- **Corpus:** 10 desistências em pares, cada frase com e sem marcação, mais «Desisti da depilação» sem marcação e 3 controlos com marcação (despedir-se, «até quinta», «Terminar»). «Mais tarde eu falo com vocês» e «Bom, depois eu vejo» passam de `nenhum` a `despedida`: eram rótulos de antes da etiqueta.
+- **Gate:** `ordem.despedida` media 6/8 com os pares e volta a 100 %.
+- **Live (runs 49049606613 → 49050753894, ≈ US$ 0,02 cada):**
+  - `cancelar`: recall de 54 % para 100 % (11 desistências saíam `despedida`);
+  - `despedida`: precisão de 73 % para 100 %, recall de 91 % para 97 %;
+  - `nenhum`: precisão de 95 % para 98 %;
+  - recall combinado de agenda: 91 % para 99 %;
+  - sem descida noutra classe.
+- Uma primeira versão da regra («despedir-se ou agradecer…») passou «Tá bom» e «Entendi» a `despedida`; a redação final mediu-se de novo.
+
+**Com franqueza:**
+- O sim/não da marcação é um dado novo no contexto do classificador. Fica só no snapshot do job e não sai nos logs.
+- A exceção do comando «Terminar» é uma regra por palavras. Distingue o comando definido pela DEC-152 do texto livre e não é uma frase reportada.
+- A decisão da etiqueta continua a ser do modelo: a prova é a taxa medida, não uma garantia.
+- «Bom, depois eu vejo» continua a sair `nenhum` no classificador. O redator fecha-a com o `tipo` `despedida` (DEC-277).
 
 ## 6. Decisões do Paulo
 

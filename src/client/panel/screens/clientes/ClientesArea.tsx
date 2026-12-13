@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * Área Clientes (Opção C Confirmada, Paulo 31/10/2026): lista + ficha partilhada com Contato.
- * Fase 1 = só leitura (dados, conversas, horários). Sem sexo / prontuário.
+ * Fase 1 = só leitura (dados, conversas, horários). Sem prontuário; Histórico e sexo pela DEC-281.
  * Desktop: chrome em `.panel-shell-header` (como Agenda); coluna da lista só busca/filtros/lista.
  */
 export function ClientesArea({ tenantId, section, contactId, filter }: Props) {

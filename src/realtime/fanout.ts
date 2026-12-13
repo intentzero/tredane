@@ -24,6 +24,30 @@ export type DeliveryResult = {
   membershipCheckMs?: number
 }
 
+/**
+ * Linha de log de uma entrega que deixou sockets sem o evento (ADR-0023 §2.1).
+ * `null` quando todos os sockets elegíveis receberam: só se regista o que falhou,
+ * com os entregues ao lado para dar a proporção. Sem payload nem ids de pessoas.
+ */
+export function fanoutLogEntry(
+  event: Pick<RealtimeEventRow, 'tenantId' | 'type' | 'seq'>,
+  result: DeliveryResult,
+): Record<string, unknown> | null {
+  const skippedUnavailable = result.skippedUnavailable.length
+  const revoked = result.revoked.length
+  if (skippedUnavailable === 0 && revoked === 0) return null
+  return {
+    level: skippedUnavailable > 0 ? 'warn' : 'info',
+    event: 'realtime.fanout',
+    tenantId: event.tenantId,
+    eventType: event.type,
+    seq: event.seq,
+    delivered: result.delivered.length,
+    skippedUnavailable,
+    revoked,
+  }
+}
+
 function toEventMessage(row: RealtimeEventRow): EventMessage {
   return {
     v: 1,

@@ -156,6 +156,7 @@ function countSchedulingConversationState(
   let total = 0
   for (const table of [
     'messages',
+    'appointment_notices',
     'outbound_messages',
     'attachments',
     'ai_autodraft_jobs',
@@ -315,6 +316,9 @@ function purgeContact(
       for (const messageId of messageIds) {
         db.run(`DELETE FROM attachments WHERE tenant_id = ? AND message_id = ?`, tenantId, messageId)
       }
+    }
+    if (tableExists(db, 'appointment_notices')) {
+      db.run(`DELETE FROM appointment_notices WHERE tenant_id = ? AND conversation_id = ?`, tenantId, conversationId)
     }
     if (tableExists(db, 'outbound_messages')) {
       db.run(`DELETE FROM outbound_messages WHERE tenant_id = ? AND conversation_id = ?`, tenantId, conversationId)

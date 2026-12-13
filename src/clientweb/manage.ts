@@ -171,6 +171,7 @@ export async function listRescheduleSlots(
           serviceId: apt.serviceId,
           date,
           excludeAppointmentId: apt.id,
+          signalRequired: false,
           durationMinutesOverride: appointmentMinutes(apt),
           ...(preferredId ? { professionalId: preferredId } : {}),
         },
@@ -232,6 +233,8 @@ export function pickRescheduleSlots(
       excludeStartsAt: apt.startsAt,
       timezone: catalog.timezone,
       today: catalog.today,
+      // Remarcar não cobra sinal (DEC-287): vale a antecedência da clínica.
+      signalRequired: false,
     },
     input,
   )
@@ -294,6 +297,7 @@ export async function planWebReschedule(
           serviceId: apt.serviceId,
           date,
           excludeAppointmentId: apt.id,
+          signalRequired: false,
           durationMinutesOverride: minutes,
           professionalId: preferredId,
         },
@@ -320,6 +324,7 @@ export async function planWebReschedule(
             serviceId: apt.serviceId,
             date,
             excludeAppointmentId: apt.id,
+            signalRequired: false,
             durationMinutesOverride: minutes,
             professionalId: proId,
           },

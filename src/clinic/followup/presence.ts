@@ -11,7 +11,7 @@ import { clientWebFirstName } from '../../clientweb/first-name'
 import { writeOperationalAudit } from '../audit'
 import { getResource } from '../config/resources'
 import { getService } from '../config/services'
-import { ensureClinicSettings } from '../config/settings'
+import { ensureClinicSettings, writePresenceAskSettings } from '../config/settings'
 import { readZoneSnapshots, zoneLabel } from '../config/zones'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
@@ -144,15 +144,7 @@ export function updatePresenceSettingsOp(
   }
   const enabled = input.enabled ?? before.enabled
   const responseMinutes = input.responseMinutes ?? before.responseMinutes
-  db.run(
-    `UPDATE clinic_settings
-       SET presence_ask_enabled = ?, presence_response_minutes = ?, updated_at = ?
-     WHERE id = 1 AND tenant_id = ?`,
-    enabled ? 1 : 0,
-    responseMinutes,
-    clock.nowMs(),
-    meta.tenantId,
-  )
+  writePresenceAskSettings(db, meta.tenantId, { enabled, responseMinutes }, clock)
   writeOperationalAudit(
     db,
     {

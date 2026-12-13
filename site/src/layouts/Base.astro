@@ -1,10 +1,11 @@
 ---
-import '@fontsource/geist/latin-400.css'
-import '@fontsource/geist/latin-500.css'
-import '@fontsource/geist/latin-600.css'
+// Fontes hospedadas no próprio site (SIL OFL), só os pesos usados: Roboto 400/500/700 e Fraunces 500 (DEC-284).
+import '@fontsource/roboto/latin-400.css'
+import '@fontsource/roboto/latin-500.css'
+import '@fontsource/roboto/latin-700.css'
+import '@fontsource/fraunces/latin-500.css'
 import '../styles/global.css'
-import '../styles/coral-menta.css'
-import '../styles/violeta-lima.css'
+import '../styles/pele-e-luz.css'
 
 interface Props {
   title: string
@@ -15,7 +16,7 @@ const { title, description, lang = 'pt-BR' } = Astro.props
 const ogLocale = lang === 'en' ? 'en_US' : 'pt_BR'
 const canonical = new URL(Astro.url.pathname, Astro.site)
 // ?v=: WhatsApp, LinkedIn e Slack guardam a imagem por URL; trocar o valor quando o arquivo mudar.
-const image = new URL('/og-image.png?v=20261210', Astro.site)
+const image = new URL('/og-image.png?v=20261212', Astro.site)
 const noIndex =
   import.meta.env.PUBLIC_NOINDEX === '1' ||
   import.meta.env.PUBLIC_NOINDEX === 'true'

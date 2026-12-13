@@ -85,6 +85,9 @@ export type ContactDirectoryItem = ContactSummary & {
   lastVisit: ContactVisit | null
 }
 
+/** Etapa do ciclo mais recente da cliente (DEC-228: horário proposto lê-se Em atendimento). */
+export type PersonSearchStage = { stage: OpportunityStage; open: boolean }
+
 export type ConversationListItem = ConversationRow & {
   contact: ContactSummary
   /** IA pausada ou alerta de equipe ainda aberto (DEC-083, 31/10/2026). */
@@ -94,6 +97,8 @@ export type ConversationListItem = ConversationRow & {
    * Alimenta o spinner da lista; o WS `conversation.ai_draft` actualiza em tempo real.
    */
   aiDrafting: boolean
+  /** DEC-271(b): etapa do ciclo mais recente da cliente (aberto primeiro); null sem ciclo. */
+  stage?: PersonSearchStage | null
   /** DEC-157 — marcada para revisão humana (não pausa a IA). */
   forReview: boolean
   reviewFlaggedAt: number | null
@@ -104,6 +109,13 @@ export type ConversationListItem = ConversationRow & {
    * Só na listagem, quando a cliente falou por último numa conversa aberta.
    */
   waitAlertAt?: number | null
+  /**
+   * Autor da última mensagem enviada que conta para a prévia (a mesma regra de
+   * `touchConversationMessage`: o aviso de troca de mãos não conta). A lista prefixa a prévia
+   * por quem a escreveu («IA», «Você», o nome), não por quem atende agora.
+   */
+  lastOutboundAuthorClerkUserId?: string | null
+  lastOutboundAuthorDisplayName?: string | null
 }
 
 export type MessagingWindowView = {
@@ -175,6 +187,8 @@ export type ListConversationsInput = {
   q?: string
   /** Clerk user id do membro autenticado — necessário para filtro `mine`. */
   viewerClerkUserId?: string
+  /** Só as conversas deste contato (ficha do contato). */
+  contactId?: string
   limit?: number
   /** Paginação por last_message_at (exclusivo). */
   before?: number | null
@@ -234,6 +248,11 @@ export type SendOutboundTemplateInput = {
   name: string
   language: string
   params: Record<string, string>
+  /**
+   * DEC-304: payload de cada botão de resposta rápida do modelo, pela ordem do catálogo.
+   * Vai só na fila de envio (componentes `button` da Cloud API); o toque devolve-o como id.
+   */
+  quickReplyPayloads?: string[]
 }
 
 /** Botões reply da Cloud API (interactive type=button) — S4 / #175. */

@@ -1,9 +1,9 @@
 import { ChevronDown, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { LaneTrack } from './LaneTrack'
-import { PROFESSIONAL_TONES, shortName } from './dayList'
+import { laneNameWidth, PROFESSIONAL_TONES, shortName } from './dayList'
 import { formatDayLabel, formatLongDate, formatSlotTime } from './format'
 import { freeMsOfDay, isClosedDay } from './freeSlots'
 import { buildLane, type LaneRange } from './lanes'
@@ -74,7 +74,11 @@ export function AgendaWeekCards({
 
   const bars = (day: string, items: AgendaAppointmentItem[]) =>
     availability && shownPros.length > 0 ? (
-      <ul className="agenda-wk-bars" aria-label="Expediente por profissional">
+      <ul
+        className="agenda-wk-bars"
+        aria-label="Expediente por profissional"
+        style={{ '--lane-name-w': laneNameWidth(shownPros.map((p) => p.name)) } as CSSProperties}
+      >
         {shownPros.map((p) => {
           const lane = buildLane(p.id, items, availability, day, timezone, range, now, day === today)
           const free = freeMsOfDay(availability, day, [p.id])

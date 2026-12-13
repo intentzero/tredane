@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
-import { areaTitle, navigatePanel } from '../routes'
+import { areaTitle, navigatePanel, panelHref, type PanelRoute } from '../routes'
 import {
   AccessEndedState,
   ErrorState,
@@ -12,13 +12,18 @@ import { NeedsPersonAlerts } from '../screens/inbox/NeedsPersonAlerts'
 import { WhatsappInterruptBanner } from '../screens/clinic/whatsapp/WhatsappScreen'
 import { useWhatsapp } from '../screens/clinic/whatsapp/useWhatsapp'
 import { BottomNav } from './BottomNav'
+import { CalendarPlus } from 'lucide-react'
 import { ShellActions } from './ShellActions'
+import { PeopleSearchButton, SearchShortcut } from './PeopleSearch'
 import { ShellIdentity } from './ShellIdentity'
 import { ShellSlotProvider } from './ShellSlot'
+import { useCompactHeader } from './useCompactHeader'
 import { OfflineStrip } from '../states/OfflineStrip'
 import { BrandMark } from '../ui/Brand'
 import { AppLoading } from '../ui/AuthAtmosphere'
 import { useKeyboardViewport } from '../ui/useKeyboardViewport'
+import { useMediaQuery } from '../ui/useMediaQuery'
+import { TeamDirectoryProvider } from '../team/TeamDirectory'
 
 type Props = {
   area: PanelArea
@@ -28,11 +33,6 @@ type Props = {
   hideNav?: boolean
   /** Conversa aberta: no celular fica em tela cheia, sem barra inferior (ux-ui.md). */
   immersiveOnPhone?: boolean
-  /**
-   * DEC-161 / DEC-156: thread aberta — se for a única «Precisa de alguém»,
-   * a faixa do shell some (o cartão da conversa já avisa).
-   */
-  openConversationId?: string | null
 }
 
 export function PanelShell({
@@ -41,7 +41,6 @@ export function PanelShell({
   children,
   hideNav,
   immersiveOnPhone,
-  openConversationId = null,
 }: Props) {
   const { active, selectTenant, listState, generation } = useTenant()
   const { api } = useAuthSession()
@@ -49,6 +48,14 @@ export function PanelShell({
   const [offline, setOffline] = useState(!navigator.onLine)
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null)
   useKeyboardViewport()
+  // DEC-284: a partir de 1280 px a clínica vai para o topo do menu e o cabeçalho ganha busca e «Agendar».
+  const desktop = useMediaQuery('(min-width: 1280px)')
+  // DEC-308: no celular o título grande recolhe ao rolar a tela.
+  const phone = useMediaQuery('(max-width: 767.98px)')
+  const [mainEl, setMainEl] = useState<HTMLElement | null>(null)
+  // DEC-309: o <main> (tabindex -1) só mostra o anel quando o foco veio do «Saltar para o conteúdo».
+  const [skipTarget, setSkipTarget] = useState(false)
+  const compact = useCompactHeader(mainEl, phone, area)
 
   useEffect(() => {
     const on = () => setOffline(false)
@@ -159,36 +166,73 @@ export function PanelShell({
   }
 
   const avisosOnly = hideNav || area === 'avisos'
+  const identity = (
+    <ShellIdentity
+      tenantId={ctx.tenantId}
+      name={ctx.name}
+      area={area}
+      tenants={listState.phase === 'ready' ? listState.tenants : []}
+      offline={offline}
+    />
+  )
+  const agendarRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId: ctx.tenantId, section: 'agendar' }
+  const roleLabel = isOwner ? 'Responsável' : isProfessional ? 'Profissional' : 'Atendente'
+  // Menu lateral do desktop: a clínica numa cápsula com o papel, «Ao vivo» na linha do símbolo.
+  const navIdentity = (
+    <ShellIdentity
+      tenantId={ctx.tenantId}
+      name={ctx.name}
+      area={area}
+      tenants={listState.phase === 'ready' ? listState.tenants : []}
+      offline={offline}
+      variant="nav"
+      roleLabel={roleLabel}
+    />
+  )
 
   return (
+    // Quem atende aparece pelo nome do cadastro ou e-mail em todo o painel (TeamDirectory).
+    <TeamDirectoryProvider tenantId={ctx.tenantId} api={isProfessional ? null : api} generation={generation}>
     <div
       className={`panel-app${immersiveOnPhone ? ' panel-app--immersive' : ''}`}
       data-area={area}
       lang="pt-BR"
     >
-      <a className="panel-skip-link" href="#panel-main">
+      <a className="panel-skip-link" href="#panel-main" onClick={() => setSkipTarget(true)}>
         Saltar para o conteúdo
       </a>
       {!avisosOnly ? (
-        <header className="panel-shell-header">
+        <header className="panel-shell-header" data-compact={compact ? '' : undefined}>
           <div className="panel-shell-lead">
             <BrandMark size={32} />
             <div className="panel-shell-titles">
               <h1 className="panel-title-lg">{areaTitle(area)}</h1>
-              <ShellIdentity
-                tenantId={ctx.tenantId}
-                name={ctx.name}
-                area={area}
-                tenants={listState.phase === 'ready' ? listState.tenants : []}
-                offline={offline}
-              />
+              {desktop ? null : identity}
             </div>
           </div>
           <div ref={setSlotEl} className="panel-shell-slot" />
+          {desktop && !isProfessional ? (
+            <div className="panel-shell-desk">
+              <PeopleSearchButton tenantId={ctx.tenantId} isOwner={isOwner} variant="field" />
+              <a
+                className="panel-btn panel-btn-accent panel-shell-agendar"
+                href={panelHref(agendarRoute)}
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigatePanel(agendarRoute)
+                }}
+              >
+                <CalendarPlus aria-hidden="true" size={18} strokeWidth={2} />
+                Agendar
+              </a>
+            </div>
+          ) : null}
           <ShellActions
             className="panel-shell-actions"
             tenantId={ctx.tenantId}
             accountPlacement="bottom end"
+            showSearch={!isProfessional}
+            isOwner={isOwner}
           />
         </header>
       ) : null}
@@ -210,17 +254,22 @@ export function PanelShell({
           tenantId={ctx.tenantId}
           api={api}
           generation={generation}
-          openConversationId={openConversationId}
         />
       ) : null}
 
       <main
+        ref={setMainEl}
         id="panel-main"
+        data-skip-target={skipTarget ? '' : undefined}
+        onBlur={() => setSkipTarget(false)}
         tabIndex={-1}
         className={`panel-shell-main${avisosOnly ? ' panel-shell-main--flush' : ''}`}
       >
         <ShellSlotProvider value={slotEl}>{children}</ShellSlotProvider>
       </main>
+
+      {/* DEC-271(f): ⌘K / Ctrl+K abre a busca única de qualquer área (não a profissional). */}
+      {!isProfessional ? <SearchShortcut tenantId={ctx.tenantId} isOwner={isOwner} /> : null}
 
       {!avisosOnly ? (
         <BottomNav
@@ -228,9 +277,12 @@ export function PanelShell({
           active={area}
           showClinica={isOwner}
           agendaOnly={isProfessional}
+          identity={desktop ? navIdentity : undefined}
+          roleLabel={roleLabel}
         />
       ) : null}
     </div>
+    </TeamDirectoryProvider>
   )
 }
 

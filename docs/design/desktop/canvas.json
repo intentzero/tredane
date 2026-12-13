@@ -262,6 +262,62 @@
       "h": 1080,
       "title": "TEL-04 desktop: coluna de contexto da Agenda — mês em círculos e filtros em linhas (Proposto)",
       "is_interactive": true
+    },
+    "InicioFilaPrevia.dc.html": {
+      "x": 0,
+      "y": 18644,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-14 desktop: Início com a fila e a pré-visualização ao lado (Proposto, DEC-271)",
+      "expand": "fill"
+    },
+    "BuscaComandos.dc.html": {
+      "x": 1520,
+      "y": 18644,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop: busca ⌘K com clientes, ações e atalhos de teclado (Proposto, DEC-271)",
+      "expand": "fill"
+    },
+    "AcompanharArrastar.dc.html": {
+      "x": 3040,
+      "y": 18644,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-03 desktop: quadro com arrastar e colunas iguais (Proposto, DEC-271)",
+      "expand": "fill"
+    },
+    "ClinicaInicioEstadoEscuro.dc.html": {
+      "x": 0,
+      "y": 19944,
+      "w": 1280,
+      "h": 860,
+      "title": "TEL-09 início: estado único e quadros com dados (Confirmado, DEC-275)",
+      "expand": "fill"
+    },
+    "ClinicaConferirEstadoEscuro.dc.html": {
+      "x": 1360,
+      "y": 19944,
+      "w": 1280,
+      "h": 860,
+      "title": "TEL-09 Conferir: coluna Estado e filtros (Confirmado, DEC-275)",
+      "expand": "fill"
+    },
+    "AgendaHorarioPainel.dc.html": {
+      "x": 0,
+      "y": 21244,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-06 desktop: painel do horário com Histórico (Proposto, DEC-281)",
+      "expand": "fill"
+    },
+    "InicioPerfilProposta.dc.html": {
+      "x": 1520,
+      "y": 21244,
+      "w": 1440,
+      "h": 900,
+      "title": "TEL-14 desktop: horário de quem falta com frequência (Proposto, Em aberto, DEC-281)",
+      "expand": "fill"
     }
   },
   "order": [
@@ -297,7 +353,14 @@
     "AgendaSemanaGrade.dc.html",
     "Inicio.dc.html",
     "AgendaDiaPorSala.dc.html",
-    "AgendaColunaContexto.dc.html"
+    "AgendaColunaContexto.dc.html",
+    "InicioFilaPrevia.dc.html",
+    "BuscaComandos.dc.html",
+    "AcompanharArrastar.dc.html",
+    "ClinicaInicioEstadoEscuro.dc.html",
+    "ClinicaConferirEstadoEscuro.dc.html",
+    "AgendaHorarioPainel.dc.html",
+    "InicioPerfilProposta.dc.html"
   ],
   "notes": {
     "row1": {
@@ -369,6 +432,13 @@
       "text": "Início (TEL-14, Proposto)",
       "kind": "title1",
       "maxW": 1440
+    },
+    "row11": {
+      "x": 0,
+      "y": 21004,
+      "text": "Perfil do contato onde a equipe decide (DEC-281, Proposto)",
+      "kind": "title1",
+      "maxW": 2960
     }
   },
   "designSystems": []

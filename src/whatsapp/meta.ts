@@ -25,7 +25,31 @@ export type MetaSendTemplateInput = {
   language: string
   /** Ordem dos parâmetros do corpo (body components). */
   bodyParams: string[]
+  /**
+   * DEC-304: payload de cada botão de resposta rápida, pela ordem do modelo aprovado.
+   * Sem payload, a Meta devolve o texto do botão no toque.
+   */
+  quickReplyPayloads?: string[]
   clientRequestId?: string
+}
+
+/** Componentes `body` + um `button` quick_reply por payload (Cloud API, modelos). */
+export function templateComponents(
+  bodyParams: string[],
+  quickReplyPayloads?: string[],
+): Array<Record<string, unknown>> {
+  const components: Array<Record<string, unknown>> = [
+    { type: 'body', parameters: bodyParams.map((text) => ({ type: 'text', text })) },
+  ]
+  ;(quickReplyPayloads ?? []).forEach((payload, index) => {
+    components.push({
+      type: 'button',
+      sub_type: 'quick_reply',
+      index: String(index),
+      parameters: [{ type: 'payload', payload }],
+    })
+  })
+  return components
 }
 
 /** Cloud API interactive type=button (até 3 reply buttons). */
@@ -88,6 +112,8 @@ export type MetaSendSuccess = {
 export type MetaSendFailed = {
   outcome: 'failed'
   errorCode: string
+  /** `error.code` da Graph quando a Meta respondeu com erro (decide se a recusa é temporária). */
+  metaCode?: number | null
 }
 
 export type MetaSendUncertain = {
@@ -228,6 +254,10 @@ function syntheticSendResult(marker: string | undefined, phoneNumberId: string):
   const m = (marker ?? '').toLowerCase()
   if (m.includes('timeout') || m.includes('uncertain')) {
     return { outcome: 'uncertain', errorCode: 'meta_timeout' }
+  }
+  if (m.includes('pair_rate')) {
+    // 131056: limite por par número → mesma pessoa (recusa temporária).
+    return { outcome: 'failed', errorCode: 'meta_http_400_131056', metaCode: 131056 }
   }
   if (m.includes('fail') || m.includes('reject')) {
     return { outcome: 'failed', errorCode: 'meta_send_rejected' }
@@ -473,7 +503,7 @@ async function liveGraphSend(
           metaErrorSubcode: meta.subcode,
         },
       })
-      return { outcome: 'failed', errorCode }
+      return { outcome: 'failed', errorCode, metaCode: meta.code }
     }
     const body = (await res.json()) as {
       messages?: Array<{ id?: string }>
@@ -682,12 +712,7 @@ export function createLiveMetaAdapter(env: MetaEnv): MetaAdapter {
         template: {
           name: input.templateName,
           language: { code: input.language },
-          components: [
-            {
-              type: 'body',
-              parameters: input.bodyParams.map((text) => ({ type: 'text', text })),
-            },
-          ],
+          components: templateComponents(input.bodyParams, input.quickReplyPayloads),
         },
       })
     },

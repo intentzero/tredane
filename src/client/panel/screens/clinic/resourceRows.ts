@@ -3,11 +3,10 @@
  * Puro, sem React: cada linha responde «quem / onde / quanto» e só avisa
  * quando algo foge do normal.
  */
-import { variantKindWord } from '../../../../ai/types'
+import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
 import type { ClinicConfigSnapshot, ClinicResource, ClinicService } from '../../api'
 import { CLINIC_SCOPE_ID, windowsOf } from './clinicHours'
 import { formatMinutes, formatPriceCents } from './format'
-import { foldWord } from './variantGroups'
 
 /** 1 = segunda … 7 = domingo, no fuso da clínica. */
 export function dayOfWeekIn(now: number, timeZone: string): number {
@@ -99,13 +98,10 @@ export function serviceRow(snap: ClinicConfigSnapshot, svc: ClinicService): Serv
   const activeZones = (svc.zones ?? []).filter((z) => z.active)
   const total = svc.occupiedMinutes || svc.durationMinutes + svc.bufferMinutes
   // DEC-176: conta opções pelo nome (Axila feminino e masculino é uma só).
-  const optionCount = new Set(activeZones.map((z) => foldWord(z.name))).size
-  const kind = variantKindWord(svc.variantKind, svc.variantKindPlural, optionCount).toLocaleLowerCase(
-    'pt-BR',
-  )
+  const optionsLabel = variantOptionsLabel(svc)
   const occupies =
-    activeZones.length > 0
-      ? `${optionCount} ${kind}`
+    activeZones.length > 0 && optionsLabel
+      ? optionsLabel
       : svc.bufferMinutes > 0
         ? `Ocupa ${total} min (${svc.durationMinutes} + ${svc.bufferMinutes} de intervalo)`
         : `Ocupa ${total} min`
