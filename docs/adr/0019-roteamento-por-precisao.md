@@ -286,6 +286,37 @@ Pedido do Paulo («Sim, passa a pista», depois do diagnóstico). Aplicação da
 - Em staging, todo pedido com verbo de marcar («Quero marcar», «Tem vaga na sexta?») passa a custar uma chamada ao classificador (Haiku) e a esperar por ela. Na medição live de 12/12/2026 (#1258) a etiqueta `agendar` teve recall de 100 % no corpus.
 - A medição live (`npm run eval:intent`) chama `routeToClientWeb` fora da ordem real do turno: conta como «léxico» o que na ordem real é pista e não manda essas frases ao modelo. Fica por corrigir.
 
+### 5.10 Desistir de um serviço com marcação futura (12/12/2026)
+
+Pedido do Paulo («Sim, implementa e mede», depois do diagnóstico das despedidas vagas). Aplicação da direção **Confirmada** deste ADR e da DEC-244; **Proposto** até revisão do PR.
+
+**Defeito:** quem tem uma marcação e escreve «desisti, não vou mais» ou «deixa quieto a limpeza, não quero mais» recebia a despedida com marcação («Combinado. … e até a sua visita.»). A marcação continuava de pé e a cliente não recebia «Abrir agenda» para cancelar.
+
+**Classe e camada:** a mesma desistência é `cancelar` quando a cliente tem uma marcação futura e `despedida` quando não tem (DEC-152(1)). Duas camadas decidiam sem saber se havia marcação:
+- o classificador só recebia o texto e a última mensagem da clínica;
+- `ordem.despedida` decidia toda a desistência lida pelas palavras (`hasSoftDeclineRequest`).
+
+**Correção:**
+1. O classificador recebe a linha «Marcação futura: sim|não». Vem do mesmo `turn.upcoming` dos handlers e fica no snapshot como `hasUpcomingVisit`. Não recebe data, serviço nem profissional. A regra fica no prompt: desistir do serviço ou de ir é `cancelar` com marcação e `despedida` sem ela. Despedir-se sem desistir de nada continua `despedida`, e agradecer sozinho continua `outro`.
+2. A desistência por palavras com marcação passa ao ponto **pista** `ordem.despedida.com_marcacao`, e a etiqueta decide. Fica de fora o comando «Terminar» (DEC-152, DEC-154(1)), que fecha a conversa e não desiste de nada. Sem marcação, `ordem.despedida` decide como antes. Sem classificador, a pista decide como antes.
+
+**Prova:**
+- **Corpus:** 10 desistências em pares, cada frase com e sem marcação, mais «Desisti da depilação» sem marcação e 3 controlos com marcação (despedir-se, «até quinta», «Terminar»). «Mais tarde eu falo com vocês» e «Bom, depois eu vejo» passam de `nenhum` a `despedida`: eram rótulos de antes da etiqueta.
+- **Gate:** `ordem.despedida` media 6/8 com os pares e volta a 100 %.
+- **Live (runs 49049606613 → 49050753894, ≈ US$ 0,02 cada):**
+  - `cancelar`: recall de 54 % para 100 % (11 desistências saíam `despedida`);
+  - `despedida`: precisão de 73 % para 100 %, recall de 91 % para 97 %;
+  - `nenhum`: precisão de 95 % para 98 %;
+  - recall combinado de agenda: 91 % para 99 %;
+  - sem descida noutra classe.
+- Uma primeira versão da regra («despedir-se ou agradecer…») passou «Tá bom» e «Entendi» a `despedida`; a redação final mediu-se de novo.
+
+**Com franqueza:**
+- O sim/não da marcação é um dado novo no contexto do classificador. Fica só no snapshot do job e não sai nos logs.
+- A exceção do comando «Terminar» é uma regra por palavras. Distingue o comando definido pela DEC-152 do texto livre e não é uma frase reportada.
+- A decisão da etiqueta continua a ser do modelo: a prova é a taxa medida, não uma garantia.
+- «Bom, depois eu vejo» continua a sair `nenhum` no classificador. O redator fecha-a com o `tipo` `despedida` (DEC-277).
+
 ## 6. Decisões do Paulo
 
 1. ~~Aprovar a opção (b) e o plano.~~ **Confirmado** (Paulo, 06/12/2026, «Aprovo, começa»).
