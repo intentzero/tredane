@@ -155,6 +155,40 @@ describe('ClinicSwitcher (DEC-017: troca explícita)', () => {
     expect(navigatePanel).not.toHaveBeenCalled()
   })
 
+  it('desktop com seis ou mais clínicas: busca filtra só as clínicas e «Ver todas» fica', async () => {
+    const user = userEvent.setup()
+    const many = ['Bella Pele', 'Espaço Vita', 'Fisio Movimento', 'Nutri Vida', 'Podologia Centro', 'Renova'].map(
+      (n, i) => ({ tenantId: `c-${i}`, name: n, role: 'owner' as const, status: 'active' as const }),
+    )
+    render(<ClinicSwitcher tenantId="c-0" name="Bella Pele" area="inicio" tenants={many} />)
+    await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    const search = await screen.findByRole('searchbox', { name: 'Buscar clínica' })
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(6)
+    await user.type(search, 'vida')
+    await waitFor(() => expect(screen.getAllByRole('menuitemradio')).toHaveLength(1))
+    expect(screen.getByRole('menuitemradio', { name: /Nutri Vida/ })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: /Ver todas as clínicas/ })).toBeTruthy()
+  })
+
+  it('desktop com menos de seis clínicas não mostra busca', async () => {
+    const user = userEvent.setup()
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="inicio" tenants={tenants} />)
+    await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    await screen.findByRole('menu')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('a profissional aparece como Profissional, não como Atendente', async () => {
+    const user = userEvent.setup()
+    const withPro = [tenants[0]!, { ...tenants[1]!, role: 'professional' as const }]
+    render(<ClinicSwitcher tenantId="clinic-a" name="Clínica Bella Pele" area="inicio" tenants={withPro} />)
+    await user.click(screen.getByRole('button', { name: /Trocar de clínica/ }))
+    expect(await screen.findByRole('menuitemradio', { name: /Espaço Vita/ })).toHaveProperty(
+      'textContent',
+      expect.stringContaining('Profissional'),
+    )
+  })
+
   it('celular: abre uma folha de baixo com as clínicas e troca ao escolher', async () => {
     stubPhone(true)
     const user = userEvent.setup()
