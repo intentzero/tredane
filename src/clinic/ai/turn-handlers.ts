@@ -745,7 +745,7 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
  */
 export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {
   const { db, clock, tenantId } = ctx
-  // DEC-290: `politica` = regras de remarcar, cancelar e faltar. Sem texto cadastrado (e, com o
+  // DEC-293: `politica` = regras de remarcar, cancelar e faltar. Sem texto cadastrado (e, com o
   // sinal desligado, sem regras gerais) a frase de falta de detalhe com alerta à equipe, sem pausar.
   const policy = rulesPolicyReply(db, tenantId, clock)
   if (!policy) return handleCatalogInfo(ctx, catalogPlan(FAQ_MISSING_DETAIL_BODY, { missing: true }), { agendaCta: false })
@@ -753,9 +753,9 @@ export async function handlePolicyQuestion(ctx: TurnHandlerCtx): Promise<TurnHan
 }
 
 /**
- * DEC-290 (Paulo, 12/12/2026, «Split the label»): a etiqueta `sinal` é a pergunta sobre o sinal ou a
+ * DEC-293 (Paulo, 12/12/2026, «Split the label»): a etiqueta `sinal` é a pergunta sobre o sinal ou a
  * reserva em si. Responde só pelo sinal; desligado, «Não pedimos sinal para marcar.» sem alerta
- * (DEC-288). A classe que fechou: a etiqueta `politica` juntava sinal, remarcar e cancelar e o
+ * (DEC-291). A classe que fechou: a etiqueta `politica` juntava sinal, remarcar e cancelar e o
  * handler não sabia de qual delas a cliente perguntou.
  */
 export async function handleSignalQuestion(ctx: TurnHandlerCtx): Promise<TurnHandlerResult> {

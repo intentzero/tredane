@@ -1,5 +1,5 @@
 /**
- * DEC-289: o interruptor do sinal da clínica demo (`lab_config_signal`) liga e desliga só o
+ * DEC-292: o interruptor do sinal da clínica demo (`lab_config_signal`) liga e desliga só o
  * `enabled`. Desligar e voltar a ligar tem de deixar o valor, o prazo e as regras como estavam,
  * porque a demo é partilhada e o teste desfaz o que mudou.
  */

@@ -243,7 +243,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   })
 
-  it('etiqueta `politica` sem sinal e sem regras: frase de falta de detalhe e alerta, sem «sem sinal» e sem pausa (DEC-290)', async () => {
+  it('etiqueta `politica` sem sinal e sem regras: frase de falta de detalhe e alerta, sem «sem sinal» e sem pausa (DEC-293)', async () => {
     const s = await setup({ classify: true })
     try {
       s.db.run(
@@ -331,7 +331,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
 
   // ADR-0020 §5.20 (laboratório de 12/12/2026): o texto do sinal saía com o sinal desligado pela
   // etiqueta `faq_clinic` e não saía pela `politica`. Um facto, uma regra (DEC-210: só com o sinal
-  // ligado), qualquer que seja a etiqueta. DEC-288: com ele desligado, as duas dizem «sem sinal». DEC-290: a etiqueta do sinal é `sinal`.
+  // ligado), qualquer que seja a etiqueta. DEC-291: com ele desligado, as duas dizem «sem sinal». DEC-293: a etiqueta do sinal é `sinal`.
   const SIGNAL_ASKS = [
     'Preciso pagar sinal para reservar?',
     'Como funciona o sinal?',
@@ -361,7 +361,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
             })
             // `faq_clinic` vai ao redator, que cita o facto e o código escreve-o (§5.15): o caminho
             // que no laboratório disse «pague o sinal» com o sinal desligado. Desligado, o redator só
-            // recebe o facto `sinal` (DEC-288).
+            // recebe o facto `sinal` (DEC-291).
             if (label === 'faq_clinic') {
               await applyLlmResultOp(s.db, s.caller, s.clock, s.deps, {
                 jobId: s.job.id,
@@ -409,7 +409,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
     }
   }
 
-  // DEC-290 (Paulo, 12/12/2026): `politica` é só remarcar, cancelar e faltar. Com o sinal desligado
+  // DEC-293 (Paulo, 12/12/2026): `politica` é só remarcar, cancelar e faltar. Com o sinal desligado
   // a frase «não pedimos sinal» não responde a essas perguntas e não sai: laboratório de 13/12/2026,
   // «dá pra remarcar se eu precisar?» ouvia «Não pedimos sinal para marcar.».
   const RULES_ASKS = [
@@ -419,7 +419,7 @@ describe('classe de intenção por LLM (DEC-221)', () => {
   ]
   for (const hasRules of [false, true]) {
     for (const body of RULES_ASKS) {
-      it(`DEC-290: sinal desligado, etiqueta \`politica\`, ${hasRules ? 'com' : 'sem'} regras gerais, «${body}» → nunca «sem sinal»`, async () => {
+      it(`DEC-293: sinal desligado, etiqueta \`politica\`, ${hasRules ? 'com' : 'sem'} regras gerais, «${body}» → nunca «sem sinal»`, async () => {
         const s = await setup({
           classify: true,
           body,

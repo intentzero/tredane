@@ -3,7 +3,7 @@
  * com ou sem texto. Cada facto leva o rótulo do que diz e só o texto da sua parte, no pedido ao
  * redator e na resposta escrita pelo código (mesma fonte). `desligado_depois` = sinal ligado e
  * depois desligado, com o texto antigo ainda guardado: o texto antigo não chega, o facto `sinal`
- * diz «Não pedimos sinal para marcar.» (DEC-288), e a resposta «Remarcar e cancelar» (DEC-210)
+ * diz «Não pedimos sinal para marcar.» (DEC-291), e a resposta «Remarcar e cancelar» (DEC-210)
  * diz o mesmo que os factos (`signalPolicyInForce`).
  */
 import { describe, expect, it } from 'vitest'
@@ -97,7 +97,7 @@ describe('políticas da clínica como factos rotulados', () => {
           const reply = buildCancellationPolicyReply(db, T, clock)
           expect(/pague o sinal|Sinal de R\$ 50/.test(reply)).toBe(!off)
           if (off) {
-            // DEC-288: a mesma frase nos dois caminhos; o texto antigo não chega a nenhum.
+            // DEC-291: a mesma frase nos dois caminhos; o texto antigo não chega a nenhum.
             expect(reply.startsWith(NO_SIGNAL_FACT)).toBe(true)
             expect(block).not.toMatch(/pague o sinal|R\$ ?50/)
             for (const k of ['remarcacao', 'cancelamento']) expect(exceptionFactKeys(ctx)).not.toContain(k)

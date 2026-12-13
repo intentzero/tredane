@@ -25,7 +25,7 @@ function boot() {
 }
 
 describe('resposta «Remarcar e cancelar» (DEC-210)', () => {
-  it('sem sinal e sem regras gerais: só a frase «sem sinal», marcada como parcial (DEC-288)', () => {
+  it('sem sinal e sem regras gerais: só a frase «sem sinal», marcada como parcial (DEC-291)', () => {
     const { db, close, clock } = boot()
     try {
       expect(buildCancellationPolicyReply(db, TENANT, clock)).toBe(NO_SIGNAL_SENTENCE)
@@ -35,7 +35,7 @@ describe('resposta «Remarcar e cancelar» (DEC-210)', () => {
     }
   })
 
-  it('sinal desligado: a frase «sem sinal» e o texto geral da clínica (DEC-288)', () => {
+  it('sinal desligado: a frase «sem sinal» e o texto geral da clínica (DEC-291)', () => {
     const { db, close, clock, caller } = boot()
     try {
       setAiProfileOp(db, caller, { reschedulePolicy: 'Avise com 24 h de antecedência.' }, clock)

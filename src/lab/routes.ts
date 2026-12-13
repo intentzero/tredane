@@ -274,7 +274,7 @@ export const LAB_TOOLS = [
   {
     name: 'lab_config_signal',
     description:
-      'Liga ou desliga o sinal Pix da clínica demo (o interruptor global do Recebimento; mantém valor e regras). Serve para ver a resposta «Não pedimos sinal para marcar.» (DEC-289). A demo é partilhada: desfazer no fim do teste.',
+      'Liga ou desliga o sinal Pix da clínica demo (o interruptor global do Recebimento; mantém valor e regras). Serve para ver a resposta «Não pedimos sinal para marcar.» (DEC-292). A demo é partilhada: desfazer no fim do teste.',
     inputSchema: {
       type: 'object',
       properties: { enabled: { type: 'boolean' } },

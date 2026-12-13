@@ -323,7 +323,7 @@ export const INTENT_CORPUS: IntentSample[] = [
   S('gíria', 'sinal', 'tem que dar entrada pra garantir o horário?'),
   S('escrita', 'sinal', 'como pago o sinal'),
   S('indireto', 'sinal', 'O valor do sinal é descontado do procedimento?'),
-  // DEC-290: o sinal e a reserva em si (`sinal`), à parte das regras de remarcar e cancelar.
+  // DEC-293: o sinal e a reserva em si (`sinal`), à parte das regras de remarcar e cancelar.
   S('direto', 'sinal', 'Preciso pagar um sinal pra reservar o horário?'),
   S('direto', 'sinal', 'Tem que deixar algum valor adiantado pra marcar?'),
   S('parafrase', 'sinal', 'Como funciona o sinal?'),

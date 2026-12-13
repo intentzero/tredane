@@ -11,7 +11,7 @@
  */
 import type { AiClinicContext } from './types'
 
-/** DEC-288 (Paulo, 12/12/2026): o que se diz quando a clínica não pede sinal. */
+/** DEC-291 (Paulo, 12/12/2026): o que se diz quando a clínica não pede sinal. */
 export const NO_SIGNAL_FACT = 'Não pedimos sinal para marcar.'
 
 export type ClinicPolicyFactKey = 'sinal' | 'remarcacao' | 'cancelamento' | 'regras'
@@ -46,7 +46,7 @@ export function clinicPolicyFacts(
   } else if (c.cancellationPolicy?.trim()) {
     out.push({ key: 'sinal', label: CLINIC_POLICY_LABELS.sinalInteiro, text: c.cancellationPolicy.trim() })
   } else if (c.signalEnabled === false) {
-    // DEC-288: com o sinal desligado, a falta do texto do sinal é um facto, não um «não sei».
+    // DEC-291: com o sinal desligado, a falta do texto do sinal é um facto, não um «não sei».
     out.push({ key: 'sinal', label: CLINIC_POLICY_LABELS.sinal, text: NO_SIGNAL_FACT })
   }
   if (c.reschedulePolicy?.trim()) {
