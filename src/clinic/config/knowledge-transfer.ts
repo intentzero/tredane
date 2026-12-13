@@ -1,5 +1,5 @@
 /**
- * Âmbito «Base de conhecimento» do export/import (DEC-301, Confirmado 13/12/2026).
+ * Âmbito «Base de conhecimento» do export/import (DEC-303, Confirmado 13/12/2026).
  *
  * Leva categorias e entradas (pergunta, resposta, pistas e estado). A entrada gerada da
  * política do sinal (`source_key`) não vai no ficheiro: o destino refá-la a partir das suas

@@ -1,5 +1,5 @@
 /**
- * DEC-301: horário e regras da clínica e base de conhecimento no export/import.
+ * DEC-303: horário e regras da clínica e base de conhecimento no export/import.
  * Duas bases separadas fazem de staging (origem) e produção (destino vazio).
  */
 import { describe, expect, it } from 'vitest'
@@ -124,7 +124,7 @@ function knowledgeView(db: Parameters<typeof listKnowledgeEntries>[0], tenantId:
     .sort((a, b) => a.question.localeCompare(b.question))
 }
 
-describe('DEC-301 — horário, regras e base de conhecimento', () => {
+describe('DEC-303 — horário, regras e base de conhecimento', () => {
   it('ida e volta numa clínica vazia, sem profissionais, e repetir não cria nada', () => {
     const src = seedSource()
     const dst = bootClinicDb()

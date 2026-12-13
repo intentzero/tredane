@@ -972,7 +972,7 @@ export function createClinicConfigRoutes(opts: ClinicConfigRouteOptions = {}) {
   })
 
   /**
-   * Exportação da configuração (DEC-192, DEC-301). Só owner (DEC-042).
+   * Exportação da configuração (DEC-192, DEC-303). Só owner (DEC-042).
    * Body: { services?, professionals?, clinicRules?, knowledge? } (booleanos) — pelo menos um true.
    */
   app.post('/api/tenants/:tenantId/config/catalog/export', ...tenant, async (c) => {

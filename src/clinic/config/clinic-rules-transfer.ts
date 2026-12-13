@@ -1,5 +1,5 @@
 /**
- * Âmbito «Horário e regras da clínica» do export/import (DEC-301, Confirmado 13/12/2026).
+ * Âmbito «Horário e regras da clínica» do export/import (DEC-303, Confirmado 13/12/2026).
  *
  * Leva o expediente da clínica, o fuso, a antecedência, o sinal (sem a conta Pix),
  * as regras de remarcação e cancelamento, o link do Google Business, a confirmação de

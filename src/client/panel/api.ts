@@ -505,7 +505,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return { status: res.status, body }
     },
 
-    /** Exportação JSON da configuração (owner; DEC-192, DEC-301). */
+    /** Exportação JSON da configuração (owner; DEC-192, DEC-303). */
     async exportClinicCatalog(
       tenantId: string,
       scopes: ClinicCatalogScopes,
@@ -3245,7 +3245,7 @@ export type ClinicBlock = {
   createdAt: number
 }
 
-/** Partes da configuração no ficheiro (DEC-192; clinicRules e knowledge pela DEC-301). */
+/** Partes da configuração no ficheiro (DEC-192; clinicRules e knowledge pela DEC-303). */
 export type ClinicCatalogScopes = {
   services: boolean
   professionals: boolean

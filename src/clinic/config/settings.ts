@@ -225,7 +225,7 @@ export function setClinicAiProfile(
 
 /**
  * Confirmação de presença (DEC-234): grava o interruptor e o tempo para responder.
- * Quem valida as opções é o chamador; usado pela rota da owner e pelo import (DEC-301).
+ * Quem valida as opções é o chamador; usado pela rota da owner e pelo import (DEC-303).
  */
 export function writePresenceAskSettings(
   db: ClinicDb,

@@ -1,6 +1,6 @@
 /**
  * Exportar / importar a configuração da clínica. Só owner (DEC-042).
- * DEC-192 (Paulo 16/11/2026): serviços e profissionais. DEC-301 (Paulo 13/12/2026):
+ * DEC-192 (Paulo 16/11/2026): serviços e profissionais. DEC-303 (Paulo 13/12/2026):
  * horário e regras da clínica e base de conhecimento; profissionais desmarcadas por defeito.
  */
 import { useRef, useState } from 'react'

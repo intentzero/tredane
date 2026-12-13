@@ -1,5 +1,5 @@
 /**
- * Export / import da configuração da clínica (DEC-192; âmbitos novos da DEC-301).
+ * Export / import da configuração da clínica (DEC-192; âmbitos novos da DEC-303).
  * Âmbitos: serviços+variantes, profissionais, horário e regras da clínica, base de
  * conhecimento. Reconciliação (C + fusão de zonas): Project store
  * docs/importacao-reconciliacao-clinica.md — Paulo 16/11/2026.
@@ -35,16 +35,16 @@ import type {
 import { replaceZones } from './zones'
 
 export const CATALOG_TRANSFER_FORMAT = 'tredane.clinic-catalog' as const
-/** v2 (DEC-301): âmbitos clinicRules e knowledge. O import aceita v1 e v2. */
+/** v2 (DEC-303): âmbitos clinicRules e knowledge. O import aceita v1 e v2. */
 export const CATALOG_TRANSFER_VERSION = 2 as const
 const SUPPORTED_VERSIONS: readonly number[] = [1, 2]
 
 export type CatalogTransferScopes = {
   services: boolean
   professionals: boolean
-  /** Horário e regras da clínica (DEC-301). */
+  /** Horário e regras da clínica (DEC-303). */
   clinicRules: boolean
-  /** Base de conhecimento (DEC-301). */
+  /** Base de conhecimento (DEC-303). */
   knowledge: boolean
 }
 

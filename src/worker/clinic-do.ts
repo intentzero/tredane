@@ -4251,7 +4251,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
         caller.tenantId,
         { items: result.items.length, warnings: result.warnings.length },
       )
-      // DEC-301: a confirmação de presença pode ter mudado com as regras da clínica.
+      // DEC-303: a confirmação de presença pode ter mudado com as regras da clínica.
       if (result.scopes.clinicRules) await this.#syncPresence(caller)
     }
     return result
