@@ -52,7 +52,7 @@ Webhook status (#32)
 **O que o código faz hoje (Confirmado pela leitura do código, 13/12/2026):**
 
 - Só o limite de registo do número tem tratamento próprio: Graph 133008, 133009 e 133016 → `whatsapp_register_rate_limited` (429) no onboarding ([f3-whatsapp-connection.md](f3-whatsapp-connection.md#onboarding-tech-provider-depois-do-embedded-signup), `src/whatsapp/onboarding.ts`).
-- No envio (`liveGraphSend` em `src/whatsapp/meta.ts`), qualquer resposta HTTP não 2xx vira `failed` com `errorCode` `meta_http_<status>_<code>[_<subcode>]` e a mensagem fica «Não enviada». Não há distinção entre erro definitivo e limite temporário, nem espera, nem nova tentativa (coerente com REQ-013 / AC-07: sem retry automático de efeito externo).
+- No envio (`liveGraphSend` em `src/whatsapp/meta.ts`), qualquer resposta HTTP não 2xx vira `failed` com `errorCode` `meta_http_<status>_<code>[_<subcode>]` e `metaCode`. **Exceção desde a [DEC-302](../product/decisions.md) (Paulo, 13/12/2026):** os códigos da tabela de recusas temporárias (`src/whatsapp/send-refusals.ts`, hoje só o 131056) esperam 1, 4, 16 e 64 s e voltam a tentar; esgotadas as esperas, ficam «Não enviada». Todos os outros códigos continuam a acabar em «Não enviada», e um resultado incerto nunca se repete (REQ-013 / AC-07).
 - Nenhum código lê os cabeçalhos de consumo da Graph (`X-App-Usage`, `X-Business-Use-Case-Usage`).
 
 **Que limites se aplicam (conferido na documentação da Meta a 13/12/2026; fontes: [limites da Graph API](https://developers.facebook.com/docs/graph-api/overview/rate-limiting), [visão geral da Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/overview), [débito](https://developers.facebook.com/docs/whatsapp/throughput), [limites de mensagens](https://developers.facebook.com/docs/whatsapp/messaging-limits), [códigos de erro](https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes)):**
@@ -77,8 +77,8 @@ Notas da leitura:
 
 **O que falta decidir (responsável: Paulo; momento: antes de ligar a segunda clínica em produção ou de ligar a DEC-234 em produção):**
 
-1. Se a lista de temporários acima é a que o código usa (proposta: sim, numa tabela única em `src/whatsapp/`, com teste em matriz). O 131056 é o único que se espera ver já com uma clínica.
-2. O que acontece com eles. Opções: (a) a fila espera e tenta de novo uma vez, só quando a Meta recusou com certeza (nunca em `unknown`, para não duplicar um envio); (b) continua «Não enviada», mas com a frase «A Meta pediu para esperar; tente daqui a pouco»; (c) (a) para envios automáticos (presença, frases da IA) e (b) para envios da equipe.
+1. Que outros códigos da lista de temporários entram na tabela (`src/whatsapp/send-refusals.ts`). O 131056 já entrou pela DEC-302; os restantes ficam à espera de decisão.
+2. O que acontece com eles, se não for a mesma espera do 131056. Opções: (a) a fila espera e tenta de novo uma vez, só quando a Meta recusou com certeza (nunca em `unknown`, para não duplicar um envio); (b) continua «Não enviada», mas com a frase «A Meta pediu para esperar; tente daqui a pouco»; (c) (a) para envios automáticos (presença, frases da IA) e (b) para envios da equipe.
 3. Se o painel de custos/operação passa a registar o consumo lido nos cabeçalhos da Graph, para avisar antes de atingir o limite.
 
 ## Em aberto / fora deste PR
