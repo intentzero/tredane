@@ -481,7 +481,7 @@ Achado do laboratório de 11/12/2026: «Se eu sair do trabalho às 18h30 numa se
 1. Aprovar a opção (b) e a revisão da DEC-104 que ela implica.
 2. A lista de atos sempre fixos (3.5) e a de atos que podem ser redigidos.
 3. Teto de latência e de custo por turno redigido (junto com o ADR-0019 6(4)).
-4. Que fatos o redator recebe no atendimento automático: catálogo, explicações, respostas publicadas (DEC-185).
+4. Que fatos o redator recebe no atendimento automático: catálogo, explicações, respostas publicadas (DEC-185). Para as respostas publicadas, a [DEC-291](../product/decisions.md) (**Proposto**, 12/12/2026) detalha as opções: (A) abertura do modelo e trechos da entrada copiados palavra por palavra, conferidos pelo código; (B) reescrita com factos marcados pela responsável; (C) reescrita livre com juiz; (D) manter o modo A. A recomendação do agente é a (A).
 5. Como se aprova a voz: regras e exemplos em vez de frase a frase.
 6. Se a redação só liga em produção depois do classificador (D5).
 
