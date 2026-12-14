@@ -22732,11 +22732,15 @@ button.hub-tile:focus-visible {
     border-right-width: 0;
   }
 
-  /* Dentro da caixa que já leva o gutter, as partes não somam outro. */
-  .panel-shell-main
-    .agenda-week-card
-    > :is(.agenda-week-card-head, .agenda-wk-bars, .agenda-wk-head) {
+  /* Dentro da caixa que já leva o gutter, nenhuma parte soma outro: cabeçalho, barras, lista
+     do dia aberto e botões de hoje. A faixa «precisam de você» é uma pílula pintada: perde só
+     o recuo de fora e guarda o seu padding. */
+  .panel-shell-main .agenda-week-card > :not(.agenda-wk-needs) {
     padding-inline: 0;
+  }
+
+  .panel-shell-main .agenda-week-card > .agenda-wk-needs {
+    margin-inline: 0;
   }
 }
 /* ====== UM SÓ GUTTER NO CELULAR: FIM ====== */
