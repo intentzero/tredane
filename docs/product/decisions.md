@@ -416,7 +416,7 @@ Enquanto essas decisões não estiverem fechadas, é possível demonstrar a jorn
   - Com variáveis diferentes, o modelo só sai depois de a versão nova ser aprovada.
 - O envio usa o nome da versão que sai, e as variáveis vão pela ordem dessa versão.
 - O cartão do Platform Admin mostra «Aprovado (sai a v1)» e o motivo da versão nova.
-- **Cuidado:** a resposta à confirmação de presença (TMPL-06) é reconhecida pelo texto do botão. Uma versão nova que mude esse texto tem de manter o reconhecimento das duas versões enquanto ambas podem sair.
+- A resposta à confirmação de presença (TMPL-06) é reconhecida pelo payload `rsvp:<id>:<ação>` que o modelo leva em cada botão, como os avisos TMPL-07 a 10, e não pelo texto (Implementado em 14/12/2026). Sem payload, o texto de qualquer versão é reconhecido pela posição do botão. Por isso uma versão nova pode mudar o texto dos botões, mas não a ordem.
 
 ### 2. Retomada (TMPL-01)
 

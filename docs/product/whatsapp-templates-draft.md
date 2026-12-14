@@ -34,7 +34,7 @@ O envio (`src/whatsapp/meta.ts`, `buildTemplateComponents`) manda os parâmetros
 - `{{1}}` é o primeiro item de `paramKeys`, `{{2}}` o segundo, e assim por diante;
 - em todos os modelos abaixo, as variáveis aparecem no texto pela mesma ordem dos números.
 
-Os botões de resposta rápida levam um payload próprio. O código reconhece a resposta pelo payload ou pelo texto do botão, conforme o modelo.
+Os botões de resposta rápida levam um payload próprio. O código reconhece a resposta pelo payload (`rsvp:` na presença, `notice:` nos avisos), não pelo texto do botão.
 
 ## Regras da Meta a verificar na submissão (Proposto)
 
@@ -182,7 +182,7 @@ Olá, {{1}}! Seu horário na {{2}} está chegando. Serviço: {{3}}. Quando: {{4}
 | 4 | `data_hora` | sexta, 20/03 às 14h30 |
 | 5 | `prazo` | quinta, 19/03 às 14h30 |
 
-**Botões de resposta rápida:** «Confirmo presença» e «Remarcar ou cancelar». O texto tem de ser exatamente este, porque a resposta é reconhecida pelo texto do botão.
+**Botões de resposta rápida:** «Confirmo presença» e «Remarcar ou cancelar», por esta ordem. O envio leva o payload `rsvp:<id>:yes` e `rsvp:<id>:change`, e o código reconhece a resposta por ele, não pelo texto do botão (DEC-311). Um clique sem payload (pergunta enviada antes desta mudança) é reconhecido pelo texto de qualquer versão do modelo, pela posição do botão. Numa versão nova, o primeiro botão continua a ser «sim» e o segundo «remarcar ou cancelar».
 
 **Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate:** GATE-10. No catálogo sintético (local) consta como aprovado. Em staging e produção o estado vem da Meta (DEC-310). Sem aprovação real, o cartão em Clínica › Assistente diz «A pergunta ainda espera a aprovação da Meta. Até lá, nenhuma sai.» e o servidor não envia. A função vem desligada por defeito em cada clínica.
 

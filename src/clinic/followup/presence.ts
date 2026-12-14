@@ -17,7 +17,11 @@ import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import { isWhatsappTemplateApproved } from '../inbox/templates'
+import {
+  isWhatsappTemplateApproved,
+  SYNTHETIC_WHATSAPP_TEMPLATES,
+  whatsappTemplateVersions,
+} from '../inbox/templates'
 import { messagingWindowForConversation } from '../inbox/window'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
@@ -320,8 +324,31 @@ export function presenceButtonId(appointmentId: string, action: 'yes' | 'change'
 }
 
 /**
- * Botão da pergunta. Mensagem com botões traz `rsvp:{id}:{ação}`; o modelo aprovado (fora da
- * janela de 24 h) devolve só o texto do botão, por isso o compromisso vem da conversa.
+ * Textos dos botões que já saíram em alguma versão do modelo (DEC-311), pela posição:
+ * o primeiro é «sim», o segundo é «remarcar ou cancelar». Só para cliques sem payload.
+ */
+function presenceButtonTitlesByAction(): Map<string, 'yes' | 'change'> {
+  const titles = new Map<string, 'yes' | 'change'>([
+    [PRESENCE_BUTTONS.yes.title, 'yes'],
+    [PRESENCE_BUTTONS.change.title, 'change'],
+  ])
+  const entry = SYNTHETIC_WHATSAPP_TEMPLATES.find(
+    (t) => t.name === PRESENCE_TEMPLATE_NAME && t.language === PRESENCE_TEMPLATE_LANGUAGE,
+  )
+  if (!entry) return titles
+  for (const v of whatsappTemplateVersions(entry)) {
+    const [yes, change] = v.quickReplies
+    if (yes && !titles.has(yes)) titles.set(yes, 'yes')
+    if (change && !titles.has(change)) titles.set(change, 'change')
+  }
+  return titles
+}
+
+/**
+ * Botão da pergunta. A mensagem com botões e o modelo aprovado levam o payload
+ * `rsvp:{id}:{ação}`, por isso o texto do botão pode mudar numa versão nova do modelo
+ * (DEC-311). Sem payload (modelo enviado antes de o levar), reconhece o texto de qualquer
+ * versão pela posição do botão, e o compromisso vem da conversa.
  */
 export function parsePresenceButtonId(
   raw: string,
@@ -329,9 +356,8 @@ export function parsePresenceButtonId(
   const text = raw.trim()
   const m = /^rsvp:([^:]+):(yes|change)$/.exec(text)
   if (m) return { appointmentId: m[1]!, action: m[2] as 'yes' | 'change' }
-  if (text === PRESENCE_BUTTONS.yes.title) return { appointmentId: null, action: 'yes' }
-  if (text === PRESENCE_BUTTONS.change.title) return { appointmentId: null, action: 'change' }
-  return null
+  const action = presenceButtonTitlesByAction().get(text)
+  return action ? { appointmentId: null, action } : null
 }
 
 type AskRow = {
@@ -470,6 +496,9 @@ function sendPresenceAsk(
             data_hora: when,
             prazo: templateDeadline,
           },
+          // O clique devolve o payload e não depende do texto do botão (DEC-311): a ordem é a
+          // dos botões do modelo, «sim» primeiro.
+          quickReplyPayloads: [presenceButtonId(row.id, 'yes'), presenceButtonId(row.id, 'change')],
         },
         clientRequestId: opts.clientRequestId,
         authorClerkUserId: PRESENCE_ACTOR,
