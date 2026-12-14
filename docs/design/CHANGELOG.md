@@ -25,6 +25,12 @@
 - `tools/render_previews.py` passa a levar o `<link>` das fontes do helmet e `tools/shot.mjs` espera pelas fontes: os previews mostram Roboto e Fraunces em vez da fonte do sistema. Todos os previews refeitos.
 - Fica por fazer: a composição das telas (o desktop ainda tem o menu escuro de 84 px), `admin/`, `landing/` e os mocks `*Escuro` (tema escuro da direção **Em aberto**). `check_mocks.py` limpo.
 
+## 14/12/2026 — Abertura animada e Agenda do dia focada no celular (DEC-316, Confirmado)
+
+- Referência visual: canvas privado [Abertura animada e Agenda do dia focada](https://claude.ai/artifact/CsqLDDNsdY8gBS2nHvY93x). Os mocks `.dc.html` de `mobile/` não foram redesenhados.
+- Nenhum token novo. A abertura pintada antes do JavaScript (`src/client/ui/bootSplashHtml.ts`) repete localmente os valores de `surface.app`, `text.primary`, `text.secondary` e `primary.*` dos dois temas, porque corre antes do CSS do painel; mudar esses tokens pede mudar também esse ficheiro.
+- O gesto do boneco reusa `src/client/ui/boneco.css` (acenar, pular, confluir, festejar); nenhuma animação nova no boneco.
+
 ## 14/12/2026 — Início compacto, Agenda do dia mais limpa e toque sem espera (DEC-315, Confirmado)
 
 - Referência visual: canvas privado [Início e Agenda — nova proposta](https://claude.ai/artifact/8naL3cJ9fxP5vT33BjkTcX) (três pranchas de 390×844). Os mocks `.dc.html` de `mobile/` não foram redesenhados: continuam a seguir a direção na cor e na forma, não na composição.

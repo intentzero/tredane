@@ -56,7 +56,11 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
-  const novelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
+  // DEC-316: no celular a Agenda não tem a faixa de novidades; o selo apontaria para nada.
+  // O «Novo» continua no cartão do horário; no tablet e no desktop a faixa e o selo ficam.
+  const phone = useMediaQuery('(max-width: 767.98px)')
+  const allNovelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
+  const novelties = phone ? 0 : allNovelties
   // DEC-271(a): o total da fila do Início; é a linha «N precisam de você» do menu lateral.
   const homeQueue = useHomeQueueCount(tenantId)
   // DEC-306: o selo do Início conta só Pix e presença; as conversas «Precisa de alguém»

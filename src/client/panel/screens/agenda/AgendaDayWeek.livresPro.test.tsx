@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 
@@ -90,33 +90,13 @@ afterEach(() => {
 })
 
 describe('Agenda celular — livres com uma profissional (DEC-231)', () => {
-  it('em «Todas» só há marcações; com uma profissional entram os livres dela', async () => {
+  it('com várias profissionais, a lista do celular só tem marcações (DEC-316: sem «Quem atende»)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const list = await screen.findByRole('list', { name: 'Horários do dia' })
     expect(within(list).queryByRole('button', { name: /^Livre / })).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: /^Gi, 1 horário/ }))
-    const free = await screen.findByRole('button', { name: 'Livre 11:00–13:00, 2 h, Gi. Marcar nesse horário' })
-    expect(screen.queryByRole('button', { name: /^Livre 15:00/ })).toBeNull()
-    expect(screen.getByText(/2 h livres/)).toBeTruthy()
-
-    fireEvent.click(free)
-    expect(navigatePanel).toHaveBeenCalledWith(
-      expect.objectContaining({ section: 'agendar', date: '2026-10-28', time: '11:00', professionalId: 'p_gi' }),
-    )
+    expect(screen.queryByRole('button', { name: /^Gi, 1 horário/ })).toBeNull()
   })
 
-  it('DEC-235 (4): uma profissional de cada vez — tocar outra troca, tocar a mesma volta a Todas', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
-    await screen.findByRole('list', { name: 'Horários do dia' })
-    fireEvent.click(screen.getByRole('button', { name: /^Gi, 1 horário/ }))
-    fireEvent.click(screen.getByRole('button', { name: /^Paulo, 1 horário/ }))
-    expect(screen.queryByRole('button', { name: /^Livre 11:00/ })).toBeNull()
-    expect(await screen.findByRole('button', { name: 'Livre 15:00–16:00, 1 h, Paulo. Marcar nesse horário' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Gi, 1 horário/ }).getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(screen.getByRole('button', { name: /^Paulo, 1 horário/ }))
-    expect(screen.queryByRole('button', { name: /^Livre / })).toBeNull()
-  })
 
   it('numa clínica com uma só profissional ativa, «Todas» já mostra os livres dela', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi(true)} generation={1} view="day" />)

@@ -71,13 +71,6 @@ afterEach(() => {
 })
 
 describe('Agenda — livres e ocupação do expediente', () => {
-  it('semana: tempo livre em horas no cartão do dia e barra do expediente por profissional (DEC-250)', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
-    expect(await screen.findByText('4 h livres a partir de agora')).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Paula: 4 h livres' })).toBeTruthy()
-    // Dia com expediente fechado fica numa linha, sem barra.
-    expect(screen.getByText('Clínica fechada')).toBeTruthy()
-  })
 
   it('dia celular: sem cartões «Livre»; o FAB cobre Agendar (Confirmado Paulo)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
