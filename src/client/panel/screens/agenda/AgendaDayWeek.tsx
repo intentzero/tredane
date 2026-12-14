@@ -313,7 +313,12 @@ export function AgendaDayWeek({
       const res = await api.queryAgenda(
         tenantId,
         // DEC-260: a Semana começa no dia escolhido; o Dia mantém a faixa de segunda a domingo.
-        { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
+        // DEC-316: no Dia do celular a janela é de sete dias em torno do dia (três antes, três
+        // depois): o dia ao lado, que espreita no deslize, já tem dados em qualquer dia da semana
+        // (na fronteira entre semanas ele chegava depois e aparecia primeiro como esqueleto).
+        narrow && view === 'day'
+          ? { date: shiftCivil(date, -3), view: 'week', weekStart: 'date' }
+          : { date, view: 'week', weekStart: view === 'week' ? 'date' : 'monday' },
         { generation, expectGeneration: () => generation },
       )
       // DEC-261: ao rolar a semana, só a resposta do último dia pedido conta.
@@ -328,7 +333,7 @@ export function AgendaDayWeek({
     } finally {
       if (req === loadReq.current) setLoading(false)
     }
-  }, [api, tenantId, generation, date, view])
+  }, [api, tenantId, generation, date, view, narrow])
 
   const monthReq = useRef(0)
   const loadMonth = useCallback(async () => {
@@ -597,7 +602,7 @@ export function AgendaDayWeek({
     view === 'week'
       ? {
           title: formatShortDateRange(date, shiftCivil(date, 2), timezone),
-          sub: date === today ? 'De hoje em diante' : `De ${formatShortDate(date, timezone)} em diante`,
+          sub: date === today ? 'De hoje em diante' : `A partir de ${formatShortDate(date, timezone)}`,
         }
       : dayHeading(date, today, timezone)
   const trackDays = useStrip ? strip.days : weekDays
@@ -679,40 +684,35 @@ export function AgendaDayWeek({
       {narrow ? (
         <div className="agenda-dhead">
           <div className="agenda-dhead-row">
+            {/* DEC-316: o dedo desliza; as setas ficam só para leitor de tela e teclado. */}
             <Button
-              className="agenda-dhead-arrow"
+              className="panel-sr-only"
               aria-label={view === 'week' ? '3 dias antes' : 'Dia anterior'}
               onPress={() => (view === 'week' ? setDate((d) => shiftCivil(d, -3)) : stepDay(-1))}
             >
               <ChevronLeft aria-hidden size={22} strokeWidth={2} />
             </Button>
             <div className="agenda-dhead-text" aria-live="polite">
-              {offToday ? (
-                <button
-                  type="button"
-                  className="agenda-dhead-back"
-                  aria-label={`${mobileHead.title}, ${mobileHead.sub}. Voltar a hoje`}
-                  onClick={() => setDate(today)}
-                >
-                  <h2 className={`agenda-dhead-title${view === 'week' ? ' agenda-dhead-title--range' : ''}`}>{mobileHead.title}</h2>
-                  <p className="agenda-dhead-sub">
-                    {mobileHead.sub} · <span className="agenda-dhead-today">voltar a hoje</span>
-                  </p>
-                </button>
-              ) : (
-                <>
-                  <h2 className={`agenda-dhead-title${view === 'week' ? ' agenda-dhead-title--range' : ''}`}>{mobileHead.title}</h2>
-                  <p className="agenda-dhead-sub">{mobileHead.sub}</p>
-                </>
-              )}
+              <h2 className={`agenda-dhead-title${view === 'week' ? ' agenda-dhead-title--range' : ''}`}>{mobileHead.title}</h2>
+              <p className="agenda-dhead-sub">{mobileHead.sub}</p>
             </div>
             <Button
-              className="agenda-dhead-arrow"
+              className="panel-sr-only"
               aria-label={view === 'week' ? '3 dias depois' : 'Dia seguinte'}
               onPress={() => (view === 'week' ? setDate((d) => shiftCivil(d, 3)) : stepDay(1))}
             >
               <ChevronRight aria-hidden size={22} strokeWidth={2} />
             </Button>
+            {offToday ? (
+              <button
+                type="button"
+                className="agenda-dhead-hoje"
+                aria-label="Voltar a hoje"
+                onClick={() => setDate(today)}
+              >
+                Hoje
+              </button>
+            ) : null}
             {viewToggle}
           </div>
           {view === 'day' ? (
