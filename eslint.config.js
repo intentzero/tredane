@@ -51,8 +51,9 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    // expand_dc.mjs roda DOM (DOMParser/document) via jsdom ou navegador.
-    files: ['docs/design/tools/expand_dc.mjs'],
-    languageOptions: { globals: { ...globals.browser } },
+    // As ferramentas dos mocks correm no Node mas mandam funções ao navegador (Playwright
+    // `page.evaluate`, jsdom em expand_dc.mjs): `document` e `getComputedStyle` são do navegador.
+    files: ['docs/design/tools/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 )
