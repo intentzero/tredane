@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 14/12/2026 — C-37 a C-47: página da cliente na linguagem do painel (DEC-318)
+
+- Paulo trocou os C-28 a C-36 (DEC-268) pelas 11 telas do canvas «Fluxo de agendamento no celular»: Início, quatro passos do agendar (com combos e «Para quem é?» nas zonas), «Falta só o sinal», remarcar num passo, cancelar com e sem sinal e telas de fim.
+- Os C-28 a C-36 e os seus previews saíram do repositório; `check_mocks.py` passa.
+
 ## 14/12/2026 — Afundado escuro e trilhos com contorno (tokens v0.17.1, DEC-317 (7))
 
 - `colorDark.surface.sunken` #160F26 → #070410; no tema escuro o trilho (`.panel-segmented`) leva contorno interno `line.border`, porque perto do preto a cor sozinha não chega a 1,1:1.
