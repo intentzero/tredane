@@ -102,6 +102,9 @@ export {
 export {
   applyMetaTemplateStatusEvent,
   applyMetaTemplateStatuses,
+  whatsappTemplateStatesForAdmin,
+  type WhatsappTemplateAdminState,
+  type MetaTemplateCreateError,
   isWhatsappTemplateApproved,
   listWhatsappTemplates,
   mapMetaTemplateStatus,

@@ -247,7 +247,7 @@ Ficam de fora:
 
 ## Próximos passos humanos
 
-1. Engenharia: acompanhar a primeira criação em staging (log `whatsapp_templates.created` e `create_failed`) e corrigir o texto de um modelo que a Meta rejeite.
+1. Engenharia: acompanhar a primeira criação em staging. O estado e o motivo de cada modelo aparecem no Platform Admin, no cartão «Modelos do WhatsApp» da aba Saúde da clínica. Corrigir no catálogo o texto de um modelo que a Meta rejeite.
 2. Produto e clínica: validar o tom, as variáveis e se a profissional aparece no TMPL-02.
 3. Jurídico: política de cancelamento e menções fiscais do sinal (GATE-11).
 4. Engenharia: confirmar com a primeira clínica real (GATE-01/02) que a permissão da ligação chega para criar e ler os modelos; registar a evidência em GATE-10. O painel lê o estado de cada modelo na Meta (DEC-310), e só o aprovado libera o envio fora da janela.

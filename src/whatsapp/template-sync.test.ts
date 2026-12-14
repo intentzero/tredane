@@ -48,11 +48,11 @@ describe('leitura dos modelos na Meta (DEC-310)', () => {
       accessToken: 'tok_fake',
     })
     expect(out).toEqual([
-      { name: 'tredane_falar_sobre_horario', language: 'pt_BR', status: 'APPROVED' },
-      { name: 'tredane_confirmacao_presenca', language: 'pt_BR', status: 'PENDING' },
+      { name: 'tredane_falar_sobre_horario', language: 'pt_BR', status: 'APPROVED', rejectedReason: null },
+      { name: 'tredane_confirmacao_presenca', language: 'pt_BR', status: 'PENDING', rejectedReason: null },
     ])
     expect(f.calls[0]!.url).toContain('/v25.0/waba_1/message_templates')
-    expect(f.calls[0]!.url).toContain('fields=name%2Clanguage%2Cstatus')
+    expect(f.calls[0]!.url).toContain('fields=name%2Clanguage%2Cstatus%2Crejected_reason')
     expect(f.calls[0]!.auth).toBe('Bearer tok_fake')
     expect(f.calls).toHaveLength(2)
   })
@@ -115,7 +115,13 @@ describe('webhook message_template_status_update (DEC-310)', () => {
     const parsed = parseWhatsappWebhookPayload(templateStatusPayload(approved))
     expect(parsed.items).toHaveLength(0)
     expect(parsed.templateStatus).toEqual([
-      { wabaId: 'waba_1', name: 'tredane_falar_sobre_horario', language: 'pt_BR', status: 'APPROVED' },
+      {
+        wabaId: 'waba_1',
+        name: 'tredane_falar_sobre_horario',
+        language: 'pt_BR',
+        status: 'APPROVED',
+        rejectedReason: 'NONE',
+      },
     ])
     const incomplete = parseWhatsappWebhookPayload(templateStatusPayload({ event: 'APPROVED' }))
     expect(incomplete.templateStatus).toBeUndefined()
@@ -294,14 +300,16 @@ describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
       return Response.json({ id: '1', status: 'PENDING', category: 'UTILITY' })
     }) as typeof fetch
     let applied: MetaTemplateStatusEntry[] = []
+    let createErrors: Array<{ name: string; errorCode: string }> = []
     const logs: string[] = []
     const res = await syncClinicTemplatesFromMeta(
       {
         env,
         fetchImpl,
         clinic: () => ({
-          applyWhatsappTemplateStatuses: async (_caller, entries) => {
+          applyWhatsappTemplateStatuses: async (_caller, entries, errors) => {
             applied = entries
+            createErrors = errors ?? []
           },
         }),
         log: (e) => logs.push(`${e.event} ${JSON.stringify(e.detail)}`),
@@ -314,6 +322,9 @@ describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
     expect(applied).toContainEqual({ name: 'tredane_confirmacao_presenca', language: 'pt_BR', status: 'PENDING' })
     expect(applied.find((a) => a.name === 'tredane_horario_alterado')).toBeUndefined()
     expect(logs.some((l) => l.includes('meta_template_create_http_400_2388024'))).toBe(true)
+    expect(createErrors).toEqual([
+      { name: 'tredane_horario_alterado', language: 'pt_BR', errorCode: 'meta_template_create_http_400_2388024' },
+    ])
     expect(logs.join('\n')).not.toContain('tok_live_fake')
   })
 })

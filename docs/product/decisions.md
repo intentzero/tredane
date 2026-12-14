@@ -398,8 +398,16 @@ Enquanto essas decisões não estiverem fechadas, é possível demonstrar a jorn
 - Usa o token da ligação, o mesmo que a leitura da DEC-310 usa (GATE-01/02).
 - Um teste sobre todo o catálogo confere as regras da Meta: nome, 1024 caracteres, variáveis numeradas pela ordem e não no início nem no fim, botões até 25 caracteres.
 
+**Motivo no Platform Admin (Implementado em 13/12/2026).**
+- O DO guarda, por modelo (migração 0092):
+  - o motivo que a Meta deu à rejeição ou pausa: `rejected_reason` na leitura da conta, `reason` no webhook; `NONE` não é guardado;
+  - o código do último pedido de criação recusado, que se apaga quando o modelo aparece na conta;
+  - se a última leitura encontrou o modelo na conta.
+- A aba Saúde da clínica (PA-09) mostra o cartão «Modelos do WhatsApp» com o estado e o motivo em português, e o código da Meta por baixo.
+- A rota lê o DO desta clínica ao abrir a aba, como o «Atualizar». A saúde global continua só no D1 (DEC-193).
+- Só estados e códigos, sem textos nem dados de clientes.
+
 **Em aberto (Proposto, por implementar).**
-- O motivo de uma rejeição visível no Platform Admin. Hoje só se vê no log e na conta Meta.
 - Mudança de texto de um modelo já criado: o código não edita nem versiona; um nome novo com sufixo de versão (`_v2`) mantém o aprovado enquanto o novo espera.
 
 ### 2. Retomada (TMPL-01)

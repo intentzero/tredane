@@ -140,6 +140,8 @@ export type ParsedTemplateStatus = {
   language: string
   /** Estado cru da Meta (`APPROVED`, `REJECTED`, `PAUSED`, …); o DO traduz. */
   status: string
+  /** DEC-311: motivo da Meta (`reason`, por exemplo `INVALID_FORMAT`); `NONE` ou ausente = null. */
+  rejectedReason?: string | null
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -300,8 +302,9 @@ export function parseWhatsappWebhookPayload(
         const name = asString(value.message_template_name)
         const language = asString(value.message_template_language)
         const status = asString(value.event)
+        const rejectedReason = asString(value.reason)
         if (wabaId && name && language && status) {
-          templateStatus.push({ wabaId, name, language, status })
+          templateStatus.push({ wabaId, name, language, status, rejectedReason })
         } else {
           discarded.push({
             reason: 'template_status_incomplete',

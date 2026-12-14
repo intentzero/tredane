@@ -7,8 +7,9 @@
  *
  * DEC-311(1): no mesmo passo, cria na conta da clínica os modelos do catálogo marcados
  * `submitToMeta` que lá faltam (`POST /{WABA_ID}/message_templates`). Só cria o que falta pelo
- * nome e língua: um modelo rejeitado ou pausado já existe e não é recriado; o motivo vê-se na
- * conta Meta. O que a Meta aceitou entra logo como pendente.
+ * nome e língua: um modelo rejeitado ou pausado já existe e não é recriado. O motivo da Meta
+ * (`rejected_reason`) e o erro de uma criação recusada ficam no DO e aparecem no Platform Admin
+ * (aba Saúde da clínica). O que a Meta aceitou entra logo como pendente.
  *
  * No modo sintético não há leitura: o DO mantém o catálogo aprovado (local e testes).
  * Falha a ler não toca no DO: fica o último estado conhecido (uma clínica nova já está com
@@ -20,6 +21,7 @@ import {
   metaTemplateBodyText,
   SYNTHETIC_WHATSAPP_TEMPLATES,
   WHATSAPP_TEMPLATE_PARAM_EXAMPLES,
+  type MetaTemplateCreateError,
   type MetaTemplateStatusEntry,
   type WhatsappTemplateCatalogEntry,
 } from '../clinic/inbox/templates'
@@ -38,6 +40,7 @@ export type TemplateSyncClinic = {
   applyWhatsappTemplateStatuses(
     caller: ReturnType<typeof workerCaller>,
     entries: MetaTemplateStatusEntry[],
+    createErrors?: MetaTemplateCreateError[],
   ): Promise<unknown>
 }
 
@@ -71,7 +74,7 @@ export async function fetchMetaTemplateStatuses(input: {
   const first = new URL(
     `https://graph.facebook.com/${input.version}/${encodeURIComponent(input.wabaId)}/message_templates`,
   )
-  first.searchParams.set('fields', 'name,language,status')
+  first.searchParams.set('fields', 'name,language,status,rejected_reason')
   first.searchParams.set('limit', '100')
   let next: string | null = first.toString()
   for (let page = 0; next && page < MAX_PAGES; page += 1) {
@@ -96,7 +99,12 @@ export async function fetchMetaTemplateStatuses(input: {
       if (!item || typeof item !== 'object') continue
       const t = item as Record<string, unknown>
       if (typeof t.name === 'string' && typeof t.language === 'string' && typeof t.status === 'string') {
-        out.push({ name: t.name, language: t.language, status: t.status })
+        out.push({
+          name: t.name,
+          language: t.language,
+          status: t.status,
+          rejectedReason: typeof t.rejected_reason === 'string' ? t.rejected_reason : null,
+        })
       }
     }
     next = typeof body.paging?.next === 'string' ? body.paging.next : null
@@ -233,7 +241,7 @@ export async function syncClinicTemplatesFromMeta(
   // DEC-311(1): cria o que falta. Uma falha não pára as outras nem a gravação do estado; o
   // modelo continua ausente (pendente no painel) e o cron do dia seguinte tenta outra vez.
   let created = 0
-  let createFailed = 0
+  const createErrors: MetaTemplateCreateError[] = []
   for (const entry of catalogTemplatesMissingFromMeta(fetched)) {
     const res = await createMetaTemplate({
       fetchImpl: deps.fetchImpl ?? fetch,
@@ -247,13 +255,18 @@ export async function syncClinicTemplatesFromMeta(
       fetched.push({ name: entry.name, language: entry.language, status: res.status })
       log({ level: 'info', event: 'whatsapp_templates.created', detail: { tenantId, name: entry.name, status: res.status } })
     } else {
-      createFailed += 1
+      createErrors.push({ name: entry.name, language: entry.language, errorCode: res.errorCode })
       log({ level: 'warn', event: 'whatsapp_templates.create_failed', detail: { tenantId, name: entry.name, errorCode: res.errorCode } })
     }
   }
 
   const clinic = (deps.clinic ?? defaultClinic(deps.env))(tenantId)
-  await clinic.applyWhatsappTemplateStatuses(workerCaller(tenantId, 'whatsapp:templates'), fetched)
+  await clinic.applyWhatsappTemplateStatuses(
+    workerCaller(tenantId, 'whatsapp:templates'),
+    fetched,
+    createErrors,
+  )
+  const createFailed = createErrors.length
   log({
     level: 'info',
     event: 'whatsapp_templates.synced',

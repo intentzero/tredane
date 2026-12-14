@@ -10,6 +10,7 @@ import {
   formatReading,
 } from '../format'
 import { useAdminApi } from '../useAdminApi'
+import { WhatsappTemplatesCard } from './WhatsappTemplatesCard'
 
 type Load = { phase: 'loading' } | { phase: 'error' } | { phase: 'ready'; health: ClinicHealth }
 
@@ -45,6 +46,8 @@ export function SaudeTab({ tenantId, tenantStatus, whatsapp }: Props) {
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // «Atualizar» também relê os modelos (DEC-311).
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -65,6 +68,7 @@ export function SaudeTab({ tenantId, tenantStatus, whatsapp }: Props) {
     setError(null)
     try {
       setLoad({ phase: 'ready', health: await api.refreshTenantHealth(tenantId) })
+      setReloadKey((k) => k + 1)
     } catch (err) {
       setError(adminErrorMessage(err))
     } finally {
@@ -184,6 +188,11 @@ export function SaudeTab({ tenantId, tenantStatus, whatsapp }: Props) {
           <p className="admin-muted">Sem números ainda: a próxima leitura periódica ou «Atualizar» preenche esta aba.</p>
         </section>
       )}
+
+      {/* Só com o WhatsApp ligado (ou em erro) há conta Meta para ler. */}
+      {active && (whatsapp.status === 'connected' || whatsapp.status === 'error') ? (
+        <WhatsappTemplatesCard tenantId={tenantId} reloadKey={reloadKey} />
+      ) : null}
     </>
   )
 }

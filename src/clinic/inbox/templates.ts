@@ -23,6 +23,12 @@ export type WhatsappTemplateRow = {
   syncedAt: number
   /** De onde vem o estado (DEC-310): Meta, catálogo sintético ou linha sem leitura. */
   source: WhatsappTemplateSource
+  /** DEC-311: motivo da Meta para a rejeição ou pausa (código, como `INVALID_FORMAT`). */
+  rejectedReason: string | null
+  /** DEC-311(1): código do último pedido de criação recusado; null quando está na conta. */
+  createError: string | null
+  /** DEC-311: a última leitura (ou webhook) encontrou o modelo na conta Meta. */
+  metaPresent: boolean
 }
 
 /**
@@ -40,7 +46,7 @@ export type WhatsappTemplateMode = 'synthetic' | 'live'
  */
 export type WhatsappTemplateCatalogEntry = Omit<
   WhatsappTemplateRow,
-  'tenantId' | 'syncedAt' | 'source'
+  'tenantId' | 'syncedAt' | 'source' | 'rejectedReason' | 'createError' | 'metaPresent'
 > & {
   quickReplies?: readonly string[]
   /**
@@ -214,6 +220,9 @@ type TplSql = {
   pricing_note: string
   synced_at: number
   source?: string | null
+  rejected_reason?: string | null
+  create_error?: string | null
+  meta_present?: number | null
 }
 
 function mapRow(row: TplSql): WhatsappTemplateRow {
@@ -238,6 +247,9 @@ function mapRow(row: TplSql): WhatsappTemplateRow {
     pricingNote: row.pricing_note,
     syncedAt: row.synced_at,
     source: (row.source as WhatsappTemplateSource | null | undefined) ?? 'catalog',
+    rejectedReason: row.rejected_reason ?? null,
+    createError: row.create_error ?? null,
+    metaPresent: row.meta_present === 1,
   }
 }
 
@@ -363,7 +375,30 @@ export function mapMetaTemplateStatus(raw: string | null | undefined): WhatsappT
   }
 }
 
-export type MetaTemplateStatusEntry = { name: string; language: string; status: string }
+export type MetaTemplateStatusEntry = {
+  name: string
+  language: string
+  status: string
+  /** Motivo cru da Meta (`rejected_reason` na conta, `reason` no webhook). */
+  rejectedReason?: string | null
+}
+
+/** DEC-311(1): pedido de criação recusado pela Meta, por modelo. */
+export type MetaTemplateCreateError = { name: string; language: string; errorCode: string }
+
+/**
+ * Motivo da Meta a guardar: só quando o modelo está rejeitado ou pausado; `NONE`, vazio ou
+ * outro estado = sem motivo. Um código curto, nunca texto livre longo.
+ */
+function storedRejectedReason(
+  status: WhatsappTemplateStatus,
+  raw: string | null | undefined,
+): string | null {
+  if (status !== 'rejected' && status !== 'paused') return null
+  const reason = (raw ?? '').trim()
+  if (!reason || reason.toUpperCase() === 'NONE') return null
+  return reason.slice(0, 120)
+}
 
 /**
  * DEC-310: grava o estado lido da conta Meta para cada modelo do catálogo. Modelo do catálogo
@@ -375,18 +410,28 @@ export function applyMetaTemplateStatuses(
   tenantId: string,
   entries: readonly MetaTemplateStatusEntry[],
   clock: Clock,
+  createErrors: readonly MetaTemplateCreateError[] = [],
 ): WhatsappTemplateRow[] {
   reconcileWhatsappTemplateCatalog(db, tenantId, 'live', clock)
-  const byKey = new Map(entries.map((e) => [`${e.name}\u0000${e.language}`, e.status]))
+  const key = (e: { name: string; language: string }) => `${e.name}\u0000${e.language}`
+  const byKey = new Map(entries.map((e) => [key(e), e]))
+  const errors = new Map(createErrors.map((e) => [key(e), e.errorCode.slice(0, 120)]))
   const now = clock.nowMs()
   return db.transactionSync(() => {
     for (const t of SYNTHETIC_WHATSAPP_TEMPLATES) {
-      const status = mapMetaTemplateStatus(byKey.get(`${t.name}\u0000${t.language}`))
+      const entry = byKey.get(key(t))
+      const status = mapMetaTemplateStatus(entry?.status)
       db.run(
-        `UPDATE whatsapp_templates SET status = ?, source = 'meta', synced_at = ?
+        `UPDATE whatsapp_templates
+           SET status = ?, source = 'meta', synced_at = ?, rejected_reason = ?, create_error = ?,
+               meta_present = ?
          WHERE tenant_id = ? AND name = ? AND language = ?`,
         status,
         now,
+        storedRejectedReason(status, entry?.rejectedReason),
+        // Na conta não há erro de criação; ausente, fica o erro desta leitura (ou nenhum).
+        entry ? null : (errors.get(key(t)) ?? null),
+        entry ? 1 : 0,
         tenantId,
         t.name,
         t.language,
@@ -411,16 +456,59 @@ export function applyMetaTemplateStatusEvent(
   )
   if (!known) return false
   reconcileWhatsappTemplateCatalog(db, tenantId, 'live', clock)
+  const status = mapMetaTemplateStatus(event.status)
   db.run(
-    `UPDATE whatsapp_templates SET status = ?, source = 'meta', synced_at = ?
+    `UPDATE whatsapp_templates
+       SET status = ?, source = 'meta', synced_at = ?, rejected_reason = ?, create_error = NULL,
+           meta_present = 1
      WHERE tenant_id = ? AND name = ? AND language = ?`,
-    mapMetaTemplateStatus(event.status),
+    status,
     clock.nowMs(),
+    storedRejectedReason(status, event.rejectedReason),
     tenantId,
     event.name,
     event.language,
   )
   return true
+}
+
+/** Estado de um modelo do catálogo para o Platform Admin (DEC-311): só estados e códigos. */
+export type WhatsappTemplateAdminState = {
+  name: string
+  language: string
+  status: WhatsappTemplateStatus
+  source: WhatsappTemplateSource
+  rejectedReason: string | null
+  createError: string | null
+  metaPresent: boolean
+  syncedAt: number | null
+  /** O Tredane cria este modelo na conta da clínica (DEC-311(1)). */
+  submitToMeta: boolean
+}
+
+/**
+ * DEC-311: o estado de cada modelo do catálogo nesta clínica, pela ordem do catálogo, com o
+ * motivo da Meta e o erro de criação. Sem textos nem dados de clientes.
+ */
+export function whatsappTemplateStatesForAdmin(
+  db: ClinicDb,
+  tenantId: string,
+): WhatsappTemplateAdminState[] {
+  const rows = new Map(listWhatsappTemplates(db, tenantId).map((r) => [`${r.name}\u0000${r.language}`, r]))
+  return SYNTHETIC_WHATSAPP_TEMPLATES.map((t) => {
+    const row = rows.get(`${t.name}\u0000${t.language}`)
+    return {
+      name: t.name,
+      language: t.language,
+      status: row?.status ?? 'pending',
+      source: row?.source ?? 'catalog',
+      rejectedReason: row?.rejectedReason ?? null,
+      createError: row?.createError ?? null,
+      metaPresent: row?.metaPresent ?? false,
+      syncedAt: row?.syncedAt ?? null,
+      submitToMeta: t.submitToMeta === true,
+    }
+  })
 }
 
 /** O modelo está aprovado nesta clínica (DEC-310: só o estado gravado decide). */
