@@ -2444,6 +2444,22 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AcceptInvitationResult
     },
 
+    async closeClientWebRequest(
+      tenantId: string,
+      contactId: string,
+      requestId: string,
+      opts?: FetchOpts,
+    ): Promise<{ status: 'closed' }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/client-web-requests/${encodeURIComponent(requestId)}/close`,
+        { method: 'POST' },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { status: 'closed' }
+    },
+
     async blockInboxContact(
       tenantId: string,
       contactId: string,
@@ -2985,11 +3001,26 @@ export type InboxContactDetail = {
    * com o modelo aprovado). `null`/ausente em respostas antigas: tratar como não aprovado.
    */
   noticeTemplates?: Record<AppointmentNoticeSummary['kind'], boolean> | null
+  /** DEC-320 (3): pedidos da página da cliente ainda abertos. */
+  clientWebRequests?: ClientWebRequestItem[]
   /** Horários do contacto (fase 1 Clientes / paridade Contato). */
   appointments?: {
     upcoming: ContactAppointmentItem[]
     past: ContactAppointmentItem[]
   }
+}
+
+/** DEC-320 (3): pedido da página da cliente à equipe (marcar com sinal pela equipe ou cancelar com sinal pago). */
+export type ClientWebRequestItem = {
+  id: string
+  kind: 'book' | 'cancel'
+  serviceName: string
+  zoneNames: string[]
+  startsAt: number
+  endsAt: number
+  professionalName: string | null
+  appointmentId: string | null
+  createdAt: number
 }
 
 /** Resposta de DELETE contato — sem nome, telefone ou wa_id. */

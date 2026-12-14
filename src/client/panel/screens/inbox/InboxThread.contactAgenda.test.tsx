@@ -313,3 +313,44 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
     })
   })
 })
+
+describe('InboxThread — pedidos da página da cliente (DEC-320 (3))', () => {
+  it('mostra o pedido na agenda do contato e «Fechar pedido» chama a rota com o contato', async () => {
+    const api = mockApi([SOON])
+    vi.mocked(api.getInboxContact).mockResolvedValue({
+      contact: detail().contact,
+      conversations: [],
+      appointments: { upcoming: [SOON], past: [] },
+      noticeTemplates: ALL_APPROVED,
+      clientWebRequests: [
+        {
+          id: 'cwr_1',
+          kind: 'book',
+          serviceName: 'Depilação',
+          zoneNames: ['Axila', 'Pernas'],
+          startsAt: NOW + 3 * 86_400_000,
+          endsAt: NOW + 3 * 86_400_000 + 2_700_000,
+          professionalName: 'Gi',
+          appointmentId: null,
+          createdAt: NOW,
+        },
+      ],
+    } as never)
+    ;(api as unknown as Record<string, unknown>).closeClientWebRequest = vi.fn(async () => ({ status: 'closed' }))
+    renderThread(api)
+    fireEvent.click(await screen.findByRole('button', { name: /^Agenda de Cliente\. Próximo/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Agenda de Cliente' })
+    expect(within(sheet).getByText(/^Pedido pela página/)).toBeTruthy()
+    expect(within(sheet).getByText('Depilação (Axila, Pernas)')).toBeTruthy()
+    expect(within(sheet).getByText(/Nada marcado: combine o sinal e marque/)).toBeTruthy()
+    await act(async () => {
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Fechar pedido' }))
+    })
+    expect((api as unknown as Record<string, ReturnType<typeof vi.fn>>).closeClientWebRequest).toHaveBeenCalledWith(
+      'clinic-demo-a',
+      'ctc_ficticio',
+      'cwr_1',
+      expect.anything(),
+    )
+  })
+})

@@ -600,3 +600,52 @@ export async function planWebProposal(
     },
   }
 }
+
+/**
+ * DEC-320 (3): o pedido de marcação com sinal pela equipe (DEC-287) fica guardado com o serviço,
+ * as zonas, a hora e a profissional pedidos. Devolve null se o serviço ou a hora forem inválidos
+ * (o alerta à equipe já saiu; só não há pedido para mostrar).
+ */
+export function bookRequestFromWebInput(
+  db: ClinicDb,
+  tenantId: string,
+  input: WebBookingInput,
+): Omit<import('./requests').OpenBookRequestInput, 'contactId' | 'conversationId'> | null {
+  const service = getService(db, tenantId, input.serviceId)
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(input.slotId)
+  if (!service || !m) return null
+  const tz = ensureClinicSettingsTimezone(db, tenantId)
+  const startsAt = zonedCivilToUtc(tz, Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]))
+  const zones = service.zones.filter((z) => input.variantIds.includes(z.id))
+  let minutes = service.durationMinutes
+  try {
+    minutes = visitDurationMinutes(db, tenantId, service, zones.map((z) => z.id))
+  } catch {
+    // Zona inválida: guarda a duração do serviço; a equipe confirma na conversa.
+  }
+  const pro = input.professionalId
+    ? db.get<{ name: string | null }>(
+        `SELECT name FROM resources WHERE tenant_id = ? AND id = ? AND kind = 'professional'`,
+        tenantId,
+        input.professionalId,
+      )
+    : null
+  return {
+    serviceId: service.id,
+    serviceName: service.name,
+    zoneIds: zones.map((z) => z.id),
+    zoneNames: zones.map((z) => z.name),
+    line: input.line,
+    startsAt,
+    endsAt: startsAt + minutes * 60_000,
+    professionalId: pro ? (input.professionalId ?? null) : null,
+    professionalName: pro?.name?.trim() || null,
+  }
+}
+
+function ensureClinicSettingsTimezone(db: ClinicDb, tenantId: string): string {
+  return (
+    db.get<{ timezone: string }>('SELECT timezone FROM clinic_settings WHERE tenant_id = ?', tenantId)?.timezone ??
+    'America/Sao_Paulo'
+  )
+}

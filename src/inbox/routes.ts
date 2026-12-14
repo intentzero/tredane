@@ -329,11 +329,47 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
         },
         profile: result.profile,
         noticeTemplates: result.noticeTemplates ?? null,
+        clientWebRequests: (result.clientWebRequests ?? []).map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          serviceName: r.serviceName,
+          zoneNames: r.zoneNames,
+          startsAt: r.startsAt,
+          endsAt: r.endsAt,
+          professionalName: r.professionalName,
+          appointmentId: r.appointmentId,
+          createdAt: r.createdAt,
+        })),
       })
     } catch (err) {
       return inboxErrorResponse(c, err)
     }
   })
+
+  /** DEC-320 (3): a equipe fecha um pedido da página da cliente. */
+  app.post(
+    '/api/tenants/:tenantId/inbox/contacts/:contactId/client-web-requests/:requestId/close',
+    ...tenant,
+    async (c) => {
+      try {
+        const ctx = c.get('tenantContext')!
+        const principal = c.get('principal')
+        requireClinicPermission(ctx, 'clinic.inbox.reply')
+        const tenantId = c.req.param('tenantId')
+        const gw = await resolveGateway(c.env, tenantId, opts)
+        const result = await gw.closeClientWebRequest(workerCaller(tenantId, principal.clerkUserId), {
+          contactId: c.req.param('contactId'),
+          requestId: c.req.param('requestId'),
+        })
+        if (result.status === 'not_found') {
+          return c.json({ error: 'request_not_found', message: 'Pedido já fechado ou inexistente' }, 404)
+        }
+        return c.json(result)
+      } catch (err) {
+        return inboxErrorResponse(c, err)
+      }
+    },
+  )
 
   app.post(
     '/api/tenants/:tenantId/inbox/conversations/:conversationId/assign',

@@ -32,6 +32,7 @@ import {
   TextField,
 } from "react-aria-components";
 import type {
+  ClientWebRequestItem,
   ContactAppointmentItem,
   HandoverNoticeStatus,
   InboxConversationDetail,
@@ -544,6 +545,8 @@ export function InboxThread({
   const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
   // DEC-310: modelos de aviso aprovados na Meta (só contam fora das 24 h).
   const [noticeTemplates, setNoticeTemplates] = useState<NoticeTemplateApprovals>({});
+  // DEC-320 (3): pedidos da página da cliente ainda abertos.
+  const [clientWebRequests, setClientWebRequests] = useState<ClientWebRequestItem[]>([]);
   const nextAppointment = upcoming[0] ?? null;
   const [agendaSheet, setAgendaSheet] = useState<ContactAgendaView | null>(null);
   const [agendaRefresh, setAgendaRefresh] = useState(0);
@@ -570,6 +573,7 @@ export function InboxThread({
         const now = Date.now();
         setUpcomingLoad("ready");
         setNoticeTemplates(res.noticeTemplates ?? {});
+        setClientWebRequests(res.clientWebRequests ?? []);
         setUpcoming(
           (res.appointments?.upcoming ?? [])
             .filter((a) => a.status === "confirmed" && a.startsAt > now)
@@ -1635,6 +1639,8 @@ export function InboxThread({
         upcomingLoad={upcomingLoad}
         onRetryUpcoming={() => setAgendaRefresh((n) => n + 1)}
         pendingPix={pendingPix}
+        clientWebRequests={clientWebRequests}
+        contactId={detail.contactId}
         windowOpen={windowOpen}
         noticeTemplates={noticeTemplates}
         busy={busy}

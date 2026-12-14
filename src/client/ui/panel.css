@@ -20823,6 +20823,12 @@ button.panel-auth-inline-link {
   background: var(--color-warning-tint);
 }
 
+/* DEC-320 (3): pedido feito na página da cliente; nada marcado ainda (ou cancelamento pedido). */
+.contact-agenda-item--request {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-tint);
+}
+
 .contact-agenda-when,
 .contact-agenda-what,
 .contact-agenda-who {

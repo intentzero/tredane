@@ -12,19 +12,20 @@ import { describe, expect, it } from 'vitest'
 
 const tokens = JSON.parse(
   readFileSync(join(__dirname, '../../../docs/design/tokens.json'), 'utf8'),
-) as { color: { surface: Record<string, string> } }
+) as { color: { surface: { app: string; card: string; sunken: string } } }
 
 function lum(hex: string): number {
   const h = hex.replace('#', '')
-  const [r, g, b] = [0, 2, 4].map((i) => {
+  const ch = (i: number): number => {
     const v = parseInt(h.slice(i, i + 2), 16) / 255
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  return 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4)
 }
 
 function ratio(a: string, b: string): number {
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  const hi = Math.max(lum(a), lum(b))
+  const lo = Math.min(lum(a), lum(b))
   return (hi + 0.05) / (lo + 0.05)
 }
 
@@ -59,10 +60,11 @@ describe('campos de escrever (DEC-316)', () => {
   it('nenhum campo de escrever usa o afundado, o chão ou o lilás claro como fundo', () => {
     const bad: string[] = []
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const sel = m[1].trim().split('\n').pop() ?? ''
+      const sel = (m[1] ?? '').trim().split('\n').pop() ?? ''
+      const body = m[2] ?? ''
       if (!FIELD.test(sel) || SKIP.test(sel)) continue
-      const bg = /background(?:-color)?:\s*([^;]+)/.exec(m[2])?.[1] ?? ''
-      const bd = /border(?:-color)?:\s*([^;]+)/.exec(m[2])?.[1] ?? ''
+      const bg = /background(?:-color)?:\s*([^;]+)/.exec(body)?.[1] ?? ''
+      const bd = /border(?:-color)?:\s*([^;]+)/.exec(body)?.[1] ?? ''
       if (/surface-(sunken|app)|primary-tint/.test(bg) || /line-border/.test(bd)) bad.push(sel)
     }
     expect(bad).toEqual([])

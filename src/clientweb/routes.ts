@@ -129,7 +129,16 @@ export type ClientWebRouteOptions = {
     input: { appointmentId: string; slotId: string; professionalId?: string | null },
   ) => Promise<ClientWebBookResult | null>
   cancelLookup?: (env: WorkerBindings, session: ClientWebSession, input: { appointmentId: string }) => Promise<WebCancelResult | null>
-  askTeamLookup?: (env: WorkerBindings, session: ClientWebSession) => Promise<{ status: 'asked' | 'after_hours' } | null>
+  askTeamLookup?: (
+    env: WorkerBindings,
+    session: ClientWebSession,
+    input?: { appointmentId: string | null },
+  ) => Promise<{ status: 'asked' | 'after_hours' } | null>
+  withdrawRequestLookup?: (
+    env: WorkerBindings,
+    session: ClientWebSession,
+    input: { requestId: string },
+  ) => Promise<{ status: 'withdrawn' | 'not_found' } | null>
 }
 
 type PickBody = {
@@ -547,15 +556,39 @@ export function createClientWebRoutes(opts: ClientWebRouteOptions = {}) {
   app.post('/api/c/ask-team', async (c) => {
     const got = await requireSession(c, 'book', 30)
     if ('response' in got) return got.response
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    const appointmentId = body.appointmentId == null ? null : str(body.appointmentId)
+    if (body.appointmentId != null && !appointmentId) return c.json({ error: 'invalid_request' }, 400)
     const result = opts.askTeamLookup
-      ? await opts.askTeamLookup(c.env, got.session)
+      ? await opts.askTeamLookup(c.env, got.session, { appointmentId })
       : await clinicStub(c.env, got.session).clientWebAskTeam({
           tenantId: got.session.tenantId,
           contactId: got.session.contactId,
           conversationId: got.session.conversationId,
+          appointmentId,
         })
     if (!result) return c.json({ error: 'session_required' }, 401)
-    log({ level: 'info', event: 'client_web.ask_team', detail: { status: result.status } })
+    log({ level: 'info', event: 'client_web.ask_team', detail: { status: result.status, cancel: appointmentId != null } })
+    return c.json(result)
+  })
+
+  /** DEC-320 (3): a cliente desiste de um pedido à equipe ainda aberto. */
+  app.post('/api/c/requests/withdraw', async (c) => {
+    const got = await requireSession(c, 'book', 30)
+    if ('response' in got) return got.response
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    const requestId = str(body.requestId)
+    if (!requestId) return c.json({ error: 'invalid_request' }, 400)
+    const result = opts.withdrawRequestLookup
+      ? await opts.withdrawRequestLookup(c.env, got.session, { requestId })
+      : await clinicStub(c.env, got.session).clientWebWithdrawRequest({
+          tenantId: got.session.tenantId,
+          contactId: got.session.contactId,
+          conversationId: got.session.conversationId,
+          requestId,
+        })
+    if (!result) return c.json({ error: 'session_required' }, 401)
+    log({ level: 'info', event: 'client_web.request_withdrawn', detail: { status: result.status } })
     return c.json(result)
   })
 

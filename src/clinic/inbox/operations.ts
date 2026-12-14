@@ -1,4 +1,5 @@
 import type { Clock } from '../../db/clock'
+import { closeRequestByTeam, listOpenRequests, type ClientWebRequest } from '../../clientweb/requests'
 import {
   latestAppointmentNotices,
   noticeTemplateApprovals,
@@ -406,6 +407,8 @@ export function getContactDetailOp(
   profile: ContactProfile
   /** DEC-310: modelo de cada aviso aprovado na Meta (envio fora das 24 h). */
   noticeTemplates: Record<AppointmentNoticeKind, boolean>
+  /** DEC-320 (3): pedidos da página da cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
+  clientWebRequests: ClientWebRequest[]
 } {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
@@ -424,7 +427,27 @@ export function getContactDetailOp(
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
   const profile = readContactProfile(db, meta.tenantId, contactId, clock)!
   const noticeTemplates = noticeTemplateApprovals(db, meta.tenantId)
-  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates }
+  const clientWebRequests = listOpenRequests(db, meta.tenantId, contactId, clock)
+  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests }
+}
+
+/** DEC-320 (3): a equipe fecha um pedido da página (já tratado, recusado ou combinado de outra forma). */
+export function closeClientWebRequestOp(
+  db: ClinicDb,
+  caller: ClinicCaller,
+  input: { contactId: string; requestId: string },
+  clock: Clock,
+): { status: 'closed' | 'not_found' } {
+  assertClinicSchemaReady(db)
+  assertValidCaller(caller)
+  const meta = bindOrAssertTenant(db, caller, clock)
+  const status = closeRequestByTeam(
+    db,
+    meta.tenantId,
+    { ...input, actor: caller.actorId ? `user:${caller.actorId}` : 'team' },
+    clock,
+  )
+  return { status }
 }
 
 function timelinePartyLabel(

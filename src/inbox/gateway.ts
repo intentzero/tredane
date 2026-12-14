@@ -45,6 +45,7 @@ export function createClinicDoInboxGateway(
     listContacts: (caller, input) => stub.listInboxContacts(caller, input),
     searchPeople: (caller, input) => stub.searchInboxPeople(caller, input),
     getContact: (caller, contactId) => stub.getInboxContact(caller, contactId),
+    closeClientWebRequest: (caller, input) => stub.closeInboxClientWebRequest(caller, input),
     assign: (caller, input) => stub.assignInboxConversation(caller, input),
     resumeAiReply: (caller, conversationId) => stub.resumeInboxAiReply(caller, conversationId),
     markRead: (caller, input) => stub.markInboxConversationRead(caller, input),
@@ -104,6 +105,7 @@ export type InboxGateway = {
       past: ContactAppointmentItem[]
     }
     profile: import('../clinic/profile/contact-profile').ContactProfile
+    clientWebRequests?: import('../clientweb/requests').ClientWebRequest[]
     noticeTemplates?: Record<
       import('../clinic/scheduling/appointment-notice-view').AppointmentNoticeKind,
       boolean
@@ -122,6 +124,10 @@ export type InboxGateway = {
     caller: ClinicCaller,
     conversationId: string,
   ): Promise<{ aiReplyPause: null; handoverNotice?: clinicInbox.HandoverNoticeStatus }>
+  closeClientWebRequest(
+    caller: ClinicCaller,
+    input: { contactId: string; requestId: string },
+  ): Promise<{ status: 'closed' | 'not_found' }>
   markRead(
     caller: ClinicCaller,
     input: MarkReadInput,
@@ -276,6 +282,9 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
     },
     async getContact(caller, contactId) {
       return clinicInbox.getContactDetailOp(db, caller, contactId, clock)
+    },
+    async closeClientWebRequest(caller, input) {
+      return clinicInbox.closeClientWebRequestOp(db, caller, input, clock)
     },
     async assign(caller, input) {
       return clinicInbox.assignConversationOp(db, caller, input, clock).value
