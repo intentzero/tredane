@@ -152,7 +152,7 @@ function infraMonth(month: string, invoice: boolean, testIds: string[] = []): In
     closed,
     messagesTotal: 400,
     messages,
-    unallocatedUsd: 0,
+    noMessages: false,
     missing: [],
     testTenantIds: testIds,
   }

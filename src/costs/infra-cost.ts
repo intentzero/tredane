@@ -51,10 +51,13 @@ export type InfraMonth = {
   remittanceTax: number | null
   /** Parte repartida: fatura − mínimo (nunca abaixo de zero). */
   sharedUsd: number
-  /** Custo fixo da plataforma: o mínimo (ou a fatura, se for menor), em reais e com a remessa. */
+  /**
+   * Custo fixo da plataforma, em reais e com a remessa: o mínimo (ou a fatura, se for menor) e,
+   * num mês sem mensagens, a fatura toda (DEC-269, Paulo 14/12/2026).
+   */
   fixed: { usd: number; brl: number; remittanceBrl: number } | null
-  /** Sem mensagens no mês, a parte repartida não tem a quem ir. */
-  unallocatedUsd: number
+  /** Mês com fatura e sem mensagens: nada se reparte e a fatura toda fica em `fixed`. */
+  noMessages: boolean
   /** Só as clínicas reais; as de teste vão para `test`. */
   tenants: InfraTenant[]
   /** Clínicas marcadas como de teste (hoje): à parte na área Custos. */
@@ -142,7 +145,7 @@ export function computeInfraMonth(
       remittanceTax: null,
       sharedUsd: 0,
       fixed: null,
-      unallocatedUsd: 0,
+      noMessages: false,
       tenants: [],
       test: null,
       missing: [],
@@ -159,9 +162,12 @@ export function computeInfraMonth(
   if (tax == null) missing.push({ metric: 'remittance_tax', model: null, firstDay: day })
 
   const amount = input.invoice.amountUsd
-  const fixedUsd = minimumUsd == null ? 0 : Math.min(amount, minimumUsd)
   // Sem o mínimo na tabela não se sabe o que repartir: nada vai às clínicas até definir.
-  const sharedUsd = minimumUsd == null ? 0 : Math.max(0, amount - minimumUsd)
+  // Sem mensagens no mês, a parte repartida não tem a quem ir: soma-se ao custo fixo da
+  // plataforma, como o mínimo e a parte das clínicas de teste (DEC-269, Paulo 14/12/2026).
+  const noMessages = minimumUsd != null && messagesTotal === 0
+  const sharedUsd = minimumUsd == null || noMessages ? 0 : Math.max(0, amount - minimumUsd)
+  const fixedUsd = minimumUsd == null ? 0 : noMessages ? amount : Math.min(amount, minimumUsd)
   const toBrl = (usd: number) => (fx == null ? 0 : usd * fx)
   const remittance = (brl: number) => (tax == null ? 0 : brl * tax)
 
@@ -198,7 +204,7 @@ export function computeInfraMonth(
     remittanceTax: tax,
     sharedUsd: round(sharedUsd, 4),
     fixed: minimumUsd == null ? null : { usd: round(fixedUsd, 4), brl: round(fixedBrl, 2), remittanceBrl: round(remittance(fixedBrl), 2) },
-    unallocatedUsd: messagesTotal > 0 || minimumUsd == null ? 0 : round(sharedUsd, 4),
+    noMessages,
     tenants,
     test,
     missing,

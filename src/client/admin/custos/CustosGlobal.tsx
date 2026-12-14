@@ -337,15 +337,14 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
         </p>
         {measured && fixed ? (
           <p className="admin-muted">
-            Fora das clínicas, como custo fixo da plataforma: o mínimo da conta, {formatUsd(fixed.usd)} (
+            Fora das clínicas, como custo fixo da plataforma:{' '}
+            {data.infra.noMessages ? 'a fatura toda, porque não houve mensagens no mês' : 'o mínimo da conta'},{' '}
+            {formatUsd(fixed.usd)} (
             {formatBrl(fixed.brl + fixed.remittanceBrl)} com a remessa)
             {data.infra.test
               ? `, e a parte das clínicas de teste, ${formatUsd(data.infra.test.usd)} (${formatBrl(data.infra.test.brl + data.infra.test.remittanceBrl)} com a remessa)`
               : ''}
             .
-            {data.infra.unallocatedUsd > 0
-              ? ` Sem mensagens no mês, ${formatUsd(data.infra.unallocatedUsd)} da fatura ficaram sem clínica.`
-              : ''}
           </p>
         ) : null}
       </section>
