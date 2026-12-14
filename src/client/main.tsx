@@ -1,4 +1,4 @@
-import { StrictMode, lazy, Suspense } from 'react'
+import { StrictMode, lazy, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { resolveProvaRoute } from './prova/routes'
 import { resolveRootRedirect } from './panel/routes'
@@ -6,6 +6,7 @@ import { isAdminPath } from './admin/routes'
 import { isClientWebPath } from './clientweb/routes'
 import './styles.css'
 import { initTheme } from './panel/theme'
+import { OpeningOverlay, settleOpening, useOpeningHold } from './ui/opening'
 
 initTheme()
 
@@ -43,9 +44,22 @@ const PanelApp = lazy(async () => {
   return { default: mod.PanelApp }
 })
 
+/** DEC-316: enquanto o código da área chega, a abertura do `index.html` fica por cima. */
+function BootHold() {
+  useOpeningHold()
+  return null
+}
+
+function Settle() {
+  useEffect(() => settleOpening(), [])
+  return null
+}
+
 createRoot(root).render(
   <StrictMode>
-    <Suspense fallback={<p style={{ padding: 24, fontFamily: 'system-ui' }}>A carregar…</p>}>
+    <Settle />
+    <OpeningOverlay />
+    <Suspense fallback={<BootHold />}>
       {provaRoute ? (
         <div className="panel-root">
           <ProvaApp route={provaRoute} />

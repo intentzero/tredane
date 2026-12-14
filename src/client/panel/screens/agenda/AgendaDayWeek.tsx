@@ -22,13 +22,9 @@ import { AgendaContext } from './AgendaContext'
 import { AgendaDayTeam } from './AgendaDayTeam'
 import { GROUP_BY_PREF, asGroupBy, hourWidthFor, layoutOf, lineRowsOf, readGroupBy, writeGroupBy, type GroupBy, type LineRow } from './lineRows'
 import { AgendaDayList, durationLabel } from './AgendaDayList'
-import { AgendaLanes } from './AgendaLanes'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
 import { AgendaSheet } from './AgendaSheet'
-import { AgendaWeekCards } from './AgendaWeekCards'
 import { AgendaWeekGrid } from './AgendaWeekGrid'
-import { needsSummary, needsTitle } from './NeedsYouList'
-import { buildLane } from './lanes'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
@@ -42,6 +38,8 @@ import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
 import { useWeekStrip } from './weekStrip'
 import { DaySwipe } from './DaySwipe'
+import { DayPager, type DayPagerHandle } from './DayPager'
+import { dayHeading } from './dayHeading'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
   HOUR_HEIGHT,
@@ -82,7 +80,6 @@ type Props = {
 }
 
 const DEFAULT_TZ = 'America/Sao_Paulo'
-const LANES_KEY = 'tredane.agenda.lanesCollapsed'
 
 function shiftCivil(date: string, delta: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -91,6 +88,12 @@ function shiftCivil(date: string, delta: number): string {
   const mm = String(dt.getUTCMonth() + 1).padStart(2, '0')
   const dd = String(dt.getUTCDate()).padStart(2, '0')
   return `${yy}-${mm}-${dd}`
+}
+
+/** 0 = segunda … 6 = domingo (os pontos da semana no cabeçalho do Dia). */
+function weekdayIndex(date: string): number {
+  const [y, m, d] = date.split('-').map(Number)
+  return (new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay() + 6) % 7
 }
 
 function civilDayOf(ms: number, timeZone: string): string {
@@ -138,27 +141,12 @@ export function AgendaDayWeek({
   const [now, setNow] = useState(() => Date.now())
   // DEC-250: ao rolar a lista, o Agendar do celular encolhe para não tapar o cartão.
   const [fabCompact, setFabCompact] = useState(false)
+  // DEC-316: no celular as setas rolam o deslize nativo até ao dia ao lado.
+  const pagerRef = useRef<DayPagerHandle>(null)
   const narrow = useMediaQuery('(max-width: 767.98px)')
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [selectedRooms, setSelectedRooms] = useState<string[]>([])
-  // DEC-235 (1): faixas abertas por padrão; recolher fica lembrado neste aparelho.
-  const [lanesCollapsed, setLanesCollapsed] = useState(() => {
-    try {
-      return window.localStorage.getItem(LANES_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
-  const toggleLanes = () =>
-    setLanesCollapsed((cur) => {
-      try {
-        window.localStorage.setItem(LANES_KEY, cur ? '0' : '1')
-      } catch {
-        /* sem armazenamento: vale só nesta sessão */
-      }
-      return !cur
-    })
   // DEC-270: «Ver por» (Profissionais ou Salas), guardado na conta por clínica. O aparelho
   // guarda uma cópia para abrir logo na vista certa; a conta manda.
   const [groupByPref, setGroupByPref] = useState<GroupBy | null>(() => readGroupBy(tenantId))
@@ -360,7 +348,8 @@ export function AgendaDayWeek({
   }, [api, tenantId, generation, visibleMonth, wide])
 
   // DEC-261: na grade da semana o primeiro dia muda a rolar; o pedido espera a rolagem parar.
-  const stripOn = view === 'week' && !narrow
+  // DEC-316: no celular a Semana também é a faixa que rola (três dias à vista).
+  const stripOn = view === 'week'
   useEffect(() => {
     if (!stripOn || !data) {
       void load()
@@ -466,11 +455,11 @@ export function AgendaDayWeek({
 
   const dayLabel = formatDayLabel(date, timezone)
   /** DEC-250: bloqueios, Pix pendente e fim do expediente na lista do dia (celular). */
-  function dayExtras() {
+  function dayExtras(day: string) {
     const pros = (data?.availability ?? []).filter(
       (p) => selected.length === 0 || selected.includes(p.professionalId),
     )
-    const days = pros.map((p) => p.days.find((d) => d.date === date)).filter((d) => d != null)
+    const days = pros.map((p) => p.days.find((d) => d.date === day)).filter((d) => d != null)
     // Com uma profissional, os bloqueios dela; em «Todas», só os da clínica inteira.
     const one = selected.length === 1 || professionals.length === 1
     const blocks = days.flatMap((d) => d.blocks.filter((b) => one || b.scope === 'clinic'))
@@ -479,7 +468,7 @@ export function AgendaDayWeek({
       blocks,
       pendingPix: (data?.pendingPix ?? []).filter(
         (p) =>
-          civilDayOf(p.startsAt, timezone) === date
+          civilDayOf(p.startsAt, timezone) === day
           && (selected.length === 0 || selected.includes(p.professionalId)),
       ),
       closesAt: ends.length > 0 ? Math.max(...ends) : null,
@@ -526,29 +515,24 @@ export function AgendaDayWeek({
   const onlyPro = professionals.length === 1 ? [professionals[0]!.id] : null
   const singlePro =
     narrow && !readOnly ? (selected.length === 1 ? selected : selected.length === 0 ? onlyPro : null) : null
-  const entries = buildDayEntries(
-    (byDay.get(date) ?? []).filter(passesFilters),
-    roomCapacity,
-    date === today ? now : null,
-    singlePro ? freeSlotsOfDay(data?.availability, date, singlePro, data?.pendingPix) : [],
-    narrow && !readOnly ? dayExtras() : {},
-  )
-  const holds: ScheduleHold[] = (data?.holds ?? []).filter(
-    (h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === date,
+  const entriesFor = (day: string) =>
+    buildDayEntries(
+      (byDay.get(day) ?? []).filter(passesFilters),
+      roomCapacity,
+      day === today ? now : null,
+      singlePro ? freeSlotsOfDay(data?.availability, day, singlePro, data?.pendingPix) : [],
+      narrow && !readOnly ? dayExtras(day) : {},
+    )
+  const entries = entriesFor(date)
+  const holdsFor = (day: string): ScheduleHold[] =>
+    (data?.holds ?? []).filter((h) => h.status === 'active' && civilDayOf(h.windowStartsAt, timezone) === day)
+  const holds = holdsFor(date)
+  // DEC-316: o deslize mostra o dia ao lado; só há dados para a semana carregada (segunda a domingo).
+  const loadedDays = new Set(
+    data ? Array.from({ length: 7 }, (_, i) => shiftCivil(civilDayOf(data.rangeStartsAt, timezone), i)) : [],
   )
   const countOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.professionalId === id).length
   const roomCountOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.roomResourceId === id).length
-  // DEC-235 (1): barra do expediente por profissional nas faixas do celular.
-  const laneRange = visibleHours(byDay.get(date) ?? [], timezone)
-  const lanes = new Map(
-    narrow && view === 'day'
-      ? professionals.map((p) => [
-          p.id,
-          buildLane(p.id, byDay.get(date) ?? [], data?.availability, date, timezone, laneRange, now, date === today),
-        ])
-      : [],
-  )
-  const dayCount = byDay.get(date)?.length ?? 0
   // DEC-235 (3) / DEC-236 / DEC-250: «Precisa de você» — coluna no desktop, faixa no celular.
   const needsAttendance =
     canMarkAttendance && !readOnly
@@ -598,25 +582,47 @@ export function AgendaDayWeek({
   const lineRows = lineRowsOf(groupBy, shownPros, professionals, shownRooms, rooms, lineItems)
   // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
   const fabPro = narrow && selected.length === 1 ? professionals.find((p) => p.id === selected[0]) : undefined
-  const summary = (() => {
-    if (view !== 'day') return null
-    const names = professionals.filter((p) => selected.includes(p.id)).map((p) => shortName(p.name))
-    const n = entries.filter((e) => e.kind !== 'now' && e.kind !== 'free').length
-    const freeMs = entries.reduce((sum, e) => (e.kind === 'free' ? sum + (e.endsAt - e.startsAt) : sum), 0)
-    const base = names.length > 0 ? names.join(' e ') : `Todos os ${professionals.length} profissionais`
-    const freePart = freeMs > 0 ? ` · ${durationLabel(freeMs)} livres` : ''
-    return `${base} · ${dayCount === 0 ? 'nenhum horário' : `${n} ${n === 1 ? 'horário' : 'horários'}`}${freePart}`
-  })()
 
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
   // cabeçalho do shell; no celular, uma linha (data + Dia/Semana) e a faixa
   // de dias com setas de semana.
   const onToday = view === 'day' ? date === today : weekDays[0] === today
   const offToday = !onToday
-  const headTitle =
+  // DEC-316: cabeçalho do celular — o dia (ou os três dias da Semana) é o título.
+  const stepDay = (delta: 1 | -1) => {
+    if (pagerRef.current) pagerRef.current.go(delta)
+    else setDate((d) => shiftCivil(d, delta))
+  }
+  const mobileHead =
     view === 'week'
-      ? formatShortDateRange(weekDays[0]!, weekDays[6]!, timezone)
-      : `${date === today ? 'Hoje · ' : ''}${formatShortDate(date, timezone)}`
+      ? {
+          title: formatShortDateRange(date, shiftCivil(date, 2), timezone),
+          sub: date === today ? 'De hoje em diante' : `De ${formatShortDate(date, timezone)} em diante`,
+        }
+      : dayHeading(date, today, timezone)
+  const trackDays = useStrip ? strip.days : weekDays
+  const trackIdx = Math.max(0, trackDays.indexOf(date))
+  const trackPos = trackDays.length > 3 ? Math.min(1, trackIdx / (trackDays.length - 3)) : 0
+  const dayList = (dayEntries: typeof entries, dayHolds: ScheduleHold[]) => (
+    <AgendaDayList
+      entries={dayEntries}
+      holds={dayHolds}
+      professionals={professionals}
+      timezone={timezone}
+      now={now}
+      onOpen={(id) => openAppointment(id)}
+      onSchedule={readOnly ? undefined : goSchedule}
+      onScheduleAt={readOnly ? undefined : goScheduleAt}
+      onOpenHold={(h) => {
+        if (readOnly || !h.conversationId) return
+        navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })
+      }}
+      canMarkAttendance={canMarkAttendance}
+      attendanceForProfessionalId={readOnly ? highlightProfessionalId : null}
+      onSetAttendance={(id, attendance) => void setAttendance(id, attendance)}
+      onOpenConversation={readOnly ? undefined : openConversation}
+    />
+  )
   const viewToggle = (
     <ToggleButtonGroup
       className="panel-segmented agenda-view-toggle"
@@ -671,14 +677,55 @@ export function AgendaDayWeek({
   const work = (
     <div className="agenda-day" data-screen={view === 'week' ? 'm13-semana' : 'm06-agenda'}>
       {narrow ? (
-        <div className="agenda-mhead">
-          <h2 className="agenda-mhead-title">{headTitle}</h2>
-          {offToday ? (
-            <Button className="panel-chip agenda-today" onPress={() => setDate(today)}>
-              Hoje
+        <div className="agenda-dhead">
+          <div className="agenda-dhead-row">
+            <Button
+              className="agenda-dhead-arrow"
+              aria-label={view === 'week' ? '3 dias antes' : 'Dia anterior'}
+              onPress={() => (view === 'week' ? setDate((d) => shiftCivil(d, -3)) : stepDay(-1))}
+            >
+              <ChevronLeft aria-hidden size={22} strokeWidth={2} />
             </Button>
-          ) : null}
-          {viewToggle}
+            <div className="agenda-dhead-text" aria-live="polite">
+              {offToday ? (
+                <button
+                  type="button"
+                  className="agenda-dhead-back"
+                  aria-label={`${mobileHead.title}, ${mobileHead.sub}. Voltar a hoje`}
+                  onClick={() => setDate(today)}
+                >
+                  <h2 className={`agenda-dhead-title${view === 'week' ? ' agenda-dhead-title--range' : ''}`}>{mobileHead.title}</h2>
+                  <p className="agenda-dhead-sub">
+                    {mobileHead.sub} · <span className="agenda-dhead-today">voltar a hoje</span>
+                  </p>
+                </button>
+              ) : (
+                <>
+                  <h2 className={`agenda-dhead-title${view === 'week' ? ' agenda-dhead-title--range' : ''}`}>{mobileHead.title}</h2>
+                  <p className="agenda-dhead-sub">{mobileHead.sub}</p>
+                </>
+              )}
+            </div>
+            <Button
+              className="agenda-dhead-arrow"
+              aria-label={view === 'week' ? '3 dias depois' : 'Dia seguinte'}
+              onPress={() => (view === 'week' ? setDate((d) => shiftCivil(d, 3)) : stepDay(1))}
+            >
+              <ChevronRight aria-hidden size={22} strokeWidth={2} />
+            </Button>
+            {viewToggle}
+          </div>
+          {view === 'day' ? (
+            <div className="agenda-dhead-dots" aria-hidden>
+              {Array.from({ length: 7 }, (_, i) => (
+                <span key={i} className={`agenda-dhead-dot${i === weekdayIndex(date) ? ' agenda-dhead-dot--on' : ''}`} />
+              ))}
+            </div>
+          ) : (
+            <div className="agenda-dhead-track" aria-hidden>
+              <span className="agenda-dhead-thumb" style={{ left: `${trackPos * 100}%` }} />
+            </div>
+          )}
         </div>
       ) : (
         <ShellSlot>
@@ -732,7 +779,7 @@ export function AgendaDayWeek({
         </ShellSlot>
       )}
 
-      {wide ? null : (
+      {wide || narrow ? null : (
         <div className="agenda-weekstrip" role="group" aria-label="Dias da semana">
           {narrow ? (
             <Button
@@ -787,7 +834,7 @@ export function AgendaDayWeek({
         </div>
       )}
 
-      {(narrow || (dayTeam && !wide)) && view === 'day' ? (
+      {dayTeam && !wide && view === 'day' ? (
         <AgendaNeedsStrip
           timezone={timezone}
           now={now}
@@ -800,30 +847,6 @@ export function AgendaDayWeek({
         />
       ) : null}
 
-      {narrow && view === 'day' && professionals.length > 1 ? (
-        <>
-          <AgendaLanes
-            professionals={professionals}
-            lanes={lanes}
-            selectedId={selected.length === 1 ? selected[0]! : null}
-            onPick={(id) => setSelected((cur) => (cur.length === 1 && cur[0] === id ? [] : [id]))}
-            collapsed={lanesCollapsed}
-            onToggleCollapsed={toggleLanes}
-            countOf={countOf}
-            startHour={laneRange.startHour}
-            endHour={laneRange.endHour}
-          />
-          <p className="agenda-summary" role="status">
-            <span>{summary}</span>
-            {selected.length > 0 ? (
-              <button type="button" onClick={() => setSelected([])}>
-                Ver todos
-              </button>
-            ) : null}
-          </p>
-        </>
-      ) : null}
-
       {soloPro ? (
         <p className="agenda-summary agenda-solo" role="status">
           <span>Só {shortName(soloPro.name)}</span>
@@ -834,18 +857,10 @@ export function AgendaDayWeek({
       ) : null}
 
       <div
-        className="panel-scroll agenda-body"
-        onScroll={
-          narrow && view === 'day'
-            ? (e) => {
-                const compact = e.currentTarget.scrollTop > 8
-                setFabCompact((cur) => (cur === compact ? cur : compact))
-              }
-            : undefined
-        }
+        className={`panel-scroll agenda-body${narrow ? (view === 'day' ? ' agenda-body--pager' : ' agenda-body--mweek') : ''}`}
       >
         <AgendaNewIdsContext.Provider value={newIds}>
-        {readOnly ? null : (
+        {readOnly || narrow ? null : (
           <AgendaNoveltiesStrip
             items={novelties}
             timezone={timezone}
@@ -862,12 +877,31 @@ export function AgendaDayWeek({
           />
         )}
         <DaySwipe
-          enabled={view === 'day'}
+          enabled={view === 'day' && !narrow}
           date={date}
           labelOf={(day) => formatShortDate(day, timezone)}
           onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
         >
-        {view === 'day' && (narrow || readOnly) ? (
+        {view === 'day' && narrow ? (
+          <DayPager
+            ref={pagerRef}
+            date={date}
+            onChange={setDate}
+            onPanelScroll={(top) => {
+              const compact = top > 8
+              setFabCompact((cur) => (cur === compact ? cur : compact))
+            }}
+            renderDay={(day) => {
+              if (!loadedDays.has(day)) return <ListSkeleton label="Carregando agenda…" rows={4} />
+              const dayEntries = entriesFor(day)
+              const dayHolds = holdsFor(day)
+              if (dayEntries.length === 0 && dayHolds.length === 0) {
+                return <p className="agenda-pager-empty">Nenhum horário neste dia.</p>
+              }
+              return dayList(dayEntries, dayHolds)
+            }}
+          />
+        ) : view === 'day' && readOnly ? (
           <AgendaDayList
             entries={entries}
             holds={holds}
@@ -923,33 +957,9 @@ export function AgendaDayWeek({
             mode={groupBy}
             toneOfItem={tones === 'room' ? toneOfItem : undefined}
           />
-        ) : narrow ? (
-          <AgendaWeekCards
-            weekDays={weekDays}
-            today={today}
-            timezone={timezone}
-            now={now}
-            byDay={weekItems}
-            availability={data?.availability}
-            professionals={professionals}
-            selected={selected}
-            range={weekRange}
-            needsLabel={
-              needsAttendance.length + needsPix.length > 0
-                ? `${needsTitle(needsAttendance.length + needsPix.length)} · ${needsSummary(needsAttendance.length, needsPix.length)}`
-                : ''
-            }
-            onPickPro={(id) => setSelected(id ? [id] : [])}
-            onOpenDay={openDayView}
-            onOpenAppointment={(id) => openAppointment(id)}
-            onSchedule={
-              readOnly
-                ? undefined
-                : (day) => navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day })
-            }
-          />
         ) : (
           <>
+            {narrow ? null : (
             <AgendaWeekSummary
               weekDays={weekDays}
               today={today}
@@ -960,7 +970,9 @@ export function AgendaDayWeek({
               selected={selected}
               needs={needsAttendance.length + needsPix.length}
             />
+            )}
             <AgendaWeekGrid
+              compact={narrow}
               weekDays={gridDays}
               today={today}
               timezone={timezone}

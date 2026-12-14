@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PanelApi } from '../../api'
 
@@ -149,19 +149,6 @@ afterEach(() => {
 })
 
 describe('DEC-250 — dia no celular', () => {
-  it('«Precisa de você» numa linha: presença e Pix; abre a lista e marca «Chegou»', async () => {
-    const api = mockApi()
-    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
-    const strip = await screen.findByRole('region', { name: 'Precisa de você' })
-    const head = within(strip).getByRole('button', { name: /2 precisam de você/ })
-    expect(head.textContent).toContain('1 presença · 1 Pix')
-    expect(head.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(head)
-    fireEvent.click(within(strip).getByRole('button', { name: 'Chegou: Carla Mendes, 10:00' }))
-    await waitFor(() => expect(api.setAppointmentAttendance).toHaveBeenCalledWith('t', 'a1', 'arrived', expect.anything()))
-    fireEvent.click(within(strip).getByRole('button', { name: /Abrir conversa: Juliana Prado/ }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ area: 'conversas', conversationId: 'c_ju' }))
-  })
 
   it('sem nada por resolver, a faixa não aparece', async () => {
     const api = mockApi()
@@ -191,24 +178,17 @@ describe('DEC-250 — dia no celular', () => {
     expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ area: 'conversas', conversationId: 'c_ju' }))
   })
 
-  it('Agendar encolhe ao rolar e leva a profissional escolhida', async () => {
+  it('Agendar encolhe ao rolar o dia (DEC-316: a rolagem é a do painel do dia)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const fab = await screen.findByRole('button', { name: 'Agendar qua 28' })
     expect(fab.className).not.toContain('agenda-fab--compact')
-    const body = document.querySelector('.agenda-body') as HTMLElement
-    body.scrollTop = 40
-    fireEvent.scroll(body)
+    const panel = document.querySelector('.agenda-pager-panel[data-day="2026-10-28"]') as HTMLElement
+    panel.scrollTop = 40
+    fireEvent.scroll(panel)
     expect(fab.className).toContain('agenda-fab--compact')
-    body.scrollTop = 0
-    fireEvent.scroll(body)
+    panel.scrollTop = 0
+    fireEvent.scroll(panel)
     expect(fab.className).not.toContain('agenda-fab--compact')
-
-    fireEvent.click(screen.getByRole('button', { name: /^Gi, / }))
-    const withPro = screen.getByRole('button', { name: 'Marcar com Gi, qua 28' })
-    fireEvent.click(withPro)
-    expect(navigatePanel).toHaveBeenCalledWith(
-      expect.objectContaining({ section: 'agendar', date: '2026-10-28', professionalId: 'gi' }),
-    )
   })
 
   it('com um horário na rota, abre em folha por cima do dia e fechar volta ao dia', async () => {
@@ -222,38 +202,15 @@ describe('DEC-250 — dia no celular', () => {
   })
 })
 
-describe('DEC-250 — semana no celular', () => {
-  it('passado numa linha com o resultado, hoje aberto com as barras, dias seguintes com horas livres e «Marcar»', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" canMarkAttendance />)
-    const past = await screen.findByRole('list', { name: 'Dias que já passaram' })
-    expect(within(past).getByRole('button', { name: /Segunda, 26 de outubro, 2 horários, 1 chegou · 1 não veio/ })).toBeTruthy()
-    expect(within(past).getByRole('button', { name: /Terça, 27 de outubro, Nenhum horário/ })).toBeTruthy()
-
-    const today = screen.getByRole('region', { name: 'Quarta, 28 de outubro' })
-    expect(within(today).getByText('2 precisam de você · 1 presença · 1 Pix')).toBeTruthy()
-    expect(within(today).getByRole('img', { name: 'Gi: 6 h livres' })).toBeTruthy()
-    expect(within(today).getByText('Carla Mendes')).toBeTruthy()
-    fireEvent.click(within(today).getByRole('button', { name: /Agendar hoje/ }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'agendar', date: '2026-10-28' }))
-
-    const thu = screen.getByRole('region', { name: 'Quinta, 29 de outubro' })
-    expect(within(thu).getByText('22 h livres')).toBeTruthy()
-    fireEvent.click(within(thu).getByRole('button', { name: 'Marcar em Quinta, 29 de outubro' }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'agendar', date: '2026-10-29' }))
-
-    expect(screen.getByText('Clínica fechada')).toBeTruthy()
-    fireEvent.click(within(past).getByRole('button', { name: /Segunda, 26 de outubro/ }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'dia' }))
-  })
-
-  it('filtro de uma profissional de cada vez', async () => {
+describe('DEC-316 — semana no celular', () => {
+  it('três dias à vista; ‹ › andam três dias; a primeira vez há a pista «Deslize para ver mais dias»', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
-    const filter = await screen.findByRole('group', { name: 'Filtrar por profissional' })
-    fireEvent.click(within(filter).getByRole('button', { name: 'Paulo' }))
-    const today = screen.getByRole('region', { name: 'Quarta, 28 de outubro' })
-    expect(within(today).queryByText('Carla Mendes')).toBeNull()
-    expect(within(today).getByText('Renata Lima')).toBeTruthy()
-    expect(within(today).queryByRole('img', { name: /^Gi: / })).toBeNull()
+    expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
+    expect(screen.getByText('Deslize para ver mais dias')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '3 dias depois' }))
+    expect(await screen.findByRole('heading', { level: 2, name: '31 out – 2 nov' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Voltar a hoje/ }))
+    expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
   })
 })
 

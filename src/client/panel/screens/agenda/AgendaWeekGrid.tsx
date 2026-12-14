@@ -3,7 +3,6 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { attendancePending } from './AttendanceBar'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
-import { attendanceSummary } from './AgendaWeekCards'
 import { layoutDay, minutesOfDay } from './dayGrid'
 import { buildLane, buildRoomLane, laneTicks, type LaneRange } from './lanes'
 import { LaneTrack } from './LaneTrack'
@@ -30,6 +29,9 @@ const FIT_BOTTOM = 32
 const SNAP_MIN = 30
 /** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
 const GUTTER = 56
+/** DEC-316: no celular a coluna das horas é mais estreita e a hora tem altura fixa. */
+const COMPACT_GUTTER = 40
+const COMPACT_HOUR_HEIGHT = 42
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
 
@@ -39,6 +41,16 @@ function readSeen(): boolean {
   } catch {
     return true
   }
+}
+
+/** «4 chegaram · 1 não veio» de um dia que já passou. */
+export function attendanceSummary(items: readonly AgendaAppointmentItem[]): string {
+  const arrived = items.filter((a) => a.attendance === 'arrived').length
+  const noShow = items.filter((a) => a.attendance === 'no_show').length
+  const parts: string[] = []
+  if (arrived > 0) parts.push(`${arrived} ${arrived === 1 ? 'chegou' : 'chegaram'}`)
+  if (noShow > 0) parts.push(`${noShow} não ${noShow === 1 ? 'veio' : 'vieram'}`)
+  return parts.join(' · ')
 }
 
 type Props = {
@@ -79,6 +91,11 @@ type Props = {
   onOpenProDay?: (day: string, professionalId: string) => void
   /** DEC-270: «Ver por · Salas»: abre o dia só com essa sala (`null` = «Sem sala»). */
   onOpenRoomDay?: (day: string, roomId: string | null) => void
+  /**
+   * DEC-316: celular — três dias à vista com o quarto a espreitar, horas de 42 px e coluna das
+   * horas de 40 px; as setas ficam no cabeçalho da Agenda, não na borda da grade.
+   */
+  compact?: boolean
 }
 
 const monthOf = (day: string) => day.slice(0, 7)
@@ -121,6 +138,7 @@ export function AgendaWeekGrid({
   onPickRow,
   onOpenProDay,
   onOpenRoomDay,
+  compact = false,
 }: Props) {
   // DEC-262/270: em linhas a primeira coluna leva o nome de cada linha (profissional ou sala).
   const rowLabels = lineRows
@@ -130,7 +148,9 @@ export function AgendaWeekGrid({
   const desktop = useMediaQuery('(min-width: 1280px)')
   const gutter = team
     ? teamGutterWidth(rowLabels, desktop ? TEAM_GUTTER_MAX_DESKTOP : TEAM_GUTTER_MAX_TABLET)
-    : GUTTER
+    : compact
+      ? COMPACT_GUTTER
+      : GUTTER
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const scrolling = !!onAnchorChange
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -315,9 +335,9 @@ export function AgendaWeekGrid({
 
   // DEC-265: o expediente inteiro cabe na altura da janela; a hora encolhe até ao mínimo.
   const bodyRef = useRef<HTMLDivElement>(null)
-  const [hourH, setHourH] = useState(WEEK_HOUR_HEIGHT)
+  const [hourH, setHourH] = useState(compact ? COMPACT_HOUR_HEIGHT : WEEK_HOUR_HEIGHT)
   useLayoutEffect(() => {
-    if (team) return
+    if (team || compact) return
     const fit = () => {
       const el = bodyRef.current
       if (!el) return
@@ -336,7 +356,7 @@ export function AgendaWeekGrid({
       window.removeEventListener('resize', fit)
       ro?.disconnect()
     }
-  }, [team, hours.length])
+  }, [team, compact, hours.length])
 
   const height = hours.length * hourH
   const px = (min: number) => ((min - startHour * 60) / 60) * hourH
@@ -534,7 +554,7 @@ export function AgendaWeekGrid({
         <div className="agenda-wgrid-heads" style={{ gridTemplateColumns: template }}>
           <span className="agenda-wgrid-month">
             {/* DEC-266: as setas vivem na linha do cabeçalho, onde nunca tapam um horário. */}
-            {scrolling && edges.left ? (
+            {scrolling && edges.left && !compact ? (
               <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias antes" onClick={() => onStep?.(-7)}>
                 <ChevronLeft aria-hidden size={16} strokeWidth={2.2} />
               </button>
@@ -662,8 +682,8 @@ export function AgendaWeekGrid({
                       style={{
                         top: top + 2,
                         height: h - 4,
-                        left: `calc(${(lane / lanes) * 100}% + 4px)`,
-                        width: `calc(${100 / lanes}% - 8px)`,
+                        left: compact ? `calc(${(lane / lanes) * 100}% + 2px)` : `calc(${(lane / lanes) * 100}% + 4px)`,
+                        width: compact ? `calc(${100 / lanes}% - 4px)` : `calc(${100 / lanes}% - 8px)`,
                       }}
                     >
                       <button
@@ -672,18 +692,22 @@ export function AgendaWeekGrid({
                         aria-label={`${start}, ${item.contactLabel ?? 'Sem nome'}, ${item.serviceName}${item.roomResourceName ? `, ${item.roomResourceName}` : ''}, com ${item.professionalName}${tag ? `, ${tag.text}` : ''}${newIds.has(item.id) ? ', novo' : ''}`}
                         onClick={() => onOpen(item.id)}
                       >
+                        {/* DEC-316: no celular a coluna tem 104 px; com três ou mais em paralelo o bloco
+                            é só a cor de quem atende (o nome fica no rótulo acessível), com dois só o nome. */}
+                        {compact && lanes >= 3 ? null : (
                         <span className="agenda-wblock-title">
-                          <strong>{start}</strong>
+                          {compact && lanes === 2 ? null : <strong>{start}</strong>}
                           <span>{item.contactLabel ?? 'Sem nome'}</span>
                           <NewPill id={item.id} />
                           {presence ? <PresenceDot mark={presence} /> : null}
                         </span>
-                        {(tag ? h >= 96 : h >= 60) ? (
+                        )}
+                        {compact && lanes > 1 ? null : (tag ? h >= 96 : h >= 60) ? (
                           <span className="agenda-wblock-svc" aria-hidden>
                             {item.serviceName}
                           </span>
                         ) : null}
-                        {tag ? <span className={`agenda-wblock-tag agenda-wblock-tag--${tag.cls}`}>{tag.text}</span> : null}
+                        {tag && !(compact && lanes > 1) ? <span className={`agenda-wblock-tag agenda-wblock-tag--${tag.cls}`}>{tag.text}</span> : null}
                       </button>
                     </div>
                   )
@@ -700,10 +724,10 @@ export function AgendaWeekGrid({
   if (!scrolling) return grid
 
   return (
-    <div className="agenda-wgrid-strip" style={gutterStyle}>
+    <div className={`agenda-wgrid-strip${compact ? ' agenda-wgrid-strip--compact' : ''}`} style={gutterStyle}>
       <div className="agenda-wgrid-frame">
         {grid}
-        {edges.right ? (
+        {edges.right && !compact ? (
           <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
             <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>
               <ChevronRight aria-hidden size={16} strokeWidth={2.2} />
@@ -713,7 +737,7 @@ export function AgendaWeekGrid({
         {!seen ? (
           <span className="agenda-wgrid-hint">
             <MoveHorizontal aria-hidden size={14} strokeWidth={2} />
-            Role para os lados para ver outros dias
+            {compact ? 'Deslize para ver mais dias' : 'Role para os lados para ver outros dias'}
           </span>
         ) : null}
       </div>

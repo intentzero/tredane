@@ -115,30 +115,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('DEC-235 (1) — faixas por profissional no celular', () => {
-  beforeEach(() => stubWidth('phone'))
-
-  it('cada faixa diz se está livre agora ou a que horas fica livre', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi().api} generation={1} view="day" />)
-    expect(await screen.findByRole('button', { name: 'Gi, 1 horário, livre às 11:00' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Paulo, 1 horário, livre agora' })).toBeTruthy()
-  })
-
-  it('recolhe para os chips e volta a abrir; o filtro continua o mesmo', async () => {
-    render(<AgendaDayWeek tenantId="t" api={mockApi().api} generation={1} view="day" />)
-    const toggle = await screen.findByRole('button', { name: 'Quem atende' })
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: /^Gi, 1 horário/ }))
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    const chip = screen.getByRole('button', { name: 'Gi, 1 horário' })
-    expect(chip.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Livre 11:00–13:00, 2 h, Gi. Marcar nesse horário' })).toBeTruthy()
-    fireEvent.click(toggle)
-    expect(screen.getByRole('button', { name: 'Gi, 1 horário, livre às 11:00' })).toBeTruthy()
-  })
-})
-
 describe('DEC-235 (2) e (3) — desktop', () => {
   beforeEach(() => stubWidth('desktop'))
 
@@ -204,14 +180,6 @@ describe('DEC-236 — Pix pendente na Agenda', () => {
     ).toBeTruthy()
   })
 
-  it('celular: o livre da profissional escolhida mostra «Pix pendente às HH:MM»', async () => {
-    stubWidth('phone')
-    render(<AgendaDayWeek tenantId="t" api={mockApi(PENDING_PIX).api} generation={1} view="day" />)
-    fireEvent.click(await screen.findByRole('button', { name: /^Gi, 1 horário/ }))
-    expect(
-      screen.getByRole('button', { name: 'Livre 11:00–13:00, 2 h, Gi, Pix pendente às 11:30. Marcar nesse horário' }),
-    ).toBeTruthy()
-  })
 
   it('só leitura não mostra o Pix pendente', async () => {
     stubWidth('desktop')
