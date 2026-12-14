@@ -1,5 +1,5 @@
 /**
- * Início da página da cliente (DEC-321 a DEC-323): pedido guardado com Mudar e Desistir, Pix com
+ * Início da página do cliente (DEC-321 a DEC-323): pedido guardado com Mudar e Desistir, Pix com
  * hora-limite, cancelamento pedido, Início vazio com «Repetir», serviços mais marcados e morada.
  * Dados fictícios.
  */

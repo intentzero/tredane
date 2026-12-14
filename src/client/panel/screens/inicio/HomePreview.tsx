@@ -173,7 +173,7 @@ function ConversationPreview({
       : blocked
         ? 'Cliente bloqueada.'
         : !windowOpen
-          ? 'Já passaram 24 h desde a última mensagem da cliente: só dá para enviar um modelo aprovado, em Conversas.'
+          ? 'Já passaram 24 h desde a última mensagem do cliente: só dá para enviar um modelo aprovado, em Conversas.'
           : !isMine && !free
             ? `Está com ${staffName(d.assigneeClerkUserId, d.assigneeDisplayName, 'outra pessoa')}.`
             : null

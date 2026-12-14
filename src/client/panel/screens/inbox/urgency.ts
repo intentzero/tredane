@@ -4,7 +4,7 @@ import { attendanceOf } from '../../../../clinic/inbox/attendance'
 /**
  * DEC-162 (Paulo, 11/11/2026): a lista de Conversas agrupa por urgência.
  * - «Sem responsável»: conversa aberta (não encerrada) sem ninguém atribuído.
- * - «Esperando sua resposta»: com responsável e a última mensagem é da cliente.
+ * - «Esperando sua resposta»: com responsável e a última mensagem é do cliente.
  * - «Em dia»: o resto (a equipe respondeu por último, ou encerrada).
  *
  * Em aberto (DEC-162): para o Responsável, «Esperando sua resposta» mostra
@@ -40,7 +40,7 @@ export function groupByUrgency(
   return URGENCY_ORDER.filter((g) => buckets[g].length > 0).map((g) => ({ group: g, items: buckets[g] }))
 }
 
-/** A cliente falou por último e ninguém respondeu: mostrar a espera em vez da data. */
+/** O cliente falou por último e ninguém respondeu: mostrar a espera em vez da data. */
 export function isWaitingOnTeam(c: InboxConversation): boolean {
   return c.status !== 'closed' && c.lastMessageDirection === 'inbound' && c.lastMessageAt != null
 }

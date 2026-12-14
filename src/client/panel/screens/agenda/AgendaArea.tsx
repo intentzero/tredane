@@ -14,12 +14,14 @@ type Props = {
   appointmentId?: string
   /** Dia civil AAAA-MM-DD (query `date=`) — deep link do compromisso / Acompanhamento. */
   focusDate?: string
+  /** O detalhe veio da Semana: por trás dele continua a Semana. */
+  fromWeek?: boolean
 }
 
 /**
  * Área Agenda (#35/#36): dia/semana, detalhe e Agendar com confirmação atómica.
  */
-export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Props) {
+export function AgendaArea({ tenantId, section, appointmentId, focusDate, fromWeek }: Props) {
   const { api } = useAuthSession()
   const { active, generation } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
@@ -74,7 +76,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
         tenantId={tenantId}
         api={api}
         generation={generation}
-        view={section === 'semana' ? 'week' : 'day'}
+        view={section === 'semana' || (section === 'compromisso' && fromWeek) ? 'week' : 'day'}
         openId={!isProfessional && section === 'compromisso' ? appointmentId : undefined}
         focusDate={focusDate}
         isOwner={isOwner}

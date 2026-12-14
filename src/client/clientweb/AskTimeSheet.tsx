@@ -7,7 +7,7 @@ const MINUTES = ['00', '15', '30', '45']
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 /**
- * «Outra hora?» (DEC-227, revisão 24/11/2026): a cliente pergunta uma hora que não está na fila e o
+ * «Outra hora?» (DEC-227, revisão 24/11/2026): o cliente pergunta uma hora que não está na fila e o
  * servidor responde só sobre ela — a própria hora se livre, senão a mais próxima do dia. A agenda
  * completa nunca sai do servidor.
  */

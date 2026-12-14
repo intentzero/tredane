@@ -5,7 +5,7 @@ import { friendlyError } from '../../copy/errors'
 
 /**
  * DEC-202/DEC-212: «Pausar a agenda online». Corta o link «Abrir agenda» e o marcar, remarcar e
- * cancelar na página da cliente; os pedidos passam à equipe. Não cancela horários já marcados.
+ * cancelar na página do cliente; os pedidos passam à equipe. Não cancela horários já marcados.
  * É uma ação de emergência: fica no topo do Assistente, não atrás das proteções.
  */
 export function OnlineAgendaCard({
@@ -68,8 +68,8 @@ export function OnlineAgendaCard({
           </h2>
           <span className="panel-muted-sm">
             {paused
-              ? 'Os pedidos de marcar vão para a equipe. A cliente só vê as marcações dela.'
-              : 'A cliente marca, remarca e cancela pelo link. Pause se precisar parar tudo agora; não cancela horários já marcados.'}
+              ? 'Os pedidos de marcar vão para a equipe. O cliente só vê as marcações que já tem.'
+              : 'O cliente marca, remarca e cancela pelo link. Pause se precisar parar tudo agora; não cancela horários já marcados.'}
           </span>
         </span>
         {paused !== null ? (

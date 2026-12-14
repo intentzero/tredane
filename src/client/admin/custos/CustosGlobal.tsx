@@ -357,7 +357,7 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
             ? ' · infra = fatura da Cloudflare menos o mínimo da conta, repartida pelas mensagens de cada clínica no mês'
             : ', antes da infra, que entra com a fatura da Cloudflare'}{' '}
           · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída neste mês · conversas = com
-          mensagem da cliente no mês.
+          mensagem do cliente no mês.
         </p>
         <PlatformFixedNote data={data} />
       </section>

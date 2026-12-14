@@ -76,7 +76,7 @@ export function roomRow(snap: ClinicConfigSnapshot, room: ClinicResource): RoomR
     room.kind === 'room' && n > 1
       ? room.attendanceMode === 'uma_para_todas'
         ? 'Uma profissional para todas'
-        : 'Cada profissional com a sua cliente'
+        : 'Cada profissional com a seu cliente'
       : here.length > 0
         ? joinNames(here.map((s) => s.name))
         : ''

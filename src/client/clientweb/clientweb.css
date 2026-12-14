@@ -1,4 +1,4 @@
-/* Página web da cliente (DEC-196). Direção «Pele e luz» (DEC-284). Mobile first; só tokens de ui/tokens.css. */
+/* Página web do cliente (DEC-196). Direção «Pele e luz» (DEC-284). Mobile first; só tokens de ui/tokens.css. */
 .cw-root {
   /* Contorno suave de botões, campos e cápsulas (mais leve do que o contorno de controlo). */
   --cw-line-soft: var(--color-line-disabled);
@@ -298,7 +298,7 @@
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
-/* Horário que acabou de ser ocupado e falhas de carga: não é culpa da cliente, por isso âmbar e não vermelho. */
+/* Horário que acabou de ser ocupado e falhas de carga: não é culpa do cliente, por isso âmbar e não vermelho. */
 .cw-alert { padding: 12px 16px; font-size: var(--font-size-body); line-height: var(--line-height-body); font-weight: var(--font-weight-medium); }
 .cw-alert + .cw-btn { margin-top: 8px; }
 .cw-lead-note { margin: 0; padding: 10px 14px; border-radius: var(--radius-lg); background: var(--color-surface-sunken); color: var(--color-text-primary); font-size: var(--font-size-small); line-height: var(--line-height-small); }

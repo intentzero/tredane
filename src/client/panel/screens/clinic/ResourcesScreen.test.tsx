@@ -315,7 +315,7 @@ describe('ResourceForm — rascunho da sala (DEC-105, #335)', () => {
     expect(screen.getByRole('button', { name: 'Peeling' }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('group', { name: 'Capacidade' }).textContent).toContain('2')
     expect(
-      screen.getByRole('button', { name: /Cada profissional com a sua cliente/ }).getAttribute('aria-pressed'),
+      screen.getByRole('button', { name: /Cada profissional com a seu cliente/ }).getAttribute('aria-pressed'),
     ).toBe('true')
     expect(
       (screen.getByRole('checkbox', { name: 'Mesmo sexo neste horário' }) as HTMLInputElement).checked,

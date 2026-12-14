@@ -557,7 +557,7 @@ function ConversasAgendarPanel({
   api: NonNullable<ReturnType<typeof useAuthSession>['api']>
   generation: number
   onClose: () => void
-  /** `sheet`: folha no celular, com a última mensagem da cliente citada (DEC-162). */
+  /** `sheet`: folha no celular, com a última mensagem do cliente citada (DEC-162). */
   variant?: 'aside' | 'sheet'
   /** DEC-231 (2): aberto por «Remarcar por ela». */
   rescheduleAppointmentId?: string | null

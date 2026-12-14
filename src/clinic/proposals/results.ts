@@ -225,7 +225,7 @@ export function sendProposalResultMessageOp(
         direction: 'system',
         body:
           `Resultado «${input.resultKind}» pronto, mas a janela WhatsApp está fechada. ` +
-          `Comunicação pendente — a equipe deve avisar a cliente. Texto: ${body}`,
+          `Comunicação pendente — a equipe deve avisar o cliente. Texto: ${body}`,
         externalMessageId: null,
         deliveryState: 'received',
         authorClerkUserId: PROPOSAL_SEND_ACTOR,

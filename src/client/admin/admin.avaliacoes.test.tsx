@@ -1,5 +1,5 @@
 /**
- * DEC-252(11) / REQ-123 / AC-107 — PA-21 Avaliações das clientes.
+ * DEC-252(11) / REQ-123 / AC-107 — PA-21 Avaliações dos clientes.
  */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -67,7 +67,7 @@ function mount() {
   return requests
 }
 
-describe('Platform Admin — avaliações das clientes (PA-21)', () => {
+describe('Platform Admin — avaliações dos clientes (PA-21)', () => {
   beforeEach(() => {
     sessionStorage.clear()
     writeSynthUserId('user_synth_superadmin')

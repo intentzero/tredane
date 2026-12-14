@@ -60,7 +60,7 @@ export function InboxEmptyStart({ tenantId, api, generation }: Props) {
         </div>
         <h2 className="panel-title">Nenhuma conversa ainda</h2>
         <p className="panel-status-desc">
-          Quando uma cliente mandar mensagem para o WhatsApp da clínica, ela aparece aqui na hora.
+          Quando um cliente mandar mensagem para o WhatsApp da clínica, ela aparece aqui na hora.
         </p>
       </div>
 

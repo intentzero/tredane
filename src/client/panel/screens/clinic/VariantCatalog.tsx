@@ -390,8 +390,8 @@ export function VariantCatalog({
       </div>
       <p className="clinic-footnote vc-mode-note">
         {selection === 'varias'
-          ? 'A cliente pode juntar várias. Na mesma visita não se mistura feminino com masculino; «Todos» serve para os dois.'
-          : 'A cliente escolhe uma por visita.'}
+          ? 'O cliente pode juntar várias. Na mesma visita não se mistura feminino com masculino; «Todos» serve para os dois.'
+          : 'O cliente escolhe uma por visita.'}
       </p>
       {uniform && !bulkOpen ? (
         <p className="vc-summary">

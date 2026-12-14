@@ -1,5 +1,5 @@
 /**
- * Página web da cliente: chamar a equipe (ADR-0018).
+ * Página web do cliente: chamar a equipe (ADR-0018).
  *
  * Dentro do horário, pausa a IA e alerta a equipe (DEC-083). Fora do horário, o «Falar com a
  * equipe» só explica a próxima abertura e não abre alerta (DEC-224). DEC-287: o pedido de marcação
@@ -72,7 +72,7 @@ export function signalTeamAlertDetail(
   const what = zones.length > 0 ? `${service.name} (${zones.join(', ')})` : service.name
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(slotId)
   const when = m ? `${m[3]}/${m[2]} às ${m[4]}` : slotId
-  const head = 'Pela página, a cliente pediu '
+  const head = 'Pela página, o cliente pediu '
   const tail = ` em ${when}. Sem conta Pix para o sinal: combine o sinal e marque. Nada foi marcado.`
   const room = TEAM_ALERT_COMMENT_MAX - head.length - tail.length
   const fitted = what.length <= room ? what : `${what.slice(0, Math.max(0, room - 1)).trimEnd()}…`

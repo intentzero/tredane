@@ -68,7 +68,7 @@ type Props = {
   onRetryUpcoming: () => void;
   /** Pix por pagar da conversa (DEC-047: não reserva o horário). */
   pendingPix: PixChargeDetail | null;
-  /** DEC-323 (3): pedidos da página da cliente ainda abertos. */
+  /** DEC-323 (3): pedidos da página do cliente ainda abertos. */
   clientWebRequests?: ClientWebRequestItem[];
   /** Contato da conversa (para fechar um pedido da página). */
   contactId?: string | null;
@@ -287,7 +287,7 @@ function AgendaList(
 }
 
 /**
- * DEC-323 (3): pedido feito na página da cliente. A equipe marca pelo «Marcar novo horário» (o
+ * DEC-323 (3): pedido feito na página do cliente. A equipe marca pelo «Marcar novo horário» (o
  * pedido fecha sozinho quando a marcação existe) ou cancela o horário; «Fechar pedido» é para
  * quando combinou de outra forma ou recusou. Fechar não envia nada ao contato.
  */
@@ -667,7 +667,7 @@ const NOTICE_KIND_LABEL: Record<AppointmentNoticeSummary["kind"], string> = {
   moved: "Aviso de horário alterado",
 };
 
-/** DEC-304(8): o último aviso fica no horário até a cliente responder. */
+/** DEC-304(8): o último aviso fica no horário até o cliente responder. */
 export function noticeStatusLine(n: AppointmentNoticeSummary, tz: string): string {
   const when = `${formatShortDate(civilDateInZone(n.sentAt, tz), tz)} às ${formatSlotTime(n.sentAt, tz)}`;
   const by = n.authorDisplayName ? ` por ${n.authorDisplayName}` : "";

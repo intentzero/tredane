@@ -105,7 +105,7 @@ export function CompromissoScreen({
     void load()
   }, [load])
 
-  // DEC-234: a resposta da cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
+  // DEC-234: a resposta do cliente chega pelo WhatsApp com o compromisso aberto. A Agenda não
   // tem WebSocket (a grade consulta a cada 15 s); a presença segue o mesmo ritmo.
   useEffect(() => {
     const id = setInterval(() => {
@@ -166,7 +166,7 @@ export function CompromissoScreen({
         onChanged?.()
         const aviso =
           result.cancelNotice === 'sent'
-            ? ' A cliente foi avisada no WhatsApp.'
+            ? ' O cliente foi avisada no WhatsApp.'
             : result.cancelNotice === 'window_closed'
               ? ' A janela de 24 h está fechada: o aviso não foi enviado.'
               : result.cancelNotice === 'failed'
@@ -178,7 +178,7 @@ export function CompromissoScreen({
           setMessage(`Compromisso cancelado. Sinal devolvido.${aviso}`)
         } else if (result.uncertain) {
           setMessage(
-            `Compromisso cancelado. Pedido de devolução do sinal enviado; o dinheiro ainda não voltou para a cliente.${aviso}`,
+            `Compromisso cancelado. Pedido de devolução do sinal enviado; o dinheiro ainda não voltou para o cliente.${aviso}`,
           )
         } else {
           setMessage(
@@ -201,7 +201,7 @@ export function CompromissoScreen({
         onChanged?.()
         setMessage(
           updated.cancelNotice === 'sent'
-            ? 'Compromisso cancelado. A cliente foi avisada no WhatsApp.'
+            ? 'Compromisso cancelado. O cliente foi avisada no WhatsApp.'
             : updated.cancelNotice === 'window_closed'
               ? 'Compromisso cancelado. A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.cancelNotice === 'failed'
@@ -344,7 +344,7 @@ export function CompromissoScreen({
             >
               <span className="appt-card-main">
                 <strong>{detail.contactLabel ?? 'Cliente'}</strong>
-                <span>Ver ficha da cliente</span>
+                <span>Ver ficha do cliente</span>
               </span>
               <ChevronRight aria-hidden size={18} />
             </Button>
@@ -526,7 +526,7 @@ export function CompromissoScreen({
                   </p>
                 ) : (
                   <p className="panel-field-hint" role="note">
-                    Política de cancelamento da clínica (mostrada à cliente antes
+                    Política de cancelamento da clínica (mostrada ao cliente antes
                     de pagar).
                   </p>
                 )}

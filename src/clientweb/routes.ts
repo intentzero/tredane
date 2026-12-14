@@ -572,7 +572,7 @@ export function createClientWebRoutes(opts: ClientWebRouteOptions = {}) {
     return c.json(result)
   })
 
-  /** DEC-323 (3): a cliente desiste de um pedido à equipe ainda aberto. */
+  /** DEC-323 (3): o cliente desiste de um pedido à equipe ainda aberto. */
   app.post('/api/c/requests/withdraw', async (c) => {
     const got = await requireSession(c, 'book', 30)
     if ('response' in got) return got.response

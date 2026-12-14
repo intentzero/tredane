@@ -407,7 +407,7 @@ export function getContactDetailOp(
   profile: ContactProfile
   /** DEC-310: modelo de cada aviso aprovado na Meta (envio fora das 24 h). */
   noticeTemplates: Record<AppointmentNoticeKind, boolean>
-  /** DEC-323 (3): pedidos da página da cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
+  /** DEC-323 (3): pedidos da página do cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
   clientWebRequests: ClientWebRequest[]
 } {
   assertClinicSchemaReady(db)

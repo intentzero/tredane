@@ -1,6 +1,6 @@
 ---
-title: Avisar a cliente sobre um horário
-description: Como pedir à cliente para remarcar ou para falar com a clínica sobre um horário marcado, mesmo depois das 24 horas do WhatsApp.
+title: Avisar o cliente sobre um horário
+description: Como pedir ao cliente para remarcar ou para falar com a clínica sobre um horário marcado, mesmo depois das 24 horas do WhatsApp.
 papel: [responsavel, equipe]
 telas: [TEL-01, M-123, M-124, M-125]
 jornadas: [JRN-03]
@@ -13,7 +13,7 @@ import { Steps, Aside } from '@astrojs/starlight/components'
 
 ## Para que serve
 
-Às vezes a clínica precisa mexer num horário marcado dias antes: a profissional faltou, a sala está ocupada, ou falta um dado para o procedimento. Nessa altura as 24 horas do WhatsApp quase sempre já passaram. O aviso sobre um horário chega à cliente mesmo assim.
+Às vezes a clínica precisa mexer num horário marcado dias antes: a profissional faltou, a sala está ocupada, ou falta um dado para o procedimento. Nessa altura as 24 horas do WhatsApp quase sempre já passaram. O aviso sobre um horário chega ao cliente mesmo assim.
 
 ## Como avisar
 
@@ -21,27 +21,27 @@ import { Steps, Aside } from '@astrojs/starlight/components'
 
 1. Na conversa, toque em <span class="ui">Avisar sobre um horário</span>, ou abra a agenda do contato e toque em <span class="ui">Avisar</span> no horário.
 2. Escolha o que precisa: **Precisamos remarcar** ou **Precisamos falar com você**.
-3. Confira a mensagem que a cliente vai receber e toque em <span class="ui">Enviar</span>.
+3. Confira a mensagem que o cliente vai receber e toque em <span class="ui">Enviar</span>.
 
 </Steps>
 
-Dentro das 24 horas, o aviso vai como mensagem normal na conversa. Depois delas, vai uma mensagem pronta, aprovada pela Meta, com o nome da cliente, o serviço, o dia e a hora. Você não escreve o texto.
+Dentro das 24 horas, o aviso vai como mensagem normal na conversa. Depois delas, vai uma mensagem pronta, aprovada pela Meta, com o nome do cliente, o serviço, o dia e a hora. Você não escreve o texto.
 
 <Aside type="note">
 Cada mensagem pronta tem de ser aprovada pela Meta na conta WhatsApp da clínica. Enquanto não estiver, o painel mostra «O aviso fora das 24 h ainda espera a aprovação da Meta.» e não há botão para enviar. O mesmo vale para o aviso do cancelamento. Dentro das 24 horas o aviso sai sempre.
 </Aside>
 
-## Quando a cliente responde
+## Quando o cliente responde
 
-- Em **Precisamos remarcar**, a cliente toca em <span class="ui">Abrir agenda</span> e recebe o link para escolher outro horário na página. Nada muda na agenda até ela confirmar.
-- Em **Precisamos falar com você**, a cliente toca em <span class="ui">Pode falar</span> ou escreve.
+- Em **Precisamos remarcar**, o cliente toca em <span class="ui">Abrir agenda</span> e recebe o link para escolher outro horário na página. Nada muda na agenda até ela confirmar.
+- Em **Precisamos falar com você**, o cliente toca em <span class="ui">Pode falar</span> ou escreve.
 
 Em qualquer dos casos a conversa volta a abrir e fica com quem avisou. A IA não responde até você <span class="ui">Devolver à IA</span>.
 
 Cada horário mostra o último aviso: quando saiu, por quem, e se foi lido, respondido ou não foi entregue.
 
 <Aside>
-O mesmo motivo só pode sair uma vez por horário a cada 24 horas. A cliente que pediu para não receber mensagens automáticas não recebe avisos.
+O mesmo motivo só pode sair uma vez por horário a cada 24 horas. O cliente que pediu para não receber mensagens automáticas não recebe avisos.
 </Aside>
 
 ## Conversa encerrada

@@ -91,40 +91,47 @@ describe('Agenda — dia no celular', () => {
     expect(within(room).getByText('1 lugar livre')).toBeTruthy()
   })
 
-  it('filtro por quem atende: uma de cada vez (DEC-235), resumo e «Ver todos»', async () => {
+  it('DEC-316: só os horários — sem faixa da semana, resumo, «Quem atende» nem «Precisa de você»', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
-    expect(screen.getByRole('status', { name: '' }).textContent).toMatch(/Todos os 3 profissionais/)
-    fireEvent.click(screen.getByRole('button', { name: /Dra\. Paula, 1 horário/ }))
-    expect(screen.queryByText('Carla Mendes')).toBeNull()
-    expect(screen.getByText('Laura Pires')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Lívia, 1 horário/ }))
-    expect(screen.getByText('Marina Alves')).toBeTruthy()
-    expect(screen.queryByText('Laura Pires')).toBeNull()
-    expect(document.body.textContent).toMatch(/Lívia · 1 horário/)
-    fireEvent.click(screen.getByRole('button', { name: 'Ver todos' }))
-    expect(await screen.findByText('Carla Mendes')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Dias da semana' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Dra\. Paula, 1 horário/ })).toBeNull()
+    expect(document.querySelector('.agenda-summary')).toBeNull()
+    expect(document.querySelector('.agenda-needs')).toBeNull()
+    // O cartão diz quem atende e a sala; a duração em vez de «até».
+    expect(screen.getByText('Paula · Sala 1')).toBeTruthy()
+    expect(screen.getByText(/Depilação a laser · 30 min/)).toBeTruthy()
   })
 
-  it('topo compacto (DEC-170): data e Dia/Semana numa linha; setas da faixa mudam de semana; «Hoje» só fora de hoje', async () => {
+  it('DEC-316: o dia é o título; ‹ › mudam de dia; fora de hoje, o botão «Hoje» volta a hoje', async () => {
     const api = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
-    expect(screen.getByRole('heading', { level: 2, name: /^Hoje · qua, 28 out/ })).toBeTruthy()
-    expect(screen.queryByRole('group', { name: 'Navegação de data' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Hoje' })).toBeNull()
-    const strip = screen.getByRole('group', { name: 'Dias da semana' })
-    fireEvent.click(within(strip).getByRole('button', { name: 'Próxima semana' }))
-    await waitFor(() =>
-      expect(api.queryAgenda).toHaveBeenLastCalledWith(
-        't',
-        expect.objectContaining({ date: '2026-11-04' }),
-        expect.anything(),
-      ),
-    )
-    fireEvent.click(await screen.findByRole('button', { name: 'Hoje' }))
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 2, name: /^Hoje · / })).toBeTruthy(),
+    expect(screen.getByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
+    expect(screen.getByText('qua, 28 out')).toBeTruthy()
+    // Três painéis lado a lado: ontem, hoje e amanhã; só o do meio é lido.
+    const panels = document.querySelectorAll('.agenda-pager-panel')
+    expect([...panels].map((p) => p.getAttribute('data-day'))).toEqual(['2026-10-27', '2026-10-28', '2026-10-29'])
+    expect(panels[0]!.hasAttribute('inert')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Dia seguinte' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Amanhã' })).toBeTruthy()
+    const hoje = screen.getByRole('button', { name: 'Voltar a hoje' })
+    expect(hoje.textContent).toBe('Hoje')
+    fireEvent.click(hoje)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ontem' })).toBeTruthy()
+  })
+
+  it('DEC-316: o Dia do celular pede sete dias em torno do dia, para o vizinho já ter dados', async () => {
+    const api = mockApi()
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
+    await screen.findByText('Laura Pires')
+    expect(api.queryAgenda).toHaveBeenCalledWith(
+      't',
+      { date: '2026-10-25', view: 'week', weekStart: 'date' },
+      expect.anything(),
     )
   })
 
@@ -159,29 +166,24 @@ describe('Agenda — dia no celular', () => {
     expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull()
   })
 
-  it('semana no celular: cartões por dia, hoje aberto, «Abrir o dia» leva ao dia', async () => {
+  it('DEC-316: semana no celular é a grade que rola; tocar num dia abre o Dia', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
-    const todayHead = await screen.findByRole('button', { name: /Hoje · \d+ horários?/ })
-    expect(todayHead.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Laura Pires')).toBeTruthy()
-    fireEvent.click(todayHead)
-    expect(todayHead.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText('Laura Pires')).toBeNull()
-    fireEvent.click(todayHead)
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir o dia' }))
-    expect(navigatePanel).toHaveBeenCalledWith(
-      expect.objectContaining({ section: 'dia', area: 'agenda' }),
-    )
+    expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
+    expect(screen.getByText('De hoje em diante')).toBeTruthy()
+    expect(document.querySelector('.agenda-wgrid-strip--compact')).toBeTruthy()
+    const head = await screen.findByRole('button', { name: /28 de outubro.*hoje.*Abrir o dia/ })
+    fireEvent.click(head)
+    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'dia', area: 'agenda' }))
   })
 })
 
-describe('Agenda — novidades da cliente (DEC-248(2))', () => {
+describe('Agenda — novidades do cliente (DEC-248(2))', () => {
   afterEach(async () => {
     const { resetAgendaNovelties } = await import('../../agendaNovelties')
     resetAgendaNovelties()
   })
 
-  it('faixa no topo e «Novo» só no horário que a cliente mudou; «Marcar como vistas» limpa', async () => {
+  it('DEC-316: no celular não há faixa de novidades; o «Novo» fica só no horário que o cliente mudou', async () => {
     const api = mockApi()
     const novelty = {
       appointmentId: 'a2',
@@ -196,19 +198,9 @@ describe('Agenda — novidades da cliente (DEC-248(2))', () => {
     list.mockResolvedValue({ count: 1, items: [novelty] })
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
 
-    expect(await screen.findByRole('heading', { name: '1 novidade' })).toBeTruthy()
-    // DEC-315: no celular a faixa começa fechada numa etiqueta e abre ao tocar.
-    const toggle = screen.getByRole('button', { name: '1 novidade' })
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText('Carla Mendes marcou Drenagem')).toBeNull()
-    fireEvent.click(toggle)
-    expect(screen.getByText('Carla Mendes marcou Drenagem')).toBeTruthy()
     await waitFor(() => expect(screen.getAllByText('Novo')).toHaveLength(1))
-
-    list.mockResolvedValue({ count: 0, items: [] })
-    fireEvent.click(screen.getByText('Marcar como vistas'))
-    await waitFor(() => expect(screen.queryByText('Novo')).toBeNull())
-    expect(api.markAgendaSeen).toHaveBeenCalledWith('t', { all: true })
+    expect(screen.queryByRole('heading', { name: '1 novidade' })).toBeNull()
+    expect(screen.queryByText('Marcar como vistas')).toBeNull()
   })
 
   it('a profissional em só leitura não pede novidades', async () => {

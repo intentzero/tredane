@@ -314,7 +314,7 @@ describe('InboxThread — agenda do contato (DEC-274)', () => {
   })
 })
 
-describe('InboxThread — pedidos da página da cliente (DEC-323 (3))', () => {
+describe('InboxThread — pedidos da página do cliente (DEC-323 (3))', () => {
   it('mostra o pedido na agenda do contato e «Fechar pedido» chama a rota com o contato', async () => {
     const api = mockApi([SOON])
     vi.mocked(api.getInboxContact).mockResolvedValue({

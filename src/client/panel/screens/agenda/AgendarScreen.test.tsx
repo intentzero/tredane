@@ -147,7 +147,7 @@ describe('AgendarScreen (TEL-05 redesenho)', () => {
     const cliente = screen.getByRole('region', { name: 'Cliente' })
     expect(within(cliente).getByText('Marina Souza')).toBeTruthy()
     expect(within(cliente).queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Escolha a cliente/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Escolha o cliente/ })).toBeNull()
     expect(screen.queryByRole('searchbox', { name: 'Buscar pelo nome' })).toBeNull()
     expect(screen.queryByText(/Contato sintético/)).toBeNull()
     const svc = screen.getByRole('button', { name: /Limpeza/ })
@@ -194,7 +194,7 @@ describe('AgendarScreen (TEL-05 redesenho)', () => {
     )
     expect(api.confirmAppointment).not.toHaveBeenCalled()
     expect(api.sendInboxMessage).not.toHaveBeenCalled()
-    expect(screen.getByText('Aguarda a cliente na página')).toBeTruthy()
+    expect(screen.getByText('Aguarda o cliente na página')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Voltar à conversa' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Ver na agenda' })).toBeNull()
   })
@@ -582,11 +582,11 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
   it('sem cliente escolhida, «Revisar e confirmar» fica desativado mesmo com horário', async () => {
     renderScreen(withDirectory(makeApi()))
     expect(await screen.findByRole('heading', { name: 'Agendar horário' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Escolha a cliente/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Escolha o cliente/ })).toBeTruthy()
     expect(screen.queryByRole('searchbox', { name: 'Buscar pelo nome' })).toBeNull()
     await pickTime()
     expect(ctaDisabled()).toBe(true)
-    expect(screen.getByText(/escolha a cliente/)).toBeTruthy()
+    expect(screen.getByText(/escolha o cliente/)).toBeTruthy()
   })
 
   it('texto digitado na busca não conta como cliente e não há criar cliente', async () => {
@@ -594,7 +594,7 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     renderScreen(api)
     await screen.findByRole('heading', { name: 'Agendar horário' })
     await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: /Escolha a cliente/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Escolha o cliente/ }))
     const search = await screen.findByRole('searchbox', { name: 'Buscar pelo nome' })
     fireEvent.change(search, { target: { value: 'Pessoa inventada' } })
     expect(await screen.findByText('Nenhum cliente com esse nome.')).toBeTruthy()
@@ -614,7 +614,7 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     renderScreen(api)
     await screen.findByRole('heading', { name: 'Agendar horário' })
     await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: /Escolha a cliente/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Escolha o cliente/ }))
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Buscar pelo nome' }), {
       target: { value: 'Marina' },
     })
@@ -650,7 +650,7 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     expect(api.sendClientWebLink).not.toHaveBeenCalled()
   })
 
-  it('com contactId e sem conversa mostra a cliente já associada e não pede outra', async () => {
+  it('com contactId e sem conversa mostra o cliente já associada e não pede outra', async () => {
     window.history.replaceState(null, '', '/t/t1/agenda/agendar?contactId=c1')
     const api = makeApi()
     api.getInboxContact.mockResolvedValue({
@@ -663,7 +663,7 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     const cliente = screen.getByRole('region', { name: 'Cliente' })
     expect(within(cliente).getByText('Marina Souza')).toBeTruthy()
     expect(within(cliente).queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Escolha a cliente/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Escolha o cliente/ })).toBeNull()
     await pickTime()
     const cta = screen.getByRole('button', { name: 'Revisar e confirmar' })
     expect(cta.hasAttribute('disabled') || cta.getAttribute('aria-disabled') === 'true').toBe(false)

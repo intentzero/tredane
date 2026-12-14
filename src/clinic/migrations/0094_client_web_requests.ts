@@ -1,8 +1,8 @@
 /**
- * DEC-323 (3) — pedidos da página da cliente à equipe, guardados no DO da clínica.
+ * DEC-323 (3) — pedidos da página do cliente à equipe, guardados no DO da clínica.
  * `kind`: `book` = marcação de serviço com sinal combinado pela equipe (DEC-287); `cancel` =
  * cancelamento de uma marcação com sinal pago (DEC-232 (3)). `state`: `open` até a equipe marcar,
- * cancelar ou fechar, a cliente desistir, ou a hora pedida passar.
+ * cancelar ou fechar, o cliente desistir, ou a hora pedida passar.
  * Um só pedido `book` aberto por contacto; um só pedido `cancel` aberto por marcação.
  */
 export const MIGRATION_ID = 94

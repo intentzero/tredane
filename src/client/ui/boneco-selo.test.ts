@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
  * Boneco com disco é um selo claro nos dois temas (DEC-290). A ilha clara repõe as cores do
  * tema claro dentro do SVG, mas não protege contra o que está por cima: um invólucro com
  * opacidade ou filtro deixa passar o fundo da página, e no tema escuro o disco fica cinzento
- * (o «Cancelar marcação?» da página da cliente tinha `opacity: 0.8`).
+ * (o «Cancelar marcação?» da página do cliente tinha `opacity: 0.8`).
  *
  * Este teste lê cada `<Boneco` do cliente, junta as classes do elemento que o envolve e as do
  * próprio boneco (mais `.bn`), e recusa qualquer regra CSS cujo alvo seja uma dessas classes
@@ -99,9 +99,10 @@ describe('boneco: o selo não fica transparente (DEC-290)', () => {
 
   it('encontra os usos do boneco', () => {
     expect(uses.length).toBeGreaterThan(5)
-    // O leitor acha o invólucro e não um irmão: no Início, o boneco do cartão do dia está no herói.
+    // O leitor acha o invólucro e não um irmão: no Início, o boneco do cartão do dia está no herói
+    // e o da saudação, no próprio bloco da saudação (DEC-318).
     const inicio = uses.filter((u) => u.file.endsWith('InicioScreen.tsx')).map((u) => u.classes[0])
-    expect(inicio).toEqual(expect.arrayContaining(['panel-boneco', 'inicio-hero']))
+    expect(inicio).toEqual(expect.arrayContaining(['inicio-hello', 'inicio-hero']))
   })
 
   it('nenhum invólucro do boneco nem o próprio boneco tem opacidade, filtro ou mistura', () => {

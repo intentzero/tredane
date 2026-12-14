@@ -55,7 +55,7 @@ describe('ResultLayout', () => {
   })
 })
 
-describe('telas de resultado da página da cliente', () => {
+describe('telas de resultado da página do cliente', () => {
   const sources = readdirSync(dir)
     .filter((n) => n.endsWith('.tsx') && !n.endsWith('.test.tsx'))
     .map((n) => ({ name: n, src: readFileSync(join(dir, n), 'utf8') }))

@@ -55,7 +55,7 @@ type Props = {
   initialVariantIds?: string[]
   initialPreferredDate?: string | null
   initialDayPart?: 'manha' | 'tarde' | 'noite' | null
-  /** DEC-321/319: última marcação a que a cliente compareceu («Marcar de novo»). */
+  /** DEC-321/319: última marcação a que o cliente compareceu («Marcar de novo»). */
   lastVisit?: ClientWebLastVisit | null
   /** DEC-322 (1): «Repetir» no Início abre já em «Quando prefere?» com a profissional da última vez. */
   repeat?: boolean

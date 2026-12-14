@@ -34,11 +34,11 @@ export type ClientWebClinicAppointment = {
    * Null se alguma zona não tem preço ou o serviço não tem.
    */
   priceCents: number | null
-  /** DEC-323 (2): a cliente pediu à equipe o cancelamento (sinal pago) e o pedido segue aberto. */
+  /** DEC-323 (2): o cliente pediu à equipe o cancelamento (sinal pago) e o pedido segue aberto. */
   cancelRequested: boolean
 }
 
-/** DEC-322 (1): a última marcação a que a cliente compareceu, para «Repetir» no Início vazio. */
+/** DEC-322 (1): a última marcação a que o cliente compareceu, para «Repetir» no Início vazio. */
 export type ClientWebLastVisit = {
   serviceId: string
   serviceName: string
@@ -88,7 +88,7 @@ export type ClientWebClinicState = {
 
 const POPULAR_WINDOW_MS = 90 * 24 * 60 * 60 * 1000
 
-/** Última marcação a que a própria cliente compareceu (sem marcações para terceiros). */
+/** Última marcação a que o próprio cliente compareceu (sem marcações para terceiros). */
 export function readLastVisit(db: ClinicDb, tenantId: string, contactId: string, now: number): ClientWebLastVisit | null {
   const row = db.get<{
     id: string

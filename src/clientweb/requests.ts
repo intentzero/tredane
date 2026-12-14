@@ -1,8 +1,8 @@
 /**
- * DEC-323 (3): pedidos da página da cliente à equipe, guardados no DO da clínica.
+ * DEC-323 (3): pedidos da página do cliente à equipe, guardados no DO da clínica.
  *
  * Dois tipos: `book` (serviço com sinal combinado pela equipe, DEC-287: a página não marca) e
- * `cancel` (cancelar uma marcação com sinal pago, DEC-232 (3): a equipe conclui). A cliente vê o
+ * `cancel` (cancelar uma marcação com sinal pago, DEC-232 (3): a equipe conclui). O cliente vê o
  * pedido no Início, pode mudá-lo (um pedido `book` novo substitui o anterior) ou desistir; a equipe
  * vê o mesmo pedido na agenda do contato e pode fechá-lo.
  *

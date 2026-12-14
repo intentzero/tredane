@@ -128,7 +128,7 @@ describe('InboxContact — painel simplificado', () => {
   })
 
   it('todo o cartão do painel tem a mesma moldura (recuo lateral, borda, fundo)', async () => {
-    // Visto em staging a 12/12/2026: «Dispensar sinal nesta cliente» não tinha o recuo dos outros
+    // Visto em staging a 12/12/2026: «Dispensar sinal neste cliente» não tinha o recuo dos outros
     // cartões e passava da borda do painel. A moldura vem de .ic-card; as listas .ic-sec não são cartões.
     renderPanel({ conversations: [conv('c1', 'closed', null)], appointments: { upcoming: [], past: [] } })
     await screen.findByRole('heading', { name: 'Mariana Fictícia' })

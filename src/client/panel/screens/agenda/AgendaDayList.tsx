@@ -7,7 +7,6 @@ import { formatSlotTime } from './format'
 import { AttendanceBar } from './AttendanceBar'
 import { PresenceChip, presenceMark } from './presence'
 import { PROFESSIONAL_TONES, shortName, type DayEntry } from './dayList'
-import { AvatarMark } from '../../ui/AvatarMark'
 
 export type AgendaProfessional = { id: string; name: string }
 
@@ -33,14 +32,6 @@ type Props = {
 function toneOf(professionals: AgendaProfessional[], id: string): number {
   const i = professionals.findIndex((p) => p.id === id)
   return (i < 0 ? 0 : i) % PROFESSIONAL_TONES
-}
-
-function Mini({ pro, professionals }: { pro: { id: string; name: string }; professionals: AgendaProfessional[] }) {
-  return (
-    <span className={`agenda-mini agenda-tone-${toneOf(professionals, pro.id)}`} aria-hidden="true">
-      <AvatarMark label={pro.name} />
-    </span>
-  )
 }
 
 function AptCard({
@@ -75,7 +66,6 @@ function AptCard({
   return (
     <div className={`agenda-card-wrap agenda-card--tone-${tone}${chip?.kind === 'next' ? ' agenda-card-wrap--next' : ''}`}>
       <button type="button" className={`agenda-card agenda-card--tone-${tone}`} onClick={() => onOpen(item.id)}>
-        <Mini pro={{ id: item.professionalId, name: item.professionalName }} professionals={professionals} />
         <span className="agenda-card-body">
           <span className="agenda-card-title">
             <span className="agenda-card-name">
@@ -87,12 +77,16 @@ function AptCard({
             </span>
             {chip ? <span className={`agenda-card-chip agenda-card-chip--${chip.kind}`}>{chip.label}</span> : null}
           </span>
+          {/* DEC-316: serviço e duração; por baixo, quem atende e a sala (o avatar saiu). */}
           <span className="agenda-card-line">
-            {item.serviceName} · até {formatSlotTime(item.endsAt, timezone)}
-            {item.roomResourceName ? ` · ${item.roomResourceName}` : ''}
+            {item.serviceName} · {durationLabel(item.endsAt - item.startsAt)}
+            <span className="panel-sr-only">, até {formatSlotTime(item.endsAt, timezone)}</span>
             {item.durationAdjusted ? ' · duração ajustada' : ''}
             {item.bookedByAi ? ' · Marcado pela IA' : ''}
-            <span className="panel-sr-only"> · {item.professionalName}</span>
+          </span>
+          <span className="agenda-card-who">
+            {shortName(item.professionalName)}
+            {item.roomResourceName ? ` · ${item.roomResourceName}` : ''}
           </span>
           {presence ? <PresenceChip mark={presence} /> : null}
         </span>

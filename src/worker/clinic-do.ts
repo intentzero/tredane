@@ -1255,7 +1255,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team', {
         afterHoursAlert: signalTeamAlertDetail(bookedService, input.variantIds, input.slotId),
       })
-      // DEC-323 (3): o pedido fica guardado para a cliente o ver no Início e a equipe no painel.
+      // DEC-323 (3): o pedido fica guardado para o cliente o ver no Início e a equipe no painel.
       const stored = bookRequestFromWebInput(this.#db, caller.tenantId, input)
       if (stored) {
         openBookRequest(
@@ -2575,7 +2575,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicInbox.getContactDetailOp(this.#db, caller, contactId, this.#clock)
   }
 
-  /** DEC-323 (3): a equipe fecha um pedido da página da cliente. */
+  /** DEC-323 (3): a equipe fecha um pedido da página do cliente. */
   async closeInboxClientWebRequest(caller: ClinicCaller, input: { contactId: string; requestId: string }) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)

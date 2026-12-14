@@ -61,12 +61,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('rotas da página da cliente', () => {
+describe('rotas da página do cliente', () => {
   it('reconhece /c e extrai o token só do formato certo', () => {
     expect(isClientWebPath('/c')).toBe(true)
     expect(isClientWebPath('/c/cw1_x')).toBe(true)
     expect(isClientWebPath('/clinicas')).toBe(false)
-    // O painel da equipe usa /c/:clínica/:área: nunca é a página da cliente.
+    // O painel da equipe usa /c/:clínica/:área: nunca é a página do cliente.
     expect(isClientWebPath('/c/tenant_dec0de000000000000000001/conversas')).toBe(false)
     expect(isClientWebPath('/c/tenant_dec0de000000000000000001/clinica/equipe')).toBe(false)
     expect(isClientWebPath('/c/cw1_x/')).toBe(true)

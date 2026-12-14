@@ -96,7 +96,7 @@ export function ClientePicker({
         }}
       >
         <span id={valueId} className="panel-choice-value" data-placeholder={chosen ? undefined : true}>
-          {chosen ?? 'Escolha a cliente'}
+          {chosen ?? 'Escolha o cliente'}
         </span>
         <ChevronDown aria-hidden size={18} strokeWidth={2} />
       </button>

@@ -371,7 +371,7 @@ export function WhatsappScreen({
           <ul className="whatsapp-bullets">
             <li>Conversas, contatos e agenda ficam nesta clínica.</li>
             <li>O número atual para de receber mensagens no Tredane.</li>
-            <li>As clientes precisam escrever para o número novo.</li>
+            <li>Os clientes precisam escrever para o número novo.</li>
             <li>Os modelos de mensagem precisam ser aprovados de novo.</li>
           </ul>
         </Banner>
@@ -406,7 +406,7 @@ export function WhatsappScreen({
         <Banner tone="info" title="Conectar WhatsApp">
           <p>
             Você vai entrar com uma conta pessoal do Facebook. Ela só serve para
-            administrar o WhatsApp da clínica: as clientes não veem nada do
+            administrar o WhatsApp da clínica: os clientes não veem nada do
             Facebook. Se a clínica ainda não tem conta empresarial na Meta, ela é
             criada neste passo. O Tredane não vê a sua senha.
           </p>

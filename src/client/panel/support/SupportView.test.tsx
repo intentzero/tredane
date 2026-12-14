@@ -97,7 +97,7 @@ describe('SupportView — modo de suporte só de leitura (#853, ADR-0017 §5)', 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     await user.click(await screen.findByRole('button', { name: /Ana Exemplo/ }))
     expect(await screen.findByText('Claro!')).toBeTruthy()
-    // Ordem cronológica: a mensagem da cliente vem primeiro.
+    // Ordem cronológica: a mensagem do cliente vem primeiro.
     const items = screen.getAllByRole('listitem').filter((li) => li.className.includes('support-msg'))
     expect(items[0]!.textContent).toContain('Quero marcar')
 

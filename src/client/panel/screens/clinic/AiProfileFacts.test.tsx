@@ -15,7 +15,7 @@ function api(signal: { enabled: boolean; cancellationPolicy: string }): PanelApi
 }
 
 describe('Sobre a clínica — regras gerais', () => {
-  it('mostra como a cliente recebe: sinal primeiro, frase de ligação, regras gerais; botão com nome claro', async () => {
+  it('mostra como o cliente recebe: sinal primeiro, frase de ligação, regras gerais; botão com nome claro', async () => {
     render(
       <AiProfileCard
         tenantId="clinic-demo-a"
@@ -24,7 +24,7 @@ describe('Sobre a clínica — regras gerais', () => {
         initialReschedulePolicy="Atrasos acima de 15 minutos perdem o horário."
       />,
     )
-    const preview = await screen.findByRole('region', { name: /Como a cliente recebe/ })
+    const preview = await screen.findByRole('region', { name: /Como o cliente recebe/ })
     await waitFor(() => expect(preview.textContent).toContain('Sinal de R$ 50,00'))
     expect(preview.textContent).toContain('Regras gerais da clínica:')
     expect(preview.textContent).toContain('Atrasos acima de 15 minutos')
@@ -41,7 +41,7 @@ describe('Sobre a clínica — regras gerais', () => {
     )
     const box = screen.getByRole('textbox', { name: /Regras gerais/ })
     fireEvent.change(box, { target: { value: 'Avise com 24 h.' } })
-    const preview = await screen.findByRole('region', { name: /Como a cliente recebe/ })
+    const preview = await screen.findByRole('region', { name: /Como o cliente recebe/ })
     await waitFor(() => expect(preview.textContent).toContain('Avise com 24 h.'))
     expect(preview.textContent).not.toContain('Texto antigo')
     expect(screen.getByText(/15\/500/)).toBeTruthy()

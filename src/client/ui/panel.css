@@ -1615,53 +1615,117 @@
   background: var(--color-primary-base);
 }
 
-/* Abertura em tela cheia (`AppLoading`): marca no lugar da entrada, barra e frase. */
-.panel-auth-loading {
+/*
+ * DEC-316: a abertura única. Antes do JavaScript é a do `index.html` (bootSplashHtml.ts); depois
+ * do arranque, uma espera longa mostra esta, igual: boneco, nome e frase sobre o chão da app.
+ */
+.panel-opening {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--layer-toast) + 1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-}
-
-.panel-auth-progress {
-  width: 176px;
-  height: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-divider);
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  box-sizing: border-box;
   overflow: hidden;
+  background: var(--color-surface-app);
+  animation: panel-opening-in var(--motion-duration-base) var(--motion-easing-standard) both;
 }
 
-.panel-auth-progress-bar {
-  display: block;
-  width: 40%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-primary-base);
-  animation: panel-auth-progress 1.3s ease-in-out infinite;
+/* DEC-317: três auras (rosé, lilás, sálvia) que derivam devagar; só `transform` anima. */
+.panel-opening > :not(.panel-opening-aura) {
+  position: relative;
 }
 
-@keyframes panel-auth-progress {
-  from {
-    transform: translateX(-110%);
+.panel-opening-aura {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  animation: panel-opening-aura-a 22s ease-in-out infinite alternate;
+}
+
+.panel-opening-aura--care {
+  width: max(52vw, 460px);
+  left: -170px;
+  top: -120px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-care-border) var(--opening-aura-care, 75%), transparent), transparent);
+}
+
+.panel-opening-aura--primary {
+  width: max(56vw, 520px);
+  right: -230px;
+  top: 36%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-primary-border) var(--opening-aura-primary, 60%), transparent), transparent);
+  animation: panel-opening-aura-b 28s ease-in-out infinite alternate;
+}
+
+.panel-opening-aura--success {
+  width: max(46vw, 420px);
+  left: -120px;
+  bottom: -200px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-success-ink) var(--opening-aura-success, 12%), transparent), transparent);
+  animation: panel-opening-aura-c 34s ease-in-out infinite alternate;
+}
+
+/* No escuro as bordas já são escuras: menos opacidade, igual à abertura do index.html. */
+:root[data-theme='dark'] .panel-opening {
+  --opening-aura-care: 55%;
+  --opening-aura-primary: 42%;
+  --opening-aura-success: 14%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-opening {
+    --opening-aura-care: 55%;
+    --opening-aura-primary: 42%;
+    --opening-aura-success: 14%;
   }
+}
+
+@keyframes panel-opening-aura-a {
   to {
-    transform: translateX(270%);
+    transform: translate(70px, 90px) scale(1.15);
   }
 }
 
-.panel-auth-loading-label {
-  margin: 0;
-  color: var(--color-text-secondary);
+@keyframes panel-opening-aura-b {
+  to {
+    transform: translate(-80px, -60px) scale(0.95);
+  }
+}
+
+@keyframes panel-opening-aura-c {
+  to {
+    transform: translate(40px, -110px) scale(1.2);
+  }
+}
+
+.panel-opening-name img {
+  display: block;
+  height: 34px;
+  width: auto;
+  margin-top: var(--space-1);
+}
+
+.panel-opening-phrase {
+  margin: var(--space-1) 0 0;
+  max-width: 280px;
+  min-height: 44px;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
   text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-secondary);
 }
 
-.panel-auth-brand--breathe {
-  animation: panel-auth-breathe 2.6s ease-in-out infinite;
-}
-
-@keyframes panel-auth-breathe {
-  50% {
-    opacity: 0.72;
+@keyframes panel-opening-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1669,14 +1733,9 @@
   .panel-auth-orb,
   .panel-auth-dots,
   .panel-auth-card,
-  .panel-auth-brand--breathe {
+  .panel-opening,
+  .panel-opening-aura {
     animation: none;
-  }
-
-  /* A barra fica parada a meio: continua a dizer «a carregar» sem se mexer. */
-  .panel-auth-progress-bar {
-    animation: none;
-    transform: translateX(75%);
   }
 }
 
@@ -3087,7 +3146,7 @@ button.panel-auth-inline-link {
   z-index: 2;
   /* Sem margem negativa: margin ±space-4 alargava o scrollWidth do
    * clinic-panel-body (~32 px) e a rolagem horizontal cortava a esquerda
-   * («Como a cliente escolhe» → «no a cliente escolhe»). */
+   * («Como o cliente escolhe» → «no o cliente escolhe»). */
   margin: 0;
   padding: var(--space-3) 0;
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
@@ -7008,7 +7067,7 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-caption);
 }
 
-/* «Lida por Ana · 17:40» sob a última mensagem da cliente lida */
+/* «Lida por Ana · 17:40» sob a última mensagem do cliente lida */
 .inbox-msg-readby {
   margin-top: 2px;
   color: var(--color-text-muted);
@@ -7016,7 +7075,7 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-caption);
 }
 
-/* Tiques azuis (lida pela cliente) — teal da marca, distinto do texto */
+/* Tiques azuis (lida pelo cliente) — teal da marca, distinto do texto */
 .inbox-delivery-read .inbox-delivery-icon {
   color: var(--color-primary-base);
   stroke-width: 2.5;
@@ -12746,7 +12805,7 @@ button.panel-auth-inline-link {
 
 /* ——— DEC-161 (Paulo, 11/11/2026): conversa focada ———
  * Cabeçalho com Agendar (primário) + ⋮; linha de estado em texto; um cartão de handoff
- * junto ao compositor; toques da cliente como eventos; confirmação «Agendado» e propostas
+ * junto ao compositor; toques do cliente como eventos; confirmação «Agendado» e propostas
  * em cartão; prazo de 24 h dentro da barra; rail escuro; ficha em coluna ≥ 1440 px. */
 
 .inbox-thread-header .panel-header-action--primary,
@@ -12873,7 +12932,7 @@ button.panel-auth-inline-link {
   text-decoration: none;
 }
 
-/* «Gislaine tocou Confirmar»: evento discreto, alinhado ao lado da cliente. */
+/* «Gislaine tocou Confirmar»: evento discreto, alinhado ao lado do cliente. */
 .inbox-msg-event {
   align-self: flex-start;
   display: inline-flex;
@@ -19826,7 +19885,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
 }
 
-/* DEC-252 (M-107, M-108): avaliações das clientes. */
+/* DEC-252 (M-107, M-108): avaliações dos clientes. */
 .cf-rate { margin: 0; display: flex; align-items: baseline; gap: 8px; }
 .cf-rate strong { font-size: var(--font-size-hero); line-height: var(--line-height-hero); font-weight: var(--font-weight-semibold); }
 .cf-rate span { color: var(--color-text-secondary); }
@@ -23077,3 +23136,577 @@ button.hub-tile:focus-visible {
   outline-offset: calc(var(--size-focus-ring-width) * -1);
 }
 /* ====== CAMPOS DE ESCREVER: FIM ====== */
+/*
+ * DEC-316 (Paulo, 14/12/2026) — Agenda focada no celular.
+ * O dia é o título (‹ Hoje ›), sem faixa da semana, resumo, novidades nem «Precisa de você» por
+ * cima: só os horários. Os dias deslizam com a rolagem nativa (`DayPager`), os vizinhos espreitam
+ * 8 px nas bordas e, na primeira vez, o painel acena e uma pista diz que dá para deslizar.
+ * A Semana do celular é a grade que rola com três dias à vista (`AgendaWeekGrid compact`).
+ */
+@media (max-width: 767.98px) {
+  .agenda-dhead {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    background: var(--color-surface-card);
+    border-bottom: 1px solid var(--color-line-divider);
+  }
+
+  .agenda-dhead-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+
+  .agenda-dhead-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+
+  .agenda-dhead-title {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-display);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-text-primary);
+  }
+
+  /* «14–16 dez» é mais largo que «Hoje»: um passo abaixo para caber ao lado de Dia · Semana. */
+  .agenda-dhead-title--range {
+    font-size: var(--font-size-headline);
+    line-height: var(--line-height-headline);
+  }
+
+  /* Aparece só fora de hoje: um toque leva o Dia ou a Semana de volta a hoje. */
+  .agenda-dhead-hoje {
+    flex: none;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: var(--size-border-width) solid var(--color-primary-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+    font: inherit;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .agenda-dhead-sub {
+    margin: 0;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+
+  .agenda-dhead .agenda-view-toggle {
+    flex: none;
+    margin-left: var(--space-1);
+  }
+
+  .agenda-dhead-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    height: 6px;
+  }
+
+  .agenda-dhead-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-border);
+    transition: width var(--motion-duration-base) var(--motion-easing-standard),
+      background-color var(--motion-duration-base) var(--motion-easing-standard);
+  }
+
+  .agenda-dhead-dot--on {
+    width: 18px;
+    background: var(--color-primary-ink);
+  }
+
+  .agenda-dhead-track {
+    position: relative;
+    align-self: center;
+    width: 72px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-tint);
+  }
+
+  .agenda-dhead-thumb {
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 6px;
+    margin-left: -12px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-ink);
+    transition: left var(--motion-duration-base) var(--motion-easing-standard);
+  }
+
+  /* Com o deslize, o dia ocupa a altura do <main> e cada painel rola por dentro (o mock). */
+  .panel-shell-main .agenda-day:has(> .agenda-body--pager) {
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  .panel-shell-main .agenda-body--pager {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  /* O invólucro do deslize do desktop (DaySwipe, desligado aqui) passa a altura ao deslize. */
+  .agenda-body--pager :is(.agenda-dayswipe, .agenda-dayswipe-track) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .agenda-pager-frame {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  .agenda-pager {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    padding-inline: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .agenda-pager::-webkit-scrollbar {
+    display: none;
+  }
+
+  .agenda-pager-panel {
+    flex: none;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: var(--space-3) 0 150px;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .agenda-pager-panel--nudge {
+    animation: agenda-pager-nudge 2400ms 1200ms ease-in-out 1;
+  }
+
+  .agenda-pager-empty {
+    margin: var(--space-6) 0 0;
+    text-align: center;
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--color-text-secondary);
+  }
+
+  .agenda-pager-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 88px;
+    z-index: 5;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 44px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-text-primary);
+    color: var(--color-surface-card);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--elevation-e2);
+    animation: agenda-pager-hint 5500ms ease 1 forwards;
+  }
+
+  /* De borda a borda (DEC-307): o cabeçalho, o deslize e a grade da Semana saem do gutter. */
+  .panel-shell-main :is(.agenda-dhead, .agenda-body--pager, .agenda-body--mweek) {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+
+  .panel-shell-main .agenda-wgrid-strip--compact .agenda-wgrid-frame {
+    border-radius: 0;
+    border-inline: 0;
+  }
+
+  /* Cartão do dia: quem atende e a sala numa linha própria. */
+  .agenda-card-who {
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Semana do celular: três dias à vista e o quarto a espreitar. */
+  .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid {
+    --wgrid-col: 104px;
+  }
+
+  .agenda-wgrid-strip--compact .agenda-wblock {
+    padding: 2px var(--space-1);
+  }
+
+  .panel-shell-main .agenda-body--mweek .agenda-wgrid-strip--compact {
+    margin-inline: 0;
+  }
+
+  /* Hoje já é o número em pílula; a palavra não cabe em 104 px (o rótulo acessível diz «hoje»). */
+  .agenda-wgrid-strip--compact .agenda-wgrid-head-today {
+    display: none;
+  }
+
+  .agenda-wgrid-strip--compact .agenda-wgrid-head-free {
+    display: none;
+  }
+
+  /* No topo da grade (sempre à vista), nunca no fim dela, que fica sob a barra de baixo. */
+  .agenda-wgrid-strip--compact .agenda-wgrid-hint {
+    top: 120px;
+    bottom: auto;
+    white-space: nowrap;
+    background: var(--color-text-primary);
+    color: var(--color-surface-card);
+    box-shadow: var(--elevation-e2);
+  }
+}
+
+@keyframes agenda-pager-nudge {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  65% {
+    transform: translateX(-14px);
+  }
+  80% {
+    transform: none;
+  }
+  88% {
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes agenda-pager-hint {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-pager {
+    scroll-behavior: auto;
+  }
+
+  .agenda-pager-panel--nudge,
+  .agenda-pager-hint {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+ * DEC-318 — Início com vida: o boneco acena na saudação e festeja quando a fila esvazia;
+ * os números contam até ao valor (CountUp, em JS), a linha das semanas desenha-se, a hora
+ * que vem pulsa e quem sai da fila sai com um visto. Movimento de uma vez com os tokens;
+ * nada em cascata entre cartões (DEC-315) e nada com «reduzir movimento».
+ * ========================================================================== */
+.inicio-hello {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inicio-hello-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.inicio-hello-boneco {
+  flex: none;
+}
+
+/*
+ * Um boneco no topo em cada largura: no celular olha para a fila (ao lado da saudação
+ * cortaria o nome); no tablet acena na saudação; no desktop está no cartão do dia.
+ */
+.inicio-needs-boneco {
+  flex: none;
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto;
+}
+
+@media (max-width: 767.98px), (min-width: 1280px) {
+  .inicio-hello-boneco {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .inicio-needs-boneco {
+    display: none;
+  }
+}
+
+.inicio-needs-count,
+.inicio-kpi-value,
+.inicio .panel-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+.inicio-card--done {
+  position: relative;
+}
+
+.inicio-done-boneco {
+  flex: none;
+  display: flex;
+  margin: calc(var(--space-1) * -1) 0;
+}
+
+.inicio-confetti {
+  position: absolute;
+  left: calc(var(--space-4) + 27px);
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.inicio-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  opacity: 0;
+  background: var(--color-primary-base);
+}
+
+.inicio-confetti i:nth-child(5n + 2) {
+  background: var(--color-care-ink);
+}
+
+.inicio-confetti i:nth-child(5n + 3) {
+  background: var(--color-accent-fill);
+  outline: var(--size-border-width) solid var(--color-accent-border);
+}
+
+.inicio-confetti i:nth-child(5n + 4) {
+  background: var(--color-success-ink);
+}
+
+.inicio-confetti i:nth-child(5n) {
+  background: var(--color-warning-ink);
+}
+
+.inicio-queue-row[data-leaving] {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.inicio-queue-gone {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-spark:not([data-kind='empty']) .inicio-spark-line[pathLength] {
+    stroke-dasharray: 1;
+    animation: inicio-draw calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+  }
+
+  .inicio-tag--soon {
+    animation: inicio-soon 2.4s ease-in-out infinite;
+  }
+
+  /* O anel da ocupação enche do zero até ao valor (só «from»: acaba no traço do próprio anel). */
+  .inicio-ring-value {
+    animation: inicio-ring-in calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+  }
+
+  /* Só escala: o selo do boneco nunca fica transparente (DEC-290). */
+  .inicio-card--done[data-celebrate] {
+    animation: inicio-bump var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-confetti i {
+    animation: inicio-conf-a calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+  }
+
+  .inicio-confetti i:nth-child(2n) {
+    animation-name: inicio-conf-b;
+    animation-duration: calc(var(--motion-duration-slow) * 4);
+  }
+
+  .inicio-confetti i:nth-child(3n) {
+    animation-name: inicio-conf-c;
+  }
+
+  .inicio-confetti i:nth-child(4n) {
+    animation-name: inicio-conf-d;
+    animation-duration: calc(var(--motion-duration-slow) * 4);
+  }
+
+  .inicio-confetti i:nth-child(5n) {
+    animation-name: inicio-conf-e;
+  }
+
+  .inicio-confetti i:nth-child(7n) {
+    animation-name: inicio-conf-f;
+  }
+
+  .inicio-queue-row[data-leaving] {
+    animation: inicio-leave calc(var(--motion-duration-slow) * 2) var(--motion-easing-standard) both;
+  }
+
+  .inicio-queue-gone {
+    animation: inicio-pop var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+}
+
+@keyframes inicio-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes inicio-ring-in {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+
+@keyframes inicio-soon {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-primary-border);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+@keyframes inicio-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes inicio-bump {
+  0% {
+    transform: scale(0.96);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes inicio-leave {
+  0%,
+  45% {
+    opacity: 1;
+    transform: none;
+    max-height: 96px;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(48px);
+    max-height: 0;
+    padding-block: 0;
+  }
+}
+
+@keyframes inicio-conf-a {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(-40px, -90px) rotate(240deg); }
+}
+
+@keyframes inicio-conf-b {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(70px, -80px) rotate(-200deg); }
+}
+
+@keyframes inicio-conf-c {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(130px, -50px) rotate(300deg); }
+}
+
+@keyframes inicio-conf-d {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(10px, -110px) rotate(-260deg); }
+}
+
+@keyframes inicio-conf-e {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(180px, -70px) rotate(220deg); }
+}
+
+@keyframes inicio-conf-f {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(-60px, -40px) rotate(-180deg); }
+}
