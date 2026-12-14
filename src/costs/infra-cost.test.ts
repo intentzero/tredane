@@ -92,13 +92,16 @@ describe('rateio da infra', () => {
     expect(none).toMatchObject({ test: null, testTenantIds: ['clinic-b'], tenants: [] })
   })
 
-  it('uma fatura abaixo do mínimo fica toda como custo fixo; sem mensagens, o resto não tem a quem ir', () => {
+  it('uma fatura abaixo do mínimo fica toda como custo fixo; sem mensagens, a fatura toda vai para a plataforma', () => {
     const small = computeInfraMonth(BOOK, { lastDay: '2026-11-30', invoice: invoice(3), messages: MESSAGES })
     expect(small.sharedUsd).toBe(0)
     expect(small.fixed?.usd).toBe(3)
     expect(small.tenants.map((t) => t.usd)).toEqual([0, 0])
     const empty = computeInfraMonth(BOOK, { lastDay: '2026-11-30', invoice: invoice(25), messages: [] })
-    expect(empty).toMatchObject({ tenants: [], unallocatedUsd: 20, complete: true })
+    expect(empty).toMatchObject({ tenants: [], sharedUsd: 0, noMessages: true, complete: true })
+    // A fatura toda (US$ 25) fica como custo fixo, ao câmbio (5,5) e com a remessa (15 %) do BOOK.
+    expect(empty.fixed).toEqual({ usd: 25, brl: 137.5, remittanceBrl: 20.63 })
+    expect(small.noMessages).toBe(false)
   })
 
   it('sem o mínimo na tabela nada se reparte; sem câmbio ou remessa o mês fica incompleto', () => {

@@ -386,7 +386,8 @@ export type InfraMonth = {
   sharedUsd: number
   /** O mínimo da conta, custo fixo da plataforma. */
   fixed: { usd: number; brl: number; remittanceBrl: number } | null
-  unallocatedUsd: number
+  /** Mês com fatura e sem mensagens: a fatura toda é custo fixo da plataforma. */
+  noMessages: boolean
   /** Só as clínicas reais. */
   tenants: InfraTenant[]
   /** Clínicas marcadas como de teste (DEC-269): à parte na área Custos. */
