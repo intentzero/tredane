@@ -182,3 +182,146 @@ export function defaultNotify(
 ): boolean {
   return hasConversation && window24?.open === true
 }
+
+/* ====== DEC-317 (Paulo, 14/12/2026): uma pergunta por tela ====== */
+
+/** As telas do fluxo. «zonas» só existe quando o serviço tem variantes (DEC-078). */
+export type AgendarStep = 'cliente' | 'servico' | 'zonas' | 'quando' | 'revisar'
+
+/** As quatro linhas da ficha (a das zonas vive dentro de «Serviço»). */
+export const FICHA_ROWS = ['cliente', 'servico', 'quando', 'revisar'] as const
+export type FichaRow = (typeof FICHA_ROWS)[number]
+
+export function fichaRowOf(step: AgendarStep): FichaRow {
+  return step === 'zonas' ? 'servico' : step
+}
+
+/** O que já está respondido na ficha. */
+export type AgendarProgress = {
+  hasClient: boolean
+  hasService: boolean
+  /** O serviço tem variantes (zonas, tipos…). */
+  zoned: boolean
+  /** Pelo menos uma variante escolhida (e a linha, quando «Para quem» se aplica). */
+  zonesReady: boolean
+  hasSlot: boolean
+}
+
+/** A primeira pergunta ainda por responder; tudo respondido leva a «Revisar». */
+export function nextStep(p: AgendarProgress): AgendarStep {
+  if (!p.hasClient) return 'cliente'
+  if (!p.hasService) return 'servico'
+  if (p.zoned && !p.zonesReady) return 'zonas'
+  if (!p.hasSlot) return 'quando'
+  return 'revisar'
+}
+
+/** Uma linha da ficha está feita quando a sua pergunta (e as anteriores dela) tem resposta. */
+export function rowDone(row: FichaRow, p: AgendarProgress): boolean {
+  if (row === 'cliente') return p.hasClient
+  if (row === 'servico') return p.hasService && (!p.zoned || p.zonesReady)
+  if (row === 'quando') return p.hasSlot
+  return false
+}
+
+/** Só se abre uma linha cujas anteriores estão respondidas (Serviço antes de Quando, …). */
+export function rowEnabled(row: FichaRow, p: AgendarProgress): boolean {
+  const order = FICHA_ROWS.indexOf(row)
+  return FICHA_ROWS.slice(0, order).every((r) => rowDone(r, p))
+}
+
+/** Busca sem acentos nem maiúsculas («depilacao» acha «Depilação»). */
+export function foldText(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+/** Serviços ativos que batem com a busca, por ordem alfabética (lista «Todos · A–Z»). */
+export function searchServices<S extends { name: string; active: boolean }>(services: S[], q: string): S[] {
+  const needle = foldText(q)
+  return services
+    .filter((s) => s.active && (!needle || foldText(s.name).includes(needle)))
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+}
+
+/**
+ * «Já fez antes» (DEC-317 (2)): os serviços ativos que o contato já fez, do mais recente
+ * para o mais antigo, lidos do histórico da ficha (DEC-281); sem histórico, nada.
+ */
+export function servicesDoneBefore<S extends { id: string; active: boolean }>(
+  services: S[],
+  procedures: ReadonlyArray<{ serviceId: string; lastAt: number }> | null | undefined,
+): S[] {
+  if (!procedures?.length) return []
+  const byId = new Map(services.filter((s) => s.active).map((s) => [s.id, s] as const))
+  return [...procedures]
+    .sort((a, b) => b.lastAt - a.lastAt)
+    .map((p) => byId.get(p.serviceId))
+    .filter((s): s is S => s != null)
+    .filter((s, i, all) => all.indexOf(s) === i)
+}
+
+/** Primeiro nome sem «Dra.»/«Dr.» («Dra. Ana Lima» → «Ana»). */
+export function shortProName(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => !/^(dra?\.?|dr\.?)$/i.test(w))
+  return words[0] ?? name.trim()
+}
+
+/** Quem atende numa hora: um ou dois nomes, ou «N pessoas» a partir de três. */
+export function whoLabel(names: string[]): string {
+  const unique = [...new Set(names)]
+  if (unique.length >= 3) return `${unique.length} pessoas`
+  return unique.map(shortProName).join(', ')
+}
+
+export type TimeOption = {
+  /** O horário que se marca ao tocar (o primeiro devolvido pela API, DEC-056). */
+  slot: AvailabilitySlot
+  startsAt: number
+  /** Profissionais livres nesta hora, pela ordem da API. */
+  professionalNames: string[]
+  who: string
+}
+
+/** Um botão por hora, com quem atende (DEC-317 (1): cada horário diz quem atende). */
+export function timeOptions(slots: AvailabilitySlot[]): TimeOption[] {
+  const byStart = new Map<number, AvailabilitySlot[]>()
+  for (const s of [...slots].sort((a, b) => a.startsAt - b.startsAt)) {
+    byStart.set(s.startsAt, [...(byStart.get(s.startsAt) ?? []), s])
+  }
+  return [...byStart.entries()].map(([startsAt, list]) => {
+    const names = [...new Set(list.map((s) => s.professionalName))]
+    return { slot: list[0]!, startsAt, professionalNames: names, who: whoLabel(names) }
+  })
+}
+
+/** Horizonte do «Mais cedo livre» (DEC-317 (3): 14 dias, o mesmo do DEC-055). */
+export const EARLIEST_FREE_HORIZON_DAYS = NEXT_FREE_HORIZON_DAYS
+
+/**
+ * «Mais cedo livre»: o primeiro horário livre a contar de hoje, dia a dia, nos próximos
+ * 14 dias. Para no primeiro dia com horário; um erro de leitura encerra a busca sem
+ * resultado (o servidor continua a decidir ao marcar).
+ */
+export async function findEarliestFree(
+  days: string[],
+  fetchDay: (date: string) => Promise<AvailabilitySlot[]>,
+  isCancelled: () => boolean = () => false,
+): Promise<{ date: string; slot: AvailabilitySlot } | null> {
+  for (const date of days.slice(0, EARLIEST_FREE_HORIZON_DAYS)) {
+    let slots: AvailabilitySlot[]
+    try {
+      slots = await fetchDay(date)
+    } catch {
+      return null
+    }
+    if (isCancelled()) return null
+    const first = uniqueTimes(slots)[0]
+    if (first) return { date, slot: first }
+  }
+  return null
+}

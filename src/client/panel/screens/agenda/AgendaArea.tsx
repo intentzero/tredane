@@ -24,6 +24,8 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
   const { active, generation } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
   const narrow = useMediaQuery('(max-width: 767.98px)')
+  // DEC-317 (6): a partir de 1024 px o Agendar abre num painel ao lado da agenda.
+  const sidePanel = useMediaQuery('(min-width: 1024px)')
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
   const isProfessional = active.phase === 'ready' && active.context.role === 'professional'
   const highlightProfessionalId =
@@ -44,7 +46,8 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
     return <LoadingState label="Preparando a agenda…" />
   }
 
-  if (section === 'agendar' && !isProfessional) {
+  // Abaixo de 1024 px: as telas de uma pergunta do celular, em tela cheia.
+  if (section === 'agendar' && !isProfessional && !sidePanel) {
     return (
       <AgendarScreen
         tenantId={tenantId}
@@ -75,6 +78,7 @@ export function AgendaArea({ tenantId, section, appointmentId, focusDate }: Prop
         api={api}
         generation={generation}
         view={section === 'semana' ? 'week' : 'day'}
+        agendar={section === 'agendar' && !isProfessional && sidePanel}
         openId={!isProfessional && section === 'compromisso' ? appointmentId : undefined}
         focusDate={focusDate}
         isOwner={isOwner}

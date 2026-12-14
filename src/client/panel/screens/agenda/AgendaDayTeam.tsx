@@ -1,3 +1,4 @@
+import { isAgendarGhost } from './agendarGhost'
 import type { CSSProperties } from 'react'
 import type { AgendaAppointmentItem, AgendaPendingPix, AgendaProfessionalAvailability } from '../../api'
 import { attendancePending } from './AttendanceBar'
@@ -219,6 +220,24 @@ export function AgendaDayTeam({
                 })}
                 {placed.map(({ item, lane: row, lanes }) => {
                   const at = place(item.startsAt, item.endsAt)
+                  if (isAgendarGhost(item)) {
+                    return (
+                      <span
+                        key={item.id}
+                        role="listitem"
+                        className="agenda-ghost agenda-ghost--line"
+                        style={{
+                          left: `${at.left}%`,
+                          width: `${at.width}%`,
+                          top: `calc(var(--space-1) + (100% - 2 * var(--space-1)) * ${row / lanes})`,
+                          height: `calc((100% - 2 * var(--space-1)) / ${lanes})`,
+                        }}
+                        aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+                      >
+                        <strong>{formatSlotTime(item.startsAt, timezone)}</strong>
+                      </span>
+                    )
+                  }
                   const mark = markOf(item, now)
                   const presence =
                     item.status === 'confirmed' && item.attendance == null

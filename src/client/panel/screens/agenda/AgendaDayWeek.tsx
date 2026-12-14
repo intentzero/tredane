@@ -28,6 +28,8 @@ import { AgendaWeekGrid } from './AgendaWeekGrid'
 import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
+import { AgendarScreen } from './AgendarScreen'
+import { ghostItem, isAgendarGhost, type AgendarPick, type AgendarSelection } from './agendarGhost'
 import { AgendaNewIdsContext, AgendaNoveltiesStrip, NewPill } from './Novelties'
 import { markAgendaSeen, useAgendaNovelties } from '../../agendaNovelties'
 import { SelfBlockSheet } from './SelfBlockSheet'
@@ -77,7 +79,15 @@ type Props = {
   highlightProfessionalId?: string | null
   /** DEC-205: pode marcar chegada (equipa ou profissional). */
   canMarkAttendance?: boolean
+  /**
+   * DEC-317 (4)–(6): rota «Agendar» a partir de 1024 px — o Agendar abre num painel de
+   * 456 px à direita e a agenda encolhe ao lado, clicável.
+   */
+  agendar?: boolean
 }
+
+/** A última vista (Dia ou Semana) antes de abrir o Agendar ao lado; a rota do Agendar não a diz. */
+let lastAgendaView: 'day' | 'week' = 'day'
 
 const DEFAULT_TZ = 'America/Sao_Paulo'
 
@@ -120,14 +130,23 @@ export function AgendaDayWeek({
   tenantId,
   api,
   generation,
-  view,
+  view: routeView,
   openId,
   focusDate,
   isOwner = false,
   readOnly = false,
   highlightProfessionalId = null,
   canMarkAttendance = false,
+  agendar = false,
 }: Props) {
+  // DEC-317: com o Agendar ao lado, Dia · Semana troca só a vista (a rota continua no Agendar).
+  const [agendarView, setAgendarView] = useState<'day' | 'week'>(lastAgendaView)
+  if (!agendar) lastAgendaView = routeView
+  const view = agendar ? agendarView : routeView
+  /** DEC-317 (5): o horário escolhido no painel, tracejado na agenda. */
+  const [agendarSel, setAgendarSel] = useState<AgendarSelection | null>(null)
+  /** DEC-317 (5): o livre tocado na agenda, que preenche «Quando» no painel. */
+  const [agendarPick, setAgendarPick] = useState<AgendarPick | null>(null)
   const [blockOpen, setBlockOpen] = useState(false)
   const [date, setDate] = useState(
     () =>
@@ -386,6 +405,12 @@ export function AgendaDayWeek({
   const today = upcomingCivilDates(timezone, now, 1)[0]!
   const strip = useWeekStrip({ api, tenantId, generation, enabled: stripOn, anchor: date, today, refreshKey: data })
   const step = view === 'week' ? 7 : 1
+  // DEC-317 (5): o horário escolhido no painel fica à vista (o dia dele, ou a semana que o tem).
+  const ghostDay = agendar && agendarSel ? civilDayOf(agendarSel.slot.startsAt, timezone) : null
+  useEffect(() => {
+    if (!ghostDay) return
+    setDate((cur) => (view === 'day' ? ghostDay : ghostDay < cur || ghostDay > shiftCivil(cur, 6) ? ghostDay : cur))
+  }, [ghostDay, view])
 
   if (loading && !data) return <ListSkeleton label="Carregando agenda…" rows={5} />
   if (error && !data) {
@@ -400,7 +425,11 @@ export function AgendaDayWeek({
     )
   }
 
-  const allAppointments = (data?.appointments ?? []).filter((a) => a.status !== 'cancelled')
+  const ghost = agendar && agendarSel ? ghostItem(agendarSel) : null
+  const allAppointments = [
+    ...(data?.appointments ?? []).filter((a) => a.status !== 'cancelled'),
+    ...(ghost ? [ghost] : []),
+  ]
   const fromConfig = (config?.resources ?? [])
     .filter((r) => r.kind === 'professional' && r.active)
     .map((r) => ({ id: r.id, name: r.name }))
@@ -436,12 +465,16 @@ export function AgendaDayWeek({
       : formatLongDate(date, timezone)
 
   const goSchedule = () => {
-    if (readOnly) return
+    if (readOnly || agendar) return
     navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date })
   }
   /** DEC-231 (3): «+ Marcar» num livre abre o Agendar com profissional e início. */
   const goScheduleAt = (startsAt: number, professionalId: string) => {
     if (readOnly) return
+    if (agendar) {
+      setAgendarPick({ date: civilDayOf(startsAt, timezone), time: formatSlotTime(startsAt, timezone), professionalId, nonce: Date.now() })
+      return
+    }
     navigatePanel({
       kind: 'area',
       area: 'agenda',
@@ -531,8 +564,10 @@ export function AgendaDayWeek({
   const loadedDays = new Set(
     data ? Array.from({ length: 7 }, (_, i) => shiftCivil(civilDayOf(data.rangeStartsAt, timezone), i)) : [],
   )
-  const countOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.professionalId === id).length
-  const roomCountOf = (id: string) => (byDay.get(date) ?? []).filter((a) => a.roomResourceId === id).length
+  const countOf = (id: string) =>
+    (byDay.get(date) ?? []).filter((a) => a.professionalId === id && !isAgendarGhost(a)).length
+  const roomCountOf = (id: string) =>
+    (byDay.get(date) ?? []).filter((a) => a.roomResourceId === id && !isAgendarGhost(a)).length
   // DEC-235 (3) / DEC-236 / DEC-250: «Precisa de você» — coluna no desktop, faixa no celular.
   const needsAttendance =
     canMarkAttendance && !readOnly
@@ -559,7 +594,7 @@ export function AgendaDayWeek({
   const weekAvailability = useStrip ? strip.availability : data?.availability
   const stripByDay = new Map<string, AgendaAppointmentItem[]>()
   if (useStrip) {
-    for (const apt of strip.appointments) {
+    for (const apt of ghost ? [...strip.appointments, ghost] : strip.appointments) {
       if (apt.status === 'cancelled' || !passesFilters(apt)) continue
       const civil = civilDayOf(apt.startsAt, timezone)
       stripByDay.set(civil, [...(stripByDay.get(civil) ?? []), apt])
@@ -633,6 +668,10 @@ export function AgendaDayWeek({
       onSelectionChange={(keys) => {
         const next = [...keys][0]
         if (next !== 'day' && next !== 'week') return
+        if (agendar) {
+          setAgendarView(next)
+          return
+        }
         navigatePanel({
           kind: 'area',
           area: 'agenda',
@@ -1003,7 +1042,9 @@ export function AgendaDayWeek({
                 readOnly
                   ? undefined
                   : (day, time) =>
-                      navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
+                      agendar
+                        ? setAgendarPick({ date: day, time, nonce: Date.now() })
+                        : navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
               }
             />
           </>
@@ -1066,6 +1107,28 @@ export function AgendaDayWeek({
       ) : null}
     </div>
   )
+
+  if (agendar) {
+    // DEC-317 (4): o painel de 456 px à direita; a agenda encolhe e continua clicável.
+    return (
+      <div className="agenda-with-agendar">
+        {work}
+        <aside className="agenda-agendar-panel" aria-label="Agendar horário">
+          <AgendarScreen
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            panel={{
+              onClose: () =>
+                navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: view === 'week' ? 'semana' : 'dia', date }),
+              onSelection: setAgendarSel,
+              pick: agendarPick,
+            }}
+          />
+        </aside>
+      </div>
+    )
+  }
 
   if (!wide) return work
 
@@ -1344,6 +1407,27 @@ function DayGrid({
         ) : null
       })}
       {placed.map(({ item, top, height, lane, lanes, col }) => {
+        if (isAgendarGhost(item)) {
+          return (
+            <div
+              key={item.id}
+              role="listitem"
+              className="agenda-ghost"
+              style={{
+                top,
+                height,
+                left: `calc(var(--agenda-gutter) + (100% - var(--agenda-gutter)) * ${(col + lane / lanes) / nCols})`,
+                width: `calc((100% - var(--agenda-gutter)) * ${1 / lanes / nCols} - 4px)`,
+              }}
+              aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+            >
+              <strong>
+                {formatSlotTime(item.startsAt, timezone)} {item.contactLabel}
+              </strong>
+              <span>{item.serviceName}</span>
+            </div>
+          )
+        }
         const attendanceLabel =
           item.attendance === 'arrived'
             ? 'Chegou'

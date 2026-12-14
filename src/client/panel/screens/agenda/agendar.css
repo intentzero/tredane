@@ -1,4 +1,5 @@
-/* TEL-05 / M-04 — Agendar horário (redesenho mobile, Proposto 27/10/2026). Tokens v0.3.0. */
+/* TEL-05 / M-04 — Agendar horário. DEC-317 (Paulo, 14/12/2026): uma pergunta por tela,
+ * listas com busca em vez de grades e, a partir de 1024 px, painel ao lado da agenda. */
 .agd {
   display: flex;
   flex-direction: column;
@@ -46,15 +47,6 @@
   cursor: pointer;
   padding: 0;
 }
-.agd-services {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(112px, 1fr);
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding-bottom: var(--space-1);
-}
-.agd-service,
 .agd-pill,
 .agd-day,
 .agd-time {
@@ -66,20 +58,7 @@
   min-height: var(--size-control-default);
   -webkit-tap-highlight-color: transparent;
 }
-.agd-service {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  text-align: left;
-}
-.agd-service-name { font-weight: var(--font-weight-semibold); font-size: var(--font-size-body); }
-.agd-service-meta { font-size: var(--font-size-small); color: var(--color-text-secondary); }
-.agd-service[aria-pressed='true'],
-.agd-day[aria-pressed='true'],
-.agd-time[aria-pressed='true'] {
+.agd-day[aria-pressed='true'] {
   background: var(--color-primary-tint);
   border-color: var(--color-primary-base);
   box-shadow: inset 0 0 0 1px var(--color-primary-base);
@@ -151,8 +130,41 @@
   color: var(--color-text-secondary);
 }
 .agd-month { text-transform: capitalize; margin-top: var(--space-3); }
-.agd-time-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.agd-time { border-radius: var(--radius-md); font-size: var(--font-size-body); font-variant-numeric: tabular-nums; }
+.agd-time-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+@media (min-width: 480px) {
+  .agd-time-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* DEC-317 (1): cada horário diz quem atende. O escolhido é violeta cheio, nunca lilás claro. */
+.agd-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-variant-numeric: tabular-nums;
+}
+.agd-time-t { font-weight: var(--font-weight-medium); }
+.agd-time-who {
+  max-width: 100%;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agd-time[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+  box-shadow: var(--elevation-e2);
+}
+.agd-time[aria-pressed='true'] .agd-time-who { color: var(--color-primary-on-fill); }
 .agd-time[data-alt] {
   border-style: dashed;
   border-color: var(--color-success-ink);
@@ -183,7 +195,9 @@
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  /* O afundado fica para trilhos sem texto (canvas da DEC-317): a nota é cartão com contorno. */
+  border: var(--size-border-width) solid var(--color-line-border);
+  background: var(--color-surface-card);
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
 }
@@ -416,3 +430,503 @@
 /* DEC-236: aviso de Pix pendente no horário escolhido. */
 .agd-pix-warn { margin-top: var(--space-3); }
 .agd-pix-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* ====== DEC-317 (Paulo, 14/12/2026): uma pergunta por tela ====== */
+.agd--steps { background: var(--color-surface-app); }
+.agd-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-2) 0;
+  box-sizing: border-box;
+}
+.agd-icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.agd-icon-btn:active { background: var(--color-primary-tint); }
+.agd-top-end { flex: none; width: 44px; }
+.agd-steps {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.agd-steps-bar {
+  width: 32px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+.agd-steps-bar[data-on] { background: var(--color-primary-base); }
+.agd-scroll { gap: var(--space-4); }
+.agd-step-head { display: flex; flex-direction: column; gap: var(--space-2); }
+.agd-step-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  color: var(--color-text-primary);
+}
+.agd-step-sub,
+.agd-context {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+.agd-step-body { display: flex; flex-direction: column; gap: var(--space-4); }
+.agd-step-body section { display: flex; flex-direction: column; }
+.agd-label { letter-spacing: var(--letter-spacing-label); }
+
+/* A ficha: quatro linhas num cartão; a pergunta da vez sobe com o anel violeta. */
+.agd-ficha {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+.agd-ficha-item + .agd-ficha-item { border-top: var(--size-border-width) solid var(--color-line-divider); }
+.agd-ficha-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 72px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.agd-ficha-row:disabled { cursor: default; }
+.agd-ficha-row:not(:disabled):active { background: var(--color-primary-tint); }
+.agd-ficha-row[data-state='current'] {
+  position: relative;
+  box-shadow: inset 0 0 0 2px var(--color-primary-base), var(--elevation-e2);
+}
+.agd-ficha-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+.agd-ficha-row[data-state='current'] .agd-ficha-mark {
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+.agd-ficha-row[data-state='done'] .agd-ficha-mark,
+.agd-done-mark {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+.agd-ficha-text,
+.agd-done-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.agd-ficha-label {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.agd-ficha-row[data-state='current'] .agd-ficha-label { color: var(--color-primary-ink); }
+.agd-ficha-value,
+.agd-done-value {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+.agd-ficha-row[data-state='future'] .agd-ficha-value { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+.agd-ficha-detail {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+.agd-ficha-chev { flex: none; color: var(--color-primary-ink); }
+
+.agd-client-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+.agd-client-chip-name {
+  min-width: 0;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agd-change { min-height: 44px; padding: 0 var(--space-3); }
+
+/* Campo de escrever: branco com contorno, também dentro de cartões (canvas da DEC-317). */
+.agd-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  box-sizing: border-box;
+  border: var(--size-border-width) solid var(--color-field-border, var(--color-line-control));
+  border-radius: var(--radius-pill);
+  background: var(--color-field-bg, var(--color-surface-card));
+}
+.agd-search:focus-within {
+  border-color: var(--color-field-focus-border, var(--color-primary-base));
+  box-shadow: 0 0 0 3px var(--color-field-focus-halo, var(--color-primary-tint));
+}
+.agd-search-icon { flex: none; color: var(--color-text-secondary); }
+.agd-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  outline: none;
+}
+.agd-search-input::placeholder { color: var(--color-field-placeholder, var(--color-text-secondary)); }
+.agd-search-input::-webkit-search-cancel-button { appearance: none; }
+
+/* Listas que crescem: 3 ou 300 itens, a mesma tela. */
+.agd-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  overflow: hidden;
+}
+.agd-list > li + li { border-top: var(--size-border-width) solid var(--color-line-divider); }
+.agd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.agd-item:not(:disabled):active { background: var(--color-primary-tint); }
+.agd-item:disabled { cursor: default; opacity: 0.5; }
+.agd-item[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--color-primary-base); }
+.agd-list > li:first-child .agd-item { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+.agd-list > li:last-child .agd-item { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+.agd-list > li:only-child .agd-item { border-radius: var(--radius-xl); }
+.agd-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.agd-item--check .agd-item-text { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+.agd-item-name {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+}
+.agd-item-meta,
+.agd-item-side {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+.agd-item-side { flex: none; font-variant-numeric: tabular-nums; }
+.agd-item-chev { flex: none; color: var(--color-primary-ink); }
+.agd-item--person .agd-avatar { width: 36px; height: 36px; }
+.agd-check-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
+}
+.agd-item--check[aria-pressed='true'] { box-shadow: none; }
+.agd-item--check[aria-pressed='true'] .agd-check-box {
+  border-color: transparent;
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+/* Quando: profissional como filtro, sete dias e «Mais cedo livre». */
+.agd-pro-filter { align-self: flex-start; }
+.agd-days-head { display: flex; align-items: center; justify-content: space-between; }
+.agd-days-month {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+.agd-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.agd-dayb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 64px;
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.agd-dayb-wd {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+.agd-dayb-n {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-medium);
+}
+.agd-dayb:active .agd-dayb-n { background: var(--color-primary-tint); }
+.agd-dayb[data-today] .agd-dayb-n { box-shadow: inset 0 0 0 1.5px var(--color-primary-border); color: var(--color-primary-ink); }
+.agd-dayb[aria-checked='true'] .agd-dayb-wd { color: var(--color-primary-ink); font-weight: var(--font-weight-medium); }
+.agd-dayb[aria-checked='true'] .agd-dayb-n {
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+  box-shadow: var(--elevation-e2);
+}
+.agd-earliest {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.agd-earliest:active { background: var(--color-primary-tint); }
+.agd-earliest svg { flex: none; color: var(--color-primary-ink); }
+.agd-earliest-text { flex: 1; min-width: 0; }
+.agd-earliest-use { flex: none; color: var(--color-primary-ink); font-weight: var(--font-weight-medium); }
+
+/* Rodapé só quando há o que fazer: resumo e «Continuar». */
+.agd-footer--row { flex-direction: row; align-items: center; gap: var(--space-3); }
+.agd-footer--row .agd-summary { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.agd-cta { flex: none; min-width: 132px; }
+
+/* Revisar: o resumo com «Alterar» e o «Como concluir». */
+.agd-review-body { display: flex; flex-direction: column; gap: var(--space-4); }
+.agd-review-rows {
+  margin: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+.agd-review-row,
+.agd-review-total {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+.agd-review-row + .agd-review-row,
+.agd-review-total { border-top: var(--size-border-width) solid var(--color-line-divider); }
+.agd-review-row dt {
+  flex: none;
+  width: 72px;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.agd-review-row dd { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; }
+.agd-review-value { font-weight: var(--font-weight-medium); }
+.agd-review-detail { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
+.agd-review-total { justify-content: space-between; padding-right: var(--space-4); }
+.agd-review-total dt { color: var(--color-text-secondary); }
+.agd-review-total dd {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Desktop: a mesma ficha em acordeão, num painel de 456 px ao lado da agenda. */
+.agd--accordion { background: var(--color-surface-card); }
+.agd-acc-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+}
+.agd-acc-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+.agd-acc-scroll { padding: 0; gap: 0; }
+.agd-acc-scroll > .agd-banner { margin: var(--space-3) var(--space-6); }
+.agd-acc-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+.agd-acc-q { display: flex; align-items: center; gap: var(--space-3); }
+.agd-acc-num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-medium);
+}
+.agd-acc-open .agd-acc-num {
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+.agd-acc-qtitle {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-medium);
+}
+.agd-done,
+.agd-acc-later {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+.agd-done-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+}
+.agd-acc-later { color: var(--color-text-muted); }
+/* Dentro do painel (um cartão) as listas não sobem outra vez: contorno em vez de sombra. */
+.agd--accordion :is(.agd-list, .agd-review-rows, .agd-earliest) {
+  box-shadow: none;
+  border: var(--size-border-width) solid var(--color-line-border);
+}
+
+/* Painel ao lado da agenda (DEC-317 (4)–(6)) e o horário escolhido tracejado (5). */
+@media (min-width: 1024px) {
+  .panel-shell-main:has(> :where(.panel-area[data-active]) > .agenda-with-agendar) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .agenda-with-agendar {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 456px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .agenda-with-agendar > .agenda-day { min-width: 0; min-height: 0; overflow: hidden; }
+  .agenda-with-agendar .agenda-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .agenda-agendar-panel {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e2);
+    overflow: hidden;
+  }
+  .agenda-agendar-panel > .agd { flex: 1; height: auto; }
+}
+.agenda-ghost {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
+  border: 2px dashed var(--color-primary-base);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface-card) 85%, transparent);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  overflow: hidden;
+  pointer-events: none;
+}
+.agenda-ghost strong,
+.agenda-ghost span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agenda-ghost strong { font-weight: var(--font-weight-semibold); }
+.agenda-ghost--line { flex-direction: row; align-items: center; padding: 0 var(--space-1); }
+/* ====== DEC-317: FIM ====== */

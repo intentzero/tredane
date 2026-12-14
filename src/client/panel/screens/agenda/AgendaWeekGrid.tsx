@@ -1,3 +1,4 @@
+import { isAgendarGhost } from './agendarGhost'
 import { ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
@@ -660,6 +661,25 @@ export function AgendaWeekGrid({
                   </span>
                 ) : null}
                 {placed.map(({ item, top, height: h, lane, lanes }) => {
+                  if (isAgendarGhost(item)) {
+                    return (
+                      <div
+                        key={item.id}
+                        role="listitem"
+                        className="agenda-ghost"
+                        style={{
+                          top: top + 2,
+                          height: h - 4,
+                          left: `calc(${(lane / lanes) * 100}% + 4px)`,
+                          width: `calc(${100 / lanes}% - 8px)`,
+                        }}
+                        aria-label={`Horário escolhido, ainda não marcado: ${formatSlotTime(item.startsAt, timezone)}, ${item.serviceName}, com ${item.professionalName}`}
+                      >
+                        <strong>{formatSlotTime(item.startsAt, timezone)}</strong>
+                        <span>{item.serviceName}</span>
+                      </div>
+                    )
+                  }
                   const pending = attendancePending(item, now)
                   const tag =
                     item.attendance === 'arrived'
