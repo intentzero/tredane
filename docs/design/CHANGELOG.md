@@ -1,5 +1,18 @@
 # Histórico do design
 
+## 14/12/2026 — Campos de escrever brancos com contorno (tokens v0.17.0, DEC-316)
+
+- Paulo escolheu o caminho B no quadro «Tema · Campos de texto»: o lilás afundado com texto cinza-violeta cansava a leitura.
+- Tokens `color.field` (bg, border, placeholder, focusBorder, focusHalo), claro e escuro, com seis pares novos em `contrastPairs` (162 passam).
+- Painel: buscas, caixa de mensagem fora do dock, parâmetros de modelo e pré-visualização do Início passam aos tokens de campo; o afundado fica só nos trilhos. Guarda em `src/client/ui/layers.test.ts`.
+
+## 14/12/2026 — Afundado um degrau abaixo do chão (tokens v0.16.1, DEC-313)
+
+- Defeito reportado pelo Paulo: o campo de busca pousado no fundo da app confundia-se com o fundo. Classe: o afundado (`surface.sunken`, #EEE8FB) media 1,05:1 contra o chão (#F3EEFA), por isso **todo** o afundado que fica direto no chão sumia (no painel, o trilho Dia · Semana da Agenda; no canvas do agendar, a busca de serviço e o seletor Feminino · Masculino).
+- `surface.sunken` claro passa a #E6DEF6: 1,14:1 contra o chão (o mesmo degrau do cartão acima do chão) e 1,30:1 contra o cartão. Os 150 pares de contraste passam. O escuro não muda (DEC-284 (vi)) e o afundado escuro continua a 1,03:1 contra o chão escuro: **Em aberto**.
+- Guarda: `src/client/ui/layers.test.ts` exige, no claro, afundado < chão < cartão com degrau de pelo menos 1,1:1.
+- Os mocks `.dc.html` antigos não foram tocados: neles #EEE8FB serve também de `primary.tint` e de avatar, por isso a troca não pode ser cega.
+
 ## 14/12/2026 — Tema escuro: manter a paleta atual com as formas da direção (DEC-284 (vi), opção A)
 
 - Decisão do Paulo: o tema escuro continua com a paleta da DEC-164; não há escuro próprio da «Pele e luz».
