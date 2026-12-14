@@ -5,6 +5,13 @@ function isCivilDateParam(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 }
 
+/** O detalhe aberto a partir da Semana volta à Semana, não ao Dia (`?from=semana`). */
+function agendaFromWeek(search: string | undefined): true | undefined {
+  if (!search) return undefined
+  const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  return q.get('from') === 'semana' ? true : undefined
+}
+
 function agendaDateQuery(search: string | undefined): string | undefined {
   if (!search) return undefined
   const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
@@ -92,6 +99,8 @@ export type PanelRoute =
       tenantId: string
       section: AgendaSection
       appointmentId?: string
+      /** Só no `compromisso`: veio da Semana e o fundo continua a ser a Semana. */
+      fromWeek?: boolean
       /** Contexto para sinal Pix (#38/#40) — query string em /agendar. */
       conversationId?: string
       contactId?: string
@@ -342,6 +351,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
         section: 'compromisso',
         appointmentId: decodeURIComponent(parts[1]),
         date,
+        fromWeek: agendaFromWeek(search),
       }
     }
     return { kind: 'area', area: 'agenda', tenantId, section: 'dia', date }
@@ -415,7 +425,11 @@ export function panelHref(route: PanelRoute): string {
         if (route.section === 'semana') return `${base}/semana`
         if (route.section === 'compromisso' && route.appointmentId) {
           const path = `${base}/compromisso/${encodeURIComponent(route.appointmentId)}`
-          return isCivilDateParam(route.date) ? `${path}?date=${route.date}` : path
+          const q = new URLSearchParams()
+          if (isCivilDateParam(route.date)) q.set('date', route.date)
+          if (route.fromWeek) q.set('from', 'semana')
+          const qs = q.toString()
+          return qs ? `${path}?${qs}` : path
         }
         if (route.section === 'dia' && isCivilDateParam(route.date)) {
           return `${base}?date=${route.date}`

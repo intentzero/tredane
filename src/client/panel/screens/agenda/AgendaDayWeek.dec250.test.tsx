@@ -246,7 +246,9 @@ describe('DEC-250 — semana em grade (tablet e desktop)', () => {
     expect(within(col).queryByText('10:24')).toBeNull()
 
     fireEvent.click(within(col).getByRole('button', { name: /10:00, Carla Mendes/ }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'compromisso', appointmentId: 'a1' }))
+    expect(navigatePanel).toHaveBeenCalledWith(
+      expect.objectContaining({ section: 'compromisso', appointmentId: 'a1', fromWeek: true }),
+    )
     fireEvent.click(screen.getByRole('button', { name: /Quarta, 28 de outubro, hoje, .*Abrir o dia/ }))
     expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'dia' }))
   })

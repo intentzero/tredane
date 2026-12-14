@@ -100,7 +100,7 @@ function civilDayOf(ms: number, timeZone: string): string {
   return civilDateInZone(ms, timeZone)
 }
 
-function detailRoute(tenantId: string, id: string, date?: string) {
+function detailRoute(tenantId: string, id: string, date?: string, fromWeek?: boolean) {
   return {
     kind: 'area',
     area: 'agenda',
@@ -108,6 +108,7 @@ function detailRoute(tenantId: string, id: string, date?: string) {
     section: 'compromisso',
     appointmentId: id,
     ...(isCivilDateParam(date) ? { date } : {}),
+    ...(fromWeek ? { fromWeek: true } : {}),
   } as const
 }
 
@@ -242,7 +243,7 @@ export function AgendaDayWeek({
       return
     }
     if ((wide || narrow) && !openId) returnFocus.current = document.activeElement as HTMLElement | null
-    navigatePanel(detailRoute(tenantId, id, date))
+    navigatePanel(detailRoute(tenantId, id, date, view === 'week'))
   }
 
   useEffect(() => {
