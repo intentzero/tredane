@@ -1,4 +1,4 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.17.0 (Confirmado). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.17.1 (Confirmado). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-family-display: Fraunces, Georgia, "Times New Roman", serif;
@@ -146,7 +146,7 @@
 :root[data-theme="dark"] {
   --color-surface-app: #120C1E;
   --color-surface-card: #1B1430;
-  --color-surface-sunken: #160F26;
+  --color-surface-sunken: #070410;
   --color-surface-raised: #251C3D;
   --color-text-primary: #F1ECFA;
   --color-text-secondary: #D6CCE8;
@@ -224,7 +224,7 @@
   :root:not([data-theme="light"]) {
     --color-surface-app: #120C1E;
     --color-surface-card: #1B1430;
-    --color-surface-sunken: #160F26;
+    --color-surface-sunken: #070410;
     --color-surface-raised: #251C3D;
     --color-text-primary: #F1ECFA;
     --color-text-secondary: #D6CCE8;

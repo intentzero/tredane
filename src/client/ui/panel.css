@@ -22933,6 +22933,18 @@ button.hub-tile:focus-visible {
   box-shadow: var(--elevation-e1);
 }
 
+/* Tema escuro (DEC-317 (7), Paulo, 14/12/2026): perto do preto o afundado mede só ~1,06:1 contra o
+ * chão; o contorno fino é que marca o limite do trilho. */
+:root[data-theme='dark'] .panel-segmented {
+  box-shadow: inset 0 0 0 var(--size-border-width) var(--color-line-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-segmented {
+    box-shadow: inset 0 0 0 var(--size-border-width) var(--color-line-border);
+  }
+}
+
 .agenda-next {
   border-color: transparent;
   background: var(--color-surface-raised);

@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 14/12/2026 — Afundado escuro e trilhos com contorno (tokens v0.17.1, DEC-317 (7))
+
+- `colorDark.surface.sunken` #160F26 → #070410; no tema escuro o trilho (`.panel-segmented`) leva contorno interno `line.border`, porque perto do preto a cor sozinha não chega a 1,1:1.
+- Direção do novo agendar (DEC-317 (1) a (6)) registada; o canvas é a referência e os mocks do repositório ainda mostram a tela antiga.
+
 ## 14/12/2026 — Campos de escrever brancos com contorno (tokens v0.17.0, DEC-316)
 
 - Paulo escolheu o caminho B no quadro «Tema · Campos de texto»: o lilás afundado com texto cinza-violeta cansava a leitura.
