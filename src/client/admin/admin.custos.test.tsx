@@ -331,6 +331,8 @@ type Server = {
   invoice?: boolean
   /** Clínicas marcadas como de teste. */
   testIds?: string[]
+  /** O mês fechado sem nada de nenhuma clínica: sem plano, sem volume e sem mensagens. */
+  previousBare?: boolean
   /**
    * Atraso (ms) das leituras que cada parte da aba Custos da clínica faz por conta própria
    * (plano e tempo do mês). Com a suíte inteira a correr elas chegam depois do resto; o atraso
@@ -389,6 +391,7 @@ function mount(server: Server) {
         })
       }
       requests.push(url)
+      const bare = (month: string) => server.previousBare === true && month !== CURRENT
       if (url.startsWith('/api/platform/ai-cost?month=')) {
         const month = decodeURIComponent(url.split('month=')[1]!)
         const empty = month !== CURRENT && server.previousEmpty
@@ -399,13 +402,24 @@ function mount(server: Server) {
         return j({ ...peopleMonth(month, { empty: month !== CURRENT && server.previousEmpty }), clinicalAccess: false })
       }
       if (url.startsWith('/api/platform/revenue?month=')) {
-        return j(revenueMonth(decodeURIComponent(url.split('month=')[1]!)))
+        const month = decodeURIComponent(url.split('month=')[1]!)
+        const r = revenueMonth(month)
+        return j(bare(month) ? { ...r, tenants: [], totals: { feeBrl: 0, invoiceTaxBrl: 0 } } : r)
       }
       if (url.startsWith('/api/platform/premise?month=')) {
-        return j(premiseMonth(decodeURIComponent(url.split('month=')[1]!)))
+        const month = decodeURIComponent(url.split('month=')[1]!)
+        const p = premiseMonth(month)
+        return j(bare(month) ? { ...p, volume: [] } : p)
       }
       if (url.startsWith('/api/platform/infra-cost?month=')) {
-        return j(infraMonth(decodeURIComponent(url.split('month=')[1]!), server.invoice === true, server.testIds ?? []))
+        const month = decodeURIComponent(url.split('month=')[1]!)
+        const infra = infraMonth(month, server.invoice === true, server.testIds ?? [])
+        // Sem mensagens no mês: a fatura toda (US$ 25) fica como custo fixo da plataforma.
+        return j(
+          bare(month) && infra.invoice
+            ? { ...infra, messages: [], messagesTotal: 0, noMessages: true, sharedUsd: 0, tenants: [], test: null, fixed: { usd: 25, brl: 137.5, remittanceBrl: 20.63 } }
+            : infra,
+        )
       }
       if (url === '/api/platform/cloudflare-invoices' && init?.method === 'POST') {
         server.posts.push({ url, method: 'POST', body: JSON.parse(String(init.body)) })
@@ -822,6 +836,19 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     expect(await screen.findByText('Sobra: clínica de teste, fora da sobra')).toBeTruthy()
     const infra = screen.getByRole('row', { name: /^Infra Cloudflare/ })
     expect(infra.textContent).toContain('da plataforma')
+  })
+
+  it('mês fechado sem uso de nenhuma clínica, com a fatura: o custo fixo da plataforma aparece', async () => {
+    mount({ missing: false, previousEmpty: true, previousBare: true, posts: [], invoice: true })
+    window.history.replaceState(null, '', '/admin/custos')
+    render(<AdminApp />)
+    await screen.findByRole('link', { name: 'Espaço Lume' })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mês' }), PREVIOUS)
+    expect(await screen.findByText('Ainda não há uso medido neste mês')).toBeTruthy()
+    // A fatura não depende de uso: sem mensagens, ela toda fica como custo fixo da plataforma.
+    const note = screen.getByText(/Fora das clínicas, como custo fixo da plataforma/).textContent
+    expect(note).toContain('a fatura toda, porque não houve mensagens no mês')
+    expect(note).toContain('US$ 25,00')
   })
 
   it('mês fechado sem fatura: a faixa pede a fatura e a infra fica por medir', async () => {

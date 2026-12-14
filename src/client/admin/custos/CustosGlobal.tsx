@@ -151,16 +151,41 @@ export function CustosGlobal() {
           {!open && !infraMeasured(ready.data) ? <MissingInvoiceNote month={ready.month} onOpenPrices={openPrices} /> : null}
           <MissingRatesNote missing={costMissing(ready.data)} onOpenPrices={openPrices} />
           {costRows(ready.data).length === 0 ? (
-            <EmptyState
-              title="Ainda não há uso medido neste mês"
-              description={`Nenhuma chamada ao modelo, tempo de gente nem plano pago em ${monthLabel(ready.month).toLowerCase()}.`}
-            />
+            <>
+              <EmptyState
+                title="Ainda não há uso medido neste mês"
+                description={`Nenhuma chamada ao modelo, tempo de gente nem plano pago em ${monthLabel(ready.month).toLowerCase()}.`}
+              />
+              {/* A fatura lançada não depende de uso: o custo fixo da plataforma aparece também aqui. */}
+              <PlatformFixedNote data={ready.data} />
+            </>
           ) : (
             <Ready data={ready.data} names={names} open={open} />
           )}
         </>
       ) : null}
     </>
+  )
+}
+
+/**
+ * Custo fixo da plataforma do mês (DEC-269): o mínimo da conta, ou a fatura toda num mês sem
+ * mensagens, e a parte das clínicas de teste. Só com a fatura lançada; aparece também quando
+ * nenhuma clínica teve uso, porque a fatura não depende delas.
+ */
+function PlatformFixedNote({ data }: { data: CostMonthData }) {
+  const fixed = data.infra.fixed
+  if (!infraMeasured(data) || !fixed) return null
+  return (
+    <p className="admin-muted">
+      Fora das clínicas, como custo fixo da plataforma:{' '}
+      {data.infra.noMessages ? 'a fatura toda, porque não houve mensagens no mês' : 'o mínimo da conta'},{' '}
+      {formatUsd(fixed.usd)} ({formatBrl(fixed.brl + fixed.remittanceBrl)} com a remessa)
+      {data.infra.test
+        ? `, e a parte das clínicas de teste, ${formatUsd(data.infra.test.usd)} (${formatBrl(data.infra.test.brl + data.infra.test.remittanceBrl)} com a remessa)`
+        : ''}
+      .
+    </p>
   )
 }
 
@@ -190,7 +215,6 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
   const measured = infraMeasured(data)
   const costParts = measured ? 'IA, infra, remessa e gente' : 'IA, remessa e gente'
   const marginWhen = measured ? 'Sobra' : 'Sobra antes da infra'
-  const fixed = data.infra.fixed
   const conversations = rows.reduce((a, r) => a + r.conversations, 0)
   // Filtro por plano (PA-22): só a tabela «Clínicas»; os cartões e a tabela por plano são da plataforma toda.
   const planOf = (r: CostRow): PlanFilter => r.revenue?.plan ?? 'none'
@@ -335,18 +359,7 @@ function Ready({ data, names, open }: { data: CostMonthData; names: Map<string, 
           · gente = suporte do mês (sessões e chat) e a parte do onboarding diluída neste mês · conversas = com
           mensagem da cliente no mês.
         </p>
-        {measured && fixed ? (
-          <p className="admin-muted">
-            Fora das clínicas, como custo fixo da plataforma:{' '}
-            {data.infra.noMessages ? 'a fatura toda, porque não houve mensagens no mês' : 'o mínimo da conta'},{' '}
-            {formatUsd(fixed.usd)} (
-            {formatBrl(fixed.brl + fixed.remittanceBrl)} com a remessa)
-            {data.infra.test
-              ? `, e a parte das clínicas de teste, ${formatUsd(data.infra.test.usd)} (${formatBrl(data.infra.test.brl + data.infra.test.remittanceBrl)} com a remessa)`
-              : ''}
-            .
-          </p>
-        ) : null}
+        <PlatformFixedNote data={data} />
       </section>
       <ByPlan data={data} rows={rows} open={open} measured={measured} />
       {testRows.length > 0 ? <TestClinics rows={testRows} names={names} measured={measured} /> : null}
