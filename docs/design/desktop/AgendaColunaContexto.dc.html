@@ -20,13 +20,13 @@ a{color:#CBB8FF}a:hover{color:#F1ECFA}
 
   <section aria-label="Escolher o dia" style="padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 4px">
-      <h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">Dezembro <span style="color: #B7AACB; font-weight: 400">2026</span></h2>
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">Dezembro <span style="color: #B7AACB; font-weight: 400">2026</span></h2>
       <div style="display: flex; gap: 4px">
-        <button type="button" aria-label="Mês anterior" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: #D6CCE8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
-        <button type="button" aria-label="Próximo mês" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: #D6CCE8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+        <button type="button" aria-label="Mês anterior" style="width: 36px; height: 36px; border-radius: 12px; border: 0; background: transparent; color: #D6CCE8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+        <button type="button" aria-label="Próximo mês" style="width: 36px; height: 36px; border-radius: 12px; border: 0; background: transparent; color: #D6CCE8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
       </div>
     </div>
-    <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #B7AACB">
+    <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #B7AACB">
       <span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span>
     </div>
     <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px">
@@ -41,7 +41,7 @@ a{color:#CBB8FF}a:hover{color:#F1ECFA}
   <div style="height: 1px; background: #3A2F52"></div>
 
   <section aria-labelledby="ctx-next" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
-    <h3 id="ctx-next" style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #B7AACB">Próxima · em 25 min</h3>
+    <h3 id="ctx-next" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #B7AACB">Próxima · em 25 min</h3>
     <button type="button" style="display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px;border-radius:999px; border: 1px solid #3A2F52; background: #251C3D; color: #F1ECFA">
       <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #2D2150; color: #CBB8FF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">MC</span>
       <span style="display: flex; flex-direction: column; min-width: 0; flex: 1">
@@ -54,7 +54,7 @@ a{color:#CBB8FF}a:hover{color:#F1ECFA}
   </section>
 
   <section aria-labelledby="ctx-rooms" style="padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 6px">
-    <h3 id="ctx-rooms" style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #B7AACB">Salas</h3>
+    <h3 id="ctx-rooms" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #B7AACB">Salas</h3>
     <div role="group" aria-label="Filtrar por sala" style="display: flex; flex-direction: column; gap: 2px">
       <sc-for list="{{rooms}}" as="r" hint-placeholder-count="3">
         <button type="button" aria-pressed="{{r.on}}" onClick="{{r.toggle}}" style="{{r.style}}">
@@ -68,15 +68,15 @@ a{color:#CBB8FF}a:hover{color:#F1ECFA}
   </section>
 
   <section aria-labelledby="ctx-pros" style="padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 6px">
-    <h3 id="ctx-pros" style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #B7AACB">Profissionais</h3>
+    <h3 id="ctx-pros" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #B7AACB">Profissionais</h3>
     <div role="group" aria-label="Filtrar por profissional" style="display: flex; flex-direction: column; gap: 2px">
-      <button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #F1ECFA; font-size: 15px">
-        <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #2D2150; color: #CBB8FF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">BS</span>
+      <button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: #F1ECFA; font-size: 15px">
+        <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #2D2150; color: #CBB8FF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">BS</span>
         <span style="flex: 1; text-align: left">Beatriz S.</span>
         <span style="font-size: 13px; color: #B7AACB">5</span>
       </button>
-      <button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #F1ECFA; font-size: 15px">
-        <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #10281D; color: #5CC590; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">RA</span>
+      <button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: #F1ECFA; font-size: 15px">
+        <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #10281D; color: #5CC590; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">RA</span>
         <span style="flex: 1; text-align: left">Rafael A.</span>
         <span style="font-size: 13px; color: #B7AACB">3</span>
       </button>
@@ -88,7 +88,7 @@ a{color:#CBB8FF}a:hover{color:#F1ECFA}
   <div style="height: 1px; background: #3A2F52"></div>
 
   <section aria-labelledby="ctx-needs" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
-    <h3 id="ctx-needs" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #E5B25C">
+    <h3 id="ctx-needs" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #E5B25C">
       <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #E5B25C"></span>Precisa de você · 2
     </h3>
     <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px;border-radius:20px; background: #2B2210; border: 1px solid #5C4719">
@@ -146,7 +146,7 @@ class Component extends DCLogic {
       return {
         name: r.name, count: r.count, on,
         toggle: () => this.setState({ off: on ? off.filter((x) => x !== r.id) : [...off, r.id] }),
-        style: `display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: ${on ? '#2D2150' : 'transparent'}; color: ${filtering && !on ? '#B7AACB' : '#F1ECFA'}; font-size: 15px;`,
+        style: `display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: ${on ? '#2D2150' : 'transparent'}; color: ${filtering && !on ? '#B7AACB' : '#F1ECFA'}; font-size: 15px;`,
         dot: `width: 10px; height: 10px; border-radius: 3px; background: ${r.color}; opacity: ${filtering && !on ? 0.4 : 1};`,
         check: `display: flex; width: 16px; color: #CBB8FF; visibility: ${on ? 'visible' : 'hidden'};`,
       };

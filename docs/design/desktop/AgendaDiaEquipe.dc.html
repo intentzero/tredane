@@ -52,7 +52,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-if value="{{sel.confirming}}" hint-placeholder-val="{{false}}">
 <span style="font-size:14px;font-weight:600;padding-top:6px">Cancelar este horário?</span>
 <span style="display:flex;flex-wrap:wrap;gap:8px">
-<button onClick="{{sel.doCancel}}" style="height:44px;padding:0 14px;border:0;border-radius:999px;background:#8A1C13;color:#FFFFFF;font-size:14px;font-weight:600">Sim, cancelar</button>
+<button onClick="{{sel.doCancel}}" style="height:44px;padding:0 14px;border:0;border-radius:999px;background:#B42318;color:#FFFFFF;font-size:14px;font-weight:600">Sim, cancelar</button>
 <button onClick="{{sel.back}}" style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;font-size:14px;font-weight:600;color:#211339">Voltar</button>
 </span>
 </sc-if>
@@ -64,7 +64,7 @@ button{font-family:inherit;cursor:pointer}
 </sc-if>
 <sc-if value="{{sel.canMove}}" hint-placeholder-val="{{false}}">
 <button style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;font-size:14px;font-weight:600;color:#4C259E">Remarcar</button>
-<button onClick="{{sel.askCancel}}" style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;font-size:14px;font-weight:600;color:#8A1C13">Cancelar</button>
+<button onClick="{{sel.askCancel}}" style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;font-size:14px;font-weight:600;color:#B42318">Cancelar</button>
 </sc-if>
 <button style="height:44px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;font-size:14px;font-weight:600;color:#4C259E">Abrir conversa</button>
 </span>
@@ -75,13 +75,13 @@ button{font-family:inherit;cursor:pointer}
 <div style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <span style="font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#544364">{{needTitle}}</span>
 <sc-for list="{{needs}}" as="n" hint-placeholder-count="2">
-<button onClick="{{n.pick}}" style="min-height:44px;border:0;border-top:1px solid #EEE8F6;background:none;padding:8px 0 0;text-align:left;display:flex;flex-direction:column;gap:2px;color:#211339">
+<button onClick="{{n.pick}}" style="min-height:44px;border:0;border-top:1px solid #EEE8FB;background:none;padding:8px 0 0;text-align:left;display:flex;flex-direction:column;gap:2px;color:#211339">
 <span style="font-size:14px"><strong style="font-weight:600">{{n.name}}</strong> · {{n.what}}</span>
 <span style="font-size:13px;color:#544364">{{n.sub}}</span>
 </button>
 </sc-for>
 <sc-if value="{{hasMore}}" hint-placeholder-val="{{false}}">
-<span style="font-size:13px;color:#544364;border-top:1px solid #EEE8F6;padding-top:8px">{{moreLabel}}</span>
+<span style="font-size:13px;color:#544364;border-top:1px solid #EEE8FB;padding-top:8px">{{moreLabel}}</span>
 </sc-if>
 <sc-if value="{{noNeeds}}" hint-placeholder-val="{{false}}">
 <span style="font-size:14px;color:#544364">Nada pendente neste dia.</span>
@@ -123,14 +123,14 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 <sc-for list="{{pros}}" as="p" hint-placeholder-count="6">
-<section aria-label="{{p.name}}" style="display:flex;height:60px;border-top:1px solid #F3EFF9">
+<section aria-label="{{p.name}}" style="display:flex;height:60px;border-top:1px solid #F3EEFA">
 <div style="flex:0 0 132px;position:sticky;left:0;z-index:3;background:#FFFFFF;box-sizing:border-box;padding:0 8px 0 16px;display:flex;flex-direction:column;justify-content:center;gap:2px">
 <span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span aria-hidden="true" style="flex:none;width:12px;height:12px;border-radius:4px;background:{{p.color}}"></span>{{p.name}}</span>
 <span style="font-size:12px;color:#544364;white-space:nowrap">{{p.sub}}</span>
 </div>
-<div style="flex:1;position:relative;background:repeating-linear-gradient(to right,transparent 0 calc(100% / 11 - 1px),#F3EFF9 calc(100% / 11 - 1px) calc(100% / 11))">
+<div style="flex:1;position:relative;background:repeating-linear-gradient(to right,transparent 0 calc(100% / 11 - 1px),#F3EEFA calc(100% / 11 - 1px) calc(100% / 11))">
 <sc-for list="{{p.off}}" as="o" hint-placeholder-count="1">
-<div style="position:absolute;top:0;bottom:0;left:{{o.left}};width:{{o.width}};background:#F1EEF5;box-sizing:border-box;padding:6px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
+<div style="position:absolute;top:0;bottom:0;left:{{o.left}};width:{{o.width}};background:#F3EEFA;box-sizing:border-box;padding:6px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
 </sc-for>
 <sc-for list="{{p.free}}" as="f" hint-placeholder-count="3">
 <button class="slot" aria-label="{{f.aria}}" style="position:absolute;top:4px;bottom:4px;left:{{f.left}};width:{{f.width}};box-sizing:border-box;border:0;border-radius:8px;padding:0;font-size:14px;font-weight:500">+</button>
@@ -151,11 +151,11 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 <div aria-hidden="true" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 4px;font-size:12px;color:#544364">
-<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#B45309"></span>Precisa de você</span>
-<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#15803D"></span>Chegou</span>
-<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#8A1C13"></span>Não veio</span>
-<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#E9E6EE"></span>Já passou</span>
-<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#F1EEF5;box-shadow:inset 0 0 0 1px #E9E2F3"></span>Sem atendimento</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#8A3410"></span>Precisa de você</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#2F7D4F"></span>Chegou</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:#B42318"></span>Não veio</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#E9E2F3"></span>Já passou</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#F3EEFA;box-shadow:inset 0 0 0 1px #E9E2F3"></span>Sem atendimento</span>
 </div>
 </main>
 </div>
@@ -171,9 +171,9 @@ class Component extends DCLogic {
     var MOL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
     var NAMES = ['Carla Mendes', 'Renata Lima', 'Juliana Prado', 'Bianca Rocha', 'Lívia Costa', 'Marta Sá', 'Sofia Reis', 'Helena Dias', 'Priscila Luz', 'Tânia Vaz', 'Débora Nunes', 'Aline Faro'];
     var SERV = ['Limpeza de pele', 'Massagem', 'Depilação', 'Drenagem', 'Peeling'];
-    var PROS = [{ n: 'Gi', c: '#5C32C9', bg: '#E2D8F8', open: 480, lunch: 720 }, { n: 'Paulo', c: '#2563A8', bg: '#D3E3F5', open: 480, lunch: 780 }, { n: 'Samuel', c: '#C2410C', bg: '#F9DCCB', open: 600, lunch: 720 },
-      { n: 'Lia', c: '#0F766E', bg: '#CFE9E4', open: 480, lunch: 780 }, { n: 'Rui', c: '#9D174D', bg: '#F6D5E3', open: 480, lunch: 720 }, { n: 'Ana', c: '#854D0E', bg: '#F1E2B8', open: 540, lunch: 780 },
-      { n: 'Bia', c: '#3F6212', bg: '#DFECC9', open: 480, lunch: 720 }, { n: 'Téo', c: '#3730A3', bg: '#DADBF8', open: 600, lunch: 780 }];
+    var PROS = [{ n: 'Gi', c: '#5C32C9', bg: '#EEE8FB', open: 480, lunch: 720 }, { n: 'Paulo', c: '#2563A8', bg: '#E3EDF7', open: 480, lunch: 780 }, { n: 'Samuel', c: '#C2410C', bg: '#FBEDE3', open: 600, lunch: 720 },
+      { n: 'Lia', c: '#17604A', bg: '#DDF1E8', open: 480, lunch: 780 }, { n: 'Rui', c: '#8C2F52', bg: '#F9E1E8', open: 480, lunch: 720 }, { n: 'Ana', c: '#8A3410', bg: '#F1DDB0', open: 540, lunch: 780 },
+      { n: 'Bia', c: '#24603D', bg: '#E6F2EA', open: 480, lunch: 720 }, { n: 'Téo', c: '#1D4F86', bg: '#E3EDF7', open: 600, lunch: 780 }];
     var COUNT = Math.max(3, Math.min(8, this.props.profissionais ?? 6)), hidden = st.hidden || {}, gone = st.gone || {};
     var day = st.day || 0, pres = st.pres || {};
     var px = function (m) { return (m - START) / 60 * HOUR; };
@@ -220,7 +220,7 @@ class Component extends DCLogic {
         var started = isToday && b.t <= NOW, done = day < 0 || (isToday && b.t + b.d <= NOW);
         var known = pres[b.id] || (started && (bi + pi) % 2 === 0 ? 'yes' : null);
         var ask = started && !known, future = !started && day >= 0 && !(isToday && b.t - 30 <= NOW), pix = b.pix && future;
-        var tag = ask ? ['Chegou?', 'background:#FCEBCB;color:#6E4200'] : known === 'yes' ? ['Chegou', 'background:#DDF3E4;color:#14532D'] : known === 'no' ? ['Não veio', 'background:#FFFFFF;color:#8A1C13'] : pix ? ['Aguarda Pix', 'background:#FCEBCB;color:#6E4200'] : null;
+        var tag = ask ? ['Chegou?', 'background:#FCEBCB;color:#6E4200'] : known === 'yes' ? ['Chegou', 'background:#E6F2EA;color:#24603D'] : known === 'no' ? ['Não veio', 'background:#FFFFFF;color:#B42318'] : pix ? ['Aguarda Pix', 'background:#FCEBCB;color:#6E4200'] : null;
         var on = st.selId === b.id, pick = function () { self.setState({ selId: b.id, confirm: null }); };
         var set = function (v) { return function () { var n = {}; for (var x in pres) n[x] = pres[x]; n[b.id] = v; self.setState({ pres: n }); }; };
         booked += b.d; total++;
@@ -230,10 +230,10 @@ class Component extends DCLogic {
           canMove: !started, hasNote: pix, note: pix ? 'Sinal por Pix pendente · vence às ' + hm(b.t - 30) : '', confirming: st.confirm === b.id, idle: st.confirm !== b.id,
           askCancel: function () { self.setState({ confirm: b.id }); }, back: function () { self.setState({ confirm: null }); },
           doCancel: function () { var g = {}; for (var x in gone) g[x] = gone[x]; g[b.id] = true; self.setState({ gone: g, selId: null, confirm: null }); } };
-        return { left: pc(b.t), width: pw(b.d), first: b.name.split(' ')[0], mark: ask || (pix && !known) ? '#B45309' : known === 'yes' ? '#15803D' : '#8A1C13', time: hm(b.t), name: b.name, serv: b.serv, tall: b.d >= 60,
+        return { left: pc(b.t), width: pw(b.d), first: b.name.split(' ')[0], mark: ask || (pix && !known) ? '#8A3410' : known === 'yes' ? '#2F7D4F' : '#B42318', time: hm(b.t), name: b.name, serv: b.serv, tall: b.d >= 60,
           hasTag: !!tag, tag: tag ? tag[0] : '', tagStyle: tag ? tag[1] : '', pick: pick,
           aria: hm(b.t) + ', ' + b.name + ', ' + b.serv + ', com ' + p.n + (tag ? ', ' + tag[0] : ''),
-          style: (done ? 'background:#E9E6EE;color:#544364' : 'background:' + p.bg + ';color:#211339') + (on ? ';box-shadow:inset 0 0 0 2px ' + p.c : '') };
+          style: (done ? 'background:#E9E2F3;color:#544364' : 'background:' + p.bg + ';color:#211339') + (on ? ';box-shadow:inset 0 0 0 2px ' + p.c : '') };
       });
       return { name: p.n, color: p.c, off: off, free: free, blocks: blocks, sub: wd === 0 ? 'Sem atendimento' : (proFree ? dur2(proFree) + ' livres' : 'Sem vaga') };
     }).filter(function (p) { return p; });

@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </sc-for>
 </section>
-<p aria-live="polite" style="margin:0;padding:12px 14px;border-radius:20px;background:#EEE8FB;font-size:13px;line-height:1.45;color:#3A2A55">{{explain}}</p>
+<p aria-live="polite" style="margin:0;padding:12px 14px;border-radius:20px;background:#EEE8FB;font-size:13px;line-height:1.45;color:#3A2560">{{explain}}</p>
 </aside>
 
 <main style="flex:999 1 640px;min-width:0;background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
@@ -65,26 +65,26 @@ button{font-family:inherit;cursor:pointer}
 <sc-if value="{{dayLines}}" hint-placeholder-val="{{true}}">
 <div style="overflow-x:auto">
 <div style="min-width:900px">
-<div style="display:grid;grid-template-columns:160px 1fr;height:34px;border-bottom:1px solid #EDE6F7">
+<div style="display:grid;grid-template-columns:160px 1fr;height:34px;border-bottom:1px solid #EEE8FB">
 <span></span>
 <div style="position:relative;font-size:12px;color:#6A5A7A">
 <sc-for list="{{hours}}" as="h" hint-placeholder-count="11"><span style="position:absolute;top:10px;left:{{h.pct}}">{{h.label}}</span></sc-for>
-<span style="position:absolute;top:6px;left:{{nowPct}};transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#A3241A;color:#FFFFFF;font-weight:600">15:10</span>
+<span style="position:absolute;top:6px;left:{{nowPct}};transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#B42318;color:#FFFFFF;font-weight:600">15:10</span>
 </div>
 </div>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
-<div style="display:grid;grid-template-columns:160px 1fr;height:64px;border-bottom:1px solid #EDE6F7">
+<div style="display:grid;grid-template-columns:160px 1fr;height:64px;border-bottom:1px solid #EEE8FB">
 <div style="display:flex;flex-direction:column;justify-content:center;padding:0 12px 0 16px;border-right:1px solid #E9E2F3">
 <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><span style="width:12px;height:12px;border-radius:4px;background:{{r.color}}"></span>{{r.name}}</span>
 <span style="font-size:12px;color:#544364">{{r.free}}</span>
 </div>
 <div style="position:relative">
-<span style="position:absolute;top:0;bottom:0;left:0;width:{{nowPct}};background:#F3F0F7"></span>
-<span style="position:absolute;top:0;bottom:0;left:{{lunchLeft}};width:{{lunchW}};background:#F6F3FA;font-size:12px;color:#544364;padding:8px;box-sizing:border-box">Almoço</span>
+<span style="position:absolute;top:0;bottom:0;left:0;width:{{nowPct}};background:#F3EEFA"></span>
+<span style="position:absolute;top:0;bottom:0;left:{{lunchLeft}};width:{{lunchW}};background:#F3EEFA;font-size:12px;color:#544364;padding:8px;box-sizing:border-box">Almoço</span>
 <sc-for list="{{r.blocks}}" as="b" hint-placeholder-count="2">
 <button style="position:absolute;top:6px;bottom:6px;left:{{b.left}};width:{{b.width}};box-sizing:border-box;border:0;border-radius:8px;padding:4px 8px;text-align:left;font-size:12px;line-height:1.3;overflow:hidden;white-space:nowrap;{{b.style}}"><strong style="display:block">{{b.time}}</strong>{{b.who}}</button>
 </sc-for>
-<span style="position:absolute;top:0;bottom:0;left:{{nowPct}};width:2px;background:#A3241A"></span>
+<span style="position:absolute;top:0;bottom:0;left:{{nowPct}};width:2px;background:#B42318"></span>
 </div>
 </div>
 </sc-for>
@@ -97,15 +97,15 @@ button{font-family:inherit;cursor:pointer}
 <span></span>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:8px;padding:12px;border-left:1px solid #E9E2F3;font-size:14px;font-weight:600"><span style="width:10px;height:10px;border-radius:3px;background:{{r.color}}"></span>{{r.name}}</span></sc-for>
 </div>
-<div style="display:grid;grid-template-columns:56px repeat({{rowCount}}, minmax(0, 1fr));height:{{gridH}};background:repeating-linear-gradient(transparent 0 55px,#EDE6F7 55px 56px)">
+<div style="display:grid;grid-template-columns:56px repeat({{rowCount}}, minmax(0, 1fr));height:{{gridH}};background:repeating-linear-gradient(transparent 0 55px,#EEE8FB 55px 56px)">
 <div style="position:relative;font-size:12px;color:#6A5A7A"><sc-for list="{{vhours}}" as="h" hint-placeholder-count="11"><span style="position:absolute;right:8px;top:{{h.top}}">{{h.label}}</span></sc-for></div>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
 <div style="position:relative;border-left:1px solid #E9E2F3">
-<span style="position:absolute;left:0;right:0;top:0;height:{{nowTop}};background:#F3F0F7"></span>
+<span style="position:absolute;left:0;right:0;top:0;height:{{nowTop}};background:#F3EEFA"></span>
 <sc-for list="{{r.blocks}}" as="b" hint-placeholder-count="2">
 <button style="position:absolute;left:6px;right:6px;top:{{b.top}};height:{{b.height}};box-sizing:border-box;border:0;border-radius:8px;padding:6px 8px;text-align:left;font-size:13px;line-height:1.3;overflow:hidden;{{b.style}}"><strong style="display:block">{{b.time}}</strong>{{b.who}}</button>
 </sc-for>
-<span style="position:absolute;left:0;right:0;top:{{nowTop}};height:2px;background:#A3241A"></span>
+<span style="position:absolute;left:0;right:0;top:{{nowTop}};height:2px;background:#B42318"></span>
 </div>
 </sc-for>
 </div>
@@ -117,9 +117,9 @@ button{font-family:inherit;cursor:pointer}
 <span style="border-bottom:1px solid #E9E2F3"></span>
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7"><span style="padding:12px;border-left:1px solid #E9E2F3;border-bottom:1px solid #E9E2F3;font-size:13px;{{d.style}}"><strong style="display:block;font-size:15px">{{d.label}}</strong>{{d.sub}}</span></sc-for>
 <sc-for list="{{weekRows}}" as="r" hint-placeholder-count="3">
-<span style="display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;height:60px;border-bottom:1px solid #EDE6F7;font-size:15px;font-weight:600"><span style="width:12px;height:12px;border-radius:4px;background:{{r.color}}"></span>{{r.name}}</span>
+<span style="display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;height:60px;border-bottom:1px solid #EEE8FB;font-size:15px;font-weight:600"><span style="width:12px;height:12px;border-radius:4px;background:{{r.color}}"></span>{{r.name}}</span>
 <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7">
-<button style="height:60px;border:0;border-left:1px solid #E9E2F3;border-bottom:1px solid #EDE6F7;background:{{c.bg}};padding:0 10px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:left">
+<button style="height:60px;border:0;border-left:1px solid #E9E2F3;border-bottom:1px solid #EEE8FB;background:{{c.bg}};padding:0 10px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:left">
 <span style="display:block;width:100%;height:14px;border-radius:4px;background:{{c.bar}};box-shadow:inset 0 0 0 1px #E9E2F3"></span>
 <span style="font-size:12px;color:#544364">{{c.text}}</span>
 </button>
@@ -134,7 +134,7 @@ button{font-family:inherit;cursor:pointer}
 <span></span>
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7"><span style="padding:12px;border-left:1px solid #E9E2F3;font-size:13px;{{d.style}}"><strong style="display:block;font-size:15px">{{d.label}}</strong>{{d.sub}}</span></sc-for>
 </div>
-<div style="display:grid;grid-template-columns:56px repeat(7, minmax(0, 1fr));height:{{gridH}};background:repeating-linear-gradient(transparent 0 55px,#EDE6F7 55px 56px)">
+<div style="display:grid;grid-template-columns:56px repeat(7, minmax(0, 1fr));height:{{gridH}};background:repeating-linear-gradient(transparent 0 55px,#EEE8FB 55px 56px)">
 <div style="position:relative;font-size:12px;color:#6A5A7A"><sc-for list="{{vhours}}" as="h" hint-placeholder-count="11"><span style="position:absolute;right:8px;top:{{h.top}}">{{h.label}}</span></sc-for></div>
 <sc-for list="{{weekCols}}" as="c" hint-placeholder-count="7">
 <div style="position:relative;border-left:1px solid #E9E2F3;background:{{c.bg}}">
@@ -162,13 +162,13 @@ class Component extends DCLogic {
     const HOUR = 56;
     const top = (h) => ((h - START) * HOUR) + 'px';
     const NOW = 15 + 10 / 60;
-    const tones = [['#6A3FD6', '#EEE7FC'], ['#0F7A6E', '#DDF3EF'], ['#8A5A12', '#F6EBD6'], ['#B23A6B', '#FBE3EE']];
+    const tones = [['#5C32C9', '#EEE8FB'], ['#17604A', '#DDF1E8'], ['#7A4B00', '#FFF1D6'], ['#8C2F52', '#F9E1E8']];
     const base = many
       ? [['Gi', 'Paula'], ['Ana', 'Bruna'], ['Lia', 'Marta'], ['Rui', 'Sofia']].map(([n], i) => ({ name: ['Gi', 'Ana', 'Lia', 'Rui'][i] }))
       : [{ name: 'Sala de Massagem' }, { name: 'Sala Depilação' }, { name: 'Solário' }];
     const plan = [[[9, 1, 'Carla'], [11, 1.5, 'Renata'], [16, 1, 'Bia']], [[10, 0.75, 'Sofia'], [14, 1, 'Helena']], [[8.5, 0.5, 'Juliana'], [15.5, 1, 'Marina']], [[13, 1, 'Laura'], [17, 0.75, 'Tânia']]];
     const fmt = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
-    const style = (i, h) => h + 0.01 < NOW ? 'background:#EDEAF2;color:#544364' : 'background:' + tones[i % 4][1] + ';color:#211339';
+    const style = (i, h) => h + 0.01 < NOW ? 'background:#ECE8F1;color:#544364' : 'background:' + tones[i % 4][1] + ';color:#211339';
     const rows = base.map((r, i) => {
       const blocks = plan[i].map(([h, d, who]) => ({ left: pct(h), width: (d / SPAN * 100).toFixed(2) + '%', top: top(h), height: (d * HOUR - 4) + 'px', time: fmt(h), who, style: style(i, h + d) }));
       const busy = plan[i].filter(([h, d]) => h + d > NOW).reduce((s, [h, d]) => s + Math.min(d, h + d - NOW), 0);
@@ -178,12 +178,12 @@ class Component extends DCLogic {
     const dayNames = [['qui 10', 'Hoje'], ['sex 11', ''], ['sáb 12', ''], ['dom 13', 'Fechado'], ['seg 14', ''], ['ter 15', ''], ['qua 16', '']];
     const days = dayNames.map(([label, sub], i) => ({ label, sub: sub || (i * 3 % 7 + 2) + ' horários', style: i === 0 ? 'background:#EEE8FB;color:#4C259E' : i === 3 ? 'color:#6A5A7A' : '' }));
     const weekRows = rows.map((r, ri) => ({ name: r.name, color: r.color, cells: dayNames.map((d, di) => {
-      if (di === 3) return { bg: '#F6F3FA', bar: '#EDEAF2', text: 'Fechado' };
+      if (di === 3) return { bg: '#F3EEFA', bar: '#ECE8F1', text: 'Fechado' };
       const n = (ri + di * 2) % 4;
       const fill = Math.round(n / 4 * 100);
       return { bg: di === 0 ? '#F3EEFA' : '#FFFFFF', bar: 'linear-gradient(to right,' + r.color + ' 0 ' + fill + '%, #FFFFFF ' + fill + '% 100%)', text: n === 3 ? 'Sem livres' : (8 - n * 2) + ' h livres' };
     }) }));
-    const weekCols = dayNames.map((d, di) => ({ bg: di === 3 ? '#F6F3FA' : '#FFFFFF', blocks: di === 3 ? [] : rows.flatMap((r, ri) => plan[ri].slice(0, 2).map(([h, dur, who]) => ({ ...r.blocks[0], top: top(h + (di % 3) * 0.5), height: (dur * HOUR - 4) + 'px', time: fmt(h + (di % 3) * 0.5), who, left: (ri / rows.length * 100).toFixed(1) + '%', width: (100 / rows.length - 2).toFixed(1) + '%', style: 'background:' + tones[ri % 4][1] + ';color:#211339' }))) }));
+    const weekCols = dayNames.map((d, di) => ({ bg: di === 3 ? '#F3EEFA' : '#FFFFFF', blocks: di === 3 ? [] : rows.flatMap((r, ri) => plan[ri].slice(0, 2).map(([h, dur, who]) => ({ ...r.blocks[0], top: top(h + (di % 3) * 0.5), height: (dur * HOUR - 4) + 'px', time: fmt(h + (di % 3) * 0.5), who, left: (ri / rows.length * 100).toFixed(1) + '%', width: (100 / rows.length - 2).toFixed(1) + '%', style: 'background:' + tones[ri % 4][1] + ';color:#211339' }))) }));
     const on = 'background:#FFFFFF;color:#211339;font-weight:600;box-shadow:0 1px 2px rgba(33,19,57,.12)';
     const off = 'background:transparent;color:#544364';
     const rowWord = many ? 'profissional' : 'sala';

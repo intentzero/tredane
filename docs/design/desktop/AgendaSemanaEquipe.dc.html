@@ -85,7 +85,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="height:56px"></div>
 <sc-if value="{{all}}" hint-placeholder-val="{{true}}">
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
-<button onClick="{{r.pick}}" aria-label="Ver só a semana de {{r.name}}" style="width:100%;height:60px;box-sizing:border-box;border:0;border-top:1px solid #F3EFF9;background:none;padding:0 8px 0 16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#211339;text-align:left;cursor:pointer"><span aria-hidden="true" style="flex:none;width:12px;height:12px;border-radius:4px;background:{{r.color}}"></span>{{r.name}}</button>
+<button onClick="{{r.pick}}" aria-label="Ver só a semana de {{r.name}}" style="width:100%;height:60px;box-sizing:border-box;border:0;border-top:1px solid #F3EEFA;background:none;padding:0 8px 0 16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#211339;text-align:left;cursor:pointer"><span aria-hidden="true" style="flex:none;width:12px;height:12px;border-radius:4px;background:{{r.color}}"></span>{{r.name}}</button>
 </sc-for>
 </sc-if>
 <sc-if value="{{one}}" hint-placeholder-val="{{false}}">
@@ -105,7 +105,7 @@ button{font-family:inherit;cursor:pointer}
 </a>
 <sc-if value="{{all}}" hint-placeholder-val="{{true}}">
 <sc-for list="{{d.cells}}" as="c" hint-placeholder-count="6">
-<button aria-label="{{c.aria}}" onClick="{{c.pick}}" style="width:100%;height:60px;box-sizing:border-box;border:0;border-top:1px solid #F3EFF9;padding:0 6px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:left;cursor:inherit;{{c.style}}">
+<button aria-label="{{c.aria}}" onClick="{{c.pick}}" style="width:100%;height:60px;box-sizing:border-box;border:0;border-top:1px solid #F3EEFA;padding:0 6px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:left;cursor:inherit;{{c.style}}">
 <span aria-hidden="true" style="position:relative;display:block;height:16px;border-radius:5px;overflow:hidden;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E9E2F3">
 <sc-for list="{{c.segs}}" as="s" hint-placeholder-count="4"><span style="position:absolute;top:0;bottom:0;left:{{s.left}};width:{{s.width}};background:{{s.bg}}"></span></sc-for>
 </span>
@@ -114,9 +114,9 @@ button{font-family:inherit;cursor:pointer}
 </sc-for>
 </sc-if>
 <sc-if value="{{one}}" hint-placeholder-val="{{false}}">
-<div style="position:relative;height:484px;margin:0 3px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(to bottom,#FFFFFF 0 43px,#F3EFF9 43px 44px)">
+<div style="position:relative;height:484px;margin:0 3px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(to bottom,#FFFFFF 0 43px,#F3EEFA 43px 44px)">
 <sc-for list="{{d.off}}" as="o" hint-placeholder-count="1">
-<div style="position:absolute;left:0;right:0;top:{{o.top}};height:{{o.h}};background:#F1EEF5;box-sizing:border-box;padding:5px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
+<div style="position:absolute;left:0;right:0;top:{{o.top}};height:{{o.h}};background:#F3EEFA;box-sizing:border-box;padding:5px 8px;font-size:12px;color:#544364;white-space:nowrap;overflow:hidden">{{o.label}}</div>
 </sc-for>
 <sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="3">
 <button aria-label="{{b.aria}}" onClick="{{b.pick}}" style="position:absolute;left:2px;right:2px;top:{{b.top}};height:{{b.h}};box-sizing:border-box;border:0;border-radius:8px;padding:0 8px;text-align:left;display:flex;align-items:center;gap:6px;font-size:12px;overflow:hidden;cursor:inherit;{{b.style}}"><strong style="flex:none;font-weight:600;font-variant-numeric:tabular-nums">{{b.time}}</strong><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.first}}</span></button>
@@ -131,7 +131,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 
 <div aria-hidden="true" style="display:flex;flex-direction:column;gap:4px;padding:0 4px 0 {{leftPx}}">
-<div style="position:relative;height:4px;border-radius:999px;background:#EEE8F6">
+<div style="position:relative;height:4px;border-radius:999px;background:#EEE8FB">
 <span style="position:absolute;top:-1px;height:6px;border-radius:999px;background:#8E7FA8;left:{{thumbLeft}};width:{{thumbWidth}}"></span>
 <span style="position:absolute;top:-3px;width:2px;height:10px;border-radius:1px;background:#5C32C9;left:{{todayMark}}"></span>
 </div>
@@ -172,10 +172,10 @@ class Component extends DCLogic {
     var NAMES = ['Carla Mendes', 'Renata Lima', 'Juliana Prado', 'Bianca Rocha', 'Lívia Costa', 'Marta Sá', 'Sofia Reis', 'Helena Dias', 'Priscila Luz', 'Tânia Vaz', 'Débora Nunes', 'Aline Faro'];
     var SERV = ['Limpeza de pele', 'Massagem', 'Depilação', 'Drenagem', 'Peeling'];
     var ALL = [
-      { n: 'Gi', c: '#5C32C9', mid: '#B9A4EE', bg: '#E2D8F8', open: 480, lunch: 720 }, { n: 'Paulo', c: '#2563A8', mid: '#94BCE8', bg: '#D3E3F5', open: 480, lunch: 780 },
-      { n: 'Samuel', c: '#C2410C', mid: '#EFB08C', bg: '#F9DCCB', open: 600, lunch: 720 }, { n: 'Lia', c: '#0F766E', mid: '#8CCFC4', bg: '#CFE9E4', open: 480, lunch: 780 },
-      { n: 'Rui', c: '#9D174D', mid: '#E79CBD', bg: '#F6D5E3', open: 480, lunch: 720 }, { n: 'Ana', c: '#854D0E', mid: '#DDBF6A', bg: '#F1E2B8', open: 540, lunch: 780 },
-      { n: 'Bia', c: '#3F6212', mid: '#B5D38A', bg: '#DFECC9', open: 480, lunch: 720 }, { n: 'Téo', c: '#3730A3', mid: '#A5A8EC', bg: '#DADBF8', open: 600, lunch: 780 }];
+      { n: 'Gi', c: '#5C32C9', mid: '#CBB8FF', bg: '#EEE8FB', open: 480, lunch: 720 }, { n: 'Paulo', c: '#2563A8', mid: '#2563A8', bg: '#E3EDF7', open: 480, lunch: 780 },
+      { n: 'Samuel', c: '#C2410C', mid: '#C2410C', bg: '#FBEDE3', open: 600, lunch: 720 }, { n: 'Lia', c: '#17604A', mid: '#3B8F74', bg: '#DDF1E8', open: 480, lunch: 780 },
+      { n: 'Rui', c: '#8C2F52', mid: '#F0CBD6', bg: '#F9E1E8', open: 480, lunch: 720 }, { n: 'Ana', c: '#8A3410', mid: '#F1DDB0', bg: '#F1DDB0', open: 540, lunch: 780 },
+      { n: 'Bia', c: '#24603D', mid: '#2F7D4F', bg: '#E6F2EA', open: 480, lunch: 720 }, { n: 'Téo', c: '#1D4F86', mid: '#2563A8', bg: '#E3EDF7', open: 600, lunch: 780 }];
     var PROS = ALL.slice(0, Math.max(3, Math.min(8, this.props.profissionais ?? 6)));
     var first = st.first == null ? TODAY : st.first; this.keep = first;
     var pro = st.pro == null || st.pro >= PROS.length ? null : st.pro, all = pro === null;
@@ -258,13 +258,13 @@ class Component extends DCLogic {
         if (k >= first && k < first + 7) weekCount[pi] += x.list.length;
         if (all) {
           var id = 'c' + k + '-' + pi, on = st.selId === id;
-          var segs = x.offs.map(function (o) { return { left: pct(o[0] - START), width: pct(o[1] - o[0]), bg: '#ECE8F2' }; })
-            .concat(x.list.map(function (b) { return { left: pct(b.t - START), width: pct(b.d), bg: past || (today && b.t + b.d <= NOW) ? '#CFCAD8' : p.mid }; }));
+          var segs = x.offs.map(function (o) { return { left: pct(o[0] - START), width: pct(o[1] - o[0]), bg: '#ECE8F1' }; })
+            .concat(x.list.map(function (b) { return { left: pct(b.t - START), width: pct(b.d), bg: past || (today && b.t + b.d <= NOW) ? '#D6CCE8' : p.mid }; }));
           if (today) segs.push({ left: pct(NOW - START), width: '2px', bg: '#B42318' });
           var text = x.closed ? 'Fechada' : past ? x.list.length + (x.list.length === 1 ? ' horário' : ' horários') : x.free ? hrs(x.free) + ' livres' : 'Sem vaga';
           var what = x.closed ? 'Clínica fechada' : x.list.length + (x.list.length === 1 ? ' horário' : ' horários') + (past ? '' : x.free ? ' · ' + hrs(x.free) + ' livres · primeiro livre às ' + hm(x.firstFree) : ' · sem vaga');
           if (on) sel = { dot: p.c, when: label, who: p.n, what: what };
-          day.cells.push({ segs: segs, text: text, aria: p.n + ', ' + day.aria + ': ' + what, style: on ? 'background:#F7F3FF' : 'background:transparent',
+          day.cells.push({ segs: segs, text: text, aria: p.n + ', ' + day.aria + ': ' + what, style: on ? 'background:#F3EEFA' : 'background:transparent',
             pick: function () { if (self.justDragged) return; self.setState({ selId: id }); } });
         } else if (pi === pro) {
           day.off = x.closed ? [{ top: '0px', h: '484px', label: 'Fechada' }] : x.offs.map(function (o) { return { top: px(o[0]) + 'px', h: (px(o[1]) - px(o[0])) + 'px', label: o[0] === p.lunch ? 'Almoço' : o[0] === START ? 'Entra às ' + hm(o[1]) : 'Fecha às ' + hm(o[0]) }; });
@@ -272,7 +272,7 @@ class Component extends DCLogic {
             var done = past || (today && b.t + b.d <= NOW), on = st.selId === b.id;
             if (on) sel = { dot: p.c, when: label + ' · ' + hm(b.t), who: b.name, what: b.serv + ' · com ' + p.n };
             return { top: (px(b.t) + 1) + 'px', h: (b.d / 60 * HOUR - 2) + 'px', time: hm(b.t), first: b.name.split(' ')[0],
-              aria: label + ', ' + hm(b.t) + ', ' + b.name + ', ' + b.serv, style: (done ? 'background:#E9E6EE;color:#544364' : 'background:' + p.bg + ';color:#211339') + (on ? ';box-shadow:inset 0 0 0 2px ' + p.c : ''),
+              aria: label + ', ' + hm(b.t) + ', ' + b.name + ', ' + b.serv, style: (done ? 'background:#E9E2F3;color:#544364' : 'background:' + p.bg + ';color:#211339') + (on ? ';box-shadow:inset 0 0 0 2px ' + p.c : ''),
               pick: function () { if (self.justDragged) return; self.setState({ selId: b.id }); } };
           });
           day.sub = x.closed ? 'Fechada' : x.list.length + (x.list.length === 1 ? ' horário' : ' horários');
