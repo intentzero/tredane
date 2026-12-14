@@ -59,6 +59,13 @@ Lidas na documentação da Meta; confirmar no gestor de modelos no momento da su
 - **O sinal não levava o nome da clínica.** O modelo e o texto livre passavam a palavra fixa «clínica». Agora o Clinic DO passa o nome público à criação e ao lembrete da cobrança.
 - **Presença reaberta depois do prazo.** Fora da janela, o modelo dizia «faça isso até o quanto antes». Agora diz a hora do início do horário, que é até quando a resposta vale nesse caso.
 
+## Primeira criação em staging (14/12/2026)
+
+- «Sincronizar agora» criou os quatro avisos (TMPL-07 a 10), que ficaram em análise na Meta.
+- A Meta recusou a criação do TMPL-02 e do TMPL-06 (HTTP 400, código 2388299). Os dois textos acabavam numa variável seguida só de ponto («Profissional: {{5}}.», «faça isso até {{5}}.»), e a Meta conta isso como variável no fim do texto.
+- Textos mudados com a escolha do Paulo (14/12/2026): o TMPL-02 acaba em «Até lá!» e o TMPL-06 em «até {{5}} pelos botões abaixo.». Como nunca chegaram a existir na conta, não precisam de versão nova (`_v2`).
+- O teste das regras da Meta passa a recusar uma variável seguida só de pontuação no fim ou precedida só de pontuação no início.
+
 ## Exemplos comuns (fictícios)
 
 | Chave no código | Exemplo para a Meta |
@@ -100,7 +107,7 @@ Sem botões. Tom cordial, sem promessa de resultado e sem dados de saúde.
 **Estado:** Proposto · **Aprovação Meta:** Pendente · Hoje nenhum código o envia.
 
 ```text
-Olá, {{1}}! Seu horário na {{2}} está confirmado. Serviço: {{3}}. Quando: {{4}}. Profissional: {{5}}.
+Olá, {{1}}! Seu horário na {{2}} está confirmado. Serviço: {{3}}. Quando: {{4}}. Profissional: {{5}}. Até lá!
 ```
 
 | n | Chave | Exemplo |
@@ -171,7 +178,7 @@ Olá, {{1}}! Para agendar, remarcar ou cancelar na {{2}}, toque no botão. Esta 
 **Objetivo:** com a janela de 24 h fechada, perguntar se a cliente vem ao horário marcado. Dentro da janela usa-se `interactive` com dois botões de resposta, sem modelo.
 
 ```text
-Olá, {{1}}! Seu horário na {{2}} está chegando. Serviço: {{3}}. Quando: {{4}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{5}}.
+Olá, {{1}}! Seu horário na {{2}} está chegando. Serviço: {{3}}. Quando: {{4}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{5}} pelos botões abaixo.
 ```
 
 | n | Chave | Exemplo |

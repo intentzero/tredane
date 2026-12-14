@@ -211,7 +211,7 @@ describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
       components: [
         {
           type: 'BODY',
-          text: 'Olá, {{1}}! Seu horário na {{2}} está chegando. Serviço: {{3}}. Quando: {{4}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{5}}.',
+          text: 'Olá, {{1}}! Seu horário na {{2}} está chegando. Serviço: {{3}}. Quando: {{4}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{5}} pelos botões abaixo.',
           example: {
             body_text: [
               ['Ana', 'Clínica Exemplo', 'Limpeza de pele', 'sexta, 20/03 às 14h30', 'quinta, 19/03 às 14h30'],
@@ -240,7 +240,10 @@ describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
       expect(req.name).toMatch(/^[a-z0-9_]{1,512}$/)
       const text = req.components[0]!.text!
       expect(text.length).toBeLessThanOrEqual(1024)
-      expect(text).not.toMatch(/^\s*\{\{|\}\}\s*$/)
+      // A Meta (código 2388299) trata como fim do texto uma variável seguida só de pontuação:
+      // «Profissional: {{5}}.» foi recusado em staging a 14/12/2026.
+      expect(text).not.toMatch(/^[\s\p{P}]*\{\{/u)
+      expect(text).not.toMatch(/\}\}[\s\p{P}]*$/u)
       expect(text).not.toMatch(/\}\}\s*\{\{/)
       expect(text).not.toMatch(/\{\{[a-z_]+\}\}/)
       const numbers = [...text.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]))
@@ -248,6 +251,15 @@ describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
       for (const b of req.components[1]?.buttons ?? []) expect(b.text.length).toBeLessThanOrEqual(25)
     },
   )
+
+  it('a regra do fim do texto apanha a variável seguida só de pontuação', () => {
+    const atEnd = /\}\}[\s\p{P}]*$/u
+    expect('Profissional: {{5}}.').toMatch(atEnd)
+    expect('até {{5}}!').toMatch(atEnd)
+    expect('até {{5}} ').toMatch(atEnd)
+    expect('Profissional: {{5}}. Até lá!').not.toMatch(atEnd)
+    expect('até {{5}} pelos botões abaixo.').not.toMatch(atEnd)
+  })
 
   it('cria só o que falta; um modelo rejeitado já existe e não é recriado', () => {
     const existing: MetaTemplateStatusEntry[] = [
