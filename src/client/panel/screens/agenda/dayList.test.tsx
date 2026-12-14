@@ -29,6 +29,15 @@ function apt(id: string, startH: number, durH: number, room: string | null, prof
 }
 
 describe('lista do dia', () => {
+  it('«Agora» entra por hora: depois do fim do expediente fica por baixo dele, antes dele fica por cima', () => {
+    const items = [apt('a', 0, 1, null)]
+    const closesAt = BASE + 6 * H
+    const kinds = (now: number) =>
+      buildDayEntries(items, new Map(), now, [], { closesAt }).map((e) => e.kind)
+    expect(kinds(BASE + 8 * H)).toEqual(['apt', 'end', 'now'])
+    expect(kinds(BASE + 3 * H)).toEqual(['apt', 'now', 'end'])
+  })
+
   it('sala de 1 lugar fica como compromisso solto; sala compartilhada agrupa a faixa', () => {
     const items = [
       apt('a', 0, 1, 'sala1'),

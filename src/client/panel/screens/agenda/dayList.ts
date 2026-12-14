@@ -138,7 +138,8 @@ export function buildDayEntries(
   // O fim do expediente fecha a lista, mesmo com um horário que passe dele.
   entries.sort((a, b) => Number(a.kind === 'end') - Number(b.kind === 'end') || a.startsAt - b.startsAt || a.key.localeCompare(b.key))
   if (now != null && entries.length > 0) {
-    const idx = entries.findIndex((e) => e.kind === 'end' || e.startsAt > now)
+    // «Agora» entra por hora: depois das 18h fica por baixo do «Fim do expediente», não por cima.
+    const idx = entries.findIndex((e) => e.startsAt > now)
     const marker: DayEntry = { kind: 'now', key: 'now', startsAt: now }
     if (idx === -1) entries.push(marker)
     else entries.splice(idx, 0, marker)
