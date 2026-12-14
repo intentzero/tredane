@@ -267,7 +267,7 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
                 : 'Ela diz o que acontece com o sinal, pela política da clínica.'}
             </span>
           </li>
-          <li><strong>Até lá, a marcação continua</strong><span>O horário só fica livre quando a equipe cancelar.</span></li>
+          <li><strong>Horário cancelado</strong><span>Até lá, a marcação continua.</span></li>
         </ol>
       </ResultLayout>
     )

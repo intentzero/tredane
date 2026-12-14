@@ -1,5 +1,12 @@
 # Histórico do design
 
+## 14/12/2026 — Página da cliente implementada pelos C-37 a C-53 (DEC-318 a DEC-320)
+
+- A página segue os mocks nos passos, títulos e estados: «Para quem é?» em seletor no topo da lista, «Marcar de novo», «Sem custo», rodapé das opções que diz o que falta, pedido com sinal pela equipe do aviso ao «Pedido enviado», próximo horário em destaque e Início vazio com «Repetir», os mais marcados e a morada.
+- Novas peças em `clientweb.css` (só tokens): `cw-seg` (trilho afundado com a escolhida em cartão), `cw-deadline` (hora-limite do Pix em âmbar), `cw-card--wait` e `cw-chip-wait` (pedido e sinal à espera), `cw-address`, `cw-again-btn`; todas com estado premido e sem animação em movimento reduzido.
+- Painel: a agenda do contato mostra o pedido feito na página (`contact-agenda-item--request`) com «Fechar pedido».
+- Não seguido ainda: «Falar com a equipe» no cabeçalho e «Abrir o WhatsApp» (a página não recebe o número da clínica). Os mocks continuam a referência visual.
+
 ## 14/12/2026 — C-48 a C-53: melhorias da página da cliente (DEC-319)
 
 - Depois de percorrer a página real em staging, Paulo aceitou quatro melhorias: Início sem horários com «Repetir» e os mais marcados, «Para quem é?» na lista de serviços, rodapé das zonas que diz o que falta e o pedido com sinal pela equipe explicado do início ao fim.

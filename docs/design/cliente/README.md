@@ -6,7 +6,7 @@ Mobile first (390×844), com o **layout compacto Confirmado** (Paulo, 17/11/2026
 
 Os mocks **C-14 a C-21** (05/12/2026) vêm do canvas «Tredane cliente — melhorias de UI/UX» e são propostas de melhoria sobre os anteriores; o estado de cada parte está na tabela e na [DEC-232](../../product/decisions.md). Não substituem C-01 a C-13 enquanto não forem implementados.
 
-Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendamento no celular» e são a referência de Início, agendar, remarcar e cancelar (**Confirmado**, [DEC-318](../../product/decisions.md), Paulo; **por implementar**). Substituem os C-28 a C-36 da DEC-268, que saíram do repositório (ficam no histórico do git). C-01 a C-27 continuam a referência dos estados que estes não cobrem. Os **C-48 a C-53** ([DEC-319](../../product/decisions.md), Paulo, 14/12/2026; **por implementar**) prevalecem sobre C-37 a C-42 no Início vazio, no «Para quem é?», nas zonas sem escolha e no pedido com sinal pela equipe.
+Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendamento no celular» e são a referência de Início, agendar, remarcar e cancelar (**Confirmado**, [DEC-318](../../product/decisions.md), Paulo; **implementado** a 14/12/2026, ainda não publicado). Substituem os C-28 a C-36 da DEC-268, que saíram do repositório (ficam no histórico do git). C-01 a C-27 continuam a referência dos estados que estes não cobrem. Os **C-48 a C-53** ([DEC-319](../../product/decisions.md), Paulo, 14/12/2026; **implementado** a 14/12/2026) prevalecem sobre C-37 a C-42 no Início vazio, no «Para quem é?», nas zonas sem escolha e no pedido com sinal pela equipe.
 
 | ID | Arquivo | Tela | Jornada · requisito |
 | --- | --- | --- | --- |

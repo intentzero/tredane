@@ -21,6 +21,9 @@
 7. Remarcar e cancelar: dizer «quero remarcar» / «quero cancelar» no chat: o botão abre **direto** na marcação. Com sinal pago, a página pede à equipe em vez de cancelar.
 8. Pausa da owner (Limites das automações): «quero marcar» no chat passa à equipe, sem botão; a página aberta mostra as marcações e bloqueia agendar, remarcar e cancelar.
 9. Painel: Agendar → escolher serviço e horário → **Enviar link de agenda**. Esperado: a cliente recebe o botão «Abrir agenda» já nesse serviço; nada fica marcado; auditoria `client_web.link_sent_by_staff`.
+10. Pedido guardado (DEC-320 (3), migração 0094 `client_web_requests`): com um serviço de sinal pela equipe (`lab_config_signal`), pedir um horário pela página. Esperado: «Quando prefere?» com «Aqui você pede o horário», revisão «Peça este horário», fim «Pedido enviado»; o Início mostra o pedido com «Mudar o pedido» e «Desistir»; no painel, a agenda do contato mostra «Pedido pela página» com «Fechar pedido». O pedido fecha sozinho quando a equipe marca um horário para o contato (ou cancela, no pedido de cancelamento) e quando a hora pedida passa. «Desistir» chama `POST /api/c/requests/withdraw` (log `client_web.request_withdrawn`).
+11. Prazo do Pix (DEC-320 (1)): com sinal Pix, «Falta só o sinal» mostra «Pague até HH:MM» (a `expires_at` da cobrança); deixar passar o prazo com a página aberta troca para «O prazo do sinal passou; o horário voltou a ficar livre».
+12. Morada (DEC-320 (4)): só aparece quando o link do mapa é um URL longo do Google com a morada no caminho ou em `q`/`query`/`daddr`/`destination` (`src/clientweb/address.ts`). Links curtos (`maps.app.goo.gl`) **não** são resolvidos (sem pedido à rede): a página mostra só «Como chegar». O `.ics` usa a mesma morada e leva um lembrete 2 h antes (DEC-320 (5)).
 
 ## Cabeçalhos a verificar (`curl -sI`)
 
@@ -28,7 +31,7 @@
 
 ## Logs e sinais (sem token nem telefone)
 
-Eventos `client_web.exchange_ok`, `client_web.exchange_refused`, `client_web.book`, `client_web.reschedule`, `client_web.cancel`, `client_web.ask_team`, `client_web.rate_limited`. Muitos `exchange_refused` seguidos = link a ser reaberto depois de usado ou tentativa de adivinhar. `429` = limite de pedidos (troca: 20 por IP e 10 min; restantes: 120 e 30 por sessão).
+Eventos `client_web.exchange_ok`, `client_web.exchange_refused`, `client_web.book`, `client_web.reschedule`, `client_web.cancel`, `client_web.ask_team` (com `cancel: true` quando leva a marcação), `client_web.request_withdrawn`, `client_web.rate_limited`. Muitos `exchange_refused` seguidos = link a ser reaberto depois de usado ou tentativa de adivinhar. `429` = limite de pedidos (troca: 20 por IP e 10 min; restantes: 120 e 30 por sessão).
 
 ## Desligar em emergência
 
@@ -38,7 +41,7 @@ Eventos `client_web.exchange_ok`, `client_web.exchange_refused`, `client_web.boo
 
 ## Limpeza e retenção
 
-O cron diário (04:15 UTC) apaga do D1 central os links expirados há mais de 7 dias, as sessões expiradas ou revogadas há mais de 1 dia e os contadores de limite com mais de 1 dia. **Ainda por fazer:** expurgo por tenant e por contacto (DEC-099, REQ-071), como no Flow.
+O cron diário (04:15 UTC) apaga do D1 central os links expirados há mais de 7 dias, as sessões expiradas ou revogadas há mais de 1 dia e os contadores de limite com mais de 1 dia. **Ainda por fazer:** expurgo por tenant e por contacto (DEC-099, REQ-071), como no Flow. Os pedidos guardados (`client_web_requests`, no DO da clínica) saem com a purga do contato e com o reset operacional de staging.
 
 ## Estado do staging (17/11/2026)
 

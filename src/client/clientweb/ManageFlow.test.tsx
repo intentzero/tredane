@@ -246,7 +246,8 @@ describe('cancelar pela página (C-08)', () => {
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento à equipe' }))
     // DEC-320 (2), C-53: fim próprio; a marcação continua até a equipe cancelar.
     expect(await screen.findByRole('heading', { name: 'Pedido enviado' })).toBeTruthy()
-    expect(screen.getByText('Até lá, a marcação continua')).toBeTruthy()
+    expect(screen.getByText('Horário cancelado')).toBeTruthy()
+    expect(screen.getByText('Até lá, a marcação continua.')).toBeTruthy()
     expect(calls.some((c) => c.url.endsWith('/api/c/cancel'))).toBe(false)
     const asks = calls.filter((c) => c.url.endsWith('/api/c/ask-team'))
     expect(asks).toHaveLength(1)
