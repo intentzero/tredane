@@ -39,7 +39,7 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
   return (
     <svg className="inicio-spark" data-kind={g.kind} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {g.area ? <path className="inicio-spark-area" d={g.area} /> : null}
-      {/* DEC-317: a linha desenha-se uma vez ao abrir (pathLength só fora do traço «vazio»). */}
+      {/* DEC-318: a linha desenha-se uma vez ao abrir (pathLength só fora do traço «vazio»). */}
       <path className="inicio-spark-line" d={g.line} pathLength={g.kind === 'empty' ? undefined : 1} />
       {last && g.kind !== 'empty' ? <circle className="inicio-spark-dot" cx={last.x} cy={last.y} r={4} /> : null}
     </svg>

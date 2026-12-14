@@ -134,6 +134,9 @@ export function OpeningOverlay() {
 export function OpeningSplash({ gesture, phrase }: Choice) {
   return (
     <div className="panel-opening" aria-hidden="true">
+      <span className="panel-opening-aura panel-opening-aura--care" />
+      <span className="panel-opening-aura panel-opening-aura--primary" />
+      <span className="panel-opening-aura panel-opening-aura--success" />
       <Boneco gesto={gesture} size={140} />
       <span className="brand-swap panel-opening-name">
         <img className="brand-on-light" src={nameUrl} height={34} alt="" draggable={false} />

@@ -132,7 +132,7 @@ export function NeedsYouQueue({
   /** DEC-271(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
   selectedKey?: string | null
   onSelect?: (item: HomeQueueItem) => void
-  /** DEC-317: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
+  /** DEC-318: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
   celebrate?: boolean
 }) {
   const staffName = useStaffLabel()
@@ -149,7 +149,7 @@ export function NeedsYouQueue({
     const row = queueRow(item, tenantId, timezone, now)
     return { item, row, key: row.key }
   })
-  // DEC-317: quem saiu da fila fica um instante com um visto antes de fechar.
+  // DEC-318: quem saiu da fila fica um instante com um visto antes de fechar.
   const leaving = useLeaving(rows)
 
   if (queue.length === 0 && leaving.length === 0) {
@@ -159,7 +159,7 @@ export function NeedsYouQueue({
         data-celebrate={celebrate ? 'true' : undefined}
         aria-labelledby="inicio-emdia"
       >
-        {/* DEC-317: o boneco descansa; quando a fila acaba de esvaziar, festeja uma vez. */}
+        {/* DEC-318: o boneco descansa; quando a fila acaba de esvaziar, festeja uma vez. */}
         <span className="inicio-done-boneco">
           <Boneco gesto={celebrate ? 'festejar' : 'descansar'} size={56} halo />
         </span>
@@ -247,7 +247,7 @@ export function NeedsYouQueue({
         <h2 id="inicio-precisa" className="inicio-card-title">
           {total === 1 ? 'precisa de você' : 'precisam de você'}
         </h2>
-        {/* DEC-317: no celular o boneco olha para a fila (a saudação não tem lugar para ele). */}
+        {/* DEC-318: no celular o boneco olha para a fila (a saudação não tem lugar para ele). */}
         <Boneco gesto="olhar" size={48} className="inicio-needs-boneco" />
       </div>
       {needsPersonPart(total, summary.needsYou.needsPersonCount) ? (

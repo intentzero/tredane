@@ -100,7 +100,7 @@ describe('boneco: o selo não fica transparente (DEC-290)', () => {
   it('encontra os usos do boneco', () => {
     expect(uses.length).toBeGreaterThan(5)
     // O leitor acha o invólucro e não um irmão: no Início, o boneco do cartão do dia está no herói
-    // e o da saudação, no próprio bloco da saudação (DEC-317).
+    // e o da saudação, no próprio bloco da saudação (DEC-318).
     const inicio = uses.filter((u) => u.file.endsWith('InicioScreen.tsx')).map((u) => u.classes[0])
     expect(inicio).toEqual(expect.arrayContaining(['inicio-hello', 'inicio-hero']))
   })

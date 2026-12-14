@@ -1,5 +1,5 @@
 /**
- * Movimento do Início (DEC-317): números que contam até ao valor, o momento «Tudo em dia» e
+ * Movimento do Início (DEC-318): números que contam até ao valor, o momento «Tudo em dia» e
  * as linhas da fila que saem com um visto. Tudo para com «reduzir movimento» e fica parado
  * onde não há `matchMedia` (jsdom): o valor final aparece logo.
  */

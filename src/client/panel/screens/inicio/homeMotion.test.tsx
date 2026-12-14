@@ -24,7 +24,7 @@ afterEach(() => {
   delete window.matchMedia
 })
 
-describe('contagem (DEC-317)', () => {
+describe('contagem (DEC-318)', () => {
   it('a curva começa em 0, acaba em 1 e não passa dos limites', () => {
     expect(easeOut(0)).toBe(0)
     expect(easeOut(1)).toBe(1)
@@ -71,7 +71,7 @@ describe('contagem (DEC-317)', () => {
   })
 })
 
-describe('festejo quando a fila esvazia (DEC-317)', () => {
+describe('festejo quando a fila esvazia (DEC-318)', () => {
   it('festeja só na passagem de alguém a ninguém, e por um ciclo', () => {
     vi.useFakeTimers()
     const { result, rerender } = renderHook(({ n }: { n: number | null }) => useJustCleared(n), {
@@ -101,7 +101,7 @@ describe('festejo quando a fila esvazia (DEC-317)', () => {
   })
 })
 
-describe('linhas que saem da fila (DEC-317)', () => {
+describe('linhas que saem da fila (DEC-318)', () => {
   it('devolve quem saiu por pouco tempo e depois ninguém', () => {
     allowMotion(true)
     vi.useFakeTimers()

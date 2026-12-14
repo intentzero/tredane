@@ -247,7 +247,7 @@ export function InicioContent({
   )
 
   const indicators = summary.state.phase === 'ready' ? (summary.state.data.indicators ?? null) : null
-  // DEC-317: quando a fila esvazia nesta sessão, o boneco festeja uma vez.
+  // DEC-318: quando a fila esvazia nesta sessão, o boneco festeja uma vez.
   const celebrate = useJustCleared(summaryTotal)
 
   const allLoading =
@@ -281,7 +281,7 @@ export function InicioContent({
 
   const hello = (
     <div className="inicio-hello">
-      {/* DEC-317: o boneco acena ao lado da saudação; só ilustra. */}
+      {/* DEC-318: o boneco acena ao lado da saudação; só ilustra. */}
       <Boneco gesto="acenar" size={44} className="inicio-hello-boneco" />
       <div className="inicio-hello-text">
         <p className="inicio-greeting">
@@ -489,7 +489,7 @@ function DayHero({
   queue: HomeQueueItem[]
   total: number
   upcoming: number | null
-  /** DEC-317: a fila acabou de esvaziar; o boneco festeja uma vez. */
+  /** DEC-318: a fila acabou de esvaziar; o boneco festeja uma vez. */
   celebrate: boolean
 }) {
   // A mais antiga: a que espera há mais tempo entre as que têm hora de início da espera.

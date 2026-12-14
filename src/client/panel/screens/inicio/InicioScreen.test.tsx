@@ -320,14 +320,14 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(
       screen.getByText('Nenhuma conversa espera por você. A assistente atende 5 agora.'),
     ).toBeTruthy()
-     // DEC-317: abrir já sem pendências não festeja; o boneco descansa e não há confetes.
+     // DEC-318: abrir já sem pendências não festeja; o boneco descansa e não há confetes.
     const done = document.querySelector('.inicio-card--done')!
     expect(done.querySelector('svg.bn-descansar')).toBeTruthy()
     expect(done.querySelector('.inicio-confetti')).toBeNull()
     expect(done.getAttribute('data-celebrate')).toBeNull()
   })
 
-  it('DEC-317: o boneco acena ao lado da saudação e só ilustra', async () => {
+  it('DEC-318: o boneco acena ao lado da saudação e só ilustra', async () => {
     renderInicio(makeApi())
     await screen.findByText('precisam de você')
     const boneco = document.querySelector('.inicio-hello svg.bn-acenar')!
@@ -336,7 +336,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(document.querySelector('.panel-boneco')).toBeNull()
   })
 
-  it('DEC-317: quando a fila acaba de esvaziar, o boneco festeja com confetes', () => {
+  it('DEC-318: quando a fila acaba de esvaziar, o boneco festeja com confetes', () => {
     render(
       <NeedsYouQueue
         api={makeApi()}
