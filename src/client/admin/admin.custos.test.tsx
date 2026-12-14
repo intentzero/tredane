@@ -584,6 +584,10 @@ describe('Platform Admin — custos (DEC-269, passo 3)', () => {
     const changed = screen.getByRole('row', { name: /PTAX venda do Banco Central/ })
     expect(within(changed).getByText('R$ 5,40')).toBeTruthy()
     expect(within(changed).getByText('Agente (D1 direto)')).toBeTruthy()
+    // Linha semeada por migração: sem momento de gravação (created_at 0), diz qual migração.
+    const seeded = screen.getByRole('row', { name: /Plano Workers Paid da Cloudflare/ })
+    expect(within(seeded).getByText('Migração 0042')).toBeTruthy()
+    expect(seeded.textContent).not.toMatch(/31\/12|1969|1970/)
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
   })
