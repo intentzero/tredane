@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
@@ -28,10 +28,10 @@ button{font-family:inherit;cursor:pointer}
 <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
 
 <header style="background:#FFFFFF;border-bottom:1px solid #E9E2F3;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">
-<h1 style="margin:0 12px 0 0;font-size:18px;font-weight:600">Agenda</h1>
+<h1 style="margin:0 12px 0 0;font-size:18px;font-weight:500;font-family:Fraunces,Georgia,serif">Agenda</h1>
 <div role="group" aria-label="Navegação de data" style="display:flex;gap:6px">
 <button aria-label="7 dias antes" style="width:36px;height:36px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#211339;font-size:16px">‹</button>
-<button style="height:36px;padding:0 12px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#211339;font-size:14px;font-weight:500">Hoje</button>
+<button style="height:36px;padding:0 12px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;color:#211339;font-size:14px;font-weight:500">Hoje</button>
 <button aria-label="7 dias depois" style="width:36px;height:36px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#211339;font-size:16px">›</button>
 </div>
 <div style="flex:1 1 220px;min-width:0">
@@ -40,7 +40,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 <div role="group" aria-label="Vista" style="display:flex;background:#EEE8FB;border-radius:8px;padding:3px">
 <button aria-pressed="false" style="height:34px;padding:0 14px;border:0;border-radius:8px;background:none;font-size:13px;color:#544364">Dia</button>
-<button aria-pressed="true" style="height:34px;padding:0 14px;border:0;border-radius:8px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
+<button aria-pressed="true" style="height:34px;padding:0 14px;border:0;border-radius:999px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
 </div>
 <button style="height:40px;padding:0 18px;border:2px solid #211339;border-radius:999px;background:#D5FF55;color:#211339;font-size:14px;font-weight:600">+ Agendar</button>
 </header>
@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer}
 </section>
 <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
 <div style="position:relative;min-width:0">
-<div role="region" aria-label="Semana: role para os lados para ver outros dias" style="min-width:0;background:#FFFFFF;border:1px solid #E9E2F3;border-radius:16px;overflow-x:auto;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06)">
+<div role="region" aria-label="Semana: role para os lados para ver outros dias" style="min-width:0;background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;overflow-x:auto;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <div style="min-width:780px">
 
 <div aria-hidden="true" style="display:grid;grid-template-columns:{{template}};font-size:12px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase">
@@ -66,7 +66,7 @@ button{font-family:inherit;cursor:pointer}
 <span style="grid-column:span 6;padding:8px 12px;color:#4C259E;border-bottom:1px solid #E9E2F3">Próximos dias</span>
 </div>
 <div style="display:grid;grid-template-columns:{{template}};border-bottom:1px solid #E9E2F3">
-<div style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:8px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4C259E"><button aria-label="Ver os 7 dias antes" style="width:28px;height:28px;padding:0;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#4C259E;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span>dez</span></div>
+<div style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:8px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4C259E"><button aria-label="Ver os 7 dias antes" style="width:28px;height:28px;padding:0;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#4C259E;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span>dez</span></div>
 <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
 <sc-if value="{{d.closed}}" hint-placeholder-val="{{false}}"><div style="border-left:1px solid #E9E2F3;background:#F7F3FF;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6A5A7A">dom</div></sc-if>
 <sc-if value="{{d.open}}" hint-placeholder-val="{{true}}">
@@ -98,7 +98,7 @@ button{font-family:inherit;cursor:pointer}
 </button>
 </sc-for>
 <sc-if value="{{d.ghost}}" hint-placeholder-val="{{false}}">
-<button style="position:absolute;top:337px;height:54px;left:4px;right:4px;border:1px dashed #5C32C9;border-radius:8px;background:#F7F3FF;color:#4C259E;font-size:13px;font-weight:600;text-align:left;padding:6px 8px">+ Marcar 14:00<span style="display:block;font-weight:400;color:#544364">Gi e Paulo livres</span></button>
+<button style="position:absolute;top:337px;height:54px;left:4px;right:4px;border:1px dashed #5C32C9;border-radius:20px;background:#F7F3FF;color:#4C259E;font-size:13px;font-weight:600;text-align:left;padding:6px 8px">+ Marcar 14:00<span style="display:block;font-weight:400;color:#544364">Gi e Paulo livres</span></button>
 </sc-if>
 <sc-if value="{{d.isToday}}" hint-placeholder-val="{{false}}">
 <div role="img" aria-label="Agora, 10:24" style="position:absolute;left:0;right:0;top:134px;height:2px;background:#B42318"></div>
@@ -112,8 +112,8 @@ button{font-family:inherit;cursor:pointer}
 </div>
 <div aria-hidden="true" style="position:absolute;top:1px;bottom:1px;left:57px;width:24px;pointer-events:none;background:linear-gradient(to right,#FFFFFF,rgba(255,255,255,0))"></div>
 <div aria-hidden="true" style="position:absolute;top:1px;bottom:1px;right:1px;width:96px;border-radius:0 16px 16px 0;pointer-events:none;background:linear-gradient(to left,#FFFFFF 20%,rgba(255,255,255,0))"></div>
-<span style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size:12px;line-height:16px;font-weight:500;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06);pointer-events:none;z-index:2"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 3 12l5 5"/><path d="m16 7 5 5-5 5"/><path d="M3 12h18"/></svg>Role para os lados para ver outros dias</span>
-<span style="position:absolute;top:48px;right:9px"><button aria-label="Ver os 7 dias depois" style="width:32px;height:32px;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#4C259E;box-shadow:0 1px 2px rgba(20,38,37,0.10),0 1px 1px rgba(20,38,37,0.06);display:flex;align-items:center;justify-content:center;opacity:.9"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></span>
+<span style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:#EDE4FF;color:#4C259E;font-size:12px;line-height:16px;font-weight:500;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);pointer-events:none;z-index:2"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 3 12l5 5"/><path d="m16 7 5 5-5 5"/><path d="M3 12h18"/></svg>Role para os lados para ver outros dias</span>
+<span style="position:absolute;top:48px;right:9px"><button aria-label="Ver os 7 dias depois" style="width:32px;height:32px;border:1px solid #E9E2F3;border-radius:999px;background:#FFFFFF;color:#4C259E;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);display:flex;align-items:center;justify-content:center;opacity:.9"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></span>
 </div>
 
 </div>
@@ -121,7 +121,7 @@ button{font-family:inherit;cursor:pointer}
 
 <aside style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:16px">
 
-<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <h2 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Quem atende</h2>
 <div style="display:flex;flex-wrap:wrap;gap:8px">
 <button aria-pressed="true" style="height:34px;padding:0 12px;border:1px solid #211339;border-radius:999px;background:#211339;color:#FFFFFF;font-size:13px;font-weight:500">Todas · 20</button>
@@ -131,7 +131,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </section>
 
-<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <h2 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Precisa de você · 2</h2>
 <div style="font-size:14px"><strong style="font-weight:600">Carla Mendes</strong> · presença por marcar<div style="font-size:13px;color:#544364;margin-top:2px">Hoje 10:00 com Gi · começou há 24 min</div></div>
 <div style="display:flex;gap:8px">
@@ -142,7 +142,7 @@ button{font-family:inherit;cursor:pointer}
 <button style="align-self:flex-start;height:36px;padding:0 14px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;color:#211339;font-size:13px;font-weight:600">Abrir conversa</button>
 </section>
 
-<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px">
+<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:4px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <h2 style="margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#544364">Onde há mais vaga</h2>
 <button style="display:flex;align-items:center;justify-content:space-between;min-height:40px;border:0;background:none;padding:0;font-size:14px;color:#211339;text-align:left"><span><strong style="font-weight:600">Hoje</strong> · resto do dia</span><span style="color:#4C259E;font-weight:600">21 h 35</span></button>
 <button style="display:flex;align-items:center;justify-content:space-between;min-height:40px;border:0;border-top:1px solid #E9E2F3;background:none;padding:0;font-size:14px;color:#211339;text-align:left"><span><strong style="font-weight:600">sex 11</strong> · tarde inteira</span><span style="color:#4C259E;font-weight:600">18 h</span></button>

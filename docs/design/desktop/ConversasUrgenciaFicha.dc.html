@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#0E5A5C}a:hover{color:#0A4547}
@@ -31,7 +31,7 @@ button{font-family:inherit}
 <section aria-label="Lista de conversas" style="flex: 1 1 340px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; background: #FFFFFF; border-right: 1px solid #E1E3E0">
 <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid #EEEDE7">
 <div style="display: flex; align-items: center; gap: 8px">
-<h1 style="flex: 1; margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600">Conversas</h1>
+<h1 style="flex: 1; margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Conversas</h1>
 <button style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: #566160; font-size: 13px; line-height: 18px">
 <span role="img" aria-label="Ao vivo" style="width: 8px; height: 8px; border-radius: 999px; background: #17604A"></span>Clínica Bella Pele (demo)
 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -113,7 +113,7 @@ button{font-family:inherit}
 <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: #DDF1E8; color: #17604A; font-size: 13px; line-height: 18px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none">LF</span>
 <span style="min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Luíza Fernandes</span><span style="font-size: 13px; line-height: 18px; color: #6E4200; font-weight: 500">Em atendimento com você · esperando há 15 dias</span></span>
 </button>
-<button style="height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; background: #0E5A5C; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600">
+<button style="height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border: 0;border-radius:999px; background: #0E5A5C; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600">
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Agendar
 </button>
 <button aria-label="Mais opções da conversa" style="width: 36px; height: 36px; border: 0; background: none; color: #142625; display: flex; align-items: center; justify-content: center">
@@ -122,17 +122,17 @@ button{font-family:inherit}
 </header>
 
 <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 20px 12px 12px; box-sizing: border-box">
-<span style="align-self: center; padding: 4px 12px; border-radius: 8px; background: #FFFFFF; color: #424B4A; font-size: 13px; line-height: 18px; box-shadow: 0 1px 1px rgba(20,38,37,0.08)">27 de outubro</span>
-<div style="align-self: flex-start; max-width: 65%; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 1px rgba(20,38,37,0.1); display: flex; gap: 10px; align-items: flex-end"><span>Oi! Queria saber sobre o preenchimento labial.</span><span style="font-size: 12px; line-height: 16px; color: #566160; flex: none">15:41</span></div>
-<div style="align-self: flex-end; max-width: 65%; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #E7F1F1; box-shadow: 0 1px 1px rgba(20,38,37,0.1); display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #0A4547">Você</span><span>Oi, Luíza! O preenchimento labial com ácido hialurônico (1 ml) é R$ 1.500 e leva cerca de 45 minutos.</span><span style="align-self: flex-end; font-size: 12px; line-height: 16px; color: #566160">15:46 · lida</span></div>
-<div style="align-self: flex-end; max-width: 65%; padding: 8px 10px; border-radius: 8px; background: #E7F1F1; box-shadow: 0 1px 1px rgba(20,38,37,0.1); display: flex; flex-direction: column; gap: 2px"><span>Quer agendar uma avaliação gratuita com a Dra. Luíza Andrade antes?</span><span style="align-self: flex-end; font-size: 12px; line-height: 16px; color: #566160">15:48 · lida</span></div>
-<div style="align-self: flex-start; max-width: 65%; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 1px rgba(20,38,37,0.1); display: flex; gap: 10px; align-items: flex-end"><span>Quero sim! Tem horário na quinta à tarde?</span><span style="font-size: 12px; line-height: 16px; color: #566160; flex: none">17:10</span></div>
+<span style="align-self: center; padding: 4px 12px; border-radius: 8px; background: #FFFFFF; color: #424B4A; font-size: 13px; line-height: 18px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">27 de outubro</span>
+<div style="align-self: flex-start; max-width: 65%; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #FFFFFF;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08); display: flex; gap: 10px; align-items: flex-end"><span>Oi! Queria saber sobre o preenchimento labial.</span><span style="font-size: 12px; line-height: 16px; color: #566160; flex: none">15:41</span></div>
+<div style="align-self: flex-end; max-width: 65%; margin-top: 6px; padding: 8px 10px; border-radius: 8px;background:#4C259E;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08); display: flex; flex-direction: column; gap: 2px;color:#FFFFFF"><span style="font-size: 13px; line-height: 18px; font-weight: 600;color:#FFFFFF">Você</span><span>Oi, Luíza! O preenchimento labial com ácido hialurônico (1 ml) é R$ 1.500 e leva cerca de 45 minutos.</span><span style="align-self: flex-end; font-size: 12px; line-height: 16px;color:#FFFFFF">15:46 · lida</span></div>
+<div style="align-self: flex-end; max-width: 65%; padding: 8px 10px; border-radius: 8px;background:#4C259E;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08); display: flex; flex-direction: column; gap: 2px;color:#FFFFFF"><span>Quer agendar uma avaliação gratuita com a Dra. Luíza Andrade antes?</span><span style="align-self: flex-end; font-size: 12px; line-height: 16px; color: #566160">15:48 · lida</span></div>
+<div style="align-self: flex-start; max-width: 65%; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #FFFFFF;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08); display: flex; gap: 10px; align-items: flex-end"><span>Quero sim! Tem horário na quinta à tarde?</span><span style="font-size: 12px; line-height: 16px; color: #566160; flex: none">17:10</span></div>
 <span style="font-size: 13px; line-height: 18px; color: #566160; padding-left: 4px">Vista por Luciana · hoje, 13:24</span>
 <div style="flex: 1"></div>
-<div style="align-self: center; width: 100%; max-width: 680px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; background: #FFFFFF; border: 1px solid #F1DDB0; border-radius: 12px; box-sizing: border-box">
+<div style="align-self: center; width: 100%; max-width: 680px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; background: #FFFFFF; border: 1px solid #F1DDB0;border-radius:20px; box-sizing: border-box;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E4200" stroke-width="2" stroke-linecap="round" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
 <span style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #6E4200">Janela de 24 h fechada</span><span style="font-size: 13px; line-height: 18px; color: #424B4A">O WhatsApp só aceita um modelo de mensagem aprovado.</span></span>
-<button style="height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: #0E5A5C; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600">Escolher modelo</button>
+<button style="height: 36px; padding: 0 16px; border: 0;border-radius:999px; background: #0E5A5C; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600">Escolher modelo</button>
 </div>
 </div>
 </section>
@@ -157,9 +157,9 @@ button{font-family:inherit}
 <label for="nota" style="font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #566160">Nota interna</label>
 <textarea id="nota" rows="3" placeholder="Só a equipe vê." style="resize: none; padding: 8px 10px; border: 1px solid #7A8584; border-radius: 8px; font: inherit; color: #142625; background: #FFFFFF"></textarea>
 </div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; background: #DDF1E8; border: 1px solid #DDF1E8; border-radius: 12px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; background: #DDF1E8; border: 1px solid #DDF1E8;border-radius:20px">
 <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; color: #17604A">Resumo da IA</span><span style="font-size: 13px; line-height: 18px; color: #424B4A">A conversa em poucas linhas.</span></span>
-<button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #3B8F74; background: #FFFFFF; color: #17604A; font-size: 13px; line-height: 18px; font-weight: 500">Gerar</button>
+<button style="height: 32px; padding: 0 12px;border-radius:999px; border: 1px solid #3B8F74; background: #FFFFFF; color: #17604A; font-size: 13px; line-height: 18px; font-weight: 500">Gerar</button>
 </div>
 </aside>
 

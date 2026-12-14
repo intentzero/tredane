@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 button,input,textarea{font:inherit}
@@ -19,12 +19,12 @@ button:focus-visible,input:focus-visible{outline:2px solid #0E5A5C;outline-offse
 .lbl{margin:0;font-size:13px; line-height: 18px;font-weight:600;color:var(--tx2);display:flex;gap:8px;align-items:baseline}
 .lbl span{font-weight:400;color:var(--mu)}
 .st{display:flex;flex-direction:column;gap:10px}
-.wp{position:relative;border-radius:12px;overflow:hidden;background:#EFEAE2;padding:18px 28px 16px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.wp{position:relative;border-radius:20px;overflow:hidden;background:#EFEAE2;padding:18px 28px 16px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
 .wp > svg.bg{position:absolute;inset:0;pointer-events:none}
 .wp > *:not(.bg){position:relative}
 .pills{display:flex;gap:8px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12.5px;box-shadow:0 1px .5px rgba(11,20,26,.13);background:#FFFFFF;color:#54656F}
-.bar{display:flex;align-items:flex-end;gap:4px;min-height:52px;padding:6px;box-sizing:border-box;background:#FFFFFF;border-radius:26px;box-shadow:0 1px 2px rgba(11,20,26,.12),0 2px 8px rgba(11,20,26,.06)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12.5px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);background:#FFFFFF;color:#54656F}
+.bar{display:flex;align-items:flex-end;gap:4px;min-height:52px;padding:6px;box-sizing:border-box;background:#FFFFFF;border-radius:26px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)}
 .ib{width:40px;height:40px;flex:none;border:0;background:none;border-radius:999px;display:grid;place-items:center;color:#54656F}
 .ib.on{background:#F0F2F5}
 .snd{width:40px;height:40px;flex:none;border:0;border-radius:999px;display:grid;place-items:center;background:#E9EDEF;color:#8696A0}
@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #0E5A5C;outline-offse
 .pb.pr{background:var(--pr);color:#FFFFFF}
 .pb.gh{background:none;color:var(--tx2)}
 .pb.gh:hover{background:#F0F2F5}
-.menu{position:absolute;left:28px;bottom:76px;width:260px;background:#FFFFFF;border-radius:16px;box-shadow:0 2px 5px rgba(11,20,26,.1),0 8px 24px rgba(11,20,26,.12);padding:8px;display:flex;flex-direction:column}
+.menu{position:absolute;left:28px;bottom:76px;width:260px;background:#FFFFFF;border-radius:20px;box-shadow:0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);padding:8px;display:flex;flex-direction:column}
 .menu button{height:44px;border:0;background:none;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 12px;font-size:15px; line-height: 21px;color:var(--tx);text-align:left}
 .menu button:hover{background:#F5F6F6}
 .mi{width:24px;height:24px;display:grid;place-items:center}
@@ -61,7 +61,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #0E5A5C;outline-offse
   </svg>
 
   <header style="display:flex;flex-direction:column;gap:6px">
-    <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:600;letter-spacing:-.01em">Compositor — estados</h1>
+    <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:500;letter-spacing:-.01em;font-family:Fraunces,Georgia,serif">Compositor — estados</h1>
     <p style="margin:0;font-size:14px; line-height: 20px;color:var(--mu)">Uma barra flutuante sobre o fundo da conversa. Os avisos viram pílulas acima dela; Sugerir resposta e Enviar vivem dentro dela. Agendar fica só no cabeçalho.</p>
   </header>
 
@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #0E5A5C;outline-offse
     <h2 class="lbl">3 · Sugestão da IA <span>Cartão acima da barra; nada sai sem Enviar</span></h2>
     <div class="wp">
       <svg class="bg" aria-hidden="true" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#wpc)"></rect></svg>
-      <article aria-label="Sugestão da IA" style="background:#FFFFFF;border-radius:16px;box-shadow:0 1px 2px rgba(11,20,26,.12),0 2px 8px rgba(11,20,26,.06);padding:14px 16px 10px;display:flex;flex-direction:column;gap:8px">
+      <article aria-label="Sugestão da IA" style="background:#FFFFFF;border-radius:20px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);padding:14px 16px 10px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;gap:8px;font-size:13px; line-height: 18px;color:var(--ai);font-weight:500">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"></path></svg>
           Sugestão da IA <span style="color:var(--mu);font-weight:400">· revise antes de enviar</span>

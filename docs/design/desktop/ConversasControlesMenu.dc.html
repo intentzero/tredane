@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 button,input,textarea{font:inherit}
@@ -35,18 +35,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .tag.ok{background:var(--okT);color:var(--ok)}
 .tag.wa{background:var(--waT);color:var(--wa)}
 .tag.pr{background:var(--prT);color:var(--prInk)}
-.m{max-width:65%;padding:8px 12px 6px;border-radius:12px;font-size:14px;border:1px solid var(--bd);background:var(--card);line-height:1.4}
+.m{max-width:65%;padding:8px 12px 6px;border-radius:12px;font-size:14px;border:1px solid var(--bd);background:var(--card);line-height:1.4;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)}
 .m.in{align-self:flex-start;border-bottom-left-radius:4px}
-.m.out{align-self:flex-end;border-bottom-right-radius:4px;background:var(--prT);border-color:var(--prB)}
+.m.out{align-self:flex-end;border-bottom-right-radius:4px;background:#4C259E;border-color:#4C259E;color:#FFFFFF}
 .mt{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:12px; line-height: 16px;color:var(--mu);margin-top:2px}
 .day{align-self:center;font-size:12px; line-height: 16px;color:var(--mu);background:var(--sunk);padding:4px 12px;border-radius:999px;margin:4px 0}
 .sys{align-self:center;font-size:12px; line-height: 16px;color:var(--mu);display:flex;align-items:center;gap:6px;padding:4px 0;text-align:center}
-.hdr-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--prB);background:var(--card);color:var(--prInk);font-weight:600;font-size:13px; line-height: 18px;display:inline-flex;align-items:center;gap:6px;flex:none}
-.menu{position:absolute;top:52px;right:0;min-width:280px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(20,38,37,.12);padding:6px;z-index:5;display:flex;flex-direction:column}
+.hdr-btn{height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--prB);background:var(--card);color:var(--prInk);font-weight:600;font-size:13px; line-height: 18px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.menu{position:absolute;top:52px;right:0;min-width:280px;background:var(--card);border:1px solid var(--bd);border-radius:20px;box-shadow:0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);padding:6px;z-index:5;display:flex;flex-direction:column}
 .menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:8px;font-size:14px; line-height: 20px;color:var(--tx);font-weight:500}
 .menu button.danger{color:var(--dg)}
 .menu .sep{height:1px;background:var(--bd);margin:4px 6px}
 .menu .hint{margin:4px 8px 8px;font-size:12px;color:var(--mu);line-height:1.35}
+/* Pele e luz: balão enviado violeta (DEC-312) */
+.m.out *{color:#FFFFFF !important;stroke:currentColor}
 </style>
 </helmet>
 <!--
@@ -70,7 +72,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   <section aria-label="Lista de conversas" style="background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0">
     <div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--bd);flex:none">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-        <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:600;letter-spacing:-.02em">Conversas</h1>
+        <h1 style="margin:0;font-size:24px; line-height: 28px;font-weight:500;letter-spacing:-.02em;font-family:Fraunces,Georgia,serif">Conversas</h1>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <button type="button" style="border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:4px;font-size:13px; line-height: 18px;color:var(--tx2);height:28px;max-width:70%;min-width:0">
@@ -222,15 +224,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     </div>
 
     <div style="flex:none;background:var(--card);border-top:1px solid var(--bd);padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px">
-      <section aria-label="Sugestão da IA" style="border:1.5px dashed var(--aiB);border-radius:12px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px">
+      <section aria-label="Sugestão da IA" style="border:1.5px dashed var(--aiB);border-radius:20px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px">
         <div style="font-size:13px; line-height: 18px;font-weight:600;color:var(--ai);display:flex;align-items:center;gap:6px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
           Sugestão da IA — revise antes de enviar
         </div>
         <p style="margin:0;font-size:14px; line-height: 20px">Claro, Juliana! Vou conferir os horários de sexta à tarde e te envio as opções em seguida.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--ai);color:#FFFFFF;font-weight:600;font-size:13px; line-height: 18px">Enviar</button>
-          <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--aiB);background:var(--card);color:var(--ai);font-weight:500;font-size:13px; line-height: 18px">Editar</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--ai);color:#FFFFFF;font-weight:600;font-size:13px; line-height: 18px">Enviar</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--aiB);background:var(--card);color:var(--ai);font-weight:500;font-size:13px; line-height: 18px">Editar</button>
           <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ai);font-size:13px; line-height: 18px">Gerar outra</button>
           <button type="button" style="height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--mu);font-size:13px; line-height: 18px">Descartar</button>
         </div>

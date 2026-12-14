@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 button,input{font:inherit}
@@ -48,7 +48,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 
 <img src="../brand/svg/tredane-horizontal-cor.svg" alt="Tredane" style="position: relative; height: 32px; width: 148px; display: block; margin-left: 8px">
 
-<div style="position: relative; box-sizing: border-box; padding: 24px; border: 1px solid #E9E2F3; border-radius: 16px; background: rgba(255,255,255,.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(33,19,57,.12), 0 2px 6px rgba(33,19,57,.06); animation: cardIn .35s ease-out both">
+<div style="position: relative; box-sizing: border-box; padding: 24px; border: 1px solid #E9E2F3;border-radius:0; background: rgba(255,255,255,.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: cardIn .35s ease-out both;margin-inline:-16px;border-left-width:0;border-right-width:0">
 
 <sc-if value="{{isEmail}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 20px">
@@ -58,7 +58,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <p style="margin: 0 0 0 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: #544364">Passo 1 de 2</p>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Entrar</h1>
+<h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-family:Fraunces,Georgia,serif">Entrar</h1>
 <p style="margin: 0; color: #544364">Use o e-mail do seu convite. Você entra com um código de 6 dígitos, sem senha.</p>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
@@ -84,10 +84,10 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </sc-if>
 </div>
 <sc-if value="{{showSend}}" hint-placeholder-val="{{ true }}">
-<button type="button" onClick="{{sendEmail}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">{{sendLabel}}</button>
+<button type="button" onClick="{{sendEmail}}" style="height: 48px; border: 0;border-radius:999px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">{{sendLabel}}</button>
 </sc-if>
 <sc-if value="{{sending}}" hint-placeholder-val="{{ false }}">
-<button type="button" aria-disabled="true" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; opacity: 0.72; cursor: default">Enviando…</button>
+<button type="button" aria-disabled="true" style="height: 48px; border: 0;border-radius:999px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; opacity: 0.72; cursor: default">Enviando…</button>
 </sc-if>
 </div>
 </sc-if>
@@ -102,7 +102,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 
 <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 4px">
-<h1 style="margin: 0 0 4px; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Digite o código</h1>
+<h1 style="margin: 0 0 4px; font-size: 24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-family:Fraunces,Georgia,serif">Digite o código</h1>
 <p style="margin: 0; color: #544364">Enviamos 6 dígitos para</p>
 <p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px">
 <strong style="font-weight: 600; overflow-wrap: anywhere">{{email}}</strong>
@@ -112,7 +112,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </sc-if>
 <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
 <div role="status" style="display: flex; flex-direction: column; gap: 8px">
-<h1 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">
+<h1 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-family:Fraunces,Georgia,serif">
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17604A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
 Código confirmado</h1>
 <p style="margin: 0; color: #544364">Abrindo a sua clínica…</p>
@@ -144,17 +144,17 @@ Código confirmado</h1>
 </div>
 
 <sc-if value="{{showNewCode}}" hint-placeholder-val="{{ false }}">
-<button type="button" onClick="{{resend}}" style="height: 48px; border: 0; border-radius: 8px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Enviar novo código</button>
+<button type="button" onClick="{{resend}}" style="height: 48px; border: 0;border-radius:999px; background: #4C259E; color: #FFFFFF; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Enviar novo código</button>
 </sc-if>
 
 <sc-if value="{{showResendArea}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid #E9E2F3">
 <p style="margin: 0; font-size: 13px; line-height: 18px; color: #544364">Não chegou? Veja a caixa de spam.</p>
 <sc-if value="{{showWait}}" hint-placeholder-val="{{ true }}">
-<button type="button" aria-disabled="true" style="height: 44px; border: 1px solid #D6CCE8; border-radius: 8px; background: #F3EEFA; color: #6A5A7A; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: default">Reenviar em {{clock}}</button>
+<button type="button" aria-disabled="true" style="height: 44px; border: 1px solid #D6CCE8;border-radius:999px; background: #F3EEFA; color: #6A5A7A; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: default">Reenviar em {{clock}}</button>
 </sc-if>
 <sc-if value="{{showResend}}" hint-placeholder-val="{{ false }}">
-<button type="button" onClick="{{resend}}" style="height: 44px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; color: #211339; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Reenviar código</button>
+<button type="button" onClick="{{resend}}" style="height: 44px; border: 1px solid #8E7FA8;border-radius:999px; background: #FFFFFF; color: #211339; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Reenviar código</button>
 </sc-if>
 </div>
 </sc-if>

@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#5C32C9}a:hover{color:#4C259E}
@@ -29,7 +29,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; color: #544364">Nome no catálogo
 <input type="text" value="Depilação a laser — pernas" style="height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 8px; font-size: 14px; line-height: 20px; color: #211339"></label>
 
-<button type="button" role="switch" aria-checked="true" style="min-height: 44px; padding: 0 16px; border: 1px solid #E9E2F3; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-weight: 500">Serviço ativo <span aria-hidden="true" style="position: relative; width: 40px; height: 24px; border-radius: 999px; background: #5C32C9"><span style="position: absolute; top: 2px; left: 18px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></span></button>
+<button type="button" role="switch" aria-checked="true" style="min-height: 44px; padding: 0 16px; border: 1px solid #E9E2F3;border-radius:999px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-weight: 500">Serviço ativo <span aria-hidden="true" style="position: relative; width: 40px; height: 24px; border-radius: 999px; background: #5C32C9"><span style="position: absolute; top: 2px; left: 18px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></span></button>
 
 <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; color: #544364">Também chamam de
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF">
@@ -39,9 +39,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 
 <section aria-labelledby="como" style="display: flex; flex-direction: column; gap: 8px"><h2 id="como" style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Como a cliente escolhe</h2>
 <div role="radiogroup" aria-labelledby="como" style="display: flex; flex-direction: column; gap: 8px">
-<button type="button" role="radio" aria-checked="true" style="min-height: 44px; padding: 12px; border-radius: 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid #5C32C9; background: #EDE4FF; box-shadow: inset 0 0 0 1px #5C32C9"><strong style="font-weight: 600">Um só serviço</strong><span style="font-size: 13px; line-height: 18px; color: #544364">Sempre o mesmo preço e a mesma duração.</span></button>
-<button type="button" role="radio" aria-checked="false" style="min-height: 44px; padding: 12px; border-radius: 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid #E9E2F3; background: #FFFFFF"><strong style="font-weight: 600">Escolhe uma opção</strong><span style="font-size: 13px; line-height: 18px; color: #544364">Ex.: tipo de massagem. Exatamente uma por visita.</span></button>
-<button type="button" role="radio" aria-checked="false" style="min-height: 44px; padding: 12px; border-radius: 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid #E9E2F3; background: #FFFFFF"><strong style="font-weight: 600">Pode juntar opções</strong><span style="font-size: 13px; line-height: 18px; color: #544364">Ex.: zonas de depilação. Preço e tempo somam.</span></button>
+<button type="button" role="radio" aria-checked="true" style="min-height: 44px; padding: 12px;border-radius:0; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid #5C32C9; background: #EDE4FF;margin-inline:-16px;border-left-width:0;border-right-width:0;padding-inline:16px"><strong style="font-weight: 600">Um só serviço</strong><span style="font-size: 13px; line-height: 18px; color: #544364">Sempre o mesmo preço e a mesma duração.</span></button>
+<button type="button" role="radio" aria-checked="false" style="min-height: 44px; padding: 12px;border-radius:0; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid #E9E2F3; background: #FFFFFF;margin-inline:-16px;border-left-width:0;border-right-width:0;padding-inline:16px"><strong style="font-weight: 600">Escolhe uma opção</strong><span style="font-size: 13px; line-height: 18px; color: #544364">Ex.: tipo de massagem. Exatamente uma por visita.</span></button>
+<button type="button" role="radio" aria-checked="false" style="min-height: 44px; padding: 12px;border-radius:0; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid #E9E2F3; background: #FFFFFF;margin-inline:-16px;border-left-width:0;border-right-width:0;padding-inline:16px"><strong style="font-weight: 600">Pode juntar opções</strong><span style="font-size: 13px; line-height: 18px; color: #544364">Ex.: zonas de depilação. Preço e tempo somam.</span></button>
 </div></section>
 
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
@@ -71,17 +71,17 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 <div style="padding: 12px; border-radius: 8px; background: #EDE4FF; color: #4C259E; font-size: 13px; line-height: 18px"><strong>Como fica na agenda.</strong> Ocupa 75 min: 60 de atendimento + 15 de intervalo. Bloqueia a profissional e uma sala livre de: Sala 2 (laser).</div>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0; border-radius: 12px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column"><strong>Intervalo</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">15 min</span></button>
-<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0; border-radius: 12px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column"><strong>Para quem</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Qualquer</span></button>
-<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0; border-radius: 12px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column"><strong>Sinal Pix</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">30% do preço</span></button>
-<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0; border-radius: 12px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column"><strong>Dias e horas</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Qualquer dia com profissional livre</span></button>
-<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0; border-radius: 12px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column"><strong>Explicação IA</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Com texto para a IA</span></button>
+<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0;border-radius:0; background: #FFFFFF; text-align: left; display: flex; flex-direction: column;margin-inline:-16px;border-left-width:0;border-right-width:0"><strong>Intervalo</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">15 min</span></button>
+<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0;border-radius:0; background: #FFFFFF; text-align: left; display: flex; flex-direction: column;margin-inline:-16px;border-left-width:0;border-right-width:0"><strong>Para quem</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Qualquer</span></button>
+<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0;border-radius:0; background: #FFFFFF; text-align: left; display: flex; flex-direction: column;margin-inline:-16px;border-left-width:0;border-right-width:0"><strong>Sinal Pix</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">30% do preço</span></button>
+<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0;border-radius:0; background: #FFFFFF; text-align: left; display: flex; flex-direction: column;margin-inline:-16px;border-left-width:0;border-right-width:0"><strong>Dias e horas</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Qualquer dia com profissional livre</span></button>
+<button type="button" style="min-height: 60px; padding: 8px 16px; border: 0;border-radius:0; background: #FFFFFF; text-align: left; display: flex; flex-direction: column;margin-inline:-16px;border-left-width:0;border-right-width:0"><strong>Explicação IA</strong><span style="font-size: 12px; line-height: 16px; color: #6A5A7A">Com texto para a IA</span></button>
 </div>
 </div>
 
 <div style="flex: none; background: #FFFFFF; border-top: 1px solid #E9E2F3; padding: 12px 16px 30px; display: flex; gap: 8px">
-<a href="Clinica.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 36px; border: 1px solid #8E7FA8; border-radius: 8px; color: #211339; text-decoration: none; font-weight: 500">Cancelar</a>
-<button type="button" style="flex: 2; height: 36px; border: 0; border-radius: 8px; background: #5C32C9; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">Salvar serviço</button>
+<a href="Clinica.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 36px; border: 1px solid #8E7FA8;border-radius:999px; color: #211339; text-decoration: none; font-weight: 500">Cancelar</a>
+<button type="button" style="flex: 2; height: 36px; border: 0;border-radius:999px; background: #5C32C9; color: #FFFFFF; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer">Salvar serviço</button>
 </div>
 </div>
 </x-dc>

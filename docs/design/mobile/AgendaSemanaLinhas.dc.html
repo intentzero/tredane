@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
@@ -21,13 +21,13 @@ button{font-family:inherit;cursor:pointer}
 <div style="display:flex;align-items:center;gap:4px">
 <button aria-label="7 dias antes" style="width:44px;height:44px;margin-left:-12px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
 <div style="flex:1;min-width:0">
-<h1 style="margin:0;font-size:18px;font-weight:600">10 – 16 dez</h1>
+<h1 style="margin:0;font-size:18px;font-weight:500;font-family:Fraunces,Georgia,serif">10 – 16 dez</h1>
 <div style="font-size:13px;color:#544364">Hoje + 6 dias</div>
 </div>
 <button aria-label="7 dias depois" style="width:44px;height:44px;border:0;background:none;color:#211339;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
 <div role="group" aria-label="Vista" style="display:flex;background:#EEE8FB;border-radius:8px;padding:3px">
 <a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:38px;padding:0 12px;border-radius:8px;font-size:13px;color:#544364;text-decoration:none;display:flex;align-items:center">Dia</a>
-<button aria-pressed="true" style="height:38px;padding:0 12px;border:0;border-radius:8px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
+<button aria-pressed="true" style="height:38px;padding:0 12px;border:0;border-radius:999px;background:#FFFFFF;font-size:13px;font-weight:600;color:#211339">Semana</button>
 </div>
 </div>
 <div role="group" aria-label="Quem atende" style="display:flex;gap:8px">
@@ -40,7 +40,7 @@ button{font-family:inherit;cursor:pointer}
 
 <div style="flex:1;overflow:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px">
 
-<section aria-label="Hoje, quinta 10" style="background:#FFFFFF;border:2px solid #5C32C9;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px">
+<section aria-label="Hoje, quinta 10" style="background:#FFFFFF;border:2px solid #5C32C9;border-radius:0;padding:12px;display:flex;flex-direction:column;gap:10px;margin-inline:-16px;border-left-width:0;border-right-width:0;padding-inline:16px">
 <div style="display:flex;align-items:center;gap:10px">
 <div aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:12px;background:#5C32C9;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1">qui<strong style="font-size:16px;font-weight:600">10</strong></div>
 <div style="flex:1">
@@ -68,8 +68,8 @@ button{font-family:inherit;cursor:pointer}
 <a href="AgendaHorarioFolha.dc.html" style="display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;color:#211339;text-decoration:none"><span style="width:40px;color:#544364">16:00</span><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#C2410C"></span><span style="flex:1"><strong style="font-weight:600">Lívia Costa</strong> · Peeling</span></a>
 </div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-<a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:44px;border-radius:8px;background:#EEE8FB;color:#4C259E;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center">Abrir o dia</a>
-<button style="height:44px;border:2px solid #211339;border-radius:8px;background:#D5FF55;color:#211339;font-size:14px;font-weight:600">+ Agendar hoje</button>
+<a href="AgendaDiaPrecisaDeVoce.dc.html" style="height:44px;border-radius:999px;background:#EEE8FB;color:#4C259E;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center">Abrir o dia</a>
+<button style="height:44px;border:2px solid #211339;border-radius:999px;background:#D5FF55;color:#211339;font-size:14px;font-weight:600">+ Agendar hoje</button>
 </div>
 </section>
 
@@ -78,14 +78,14 @@ button{font-family:inherit;cursor:pointer}
 <div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px dashed #8E7FA8;border-radius:12px;font-size:13px;color:#6A5A7A"><span style="width:52px;font-weight:600">{{d.label}}</span><span style="flex:1">Clínica fechada</span></div>
 </sc-if>
 <sc-if value="{{d.open}}" hint-placeholder-val="{{true}}">
-<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
+<section style="background:#FFFFFF;border:1px solid #E9E2F3;border-radius:0;padding:12px;display:flex;flex-direction:column;gap:8px;margin-inline:-16px;border-left-width:0;border-right-width:0;padding-inline:16px">
 <div style="display:flex;align-items:center;gap:10px">
 <div aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:12px;background:#EEE8FB;color:#211339;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1">{{d.wd}}<strong style="font-size:16px;font-weight:600">{{d.n}}</strong></div>
 <div style="flex:1">
 <h2 style="margin:0;font-size:15px;font-weight:600">{{d.title}}</h2>
 <div style="font-size:13px;color:#544364">{{d.sub}}</div>
 </div>
-<button aria-label="{{d.cta}}" style="flex:none;height:44px;padding:0 12px;border:1px solid #8E7FA8;border-radius:8px;background:#FFFFFF;color:#4C259E;font-size:13px;font-weight:600">+ Marcar</button>
+<button aria-label="{{d.cta}}" style="flex:none;height:44px;padding:0 12px;border:1px solid #8E7FA8;border-radius:999px;background:#FFFFFF;color:#4C259E;font-size:13px;font-weight:600">+ Marcar</button>
 </div>
 <sc-for list="{{d.bars}}" as="b" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#544364">

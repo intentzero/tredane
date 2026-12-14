@@ -1,5 +1,16 @@
 # Histórico do design
 
+## 14/12/2026 — Mocks passados para «Pele e luz» (DEC-284) e previews refeitos
+
+- Os `.dc.html` de `mobile/`, `desktop/` e `presenca/` (sem os `*Escuro`) e os `cliente/C-*.html` passaram por regras aplicadas a cada bloco de estilo: Inter → Roboto, com Roboto e Fraunces no `<link>`; título e número grande (20 px ou mais, ou o `h1` de 18 px, a 600/700) em Fraunces 500; botão com canto de 6 a 12 px em cápsula, e o botão de várias linhas (ex.: quadros da triagem) com 20 px; cartão branco com canto de 10 a 16 px a 20 px com `--elevation-e1` (campos ficam); painel tingido a 20 px; sombras antigas trocadas por e1, e2 ou e3; balão enviado em violeta cheio com texto branco (DEC-312) e balão recebido com e1.
+- No celular, a superfície de largura inteira fora de folhas e diálogos vai de borda a borda, sem canto, sombra nem bordas laterais, com o texto no gutter de 16 px (DEC-307). A largura foi medida no navegador; ladrilhos lado a lado continuam cartões.
+- `tools/render_previews.py` passa a levar o `<link>` das fontes do helmet e `tools/shot.mjs` espera pelas fontes: os previews mostram Roboto e Fraunces em vez da fonte do sistema. Todos os previews refeitos.
+- Fica por fazer: a composição das telas (o desktop ainda tem o menu escuro de 84 px), `admin/`, `landing/` e os mocks `*Escuro` (tema escuro da direção **Em aberto**). `check_mocks.py` limpo.
+
+## 14/12/2026 — Previews PNG refeitos com o chão #F3EEFA
+
+- `tools/render_previews.py` regerou os previews de `mobile/`, `desktop/` e `admin/` (153 PNG); os 32 de `cliente/previews/` foram tirados dos `cliente/C-*.html` no mesmo formato (390×844, só a janela). Muda só o fundo; os mocks continuam por redesenhar na direção «Pele e luz» (DEC-284) e os balões enviados dos mocks ainda não são os violeta da DEC-312.
+
 ## 14/12/2026 — Tokens v0.16.0: quatro camadas, balões violeta e Dia que desliza (DEC-312 a DEC-314, Confirmados)
 
 - `surface.app` passa de #FAF8FD a #F3EEFA e a `elevation.e1` fica mais visível (DEC-313). Os `.dc.html` e os `cliente/C-*.html` que pintavam o fundo com #FAF8FD passam a #F3EEFA para o `check_mocks.py` continuar limpo; os previews PNG não foram refeitos. Catálogo regerado.

@@ -8,12 +8,12 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #F3EEFA; font-family: Inter, system-ui, sans-serif; color: #211339; font-size: 13px; line-height: 1.4; position: relative">
+<div style="width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #F3EEFA;font-family:Roboto,Arial,sans-serif; color: #211339; font-size: 13px; line-height: 1.4; position: relative">
   <header style="flex: none; background: #FFFFFF; border-bottom: 1px solid #E9E2F3; padding: 8px 12px 12px 4px">
     <div style="display: flex; align-items: center; gap: 4px; min-height: 36px">
       <a href="ClinicaSemana.dc.html" aria-label="Voltar para a Clínica" style="width: 44px; height: 44px; display: grid; place-items: center; color: #211339; text-decoration: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
@@ -34,7 +34,7 @@ body{margin:0}
         </sc-for>
       </div>
 
-      <div style="border-radius: 16px; background: #FFFFFF; padding: 14px 16px 16px">
+      <div style="border-radius:0; background: #FFFFFF; padding: 14px 16px 16px;margin-inline:-16px">
         <div style="display: grid; grid-template-columns: 40px 1fr; gap: 0 8px; font-size: 12px; line-height: 16px; color: #6A5A7A; margin-bottom: 4px">
           <span></span>
           <span style="display: flex; justify-content: space-between"><span>08h</span><span>10h</span><span>12h</span><span>14h</span><span>16h</span><span>18h</span><span>20h</span></span>
@@ -54,14 +54,14 @@ body{margin:0}
         <p style="margin: 10px 0 0; font-size: 12px; line-height: 16px; color: #6A5A7A">Toque em um dia para mudar as horas. As cores mostram quem trabalha dentro do horário da clínica.</p>
       </div>
 
-      <button type="button" style="min-height: 36px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #211339">Editar horário da clínica</button>
+      <button type="button" style="min-height: 36px; border: 1px solid #8E7FA8;border-radius:999px; background: #FFFFFF; font: inherit; font-weight: 600; color: #211339">Editar horário da clínica</button>
     </div>
   </sc-if>
 
   <!-- CALENDÁRIO -->
   <sc-if value="{{emCal}}" hint-placeholder-val="{{ false }}">
     <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
-      <div style="border-radius: 16px; background: #FFFFFF; padding: 14px 12px 12px">
+      <div style="border-radius:20px; background: #FFFFFF; padding: 14px 12px 12px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <div style="display: flex; align-items: center; gap: 4px; padding: 0 4px 8px">
           <button type="button" aria-label="Mês anterior" style="width: 44px; height: 44px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 22px; cursor: pointer">‹</button>
           <strong style="flex: 1; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600">Novembro de 2026</strong>
@@ -89,7 +89,7 @@ body{margin:0}
         </sc-for>
       </section>
 
-      <button type="button" style="position: sticky; bottom: 0; min-height: 36px; border: 0; border-radius: 8px; background: #5C32C9; color: #FFFFFF; font: inherit; font-size: 14px; line-height: 20px; font-weight: 600">+ Folga, férias ou fechamento</button>
+      <button type="button" style="position: sticky; bottom: 0; min-height: 36px; border: 0;border-radius:999px; background: #5C32C9; color: #FFFFFF; font: inherit; font-size: 14px; line-height: 20px; font-weight: 600">+ Folga, férias ou fechamento</button>
     </div>
   </sc-if>
 </div>

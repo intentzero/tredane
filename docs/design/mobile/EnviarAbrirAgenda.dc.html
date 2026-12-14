@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
@@ -32,7 +32,7 @@ input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none
 
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span id="pq" style="font-size: 13px; font-weight: 500; color: #544364">O botão serve para</span>
-      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #EEE8FB">
+      <div role="group" aria-labelledby="pq" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px;border-radius:0; background: #EEE8FB;margin-inline:-16px;padding-inline:16px">
         <sc-for list="{{purposes}}" as="p" hint-placeholder-count="3">
           <button aria-pressed="{{p.selected}}" onClick="{{p.pick}}" style="height: 44px; border-radius: 8px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 14px; font-weight: 500">{{p.label}}</button>
         </sc-for>
@@ -53,8 +53,8 @@ input[type=radio]{accent-color:#4C259E;width:20px;height:20px;margin:0;flex:none
 
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; font-weight: 500; color: #544364">Rafael vai receber</span>
-      <div style="background: #ECE8F1; border-radius: 12px; padding: 12px; display: flex">
-        <div style="width: 88%; background: #FFFFFF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(20,38,37,.10)">
+      <div style="background: #ECE8F1;border-radius:0; padding: 12px; display: flex;margin-inline:-16px;padding-inline:16px">
+        <div style="width: 88%; background: #FFFFFF; border-radius: 12px; overflow: hidden;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
           <p style="margin: 0; padding: 8px 10px; font-size: 14px; line-height: 1.4; min-height: 59px">{{preview}}</p>
           <div style="border-top: 1px solid #E9E2F3; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #17604A; font-size: 14px; font-weight: 500">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>

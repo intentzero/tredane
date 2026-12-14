@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
@@ -32,7 +32,7 @@ a{color:#4C259E}a:hover{color:#211339}
       <div role="radiogroup" aria-label="Como a cliente escolhe" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; background: #EEE8FB; border-radius: 8px">
         <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: none; color: #544364; font: 400 13px Roboto, sans-serif">Só um</button>
         <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: none; color: #544364; font: 400 13px Roboto, sans-serif">Uma opção</button>
-        <button role="radio" aria-checked="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; color: #211339; font: 500 13px Roboto, sans-serif">Várias juntas</button>
+        <button role="radio" aria-checked="true" style="height: 40px; border: 0;border-radius:999px; background: #FFFFFF; color: #211339; font: 500 13px Roboto, sans-serif">Várias juntas</button>
       </div>
       <span style="font-size: 13px; line-height: 18px; color: #544364">A cliente junta opções na mesma visita. Preço e tempo somam. Ex.: zonas de depilação.</span>
     </fieldset>
@@ -41,9 +41,9 @@ a{color:#4C259E}a:hover{color:#211339}
       <div role="radiogroup" aria-label="Para quem" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; background: #EEE8FB; border-radius: 8px">
         <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: none; color: #544364; font: 400 13px Roboto, sans-serif">Qualquer</button>
         <button role="radio" aria-checked="false" style="height: 40px; border: 0; border-radius: 8px; background: none; color: #544364; font: 400 13px Roboto, sans-serif">Feminino</button>
-        <button role="radio" aria-checked="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; color: #211339; font: 500 13px Roboto, sans-serif">Masculino</button>
+        <button role="radio" aria-checked="true" style="height: 40px; border: 0;border-radius:999px; background: #FFFFFF; color: #211339; font: 500 13px Roboto, sans-serif">Masculino</button>
       </div>
-      <div role="alert" style="display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid #F1DDB0; border-radius: 8px; background: #FFF1D6; font-size: 13px; line-height: 18px; color: #6E4200"><span style="flex: 1">5 zonas são só para feminino, e o serviço está em «Masculino». O serviço não esconde essas opções.</span><button style="height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: #FFFFFF; color: #6E4200; font: 500 13px Roboto, sans-serif; white-space: nowrap">Usar «Qualquer»</button></div>
+      <div role="alert" style="display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid #F1DDB0; border-radius: 8px; background: #FFF1D6; font-size: 13px; line-height: 18px; color: #6E4200"><span style="flex: 1">5 zonas são só para feminino, e o serviço está em «Masculino». O serviço não esconde essas opções.</span><button style="height: 32px; padding: 0 10px; border: 0;border-radius:999px; background: #FFFFFF; color: #6E4200; font: 500 13px Roboto, sans-serif; white-space: nowrap">Usar «Qualquer»</button></div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span style="font-size: 13px; line-height: 18px; font-weight: 500">Como se chama cada opção</span>
@@ -51,7 +51,7 @@ a{color:#4C259E}a:hover{color:#211339}
         <label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; line-height: 16px; color: #544364">Uma</span><input value="Zonas" style="height: 44px; padding: 0 12px; border: 1px solid #7A4B00; border-radius: 8px; font: 400 16px Roboto, sans-serif; color: #211339"></label>
         <label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; line-height: 16px; color: #544364">Várias</span><input value="Zonas" style="height: 44px; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 8px; font: 400 16px Roboto, sans-serif; color: #211339"></label>
       </div>
-      <div role="alert" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #FFF1D6; color: #6E4200; font-size: 13px; line-height: 18px"><span style="flex: 1">«Zonas» nos dois dá «1 zonas». Para uma, use «Zona».</span><button style="height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: #FFFFFF; color: #6E4200; font: 500 13px Roboto, sans-serif; white-space: nowrap">Usar «Zona»</button></div>
+      <div role="alert" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #FFF1D6; color: #6E4200; font-size: 13px; line-height: 18px"><span style="flex: 1">«Zonas» nos dois dá «1 zonas». Para uma, use «Zona».</span><button style="height: 32px; padding: 0 10px; border: 0;border-radius:999px; background: #FFFFFF; color: #6E4200; font: 500 13px Roboto, sans-serif; white-space: nowrap">Usar «Zona»</button></div>
     </div>
   </div>
 </div>

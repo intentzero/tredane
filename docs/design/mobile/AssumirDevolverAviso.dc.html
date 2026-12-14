@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
@@ -36,7 +36,7 @@ button{font-family:inherit;cursor:pointer}
         <span style="font-size: 13px; font-weight: 500; color: #17604A">A IA está atendendo.</span>
         <span style="font-size: 12px; line-height: 1.35; color: #211339">Ao assumir, Rafael recebe: «Aqui é Marina, da equipe…»</span>
       </div>
-      <button onClick="{{assumir}}" style="height: 44px; padding: 0 14px; border-radius: 8px; border: 0; background: #4C259E; color: #FFFFFF; font-size: 13px; font-weight: 500; flex: none">Assumir a conversa</button>
+      <button onClick="{{assumir}}" style="height: 44px; padding: 0 14px;border-radius:999px; border: 0; background: #4C259E; color: #FFFFFF; font-size: 13px; font-weight: 500; flex: none">Assumir a conversa</button>
     </div>
   </sc-if>
   <sc-if value="{{withTeam}}" hint-placeholder-val="{{ false }}">
@@ -45,29 +45,29 @@ button{font-family:inherit;cursor:pointer}
         <span style="font-size: 13px; color: #4C259E"><span style="font-weight: 500">Você atende.</span> A IA está pausada.</span>
         <span style="font-size: 12px; line-height: 1.35; color: #211339">Ao devolver, Rafael recebe: «A assistente virtual continua…»</span>
       </div>
-      <button onClick="{{devolver}}" style="height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500; flex: none">Devolver à IA</button>
+      <button onClick="{{devolver}}" style="height: 44px; padding: 0 14px;border-radius:999px; border: 1px solid #8E7FA8; background: #FFFFFF; color: #211339; font-size: 13px; font-weight: 500; flex: none">Devolver à IA</button>
     </div>
   </sc-if>
 
   <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 14px 12px; overflow: hidden">
     <div style="align-self: flex-start; max-width: 78%; background: #FFFFFF; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35; box-shadow: 0 1px 2px rgba(20,38,37,.10)">Tem horário com a Gi essa semana? <span style="font-size: 12px; color: #6A5A7A">12:38</span></div>
-    <div style="align-self: flex-end; max-width: 86%; background: #DDF1E8; border: 1px solid #DDF1E8; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
-      <div style="font-size: 12px; font-weight: 500; color: #17604A">Assistente IA</div>
-      Para ver os horários, toque em «Abrir agenda». <span style="font-size: 12px; color: #6A5A7A">12:38</span>
+    <div style="align-self: flex-end; max-width: 86%;background:#4C259E;border:1px solid #4C259E;border-radius:20px; padding: 8px 12px; font-size: 15px; line-height: 1.35;color:#FFFFFF">
+      <div style="font-size: 12px; font-weight: 500;color:#FFFFFF">Assistente IA</div>
+      Para ver os horários, toque em «Abrir agenda». <span style="font-size: 12px;color:#FFFFFF">12:38</span>
     </div>
 
     <sc-if value="{{assumed}}" hint-placeholder-val="{{ false }}">
       <div style="align-self: center; font-size: 12px; color: #6E4200; background: #FFF1D6; border-radius: 999px; padding: 4px 12px">Você assumiu a conversa · 12:40</div>
-      <div style="align-self: flex-end; max-width: 86%; background: #FFFFFF; border: 1px dashed #8E7FA8; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
+      <div style="align-self: flex-end; max-width: 86%; background: #FFFFFF; border: 1px dashed #8E7FA8; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <div style="font-size: 12px; font-weight: 500; color: #544364">Aviso automático</div>
         Oi! Aqui é Marina, da equipe da clínica. Vou continuar seu atendimento por aqui. <span style="font-size: 12px; color: #6A5A7A">12:40</span>
       </div>
     </sc-if>
 
     <sc-if value="{{returned}}" hint-placeholder-val="{{ false }}">
-      <div style="align-self: flex-end; max-width: 78%; background: #EDE4FF; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35">
-        <div style="font-size: 12px; font-weight: 500; color: #4C259E">Você</div>
-        A Gi atende quinta e sexta. <span style="font-size: 12px; color: #6A5A7A">12:44</span>
+      <div style="align-self: flex-end; max-width: 78%;background:#4C259E;border-radius:20px; padding: 8px 12px; font-size: 15px; line-height: 1.35;color:#FFFFFF">
+        <div style="font-size: 12px; font-weight: 500;color:#FFFFFF">Você</div>
+        A Gi atende quinta e sexta. <span style="font-size: 12px;color:#FFFFFF">12:44</span>
       </div>
       <div style="align-self: center; font-size: 12px; color: #6E4200; background: #FFF1D6; border-radius: 999px; padding: 4px 12px">Você devolveu à IA · 12:52</div>
       <div style="align-self: flex-end; width: 86%; background: #FFFFFF; border: 1px dashed #8E7FA8; border-radius: 12px; overflow: hidden">
