@@ -83,7 +83,7 @@ Runtime Cloudflare (WebSocket hibernável, revoke): `src/worker/runtime.harness.
 | G-S9-01 | CI `test:seg-ia` + `seg-ia:evidence` verdes nesta branch | Proposto (PR) | Engenharia |
 | G-S9-02 | S2–S6/S8 em `main` sem regressão | Confirmado no código | Engenharia |
 | G-S9-03 | Valores S7 (abuse/quotas) decididos | **Em aberto** | Paulo |
-| G-S9-04 | Meta staging: interactive buttons + TMPL-04 / janela 24 h | **Em aberto** | Paulo / Meta |
+| G-S9-04 | Meta staging: interactive buttons / janela 24 h (TMPL-04 retirado, DEC-311) | **Em aberto** | Paulo / Meta |
 | G-S9-05 | #18 dados/LGPD/Tech Provider evidência explícita | **Em aberto** | Paulo / jurídico |
 | G-S9-06 | Checklist aparelhos piloto (abaixo) | **Em aberto** | Paulo |
 | G-S9-07 | Config remota da flag | **Substituído (Paulo, 29/10/2026):** vars retiradas; o interruptor é a pausa da owner | Paulo |

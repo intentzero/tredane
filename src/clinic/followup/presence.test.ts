@@ -386,7 +386,11 @@ describe('confirmação de presença (DEC-234)', () => {
       )
       // Depois do prazo a resposta vale até ao início; a mensagem não promete o sinal.
       expect(again.presence).toMatchObject({ state: 'asked', deadlineAt: sp(11, 14) })
-      expect(t.lastOutbound()).toContain('o quanto antes')
+      // O modelo não pode omitir a frase do prazo: diz a hora do início, que é até quando a
+      // resposta vale, e nunca um prazo vago.
+      expect(t.lastOutbound()).not.toContain('o quanto antes')
+      expect(t.lastOutbound()).toContain('Clínica Aurora')
+      expect(t.lastOutbound()).toMatch(/faça isso até \S/)
 
       const confirmed = setPresenceByTeamOp(
         t.db,

@@ -78,7 +78,8 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
-      'Olá, {{nome_contato}}! A {{nome_clinica}} pede um sinal para {{servico}} em {{data_hora}}. Valor: {{valor_sinal}} por Pix. Prazo para pagar: {{prazo_pagamento}}. Pix copia-e-cola: {{link_ou_codigo_pix}}. O horário só fica reservado depois do pagamento.',
+      'Olá, {{nome_contato}}! A {{nome_clinica}} pede um sinal para {{servico}} em {{data_hora}}. Valor: {{valor_sinal}} por Pix. Prazo para pagar: {{prazo_pagamento}}. Política de cancelamento: {{politica_cancelamento}}. Pix copia-e-cola: {{link_ou_codigo_pix}}. O horário só fica reservado depois do pagamento.',
+    /** Ordem = número da variável na Meta ({{1}}…{{8}}) e ordem no texto (DEC-311(3)). */
     paramKeys: [
       'nome_contato',
       'nome_clinica',
@@ -86,6 +87,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
       'data_hora',
       'valor_sinal',
       'prazo_pagamento',
+      'politica_cancelamento',
       'link_ou_codigo_pix',
     ],
     pricingCategory: 'utility',

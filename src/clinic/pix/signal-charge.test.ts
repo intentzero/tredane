@@ -16,7 +16,7 @@ import {
 import { upsertContact } from '../contacts'
 import { createConversation } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { SYNTHETIC_WHATSAPP_TEMPLATES, seedSyntheticWhatsappTemplates } from '../inbox/templates'
 import {
   ensureOpenOpportunity,
   listOpportunitiesOp,
@@ -36,6 +36,11 @@ import {
   updatePixSignalSettingsOp,
 } from './index'
 import { createWooviSandboxFixture } from '../../pix'
+import {
+  SIGNAL_TEMPLATE_POLICY_FALLBACK,
+  chargeMessageSendInput,
+  signalTemplatePolicy,
+} from './signal-charge'
 
 const TZ = 'America/Sao_Paulo'
 const MONDAY = '2024-01-08'
@@ -696,5 +701,64 @@ describe('Lembrar a cobrança da fila do Início (DEC-271(a))', () => {
     } finally {
       close()
     }
+  })
+})
+
+describe('modelo do sinal fora da janela (DEC-311)', () => {
+  const base = {
+    windowOpen: false,
+    conversationId: 'conv_1',
+    clientRequestId: 'req_1',
+    contactName: 'Ana',
+    serviceName: 'Limpeza de pele',
+    totalLabel: null,
+    slotLabel: 'sexta, 20/03 às 14h30',
+    amountLabel: 'R$ 50,00',
+    deadlineLabel: 'até 15h30',
+    pixCopyPaste: '00020101021226830014br.gov.bcb.pix2561exemplo',
+    authorClerkUserId: 'user_1',
+    authorDisplayName: 'Atendente',
+  }
+  const paramsOf = (input: Partial<Parameters<typeof chargeMessageSendInput>[0]>) => {
+    const out = chargeMessageSendInput({ ...base, clinicName: null, policy: '', ...input })
+    if (!('template' in out) || !out.template) throw new Error('esperava modelo')
+    return out.template.params as Record<string, string>
+  }
+
+  it('leva o nome da clínica, não a palavra genérica', () => {
+    expect(paramsOf({ clinicName: 'Clínica Aurora' }).nome_clinica).toBe('Clínica Aurora')
+    expect(paramsOf({ clinicName: '  ' }).nome_clinica).toBe('clínica')
+  })
+
+  it('o texto livre também leva o nome da clínica', () => {
+    const out = chargeMessageSendInput({
+      ...base,
+      windowOpen: true,
+      clinicName: 'Clínica Aurora',
+      policy: '',
+    })
+    expect('body' in out && out.body).toContain('na Clínica Aurora')
+  })
+
+  it('a política vai numa linha, sem pontuação final', () => {
+    const p = paramsOf({ policy: 'Cancelamento até 24 h antes:\ndevolvemos o sinal.\n\n' })
+    expect(p.politica_cancelamento).toBe('Cancelamento até 24 h antes: devolvemos o sinal')
+  })
+
+  it('política vazia ou longa demais usa a frase de reserva, nunca corta a regra', () => {
+    expect(paramsOf({ policy: ' \n ' }).politica_cancelamento).toBe(SIGNAL_TEMPLATE_POLICY_FALLBACK)
+    expect(paramsOf({ policy: 'x'.repeat(900) }).politica_cancelamento).toBe(
+      SIGNAL_TEMPLATE_POLICY_FALLBACK,
+    )
+  })
+
+  it('cada variável do catálogo tem valor e nenhuma tem quebra de linha', () => {
+    const tpl = SYNTHETIC_WHATSAPP_TEMPLATES.find((t) => t.name === 'tredane_cobranca_sinal_pix')!
+    const p = paramsOf({ clinicName: 'Clínica Aurora', policy: 'Linha 1\nLinha 2' })
+    for (const key of tpl.paramKeys) {
+      expect(p[key]?.trim(), key).toBeTruthy()
+      expect(p[key], key).not.toMatch(/[\n\t]| {4}/)
+    }
+    expect(signalTemplatePolicy('Regra curta.', p)).toBe('Regra curta')
   })
 })

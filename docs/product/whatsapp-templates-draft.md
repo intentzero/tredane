@@ -8,6 +8,12 @@
 
 **Confirmado (DEC-310, Paulo 13/12/2026):** o estado de cada modelo é lido na conta Meta da clínica. Fora da janela, o painel e o servidor só enviam com o modelo aprovado.
 
+**Confirmado (DEC-311, Paulo 13/12/2026):**
+1. O Tredane cria os modelos na conta WhatsApp Business de cada clínica, por API, ao ligar o WhatsApp. Ainda está por implementar.
+2. A retomada (TMPL-01) fica fora da primeira submissão.
+3. A política de cancelamento é uma variável no modelo do sinal (TMPL-03).
+4. O TMPL-04 saiu.
+
 Não inventar a categoria cobrada pela Meta nem o preço: a Meta decide a categoria na aprovação, e o preço vem da tabela vigente.
 
 ## Fonte da verdade dos textos
@@ -36,22 +42,16 @@ Lidas na documentação da Meta; confirmar no gestor de modelos no momento da su
 - corpo até 1024 caracteres; texto de cada botão até 25 caracteres;
 - a Meta pode recategorizar um modelo pedido como `UTILITY` para `MARKETING`. A categoria final muda o custo e, em marketing, exige consentimento.
 
-## Em aberto (bloqueiam a submissão)
+## O que ainda bloqueia a submissão
 
-1. **Quem submete em cada clínica.** Os modelos pertencem à conta WhatsApp Business (WABA) de cada clínica, e cada clínica liga a sua pelo Embedded Signup (DEC-009). Não chega submetê-los uma vez numa conta do Tredane. Opções: (a) o Tredane cria os modelos por API ao ligar o WhatsApp; (b) a equipe do Tredane submete à mão na conta da clínica durante o piloto assistido. Decide: Paulo. Bloqueia: o primeiro envio fora da janela em qualquer clínica real.
-2. **Categoria do TMPL-01 (retomada).** O texto «Podemos continuar seu atendimento?» tende a ser lido como marketing. Opções: submeter como `UTILITY` e aceitar a recategorização, ou submeter já como `MARKETING`. Decide: Paulo. Bloqueia: a submissão do TMPL-01. Hoje nenhum código o envia (DEC-208).
-3. **TMPL-03 (sinal Pix).** Fica fora da primeira submissão até três pontos se fecharem:
-   - a política de cancelamento, que não cabe como texto livre (GATE-11);
-   - um teste com um Pix copia-e-cola real, para garantir que cabe numa variável;
-   - o nome da clínica, que hoje sai como a palavra «clínica» (ver «Defeitos encontrados»).
-4. **TMPL-04 e TMPL-05**, descritos nos seus pontos.
+1. **A criação por API** em cada clínica (DEC-311(1)): está por implementar. Até lá nenhuma clínica real tem os modelos.
+2. **TMPL-03 (sinal Pix):** espera o texto jurídico (GATE-11) e um teste com um Pix copia-e-cola real, para garantir que cabe na variável.
+3. **TMPL-05:** espera o domínio da página e uma decisão sobre o link, que dura 60 min (ver o ponto do modelo).
 
-## Defeitos encontrados na revisão (13/12/2026)
+## Defeitos encontrados na revisão (corrigidos a 13/12/2026)
 
-Registados aqui; não corrigidos nesta revisão.
-
-- **Sinal sem o nome da clínica.** `chargeMessageSendInput` (`src/clinic/pix/signal-charge.ts`) passa `nome_clinica: 'clínica'`, um valor fixo, no modelo e no texto livre. A cliente leria «A clínica pede um sinal…». A correção é passar o nome público da clínica, como já faz a presença.
-- **Presença sem prazo.** Em `src/clinic/followup/presence.ts`, sem prazo calculado o valor é `'o quanto antes'`, e o texto ficaria «faça isso até o quanto antes.». Pela regra da DEC-234 a pergunta só sai com prazo, por isso o caso pode ser inalcançável. Falta confirmar.
+- **O sinal não levava o nome da clínica.** O modelo e o texto livre passavam a palavra fixa «clínica». Agora o Clinic DO passa o nome público à criação e ao lembrete da cobrança.
+- **Presença reaberta depois do prazo.** Fora da janela, o modelo dizia «faça isso até o quanto antes». Agora diz a hora do início do horário, que é até quando a resposta vale nesse caso.
 
 ## Exemplos comuns (fictícios)
 
@@ -65,15 +65,16 @@ Registados aqui; não corrigidos nesta revisão.
 | `valor_sinal` | R$ 50,00 |
 | `prazo_pagamento` | até 15h30 |
 | `link_ou_codigo_pix` | 00020101021226830014br.gov.bcb.pix2561exemplo5204000053039865802BR6304ABCD |
+| `politica_cancelamento` | Cancelamento até 24 h antes do horário: devolvemos o sinal |
 | `prazo` | quinta, 19/03 às 14h30 |
 
 Não usar nos exemplos serviços que revelem um dado de saúde (por exemplo, psicologia), mesmo que sejam fictícios.
 
 ## TMPL-01 — Retomada de contato
 
-**Nome:** `tredane_retomada_contato` · **Idioma:** `pt_BR` · **Categoria pedida:** `UTILITY` (Em aberto, ver acima)
+**Nome:** `tredane_retomada_contato` · **Idioma:** `pt_BR` · **Categoria:** decide-se quando houver uso (DEC-311(2))
 **Objetivo:** retomar a conversa após mais de 24 h sem mensagem do contato.
-**Estado:** Proposto · **Aprovação Meta:** Pendente · Hoje nenhum código o envia.
+**Estado:** Proposto · **Fora da primeira submissão** (DEC-311(2)) · Hoje nenhum código o envia.
 
 ```text
 Olá, {{1}}! Aqui é a {{2}}. Podemos continuar seu atendimento?
@@ -110,10 +111,10 @@ Sem botões. A versão anterior acabava com «Se precisar remarcar, responda est
 
 **Nome:** `tredane_cobranca_sinal_pix` · **Idioma:** `pt_BR` · **Categoria pedida:** `UTILITY`
 **Objetivo:** pedir o sinal quando a janela de 24 h está fechada (DEC-047, DEC-271(a)).
-**Estado:** Proposto · **Aprovação Meta:** Pendente · **Revisão jurídica/fiscal:** Pendente (GATE-11) · Fora da primeira submissão (Em aberto 3).
+**Estado:** Proposto · **Aprovação Meta:** Pendente · **Revisão jurídica/fiscal:** Pendente (GATE-11) · Fora da primeira submissão até ao GATE-11.
 
 ```text
-Olá, {{1}}! A {{2}} pede um sinal para {{3}} em {{4}}. Valor: {{5}} por Pix. Prazo para pagar: {{6}}. Pix copia-e-cola: {{7}}. O horário só fica reservado depois do pagamento.
+Olá, {{1}}! A {{2}} pede um sinal para {{3}} em {{4}}. Valor: {{5}} por Pix. Prazo para pagar: {{6}}. Política de cancelamento: {{7}}. Pix copia-e-cola: {{8}}. O horário só fica reservado depois do pagamento.
 ```
 
 | n | Chave | Exemplo |
@@ -124,20 +125,20 @@ Olá, {{1}}! A {{2}} pede um sinal para {{3}} em {{4}}. Valor: {{5}} por Pix. Pr
 | 4 | `data_hora` | sexta, 20/03 às 14h30 |
 | 5 | `valor_sinal` | R$ 50,00 |
 | 6 | `prazo_pagamento` | até 15h30 |
-| 7 | `link_ou_codigo_pix` | 00020101021226830014br.gov.bcb.pix2561exemplo5204000053039865802BR6304ABCD |
+| 7 | `politica_cancelamento` | Cancelamento até 24 h antes do horário: devolvemos o sinal |
+| 8 | `link_ou_codigo_pix` | 00020101021226830014br.gov.bcb.pix2561exemplo5204000053039865802BR6304ABCD |
 
 Sem botões. Notas:
 
-- Nesta revisão a ordem das variáveis mudou para seguir `paramKeys`. Antes, o serviço aparecia antes da clínica e as duas sairiam trocadas no envio por posição.
-- O texto livre (janela aberta) inclui a política de cancelamento da clínica. Este modelo não a inclui: o texto aprovado é igual para todas as clínicas. Antes de submeter, decidir se a política entra como variável (uma linha, sem quebras) ou se fica de fora. Recibo e nota fiscal: pergunta 10 do [dossiê jurídico](legal-review-brief.md). **Não afirmar conformidade** até ao parecer.
+- A ordem das variáveis segue `paramKeys`. Numa versão anterior o serviço vinha antes da clínica, e as duas sairiam trocadas no envio por posição.
+- **Política (DEC-311(3), implementado):** `signalTemplatePolicy` junta as linhas da política numa só e tira a pontuação final.
+  - Se a política estiver vazia, ou se o corpo preenchido passar dos 1024 caracteres, sai a frase de reserva «responda esta mensagem para ver a regra completa». Esta frase é **Proposta**.
+  - A regra nunca é cortada a meio.
+- Recibo e nota fiscal: pergunta 10 do [dossiê jurídico](legal-review-brief.md). **Não afirmar conformidade** até ao parecer.
 
-## TMPL-04 — Proposta de horário com botões (S4 / DEC-061) — **Em aberto**
+## TMPL-04 — Proposta de horário com botões (S4 / DEC-061) — **Substituído**
 
-**Objetivo:** com a janela de 24 h fechada, apresentar a proposta versionada. Hoje o código **não** envia mensagem interativa fora da janela; passa à equipe.
-
-**Estado:** Em aberto · **Aprovação Meta:** Pendente · **Gate staging:** falta validar a mensagem interativa na Cloud API real e decidir um eventual modelo com botões.
-
-No MVP S4 (#175), com a janela aberta usa-se `type=interactive` / `button` (Confirmar · Alterar detalhes) com corpo determinístico do snapshot. Com a janela fechada: mensagem de sistema e comunicação pendente, **sem** modelo inventado. A DEC-202 retirou do chat o marcar e o remarcar, por isso este modelo pode deixar de ser preciso. Falta decidir se se retira.
+**Retirado pela DEC-311(4)** (Paulo, 13/12/2026). Pela DEC-202, o chat já não faz propostas de horário: marcar, remarcar e cancelar são só na página da cliente. Por isso não há proposta a enviar fora da janela, e este modelo não se submete. O identificador fica reservado para não renumerar os outros.
 
 ## TMPL-05 — Link da página web da cliente (DEC-196 / DEC-199) — **Em aberto**
 
@@ -224,13 +225,19 @@ Olá, {{1}}. A {{2}} cancelou o seu horário de {{3}} ({{4}}). Se quiser marcar 
 Olá, {{1}}. O seu horário na {{2}} mudou para {{3}} ({{4}}). Se não puder, use o botão abaixo.
 ```
 
-## Ordem proposta da primeira submissão (Proposto)
+## Primeira submissão (Proposto)
+
+Entram na criação por API (DEC-311(1)):
 
 1. TMPL-06 e TMPL-07 a 10: o código já os envia e o painel já espera pela aprovação.
-2. TMPL-02: sem bloqueios; submeter se a clínica quiser a confirmação fora da janela.
-3. TMPL-01: depois de decidida a categoria (Em aberto 2).
-4. TMPL-03: depois do GATE-11 e da correção do nome da clínica (Em aberto 3).
-5. TMPL-04 e TMPL-05: só depois das decisões descritas nos seus pontos.
+2. TMPL-02: sem bloqueios.
+
+Ficam de fora:
+
+- TMPL-01: até haver uma tela que o envie (DEC-311(2)).
+- TMPL-03: até ao GATE-11.
+- TMPL-05: até se decidirem o domínio e o link.
+- TMPL-04: retirado.
 
 ## Fora deste recorte
 
@@ -240,8 +247,8 @@ Olá, {{1}}. O seu horário na {{2}} mudou para {{3}} ({{4}}). Se não puder, us
 
 ## Próximos passos humanos
 
-1. Paulo: decidir os pontos Em aberto 1 e 2.
+1. Engenharia: implementar a criação dos modelos por API ao ligar o WhatsApp (DEC-311(1)).
 2. Produto e clínica: validar o tom, as variáveis e se a profissional aparece no TMPL-02.
 3. Jurídico: política de cancelamento e menções fiscais do sinal (GATE-11).
-4. Engenharia: submeter na conta de cada clínica depois do GATE-01/02, conforme a decisão do Em aberto 1; registar o nome e o estado em GATE-10. O painel lê o estado de cada modelo na Meta (DEC-310), e só o aprovado libera o envio fora da janela.
+4. Engenharia: confirmar com a primeira clínica real (GATE-01/02) que a permissão da ligação chega para criar e ler os modelos; registar a evidência em GATE-10. O painel lê o estado de cada modelo na Meta (DEC-310), e só o aprovado libera o envio fora da janela.
 5. Não usar estes textos em produção sem o estado **Aprovado** na Meta e a evidência em [pilot-gates.md](pilot-gates.md).

@@ -4795,7 +4795,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       caller,
       input,
       this.#clock,
-      { adapter },
+      { adapter, clinicName: await this.#clinicName(caller.tenantId) },
     )
     if (result.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, result.outbox, true)
@@ -4979,7 +4979,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async remindPixCharge(caller: ClinicCaller, input: { chargeId: string; authorDisplayName?: string | null }) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
-    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock)
+    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock, {
+      clinicName: await this.#clinicName(caller.tenantId),
+    })
     if (result.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, result.outbox, true)
       await this.#drain(caller)

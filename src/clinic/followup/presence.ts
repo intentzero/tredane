@@ -451,6 +451,10 @@ function sendPresenceAsk(
       return { ok: true, messageId: sent.value.message.id, outbox: sent.outbox }
     }
     if (!presenceTemplateApproved(db, tenantId)) return { ok: false, reason: 'no_template' }
+    // O modelo diz sempre «faça isso até {{prazo}}» e não pode omitir a frase como o texto
+    // livre. Com o prazo já passado (pergunta reaberta pela equipe) a resposta vale até ao
+    // início do horário (`setPresenceByTeamOp`), e é essa a hora que o modelo diz.
+    const templateDeadline = deadline ?? when
     const sent = sendOutboundMessageOp(
       db,
       caller,
@@ -464,7 +468,7 @@ function sendPresenceAsk(
             nome_clinica: opts.clinicName ?? 'clínica',
             servico: info.service,
             data_hora: when,
-            prazo: deadline ?? 'o quanto antes',
+            prazo: templateDeadline,
           },
         },
         clientRequestId: opts.clientRequestId,
