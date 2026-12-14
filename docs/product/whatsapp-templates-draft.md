@@ -9,7 +9,7 @@
 **Confirmado (DEC-310, Paulo 13/12/2026):** o estado de cada modelo é lido na conta Meta da clínica. Fora da janela, o painel e o servidor só enviam com o modelo aprovado.
 
 **Confirmado (DEC-311, Paulo 13/12/2026):**
-1. O Tredane cria os modelos na conta WhatsApp Business de cada clínica, por API, ao ligar o WhatsApp. Ainda está por implementar.
+1. O Tredane cria os modelos na conta WhatsApp Business de cada clínica, por API, ao ligar o WhatsApp e no cron diário. Está implementado: os modelos marcados `submitToMeta` no catálogo vão com os exemplos da tabela abaixo.
 2. A retomada (TMPL-01) fica fora da primeira submissão.
 3. A política de cancelamento é uma variável no modelo do sinal (TMPL-03).
 4. O TMPL-04 saiu.
@@ -44,7 +44,7 @@ Lidas na documentação da Meta; confirmar no gestor de modelos no momento da su
 
 ## O que ainda bloqueia a submissão
 
-1. **A criação por API** em cada clínica (DEC-311(1)): está por implementar. Até lá nenhuma clínica real tem os modelos.
+1. **A primeira clínica real** (GATE-01/02): falta confirmar que o token da ligação consegue criar e ler os modelos.
 2. **TMPL-03 (sinal Pix):** espera o texto jurídico (GATE-11) e um teste com um Pix copia-e-cola real, para garantir que cabe na variável.
 3. **TMPL-05:** espera o domínio da página e uma decisão sobre o link, que dura 60 min (ver o ponto do modelo).
 
@@ -247,7 +247,7 @@ Ficam de fora:
 
 ## Próximos passos humanos
 
-1. Engenharia: implementar a criação dos modelos por API ao ligar o WhatsApp (DEC-311(1)).
+1. Engenharia: acompanhar a primeira criação em staging (log `whatsapp_templates.created` e `create_failed`) e corrigir o texto de um modelo que a Meta rejeite.
 2. Produto e clínica: validar o tom, as variáveis e se a profissional aparece no TMPL-02.
 3. Jurídico: política de cancelamento e menções fiscais do sinal (GATE-11).
 4. Engenharia: confirmar com a primeira clínica real (GATE-01/02) que a permissão da ligação chega para criar e ler os modelos; registar a evidência em GATE-10. O painel lê o estado de cada modelo na Meta (DEC-310), e só o aprovado libera o envio fora da janela.

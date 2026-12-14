@@ -5,13 +5,24 @@
  * DO o estado de cada modelo (`applyWhatsappTemplateStatuses`). Corre ao ligar o WhatsApp e no
  * cron diário; o webhook `message_template_status_update` atualiza um modelo de cada vez.
  *
+ * DEC-311(1): no mesmo passo, cria na conta da clínica os modelos do catálogo marcados
+ * `submitToMeta` que lá faltam (`POST /{WABA_ID}/message_templates`). Só cria o que falta pelo
+ * nome e língua: um modelo rejeitado ou pausado já existe e não é recriado; o motivo vê-se na
+ * conta Meta. O que a Meta aceitou entra logo como pendente.
+ *
  * No modo sintético não há leitura: o DO mantém o catálogo aprovado (local e testes).
  * Falha a ler não toca no DO: fica o último estado conhecido (uma clínica nova já está com
  * tudo pendente desde a ligação). O token nunca entra em logs.
  */
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { workerCaller } from '../clinic'
-import type { MetaTemplateStatusEntry } from '../clinic/inbox/templates'
+import {
+  metaTemplateBodyText,
+  SYNTHETIC_WHATSAPP_TEMPLATES,
+  WHATSAPP_TEMPLATE_PARAM_EXAMPLES,
+  type MetaTemplateStatusEntry,
+  type WhatsappTemplateCatalogEntry,
+} from '../clinic/inbox/templates'
 import { createChannelLogger } from '../ops/log'
 import { metaSealKeys } from '../security/sealed-secret'
 import type { WorkerBindings } from '../worker/bindings'
@@ -39,7 +50,7 @@ export type TemplateSyncDeps = {
 }
 
 export type TemplateSyncResult =
-  | { status: 'synced'; templates: number }
+  | { status: 'synced'; templates: number; created: number; createFailed: number }
   | { status: 'skipped'; reason: 'synthetic' | 'no_binding' }
   | { status: 'failed'; errorCode: string }
 
@@ -92,6 +103,76 @@ export async function fetchMetaTemplateStatuses(input: {
   }
   if (next) return { errorCode: 'meta_templates_too_many_pages' }
   return out
+}
+
+/**
+ * Pedido de criação de um modelo do catálogo, como a Graph API o espera: corpo com `{{n}}` e um
+ * exemplo por variável, e um botão de resposta rápida por título.
+ */
+export function metaTemplateCreateRequest(entry: WhatsappTemplateCatalogEntry): Record<string, unknown> {
+  const examples = entry.paramKeys.map((k) => {
+    const v = WHATSAPP_TEMPLATE_PARAM_EXAMPLES[k]
+    if (!v) throw new Error(`template_example_missing:${entry.name}:${k}`)
+    return v
+  })
+  const body: Record<string, unknown> = { type: 'BODY', text: metaTemplateBodyText(entry) }
+  if (examples.length > 0) body.example = { body_text: [examples] }
+  const components: Array<Record<string, unknown>> = [body]
+  if (entry.quickReplies?.length) {
+    components.push({
+      type: 'BUTTONS',
+      buttons: entry.quickReplies.map((text) => ({ type: 'QUICK_REPLY', text })),
+    })
+  }
+  return { name: entry.name, language: entry.language, category: entry.category, components }
+}
+
+/** Cria um modelo na conta. Devolve o estado que a Meta deu (normalmente `PENDING`). */
+export async function createMetaTemplate(input: {
+  fetchImpl: typeof fetch
+  version: string
+  wabaId: string
+  accessToken: string
+  entry: WhatsappTemplateCatalogEntry
+}): Promise<{ status: string } | { errorCode: string }> {
+  const url = `https://graph.facebook.com/${input.version}/${encodeURIComponent(input.wabaId)}/message_templates`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const res = await input.fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${input.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(metaTemplateCreateRequest(input.entry)),
+      signal: controller.signal,
+    })
+    const body = (await res.json().catch(() => ({}))) as {
+      status?: unknown
+      error?: { code?: unknown; error_subcode?: unknown }
+    }
+    if (!res.ok) {
+      const sub = body.error?.error_subcode ?? body.error?.code
+      return {
+        errorCode: `meta_template_create_http_${res.status}${typeof sub === 'number' ? `_${sub}` : ''}`,
+      }
+    }
+    return { status: typeof body.status === 'string' ? body.status : 'PENDING' }
+  } catch {
+    return { errorCode: 'meta_template_create_unreachable' }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Modelos do catálogo a criar: marcados `submitToMeta` e ausentes da conta (nome e língua). */
+export function catalogTemplatesMissingFromMeta(
+  existing: readonly MetaTemplateStatusEntry[],
+  catalog: readonly WhatsappTemplateCatalogEntry[] = SYNTHETIC_WHATSAPP_TEMPLATES,
+): WhatsappTemplateCatalogEntry[] {
+  const have = new Set(existing.map((e) => `${e.name}\u0000${e.language}`))
+  return catalog.filter((t) => t.submitToMeta && !have.has(`${t.name}\u0000${t.language}`))
 }
 
 function defaultClinic(env: WorkerBindings) {
@@ -149,10 +230,36 @@ export async function syncClinicTemplatesFromMeta(
     return { status: 'failed', errorCode: fetched.errorCode }
   }
 
+  // DEC-311(1): cria o que falta. Uma falha não pára as outras nem a gravação do estado; o
+  // modelo continua ausente (pendente no painel) e o cron do dia seguinte tenta outra vez.
+  let created = 0
+  let createFailed = 0
+  for (const entry of catalogTemplatesMissingFromMeta(fetched)) {
+    const res = await createMetaTemplate({
+      fetchImpl: deps.fetchImpl ?? fetch,
+      version: graphApiVersion(deps.env),
+      wabaId: row.waba_id,
+      accessToken,
+      entry,
+    })
+    if ('status' in res) {
+      created += 1
+      fetched.push({ name: entry.name, language: entry.language, status: res.status })
+      log({ level: 'info', event: 'whatsapp_templates.created', detail: { tenantId, name: entry.name, status: res.status } })
+    } else {
+      createFailed += 1
+      log({ level: 'warn', event: 'whatsapp_templates.create_failed', detail: { tenantId, name: entry.name, errorCode: res.errorCode } })
+    }
+  }
+
   const clinic = (deps.clinic ?? defaultClinic(deps.env))(tenantId)
   await clinic.applyWhatsappTemplateStatuses(workerCaller(tenantId, 'whatsapp:templates'), fetched)
-  log({ level: 'info', event: 'whatsapp_templates.synced', detail: { tenantId, templates: fetched.length } })
-  return { status: 'synced', templates: fetched.length }
+  log({
+    level: 'info',
+    event: 'whatsapp_templates.synced',
+    detail: { tenantId, templates: fetched.length, created, createFailed },
+  })
+  return { status: 'synced', templates: fetched.length, created, createFailed }
 }
 
 /** Cron diário: lê os modelos de cada clínica com WhatsApp ligado. Uma falha não pára as outras. */

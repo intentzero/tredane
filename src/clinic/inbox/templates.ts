@@ -1,6 +1,7 @@
 /**
  * Catálogo local de modelos WhatsApp (#33).
- * Textos Meta reais = GATE-10; aqui seed sintético alinhado a TMPL-01/02/(03).
+ * Fonte dos textos dos modelos (docs/product/whatsapp-templates-draft.md): o que a Meta recebe
+ * na criação (DEC-311(1)) sai daqui. No modo sintético, o catálogo conta como aprovado.
  * Preços: nunca inventados — só categoria + nota «consultar tabela vigente».
  */
 import type { Clock } from '../../db/clock'
@@ -42,6 +43,37 @@ export type WhatsappTemplateCatalogEntry = Omit<
   'tenantId' | 'syncedAt' | 'source'
 > & {
   quickReplies?: readonly string[]
+  /**
+   * DEC-311(1): o Tredane cria este modelo na conta WhatsApp Business de cada clínica ao ligar
+   * (e no cron diário, se faltar). Sem a marca, o modelo só é lido, nunca criado: a retomada
+   * fica fora (DEC-311(2)) e o sinal espera o GATE-11.
+   */
+  submitToMeta?: boolean
+}
+
+/**
+ * Exemplo fictício de cada variável, exigido pela Meta na criação de um modelo
+ * (docs/product/whatsapp-templates-draft.md, «Exemplos comuns»). Sem dados de saúde.
+ */
+export const WHATSAPP_TEMPLATE_PARAM_EXAMPLES: Readonly<Record<string, string>> = {
+  nome_contato: 'Ana',
+  nome_clinica: 'Clínica Exemplo',
+  servico: 'Limpeza de pele',
+  data_hora: 'sexta, 20/03 às 14h30',
+  profissional: 'Júlia',
+  valor_sinal: 'R$ 50,00',
+  prazo_pagamento: 'até 15h30',
+  politica_cancelamento: 'Cancelamento até 24 h antes do horário: devolvemos o sinal',
+  link_ou_codigo_pix: '00020101021226830014br.gov.bcb.pix2561exemplo5204000053039865802BR6304ABCD',
+  prazo: 'quinta, 19/03 às 14h30',
+}
+
+/** Corpo do modelo como a Meta o guarda: `{{chave}}` → `{{n}}`, pela ordem de `paramKeys`. */
+export function metaTemplateBodyText(entry: Pick<WhatsappTemplateCatalogEntry, 'bodyPreview' | 'paramKeys'>): string {
+  return entry.paramKeys.reduce(
+    (body, key, i) => body.split(`{{${key}}}`).join(`{{${i + 1}}}`),
+    entry.bodyPreview,
+  )
 }
 
 const UTILITY_PRICING_NOTE =
@@ -63,6 +95,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
   {
     name: 'tredane_confirmacao_horario',
     language: 'pt_BR',
+    submitToMeta: true,
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
@@ -100,6 +133,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
      */
     name: 'tredane_confirmacao_presenca',
     language: 'pt_BR',
+    submitToMeta: true,
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
@@ -117,6 +151,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
   {
     name: 'tredane_remarcar_horario',
     language: 'pt_BR',
+    submitToMeta: true,
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
@@ -129,6 +164,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
   {
     name: 'tredane_falar_sobre_horario',
     language: 'pt_BR',
+    submitToMeta: true,
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
@@ -141,6 +177,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
   {
     name: 'tredane_cancelamento_clinica',
     language: 'pt_BR',
+    submitToMeta: true,
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
@@ -153,6 +190,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
   {
     name: 'tredane_horario_alterado',
     language: 'pt_BR',
+    submitToMeta: true,
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:

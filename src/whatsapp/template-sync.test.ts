@@ -4,7 +4,17 @@
 import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../db/clock'
 import type { WorkerBindings } from '../worker/bindings'
-import { fetchMetaTemplateStatuses, syncClinicTemplatesFromMeta } from './template-sync'
+import {
+  SYNTHETIC_WHATSAPP_TEMPLATES,
+  type MetaTemplateStatusEntry,
+} from '../clinic/inbox/templates'
+import { sealAccessToken } from './crypto'
+import {
+  catalogTemplatesMissingFromMeta,
+  fetchMetaTemplateStatuses,
+  metaTemplateCreateRequest,
+  syncClinicTemplatesFromMeta,
+} from './template-sync'
 import { ingestWhatsappWebhook, type WebhookReceiptStore } from './webhook-ingest'
 import { parseWhatsappWebhookPayload } from './webhook-parse'
 import { computeHubSignature256, SYNTHETIC_APP_SECRET } from './webhook-verify'
@@ -168,5 +178,142 @@ describe('webhook message_template_status_update (DEC-310)', () => {
     )
     expect(res.ok).toBe(false)
     expect(applied).toBe(false)
+  })
+})
+
+describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
+  const byName = (name: string) => SYNTHETIC_WHATSAPP_TEMPLATES.find((t) => t.name === name)!
+
+  it('submete presença, avisos e confirmação; nunca a retomada nem o sinal', () => {
+    expect(
+      SYNTHETIC_WHATSAPP_TEMPLATES.filter((t) => t.submitToMeta).map((t) => t.name).sort(),
+    ).toEqual([
+      'tredane_cancelamento_clinica',
+      'tredane_confirmacao_horario',
+      'tredane_confirmacao_presenca',
+      'tredane_falar_sobre_horario',
+      'tredane_horario_alterado',
+      'tredane_remarcar_horario',
+    ])
+  })
+
+  it('o pedido leva o corpo numerado, um exemplo por variável e os botões', () => {
+    expect(metaTemplateCreateRequest(byName('tredane_confirmacao_presenca'))).toEqual({
+      name: 'tredane_confirmacao_presenca',
+      language: 'pt_BR',
+      category: 'UTILITY',
+      components: [
+        {
+          type: 'BODY',
+          text: 'Olá, {{1}}! Seu horário na {{2}} está chegando. Serviço: {{3}}. Quando: {{4}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{5}}.',
+          example: {
+            body_text: [
+              ['Ana', 'Clínica Exemplo', 'Limpeza de pele', 'sexta, 20/03 às 14h30', 'quinta, 19/03 às 14h30'],
+            ],
+          },
+        },
+        {
+          type: 'BUTTONS',
+          buttons: [
+            { type: 'QUICK_REPLY', text: 'Confirmo presença' },
+            { type: 'QUICK_REPLY', text: 'Remarcar ou cancelar' },
+          ],
+        },
+      ],
+    })
+  })
+
+  // Regras da Meta para um modelo (whatsapp-templates-draft.md), sobre todo o catálogo.
+  it.each(SYNTHETIC_WHATSAPP_TEMPLATES.map((t) => [t.name, t] as const))(
+    '%s cumpre as regras da Meta',
+    (_name, entry) => {
+      const req = metaTemplateCreateRequest(entry) as {
+        name: string
+        components: Array<{ type: string; text?: string; buttons?: Array<{ text: string }> }>
+      }
+      expect(req.name).toMatch(/^[a-z0-9_]{1,512}$/)
+      const text = req.components[0]!.text!
+      expect(text.length).toBeLessThanOrEqual(1024)
+      expect(text).not.toMatch(/^\s*\{\{|\}\}\s*$/)
+      expect(text).not.toMatch(/\}\}\s*\{\{/)
+      expect(text).not.toMatch(/\{\{[a-z_]+\}\}/)
+      const numbers = [...text.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]))
+      expect(numbers).toEqual(entry.paramKeys.map((_, i) => i + 1))
+      for (const b of req.components[1]?.buttons ?? []) expect(b.text.length).toBeLessThanOrEqual(25)
+    },
+  )
+
+  it('cria só o que falta; um modelo rejeitado já existe e não é recriado', () => {
+    const existing: MetaTemplateStatusEntry[] = [
+      { name: 'tredane_confirmacao_presenca', language: 'pt_BR', status: 'REJECTED' },
+      { name: 'tredane_remarcar_horario', language: 'pt_BR', status: 'APPROVED' },
+      { name: 'tredane_falar_sobre_horario', language: 'en_US', status: 'APPROVED' },
+    ]
+    expect(catalogTemplatesMissingFromMeta(existing).map((t) => t.name).sort()).toEqual([
+      'tredane_cancelamento_clinica',
+      'tredane_confirmacao_horario',
+      'tredane_falar_sobre_horario',
+      'tredane_horario_alterado',
+    ])
+  })
+
+  it('ao sincronizar, cria os que faltam e grava-os como pendentes; uma falha não pára o resto', async () => {
+    const KEY = 'k'.repeat(48)
+    const cipher = await sealAccessToken('tok_live_fake', { key: KEY, strict: true }, 'live')
+    const env = {
+      META_MODE: 'live',
+      META_APP_ID: 'app',
+      META_APP_SECRET: 'secret',
+      TOKEN_ENCRYPTION_KEY: KEY,
+      ENVIRONMENT: 'staging',
+      DB: {
+        prepare: () => ({
+          bind: () => ({
+            first: async () => ({ waba_id: 'waba_1', status: 'active', access_token_cipher: cipher }),
+          }),
+        }),
+      },
+    } as unknown as WorkerBindings
+    const posts: Array<{ name: string; auth: string | null }> = []
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'GET') {
+        return Response.json({
+          data: SYNTHETIC_WHATSAPP_TEMPLATES.filter((t) => t.name !== 'tredane_confirmacao_presenca' && t.name !== 'tredane_horario_alterado').map((t) => ({
+            name: t.name,
+            language: t.language,
+            status: 'APPROVED',
+          })),
+        })
+      }
+      expect(String(url)).toBe('https://graph.facebook.com/v25.0/waba_1/message_templates')
+      const body = JSON.parse(String(init!.body)) as { name: string }
+      posts.push({ name: body.name, auth: new Headers(init!.headers).get('Authorization') })
+      if (body.name === 'tredane_horario_alterado') {
+        return Response.json({ error: { code: 100, error_subcode: 2388024 } }, { status: 400 })
+      }
+      return Response.json({ id: '1', status: 'PENDING', category: 'UTILITY' })
+    }) as typeof fetch
+    let applied: MetaTemplateStatusEntry[] = []
+    const logs: string[] = []
+    const res = await syncClinicTemplatesFromMeta(
+      {
+        env,
+        fetchImpl,
+        clinic: () => ({
+          applyWhatsappTemplateStatuses: async (_caller, entries) => {
+            applied = entries
+          },
+        }),
+        log: (e) => logs.push(`${e.event} ${JSON.stringify(e.detail)}`),
+      },
+      'clinic-demo-a',
+    )
+    expect(posts.map((p) => p.name).sort()).toEqual(['tredane_confirmacao_presenca', 'tredane_horario_alterado'])
+    expect(posts[0]!.auth).toBe('Bearer tok_live_fake')
+    expect(res).toMatchObject({ status: 'synced', created: 1, createFailed: 1 })
+    expect(applied).toContainEqual({ name: 'tredane_confirmacao_presenca', language: 'pt_BR', status: 'PENDING' })
+    expect(applied.find((a) => a.name === 'tredane_horario_alterado')).toBeUndefined()
+    expect(logs.some((l) => l.includes('meta_template_create_http_400_2388024'))).toBe(true)
+    expect(logs.join('\n')).not.toContain('tok_live_fake')
   })
 })
