@@ -80,7 +80,7 @@ class Component extends DCLogic {
   constructor(props) { super(props); this.state = { step: 'detail', refund: 'devolver' }; }
   renderVals() {
     const opts = [
-      { id: 'devolver', label: 'Devolver o sinal', hint: 'O Pix volta para a conta da cliente.' },
+      { id: 'devolver', label: 'Devolver o sinal', hint: 'O Pix volta para a conta do cliente.' },
       { id: 'reter', label: 'Ficar com o sinal', hint: 'Conforme a política de cancelamento da clínica.' }
     ];
     return {

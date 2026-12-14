@@ -15,7 +15,7 @@ function hoursLabel(minutes: number): string {
 
 /**
  * DEC-234 / REQ-121: «Perguntar presença pelo WhatsApp». Só a responsável liga e escolhe quanto
- * tempo a cliente tem para responder; o prazo de cancelar vem do sinal (ou 24 h).
+ * tempo o cliente tem para responder; o prazo de cancelar vem do sinal (ou 24 h).
  */
 export function PresenceAskCard({
   tenantId,
@@ -77,7 +77,7 @@ export function PresenceAskCard({
                 Perguntar presença pelo WhatsApp
               </span>
               <span className="panel-muted-sm">
-                Antes do prazo de cancelar, a cliente recebe uma pergunta com dois botões: confirmar
+                Antes do prazo de cancelar, o cliente recebe uma pergunta com dois botões: confirmar
                 ou abrir a agenda para remarcar ou cancelar.
               </span>
             </span>
@@ -99,7 +99,7 @@ export function PresenceAskCard({
                   : ' (padrão; muda quando o sinal com crédito estiver ligado).'}
               </p>
               <fieldset className="presence-settings-options" disabled={busy}>
-                <legend>Tempo que a cliente tem para responder</legend>
+                <legend>Tempo que o cliente tem para responder</legend>
                 {OPTIONS.map((o) => (
                   <label key={o.minutes} className="presence-settings-option">
                     <input

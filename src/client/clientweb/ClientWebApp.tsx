@@ -226,7 +226,7 @@ function Header({ name }: { name: string }) {
   )
 }
 
-/** A garantia fica ao pé do botão principal, onde a cliente decide. */
+/** A garantia fica ao pé do botão principal, onde o cliente decide. */
 function SafeNote() {
   return (
     <p className="cw-safe">

@@ -78,7 +78,7 @@ type Props = {
 
 /**
  * «O que a IA reconhece» (DEC-176): todos os nomes do catálogo e as palavras
- * que a cliente pode usar para cada um, com aviso quando a mesma palavra está
+ * que o cliente pode usar para cada um, com aviso quando a mesma palavra está
  * em dois sítios.
  */
 export function ServiceWords({ tenantId, snap, suggestions }: Props) {
@@ -98,7 +98,7 @@ export function ServiceWords({ tenantId, snap, suggestions }: Props) {
       <header className="words-head">
         <div className="words-head-copy">
           <p className="clinic-footnote">
-            Cada linha é um nome do catálogo e as palavras que a cliente pode usar para ele. A resposta
+            Cada linha é um nome do catálogo e as palavras que o cliente pode usar para ele. A resposta
             usa sempre o nome do catálogo.
           </p>
         </div>

@@ -58,7 +58,7 @@ export type CostRow = {
   infra: InfraTenant | null
   /** Mensagens da clínica no mês (divisor do rateio), mesmo sem fatura. */
   messages: number
-  /** Conversas com mensagem da cliente e marcações criadas no mês (DEC-269). */
+  /** Conversas com mensagem do cliente e marcações criadas no mês (DEC-269). */
   conversations: number
   bookings: number
   /** Clínica de teste: à parte, fora dos totais e da sobra; a infra dela é da plataforma. */

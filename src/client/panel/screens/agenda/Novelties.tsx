@@ -14,7 +14,7 @@ export function useAgendaNewIds(): ReadonlySet<string> {
   return useContext(AgendaNewIdsContext)
 }
 
-/** «Novo» ao lado do nome, quando a cliente mudou este horário e o membro ainda não viu. */
+/** «Novo» ao lado do nome, quando o cliente mudou este horário e o membro ainda não viu. */
 export function NewPill({ id }: { id: string }) {
   const ids = useContext(AgendaNewIdsContext)
   if (!ids.has(id)) return null

@@ -1252,7 +1252,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as AgendaViewResponse
     },
 
-    /** DEC-248(2): o que a cliente mudou na agenda e este membro ainda não viu. */
+    /** DEC-248(2): o que o cliente mudou na agenda e este membro ainda não viu. */
     async listAgendaNovelties(
       tenantId: string,
       opts?: FetchOpts,
@@ -1353,7 +1353,7 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { appointmentId: string; presence: AppointmentPresence | null }
     },
 
-    /** DEC-252 (M-107): avaliações das clientes nos últimos 30 dias e interruptor (só responsável). */
+    /** DEC-252 (M-107): avaliações dos clientes nos últimos 30 dias e interruptor (só responsável). */
     async getClientFeedback(tenantId: string, opts?: FetchOpts): Promise<ClinicClientFeedback> {
       const res = await authFetch(
         `/api/tenants/${encodeURIComponent(tenantId)}/config/client-feedback`,
@@ -1463,7 +1463,7 @@ export function createPanelApi(getToken: TokenGetter) {
     },
 
     /**
-     * DEC-202: a equipe envia o link «Abrir agenda» à cliente. Não marca nada: a cliente escolhe
+     * DEC-202: a equipe envia o link «Abrir agenda» ao cliente. Não marca nada: o cliente escolhe
      * e confirma na página. `window_closed` = fora das 24 h; `unavailable` = sem link possível.
      */
     async sendClientWebLink(
@@ -1491,7 +1491,7 @@ export function createPanelApi(getToken: TokenGetter) {
     },
 
     /**
-     * DEC-304: avisa a cliente sobre um horário. Dentro da janela sai mensagem; fora dela, o
+     * DEC-304: avisa o cliente sobre um horário. Dentro da janela sai mensagem; fora dela, o
      * modelo aprovado. `no_template` = o modelo ainda não está aprovado nesta clínica.
      */
     async sendAppointmentNotice(
@@ -2749,7 +2749,7 @@ export type InboxConversation = {
   needsPerson?: boolean
   /** Rascunho automático em curso — spinner na lista (WS `conversation.ai_draft`). */
   aiDrafting?: boolean
-  /** DEC-271(b): etapa do ciclo mais recente da cliente; null sem ciclo. */
+  /** DEC-271(b): etapa do ciclo mais recente do cliente; null sem ciclo. */
   stage?: { stage: OpportunityStage; open: boolean } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
@@ -2775,7 +2775,7 @@ export type InboxMessage = {
   authorClerkUserId: string | null
   authorDisplayName: string | null
   createdAt: number
-  /** Mensagem da cliente lida pela equipa («Lida por Ana · 17:40»). */
+  /** Mensagem do cliente lida pela equipa («Lida por Ana · 17:40»). */
   readByDisplayName?: string | null
   readAt?: number | null
 }
@@ -3744,7 +3744,7 @@ export type AgendaAppointmentItem = {
   changeReason: string | null
   /** Compromisso antigo cuja duração gravada difere da do cadastro (DEC-076). */
   durationAdjusted?: boolean
-  /** Criado pela IA após confirmação explícita da cliente. */
+  /** Criado pela IA após confirmação explícita do cliente. */
   bookedByAi?: boolean
   /** DEC-205: chegou / não veio. */
   attendance?: 'arrived' | 'no_show' | null
@@ -3792,7 +3792,7 @@ export type ClinicClientFeedback = {
 
 export type ClinicPresenceSettings = {
   enabled: boolean
-  /** Tempo que a cliente tem para responder antes do prazo de cancelar (720, 1440 ou 2880). */
+  /** Tempo que o cliente tem para responder antes do prazo de cancelar (720, 1440 ou 2880). */
   responseMinutes: number
   /** Prazo de cancelar em vigor (janela do sinal; sem sinal, 24 h). */
   cancelWindowMinutes: number

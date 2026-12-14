@@ -1,12 +1,12 @@
-# Página web da cliente — mocks C-01 a C-36
+# Página web do cliente — mocks C-01 a C-36
 
-**Estado:** **Proposto** (17/11/2026). A direção está **Confirmada** (DEC-196 a DEC-200, Paulo); estes mocks ainda não foram revistos por ele. Desenho técnico em [ADR-0018](../../adr/0018-pagina-web-cliente.md); spec de UX em [ux-ui.md](../../product/ux-ui.md) (secção «Página web da cliente»).
+**Estado:** **Proposto** (17/11/2026). A direção está **Confirmada** (DEC-196 a DEC-200, Paulo); estes mocks ainda não foram revistos por ele. Desenho técnico em [ADR-0018](../../adr/0018-pagina-web-cliente.md); spec de UX em [ux-ui.md](../../product/ux-ui.md) (secção «Página web do cliente»).
 
 Mobile first (390×844), com o **layout compacto Confirmado** (Paulo, 17/11/2026; regras em [ux-ui.md](../../product/ux-ui.md)), só com valores de [tokens.json](../tokens.json) (validado por `tools/check_mocks.py`). Nomes, valores e datas são **fictícios**. Cada `.html` é estático e autocontido, exportado do canvas de design (privado); o PNG está em `previews/`.
 
 Os mocks **C-14 a C-21** (05/12/2026) vêm do canvas «Tredane cliente — melhorias de UI/UX» e são propostas de melhoria sobre os anteriores; o estado de cada parte está na tabela e na [DEC-232](../../product/decisions.md). Não substituem C-01 a C-13 enquanto não forem implementados.
 
-Os mocks **C-28 a C-36** (10/12/2026) vêm do canvas «Telas da cliente: agenda, agendar, remarcar e cancelar» e são uma segunda proposta sobre o Início, o agendar, o remarcar e o cancelar: três passos nomeados, faixa de dias no horário, «Marcar de novo» e cancelar sem sinal. Todos **Propostos** ([DEC-268](../../product/decisions.md)); não substituem C-01 a C-27 enquanto Paulo não decidir.
+Os mocks **C-28 a C-36** (10/12/2026) vêm do canvas «Telas do cliente: agenda, agendar, remarcar e cancelar» e são uma segunda proposta sobre o Início, o agendar, o remarcar e o cancelar: três passos nomeados, faixa de dias no horário, «Marcar de novo» e cancelar sem sinal. Todos **Propostos** ([DEC-268](../../product/decisions.md)); não substituem C-01 a C-27 enquanto Paulo não decidir.
 
 | ID | Arquivo | Tela | Jornada · requisito |
 | --- | --- | --- | --- |

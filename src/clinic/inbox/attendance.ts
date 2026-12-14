@@ -58,7 +58,7 @@ export function attendanceLabel(kind: AttendanceKind): string {
     case 'closed_idle':
       return 'Encerrada · sem resposta'
     case 'closed_client':
-      return 'Encerrada pela cliente'
+      return 'Encerrada pelo cliente'
     case 'closed_staff':
       return 'Encerrada pela equipe'
     case 'closed_blocked':

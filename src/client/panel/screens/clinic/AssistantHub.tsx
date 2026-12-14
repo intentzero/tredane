@@ -63,7 +63,7 @@ export function AssistantHub({
           <li>
             <NavRow
               icon={Smile}
-              title="Avaliações das clientes"
+              title="Avaliações dos clientes"
               detail={feedback.value ? clientFeedbackSummary(feedback.value) : 'O que acharam da agenda online'}
               state="neutral"
               onPress={go('assistente-avaliacoes')}

@@ -1049,15 +1049,15 @@ describe('ServiceForm — layout do painel (overflow horizontal)', () => {
       }),
       {},
     )
-    expect(screen.getByRole('heading', { name: 'Como a cliente escolhe' }).textContent).toBe(
-      'Como a cliente escolhe',
+    expect(screen.getByRole('heading', { name: 'Como o cliente escolhe' }).textContent).toBe(
+      'Como o cliente escolhe',
     )
-    const group = screen.getByRole('radiogroup', { name: 'Como a cliente escolhe' })
+    const group = screen.getByRole('radiogroup', { name: 'Como o cliente escolhe' })
     const copy = group.textContent ?? ''
     expect(copy).toContain('Só um')
     expect(copy).toContain('Uma opção')
     expect(copy).toContain('Várias juntas')
-    expect(copy).not.toMatch(/\bno a cliente escolhe\b/)
+    expect(copy).not.toMatch(/\bno o cliente escolhe\b/)
     const uma = within(group).getByRole('radio', { name: /Uma opção/ }) as HTMLInputElement
     expect(uma.checked).toBe(true)
   })
@@ -1227,7 +1227,7 @@ describe('ServiceForm — opções agrupadas e palavras (DEC-176)', () => {
     renderForm(depilacao({ variantSelection: 'uma' }), {})
     const uma = screen.getByRole('status', { name: 'Como fica na agenda' }).textContent ?? ''
     expect(uma).toContain('Ocupa o tempo da zona escolhida + 15 min de intervalo. Ex.: Axila = 25 min')
-    expect(screen.getByText('A cliente escolhe uma por visita.')).toBeTruthy()
+    expect(screen.getByText('O cliente escolhe uma por visita.')).toBeTruthy()
     expect(screen.queryByText(/não se mistura feminino com masculino/)).toBeNull()
   })
 

@@ -1,5 +1,5 @@
 /**
- * Peças só de aparência da página da cliente (direção «Pele e luz», DEC-284).
+ * Peças só de aparência da página do cliente (direção «Pele e luz», DEC-284).
  * Nada aqui decide regra nem fala com o servidor.
  */
 import type { ReactNode } from 'react'

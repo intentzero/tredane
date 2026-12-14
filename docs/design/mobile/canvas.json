@@ -902,7 +902,7 @@
       "y": 25208,
       "w": 390,
       "h": 844,
-      "title": "M-107 Assistente: Avaliações das clientes (Confirmado DEC-252)",
+      "title": "M-107 Assistente: Avaliações dos clientes (Confirmado DEC-252)",
       "is_interactive": false,
       "radius": 32
     },
@@ -920,7 +920,7 @@
       "y": 23736,
       "w": 390,
       "h": 844,
-      "title": "M-105 Agenda: novidades da cliente e «Novo» por membro (DEC-248(2), Confirmado)",
+      "title": "M-105 Agenda: novidades do cliente e «Novo» por membro (DEC-248(2), Confirmado)",
       "is_interactive": false,
       "radius": 32
     },

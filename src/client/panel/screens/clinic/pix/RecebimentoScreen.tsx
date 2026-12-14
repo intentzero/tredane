@@ -180,7 +180,7 @@ function pendingPixBody(p: { count: number; lastExpiresAt: number | null }): str
     p.count === 1
       ? `Continua válido até vencer${at ? ` (às ${at})` : ''}.`
       : `Continuam válidos até vencer${at ? ` (o último às ${at})` : ''}.`
-  return `${valid} Se a cliente pagar, o sinal cai nesta conta, mesmo depois de desconectar. Nada é cancelado.`
+  return `${valid} Se o cliente pagar, o sinal cai nesta conta, mesmo depois de desconectar. Nada é cancelado.`
 }
 
 export function RecebimentoScreen({ tenantId, api, generation }: Props) {
@@ -608,7 +608,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
           Sinal para reservar o horário
         </h2>
         <p className="clinic-footnote" style={{ marginTop: 0 }}>
-          O sinal é um Pix que a cliente paga para o horário deixar de ficar livre. Até pagar, o
+          O sinal é um Pix que o cliente paga para o horário deixar de ficar livre. Até pagar, o
           horário continua disponível. Só a responsável altera estas regras.
         </p>
 
@@ -684,7 +684,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
 
             <div className="clinic-deadline" role="group" aria-labelledby="pix-deadline-label">
               <span id="pix-deadline-label" className="clinic-deadline-label">
-                Prazo para a cliente pagar o sinal
+                Prazo para o cliente pagar o sinal
               </span>
               <div
                 className="clinic-deadline-presets clinic-deadline-presets--2"
@@ -750,7 +750,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
                 />
               ) : (
                 <span className="clinic-footnote">
-                  Desligado: a cliente pode marcar o horário mais próximo disponível. Com valor, a
+                  Desligado: o cliente pode marcar o horário mais próximo disponível. Com valor, a
                   oferta e o Agendar só mostram horários a partir desta margem.
                 </span>
               )}
@@ -840,7 +840,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
 
               {policyKind === 'custom' ? (
                 <TextField className="clinic-field">
-                  <Label>Texto que a cliente vê</Label>
+                  <Label>Texto que o cliente vê</Label>
                   <TextArea
                     value={customPolicy}
                     onChange={(e) => setCustomPolicy(e.target.value)}
@@ -850,7 +850,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
                 </TextField>
               ) : livePreview ? (
                 <div className="clinic-signal-preview" role="status" aria-live="polite">
-                  <span className="clinic-signal-preview-tag">Texto gerado · a cliente vê isto</span>
+                  <span className="clinic-signal-preview-tag">Texto gerado · o cliente vê isto</span>
                   <strong>Prévia automática (prazo · valor · política)</strong>
                   <div className="clinic-signal-preview-block">
                     <em>Agendamento</em>
@@ -865,7 +865,7 @@ export function RecebimentoScreen({ tenantId, api, generation }: Props) {
                     <p>{livePreview.cancel}</p>
                   </div>
                   <p className="panel-muted-sm" style={{ marginTop: '0.75rem' }}>
-                    A cliente vê isto primeiro; regras gerais de atraso/falta (se existirem no
+                    O cliente vê isto primeiro; regras gerais de atraso/falta (se existirem no
                     Assistente) vêm a seguir, sem repetir estes prazos.{' '}
                     <Button
                       className="panel-btn panel-btn-ghost"

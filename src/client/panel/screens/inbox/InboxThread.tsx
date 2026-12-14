@@ -152,7 +152,7 @@ function PlainText({ text }: { text: string }) {
   return <>{text}</>;
 }
 
-/** DEC-161: «[Botão] Confirmar» da cliente vira evento discreto. */
+/** DEC-161: «[Botão] Confirmar» do cliente vira evento discreto. */
 const BUTTON_TAP = /^\[Botão\]\s*(.+)$/;
 /** DEC-161: confirmação de marcação enviada pelo sistema vira cartão «Agendado». */
 const BOOKED = /^Agendado:\s*([\s\S]+)$/;
@@ -217,7 +217,7 @@ function MessageBubble({
   showReadBy?: boolean;
   /** Primeira bolha de uma sequência do mesmo lado e autor: leva a cauda e o remetente. */
   first?: boolean;
-  /** Primeiro nome da cliente, para o evento «{nome} tocou X». */
+  /** Primeiro nome do cliente, para o evento «{nome} tocou X». */
   contactName?: string;
 }) {
   if (m.direction === "system") {
@@ -549,7 +549,7 @@ export function InboxThread({
   const [agendaRefresh, setAgendaRefresh] = useState(0);
   const nextApptContactId = detail?.contactId ?? null;
   const nextApptRefresh = detail?.updatedAt ?? null;
-  // Mudança na agenda feita noutro sítio (Agendar, página da cliente, outra pessoa).
+  // Mudança na agenda feita noutro sítio (Agendar, página do cliente, outra pessoa).
   const agendaTick = useAgendaChangedTick();
   useEffect(() => {
     if (!nextApptContactId) {
@@ -1144,7 +1144,7 @@ export function InboxThread({
     );
   }
   if (!detail) return null;
-  // «Lida por» só sob a última mensagem da cliente já lida pela equipe.
+  // «Lida por» só sob a última mensagem do cliente já lida pela equipe.
   const lastReadInboundId =
     [...detail.messages]
       .reverse()
@@ -1280,8 +1280,8 @@ export function InboxThread({
   const assignLine = detail.assigneeClerkUserId
     ? `${staffName(detail.assigneeClerkUserId, detail.assigneeDisplayName, "Outra pessoa")} está atendendo esta conversa.`
     : "Ninguém está atendendo esta conversa.";
-  const contactFirstName = label.split(" ")[0] || "A cliente";
-  // DEC-162: a cliente falou por último — a espera aparece sob o nome.
+  const contactFirstName = label.split(" ")[0] || "O cliente";
+  // DEC-162: o cliente falou por último — a espera aparece sob o nome.
   const lastHuman = [...detail.messages]
     .reverse()
     .find((m) => m.direction !== "system");

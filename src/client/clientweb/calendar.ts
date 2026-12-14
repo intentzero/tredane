@@ -3,7 +3,7 @@
  * própria página, sem pedido ao servidor, e o formato depende do aparelho — `.ics` no iPhone e no
  * computador, link de modelo do Google Agenda no Android (onde o `.ics` em regra não cria evento).
  * Os dois formatos saem de `calendarEventFields`: título neutro «Horário na {clínica}» e o serviço
- * só na descrição (o link do Google leva o título ao Google). Nenhum dado da cliente. Sem lembrete
+ * só na descrição (o link do Google leva o título ao Google). Nenhum dado do cliente. Sem lembrete
  * (Em aberto na DEC-257).
  */
 import type { ClientWebAppointment } from './api'
@@ -74,7 +74,7 @@ export function buildAppointmentIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Tredane//Pagina da cliente//PT',
+    'PRODID:-//Tredane//Pagina do cliente//PT',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

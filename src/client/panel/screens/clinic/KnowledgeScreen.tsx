@@ -74,7 +74,7 @@ const SUGGESTIONS: Array<{ question: string; category: string; example: string }
   {
     question: 'Posso levar acompanhante?',
     category: 'Visita',
-    example: 'Ex.: Pode, mas a sala de procedimento é só para a cliente.',
+    example: 'Ex.: Pode, mas a sala de procedimento é só para o cliente.',
   },
   {
     question: 'Com quanto tempo de antecedência devo chegar?',
@@ -308,7 +308,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
         </Button>
         {errorBanner}
         <p className="clinic-muted">
-          Agrupam as perguntas no painel; a cliente não vê. Preparo de procedimento fica na ficha do
+          Agrupam as perguntas no painel; o cliente não vê. Preparo de procedimento fica na ficha do
           serviço.
         </p>
         <ul className="kn-card kn-cat-list">
@@ -466,7 +466,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
             onChange={(e) => setQuestion(e.target.value)}
             readOnly={locked}
           />
-          <span className="clinic-muted">Do jeito que a cliente costuma perguntar.</span>
+          <span className="clinic-muted">Do jeito que o cliente costuma perguntar.</span>
         </TextField>
         {!locked && POLICY_TOPIC.test(`${question} ${cues}`) ? (
           <p className="clinic-footnote clinic-footnote-warn" role="status">
@@ -511,7 +511,7 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
 
         <TextField className="clinic-field">
           <div className="kn-label-row">
-            <Label>Resposta à cliente</Label>
+            <Label>Resposta ao cliente</Label>
             <span
               className={answer.length > ANSWER_MAX - 50 ? 'kn-count kn-count--warn' : 'kn-count'}
               aria-live="polite"
@@ -532,16 +532,16 @@ export function KnowledgeScreen({ tenantId, api, generation, lead, onEditorChang
         </TextField>
 
         <section className="kn-preview" aria-labelledby="kn-prev-t">
-          <h3 id="kn-prev-t" className="kn-sub">Como a cliente vê no WhatsApp</h3>
+          <h3 id="kn-prev-t" className="kn-sub">Como o cliente vê no WhatsApp</h3>
           <div className="kn-preview-pane">
-            <p className="kn-bubble kn-bubble--in">{question.trim() || 'Pergunta da cliente'}</p>
+            <p className="kn-bubble kn-bubble--in">{question.trim() || 'Pergunta do cliente'}</p>
             <p className="kn-bubble kn-bubble--out">{answer.trim() || 'A resposta aparece aqui.'}</p>
             <span className="kn-preview-note">Enviada pela assistente</span>
           </div>
         </section>
 
         <section className="kn-fieldset" aria-labelledby="kn-cue-t">
-          <h3 id="kn-cue-t" className="kn-sub">Frases da cliente que ativam esta resposta</h3>
+          <h3 id="kn-cue-t" className="kn-sub">Frases do cliente que ativam esta resposta</h3>
           {cues.length > 0 ? (
             <ul className="kn-chips kn-chips--wrap kn-plain">
               {cues.map((c) => (

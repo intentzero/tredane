@@ -350,7 +350,7 @@ function parseAttendanceMode(input: UpsertResourceInput): RoomAttendanceMode | u
   ) {
     throw new ValidationError(
       'invalid_attendance_mode',
-      'Modo: cada profissional com a sua cliente, ou uma profissional para todas.',
+      'Modo: cada profissional com a seu cliente, ou uma profissional para todas.',
     )
   }
   return input.attendanceMode

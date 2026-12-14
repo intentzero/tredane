@@ -1,11 +1,11 @@
-/** Rotas da página web da cliente (DEC-196, ADR-0018). Pública, sem Clerk. */
+/** Rotas da página web do cliente (DEC-196, ADR-0018). Pública, sem Clerk. */
 
 function normalize(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
 }
 
 /**
- * `/c` (sessão aberta) e `/c/<token>` (um só segmento) são da página da cliente. O painel da equipe também vive
+ * `/c` (sessão aberta) e `/c/<token>` (um só segmento) são da página do cliente. O painel da equipe também vive
  * em `/c/:clínica/:área/...` (dois ou mais segmentos): reivindicar o prefixo todo escondia o painel inteiro.
  */
 export function isClientWebPath(pathname: string): boolean {

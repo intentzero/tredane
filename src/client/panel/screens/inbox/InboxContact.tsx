@@ -602,7 +602,7 @@ export function InboxContactScreen({
         <section className="ic-card ic-signal-waive" aria-labelledby="c-sinal">
           <div className="ic-signal-waive-head">
             <div>
-              <h3 id="c-sinal">Dispensar sinal nesta cliente</h3>
+              <h3 id="c-sinal">Dispensar sinal neste cliente</h3>
               <p className="clinic-footnote" style={{ margin: '6px 0 0' }}>
                 Com isto ligado, o Agendar confirma sem pedir Pix — mesmo com o sinal global ativo na
                 clínica.

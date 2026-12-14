@@ -26,7 +26,7 @@ describe('urgencyGroup (DEC-162)', () => {
   it('sem responsável vem primeiro, mesmo com resposta da equipe', () => {
     expect(urgencyGroup(conv({ assigneeClerkUserId: null, status: 'new' }))).toBe('unassigned')
   })
-  it('com responsável e última mensagem da cliente espera resposta', () => {
+  it('com responsável e última mensagem do cliente espera resposta', () => {
     expect(urgencyGroup(conv({ lastMessageDirection: 'inbound' }))).toBe('waiting')
   })
   it('equipe falou por último fica em dia', () => {
@@ -54,7 +54,7 @@ describe('groupByUrgency', () => {
 })
 
 describe('espera', () => {
-  it('só quando a cliente falou por último numa conversa aberta', () => {
+  it('só quando o cliente falou por último numa conversa aberta', () => {
     expect(isWaitingOnTeam(conv({ lastMessageDirection: 'inbound' }))).toBe(true)
     expect(isWaitingOnTeam(conv({ lastMessageDirection: 'outbound' }))).toBe(false)
     expect(isWaitingOnTeam(conv({ lastMessageDirection: 'inbound', status: 'closed' }))).toBe(false)

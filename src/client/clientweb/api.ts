@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP da página web da cliente. Só chama `/api/c/*` (mesma origem, cookie de sessão).
+ * Cliente HTTP da página web do cliente. Só chama `/api/c/*` (mesma origem, cookie de sessão).
  * Nunca envia nem recebe `tenant_id` ou `contact_id`; o token só vai no corpo da troca.
  */
 
@@ -12,7 +12,7 @@ export type ClientWebAppointment = {
   serviceId: string
   professionalId: string
   professionalName: string
-  /** Sinal pago: a cliente não cancela sozinha, pede à equipe (DEC-198). */
+  /** Sinal pago: o cliente não cancela sozinho, pede à equipe (DEC-198). */
   hasPaidSignal: boolean
   /** Variantes da visita (snapshot); vazio sem zonas. */
   zoneNames: string[]

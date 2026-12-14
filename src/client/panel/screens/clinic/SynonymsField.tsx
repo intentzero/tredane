@@ -1,6 +1,6 @@
 /**
  * Campo opcional de sinônimos / nomes populares (DEC-110 / M-16).
- * Só interpretação; a cliente nunca vê estes textos.
+ * Só interpretação; o cliente nunca vê estes textos.
  */
 import { useState } from 'react'
 import { Button, Input, Label, TextField } from 'react-aria-components'
@@ -37,7 +37,7 @@ export function SynonymsField({
   label = 'Sinônimos',
   value,
   onChange,
-  hint = 'Nomes que a cliente usa. Só ajudam a entender o pedido; as respostas usam o nome do catálogo.',
+  hint = 'Nomes que o cliente usa. Só ajudam a entender o pedido; as respostas usam o nome do catálogo.',
   maxCount = DEFAULT_MAX,
   placeholder = 'Adicionar…',
   takenBy,

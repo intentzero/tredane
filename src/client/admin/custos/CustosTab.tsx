@@ -443,7 +443,7 @@ function Lines({
           </div>
         </dl>
         <p className="admin-muted">
-          Conversa: com pelo menos uma mensagem da cliente no mês. Marcação: criada no mês e ainda confirmada; a
+          Conversa: com pelo menos uma mensagem do cliente no mês. Marcação: criada no mês e ainda confirmada; a
           remarcação conta uma vez.{' '}
           {measured && !test ? '' : 'O custo por unidade ainda não tem a infra. '}
           {complete ? '' : 'Falta valor na tabela: o custo por unidade sai menor do que é.'}
