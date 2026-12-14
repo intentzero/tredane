@@ -456,6 +456,16 @@ import {
   MIGRATION_NAME as M91_NAME,
   STATEMENTS as M91_STATEMENTS,
 } from './migrations/0091_whatsapp_template_source'
+import {
+  MIGRATION_ID as M92_ID,
+  MIGRATION_NAME as M92_NAME,
+  STATEMENTS as M92_STATEMENTS,
+} from './migrations/0092_whatsapp_template_meta_reason'
+import {
+  MIGRATION_ID as M93_ID,
+  MIGRATION_NAME as M93_NAME,
+  STATEMENTS as M93_STATEMENTS,
+} from './migrations/0093_whatsapp_template_versions'
 import type { Clock } from '../db/clock'
 
 export type ClinicMigration = {
@@ -557,6 +567,8 @@ export const CLINIC_MIGRATIONS: readonly ClinicMigration[] = [
   { id: M89_ID, name: M89_NAME, statements: M89_STATEMENTS },
   { id: M90_ID, name: M90_NAME, statements: M90_STATEMENTS },
   { id: M91_ID, name: M91_NAME, statements: M91_STATEMENTS },
+  { id: M92_ID, name: M92_NAME, statements: M92_STATEMENTS },
+  { id: M93_ID, name: M93_NAME, statements: M93_STATEMENTS },
 ]
 
 export type MigrationResult = {

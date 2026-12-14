@@ -6,13 +6,14 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { SYNTHETIC_WHATSAPP_TEMPLATES, seedSyntheticWhatsappTemplates } from '../inbox/templates'
 import { loadPresenceView, planPresenceAsk } from '../scheduling/presence-plan'
 import {
   handlePresenceButtonClick,
   nextPresenceWakeAt,
   parsePresenceButtonId,
   presenceButtonId,
+  PRESENCE_TEMPLATE_NAME,
   setPresenceByTeamOp,
   sweepPresence,
   syncPresencePlans,
@@ -145,6 +146,40 @@ describe('confirmação de presença (DEC-234)', () => {
     expect(parsePresenceButtonId('fu:post:apt_1:end')).toBeNull()
   })
 
+  it('DEC-311: com uma v2 que muda os botões, reconhece os textos das duas versões pela posição', () => {
+    const entry = SYNTHETIC_WHATSAPP_TEMPLATES.find((t) => t.name === PRESENCE_TEMPLATE_NAME)!
+    const original = { ...entry }
+    try {
+      Object.assign(entry, {
+        version: 2,
+        quickReplies: ['Vou sim', 'Preciso mudar'],
+        previousVersions: [
+          {
+            version: 1,
+            bodyPreview: original.bodyPreview,
+            paramKeys: original.paramKeys,
+            quickReplies: original.quickReplies,
+          },
+        ],
+      })
+      expect(parsePresenceButtonId('Vou sim')).toEqual({ appointmentId: null, action: 'yes' })
+      expect(parsePresenceButtonId('Preciso mudar')).toEqual({ appointmentId: null, action: 'change' })
+      expect(parsePresenceButtonId('Confirmo presença')).toEqual({ appointmentId: null, action: 'yes' })
+      expect(parsePresenceButtonId('Remarcar ou cancelar')).toEqual({
+        appointmentId: null,
+        action: 'change',
+      })
+      // O payload vale seja qual for o texto.
+      expect(parsePresenceButtonId(presenceButtonId('apt_9', 'change'))).toEqual({
+        appointmentId: 'apt_9',
+        action: 'change',
+      })
+    } finally {
+      for (const k of Object.keys(entry)) delete (entry as Record<string, unknown>)[k]
+      Object.assign(entry, original)
+    }
+  })
+
   it('desligada por defeito: nada é enviado e a marcação fica «não perguntamos»', () => {
     const t = boot(sp(1, 10))
     try {
@@ -181,6 +216,14 @@ describe('confirmação de presença (DEC-234)', () => {
       expect(t.state('apt_a').s).toBe('asked')
       expect(t.lastOutbound()).toContain('Você confirma presença?')
       expect(t.lastOutbound()).toContain('quinta 10/12 às 14:00')
+      // DEC-311: o modelo leva o payload de cada botão, para o clique não depender do texto.
+      const quickReplies = swept.outbox
+        .map((o) => JSON.parse(o.payloadJson) as { templateQuickReplies?: unknown })
+        .find((p) => p.templateQuickReplies != null)?.templateQuickReplies
+      expect(quickReplies).toEqual([
+        presenceButtonId('apt_a', 'yes'),
+        presenceButtonId('apt_a', 'change'),
+      ])
       expect(nextPresenceWakeAt(t.db, TENANT, t.clock.nowMs())).toBe(sp(10, 14))
 
       // Repetir o alarme não reenvia.
@@ -386,7 +429,11 @@ describe('confirmação de presença (DEC-234)', () => {
       )
       // Depois do prazo a resposta vale até ao início; a mensagem não promete o sinal.
       expect(again.presence).toMatchObject({ state: 'asked', deadlineAt: sp(11, 14) })
-      expect(t.lastOutbound()).toContain('o quanto antes')
+      // O modelo não pode omitir a frase do prazo: diz a hora do início, que é até quando a
+      // resposta vale, e nunca um prazo vago.
+      expect(t.lastOutbound()).not.toContain('o quanto antes')
+      expect(t.lastOutbound()).toContain('Clínica Aurora')
+      expect(t.lastOutbound()).toMatch(/faça isso até \S/)
 
       const confirmed = setPresenceByTeamOp(
         t.db,

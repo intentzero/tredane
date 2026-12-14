@@ -70,7 +70,7 @@ export type WebhookIngestDeps = {
    */
   applyTemplateStatus?: (
     tenantId: string,
-    event: { name: string; language: string; status: string },
+    event: { name: string; language: string; status: string; rejectedReason?: string | null },
   ) => Promise<void>
 }
 
@@ -269,6 +269,7 @@ export async function ingestWhatsappWebhook(
           name: t.name,
           language: t.language,
           status: t.status,
+          rejectedReason: t.rejectedReason ?? null,
         })
         safeLog(deps.log, 'info', 'webhook.template_status', {
           tenantId,

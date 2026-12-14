@@ -22629,6 +22629,7 @@ button.hub-tile:focus-visible {
       .inicio-reconnecting,
       .inicio-card,
       .inicio-figure,
+      .inicio-kpi-detail,
       .acomp-m-line,
       .hub-status,
       .hub-next,
@@ -22671,6 +22672,7 @@ button.hub-tile:focus-visible {
       .inicio-reconnecting,
       .inicio-card,
       .inicio-figure,
+      .inicio-kpi-detail,
       .acomp-m-line,
       .hub-status,
       .hub-next,
@@ -22711,10 +22713,9 @@ button.hub-tile:focus-visible {
     border-right-width: 0;
   }
 
-  /* Dentro da caixa que já leva o gutter, as partes não somam outro. */
-  .panel-shell-main
-    .agenda-week-card
-    > :is(.agenda-week-card-head, .agenda-wk-bars, .agenda-wk-head) {
+  /* Dentro da caixa que já leva o gutter, nenhuma parte soma outro: o cabeçalho, as barras,
+     o dia aberto e os botões. Vale para todas as partes, não para uma lista que se esquece. */
+  .panel-shell-main .agenda-week-card > * {
     padding-inline: 0;
   }
 }

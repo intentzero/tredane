@@ -22,6 +22,7 @@ import { sendOutboundMessageOp } from '../inbox/operations'
 import { requireConversation } from '../inbox/conversations'
 import { messagingWindowForConversation } from '../inbox/window'
 import { touchConversationMessage } from '../inbox/conversations'
+import { SYNTHETIC_WHATSAPP_TEMPLATES } from '../inbox/templates'
 import { assertClinicSchemaReady } from '../migrations'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import { confirmAppointmentOp } from '../scheduling/booking'
@@ -60,6 +61,42 @@ import type {
 export type SignalChargeAdapterDeps = {
   /** Adaptador já autenticado na conta da clínica (Woovi ou Simulated). */
   adapter: PixProviderAdapter
+  /** Nome público da clínica (D1 `tenants.name`), lido pelo Clinic DO. */
+  clinicName?: string | null
+}
+
+const SIGNAL_TEMPLATE_NAME = 'tredane_cobranca_sinal_pix'
+/** Limite da Meta para o corpo de um modelo já com as variáveis preenchidas. */
+const TEMPLATE_BODY_MAX_CHARS = 1024
+/**
+ * Política no modelo do sinal quando a da clínica está vazia ou não cabe no corpo
+ * (DEC-311(3); frase **Proposta**). A resposta abre a janela e a etiqueta `politica` responde.
+ */
+export const SIGNAL_TEMPLATE_POLICY_FALLBACK = 'responda esta mensagem para ver a regra completa'
+
+/** Nome da clínica numa mensagem à cliente; a palavra genérica só se a leitura falhou. */
+export function clinicLabel(clinicName: string | null | undefined): string {
+  return clinicName?.trim() || 'clínica'
+}
+
+function renderSignalTemplate(params: Record<string, string>): string {
+  const tpl = SYNTHETIC_WHATSAPP_TEMPLATES.find((t) => t.name === SIGNAL_TEMPLATE_NAME)
+  return (tpl?.bodyPreview ?? '').replace(/\{\{([a-z_]+)\}\}/g, (_, k: string) => params[k] ?? '')
+}
+
+/**
+ * A política da clínica como variável do modelo (DEC-311(3)): uma linha só (a Meta não aceita
+ * quebras numa variável), sem pontuação final (o modelo fecha a frase) e a caber no limite do
+ * corpo. Vazia ou longa demais, sai a frase de reserva; nunca se corta a regra a meio.
+ */
+export function signalTemplatePolicy(
+  policy: string,
+  otherParams: Record<string, string>,
+): string {
+  const line = policy.replace(/\s+/g, ' ').trim().replace(/[.;:!\s]+$/u, '')
+  if (!line) return SIGNAL_TEMPLATE_POLICY_FALLBACK
+  const rendered = renderSignalTemplate({ ...otherParams, politica_cancelamento: line })
+  return rendered.length <= TEMPLATE_BODY_MAX_CHARS ? line : SIGNAL_TEMPLATE_POLICY_FALLBACK
 }
 
 function requireActor(caller: ClinicCaller, actorId: string): string {
@@ -172,6 +209,7 @@ export function chargeMessageSendInput(input: {
   conversationId: string
   clientRequestId: string
   contactName: string
+  clinicName: string | null
   serviceName: string
   totalLabel: string | null
   slotLabel: string
@@ -193,7 +231,7 @@ export function chargeMessageSendInput(input: {
       ...base,
       body: buildFreeTextBody({
         contactName: input.contactName,
-        clinicName: 'clínica',
+        clinicName: clinicLabel(input.clinicName),
         serviceName: input.serviceName,
         slotLabel: input.slotLabel,
         amountLabel: input.amountLabel,
@@ -204,22 +242,23 @@ export function chargeMessageSendInput(input: {
       }),
     }
   }
+  const params: Record<string, string> = {
+    nome_contato: input.contactName,
+    nome_clinica: clinicLabel(input.clinicName),
+    servico: input.totalLabel
+      ? `${input.serviceName} (total ${input.totalLabel})`
+      : input.serviceName,
+    data_hora: input.slotLabel,
+    valor_sinal: input.amountLabel,
+    prazo_pagamento: input.deadlineLabel,
+    link_ou_codigo_pix: input.pixCopyPaste,
+  }
   return {
     ...base,
     template: {
-      name: 'tredane_cobranca_sinal_pix',
+      name: SIGNAL_TEMPLATE_NAME,
       language: 'pt_BR',
-      params: {
-        nome_contato: input.contactName,
-        nome_clinica: 'clínica',
-        servico: input.totalLabel
-          ? `${input.serviceName} (total ${input.totalLabel})`
-          : input.serviceName,
-        data_hora: input.slotLabel,
-        valor_sinal: input.amountLabel,
-        prazo_pagamento: input.deadlineLabel,
-        link_ou_codigo_pix: input.pixCopyPaste,
-      },
+      params: { ...params, politica_cancelamento: signalTemplatePolicy(input.policy, params) },
     },
   }
 }
@@ -703,6 +742,7 @@ export async function createSignalChargeAndSendOp(
           conversationId: prepared.intent.conversationId,
           clientRequestId: waRequestId,
           contactName: prepared.contactName,
+          clinicName: deps.clinicName ?? null,
           serviceName: prepared.serviceName,
           totalLabel: prepared.totalLabel,
           slotLabel,

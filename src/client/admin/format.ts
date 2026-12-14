@@ -495,3 +495,87 @@ export function ownerSummary(owners: readonly SupportPerson[] | undefined): stri
   const label = first.displayName || first.email || first.clerkUserId
   return owners.length > 1 ? `${label} +${owners.length - 1}` : label
 }
+
+/** DEC-311: nome legível de cada modelo do catálogo, com o identificador do doc dos rascunhos. */
+export const WHATSAPP_TEMPLATE_LABEL: Record<string, string> = {
+  tredane_retomada_contato: 'Retomada de contato (TMPL-01)',
+  tredane_confirmacao_horario: 'Confirmação de horário (TMPL-02)',
+  tredane_cobranca_sinal_pix: 'Cobrança do sinal (TMPL-03)',
+  tredane_confirmacao_presenca: 'Confirmação de presença (TMPL-06)',
+  tredane_remarcar_horario: 'Aviso: precisamos remarcar (TMPL-07)',
+  tredane_falar_sobre_horario: 'Aviso: precisamos falar (TMPL-08)',
+  tredane_cancelamento_clinica: 'Aviso: a clínica cancelou (TMPL-09)',
+  tredane_horario_alterado: 'Aviso: o horário mudou (TMPL-10)',
+}
+
+/** Motivos que a Meta dá a uma rejeição (`rejected_reason` / `reason`). */
+const META_REJECTION_LABEL: Record<string, string> = {
+  INVALID_FORMAT: 'Formato inválido (variáveis, exemplos ou botões)',
+  PROMOTIONAL: 'Lido como promocional: a Meta quer a categoria Marketing',
+  INCORRECT_CATEGORY: 'Categoria incorreta',
+  TAG_CONTENT_MISMATCH: 'O texto não corresponde à categoria pedida',
+  ABUSIVE_CONTENT: 'Conteúdo considerado abusivo',
+  SCAM: 'Lido como tentativa de fraude',
+}
+
+type TemplateStateInput = {
+  status: 'approved' | 'pending' | 'rejected' | 'paused'
+  source: 'meta' | 'synthetic' | 'catalog'
+  rejectedReason: string | null
+  createError: string | null
+  metaPresent: boolean
+  submitToMeta: boolean
+  /** DEC-311: versão atual e versão anterior que sai (null = a atual). */
+  version?: number
+  sendVersion?: number | null
+  latestStatus?: 'approved' | 'pending' | 'rejected' | 'paused' | null
+}
+
+/** Estado de um modelo para a tela: aprovado, em análise, recusado, por criar, fora da submissão. */
+export function whatsappTemplateState(t: TemplateStateInput): { label: string; tone: PillTone } {
+  // DEC-311: o texto novo ainda não foi aprovado e continua a sair o anterior.
+  if (t.status === 'approved' && t.sendVersion != null) return { label: `Aprovado (sai a v${t.sendVersion})`, tone: 'info' }
+  if (t.status === 'approved') return { label: t.source === 'synthetic' ? 'Aprovado (sintético)' : 'Aprovado', tone: 'ok' }
+  if (t.status === 'rejected') return { label: 'Rejeitado', tone: 'bad' }
+  if (t.status === 'paused') return { label: 'Pausado', tone: 'warn' }
+  if (t.source === 'catalog') return { label: 'Sem leitura da Meta', tone: 'neutral' }
+  if (t.createError) return { label: 'Criação recusada', tone: 'bad' }
+  if (t.metaPresent) return { label: 'Em análise na Meta', tone: 'warn' }
+  return t.submitToMeta ? { label: 'Por criar', tone: 'neutral' } : { label: 'Fora da submissão', tone: 'neutral' }
+}
+
+/**
+ * Porque o modelo não está aprovado, em português, e o código da Meta para quem for à conta.
+ * Null quando não há motivo a mostrar.
+ */
+export function whatsappTemplateReason(t: TemplateStateInput): { text: string; code: string } | null {
+  if (t.status === 'approved' && t.sendVersion != null) {
+    // DEC-311: o motivo é o da versão atual, que ainda não sai.
+    const v = `v${t.version ?? 1}`
+    const latest = { ...t, status: t.latestStatus ?? 'pending', sendVersion: null }
+    const inner = whatsappTemplateReason(latest)
+    if (inner) return { text: `A ${v} não sai: ${inner.text.charAt(0).toLowerCase()}${inner.text.slice(1)}`, code: inner.code }
+    if (latest.metaPresent) return { text: `A ${v} está em análise na Meta`, code: '—' }
+    return { text: `A ${v} ainda não foi criada na Meta`, code: '—' }
+  }
+  if ((t.status === 'rejected' || t.status === 'paused') && t.rejectedReason) {
+    const code = t.rejectedReason
+    return { text: META_REJECTION_LABEL[code.toUpperCase()] ?? 'Motivo dado pela Meta', code }
+  }
+  if (t.status === 'rejected' || t.status === 'paused') {
+    return { text: 'A Meta não deu motivo: ver na conta WhatsApp da clínica', code: '—' }
+  }
+  if (t.status === 'pending' && t.createError) {
+    const code = t.createError
+    if (code === 'meta_template_create_unreachable') return { text: 'A Meta não respondeu ao pedido de criação', code }
+    const m = /^meta_template_create_http_(\d+)(?:_(\d+))?$/.exec(code)
+    if (m) {
+      return {
+        text: `A Meta recusou o pedido de criação (HTTP ${m[1]}${m[2] ? `, código ${m[2]}` : ''})`,
+        code,
+      }
+    }
+    return { text: 'O pedido de criação falhou', code }
+  }
+  return null
+}

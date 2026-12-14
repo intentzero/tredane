@@ -374,6 +374,80 @@ Enquanto essas decisões não estiverem fechadas, é possível demonstrar a jorn
 | DEC-308 | **Confirmado** (Paulo, 13/12/2026, America/Sao_Paulo — `/design` «como podemos melhorar esse header em mobile, esta horrivel», sobre o canvas [Cabeçalho mobile do painel](https://claude.ai/artifact/ReEDAqBrWqPvRux5kgcnXo) (privado), e, diante das propostas, «Sim, implementa A»). | Cabeçalho do painel no celular | **Problema.** No celular (< 768 px) o topo tinha três coisas a disputar o espaço: o símbolo do Tredane, o título da tela e, numa segunda linha recuada, o nome da clínica em letra pequena, sem cara de botão. **Decisão (proposta A do canvas).** (1) Duas linhas. Em cima, a clínica numa cápsula tocável (iniciais num círculo com a cor da clínica da DEC-301, nome e ⌄), seguida do espaço do cabeçalho (o ícone da Clínica no Início), da busca, do sino e da conta; a cápsula é a única coluna que encolhe, e um nome longo corta com «…», nunca por baixo dos ícones. Com uma só clínica, a mesma cápsula sem ⌄ e sem botão. Em baixo, o título da tela sozinho, em Fraunces (`--font-size-hero`), e «Ao vivo» à direita. (2) O símbolo do Tredane sai do cabeçalho do celular. (3) Ao rolar a tela o cabeçalho recolhe para uma linha: as iniciais da clínica (que abrem a troca), o título pequeno ao centro e as ações; volta ao topo perto do início da rolagem e ao trocar de área. (4) O canvas também desenhava a faixa «Precisa de alguém» como cartão de uma linha; esse ponto **não entra**, porque a DEC-306 (aprovada no mesmo dia) tirou a faixa de todas as áreas e passou a contagem para o selo da aba Conversas. | **Revê** a DEC-162 num ponto: no celular, online, «Ao vivo» volta a mostrar o texto ao lado do título (antes só o ponto); recolhido ou sem ligação, nada muda (a faixa «Sem conexão» continua). **Revê** a regra de 12/12/2026 que punha a clínica numa linha própria por baixo do título; a classe que ela fechava (nome coberto pelos ícones) continua fechada pela grade (`shellCss.test.ts`). Tablet (768 a 1279 px) e desktop não mudam; a troca de clínica (DEC-017, DEC-071, DEC-301) não muda. **Em aberto:** animar a passagem para o cabeçalho recolhido (hoje troca de uma vez); o recolhido sem o nome da clínica por extenso (só as iniciais, com o nome no rótulo acessível) é escolha do agente. Código: `src/client/panel/shell/PanelShell.tsx`, `useCompactHeader.ts`, `ClinicSwitcher.tsx` e os blocos «DEC-308» de `src/client/ui/panel.css`. Não muda requisito, jornada nem o recorte do [MVP](../MVP.md). |
 | DEC-309 | **Confirmado** (Paulo, 13/12/2026, America/Sao_Paulo — «trata as duas coisas que viste», depois de ver a DEC-307 e a DEC-308 juntas no simulador). | Cabeçalho do celular: espaço do cabeçalho na linha do título e anel de foco do `<main>` | **Problema.** (1) No Início, com o ícone de configurar da clínica na linha de cima, havia quatro ícones à direita da cápsula e o nome da clínica ficava com cerca de 116 px («Clínica Aurora (fictíci…»). (2) Tocar numa área vazia foca o `<main>` (`tabindex` -1, alvo do «Saltar para o conteúdo») e, depois de digitar (teclado de hardware, o código do login), o `:focus-visible` desenhava um anel roxo do tamanho da tela em Conversas. **Decisão.** (1) No celular o espaço do cabeçalho (`ShellSlot`; hoje só o ícone da Clínica no Início) desce para a linha do título, ao lado de «Ao vivo»; em cima ficam só a cápsula da clínica, a busca, o sino e a conta. Recolhido, volta à linha única. (2) O anel do `<main>` só aparece quando o foco veio do «Saltar para o conteúdo» (`data-skip-target`, posto pelo clique no atalho e retirado ao sair do `<main>`); toque, clique ou teclado numa área vazia não o desenham, e os controles de dentro têm o seu anel. | **Revê** a DEC-308 num ponto: o espaço do cabeçalho deixa de ficar na linha da clínica. O anel do `<main>` desenhado por `:focus-visible` (WCAG 2.4.1 a 2.4.7: o `<main>` não é um controle) sai. Tablet e desktop não mudam o cabeçalho; o `<main>` vale para todas as larguras. Código: `PanelShell.tsx`, blocos «DEC-309» de `src/client/ui/panel.css`, testes em `shellCss.test.ts` e `panel.a11y.test.tsx`. Não muda requisito, jornada nem o recorte do [MVP](../MVP.md). |
 | DEC-310 | **Confirmado** (Paulo, 13/12/2026, America/Sao_Paulo — opção A, «A, regista a dec como confirmada», depois de ver as opções 0, A, B e C); pormenores de execução **Propostos** | Estado real dos modelos de WhatsApp lido da Meta | **Problema.** Ao ligar o WhatsApp, cada clínica recebe o catálogo de modelos com todos marcados «aprovado», sem consulta à Meta; o painel oferece envios fora da janela de 24 h (aviso da DEC-304, presença da DEC-234) que a Meta recusa, e a cliente não recebe nada. **Decisão (A).** O estado de cada modelo vem da conta Meta da clínica (lido pela API e gravado por clínica) e o painel só oferece o envio fora da janela com o modelo aprovado; pendente, rejeitado, pausado ou inexistente mostra a espera e não o botão. Dentro da janela nada muda. Vale para todos os modelos. Descartadas: 0 (deixar como está), B (marcação manual) e C (B agora, A depois). [Detalhe](#dec-310--estado-real-dos-modelos-de-whatsapp-lido-da-meta-confirmado). | Paulo, 13/12/2026. Fecha a parte de engenharia do GATE-10 (a aprovação dos textos na Meta continua pendente). Revê o catálogo sempre aprovado da #33 em produção; não muda DEC-304 nem DEC-234. **Implementado** em 13/12/2026 ([detalhe](#implementação-13122026)). |
+| DEC-311 | **Confirmado** (Paulo, 13/12/2026, America/Sao_Paulo — escolhas guiadas uma a uma depois da revisão dos rascunhos dos modelos); pormenores de execução **Propostos** | Submissão dos modelos de WhatsApp e casos em aberto dos rascunhos | **Problema.** Os rascunhos dos modelos (GATE-10) tinham quatro pontos em aberto. **Decisão.** (1) O Tredane cria os modelos do catálogo na conta WhatsApp Business de cada clínica por API, ao ligar o WhatsApp; o estado segue a DEC-310. (2) A retomada (TMPL-01) fica fora da primeira submissão até haver uma tela que a envie. (3) No modelo do sinal (TMPL-03) a política de cancelamento da clínica é uma variável. (4) O TMPL-04 sai, substituído pela DEC-202. [Detalhe](#dec-311--submissão-dos-modelos-de-whatsapp-e-casos-em-aberto-dos-rascunhos-confirmado). | Paulo, 13/12/2026. Completa a DEC-310 e o GATE-10. (1) e (3) **Implementados** em 13/12/2026, com o motivo da Meta no Platform Admin e as versões do texto (`nome_v2`; regra da versão anterior com as mesmas variáveis **Confirmada**, Paulo, 14/12/2026). |
+
+## DEC-311 — Submissão dos modelos de WhatsApp e casos em aberto dos rascunhos (Confirmado)
+
+**Confirmado** (Paulo, 13/12/2026, America/Sao_Paulo): as quatro escolhas abaixo foram feitas uma a uma, depois da revisão dos rascunhos para submissão ([whatsapp-templates-draft.md](whatsapp-templates-draft.md)). Em cada uma, a opção escolhida foi a recomendada. Os pormenores marcados **Proposto** são do agente.
+
+### 1. Quem cria os modelos em cada clínica
+
+**Problema.** Os modelos pertencem à conta WhatsApp Business (WABA) de cada clínica, e cada clínica liga a sua pelo Embedded Signup (DEC-009). Não chega submetê-los uma vez numa conta do Tredane.
+
+**Opções.** Por API, pelo Tredane (escolhida); à mão no piloto; à mão já e por API depois (o mesmo padrão da opção C, descartada na DEC-310).
+
+**Decisão.** Ao ligar ou religar o WhatsApp, o Tredane cria na WABA da clínica os modelos do catálogo que lá faltam. Usa os textos e os exemplos do doc dos rascunhos. A partir daí o estado de cada modelo segue a DEC-310: a Meta aprova ou rejeita, e o Tredane só lê.
+
+**Execução (Implementado em 13/12/2026).** A criação corre na leitura da DEC-310 (`syncClinicTemplatesFromMeta`, `src/whatsapp/template-sync.ts`): ao ligar e religar o WhatsApp e no cron diário.
+- Lê os modelos da conta e cria, com `POST /{WABA_ID}/message_templates`, os do catálogo marcados `submitToMeta` que lá faltam, pelo nome e língua.
+- Cada pedido leva o corpo com `{{n}}` (`metaTemplateBodyText`), um exemplo por variável (`WHATSAPP_TEMPLATE_PARAM_EXAMPLES`) e os botões de resposta rápida.
+- Hoje estão marcados a presença, os quatro avisos e a confirmação de horário.
+- O que a Meta aceita é gravado logo como pendente.
+- Uma falha numa criação fica no log `whatsapp_templates.create_failed` com o código da Meta, sem o token. A falha não pára as outras criações nem a gravação do estado, e o cron do dia seguinte tenta de novo.
+- Um modelo que já existe na conta, mesmo rejeitado ou pausado, não é recriado. O motivo vê-se na conta Meta da clínica.
+- Usa o token da ligação, o mesmo que a leitura da DEC-310 usa (GATE-01/02).
+- Um teste sobre todo o catálogo confere as regras da Meta: nome, 1024 caracteres, variáveis numeradas pela ordem e não no início nem no fim, botões até 25 caracteres.
+
+**Motivo no Platform Admin (Implementado em 13/12/2026).**
+- O DO guarda, por modelo (migração 0092):
+  - o motivo que a Meta deu à rejeição ou pausa: `rejected_reason` na leitura da conta, `reason` no webhook; `NONE` não é guardado;
+  - o código do último pedido de criação recusado, que se apaga quando o modelo aparece na conta;
+  - se a última leitura encontrou o modelo na conta.
+- A aba Saúde da clínica (PA-09) mostra o cartão «Modelos do WhatsApp» com o estado e o motivo em português, e o código da Meta por baixo.
+- A rota lê o DO desta clínica ao abrir a aba, como o «Atualizar». A saúde global continua só no D1 (DEC-193).
+- Só estados e códigos, sem textos nem dados de clientes.
+
+**Versões do texto (Implementado em 13/12/2026; regra **Confirmada**, Paulo, 14/12/2026).**
+- A Meta não deixa trocar o texto de um modelo aprovado sem nova análise. Por isso um texto novo é um modelo novo: o catálogo sobe `version` e a v2 chama-se `nome_v2` na Meta. O texto anterior fica em `previousVersions`.
+- O Tredane cria a versão atual na conta, como os outros modelos. As versões anteriores ficam na conta e não são apagadas.
+- O DO guarda o estado de cada versão (migração 0093). Sai a versão atual se estiver aprovada.
+- Se a versão atual ainda espera, foi recusada ou está pausada, sai a versão anterior mais nova que esteja aprovada, com o texto dela.
+  - Só vale se a versão anterior tiver as mesmas variáveis e o mesmo número de botões.
+  - Com variáveis diferentes, o modelo só sai depois de a versão nova ser aprovada.
+- O envio usa o nome da versão que sai, e as variáveis vão pela ordem dessa versão.
+- O cartão do Platform Admin mostra «Aprovado (sai a v1)» e o motivo da versão nova.
+- A resposta à confirmação de presença (TMPL-06) é reconhecida pelo payload `rsvp:<id>:<ação>` que o modelo leva em cada botão, como os avisos TMPL-07 a 10, e não pelo texto (Implementado em 14/12/2026). Sem payload, o texto de qualquer versão é reconhecido pela posição do botão. Por isso uma versão nova pode mudar o texto dos botões, mas não a ordem.
+
+### 2. Retomada (TMPL-01)
+
+**Problema.** O texto tende a ser lido pela Meta como marketing, e hoje nenhum código o envia (DEC-208).
+
+**Opções.** Fora da primeira submissão (escolhida); submeter como `MARKETING`; submeter como `UTILITY` e aceitar a recategorização.
+
+**Decisão.** Fica fora da primeira submissão, e a criação por API (ponto 1) não o inclui. A categoria decide-se quando houver uma tela que o envie.
+
+### 3. Política de cancelamento no modelo do sinal (TMPL-03)
+
+**Problema.** Com a janela aberta, a cobrança inclui a política que a responsável escreveu. O texto de um modelo é igual para todas as clínicas, e a política é texto livre: pode ter quebras de linha, vir vazia ou ser longa.
+
+**Opções.** Uma variável (escolhida); fora do modelo; uma frase fixa genérica.
+
+**Decisão.** A política é a variável `{{7}}`, numa frase «Política de cancelamento: {{7}}.» antes do Pix, para a cliente ver a regra antes de pagar.
+
+**Execução (Implementado em 13/12/2026, frase de reserva Proposta).** `signalTemplatePolicy` (`src/clinic/pix/signal-charge.ts`):
+- junta as linhas da política numa só e tira a pontuação final;
+- se a política estiver vazia, ou se o corpo já preenchido passar dos 1024 caracteres, usa a frase de reserva «responda esta mensagem para ver a regra completa», sem cortar a regra a meio.
+
+O modelo continua fora da submissão até ao GATE-11, que trata o texto jurídico.
+
+### 4. Proposta de horário com botões (TMPL-04)
+
+**Decisão.** Retirado. Pela DEC-202, o chat já não faz propostas de horário, por isso não há nada a enviar fora da janela. Fica **Substituído** no doc dos rascunhos. O ponto G-S9-04 perde a parte do TMPL-04.
+
+### Defeitos corrigidos na mesma entrega (13/12/2026)
+
+- **O sinal não levava o nome da clínica.** O modelo e o texto livre passavam a palavra fixa «clínica». Agora o Clinic DO passa o nome público (`tenants.name`) à criação e ao lembrete da cobrança. A palavra genérica só sai se essa leitura falhar, como já acontecia na presença e nos avisos.
+- **Presença reaberta depois do prazo.** Fora da janela, o modelo dizia «faça isso até o quanto antes». Agora diz a hora do início do horário, que é até quando a resposta vale depois do prazo (`setPresenceByTeamOp`). O texto livre continua a omitir a frase.
 
 ## DEC-310 — Estado real dos modelos de WhatsApp lido da Meta (Confirmado)
 

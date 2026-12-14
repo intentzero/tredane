@@ -168,6 +168,14 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
 - Cartões: Envios (outbox pendente, falhado, incertos), WhatsApp (estado e último erro, sem número de telefone), IA (jobs na fila e falhados na última hora — **lacuna**: ainda não estão no snapshot), Dados (versão do schema e se está pronta).
 - Volume: contatos, mensagens, marcações e anexos, só como números (Q-PA-04, **implementado** em #881): o cron grava as quatro contagens em `tenant_health_summary` (migração 0026) e o cartão «Volume» vem depois de «Dados»; linhas antigas mostram «—» até à próxima leitura.
 - Hora da leitura e «Atualizar»; DO sem resposta mostra a última leitura válida com a hora.
+- **Modelos do WhatsApp** ([DEC-311](decisions.md#dec-311--submissão-dos-modelos-de-whatsapp-e-casos-em-aberto-dos-rascunhos-confirmado), implementado em 13/12/2026). Fonte: `GET /api/platform/tenants/:id/whatsapp-templates` (`getWhatsappTemplateStates`).
+  - A rota lê o DO desta clínica ao abrir a aba e de novo em «Atualizar». Fica fora da saúde global, que continua só no D1 (DEC-193).
+  - Só aparece com a clínica ativa e o WhatsApp ligado ou em erro.
+  - Uma linha por modelo do catálogo, com o nome legível e o nome na Meta.
+  - Estados possíveis: Aprovado, Em análise na Meta, Rejeitado, Pausado, Criação recusada, Por criar, Fora da submissão e Sem leitura da Meta.
+  - O motivo aparece em português, com o código da Meta por baixo: o `rejected_reason` da conta ou o `reason` do webhook, ou o código HTTP de uma criação recusada.
+  - Só estados e códigos: nenhuma mensagem nem dado de cliente.
+  - Versões do texto (DEC-311): a linha mostra o nome na Meta da versão atual (`nome_v2`). Enquanto sai uma versão anterior, o estado é «Aprovado (sai a v1)» e o motivo é o da versão atual.
 
 **Suporte (PA-10).** Fonte: as mesmas rotas do PA-05, filtradas pela clínica.
 - Sessão ativa no topo (como no PA-05), depois o histórico desta clínica: quando, como quem, motivo, estado final, quem decidiu, duração.

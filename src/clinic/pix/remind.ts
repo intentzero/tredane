@@ -49,6 +49,7 @@ export function remindPixChargeOp(
   caller: ClinicCaller,
   input: RemindPixChargeInput,
   clock: Clock,
+  deps: { clinicName?: string | null } = {},
 ): RemindPixChargeResult {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
@@ -100,6 +101,7 @@ export function remindPixChargeOp(
     // Um pedido por cobrança e janela de 10 min: repetir a chamada não duplica a mensagem.
     clientRequestId: `pix-remind:${charge.id}:${Math.floor(now / PIX_REMINDER_COOLDOWN_MS)}`,
     contactName: contact.displayName?.trim() || contact.waId || 'Cliente',
+    clinicName: deps.clinicName ?? null,
     serviceName: zoneLabel(service.name, snaps),
     totalLabel:
       snaps.length > 0 && charge.servicePriceCentsSnapshot != null

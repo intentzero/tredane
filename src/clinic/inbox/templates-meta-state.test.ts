@@ -13,6 +13,7 @@ import {
   mapMetaTemplateStatus,
   reconcileWhatsappTemplateCatalog,
   seedSyntheticWhatsappTemplates,
+  whatsappTemplateStatesForAdmin,
 } from './templates'
 
 const TENANT = 'clinic-demo-a'
@@ -128,6 +129,81 @@ describe('estado dos modelos lido da Meta (DEC-310)', () => {
       expect(
         applyMetaTemplateStatusEvent(t.db, TENANT, { name: 'promo_da_clinica', language: 'pt_BR', status: 'APPROVED' }, t.clock),
       ).toBe(false)
+    } finally {
+      t.close()
+    }
+  })
+})
+
+describe('motivo da Meta e erro de criação para o Platform Admin (DEC-311)', () => {
+  const stateOf = (db: ReturnType<typeof boot>['db'], name: string) =>
+    whatsappTemplateStatesForAdmin(db, TENANT).find((t) => t.name === name)!
+
+  it('rejeitado guarda o motivo; NONE ou aprovado não guardam nada', () => {
+    const t = boot()
+    try {
+      applyMetaTemplateStatuses(
+        t.db,
+        TENANT,
+        [
+          { name: NOTICE, language: 'pt_BR', status: 'REJECTED', rejectedReason: 'INVALID_FORMAT' },
+          { name: 'tredane_remarcar_horario', language: 'pt_BR', status: 'APPROVED', rejectedReason: 'NONE' },
+          { name: 'tredane_horario_alterado', language: 'pt_BR', status: 'REJECTED', rejectedReason: 'NONE' },
+          { name: 'tredane_cancelamento_clinica', language: 'pt_BR', status: 'PENDING' },
+        ],
+        t.clock,
+      )
+      expect(stateOf(t.db, NOTICE)).toMatchObject({ status: 'rejected', rejectedReason: 'INVALID_FORMAT', metaPresent: true })
+      expect(stateOf(t.db, 'tredane_remarcar_horario')).toMatchObject({ status: 'approved', rejectedReason: null })
+      expect(stateOf(t.db, 'tredane_horario_alterado')).toMatchObject({ status: 'rejected', rejectedReason: null })
+      expect(stateOf(t.db, 'tredane_cancelamento_clinica')).toMatchObject({ status: 'pending', metaPresent: true })
+      expect(stateOf(t.db, 'tredane_retomada_contato')).toMatchObject({
+        status: 'pending',
+        metaPresent: false,
+        submitToMeta: false,
+        createError: null,
+      })
+    } finally {
+      t.close()
+    }
+  })
+
+  it('criação recusada fica registada até o modelo aparecer na conta', () => {
+    const t = boot()
+    try {
+      applyMetaTemplateStatuses(t.db, TENANT, [], t.clock, [
+        { name: 'tredane_confirmacao_presenca', language: 'pt_BR', errorCode: 'meta_template_create_http_400_2388024' },
+      ])
+      expect(stateOf(t.db, 'tredane_confirmacao_presenca')).toMatchObject({
+        status: 'pending',
+        metaPresent: false,
+        createError: 'meta_template_create_http_400_2388024',
+      })
+      applyMetaTemplateStatuses(
+        t.db,
+        TENANT,
+        [{ name: 'tredane_confirmacao_presenca', language: 'pt_BR', status: 'PENDING' }],
+        t.clock,
+      )
+      expect(stateOf(t.db, 'tredane_confirmacao_presenca')).toMatchObject({ metaPresent: true, createError: null })
+    } finally {
+      t.close()
+    }
+  })
+
+  it('o webhook traz o motivo de uma pausa e apaga-o quando volta a aprovado', () => {
+    const t = boot()
+    try {
+      reconcileWhatsappTemplateCatalog(t.db, TENANT, 'live', t.clock)
+      applyMetaTemplateStatusEvent(
+        t.db,
+        TENANT,
+        { name: NOTICE, language: 'pt_BR', status: 'PAUSED', rejectedReason: 'LOW_QUALITY' },
+        t.clock,
+      )
+      expect(stateOf(t.db, NOTICE)).toMatchObject({ status: 'paused', rejectedReason: 'LOW_QUALITY', metaPresent: true })
+      applyMetaTemplateStatusEvent(t.db, TENANT, { name: NOTICE, language: 'pt_BR', status: 'APPROVED', rejectedReason: 'NONE' }, t.clock)
+      expect(stateOf(t.db, NOTICE)).toMatchObject({ status: 'approved', rejectedReason: null })
     } finally {
       t.close()
     }

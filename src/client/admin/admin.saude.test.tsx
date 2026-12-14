@@ -4,7 +4,7 @@ import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../ui/panel.css'
 import { writeSynthUserId } from '../panel/auth/session'
-import type { AuditEvent, ClinicHealth, HealthOverview } from './api'
+import type { AdminWhatsappTemplate, AuditEvent, ClinicHealth, HealthOverview } from './api'
 import { AdminApp } from './AdminApp'
 
 const NOW = Date.now()
@@ -68,10 +68,28 @@ type Server = {
   audit: AuditEvent[]
   refreshResult: ClinicHealth | { status: number; error: string } | null
   tenantsGate: Promise<void> | null
+  /** DEC-311: modelos de WhatsApp de qualquer clínica; null = a leitura falha. */
+  templates: AdminWhatsappTemplate[] | null
 }
 
+const template = (over: Partial<AdminWhatsappTemplate> & Pick<AdminWhatsappTemplate, 'name'>): AdminWhatsappTemplate => ({
+  language: 'pt_BR',
+  status: 'approved',
+  source: 'meta',
+  rejectedReason: null,
+  createError: null,
+  metaPresent: true,
+  syncedAt: NOW - 30 * MIN,
+  submitToMeta: true,
+  version: 1,
+  metaName: over.name,
+  sendVersion: null,
+  latestStatus: null,
+  ...over,
+})
+
 function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN): Server {
-  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null, tenantsGate: null }
+  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null, tenantsGate: null, templates: [] }
   const j = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
@@ -153,6 +171,9 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
             lastAuditAt: c.tenantId === 'lume' || c.tenantId === 'vila' ? NOW - 3 * 24 * 60 * MIN : null,
           })),
         })
+      }
+      if (/^\/api\/platform\/tenants\/[^/]+\/whatsapp-templates$/.test(url)) {
+        return server.templates ? j({ templates: server.templates, clinicalAccess: false }) : j({ error: 'boom' }, 503)
       }
       const hm = /^\/api\/platform\/tenants\/([^/]+)\/health(\/refresh)?$/.exec(url)
       if (hm) {
@@ -501,7 +522,7 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
     it('alertas com valor e limiar, cartões Envios, WhatsApp, IA, Volume e Dados; sem telefone', async () => {
       mount(seed())
       const { container } = await open('/admin/clinicas/vila/saude')
-      const alerts = await screen.findByRole('table')
+      const alerts = await screen.findByRole('region', { name: 'Alertas desta clínica' })
       expect(within(alerts).getByText('Envios com estado incerto')).toBeTruthy()
       expect(within(alerts).getByText('≥ 5')).toBeTruthy()
       expect(screen.getByRole('region', { name: 'Envios' })).toBeTruthy()
@@ -516,6 +537,72 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       expect(volume.getByText('Anexos').nextSibling?.textContent).toBe('9')
       expect(volume.getByText(/nenhum conteúdo é lido/)).toBeTruthy()
       await checkA11y(container)
+    })
+
+    it('modelos do WhatsApp: estado e motivo da Meta para rejeição, pausa e criação recusada (DEC-311)', async () => {
+      const server = mount(seed())
+      server.templates = [
+        template({ name: 'tredane_confirmacao_presenca', status: 'rejected', rejectedReason: 'INVALID_FORMAT' }),
+        template({ name: 'tredane_remarcar_horario', status: 'paused', rejectedReason: null }),
+        template({
+          name: 'tredane_horario_alterado',
+          status: 'pending',
+          metaPresent: false,
+          createError: 'meta_template_create_http_400_2388024',
+        }),
+        template({ name: 'tredane_falar_sobre_horario', status: 'pending' }),
+        template({ name: 'tredane_cancelamento_clinica' }),
+        template({ name: 'tredane_retomada_contato', status: 'pending', metaPresent: false, submitToMeta: false }),
+        template({
+          name: 'tredane_confirmacao_horario',
+          version: 2,
+          metaName: 'tredane_confirmacao_horario_v2',
+          sendVersion: 1,
+          latestStatus: 'rejected',
+          rejectedReason: 'PROMOTIONAL',
+        }),
+      ]
+      const { container } = await open('/admin/clinicas/vila/saude')
+      const card = within(await screen.findByRole('region', { name: 'Modelos do WhatsApp' }))
+      await card.findByRole('table')
+      const row = (label: RegExp) => within(card.getByRole('rowheader', { name: label }).closest('tr')!)
+      expect(row(/Confirmação de presença/).getByText('Rejeitado')).toBeTruthy()
+      expect(row(/Confirmação de presença/).getByText(/Formato inválido/)).toBeTruthy()
+      expect(row(/Confirmação de presença/).getByText('INVALID_FORMAT')).toBeTruthy()
+      expect(row(/precisamos remarcar/).getByText('Pausado')).toBeTruthy()
+      expect(row(/precisamos remarcar/).getByText(/A Meta não deu motivo/)).toBeTruthy()
+      expect(row(/o horário mudou/).getByText('Criação recusada')).toBeTruthy()
+      expect(row(/o horário mudou/).getByText(/HTTP 400, código 2388024/)).toBeTruthy()
+      expect(row(/precisamos falar/).getByText('Em análise na Meta')).toBeTruthy()
+      expect(row(/a clínica cancelou/).getByText('Aprovado')).toBeTruthy()
+      expect(row(/Retomada/).getByText('Fora da submissão')).toBeTruthy()
+      // DEC-311: a v2 foi recusada e continua a sair a v1 aprovada.
+      expect(row(/Confirmação de horário/).getByText('Aprovado (sai a v1)')).toBeTruthy()
+      expect(row(/Confirmação de horário/).getByText('tredane_confirmacao_horario_v2')).toBeTruthy()
+      expect(row(/Confirmação de horário/).getByText(/A v2 não sai: lido como promocional/)).toBeTruthy()
+      expect(row(/Confirmação de horário/).getByText('PROMOTIONAL')).toBeTruthy()
+      expect(card.getByText(/corrige-se no catálogo com uma versão nova/)).toBeTruthy()
+      expect(server.requests.map((r) => r.url)).toContain('/api/platform/tenants/vila/whatsapp-templates')
+      await checkA11y(container)
+    })
+
+    it('modelos do WhatsApp: falha na leitura deixa tentar de novo; sem WhatsApp ligado não há cartão', async () => {
+      const server = mount(seed())
+      server.templates = null
+      const user = userEvent.setup()
+      await open('/admin/clinicas/vila/saude')
+      const card = within(await screen.findByRole('region', { name: 'Modelos do WhatsApp' }))
+      expect(await card.findByText('Não foi possível ler os modelos desta clínica.')).toBeTruthy()
+      server.templates = [template({ name: 'tredane_confirmacao_presenca' })]
+      await user.click(card.getByRole('button', { name: 'Tentar de novo' }))
+      expect(await card.findByText('Aprovado')).toBeTruthy()
+      cleanup()
+
+      // Espaço Lume tem o WhatsApp em erro (há conta); suspensa ou sem ligação não lê.
+      mount(seed().map((c) => (c.tenantId === 'aurora' ? { ...c, whatsapp: { status: 'not_connected' as const } } : c)))
+      await open('/admin/clinicas/aurora/saude')
+      await screen.findByRole('region', { name: 'IA' })
+      expect(screen.queryByRole('region', { name: 'Modelos do WhatsApp' })).toBeNull()
     })
 
     it('«Atualizar» pede a leitura desta clínica e mostra o resultado', async () => {

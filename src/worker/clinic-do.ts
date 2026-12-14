@@ -3948,15 +3948,32 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async applyWhatsappTemplateStatuses(
     caller: ClinicCaller,
     entries: clinicInbox.MetaTemplateStatusEntry[],
+    createErrors: clinicInbox.MetaTemplateCreateError[] = [],
   ) {
     this.#ensureReady()
     const tenantId = this.#assertInstanceTenant(caller)
     bindOrAssertTenant(this.#db, caller, this.#clock)
-    const rows = clinicInbox.applyMetaTemplateStatuses(this.#db, tenantId, entries, this.#clock)
+    const rows = clinicInbox.applyMetaTemplateStatuses(
+      this.#db,
+      tenantId,
+      entries,
+      this.#clock,
+      createErrors,
+    )
     await this.#fanoutConfigEvent(caller, 'whatsapp.templates_updated', 'whatsapp_channel', tenantId, {
       approved: rows.filter((r) => r.status === 'approved').map((r) => r.name),
     })
     return rows
+  }
+
+  /**
+   * DEC-311: estado dos modelos desta clínica para o Platform Admin (aba Saúde), com o motivo
+   * da Meta e o erro de criação. Só estados e códigos: nenhuma mensagem nem dado de cliente.
+   */
+  async getWhatsappTemplateStates(caller: ClinicCaller): Promise<clinicInbox.WhatsappTemplateAdminState[]> {
+    this.#ensureReady()
+    const tenantId = this.#assertInstanceTenant(caller)
+    return clinicInbox.whatsappTemplateStatesForAdmin(this.#db, tenantId)
   }
 
   /** DEC-310: mudança de estado de um modelo avisada pela Meta (webhook). */
@@ -4795,7 +4812,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       caller,
       input,
       this.#clock,
-      { adapter },
+      { adapter, clinicName: await this.#clinicName(caller.tenantId) },
     )
     if (result.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, result.outbox, true)
@@ -4979,7 +4996,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   async remindPixCharge(caller: ClinicCaller, input: { chargeId: string; authorDisplayName?: string | null }) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
-    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock)
+    const result = clinicPix.remindPixChargeOp(this.#db, caller, input, this.#clock, {
+      clinicName: await this.#clinicName(caller.tenantId),
+    })
     if (result.outbox.length > 0) {
       await this.#fanoutOutboxes(caller, result.outbox, true)
       await this.#drain(caller)

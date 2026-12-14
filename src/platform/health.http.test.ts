@@ -50,6 +50,22 @@ function testApp(stub: (tenantId: string) => Promise<unknown> = async () => snap
           return (await stub(tenantId)) as never
         },
         ping: async (tid: string) => ({ ok: true as const, tenantId: tid, value: 'pong' }),
+        getWhatsappTemplateStates: async () => {
+          calls.push(`templates:${tenantId}`)
+          return [
+            {
+              name: 'tredane_confirmacao_presenca',
+              language: 'pt_BR',
+              status: 'rejected' as const,
+              source: 'meta' as const,
+              rejectedReason: 'INVALID_FORMAT',
+              createError: null,
+              metaPresent: true,
+              syncedAt: T0,
+              submitToMeta: true,
+            },
+          ]
+        },
       }),
     },
   })
@@ -194,10 +210,32 @@ describe('HTTP — saúde na Platform Admin (#833, DEC-193)', () => {
           ['/api/platform/health', 'GET'],
           ['/api/platform/tenants/clinic-demo-a/health', 'GET'],
           ['/api/platform/tenants/clinic-demo-a/health/refresh', 'POST'],
+          ['/api/platform/tenants/clinic-demo-a/whatsapp-templates', 'GET'],
         ] as const) {
           expect((await ctx.call(user, path, method)).status, `${user} ${path}`).toBe(403)
         }
       }
+      expect(ctx.calls).toEqual([])
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('modelos do WhatsApp (DEC-311): lê o DO desta clínica, com o motivo da Meta; recusa suspensa e inexistente', async () => {
+    const ctx = testApp()
+    try {
+      const res = await ctx.call(SUPER, '/api/platform/tenants/clinic-demo-a/whatsapp-templates')
+      expect(res.status).toBe(200)
+      expect(res.headers.get('Cache-Control')).toBe('no-store')
+      const body = (await res.json()) as { templates: Array<Record<string, unknown>>; clinicalAccess: boolean }
+      expect(body.clinicalAccess).toBe(false)
+      expect(body.templates[0]).toMatchObject({ status: 'rejected', rejectedReason: 'INVALID_FORMAT' })
+      expect(ctx.calls).toEqual(['templates:clinic-demo-a'])
+
+      ctx.calls.length = 0
+      ctx.boot.db.run(`UPDATE tenants SET status = 'suspended' WHERE id = 'clinic-demo-b'`)
+      expect((await ctx.call(SUPER, '/api/platform/tenants/clinic-demo-b/whatsapp-templates')).status).toBe(403)
+      expect((await ctx.call(SUPER, '/api/platform/tenants/nao-existe/whatsapp-templates')).status).toBe(404)
       expect(ctx.calls).toEqual([])
     } finally {
       ctx.close()

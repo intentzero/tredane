@@ -40,6 +40,7 @@ import type { WorkerBindings } from '../worker/bindings'
 import type { MembershipRow } from '../db/admin/memberships'
 import { asyncFromSync, fromD1 } from '../db/admin/async-store'
 import { workerCaller } from '../clinic'
+import type { WhatsappTemplateAdminState } from '../clinic/inbox/templates'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import {
   AUDIT_CATEGORIES,
@@ -169,6 +170,10 @@ export type PlatformRouteOptions = {
     getOpsSnapshot: (
       caller: ReturnType<typeof workerCaller>,
     ) => Promise<Partial<OpsClinicSnapshot> & { tenantId: string }>
+    /** DEC-311: estado dos modelos de WhatsApp desta clínica (aba Saúde). */
+    getWhatsappTemplateStates?: (
+      caller: ReturnType<typeof workerCaller>,
+    ) => Promise<WhatsappTemplateAdminState[]>
   }
 }
 
@@ -664,6 +669,28 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
         health: serializeHealth((await getHealth(db, tenantId))!),
         refreshIntervalMs: serializeHealthOverview([]).refreshIntervalMs,
       })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  /**
+   * DEC-311: modelos de WhatsApp desta clínica, com o motivo da Meta para a rejeição e o erro
+   * de criação. Lê o DO desta clínica ao abrir a aba Saúde (uma clínica, como «Atualizar»; a
+   * visão global continua só no D1, DEC-193). Só estados e códigos.
+   */
+  routes.get('/api/platform/tenants/:tenantId/whatsapp-templates', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.read')
+      const tenantId = c.req.param('tenantId')
+      const health = await getHealth(healthDb(c.env), tenantId)
+      if (!health) return c.json({ error: 'tenant_not_found' }, 404)
+      if (health.tenantStatus !== 'active') return c.json({ error: 'tenant_not_active' }, 403)
+      const stub = stubFor(c.env, tenantId)
+      if (!stub.getWhatsappTemplateStates) return c.json({ error: 'not_available' }, 503)
+      const templates = await stub.getWhatsappTemplateStates(workerCaller(tenantId))
+      c.header('Cache-Control', 'no-store')
+      return c.json({ templates, clinicalAccess: false })
     } catch (err) {
       return adminErrorResponse(c, err)
     }
