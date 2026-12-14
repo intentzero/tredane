@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 14/12/2026 — «Cliente» em género neutro nos mocks: previews refeitos
+
+- Os textos dos mocks passaram a «o cliente» (#1343); `render_previews.py` refez os 32 PNG afetados (`mobile/`, `desktop/`, `admin/`). Os restantes saíram idênticos.
+
 ## 14/12/2026 — Tema escuro: manter a paleta atual com as formas da direção (DEC-284 (vi), opção A)
 
 - Decisão do Paulo: o tema escuro continua com a paleta da DEC-164; não há escuro próprio da «Pele e luz».
