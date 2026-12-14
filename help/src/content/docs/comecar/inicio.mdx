@@ -6,7 +6,7 @@ telas: [TEL-14, M-96, M-97, M-98, M-99, M-100, M-109]
 jornadas: []
 estado: confirmado
 draft: true
-revisado: 2026-12-12
+revisado: 2026-12-14
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -21,6 +21,8 @@ Depois de entrar e de escolher a clínica, o painel abre no <span class="ui">In�
 
 Quem atende como profissional não tem Início: o painel continua a abrir na Agenda.
 
+No alto, a saudação («Boa tarde, Ana») com a data faz de título da tela. Ao rolar, o cabeçalho encolhe e volta a dizer <span class="ui">Início</span>.
+
 <Captura src={capInicio} alt="Tela Início com «2 precisam de você», a fila com Assumir e Abrir, e Hoje na agenda." />
 
 ## Precisa de você
@@ -34,7 +36,7 @@ Uma fila com uma linha por pessoa, as mais urgentes primeiro. O número grande c
 
 Fica em âmbar a espera que passou de 15 minutos de horário aberto, a conversa que precisa de alguém e o Pix que vence em menos de 1 hora. Quando há mais de 12 linhas, <span class="ui">E mais N</span> leva a Conversas.
 
-Sem nada pendente, o cartão diz <span class="ui">Tudo em dia</span> e quantas conversas a assistente atende naquele momento.
+Sem nada pendente, uma linha diz <span class="ui">Tudo em dia</span> e quantas conversas a assistente atende naquele momento.
 
 ### No computador
 
@@ -67,7 +69,7 @@ Uma fila de números dos últimos sete dias, cada um com uma linha que mostra as
 
 A etiqueta por baixo compara os últimos sete dias com a média das quatro semanas anteriores: <span class="ui">3 a mais</span>, <span class="ui">1 a menos</span>, <span class="ui">16% acima</span> ou <span class="ui">na média</span>. Verde quer dizer que melhorou (nas faltas, que desceu). Enquanto a clínica não tem quatro semanas de marcações, a etiqueta diz <span class="ui">sem comparação</span>.
 
-Toque num número para ver as oito semanas uma a uma; toque de novo para fechar.
+No celular, Comparências, Faltas e Faturamento estimado ficam lado a lado só com o número e a etiqueta; a linha das oito semanas aparece ao tocar. Toque num número para ver as oito semanas uma a uma; toque de novo para fechar.
 
 ## Para a responsável
 

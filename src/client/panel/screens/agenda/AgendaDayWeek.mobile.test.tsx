@@ -197,6 +197,11 @@ describe('Agenda — novidades da cliente (DEC-248(2))', () => {
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
 
     expect(await screen.findByRole('heading', { name: '1 novidade' })).toBeTruthy()
+    // DEC-315: no celular a faixa começa fechada numa etiqueta e abre ao tocar.
+    const toggle = screen.getByRole('button', { name: '1 novidade' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Carla Mendes marcou Drenagem')).toBeNull()
+    fireEvent.click(toggle)
     expect(screen.getByText('Carla Mendes marcou Drenagem')).toBeTruthy()
     await waitFor(() => expect(screen.getAllByText('Novo')).toHaveLength(1))
 

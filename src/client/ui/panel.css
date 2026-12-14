@@ -28,6 +28,25 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Resposta ao toque (14/12/2026). Todo elemento que se toca mostra que foi tocado no mesmo
+ * frame, mesmo sem regra própria: antes, só os botões `.panel-btn-*` e meia dúzia de linhas
+ * tinham estado premido, e no celular uma linha, aba ou cartão tocado parecia não responder.
+ * Especificidade zero (`:where`): qualquer regra de componente (`:active`, `[data-pressed]`)
+ * ganha. `touch-action: manipulation` tira a espera do duplo toque do navegador.
+ * `shell/pressFeedback.test.ts` confere esta base.
+ */
+:where(.panel-root)
+  :where(button, a[href], summary, label[for], [role='button'], [role='link'], [role='tab'], [role='option'], [role='menuitem'], [role='switch'], [role='checkbox'], [role='radio']) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.panel-root)
+  :where(button, a[href], summary, label[for], [role='button'], [role='link'], [role='tab'], [role='option'], [role='menuitem'], [role='switch'], [role='checkbox'], [role='radio']):where(:active, [data-pressed]):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+  opacity: 0.64;
+}
+
 /* Painel operacional: preenche o #root trancado e não deixa o documento rolar. */
 .panel-root:has(> .panel-app),
 .panel-root:has(.panel-app) {
@@ -619,6 +638,49 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
+}
+
+/* DEC-315: no celular, fechada, a faixa é só uma etiqueta «N novidades» por cima do dia. */
+.agenda-novelties--chip:not([data-open]) {
+  padding-block: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+}
+
+.agenda-novelties-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: var(--size-border-width) solid var(--color-primary-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.agenda-novelties-toggle:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.agenda-novelties-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-caption);
+  line-height: 1;
 }
 
 /* DEC-240: no celular a Clínica sai da barra e fica no cabeçalho do Início. */
@@ -5784,15 +5846,27 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * DEC-315: no lugar do ponto, um trilho curto com a parte cheia do dia (horários do dia sobre o
+ * dia mais cheio da semana). Dia sem horários: trilho vazio.
+ */
 .agenda-weekday-dot {
-  width: 6px;
-  height: 6px;
+  --agenda-day-load: 0%;
+  position: relative;
+  width: 22px;
+  height: 4px;
+  overflow: hidden;
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--color-primary-tint);
 }
 
-.agenda-weekday-dot--on {
-  background: var(--color-primary-fill);
+.agenda-weekday-dot--on::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--agenda-day-load);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-control);
 }
 
 .agenda-weekday--today .agenda-weekday-num {
@@ -5810,7 +5884,11 @@ button.panel-auth-inline-link {
   color: var(--color-primary-on-fill);
 }
 
-.agenda-weekday--on .agenda-weekday-dot--on {
+.agenda-weekday--on .agenda-weekday-dot {
+  background: color-mix(in srgb, var(--color-primary-on-fill) 35%, transparent);
+}
+
+.agenda-weekday--on .agenda-weekday-dot--on::after {
   background: var(--color-primary-on-fill);
 }
 
@@ -14190,6 +14268,79 @@ button.panel-auth-inline-link {
   .panel-shell-header[data-compact] .panel-shell-clinic > .panel-live {
     display: none;
   }
+
+  /*
+   * DEC-315 (Paulo, 14/12/2026): no Início a saudação é o título da tela, como no desktop.
+   * O «Início» fica para o leitor de tela e a saudação ocupa a linha do título; ao rolar, o
+   * cabeçalho recolhido volta a dizer «Início» e a saudação sai. Antes, título e saudação
+   * gastavam ~260 px antes do primeiro dado.
+   */
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) {
+    grid-template-areas:
+      'clinic actions actions'
+      'slot slot live';
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) .panel-shell-titles > .panel-title-lg {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) .panel-shell-slot {
+    min-width: 0;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: 0;
+  }
+
+  .panel-shell-slot .inicio-hello {
+    order: -1;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-shell-slot .inicio-hello p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-shell-slot .inicio-greeting {
+    font-size: var(--font-size-hero);
+    line-height: var(--line-height-hero);
+  }
+
+  .panel-shell-header[data-compact] .panel-shell-slot .inicio-hello {
+    display: none;
+  }
+}
+
+/* Entre 768 e 1279 px a saudação também vai ao cabeçalho, no lugar do título (DEC-315). */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .panel-app[data-area='inicio'] .panel-shell-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot {
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .panel-shell-slot .inicio-hello p {
+    margin: 0;
+  }
 }
 
 .agenda-bar {
@@ -14397,7 +14548,7 @@ button.panel-auth-inline-link {
   }
 
   .agenda-weekstrip .agenda-weekday-dot {
-    width: 4px;
+    width: 20px;
     height: 4px;
   }
 }
@@ -18232,45 +18383,25 @@ button.panel-auth-inline-link {
 
 /* ——— Transições de tela (DEC-238) ———
  * `data-nav` é posto no <html> por navTransition.ts só enquanto a transição corre.
- * Trocar de aba desliza do lado da aba escolhida (`next` / `prev`): na horizontal com a barra
- * inferior, na vertical com o rail (≥ 768 px). Fora da ordem da barra (avisos, outra clínica,
- * a mesma área) esmaece e sobe. Entrar desliza da direita; voltar faz o caminho inverso.
- * A barra de abas tem nome próprio para não deslizar com a tela; na troca de área o cabeçalho
- * também, para só esmaecer, e no rail o destaque da aba ativa corre até a aba nova. */
+ * Trocar de aba: a área nova entra do lado da aba escolhida (`next` / `prev`), na horizontal com
+ * a barra inferior e na vertical com o rail (≥ 768 px), só por CSS e sem View Transition, para o
+ * toque nunca esperar (14/12/2026). Fora da ordem da barra (avisos, outra clínica, a mesma área)
+ * sobe e esmaece. Entrar desliza da direita e voltar faz o caminho inverso, com View Transition;
+ * a barra de abas tem nome próprio para não deslizar com a tela. */
 .panel-nav {
   view-transition-name: panel-nav;
 }
 
 :root {
-  --panel-nav-shift-x: 32px;
+  --panel-nav-shift-x: 24px;
   --panel-nav-shift-y: 0px;
 }
 
 @media (min-width: 768px) {
   :root {
     --panel-nav-shift-x: 0px;
-    --panel-nav-shift-y: 24px;
+    --panel-nav-shift-y: 16px;
   }
-
-  :root[data-nav='next'] .panel-nav a[aria-current='page'],
-  :root[data-nav='prev'] .panel-nav a[aria-current='page'] {
-    view-transition-name: panel-nav-active;
-  }
-}
-
-:root[data-nav='next'] .panel-shell-header,
-:root[data-nav='prev'] .panel-shell-header {
-  view-transition-name: panel-header;
-}
-
-::view-transition-group(panel-nav-active) {
-  animation-duration: var(--motion-duration-base);
-  animation-timing-function: var(--motion-easing-standard);
-}
-
-::view-transition-old(panel-header),
-::view-transition-new(panel-header) {
-  animation-duration: var(--motion-duration-fast);
 }
 
 /* A conversa não tem barra de abas: ao entrar ela some de imediato e, ao voltar, aparece já no lugar. */
@@ -18287,12 +18418,22 @@ button.panel-auth-inline-link {
   mix-blend-mode: normal;
 }
 
-:root[data-nav='tab']::view-transition-old(root) {
-  animation: panel-nav-fade-out var(--motion-duration-fast) var(--motion-easing-standard) both;
+/* Enquanto entrar ou voltar anima, o toque passa à tela nova (a camada da transição não o engole). */
+::view-transition {
+  pointer-events: none;
 }
 
-:root[data-nav='tab']::view-transition-new(root) {
+/* Troca de área: sem View Transition; a área à vista entra por CSS (navTransition.ts, runAreaEntry). */
+:root[data-nav='tab'] .panel-area[data-active] > * {
   animation: panel-nav-rise var(--motion-duration-fast) var(--motion-easing-standard) both;
+}
+
+:root[data-nav='next'] .panel-area[data-active] > * {
+  animation: panel-nav-in-next var(--motion-duration-fast) var(--motion-easing-standard) both;
+}
+
+:root[data-nav='prev'] .panel-area[data-active] > * {
+  animation: panel-nav-in-prev var(--motion-duration-fast) var(--motion-easing-standard) both;
 }
 
 :root[data-nav='forward']::view-transition-old(root) {
@@ -18310,26 +18451,6 @@ button.panel-auth-inline-link {
 
 :root[data-nav='back']::view-transition-new(root) {
   animation: panel-nav-return var(--motion-duration-base) var(--motion-easing-standard) both;
-}
-
-:root[data-nav='next']::view-transition-old(root) {
-  animation: panel-nav-out-next var(--motion-duration-fast) var(--motion-easing-standard) both;
-}
-
-:root[data-nav='next']::view-transition-new(root) {
-  animation: panel-nav-in-next var(--motion-duration-base) var(--motion-easing-standard) both;
-}
-
-:root[data-nav='prev']::view-transition-old(root) {
-  animation: panel-nav-out-prev var(--motion-duration-fast) var(--motion-easing-standard) both;
-}
-
-:root[data-nav='prev']::view-transition-new(root) {
-  animation: panel-nav-in-prev var(--motion-duration-base) var(--motion-easing-standard) both;
-}
-
-@keyframes panel-nav-fade-out {
-  to { opacity: 0; }
 }
 
 @keyframes panel-nav-rise {
@@ -18352,16 +18473,8 @@ button.panel-auth-inline-link {
   from { opacity: 0.5; transform: translateX(-22%); }
 }
 
-@keyframes panel-nav-out-next {
-  to { opacity: 0; transform: translate(calc(-1 * var(--panel-nav-shift-x)), calc(-1 * var(--panel-nav-shift-y))); }
-}
-
 @keyframes panel-nav-in-next {
   from { opacity: 0; transform: translate(var(--panel-nav-shift-x), var(--panel-nav-shift-y)); }
-}
-
-@keyframes panel-nav-out-prev {
-  to { opacity: 0; transform: translate(var(--panel-nav-shift-x), var(--panel-nav-shift-y)); }
 }
 
 @keyframes panel-nav-in-prev {
@@ -18459,34 +18572,47 @@ button.panel-auth-inline-link {
 
 /* Precisa de você: cartão escuro da marca. */
 /* Tokens do rail: escuros nos dois temas, texto sempre claro. */
-.inicio-card--needs,
-.inicio-card--done {
+.inicio-card--needs {
   background: var(--color-nav-base);
   border-color: var(--color-nav-active);
   color: var(--color-nav-icon-active);
 }
 
-.inicio-card--needs .inicio-card-title,
-.inicio-card--done .inicio-card-title {
+.inicio-card--needs .inicio-card-title {
   color: var(--color-nav-icon-active);
 }
 
-.inicio-card--needs .inicio-card-sub,
-.inicio-card--done .inicio-card-sub {
+.inicio-card--needs .inicio-card-sub {
   color: var(--color-nav-icon);
 }
 
+/* DEC-315: «Tudo em dia» é uma linha clara, não uma faixa escura (o «precisam de você» continua escuro). */
 .inicio-card--done {
   flex-direction: row;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.inicio-done-line {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+.inicio-done-line .inicio-card-title,
+.inicio-done-line .inicio-card-sub {
+  margin: 0;
 }
 
 .inicio-done-mark {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -21525,17 +21651,6 @@ button.hub-tile:focus-visible {
 }
 
 /* Movimento calmo (DEC-284): chegar em cascata e respirar. Para com «reduzir movimento». */
-@keyframes pl-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes pl-breathe {
   0%,
   100% {
@@ -21546,22 +21661,13 @@ button.hub-tile:focus-visible {
   }
 }
 
+/*
+ * Sem cascata de entrada nos cartões (14/12/2026): a área escondida pelo `<Activity>` volta a
+ * aparecer a cada troca de aba e a cascata (280 ms + até 160 ms de atraso) corria de novo, com o
+ * Início meio transparente quase meio segundo. A entrada da área (navTransition) basta.
+ * `pressFeedback.test.ts` recusa a volta.
+ */
 @media (prefers-reduced-motion: no-preference) {
-  .inicio-grid .inicio-card,
-  .inicio-hero,
-  .inicio-figures > *,
-  .inicio-kpis-grid > * {
-    animation: pl-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
-  }
-
-  .inicio-col > :nth-child(2) {
-    animation-delay: 80ms;
-  }
-
-  .inicio-col > :nth-child(3) {
-    animation-delay: 160ms;
-  }
-
   .panel-live:not(.panel-live--offline) .panel-live-dot {
     animation: pl-breathe 2.4s ease-out infinite;
   }
@@ -22204,6 +22310,51 @@ button.hub-tile:focus-visible {
   grid-column: 1 / -1;
 }
 
+/*
+ * DEC-315: no celular os três números ficam lado a lado (valor e variação); a linha das oito
+ * semanas e a frase de apoio abrem no detalhe, ao tocar no número. A ocupação fica numa linha.
+ */
+@media (max-width: 767.98px) {
+  .inicio-kpis-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .inicio-kpis-grid > [data-kpi='revenue'] {
+    grid-column: auto;
+  }
+
+  .inicio-kpis-grid > .inicio-kpi {
+    padding: var(--space-3);
+    gap: var(--space-1);
+  }
+
+  .inicio-kpi > .inicio-spark,
+  .inicio-kpi > .inicio-figure-sub,
+  .inicio-kpi .inicio-kpi-span {
+    display: none;
+  }
+
+  .inicio-kpis .inicio-kpi .panel-figure {
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-display);
+  }
+
+  .inicio-kpis .inicio-kpi[data-kpi='revenue'] .panel-figure {
+    font-size: var(--font-size-headline);
+    line-height: var(--line-height-display);
+  }
+
+  .inicio-kpi .inicio-figure-title {
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  .inicio-kpi .inicio-kpi-chip {
+    padding-inline: var(--space-2);
+  }
+}
+
 .inicio-kpi {
   appearance: none;
   margin: 0;
@@ -22676,7 +22827,7 @@ button.hub-tile:focus-visible {
       .vc-list
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
-      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+      .inicio-kpis-grid > :not(:first-child)
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     margin-inline: calc(-1 * var(--space-4));
     border-radius: 0;
@@ -22713,7 +22864,7 @@ button.hub-tile:focus-visible {
       .equipe-roles-grid > div
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
-      .inicio-kpis-grid > :not(:first-child, [data-kpi="revenue"])
+      .inicio-kpis-grid > :not(:first-child)
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     padding-inline: var(--space-4);
   }

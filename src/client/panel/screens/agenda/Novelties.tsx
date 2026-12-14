@@ -2,7 +2,7 @@
  * DEC-248(2) / #1107 — «Novo» nos cartões e faixa «Novidades» da agenda.
  * O ecrã põe os ids novos no contexto; cada cartão pergunta só pelo seu.
  */
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useId, useState } from 'react'
 import { Button } from 'react-aria-components'
 import type { AgendaNoveltyItem } from '../../api'
 import { formatBookedWhenAt } from '../../../../clinic/scheduling/format-booked-when'
@@ -43,26 +43,60 @@ export function AgendaNoveltiesStrip({
   timezone,
   onOpen,
   onSeenAll,
+  collapsible = false,
 }: {
   items: AgendaNoveltyItem[]
   timezone: string
   onOpen: (item: AgendaNoveltyItem) => void
   onSeenAll: () => void
+  /**
+   * DEC-315: no celular a faixa fica fechada numa etiqueta «N novidades» e abre ao tocar;
+   * aberta ocupava o topo do dia e empurrava os horários para baixo da dobra.
+   */
+  collapsible?: boolean
 }) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
   if (items.length === 0) return null
   const shown = items.slice(0, 5)
   const rest = items.length - shown.length
+  const title = items.length === 1 ? '1 novidade' : `${items.length} novidades`
+  const expanded = !collapsible || open
   return (
-    <section className="agenda-novelties" aria-labelledby="agenda-novelties-t">
+    <section
+      className={`agenda-novelties${collapsible ? ' agenda-novelties--chip' : ''}`}
+      data-open={expanded ? '' : undefined}
+      aria-labelledby="agenda-novelties-t"
+    >
       <div className="agenda-novelties-head">
-        <h2 id="agenda-novelties-t" className="agenda-novelties-title">
-          {items.length === 1 ? '1 novidade' : `${items.length} novidades`}
-        </h2>
-        <Button className="panel-btn-ghost panel-btn-compact" onPress={onSeenAll}>
-          Marcar como vistas
-        </Button>
+        {collapsible ? (
+          <h2 id="agenda-novelties-t" className="agenda-novelties-title">
+            <button
+              type="button"
+              className="agenda-novelties-toggle"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <span className="agenda-novelties-count" aria-hidden="true">
+                {items.length}
+              </span>
+              {title}
+            </button>
+          </h2>
+        ) : (
+          <h2 id="agenda-novelties-t" className="agenda-novelties-title">
+            {title}
+          </h2>
+        )}
+        {expanded ? (
+          <Button className="panel-btn-ghost panel-btn-compact" onPress={onSeenAll}>
+            Marcar como vistas
+          </Button>
+        ) : null}
       </div>
-      <ul className="agenda-novelties-list">
+      {expanded ? (
+      <ul id={listId} className="agenda-novelties-list">
         {shown.map((item) => (
           <li key={item.appointmentId}>
             <button type="button" className="agenda-novelty" onClick={() => onOpen(item)}>
@@ -72,7 +106,8 @@ export function AgendaNoveltiesStrip({
           </li>
         ))}
       </ul>
-      {rest > 0 ? (
+      ) : null}
+      {expanded && rest > 0 ? (
         <p className="agenda-novelty-when">
           {rest === 1 ? 'e mais 1' : `e mais ${rest}`}
         </p>

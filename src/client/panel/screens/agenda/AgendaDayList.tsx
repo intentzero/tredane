@@ -128,15 +128,19 @@ export function AgendaDayList({
   onOpenConversation,
 }: Props) {
   const [showResolved, setShowResolved] = useState(false)
-  // Só hoje: o que já passou e já tem presença marcada recolhe numa linha.
+  // Só hoje: o que já passou e não pede nada recolhe numa linha (DEC-315): horários com presença
+  // marcada e livres ou bloqueios que já acabaram. O que ainda pede presença fica à vista.
   const nowIdx = entries.findIndex((e) => e.kind === 'now')
-  const resolved =
+  const folded =
     nowIdx < 0
       ? []
       : entries.filter(
-          (e, i): e is Extract<DayEntry, { kind: 'apt' }> =>
-            i < nowIdx && e.kind === 'apt' && e.item.status === 'confirmed' && e.item.attendance != null,
+          (e, i) =>
+            i < nowIdx &&
+            ((e.kind === 'apt' && e.item.status === 'confirmed' && e.item.attendance != null) ||
+              ((e.kind === 'free' || e.kind === 'block') && e.endsAt <= now)),
         )
+  const resolved = folded.filter((e): e is Extract<DayEntry, { kind: 'apt' }> => e.kind === 'apt')
   // DEC-250: só hoje (há linha «Agora»). Em curso = já começou e ainda não acabou;
   // próxima = a primeira marcação confirmada depois de agora.
   const nextApt =
@@ -154,20 +158,25 @@ export function AgendaDayList({
     }
     return null
   }
-  const collapse = resolved.length >= 2 && !showResolved
-  const resolvedKeys = new Set(resolved.map((e) => e.key))
-  const visible = collapse ? entries.filter((e) => !resolvedKeys.has(e.key)) : entries
+  const foldable = folded.length >= 2
+  const collapse = foldable && !showResolved
+  const foldedKeys = new Set(folded.map((e) => e.key))
+  const visible = collapse ? entries.filter((e) => !foldedKeys.has(e.key)) : entries
   const arrivedN = resolved.filter((e) => e.item.attendance === 'arrived').length
   const noShowN = resolved.length - arrivedN
-  const resolvedSummary =
-    resolved.length < 2
-      ? ''
-      : `${formatSlotTime(resolved[0]!.startsAt, timezone)}–${formatSlotTime(
-          Math.max(...resolved.map((e) => e.item.endsAt)),
-          timezone,
-        )} · ${resolved.length} anteriores${
-          arrivedN > 0 ? ` · ${arrivedN} ${arrivedN === 1 ? 'chegou' : 'chegaram'}` : ''
-        }${noShowN > 0 ? `${arrivedN > 0 ? ',' : ' ·'} ${noShowN} não ${noShowN === 1 ? 'veio' : 'vieram'}` : ''}`
+  const foldEnd = (e: DayEntry) => (e.kind === 'apt' ? e.item.endsAt : 'endsAt' in e ? e.endsAt : e.startsAt)
+  const resolvedSummary = !foldable
+    ? ''
+    : `${formatSlotTime(folded[0]!.startsAt, timezone)}–${formatSlotTime(
+        Math.max(...folded.map(foldEnd)),
+        timezone,
+      )} · ${
+        resolved.length === 0
+          ? 'já passou'
+          : `${resolved.length} ${resolved.length === 1 ? 'anterior' : 'anteriores'}`
+      }${arrivedN > 0 ? ` · ${arrivedN} ${arrivedN === 1 ? 'chegou' : 'chegaram'}` : ''}${
+        noShowN > 0 ? `${arrivedN > 0 ? ',' : ' ·'} ${noShowN} não ${noShowN === 1 ? 'veio' : 'vieram'}` : ''
+      }`
   return (
     <div className="agenda-list">
       {holds.length > 0 ? (
@@ -189,7 +198,7 @@ export function AgendaDayList({
       {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Livres só com uma profissional (DEC-231). */}
       {entries.length === 0 ? null : (
         <ol className="agenda-rows" aria-label="Horários do dia">
-          {resolved.length >= 2 ? (
+          {foldable ? (
             <li className="agenda-row agenda-row--resolved">
               <button
                 type="button"

@@ -117,4 +117,35 @@ describe('presença por marcar', () => {
     fireEvent.click(toggle)
     expect(screen.getByText('Cliente a')).toBeTruthy()
   })
+
+  it('DEC-315: livres e bloqueios que já acabaram recolhem com o passado; quem pede presença fica à vista', () => {
+    const items = [apt('a', 0, 'arrived'), apt('b', 2), apt('d', 6)]
+    const entries = [
+      ...buildDayEntries(items, new Map(), BASE + 4 * H),
+      { kind: 'free' as const, key: 'free:x', startsAt: BASE + H, endsAt: BASE + 2 * H, professionalId: 'p', professionalName: 'Gi' },
+      { kind: 'block' as const, key: 'block:y', startsAt: BASE + 3 * H, endsAt: BASE + 3.5 * H, reason: 'almoco', scope: 'professional' as const },
+    ].sort((x, y) => x.startsAt - y.startsAt || (x.kind === 'now' ? 1 : 0) - (y.kind === 'now' ? 1 : 0))
+    render(
+      <AgendaDayList
+        entries={entries}
+        holds={[]}
+        professionals={[{ id: 'p', name: 'Gi' }]}
+        timezone="UTC"
+        now={BASE + 4 * H}
+        onOpen={() => {}}
+        onOpenHold={() => {}}
+        canMarkAttendance
+        onSetAttendance={() => {}}
+      />,
+    )
+    expect(screen.queryByText('Cliente a')).toBeNull()
+    expect(screen.queryByText(/Livre 13:00/)).toBeNull()
+    expect(screen.queryByText('Bloqueado')).toBeNull()
+    // «b» já começou e não tem presença: continua à vista para a equipe marcar.
+    expect(screen.getByText('Cliente b')).toBeTruthy()
+    expect(screen.getByText('Cliente d')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /1 anterior · 1 chegou/ }))
+    expect(screen.getByText('Cliente a')).toBeTruthy()
+    expect(screen.getByText('Bloqueado')).toBeTruthy()
+  })
 })

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, DoorOpen, Plus, UsersRound } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
   PanelApiError,
@@ -745,6 +745,7 @@ export function AgendaDayWeek({
           ) : null}
           <div className="agenda-weekstrip-days">
             {weekDays.map((day) => {
+              const weekMaxCount = Math.max(1, ...weekDays.map((d) => byDay.get(d)?.length ?? 0))
               const label = formatDayLabel(day, timezone)
               const count = byDay.get(day)?.length ?? 0
               const selected = view === 'day' && day === date
@@ -764,8 +765,10 @@ export function AgendaDayWeek({
                 >
                   <span className="agenda-weekday-name">{label.weekday}</span>
                   <span className="agenda-weekday-num">{label.day}</span>
+                  {/* DEC-315: uma barrinha diz quão cheio está o dia (horários do dia sobre o dia mais cheio da semana). */}
                   <span
                     className={`agenda-weekday-dot${count > 0 ? ' agenda-weekday-dot--on' : ''}`}
+                    style={{ '--agenda-day-load': `${Math.round((count / weekMaxCount) * 100)}%` } as CSSProperties}
                     aria-hidden
                   />
                 </button>
@@ -846,6 +849,7 @@ export function AgendaDayWeek({
           <AgendaNoveltiesStrip
             items={novelties}
             timezone={timezone}
+            collapsible={narrow}
             onOpen={(item) => {
               // Cancelado não aparece na agenda: só fica visto.
               if (item.kind === 'cancelled') {
