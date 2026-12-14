@@ -207,9 +207,10 @@ describe('DEC-316 — semana no celular', () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
     expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
     expect(screen.getByText('Deslize para ver mais dias')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '3 dias depois' }))
     expect(await screen.findByRole('heading', { level: 2, name: '31 out – 2 nov' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Voltar a hoje/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar a hoje' }))
     expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
   })
 })
@@ -245,7 +246,9 @@ describe('DEC-250 — semana em grade (tablet e desktop)', () => {
     expect(within(col).queryByText('10:24')).toBeNull()
 
     fireEvent.click(within(col).getByRole('button', { name: /10:00, Carla Mendes/ }))
-    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'compromisso', appointmentId: 'a1' }))
+    expect(navigatePanel).toHaveBeenCalledWith(
+      expect.objectContaining({ section: 'compromisso', appointmentId: 'a1', fromWeek: true }),
+    )
     fireEvent.click(screen.getByRole('button', { name: /Quarta, 28 de outubro, hoje, .*Abrir o dia/ }))
     expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'dia' }))
   })

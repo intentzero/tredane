@@ -103,7 +103,7 @@ describe('Agenda — dia no celular', () => {
     expect(screen.getByText(/Depilação a laser · 30 min/)).toBeTruthy()
   })
 
-  it('DEC-316: o dia é o título; ‹ › mudam de dia; fora de hoje, tocar no título volta a hoje', async () => {
+  it('DEC-316: o dia é o título; ‹ › mudam de dia; fora de hoje, o botão «Hoje» volta a hoje', async () => {
     const api = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
@@ -113,12 +113,26 @@ describe('Agenda — dia no celular', () => {
     const panels = document.querySelectorAll('.agenda-pager-panel')
     expect([...panels].map((p) => p.getAttribute('data-day'))).toEqual(['2026-10-27', '2026-10-28', '2026-10-29'])
     expect(panels[0]!.hasAttribute('inert')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Dia seguinte' }))
     expect(await screen.findByRole('heading', { level: 2, name: 'Amanhã' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Voltar a hoje/ }))
+    const hoje = screen.getByRole('button', { name: 'Voltar a hoje' })
+    expect(hoje.textContent).toBe('Hoje')
+    fireEvent.click(hoje)
     expect(await screen.findByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }))
     expect(await screen.findByRole('heading', { level: 2, name: 'Ontem' })).toBeTruthy()
+  })
+
+  it('DEC-316: o Dia do celular pede sete dias em torno do dia, para o vizinho já ter dados', async () => {
+    const api = mockApi()
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
+    await screen.findByText('Laura Pires')
+    expect(api.queryAgenda).toHaveBeenCalledWith(
+      't',
+      { date: '2026-10-25', view: 'week', weekStart: 'date' },
+      expect.anything(),
+    )
   })
 
   it('«Agendar» leva o dia que está a ver', async () => {

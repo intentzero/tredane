@@ -253,6 +253,7 @@ function renderArea(route: ShellAreaRoute) {
           section={route.section}
           appointmentId={route.appointmentId}
           focusDate={route.date}
+          fromWeek={route.fromWeek}
         />
       )
     case 'avisos':

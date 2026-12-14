@@ -23033,7 +23033,7 @@ button.hub-tile:focus-visible {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-1);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
     background: var(--color-surface-card);
     border-bottom: 1px solid var(--color-line-divider);
   }
@@ -23041,37 +23041,15 @@ button.hub-tile:focus-visible {
   .agenda-dhead-row {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-2);
   }
 
-  .agenda-dhead-arrow {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--color-text-primary);
-  }
 
   .agenda-dhead-text {
     flex: 1;
     min-width: 0;
   }
 
-  .agenda-dhead-back {
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-    font: inherit;
-  }
 
   .agenda-dhead-title {
     margin: 0;
@@ -23091,6 +23069,21 @@ button.hub-tile:focus-visible {
     line-height: var(--line-height-headline);
   }
 
+  /* Aparece só fora de hoje: um toque leva o Dia ou a Semana de volta a hoje. */
+  .agenda-dhead-hoje {
+    flex: none;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: var(--size-border-width) solid var(--color-primary-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+    font: inherit;
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-semibold);
+  }
+
   .agenda-dhead-sub {
     margin: 0;
     font-size: var(--font-size-small);
@@ -23101,10 +23094,6 @@ button.hub-tile:focus-visible {
     text-overflow: ellipsis;
   }
 
-  .agenda-dhead-today {
-    color: var(--color-primary-ink);
-    font-weight: var(--font-weight-medium);
-  }
 
   .agenda-dhead .agenda-view-toggle {
     flex: none;
@@ -23290,8 +23279,10 @@ button.hub-tile:focus-visible {
     display: none;
   }
 
+  /* No topo da grade (sempre à vista), nunca no fim dela, que fica sob a barra de baixo. */
   .agenda-wgrid-strip--compact .agenda-wgrid-hint {
-    bottom: 88px;
+    top: 120px;
+    bottom: auto;
     white-space: nowrap;
     background: var(--color-text-primary);
     color: var(--color-surface-card);
