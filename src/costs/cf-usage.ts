@@ -21,6 +21,7 @@ import type { EmailTransport } from '../email/types'
 import { emitOpsAlert } from '../ops/alerts'
 import { deliverToRecipients } from './alert-recipients'
 import { RateBook, listCostRates, type PlatformMetric } from './rates'
+import { defaultFetch } from '../worker/default-fetch'
 
 export const CF_USAGE_METRICS = [
   'workers_requests',
@@ -163,7 +164,7 @@ export async function fetchCfUsage(opts: {
   toDate: string
   fetchImpl?: typeof fetch
 }): Promise<CfUsageFetch> {
-  const f = opts.fetchImpl ?? fetch
+  const f = opts.fetchImpl ?? defaultFetch
   let res: Response
   try {
     res = await f('https://api.cloudflare.com/client/v4/graphql', {

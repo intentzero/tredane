@@ -29,6 +29,7 @@ import {
   type PublicKeyCache,
   verifyWooviWebhookSignature,
 } from './webhook'
+import { defaultFetch } from '../../worker/default-fetch'
 
 export const WOOVI_PROVIDER_ID = 'woovi'
 
@@ -133,7 +134,7 @@ export class WooviPixAdapter implements PixProviderAdapter {
     this.accountId = options.accountId
     const env = options.environment ?? 'sandbox'
     this.baseUrl = (options.baseUrl ?? WOOVI_BASE_URLS[env]).replace(/\/$/, '')
-    this.fetchImpl = options.fetchImpl ?? fetch
+    this.fetchImpl = options.fetchImpl ?? defaultFetch
     this.timeoutMs = options.timeoutMs
     this.publicKeyCache = options.publicKeyCache ?? { current: null }
     this.injectedPublicKeys = options.webhookPublicKeys

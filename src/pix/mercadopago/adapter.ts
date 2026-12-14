@@ -33,6 +33,7 @@ import {
   reaisToCents,
 } from './map'
 import { verifyMercadoPagoWebhookSignature } from './webhook'
+import { defaultFetch } from '../../worker/default-fetch'
 
 export const MERCADOPAGO_PROVIDER_ID = 'mercadopago'
 
@@ -140,7 +141,7 @@ export class MercadoPagoPixAdapter implements PixProviderAdapter {
     this.payerEmail = options.payerEmail
     this.notificationUrl = options.notificationUrl
     this.baseUrl = (options.baseUrl ?? MERCADOPAGO_BASE_URL).replace(/\/$/, '')
-    this.fetchImpl = options.fetchImpl ?? fetch
+    this.fetchImpl = options.fetchImpl ?? defaultFetch
     this.timeoutMs = options.timeoutMs
     this.now = options.now ?? (() => new Date())
   }

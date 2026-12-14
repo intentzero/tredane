@@ -22,6 +22,7 @@ import type {
   ValidatedWebhookEvent,
   WebhookEventType,
 } from './types'
+import { defaultFetch } from '../worker/default-fetch'
 
 function err(
   code: import('./types').PixProviderErrorCode,
@@ -78,7 +79,7 @@ export async function validatePixWebhookEnvelope(
       try {
         pems = await fetchWooviPublicKeys(
           options.baseUrl,
-          options.fetchImpl ?? fetch,
+          options.fetchImpl ?? defaultFetch,
           options.publicKeyCache,
         )
       } catch {

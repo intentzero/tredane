@@ -31,6 +31,7 @@ import { metaSealKeys } from '../security/sealed-secret'
 import type { WorkerBindings } from '../worker/bindings'
 import { openAccessToken } from './crypto'
 import { graphApiVersion, resolveMetaSendMode } from './meta'
+import { defaultFetch } from '../worker/default-fetch'
 
 /** Teto de páginas por conta (100 modelos por página). */
 const MAX_PAGES = 20
@@ -237,7 +238,7 @@ export async function syncClinicTemplatesFromMeta(
   }
 
   const fetched = await fetchMetaTemplateStatuses({
-    fetchImpl: deps.fetchImpl ?? fetch,
+    fetchImpl: deps.fetchImpl ?? defaultFetch,
     version: graphApiVersion(deps.env),
     wabaId: row.waba_id,
     accessToken,
@@ -253,7 +254,7 @@ export async function syncClinicTemplatesFromMeta(
   const createErrors: MetaTemplateCreateError[] = []
   for (const entry of catalogTemplatesMissingFromMeta(fetched)) {
     const res = await createMetaTemplate({
-      fetchImpl: deps.fetchImpl ?? fetch,
+      fetchImpl: deps.fetchImpl ?? defaultFetch,
       version: graphApiVersion(deps.env),
       wabaId: row.waba_id,
       accessToken,
