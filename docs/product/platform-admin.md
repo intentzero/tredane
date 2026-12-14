@@ -175,6 +175,7 @@ Estados obrigatórios em todas: carregando, vazio, erro com repetir, sessão exp
   - Estados possíveis: Aprovado, Em análise na Meta, Rejeitado, Pausado, Criação recusada, Por criar, Fora da submissão e Sem leitura da Meta.
   - O motivo aparece em português, com o código da Meta por baixo: o `rejected_reason` da conta ou o `reason` do webhook, ou o código HTTP de uma criação recusada.
   - Só estados e códigos: nenhuma mensagem nem dado de cliente.
+  - Versões do texto (DEC-311): a linha mostra o nome na Meta da versão atual (`nome_v2`). Enquanto sai uma versão anterior, o estado é «Aprovado (sai a v1)» e o motivo é o da versão atual.
 
 **Suporte (PA-10).** Fonte: as mesmas rotas do PA-05, filtradas pela clínica.
 - Sessão ativa no topo (como no PA-05), depois o histórico desta clínica: quando, como quem, motivo, estado final, quem decidiu, duração.

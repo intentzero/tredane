@@ -525,10 +525,16 @@ type TemplateStateInput = {
   createError: string | null
   metaPresent: boolean
   submitToMeta: boolean
+  /** DEC-311: versão atual e versão anterior que sai (null = a atual). */
+  version?: number
+  sendVersion?: number | null
+  latestStatus?: 'approved' | 'pending' | 'rejected' | 'paused' | null
 }
 
 /** Estado de um modelo para a tela: aprovado, em análise, recusado, por criar, fora da submissão. */
 export function whatsappTemplateState(t: TemplateStateInput): { label: string; tone: PillTone } {
+  // DEC-311: o texto novo ainda não foi aprovado e continua a sair o anterior.
+  if (t.status === 'approved' && t.sendVersion != null) return { label: `Aprovado (sai a v${t.sendVersion})`, tone: 'info' }
   if (t.status === 'approved') return { label: t.source === 'synthetic' ? 'Aprovado (sintético)' : 'Aprovado', tone: 'ok' }
   if (t.status === 'rejected') return { label: 'Rejeitado', tone: 'bad' }
   if (t.status === 'paused') return { label: 'Pausado', tone: 'warn' }
@@ -543,6 +549,15 @@ export function whatsappTemplateState(t: TemplateStateInput): { label: string; t
  * Null quando não há motivo a mostrar.
  */
 export function whatsappTemplateReason(t: TemplateStateInput): { text: string; code: string } | null {
+  if (t.status === 'approved' && t.sendVersion != null) {
+    // DEC-311: o motivo é o da versão atual, que ainda não sai.
+    const v = `v${t.version ?? 1}`
+    const latest = { ...t, status: t.latestStatus ?? 'pending', sendVersion: null }
+    const inner = whatsappTemplateReason(latest)
+    if (inner) return { text: `A ${v} não sai: ${inner.text.charAt(0).toLowerCase()}${inner.text.slice(1)}`, code: inner.code }
+    if (latest.metaPresent) return { text: `A ${v} está em análise na Meta`, code: '—' }
+    return { text: `A ${v} ainda não foi criada na Meta`, code: '—' }
+  }
   if ((t.status === 'rejected' || t.status === 'paused') && t.rejectedReason) {
     const code = t.rejectedReason
     return { text: META_REJECTION_LABEL[code.toUpperCase()] ?? 'Motivo dado pela Meta', code }

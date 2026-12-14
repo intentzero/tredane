@@ -105,6 +105,13 @@ export type AdminWhatsappTemplate = {
   metaPresent: boolean
   syncedAt: number | null
   submitToMeta: boolean
+  /** Versão atual do texto e o seu nome na Meta (`nome` ou `nome_vN`, DEC-311). */
+  version: number
+  metaName: string
+  /** Versão anterior que sai enquanto a atual não está aprovada; null = a atual. */
+  sendVersion: number | null
+  /** Estado da versão atual, quando sai uma anterior. */
+  latestStatus: 'approved' | 'pending' | 'rejected' | 'paused' | null
 }
 
 export type HealthOverview = {

@@ -29,6 +29,16 @@ export type WhatsappTemplateRow = {
   createError: string | null
   /** DEC-311: a última leitura (ou webhook) encontrou o modelo na conta Meta. */
   metaPresent: boolean
+  /**
+   * DEC-311: nome com que o modelo sai para a Meta (`nome` ou `nome_vN`): o da versão atual do
+   * catálogo, ou o de uma versão anterior aprovada enquanto a atual espera ou foi recusada.
+   * Texto e parâmetros da linha são os dessa versão.
+   */
+  metaName: string
+  /** Versão anterior que sai enquanto a atual não está aprovada; null = a versão atual. */
+  sendVersion: number | null
+  /** Estado da versão atual do catálogo na Meta (pode diferir de `status` com `sendVersion`). */
+  latestStatus: WhatsappTemplateStatus | null
 }
 
 /**
@@ -46,7 +56,15 @@ export type WhatsappTemplateMode = 'synthetic' | 'live'
  */
 export type WhatsappTemplateCatalogEntry = Omit<
   WhatsappTemplateRow,
-  'tenantId' | 'syncedAt' | 'source' | 'rejectedReason' | 'createError' | 'metaPresent'
+  | 'tenantId'
+  | 'syncedAt'
+  | 'source'
+  | 'rejectedReason'
+  | 'createError'
+  | 'metaPresent'
+  | 'metaName'
+  | 'sendVersion'
+  | 'latestStatus'
 > & {
   quickReplies?: readonly string[]
   /**
@@ -55,6 +73,144 @@ export type WhatsappTemplateCatalogEntry = Omit<
    * fica fora (DEC-311(2)) e o sinal espera o GATE-11.
    */
   submitToMeta?: boolean
+  /**
+   * DEC-311: versão do texto na Meta (omissa = 1). A Meta não deixa trocar o texto de um modelo
+   * aprovado sem nova análise, por isso um texto novo é um modelo novo, `nome_vN`, criado ao
+   * lado do antigo. Quem muda `bodyPreview`, `paramKeys` ou `quickReplies` de um modelo já
+   * criado sobe a versão e põe o texto anterior em `previousVersions`.
+   */
+  version?: number
+  /**
+   * DEC-311: textos anteriores, que continuam na conta Meta com o nome antigo. Uma versão
+   * anterior aprovada sai enquanto a atual espera ou foi recusada, só se tiver as mesmas
+   * variáveis e o mesmo número de botões (quem envia preenche as variáveis da versão atual).
+   */
+  previousVersions?: readonly WhatsappTemplatePreviousVersion[]
+}
+
+/** DEC-311: texto de uma versão anterior de um modelo, ainda na conta Meta. */
+export type WhatsappTemplatePreviousVersion = {
+  version: number
+  bodyPreview: string
+  paramKeys: readonly string[]
+  quickReplies?: readonly string[]
+}
+
+/** Uma versão do texto de um modelo, com o nome que tem na Meta. */
+export type WhatsappTemplateVersionText = {
+  version: number
+  metaName: string
+  bodyPreview: string
+  paramKeys: readonly string[]
+  quickReplies: readonly string[]
+}
+
+/** DEC-311: nome na Meta de uma versão: `nome` para a 1, `nome_vN` a partir da 2. */
+export function metaTemplateName(name: string, version: number): string {
+  return version > 1 ? `${name}_v${version}` : name
+}
+
+/** DEC-311: versões do modelo, da atual para a mais antiga. */
+export function whatsappTemplateVersions(
+  entry: WhatsappTemplateCatalogEntry,
+): WhatsappTemplateVersionText[] {
+  const current = entry.version ?? 1
+  const out: WhatsappTemplateVersionText[] = [
+    {
+      version: current,
+      metaName: metaTemplateName(entry.name, current),
+      bodyPreview: entry.bodyPreview,
+      paramKeys: entry.paramKeys,
+      quickReplies: entry.quickReplies ?? [],
+    },
+  ]
+  const previous = [...(entry.previousVersions ?? [])]
+    .filter((v) => v.version < current)
+    .sort((a, b) => b.version - a.version)
+  for (const v of previous) {
+    out.push({
+      version: v.version,
+      metaName: metaTemplateName(entry.name, v.version),
+      bodyPreview: v.bodyPreview,
+      paramKeys: v.paramKeys,
+      quickReplies: v.quickReplies ?? [],
+    })
+  }
+  return out
+}
+
+/** DEC-311: o modelo do catálogo e a versão a que corresponde um nome na Meta. */
+export function catalogTemplateForMetaName(
+  metaName: string,
+  language: string,
+  catalog: readonly WhatsappTemplateCatalogEntry[] = SYNTHETIC_WHATSAPP_TEMPLATES,
+): { entry: WhatsappTemplateCatalogEntry; version: WhatsappTemplateVersionText } | undefined {
+  for (const entry of catalog) {
+    if (entry.language !== language) continue
+    const version = whatsappTemplateVersions(entry).find((v) => v.metaName === metaName)
+    if (version) return { entry, version }
+  }
+  return undefined
+}
+
+/** Estado de uma versão na conta Meta, como o DO o guarda (`meta_versions_json`). */
+export type WhatsappTemplateVersionState = {
+  status: WhatsappTemplateStatus
+  reason: string | null
+  present: boolean
+}
+
+export type ResolvedWhatsappTemplateVersion = {
+  /** Estado que conta para enviar. */
+  status: WhatsappTemplateStatus
+  /** Versão anterior que sai; null = a atual. */
+  sendVersion: number | null
+  /** Estado, motivo e presença da versão atual. */
+  latestStatus: WhatsappTemplateStatus
+  rejectedReason: string | null
+  metaPresent: boolean
+  /** Texto e variáveis da versão que sai (ou da atual, se nenhuma sai). */
+  bodyPreview: string
+  paramKeys: readonly string[]
+}
+
+function sameShape(a: WhatsappTemplateVersionText, b: WhatsappTemplateVersionText): boolean {
+  return (
+    a.paramKeys.length === b.paramKeys.length &&
+    a.paramKeys.every((k, i) => k === b.paramKeys[i]) &&
+    a.quickReplies.length === b.quickReplies.length
+  )
+}
+
+/**
+ * DEC-311: que versão sai. A atual, se aprovada; senão a versão anterior mais nova que esteja
+ * aprovada e tenha as mesmas variáveis e botões; senão nenhuma (o estado é o da atual).
+ */
+export function resolveWhatsappTemplateVersion(
+  entry: WhatsappTemplateCatalogEntry,
+  states: Readonly<Record<string, WhatsappTemplateVersionState>>,
+): ResolvedWhatsappTemplateVersion {
+  const [latest, ...older] = whatsappTemplateVersions(entry)
+  const ls = states[latest!.metaName]
+  const base = {
+    latestStatus: ls?.status ?? ('pending' as WhatsappTemplateStatus),
+    rejectedReason: ls?.reason ?? null,
+    metaPresent: ls?.present ?? false,
+  }
+  if (base.latestStatus === 'approved') {
+    return { ...base, status: 'approved', sendVersion: null, bodyPreview: latest!.bodyPreview, paramKeys: latest!.paramKeys }
+  }
+  const fallback = older.find((v) => states[v.metaName]?.status === 'approved' && sameShape(v, latest!))
+  if (fallback) {
+    return {
+      ...base,
+      status: 'approved',
+      sendVersion: fallback.version,
+      bodyPreview: fallback.bodyPreview,
+      paramKeys: fallback.paramKeys,
+    }
+  }
+  return { ...base, status: base.latestStatus, sendVersion: null, bodyPreview: latest!.bodyPreview, paramKeys: latest!.paramKeys }
 }
 
 /**
@@ -223,6 +379,9 @@ type TplSql = {
   rejected_reason?: string | null
   create_error?: string | null
   meta_present?: number | null
+  meta_versions_json?: string | null
+  send_version?: number | null
+  latest_status?: string | null
 }
 
 function mapRow(row: TplSql): WhatsappTemplateRow {
@@ -250,7 +409,16 @@ function mapRow(row: TplSql): WhatsappTemplateRow {
     rejectedReason: row.rejected_reason ?? null,
     createError: row.create_error ?? null,
     metaPresent: row.meta_present === 1,
+    metaName: rowMetaName(row),
+    sendVersion: row.send_version ?? null,
+    latestStatus: (row.latest_status as WhatsappTemplateStatus | null | undefined) ?? null,
   }
+}
+
+function rowMetaName(row: TplSql): string {
+  const entry = SYNTHETIC_WHATSAPP_TEMPLATES.find((t) => t.name === row.name && t.language === row.language)
+  if (!entry) return row.name
+  return metaTemplateName(row.name, row.send_version ?? entry.version ?? 1)
 }
 
 export function upsertWhatsappTemplates(
@@ -277,7 +445,9 @@ export function upsertWhatsappTemplates(
           param_keys_json = excluded.param_keys_json,
           pricing_category = excluded.pricing_category,
           pricing_note = excluded.pricing_note,
-          synced_at = excluded.synced_at`,
+          synced_at = excluded.synced_at,
+          send_version = NULL,
+          latest_status = NULL`,
         tenantId,
         t.name,
         t.language,
@@ -345,13 +515,91 @@ export function reconcileWhatsappTemplateCatalog(
       )
     }
     db.run(
-      `UPDATE whatsapp_templates SET status = 'pending', source = 'catalog', synced_at = ?
+      `UPDATE whatsapp_templates SET status = 'pending', source = 'catalog', synced_at = ?,
+              send_version = NULL, latest_status = NULL
        WHERE tenant_id = ? AND source != 'meta' AND status != 'pending'`,
       now,
       tenantId,
     )
+    // DEC-311: o texto acabou de vir do catálogo atual; nas linhas lidas da Meta volta a
+    // decidir que versão sai (uma versão nova no catálogo ainda não está aprovada).
+    for (const t of SYNTHETIC_WHATSAPP_TEMPLATES) {
+      const states = storedVersionStates(db, tenantId, t)
+      if (states) writeResolvedVersion(db, tenantId, t, states, undefined)
+    }
     return listWhatsappTemplates(db, tenantId)
   })
+}
+
+/**
+ * Estados das versões gravados para um modelo lido da Meta; null se a linha não veio da Meta.
+ * Linha anterior às versões (sem `meta_versions_json`): o estado gravado é o da versão 1.
+ */
+function storedVersionStates(
+  db: ClinicDb,
+  tenantId: string,
+  entry: WhatsappTemplateCatalogEntry,
+): Record<string, WhatsappTemplateVersionState> | null {
+  const row = db.get<TplSql>(
+    `SELECT * FROM whatsapp_templates WHERE tenant_id = ? AND name = ? AND language = ?`,
+    tenantId,
+    entry.name,
+    entry.language,
+  )
+  if (!row || row.source !== 'meta') return null
+  if (row.meta_versions_json) {
+    try {
+      const parsed = JSON.parse(row.meta_versions_json) as unknown
+      if (parsed && typeof parsed === 'object') return parsed as Record<string, WhatsappTemplateVersionState>
+    } catch {
+      /* JSON estragado: volta à leitura da linha */
+    }
+  }
+  return {
+    [metaTemplateName(entry.name, 1)]: {
+      status: (row.latest_status ?? row.status) as WhatsappTemplateStatus,
+      reason: row.rejected_reason ?? null,
+      present: row.meta_present === 1,
+    },
+  }
+}
+
+/**
+ * Grava estados das versões e o que deles resulta (DEC-311). `createError` undefined mantém o
+ * erro de criação gravado.
+ */
+function writeResolvedVersion(
+  db: ClinicDb,
+  tenantId: string,
+  entry: WhatsappTemplateCatalogEntry,
+  states: Record<string, WhatsappTemplateVersionState>,
+  createError: string | null | undefined,
+  syncedAt?: number,
+): void {
+  const r = resolveWhatsappTemplateVersion(entry, states)
+  db.run(
+    `UPDATE whatsapp_templates
+       SET status = ?, source = 'meta', rejected_reason = ?, meta_present = ?,
+           body_preview = ?, param_keys_json = ?, send_version = ?, latest_status = ?,
+           meta_versions_json = ?,
+           create_error = CASE WHEN ? THEN ? ELSE create_error END,
+           synced_at = COALESCE(?, synced_at)
+     WHERE tenant_id = ? AND name = ? AND language = ?`,
+    r.status,
+    r.rejectedReason,
+    r.metaPresent ? 1 : 0,
+    r.bodyPreview,
+    JSON.stringify(r.paramKeys),
+    r.sendVersion,
+    r.latestStatus,
+    JSON.stringify(states),
+    createError === undefined ? 0 : 1,
+    createError ?? null,
+    syncedAt ?? null,
+    tenantId,
+    entry.name,
+    entry.language,
+  )
 }
 
 /**
@@ -419,23 +667,22 @@ export function applyMetaTemplateStatuses(
   const now = clock.nowMs()
   return db.transactionSync(() => {
     for (const t of SYNTHETIC_WHATSAPP_TEMPLATES) {
-      const entry = byKey.get(key(t))
-      const status = mapMetaTemplateStatus(entry?.status)
-      db.run(
-        `UPDATE whatsapp_templates
-           SET status = ?, source = 'meta', synced_at = ?, rejected_reason = ?, create_error = ?,
-               meta_present = ?
-         WHERE tenant_id = ? AND name = ? AND language = ?`,
-        status,
-        now,
-        storedRejectedReason(status, entry?.rejectedReason),
-        // Na conta não há erro de criação; ausente, fica o erro desta leitura (ou nenhum).
-        entry ? null : (errors.get(key(t)) ?? null),
-        entry ? 1 : 0,
-        tenantId,
-        t.name,
-        t.language,
-      )
+      // DEC-311: cada versão (`nome`, `nome_v2`, …) tem o seu estado na conta.
+      const states: Record<string, WhatsappTemplateVersionState> = {}
+      for (const v of whatsappTemplateVersions(t)) {
+        const entry = byKey.get(key({ name: v.metaName, language: t.language }))
+        const status = mapMetaTemplateStatus(entry?.status)
+        states[v.metaName] = {
+          status,
+          reason: storedRejectedReason(status, entry?.rejectedReason),
+          present: entry !== undefined,
+        }
+      }
+      const latest = whatsappTemplateVersions(t)[0]!.metaName
+      const latestKey = key({ name: latest, language: t.language })
+      // Na conta não há erro de criação; ausente, fica o erro desta leitura (ou nenhum).
+      const createError = byKey.has(latestKey) ? null : (errors.get(latestKey) ?? null)
+      writeResolvedVersion(db, tenantId, t, states, createError, now)
     }
     return listWhatsappTemplates(db, tenantId)
   })
@@ -451,24 +698,21 @@ export function applyMetaTemplateStatusEvent(
   event: MetaTemplateStatusEntry,
   clock: Clock,
 ): boolean {
-  const known = SYNTHETIC_WHATSAPP_TEMPLATES.some(
-    (t) => t.name === event.name && t.language === event.language,
-  )
-  if (!known) return false
+  // DEC-311: o evento pode ser de qualquer versão (`nome`, `nome_v2`, …).
+  const match = catalogTemplateForMetaName(event.name, event.language)
+  if (!match) return false
   reconcileWhatsappTemplateCatalog(db, tenantId, 'live', clock)
   const status = mapMetaTemplateStatus(event.status)
-  db.run(
-    `UPDATE whatsapp_templates
-       SET status = ?, source = 'meta', synced_at = ?, rejected_reason = ?, create_error = NULL,
-           meta_present = 1
-     WHERE tenant_id = ? AND name = ? AND language = ?`,
-    status,
-    clock.nowMs(),
-    storedRejectedReason(status, event.rejectedReason),
-    tenantId,
-    event.name,
-    event.language,
-  )
+  db.transactionSync(() => {
+    const states = storedVersionStates(db, tenantId, match.entry) ?? {}
+    states[event.name] = {
+      status,
+      reason: storedRejectedReason(status, event.rejectedReason),
+      present: true,
+    }
+    const isLatest = whatsappTemplateVersions(match.entry)[0]!.metaName === event.name
+    writeResolvedVersion(db, tenantId, match.entry, states, isLatest ? null : undefined, clock.nowMs())
+  })
   return true
 }
 
@@ -484,6 +728,13 @@ export type WhatsappTemplateAdminState = {
   syncedAt: number | null
   /** O Tredane cria este modelo na conta da clínica (DEC-311(1)). */
   submitToMeta: boolean
+  /** Versão atual do texto no catálogo e o seu nome na Meta (DEC-311). */
+  version: number
+  metaName: string
+  /** Versão anterior que sai enquanto a atual não está aprovada; null = a atual. */
+  sendVersion: number | null
+  /** Estado da versão atual (difere de `status` quando sai uma versão anterior). */
+  latestStatus: WhatsappTemplateStatus | null
 }
 
 /**
@@ -507,6 +758,10 @@ export function whatsappTemplateStatesForAdmin(
       metaPresent: row?.metaPresent ?? false,
       syncedAt: row?.syncedAt ?? null,
       submitToMeta: t.submitToMeta === true,
+      version: t.version ?? 1,
+      metaName: metaTemplateName(t.name, t.version ?? 1),
+      sendVersion: row?.sendVersion ?? null,
+      latestStatus: row?.latestStatus ?? null,
     }
   })
 }

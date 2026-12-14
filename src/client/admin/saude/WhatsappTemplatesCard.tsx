@@ -75,7 +75,7 @@ export function WhatsappTemplatesCard({ tenantId, reloadKey }: { tenantId: strin
                 <tr key={`${t.name}:${t.language}`}>
                   <th scope="row">
                     {WHATSAPP_TEMPLATE_LABEL[t.name] ?? t.name}
-                    <span className="admin-muted admin-block">{t.name}</span>
+                    <span className="admin-muted admin-block">{t.metaName ?? t.name}</span>
                   </th>
                   <td>
                     <Pill tone={state.tone}>{state.label}</Pill>
@@ -99,7 +99,7 @@ export function WhatsappTemplatesCard({ tenantId, reloadKey }: { tenantId: strin
       <span className="admin-muted">
         {readAt === null ? 'Ainda sem leitura da conta Meta.' : `Leitura da conta Meta às ${formatReading(readAt)}.`}{' '}
         {problems > 0
-          ? 'O texto de um modelo recusado corrige-se no catálogo (whatsapp-templates-draft.md); a criação volta a correr no cron diário.'
+          ? 'Um texto recusado corrige-se no catálogo com uma versão nova (nome_v2), criada no cron diário; a versão anterior aprovada continua a sair.'
           : 'Ligação, cron diário e webhook da Meta atualizam estes estados.'}
       </span>
     </section>

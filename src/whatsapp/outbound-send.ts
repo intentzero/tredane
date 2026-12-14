@@ -18,7 +18,7 @@ import { openAccessToken } from './crypto'
 import { metaSealKeys } from '../security/sealed-secret'
 import { createMetaSendAdapter, type MetaAdapter, type MetaSendResult } from './meta'
 import type { ClinicOutboxQueueMessage } from './queue-types'
-import { SYNTHETIC_WHATSAPP_TEMPLATES } from '../clinic/inbox/templates'
+import { catalogTemplateForMetaName } from '../clinic/inbox/templates'
 import type { ClaimOutboundSendResult, DeferOutboundSendResult } from '../clinic/inbox/dispatch'
 import { temporarySendRefusalOf } from './send-refusals'
 
@@ -125,10 +125,9 @@ function orderedTemplateParams(
   language: string,
   params: Record<string, string> | null | undefined,
 ): string[] {
-  const catalog = SYNTHETIC_WHATSAPP_TEMPLATES.find(
-    (t) => t.name === templateName && t.language === language,
-  )
-  const keys = catalog?.paramKeys ?? Object.keys(params ?? {})
+  // DEC-311: o nome é o da versão na Meta; as variáveis seguem a ordem dessa versão.
+  const catalog = catalogTemplateForMetaName(templateName, language)
+  const keys = catalog?.version.paramKeys ?? Object.keys(params ?? {})
   return keys.map((k) => (params?.[k] ?? '').trim())
 }
 

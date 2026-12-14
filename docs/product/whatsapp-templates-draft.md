@@ -20,6 +20,12 @@ Não inventar a categoria cobrada pela Meta nem o preço: a Meta decide a catego
 
 O catálogo `SYNTHETIC_WHATSAPP_TEMPLATES` em `src/clinic/inbox/templates.ts` é o que o painel mostra como prévia. Também dá a ordem dos parâmetros no envio. O texto submetido à Meta tem de ser **igual** ao `bodyPreview` desse catálogo, com `{{nome}}` trocado por `{{n}}` na ordem de `paramKeys`. Quem muda um texto muda os dois no mesmo PR.
 
+**Mudar o texto de um modelo já criado (DEC-311).** A Meta não deixa editar o texto de um modelo aprovado sem nova análise. No catálogo:
+1. Copiar o texto atual (`bodyPreview`, `paramKeys`, `quickReplies`) para `previousVersions`, com o número da versão atual.
+2. Subir `version` (omisso = 1) e escrever o texto novo.
+
+O Tredane cria `nome_v2` na conta de cada clínica no cron seguinte. A v1 continua a sair até a v2 ser aprovada, desde que as variáveis e o número de botões sejam os mesmos. Se as variáveis mudarem, o modelo só volta a sair com a v2 aprovada. O Platform Admin mostra que versão sai.
+
 ## Como o envio passa as variáveis (Confirmado no código)
 
 O envio (`src/whatsapp/meta.ts`, `buildTemplateComponents`) manda os parâmetros do corpo **por posição**, sem `parameter_name`, na ordem de `paramKeys`. Por isso:
@@ -247,7 +253,7 @@ Ficam de fora:
 
 ## Próximos passos humanos
 
-1. Engenharia: acompanhar a primeira criação em staging. O estado e o motivo de cada modelo aparecem no Platform Admin, no cartão «Modelos do WhatsApp» da aba Saúde da clínica. Corrigir no catálogo o texto de um modelo que a Meta rejeite.
+1. Engenharia: acompanhar a primeira criação em staging. O estado e o motivo de cada modelo aparecem no Platform Admin, no cartão «Modelos do WhatsApp» da aba Saúde da clínica. Um texto que a Meta rejeite corrige-se com uma versão nova (ver «Mudar o texto de um modelo já criado»).
 2. Produto e clínica: validar o tom, as variáveis e se a profissional aparece no TMPL-02.
 3. Jurídico: política de cancelamento e menções fiscais do sinal (GATE-11).
 4. Engenharia: confirmar com a primeira clínica real (GATE-01/02) que a permissão da ligação chega para criar e ler os modelos; registar a evidência em GATE-10. O painel lê o estado de cada modelo na Meta (DEC-310), e só o aprovado libera o envio fora da janela.

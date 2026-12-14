@@ -108,6 +108,8 @@ export {
   isWhatsappTemplateApproved,
   listWhatsappTemplates,
   mapMetaTemplateStatus,
+  metaTemplateName,
+  resolveWhatsappTemplateVersion,
   reconcileWhatsappTemplateCatalog,
   seedSyntheticWhatsappTemplates,
   upsertWhatsappTemplates,

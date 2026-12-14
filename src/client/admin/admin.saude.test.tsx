@@ -81,6 +81,10 @@ const template = (over: Partial<AdminWhatsappTemplate> & Pick<AdminWhatsappTempl
   metaPresent: true,
   syncedAt: NOW - 30 * MIN,
   submitToMeta: true,
+  version: 1,
+  metaName: over.name,
+  sendVersion: null,
+  latestStatus: null,
   ...over,
 })
 
@@ -549,9 +553,18 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
         template({ name: 'tredane_falar_sobre_horario', status: 'pending' }),
         template({ name: 'tredane_cancelamento_clinica' }),
         template({ name: 'tredane_retomada_contato', status: 'pending', metaPresent: false, submitToMeta: false }),
+        template({
+          name: 'tredane_confirmacao_horario',
+          version: 2,
+          metaName: 'tredane_confirmacao_horario_v2',
+          sendVersion: 1,
+          latestStatus: 'rejected',
+          rejectedReason: 'PROMOTIONAL',
+        }),
       ]
       const { container } = await open('/admin/clinicas/vila/saude')
       const card = within(await screen.findByRole('region', { name: 'Modelos do WhatsApp' }))
+      await card.findByRole('table')
       const row = (label: RegExp) => within(card.getByRole('rowheader', { name: label }).closest('tr')!)
       expect(row(/Confirmação de presença/).getByText('Rejeitado')).toBeTruthy()
       expect(row(/Confirmação de presença/).getByText(/Formato inválido/)).toBeTruthy()
@@ -563,7 +576,12 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       expect(row(/precisamos falar/).getByText('Em análise na Meta')).toBeTruthy()
       expect(row(/a clínica cancelou/).getByText('Aprovado')).toBeTruthy()
       expect(row(/Retomada/).getByText('Fora da submissão')).toBeTruthy()
-      expect(card.getByText(/corrige-se no catálogo/)).toBeTruthy()
+      // DEC-311: a v2 foi recusada e continua a sair a v1 aprovada.
+      expect(row(/Confirmação de horário/).getByText('Aprovado (sai a v1)')).toBeTruthy()
+      expect(row(/Confirmação de horário/).getByText('tredane_confirmacao_horario_v2')).toBeTruthy()
+      expect(row(/Confirmação de horário/).getByText(/A v2 não sai: lido como promocional/)).toBeTruthy()
+      expect(row(/Confirmação de horário/).getByText('PROMOTIONAL')).toBeTruthy()
+      expect(card.getByText(/corrige-se no catálogo com uma versão nova/)).toBeTruthy()
       expect(server.requests.map((r) => r.url)).toContain('/api/platform/tenants/vila/whatsapp-templates')
       await checkA11y(container)
     })

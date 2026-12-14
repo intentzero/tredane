@@ -19,6 +19,7 @@ import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import { workerCaller } from '../clinic'
 import {
   metaTemplateBodyText,
+  metaTemplateName,
   SYNTHETIC_WHATSAPP_TEMPLATES,
   WHATSAPP_TEMPLATE_PARAM_EXAMPLES,
   type MetaTemplateCreateError,
@@ -132,7 +133,13 @@ export function metaTemplateCreateRequest(entry: WhatsappTemplateCatalogEntry): 
       buttons: entry.quickReplies.map((text) => ({ type: 'QUICK_REPLY', text })),
     })
   }
-  return { name: entry.name, language: entry.language, category: entry.category, components }
+  // DEC-311: o nome é o da versão atual (`nome` ou `nome_vN`); as anteriores ficam na conta.
+  return {
+    name: metaTemplateName(entry.name, entry.version ?? 1),
+    language: entry.language,
+    category: entry.category,
+    components,
+  }
 }
 
 /** Cria um modelo na conta. Devolve o estado que a Meta deu (normalmente `PENDING`). */
@@ -180,7 +187,9 @@ export function catalogTemplatesMissingFromMeta(
   catalog: readonly WhatsappTemplateCatalogEntry[] = SYNTHETIC_WHATSAPP_TEMPLATES,
 ): WhatsappTemplateCatalogEntry[] {
   const have = new Set(existing.map((e) => `${e.name}\u0000${e.language}`))
-  return catalog.filter((t) => t.submitToMeta && !have.has(`${t.name}\u0000${t.language}`))
+  return catalog.filter(
+    (t) => t.submitToMeta && !have.has(`${metaTemplateName(t.name, t.version ?? 1)}\u0000${t.language}`),
+  )
 }
 
 function defaultClinic(env: WorkerBindings) {
@@ -250,13 +259,14 @@ export async function syncClinicTemplatesFromMeta(
       accessToken,
       entry,
     })
+    const name = metaTemplateName(entry.name, entry.version ?? 1)
     if ('status' in res) {
       created += 1
-      fetched.push({ name: entry.name, language: entry.language, status: res.status })
-      log({ level: 'info', event: 'whatsapp_templates.created', detail: { tenantId, name: entry.name, status: res.status } })
+      fetched.push({ name, language: entry.language, status: res.status })
+      log({ level: 'info', event: 'whatsapp_templates.created', detail: { tenantId, name, status: res.status } })
     } else {
-      createErrors.push({ name: entry.name, language: entry.language, errorCode: res.errorCode })
-      log({ level: 'warn', event: 'whatsapp_templates.create_failed', detail: { tenantId, name: entry.name, errorCode: res.errorCode } })
+      createErrors.push({ name, language: entry.language, errorCode: res.errorCode })
+      log({ level: 'warn', event: 'whatsapp_templates.create_failed', detail: { tenantId, name, errorCode: res.errorCode } })
     }
   }
 

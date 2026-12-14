@@ -263,6 +263,23 @@ describe('criação dos modelos na conta da clínica (DEC-311(1))', () => {
     ])
   })
 
+  it('versão nova do texto: cria nome_v2 ao lado da v1, que não é recriada (DEC-311)', () => {
+    const base = byName('tredane_confirmacao_horario')
+    const v2 = {
+      ...base,
+      version: 2,
+      bodyPreview: base.bodyPreview.replace('está confirmado', 'ficou confirmado'),
+      previousVersions: [{ version: 1, bodyPreview: base.bodyPreview, paramKeys: base.paramKeys }],
+    }
+    const req = metaTemplateCreateRequest(v2) as { name: string; components: Array<{ text?: string }> }
+    expect(req.name).toBe('tredane_confirmacao_horario_v2')
+    expect(req.components[0]!.text).toContain('ficou confirmado')
+    const v1Only: MetaTemplateStatusEntry[] = [{ name: 'tredane_confirmacao_horario', language: 'pt_BR', status: 'APPROVED' }]
+    expect(catalogTemplatesMissingFromMeta(v1Only, [v2])).toEqual([v2])
+    const both = [...v1Only, { name: 'tredane_confirmacao_horario_v2', language: 'pt_BR', status: 'PENDING' }]
+    expect(catalogTemplatesMissingFromMeta(both, [v2])).toEqual([])
+  })
+
   it('ao sincronizar, cria os que faltam e grava-os como pendentes; uma falha não pára o resto', async () => {
     const KEY = 'k'.repeat(48)
     const cipher = await sealAccessToken('tok_live_fake', { key: KEY, strict: true }, 'live')

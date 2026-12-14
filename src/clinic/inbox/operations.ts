@@ -1326,7 +1326,8 @@ export function sendOutboundMessageOp(
       })
       body = validated.body
       kind = 'template'
-      templateName = validated.template.name
+      // DEC-311: o nome na Meta da versão que sai (`nome` ou `nome_vN`).
+      templateName = validated.template.metaName
       templateLanguage = validated.template.language
       templateParams = { ...tpl.params }
       const payloads = (tpl.quickReplyPayloads ?? []).map((p) => p.trim())
