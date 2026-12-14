@@ -23142,6 +23142,78 @@ button.hub-tile:focus-visible {
     transition: left var(--motion-duration-base) var(--motion-easing-standard);
   }
 
+  .agenda-dhead-live {
+    color: var(--color-text-secondary);
+  }
+
+  .agenda-dhead-live-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-success-ink);
+    vertical-align: 1px;
+  }
+
+  /*
+   * DEC-316, opção B (Paulo, 14/12/2026): o cabeçalho do dia mora no cabeçalho do painel
+   * (ShellSlot). «Agenda» fica só para o leitor de tela e «Ao vivo» passa para a legenda do dia:
+   * sai a faixa do chão que separava os dois cartões e uma linha inteira. Recolhido ao rolar,
+   * a linha fica com as iniciais, o dia e as ações; o resto volta perto do topo.
+   */
+  .panel-app[data-area='agenda'] .panel-shell-header:not([data-compact]) {
+    grid-template-areas:
+      'clinic actions actions'
+      'slot slot slot';
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-header[data-compact] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'clinic slot actions';
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-titles > .panel-title-lg,
+  .panel-app[data-area='agenda'] .panel-shell-clinic > .panel-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot {
+    display: block;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .panel-shell-slot > .agenda-dhead {
+    padding: 0 0 0 var(--space-2);
+    background: transparent;
+    border-bottom: 0;
+  }
+
+  .panel-shell-header[data-compact] .panel-shell-slot > .agenda-dhead {
+    padding-left: 0;
+  }
+
+  .panel-shell-header[data-compact] .agenda-dhead-sub,
+  .panel-shell-header[data-compact] .agenda-dhead-dots,
+  .panel-shell-header[data-compact] .agenda-dhead-track,
+  .panel-shell-header[data-compact] .agenda-dhead-hoje,
+  .panel-shell-header[data-compact] .agenda-dhead .agenda-view-toggle {
+    display: none;
+  }
+
+  .panel-shell-header[data-compact] .agenda-dhead-title {
+    font-family: var(--font-family);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    text-align: center;
+  }
+
   /* Com o deslize, o dia ocupa a altura do <main> e cada painel rola por dentro (o mock). */
   .panel-shell-main .agenda-day:has(> .agenda-body--pager) {
     height: 100%;
@@ -23198,7 +23270,8 @@ button.hub-tile:focus-visible {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    padding: var(--space-3) 0 150px;
+    /* O <main> já dá os 16 px abaixo do cabeçalho (DEC-316 B): sem mais chão por cima do primeiro horário. */
+    padding: 0 0 150px;
     scroll-snap-align: center;
     scroll-snap-stop: always;
   }
