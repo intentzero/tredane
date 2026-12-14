@@ -22820,6 +22820,16 @@ button.hub-tile:focus-visible {
     box-shadow: var(--elevation-e1);
   }
 }
+
+/* Ícone dos estados (vazio, não encontrado, erro, aviso, sem acesso): o fundo lilás claro
+   sumia no chão #F3EEFA. É um cartão: branco com e1; o tom fica só na cor do ícone. */
+.panel-status-icon,
+.panel-status-icon--error,
+.panel-status-icon--warn,
+.panel-status-icon--blocked {
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
 /* ====== QUATRO CAMADAS: FIM ====== */
 
 /* DEC-314: no Dia, rolar para os lados muda de dia (DaySwipe.tsx). */

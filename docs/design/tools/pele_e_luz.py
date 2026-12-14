@@ -140,7 +140,7 @@ def is_out_bubble(decls, selector=''):
     return bool(four) and bg in TINTS_OUT
 
 
-def transform(decls, tag='', selector=''):
+def transform(decls, tag='', selector='', multiline=False):
     """Muda decls no lugar. Devolve True se é um balão enviado (para pintar os filhos)."""
     changed_bubble = False
     fam = get(decls, 'font-family')
@@ -181,15 +181,20 @@ def transform(decls, tag='', selector=''):
     h = px(get(decls, 'height')) or px(get(decls, 'min-height'))
     column = (get(decls, 'flex-direction') or '').strip() == 'column'
     # quadro com várias linhas (ex.: triagem) não é botão em cápsula: é cartão de 20 px
-    if (tag == 'button' or re.search(r'btn|button', selector_l)) and (column or (h is not None and h > 52)):
+    # o mesmo vale para a ligação ou o botão com duas ou mais linhas em blocos (ex.: quadros dos canais)
+    small = h is not None and h <= 52
+    if ((tag == 'button' or re.search(r'btn|button', selector_l)) and (column or (h is not None and h > 52))) or \
+            (tag in ('button', 'a') and multiline and not small):
         if r is not None and 6 <= r <= 12:
             setv(decls, 'border-radius', '20px')
             bump('quadro-botão 20 px')
         return False
     centered = (get(decls, 'justify-content') or '').strip() == 'center' or \
         (get(decls, 'place-items') or '').strip() == 'center' or (get(decls, 'text-align') or '') == 'center'
+    # células iguais numa linha (ex.: as seis casas do código) são campos, não botões
+    cell = tag not in ('button', 'a') and (get(decls, 'flex') or '').strip().startswith('1 1 0')
     buttonish = tag in ('button', 'a') or re.search(r'btn|button|\.cta\b', selector_l) or \
-        (h is not None and 32 <= h <= 56 and centered)
+        (h is not None and 32 <= h <= 56 and centered and not cell)
     painted = (bg and bg not in ('none', 'transparent')) or has_border(decls)
     if r is not None and 6 <= r <= 12 and buttonish and painted and not is_square(decls) \
             and get(decls, 'width') is None:
@@ -306,7 +311,12 @@ def process_html(src):
         body = sm.group(1)
         decls = parse(body)
         before = dump(decls, ';')
-        bubble = transform(decls, tag=m.group(2).lower())
+        tag = m.group(2).lower()
+        multiline = False
+        if tag in ('a', 'button'):
+            end = element_end(src, m.start(), tag)
+            multiline = end is not None and len(re.findall(r'<(?:div|p)\b', src[m.end():end])) >= 2
+        bubble = transform(decls, tag=tag, multiline=multiline)
         after = dump(decls, ';')
         if after != before:
             new_attrs = attrs[:sm.start(1)] + after + attrs[sm.end(1):]
