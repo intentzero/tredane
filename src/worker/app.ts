@@ -165,6 +165,8 @@ export type CreateAppOptions = {
   retention?: RetentionRouteOptions
   /** Observabilidade / operação piloto (#44). */
   ops?: OpsRouteOptions
+  /** Testes: substitui a sincronização dos modelos com a Meta (DEC-311, «Sincronizar agora»). */
+  templateSyncFactory?: PlatformRouteOptions['templateSyncFactory']
   /** STAGING-ONLY: reset dos dados operacionais da clínica. */
   clinicReset?: ClinicResetRouteOptions
   /** Testes: injeta D1, relógio e leitura de estado da página web da cliente. */
@@ -230,6 +232,7 @@ export function createApp(opts: CreateAppOptions = {}) {
     appBaseUrlFactory: opts.appBaseUrlFactory,
     // Saúde (#833): mesmo stub injetável das rotas de ops.
     clinicStubFactory: opts.ops?.clinicStubFactory,
+    templateSyncFactory: opts.templateSyncFactory,
   }
   app.route('/', createPlatformRoutes(platformOpts))
 

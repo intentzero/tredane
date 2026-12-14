@@ -70,6 +70,8 @@ type Server = {
   tenantsGate: Promise<void> | null
   /** DEC-311: modelos de WhatsApp de qualquer clínica; null = a leitura falha. */
   templates: AdminWhatsappTemplate[] | null
+  /** «Sincronizar agora» (DEC-311): resultado da rota e modelos relidos depois. */
+  syncResult: { result: unknown; templates: AdminWhatsappTemplate[] } | { status: number; error: string } | null
 }
 
 const template = (over: Partial<AdminWhatsappTemplate> & Pick<AdminWhatsappTemplate, 'name'>): AdminWhatsappTemplate => ({
@@ -89,7 +91,7 @@ const template = (over: Partial<AdminWhatsappTemplate> & Pick<AdminWhatsappTempl
 })
 
 function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN): Server {
-  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null, tenantsGate: null, templates: [] }
+  const server: Server = { clinics, summaryAt, requests: [], overviewFails: 0, audit: [], refreshResult: null, tenantsGate: null, templates: [], syncResult: null }
   const j = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
@@ -171,6 +173,12 @@ function mount(clinics: ClinicHealth[], summaryAt: number | null = NOW - 3 * MIN
             lastAuditAt: c.tenantId === 'lume' || c.tenantId === 'vila' ? NOW - 3 * 24 * 60 * MIN : null,
           })),
         })
+      }
+      if (/^\/api\/platform\/tenants\/[^/]+\/whatsapp-templates\/sync$/.test(url) && method === 'POST') {
+        const r = server.syncResult
+        if (!r) return j({ error: 'boom' }, 503)
+        if ('status' in r) return j({ error: r.error }, r.status)
+        return j({ ...r, clinicalAccess: false })
       }
       if (/^\/api\/platform\/tenants\/[^/]+\/whatsapp-templates$/.test(url)) {
         return server.templates ? j({ templates: server.templates, clinicalAccess: false }) : j({ error: 'boom' }, 503)
@@ -603,6 +611,35 @@ describe('Platform Admin — saúde (#833, DEC-193)', () => {
       await open('/admin/clinicas/aurora/saude')
       await screen.findByRole('region', { name: 'IA' })
       expect(screen.queryByRole('region', { name: 'Modelos do WhatsApp' })).toBeNull()
+    })
+
+    it('modelos do WhatsApp: «Sincronizar agora» corre a sincronização, mostra as contagens e os estados relidos', async () => {
+      const server = mount(seed())
+      server.templates = [template({ name: 'tredane_confirmacao_presenca', status: 'pending' })]
+      server.syncResult = {
+        result: { status: 'synced', templates: 7, created: 2, createFailed: 1 },
+        templates: [template({ name: 'tredane_confirmacao_presenca' })],
+      }
+      const user = userEvent.setup()
+      const { container } = await open('/admin/clinicas/vila/saude')
+      const card = within(await screen.findByRole('region', { name: 'Modelos do WhatsApp' }))
+      expect(await card.findByText('Em análise na Meta')).toBeTruthy()
+      await user.click(card.getByRole('button', { name: 'Sincronizar agora' }))
+      expect(await card.findByText('Sincronizado com a Meta: 7 modelos lidos, 2 criados, 1 com criação recusada.')).toBeTruthy()
+      expect(card.getByText('Aprovado')).toBeTruthy()
+      expect(server.requests.filter((r) => r.method === 'POST').map((r) => r.url)).toEqual([
+        '/api/platform/tenants/vila/whatsapp-templates/sync',
+      ])
+      await checkA11y(container)
+
+      server.syncResult = { result: { status: 'skipped', reason: 'synthetic' }, templates: [template({ name: 'tredane_confirmacao_presenca' })] }
+      await user.click(card.getByRole('button', { name: 'Sincronizar agora' }))
+      expect(await card.findByText(/modo sintético/)).toBeTruthy()
+
+      server.syncResult = { status: 403, error: 'tenant_not_active' }
+      await user.click(card.getByRole('button', { name: 'Sincronizar agora' }))
+      expect(await card.findByRole('alert')).toBeTruthy()
+      expect(card.getByText('Aprovado')).toBeTruthy()
     })
 
     it('«Atualizar» pede a leitura desta clínica e mostra o resultado', async () => {

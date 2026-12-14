@@ -30,7 +30,15 @@ const snap = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-function testApp(stub: (tenantId: string) => Promise<unknown> = async () => snap()) {
+function testApp(
+  stub: (tenantId: string) => Promise<unknown> = async () => snap(),
+  templateSync: (tenantId: string) => Promise<unknown> = async () => ({
+    status: 'synced',
+    templates: 7,
+    created: 2,
+    createFailed: 0,
+  }),
+) {
   const boot = bootAdminDb()
   const clock = createControllableClock(T0)
   const calls: string[] = []
@@ -43,6 +51,10 @@ function testApp(stub: (tenantId: string) => Promise<unknown> = async () => snap
     authServicesFactory: () => services,
     syncAdminDbFactory: () => boot.db,
     clockFactory: () => clock,
+    templateSyncFactory: () => async (tenantId) => {
+      calls.push(`sync:${tenantId}`)
+      return (await templateSync(tenantId)) as never
+    },
     ops: {
       clinicStubFactory: (_env, tenantId) => ({
         getOpsSnapshot: async () => {
@@ -211,6 +223,7 @@ describe('HTTP — saúde na Platform Admin (#833, DEC-193)', () => {
           ['/api/platform/tenants/clinic-demo-a/health', 'GET'],
           ['/api/platform/tenants/clinic-demo-a/health/refresh', 'POST'],
           ['/api/platform/tenants/clinic-demo-a/whatsapp-templates', 'GET'],
+          ['/api/platform/tenants/clinic-demo-a/whatsapp-templates/sync', 'POST'],
         ] as const) {
           expect((await ctx.call(user, path, method)).status, `${user} ${path}`).toBe(403)
         }
@@ -236,6 +249,62 @@ describe('HTTP — saúde na Platform Admin (#833, DEC-193)', () => {
       ctx.boot.db.run(`UPDATE tenants SET status = 'suspended' WHERE id = 'clinic-demo-b'`)
       expect((await ctx.call(SUPER, '/api/platform/tenants/clinic-demo-b/whatsapp-templates')).status).toBe(403)
       expect((await ctx.call(SUPER, '/api/platform/tenants/nao-existe/whatsapp-templates')).status).toBe(404)
+      expect(ctx.calls).toEqual([])
+    } finally {
+      ctx.close()
+    }
+  })
+  it('«Sincronizar agora» (DEC-311): corre a sincronização desta clínica, audita só estado e contagens e devolve os modelos', async () => {
+    const ctx = testApp()
+    try {
+      const res = await ctx.call(SUPER, '/api/platform/tenants/clinic-demo-a/whatsapp-templates/sync', 'POST')
+      expect(res.status).toBe(200)
+      expect(res.headers.get('Cache-Control')).toBe('no-store')
+      const body = (await res.json()) as {
+        result: Record<string, unknown>
+        templates: Array<Record<string, unknown>>
+        clinicalAccess: boolean
+      }
+      expect(body.result).toEqual({ status: 'synced', templates: 7, created: 2, createFailed: 0 })
+      expect(body.templates[0]).toMatchObject({ name: 'tredane_confirmacao_presenca', status: 'rejected' })
+      expect(body.clinicalAccess).toBe(false)
+      expect(ctx.calls).toEqual(['sync:clinic-demo-a', 'templates:clinic-demo-a'])
+      const audit = ctx.boot.db.all<{ action: string; tenant_id: string; outcome: string; metadata_json: string; actor_clerk_user_id: string }>(
+        `SELECT action, tenant_id, outcome, metadata_json, actor_clerk_user_id FROM central_audit_events WHERE action = 'whatsapp.templates_sync'`,
+      )
+      expect(audit).toHaveLength(1)
+      expect(audit[0]).toMatchObject({ tenant_id: 'clinic-demo-a', outcome: 'success', actor_clerk_user_id: SUPER })
+      expect(JSON.parse(audit[0]!.metadata_json)).toEqual({ status: 'synced', templates: 7, created: 2, createFailed: 0 })
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('«Sincronizar agora»: falha ou exceção da sincronização fica na auditoria como erro e não chega ao cliente como 500', async () => {
+    const ctx = testApp(undefined, async () => {
+      throw new Error('token secreto não pode sair')
+    })
+    try {
+      const res = await ctx.call(SUPER, '/api/platform/tenants/clinic-demo-a/whatsapp-templates/sync', 'POST')
+      expect(res.status).toBe(200)
+      const text = await res.text()
+      expect(text).not.toContain('secreto')
+      expect(JSON.parse(text).result).toEqual({ status: 'failed', errorCode: 'sync_threw' })
+      const audit = ctx.boot.db.all<{ outcome: string }>(
+        `SELECT outcome FROM central_audit_events WHERE action = 'whatsapp.templates_sync'`,
+      )
+      expect(audit).toEqual([{ outcome: 'error' }])
+    } finally {
+      ctx.close()
+    }
+  })
+
+  it('«Sincronizar agora»: recusa clínica suspensa ou inexistente sem chamar a Meta', async () => {
+    const ctx = testApp()
+    try {
+      ctx.boot.db.run(`UPDATE tenants SET status = 'suspended' WHERE id = 'clinic-demo-b'`)
+      expect((await ctx.call(SUPER, '/api/platform/tenants/clinic-demo-b/whatsapp-templates/sync', 'POST')).status).toBe(403)
+      expect((await ctx.call(SUPER, '/api/platform/tenants/nao-existe/whatsapp-templates/sync', 'POST')).status).toBe(404)
       expect(ctx.calls).toEqual([])
     } finally {
       ctx.close()

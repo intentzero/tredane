@@ -91,6 +91,12 @@ export type ClinicHealth = {
 }
 
 /** DEC-311: estado de um modelo de WhatsApp na conta Meta da clínica. Só estados e códigos. */
+/** Resultado de «Sincronizar agora» (DEC-311): só estado, contagens e código. */
+export type WhatsappTemplateSyncResult =
+  | { status: 'synced'; templates: number; created: number; createFailed: number }
+  | { status: 'skipped'; reason: 'synthetic' | 'no_binding' }
+  | { status: 'failed'; errorCode: string }
+
 export type AdminWhatsappTemplate = {
   name: string
   language: string
@@ -789,6 +795,13 @@ export function createAdminApi(getToken: TokenGetter) {
       return (
         await request<{ templates: AdminWhatsappTemplate[] }>(`${tenantPath(tenantId)}/whatsapp-templates`, {}, opts)
       ).templates
+    },
+    /** DEC-311 «Sincronizar agora»: corre já a sincronização do cron diário (cria o que falta na Meta). */
+    syncTenantWhatsappTemplates(tenantId: string): Promise<{ result: WhatsappTemplateSyncResult; templates: AdminWhatsappTemplate[] }> {
+      return request<{ result: WhatsappTemplateSyncResult; templates: AdminWhatsappTemplate[] }>(
+        `${tenantPath(tenantId)}/whatsapp-templates/sync`,
+        { method: 'POST' },
+      )
     },
     /** Relê o Durable Object desta clínica agora e grava o resumo. */
     async refreshTenantHealth(tenantId: string): Promise<ClinicHealth> {

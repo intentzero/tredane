@@ -242,6 +242,7 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'whatsapp.interrupted': 'WhatsApp interrompido',
   'whatsapp.connect_rejected': 'Ligação do WhatsApp recusada',
   'whatsapp.dev_synced_existing_binding': 'WhatsApp sincronizado com a ligação existente',
+  'whatsapp.templates_sync': 'Modelos do WhatsApp sincronizados com a Meta',
   'support.access': 'Leu dados na sessão de suporte',
   'support.access.denied': 'Leitura bloqueada na sessão de suporte',
   'support.retention.purge': 'Apagou registos de suporte antigos',
