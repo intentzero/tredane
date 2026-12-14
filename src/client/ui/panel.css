@@ -22644,6 +22644,7 @@ button.hub-tile:focus-visible {
   /* Caixas e listas de borda a borda: sem cantos nem sombra; só as linhas de cima e de baixo. */
   :is(.panel-shell-main, .panel-avisos-body)
     :is(
+      .agenda-needs-strip,
       .panel-card,
       .panel-card-lg,
       .panel-banner,
