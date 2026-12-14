@@ -261,7 +261,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
-      'Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está confirmado. Serviço: {{servico}}. Quando: {{data_hora}}. Profissional: {{profissional}}.',
+      'Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está confirmado. Serviço: {{servico}}. Quando: {{data_hora}}. Profissional: {{profissional}}. Até lá!',
     paramKeys: ['nome_contato', 'nome_clinica', 'servico', 'data_hora', 'profissional'],
     pricingCategory: 'utility',
     pricingNote: 'Consultar tabela vigente Meta (categoria utility) — sem preço fixo no Tredane.',
@@ -299,7 +299,7 @@ export const SYNTHETIC_WHATSAPP_TEMPLATES: readonly WhatsappTemplateCatalogEntry
     status: 'approved',
     category: 'UTILITY',
     bodyPreview:
-      'Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está chegando. Serviço: {{servico}}. Quando: {{data_hora}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{prazo}}.',
+      'Olá, {{nome_contato}}! Seu horário na {{nome_clinica}} está chegando. Serviço: {{servico}}. Quando: {{data_hora}}. Você confirma presença? Para remarcar ou cancelar, faça isso até {{prazo}} pelos botões abaixo.',
     paramKeys: ['nome_contato', 'nome_clinica', 'servico', 'data_hora', 'prazo'],
     pricingCategory: 'utility',
     pricingNote: 'Consultar tabela vigente Meta (categoria utility) — sem preço fixo no Tredane.',

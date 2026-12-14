@@ -400,6 +400,7 @@ Enquanto essas decisões não estiverem fechadas, é possível demonstrar a jorn
 - Um modelo que já existe na conta, mesmo rejeitado ou pausado, não é recriado. O motivo vê-se na conta Meta da clínica.
 - Usa o token da ligação, o mesmo que a leitura da DEC-310 usa (GATE-01/02).
 - Um teste sobre todo o catálogo confere as regras da Meta: nome, 1024 caracteres, variáveis numeradas pela ordem e não no início nem no fim, botões até 25 caracteres.
+- Na primeira criação em staging (14/12/2026) a Meta recusou o TMPL-02 e o TMPL-06 (código 2388299): uma variável seguida só de ponto conta como fim do texto. Os dois textos mudaram o fim (escolha **Confirmada**, Paulo, 14/12/2026; detalhe em [whatsapp-templates-draft.md](whatsapp-templates-draft.md)) e o teste do catálogo passou a recusar variável seguida ou precedida só de pontuação.
 
 **Motivo no Platform Admin (Implementado em 13/12/2026).**
 - O DO guarda, por modelo (migração 0092):
