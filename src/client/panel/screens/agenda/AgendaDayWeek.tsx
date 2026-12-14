@@ -443,7 +443,7 @@ export function AgendaDayWeek({
 
   const goSchedule = () => {
     if (readOnly) return
-    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date })
+    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date, fromWeek: view === 'week' || undefined })
   }
   /** DEC-231 (3): «+ Marcar» num livre abre o Agendar com profissional e início. */
   const goScheduleAt = (startsAt: number, professionalId: string) => {
@@ -456,6 +456,7 @@ export function AgendaDayWeek({
       date,
       time: formatSlotTime(startsAt, timezone),
       professionalId,
+      fromWeek: view === 'week' || undefined,
     })
   }
 
@@ -603,7 +604,8 @@ export function AgendaDayWeek({
     view === 'week'
       ? {
           title: formatShortDateRange(date, shiftCivil(date, 2), timezone),
-          sub: date === today ? 'De hoje em diante' : `A partir de ${formatShortDate(date, timezone)}`,
+          // «qui, 17 dez» não cabe ao lado de «Hoje» e de Dia · Semana: só o dia e o mês.
+          sub: date === today ? 'De hoje em diante' : `A partir de ${formatShortDate(date, timezone).split(', ')[1]}`,
         }
       : dayHeading(date, today, timezone)
   const trackDays = useStrip ? strip.days : weekDays
@@ -1004,7 +1006,7 @@ export function AgendaDayWeek({
                 readOnly
                   ? undefined
                   : (day, time) =>
-                      navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
+                      navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time, fromWeek: true })
               }
             />
           </>

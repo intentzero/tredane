@@ -95,6 +95,7 @@ function readScheduleContext(): ScheduleContext {
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(q.get('time') ?? '') ? q.get('time')! : undefined,
     professionalId: q.get('professionalId') || undefined,
     rescheduleAppointmentId: q.get('rescheduleAppointmentId') || undefined,
+    fromWeek: q.get('from') === 'semana' || undefined,
   }
 }
 
@@ -648,8 +649,9 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
                   section: 'compromisso',
                   appointmentId: success.appointmentId,
                   date,
+                  ...(ctx.fromWeek ? { fromWeek: true } : {}),
                 }
-              : { kind: 'area', area: 'agenda', tenantId, section: 'dia', date },
+              : originRoute(tenantId, { date, fromWeek: ctx.fromWeek }),
           )
         }
       />

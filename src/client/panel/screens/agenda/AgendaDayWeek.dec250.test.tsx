@@ -210,6 +210,7 @@ describe('DEC-316 — semana no celular', () => {
     expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '3 dias depois' }))
     expect(await screen.findByRole('heading', { level: 2, name: '31 out – 2 nov' })).toBeTruthy()
+    expect(screen.getByText('A partir de 31 out')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar a hoje' }))
     expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
   })
