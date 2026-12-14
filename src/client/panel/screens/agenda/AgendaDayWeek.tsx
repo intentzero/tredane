@@ -41,6 +41,7 @@ import { itemTone, roomTone, toneClass, toneMode, type ToneMode } from './tones'
 import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
 import { useWeekStrip } from './weekStrip'
+import { DaySwipe } from './DaySwipe'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
   HOUR_HEIGHT,
@@ -856,6 +857,12 @@ export function AgendaDayWeek({
             onSeenAll={() => void markAgendaSeen(api, tenantId, { all: true })}
           />
         )}
+        <DaySwipe
+          enabled={view === 'day'}
+          date={date}
+          labelOf={(day) => formatShortDate(day, timezone)}
+          onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
+        >
         {view === 'day' && (narrow || readOnly) ? (
           <AgendaDayList
             entries={entries}
@@ -985,6 +992,7 @@ export function AgendaDayWeek({
             />
           </>
         )}
+        </DaySwipe>
         </AgendaNewIdsContext.Provider>
       </div>
 

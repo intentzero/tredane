@@ -16,7 +16,7 @@ button{font-family:inherit;cursor:pointer}
 .seg button:focus-visible{outline:2px solid #4C259E;outline-offset:2px}
 </style>
 </helmet>
-<div style="min-height:900px;box-sizing:border-box;background:#FAF8FD;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
+<div style="min-height:900px;box-sizing:border-box;background:#F3EEFA;font-family:Roboto,Arial,sans-serif;color:#211339;display:flex;flex-direction:column">
 
 <header style="background:#FFFFFF;border-bottom:1px solid #E9E2F3;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px">
 <div style="display:flex;flex-direction:column;gap:2px">
@@ -181,7 +181,7 @@ class Component extends DCLogic {
       if (di === 3) return { bg: '#F6F3FA', bar: '#EDEAF2', text: 'Fechado' };
       const n = (ri + di * 2) % 4;
       const fill = Math.round(n / 4 * 100);
-      return { bg: di === 0 ? '#FAF8FD' : '#FFFFFF', bar: 'linear-gradient(to right,' + r.color + ' 0 ' + fill + '%, #FFFFFF ' + fill + '% 100%)', text: n === 3 ? 'Sem livres' : (8 - n * 2) + ' h livres' };
+      return { bg: di === 0 ? '#F3EEFA' : '#FFFFFF', bar: 'linear-gradient(to right,' + r.color + ' 0 ' + fill + '%, #FFFFFF ' + fill + '% 100%)', text: n === 3 ? 'Sem livres' : (8 - n * 2) + ' h livres' };
     }) }));
     const weekCols = dayNames.map((d, di) => ({ bg: di === 3 ? '#F6F3FA' : '#FFFFFF', blocks: di === 3 ? [] : rows.flatMap((r, ri) => plan[ri].slice(0, 2).map(([h, dur, who]) => ({ ...r.blocks[0], top: top(h + (di % 3) * 0.5), height: (dur * HOUR - 4) + 'px', time: fmt(h + (di % 3) * 0.5), who, left: (ri / rows.length * 100).toFixed(1) + '%', width: (100 / rows.length - 2).toFixed(1) + '%', style: 'background:' + tones[ri % 4][1] + ';color:#211339' }))) }));
     const on = 'background:#FFFFFF;color:#211339;font-weight:600;box-shadow:0 1px 2px rgba(33,19,57,.12)';

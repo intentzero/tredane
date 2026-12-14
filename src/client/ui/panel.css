@@ -11517,7 +11517,12 @@ button.panel-auth-inline-link {
    grupo, hora em linha no fim do texto, compositor em barra flutuante sobre o fundo. */
 .inbox-thread {
   --chat-in: var(--color-surface-card);
-  --chat-out: var(--color-primary-tint);
+  /* DEC-311 (Paulo, 14/12/2026): os nossos balões em violeta cheio com texto branco; o lilás
+     claro (primary-tint) quase não se distinguia do fundo (1,13 : 1 no claro, 1,32 : 1 no escuro). */
+  --chat-out: var(--color-primary-fill);
+  --chat-out-ink: var(--color-primary-on-fill);
+  --chat-out-meta: color-mix(in srgb, var(--color-primary-on-fill) 90%, var(--chat-out));
+  --chat-out-tick: #b8ebff;
   --chat-tick: #2a7fbf;
   --chat-shadow: rgba(11, 20, 26, 0.13);
   /* DEC-161 (11/11/2026): fundo liso; a textura de 01/11 sai. */
@@ -11525,14 +11530,12 @@ button.panel-auth-inline-link {
 }
 
 :root[data-theme='dark'] .inbox-thread {
-  --chat-out: var(--color-primary-tint);
   --chat-tick: #6cc4f0;
   --chat-shadow: rgba(0, 0, 0, 0.4);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .inbox-thread {
-    --chat-out: var(--color-primary-tint);
     --chat-tick: #6cc4f0;
     --chat-shadow: rgba(0, 0, 0, 0.4);
   }
@@ -11653,6 +11656,24 @@ button.panel-auth-inline-link {
 
 .inbox-delivery-read .inbox-delivery-icon {
   color: var(--chat-tick);
+}
+
+/* DEC-311: dentro do balão violeta tudo passa a claro. Falhou, Agendado e o aviso de troca de
+   mãos (DEC-274(6)) mantêm o fundo e o texto próprios. */
+.inbox-msg-out .inbox-msg-bubble:not(.inbox-msg-bubble--failed, .inbox-msg-bubble--booked, .inbox-msg-bubble--notice) {
+  color: var(--chat-out-ink);
+}
+
+.inbox-msg-out .inbox-msg-bubble:not(.inbox-msg-bubble--failed, .inbox-msg-bubble--booked, .inbox-msg-bubble--notice) :is(.inbox-msg-sender, .inbox-msg-field dd) {
+  color: var(--chat-out-ink);
+}
+
+.inbox-msg-out .inbox-msg-bubble:not(.inbox-msg-bubble--failed, .inbox-msg-bubble--booked, .inbox-msg-bubble--notice) :is(.inbox-msg-meta, .inbox-msg-field dt) {
+  color: var(--chat-out-meta);
+}
+
+.inbox-msg-out .inbox-msg-bubble:not(.inbox-msg-bubble--failed, .inbox-msg-bubble--booked, .inbox-msg-bubble--notice) .inbox-delivery-read .inbox-delivery-icon {
+  color: var(--chat-out-tick);
 }
 
 .inbox-day,
@@ -22736,4 +22757,100 @@ button.hub-tile:focus-visible {
   display: inline-block;
   margin-top: var(--space-2);
   white-space: normal;
+}
+
+/* ====== QUATRO CAMADAS (DEC-312, Paulo, 14/12/2026) ======
+ * Chão: fundo da app, menu e cabeçalho, sem sombra (surface-app, mais fundo nos tokens v0.16.0).
+ * Cartão: branco com --elevation-e1 (mais visível na v0.16.0).
+ * Elevado: o escolhido ou o próximo sobe com --elevation-e2 (conversa aberta, «Próxima»).
+ * Afundado: onde se escreve ou se escolhe, surface-sunken com uma marca interna. */
+.inbox-search-input,
+.panel-segmented {
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 1px 3px rgba(18, 12, 30, 0.12);
+}
+
+.panel-segmented-item[data-selected] {
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-e1);
+}
+
+.agenda-next {
+  border-color: transparent;
+  background: var(--color-surface-raised);
+}
+
+@media (min-width: 1024px) {
+  /* A conversa aberta sobe na lista, em vez do fundo lilás com barra à esquerda. */
+  .inbox-row--active,
+  .inbox-row--active:active {
+    position: relative;
+    z-index: 1;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--elevation-e2), 0 0 0 1px var(--color-primary-border);
+  }
+}
+
+@media (min-width: 1280px) {
+  .panel-nav {
+    border-right-color: transparent;
+  }
+
+  .panel-nav a[aria-current='page'] {
+    background: var(--color-surface-raised);
+    box-shadow: var(--elevation-e1);
+  }
+}
+/* ====== QUATRO CAMADAS: FIM ====== */
+
+/* DEC-313: no Dia, rolar para os lados muda de dia (DaySwipe.tsx). */
+/* Ocupa o corpo todo (um dia vazio também se desliza) e mantém o espaço entre blocos do
+   .panel-scroll, de que o conteúdo do dia era filho direto. */
+.agenda-dayswipe {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  /* No celular o corpo da agenda tem a altura do conteúdo: um dia vazio ficaria sem onde deslizar. */
+  min-height: 50dvh;
+  overscroll-behavior-x: contain;
+  touch-action: pan-y pinch-zoom;
+}
+
+.agenda-dayswipe-track {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.agenda-dayswipe-track[data-animate] {
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.agenda-dayswipe-hint {
+  position: absolute;
+  top: var(--space-6);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-e2);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  pointer-events: none;
+}
+
+.agenda-dayswipe-hint--next {
+  right: var(--space-4);
+}
+
+.agenda-dayswipe-hint--prev {
+  left: var(--space-4);
 }
