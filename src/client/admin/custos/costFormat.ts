@@ -302,13 +302,22 @@ export function formatReadAt(ms: number): string {
   return `${DAY_MONTH.format(new Date(ms))}, ${TIME.format(new Date(ms))}`
 }
 
-/** «31/10 17:55», momento de uma mudança no histórico. */
+/**
+ * «31/10 17:55», momento de uma mudança no histórico. As linhas semeadas por uma migração D1
+ * gravam `created_at = 0` (não há momento de gravação): ficam «—» em vez de 31/12/1969 21:00.
+ */
 export function formatChangedAt(ms: number): string {
+  if (!(ms > 0)) return '—'
   return `${DAY_MONTH.format(new Date(ms))} ${TIME.format(new Date(ms))}`
 }
 
-/** Quem gravou: o agente que lançou direto no D1 fica à vista, a pessoa aparece como superadmin. */
+/**
+ * Quem gravou: uma migração D1 aparece com o número («Migração 0044»), outro agente que lançou
+ * direto no D1 fica à vista, a pessoa aparece como superadmin.
+ */
 export function actorLabel(actorClerkUserId: string): string {
+  const migration = /^agent:migration-(\d+)$/.exec(actorClerkUserId)
+  if (migration) return `Migração ${migration[1]}`
   return actorClerkUserId.startsWith('agent:') ? 'Agente (D1 direto)' : 'Superadmin'
 }
 
