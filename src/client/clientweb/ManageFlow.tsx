@@ -231,7 +231,8 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
   async function ask() {
     if (sending) return
     setSending(true)
-    const res = await askTeam()
+    // DEC-320 (2)/(3): o pedido leva a marcação; fica guardado e aparece no Início e no painel.
+    const res = await askTeam(appointment.id)
     if (res === 'unauthorized') return onSessionLost()
     setOutcome(res === 'asked' ? 'asked' : res === 'after_hours' ? 'after_hours' : 'error')
   }
@@ -249,11 +250,27 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
       </ResultScreen>
     )
   }
-  if (outcome === 'asked') {
-    return <ResultScreen tone="ok" gesto="acolher" title="A equipe foi avisada" body="Responderemos no seu WhatsApp para tratar do cancelamento." onExit={onExit} />
-  }
-  if (outcome === 'after_hours') {
-    return <ResultScreen tone="ok" gesto="acolher" title="Pedido recebido" body="A equipe está fora do horário. Enviámos o próximo horário de atendimento no seu WhatsApp." onExit={onExit} />
+  if (outcome === 'asked' || outcome === 'after_hours') {
+    // DEC-320 (2), C-53: fim do pedido de cancelamento; a marcação continua até a equipe cancelar.
+    return (
+      <ResultLayout tone="ok" gesto="acolher" title="Pedido enviado" onExit={onExit}>
+        <p className="cw-result-when">
+          {appointment.serviceName} · {when}
+        </p>
+        <ol className="cw-track" aria-label="Andamento">
+          <li className="is-done"><strong>Pedido de cancelamento enviado</strong></li>
+          <li className="is-now">
+            <strong>A equipe responde no WhatsApp</strong>
+            <span>
+              {outcome === 'after_hours'
+                ? 'Está fora do horário; responde quando voltar e diz o que acontece com o sinal.'
+                : 'Ela diz o que acontece com o sinal, pela política da clínica.'}
+            </span>
+          </li>
+          <li><strong>Até lá, a marcação continua</strong><span>O horário só fica livre quando a equipe cancelar.</span></li>
+        </ol>
+      </ResultLayout>
+    )
   }
   if (outcome === 'not_found') {
     return <ResultScreen tone="warn" title="Esta marcação já não existe" body="Ela pode já ter sido cancelada ou realizada." onExit={onExit} />

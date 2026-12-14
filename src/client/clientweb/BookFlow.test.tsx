@@ -144,8 +144,8 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('link de agendar com serviço reconhecido no chat (DEC-202): abre direto no horário desse serviço', async () => {
     const calls = mockApi({ exchange: { ok: true, purpose: 'agendar', appointmentId: null, serviceId: 'svc-limpeza' } })
     render(<ClientWebApp />)
-    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Qual serviço?' })).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'O que vai fazer?' })).toBeNull()
     expect(await screen.findByText(/Limpeza de pele · 45 min/)).toBeTruthy()
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/api/c/availability'))).toBe(true))
   })
@@ -153,7 +153,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('serviço do chat que depende de género continua a perguntar «Para quem é?» primeiro', async () => {
     mockApi({ exchange: { ok: true, purpose: 'agendar', appointmentId: null, serviceId: 'svc-laser' } })
     render(<ClientWebApp />)
-    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+    expect(await screen.findByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
   })
 
   it('CW-11: link com serviço e linha masculina abre no serviço certo sem «Para quem é?»', async () => {
@@ -168,9 +168,9 @@ describe('agendar pela página (C-02 a C-06)', () => {
       },
     })
     render(<ClientWebApp />)
-    expect(await screen.findByRole('heading', { name: 'Que zonas?' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Para quem é?' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Qual serviço?' })).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Quais zonas?' })).toBeTruthy()
+    expect(screen.queryByRole('radiogroup', { name: 'Para quem é?' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'O que vai fazer?' })).toBeNull()
     expect(screen.getByText('Barba')).toBeTruthy()
     expect(screen.queryByText('Axilas')).toBeNull()
   })
@@ -178,33 +178,32 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('serviço do chat que já não existe no catálogo abre a escolha de serviço', async () => {
     mockApi({ exchange: { ok: true, purpose: 'agendar', appointmentId: null, serviceId: 'svc-removido' } })
     render(<ClientWebApp />)
-    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+    expect(await screen.findByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
   })
 
-  it('DEC-281: com sexo sugerido, a lista abre nesse sexo e «Trocar» leva a «Para quem é?»', async () => {
+  it('DEC-281 / DEC-319 (2): com sexo sugerido, «Para quem é?» vem pré-escolhido no topo e troca-se num toque', async () => {
     mockApi({ suggestedLine: 'feminino' })
     const user = await openBooking()
-    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Para quem é?' })).toBeNull()
-    expect(screen.getByText('Feminino')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Trocar' }))
-    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Masculino' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'O que vai fazer?' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Feminino' }).getAttribute('aria-checked')).toBe('true')
+    await user.click(screen.getByRole('radio', { name: 'Masculino' }))
+    expect(screen.getByRole('radio', { name: 'Masculino' }).getAttribute('aria-checked')).toBe('true')
   })
 
   it('serviço sem zonas: escolhe, escolhe a hora, revê e confirma — pedidos só com ids do catálogo', async () => {
     const calls = mockApi()
     const user = await openBooking()
     // O catálogo depende de género: pergunta primeiro «Para quem é?».
-    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Feminino' }))
+    expect(await screen.findByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
+    await user.click(screen.getByRole('radio', { name: 'Feminino' }))
 
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
-    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
     const slotBtn = await screen.findByRole('button', { name: '14:15' })
     await user.click(slotBtn)
 
-    expect(await screen.findByRole('heading', { name: 'Confirme o horário' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
     expect(screen.getByText('Esta proposta vale por 30 min.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
@@ -225,7 +224,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('DEC-218: Quem prefere? filtra horas e envia professionalId; Feito mostra o nome', async () => {
     const calls = mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     expect(await screen.findByText('Quem prefere?')).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Sem preferência' })).toBeTruthy()
@@ -235,7 +234,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
       expect(avail[avail.length - 1]!.body).toMatchObject({ professionalId: 'pro-paula' })
     })
     await user.click(await screen.findByRole('button', { name: '14:15' }))
-    expect(await screen.findByRole('heading', { name: 'Confirme o horário' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
     expect(screen.getByText('Paula')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByRole('heading', { name: 'Horário marcado' })).toBeTruthy()
@@ -248,21 +247,21 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('DEC-218 RR-5: serviço com uma só profissional esconde Quem prefere?', async () => {
     mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Depilação a laser/ }))
     await user.click(await screen.findByLabelText('Axilas'))
     await user.click(screen.getByRole('button', { name: 'Ver horários' }))
-    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
     expect(screen.queryByText('Quem prefere?')).toBeNull()
   })
 
   it('serviço com zonas: mostra combo, aplica preço DEC-080 e avisa do sinal', async () => {
     const calls = mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Depilação a laser/ }))
 
-    expect(await screen.findByRole('heading', { name: 'Que zonas?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Quais zonas?' })).toBeTruthy()
     expect(screen.queryByText('Barba')).toBeNull()
     expect(screen.getByLabelText('Combo Axilas + virilha')).toBeTruthy()
     const next = screen.getByRole('button', { name: 'Ver horários' }) as HTMLButtonElement
@@ -293,7 +292,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     const rail = ['09:00', '10:30', '14:15', '15:30', '16:30', '18:30'].map((t) => ({ id: `2026-11-17T${t}`, date: '2026-11-17', time: t }))
     const calls = mockApi({ pick: (body) => ({ ...defaultPick(body), rail }) })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await screen.findAllByRole('button', { name: '14:15' })
     expect(picks(calls)[0]!.body).toMatchObject({ when: 'agora' })
@@ -332,7 +331,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
       return orig(i, init)
     })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     expect((await screen.findByRole('button', { name: /Hoje.*encerrado/ })).getAttribute('aria-disabled')).toBe('true')
     expect(screen.getByRole('button', { name: /qui.*cheio/ })).toBeTruthy()
@@ -348,7 +347,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
           : defaultPick(body),
     })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await user.click(await screen.findByRole('button', { name: 'Outra hora?' }))
     const dialog = await screen.findByRole('dialog', { name: 'Que hora procura?' })
@@ -357,7 +356,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(await within(dialog).findByText('Às 15:15 não temos. O mais próximo é 13:00.')).toBeTruthy()
     expect(picks(calls).pop()!.body).toMatchObject({ when: { date: '2026-11-17' }, askTime: '15:15' })
     await user.click(within(dialog).getByRole('button', { name: 'Escolher 13:00' }))
-    expect(await screen.findByRole('heading', { name: 'Confirme o horário' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
   })
 
   it('«Agora» sem vaga e sem pedido do chat: salta para o primeiro dia com vaga', async () => {
@@ -368,7 +367,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
           : defaultPick(body),
     })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await waitFor(() => expect(picks(calls).some((c) => JSON.stringify(c.body!.when) === '{"date":"2026-11-18"}')).toBe(true))
     expect(await screen.findByText('Amanhã, quarta 18')).toBeTruthy()
@@ -377,7 +376,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('a antecedência mínima só é explicada quando corta a primeira hora', async () => {
     mockApi({ pick: (body) => ({ ...defaultPick(body), earliestPossible: '14:30' }) })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     expect(await screen.findByText('O mais cedo possível é às 14:30.')).toBeTruthy()
     cleanup()
@@ -385,7 +384,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     window.history.replaceState(null, '', '/c/cw1_exemplo')
     mockApi()
     const user2 = await openBooking()
-    await user2.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user2.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user2.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await screen.findByRole('button', { name: '14:15' })
     expect(screen.queryByText(/O mais cedo possível/)).toBeNull()
@@ -401,14 +400,14 @@ describe('agendar pela página (C-02 a C-06)', () => {
       }),
     })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     expect(await screen.findByText('Sem horários nesta altura.')).toBeTruthy()
     expect(document.querySelectorAll('.cw-time')).toHaveLength(0)
     expect(screen.getByText('Nada fica marcado antes de Confirmar.')).toBeTruthy()
     expect(screen.getByText('Nenhum serve? Fale com a equipe no WhatsApp.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Próximo livre: sexta 20, 09:30' }))
-    expect(await screen.findByRole('heading', { name: 'Confirme o horário' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
   })
 
   it('motivos de vazio: fechada e período que já passou', async () => {
@@ -421,7 +420,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
       window.history.replaceState(null, '', '/c/cw1_exemplo')
       mockApi({ pick: (body) => ({ ...defaultPick(body), slots: [], emptyReason: reason }) })
       const user = await openBooking()
-      await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+      await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
       await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
       expect(await screen.findByText(text)).toBeTruthy()
     }
@@ -439,7 +438,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
       },
     })
     render(<ClientWebApp />)
-    await screen.findByRole('heading', { name: 'Quando?' })
+    await screen.findByRole('heading', { name: 'Quando prefere?' })
     await waitFor(() => expect(picks(calls).length).toBeGreaterThan(0))
     expect(picks(calls)[0]!.body).toMatchObject({ when: { date: '2026-11-19', dayPart: 'tarde' } })
     expect((await screen.findByRole('button', { name: /qui.*19/ })).getAttribute('aria-pressed')).toBe('true')
@@ -450,7 +449,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
       exchange: { ok: true, purpose: 'agendar', appointmentId: null, serviceId: 'svc-limpeza', dayPart: 'manha' },
     })
     render(<ClientWebApp />)
-    await screen.findByRole('heading', { name: 'Quando?' })
+    await screen.findByRole('heading', { name: 'Quando prefere?' })
     await waitFor(() => expect(picks(calls).length).toBeGreaterThan(0))
     expect(picks(calls)[0]!.body).toMatchObject({ when: 'hoje_manha' })
   })
@@ -458,19 +457,19 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('hora ocupada ao confirmar: volta às horas com aviso e não marca', async () => {
     mockApi({ book: { status: 'slot_taken' } })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await user.click(await screen.findByRole('button', { name: '14:15' }))
     await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Esse horário acabou de ser ocupado. Escolha outro.')
-    expect(screen.getByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
   })
 
   it('Confirmar só envia uma vez mesmo com cliques repetidos', async () => {
     const calls = mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await user.click(await screen.findByRole('button', { name: '14:15' }))
     const confirm = await screen.findByRole('button', { name: 'Confirmar' })
@@ -490,7 +489,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
       window.history.replaceState(null, '', '/c/cw1_exemplo')
       mockApi({ book })
       const user = await openBooking()
-      await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+      await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
       await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
       await user.click(await screen.findByRole('button', { name: '14:15' }))
       await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
@@ -499,27 +498,29 @@ describe('agendar pela página (C-02 a C-06)', () => {
     }
   })
 
-  it('DEC-287: sinal sem conta Pix — a revisão diz que nada se marca, o botão pede à equipe e o fim diz «A equipe foi avisada»', async () => {
+  it('DEC-287 / DEC-319 (3): sinal pela equipe — aviso em «Quando prefere?», revisão «Peça este horário» em três passos e fim «Pedido enviado»', async () => {
     const limpeza = CATALOG.services[0]!
     limpeza.signal = 'team'
     try {
       for (const [team, title] of [
-        ['asked', 'A equipe foi avisada'],
-        ['after_hours', 'Pedido recebido'],
+        ['asked', 'Pedido enviado'],
+        ['after_hours', 'Pedido enviado'],
       ] as const) {
         cleanup()
         resetExchangesForTest()
         window.history.replaceState(null, '', '/c/cw1_exemplo')
         const calls = mockApi({ book: { status: 'signal_team', team } })
         const user = await openBooking()
-        await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+        await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
         await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
         expect(await screen.findByText('Nada fica marcado por aqui: no fim, você pede à equipe.')).toBeTruthy()
+        expect(screen.getByText('Aqui você pede o horário.')).toBeTruthy()
         await user.click(await screen.findByRole('button', { name: '14:15' }))
-        expect(screen.getByText(/Nada é marcado por aqui/)).toBeTruthy()
+        expect(screen.getByRole('heading', { name: 'Peça este horário' })).toBeTruthy()
+        expect(screen.getByRole('list', { name: 'O que acontece a seguir' }).querySelectorAll('li')).toHaveLength(3)
         expect(screen.queryByText(/Ao confirmar, você marca este horário/)).toBeNull()
         expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
-        await user.click(screen.getByRole('button', { name: 'Pedir à equipe' }))
+        await user.click(screen.getByRole('button', { name: 'Pedir este horário' }))
         expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
         expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
         expect(calls.some((c) => c.url.endsWith('/api/c/book'))).toBe(true)
@@ -532,7 +533,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('«Falta só o sinal» (DEC-232): mostra o horário escolhido e o andamento até ficar reservado', async () => {
     mockApi({ book: { status: 'pix_signal' } })
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await user.click(await screen.findByRole('button', { name: '14:15' }))
     await user.click(await screen.findByRole('button', { name: 'Confirmar' }))
@@ -546,13 +547,13 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('o botão Voltar percorre os passos e sai para as marcações', async () => {
     mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Depilação a laser/ }))
-    await screen.findByRole('heading', { name: 'Que zonas?' })
+    await screen.findByRole('heading', { name: 'Quais zonas?' })
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
-    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Voltar' }))
-    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'O que vai fazer?' })).toBeTruthy()
+    // DEC-319 (2): «Para quem é?» está na própria lista; não há passo a mais para trás.
+    expect(screen.getByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
   })
@@ -564,27 +565,27 @@ describe('agendar pela página (C-02 a C-06)', () => {
       const res = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
       expect(res.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
     }
-    await screen.findByRole('heading', { name: 'Para quem é?' })
+    await screen.findByRole('radiogroup', { name: 'Para quem é?' })
     await check(document.body)
-    await user.click(screen.getByRole('button', { name: 'Feminino' }))
-    await screen.findByRole('heading', { name: 'Qual serviço?' })
+    await user.click(screen.getByRole('radio', { name: 'Feminino' }))
+    await screen.findByRole('heading', { name: 'O que vai fazer?' })
     await check(document.body)
     await user.click(screen.getByRole('button', { name: /Depilação a laser/ }))
-    await screen.findByRole('heading', { name: 'Que zonas?' })
+    await screen.findByRole('heading', { name: 'Quais zonas?' })
     await check(document.body)
     await user.click(screen.getByLabelText('Axilas'))
     await user.click(screen.getByRole('button', { name: 'Ver horários' }))
     await screen.findByRole('button', { name: '09:00' })
     await check(document.body)
     await user.click(screen.getByRole('button', { name: '09:00' }))
-    await screen.findByRole('heading', { name: 'Confirme o horário' })
+    await screen.findByRole('heading', { name: 'Confira e confirme' })
     await check(document.body)
   })
 
   it('pesquisa em Serviço: «sovaco» acha a zona Axilas pelo sinónimo, sem o mostrar, e tocar leva às zonas com ela marcada', async () => {
     const calls = mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.type(await screen.findByRole('searchbox', { name: 'Procurar serviço ou zona' }), 'sovaco')
     expect(await screen.findByText('1 resultado')).toBeTruthy()
     const results = screen.getByRole('navigation', { name: 'Resultados' })
@@ -593,7 +594,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     // O sinónimo só serve para casar: nunca aparece escrito na página.
     expect(screen.queryByText(/sovaco/i)).toBeNull()
     await user.click(within(results).getByRole('button', { name: /Axilas.*Zona/ }))
-    expect(await screen.findByRole('heading', { name: 'Que zonas?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Quais zonas?' })).toBeTruthy()
     expect((screen.getByLabelText('Axilas') as HTMLInputElement).checked).toBe(true)
     expect(screen.getByRole('button', { name: 'Ver horários' })).toHaveProperty('disabled', false)
     expect(calls.length).toBeGreaterThan(0)
@@ -602,7 +603,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('pesquisa: «axila» sem acento nem plural, e «botox» mostra «Nada encontrado» com saída', async () => {
     mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     const box = await screen.findByRole('searchbox', { name: 'Procurar serviço ou zona' })
     await user.type(box, 'AXILA')
     const axilaResults = screen.getByRole('navigation', { name: 'Resultados' })
@@ -619,7 +620,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('pesquisa de zona dentro do serviço filtra a lista e mantém as escolhidas', async () => {
     mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Depilação a laser/ }))
     await user.click(screen.getByLabelText('Axilas'))
     await user.type(screen.getByRole('searchbox', { name: 'Procurar zona' }), 'virilh')
@@ -634,7 +635,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('calendário do mês: abre, mostra dias livres, escolhe o dia e fecha com Escape', async () => {
     const calls = mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await screen.findByRole('button', { name: '14:15' })
     await user.click(screen.getByRole('button', { name: 'Outra data' }))
@@ -664,7 +665,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('calendário: Manhã/Tarde opcionais acompanham a data escolhida (DEC-227)', async () => {
     const calls = mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await screen.findByRole('button', { name: '14:15' })
     await user.click(screen.getByRole('button', { name: 'Outra data' }))
@@ -680,7 +681,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
   it('calendário: «Primeira livre», mês seguinte só até ao horizonte e sem violações (axe)', async () => {
     mockApi()
     const user = await openBooking()
-    await user.click(await screen.findByRole('button', { name: 'Feminino' }))
+    await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
     await screen.findByRole('button', { name: '14:15' })
     await user.click(screen.getByRole('button', { name: 'Outra data' }))

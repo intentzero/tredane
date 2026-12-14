@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Link2, Lock } from 'lucide-react'
+import { Check, ChevronRight, Clock, Link2, Lock, MapPin, RotateCcw, Send } from 'lucide-react'
 import './clientweb.css'
-import { exchangeLink, fetchCatalog, fetchState, type Catalog, type ClientWebAppointment, type ClientWebState, type LinkPurpose } from './api'
+import {
+  exchangeLink,
+  fetchCatalog,
+  fetchState,
+  withdrawRequest,
+  type Catalog,
+  type ClientWebAppointment,
+  type ClientWebRequest,
+  type ClientWebState,
+  type LinkPurpose,
+} from './api'
+import { PixDeadline, useExpired } from './PixDeadline'
 import { CancelFlow, RescheduleFlow } from './ManageFlow'
 import { BookFlow } from './BookFlow'
 import { DirectionsLink } from './DirectionsLink'
@@ -32,6 +43,8 @@ type View =
       variantIds: string[]
       preferredDate: string | null
       dayPart: 'manha' | 'tarde' | 'noite' | null
+      /** DEC-319 (1): «Repetir» abre já em «Quando prefere?» com a profissional da última vez. */
+      repeat?: boolean
     }
   | { kind: 'reschedule'; state: ClientWebState; appointment: ClientWebAppointment; catalog: Catalog }
   | { kind: 'cancel'; state: ClientWebState; appointment: ClientWebAppointment }
@@ -137,17 +150,23 @@ export function ClientWebApp() {
       {view.kind === 'ready' && (
         <Home
           state={view.state}
-          onBook={() =>
+          onBook={(preset) =>
             setView({
               kind: 'booking',
               state: view.state,
-              serviceId: null,
-              audienceLine: null,
-              variantIds: [],
+              serviceId: preset?.serviceId ?? null,
+              audienceLine: preset?.line ?? (preset?.repeat ? view.state.suggestedLine ?? null : null),
+              variantIds: preset?.zoneIds ?? [],
               preferredDate: null,
               dayPart: null,
+              repeat: preset?.repeat ?? false,
             })
           }
+          onWithdraw={async (r) => {
+            const res = await withdrawRequest(r.id)
+            if (res === 'unauthorized') return sessionLost()
+            void refresh()
+          }}
           onCancel={(appointment) => setView({ kind: 'cancel', state: view.state, appointment })}
           onReschedule={(appointment) => void openReschedule(view.state, appointment)}
           onDetails={(appointment) => setView({ kind: 'details', state: view.state, appointment })}
@@ -159,6 +178,7 @@ export function ClientWebApp() {
           clinicName={view.state.clinicName}
           timezone={view.state.timezone}
           locationUrl={view.state.locationUrl}
+          address={view.state.address ?? null}
           onBack={() => setView({ kind: 'ready', state: view.state })}
           onReschedule={() => void openReschedule(view.state, view.appointment)}
           onCancel={() => setView({ kind: 'cancel', state: view.state, appointment: view.appointment })}
@@ -185,6 +205,9 @@ export function ClientWebApp() {
       {view.kind === 'booking' && (
         <BookFlow
           clinicName={view.state.clinicName}
+          timezone={view.state.timezone}
+          lastVisit={view.state.lastVisit ?? null}
+          repeat={view.repeat ?? false}
           locationUrl={view.state.locationUrl ?? null}
           initialServiceId={view.serviceId}
           initialAudienceLine={view.audienceLine}
@@ -236,39 +259,71 @@ function SafeNote() {
   )
 }
 
+type BookPreset = { serviceId: string; zoneIds?: string[]; line?: import('./api').Line | null; repeat?: boolean }
+
+/** «hoje», «amanhã», «em 3 dias» no fuso da clínica (C-37). */
+export function relativeDay(startsAt: number, timezone: string, now = Date.now()): string {
+  const day = (ms: number) => {
+    const [y, m, d] = civilDateOf(ms, timezone).split('-').map(Number)
+    return Date.UTC(y!, (m ?? 1) - 1, d ?? 1) / 86_400_000
+  }
+  const diff = Math.round(day(startsAt) - day(now))
+  if (diff <= 0) return 'hoje'
+  if (diff === 1) return 'amanhã'
+  return `em ${diff} dias`
+}
+
 function Home({
   state,
   onBook,
+  onWithdraw,
   onReschedule,
   onCancel,
   onDetails,
 }: {
   state: ClientWebState
-  onBook: () => void
+  onBook: (preset?: BookPreset) => void
+  onWithdraw: (r: ClientWebRequest) => Promise<void>
   onReschedule: (a: ClientWebAppointment) => void
   onCancel: (a: ClientWebAppointment) => void
   onDetails: (a: ClientWebAppointment) => void
 }) {
+  const bookRequests = (state.requests ?? []).filter((r) => r.kind === 'book')
+  const signals = state.pendingSignals ?? []
   const hasAppointments = state.appointments.length > 0
+  const hasItems = hasAppointments || bookRequests.length > 0 || signals.length > 0
   return (
     <>
       <Header name={state.clinicName} />
       <main className="cw-main">
         <div className="cw-intro">
           <h1 className="cw-title">{state.firstName ? `Olá, ${state.firstName}` : 'Olá'}</h1>
-          <p className="cw-muted">{hasAppointments ? 'Suas próximas marcações' : 'Você não tem marcações futuras.'}</p>
+          <p className="cw-muted">{hasItems ? 'Suas próximas marcações' : 'Você não tem marcações futuras.'}</p>
         </div>
-        {hasAppointments ? (
+        {hasItems && (
           <ul className="cw-list" aria-label="Marcações futuras">
-            {state.appointments.map((a) => (
-              <li key={a.id} className="cw-card cw-rise">
+            {signals.map((p) => (
+              <SignalCard key={p.id} signal={p} timezone={state.timezone} onBook={() => onBook()} />
+            ))}
+            {bookRequests.map((r) => (
+              <RequestCard key={r.id} request={r} timezone={state.timezone} onBook={onBook} onWithdraw={onWithdraw} />
+            ))}
+            {state.appointments.map((a, i) => (
+              <li key={a.id} className={`cw-card cw-rise${i === 0 ? ' cw-card--next' : ''}`}>
                 <div className="cw-card-top">
                   <DateTile date={civilDateOf(a.startsAt, state.timezone)} />
                   <div className="cw-card-info">
-                    <span className="cw-chip">
-                      <Check aria-hidden="true" className="cw-i cw-i-sm" />
-                      Confirmada
-                    </span>
+                    {a.cancelRequested ? (
+                      <span className="cw-chip cw-chip-wait">
+                        <Send aria-hidden="true" className="cw-i cw-i-sm" />
+                        Cancelamento pedido
+                      </span>
+                    ) : (
+                      <span className="cw-chip">
+                        <Check aria-hidden="true" className="cw-i cw-i-sm" />
+                        Confirmada{i === 0 ? ` · ${relativeDay(a.startsAt, state.timezone)}` : ''}
+                      </span>
+                    )}
                     <span className="cw-card-title">{a.serviceName}</span>
                     <span className="cw-muted">
                       {formatAppointmentWhen(a.startsAt, state.timezone)} · {formatDurationMinutes(a.startsAt, a.endsAt)}
@@ -276,21 +331,26 @@ function Home({
                     <AppointmentDetail a={a} />
                   </div>
                 </div>
+                {a.cancelRequested && (
+                  <p className="cw-card-note">A equipe responde no WhatsApp. Até lá, a marcação continua.</p>
+                )}
                 <div className="cw-card-actions">
                   <button type="button" className="cw-btn cw-btn-secondary" aria-label={`Remarcar ${a.serviceName}`} onClick={() => onReschedule(a)}>
                     Remarcar
                   </button>
-                  <button
-                    type="button"
-                    className={`cw-btn cw-btn-secondary${a.hasPaidSignal ? '' : ' cw-btn-warn'}`}
-                    aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`}
-                    onClick={() => onCancel(a)}
-                  >
-                    {a.hasPaidSignal ? 'Pedir cancelamento' : 'Cancelar'}
-                  </button>
+                  {!a.cancelRequested && (
+                    <button
+                      type="button"
+                      className={`cw-btn cw-btn-secondary${a.hasPaidSignal ? '' : ' cw-btn-warn'}`}
+                      aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`}
+                      onClick={() => onCancel(a)}
+                    >
+                      {a.hasPaidSignal ? 'Pedir cancelamento' : 'Cancelar'}
+                    </button>
+                  )}
                 </div>
                 <div className="cw-card-links">
-                  <CalendarButton quiet appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} />
+                  <CalendarButton quiet appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} address={state.address ?? null} />
                   <DirectionsLink quiet url={state.locationUrl} />
                   <button type="button" className="cw-btn cw-btn-text" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
                     Detalhes
@@ -299,34 +359,208 @@ function Home({
               </li>
             ))}
           </ul>
-        ) : (
-          <div className="cw-empty-hero">
-            <Boneco gesto="acenar" size={96} halo className="cw-figure" />
-            <div className="cw-empty-copy">
-              <p className="cw-empty-lead">Agende o próximo horário</p>
-              <p className="cw-empty-hint">Escolha o serviço e confirme na própria página.</p>
-            </div>
-            <button type="button" className="cw-btn cw-btn-primary" onClick={onBook}>
-              Agendar novo horário
-            </button>
-            <SafeNote />
-          </div>
         )}
-        {hasAppointments && (
+        {!hasItems && <EmptyHome state={state} onBook={onBook} />}
+        {hasItems && <AddressLine address={state.address ?? null} url={state.locationUrl ?? null} />}
+        {hasItems && (
           <div className="cw-figure-end">
             <Boneco gesto="acenar" size={96} halo />
           </div>
         )}
       </main>
-      {hasAppointments && (
+      {hasItems && (
         <footer className="cw-bar cw-bar-col">
-          <button type="button" className="cw-btn cw-btn-primary" onClick={onBook}>
+          <button type="button" className="cw-btn cw-btn-primary" onClick={() => onBook()}>
             Agendar novo horário
           </button>
           <SafeNote />
         </footer>
       )}
     </>
+  )
+}
+
+/** DEC-320 (4): morada lida do link do mapa; sem ela fica só «Como chegar». */
+function AddressLine({ address, url }: { address: string | null; url: string | null }) {
+  if (!address) return null
+  return (
+    <section className="cw-address" aria-label="Endereço">
+      <MapPin aria-hidden="true" className="cw-i" />
+      <span className="cw-address-text">{address}</span>
+      <DirectionsLink quiet url={url} />
+    </section>
+  )
+}
+
+/** DEC-320 (1): Pix do sinal à espera, com a hora-limite; quando passa, diz que o horário ficou livre. */
+function SignalCard({
+  signal,
+  timezone,
+  onBook,
+}: {
+  signal: import('./api').ClientWebPendingSignal
+  timezone: string
+  onBook: () => void
+}) {
+  const expired = useExpired(signal.expiresAt)
+  return (
+    <li className="cw-card cw-card--wait cw-rise">
+      <div className="cw-card-top">
+        <DateTile date={civilDateOf(signal.startsAt, timezone)} />
+        <div className="cw-card-info">
+          <span className="cw-chip cw-chip-wait">
+            <Clock aria-hidden="true" className="cw-i cw-i-sm" />
+            {expired ? 'Prazo do sinal passou' : 'Falta só o sinal'}
+          </span>
+          <span className="cw-card-title">{signal.serviceName}</span>
+          <span className="cw-muted">
+            {formatAppointmentWhen(signal.startsAt, timezone)} · {formatDurationMinutes(signal.startsAt, signal.endsAt)}
+          </span>
+          <span className="cw-card-detail">
+            Sinal <span className="cw-card-price">{formatPrice(signal.amountCents)}</span>
+            {signal.professionalName ? ` · com ${signal.professionalName}` : ''}
+          </span>
+        </div>
+      </div>
+      <PixDeadline expiresAt={signal.expiresAt} timezone={timezone} onPickAnother={onBook} />
+    </li>
+  )
+}
+
+/** DEC-320 (3), M7: pedido à equipe guardado; mudar abre o fluxo com o pedido, desistir fecha-o. */
+function RequestCard({
+  request: r,
+  timezone,
+  onBook,
+  onWithdraw,
+}: {
+  request: ClientWebRequest
+  timezone: string
+  onBook: (preset?: BookPreset) => void
+  onWithdraw: (r: ClientWebRequest) => Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <li className="cw-card cw-card--wait cw-rise">
+      <div className="cw-card-top">
+        <DateTile date={civilDateOf(r.startsAt, timezone)} />
+        <div className="cw-card-info">
+          <span className="cw-chip cw-chip-wait">
+            <Send aria-hidden="true" className="cw-i cw-i-sm" />
+            Pedido à equipe
+          </span>
+          <span className="cw-card-title">{r.serviceName}</span>
+          <span className="cw-muted">
+            {formatAppointmentWhen(r.startsAt, timezone)} · {formatDurationMinutes(r.startsAt, r.endsAt)}
+          </span>
+          {(r.zoneNames.length > 0 || r.professionalName) && (
+            <span className="cw-card-detail">
+              {r.zoneNames.join(', ')}
+              {r.zoneNames.length > 0 && r.professionalName ? ' · ' : ''}
+              {r.professionalName ? `com ${r.professionalName}` : ''}
+            </span>
+          )}
+        </div>
+      </div>
+      <p className="cw-card-note">A equipe responde no WhatsApp para combinar o sinal. Nada foi marcado ainda.</p>
+      <div className="cw-card-actions">
+        <button
+          type="button"
+          className="cw-btn cw-btn-secondary"
+          disabled={busy}
+          aria-label={`Mudar o pedido de ${r.serviceName}`}
+          onClick={() => onBook({ serviceId: r.serviceId, zoneIds: r.zoneIds, line: r.line })}
+        >
+          Mudar o pedido
+        </button>
+        <button
+          type="button"
+          className="cw-btn cw-btn-secondary cw-btn-warn"
+          disabled={busy}
+          aria-label={`Desistir do pedido de ${r.serviceName}`}
+          onClick={() => {
+            setBusy(true)
+            void onWithdraw(r).finally(() => setBusy(false))
+          }}
+        >
+          {busy ? 'A desistir…' : 'Desistir'}
+        </button>
+      </div>
+    </li>
+  )
+}
+
+/** DEC-319 (1), C-48: Início sem horários — «Repetir», os serviços mais marcados e a morada. */
+function EmptyHome({ state, onBook }: { state: ClientWebState; onBook: (preset?: BookPreset) => void }) {
+  const last = state.lastVisit ?? null
+  const popularIds = state.popularServiceIds ?? []
+  const popularKey = popularIds.join(',')
+  const [names, setNames] = useState<Map<string, string> | null>(null)
+  useEffect(() => {
+    if (!popularKey) return
+    let cancelled = false
+    void fetchCatalog().then((c) => {
+      if (cancelled || c === 'unauthorized' || c === 'error') return
+      setNames(new Map(c.services.map((s) => [s.id, s.name])))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [popularKey])
+  // Só serviços que ainda se marcam por aqui (os que o catálogo da página serve).
+  const popular = names ? popularIds.filter((id) => names.has(id) && id !== last?.serviceId) : []
+  return (
+    <div className="cw-empty-home">
+      {last && (
+        <section className="cw-card cw-card--next cw-rise" aria-label="Da última vez">
+          <span className="cw-caption-title">Da última vez</span>
+          <span className="cw-card-title">{last.serviceName}</span>
+          <span className="cw-muted">
+            com {last.professionalName}
+            {last.priceCents != null ? ` · ${formatPrice(last.priceCents)}` : ''}
+          </span>
+          <button
+            type="button"
+            className="cw-btn cw-btn-primary"
+            onClick={() => onBook({ serviceId: last.serviceId, zoneIds: last.zoneIds, repeat: true })}
+          >
+            <RotateCcw aria-hidden="true" className="cw-i cw-i-sm" />
+            Repetir
+          </button>
+        </section>
+      )}
+      {!last && (
+        <div className="cw-empty-hero">
+          <Boneco gesto="acenar" size={96} halo className="cw-figure" />
+          <div className="cw-empty-copy">
+            <p className="cw-empty-lead">Agende o próximo horário</p>
+            <p className="cw-empty-hint">Escolha o serviço e confirme na própria página.</p>
+          </div>
+        </div>
+      )}
+      {popular.length > 0 && (
+        <section aria-labelledby="cw-popular-title">
+          <h2 id="cw-popular-title" className="cw-group-title">Mais marcados aqui</h2>
+          <ul className="cw-rows cw-rows-card">
+            {popular.map((id) => (
+              <li key={id}>
+                <button type="button" className="cw-row" onClick={() => onBook({ serviceId: id })}>
+                  <span className="cw-row-main">
+                    <span className="cw-row-title">{names?.get(id)}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <button type="button" className={`cw-btn ${last ? 'cw-btn-secondary' : 'cw-btn-primary'}`} onClick={() => onBook()}>
+        {last ? 'Ver todos os serviços' : 'Agendar novo horário'}
+      </button>
+      <SafeNote />
+      <AddressLine address={state.address ?? null} url={state.locationUrl ?? null} />
+    </div>
   )
 }
 

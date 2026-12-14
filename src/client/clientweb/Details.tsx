@@ -10,11 +10,14 @@ export function CalendarButton({
   appointment,
   clinicName,
   locationUrl,
+  address = null,
   quiet = false,
 }: {
   appointment: ClientWebAppointment
   clinicName: string
   locationUrl: string | null | undefined
+  /** DEC-320 (4): morada lida do link do mapa; entra no local do evento. */
+  address?: string | null
   /** Só aparência: ligação discreta em vez de botão com contorno. */
   quiet?: boolean
 }) {
@@ -23,7 +26,7 @@ export function CalendarButton({
       type="button"
       className={`cw-btn ${quiet ? 'cw-btn-text' : 'cw-btn-secondary'}`}
       aria-label={`Pôr no calendário: ${appointment.serviceName}`}
-      onClick={() => addAppointmentToCalendar(appointment, clinicName, locationUrl)}
+      onClick={() => addAppointmentToCalendar(appointment, clinicName, { url: locationUrl, address })}
     >
       <CalendarDays aria-hidden="true" className="cw-i" />
       Pôr no calendário
@@ -40,6 +43,7 @@ export function AppointmentDetails({
   clinicName,
   timezone,
   locationUrl,
+  address = null,
   onBack,
   onReschedule,
   onCancel,
@@ -48,6 +52,7 @@ export function AppointmentDetails({
   clinicName: string
   timezone: string
   locationUrl: string | null | undefined
+  address?: string | null
   onBack: () => void
   onReschedule: () => void
   onCancel: () => void
@@ -77,9 +82,10 @@ export function AppointmentDetails({
         </dl>
         <section className="cw-card" aria-labelledby="cw-local-title">
           <h2 id="cw-local-title" className="cw-card-title">{clinicName}</h2>
+          {address && <p className="cw-muted">{address}</p>}
           <div className="cw-card-actions">
             <DirectionsLink url={locationUrl} />
-            <CalendarButton appointment={a} clinicName={clinicName} locationUrl={locationUrl} />
+            <CalendarButton appointment={a} clinicName={clinicName} locationUrl={locationUrl} address={address} />
           </div>
         </section>
         <p className="cw-caption">«Pôr no calendário» guarda um evento no seu celular com a data, a hora e a clínica.</p>

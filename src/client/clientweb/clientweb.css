@@ -827,8 +827,86 @@
 .cw-feedback-help { font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-text-secondary); }
 .cw-feedback-thanks { margin: 0; color: var(--color-text-secondary); }
 
+/* DEC-318/319/320: Início com o próximo em destaque, pedido guardado, prazo do Pix e morada. */
+.cw-card--next { box-shadow: var(--elevation-e2); }
+.cw-card--wait { border-color: var(--color-warning-border); }
+.cw-chip-wait { background: var(--color-warning-tint); color: var(--color-warning-ink); }
+.cw-card-note { margin: -4px 0 0; font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
+.cw-deadline {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+.cw-deadline .cw-i { margin-top: 2px; flex: none; }
+.cw-deadline.is-expired { flex-direction: column; align-items: stretch; gap: 10px; }
+.cw-deadline-text { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-weight: var(--font-weight-medium); }
+.cw-result .cw-deadline { align-self: stretch; text-align: left; }
+.cw-address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-line-border);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+.cw-address > .cw-i { flex: none; color: var(--color-primary-ink); }
+.cw-address-text { flex: 1; min-width: 0; }
+.cw-empty-home { display: flex; flex-direction: column; gap: 16px; }
+.cw-empty-home > .cw-card .cw-btn { align-self: stretch; }
+.cw-rows-card { margin: 8px 0 0; padding: 0; list-style: none; }
+
+/* «Para quem é?» em seletor de duas partes (DEC-319 (2)): trilho afundado, a escolhida em cartão. */
+.cw-forwho { display: flex; flex-direction: column; gap: 8px; }
+.cw-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--color-surface-sunken); }
+.cw-seg-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+.cw-seg-btn.is-on { background: var(--color-surface-card); color: var(--color-text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--elevation-e1); }
+.cw-seg-btn:active { transform: scale(0.98); }
+.cw-again-btn {
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 8px 12px 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--color-primary-fill);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+.cw-again-btn .cw-muted { color: var(--color-primary-ink); }
+.cw-again-btn:active { transform: scale(0.98); }
+.cw-ask-note { margin: 0; display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--color-warning-tint); color: var(--color-warning-ink); font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.cw-ask-note .cw-i { margin-top: 2px; flex: none; }
+.cw-bar-cta { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: center; }
+
 @media (prefers-reduced-motion: reduce) {
   .cw-rise, .cw-icon, .cw-sheet, .cw-shim { animation: none; }
-  .cw-btn, .cw-row, .cw-time { transition: none; }
-  .cw-btn:active:not(:disabled), .cw-row:active, .cw-time:active { transform: none; }
+  .cw-btn, .cw-row, .cw-time, .cw-seg-btn, .cw-again-btn { transition: none; }
+  .cw-btn:active:not(:disabled), .cw-row:active, .cw-time:active, .cw-seg-btn:active, .cw-again-btn:active { transform: none; }
 }

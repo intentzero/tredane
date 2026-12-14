@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Clock, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, RotateCcw, Search } from 'lucide-react'
 import { FeedbackCard } from './FeedbackCard'
 import { ResultLayout } from './ResultLayout'
 import {
   bookSlot,
   fetchCatalog,
+  fetchState,
   fetchPick,
   fetchSlots,
   type Catalog,
+  type ClientWebLastVisit,
   type CatalogCombo,
   type CatalogService,
   type Line,
@@ -31,13 +33,16 @@ import { DirectionsLink } from './DirectionsLink'
 import { Highlight } from './Highlight'
 import { searchCatalog, filterCombos, filterZones } from './search-model'
 import { DateTile, Waiting } from './parts'
+import { PixDeadline } from './PixDeadline'
 import { Boneco } from '../ui/Boneco'
 
-type Step = 'line' | 'service' | 'zones' | 'time' | 'review' | 'done'
+type Step = 'service' | 'zones' | 'time' | 'review' | 'done'
 type Outcome = 'booked' | 'pix_signal' | 'signal_team' | 'signal_team_after_hours' | 'paused' | 'error'
 
 type Props = {
   clinicName: string
+  /** Fuso da clínica: hora-limite do Pix (DEC-320 (1)). */
+  timezone?: string
   /** DEC-211: link do Google Business para «Como chegar». */
   locationUrl?: string | null
   /** Serviço reconhecido no chat (DEC-202): a página abre nele, se estiver ativo. */
@@ -50,12 +55,17 @@ type Props = {
   initialVariantIds?: string[]
   initialPreferredDate?: string | null
   initialDayPart?: 'manha' | 'tarde' | 'noite' | null
+  /** DEC-318/319: última marcação a que a cliente compareceu («Marcar de novo»). */
+  lastVisit?: ClientWebLastVisit | null
+  /** DEC-319 (1): «Repetir» no Início abre já em «Quando prefere?» com a profissional da última vez. */
+  repeat?: boolean
   onExit: () => void
   onSessionLost: () => void
 }
 
 export function BookFlow({
   clinicName,
+  timezone = 'America/Sao_Paulo',
   locationUrl = null,
   initialServiceId = null,
   initialAudienceLine = null,
@@ -63,6 +73,8 @@ export function BookFlow({
   initialVariantIds = [],
   initialPreferredDate = null,
   initialDayPart = null,
+  lastVisit = null,
+  repeat = false,
   onExit,
   onSessionLost,
 }: Props) {
@@ -99,6 +111,10 @@ export function BookFlow({
         variantIds: initialVariantIds,
       })
       const svc = preset.service
+      if (svc && repeat && lastVisit && svc.id === lastVisit.serviceId) {
+        const pro = (svc.professionals ?? []).some((p) => p.id === lastVisit.professionalId)
+        if (pro) setPreferredProfessionalId(lastVisit.professionalId)
+      }
       if (svc) {
         const readyZones =
           svc.zones.length > 0 &&
@@ -132,13 +148,9 @@ export function BookFlow({
           return
         }
       }
-      // DEC-281: com sugestão, a lista já abre nesse sexo e «Trocar» fica à vista.
-      if (catalogNeedsLine(res) && suggestedLine) {
-        setLine(suggestedLine)
-        setStep('service')
-        return
-      }
-      setStep(catalogNeedsLine(res) ? 'line' : 'service')
+      // DEC-319 (2): «Para quem é?» é um seletor no topo da lista, pré-escolhido pelo sexo sugerido (DEC-281).
+      if (catalogNeedsLine(res) && (preset.line ?? suggestedLine)) setLine(preset.line ?? suggestedLine)
+      setStep('service')
     })
     return () => {
       cancelled = true
@@ -151,6 +163,8 @@ export function BookFlow({
     initialVariantIds,
     initialPreferredDate,
     initialDayPart,
+    repeat,
+    lastVisit,
   ])
 
   if (catalog === 'loading') {
@@ -172,7 +186,7 @@ export function BookFlow({
   const needsLine = catalogNeedsLine(catalog)
   const hasZones = (service?.zones.length ?? 0) > 0
   const totalSteps = hasZones ? 4 : 3
-  const position = step === 'service' || step === 'line' ? 1 : step === 'zones' ? 2 : step === 'time' ? (hasZones ? 3 : 2) : totalSteps
+  const position = step === 'service' ? 1 : step === 'zones' ? 2 : step === 'time' ? (hasZones ? 3 : 2) : totalSteps
 
   function chooseService(s: CatalogService, preselectZoneIds?: string[]) {
     setService(s)
@@ -185,8 +199,7 @@ export function BookFlow({
   }
 
   function back() {
-    if (step === 'line' || (step === 'service' && !needsLine)) return onExit()
-    if (step === 'service') return setStep('line')
+    if (step === 'service') return onExit()
     if (step === 'zones') return setStep('service')
     if (step === 'time') return setStep(hasZones ? 'zones' : 'service')
     if (step === 'review') return setStep('time')
@@ -197,21 +210,29 @@ export function BookFlow({
       <Done
         outcome={outcome}
         slot={slot}
+        timezone={timezone}
         professionalName={bookedProfessionalName}
         locationUrl={locationUrl}
         onExit={onExit}
         serviceId={service?.id ?? null}
         appointmentId={bookedAppointmentId}
+        onPickAnother={() => {
+          setOutcome(null)
+          setSlot(null)
+          setSlotNotice('O prazo do sinal passou e o horário voltou a ficar livre. Escolha outro.')
+          setStep('time')
+        }}
       />
     )
   }
 
+  const teamMode = service?.signal === 'team'
+
   const titles: Record<Exclude<Step, 'done'>, string> = {
-    line: 'Para quem é?',
-    service: 'Qual serviço?',
-    zones: service?.variantKindPlural ? `Que ${service.variantKindPlural.toLowerCase()}?` : 'Que opções?',
-    time: 'Quando?',
-    review: 'Confirme o horário',
+    service: 'O que vai fazer?',
+    zones: service?.variantKindPlural ? `Quais ${service.variantKindPlural.toLowerCase()}?` : 'Quais opções?',
+    time: 'Quando prefere?',
+    review: teamMode ? 'Peça este horário' : 'Confira e confirme',
   }
 
   return (
@@ -243,29 +264,23 @@ export function BookFlow({
         </div>
       </header>
 
-      {step === 'line' && (
-        <main className="cw-main">
-          <p className="cw-muted">Serve para mostrar os serviços e opções certos.</p>
-          <div className="cw-choice-row">
-            {(['feminino', 'masculino'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                className="cw-btn cw-btn-secondary"
-                onClick={() => {
-                  setLine(l)
-                  setStep('service')
-                }}
-              >
-                {l === 'feminino' ? 'Feminino' : 'Masculino'}
-              </button>
-            ))}
-          </div>
-        </main>
-      )}
-
       {step === 'service' && (
-        <ServiceList catalog={catalog} line={line} onPick={chooseService} onChangeLine={needsLine ? () => setStep('line') : null} />
+        <ServiceList
+          catalog={catalog}
+          line={line}
+          needsLine={needsLine}
+          onLine={setLine}
+          lastVisit={lastVisit}
+          onPick={chooseService}
+          onRepeat={(svc) => {
+            const zones = (lastVisit?.zoneIds ?? []).filter((id) => zonesForLine(svc, line).some((z) => z.id === id))
+            chooseService(svc, zones)
+            if ((svc.professionals ?? []).some((p) => p.id === lastVisit?.professionalId)) {
+              setPreferredProfessionalId(lastVisit?.professionalId ?? null)
+            }
+            if (svc.zones.length === 0 || zones.length > 0) setStep('time')
+          }}
+        />
       )}
 
       {step === 'zones' && service && (
@@ -297,6 +312,17 @@ export function BookFlow({
             service.signal === 'team'
               ? 'Nada fica marcado por aqui: no fim, você pede à equipe.'
               : 'Nada fica marcado antes de Confirmar.'
+          }
+          lead={
+            service.signal === 'team' ? (
+              <p className="cw-ask-note cw-margin" role="note">
+                <Clock aria-hidden="true" className="cw-i cw-i-sm" />
+                <span>
+                  <strong>Aqui você pede o horário.</strong> Este serviço tem sinal: a equipe confirma e combina o
+                  pagamento no WhatsApp.
+                </span>
+              </p>
+            ) : null
           }
           depsKey={`${service.id}:${zoneIds.join(',')}:${preferredProfessionalId ?? 'any'}`}
           initialWhen={initialWhen}
@@ -382,41 +408,74 @@ function SearchField({ label, value, onChange }: { label: string; value: string;
 function ServiceList({
   catalog,
   line,
+  needsLine,
+  onLine,
+  lastVisit,
   onPick,
-  onChangeLine,
+  onRepeat,
 }: {
   catalog: Catalog
   line: Line | null
+  needsLine: boolean
+  onLine: (l: Line) => void
+  lastVisit: ClientWebLastVisit | null
   onPick: (s: CatalogService, preselectZoneIds?: string[]) => void
-  onChangeLine: (() => void) | null
+  onRepeat: (s: CatalogService) => void
 }) {
   const [query, setQuery] = useState('')
   const services = servicesForLine(catalog, line)
   const q = query.trim()
   const result = q ? searchCatalog(catalog, services, line, q) : null
+  // DEC-318: «Marcar de novo» só com um serviço que ainda se marca por aqui para esta linha.
+  const again = lastVisit ? services.find((s) => s.id === lastVisit.serviceId) ?? null : null
   return (
     <main className="cw-main cw-flush">
-      <div className="cw-search-wrap">
-        <SearchField label="Procurar serviço ou zona" value={query} onChange={setQuery} />
-        {onChangeLine && (
-          <div className="cw-line-inline">
-            <span>{line === 'feminino' ? 'Feminino' : line === 'masculino' ? 'Masculino' : 'Para quem é?'}</span>
-            <button type="button" className="cw-link" onClick={onChangeLine}>
-              Trocar
-            </button>
+      {needsLine && (
+        // DEC-319 (2): «Para quem é?» em cima, pré-escolhido pelo sexo sugerido; trocar é um toque.
+        <div className="cw-margin cw-forwho">
+          <p className="cw-pref-label" id="cw-forwho-label">
+            Para quem é?
+          </p>
+          <div className="cw-seg" role="radiogroup" aria-labelledby="cw-forwho-label">
+            {(['feminino', 'masculino'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                role="radio"
+                aria-checked={line === l}
+                className={`cw-seg-btn${line === l ? ' is-on' : ''}`}
+                onClick={() => onLine(l)}
+              >
+                {l === 'feminino' ? 'Feminino' : 'Masculino'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {needsLine && !line ? (
+        <p className="cw-muted cw-margin">Escolha para quem é e mostramos os serviços e opções certos.</p>
+      ) : (
+        <>
+          {again && lastVisit && !q && (
+            <section className="cw-margin cw-again" aria-label="Marcar de novo">
+              <button type="button" className="cw-again-btn" onClick={() => onRepeat(again)}>
+                <RotateCcw aria-hidden="true" className="cw-i" />
+                <span className="cw-row-main">
+                  <span className="cw-row-title">Marcar de novo: {again.name}</span>
+                  <span className="cw-muted">Como da última vez, com {lastVisit.professionalName}</span>
+                </span>
+                <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
+              </button>
+            </section>
+          )}
+          <div className="cw-search-wrap">
+            <SearchField label="Procurar serviço ou zona" value={query} onChange={setQuery} />
             {result && (
               <span role="status" className="cw-results-count">
                 {result.count} {result.count === 1 ? 'resultado' : 'resultados'}
               </span>
             )}
           </div>
-        )}
-        {!onChangeLine && result && (
-          <span role="status" className="cw-results-count">
-            {result.count} {result.count === 1 ? 'resultado' : 'resultados'}
-          </span>
-        )}
-      </div>
       {result ? (
         result.groups.length === 0 ? (
           <div role="status" className="cw-empty cw-rise">
@@ -510,6 +569,8 @@ function ServiceList({
             )
           })}
         </ul>
+      )}
+        </>
       )}
     </main>
   )
@@ -628,9 +689,14 @@ function ZoneStep({
             <span className="cw-muted">economia {formatPrice(totals.combo.discountCents)}</span>
           ) : null}
         </div>
-        <button type="button" className="cw-btn cw-btn-primary" disabled={selected.length === 0} onClick={onNext}>
-          Ver horários
-        </button>
+        <div className="cw-bar-cta">
+          <button type="button" className="cw-btn cw-btn-primary" disabled={selected.length === 0} onClick={onNext}>
+            Ver horários
+          </button>
+          {selected.length === 0 && (
+            <span className="cw-caption">{single ? 'Escolha uma opção' : 'Escolha pelo menos uma opção'}</span>
+          )}
+        </div>
       </footer>
     </>
   )
@@ -729,13 +795,20 @@ function Review({
             A clínica escolhe quem atende entre quem estiver livre neste horário (rodízio). O nome aparece no recibo do WhatsApp.
           </p>
         )}
-        <p className="cw-notice" role="note">
-          {service.signal === 'team'
-            ? 'Este serviço pede um sinal e a equipe combina o pagamento com você. Nada é marcado por aqui: ao pedir, a equipe confirma o horário no WhatsApp.'
-            : service.signal === 'pix'
+        {service.signal === 'team' ? (
+          // DEC-319 (3): o que acontece a seguir, em três passos; nada fica marcado por aqui.
+          <ol className="cw-track" aria-label="O que acontece a seguir">
+            <li className="is-now"><strong>Você pede este horário</strong><span>Nada fica marcado ainda</span></li>
+            <li><strong>A equipe responde no WhatsApp</strong><span>Combina o sinal com você</span></li>
+            <li><strong>Horário confirmado</strong><span>Depois do sinal</span></li>
+          </ol>
+        ) : (
+          <p className="cw-notice" role="note">
+            {service.signal === 'pix'
               ? 'Este serviço pede um sinal. O Pix chega no WhatsApp e o horário só fica reservado depois do pagamento.'
               : 'Esta proposta vale por 30 min.'}
-        </p>
+          </p>
+        )}
         {service.signal !== 'team' && (
           <p className="cw-caption">Ao confirmar, você marca este horário. Isto não é consentimento para outros usos dos seus dados.</p>
         )}
@@ -743,7 +816,7 @@ function Review({
       <footer className="cw-bar cw-bar-col">
         <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={() => void confirm()}>
           {service.signal === 'team'
-            ? sending ? 'A pedir…' : 'Pedir à equipe'
+            ? sending ? 'A pedir…' : 'Pedir este horário'
             : sending ? 'A confirmar…' : 'Confirmar'}
         </button>
         <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onChange}>
@@ -757,21 +830,42 @@ function Review({
 function Done({
   outcome,
   slot,
+  timezone,
   professionalName,
   locationUrl,
   onExit,
   serviceId,
   appointmentId,
+  onPickAnother,
 }: {
   outcome: Outcome
   slot: Slot | null
+  timezone: string
   professionalName: string | null
   locationUrl: string | null
   onExit: () => void
   serviceId: string | null
   appointmentId: string | null
+  onPickAnother: () => void
 }) {
   const label = slot ? civilDayLabel(slot.date) : null
+  // DEC-320 (1): a hora-limite vem do estado da página (o Pix acabado de criar é o de prazo mais tardio).
+  const [pixExpiresAt, setPixExpiresAt] = useState<number | null>(null)
+  useEffect(() => {
+    if (outcome !== 'pix_signal') return
+    let cancelled = false
+    void fetchState().then((r) => {
+      if (cancelled || r.kind !== 'ok') return
+      const latest = (r.state.pendingSignals ?? []).reduce<number | null>(
+        (max, p) => (max == null || p.expiresAt > max ? p.expiresAt : max),
+        null,
+      )
+      setPixExpiresAt(latest)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [outcome])
   const copy: Record<Outcome, { title: string; body: string; tone: 'ok' | 'warn' }> = {
     booked: {
       title: 'Horário marcado',
@@ -784,13 +878,13 @@ function Done({
       tone: 'ok',
     },
     signal_team: {
-      title: 'A equipe foi avisada',
-      body: 'Este serviço pede um sinal. A equipe responde no seu WhatsApp para combinar o pagamento e confirmar o horário. Nada foi marcado ainda.',
+      title: 'Pedido enviado',
+      body: 'A equipe responde no seu WhatsApp para combinar o sinal e confirmar. Nada foi marcado ainda; o pedido fica guardado em «Minhas marcações».',
       tone: 'ok',
     },
     signal_team_after_hours: {
-      title: 'Pedido recebido',
-      body: 'A equipe está fora do horário. Enviamos no seu WhatsApp quando ela volta; o horário só fica marcado depois de combinar o sinal.',
+      title: 'Pedido enviado',
+      body: 'A equipe está fora do horário e responde no seu WhatsApp quando voltar. Nada foi marcado ainda; o pedido fica guardado em «Minhas marcações».',
       tone: 'ok',
     },
     paused: {
@@ -820,24 +914,35 @@ function Done({
       }
       gesto={outcome === 'paused' || outcome === 'signal_team' || outcome === 'signal_team_after_hours' ? 'acolher' : undefined}
       after={
-        (outcome === 'booked' || outcome === 'pix_signal') && (
+        outcome !== 'paused' && outcome !== 'error' && (
           <FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />
         )
       }
     >
-      {label && slot && (outcome === 'booked' || outcome === 'pix_signal') && (
+      {label && slot && outcome !== 'paused' && outcome !== 'error' && (
         <p className="cw-result-when">
           {label.weekday} {label.dayMonth}, {slot.time}
           {professionalName ? ` · com ${professionalName}` : ''}
         </p>
       )}
       <p className="cw-body">{c.body}</p>
+      {outcome === 'pix_signal' && pixExpiresAt != null && (
+        <PixDeadline expiresAt={pixExpiresAt} timezone={timezone} onPickAnother={onPickAnother} />
+      )}
       {outcome === 'pix_signal' && (
-        // DEC-232 (C-18): o andamento até ficar reservado. A hora-limite do Pix ainda não chega à página (Em aberto).
+        // DEC-232 (C-18): o andamento até ficar reservado.
         <ol className="cw-track" aria-label="Andamento">
           <li className="is-done"><strong>Horário escolhido</strong></li>
           <li className="is-now"><strong>Pagar o sinal</strong><span>Pix no seu WhatsApp</span></li>
           <li><strong>Horário reservado</strong><span>A confirmação chega no WhatsApp</span></li>
+        </ol>
+      )}
+      {(outcome === 'signal_team' || outcome === 'signal_team_after_hours') && (
+        // DEC-319 (3), C-53: o andamento do pedido; o horário só fica marcado depois do sinal.
+        <ol className="cw-track" aria-label="Andamento">
+          <li className="is-done"><strong>Pedido enviado</strong></li>
+          <li className="is-now"><strong>A equipe responde no WhatsApp</strong><span>Combina o sinal com você</span></li>
+          <li><strong>Horário confirmado</strong><span>A confirmação chega no WhatsApp</span></li>
         </ol>
       )}
       {outcome === 'booked' && <DirectionsLink url={locationUrl} />}

@@ -20,6 +20,47 @@ export type ClientWebAppointment = {
   comboName: string | null
   /** Preço cotado (combo / soma zonas / linha do serviço). */
   priceCents: number | null
+  /** DEC-320 (2): a cliente já pediu à equipe o cancelamento (sinal pago). */
+  cancelRequested?: boolean
+}
+
+/** DEC-319 (1): última marcação a que a cliente compareceu («Repetir»). */
+export type ClientWebLastVisit = {
+  serviceId: string
+  serviceName: string
+  zoneIds: string[]
+  professionalId: string
+  professionalName: string
+  startsAt: number
+  priceCents: number | null
+}
+
+/** DEC-320 (1): Pix do sinal à espera; o horário só fica reservado depois do pagamento. */
+export type ClientWebPendingSignal = {
+  id: string
+  serviceName: string
+  startsAt: number
+  endsAt: number
+  professionalName: string | null
+  amountCents: number
+  expiresAt: number
+}
+
+/** DEC-320 (3): pedido à equipe ainda aberto (marcar com sinal pela equipe ou cancelar com sinal pago). */
+export type ClientWebRequest = {
+  id: string
+  kind: 'book' | 'cancel'
+  serviceId: string
+  serviceName: string
+  zoneIds: string[]
+  zoneNames: string[]
+  line: 'feminino' | 'masculino' | null
+  startsAt: number
+  endsAt: number
+  professionalId: string | null
+  professionalName: string | null
+  appointmentId: string | null
+  createdAt: number
 }
 
 export type ClientWebState = {
@@ -30,7 +71,13 @@ export type ClientWebState = {
   locationUrl?: string | null
   /** DEC-281: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
   suggestedLine?: 'feminino' | 'masculino' | null
+  /** DEC-320 (4): morada lida do link do mapa; ausente quando o link não a traz. */
+  address?: string | null
   appointments: ClientWebAppointment[]
+  lastVisit?: ClientWebLastVisit | null
+  popularServiceIds?: string[]
+  pendingSignals?: ClientWebPendingSignal[]
+  requests?: ClientWebRequest[]
   sessionExpiresAt: number
 }
 
@@ -445,17 +492,38 @@ export async function cancelAppointment(input: { appointmentId: string }): Promi
   }
 }
 
-export async function askTeam(): Promise<'asked' | 'after_hours' | 'unauthorized' | 'error'> {
+/** «Pedir à equipe». Com `appointmentId` é o pedido de cancelamento de uma marcação com sinal pago (DEC-320). */
+export async function askTeam(
+  appointmentId: string | null = null,
+): Promise<'asked' | 'after_hours' | 'unauthorized' | 'error'> {
   try {
     const res = await fetch('/api/c/ask-team', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: '{}',
+      body: JSON.stringify(appointmentId ? { appointmentId } : {}),
     })
     if (res.status === 401) return 'unauthorized'
     if (!res.ok) return 'error'
     const body = await json<{ status: 'asked' | 'after_hours' }>(res)
+    return body?.status ?? 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+/** DEC-320 (3): «Desistir» de um pedido à equipe. */
+export async function withdrawRequest(requestId: string): Promise<'withdrawn' | 'not_found' | 'unauthorized' | 'error'> {
+  try {
+    const res = await fetch('/api/c/requests/withdraw', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId }),
+    })
+    if (res.status === 401) return 'unauthorized'
+    if (!res.ok) return 'error'
+    const body = await json<{ status: 'withdrawn' | 'not_found' }>(res)
     return body?.status ?? 'error'
   } catch {
     return 'error'
