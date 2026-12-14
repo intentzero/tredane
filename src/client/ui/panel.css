@@ -23405,3 +23405,265 @@ button.hub-tile:focus-visible {
     animation: none;
   }
 }
+
+/* ==========================================================================
+ * DEC-318 — Início com vida: o boneco acena na saudação e festeja quando a fila esvazia;
+ * os números contam até ao valor (CountUp, em JS), a linha das semanas desenha-se, a hora
+ * que vem pulsa e quem sai da fila sai com um visto. Movimento de uma vez com os tokens;
+ * nada em cascata entre cartões (DEC-315) e nada com «reduzir movimento».
+ * ========================================================================== */
+.inicio-hello {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inicio-hello-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.inicio-hello-boneco {
+  flex: none;
+}
+
+/*
+ * Um boneco no topo em cada largura: no celular olha para a fila (ao lado da saudação
+ * cortaria o nome); no tablet acena na saudação; no desktop está no cartão do dia.
+ */
+.inicio-needs-boneco {
+  flex: none;
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto;
+}
+
+@media (max-width: 767.98px), (min-width: 1280px) {
+  .inicio-hello-boneco {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .inicio-needs-boneco {
+    display: none;
+  }
+}
+
+.inicio-needs-count,
+.inicio-kpi-value,
+.inicio .panel-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+.inicio-card--done {
+  position: relative;
+}
+
+.inicio-done-boneco {
+  flex: none;
+  display: flex;
+  margin: calc(var(--space-1) * -1) 0;
+}
+
+.inicio-confetti {
+  position: absolute;
+  left: calc(var(--space-4) + 27px);
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.inicio-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  opacity: 0;
+  background: var(--color-primary-base);
+}
+
+.inicio-confetti i:nth-child(5n + 2) {
+  background: var(--color-care-ink);
+}
+
+.inicio-confetti i:nth-child(5n + 3) {
+  background: var(--color-accent-fill);
+  outline: var(--size-border-width) solid var(--color-accent-border);
+}
+
+.inicio-confetti i:nth-child(5n + 4) {
+  background: var(--color-success-ink);
+}
+
+.inicio-confetti i:nth-child(5n) {
+  background: var(--color-warning-ink);
+}
+
+.inicio-queue-row[data-leaving] {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.inicio-queue-gone {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-spark:not([data-kind='empty']) .inicio-spark-line[pathLength] {
+    stroke-dasharray: 1;
+    animation: inicio-draw calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+  }
+
+  .inicio-tag--soon {
+    animation: inicio-soon 2.4s ease-in-out infinite;
+  }
+
+  /* O anel da ocupação enche do zero até ao valor (só «from»: acaba no traço do próprio anel). */
+  .inicio-ring-value {
+    animation: inicio-ring-in calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+  }
+
+  /* Só escala: o selo do boneco nunca fica transparente (DEC-290). */
+  .inicio-card--done[data-celebrate] {
+    animation: inicio-bump var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-confetti i {
+    animation: inicio-conf-a calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
+  }
+
+  .inicio-confetti i:nth-child(2n) {
+    animation-name: inicio-conf-b;
+    animation-duration: calc(var(--motion-duration-slow) * 4);
+  }
+
+  .inicio-confetti i:nth-child(3n) {
+    animation-name: inicio-conf-c;
+  }
+
+  .inicio-confetti i:nth-child(4n) {
+    animation-name: inicio-conf-d;
+    animation-duration: calc(var(--motion-duration-slow) * 4);
+  }
+
+  .inicio-confetti i:nth-child(5n) {
+    animation-name: inicio-conf-e;
+  }
+
+  .inicio-confetti i:nth-child(7n) {
+    animation-name: inicio-conf-f;
+  }
+
+  .inicio-queue-row[data-leaving] {
+    animation: inicio-leave calc(var(--motion-duration-slow) * 2) var(--motion-easing-standard) both;
+  }
+
+  .inicio-queue-gone {
+    animation: inicio-pop var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+}
+
+@keyframes inicio-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes inicio-ring-in {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+
+@keyframes inicio-soon {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-primary-border);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+@keyframes inicio-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes inicio-bump {
+  0% {
+    transform: scale(0.96);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes inicio-leave {
+  0%,
+  45% {
+    opacity: 1;
+    transform: none;
+    max-height: 96px;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(48px);
+    max-height: 0;
+    padding-block: 0;
+  }
+}
+
+@keyframes inicio-conf-a {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(-40px, -90px) rotate(240deg); }
+}
+
+@keyframes inicio-conf-b {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(70px, -80px) rotate(-200deg); }
+}
+
+@keyframes inicio-conf-c {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(130px, -50px) rotate(300deg); }
+}
+
+@keyframes inicio-conf-d {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(10px, -110px) rotate(-260deg); }
+}
+
+@keyframes inicio-conf-e {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(180px, -70px) rotate(220deg); }
+}
+
+@keyframes inicio-conf-f {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(-60px, -40px) rotate(-180deg); }
+}
