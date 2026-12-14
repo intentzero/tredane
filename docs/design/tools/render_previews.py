@@ -59,4 +59,5 @@ for d in ('desktop', 'admin'):
     os.makedirs(os.path.join(ROOT, d, 'previews'), exist_ok=True)
     for f in glob.glob(os.path.join(ROOT, '.tmp-png', d, '*.png')):
         os.replace(f, os.path.join(ROOT, d, 'previews', os.path.basename(f)))
+subprocess.check_call(['node', os.path.join(ROOT, 'tools', 'shot_cliente.mjs'), os.path.abspath(os.path.join(ROOT, '..', '..'))], cwd=ROOT)
 print('previews atualizados')

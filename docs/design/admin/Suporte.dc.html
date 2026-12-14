@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 *{box-sizing:border-box}
@@ -19,11 +19,11 @@ a{color:#5C32C9}
 .nav a{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:8px;font-size:14px; line-height: 20px;color:#CBBFE0;text-decoration:none}
 .nav a[aria-current]{background:#3A2560;color:#FFFFFF;font-weight:500}
 .nav .n{margin-left:auto;font-size:12px; line-height: 16px;font-weight:600;background:#FFF1D6;color:#7A4B00;border-radius:999px;padding:2px 8px}
-h1{margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600}
+h1{margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-family:Fraunces,Georgia,serif}
 .sub{font-size:13px; line-height: 18px;color:#6A5A7A}
-.card{background:#FFFFFF;border:1px solid #E9E2F3;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:#FFFFFF;border:1px solid #E9E2F3;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)}
 .ch{margin:0;font-size:16px; line-height: 22px;font-weight:600}
-.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:8px;font-size:14px; line-height: 20px;font-weight:500;border:1px solid #E9E2F3;background:#FFFFFF;color:#211339;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;font-size:14px; line-height: 20px;font-weight:500;border:1px solid #E9E2F3;background:#FFFFFF;color:#211339;font-family:inherit;cursor:pointer;text-decoration:none}
 .btn.pri{background:#5C32C9;border-color:#5C32C9;color:#FFFFFF}
 .btn.dan{color:#B42318;border-color:#F1B8B2}
 .btn.sm{height:28px;padding:0 12px;font-size:13px; line-height: 18px}
@@ -42,7 +42,7 @@ tr:last-child td{border-bottom:0}
 td small{display:block;font-size:13px; line-height: 18px;color:#6A5A7A}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .stat{display:flex;flex-direction:column;gap:4px}
-.stat b{font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600;font-variant-numeric:tabular-nums}
+.stat b{font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-variant-numeric:tabular-nums;font-family:Fraunces,Georgia,serif}
 .stat span{font-size:13px; line-height: 18px;color:#6A5A7A}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px; line-height: 18px;color:#544364}
 .input{height:36px;border:1px solid #8E7FA8;border-radius:8px;padding:0 12px;font-size:14px; line-height: 20px;color:#211339;background:#FFFFFF;display:flex;align-items:center;font-family:inherit}
@@ -86,7 +86,7 @@ td small{display:block;font-size:13px; line-height: 18px;color:#6A5A7A}
     <section class="card" style="border-color:#CBB8FF;background:#EDE4FF">
       <div style="display:flex;align-items:center;gap:16px">
         <span style="flex:1;display:flex;flex-direction:column;gap:4px"><b style="font-size:16px; line-height: 22px;font-weight:600;color:#4C259E">Sessão ativa · Studio Vila Nova</b><span style="font-size:14px; line-height: 20px;color:#4C259E">Como Carla Mendes (owner) · aprovada por Carla Mendes · motivo «agenda não mostra sala 2»</span></span>
-        <span style="display:flex;align-items:center;gap:8px;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600;color:#4C259E;font-variant-numeric:tabular-nums"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>18:42</span>
+        <span style="display:flex;align-items:center;gap:8px;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;color:#4C259E;font-variant-numeric:tabular-nums;font-family:Fraunces,Georgia,serif"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>18:42</span>
         <a href="#" class="btn pri">Voltar à sessão</a><button class="btn dan">Encerrar</button>
       </div>
       <div class="bar" aria-hidden="true"><i style="width:62%"></i></div>

@@ -1,5 +1,13 @@
 # Histórico do design
 
+## 14/12/2026 — Desktop e admin em «Pele e luz», menu claro nos mocks do desktop
+
+- `tools/pele_e_luz.py` passa a cobrir também `admin/` (31 ficheiros do admin e do desktop alterados: títulos em Fraunces, cartões de 20 px com e1, botões em cápsula).
+- `tools/menu_claro.py` troca o menu escuro de ícones (72, 76 ou 84 px) pelo menu lateral claro de 232 px da DEC-284: clínica e «Ao vivo» no topo, itens com ícone e nome, o atual em branco com e1, «N precisa de você» no fundo. 22 mocks do desktop; nos que usavam uma grelha de 84 ou 76 px a primeira coluna passou a 232 px. Idempotente.
+- Cores antigas (verde-azulado e cinzas quentes) do desktop e da presença trocadas pelos tokens; tamanhos de letra e raios fora da escala corrigidos. `check_mocks.py` passa a ler `desktop/` e `presenca/`; ficam fora só da cor os mocks que reproduzem o WhatsApp e `AgendaColunaContexto`.
+- Os scripts da passagem anterior (`pele_e_luz.py`, `borda_a_borda_medir.mjs`, `borda_a_borda.py`, `shot_cliente.mjs`) entram no repositório; `render_previews.py` refaz também os previews da página da cliente. Previews refeitos.
+- Fica por fazer: composição do miolo das telas, `landing/` e `*Escuro` (tema escuro **Em aberto**).
+
 ## 14/12/2026 — Mocks passados para «Pele e luz» (DEC-284) e previews refeitos
 
 - Os `.dc.html` de `mobile/`, `desktop/` e `presenca/` (sem os `*Escuro`) e os `cliente/C-*.html` passaram por regras aplicadas a cada bloco de estilo: Inter → Roboto, com Roboto e Fraunces no `<link>`; título e número grande (20 px ou mais, ou o `h1` de 18 px, a 600/700) em Fraunces 500; botão com canto de 6 a 12 px em cápsula, e o botão de várias linhas (ex.: quadros da triagem) com 20 px; cartão branco com canto de 10 a 16 px a 20 px com `--elevation-e1` (campos ficam); painel tingido a 20 px; sombras antigas trocadas por e1, e2 ou e3; balão enviado em violeta cheio com texto branco (DEC-312) e balão recebido com e1.
