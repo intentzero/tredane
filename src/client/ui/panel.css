@@ -1630,8 +1630,79 @@
   gap: var(--space-3);
   padding: var(--space-6);
   box-sizing: border-box;
+  overflow: hidden;
   background: var(--color-surface-app);
   animation: panel-opening-in var(--motion-duration-base) var(--motion-easing-standard) both;
+}
+
+/* DEC-317: três auras (rosé, lilás, sálvia) que derivam devagar; só `transform` anima. */
+.panel-opening > :not(.panel-opening-aura) {
+  position: relative;
+}
+
+.panel-opening-aura {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  animation: panel-opening-aura-a 22s ease-in-out infinite alternate;
+}
+
+.panel-opening-aura--care {
+  width: max(52vw, 460px);
+  left: -170px;
+  top: -120px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-care-border) var(--opening-aura-care, 75%), transparent), transparent);
+}
+
+.panel-opening-aura--primary {
+  width: max(56vw, 520px);
+  right: -230px;
+  top: 36%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-primary-border) var(--opening-aura-primary, 60%), transparent), transparent);
+  animation: panel-opening-aura-b 28s ease-in-out infinite alternate;
+}
+
+.panel-opening-aura--success {
+  width: max(46vw, 420px);
+  left: -120px;
+  bottom: -200px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-success-ink) var(--opening-aura-success, 12%), transparent), transparent);
+  animation: panel-opening-aura-c 34s ease-in-out infinite alternate;
+}
+
+/* No escuro as bordas já são escuras: menos opacidade, igual à abertura do index.html. */
+:root[data-theme='dark'] .panel-opening {
+  --opening-aura-care: 55%;
+  --opening-aura-primary: 42%;
+  --opening-aura-success: 14%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-opening {
+    --opening-aura-care: 55%;
+    --opening-aura-primary: 42%;
+    --opening-aura-success: 14%;
+  }
+}
+
+@keyframes panel-opening-aura-a {
+  to {
+    transform: translate(70px, 90px) scale(1.15);
+  }
+}
+
+@keyframes panel-opening-aura-b {
+  to {
+    transform: translate(-80px, -60px) scale(0.95);
+  }
+}
+
+@keyframes panel-opening-aura-c {
+  to {
+    transform: translate(40px, -110px) scale(1.2);
+  }
 }
 
 .panel-opening-name img {
@@ -1662,7 +1733,8 @@
   .panel-auth-orb,
   .panel-auth-dots,
   .panel-auth-card,
-  .panel-opening {
+  .panel-opening,
+  .panel-opening-aura {
     animation: none;
   }
 }
