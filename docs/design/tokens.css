@@ -1,4 +1,4 @@
-/* Gerado por tools/build_tokens.py a partir de tokens.json v0.15.0 (Confirmado). Não edite à mão. */
+/* Gerado por tools/build_tokens.py a partir de tokens.json v0.16.0 (Confirmado). Não edite à mão. */
 :root {
   --font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-family-display: Fraunces, Georgia, "Times New Roman", serif;
@@ -32,7 +32,7 @@
   --letter-spacing-headline: -0.01em;
   --letter-spacing-display: -0.015em;
   --letter-spacing-hero: -0.02em;
-  --color-surface-app: #FAF8FD;
+  --color-surface-app: #F3EEFA;
   --color-surface-card: #FFFFFF;
   --color-surface-sunken: #EEE8FB;
   --color-surface-raised: #FFFFFF;
@@ -103,7 +103,7 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-pill: 999px;
-  --elevation-e1: 0 1px 2px rgba(33, 19, 57, 0.06), 0 4px 14px rgba(33, 19, 57, 0.05);
+  --elevation-e1: 0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);
   --elevation-e2: 0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);
   --elevation-e3: 0 4px 8px rgba(76, 37, 158, 0.08), 0 24px 56px rgba(76, 37, 158, 0.20);
   --layer-base: 0;
@@ -286,7 +286,7 @@
 }
 /* Ilha clara (DEC-290) */
 [data-theme="light"]:not(:root) {
-  --color-surface-app: #FAF8FD;
+  --color-surface-app: #F3EEFA;
   --color-surface-card: #FFFFFF;
   --color-surface-sunken: #EEE8FB;
   --color-surface-raised: #FFFFFF;
@@ -352,7 +352,7 @@
   --color-accent-hover: #E4FF96;
   --color-accent-pressed: #C2EB3C;
   --color-accent-border: #211339;
-  --elevation-e1: 0 1px 2px rgba(33, 19, 57, 0.06), 0 4px 14px rgba(33, 19, 57, 0.05);
+  --elevation-e1: 0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);
   --elevation-e2: 0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);
   --elevation-e3: 0 4px 8px rgba(76, 37, 158, 0.08), 0 24px 56px rgba(76, 37, 158, 0.20);
   color-scheme: light;

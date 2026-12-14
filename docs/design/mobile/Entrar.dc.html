@@ -37,7 +37,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
   debaixo do campo; outro e-mail avisa uma vez e o botão passa a «Enviar código mesmo assim»
   (estados `convite` e `convite-outro-email`). O Criar conta usa o mesmo cartão e as mesmas peças.
 -->
-<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FAF8FD; color: #211339; font-family: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column; gap: 24px; padding: 32px 16px 24px">
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F3EEFA; color: #211339; font-family: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column; gap: 24px; padding: 32px 16px 24px">
 
 <div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none">
 <div style="position: absolute; width: 420px; height: 420px; left: -180px; top: -190px; border-radius: 999px; background: radial-gradient(closest-side, rgba(92,50,201,.30), rgba(92,50,201,0)); animation: orbA 24s ease-in-out infinite alternate"></div>
@@ -151,7 +151,7 @@ Código confirmado</h1>
 <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid #E9E2F3">
 <p style="margin: 0; font-size: 13px; line-height: 18px; color: #544364">Não chegou? Veja a caixa de spam.</p>
 <sc-if value="{{showWait}}" hint-placeholder-val="{{ true }}">
-<button type="button" aria-disabled="true" style="height: 44px; border: 1px solid #D6CCE8; border-radius: 8px; background: #FAF8FD; color: #6A5A7A; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: default">Reenviar em {{clock}}</button>
+<button type="button" aria-disabled="true" style="height: 44px; border: 1px solid #D6CCE8; border-radius: 8px; background: #F3EEFA; color: #6A5A7A; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: default">Reenviar em {{clock}}</button>
 </sc-if>
 <sc-if value="{{showResend}}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{resend}}" style="height: 44px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; color: #211339; font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer">Reenviar código</button>
@@ -221,7 +221,7 @@ const bad = (s.err === 'wrong' || expired) && !active;
 let border = '#8E7FA8', bg = '#FFFFFF';
 if (done) { border = '#17604A'; bg = '#DDF1E8'; }
 else if (s.busy) { border = '#CBB8FF'; bg = '#F6F2FF'; }
-else if (locked) { border = '#D6CCE8'; bg = '#FAF8FD'; }
+else if (locked) { border = '#D6CCE8'; bg = '#F3EEFA'; }
 else if (active) { border = '#5C32C9'; }
 else if (bad) { border = '#B42318'; bg = '#FDF1F0'; }
 return { ch: ch, caret: active && !ch, ml: i === 3 ? '10px' : '0', bw: active ? '2px' : '1px', border: border, bg: bg, ring: active ? '0 0 0 4px rgba(92,50,201,.16)' : 'none' };
