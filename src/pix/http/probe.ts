@@ -4,6 +4,8 @@
  * criar cobrança, consultar, cancelar e reconciliar contra um endpoint HTTP.
  */
 
+import { defaultFetch } from '../../worker/default-fetch'
+
 export type ProbeCharge = {
   id: string
   tenantId: string
@@ -54,7 +56,7 @@ export class PixHttpProbeClient {
 
   constructor(options: ProbeClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/$/, '')
-    this.fetchImpl = options.fetchImpl ?? fetch
+    this.fetchImpl = options.fetchImpl ?? defaultFetch
     this.timeoutMs = options.timeoutMs
   }
 

@@ -3,6 +3,8 @@
  * Chaves públicas: GET /api/v1/webhook/public-keys (cacheáveis).
  */
 
+import { defaultFetch } from '../../worker/default-fetch'
+
 function pemToSpki(pem: string): ArrayBuffer {
   const b64 = pem
     .replace(/-----BEGIN PUBLIC KEY-----/g, '')
@@ -80,7 +82,7 @@ const DEFAULT_TTL_MS = 60 * 60 * 1000
 
 export async function fetchWooviPublicKeys(
   baseUrl: string,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = defaultFetch,
   cache?: { current: PublicKeyCache | null; ttlMs?: number; nowMs?: number },
 ): Promise<string[]> {
   const now = cache?.nowMs ?? Date.now()

@@ -10,6 +10,7 @@ import type {
   AiGatewayRequestInspection,
   AiUsage,
 } from '../types'
+import { defaultFetch } from '../../worker/default-fetch'
 
 export type AiGatewayConfig = {
   accountId: string
@@ -127,7 +128,7 @@ export class AiGatewayAnthropicAdapter implements AiProviderAdapter {
     const controller = new AbortController()
 
     try {
-      const fetchImpl = this.#cfg.fetchImpl ?? fetch
+      const fetchImpl = this.#cfg.fetchImpl ?? defaultFetch
       // O abort do fetch nem sempre rejeita a promise (subrequest do DO que fica
       // preso depois de o gateway já ter respondido). O race larga o rascunho
       // na mesma, senão o job fica em `generating` e o spinner não sai.
