@@ -19,7 +19,7 @@ function touch(el: Element, type: string, x: number, y = 100) {
   fireEvent[type as 'touchStart'](el, { touches: type === 'touchEnd' ? [] : [t], changedTouches: [t] })
 }
 
-describe('DEC-313 — no Dia, rolar para os lados muda de dia', () => {
+describe('DEC-314 — no Dia, rolar para os lados muda de dia', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => {
     vi.useRealTimers()

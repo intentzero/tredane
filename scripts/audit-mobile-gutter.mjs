@@ -246,7 +246,34 @@ for (const path of routes) {
       },
     )
     .catch(() => {});
-  const { texts, violations } = await page.evaluate(measure, [LIMIT, ALIGNED]);
+  const first = await page.evaluate(measure, [LIMIT, ALIGNED]);
+  const texts = first.texts;
+  const seen = new Set(first.violations.map((v) => JSON.stringify(v)));
+  const violations = [...first.violations];
+  // O que só aparece aberto (um dia da Semana, uma secção recolhida) também conta: sem isto a
+  // auditoria dependia de a tela abrir algo sozinha naquele dia. Abre cada secção fechada da
+  // tela, uma de cada vez, e mede de novo.
+  const DISCLOSURE =
+    '.panel-shell-main button[aria-expanded="false"][aria-controls]:not([aria-haspopup]):not([disabled])';
+  const controls = (
+    await page.$$eval(DISCLOSURE, (els) => els.map((e) => e.getAttribute("aria-controls")))
+  ).slice(0, 8);
+  for (const id of controls) {
+    const target = page.locator(
+      `.panel-shell-main button[aria-expanded="false"][aria-controls="${id}"]`,
+    );
+    if ((await target.count()) === 0) continue;
+    await target.first().click().catch(() => {});
+    await page.waitForTimeout(400);
+    const more = await page.evaluate(measure, [LIMIT, ALIGNED]);
+    for (const v of more.violations) {
+      const key = JSON.stringify(v);
+      if (!seen.has(key)) {
+        seen.add(key);
+        violations.push(v);
+      }
+    }
+  }
   // Agrupa pela cadeia de recuos: cada cadeia é um sítio a corrigir.
   const groups = new Map();
   for (const v of violations) {

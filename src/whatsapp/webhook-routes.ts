@@ -120,7 +120,10 @@ const defaultLog = createChannelLogger('whatsapp_webhook')
 /** DEC-310: mudança de estado de um modelo → Clinic DO da clínica. */
 function templateStatusApplier(env: WorkerBindings | undefined) {
   if (!env?.CLINIC) return undefined
-  return async (tenantId: string, event: { name: string; language: string; status: string }) => {
+  return async (
+    tenantId: string,
+    event: { name: string; language: string; status: string; rejectedReason?: string | null },
+  ) => {
     const stub = env.CLINIC.get(env.CLINIC.idFromName(clinicDurableObjectName(tenantId)))
     await stub.applyWhatsappTemplateStatusEvent(workerCaller(tenantId, 'whatsapp:templates'), event)
   }

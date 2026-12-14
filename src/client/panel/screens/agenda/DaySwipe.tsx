@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { shiftCivil } from './weekStrip'
 
 /**
- * DEC-313 (Paulo, 14/12/2026) — no Dia, rolar para os lados muda de dia, como a Semana rola
+ * DEC-314 (Paulo, 14/12/2026) — no Dia, rolar para os lados muda de dia, como a Semana rola
  * (DEC-261). Trackpad ou Shift + roda no desktop, deslize do dedo no celular e no tablet.
  *
  * Uma área de dentro que ainda rola para esse lado (a linha do tempo da equipa, a grade com

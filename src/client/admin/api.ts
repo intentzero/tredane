@@ -90,6 +90,30 @@ export type ClinicHealth = {
   counts: HealthCounts | null
 }
 
+/** DEC-311: estado de um modelo de WhatsApp na conta Meta da clínica. Só estados e códigos. */
+export type AdminWhatsappTemplate = {
+  name: string
+  language: string
+  status: 'approved' | 'pending' | 'rejected' | 'paused'
+  /** `meta` = lido da conta; `synthetic` = catálogo do modo sintético; `catalog` = ainda sem leitura. */
+  source: 'meta' | 'synthetic' | 'catalog'
+  /** Código da Meta para a rejeição ou pausa (`INVALID_FORMAT`, …). */
+  rejectedReason: string | null
+  /** Código do último pedido de criação recusado (DEC-311(1)). */
+  createError: string | null
+  /** A última leitura encontrou o modelo na conta Meta. */
+  metaPresent: boolean
+  syncedAt: number | null
+  submitToMeta: boolean
+  /** Versão atual do texto e o seu nome na Meta (`nome` ou `nome_vN`, DEC-311). */
+  version: number
+  metaName: string
+  /** Versão anterior que sai enquanto a atual não está aprovada; null = a atual. */
+  sendVersion: number | null
+  /** Estado da versão atual, quando sai uma anterior. */
+  latestStatus: 'approved' | 'pending' | 'rejected' | 'paused' | null
+}
+
 export type HealthOverview = {
   summaryAt: number | null
   refreshIntervalMs: number
@@ -758,6 +782,12 @@ export function createAdminApi(getToken: TokenGetter) {
     },
     async getTenantHealth(tenantId: string, opts?: FetchOpts): Promise<ClinicHealth> {
       return (await request<{ health: ClinicHealth }>(`${tenantPath(tenantId)}/health`, {}, opts)).health
+    },
+    /** DEC-311: modelos de WhatsApp desta clínica, com o motivo da Meta (lê o DO). */
+    async getTenantWhatsappTemplates(tenantId: string, opts?: FetchOpts): Promise<AdminWhatsappTemplate[]> {
+      return (
+        await request<{ templates: AdminWhatsappTemplate[] }>(`${tenantPath(tenantId)}/whatsapp-templates`, {}, opts)
+      ).templates
     },
     /** Relê o Durable Object desta clínica agora e grava o resumo. */
     async refreshTenantHealth(tenantId: string): Promise<ClinicHealth> {

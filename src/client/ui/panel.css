@@ -11517,7 +11517,7 @@ button.panel-auth-inline-link {
    grupo, hora em linha no fim do texto, compositor em barra flutuante sobre o fundo. */
 .inbox-thread {
   --chat-in: var(--color-surface-card);
-  /* DEC-311 (Paulo, 14/12/2026): os nossos balões em violeta cheio com texto branco; o lilás
+  /* DEC-312 (Paulo, 14/12/2026): os nossos balões em violeta cheio com texto branco; o lilás
      claro (primary-tint) quase não se distinguia do fundo (1,13 : 1 no claro, 1,32 : 1 no escuro). */
   --chat-out: var(--color-primary-fill);
   --chat-out-ink: var(--color-primary-on-fill);
@@ -11658,7 +11658,7 @@ button.panel-auth-inline-link {
   color: var(--chat-tick);
 }
 
-/* DEC-311: dentro do balão violeta tudo passa a claro. Falhou, Agendado e o aviso de troca de
+/* DEC-312: dentro do balão violeta tudo passa a claro. Falhou, Agendado e o aviso de troca de
    mãos (DEC-274(6)) mantêm o fundo e o texto próprios. */
 .inbox-msg-out .inbox-msg-bubble:not(.inbox-msg-bubble--failed, .inbox-msg-bubble--booked, .inbox-msg-bubble--notice) {
   color: var(--chat-out-ink);
@@ -22650,6 +22650,7 @@ button.hub-tile:focus-visible {
       .inicio-reconnecting,
       .inicio-card,
       .inicio-figure,
+      .inicio-kpi-detail,
       .acomp-m-line,
       .hub-status,
       .hub-next,
@@ -22692,6 +22693,7 @@ button.hub-tile:focus-visible {
       .inicio-reconnecting,
       .inicio-card,
       .inicio-figure,
+      .inicio-kpi-detail,
       .acomp-m-line,
       .hub-status,
       .hub-next,
@@ -22763,7 +22765,7 @@ button.hub-tile:focus-visible {
   white-space: normal;
 }
 
-/* ====== QUATRO CAMADAS (DEC-312, Paulo, 14/12/2026) ======
+/* ====== QUATRO CAMADAS (DEC-313, Paulo, 14/12/2026) ======
  * Chão: fundo da app, menu e cabeçalho, sem sombra (surface-app, mais fundo nos tokens v0.16.0).
  * Cartão: branco com --elevation-e1 (mais visível na v0.16.0).
  * Elevado: o escolhido ou o próximo sobe com --elevation-e2 (conversa aberta, «Próxima»).
@@ -22808,7 +22810,7 @@ button.hub-tile:focus-visible {
 }
 /* ====== QUATRO CAMADAS: FIM ====== */
 
-/* DEC-313: no Dia, rolar para os lados muda de dia (DaySwipe.tsx). */
+/* DEC-314: no Dia, rolar para os lados muda de dia (DaySwipe.tsx). */
 /* Ocupa o corpo todo (um dia vazio também se desliza) e mantém o espaço entre blocos do
    .panel-scroll, de que o conteúdo do dia era filho direto. */
 .agenda-dayswipe {

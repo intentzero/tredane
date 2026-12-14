@@ -1,10 +1,10 @@
 # Histórico do design
 
-## 14/12/2026 — Tokens v0.16.0: quatro camadas, balões violeta e Dia que desliza (DEC-311 a DEC-313, Confirmados)
+## 14/12/2026 — Tokens v0.16.0: quatro camadas, balões violeta e Dia que desliza (DEC-312 a DEC-314, Confirmados)
 
-- `surface.app` passa de #FAF8FD a #F3EEFA e a `elevation.e1` fica mais visível (DEC-312). Os `.dc.html` e os `cliente/C-*.html` que pintavam o fundo com #FAF8FD passam a #F3EEFA para o `check_mocks.py` continuar limpo; os previews PNG não foram refeitos. Catálogo regerado.
+- `surface.app` passa de #FAF8FD a #F3EEFA e a `elevation.e1` fica mais visível (DEC-313). Os `.dc.html` e os `cliente/C-*.html` que pintavam o fundo com #FAF8FD passam a #F3EEFA para o `check_mocks.py` continuar limpo; os previews PNG não foram refeitos. Catálogo regerado.
 - Uso da e2 alargado ao escolhido ou próximo num cartão (conversa aberta na lista, «Próxima» da agenda); item ativo do menu e segmento escolhido brancos com e1; busca e trilhos dos seletores afundados (`surface.sunken` + marca interna).
-- O balão enviado na conversa usa `primary.fill` com texto `primary.onFill` (DEC-311). Nenhum token novo.
+- O balão enviado na conversa usa `primary.fill` com texto `primary.onFill` (DEC-312). Nenhum token novo.
 - Referência visual: canvases privados [Superfícies com profundidade…](https://claude.ai/artifact/4bd32Q2aF4PWaoq8XrNq8U) e [Cor dos nossos balões](https://claude.ai/artifact/1WbVPLdzcUeJwKyvPC2QMm).
 
 ## 13/12/2026 — DEC-304 Confirmada e implementada (M-123 a M-125)
