@@ -179,6 +179,8 @@ describe('DEC-317 — Agendar ao lado da agenda (desktop, a partir de 1024 px)',
       }),
     )
     expect(await screen.findByRole('listitem', { name: /^Horário escolhido, ainda não marcado: 14:00/ })).toBeTruthy()
+    // O tracejado ainda não é marcação: o resumo da semana conta só a que existe.
+    expect(document.querySelector('.agenda-wsum')?.textContent).toMatch(/1\s*marcação/)
   })
 
   it('sem a rota do Agendar não há painel', async () => {

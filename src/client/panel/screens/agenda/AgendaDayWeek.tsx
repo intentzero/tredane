@@ -613,6 +613,8 @@ export function AgendaDayWeek({
   const weekItems = useStrip
     ? new Map(gridDays.map((d) => [d, stripByDay.get(d) ?? []] as const))
     : new Map(weekDays.map((d) => [d, (byDay.get(d) ?? []).filter(passesFilters)] as const))
+  // O horário escolhido no Agendar (tracejado) ainda não é marcação: fica fora do resumo.
+  const summaryItems = new Map([...weekItems].map(([d, items]) => [d, items.filter((a) => !isAgendarGhost(a))] as const))
   const lineItems = view === 'day' ? (byDay.get(date) ?? []).filter(passesFilters) : [...weekItems.values()].flat()
   const lineRows = lineRowsOf(groupBy, shownPros, professionals, shownRooms, rooms, lineItems)
   // DEC-235 (4): com uma profissional escolhida, o Agendar do celular já a leva.
@@ -1004,7 +1006,7 @@ export function AgendaDayWeek({
               today={today}
               timezone={timezone}
               now={now}
-              byDay={weekItems}
+              byDay={summaryItems}
               availability={weekAvailability}
               selected={selected}
               needs={needsAttendance.length + needsPix.length}

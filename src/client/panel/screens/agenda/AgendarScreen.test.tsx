@@ -855,5 +855,8 @@ describe('Desktop: painel ao lado da agenda (DEC-317 (4)–(6))', () => {
     await waitFor(() =>
       expect(onSelection).toHaveBeenLastCalledWith(expect.objectContaining({ slot: expect.objectContaining({ startsAt: at(date, 9) }) })),
     )
+    // A profissional da linha tocada passa a ser o filtro de «Quando».
+    expect(screen.getByRole('button', { name: /Profissional/ }).textContent).toContain('Dra. Ana')
+    expect(api.queryAvailability).toHaveBeenLastCalledWith('t1', expect.objectContaining({ date, professionalId: 'pro_ana' }), expect.anything())
   })
 })

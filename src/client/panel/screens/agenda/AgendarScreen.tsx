@@ -357,7 +357,11 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
    */
   const submittingRef = useRef(false)
   /** Hora (e profissional) de um livre escolhido na Agenda, a pré-escolher quando os horários chegarem. */
-  const prefill = useRef<{ time: string; professionalId?: string } | null>(
+  /**
+   * Horário a pré-escolher quando a grade chegar. `date` e `filter` dizem a que pedido ele
+   * pertence: uma resposta atrasada de outro dia ou de outro filtro não o consome.
+   */
+  const prefill = useRef<{ time: string; professionalId?: string; date?: string; filter?: string } | null>(
     ctx.time ? { time: ctx.time, professionalId: ctx.professionalId } : null,
   )
 
@@ -489,18 +493,23 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
         fo,
       )
       setAvailability(res)
+      // O horário pedido (Agenda ou livre tocado ao lado) é lido fora do atualizador do estado:
+      // no modo estrito o React chama o atualizador duas vezes e a segunda já não o veria.
+      const want = prefill.current
+      const forThisRequest =
+        want != null && (want.date == null || want.date === date) && (want.filter == null || want.filter === professionalId)
+      if (want && forThisRequest) {
+        // Pré-seleciona se este serviço o oferece.
+        const hit = res.slots.find(
+          (s) =>
+            formatSlotTime(s.startsAt, timezone) === want.time
+            && (!want.professionalId || s.professionalId === want.professionalId),
+        )
+        prefill.current = null
+        setSelected(hit ?? null)
+        return
+      }
       setSelected((prev) => {
-        const want = prefill.current
-        if (!prev && want) {
-          // Horário livre escolhido na Agenda: pré-seleciona se este serviço o oferece.
-          const hit = res.slots.find(
-            (s) =>
-              formatSlotTime(s.startsAt, timezone) === want.time
-              && (!want.professionalId || s.professionalId === want.professionalId),
-          )
-          prefill.current = null
-          return hit ?? null
-        }
         if (!prev) return null
         const still = res.slots.find((s) => slotKey(s) === slotKey(prev))
         if (!still) {
@@ -652,8 +661,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   useEffect(() => {
     if (!pick) return
     setConflict(null)
-    const proChanges = Boolean(pick.professionalId && professionalId !== ANY && professionalId !== pick.professionalId)
-    if (proChanges) setProfessionalId(ANY)
+    // O livre tocado é de uma profissional: ela passa a ser o filtro de «Quando», porque com
+    // «Qualquer» o servidor oferece uma só profissional por hora e ela pode não ser esta.
+    const target =
+      pick.professionalId && professionals.some((p) => p.id === pick.professionalId) ? pick.professionalId : ANY
+    const proChanges = target !== professionalId && (target !== ANY || Boolean(pick.professionalId))
+    if (proChanges) setProfessionalId(target)
     if (!proChanges && pick.date === date && availability?.date === date) {
       // O dia já está à vista: escolhe já o horário tocado, se este serviço o oferece.
       const hit = availability.slots.find(
@@ -664,7 +677,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       prefill.current = null
       setSelected(hit ?? null)
     } else {
-      prefill.current = { time: pick.time, professionalId: pick.professionalId }
+      prefill.current = { time: pick.time, professionalId: pick.professionalId, date: pick.date, filter: target }
       setSelected(null)
       setDate(pick.date)
     }
