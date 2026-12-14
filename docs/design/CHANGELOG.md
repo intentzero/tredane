@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 14/12/2026 — Tema escuro: manter a paleta atual com as formas da direção (DEC-284 (vi), opção A)
+
+- Decisão do Paulo: o tema escuro continua com a paleta da DEC-164; não há escuro próprio da «Pele e luz».
+- Os 6 mocks `*Escuro` passaram pelas regras de forma (`pele_e_luz.py`), pelo menu lateral de 232 px com as cores escuras (`menu_claro.py` escolhe a paleta pelo nome do ficheiro) e, no celular, pela borda a borda da DEC-307. Previews refeitos.
+- `pele_e_luz.py` corrigido em duas classes: uma ligação ou um botão com duas ou mais linhas em blocos é cartão de 20 px, não cápsula (corrigidos também `InicioFilaPrevia` e `ConversaFocada`); células iguais numa linha (as casas do código) são campos, não botões. `borda_a_borda_medir.mjs` aceita caminho relativo e mede também os `*Escuro`.
+
 ## 14/12/2026 — Desktop e admin em «Pele e luz», menu claro nos mocks do desktop
 
 - `tools/pele_e_luz.py` passa a cobrir também `admin/` (31 ficheiros do admin e do desktop alterados: títulos em Fraunces, cartões de 20 px com e1, botões em cápsula).

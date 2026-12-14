@@ -6,7 +6,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 
-const repo = process.argv[2];
+const repo = path.resolve(process.argv[2]);
 const require = createRequire(path.join(repo, 'package.json'));
 const { chromium } = require('playwright');
 const dir = path.join(repo, 'docs/design/.tmp-html/mobile');
@@ -15,7 +15,6 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 const result = {};
 for (const f of fs.readdirSync(dir)) {
-  if (f.includes('Escuro')) continue;
   const page = await ctx.newPage();
   await page.goto('file://' + path.join(dir, f));
   const found = await page.evaluate(() => {
