@@ -34,11 +34,11 @@ export type ClientWebClinicAppointment = {
    * Null se alguma zona não tem preço ou o serviço não tem.
    */
   priceCents: number | null
-  /** DEC-320 (2): a cliente pediu à equipe o cancelamento (sinal pago) e o pedido segue aberto. */
+  /** DEC-323 (2): a cliente pediu à equipe o cancelamento (sinal pago) e o pedido segue aberto. */
   cancelRequested: boolean
 }
 
-/** DEC-319 (1): a última marcação a que a cliente compareceu, para «Repetir» no Início vazio. */
+/** DEC-322 (1): a última marcação a que a cliente compareceu, para «Repetir» no Início vazio. */
 export type ClientWebLastVisit = {
   serviceId: string
   serviceName: string
@@ -49,7 +49,7 @@ export type ClientWebLastVisit = {
   priceCents: number | null
 }
 
-/** DEC-320 (1): Pix do sinal à espera de pagamento; o horário só fica reservado depois (DEC-047). */
+/** DEC-323 (1): Pix do sinal à espera de pagamento; o horário só fica reservado depois (DEC-047). */
 export type ClientWebPendingSignal = {
   id: string
   serviceName: string
@@ -75,14 +75,14 @@ export type ClientWebClinicState = {
    * A página só o usa como ponto de partida; a troca continua à vista.
    */
   suggestedLine: 'feminino' | 'masculino' | null
-  /** DEC-320 (4): morada lida do link do mapa; null quando o link não a traz. */
+  /** DEC-323 (4): morada lida do link do mapa; null quando o link não a traz. */
   address: string | null
   appointments: ClientWebClinicAppointment[]
   lastVisit: ClientWebLastVisit | null
-  /** DEC-319 (1): até três serviços mais marcados na clínica nos últimos 90 dias. */
+  /** DEC-322 (1): até três serviços mais marcados na clínica nos últimos 90 dias. */
   popularServiceIds: string[]
   pendingSignals: ClientWebPendingSignal[]
-  /** DEC-320 (3): pedidos à equipe ainda abertos. */
+  /** DEC-323 (3): pedidos à equipe ainda abertos. */
   requests: ClientWebRequestView[]
 }
 

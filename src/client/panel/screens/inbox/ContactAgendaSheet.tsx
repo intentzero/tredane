@@ -68,7 +68,7 @@ type Props = {
   onRetryUpcoming: () => void;
   /** Pix por pagar da conversa (DEC-047: não reserva o horário). */
   pendingPix: PixChargeDetail | null;
-  /** DEC-320 (3): pedidos da página da cliente ainda abertos. */
+  /** DEC-323 (3): pedidos da página da cliente ainda abertos. */
   clientWebRequests?: ClientWebRequestItem[];
   /** Contato da conversa (para fechar um pedido da página). */
   contactId?: string | null;
@@ -287,7 +287,7 @@ function AgendaList(
 }
 
 /**
- * DEC-320 (3): pedido feito na página da cliente. A equipe marca pelo «Marcar novo horário» (o
+ * DEC-323 (3): pedido feito na página da cliente. A equipe marca pelo «Marcar novo horário» (o
  * pedido fecha sozinho quando a marcação existe) ou cancela o horário; «Fechar pedido» é para
  * quando combinou de outra forma ou recusou. Fechar não envia nada ao contato.
  */

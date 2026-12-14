@@ -41,7 +41,7 @@ type Outcome = 'booked' | 'pix_signal' | 'signal_team' | 'signal_team_after_hour
 
 type Props = {
   clinicName: string
-  /** Fuso da clínica: hora-limite do Pix (DEC-320 (1)). */
+  /** Fuso da clínica: hora-limite do Pix (DEC-323 (1)). */
   timezone?: string
   /** DEC-211: link do Google Business para «Como chegar». */
   locationUrl?: string | null
@@ -55,9 +55,9 @@ type Props = {
   initialVariantIds?: string[]
   initialPreferredDate?: string | null
   initialDayPart?: 'manha' | 'tarde' | 'noite' | null
-  /** DEC-318/319: última marcação a que a cliente compareceu («Marcar de novo»). */
+  /** DEC-321/319: última marcação a que a cliente compareceu («Marcar de novo»). */
   lastVisit?: ClientWebLastVisit | null
-  /** DEC-319 (1): «Repetir» no Início abre já em «Quando prefere?» com a profissional da última vez. */
+  /** DEC-322 (1): «Repetir» no Início abre já em «Quando prefere?» com a profissional da última vez. */
   repeat?: boolean
   onExit: () => void
   onSessionLost: () => void
@@ -148,7 +148,7 @@ export function BookFlow({
           return
         }
       }
-      // DEC-319 (2): «Para quem é?» é um seletor no topo da lista, pré-escolhido pelo sexo sugerido (DEC-281).
+      // DEC-322 (2): «Para quem é?» é um seletor no topo da lista, pré-escolhido pelo sexo sugerido (DEC-281).
       if (catalogNeedsLine(res) && (preset.line ?? suggestedLine)) setLine(preset.line ?? suggestedLine)
       setStep('service')
     })
@@ -426,12 +426,12 @@ function ServiceList({
   const services = servicesForLine(catalog, line)
   const q = query.trim()
   const result = q ? searchCatalog(catalog, services, line, q) : null
-  // DEC-318: «Marcar de novo» só com um serviço que ainda se marca por aqui para esta linha.
+  // DEC-321: «Marcar de novo» só com um serviço que ainda se marca por aqui para esta linha.
   const again = lastVisit ? services.find((s) => s.id === lastVisit.serviceId) ?? null : null
   return (
     <main className="cw-main cw-flush">
       {needsLine && (
-        // DEC-319 (2): «Para quem é?» em cima, pré-escolhido pelo sexo sugerido; trocar é um toque.
+        // DEC-322 (2): «Para quem é?» em cima, pré-escolhido pelo sexo sugerido; trocar é um toque.
         <div className="cw-margin cw-forwho">
           <p className="cw-pref-label" id="cw-forwho-label">
             Para quem é?
@@ -796,7 +796,7 @@ function Review({
           </p>
         )}
         {service.signal === 'team' ? (
-          // DEC-319 (3): o que acontece a seguir, em três passos; nada fica marcado por aqui.
+          // DEC-322 (3): o que acontece a seguir, em três passos; nada fica marcado por aqui.
           <ol className="cw-track" aria-label="O que acontece a seguir">
             <li className="is-now"><strong>Você pede este horário</strong><span>Nada fica marcado ainda</span></li>
             <li><strong>A equipe responde no WhatsApp</strong><span>Combina o sinal com você</span></li>
@@ -849,7 +849,7 @@ function Done({
   onPickAnother: () => void
 }) {
   const label = slot ? civilDayLabel(slot.date) : null
-  // DEC-320 (1): a hora-limite vem do estado da página (o Pix acabado de criar é o de prazo mais tardio).
+  // DEC-323 (1): a hora-limite vem do estado da página (o Pix acabado de criar é o de prazo mais tardio).
   const [pixExpiresAt, setPixExpiresAt] = useState<number | null>(null)
   useEffect(() => {
     if (outcome !== 'pix_signal') return
@@ -938,7 +938,7 @@ function Done({
         </ol>
       )}
       {(outcome === 'signal_team' || outcome === 'signal_team_after_hours') && (
-        // DEC-319 (3), C-53: o andamento do pedido; o horário só fica marcado depois do sinal.
+        // DEC-322 (3), C-53: o andamento do pedido; o horário só fica marcado depois do sinal.
         <ol className="cw-track" aria-label="Andamento">
           <li className="is-done"><strong>Pedido enviado</strong></li>
           <li className="is-now"><strong>A equipe responde no WhatsApp</strong><span>Combina o sinal com você</span></li>

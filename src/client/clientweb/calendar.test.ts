@@ -30,7 +30,7 @@ describe('«Pôr no calendário» (DEC-232, DEC-257)', () => {
     expect(lines).toContain('LOCATION:Clínica Aurora')
     expect(lines).toContain('URL:https://maps.app.goo.gl/clinica-teste')
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
-    // DEC-320 (5): um lembrete, 2 h antes; nenhum dado da cliente.
+    // DEC-323 (5): um lembrete, 2 h antes; nenhum dado da cliente.
     expect(lines).toContain('BEGIN:VALARM')
     expect(lines).toContain('TRIGGER:-PT2H')
     expect(lines).toContain('ACTION:DISPLAY')
@@ -38,7 +38,7 @@ describe('«Pôr no calendário» (DEC-232, DEC-257)', () => {
     expect(ics).not.toMatch(/ATTENDEE|ORGANIZER|Marina/)
   })
 
-  it('DEC-320 (4): com a morada lida do mapa, o local é «clínica, morada»', () => {
+  it('DEC-323 (4): com a morada lida do mapa, o local é «clínica, morada»', () => {
     const ics = buildAppointmentIcs(
       APT,
       'Clínica Aurora',

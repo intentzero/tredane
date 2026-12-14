@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addressFromMapUrl } from './address'
 
-describe('morada lida do link do mapa (DEC-320 (4))', () => {
+describe('morada lida do link do mapa (DEC-323 (4))', () => {
   it('lê a morada de /maps/place, /maps/search e dos parâmetros q e query', () => {
     expect(addressFromMapUrl('https://www.google.com/maps/place/Rua+das+Flores,+120+-+Centro,+S%C3%A3o+Paulo/@-23.5,-46.6,17z')).toBe(
       'Rua das Flores, 120 - Centro, São Paulo',

@@ -231,7 +231,7 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
   async function ask() {
     if (sending) return
     setSending(true)
-    // DEC-320 (2)/(3): o pedido leva a marcação; fica guardado e aparece no Início e no painel.
+    // DEC-323 (2)/(3): o pedido leva a marcação; fica guardado e aparece no Início e no painel.
     const res = await askTeam(appointment.id)
     if (res === 'unauthorized') return onSessionLost()
     setOutcome(res === 'asked' ? 'asked' : res === 'after_hours' ? 'after_hours' : 'error')
@@ -251,7 +251,7 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
     )
   }
   if (outcome === 'asked' || outcome === 'after_hours') {
-    // DEC-320 (2), C-53: fim do pedido de cancelamento; a marcação continua até a equipe cancelar.
+    // DEC-323 (2), C-53: fim do pedido de cancelamento; a marcação continua até a equipe cancelar.
     return (
       <ResultLayout tone="ok" gesto="acolher" title="Pedido enviado" onExit={onExit}>
         <p className="cw-result-when">

@@ -46,13 +46,13 @@ describe('camadas do tema claro (DEC-313)', () => {
 })
 
 /*
- * Campos de escrever (DEC-316, Paulo, 14/12/2026, caminho B): branco com contorno em qualquer
+ * Campos de escrever (DEC-319, Paulo, 14/12/2026, caminho B): branco com contorno em qualquer
  * lugar. A classe de defeito era «campo pintado com o afundado ou com o chão»: lilás sobre lilás
  * cansava a leitura e, no chão, o campo sumia. Este teste lê o CSS do painel e recusa um campo
  * de escrever com fundo surface-sunken, surface-app ou primary-tint, ou contorno line-border
  * (1,1:1, não marca o limite).
  */
-describe('campos de escrever (DEC-316)', () => {
+describe('campos de escrever (DEC-319)', () => {
   const css = readFileSync(join(__dirname, 'panel.css'), 'utf8')
   const FIELD = /(-input|\binput|textarea)\b/
   const SKIP = /skeleton|::|checkbox|radio|otp|:has\(/

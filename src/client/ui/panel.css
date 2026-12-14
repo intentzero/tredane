@@ -20823,7 +20823,7 @@ button.panel-auth-inline-link {
   background: var(--color-warning-tint);
 }
 
-/* DEC-320 (3): pedido feito na página da cliente; nada marcado ainda (ou cancelamento pedido). */
+/* DEC-323 (3): pedido feito na página da cliente; nada marcado ainda (ou cancelamento pedido). */
 .contact-agenda-item--request {
   border-color: var(--color-warning-border);
   background: var(--color-warning-tint);
@@ -22928,7 +22928,7 @@ button.hub-tile:focus-visible {
  * Cartão: branco com --elevation-e1 (mais visível na v0.16.0).
  * Elevado: o escolhido ou o próximo sobe com --elevation-e2 (conversa aberta, «Próxima»).
  * Afundado: trilhos onde se escolhe, surface-sunken com uma marca interna (os campos de
- * escrever saíram daqui pela DEC-316: ver «CAMPOS DE ESCREVER»). */
+ * escrever saíram daqui pela DEC-319: ver «CAMPOS DE ESCREVER»). */
 .panel-segmented {
   background: var(--color-surface-sunken);
   box-shadow: inset 0 1px 3px rgba(18, 12, 30, 0.12);
@@ -22939,7 +22939,7 @@ button.hub-tile:focus-visible {
   box-shadow: var(--elevation-e1);
 }
 
-/* Tema escuro (DEC-317 (7), Paulo, 14/12/2026): perto do preto o afundado mede só ~1,06:1 contra o
+/* Tema escuro (DEC-320 (7), Paulo, 14/12/2026): perto do preto o afundado mede só ~1,06:1 contra o
  * chão; o contorno fino é que marca o limite do trilho. */
 :root[data-theme='dark'] .panel-segmented {
   box-shadow: inset 0 0 0 var(--size-border-width) var(--color-line-border);
@@ -23052,7 +23052,7 @@ button.hub-tile:focus-visible {
   left: var(--space-4);
 }
 
-/* ====== CAMPOS DE ESCREVER (DEC-316, Paulo, 14/12/2026, caminho B) ======
+/* ====== CAMPOS DE ESCREVER (DEC-319, Paulo, 14/12/2026, caminho B) ======
  * Branco com contorno em qualquer lugar (no chão ou num cartão): o lilás afundado com texto
  * cinza-violeta por cima cansava a leitura. Exemplo em text.secondary; ao escrever, o contorno
  * passa a violeta com halo lilás nas buscas, além do anel de foco do teclado. A caixa de mensagem

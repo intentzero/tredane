@@ -1255,7 +1255,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team', {
         afterHoursAlert: signalTeamAlertDetail(bookedService, input.variantIds, input.slotId),
       })
-      // DEC-320 (3): o pedido fica guardado para a cliente o ver no Início e a equipe no painel.
+      // DEC-323 (3): o pedido fica guardado para a cliente o ver no Início e a equipe no painel.
       const stored = bookRequestFromWebInput(this.#db, caller.tenantId, input)
       if (stored) {
         openBookRequest(
@@ -1562,7 +1562,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     tenantId: string
     contactId: string
     conversationId: string
-    /** DEC-320 (2)/(3): pedido de cancelamento de uma marcação com sinal pago; fica guardado. */
+    /** DEC-323 (2)/(3): pedido de cancelamento de uma marcação com sinal pago; fica guardado. */
     appointmentId?: string | null
   }): Promise<{ status: 'asked' | 'after_hours' } | null> {
     this.#ensureReady()
@@ -1581,7 +1581,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return { status }
   }
 
-  /** DEC-320 (3): «Desistir» do pedido na página. Só o próprio contacto, só um pedido aberto. */
+  /** DEC-323 (3): «Desistir» do pedido na página. Só o próprio contacto, só um pedido aberto. */
   async clientWebWithdrawRequest(input: {
     tenantId: string
     contactId: string
@@ -2575,7 +2575,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicInbox.getContactDetailOp(this.#db, caller, contactId, this.#clock)
   }
 
-  /** DEC-320 (3): a equipe fecha um pedido da página da cliente. */
+  /** DEC-323 (3): a equipe fecha um pedido da página da cliente. */
   async closeInboxClientWebRequest(caller: ClinicCaller, input: { contactId: string; requestId: string }) {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)

@@ -827,7 +827,7 @@
 .cw-feedback-help { font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-text-secondary); }
 .cw-feedback-thanks { margin: 0; color: var(--color-text-secondary); }
 
-/* DEC-318/319/320: Início com o próximo em destaque, pedido guardado, prazo do Pix e morada. */
+/* DEC-321/319/320: Início com o próximo em destaque, pedido guardado, prazo do Pix e morada. */
 .cw-card--next { box-shadow: var(--elevation-e2); }
 .cw-card--wait { border-color: var(--color-warning-border); }
 .cw-chip-wait { background: var(--color-warning-tint); color: var(--color-warning-ink); }
@@ -866,7 +866,7 @@
 .cw-empty-home > .cw-card .cw-btn { align-self: stretch; }
 .cw-rows-card { margin: 8px 0 0; padding: 0; list-style: none; }
 
-/* «Para quem é?» em seletor de duas partes (DEC-319 (2)): trilho afundado, a escolhida em cartão. */
+/* «Para quem é?» em seletor de duas partes (DEC-322 (2)): trilho afundado, a escolhida em cartão. */
 .cw-forwho { display: flex; flex-direction: column; gap: 8px; }
 .cw-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--color-surface-sunken); }
 .cw-seg-btn {

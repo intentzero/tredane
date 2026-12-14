@@ -6,7 +6,7 @@ Mobile first (390×844), com o **layout compacto Confirmado** (Paulo, 17/11/2026
 
 Os mocks **C-14 a C-21** (05/12/2026) vêm do canvas «Tredane cliente — melhorias de UI/UX» e são propostas de melhoria sobre os anteriores; o estado de cada parte está na tabela e na [DEC-232](../../product/decisions.md). Não substituem C-01 a C-13 enquanto não forem implementados.
 
-Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendamento no celular» e são a referência de Início, agendar, remarcar e cancelar (**Confirmado**, [DEC-318](../../product/decisions.md), Paulo; **implementado** a 14/12/2026, ainda não publicado). Substituem os C-28 a C-36 da DEC-268, que saíram do repositório (ficam no histórico do git). C-01 a C-27 continuam a referência dos estados que estes não cobrem. Os **C-48 a C-53** ([DEC-319](../../product/decisions.md), Paulo, 14/12/2026; **implementado** a 14/12/2026) prevalecem sobre C-37 a C-42 no Início vazio, no «Para quem é?», nas zonas sem escolha e no pedido com sinal pela equipe.
+Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendamento no celular» e são a referência de Início, agendar, remarcar e cancelar (**Confirmado**, [DEC-321](../../product/decisions.md), Paulo; **implementado** a 14/12/2026, ainda não publicado). Substituem os C-28 a C-36 da DEC-268, que saíram do repositório (ficam no histórico do git). C-01 a C-27 continuam a referência dos estados que estes não cobrem. Os **C-48 a C-53** ([DEC-322](../../product/decisions.md), Paulo, 14/12/2026; **implementado** a 14/12/2026) prevalecem sobre C-37 a C-42 no Início vazio, no «Para quem é?», nas zonas sem escolha e no pedido com sinal pela equipe.
 
 | ID | Arquivo | Tela | Jornada · requisito |
 | --- | --- | --- | --- |
@@ -38,17 +38,17 @@ Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendame
 | C-39 | `C-39-ZonasCombos.html` | Agendar 2 de 4: «Para quem é?» (Feminino · Masculino), «Procurar zona», **combos** com preço e economia (aplicam-se sozinhos, DEC-080) e zonas; total com a economia no rodapé | JRN-21 · REQ-112 |
 | C-40 | `C-40-QuandoPrefere.html` | Agendar 3 de 4: «Quando prefere?» (Agora · Hoje à tarde · Amanhã · Outra data), «Quem prefere?» com Sem preferência, **3 horas** com quem atende e «Outros horários»; tocar numa hora leva à revisão (DEC-227, DEC-218, DEC-232) | JRN-21 · REQ-112 |
 | C-41 | `C-41-Confirmar.html` | Agendar 4 de 4: dia e hora em destaque com «Mudar», serviço, zonas, valor com combo, sinal em três passos, «Confirmar e receber o Pix» e «Agora não» | JRN-21 · REQ-112 |
-| C-42 | `C-42-FaltaSinal.html` | Feito: «Falta só o sinal», andamento em três estados, «Abrir o WhatsApp para pagar» e «Foi fácil marcar?» (com «Pague até HH:MM» e aviso se o prazo passar, DEC-320) | JRN-21 · REQ-116, REQ-122 |
+| C-42 | `C-42-FaltaSinal.html` | Feito: «Falta só o sinal», andamento em três estados, «Abrir o WhatsApp para pagar» e «Foi fácil marcar?» (com «Pague até HH:MM» e aviso se o prazo passar, DEC-323) | JRN-21 · REQ-116, REQ-122 |
 | C-43 | `C-43-Remarcar.html` | Remarcar num passo: Atual → Nova, «Quando prefere?», 3 horas da mesma profissional e «Remarcar para ter 15/12, 10:00» (DEC-232 b) | JRN-22 · REQ-113 |
 | C-44 | `C-44-Remarcado.html` | Horário mudado: nova hora em destaque, a antiga riscada, «Como chegar», «Pôr no calendário» e «Foi fácil remarcar?» | JRN-22 · REQ-113, REQ-122 |
 | C-45 | `C-45-CancelarSemSinal.html` | Cancelar sem sinal: o que acontece, «Remarcar em vez de cancelar» com cor e **Cancelar horário** em contorno vermelho | JRN-22 · REQ-114 |
 | C-46 | `C-46-PedirCancelamento.html` | Pedir cancelamento com sinal pago: oferta de remarcar, três passos e «Pedir cancelamento à equipe» (DEC-232 c) | JRN-22 · REQ-114 |
 | C-47 | `C-47-Cancelado.html` | Horário cancelado: a marcação riscada, «Agendar outro horário» e «Foi fácil cancelar?» | JRN-22 · REQ-114, REQ-122 |
-| C-48 | `C-48-InicioVazio.html` | Início sem horários: «Repetir» a última marcação a que a cliente compareceu, os 3 serviços mais marcados e a morada (DEC-319) | JRN-20 · REQ-115 |
-| C-49 | `C-49-ServicoParaQuem.html` | Agendar 1 de 4 com «Para quem é?» em seletor no topo da lista (pré-escolhido, DEC-281) e «sem custo» no preço zero (DEC-319) | JRN-21 · REQ-112 |
-| C-50 | `C-50-ZonasSemEscolha.html` | Zonas sem escolha: o rodapé diz «Escolha pelo menos uma zona» (DEC-319) | JRN-21 · REQ-112 |
-| C-51 | `C-51-QuandoPedido.html` | «Quando prefere?» com sinal pela equipe: aviso «Aqui você pede o horário» no topo (DEC-319) | JRN-21 · REQ-112 |
-| C-52 | `C-52-PecaHorario.html` | Revisão «Peça este horário»: o que acontece a seguir em três passos e «Pedir este horário» (DEC-319) | JRN-21 · REQ-112 |
-| C-53 | `C-53-PedidoEnviado.html` | «Pedido enviado» com o andamento, «Abrir o WhatsApp» e «Foi fácil pedir?» (DEC-319) | JRN-21 · REQ-122 |
+| C-48 | `C-48-InicioVazio.html` | Início sem horários: «Repetir» a última marcação a que a cliente compareceu, os 3 serviços mais marcados e a morada (DEC-322) | JRN-20 · REQ-115 |
+| C-49 | `C-49-ServicoParaQuem.html` | Agendar 1 de 4 com «Para quem é?» em seletor no topo da lista (pré-escolhido, DEC-281) e «sem custo» no preço zero (DEC-322) | JRN-21 · REQ-112 |
+| C-50 | `C-50-ZonasSemEscolha.html` | Zonas sem escolha: o rodapé diz «Escolha pelo menos uma zona» (DEC-322) | JRN-21 · REQ-112 |
+| C-51 | `C-51-QuandoPedido.html` | «Quando prefere?» com sinal pela equipe: aviso «Aqui você pede o horário» no topo (DEC-322) | JRN-21 · REQ-112 |
+| C-52 | `C-52-PecaHorario.html` | Revisão «Peça este horário»: o que acontece a seguir em três passos e «Pedir este horário» (DEC-322) | JRN-21 · REQ-112 |
+| C-53 | `C-53-PedidoEnviado.html` | «Pedido enviado» com o andamento, «Abrir o WhatsApp» e «Foi fácil pedir?» (DEC-322) | JRN-21 · REQ-122 |
 
 Estados que a UI real ainda precisa (não desenhados): carregando, erro de rede, sessão expirada, página pausada pela owner, lista vazia em C-01, pesquisa a carregar. Sem horários na conveniência e vaga perdida ao confirmar estão desenhados em C-16 (**Proposto**); «Pedir à equipe» com sinal pago está em C-20 (**Confirmado**, DEC-232).

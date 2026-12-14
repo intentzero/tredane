@@ -53,7 +53,7 @@ Valem para todos os componentes da tabela acima; o [catálogo](catalog/index.htm
 | Normal | Como nos mocks |
 | Pressionado (`:active`) | Botão primário: fundo `primary.ink`. Botão secundário e chip: fundo `surface.sunken`. Linha de lista: fundo `surface.sunken`. Sem animação além de 100 ms |
 | Foco (`:focus-visible`) | Anel de 2px em `primary.base`, deslocado 2px (`size.focusRingWidth`/`focusRingOffset`), nunca removido. Em campo de texto, a borda também passa a `primary.base` |
-| Desabilitado | Botão: fundo `line.disabled` e texto `text.secondary`, cursor “not-allowed”. Campo: fundo `surface.sunken`. Campo ativo: `field.bg` com contorno `field.border`, exemplo em `field.placeholder`; ao escrever, `field.focusBorder` com halo `field.focusHalo` (DEC-316). O motivo aparece em texto quando não for óbvio (por exemplo, “Marque a caixa para continuar”) |
+| Desabilitado | Botão: fundo `line.disabled` e texto `text.secondary`, cursor “not-allowed”. Campo: fundo `surface.sunken`. Campo ativo: `field.bg` com contorno `field.border`, exemplo em `field.placeholder`; ao escrever, `field.focusBorder` com halo `field.focusHalo` (DEC-319). O motivo aparece em texto quando não for óbvio (por exemplo, “Marque a caixa para continuar”) |
 | Carregando | Botão mantém largura e cor, troca o rótulo (“Confirmando…”), `aria-busy="true"` e não aceita novo toque |
 | Erro (campo) | Borda de 2px em `danger.ink` e mensagem abaixo, com ícone, ligada por `aria-describedby`; `aria-invalid="true"` |
 | Selecionado | Chip: fundo `text.primary` e texto branco. Opção de lista: borda de 2px em `primary.base` e fundo `primary.tint` |

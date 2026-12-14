@@ -407,7 +407,7 @@ export function getContactDetailOp(
   profile: ContactProfile
   /** DEC-310: modelo de cada aviso aprovado na Meta (envio fora das 24 h). */
   noticeTemplates: Record<AppointmentNoticeKind, boolean>
-  /** DEC-320 (3): pedidos da página da cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
+  /** DEC-323 (3): pedidos da página da cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
   clientWebRequests: ClientWebRequest[]
 } {
   assertClinicSchemaReady(db)
@@ -431,7 +431,7 @@ export function getContactDetailOp(
   return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests }
 }
 
-/** DEC-320 (3): a equipe fecha um pedido da página (já tratado, recusado ou combinado de outra forma). */
+/** DEC-323 (3): a equipe fecha um pedido da página (já tratado, recusado ou combinado de outra forma). */
 export function closeClientWebRequestOp(
   db: ClinicDb,
   caller: ClinicCaller,

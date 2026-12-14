@@ -5,9 +5,9 @@
  * Os dois formatos saem de `calendarEventFields`: título neutro «Horário na {clínica}» e o serviço
  * só na descrição (o link do Google leva o título ao Google). Nenhum dado da cliente.
  *
- * DEC-320 (5) (Paulo, 14/12/2026): o `.ics` leva um lembrete 2 h antes (VALARM). O link do Google
+ * DEC-323 (5) (Paulo, 14/12/2026): o `.ics` leva um lembrete 2 h antes (VALARM). O link do Google
  * Agenda não aceita lembrete: lá vale o lembrete padrão da própria agenda da cliente.
- * DEC-320 (4): com a morada lida do link do mapa, o local é «clínica, morada».
+ * DEC-323 (4): com a morada lida do link do mapa, o local é «clínica, morada».
  */
 import type { ClientWebAppointment } from './api'
 
@@ -43,7 +43,7 @@ function fold(line: string): string {
 
 type CalendarAppointment = Pick<ClientWebAppointment, 'id' | 'serviceName' | 'startsAt' | 'endsAt' | 'professionalName'>
 
-/** Onde fica a clínica: o link do mapa e, quando se lê dele, a morada (DEC-320 (4)). */
+/** Onde fica a clínica: o link do mapa e, quando se lê dele, a morada (DEC-323 (4)). */
 export type CalendarPlace = string | null | undefined | { url: string | null | undefined; address?: string | null }
 
 function placeOf(p: CalendarPlace): { url: string | null | undefined; address: string | null } {
@@ -51,7 +51,7 @@ function placeOf(p: CalendarPlace): { url: string | null | undefined; address: s
   return { url: p, address: null }
 }
 
-/** DEC-320 (5): minutos antes do início em que o `.ics` lembra. */
+/** DEC-323 (5): minutos antes do início em que o `.ics` lembra. */
 export const ICS_REMINDER_MINUTES = 120
 
 export type CalendarEventFields = {

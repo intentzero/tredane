@@ -346,7 +346,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
     }
   })
 
-  /** DEC-320 (3): a equipe fecha um pedido da página da cliente. */
+  /** DEC-323 (3): a equipe fecha um pedido da página da cliente. */
   app.post(
     '/api/tenants/:tenantId/inbox/contacts/:contactId/client-web-requests/:requestId/close',
     ...tenant,

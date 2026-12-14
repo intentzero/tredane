@@ -1,5 +1,5 @@
 /**
- * DEC-320 (4): a morada em texto da página da cliente sai do link do mapa da clínica
+ * DEC-323 (4): a morada em texto da página da cliente sai do link do mapa da clínica
  * (`google_business_url`, DEC-211). Só lê o próprio endereço do link, sem pedidos à rede.
  *
  * Reconhece links do Google Maps com a morada no caminho (`/maps/place/<morada>/…`), na pesquisa

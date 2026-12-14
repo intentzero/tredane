@@ -602,7 +602,7 @@ export async function planWebProposal(
 }
 
 /**
- * DEC-320 (3): o pedido de marcação com sinal pela equipe (DEC-287) fica guardado com o serviço,
+ * DEC-323 (3): o pedido de marcação com sinal pela equipe (DEC-287) fica guardado com o serviço,
  * as zonas, a hora e a profissional pedidos. Devolve null se o serviço ou a hora forem inválidos
  * (o alerta à equipe já saiu; só não há pedido para mostrar).
  */

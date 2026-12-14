@@ -244,14 +244,14 @@ describe('cancelar pela página (C-08)', () => {
     // Nunca afirma perda nem devolução do sinal: isso é a equipe que diz.
     expect(document.body.textContent).not.toMatch(/perde|devolvid|reembols/i)
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento à equipe' }))
-    // DEC-320 (2), C-53: fim próprio; a marcação continua até a equipe cancelar.
+    // DEC-323 (2), C-53: fim próprio; a marcação continua até a equipe cancelar.
     expect(await screen.findByRole('heading', { name: 'Pedido enviado' })).toBeTruthy()
     expect(screen.getByText('Horário cancelado')).toBeTruthy()
     expect(screen.getByText('Até lá, a marcação continua.')).toBeTruthy()
     expect(calls.some((c) => c.url.endsWith('/api/c/cancel'))).toBe(false)
     const asks = calls.filter((c) => c.url.endsWith('/api/c/ask-team'))
     expect(asks).toHaveLength(1)
-    // DEC-320 (3): o pedido leva a marcação, para ficar guardado.
+    // DEC-323 (3): o pedido leva a marcação, para ficar guardado.
     expect(asks[0]!.body).toEqual({ appointmentId: 'apt-1' })
   })
 

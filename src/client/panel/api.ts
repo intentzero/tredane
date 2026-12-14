@@ -3001,7 +3001,7 @@ export type InboxContactDetail = {
    * com o modelo aprovado). `null`/ausente em respostas antigas: tratar como não aprovado.
    */
   noticeTemplates?: Record<AppointmentNoticeSummary['kind'], boolean> | null
-  /** DEC-320 (3): pedidos da página da cliente ainda abertos. */
+  /** DEC-323 (3): pedidos da página da cliente ainda abertos. */
   clientWebRequests?: ClientWebRequestItem[]
   /** Horários do contacto (fase 1 Clientes / paridade Contato). */
   appointments?: {
@@ -3010,7 +3010,7 @@ export type InboxContactDetail = {
   }
 }
 
-/** DEC-320 (3): pedido da página da cliente à equipe (marcar com sinal pela equipe ou cancelar com sinal pago). */
+/** DEC-323 (3): pedido da página da cliente à equipe (marcar com sinal pela equipe ou cancelar com sinal pago). */
 export type ClientWebRequestItem = {
   id: string
   kind: 'book' | 'cancel'

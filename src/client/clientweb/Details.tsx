@@ -16,7 +16,7 @@ export function CalendarButton({
   appointment: ClientWebAppointment
   clinicName: string
   locationUrl: string | null | undefined
-  /** DEC-320 (4): morada lida do link do mapa; entra no local do evento. */
+  /** DEC-323 (4): morada lida do link do mapa; entra no local do evento. */
   address?: string | null
   /** Só aparência: ligação discreta em vez de botão com contorno. */
   quiet?: boolean

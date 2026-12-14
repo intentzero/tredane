@@ -20,11 +20,11 @@ export type ClientWebAppointment = {
   comboName: string | null
   /** Preço cotado (combo / soma zonas / linha do serviço). */
   priceCents: number | null
-  /** DEC-320 (2): a cliente já pediu à equipe o cancelamento (sinal pago). */
+  /** DEC-323 (2): a cliente já pediu à equipe o cancelamento (sinal pago). */
   cancelRequested?: boolean
 }
 
-/** DEC-319 (1): última marcação a que a cliente compareceu («Repetir»). */
+/** DEC-322 (1): última marcação a que a cliente compareceu («Repetir»). */
 export type ClientWebLastVisit = {
   serviceId: string
   serviceName: string
@@ -35,7 +35,7 @@ export type ClientWebLastVisit = {
   priceCents: number | null
 }
 
-/** DEC-320 (1): Pix do sinal à espera; o horário só fica reservado depois do pagamento. */
+/** DEC-323 (1): Pix do sinal à espera; o horário só fica reservado depois do pagamento. */
 export type ClientWebPendingSignal = {
   id: string
   serviceName: string
@@ -46,7 +46,7 @@ export type ClientWebPendingSignal = {
   expiresAt: number
 }
 
-/** DEC-320 (3): pedido à equipe ainda aberto (marcar com sinal pela equipe ou cancelar com sinal pago). */
+/** DEC-323 (3): pedido à equipe ainda aberto (marcar com sinal pela equipe ou cancelar com sinal pago). */
 export type ClientWebRequest = {
   id: string
   kind: 'book' | 'cancel'
@@ -71,7 +71,7 @@ export type ClientWebState = {
   locationUrl?: string | null
   /** DEC-281: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
   suggestedLine?: 'feminino' | 'masculino' | null
-  /** DEC-320 (4): morada lida do link do mapa; ausente quando o link não a traz. */
+  /** DEC-323 (4): morada lida do link do mapa; ausente quando o link não a traz. */
   address?: string | null
   appointments: ClientWebAppointment[]
   lastVisit?: ClientWebLastVisit | null
@@ -492,7 +492,7 @@ export async function cancelAppointment(input: { appointmentId: string }): Promi
   }
 }
 
-/** «Pedir à equipe». Com `appointmentId` é o pedido de cancelamento de uma marcação com sinal pago (DEC-320). */
+/** «Pedir à equipe». Com `appointmentId` é o pedido de cancelamento de uma marcação com sinal pago (DEC-323). */
 export async function askTeam(
   appointmentId: string | null = null,
 ): Promise<'asked' | 'after_hours' | 'unauthorized' | 'error'> {
@@ -512,7 +512,7 @@ export async function askTeam(
   }
 }
 
-/** DEC-320 (3): «Desistir» de um pedido à equipe. */
+/** DEC-323 (3): «Desistir» de um pedido à equipe. */
 export async function withdrawRequest(requestId: string): Promise<'withdrawn' | 'not_found' | 'unauthorized' | 'error'> {
   try {
     const res = await fetch('/api/c/requests/withdraw', {

@@ -309,7 +309,7 @@ Verificado em 23/11/2026: `astro build` e `astro check` sem erros; axe (contrast
 **Em aberto:**
 - Paulo: ver no site a redação das legendas e das telas da página («Escolha o horário», «Escolha um horário», «Horário marcado»).
 - axe e Lighthouse sobre a versão nova; teste com leitor de tela.
-- A tela da página no hero é simplificada e não segue os mocks `docs/design/cliente/` (C-37 a C-47, DEC-318); a imagem de partilha não muda.
+- A tela da página no hero é simplificada e não segue os mocks `docs/design/cliente/` (C-37 a C-47, DEC-321); a imagem de partilha não muda.
 
 ## Hero com um aparelho e passos à vista (11/12/2026)
 

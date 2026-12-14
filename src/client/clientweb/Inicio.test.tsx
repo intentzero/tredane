@@ -1,5 +1,5 @@
 /**
- * Início da página da cliente (DEC-318 a DEC-320): pedido guardado com Mudar e Desistir, Pix com
+ * Início da página da cliente (DEC-321 a DEC-323): pedido guardado com Mudar e Desistir, Pix com
  * hora-limite, cancelamento pedido, Início vazio com «Repetir», serviços mais marcados e morada.
  * Dados fictícios.
  */
@@ -110,7 +110,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Início (DEC-318 a DEC-320)', () => {
+describe('Início (DEC-321 a DEC-323)', () => {
   it('relativeDay conta dias de calendário no fuso da clínica', () => {
     expect(relativeDay(Date.UTC(2026, 10, 17, 22, 0), TZ, NOW)).toBe('hoje')
     expect(relativeDay(Date.UTC(2026, 10, 18, 2, 0), TZ, NOW)).toBe('hoje') // 23:00 em São Paulo
@@ -118,7 +118,7 @@ describe('Início (DEC-318 a DEC-320)', () => {
     expect(relativeDay(APT.startsAt, TZ, NOW)).toBe('em 2 dias')
   })
 
-  it('pedido guardado (DEC-320 (3)): mostra o pedido, «Desistir» fecha-o e «Mudar o pedido» abre o fluxo nele', async () => {
+  it('pedido guardado (DEC-323 (3)): mostra o pedido, «Desistir» fecha-o e «Mudar o pedido» abre o fluxo nele', async () => {
     const calls = mockApi({
       requests: [
         {
@@ -148,7 +148,7 @@ describe('Início (DEC-318 a DEC-320)', () => {
     expect(await screen.findByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
   })
 
-  it('cancelamento pedido (DEC-320 (2)): o cartão diz isso e já não oferece pedir outra vez', async () => {
+  it('cancelamento pedido (DEC-323 (2)): o cartão diz isso e já não oferece pedir outra vez', async () => {
     mockApi({ appointments: [{ ...APT, cancelRequested: true }] })
     await home()
     expect(screen.getByText('Cancelamento pedido')).toBeTruthy()
@@ -163,7 +163,7 @@ describe('Início (DEC-318 a DEC-320)', () => {
     expect(screen.getByText('Confirmada · em 2 dias')).toBeTruthy()
   })
 
-  it('Pix à espera (DEC-320 (1)): «Pague até HH:MM» e, quando passa, o horário voltou a ficar livre', async () => {
+  it('Pix à espera (DEC-323 (1)): «Pague até HH:MM» e, quando passa, o horário voltou a ficar livre', async () => {
     const expiresAt = NOW + 30 * 60_000
     mockApi({
       pendingSignals: [
@@ -189,7 +189,7 @@ describe('Início (DEC-318 a DEC-320)', () => {
     expect(screen.getByRole('button', { name: 'Escolher outro horário' })).toBeTruthy()
   })
 
-  it('Início vazio (DEC-319 (1)): «Repetir» a última comparecida, mais marcados com «sem custo» e a morada', async () => {
+  it('Início vazio (DEC-322 (1)): «Repetir» a última comparecida, mais marcados com «sem custo» e a morada', async () => {
     mockApi({
       lastVisit: {
         serviceId: 'svc-limpeza',
@@ -218,7 +218,7 @@ describe('Início (DEC-318 a DEC-320)', () => {
     expect(screen.getByRole('radio', { name: /Paula/ }).getAttribute('aria-checked')).toBe('true')
   })
 
-  it('«sem custo» no preço zero (DEC-319 (4))', async () => {
+  it('«sem custo» no preço zero (DEC-322 (4))', async () => {
     mockApi({})
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Agendar novo horário' }))

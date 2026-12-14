@@ -247,7 +247,7 @@ describe('readClientWebState (ADR-0018)', () => {
   })
 })
 
-describe('Início, pedido guardado e prazo do Pix (DEC-319, DEC-320)', () => {
+describe('Início, pedido guardado e prazo do Pix (DEC-322, DEC-323)', () => {
   const who = (s: ReturnType<typeof seed>) => ({ tenantId: TENANT, contactId: s.marina.id, conversationId: s.cnvMarina.id })
 
   it('«Repetir» usa a última marcação a que a cliente compareceu; sem comparência não há', () => {

@@ -1,5 +1,5 @@
 /**
- * DEC-320 (1): hora-limite do Pix do sinal. O horário só fica reservado depois do pagamento (DEC-047),
+ * DEC-323 (1): hora-limite do Pix do sinal. O horário só fica reservado depois do pagamento (DEC-047),
  * por isso a página diz até quando pagar e, quando o prazo passa, troca o aviso pelo que aconteceu
  * («o horário voltou a ficar livre») e oferece escolher outro horário. Lê só o que o servidor mandou
  * (`expiresAt`); não decide nada sobre o horário.

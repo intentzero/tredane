@@ -181,7 +181,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(await screen.findByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
   })
 
-  it('DEC-281 / DEC-319 (2): com sexo sugerido, «Para quem é?» vem pré-escolhido no topo e troca-se num toque', async () => {
+  it('DEC-281 / DEC-322 (2): com sexo sugerido, «Para quem é?» vem pré-escolhido no topo e troca-se num toque', async () => {
     mockApi({ suggestedLine: 'feminino' })
     const user = await openBooking()
     expect(await screen.findByRole('heading', { name: 'O que vai fazer?' })).toBeTruthy()
@@ -498,7 +498,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     }
   })
 
-  it('DEC-287 / DEC-319 (3): sinal pela equipe — aviso em «Quando prefere?», revisão «Peça este horário» em três passos e fim «Pedido enviado»', async () => {
+  it('DEC-287 / DEC-322 (3): sinal pela equipe — aviso em «Quando prefere?», revisão «Peça este horário» em três passos e fim «Pedido enviado»', async () => {
     const limpeza = CATALOG.services[0]!
     limpeza.signal = 'team'
     try {
@@ -552,7 +552,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await screen.findByRole('heading', { name: 'Quais zonas?' })
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByRole('heading', { name: 'O que vai fazer?' })).toBeTruthy()
-    // DEC-319 (2): «Para quem é?» está na própria lista; não há passo a mais para trás.
+    // DEC-322 (2): «Para quem é?» está na própria lista; não há passo a mais para trás.
     expect(screen.getByRole('radiogroup', { name: 'Para quem é?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()

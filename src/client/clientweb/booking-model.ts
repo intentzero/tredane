@@ -120,7 +120,7 @@ export function visitTotals(service: CatalogService, zoneIds: string[]): VisitTo
 
 export function formatPrice(cents: number | null): string {
   if (cents == null) return 'Sob consulta'
-  // DEC-319 (4): serviço gratuito (avaliação) diz «sem custo», não «R$ 0».
+  // DEC-322 (4): serviço gratuito (avaliação) diz «sem custo», não «R$ 0».
   if (cents === 0) return 'Sem custo'
   const whole = cents % 100 === 0
   return new Intl.NumberFormat('pt-BR', {

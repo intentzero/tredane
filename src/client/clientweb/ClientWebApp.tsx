@@ -43,7 +43,7 @@ type View =
       variantIds: string[]
       preferredDate: string | null
       dayPart: 'manha' | 'tarde' | 'noite' | null
-      /** DEC-319 (1): «Repetir» abre já em «Quando prefere?» com a profissional da última vez. */
+      /** DEC-322 (1): «Repetir» abre já em «Quando prefere?» com a profissional da última vez. */
       repeat?: boolean
     }
   | { kind: 'reschedule'; state: ClientWebState; appointment: ClientWebAppointment; catalog: Catalog }
@@ -380,7 +380,7 @@ function Home({
   )
 }
 
-/** DEC-320 (4): morada lida do link do mapa; sem ela fica só «Como chegar». */
+/** DEC-323 (4): morada lida do link do mapa; sem ela fica só «Como chegar». */
 function AddressLine({ address, url }: { address: string | null; url: string | null }) {
   if (!address) return null
   return (
@@ -392,7 +392,7 @@ function AddressLine({ address, url }: { address: string | null; url: string | n
   )
 }
 
-/** DEC-320 (1): Pix do sinal à espera, com a hora-limite; quando passa, diz que o horário ficou livre. */
+/** DEC-323 (1): Pix do sinal à espera, com a hora-limite; quando passa, diz que o horário ficou livre. */
 function SignalCard({
   signal,
   timezone,
@@ -427,7 +427,7 @@ function SignalCard({
   )
 }
 
-/** DEC-320 (3), M7: pedido à equipe guardado; mudar abre o fluxo com o pedido, desistir fecha-o. */
+/** DEC-323 (3), M7: pedido à equipe guardado; mudar abre o fluxo com o pedido, desistir fecha-o. */
 function RequestCard({
   request: r,
   timezone,
@@ -490,7 +490,7 @@ function RequestCard({
   )
 }
 
-/** DEC-319 (1), C-48: Início sem horários — «Repetir», os serviços mais marcados e a morada. */
+/** DEC-322 (1), C-48: Início sem horários — «Repetir», os serviços mais marcados e a morada. */
 function EmptyHome({ state, onBook }: { state: ClientWebState; onBook: (preset?: BookPreset) => void }) {
   const last = state.lastVisit ?? null
   const popularIds = state.popularServiceIds ?? []

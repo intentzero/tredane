@@ -545,7 +545,7 @@ export function InboxThread({
   const [upcomingLoad, setUpcomingLoad] = useState<"loading" | "ready" | "error">("loading");
   // DEC-310: modelos de aviso aprovados na Meta (só contam fora das 24 h).
   const [noticeTemplates, setNoticeTemplates] = useState<NoticeTemplateApprovals>({});
-  // DEC-320 (3): pedidos da página da cliente ainda abertos.
+  // DEC-323 (3): pedidos da página da cliente ainda abertos.
   const [clientWebRequests, setClientWebRequests] = useState<ClientWebRequestItem[]>([]);
   const nextAppointment = upcoming[0] ?? null;
   const [agendaSheet, setAgendaSheet] = useState<ContactAgendaView | null>(null);
