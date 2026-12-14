@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 14/12/2026 — Previews PNG refeitos com o chão #F3EEFA
+
+- `tools/render_previews.py` regerou os previews de `mobile/`, `desktop/` e `admin/` (153 PNG); os 32 de `cliente/previews/` foram tirados dos `cliente/C-*.html` no mesmo formato (390×844, só a janela). Muda só o fundo; os mocks continuam por redesenhar na direção «Pele e luz» (DEC-284) e os balões enviados dos mocks ainda não são os violeta da DEC-312.
+
 ## 14/12/2026 — Tokens v0.16.0: quatro camadas, balões violeta e Dia que desliza (DEC-312 a DEC-314, Confirmados)
 
 - `surface.app` passa de #FAF8FD a #F3EEFA e a `elevation.e1` fica mais visível (DEC-313). Os `.dc.html` e os `cliente/C-*.html` que pintavam o fundo com #FAF8FD passam a #F3EEFA para o `check_mocks.py` continuar limpo; os previews PNG não foram refeitos. Catálogo regerado.
