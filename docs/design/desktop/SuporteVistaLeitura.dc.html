@@ -7,6 +7,7 @@
 <body>
 <x-dc>
 <helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 button{font:inherit}
@@ -16,20 +17,22 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
 .cv.on{border-color:var(--tx);background:var(--card)}
 .cv b{font-weight:600;font-size:14px; line-height: 20px}
 .cv span{font-size:13px; line-height: 18px;color:var(--tx2)}
-.ms{display:grid;gap:2px;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);max-width:560px}
-.ms.out{margin-left:auto;background:var(--sunk)}
+.ms{display:grid;gap:2px;padding:12px;border:1px solid var(--bd);border-radius:20px;background:var(--card);max-width:560px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)}
+.ms.out{margin-left:auto;background:#4C259E;color:#FFFFFF}
 .ms small{font-size:12px; line-height: 16px;color:var(--tx2)}
 .tag{display:inline-block;padding:1px 8px;border-radius:8px;font-size:12px; line-height: 16px;font-weight:600;background:var(--wnT);color:var(--wn);border:1px solid var(--wnB)}
+/* Pele e luz: balão enviado violeta (DEC-312) */
+.ms.out *{color:#FFFFFF !important;stroke:currentColor}
 </style>
 </helmet>
 <div class="d" style="width:1440px;height:900px;box-sizing:border-box;background:var(--app);color:var(--tx);font-family:Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.35;overflow:hidden">
   <!-- Proposto — vista de suporte só de leitura (#853, ADR-0017). Sem rail, sem Agenda/Pipeline/Clínica, sem compositor. Dados fictícios. -->
   <section aria-label="Sessão de suporte" style="display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--wnT);color:var(--wn);border-bottom:2px solid var(--wnB)">
     <p style="flex:1;margin:0;font-size:14px; line-height: 20px"><b>Sessão de suporte · somente leitura</b> — Clínica Demo A · restam <b>24:10</b></p>
-    <button type="button" style="min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font-size:14px; line-height: 20px;font-weight:600;cursor:pointer">Encerrar sessão</button>
+    <button type="button" style="min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font-size:14px; line-height: 20px;font-weight:600;cursor:pointer">Encerrar sessão</button>
   </section>
   <main style="padding:16px 24px">
-    <h1 style="margin:0 0 4px;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Conversas</h1>
+    <h1 style="margin:0 0 4px;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Conversas</h1>
     <p style="margin:0 0 16px;color:var(--tx2)">Só leitura. Telefones aparecem com os últimos 4 dígitos. Não é possível enviar, atribuir nem alterar nada.</p>
     <div style="display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px">
       <nav aria-label="Conversas da clínica" style="display:grid;gap:8px;align-content:start">

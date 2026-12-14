@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
@@ -20,17 +20,17 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 
 <header style="flex: none; background: #FFFFFF; border-bottom: 1px solid #DFD5EF; padding: 8px 16px 8px 4px; display: flex; align-items: center; gap: 4px">
 <a href="#" aria-label="Voltar para Clínica" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #211339"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></a>
-<h1 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600">Confirmação de presença</h1>
+<h1 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Confirmação de presença</h1>
 </header>
 
 <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
 
-<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 12px">
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF;border-radius:20px; padding: 16px; display: flex; align-items: center; gap: 12px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="lig" style="font-weight: 600">Perguntar presença pelo WhatsApp</span><span style="font-size: 13px; line-height: 18px; color: #544364">A cliente responde com um toque antes do horário.</span></div>
 <button type="button" role="switch" aria-checked="true" aria-labelledby="lig" style="flex: none; width: 48px; height: 28px; border: 0; border-radius: 999px; background: #4C259E; padding: 3px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 999px; background: #FFFFFF"></span></button>
 </section>
 
-<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF;border-radius:20px; padding: 16px; display: flex; flex-direction: column; gap: 14px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Quando perguntar</h2>
 
 <div style="display: flex; flex-direction: column; gap: 2px">
@@ -41,16 +41,16 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 <div style="display: flex; flex-direction: column; gap: 8px">
 <span id="folga">Tempo que a cliente tem para responder</span>
 <div role="radiogroup" aria-labelledby="folga" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-<button type="button" role="radio" aria-checked="false" style="height: 44px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; cursor: pointer">12 h</button>
-<button type="button" role="radio" aria-checked="true" style="height: 44px; border: 2px solid #4C259E; border-radius: 8px; background: #EDE4FF; color: #4C259E; font-weight: 600; cursor: pointer">24 h</button>
-<button type="button" role="radio" aria-checked="false" style="height: 44px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; cursor: pointer">48 h</button>
+<button type="button" role="radio" aria-checked="false" style="height: 44px; border: 1px solid #8E7FA8;border-radius:999px; background: #FFFFFF; cursor: pointer">12 h</button>
+<button type="button" role="radio" aria-checked="true" style="height: 44px; border: 2px solid #4C259E;border-radius:999px; background: #EDE4FF; color: #4C259E; font-weight: 600; cursor: pointer">24 h</button>
+<button type="button" role="radio" aria-checked="false" style="height: 44px; border: 1px solid #8E7FA8;border-radius:999px; background: #FFFFFF; cursor: pointer">48 h</button>
 </div>
 </div>
 
 <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #EBE3FB">A pergunta sai <strong style="font-weight: 600">48 h antes</strong> do horário, sempre entre 8h e 20h.</p>
 </section>
 
-<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF;border-radius:20px; padding: 16px; display: flex; flex-direction: column; gap: 12px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Quem marcou há pouco</h2>
 <p style="margin: 0; font-size: 13px; line-height: 18px; color: #544364">Esperamos 24 h depois da marcação antes de perguntar. Se não sobrarem 4 h para responder dentro do prazo, não perguntamos: quem acabou de marcar já confirmou.</p>
 
@@ -66,7 +66,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #5C32C9;outline-offset:2p
 </div>
 </section>
 
-<section style="background: #FFFFFF; border: 1px solid #DFD5EF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<section style="background: #FFFFFF; border: 1px solid #DFD5EF;border-radius:20px; padding: 16px; display: flex; flex-direction: column; gap: 4px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
 <h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Se ela não responder</h2>
 <p style="margin: 0; font-size: 13px; line-height: 18px; color: #544364">Quando o prazo passa, a marcação aparece como «Sem resposta» na agenda para a equipe decidir. O horário nunca é cancelado sozinho.</p>
 </section>

@@ -20,8 +20,11 @@ def conv(src):
     body = re.search(r'<x-dc>(.*)</x-dc>', src, re.S).group(1)
     helmet = re.search(r'<helmet>(.*?)</helmet>', body, re.S)
     style = ''
+    links = ''
     if helmet:
         style = ''.join(re.findall(r'<style>(.*?)</style>', helmet.group(1), re.S))
+        # Fontes (Roboto e Fraunces, DEC-284) vêm do <link> do helmet; sem ele o preview cai na fonte do sistema.
+        links = ''.join(re.findall(r'<link[^>]*fonts\.googleapis\.com/css2[^>]*>', helmet.group(1)))
         body = body.replace(helmet.group(0), '')
     body = re.sub(r'<sc-if value="\{\{(\w+)\}\}"[^>]*>(.*?)</sc-if>',
                   lambda m: m.group(2) if SC.get(m.group(1), True) else '', body, flags=re.S)
@@ -33,7 +36,7 @@ def conv(src):
     brand_base = 'file://' + os.path.abspath(os.path.join(ROOT, 'brand')).replace('\\', '/')
     body = body.replace('src="../brand/', 'src="%s/' % brand_base)
     title = re.search(r'<title>(.*?)</title>', src).group(1)
-    return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>%s</title><style>%s</style></head><body>%s</body></html>' % (title, style, body)
+    return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>%s</title>%s<style>%s</style></head><body>%s</body></html>' % (title, links, style, body)
 
 
 for name in ('mobile', 'desktop', 'admin'):

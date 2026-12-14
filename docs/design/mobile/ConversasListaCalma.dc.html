@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E;text-decoration:none}a:hover{color:#211339}
@@ -19,7 +19,7 @@ button{font-family:inherit;cursor:pointer}
 <header style="height: 60px; box-sizing: border-box; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #E9E2F3">
 <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 8px; background: #211339; color: #D5FF55; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px">T</span>
 <div style="flex: 1; min-width: 0">
-<div style="font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em">Conversas</div>
+<div style="font-size: 20px;font-weight:500; line-height: 1.2; letter-spacing: -0.01em;font-family:Fraunces,Georgia,serif">Conversas</div>
 <div style="font-size: 12px; color: #544364">Clínica Bella Pele (demo)</div>
 </div>
 <button aria-label="Buscar cliente" style="width: 44px; height: 44px; border: 0; background: none; color: #211339; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
@@ -41,7 +41,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: {{r.nameW}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="font-size: 12px; color: {{r.timeInk}}; font-weight: {{r.timeW}}">{{r.time}}</span></div>
 <div style="font-size: 13px; color: #544364; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: {{r.stageInk}}; font-weight: 600">{{r.stage}}</span>{{r.msg}}</div>
 </a>
-<sc-if value="{{r.take}}" hint-placeholder-val="{{false}}"><button style="flex: none; height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #4C259E; background: #4C259E; color: #FFFFFF; font-size: 14px; font-weight: 600">Assumir</button></sc-if>
+<sc-if value="{{r.take}}" hint-placeholder-val="{{false}}"><button style="flex: none; height: 44px; padding: 0 14px;border-radius:999px; border: 1px solid #4C259E; background: #4C259E; color: #FFFFFF; font-size: 14px; font-weight: 600">Assumir</button></sc-if>
 <sc-if value="{{r.pad}}" hint-placeholder-val="{{true}}"><span style="width: 8px"></span></sc-if>
 </div>
 </sc-for>

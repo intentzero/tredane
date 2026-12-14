@@ -14,14 +14,15 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
 .sec h2{margin:0;font-size:13px; line-height: 18px;font-weight:600}
 .sec-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:500;font-size:14px; line-height: 20px;width:100%;text-align:center}
 .danger-btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--danger);font-weight:600;font-size:14px; line-height: 20px;width:100%}
-.ai-box{border:1.5px dashed var(--aiB);border-radius:12px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px}
-.appt{padding:10px 12px;border-radius:10px;background:var(--sunk);display:flex;flex-direction:column;gap:2px}
+.ai-box{border:1.5px dashed var(--aiB);border-radius:20px;background:var(--aiT);padding:12px;display:flex;flex-direction:column;gap:8px}
+.appt{padding:10px 12px;border-radius:20px;background:var(--sunk);display:flex;flex-direction:column;gap:2px}
 .appt strong{font-size:14px; line-height: 20px}
 .appt span{font-size:12px; line-height: 16px;color:var(--mu)}
 .badge{position:absolute;top:8px;right:12px;font-size:10px;font-weight:600;color:var(--mu);background:var(--sunk);padding:2px 8px;border-radius:999px;z-index:2}
 .conv{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--div);font-size:14px; line-height: 20px}
 .conv:last-child{border-bottom:0}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <!-- Confirmado — wire desktop ficha Clientes (paridade com Contato #365). Histórico e Sexo: DEC-281 (direção Confirmada, 12/12/2026). Exemplos fictícios. -->
@@ -43,7 +44,7 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
       <div style="display:flex;gap:16px;align-items:center">
         <span style="width:64px;height:64px;border-radius:999px;background:var(--prT);color:var(--prInk);display:grid;place-items:center;font-weight:600;font-size:20px; line-height: 24px; letter-spacing: -0.01em">JP</span>
         <div>
-          <h1 style="margin:0;font-size:28px; line-height: 32px;font-weight:600;letter-spacing:-.02em">Juliana Prado</h1>
+          <h1 style="margin:0;font-size:28px; line-height: 32px;font-weight:500;letter-spacing:-.02em;font-family:Fraunces,Georgia,serif">Juliana Prado</h1>
           <p style="margin:6px 0 0;color:var(--mu)">(11) •••••-4281 · Cliente desde set/2026</p>
         </div>
       </div>
@@ -54,7 +55,7 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
+      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <h2>Dados</h2>
         <dl style="margin:0;display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:14px; line-height: 20px">
           <dt style="color:var(--mu)">Nome</dt><dd style="margin:0;font-weight:500">Juliana Prado</dd>
@@ -63,20 +64,20 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
         </dl>
         <h2 id="f-sexo" style="margin-top:8px">Sexo</h2>
         <div role="radiogroup" aria-labelledby="f-sexo" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:8px;background:var(--sunk)">
-          <button type="button" role="radio" aria-checked="true" style="height:36px;border:0;border-radius:8px;background:var(--card);color:var(--tx);font-weight:600;font-size:14px; line-height: 20px;box-shadow:0 0 0 1px var(--bd)">Feminino</button>
+          <button type="button" role="radio" aria-checked="true" style="height:36px;border:0;border-radius:999px;background:var(--card);color:var(--tx);font-weight:600;font-size:14px; line-height: 20px;box-shadow:0 0 0 1px var(--bd)">Feminino</button>
           <button type="button" role="radio" aria-checked="false" style="height:36px;border:0;border-radius:8px;background:none;color:var(--tx2);font-weight:600;font-size:14px; line-height: 20px">Masculino</button>
         </div>
         <p style="margin:0;font-size:12px; line-height: 16px;color:var(--mu)">Sugerido pelas marcações anteriores. Para corrigir, escolha o outro. Só pré-escolhe «Para quem é?» na próxima marcação (DEC-281). Nunca pelo nome.</p>
       </div>
 
-      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
+      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <h2>Acompanhar</h2>
         <p style="margin:0;font-size:14px; line-height: 20px"><strong>Em atendimento</strong> · responsável Ana</p>
         <p style="margin:6px 0 0;font-size:13px; line-height: 18px;color:var(--mu)">Última interação hoje, 09:31</p>
         <button type="button" class="sec-btn" style="margin-top:8px">Abrir no Acompanhar</button>
       </div>
 
-      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;grid-column:1 / -1">
+      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;grid-column:1 / -1;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <h2>Histórico</h2>
         <div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center">
           <span style="display:flex;gap:8px;align-items:center"><span style="padding:2px 8px;border-radius:999px;background:var(--okT);color:var(--ok);font-size:12px; line-height: 16px;font-weight:600">Cliente frequente</span><span style="font-size:13px; line-height: 18px;color:var(--tx2)">Compareceu 6 vezes</span></span>
@@ -97,7 +98,7 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
         </div>
       </div>
 
-      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;grid-column:1 / -1">
+      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;grid-column:1 / -1;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <h2>Horários</h2>
         <div style="display:flex;flex-direction:column;gap:8px">
           <div class="appt" style="background:var(--okT)">
@@ -115,13 +116,13 @@ button:focus-visible{outline:2px solid #0E5A5C;outline-offset:2px}
         </div>
       </div>
 
-      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
+      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <h2>Conversas</h2>
         <div class="conv"><span>Thread actual · Em atendimento</span><span style="color:var(--mu)">hoje</span></div>
         <div class="conv"><span>Encerrada · set/2026</span><span style="color:var(--mu)">12/09</span></div>
       </div>
 
-      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px">
+      <div class="sec" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <h2>Resumo da IA</h2>
         <div class="ai-box">
           <p style="margin:0;font-size:13px; line-height: 18px;color:var(--mu)">Única entrada (Confirmado #365). Sob demanda.</p>

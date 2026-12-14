@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4C259E}a:hover{color:#211339}
@@ -18,7 +18,7 @@ a{color:#4C259E}a:hover{color:#211339}
   <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px">
     <div style="display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; flex: 1; font-size: 16px; line-height: 22px; font-weight: 500">Zonas · 8</h2><button style="height: 36px; padding: 0 10px; border: 0; background: none; color: #4C259E; font: 500 14px Roboto, sans-serif">Mudar todos…</button></div>
     <span style="font-size: 13px; line-height: 18px; color: #544364">A cliente pode juntar várias. Na mesma visita não se mistura feminino com masculino; «Todos» serve para os dois.</span>
-    <ul style="margin: 0; padding: 0; list-style: none; background: #FFFFFF; border: 1px solid #E9E2F3; border-radius: 12px">
+    <ul style="margin: 0; padding: 0; list-style: none; background: #FFFFFF; border: 1px solid #E9E2F3;border-radius:0;margin-inline:-16px;border-left-width:0;border-right-width:0;padding-inline:16px">
       <sc-for list="{{zones}}" as="z" hint-placeholder-count="8">
         <li style="border-bottom: 1px solid #EEE8FB">
           <button style="width: 100%; min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border: 0; background: none; text-align: left; font-family: Roboto, sans-serif; color: #211339">
@@ -32,7 +32,7 @@ a{color:#4C259E}a:hover{color:#211339}
         </li>
       </sc-for>
     </ul>
-    <div style="display: flex; gap: 8px"><label style="flex: 1"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Nova zona</span><input placeholder="Nome (ex.: Virilha)" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 8px; font: 400 16px Roboto, sans-serif"></label><button style="height: 44px; padding: 0 14px; border: 1px solid #8E7FA8; border-radius: 8px; background: #FFFFFF; color: #211339; font: 500 14px Roboto, sans-serif">Adicionar</button></div>
+    <div style="display: flex; gap: 8px"><label style="flex: 1"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Nova zona</span><input placeholder="Nome (ex.: Virilha)" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #8E7FA8; border-radius: 8px; font: 400 16px Roboto, sans-serif"></label><button style="height: 44px; padding: 0 14px; border: 1px solid #8E7FA8;border-radius:999px; background: #FFFFFF; color: #211339; font: 500 14px Roboto, sans-serif">Adicionar</button></div>
     <div style="padding: 10px 12px; border-radius: 8px; background: #EDE4FF; color: #4C259E; font-size: 13px; line-height: 18px"><strong style="font-weight: 500">Como fica na agenda.</strong> Ocupa a soma das zonas escolhidas + 15 min de intervalo, uma vez. Ex.: Axila + Pernas = 45 min.</div>
   </div>
 </div>

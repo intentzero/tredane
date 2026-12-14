@@ -8,14 +8,14 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 </style>
 </helmet>
-<div style="display: flex; flex-direction: column; min-height: 900px; background: #F5F4EF; font-family: Inter, system-ui, sans-serif; color: #142625; font-size: 14px; line-height: 1.4">
+<div style="display: flex; flex-direction: column; min-height: 900px; background: #F5F4EF;font-family:Roboto,Arial,sans-serif; color: #142625; font-size: 14px; line-height: 1.4">
   <header style="flex: none; display: flex; align-items: center; gap: 24px; padding: 0 32px; background: #FFFFFF; border-bottom: 1px solid #E1E3E0; min-height: 64px">
-    <h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600">Clínica</h1>
+    <h1 style="margin: 0; font-size: 24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-family:Fraunces,Georgia,serif">Clínica</h1>
     <div role="tablist" aria-label="Áreas da clínica" style="display: flex; gap: 4px; align-self: stretch">
       <sc-for list="{{abas}}" as="a" hint-placeholder-count="5">
         <button type="button" role="tab" aria-selected="{{a.on}}" onClick="{{a.pick}}" style="{{a.style}}">{{a.nome}}</button>
@@ -36,12 +36,12 @@ body{margin:0}
           <span aria-hidden="true" style="{{p.check}}">✓</span>
         </button>
       </sc-for>
-      <button type="button" style="margin-top: 8px; min-height: 44px; border: 1.5px dashed #7A8584; border-radius: 12px; background: none; font: inherit; font-weight: 600; color: #0E5A5C; cursor: pointer">+ Nova profissional</button>
+      <button type="button" style="margin-top: 8px; min-height: 44px; border: 1.5px dashed #7A8584;border-radius:999px; background: none; font: inherit; font-weight: 600; color: #0E5A5C; cursor: pointer">+ Nova profissional</button>
     </aside>
 
     <!-- Grade -->
     <main style="padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
-      <div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; flex: 1; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600">Semana da clínica</h2><span style="color: #566160">Aberta 56 h por semana</span></div>
+      <div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; flex: 1; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Semana da clínica</h2><span style="color: #566160">Aberta 56 h por semana</span></div>
       <div style="border-radius: 20px; background: #FFFFFF; padding: 16px 20px 20px">
         <div style="display: grid; grid-template-columns: 56px 1fr; gap: 0 12px; font-size: 12px; line-height: 16px; color: #566160; margin-bottom: 6px">
           <span></span>
@@ -65,7 +65,7 @@ body{margin:0}
 
     <!-- Inspetor -->
     <aside aria-label="Detalhes" style="border-left: 1px solid #E1E3E0; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; background: #FFFFFF">
-      <h2 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em; font-weight: 600">Terça-feira</h2>
+      <h2 style="margin: 0; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Terça-feira</h2>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
         <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500; color: #424B4A">Abre
           <input type="time" step="900" value="08:00" style="height: 48px; padding: 0 10px; border: 1px solid #7A8584; border-radius: 12px; font: inherit; font-size: 16px; line-height: 22px">
@@ -82,7 +82,7 @@ body{margin:0}
         <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #3B8F74"></i><span style="flex: 1">Bruna</span><span style="color: #566160">8h – 18h</span></li>
         <li style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 999px; background: #F1DDB0"></i><span style="flex: 1">Lívia</span><span style="color: #566160">9h – 17h (próprio)</span></li>
       </ul>
-      <button type="button" style="margin-top: auto; min-height: 48px; border: 0; border-radius: 12px; background: #0E5A5C; color: #FFFFFF; font: inherit; font-weight: 600">Salvar horário</button>
+      <button type="button" style="margin-top: auto; min-height: 48px; border: 0;border-radius:999px; background: #0E5A5C; color: #FFFFFF; font: inherit; font-weight: 600">Salvar horário</button>
     </aside>
   </div>
 </div>

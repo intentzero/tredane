@@ -9,9 +9,9 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font-family:Inter,system-ui,sans-serif}
+body{margin:0;font-family:Roboto,Arial,sans-serif}
 .d{--app:#F3EEFA;--card:#fff;--sunk:#EEE8FB;--tx:#211339;--tx2:#544364;--mu:#6A5A7A;--pr:#5C32C9;--prInk:#4C259E;--prT:#EDE4FF;--prB:#CBB8FF;--ok:#17604A;--okT:#DDF1E8;--wa:#6E4200;--waT:#FFF1D6;--bd:#E9E2F3;--ctl:#8E7FA8}
 .d button,.d a,.d select,.d input{font-family:inherit}
 .d button,.d a{color:inherit;cursor:pointer}
@@ -47,7 +47,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
         <button style="border:0;background:none;padding:0;display:flex;align-items:center;gap:4px;font-size:14px; line-height: 20px;color:var(--tx2);height:28px">Clínica Bella Pele (demo)<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <span style="display:flex;align-items:center;gap:6px;font-size:12px; line-height: 16px;color:var(--ok)"><span style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>Ao vivo</span>
       </div>
-      <h1 style="margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:600">Clínica</h1>
+      <h1 style="margin:0;font-size:24px; line-height: 28px; letter-spacing: -0.015em;font-weight:500;font-family:Fraunces,Georgia,serif">Clínica</h1>
       <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:var(--okT);color:var(--ok);font-size:14px; line-height: 20px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Pronta para atender</div>
     </div>
     <nav aria-label="Secções" style="padding:8px 12px;display:flex;flex-direction:column;gap:2px">
@@ -69,19 +69,19 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 
       <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px">
         <div style="flex:1 1 280px">
-          <h2 style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Horário da clínica</h2>
+          <h2 style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Horário da clínica</h2>
           <p style="margin:4px 0 0;font-size:14px; line-height: 20px;color:var(--tx2)">Seg–qui 08:00–12:00 e 13:00–18:00 · sex 08:00–17:00 · sáb 08:00–13:00. Horário de Brasília.</p>
         </div>
         <sc-if value="{{dirty}}" hint-placeholder-val="{{ true }}">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--waT);border:1px solid #F1DDB0;border-radius:12px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--waT);border:1px solid #F1DDB0;border-radius:20px">
             <span style="font-size:14px; line-height: 20px;color:var(--wa)"><b style="font-weight:600">Quarta alterada.</b> Vale para Paula e Tiago.</span>
-            <button type="button" style="height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--ctl);background:#fff;font-size:14px; line-height: 20px;font-weight:600">Descartar</button>
-            <button type="button" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Salvar horário</button>
+            <button type="button" style="height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--ctl);background:#fff;font-size:14px; line-height: 20px;font-weight:600">Descartar</button>
+            <button type="button" style="height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Salvar horário</button>
           </div>
         </sc-if>
       </div>
 
-      <section aria-labelledby="sem-h" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <section aria-labelledby="sem-h" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
           <div style="display:flex;align-items:center;gap:4px;flex:1 1 220px">
             <button type="button" aria-label="Semana anterior" style="width:36px;height:36px;border:1px solid var(--bd);border-radius:8px;background:#fff;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -140,10 +140,10 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
         </div>
       </section>
 
-      <section aria-labelledby="fol-h" style="background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 8px 6px">
+      <section aria-labelledby="fol-h" style="background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:8px 8px 6px;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08)">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px">
           <h3 id="fol-h" style="margin:0;font-size:16px; line-height: 22px;font-weight:600">Folgas e fechamentos</h3>
-          <button type="button" onClick="{{openFolga}}" style="height:36px;padding:0 12px;border:0;border-radius:8px;background:var(--prT);color:var(--prInk);font-size:14px; line-height: 20px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+          <button type="button" onClick="{{openFolga}}" style="height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--prT);color:var(--prInk);font-size:14px; line-height: 20px;font-weight:600;display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
         </div>
         <ul style="list-style:none;margin:0;padding:0">
           <sc-for list="{{offs}}" as="o" hint-placeholder-count="3">
@@ -162,9 +162,9 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
   </main>
 
   <sc-if value="{{isDia}}" hint-placeholder-val="{{ false }}">
-    <aside role="dialog" aria-label="{{selName}}" style="position:absolute;top:0;right:0;bottom:0;width:380px;box-sizing:border-box;box-shadow:-16px 0 40px rgba(20,38,37,.16);background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:16px 20px;min-height:0;overflow:auto">
+    <aside role="dialog" aria-label="{{selName}}" style="position:absolute;top:0;right:0;bottom:0;width:380px;box-sizing:border-box;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:16px 20px;min-height:0;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between">
-        <h3 style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">{{selName}}</h3>
+        <h3 style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">{{selName}}</h3>
         <button type="button" aria-label="Fechar" onClick="{{closePanel}}" style="width:40px;height:40px;border:0;background:none;border-radius:8px;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div style="display:flex;align-items:center;gap:12px">
@@ -206,14 +206,14 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
         </ul>
       </div>
       <span style="flex:1"></span>
-      <button type="button" onClick="{{closePanel}}" style="height:44px;border-radius:12px;border:0;background:var(--pr);color:#fff;font-weight:600;font-size:16px; line-height: 22px">{{applyLabel}}</button>
+      <button type="button" onClick="{{closePanel}}" style="height:44px;border-radius:999px;border:0;background:var(--pr);color:#fff;font-weight:600;font-size:16px; line-height: 22px">{{applyLabel}}</button>
     </aside>
   </sc-if>
 
   <sc-if value="{{isFolga}}" hint-placeholder-val="{{ false }}">
-    <aside role="dialog" aria-labelledby="pf-h" style="position:absolute;top:0;right:0;bottom:0;width:380px;box-sizing:border-box;box-shadow:-16px 0 40px rgba(20,38,37,.16);background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:16px 20px;min-height:0;overflow:auto">
+    <aside role="dialog" aria-labelledby="pf-h" style="position:absolute;top:0;right:0;bottom:0;width:380px;box-sizing:border-box;box-shadow:0 1px 2px rgba(33, 19, 57, 0.07), 0 8px 24px rgba(33, 19, 57, 0.08);background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:16px;padding:16px 20px;min-height:0;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between">
-        <h3 id="pf-h" style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:600">Folga ou fechamento</h3>
+        <h3 id="pf-h" style="margin:0;font-size:20px; line-height: 24px; letter-spacing: -0.01em;font-weight:500;font-family:Fraunces,Georgia,serif">Folga ou fechamento</h3>
         <button type="button" aria-label="Fechar" onClick="{{closePanel}}" style="width:40px;height:40px;border:0;background:none;border-radius:8px;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
 
@@ -231,7 +231,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#544364" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <sc-if value="{{whoOpen}}" hint-placeholder-val="{{ false }}">
-          <div role="listbox" aria-multiselectable="true" aria-labelledby="pq-l" style="background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 28px rgba(20,38,37,.16);overflow:hidden">
+          <div role="listbox" aria-multiselectable="true" aria-labelledby="pq-l" style="background:#fff;border:1px solid var(--bd);border-radius:20px;box-shadow:0 2px 4px rgba(76, 37, 158, 0.08), 0 12px 28px rgba(76, 37, 158, 0.12);overflow:hidden">
             <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
               <button type="button" role="option" aria-selected="{{o.on}}" onClick="{{o.toggle}}" style="width:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-top:{{o.border}};background:{{o.bg}};text-align:left">
                 <span aria-hidden="true" style="width:22px;height:22px;box-sizing:border-box;border-radius:8px;border:{{o.box}};background:{{o.boxBg}};display:flex;align-items:center;justify-content:center;flex:none">
@@ -245,7 +245,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
             </sc-for>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 14px;border-top:1px solid var(--bd);background:var(--app)">
               <span style="font-size:14px; line-height: 20px;color:var(--tx2)">{{countText}}</span>
-              <button type="button" onClick="{{toggleList}}" style="height:40px;padding:0 18px;border:0;border-radius:8px;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Concluir</button>
+              <button type="button" onClick="{{toggleList}}" style="height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--pr);color:#fff;font-size:14px; line-height: 20px;font-weight:600">Concluir</button>
             </div>
           </div>
         </sc-if>
@@ -269,7 +269,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
       <label style="display:flex;align-items:center;gap:10px;font-size:16px; line-height: 22px;min-height:36px"><input type="checkbox" checked="checked" style="width:18px;height:18px;accent-color:#5C32C9">Dia inteiro · 11 dias</label>
 
       <sc-if value="{{hasWarn}}" hint-placeholder-val="{{ true }}">
-        <div role="status" style="display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--waT);border:1px solid #F1DDB0;color:var(--wa)">
+        <div role="status" style="display:flex;gap:10px;padding:12px;border-radius:20px;background:var(--waT);border:1px solid #F1DDB0;color:var(--wa)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4">
             <b style="font-weight:600">{{warnTitle}}</b>
@@ -281,7 +281,7 @@ body{margin:0;font-family:Inter,system-ui,sans-serif}
 
       <span style="flex:1"></span>
       <div style="display:flex;gap:8px">
-        <button type="button" onClick="{{closePanel}}" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ctl);background:#fff;font-weight:600;font-size:16px; line-height: 22px">Cancelar</button>
+        <button type="button" onClick="{{closePanel}}" style="flex:1;height:44px;border-radius:999px;border:1px solid var(--ctl);background:#fff;font-weight:600;font-size:16px; line-height: 22px">Cancelar</button>
         <button type="button" onClick="{{closePanel}}" disabled="{{noWho}}" style="flex:2;height:44px;border-radius:12px;border:0;background:{{saveBg}};color:#fff;font-weight:600;font-size:16px; line-height: 22px">{{saveLabel}}</button>
       </div>
     </aside>
