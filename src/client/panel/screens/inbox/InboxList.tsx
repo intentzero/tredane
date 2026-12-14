@@ -308,7 +308,7 @@ export function InboxList({
   // DEC-162: sem nenhuma conversa, busca e filtros não têm o que filtrar.
   if (emptyAll) {
     return (
-      <div className="inbox-root">
+      <div className="inbox-root inbox-root--empty">
         <InboxEmptyStart tenantId={tenantId} api={api} generation={generation} />
       </div>
     )

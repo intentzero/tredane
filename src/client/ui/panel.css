@@ -22787,6 +22787,17 @@ button.hub-tile:focus-visible {
   background: var(--color-surface-raised);
 }
 
+/* Sem conversas não há lista: a tela vazia fica no chão, como as outras telas vazias;
+ * os passos («WhatsApp conectado», …) continuam um cartão. Na coluna da lista
+ * (tablet e desktop) a coluna mantém a sua superfície. */
+.inbox-root--empty {
+  background: transparent;
+}
+
+.conversas-3col-list .inbox-root--empty {
+  background: var(--color-surface-card);
+}
+
 @media (min-width: 1024px) {
   /* A conversa aberta sobe na lista, em vez do fundo lilás com barra à esquerda. */
   .inbox-row--active,
