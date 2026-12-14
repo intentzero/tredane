@@ -295,12 +295,8 @@ export function InicioContent({
         </p>
       ) : null}
 
-      {wide ? (
-        // DEC-284: no desktop a saudação é o título da tela, no cabeçalho.
-        <ShellSlot>{hello}</ShellSlot>
-      ) : (
-        hello
-      )}
+      {/* DEC-284 no desktop, DEC-315 no celular e no tablet: a saudação é o título da tela, no cabeçalho. */}
+      <ShellSlot>{hello}</ShellSlot>
 
       {wide && !setupIncomplete && summary.state.phase === 'ready' ? (
         <div className="inicio-top">
@@ -380,10 +376,6 @@ export function InicioContent({
               onSelect={wide ? setPicked : undefined}
             />
           )}
-          {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
-            // DEC-286: no celular e no tablet os indicadores vêm depois da fila.
-            <HomeIndicators indicators={indicators} lead={<OccupancyFigure state={week.state} />} />
-          ) : null}
           <AgendaCard
             tenantId={tenantId}
             today={today}
@@ -393,6 +385,10 @@ export function InicioContent({
             whatsappConnected={whatsappConnected}
             onRetry={() => agenda.reload()}
           />
+          {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
+            // DEC-286 e DEC-315: no celular e no tablet os indicadores vêm depois da fila e de «Hoje».
+            <HomeIndicators indicators={indicators} lead={<OccupancyFigure state={week.state} />} />
+          ) : null}
         </div>
 
         <div className="inicio-col inicio-col--side">

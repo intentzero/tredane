@@ -77,17 +77,49 @@ describe('runNavTransition', () => {
     expect(update).toHaveBeenCalledTimes(1)
   })
 
-  it('em tela larga, só a troca de área anima', () => {
-    const start = vi.fn((cb: () => void) => {
-      cb()
-      return { finished: Promise.resolve() }
-    })
+  it('em tela larga, entrar numa tela não abre transição', () => {
+    const start = vi.fn()
     ;(document as { startViewTransition?: unknown }).startViewTransition = start
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width') }))
-    runNavTransition('/c/t1/conversas', '/c/t1/conversas/abc', vi.fn())
+    const update = vi.fn()
+    runNavTransition('/c/t1/conversas', '/c/t1/conversas/abc', update)
     expect(start).not.toHaveBeenCalled()
-    runNavTransition('/c/t1/conversas', '/c/t1/agenda', vi.fn())
-    expect(start).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it('trocar de aba atualiza na hora, sem View Transition, e a área entra por CSS', () => {
+    vi.useFakeTimers()
+    const start = vi.fn()
+    ;(document as { startViewTransition?: unknown }).startViewTransition = start
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    for (const [from, to, kind] of [
+      ['/c/t1/conversas', '/c/t1/agenda', 'next'],
+      ['/c/t1/agenda', '/c/t1/inicio', 'prev'],
+      ['/c/t1/conversas', '/c/t1/avisos', 'tab'],
+    ] as const) {
+      const update = vi.fn(() => {
+        // A tela nova monta já com o tipo marcado, para a animação de entrada pegar.
+        expect(document.documentElement.dataset.nav).toBe(kind)
+      })
+      runNavTransition(from, to, update)
+      expect(update).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(250)
+      expect(document.documentElement.dataset.nav).toBeUndefined()
+    }
+    expect(start).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  it('dois toques seguidos: o primeiro não apaga a marca do segundo', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    runNavTransition('/c/t1/inicio', '/c/t1/agenda', vi.fn())
+    vi.advanceTimersByTime(150)
+    runNavTransition('/c/t1/agenda', '/c/t1/clientes', vi.fn())
+    vi.advanceTimersByTime(100)
     expect(document.documentElement.dataset.nav).toBe('next')
+    vi.advanceTimersByTime(150)
+    expect(document.documentElement.dataset.nav).toBeUndefined()
+    vi.useRealTimers()
   })
 })

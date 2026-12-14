@@ -1,5 +1,6 @@
 /**
- * Transições de tela do painel (DEC-238), sobre a View Transitions API.
+ * Transições de tela do painel (DEC-238). Entrar e voltar usam a View Transitions API;
+ * a troca de área (aba) entra só por CSS, sem fotografar a página (ver `runAreaEntry`).
  * O endereço muda antes; só a atualização do React corre dentro da transição.
  * Sem suporte do navegador, com «reduzir movimento» ou em `replace`, a troca é seca.
  * O voltar do navegador não passa por aqui: o iOS já anima o gesto.
@@ -53,20 +54,45 @@ function matches(query: string): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(query).matches
 }
 
+/** Tempo máximo da entrada de área (`--motion-duration-fast` mais folga); depois o `data-nav` sai. */
+const AREA_ENTRY_MS = 200
+let areaEntryToken = 0
+
+/**
+ * Troca de área (`next`, `prev`, `tab`): a tela nova entra só por CSS, sem View Transition.
+ * A View Transition fotografa a página inteira antes de trocar e, enquanto anima, o toque
+ * não chega à tela; no celular isso somava centenas de milissegundos a cada aba e engolia
+ * o toque seguinte (DEC-238, revisão de 14/12/2026). Aqui o React troca já e a área à vista
+ * entra com uma animação de composição (opacidade e deslocamento), sem bloquear nada.
+ */
+function runAreaEntry(kind: NavKind, update: () => void): void {
+  const root = document.documentElement
+  const token = ++areaEntryToken
+  root.dataset.nav = kind
+  update()
+  window.setTimeout(() => {
+    if (token === areaEntryToken && root.dataset.nav === kind) delete root.dataset.nav
+  }, AREA_ENTRY_MS)
+}
+
 /** Corre `update` (o aviso ao React) dentro de uma transição, quando ela se aplica. */
 export function runNavTransition(fromPath: string, toPath: string, update: () => void): void {
   const doc = document as TransitionDocument
   const kind = navKind(fromPath, toPath)
-  if (
-    !kind ||
-    typeof doc.startViewTransition !== 'function' ||
-    matches(REDUCED_QUERY) ||
-    ((kind === 'forward' || kind === 'back') && matches(WIDE_QUERY))
-  ) {
+  if (!kind || matches(REDUCED_QUERY)) {
+    update()
+    return
+  }
+  if (kind === 'next' || kind === 'prev' || kind === 'tab') {
+    runAreaEntry(kind, update)
+    return
+  }
+  if (typeof doc.startViewTransition !== 'function' || matches(WIDE_QUERY)) {
     update()
     return
   }
   const root = document.documentElement
+  areaEntryToken++
   root.dataset.nav = kind
   const clear = () => {
     if (root.dataset.nav === kind) delete root.dataset.nav

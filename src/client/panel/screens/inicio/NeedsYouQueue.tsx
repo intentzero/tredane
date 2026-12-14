@@ -145,9 +145,10 @@ export function NeedsYouQueue({
     return (
       <section className="inicio-card inicio-card--done" aria-labelledby="inicio-emdia">
         <span className="inicio-done-mark" aria-hidden="true">
-          <Check size={22} strokeWidth={2.5} />
+          <Check size={18} strokeWidth={2.5} />
         </span>
-        <div>
+        {/* DEC-315: uma linha, não uma faixa; o título e a frase seguem juntos. */}
+        <div className="inicio-done-line">
           <h2 id="inicio-emdia" className="inicio-card-title">
             Tudo em dia
           </h2>

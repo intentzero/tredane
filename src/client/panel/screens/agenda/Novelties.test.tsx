@@ -54,6 +54,22 @@ describe('Novidades da agenda (DEC-248(2))', () => {
     expect(onSeenAll).toHaveBeenCalledTimes(1)
   })
 
+  it('DEC-315: no celular começa fechada numa etiqueta e abre ao tocar', () => {
+    const onSeenAll = vi.fn()
+    render(
+      <AgendaNoveltiesStrip timezone={TZ} onOpen={() => {}} onSeenAll={onSeenAll} items={[item({})]} collapsible />,
+    )
+    const toggle = screen.getByRole('button', { name: '1 novidade' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Ana marcou Limpeza de pele')).toBeNull()
+    expect(screen.queryByText('Marcar como vistas')).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Ana marcou Limpeza de pele')).toBeTruthy()
+    fireEvent.click(screen.getByText('Marcar como vistas'))
+    expect(onSeenAll).toHaveBeenCalledTimes(1)
+  })
+
   it('sem novidades não ocupa espaço', () => {
     const { container } = render(
       <AgendaNoveltiesStrip timezone={TZ} onOpen={() => {}} onSeenAll={() => {}} items={[]} />,

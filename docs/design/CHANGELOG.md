@@ -21,6 +21,11 @@
 - `tools/render_previews.py` passa a levar o `<link>` das fontes do helmet e `tools/shot.mjs` espera pelas fontes: os previews mostram Roboto e Fraunces em vez da fonte do sistema. Todos os previews refeitos.
 - Fica por fazer: a composição das telas (o desktop ainda tem o menu escuro de 84 px), `admin/`, `landing/` e os mocks `*Escuro` (tema escuro da direção **Em aberto**). `check_mocks.py` limpo.
 
+## 14/12/2026 — Início compacto, Agenda do dia mais limpa e toque sem espera (DEC-315, Confirmado)
+
+- Referência visual: canvas privado [Início e Agenda — nova proposta](https://claude.ai/artifact/8naL3cJ9fxP5vT33BjkTcX) (três pranchas de 390×844). Os mocks `.dc.html` de `mobile/` não foram redesenhados: continuam a seguir a direção na cor e na forma, não na composição.
+- Nenhum token novo. Movimento: a troca de aba usa `--motion-duration-fast` em CSS, sem View Transition; sai a cascata `pl-rise` dos cartões do Início.
+
 ## 14/12/2026 — Previews PNG refeitos com o chão #F3EEFA
 
 - `tools/render_previews.py` regerou os previews de `mobile/`, `desktop/` e `admin/` (153 PNG); os 32 de `cliente/previews/` foram tirados dos `cliente/C-*.html` no mesmo formato (390×844, só a janela). Muda só o fundo; os mocks continuam por redesenhar na direção «Pele e luz» (DEC-284) e os balões enviados dos mocks ainda não são os violeta da DEC-312.
