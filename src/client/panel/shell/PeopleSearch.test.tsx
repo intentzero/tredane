@@ -72,7 +72,7 @@ describe('busca única (DEC-271(c))', () => {
     expect(screen.queryByRole('searchbox')).toBeNull()
   })
 
-  it('Agendar leva a cliente e Ficha abre a ficha', async () => {
+  it('Agendar leva o cliente e Ficha abre a ficha', async () => {
     searchPeople.mockResolvedValue({ people: [person()] })
     const user = userEvent.setup()
     render(<PeopleSearchButton tenantId="clinic-a" />)

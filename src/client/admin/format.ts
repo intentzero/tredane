@@ -234,8 +234,8 @@ export const AUDIT_ACTION_LABEL: Record<CentralAuditAction, string> = {
   'email.delivery.failed': 'Envio de e-mail falhou',
   'email.delivery.abandoned': 'Envio de e-mail abandonado',
   'review.sample.read': 'Leu uma amostra de revisão',
-  'client_feedback.read': 'Abriu as avaliações das clientes',
-  'client_feedback.export': 'Exportou as avaliações das clientes',
+  'client_feedback.read': 'Abriu as avaliações dos clientes',
+  'client_feedback.export': 'Exportou as avaliações dos clientes',
   'whatsapp.connected': 'WhatsApp ligado',
   'whatsapp.reconnected': 'WhatsApp religado',
   'whatsapp.disconnected': 'WhatsApp desligado',
@@ -345,7 +345,7 @@ export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
  */
 /**
  * Dias que uma clínica ativa, com owner, pode ficar sem WhatsApp ligado antes de entrar na fila
- * (DEC-258). Sem número ligado a clínica não recebe mensagens das clientes.
+ * (DEC-258). Sem número ligado a clínica não recebe mensagens dos clientes.
  */
 export const WHATSAPP_SETUP_GRACE_DAYS = 3
 const DAY_MS = 24 * 60 * 60 * 1000

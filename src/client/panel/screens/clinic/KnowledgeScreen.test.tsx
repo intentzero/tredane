@@ -22,7 +22,7 @@ describe('Respostas da clínica — editor da pergunta', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Escrever outra pergunta/ }))
     const pergunta = await screen.findByRole('textbox', { name: 'Pergunta' })
     expect(pergunta.closest('.clinic-field')).not.toBeNull()
-    expect(screen.getByRole('textbox', { name: 'Resposta à cliente' }).closest('.clinic-field')).not.toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Resposta ao cliente' }).closest('.clinic-field')).not.toBeNull()
     expect(screen.getByRole('textbox', { name: 'Categoria' }).closest('.clinic-field')).not.toBeNull()
     const palavra = screen.getByRole('textbox', { name: 'Nova palavra' })
     expect(palavra.className).toContain('kn-cue-input')
@@ -60,7 +60,7 @@ describe('Respostas da clínica — editor da pergunta', () => {
     expect(await screen.findByRole('region', { name: 'Sobre a clínica' })).toBeTruthy()
     expect(screen.queryByText('Qual o endereço e como chegar?')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Tem estacionamento\?/ }))
-    const resposta = (await screen.findByRole('textbox', { name: 'Resposta à cliente' })) as HTMLTextAreaElement
+    const resposta = (await screen.findByRole('textbox', { name: 'Resposta ao cliente' })) as HTMLTextAreaElement
     expect(resposta.value).toBe('')
     expect(resposta.placeholder).toMatch(/estacionamento conveniado/)
     expect(screen.queryByRole('region', { name: 'Sobre a clínica' })).toBeNull()

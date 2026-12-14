@@ -101,7 +101,7 @@ describe('previewLine — sem evento de transferência na lista', () => {
     ).toBe('')
   })
 
-  it('mantém mensagem útil da cliente e prévia outbound com prefixo', () => {
+  it('mantém mensagem útil do cliente e prévia outbound com prefixo', () => {
     expect(
       previewLine(
         conv({ lastMessagePreview: 'Oi aqui é a Gi', lastMessageDirection: 'inbound' }),

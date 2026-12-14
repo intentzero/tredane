@@ -354,7 +354,7 @@ export function updatePixSignalSettings(
   if (policyKind === 'custom' && !customPolicyText.trim()) {
     throw new ValidationError(
       'custom_policy_required',
-      'Com «Outro…» é preciso escrever o texto que a cliente vê',
+      'Com «Outro…» é preciso escrever o texto que o cliente vê',
     )
   }
 
@@ -372,7 +372,7 @@ export function updatePixSignalSettings(
     customPolicyText,
   })
 
-  // Texto à cliente: gerado, custom, ou override explícito raro.
+  // Texto ao cliente: gerado, custom, ou override explícito raro.
   let policy = preview.combined
   if (input.cancellationPolicy !== undefined && input.policyKind !== undefined) {
     // Se o cliente manda policyKind + cancellationPolicy, o texto explícito vence.

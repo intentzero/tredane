@@ -209,7 +209,7 @@ describe('Platform Admin — qualidade da IA (#834, AC-86)', () => {
     expect(document.body.textContent).not.toMatch(/5511\d{4}0001/)
   })
 
-  it('abrir uma amostra mostra o texto da conversa com quem disse o quê e os comentários da cliente', async () => {
+  it('abrir uma amostra mostra o texto da conversa com quem disse o quê e os comentários do cliente', async () => {
     const server = mount({ detail: { clientComments: ['o sistema travou', 'pedi a equipe e nada'] } })
     const user = userEvent.setup()
     await open()
@@ -220,7 +220,7 @@ describe('Platform Admin — qualidade da IA (#834, AC-86)', () => {
     expect(within(thread).getByText('Não encontrei cotovelo nas opções.')).toBeTruthy()
     expect(thread.textContent).toContain('Cliente')
     expect(thread.textContent).toContain('Clínica · Helena')
-    expect(within(dialog).getByRole('region', { name: 'Comentários da cliente' }).textContent).toContain('pedi a equipe e nada')
+    expect(within(dialog).getByRole('region', { name: 'Comentários do cliente' }).textContent).toContain('pedi a equipe e nada')
     expect(dialog.textContent).toContain('Texto de conversa real')
     expect(dialog.textContent).toContain('30 dias')
     expect(server.requests.filter((u) => u.endsWith('/samples/rs_1'))).toHaveLength(1)

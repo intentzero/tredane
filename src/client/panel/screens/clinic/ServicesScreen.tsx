@@ -205,7 +205,7 @@ export function ServicesList({ tenantId, snap, suggestions }: ListProps) {
         <MessageSquareText aria-hidden size={18} />
         <span className="clinic-nav-copy">
           <strong>O que a IA reconhece</strong>
-          <span>Os nomes do catálogo e as palavras que a cliente pode usar</span>
+          <span>Os nomes do catálogo e as palavras que o cliente pode usar</span>
         </span>
         <ChevronRight aria-hidden size={18} />
       </Button>
@@ -822,7 +822,7 @@ export function ServiceForm({
         value={synonyms}
         onChange={setSynonyms}
         placeholder="Outra palavra para este serviço"
-        hint={`Palavras que a cliente pode escrever. A IA percebe o pedido; a resposta usa sempre «${
+        hint={`Palavras que o cliente pode escrever. A IA percebe o pedido; a resposta usa sempre «${
           name.trim() || 'o nome do catálogo'
         }».`}
         takenBy={serviceTakenBy}
@@ -833,11 +833,11 @@ export function ServiceForm({
       </ClinicCheck>
       <section className="clinic-stack" aria-labelledby="svc-price">
         <h2 id="svc-price" className="clinic-section-title">
-          Como a cliente escolhe
+          Como o cliente escolhe
         </h2>
         <RadioGroup
           className="vc-seg svc-mode"
-          aria-label="Como a cliente escolhe"
+          aria-label="Como o cliente escolhe"
           orientation="horizontal"
           value={withVariants ? variantSelection : 'unica'}
           onChange={(v) => {
@@ -863,8 +863,8 @@ export function ServiceForm({
           {!withVariants
             ? 'Sempre o mesmo preço e a mesma duração.'
             : variantSelection === 'uma'
-              ? 'A cliente escolhe uma opção por visita. Ex.: tipo de massagem.'
-              : 'A cliente junta opções na mesma visita. Preço e tempo somam. Ex.: zonas de depilação.'}
+              ? 'O cliente escolhe uma opção por visita. Ex.: tipo de massagem.'
+              : 'O cliente junta opções na mesma visita. Preço e tempo somam. Ex.: zonas de depilação.'}
         </p>
         <div className="svc-who-for">
           <RadioGroup

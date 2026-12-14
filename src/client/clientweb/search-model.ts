@@ -1,5 +1,5 @@
 /**
- * Pesquisa de serviços, zonas e combos na página da cliente (DEC-200 / DEC-080).
+ * Pesquisa de serviços, zonas e combos na página do cliente (DEC-200 / DEC-080).
  * Corre no navegador sobre o catálogo ativo: nome e sinónimos (DEC-110, nunca mostrados),
  * sem acentos, com plural leve. Sem rede e sem índice.
  */

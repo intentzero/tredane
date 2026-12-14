@@ -1,6 +1,6 @@
 ---
 title: Entender as etapas do Acompanhamento
-description: O que significa cada etapa do quadro e como uma cliente passa de uma para outra.
+description: O que significa cada etapa do quadro e como um cliente passa de uma para outra.
 papel: [equipe, responsavel]
 telas: [TEL-03, M-83]
 jornadas: [JRN-03, JRN-04]
@@ -27,8 +27,8 @@ Cada etapa mostra o nome e a contagem de clientes.
 | **Novo contato** | Chegou uma conversa nova. |
 | **Em atendimento** | A conversa está andando. Um selo **Aguardando Pix** aparece quando há sinal por pagar. |
 | **Agendado** | Há um horário futuro confirmado. |
-| **Concluído** | O horário passou e a cliente estava confirmada. |
-| **Perdido** | A cliente desistiu ou a conversa terminou sem horário. |
+| **Concluído** | O horário passou e o cliente estava confirmado. |
+| **Perdido** | O cliente desistiu ou a conversa terminou sem horário. |
 
 <Captura src={capAcompanhar} alt="Acompanhamento com a contagem por etapa e os cartões de Em atendimento com Enviar agenda." />
 
@@ -39,11 +39,11 @@ A etapa muda sozinha, conforme o atendimento:
 - Marcou um horário: vai para **Agendado**.
 - Cancelou o último horário futuro: volta para **Em atendimento**.
 - O horário passou: vai para **Concluído**.
-- A cliente se despediu («tchau», «era só isso») ou a equipe encerrou a conversa, sem horário futuro: vai para **Perdido**. Com horário futuro, continua em **Agendado**.
+- O cliente se despediu («tchau», «era só isso») ou a equipe encerrou a conversa, sem horário futuro: vai para **Perdido**. Com horário futuro, continua em **Agendado**.
 
 Cada cliente aparece no máximo uma vez em **Perdido**. Se ela voltar a conversar ou marcar um horário, o cartão sai de Perdido.
 
-Para o quadro não crescer sem fim, **Concluído** mostra os últimos 7 dias e **Perdido** os últimos 30 dias. Os mais antigos saem do quadro e continuam na ficha da cliente: toque em <span class="ui">Ver em Clientes</span>.
+Para o quadro não crescer sem fim, **Concluído** mostra os últimos 7 dias e **Perdido** os últimos 30 dias. Os mais antigos saem do quadro e continuam na ficha do cliente: toque em <span class="ui">Ver em Clientes</span>.
 
 <Aside type="note">
 Para marcar como perdida à mão, use o menu **⋮** da conversa → <span class="ui">Marcar como perdida</span>.
@@ -53,7 +53,7 @@ Para marcar como perdida à mão, use o menu **⋮** da conversa → <span class
 
 Toque no cartão para ver a etapa, quem é responsável, a última interação, o próximo compromisso e o histórico de etapas. Dali você abre a conversa, vê o contato ou toca em <span class="ui">Agendar horário</span>.
 
-O cartão também mostra o próximo passo: <span class="ui">Abrir conversa</span>, <span class="ui">Ver horário</span> ou <span class="ui">Enviar agenda</span>, que manda o link da agenda à cliente. Fora das 24 horas do WhatsApp o link não sai; escreva pela conversa.
+O cartão também mostra o próximo passo: <span class="ui">Abrir conversa</span>, <span class="ui">Ver horário</span> ou <span class="ui">Enviar agenda</span>, que manda o link da agenda ao cliente. Fora das 24 horas do WhatsApp o link não sai; escreva pela conversa.
 
 No computador, cada coluna tem uma cor clara e um ponto ao lado do nome, só para a distinguir. Um cartão que «respira», com <span class="ui">Conversa ativa</span>, teve mensagem nos últimos 2 minutos. Quando um cartão muda de coluna, ele desliza até à nova; ao chegar em **Agendado** solta confete, e em **Perdido** assenta em cinza. Se o seu sistema estiver com «reduzir movimento», nada disto se mexe.
 

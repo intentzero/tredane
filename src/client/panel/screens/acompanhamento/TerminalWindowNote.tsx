@@ -10,8 +10,8 @@ export const TERMINAL_WINDOW_LABEL: Partial<Record<OpportunityStage, string>> = 
 
 export function archivedText(count: number): string {
   return count === 1
-    ? '1 mais antigo saiu do quadro e continua na ficha da cliente.'
-    : `${count} mais antigos saíram do quadro e continuam na ficha da cliente.`
+    ? '1 mais antigo saiu do quadro e continua na ficha do cliente.'
+    : `${count} mais antigos saíram do quadro e continuam na ficha do cliente.`
 }
 
 type Props = {

@@ -532,7 +532,7 @@ function SwitchDialog({
       title={`${off ? 'Desligar' : 'Religar'} o modelo em ${target.name}`}
       sub={
         off
-          ? `${platform ? 'Nenhuma clínica' : 'Esta clínica não'} chama o modelo. A cliente continua a receber o que o código responde sozinho e a frase de reserva, e a equipe recebe o alerta. Marcar na página web não muda.`
+          ? `${platform ? 'Nenhuma clínica' : 'Esta clínica não'} chama o modelo. O cliente continua a receber o que o código responde sozinho e a frase de reserva, e a equipe recebe o alerta. Marcar na página web não muda.`
           : platform
             ? 'As clínicas voltam a chamar o modelo, menos as que estão desligadas uma a uma.'
             : 'Esta clínica volta a chamar o modelo. Se o teto automático a desligou, ele não a volta a desligar até ao fim do dia: só avisa.'

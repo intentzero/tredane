@@ -32,7 +32,7 @@ export function CalendarButton({
 }
 
 /**
- * Detalhes da marcação (DEC-232, C-21): o que a cliente marcou, por quanto e onde.
+ * Detalhes da marcação (DEC-232, C-21): o que o cliente marcou, por quanto e onde.
  * O valor do sinal e o que falta pagar não chegam à página; só se diz que o sinal está pago.
  */
 export function AppointmentDetails({

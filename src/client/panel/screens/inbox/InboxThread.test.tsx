@@ -423,7 +423,7 @@ describe('InboxThread — painel do contato (desktop)', () => {
 })
 
 describe('InboxThread — conversa focada (DEC-161)', () => {
-  it('«[Botão] X» da cliente vira evento «{nome} tocou X»', async () => {
+  it('«[Botão] X» do cliente vira evento «{nome} tocou X»', async () => {
     renderThread(mockApi(detail({ messages: [message({ body: '[Botão] Confirmar' })] })))
     expect(await screen.findByText('Confirmar', { selector: '.inbox-msg-event strong' })).toBeTruthy()
     expect(screen.getByText(/Marina tocou/)).toBeTruthy()

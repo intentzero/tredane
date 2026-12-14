@@ -450,7 +450,7 @@ export function ClinicHub({
 
             <section className="hub-tile hub-tile--channels" aria-labelledby="hub-channels-t">
               <h2 id="hub-channels-t" className="hub-tile-title">
-                Como fala com as clientes
+                Como fala com os clientes
               </h2>
               <div className="hub-links">
                 <Button className="hub-link" onPress={go('whatsapp')}>

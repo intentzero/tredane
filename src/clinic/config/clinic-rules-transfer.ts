@@ -347,7 +347,7 @@ export function importClinicRules(
     opts.warnings.push({
       code: 'signal_without_pix_account',
       message:
-        'O sinal fica ligado, mas esta clínica ainda não tem conta Pix: ligue a conta em Recebimento antes de abrir a agenda às clientes.',
+        'O sinal fica ligado, mas esta clínica ainda não tem conta Pix: ligue a conta em Recebimento antes de abrir a agenda aos clientes.',
       sourceId: 'signal',
     })
   }

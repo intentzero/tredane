@@ -29,7 +29,7 @@ function cssFiles(dir: string): string[] {
   return out
 }
 
-/** O painel: o CSS comum e o das telas. A Platform Admin e a página da cliente têm o seu. */
+/** O painel: o CSS comum e o das telas. A Platform Admin e a página do cliente têm o seu. */
 const files = [
   join(clientDir, 'styles.css'),
   ...cssFiles(join(clientDir, 'ui')),

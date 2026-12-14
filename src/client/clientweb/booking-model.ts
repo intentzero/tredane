@@ -1,5 +1,5 @@
 /**
- * Regras puras do fluxo de agendar da página da cliente (sem React).
+ * Regras puras do fluxo de agendar da página do cliente (sem React).
  * A fonte de verdade é o servidor; isto só decide o que mostrar e o total (DEC-080).
  */
 import { priceVisit } from '../../clinic/catalog/combo'

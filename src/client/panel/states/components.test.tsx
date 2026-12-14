@@ -70,7 +70,7 @@ describe('OfflineStrip', () => {
 
 describe('estados vazio e erro', () => {
   it('estado vazio sem ação não mostra botão', () => {
-    render(<EmptyState title="Nenhuma conversa ainda" description="Quando uma cliente escrever, aparece aqui." />)
+    render(<EmptyState title="Nenhuma conversa ainda" description="Quando um cliente escrever, aparece aqui." />)
     expect(screen.queryByRole('button')).toBeNull()
   })
 

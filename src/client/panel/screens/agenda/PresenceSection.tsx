@@ -27,7 +27,7 @@ function steps(p: AppointmentPresence, timezone: string, now: number): Step[] {
   if (p.askedAt != null) {
     const receipt =
       p.delivery === 'read'
-        ? 'Pergunta enviada e lida pela cliente'
+        ? 'Pergunta enviada e lida pelo cliente'
         : p.delivery === 'delivered'
           ? 'Pergunta enviada e entregue'
           : p.delivery === 'failed'
@@ -40,7 +40,7 @@ function steps(p: AppointmentPresence, timezone: string, now: number): Step[] {
   if (p.state === 'confirmed') {
     out.push({
       key: 'confirmed',
-      text: p.confirmedBy === 'team' ? 'Presença registrada pela equipe' : 'A cliente confirmou presença',
+      text: p.confirmedBy === 'team' ? 'Presença registrada pela equipe' : 'O cliente confirmou presença',
       when: when(p.answeredAt),
     })
   } else if (p.state === 'no_reply') {
