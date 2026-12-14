@@ -7,14 +7,14 @@ export const OPENING_GESTURES = ['acenar', 'pular', 'confluir', 'festejar'] as c
 export type OpeningGesture = (typeof OPENING_GESTURES)[number]
 
 export const OPENING_PHRASES = [
-  'Cada mensagem respondida é uma cliente bem cuidada.',
+  'Cada mensagem respondida é um cliente bem cuidado.',
   'Agenda cheia começa com uma boa conversa.',
-  'A assistente cuida do WhatsApp; você cuida das clientes.',
-  'Bom atendimento faz a cliente voltar.',
+  'A assistente cuida do WhatsApp; você cuida dos clientes.',
+  'Bom atendimento faz o cliente voltar.',
   'Hoje é um bom dia para encher a agenda.',
   'Menos tempo no celular, mais tempo com quem importa.',
   'Cuidar bem também é responder rápido.',
-  'Quem é bem recebida volta e indica.',
+  'Quem é bem recebido volta e indica.',
 ] as const
 
 /** Guarda a última frase para a seguinte nunca ser a mesma. */

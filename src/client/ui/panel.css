@@ -3074,7 +3074,7 @@ button.panel-auth-inline-link {
   z-index: 2;
   /* Sem margem negativa: margin ±space-4 alargava o scrollWidth do
    * clinic-panel-body (~32 px) e a rolagem horizontal cortava a esquerda
-   * («Como a cliente escolhe» → «no a cliente escolhe»). */
+   * («Como o cliente escolhe» → «no o cliente escolhe»). */
   margin: 0;
   padding: var(--space-3) 0;
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
@@ -6995,7 +6995,7 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-caption);
 }
 
-/* «Lida por Ana · 17:40» sob a última mensagem da cliente lida */
+/* «Lida por Ana · 17:40» sob a última mensagem do cliente lida */
 .inbox-msg-readby {
   margin-top: 2px;
   color: var(--color-text-muted);
@@ -7003,7 +7003,7 @@ button.panel-auth-inline-link {
   line-height: var(--line-height-caption);
 }
 
-/* Tiques azuis (lida pela cliente) — teal da marca, distinto do texto */
+/* Tiques azuis (lida pelo cliente) — teal da marca, distinto do texto */
 .inbox-delivery-read .inbox-delivery-icon {
   color: var(--color-primary-base);
   stroke-width: 2.5;
@@ -12733,7 +12733,7 @@ button.panel-auth-inline-link {
 
 /* ——— DEC-161 (Paulo, 11/11/2026): conversa focada ———
  * Cabeçalho com Agendar (primário) + ⋮; linha de estado em texto; um cartão de handoff
- * junto ao compositor; toques da cliente como eventos; confirmação «Agendado» e propostas
+ * junto ao compositor; toques do cliente como eventos; confirmação «Agendado» e propostas
  * em cartão; prazo de 24 h dentro da barra; rail escuro; ficha em coluna ≥ 1440 px. */
 
 .inbox-thread-header .panel-header-action--primary,
@@ -12860,7 +12860,7 @@ button.panel-auth-inline-link {
   text-decoration: none;
 }
 
-/* «Gislaine tocou Confirmar»: evento discreto, alinhado ao lado da cliente. */
+/* «Gislaine tocou Confirmar»: evento discreto, alinhado ao lado do cliente. */
 .inbox-msg-event {
   align-self: flex-start;
   display: inline-flex;
@@ -19813,7 +19813,7 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
 }
 
-/* DEC-252 (M-107, M-108): avaliações das clientes. */
+/* DEC-252 (M-107, M-108): avaliações dos clientes. */
 .cf-rate { margin: 0; display: flex; align-items: baseline; gap: 8px; }
 .cf-rate strong { font-size: var(--font-size-hero); line-height: var(--line-height-hero); font-weight: var(--font-weight-semibold); }
 .cf-rate span { color: var(--color-text-secondary); }

@@ -163,13 +163,13 @@ describe('Agenda — dia no celular', () => {
   })
 })
 
-describe('Agenda — novidades da cliente (DEC-248(2))', () => {
+describe('Agenda — novidades do cliente (DEC-248(2))', () => {
   afterEach(async () => {
     const { resetAgendaNovelties } = await import('../../agendaNovelties')
     resetAgendaNovelties()
   })
 
-  it('DEC-316: no celular não há faixa de novidades; o «Novo» fica só no horário que a cliente mudou', async () => {
+  it('DEC-316: no celular não há faixa de novidades; o «Novo» fica só no horário que o cliente mudou', async () => {
     const api = mockApi()
     const novelty = {
       appointmentId: 'a2',

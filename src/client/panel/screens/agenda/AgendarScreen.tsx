@@ -71,7 +71,7 @@ type Props = {
     conversationId: string
     contactId?: string
     onClose: () => void
-    /** DEC-162: folha no celular — última mensagem da cliente sob o cabeçalho. */
+    /** DEC-162: folha no celular — última mensagem do cliente sob o cabeçalho. */
     quote?: string | null
     /** DEC-231 (2): «Remarcar por ela» — abre em modo remarcar este compromisso. */
     rescheduleAppointmentId?: string
@@ -161,7 +161,7 @@ function activeCombosForLine(svc: Service | undefined, line: Line | null) {
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
 }
 
-/** Marca ou desmarca o conjunto de zonas do combo (mesmo modelo que a página da cliente). */
+/** Marca ou desmarca o conjunto de zonas do combo (mesmo modelo que a página do cliente). */
 function toggleComboZoneIds(prev: string[], comboZoneIds: readonly string[]): string[] {
   const allOn = comboZoneIds.every((id) => prev.includes(id))
   if (allOn) return prev.filter((id) => !comboZoneIds.includes(id))
@@ -264,8 +264,8 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   const [pix, setPix] = useState<PixSnapshot | null>(null)
   const [contact, setContact] = useState<Contact | null>(null)
   /**
-   * DEC-203: só o Agendar da Agenda, sem conversa e sem contactId, pede a cliente.
-   * A partir da conversa a cliente já associada é a do compromisso.
+   * DEC-203: só o Agendar da Agenda, sem conversa e sem contactId, pede o cliente.
+   * A partir da conversa o cliente já associada é a do compromisso.
    */
   const needsClientPick = !ctx.conversationId && !ctx.contactId
   const [pickedClient, setPickedClient] = useState<InboxDirectoryContact | null>(null)
@@ -626,7 +626,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   )
   const quoted = embedded?.quote ? (
     <blockquote className="conversas-agendar-quote">
-      <span className="conversas-agendar-quote-label">Última mensagem da cliente</span>
+      <span className="conversas-agendar-quote-label">Última mensagem do cliente</span>
       <span className="conversas-agendar-quote-body">{embedded.quote}</span>
     </blockquote>
   ) : null
@@ -1066,7 +1066,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
             <span>Sinal em porcentagem precisa de preço em todas as variantes escolhidas. </span>
           ) : null}
           {service ? <strong>{service.name}</strong> : null}
-          {needsClientPick ? (pickedClient ? ` · ${contactLabel(pickedClient)}` : ' · escolha a cliente') : ''}
+          {needsClientPick ? (pickedClient ? ` · ${contactLabel(pickedClient)}` : ' · escolha o cliente') : ''}
           {selected ? ` · ${selected.professionalName}` : professionalId !== ANY ? ` · ${professionals.find((p) => p.id === professionalId)?.name ?? ''}` : ''}
           {selected
             ? ` · ${whenLabel}${selected.roomResourceName ? ` · ${selected.roomResourceName}` : ''}`
@@ -1260,7 +1260,7 @@ function ReviewSheet(p: ReviewProps) {
     !p.reschedule && Boolean(ctx.conversationId && ctx.contactId) && !p.paidSignalMode
   /** «Marcar já» só sem sinal: com Pix a marcação imediata contradiz DEC-047. */
   const canMarkNow = proposalAvailable && !p.requiresSignal
-  /** «Enviar link de agenda» (a cliente escolhe e confirma na página, DEC-202) ou «Marcar já» (a equipe marca agora). */
+  /** «Enviar link de agenda» (o cliente escolhe e confirma na página, DEC-202) ou «Marcar já» (a equipe marca agora). */
   const [way, setWay] = useState<'proposal' | 'now'>('proposal')
   const proposalPath = proposalAvailable && (!canMarkNow || way === 'proposal')
   const [notify, setNotify] = useState(() => defaultNotify(Boolean(ctx.conversationId), p.window24))
@@ -1361,7 +1361,7 @@ function ReviewSheet(p: ReviewProps) {
     }
   }
 
-  /** DEC-202 / DEC-220: envia «Abrir agenda» (home — Suas próximas marcações); a cliente escolhe na página. */
+  /** DEC-202 / DEC-220: envia «Abrir agenda» (home — Suas próximas marcações); o cliente escolhe na página. */
   async function sendClientWebLinkAction() {
     if (!ctx.conversationId || !ctx.contactId) return
     const result = await api.sendClientWebLink(
@@ -1374,7 +1374,7 @@ function ReviewSheet(p: ReviewProps) {
       return
     }
     if (result.status !== 'sent') {
-      setErr('Não foi possível enviar o link agora. Tente de novo ou fale com a cliente.')
+      setErr('Não foi possível enviar o link agora. Tente de novo ou fale com o cliente.')
       return
     }
     p.onSuccess({ ...base, kind: 'proposed', notice: 'proposed' })
@@ -1568,7 +1568,7 @@ function ReviewSheet(p: ReviewProps) {
                   onClick={() => setWay('proposal')}
                 >
                   <strong>Enviar link de agenda</strong>
-                  <span>A cliente escolhe o dia e a hora na página e confirma lá. Nada fica marcado antes.</span>
+                  <span>O cliente escolhe o dia e a hora na página e confirma lá. Nada fica marcado antes.</span>
                 </button>
                 <button
                   type="button"
@@ -1602,7 +1602,7 @@ function ReviewSheet(p: ReviewProps) {
                     <Clock aria-hidden size={20} strokeWidth={2} />
                     <div>
                       <strong>Sinal Pix de {formatBrl(p.amountCents)}</strong>
-                      <span>Se a cliente confirmar, o Pix é enviado e o horário só reserva após o pagamento.</span>
+                      <span>Se o cliente confirmar, o Pix é enviado e o horário só reserva após o pagamento.</span>
                     </div>
                   </div>
                 ) : null}
@@ -1612,13 +1612,13 @@ function ReviewSheet(p: ReviewProps) {
                   </h3>
                   {canNotify ? (
                     <p className="agd-proposal-hint">
-                      A cliente recebe o botão «Abrir agenda» (página inicial com as marcações) e escolhe o dia e a hora.
-                      O horário escolhido aqui não fica reservado: só fica marcado depois de a cliente confirmar na página.
+                      O cliente recebe o botão «Abrir agenda» (página inicial com as marcações) e escolhe o dia e a hora.
+                      O horário escolhido aqui não fica reservado: só fica marcado depois de o cliente confirmar na página.
                     </p>
                   ) : (
                     <p className="agd-proposal-hint" role="note">
                       {ctx.conversationId
-                        ? 'A janela de 24 h está fechada: o link não pode ser enviado. Retome o contato pela cliente.'
+                        ? 'A janela de 24 h está fechada: o link não pode ser enviado. Retome o contato pelo cliente.'
                         : 'Sem conversa vinculada não dá para enviar o link pelo WhatsApp.'}
                     </p>
                   )}
@@ -1810,7 +1810,7 @@ function AgendarSuccess(props: {
     failed: 'Não enviada',
     off: 'Não enviada (desligado)',
     unavailable: 'Não enviada',
-    proposed: 'Aguarda a cliente na página',
+    proposed: 'Aguarda o cliente na página',
     proposal_handoff: 'Proposta preparada · janela fechada',
   }
   return (
@@ -1830,7 +1830,7 @@ function AgendarSuccess(props: {
         ) : null}
         {success.kind === 'proposed' ? (
           <p className="agd-note" role="note">
-            O horário e o atendimento só mudam depois de a cliente confirmar na página.
+            O horário e o atendimento só mudam depois de o cliente confirmar na página.
           </p>
         ) : null}
         <dl className="agd-table">

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /*
- * Campos de texto da página da cliente. O Safari do iPhone amplia a página quando o campo focado tem
+ * Campos de texto da página do cliente. O Safari do iPhone amplia a página quando o campo focado tem
  * letra abaixo de 16 px e não a reduz ao sair: a busca de serviço deixava as telas seguintes cortadas.
  * A classe («um campo de texto com letra pequena») fecha-se com uma regra por elemento em clientweb.css;
  * estes testes garantem que a regra existe, que chega aos 16 px e que nenhuma classe de campo a contraria.
@@ -32,7 +32,7 @@ function textControlClasses(): string[] {
   return [...out]
 }
 
-describe('campos de texto da página da cliente', () => {
+describe('campos de texto da página do cliente', () => {
   it('há uma regra por elemento que cobre input, textarea e select com pelo menos 16 px', () => {
     const base = rules().find((r) => /\.cw-root\s+:is\(input[^)]*\)[^)]*textarea[^)]*select\)/.test(r.selector.replace(/\s+/g, ' ')))
     expect(base, 'regra .cw-root :is(input…, textarea, select)').toBeTruthy()

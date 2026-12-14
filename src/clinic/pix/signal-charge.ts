@@ -74,7 +74,7 @@ const TEMPLATE_BODY_MAX_CHARS = 1024
  */
 export const SIGNAL_TEMPLATE_POLICY_FALLBACK = 'responda esta mensagem para ver a regra completa'
 
-/** Nome da clínica numa mensagem à cliente; a palavra genérica só se a leitura falhou. */
+/** Nome da clínica numa mensagem ao cliente; a palavra genérica só se a leitura falhou. */
 export function clinicLabel(clinicName: string | null | undefined): string {
   return clinicName?.trim() || 'clínica'
 }
@@ -449,7 +449,7 @@ export async function createSignalChargeAndSendOp(
       throw new ValidationError(
         'signal_not_required',
         contactWaived
-          ? 'Sinal dispensado nesta cliente — use Confirmar'
+          ? 'Sinal dispensado neste cliente — use Confirmar'
           : 'Sinal desligado na clínica — use Confirmar',
       )
     }

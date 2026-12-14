@@ -7,7 +7,7 @@ import { useAdminApi } from '../useAdminApi'
 type Props = { sample: SampleItem | null; onClose: () => void }
 
 /**
- * Conversa de uma amostra de revisão (DEC-193): texto real de uma cliente, só para o superadmin.
+ * Conversa de uma amostra de revisão (DEC-193): texto real de um cliente, só para o superadmin.
  * Abrir regista a leitura na auditoria; o telefone vem mascarado.
  */
 export function SampleDialog({ sample, onClose }: Props) {
@@ -54,8 +54,8 @@ export function SampleDialog({ sample, onClose }: Props) {
             </span>
           </div>
           {(detail ?? sample).clientComments.length > 0 ? (
-            <section aria-label="Comentários da cliente" className="admin-sample-comments">
-              <strong>O que a cliente escreveu sobre o problema</strong>
+            <section aria-label="Comentários do cliente" className="admin-sample-comments">
+              <strong>O que o cliente escreveu sobre o problema</strong>
               <ul>
                 {(detail ?? sample).clientComments.map((c, i) => (
                   <li key={i}>{c}</li>

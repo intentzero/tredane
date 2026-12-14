@@ -1,9 +1,9 @@
 /**
- * Tela de resultado da página da cliente (marcado, remarcado, cancelado, pedido à equipe, erro).
+ * Tela de resultado da página do cliente (marcado, remarcado, cancelado, pedido à equipe, erro).
  *
  * O que chega depois da tela já estar à vista (a pergunta «Foi fácil?», que espera o servidor) entra em
  * `after`: vem depois do botão no documento e a tela é ancorada em cima (`cw-result`). O botão fica
- * numa barra presa ao fundo (`cw-result-bar`), por isso nada do que a cliente está a ler ou prestes a
+ * numa barra presa ao fundo (`cw-result-bar`), por isso nada do que o cliente está a ler ou prestes a
  * tocar muda de lugar quando a pergunta chega. Não pôr conteúdo assíncrono em `children`.
  */
 import type { ReactNode } from 'react'

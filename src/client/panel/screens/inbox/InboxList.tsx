@@ -45,7 +45,7 @@ export function rowStageLabel(c: InboxConversation): string | null {
 
 /**
  * DEC-271(b): a urgência do grupo vai para o cabeçalho — a espera mais antiga
- * entre as linhas em que a cliente falou por último.
+ * entre as linhas em que o cliente falou por último.
  */
 export function oldestWaitSince(rows: InboxConversation[]): number | null {
   let oldest: number | null = null

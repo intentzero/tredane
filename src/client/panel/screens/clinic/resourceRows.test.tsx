@@ -113,7 +113,7 @@ describe('roomRow', () => {
     const s = snap([room, ana, bia], [])
     expect(roomRow(s, room)).toEqual({
       capacity: 'Atende 4 clientes ao mesmo tempo',
-      usage: 'Cada profissional com a sua cliente',
+      usage: 'Cada profissional com a seu cliente',
     })
     const solo = res({ id: 'd', kind: 'room', name: 'Depilação' })
     expect(roomRow(snap([solo], []), solo)).toEqual({

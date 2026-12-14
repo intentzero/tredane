@@ -96,7 +96,7 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
     case 'palavras':
       return {
         title: 'O que a IA reconhece',
-        description: 'Os nomes do catálogo e as palavras que a cliente pode usar.',
+        description: 'Os nomes do catálogo e as palavras que o cliente pode usar.',
         shape: 'list',
         header: true,
         mobileSub: true,
@@ -120,8 +120,8 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
       }
     case 'assistente-avaliacoes':
       return {
-        title: 'Avaliações das clientes',
-        description: 'O que as clientes acharam de marcar, remarcar ou cancelar na agenda online.',
+        title: 'Avaliações dos clientes',
+        description: 'O que os clientes acharam de marcar, remarcar ou cancelar na agenda online.',
         shape: 'cards',
         header: true,
         mobileSub: true,
@@ -140,7 +140,7 @@ function pageMeta(section: ClinicaSection, entityId?: string): PageMeta {
     case 'whatsapp-desconectar':
       return {
         title: 'WhatsApp',
-        description: 'O número por onde as clientes falam com a clínica.',
+        description: 'O número por onde os clientes falam com a clínica.',
         shape: 'connection',
         header: section === 'whatsapp',
         mobileSub: section === 'whatsapp',

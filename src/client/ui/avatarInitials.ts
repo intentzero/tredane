@@ -1,5 +1,5 @@
 /**
- * Iniciais do avatar — uma só regra para o painel e para a página da cliente.
+ * Iniciais do avatar — uma só regra para o painel e para a página do cliente.
  *
  * Só contam palavras que começam por letra: um contato sem nome tem por rótulo o
  * telefone com máscara («+55 11 9••••-5208»), e daí não saem iniciais («+…» ou «+5»).

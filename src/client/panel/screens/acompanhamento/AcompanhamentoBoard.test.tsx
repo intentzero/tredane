@@ -91,7 +91,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     expect(await screen.findByRole('heading', { name: 'Concluído · 1' })).toBeTruthy()
     expect(screen.getByText('últimos 7 dias')).toBeTruthy()
     expect(
-      screen.getByText(/48 mais antigos saíram do quadro e continuam na ficha da cliente/),
+      screen.getByText(/48 mais antigos saíram do quadro e continuam na ficha do cliente/),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ver em Clientes' })).toBeTruthy()
 

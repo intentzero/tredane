@@ -55,7 +55,7 @@ export function proposalPixClientRequestId(proposalId: string, version: number):
 }
 
 const BUTTON_STAGE_NOTE = 'Compromisso confirmado pelo botão do WhatsApp'
-const WEB_STAGE_NOTE = 'Compromisso confirmado pela cliente na página web'
+const WEB_STAGE_NOTE = 'Compromisso confirmado pelo cliente na página web'
 
 function openOpportunityId(
   db: ClinicDb,
@@ -119,7 +119,7 @@ export type ExecuteProposalConfirmInput = {
   /** Remetente WhatsApp (wa_id / contact) para auditoria mínima. */
   senderContactId?: string | null
   /**
-   * Canal do gesto de confirmar (DEC-197). `web`: toque em Confirmar na página da cliente;
+   * Canal do gesto de confirmar (DEC-197). `web`: toque em Confirmar na página do cliente;
    * ator `contact:web`, auditoria `appointment.client_web_booked` e recibo no chat.
    * Omisso = botão do WhatsApp.
    */
@@ -159,7 +159,7 @@ function materialDrift(
   const service = getService(db, tenantId, proposal.serviceId)
   if (!service || !service.active) return true
   // DEC-287: o sinal esperado sai da mesma regra que criou a proposta (global, serviço, dispensa
-  // da cliente; a remarcação não reabre Pix, DEC-091), não do espelho no serviço.
+  // do cliente; a remarcação não reabre Pix, DEC-091), não do espelho no serviço.
   const signalExpected =
     !proposal.replacesAppointmentId
     && isSignalRequired(db, tenantId, { contactId: proposal.contactId, service }, clock)
@@ -320,7 +320,7 @@ function writeAiBookedAudit(
         appointmentId: input.appointmentId,
         chargeId: input.chargeId,
         outcome: input.outcome,
-        marker: web ? 'Marcado pela cliente (web)' : 'Marcado pela IA',
+        marker: web ? 'Marcado pelo cliente (web)' : 'Marcado pela IA',
       },
     },
     clock,

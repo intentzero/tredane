@@ -38,7 +38,7 @@ describe('ClientFeedbackScreen', () => {
     expect(screen.getByText('Últimos 30 dias · 34 respostas')).toBeTruthy()
     expect(screen.getByText('Não achei a profissional de sempre.')).toBeTruthy()
     expect(screen.getByText(/Remarcar · ontem/)).toBeTruthy()
-    expect(screen.getByText(/Nome e telefone da cliente não aparecem aqui/)).toBeTruthy()
+    expect(screen.getByText(/Nome e telefone do cliente não aparecem aqui/)).toBeTruthy()
   })
 
   it('M-108: com menos de 5 respostas não mostra percentagem', async () => {

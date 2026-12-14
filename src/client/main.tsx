@@ -30,7 +30,7 @@ const AdminApp = lazy(async () => {
   return { default: mod.AdminApp }
 })
 
-// Página pública da cliente (DEC-196): sem Clerk nem painel.
+// Página pública do cliente (DEC-196): sem Clerk nem painel.
 const ClientWebApp = lazy(async () => {
   await import('./ui/tokens.css')
   await import('./ui/fonts.css')

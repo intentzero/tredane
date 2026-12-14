@@ -2,7 +2,7 @@
 
 **Estado:** material de **go to market**, **Proposto** (Paulo, 26–27/11/2026). Não é especificação de produto: a fonte de verdade das telas continua a ser [docs/design/README.md](../../README.md) e [docs/product/ux-ui.md](../../../product/ux-ui.md).
 
-Uma história em nove ecrãs, contada do ponto de vista de uma clínica de estética **fictícia** que usa o Tredane: a cliente pede a marcação no WhatsApp, marca pela página web, e a equipa recebe o aviso, vê a agenda cheia e acompanha a conversa.
+Uma história em nove ecrãs, contada do ponto de vista de uma clínica de estética **fictícia** que usa o Tredane: o cliente pede a marcação no WhatsApp, marca pela página web, e a equipa recebe o aviso, vê a agenda cheia e acompanha a conversa.
 
 ## Ecrãs
 
@@ -18,12 +18,12 @@ Todos em PNG pronto a usar. Celular: 1170 × 2532 (390 × 844 a 3×). Desktop: 2
 | 06 | [png/06-conversa-celular.png](png/06-conversa-celular.png) | Uma conversa no celular (vista do painel, IA a atender) |
 | 07 | [png/07-agenda-desktop.png](png/07-agenda-desktop.png) | Grade do dia no desktop, três profissionais, 27 marcações |
 | 08 | [png/08-conversas-desktop.png](png/08-conversas-desktop.png) | Conversas no desktop: lista e estado «Escolha uma conversa» |
-| 09 | [png/09-conversa-desktop.png](png/09-conversa-desktop.png) | Conversa da Lia no desktop: lista, mensagens, composer e ficha da cliente |
+| 09 | [png/09-conversa-desktop.png](png/09-conversa-desktop.png) | Conversa da Lia no desktop: lista, mensagens, composer e ficha do cliente |
 
 ## Dados fictícios (não mudar para dados reais)
 
 - Clínica: **Maison Lótus · Estética · Ana Vidal**. Papel de parede e nome inventados; o desenho é só um fundo ilustrativo.
-- Pessoas: Lia, Ana, Gi, Dra. Paula e todas as clientes são inventadas. Telefone `+55 11 98888-0000`, preço `R$ 180` e horários também.
+- Pessoas: Lia, Ana, Gi, Dra. Paula e todas os clientes são inventadas. Telefone `+55 11 98888-0000`, preço `R$ 180` e horários também.
 - Procedimentos por profissional: Ana (estética facial), Gi (corporal), Dra. Paula (procedimentos médicos). Não trocar sem rever a coerência entre os ecrãs.
 - Cenário: quinta-feira, 26/11, às 9:41. A marcação da Lia é amanhã (sexta 27/11, 14:30, Ana), e a última mensagem da conversa é das 09:40.
 
@@ -31,7 +31,7 @@ Todos em PNG pronto a usar. Celular: 1170 × 2532 (390 × 844 a 3×). Desktop: 2
 
 Os ecrãs misturam funcionalidades em estados diferentes. Como na [central de ajuda](../../../product/ajuda.md), só se anuncia o que está **Confirmado e em produção**:
 
-- A **página web da cliente** (botão «Abrir agenda», marcar sem Flow) é a DEC-196 a DEC-202, **Proposto**.
+- A **página web do cliente** (botão «Abrir agenda», marcar sem Flow) é a DEC-196 a DEC-202, **Proposto**.
 - O aviso de **sinal por Pix** («Sinal recebido») depende da DEC-047/049 e do adaptador real do provedor.
 - A **notificação push** à equipa e o texto exato das notificações são propostas deste material.
 - «IA a atender» e «Assumir» seguem as DEC-083/209; os textos são de exemplo.

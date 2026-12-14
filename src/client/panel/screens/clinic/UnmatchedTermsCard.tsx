@@ -97,7 +97,7 @@ export function UnmatchedTermsCard({ tenantId, api, generation, services, onSave
         Palavras que a assistente não reconheceu
       </h2>
       <p className="panel-muted-sm">
-        Grave como nome popular de um serviço e a assistente passa a entender. As clientes
+        Grave como nome popular de um serviço e a assistente passa a entender. Os clientes
         continuam vendo o nome do serviço.
       </p>
       <ul className="unmatched-terms-list">

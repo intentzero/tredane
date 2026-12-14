@@ -560,7 +560,7 @@ export type AdminTenantDetail = {
 
 type FetchOpts = { signal?: AbortSignal }
 
-/* DEC-252(11) / REQ-123 — PA-21 Avaliações das clientes. */
+/* DEC-252(11) / REQ-123 — PA-21 Avaliações dos clientes. */
 export type FeedbackChoice = 'easy' | 'medium' | 'hard'
 export type FeedbackPurpose = 'book' | 'reschedule' | 'cancel'
 export type ClientFeedbackQuery = {
@@ -645,7 +645,7 @@ export function createAdminApi(getToken: TokenGetter) {
   const withReason = (reason: string) => ({ method: 'POST', body: JSON.stringify({ reason }) })
 
   return {
-    /** DEC-252: avaliações das clientes (cópia central, sem nome nem telefone). Abrir fica na auditoria. */
+    /** DEC-252: avaliações dos clientes (cópia central, sem nome nem telefone). Abrir fica na auditoria. */
     getClientFeedback(q: ClientFeedbackQuery, opts?: FetchOpts): Promise<ClientFeedbackPage> {
       return request<ClientFeedbackPage>(`/api/platform/client-feedback?${clientFeedbackParams(q)}`, {}, opts)
     },

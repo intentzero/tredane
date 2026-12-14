@@ -5,7 +5,7 @@ import { OPENING_GESTURES, OPENING_LAST_KEY, OPENING_PHRASES } from './openingPh
  * DEC-316 — a abertura pintada no próprio `index.html`, antes de qualquer JavaScript do painel:
  * o chão do tema certo, o boneco com um gesto sorteado, o nome e uma frase. Fica por cima até a
  * primeira tela de verdade estar pronta (`ui/opening.tsx` tira-a), por isso não há branco nem
- * troca de telas de «Abrindo…». A página da cliente (`/c` e `/c/<token>`, a mesma regra de
+ * troca de telas de «Abrindo…». A página do cliente (`/c` e `/c/<token>`, a mesma regra de
  * `isClientWebPath`), o admin e a prova não a mostram.
  *
  * As cores são as dos tokens (tokens.css ainda não carregou nesta altura): o chão `#F3EEFA` /

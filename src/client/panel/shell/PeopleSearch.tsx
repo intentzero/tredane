@@ -315,8 +315,8 @@ function PeopleSearchBody({
         {phase.kind === 'idle' ? (
           <p className="people-search-hint">
             {text.trim()
-              ? 'Para achar uma cliente, escreva pelo menos 2 letras do nome ou números do telefone.'
-              : 'Escreva pelo menos 2 letras do nome ou números do telefone de uma cliente, ou o nome de uma tela.'}
+              ? 'Para achar um cliente, escreva pelo menos 2 letras do nome ou números do telefone.'
+              : 'Escreva pelo menos 2 letras do nome ou números do telefone de um cliente, ou o nome de uma tela.'}
           </p>
         ) : null}
         {phase.kind === 'loading' ? (

@@ -587,7 +587,7 @@ const NOTICE_KIND_LABEL: Record<AppointmentNoticeSummary["kind"], string> = {
   moved: "Aviso de horário alterado",
 };
 
-/** DEC-304(8): o último aviso fica no horário até a cliente responder. */
+/** DEC-304(8): o último aviso fica no horário até o cliente responder. */
 export function noticeStatusLine(n: AppointmentNoticeSummary, tz: string): string {
   const when = `${formatShortDate(civilDateInZone(n.sentAt, tz), tz)} às ${formatSlotTime(n.sentAt, tz)}`;
   const by = n.authorDisplayName ? ` por ${n.authorDisplayName}` : "";

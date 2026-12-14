@@ -927,7 +927,7 @@ export function ResourceForm({
                         aria-pressed={attendanceMode === 'cada_profissional'}
                         onClick={() => setAttendanceMode('cada_profissional')}
                       >
-                        <strong>Cada profissional com a sua cliente</strong>
+                        <strong>Cada profissional com a seu cliente</strong>
                         <span>Cada profissional trava só a si. A sala recusa quando chega à capacidade.</span>
                       </button>
                       <button

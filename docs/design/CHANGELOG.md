@@ -1,5 +1,9 @@
 # Histórico do design
 
+## 14/12/2026 — «Cliente» em género neutro nos mocks: previews refeitos
+
+- Os textos dos mocks passaram a «o cliente» (#1343); `render_previews.py` refez os 32 PNG afetados (`mobile/`, `desktop/`, `admin/`). Os restantes saíram idênticos.
+
 ## 14/12/2026 — Tema escuro: manter a paleta atual com as formas da direção (DEC-284 (vi), opção A)
 
 - Decisão do Paulo: o tema escuro continua com a paleta da DEC-164; não há escuro próprio da «Pele e luz».
@@ -11,7 +15,7 @@
 - `tools/pele_e_luz.py` passa a cobrir também `admin/` (31 ficheiros do admin e do desktop alterados: títulos em Fraunces, cartões de 20 px com e1, botões em cápsula).
 - `tools/menu_claro.py` troca o menu escuro de ícones (72, 76 ou 84 px) pelo menu lateral claro de 232 px da DEC-284: clínica e «Ao vivo» no topo, itens com ícone e nome, o atual em branco com e1, «N precisa de você» no fundo. 22 mocks do desktop; nos que usavam uma grelha de 84 ou 76 px a primeira coluna passou a 232 px. Idempotente.
 - Cores antigas (verde-azulado e cinzas quentes) do desktop e da presença trocadas pelos tokens; tamanhos de letra e raios fora da escala corrigidos. `check_mocks.py` passa a ler `desktop/` e `presenca/`; ficam fora só da cor os mocks que reproduzem o WhatsApp e `AgendaColunaContexto`.
-- Os scripts da passagem anterior (`pele_e_luz.py`, `borda_a_borda_medir.mjs`, `borda_a_borda.py`, `shot_cliente.mjs`) entram no repositório; `render_previews.py` refaz também os previews da página da cliente. Previews refeitos.
+- Os scripts da passagem anterior (`pele_e_luz.py`, `borda_a_borda_medir.mjs`, `borda_a_borda.py`, `shot_cliente.mjs`) entram no repositório; `render_previews.py` refaz também os previews da página do cliente. Previews refeitos.
 - Fica por fazer: composição do miolo das telas, `landing/` e `*Escuro` (tema escuro **Em aberto**).
 
 ## 14/12/2026 — Mocks passados para «Pele e luz» (DEC-284) e previews refeitos
@@ -48,13 +52,13 @@
 - Paulo confirmou a direção (B). O painel segue os três mocks: compositor numa conversa encerrada dentro das 24 h, «Avisar sobre um horário» fora delas e a folha «Avisar sobre este horário» na agenda do contato (`ContactAgendaSheet.tsx`, `InboxThread.tsx`). Os mocks não mudam: o botão «Abrir agenda» da prévia é agora uma resposta rápida (o link sai depois do toque), com o mesmo aspeto.
 - A entrada pelo compromisso (TEL-06) fica por fazer.
 
-## 13/12/2026 — M-123 a M-125: avisar a cliente sobre um horário (**Proposto**, DEC-304)
+## 13/12/2026 — M-123 a M-125: avisar o cliente sobre um horário (**Proposto**, DEC-304)
 
 - Mocks novos: `mobile/AvisarHorarioFolha` (M-123, interativo: troca o motivo), `mobile/ConversaEncerradaFora` (M-124) e `mobile/ConversaEncerradaDentro` (M-125). Entradas em `mobile/canvas.json` e previews PNG; linhas em [screens.md](screens.md) e nota Proposta em [ux-ui.md](../product/ux-ui.md) TEL-01.
 - O botão do WhatsApp na pré-visualização da mensagem usa `#2563A8` da paleta das pessoas, já aceite pelo `check_mocks.py`; nenhum token novo.
 - Nada implementado: o painel continua como a DEC-208 descreve até o Paulo decidir.
 
-## 12/12/2026 — Página da cliente: o boneco de «Cancelar marcação?» deixa de ficar cinzento no escuro (DEC-290)
+## 12/12/2026 — Página do cliente: o boneco de «Cancelar marcação?» deixa de ficar cinzento no escuro (DEC-290)
 
 - O invólucro `.cw-figure-soft` punha `opacity: 0.8` no boneco. No tema escuro o fundo passava pelo selo e o disco rosé ficava cinza-malva, contra a DEC-290 (selo claro igual nos dois temas). A classe sai; no tema claro o boneco fica a 100% em vez de 80%. O mock C-08 já não tinha a transparência e não muda.
 - `src/client/ui/boneco-selo.test.ts` lê cada `<Boneco` do cliente e recusa opacidade, filtro ou mistura no invólucro mais próximo e no próprio boneco. Limite: um antepassado mais acima não é visto.
@@ -73,14 +77,14 @@
 - Mocks alterados: `mobile/Conversa` (M-02) e `desktop/ConversaFocada` ganham a linha do perfil por baixo do nome; `mobile/AgendaHorarioFolha` (M-102) ganha o bloco Histórico; `desktop/ClientesLista` ganha o filtro por etiqueta, o resumo e as linhas com gasto.
 - Mocks novos: `mobile/ClientesEtiquetas` (M-121), `mobile/InicioPerfilProposta` (M-122), `desktop/AgendaHorarioPainel` e `desktop/InicioPerfilProposta`. Entradas nos dois `canvas.json`, previews novos; `check_mocks.py` verde.
 - O M-102 tinha um `</div>` a mais que fechava a tela antes dos botões (o preview saía com 988 px de altura e os botões fora da folha); corrigido.
-- Nenhum mock dá ao perfil um efeito automático: não há botão nem texto que ligue a etiqueta a sinal, bloqueio, mensagem ou IA. Nenhum mock da página web da cliente mudou.
+- Nenhum mock dá ao perfil um efeito automático: não há botão nem texto que ligue a etiqueta a sinal, bloqueio, mensagem ou IA. Nenhum mock da página web do cliente mudou.
 
 ## 12/12/2026 — Tokens v0.15.0: direção «Pele e luz» implementada (**Confirmado**, DEC-284)
 
 - **Cor (tema claro):** fundo `#FAF8FD`, rebaixado e seleção em lilás `#EEE8FB`, texto secundário `#5E5168`, linhas `#E9E2F3`, sálvia `#DDF1E8` / `#17604A` no sucesso e na assistente, âmbar `#FFF1D6` / `#7A4B00` no aviso e na atenção; grupo novo `care` (rosé `#F9E1E8`, borda `#F0CBD6`, texto `#8C2F52`). Tema escuro sem mudança (**Em aberto**).
 - **Forma e sombra:** raios 8 / 12 / 16 / 20; três elevações tingidas de violeta; o cartão em repouso leva `e1` além da borda (revê a DEC-272 nesse ponto).
 - **Tipografia:** `font.familyDisplay` (Fraunces 500, servida pelo Tredane) e dois tamanhos novos, `jumbo` (34) e `figure` (44), só para saudação, título de tela e número grande.
-- **Boneco:** `tools/boneco.py` gera o SVG animado dos dez gestos para o painel, a página da cliente e a landing.
+- **Boneco:** `tools/boneco.py` gera o SVG animado dos dez gestos para o painel, a página do cliente e a landing.
 - `check_contrast.py`: 150 pares passam (cinco novos do rosé e dos tons de superfície). Mocks e previews **não** redesenhados; ver o [README](README.md).
 
 ## 12/12/2026 — Direção visual «Pele e luz» registada (**Proposto**, DEC-284)
@@ -144,9 +148,9 @@
 
 - Quatro mocks novos em `mobile/` (390×844): `InicioFilaUnica` (M-109), `ConversasListaCalma` (M-110), `BuscaCliente` (M-111) e `AcompanharEtapas` (M-112). Três em `desktop/` (1440×900): `InicioFilaPrevia`, `BuscaComandos` e `AcompanharArrastar`. Exportados do canvas «Tredane: análise e propostas de UI/UX»; no repositório, o Acompanhar e a lista seguem a DEC-228 (sem «Horário proposto») e a DEC-259 (etapas neutras). Entradas nos dois `canvas.json`; previews novos; `check_mocks.py` verde (os três desktop conferidos com as mesmas regras). Nenhum mock existente mudou.
 
-## 10/12/2026 — C-28 a C-36: página web da cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
+## 10/12/2026 — C-28 a C-36: página web do cliente, segunda proposta de agenda, agendar, remarcar e cancelar (**Proposto**, DEC-268)
 
-- Nove mocks novos em `cliente/` (390×844), exportados do canvas «Telas da cliente: agenda, agendar, remarcar e cancelar»: Início, agendar em três passos (serviço, zonas, quando, confirmar), Feito com sinal, Remarcar, Cancelar sem sinal e com sinal pago. Previews em `cliente/previews/`; `check_mocks.py` verde. C-01 a C-27 ficam como estão.
+- Nove mocks novos em `cliente/` (390×844), exportados do canvas «Telas do cliente: agenda, agendar, remarcar e cancelar»: Início, agendar em três passos (serviço, zonas, quando, confirmar), Feito com sinal, Remarcar, Cancelar sem sinal e com sinal pago. Previews em `cliente/previews/`; `check_mocks.py` verde. C-01 a C-27 ficam como estão.
 
 ## 09/12/2026 — PA-01: clínica ativa com WhatsApp por ligar entra na fila (**Confirmado**, DEC-258)
 
@@ -206,7 +210,7 @@
 
 - Novos M-89 `RecebimentoEscolherProvedor` (Woovi ou Mercado Pago, com o e-mail da clínica), M-90 `RecebimentoMercadoPago` (conta conectada, prazo só 30 min) e M-91 `RecebimentoTrocarProvedor` (o que muda ao trocar), com previews. Só tokens existentes; `check_mocks.py` verde. O M-33 não foi redesenhado: ganha **Trocar de provedor** na implementação.
 
-## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web da cliente (DEC-232 **Confirmado** em parte, resto **Proposto**)
+## 05/12/2026 — C-14 a C-21: melhorias de UI/UX da página web do cliente (DEC-232 **Confirmado** em parte, resto **Proposto**)
 
 - Novos `cliente/C-14` a `C-21`, vindos do canvas «Tredane cliente — melhorias de UI/UX»: início com a próxima marcação em destaque, horário com resumo, horário ocupado, revisão com o sinal em passos, «Falta só o sinal», remarcar num passo, pedir cancelamento à equipe e detalhes da marcação. Só valores de `tokens.json` (`check_mocks.py` verde). Previews PNG em `cliente/previews/`.
 - Confirmado pela DEC-232: toque na hora leva à revisão, remarcar num só passo, cancelar com sinal continua pedido à equipe, «Pôr no calendário», Detalhes e «Falta só o sinal». Implementado na página no mesmo dia, menos o que a página não recebe (valor do sinal, quanto falta pagar, hora-limite do Pix, endereço em texto).
@@ -222,7 +226,7 @@
 
 ## 25/11/2026 — Token `font.size.hero` (28 px) (**Proposto**, DEC-227)
 
-- Título do cabeçalho dos passos da página web da cliente (C-04, C-07, C-13); `--font-size-hero` em `tokens.css`. Cabeçalho relaxado, «encerrado» e fila neutra: ver DEC-227, revisão 25/11/2026.
+- Título do cabeçalho dos passos da página web do cliente (C-04, C-07, C-13); `--font-size-hero` em `tokens.css`. Cabeçalho relaxado, «encerrado» e fila neutra: ver DEC-227, revisão 25/11/2026.
 
 ## 23/11/2026 — Marca em violeta e lima: logo e favicon (**Confirmado**, Paulo)
 
@@ -286,7 +290,7 @@
 
 - Pedido de Paulo: a agenda estava «muito feia» (botões Chegou / Não veio em todos os cartões, texto cortado, horários passados a ocupar a tela). Mobile first: faixa de botões de 44 px só em horários começados sem presença; estado + Desfazer depois; horários resolvidos recolhidos numa linha. Sem token novo. Atualizadas `screens.md` (M-76) e `ux-ui.md`.
 
-## 17/11/2026 — Página web da cliente (C-01 a C-12)
+## 17/11/2026 — Página web do cliente (C-01 a C-12)
 
 - Mocks novos em `cliente/` (DEC-196 a DEC-200): agendar, remarcar, cancelar, link usado, pesquisa e «Para quem é?».
 - Layout compacto **Confirmado** (Paulo): cabeçalho com título do passo e barra de progresso, listas de ponta a ponta, escolha única que avança ao tocar, resumo junto do botão. Regras em `docs/product/ux-ui.md`.
@@ -299,7 +303,7 @@
 ## 17/11/2026 — Platform Admin: PA-07 revisto e PA-12 novo (DEC-193)
 
 - **PA-07** passa a refletir os dados reais: oito cartões de métricas (falsa confirmação a vermelho se > 0), sombra H1 por campo com Concorda, Diverge, Só LLM e Só regra, e amostras com telefone mascarado que abrem a conversa. Antes mostrava só ids e valores fictícios.
-- **PA-12** (novo, **Proposto**): diálogo com o texto da conversa de uma amostra de revisão, comentários da cliente e o aviso de leitura auditada (Q-PA-01, DEC-193).
+- **PA-12** (novo, **Proposto**): diálogo com o texto da conversa de uma amostra de revisão, comentários do cliente e o aviso de leitura auditada (Q-PA-01, DEC-193).
 
 ## 17/11/2026 — Leitura do destaque Agendar (**Proposto**)
 
@@ -341,7 +345,7 @@
 
 - Os controlos «Ativar sugestões de resposta», «Aplicar limites de proteção» e «Pausar novas marcações automáticas por botão» passam de caixa de seleção a **interruptor** (`.panel-switch`, o desenho de «Mostrar inativos»).
 - «Ativar sugestões» mostra «Salvo» por um instante depois de gravar; «Limites das automações» já mostrava «Limites salvos.».
-- Novo cartão só de leitura **«A cliente confirma o horário no WhatsApp»** (DEC-060, DEC-061), entre as sugestões e os limites.
+- Novo cartão só de leitura **«O cliente confirma o horário no WhatsApp»** (DEC-060, DEC-061), entre as sugestões e os limites.
 
 ## 14/11/2026 — WhatsApp conectado e Profissionais alinhados aos mocks M-23 e M-20
 

@@ -30,7 +30,7 @@ describe('«Pôr no calendário» (DEC-232, DEC-257)', () => {
     expect(lines).toContain('LOCATION:Clínica Aurora')
     expect(lines).toContain('URL:https://maps.app.goo.gl/clinica-teste')
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
-    // Sem lembrete e sem dados da cliente.
+    // Sem lembrete e sem dados do cliente.
     expect(ics).not.toMatch(/VALARM|ATTENDEE|ORGANIZER|Marina/)
   })
 

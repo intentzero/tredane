@@ -1372,7 +1372,7 @@ function DayGrid({
               className={`agenda-block ${toneClass(toneOfItem && !byRoom ? toneOfItem(item) : toneOf(colOf(item)))}${height < 48 ? ' agenda-block--line' : ''}${item.endsAt <= now ? ' agenda-block--past' : ''}`}
               onClick={() => onOpen(item.id)}
             >
-              {/* O bloco começa pela cliente; serviço e sala na linha de baixo. */}
+              {/* O bloco começa pelo cliente; serviço e sala na linha de baixo. */}
               <span className="agenda-block-title">
                 {formatSlotTime(item.startsAt, timezone)} {item.contactLabel ?? 'Sem nome'}
                 <NewPill id={item.id} />

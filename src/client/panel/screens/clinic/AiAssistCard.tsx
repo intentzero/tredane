@@ -94,7 +94,7 @@ export function AiAssistCard({
       <details className="ai-optin-more">
         <summary>Como funciona e o que acontece com as mensagens</summary>
         <p className="panel-muted-sm">
-          Marcar, remarcar e cancelar são só na agenda online da cliente; o chat informa e envia o
+          Marcar, remarcar e cancelar são só na agenda online do cliente; o chat informa e envia o
           botão «Abrir agenda». As mensagens não ficam guardadas pelo provedor de IA nem são usadas
           para treinar modelos.
         </p>
@@ -325,7 +325,7 @@ export function AiProfileCard({
         />
         <Text slot="description" className="panel-muted-sm">
           Cole o link da localização no Google Maps (preferível o curto maps.app.goo.gl). Enviado
-          quando a cliente pede o local, na confirmação do chat e na página da cliente («Como
+          quando o cliente pede o local, na confirmação do chat e na página do cliente («Como
           chegar»).
         </Text>
         {gbError ? (
@@ -380,7 +380,7 @@ export function AiProfileCard({
       ) : null}
       <section className="kn-preview" aria-labelledby="policy-prev-t">
         <h3 id="policy-prev-t" className="kn-sub">
-          Como a cliente recebe «Remarcar e cancelar»
+          Como o cliente recebe «Remarcar e cancelar»
         </h3>
         <div className="kn-preview-pane">
           <p className="kn-bubble kn-bubble--out">

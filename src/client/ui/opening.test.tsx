@@ -47,7 +47,7 @@ describe('DEC-316 — abertura no index.html', () => {
     expect(html).toContain(":root[data-theme='dark'] #boot-splash{background:#120C1E")
   })
 
-  it('o painel (`/c/<clínica>/…`) mostra a abertura; a página da cliente e o admin não', () => {
+  it('o painel (`/c/<clínica>/…`) mostra a abertura; a página do cliente e o admin não', () => {
     mountBoot('/c/tenant_x/agenda')
     expect(document.getElementById(BOOT_SPLASH_ID)).toBeTruthy()
     mountBoot('/clinicas')

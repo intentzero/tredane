@@ -21,7 +21,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 /**
- * PA-21 — DEC-252(11) / REQ-123: o que as clientes acharam de marcar, remarcar e cancelar na página web,
+ * PA-21 — DEC-252(11) / REQ-123: o que os clientes acharam de marcar, remarcar e cancelar na página web,
  * de todas as clínicas. Lê só a cópia central (sem nome nem telefone); abrir e exportar ficam na auditoria.
  */
 export function AvaliacoesClientes() {
@@ -95,7 +95,7 @@ export function AvaliacoesClientes() {
   return (
     <>
       <PageHeader
-        title="Avaliações das clientes"
+        title="Avaliações dos clientes"
         sub={`«Foi fácil?» na página web · ${scopeLabel} · os comentários somem aos 90 dias`}
         actions={
           <div className="admin-toolbar">
@@ -167,7 +167,7 @@ export function AvaliacoesClientes() {
           <Comments data={state.data} onPage={setPage} />
         ) : null}
         <p className="admin-muted">
-          Sem nome nem telefone da cliente. O texto é o que ela escreveu e pode trazer dados pessoais; abrir esta
+          Sem nome nem telefone do cliente. O texto é o que foi escrito e pode trazer dados pessoais; abrir esta
           página fica registado na auditoria.
         </p>
       </section>
