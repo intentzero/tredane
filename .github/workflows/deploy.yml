@@ -306,8 +306,11 @@ jobs:
             exit 1
           fi
           npm run db:migrate:remote -- production
-      - name: D1 admin schema smoke (production — opt-in com migrate)
-        if: steps.guard.outputs.superseded != 'true' && (inputs.apply_d1_migrations)
+      # Guarda: corre SEMPRE em produção (só leitura), depois do migrate opt-in e antes do deploy.
+      # Sem ela, `apply_d1_migrations=false` publicava código que pede uma versão do esquema
+      # que o D1 ainda não tem e o painel dava 503 (incidente 14/12/2026, migração 0049).
+      - name: D1 admin schema smoke (production — guarda, sempre)
+        if: steps.guard.outputs.superseded != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_D1 || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -317,13 +320,15 @@ jobs:
             echo "::error::Token Cloudflare / CLOUDFLARE_ACCOUNT_ID ausentes para smoke D1 no environment 'production' (ver docs/DEPLOY.md)."
             exit 1
           fi
-          npm run db:smoke:admin-schema -- production
+          npm run db:smoke:admin-schema -- production || {
+            echo "::error::O D1 de produção está atrás do código. Corra de novo com apply_d1_migrations=true; o Worker não foi publicado."
+            exit 1
+          }
       - name: Skip D1 auto-apply (production default)
         if: steps.guard.outputs.superseded != 'true' && (!inputs.apply_d1_migrations)
         run: |
-          echo "Production: migrate/smoke D1 **não** corridos (apply_d1_migrations=false)."
-          echo "Para apply com approval do environment: Run workflow → apply_d1_migrations=true."
-          echo "Até lá, migrações D1 de produção continuam manuais após revisão (docs/DEPLOY.md)."
+          echo "Production: migrate D1 **não** corrido (apply_d1_migrations=false); o smoke acima confirmou que o D1 já está na versão que o código pede."
+          echo "Se o smoke falhou: Run workflow → apply_d1_migrations=true (approval do environment)."
       - name: Deploy (npm run deploy -- production)
         if: steps.guard.outputs.superseded != 'true'
         env:

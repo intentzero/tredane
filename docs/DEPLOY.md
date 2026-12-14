@@ -21,7 +21,7 @@ Workflow: [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) — 
 - **Inputs:** `target` (`staging` | `production`, default `staging`), `ref` (branch/tag/SHA, default `main`), e `apply_d1_migrations` (boolean, default `false` — só afecta **production**).
 - **Job `resolve`:** resolve `ref` para um SHA. Para `production` recusa se (a) o workflow não foi disparado a partir de `main`, ou (b) o SHA não está contido em `origin/main`.
 - **Jobs `verify-staging` → `deploy-staging`** (environment `staging` só na publicação): checkout do SHA → Node 22 → `npm ci` → `typecheck` / `lint` / `npm test` / `test:runtime` em `verify-staging` (**omitidos** se o SHA já tem CI `verify` com o passo «Unit and SQL tests» em success — ver [`scripts/ci-deploy-tests-already-green.mjs`](../scripts/ci-deploy-tests-already-green.mjs); um commit só de docs/site/help em `main` (CI pelo caminho lite, «Lite verify smoke» em success) herda os testes do pai, recuando até 30 commits lite até ao commit cujos testes correram; modo `panel` (PR só-painel, sem «Unit and SQL tests») e lite fora de `main` não contam; se o CI desse SHA ainda está em fila ou a correr, o job `resolve` **espera** por ele até 20 min (`CI_WAIT_MINUTES`) em vez de repetir a suíte; por isso o CI de cada commit de `main` tem grupo próprio e não é cancelado pelo merge seguinte) → **`db:migrate:remote` (D1)** → **`db:smoke:admin-schema`** → `npm run deploy -- staging`.
-- **Job `deploy-production`** (environment `production`, gate de aprovação pelo required reviewer): igual aos testes (com o mesmo skip), depois `npm run deploy -- production`. Migrate + smoke D1 **só** se `apply_d1_migrations=true` (opt-in + approval do environment); default = skip com aviso no log.
+- **Job `deploy-production`** (environment `production`, gate de aprovação pelo required reviewer): igual aos testes (com o mesmo skip), depois `npm run deploy -- production`. Migrate D1 **só** se `apply_d1_migrations=true` (opt-in + approval do environment). O smoke do esquema (só leitura) corre **sempre** antes do deploy: se o D1 estiver atrás do código, o job falha e o Worker não é publicado.
 - `npm run deploy -- <target>` é o caminho existente ([`scripts/deploy.mjs`](../scripts/deploy.mjs)): `npm run build` com `CLOUDFLARE_ENV=<target>` → confirma que o Worker gerado é `tredane-dev-<target>` → `check-env-placeholders.mjs <target>` → `npx wrangler deploy --env <target>`.
 - O **Version ID** publicado vai para o job summary (via `WRANGLER_OUTPUT_FILE_PATH`, com fallback para a linha `Current Version ID` do log).
 - `permissions: contents: read`, `actions: read` (para consultar runs do CI e do Deploy).
@@ -43,7 +43,7 @@ Scripts: [`scripts/d1-migrate-remote.mjs`](../scripts/d1-migrate-remote.mjs), [`
 ### Production — path de approval (não auto-apply por defeito)
 
 - Default: **não** aplica migrações D1 no pipeline (continua manual após revisão, ou opt-in).
-- Opt-in: `apply_d1_migrations=true` no Run workflow → steps migrate → smoke correm **dentro** do job com `environment: production` (required reviewers). Sem esse flag, o job regista skip e segue para o deploy do Worker.
+- Opt-in: `apply_d1_migrations=true` no Run workflow → steps migrate → smoke correm **dentro** do job com `environment: production` (required reviewers). Sem esse flag, o migrate é saltado mas o smoke corre na mesma e trava o deploy se o D1 estiver atrás (guarda de 14/12/2026).
 - Não misturar apply cego sem smoke: quando o flag está ligado, a ordem é a mesma do staging.
 
 ### Âmbito / o que o Deploy do painel NÃO faz
