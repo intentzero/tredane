@@ -3,7 +3,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { BOOT_SPLASH_ID, BOOT_SPLASH_MARK, bootSplashHtml } from './bootSplashHtml'
-import { OpeningOverlay, resetOpeningForTests, useOpeningHold } from './opening'
+import { OpeningOverlay, OpeningSplash, resetOpeningForTests, useOpeningHold } from './opening'
 import { OPENING_GESTURES, OPENING_PHRASES } from './openingPhrases'
 
 const html = bootSplashHtml({
@@ -45,6 +45,18 @@ describe('DEC-316 — abertura no index.html', () => {
     expect(html).not.toMatch(/boot-splash-name[^>]*fill="#/)
     expect(html).toContain(`<div id="${BOOT_SPLASH_ID}" aria-hidden="true">`)
     expect(html).toContain(":root[data-theme='dark'] #boot-splash{background:#120C1E")
+  })
+
+  it('DEC-317: três auras por trás do conteúdo, paradas com «reduzir movimento»', () => {
+    mountBoot('/c/tenant_x/agenda')
+    const el = document.getElementById(BOOT_SPLASH_ID)!
+    const auras = [...el.querySelectorAll('.boot-splash-aura')].map((a) => a.className)
+    expect(auras).toEqual([
+      'boot-splash-aura boot-splash-aura--care',
+      'boot-splash-aura boot-splash-aura--primary',
+      'boot-splash-aura boot-splash-aura--success',
+    ])
+    expect(html).toMatch(/prefers-reduced-motion: reduce\)\{#boot-splash,#boot-splash \*\{animation:none!important/)
   })
 
   it('o painel (`/c/<clínica>/…`) mostra a abertura; a página do cliente e o admin não', () => {
@@ -106,5 +118,16 @@ describe('DEC-316 — uma só abertura enquanto o painel arranca', () => {
     act(() => vi.advanceTimersByTime(400))
     expect(document.querySelector('.panel-opening')).toBeNull()
     overlay.unmount()
+  })
+})
+
+describe('DEC-317 — auras na abertura em React', () => {
+  afterEach(cleanup)
+  it('desenha as mesmas três auras da abertura do index.html', () => {
+    const { container } = render(<OpeningSplash gesture="acenar" phrase="Bom atendimento faz o cliente voltar." />)
+    expect(container.querySelectorAll('.panel-opening-aura')).toHaveLength(3)
+    for (const kind of ['care', 'primary', 'success']) {
+      expect(container.querySelector(`.panel-opening-aura--${kind}`)).toBeTruthy()
+    }
   })
 })
