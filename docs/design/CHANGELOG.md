@@ -1,5 +1,10 @@
 # Histórico do design
 
+## 14/12/2026 — C-48 a C-53: melhorias da página da cliente (DEC-319)
+
+- Depois de percorrer a página real em staging, Paulo aceitou quatro melhorias: Início sem horários com «Repetir» e os mais marcados, «Para quem é?» na lista de serviços, rodapé das zonas que diz o que falta e o pedido com sinal pela equipe explicado do início ao fim.
+- O pedido à espera no Início (M7 do canvas) ficou em aberto: precisa de guardar o pedido.
+
 ## 14/12/2026 — C-37 a C-47: página da cliente na linguagem do painel (DEC-318)
 
 - Paulo trocou os C-28 a C-36 (DEC-268) pelas 11 telas do canvas «Fluxo de agendamento no celular»: Início, quatro passos do agendar (com combos e «Para quem é?» nas zonas), «Falta só o sinal», remarcar num passo, cancelar com e sem sinal e telas de fim.
