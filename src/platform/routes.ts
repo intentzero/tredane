@@ -41,6 +41,8 @@ import type { MembershipRow } from '../db/admin/memberships'
 import { asyncFromSync, fromD1 } from '../db/admin/async-store'
 import { workerCaller } from '../clinic'
 import type { WhatsappTemplateAdminState } from '../clinic/inbox/templates'
+import { syncClinicTemplatesFromMeta, type TemplateSyncResult } from '../whatsapp/template-sync'
+import { centralAuditInsert } from '../db/admin/central-audit'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import {
   AUDIT_CATEGORIES,
@@ -175,6 +177,8 @@ export type PlatformRouteOptions = {
       caller: ReturnType<typeof workerCaller>,
     ) => Promise<WhatsappTemplateAdminState[]>
   }
+  /** DEC-311 «Sincronizar agora»: por omissão, a mesma sincronização do cron diário. */
+  templateSyncFactory?: (env: WorkerBindings) => (tenantId: string) => Promise<TemplateSyncResult>
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -691,6 +695,50 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       const templates = await stub.getWhatsappTemplateStates(workerCaller(tenantId))
       c.header('Cache-Control', 'no-store')
       return c.json({ templates, clinicalAccess: false })
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  /**
+   * DEC-311 «Sincronizar agora»: corre já, para esta clínica, a sincronização do cron diário (lê a
+   * conta Meta, cria o que falta do catálogo e grava os estados no DO). Cria modelos na conta Meta
+   * da clínica, por isso pede escrita e fica na auditoria (só estado e contagens). Devolve o estado
+   * e os modelos relidos do DO; nenhuma mensagem nem token.
+   */
+  routes.post('/api/platform/tenants/:tenantId/whatsapp-templates/sync', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const tenantId = c.req.param('tenantId')
+      const db = healthDb(c.env)
+      const health = await getHealth(db, tenantId)
+      if (!health) return c.json({ error: 'tenant_not_found' }, 404)
+      if (health.tenantStatus !== 'active') return c.json({ error: 'tenant_not_active' }, 403)
+      const sync = opts.templateSyncFactory?.(c.env) ?? ((id: string) => syncClinicTemplatesFromMeta({ env: c.env }, id))
+      let result: TemplateSyncResult
+      try {
+        result = await sync(tenantId)
+      } catch {
+        result = { status: 'failed', errorCode: 'sync_threw' }
+      }
+      const audit = centralAuditInsert({
+        id: crypto.randomUUID(),
+        occurredAt: clockNow().nowMs(),
+        actorClerkUserId: c.get('principal').clerkUserId,
+        tenantId,
+        action: 'whatsapp.templates_sync',
+        objectType: 'tenant',
+        objectId: tenantId,
+        outcome: result.status === 'failed' ? 'error' : 'success',
+        metadataJson: JSON.stringify(result),
+      })
+      await db.run(audit.sql, ...audit.params)
+      const stub = stubFor(c.env, tenantId)
+      const templates = stub.getWhatsappTemplateStates
+        ? await stub.getWhatsappTemplateStates(workerCaller(tenantId))
+        : []
+      c.header('Cache-Control', 'no-store')
+      return c.json({ result, templates, clinicalAccess: false })
     } catch (err) {
       return adminErrorResponse(c, err)
     }

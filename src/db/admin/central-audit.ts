@@ -57,6 +57,7 @@ export const CENTRAL_AUDIT_ACTIONS = [
   'whatsapp.interrupted',
   'whatsapp.connect_rejected',
   'whatsapp.dev_synced_existing_binding',
+  'whatsapp.templates_sync',
   'support.access',
   'support.access.denied',
   'support.retention.purge',
