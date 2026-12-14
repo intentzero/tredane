@@ -42,6 +42,7 @@ import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { publishHomeQueueCount } from './homeQueueCount'
 import { HomePreview } from './HomePreview'
+import { CountUp, useJustCleared } from './homeMotion'
 import { NeedsYouQueue, queueRow } from './NeedsYouQueue'
 import {
   agendaHeadline,
@@ -246,6 +247,8 @@ export function InicioContent({
   )
 
   const indicators = summary.state.phase === 'ready' ? (summary.state.data.indicators ?? null) : null
+  // DEC-317: quando a fila esvazia nesta sessão, o boneco festeja uma vez.
+  const celebrate = useJustCleared(summaryTotal)
 
   const allLoading =
     summary.state.phase === 'loading' && agenda.state.phase === 'loading'
@@ -278,10 +281,14 @@ export function InicioContent({
 
   const hello = (
     <div className="inicio-hello">
-      <p className="inicio-greeting">
-        {firstName ? `${greeting(timezone, now)}, ${firstName}` : greeting(timezone, now)}
-      </p>
-      <p className="inicio-date">{formatToday(timezone, now)}</p>
+      {/* DEC-317: o boneco acena ao lado da saudação; só ilustra. */}
+      <Boneco gesto="acenar" size={44} className="inicio-hello-boneco" />
+      <div className="inicio-hello-text">
+        <p className="inicio-greeting">
+          {firstName ? `${greeting(timezone, now)}, ${firstName}` : greeting(timezone, now)}
+        </p>
+        <p className="inicio-date">{formatToday(timezone, now)}</p>
+      </div>
     </div>
   )
 
@@ -306,6 +313,7 @@ export function InicioContent({
             now={now}
             queue={queue}
             total={summaryTotal ?? queue.length}
+            celebrate={celebrate}
             upcoming={
               agenda.state.phase === 'ready'
                 ? agenda.state.data.appointments.filter((a) => a.status === 'confirmed' && a.endsAt > now).length
@@ -326,7 +334,9 @@ export function InicioContent({
                 <h2 id="inicio-fig-ia" className="inicio-figure-title">
                   A assistente hoje
                 </h2>
-                <p className="panel-figure">{summary.state.data.assistantToday.conversationsAnswered}</p>
+                <p className="panel-figure">
+                  <CountUp value={summary.state.data.assistantToday.conversationsAnswered} />
+                </p>
                 <p className="inicio-figure-sub">
                   {summary.state.data.assistantToday.conversationsAnswered === 1
                     ? 'conversa respondida'
@@ -374,6 +384,7 @@ export function InicioContent({
               authorName={firstName}
               selectedKey={previewItem?.key ?? null}
               onSelect={wide ? setPicked : undefined}
+              celebrate={celebrate}
             />
           )}
           <AgendaCard
@@ -420,12 +431,6 @@ export function InicioContent({
                 pipeline.reload()
               }}
             />
-          ) : null}
-          {!wide && !setupIncomplete ? (
-            // DEC-284: o boneco fecha o Início do celular; só ilustra.
-            <div className="panel-boneco">
-              <Boneco gesto={queue.length === 0 ? 'acenar' : 'olhar'} size={104} halo />
-            </div>
           ) : null}
           {whatsappConnected && wide ? (
             <>
@@ -476,6 +481,7 @@ function DayHero({
   queue,
   total,
   upcoming,
+  celebrate,
 }: {
   tenantId: string
   timezone: string
@@ -483,6 +489,8 @@ function DayHero({
   queue: HomeQueueItem[]
   total: number
   upcoming: number | null
+  /** DEC-317: a fila acabou de esvaziar; o boneco festeja uma vez. */
+  celebrate: boolean
 }) {
   // A mais antiga: a que espera há mais tempo entre as que têm hora de início da espera.
   const oldest = queue.reduce<HomeQueueItem | null>((best, item) => {
@@ -505,7 +513,11 @@ function DayHero({
           </a>
         ) : null}
       </div>
-      <Boneco gesto={total === 0 ? 'descansar' : 'olhar'} size={150} halo="var(--color-surface-card)" />
+      <Boneco
+        gesto={celebrate ? 'festejar' : total === 0 ? 'descansar' : 'olhar'}
+        size={150}
+        halo="var(--color-surface-card)"
+      />
     </section>
   )
 }
@@ -534,7 +546,9 @@ function OccupancyFigure({ state }: { state: Block<AgendaViewResponse | null> })
         Ocupação em 7 dias
       </h2>
       <div className="inicio-figure-row">
-        <p className="panel-figure">{ready ? (open > 0 ? `${pct}%` : '0%') : '…'}</p>
+        <p className="panel-figure">
+          {ready ? <CountUp value={open > 0 ? pct : 0} format={(n) => `${n}%`} /> : '…'}
+        </p>
         <svg className="inicio-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
           <circle className="inicio-ring-track" cx="32" cy="32" r={R} />
           <circle
@@ -607,6 +621,7 @@ function NeedsYouBlock({
   authorName,
   selectedKey,
   onSelect,
+  celebrate,
 }: {
   api: PanelApi
   tenantId: string
@@ -619,6 +634,7 @@ function NeedsYouBlock({
   authorName: string | null
   selectedKey: string | null
   onSelect?: (item: HomeQueueItem) => void
+  celebrate: boolean
 }) {
   if (summary.phase === 'error') {
     return (
@@ -652,6 +668,7 @@ function NeedsYouBlock({
       authorName={authorName}
       selectedKey={selectedKey}
       onSelect={onSelect}
+      celebrate={celebrate}
     />
   )
 }

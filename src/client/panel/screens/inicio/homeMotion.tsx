@@ -1,0 +1,141 @@
+/**
+ * Movimento do Início (DEC-317): números que contam até ao valor, o momento «Tudo em dia» e
+ * as linhas da fila que saem com um visto. Tudo para com «reduzir movimento» e fica parado
+ * onde não há `matchMedia` (jsdom): o valor final aparece logo.
+ */
+import { useEffect, useRef, useState } from 'react'
+
+/** Duração da contagem; curta para não atrasar a leitura. */
+export const COUNT_MS = 700
+/** O festejo do boneco dura um ciclo do gesto «festejar» (boneco.css, 6,1 s). */
+export const CELEBRATE_MS = 6100
+
+/** Só anima quem não pediu para reduzir movimento; sem `matchMedia`, não anima. */
+export function motionAllowed(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+  )
+}
+
+/** Curva de saída: rápida no começo, assenta no valor. */
+export function easeOut(t: number): number {
+  const c = Math.min(1, Math.max(0, t))
+  return 1 - (1 - c) ** 3
+}
+
+/** O valor à vista a meio da contagem de `from` para `to`, sempre inteiro. */
+export function countFrame(from: number, to: number, t: number): number {
+  return Math.round(from + (to - from) * easeOut(t))
+}
+
+/**
+ * Um número que conta: na primeira vez, de 0 até ao valor; depois, do valor anterior ao novo
+ * (a fila que desce de 3 para 2).
+ */
+export function CountUp({
+  value,
+  format = String,
+  className,
+}: {
+  value: number
+  format?: (n: number) => string
+  className?: string
+}) {
+  const [shown, setShown] = useState(() => (motionAllowed() ? 0 : value))
+  const shownRef = useRef(shown)
+  shownRef.current = shown
+
+  useEffect(() => {
+    const from = shownRef.current
+    if (from === value || !motionAllowed()) {
+      setShown(value)
+      return
+    }
+    let raf = 0
+    let start: number | null = null
+    const step = (ts: number) => {
+      if (start === null) start = ts
+      const t = (ts - start) / COUNT_MS
+      setShown(countFrame(from, value, t))
+      if (t < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [value])
+
+  // Um só texto: a contagem dura menos de um segundo e acaba no valor certo.
+  return (
+    <span className={className} data-counting={shown !== value ? 'true' : undefined}>
+      {format(shown)}
+    </span>
+  )
+}
+
+/**
+ * Verdadeiro durante um festejo quando a fila passa de alguém a ninguém nesta sessão.
+ * Abrir o Início já sem pendências não festeja: só a passagem conta.
+ */
+export function useJustCleared(total: number | null): boolean {
+  const prev = useRef<number | null>(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const before = prev.current
+    prev.current = total
+    if (total === null) return
+    if (before !== null && before > 0 && total === 0) {
+      setOn(true)
+      const t = setTimeout(() => setOn(false), CELEBRATE_MS)
+      return () => clearTimeout(t)
+    }
+    if (total > 0) setOn(false)
+  }, [total])
+  return on
+}
+
+/** Quanto tempo uma linha que saiu fica à vista, com o visto, antes de fechar. */
+export const LEAVE_MS = 560
+
+/**
+ * As linhas que saíram da fila desde a última vez, para mostrar a saída com um visto.
+ * Devolve-as por pouco tempo; com «reduzir movimento» não devolve nenhuma.
+ */
+export function useLeaving<T extends { key: string }>(rows: T[]): T[] {
+  const last = useRef<T[]>(rows)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const [leaving, setLeaving] = useState<T[]>([])
+  const keys = rows.map((r) => r.key).join('|')
+  useEffect(() => {
+    const present = new Set(rows.map((r) => r.key))
+    const gone = last.current.filter((r) => !present.has(r.key))
+    last.current = rows
+    // Quem voltou à fila deixa de sair; quem acabou de sair entra na saída.
+    const withGone = motionAllowed() ? gone : []
+    setLeaving((cur) => {
+      const kept = cur.filter((r) => !present.has(r.key) && !withGone.some((g) => g.key === r.key))
+      return kept.length === cur.length && withGone.length === 0 ? cur : [...kept, ...withGone]
+    })
+    if (withGone.length === 0) return
+    // Cada saída tem o seu relógio: uma mudança seguinte da fila não a deixa presa.
+    timers.current.push(
+      setTimeout(() => {
+        setLeaving((cur) => cur.filter((r) => !withGone.some((g) => g.key === r.key)))
+      }, LEAVE_MS),
+    )
+    // `keys` resume `rows`: só reage quando a lista muda.
+  }, [keys])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  return leaving
+}
+
+/** Confetes de uma vez, por cima do cartão «Tudo em dia»; só ilustram. */
+export function Confetti() {
+  return (
+    <span className="inicio-confetti" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  )
+}

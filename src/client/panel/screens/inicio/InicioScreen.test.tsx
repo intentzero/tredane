@@ -10,6 +10,7 @@ import type {
 } from '../../api'
 import { homeRoute, panelHref, resolvePanelRoute } from '../../routes'
 import { InicioContent } from './InicioScreen'
+import { NeedsYouQueue } from './NeedsYouQueue'
 
 vi.mock('../../realtime/InboxRealtime', async (orig) => {
   const mod = await orig<typeof import('../../realtime/InboxRealtime')>()
@@ -319,6 +320,41 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(
       screen.getByText('Nenhuma conversa espera por você. A assistente atende 5 agora.'),
     ).toBeTruthy()
+     // DEC-317: abrir já sem pendências não festeja; o boneco descansa e não há confetes.
+    const done = document.querySelector('.inicio-card--done')!
+    expect(done.querySelector('svg.bn-descansar')).toBeTruthy()
+    expect(done.querySelector('.inicio-confetti')).toBeNull()
+    expect(done.getAttribute('data-celebrate')).toBeNull()
+  })
+
+  it('DEC-317: o boneco acena ao lado da saudação e só ilustra', async () => {
+    renderInicio(makeApi())
+    await screen.findByText('precisam de você')
+    const boneco = document.querySelector('.inicio-hello svg.bn-acenar')!
+    expect(boneco).toBeTruthy()
+    expect(boneco.getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelector('.panel-boneco')).toBeNull()
+  })
+
+  it('DEC-317: quando a fila acaba de esvaziar, o boneco festeja com confetes', () => {
+    render(
+      <NeedsYouQueue
+        api={makeApi()}
+        tenantId="t1"
+        generation={1}
+        summary={summary({
+          needsYou: { pendingPix: 0, nextPix: null, presenceAwaiting: 0, nextPresence: null, queue: [], total: 0 },
+        })}
+        timezone="America/Sao_Paulo"
+        now={Date.UTC(2026, 11, 14, 18)}
+        onChanged={() => {}}
+        celebrate
+      />,
+    )
+    const done = document.querySelector('.inicio-card--done')!
+    expect(done.getAttribute('data-celebrate')).toBe('true')
+    expect(done.querySelector('svg.bn-festejar')).toBeTruthy()
+    expect(done.querySelector('.inicio-confetti')?.getAttribute('aria-hidden')).toBe('true')
   })
 
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {

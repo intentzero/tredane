@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import type { HomeIndicators as Indicators } from '../../api'
 import { formatBrl } from './inicioModel'
+import { CountUp } from './homeMotion'
 import {
   formatIndicatorValue,
   indicatorDelta,
@@ -38,7 +39,8 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
   return (
     <svg className="inicio-spark" data-kind={g.kind} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {g.area ? <path className="inicio-spark-area" d={g.area} /> : null}
-      <path className="inicio-spark-line" d={g.line} />
+      {/* DEC-317: a linha desenha-se uma vez ao abrir (pathLength só fora do traço «vazio»). */}
+      <path className="inicio-spark-line" d={g.line} pathLength={g.kind === 'empty' ? undefined : 1} />
       {last && g.kind !== 'empty' ? <circle className="inicio-spark-dot" cx={last.x} cy={last.y} r={4} /> : null}
     </svg>
   )
@@ -116,7 +118,11 @@ export function HomeIndicators({
               onClick={() => setOpen(open === key ? null : key)}
             >
               <span className="inicio-figure-title">{TITLES[key]}</span>
-              <span className="panel-figure inicio-kpi-value">{formatIndicatorValue(key, current)}</span>
+              <CountUp
+                className="panel-figure inicio-kpi-value"
+                value={current}
+                format={(n) => formatIndicatorValue(key, n)}
+              />
               <Sparkline values={values} label={`${TITLES[key]}: tendência de 8 semanas`} />
               <span className="inicio-figure-sub">{subline(indicators, key)}</span>
               <span className="inicio-kpi-foot">

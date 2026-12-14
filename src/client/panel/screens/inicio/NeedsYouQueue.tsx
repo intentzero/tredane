@@ -7,6 +7,8 @@
 import { avatarTone } from '../../../ui/avatarInitials'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { Check } from 'lucide-react'
+import { Boneco } from '../../../ui/Boneco'
+import { Confetti, CountUp, useLeaving } from './homeMotion'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
 import type { HomeQueueItem, HomeSummary, PanelApi } from '../../api'
@@ -115,6 +117,7 @@ export function NeedsYouQueue({
   authorName = null,
   selectedKey = null,
   onSelect,
+  celebrate = false,
 }: {
   api: PanelApi
   tenantId: string
@@ -129,6 +132,8 @@ export function NeedsYouQueue({
   /** DEC-271(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
   selectedKey?: string | null
   onSelect?: (item: HomeQueueItem) => void
+  /** DEC-317: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
+  celebrate?: boolean
 }) {
   const staffName = useStaffLabel()
   const [states, setStates] = useState<Record<string, RowState>>({})
@@ -140,13 +145,25 @@ export function NeedsYouQueue({
       [key]: { busy: false, note: null, done: false, ...prev[key], ...s },
     }))
   const opts = { generation, expectGeneration: () => generation }
+  const rows = queue.map((item) => {
+    const row = queueRow(item, tenantId, timezone, now)
+    return { item, row, key: row.key }
+  })
+  // DEC-317: quem saiu da fila fica um instante com um visto antes de fechar.
+  const leaving = useLeaving(rows)
 
-  if (queue.length === 0) {
+  if (queue.length === 0 && leaving.length === 0) {
     return (
-      <section className="inicio-card inicio-card--done" aria-labelledby="inicio-emdia">
-        <span className="inicio-done-mark" aria-hidden="true">
-          <Check size={18} strokeWidth={2.5} />
+      <section
+        className="inicio-card inicio-card--done"
+        data-celebrate={celebrate ? 'true' : undefined}
+        aria-labelledby="inicio-emdia"
+      >
+        {/* DEC-317: o boneco descansa; quando a fila acaba de esvaziar, festeja uma vez. */}
+        <span className="inicio-done-boneco">
+          <Boneco gesto={celebrate ? 'festejar' : 'descansar'} size={56} halo />
         </span>
+        {celebrate ? <Confetti /> : null}
         {/* DEC-315: uma linha, não uma faixa; o título e a frase seguem juntos. */}
         <div className="inicio-done-line">
           <h2 id="inicio-emdia" className="inicio-card-title">
@@ -163,7 +180,6 @@ export function NeedsYouQueue({
     )
   }
 
-  const rows = queue.map((item) => ({ item, row: queueRow(item, tenantId, timezone, now) }))
   const waiting = queue
     .map((i) => (i.kind === 'unassigned' ? i.since : i.kind === 'mine' ? i.since : null))
     .filter((t): t is number => t != null)
@@ -227,10 +243,12 @@ export function NeedsYouQueue({
   return (
     <section className="inicio-card inicio-card--queue" aria-labelledby="inicio-precisa">
       <div className="inicio-needs-head">
-        <span className="inicio-needs-count">{total}</span>
+        <CountUp className="inicio-needs-count" value={total} />
         <h2 id="inicio-precisa" className="inicio-card-title">
           {total === 1 ? 'precisa de você' : 'precisam de você'}
         </h2>
+        {/* DEC-317: no celular o boneco olha para a fila (a saudação não tem lugar para ele). */}
+        <Boneco gesto="olhar" size={48} className="inicio-needs-boneco" />
       </div>
       {needsPersonPart(total, summary.needsYou.needsPersonCount) ? (
         <p className="inicio-card-sub">{needsPersonPart(total, summary.needsYou.needsPersonCount)}</p>
@@ -293,6 +311,22 @@ export function NeedsYouQueue({
             </li>
           )
         })}
+        {leaving.map(({ item, row }) => (
+          <li key={`saiu-${row.key}`} className="inicio-queue-row" data-leaving="true" aria-hidden="true">
+            {'contactLabel' in item ? (
+              <span className="panel-avatar-tone" data-tone={avatarTone(row.who)}>
+                <AvatarMark label={row.who} />
+              </span>
+            ) : null}
+            <span className="inicio-queue-main">
+              <strong className="inicio-queue-who">{row.who}</strong>
+              <span className="inicio-queue-what">{row.what}</span>
+            </span>
+            <span className="inicio-queue-gone">
+              <Check size={18} strokeWidth={2.5} />
+            </span>
+          </li>
+        ))}
       </ul>
       {more > 0 ? (
         <a
