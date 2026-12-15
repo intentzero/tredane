@@ -2,7 +2,7 @@
 
 **Estado:** **Proposto** (09/12/2026; passos 3 a 5 atualizados em 12/12/2026). Lista ordenada do que falta para a clínica piloto conectar o WhatsApp em `app.tredane.com` depois da aprovação da Meta. Não autoriza dados reais: o GATE-04 (parecer LGPD) continua a bloquear ([pilot-gates.md](../../product/pilot-gates.md)).
 
-**Onde estamos (13/12/2026):** os passos 2, 3 e 4 estão feitos e o passo 5 está feito em parte. Faltam os passos 1, 6 e 7. Deploy de produção de 13/12/2026: `main` em `9bbe7e4e`, com a migração `0048` aplicada.
+**Onde estamos (15/12/2026):** os passos 1, 2, 3 e 4 estão feitos e o passo 5 está feito em parte. Faltam os passos 6 e 7. A clínica piloto já existe em produção, com a responsável ativa e sem WhatsApp ligado (D1 de produção, 15/12/2026). Deploy de produção de 13/12/2026: `main` em `9bbe7e4e`, com a migração `0048` aplicada.
 
 ## 1. O que a Meta já aprovou
 
@@ -16,7 +16,7 @@ Conferido no painel developers.facebook.com em 09/12/2026 (app «Tredane», `365
 | Domínios do JS SDK (Embedded Signup) | `https://staging.app.tredane.com/` e `https://app.tredane.com/` |
 | Campos de webhook subscritos | `messages`, `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `account_alerts`, `account_review_update`, `security`, `flows`, `calls` |
 | Eventos da conta → efeito | Tabela fechada em `src/whatsapp/account-events.ts`: `ACCOUNT_DELETED`, `ACCOUNT_OFFBOARDED`, `PARTNER_REMOVED`, `PARTNER_APP_UNINSTALLED` (da nossa app, `META_APP_ID`) e `DISABLED_UPDATE` com `DISABLE` interrompem; alertas, restrições e avisos de violação só ficam no log. Evento fora da tabela gera o log de aviso `webhook.discarded` com `account_event_unknown:*`: rever a tabela contra a referência da Meta |
-| Publicação da app | **Pendente** — «Unpublished» / «In development» |
+| Publicação da app | **Confirmado** — «Published» no painel da app (Paulo, 15/12/2026) |
 | Callback de webhook da app | `https://staging.app.tredane.com/api/webhooks/whatsapp` |
 
 **Em aberto (Paulo):** confirmar que «Lucimark» é a empresa que deve aparecer às clínicas no Embedded Signup.
@@ -34,7 +34,7 @@ Conferido no painel developers.facebook.com em 09/12/2026 (app «Tredane», `365
 
 Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valor de segredo entra no git.
 
-1. **Publicar a app** (Meta → Publish → Publish). Enquanto a app não está publicada a Meta não entrega webhooks reais, nem de administradores; só os testes do painel.
+1. **Publicar a app. Feito (Paulo, 15/12/2026).** O painel da app mostra «Published». Enquanto a app não estava publicada, a Meta não entregava webhooks reais, nem de administradores; só os testes do painel.
 2. **Decidir para onde vão os webhooks. Feito (Paulo, 13/12/2026).** O callback da app fica em staging e a clínica de produção chega a produção pelo override da sua WABA, posto pelo código no passo 6. Ver §3.
 3. **Secrets do Worker `tredane-dev-production`. Feito (Paulo, 12/12/2026).** O `check:env -- production` passa. O Worker tem `ATTACHMENT_TOKEN_SECRET` (o nome com erro, `ATTACHEMENT_TOKEN_SECRET`, foi apagado), `CF_ACCOUNT_ID`, `AI_GATEWAY_ID`, `AI_GATEWAY_TOKEN`, os três `VAPID_*` e os secrets de Clerk e Meta. Não tem `ANTHROPIC_API_KEY`: ver §5. Para conferir de novo:
 
@@ -49,7 +49,7 @@ Os passos 1, 3, 4 e 7 são do Paulo (ação externa ou aprovação). Nenhum valo
    - `POST /{PHONE_NUMBER_ID}/register` com `messaging_product=whatsapp` e um PIN de duas etapas gerado pelo backend e guardado cifrado (`whatsapp_phone_pins`).
 
    Se um passo falhar, o responsável vê a frase no painel e a conexão não fica activa; repete abrindo o Embedded Signup de novo. Pré-requisitos no Worker: `APP_BASE_URL` em https e `META_VERIFY_TOKEN` (sem eles o complete devolve `whatsapp_onboarding_config_missing` e não chama a Meta). Para conferir depois de ligar: `GET /{WABA_ID}/subscribed_apps` deve trazer `override_callback_uri` do ambiente certo. Se o número já tiver verificação em duas etapas com outro PIN (`whatsapp_register_pin_mismatch`), o dono desativa-a no WhatsApp Manager e conecta de novo; o painel não pede o PIN existente (**Confirmado**, Paulo, 10/12/2026). **Proposto:** ainda não corrido contra a Meta real; o primeiro Embedded Signup da clínica piloto é o teste.
-7. **Método de pagamento da clínica** na conta WhatsApp Business: necessário para mensagens iniciadas pela empresa (modelos). Respostas dentro da janela de 24 h não dependem disso.
+7. **Método de pagamento da clínica** na conta WhatsApp Business (cadastrar logo no onboarding): necessário para mensagens iniciadas pela empresa (modelos) e, desde 01/10/2026, também para as respostas dentro da janela de 24 h acima das 1.000 mensagens de serviço grátis por mês e por número (a Meta cobra à clínica, não ao Tredane; a tela «Custos agora» não mede este valor). **Proposto:** conferido na documentação da Meta a 15/12/2026; ordem de grandeza no Brasil, de fontes de terceiros: utility e serviço ~R$ 0,035 e marketing ~R$ 0,32 por mensagem entregue. O valor que vale é o do WhatsApp Manager da clínica.
 
 ## 3. Webhooks: um App ID, dois ambientes
 
