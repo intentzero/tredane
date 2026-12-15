@@ -1,6 +1,7 @@
 /**
- * Movimento do Início (DEC-318): números que contam até ao valor, o momento «Tudo em dia» e
- * as linhas da fila que saem com um visto. Tudo para com «reduzir movimento» e fica parado
+ * Movimento do Início (DEC-318): números que contam até ao valor, o momento «Tudo em dia»,
+ * as linhas da fila que saem com um visto e, no desktop, o aceno à chegada e a entrada do que
+ * muda (a frase do dia, a pré-visualização). Tudo para com «reduzir movimento» e fica parado
  * onde não há `matchMedia` (jsdom): o valor final aparece logo.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -138,4 +139,38 @@ export function Confetti() {
       ))}
     </span>
   )
+}
+
+/** O aceno à chegada dura um ciclo do gesto «acenar» (boneco.generated.ts, 7,9 s). */
+export const WAVE_MS = 7900
+
+/**
+ * Verdadeiro durante o primeiro aceno depois de o Início montar; depois o boneco volta ao
+ * gesto do dia. Com «reduzir movimento» não acena (o gesto ficaria parado de qualquer modo).
+ */
+export function useArrivalWave(): boolean {
+  const [on, setOn] = useState(motionAllowed)
+  useEffect(() => {
+    if (!on) return
+    const t = setTimeout(() => setOn(false), WAVE_MS)
+    return () => clearTimeout(t)
+    // Só ao montar: voltar à aba não remonta o Início e não acena outra vez.
+  }, [])
+  return on
+}
+
+/**
+ * Quantas vezes `value` mudou depois de pronto. `null` quer dizer «ainda a carregar»: o primeiro
+ * valor que chega não conta, e voltar a `null` não apaga o último. Serve para dar entrada só ao
+ * que muda, nunca ao que aparece com a tela (sem cascata, DEC-315).
+ */
+export function useChangeCount(value: string | null): number {
+  // Guardar o valor anterior no estado e acertá-lo durante a pintura (padrão do React).
+  const [seen, setSeen] = useState<{ value: string | null; count: number }>({ value, count: 0 })
+  if (value !== null && seen.value !== value) {
+    const next = { value, count: seen.value === null ? seen.count : seen.count + 1 }
+    setSeen(next)
+    return next.count
+  }
+  return seen.count
 }

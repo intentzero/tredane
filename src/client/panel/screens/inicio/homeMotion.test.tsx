@@ -1,7 +1,18 @@
 // @vitest-environment jsdom
 import { act, render, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CELEBRATE_MS, CountUp, LEAVE_MS, countFrame, easeOut, useJustCleared, useLeaving } from './homeMotion'
+import {
+  CELEBRATE_MS,
+  CountUp,
+  LEAVE_MS,
+  WAVE_MS,
+  countFrame,
+  easeOut,
+  useArrivalWave,
+  useChangeCount,
+  useJustCleared,
+  useLeaving,
+} from './homeMotion'
 
 function allowMotion(on: boolean) {
   vi.stubGlobal(
@@ -138,5 +149,53 @@ describe('linhas que saem da fila (DEC-318)', () => {
     const still = renderHook(({ rows }) => useLeaving(rows), { initialProps: { rows: [a] } })
     still.rerender({ rows: [] as { key: string }[] })
     expect(still.result.current).toEqual([])
+  })
+})
+
+describe('aceno à chegada (DEC-318, desktop)', () => {
+  it('acena um ciclo ao montar e volta ao gesto do dia', () => {
+    allowMotion(true)
+    vi.useFakeTimers()
+    const { result } = renderHook(() => useArrivalWave())
+    expect(result.current).toBe(true)
+    act(() => vi.advanceTimersByTime(WAVE_MS - 1))
+    expect(result.current).toBe(true)
+    act(() => vi.advanceTimersByTime(1))
+    expect(result.current).toBe(false)
+  })
+
+  it('com «reduzir movimento» não acena', () => {
+    allowMotion(false)
+    const { result } = renderHook(() => useArrivalWave())
+    expect(result.current).toBe(false)
+  })
+})
+
+describe('entrada só do que muda (DEC-318, desktop)', () => {
+  it('começa em 0 ao abrir e conta só as mudanças', () => {
+    const { result, rerender } = renderHook(({ v }: { v: string | null }) => useChangeCount(v), {
+      initialProps: { v: 'Dois clientes precisam de você.' as string | null },
+    })
+    expect(result.current).toBe(0)
+    rerender({ v: 'Dois clientes precisam de você.' })
+    expect(result.current).toBe(0)
+    rerender({ v: 'Um cliente precisa de você.' })
+    expect(result.current).toBe(1)
+    rerender({ v: 'Um cliente precisa de você.' })
+    expect(result.current).toBe(1)
+    // Voltar a carregar não conta nem apaga.
+    rerender({ v: null })
+    expect(result.current).toBe(1)
+  })
+
+  it('o primeiro valor que chega depois de carregar não conta', () => {
+    const { result, rerender } = renderHook(({ v }: { v: string | null }) => useChangeCount(v), {
+      initialProps: { v: null as string | null },
+    })
+    expect(result.current).toBe(0)
+    rerender({ v: 'Dois clientes precisam de você e não há mais horários hoje.' })
+    expect(result.current).toBe(0)
+    rerender({ v: 'Um cliente precisa de você e não há mais horários hoje.' })
+    expect(result.current).toBe(1)
   })
 })
