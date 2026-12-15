@@ -99,7 +99,7 @@ export type PanelRoute =
       tenantId: string
       section: AgendaSection
       appointmentId?: string
-      /** Só no `compromisso`: veio da Semana e o fundo continua a ser a Semana. */
+      /** `compromisso` e `agendar` abertos a partir da Semana: o fundo e o «Voltar» são a Semana. */
       fromWeek?: boolean
       /** Contexto para sinal Pix (#38/#40) — query string em /agendar. */
       conversationId?: string
@@ -338,6 +338,7 @@ export function resolvePanelRoute(pathname: string, search = ''): PanelRoute | n
         rescheduleAppointmentId: pick('rescheduleAppointmentId'),
         time: /^([01]\d|2[0-3]):[0-5]\d$/.test(q.get('time') ?? '') ? q.get('time')! : undefined,
         professionalId: pick('professionalId'),
+        fromWeek: agendaFromWeek(search),
       }
     }
     if (head === 'semana') {
@@ -419,6 +420,7 @@ export function panelHref(route: PanelRoute): string {
           if (isCivilDateParam(route.date)) q.set('date', route.date)
           if (route.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(route.time)) q.set('time', route.time)
           if (route.professionalId) q.set('professionalId', route.professionalId)
+          if (route.fromWeek) q.set('from', 'semana')
           const qs = q.toString()
           return qs ? `${base}/agendar?${qs}` : `${base}/agendar`
         }

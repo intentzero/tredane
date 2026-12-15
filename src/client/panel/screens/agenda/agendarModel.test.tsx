@@ -26,6 +26,14 @@ describe('agendarModel', () => {
   it('origem', () => {
     expect(originRoute('t', { opportunityId: 'o' })).toMatchObject({ area: 'acompanhamento', opportunityId: 'o' })
     expect(originRoute('t', {})).toMatchObject({ area: 'agenda', section: 'dia' })
+    // DEC-316: volta à vista de onde veio — a Semana, ou o Dia no mesmo dia.
+    expect(originRoute('t', { fromWeek: true, date: '2026-12-17' })).toEqual({
+      kind: 'area',
+      area: 'agenda',
+      tenantId: 't',
+      section: 'semana',
+    })
+    expect(originRoute('t', { date: '2026-12-17' })).toMatchObject({ section: 'dia', date: '2026-12-17' })
   })
 })
 

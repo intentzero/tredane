@@ -18,6 +18,8 @@ export type ScheduleContext = {
   professionalId?: string
   /** DEC-096: reagendar este compromisso em vez de criar outro. */
   rescheduleAppointmentId?: string
+  /** DEC-316: veio da Semana (`?from=semana`); «Voltar» regressa à Semana, não ao Dia. */
+  fromWeek?: boolean
 }
 
 /** Horizonte do «Ver calendário» (DEC-054 Confirmado: 60 dias no MVP). */
@@ -162,7 +164,9 @@ export function originRoute(tenantId: string, ctx: ScheduleContext): PanelRoute 
       opportunityId: ctx.opportunityId,
     }
   }
-  return { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
+  // DEC-316: volta à vista de onde veio — a Semana, ou o Dia no dia que estava a ver.
+  if (ctx.fromWeek) return { kind: 'area', area: 'agenda', tenantId, section: 'semana' }
+  return { kind: 'area', area: 'agenda', tenantId, section: 'dia', ...(ctx.date ? { date: ctx.date } : {}) }
 }
 
 export function originLabel(ctx: ScheduleContext): string {
