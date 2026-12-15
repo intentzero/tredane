@@ -8,3 +8,8 @@ export {
   type WhatsappChannelRow,
   type SyncWhatsappChannelInput,
 } from './channel'
+export {
+  readWhatsappMonthUsage,
+  WHATSAPP_FREE_SERVICE_MESSAGES,
+  type WhatsappMonthUsage,
+} from './month-usage'

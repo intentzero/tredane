@@ -3972,6 +3972,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return clinicWhatsapp.getWhatsappChannel(this.#db, tenantId)
   }
 
+  /** DEC-332: mensagens do mês (só leitura). A rota só chama isto para a responsável. */
+  async getWhatsappMonthUsage(caller: ClinicCaller) {
+    this.#ensureReady()
+    const tenantId = this.#assertInstanceTenant(caller)
+    return clinicWhatsapp.readWhatsappMonthUsage(this.#db, tenantId, this.#clock)
+  }
+
   async listWhatsappTemplates(
     caller: ClinicCaller,
     opts: { approvedOnly?: boolean } = {},

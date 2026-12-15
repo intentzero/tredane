@@ -16058,6 +16058,136 @@ button.panel-auth-inline-link {
   margin: var(--space-2) 0 calc(-1 * var(--space-2));
 }
 
+/* DEC-332 (M-126 a M-128): mensagens do WhatsApp no mês, só a responsável. */
+.whatsapp-month-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.whatsapp-month-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.whatsapp-month-head h2 {
+  margin: 0;
+}
+
+.whatsapp-month-asof,
+.whatsapp-month-source {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-muted);
+}
+
+.whatsapp-month-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.whatsapp-month-number {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-jumbo);
+  line-height: var(--line-height-jumbo);
+  letter-spacing: var(--letter-spacing-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.whatsapp-month-number-label {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+/* Trilho afundado; o violeta é o que entra nas sem custo, o âmbar o que passa. */
+.whatsapp-month-bar {
+  display: flex;
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.whatsapp-month-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+}
+
+.whatsapp-month-card[data-state='near'] .whatsapp-month-bar-fill {
+  background: var(--color-warning-ink);
+}
+
+.whatsapp-month-card[data-state='over'] .whatsapp-month-bar {
+  background: var(--color-warning-ink);
+}
+
+.whatsapp-month-card[data-state='over'] .whatsapp-month-bar-fill {
+  border-radius: 0;
+  border-right: var(--size-border-width) solid var(--color-surface-card);
+}
+
+.whatsapp-month-band {
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--size-border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.whatsapp-month-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.whatsapp-month-rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.whatsapp-month-templates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.whatsapp-month-templates strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.whatsapp-month-manager {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  text-decoration: none;
+}
+
+.whatsapp-month-source {
+  margin: 0;
+}
+
 @media (min-width: 1280px) {
   .panel-shell-slot .clinic-list-search {
     flex: 1 1 220px;

@@ -391,6 +391,20 @@ export function createPanelApi(getToken: TokenGetter) {
       return body
     },
 
+    /** DEC-332: mensagens do WhatsApp no mês (só a responsável; a rota recusa os outros papéis). */
+    async getWhatsappMonthUsage(tenantId: string, opts?: FetchOpts): Promise<WhatsappMonthUsage> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/whatsapp/month-usage`,
+        {},
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      const body = (await res.json()) as WhatsappMonthUsage
+      assertGeneration(opts)
+      return body
+    },
+
     async startWhatsappSession(
       tenantId: string,
       purpose: WhatsappSignupPurpose,
@@ -4104,6 +4118,19 @@ export type AppointmentDetailResponse = {
 }
 
 export type WhatsappSignupPurpose = 'connect' | 'reconnect' | 'replace'
+
+/** DEC-332: contagem do Tredane das mensagens do mês, no fuso da clínica. */
+export type WhatsappMonthUsage = {
+  /** AAAA-MM */
+  month: string
+  /** AAAA-MM-DD */
+  today: string
+  /** Respostas (mensagens de serviço) aceites pela Meta no mês. */
+  replies: number
+  /** Modelos (avisos automáticos) aceites pela Meta no mês. */
+  templates: number
+  freeServiceMessages: number
+}
 
 export type WhatsappConnection = {
   status: 'disconnected' | 'connected' | 'interrupted'
