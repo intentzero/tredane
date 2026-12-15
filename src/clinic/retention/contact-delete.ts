@@ -115,6 +115,8 @@ export function deleteContactOp(
       meta.tenantId,
       contactId,
     )
+    // DEC-323 (3): pedidos da página do cliente (serviço e hora pedidos) saem com o contacto.
+    db.run(`DELETE FROM client_web_requests WHERE tenant_id = ? AND contact_id = ?`, meta.tenantId, contactId)
 
     // Anexos: remover metadados (R2 apagado pelo Worker com deletedAttachmentIds).
     for (const conversationId of conversationIds) {

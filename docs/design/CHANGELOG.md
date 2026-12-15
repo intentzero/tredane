@@ -1,5 +1,39 @@
 # Histórico do design
 
+## 14/12/2026 — Página do cliente implementada pelos C-37 a C-53 (DEC-321 a DEC-323)
+
+- A página segue os mocks nos passos, títulos e estados: «Para quem é?» em seletor no topo da lista, «Marcar de novo», «Sem custo», rodapé das opções que diz o que falta, pedido com sinal pela equipe do aviso ao «Pedido enviado», próximo horário em destaque e Início vazio com «Repetir», os mais marcados e a morada.
+- Novas peças em `clientweb.css` (só tokens): `cw-seg` (trilho afundado com a escolhida em cartão), `cw-deadline` (hora-limite do Pix em âmbar), `cw-card--wait` e `cw-chip-wait` (pedido e sinal à espera), `cw-address`, `cw-again-btn`; todas com estado premido e sem animação em movimento reduzido.
+- Painel: a agenda do contato mostra o pedido feito na página (`contact-agenda-item--request`) com «Fechar pedido».
+- Não seguido ainda: «Falar com a equipe» no cabeçalho e «Abrir o WhatsApp» (a página não recebe o número da clínica). Os mocks continuam a referência visual.
+
+## 14/12/2026 — C-48 a C-53: melhorias da página do cliente (DEC-322)
+
+- Depois de percorrer a página real em staging, Paulo aceitou quatro melhorias: Início sem horários com «Repetir» e os mais marcados, «Para quem é?» na lista de serviços, rodapé das zonas que diz o que falta e o pedido com sinal pela equipe explicado do início ao fim.
+- O pedido à espera no Início (M7 do canvas) ficou em aberto: precisa de guardar o pedido.
+
+## 14/12/2026 — C-37 a C-47: página do cliente na linguagem do painel (DEC-321)
+
+- Paulo trocou os C-28 a C-36 (DEC-268) pelas 11 telas do canvas «Fluxo de agendamento no celular»: Início, quatro passos do agendar (com combos e «Para quem é?» nas zonas), «Falta só o sinal», remarcar num passo, cancelar com e sem sinal e telas de fim.
+- Os C-28 a C-36 e os seus previews saíram do repositório; `check_mocks.py` passa.
+
+## 14/12/2026 — Afundado escuro e trilhos com contorno (tokens v0.17.1, DEC-320 (7))
+
+- `colorDark.surface.sunken` #160F26 → #070410; no tema escuro o trilho (`.panel-segmented`) leva contorno interno `line.border`, porque perto do preto a cor sozinha não chega a 1,1:1.
+- Direção do novo agendar (DEC-320 (1) a (6)) registada; o canvas é a referência e os mocks do repositório ainda mostram a tela antiga.
+
+## 14/12/2026 — Campos de escrever brancos com contorno (tokens v0.17.0, DEC-319)
+
+- Paulo escolheu o caminho B no quadro «Tema · Campos de texto»: o lilás afundado com texto cinza-violeta cansava a leitura.
+- Tokens `color.field` (bg, border, placeholder, focusBorder, focusHalo), claro e escuro, com seis pares novos em `contrastPairs` (162 passam).
+- Painel: buscas, caixa de mensagem fora do dock, parâmetros de modelo e pré-visualização do Início passam aos tokens de campo; o afundado fica só nos trilhos. Guarda em `src/client/ui/layers.test.ts`.
+
+## 14/12/2026 — Afundado um degrau abaixo do chão (tokens v0.16.1, DEC-313)
+
+- Defeito reportado pelo Paulo: o campo de busca pousado no fundo da app confundia-se com o fundo. Classe: o afundado (`surface.sunken`, #EEE8FB) media 1,05:1 contra o chão (#F3EEFA), por isso **todo** o afundado que fica direto no chão sumia (no painel, o trilho Dia · Semana da Agenda; no canvas do agendar, a busca de serviço e o seletor Feminino · Masculino).
+- `surface.sunken` claro passa a #E6DEF6: 1,14:1 contra o chão (o mesmo degrau do cartão acima do chão) e 1,30:1 contra o cartão. Os 150 pares de contraste passam. O escuro não muda (DEC-284 (vi)) e o afundado escuro continua a 1,03:1 contra o chão escuro: **Em aberto**.
+- Guarda: `src/client/ui/layers.test.ts` exige, no claro, afundado < chão < cartão com degrau de pelo menos 1,1:1.
+- Os mocks `.dc.html` antigos não foram tocados: neles #EEE8FB serve também de `primary.tint` e de avatar, por isso a troca não pode ser cega.
 ## 14/12/2026 — «Cliente» em género neutro nos mocks: previews refeitos
 
 - Os textos dos mocks passaram a «o cliente» (#1343); `render_previews.py` refez os 32 PNG afetados (`mobile/`, `desktop/`, `admin/`). Os restantes saíram idênticos.

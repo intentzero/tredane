@@ -15,6 +15,7 @@ import { createConversation } from '../clinic/inbox/conversations'
 import { ensureOpenOpportunity } from '../clinic/pipeline/operations'
 import { confirmAppointmentOp, zonedCivilToUtc } from '../clinic/scheduling'
 import { readClientWebState } from './state'
+import { closeRequestByTeam, getRequest, openBookRequest, openCancelRequest, withdrawRequest } from './requests'
 
 const TZ = 'America/Sao_Paulo'
 const TENANT = 'clinic-demo-a'
@@ -242,6 +243,121 @@ describe('readClientWebState (ADR-0018)', () => {
       ).toBeNull()
     } finally {
       close()
+    }
+  })
+})
+
+describe('Início, pedido guardado e prazo do Pix (DEC-322, DEC-323)', () => {
+  const who = (s: ReturnType<typeof seed>) => ({ tenantId: TENANT, contactId: s.marina.id, conversationId: s.cnvMarina.id })
+
+  it('«Repetir» usa a última marcação a que o cliente compareceu; sem comparência não há', () => {
+    const s = seed()
+    try {
+      const a = s.book(s.marina.id, s.cnvMarina.id, 10, 'req-a')
+      const b = s.book(s.marina.id, s.cnvMarina.id, 14, 'req-b')
+      s.clock.set(Date.UTC(2024, 0, 9))
+      expect(readClientWebState(s.db, s.clock, who(s))?.lastVisit).toBeNull()
+      s.db.run(`UPDATE appointments SET attendance = 'arrived' WHERE tenant_id = ? AND id = ?`, TENANT, a.id)
+      s.db.run(`UPDATE appointments SET attendance = 'no_show' WHERE tenant_id = ? AND id = ?`, TENANT, b.id)
+      const last = readClientWebState(s.db, s.clock, who(s))?.lastVisit
+      expect(last).toMatchObject({ serviceId: s.svc.id, serviceName: 'Limpeza de pele', professionalId: s.pro.id, priceCents: 12_000 })
+      expect(last?.startsAt).toBe(zonedCivilToUtc(TZ, 2024, 1, 8, 10, 0))
+    } finally {
+      s.close()
+    }
+  })
+
+  it('os mais marcados contam a clínica inteira e a morada sai do link do mapa', () => {
+    const s = seed()
+    try {
+      s.book(s.outra.id, s.cnvOutra.id, 10, 'req-o')
+      s.db.run(
+        `UPDATE clinic_settings SET google_business_url = ? WHERE tenant_id = ?`,
+        'https://www.google.com/maps/place/Rua+das+Flores,+120+-+Centro/@-23.5,-46.6,17z',
+        TENANT,
+      )
+      const state = readClientWebState(s.db, s.clock, who(s))
+      expect(state?.popularServiceIds).toEqual([s.svc.id])
+      expect(state?.address).toBe('Rua das Flores, 120 - Centro')
+    } finally {
+      s.close()
+    }
+  })
+
+  it('o pedido de marcação fica aberto até a equipe marcar; «Mudar» substitui e «Desistir» fecha', () => {
+    const s = seed()
+    try {
+      const base = {
+        contactId: s.marina.id,
+        conversationId: s.cnvMarina.id,
+        serviceId: s.svc.id,
+        serviceName: 'Limpeza de pele',
+        zoneIds: [],
+        zoneNames: [],
+        line: null,
+        startsAt: zonedCivilToUtc(TZ, 2024, 1, 8, 10, 0),
+        endsAt: zonedCivilToUtc(TZ, 2024, 1, 8, 11, 0),
+        professionalId: null,
+        professionalName: null,
+      }
+      const first = openBookRequest(s.db, TENANT, base, s.clock)
+      const second = openBookRequest(s.db, TENANT, { ...base, startsAt: base.startsAt + 3_600_000 }, s.clock)
+      let state = readClientWebState(s.db, s.clock, who(s))
+      expect(state?.requests.map((r) => r.id)).toEqual([second.id])
+      expect(getRequest(s.db, TENANT, first.id)?.state).toBe('withdrawn')
+
+      expect(withdrawRequest(s.db, TENANT, { contactId: s.outra.id, requestId: second.id }, s.clock)).toBe('not_found')
+      expect(withdrawRequest(s.db, TENANT, { contactId: s.marina.id, requestId: second.id }, s.clock)).toBe('withdrawn')
+      expect(readClientWebState(s.db, s.clock, who(s))?.requests).toEqual([])
+
+      const third = openBookRequest(s.db, TENANT, base, s.clock)
+      s.clock.advance(60_000)
+      s.book(s.marina.id, s.cnvMarina.id, 15, 'req-team')
+      state = readClientWebState(s.db, s.clock, who(s))
+      expect(state?.requests).toEqual([])
+      expect(getRequest(s.db, TENANT, third.id)?.state).toBe('booked')
+    } finally {
+      s.close()
+    }
+  })
+
+  it('o pedido de cancelamento marca a marcação e fecha quando a equipe a cancela', () => {
+    const s = seed()
+    try {
+      const apt = s.book(s.marina.id, s.cnvMarina.id, 10, 'req-c')
+      const req = openCancelRequest(s.db, TENANT, { contactId: s.marina.id, conversationId: s.cnvMarina.id, appointmentId: apt.id }, s.clock)
+      expect(openCancelRequest(s.db, TENANT, { contactId: s.marina.id, conversationId: s.cnvMarina.id, appointmentId: apt.id }, s.clock)?.id).toBe(req?.id)
+      expect(openCancelRequest(s.db, TENANT, { contactId: s.outra.id, conversationId: s.cnvOutra.id, appointmentId: apt.id }, s.clock)).toBeNull()
+      expect(readClientWebState(s.db, s.clock, who(s))?.appointments[0]?.cancelRequested).toBe(true)
+      expect(closeRequestByTeam(s.db, TENANT, { contactId: s.marina.id, requestId: req?.id ?? '', actor: 'user_x' }, s.clock)).toBe('closed')
+      expect(readClientWebState(s.db, s.clock, who(s))?.appointments[0]?.cancelRequested).toBe(false)
+      const again = openCancelRequest(s.db, TENANT, { contactId: s.marina.id, conversationId: s.cnvMarina.id, appointmentId: apt.id }, s.clock)
+      s.db.run(`UPDATE appointments SET status = 'cancelled' WHERE tenant_id = ? AND id = ?`, TENANT, apt.id)
+      readClientWebState(s.db, s.clock, who(s))
+      expect(getRequest(s.db, TENANT, again?.id ?? '')?.state).toBe('cancelled')
+    } finally {
+      s.close()
+    }
+  })
+
+  it('o Pix do sinal à espera mostra a hora-limite e some quando expira', () => {
+    const s = seed()
+    try {
+      const startsAt = zonedCivilToUtc(TZ, 2024, 1, 8, 10, 0)
+      const expiresAt = s.clock.nowMs() + 30 * 60_000
+      s.db.run(
+        `INSERT INTO pix_charges (id, tenant_id, account_id, provider, external_reference, amount_cents, status, expires_at,
+           service_id, created_at, updated_at, contact_id, professional_id, starts_at, ends_at)
+         VALUES ('pix_1', ?, 'acc', 'woovi', 'ref', 3000, 'awaiting_payment', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        TENANT, expiresAt, s.svc.id, s.clock.nowMs(), s.clock.nowMs(), s.marina.id, s.pro.id, startsAt, startsAt + 3_600_000,
+      )
+      expect(readClientWebState(s.db, s.clock, who(s))?.pendingSignals).toEqual([
+        { id: 'pix_1', serviceName: 'Limpeza de pele', startsAt, endsAt: startsAt + 3_600_000, professionalName: 'Dra. Paula Reis', amountCents: 3000, expiresAt },
+      ])
+      s.clock.set(expiresAt + 1)
+      expect(readClientWebState(s.db, s.clock, who(s))?.pendingSignals).toEqual([])
+    } finally {
+      s.close()
     }
   })
 })

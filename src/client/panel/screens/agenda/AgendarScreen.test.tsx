@@ -58,7 +58,9 @@ const service = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-function makeApi(opts: { emptyFirstDay?: boolean; service?: Record<string, unknown>; windowOpen?: boolean } = {}) {
+function makeApi(
+  opts: { emptyFirstDay?: boolean; emptyAll?: boolean; service?: Record<string, unknown>; windowOpen?: boolean } = {},
+) {
   const firstDay = { value: '' }
   const api = {
     getClinicConfig: vi.fn(async () => ({
@@ -103,7 +105,7 @@ function makeApi(opts: { emptyFirstDay?: boolean; service?: Record<string, unkno
     getInboxContact: vi.fn(),
     queryAvailability: vi.fn(async (_t: string, q: { date: string }) => {
       if (!firstDay.value) firstDay.value = q.date
-      if (opts.emptyFirstDay && q.date === firstDay.value) {
+      if (opts.emptyAll || (opts.emptyFirstDay && q.date === firstDay.value)) {
         return { date: q.date, slots: [] }
       }
       return { date: q.date, slots: [slot(q.date, 9), slot(q.date, 14, 15)] }
@@ -131,65 +133,167 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** DEC-320: «Qual serviço?» é uma lista com busca; tocar num serviço segue para a próxima pergunta. */
+async function chooseService(name = 'Limpeza') {
+  const list = await screen.findAllByRole('button', { name: new RegExp(`^${escapeRe(name)}`) })
+  fireEvent.click(list[list.length - 1]!)
+}
+
+/** Cada hora diz quem atende: o nome acessível começa pela hora. */
 async function pickTime(label = '14:15') {
-  const btn = await screen.findByRole('button', { name: label })
+  const btn = await screen.findByRole('button', { name: new RegExp(`^${escapeRe(label)}`) })
   fireEvent.click(btn)
   return btn
 }
 
-describe('AgendarScreen (TEL-05 redesenho)', () => {
+function cta(name = 'Continuar') {
+  return screen.getByRole('button', { name })
+}
 
-  it('mostra o contato real, cartões de serviço e «Qualquer» primeiro', async () => {
+function isDisabled(el: HTMLElement) {
+  return el.hasAttribute('disabled') || el.getAttribute('data-disabled') === 'true' || el.getAttribute('aria-disabled') === 'true'
+}
+
+/** Escolhe a hora, «Continuar» e devolve o passo «Tudo certo?». */
+async function openReview(label = '14:15') {
+  await pickTime(label)
+  fireEvent.click(cta())
+  return screen.findByRole('region', { name: /^Revisar/ })
+}
+
+describe('AgendarScreen — uma pergunta por tela (DEC-320)', () => {
+  it('vindo da conversa a cliente vem preenchida com «Alterar» e o fluxo começa em «Qual serviço?»', async () => {
     const api = makeApi()
     renderScreen(api)
-    expect(await screen.findByRole('heading', { name: 'Agendar · Marina Souza' })).toBeTruthy()
-    expect(screen.getByText(/\+55 11 9••••-4321 · da conversa/)).toBeTruthy()
-    const cliente = screen.getByRole('region', { name: 'Cliente' })
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    const cliente = await screen.findByRole('group', { name: 'Cliente' })
     expect(within(cliente).getByText('Marina Souza')).toBeTruthy()
-    expect(within(cliente).queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Escolha o cliente/ })).toBeNull()
-    expect(screen.queryByRole('searchbox', { name: 'Buscar pelo nome' })).toBeNull()
+    expect(within(cliente).getByRole('button', { name: 'Alterar cliente' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Passo 2 de 4' })).toBeTruthy()
     expect(screen.queryByText(/Contato sintético/)).toBeNull()
-    const svc = screen.getByRole('button', { name: /Limpeza/ })
-    expect(svc.getAttribute('aria-pressed')).toBe('true')
-    const pros = within(screen.getByRole('group', { name: 'Profissional' })).getAllByRole('button')
-    expect(pros[0]!.textContent).toBe('Qualquer')
-    expect(pros[0]!.getAttribute('aria-pressed')).toBe('true')
+    // Nada pré-escolhido: o serviço é a pergunta.
+    expect(api.queryAvailability).not.toHaveBeenCalled()
   })
 
-  it('separa horários em Manhã e Tarde e só libera o rodapé com horário', async () => {
+  it('a ficha tem quatro linhas, e cada uma volta preenchida', async () => {
     renderScreen(makeApi())
+    await chooseService()
+    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
+    const ficha = screen.getByRole('list', { name: 'Ficha do agendamento' })
+    const rows = within(ficha).getAllByRole('button')
+    expect(rows).toHaveLength(4)
+    expect(rows.map((r) => r.getAttribute('aria-label')?.split(':')[0])).toEqual(['Cliente', 'Serviço', 'Quando', 'Revisar'])
+    expect(rows[0]!.getAttribute('aria-label')).toContain('Marina Souza')
+    expect(rows[1]!.getAttribute('aria-label')).toContain('Limpeza · 45 min')
+    expect(rows[2]!.getAttribute('data-state')).toBe('current')
+    expect(isDisabled(rows[3]!)).toBe(true)
+    fireEvent.click(rows[2]!)
+    await pickTime()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
+    const filled = within(screen.getByRole('list', { name: 'Ficha do agendamento' })).getAllByRole('button')
+    expect(filled[2]!.getAttribute('aria-label')).toMatch(/Quando: .*14:15–15:00, com Ana/)
+    expect(isDisabled(filled[3]!)).toBe(false)
+  })
+
+  it('serviço: só busca e «Já fez antes», sem filtros por categoria', async () => {
+    const api = makeApi()
+    api.getInboxContact.mockResolvedValue({
+      contact: { id: 'c1', waId: '5511987654321', displayName: 'Marina Souza', createdAt: 0 },
+      conversations: [],
+      profile: { procedures: [{ serviceId: 'svc_av', name: 'Avaliação', count: 2, lastAt: 10 }] },
+    })
+    renderScreen(api)
+    const done = await screen.findByRole('region', { name: 'Já fez antes' })
+    expect(within(done).getByRole('button', { name: /^Avaliação/ })).toBeTruthy()
+    expect(within(done).queryByRole('button', { name: /^Limpeza/ })).toBeNull()
+    expect(screen.queryByRole('group', { name: /Filtrar/ })).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar serviço' }), { target: { value: 'limp' } })
+    expect(screen.queryByRole('region', { name: 'Já fez antes' })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Limpeza/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Avaliação/ })).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar serviço' }), { target: { value: 'xyz' } })
+    expect(screen.getByText('Nenhum serviço com esse nome.')).toBeTruthy()
+  })
+
+  it('sem histórico na ficha do contato, «Já fez antes» não aparece', async () => {
+    renderScreen(makeApi())
+    await screen.findByRole('heading', { name: 'Qual serviço?' })
+    expect(screen.queryByRole('region', { name: 'Já fez antes' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Todos · A–Z' })).toBeTruthy()
+  })
+
+  it('a profissional é filtro dentro de «Quando» (padrão Qualquer) e cada horário diz quem atende', async () => {
+    const api = makeApi()
+    api.queryAvailability.mockImplementation(async (_t: string, q: { date: string; professionalId?: string }) => ({
+      date: q.date,
+      slots: q.professionalId
+        ? [slot(q.date, 9)]
+        : [slot(q.date, 9), { ...slot(q.date, 9), professionalId: 'pro_bia', professionalName: 'Dra. Bia' }, slot(q.date, 14, 15)],
+    }))
+    renderScreen(api)
+    await chooseService()
+    const filter = await screen.findByRole('button', { name: /Profissional/ })
+    expect(filter.textContent).toContain('Qualquer profissional')
+    expect((await screen.findByRole('button', { name: /^09:00/ })).textContent).toContain('Ana, Bia')
+    expect(screen.getByRole('button', { name: /^14:15/ }).textContent).toContain('Ana')
+    fireEvent.click(filter)
+    fireEvent.click(await screen.findByRole('option', { name: /Dra\. Bia/ }))
+    await waitFor(() =>
+      expect(api.queryAvailability).toHaveBeenCalledWith('t1', expect.objectContaining({ professionalId: 'pro_bia' }), expect.anything()),
+    )
+    expect(screen.getByRole('button', { name: /Profissional/ }).textContent).toContain('Dra. Bia')
+  })
+
+  it('«Mais cedo livre» procura de hoje até 14 dias e usa o primeiro', async () => {
+    const api = makeApi({ emptyFirstDay: true })
+    renderScreen(api)
+    await chooseService()
+    expect(await screen.findByText('Sem horários livres neste dia.')).toBeTruthy()
+    const earliest = await screen.findByRole('button', { name: /Mais cedo livre: amanhã 09:00/ })
+    fireEvent.click(earliest)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^09:00/ }).getAttribute('aria-pressed')).toBe('true'))
+    expect(isDisabled(cta())).toBe(false)
+  })
+
+  it('«Mais cedo livre» para nos 14 dias e diz que não há', async () => {
+    const api = makeApi({ emptyAll: true })
+    renderScreen(api)
+    await chooseService()
+    expect(await screen.findByText('Nenhum horário livre nos próximos 14 dias.')).toBeTruthy()
+    const searched = new Set(api.queryAvailability.mock.calls.map((c) => (c[1] as { date: string }).date))
+    expect(searched.size).toBe(14)
+  })
+
+  it('Manhã e Tarde; o rodapé só aparece com um horário escolhido', async () => {
+    renderScreen(makeApi())
+    await chooseService()
     const manha = await screen.findByRole('group', { name: 'Manhã' })
-    expect(within(manha).getByRole('button', { name: '09:00' })).toBeTruthy()
-    expect(within(screen.getByRole('group', { name: 'Tarde' })).getByRole('button', { name: '14:15' })).toBeTruthy()
-    const cta = screen.getByRole('button', { name: 'Revisar' })
-    expect(cta.hasAttribute('disabled') || cta.getAttribute('data-disabled') === 'true').toBe(true)
+    expect(within(manha).getByRole('button', { name: /^09:00/ })).toBeTruthy()
+    expect(within(screen.getByRole('group', { name: 'Tarde' })).getByRole('button', { name: /^14:15/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
     const t = await pickTime()
     expect(t.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(false)
+    expect(isDisabled(cta())).toBe(false)
   })
 
   it('DEC-202: com conversa envia o link da página e não confirma o horário', async () => {
     const api = makeApi()
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: 'Revisar' })).toBeTruthy()
-    expect(within(dialog).getByText('Marina Souza')).toBeTruthy()
-    expect(within(dialog).getByText(/botão «Abrir agenda» \(página inicial/)).toBeTruthy()
-    expect(within(dialog).queryByRole('checkbox')).toBeNull()
-    expect(within(dialog).queryByRole('textbox')).toBeNull()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link de agenda' }))
+    await chooseService()
+    const review = await openReview()
+    expect(screen.getByRole('heading', { name: 'Tudo certo?' })).toBeTruthy()
+    expect(within(review).getByText('Marina Souza')).toBeTruthy()
+    expect(within(review).getByText(/botão «Abrir agenda» \(página inicial/)).toBeTruthy()
+    expect(within(review).queryByRole('checkbox')).toBeNull()
+    expect(within(review).queryByRole('textbox')).toBeNull()
+    fireEvent.click(within(review).getByRole('button', { name: 'Enviar link de agenda' }))
     expect(await screen.findByRole('heading', { name: 'Link enviado' })).toBeTruthy()
     expect(api.sendClientWebLink).toHaveBeenCalledWith(
       't1',
-      expect.objectContaining({
-        conversationId: 'conv_1',
-        purpose: 'home',
-        serviceId: null,
-      }),
+      expect.objectContaining({ conversationId: 'conv_1', purpose: 'home', serviceId: null }),
       expect.anything(),
     )
     expect(api.confirmAppointment).not.toHaveBeenCalled()
@@ -199,83 +303,103 @@ describe('AgendarScreen (TEL-05 redesenho)', () => {
     expect(screen.queryByRole('button', { name: 'Ver na agenda' })).toBeNull()
   })
 
+  it('«Alterar» na revisão volta à pergunta e regressa preenchida', async () => {
+    renderScreen(makeApi())
+    await chooseService()
+    const review = await openReview()
+    fireEvent.click(within(review).getByRole('button', { name: 'Alterar quando' }))
+    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^14:15/ }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(cta())
+    expect(await screen.findByRole('heading', { name: 'Tudo certo?' })).toBeTruthy()
+  })
+
   it('janela de 24 h fechada: o link não sai e a equipe vê o motivo', async () => {
     const api = makeApi({ windowOpen: false })
     api.sendClientWebLink.mockResolvedValueOnce({ status: 'window_closed' })
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(/janela de 24 h está fechada/)).toBeTruthy()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link de agenda' }))
+    await chooseService()
+    const review = await openReview()
+    expect(within(review).getByText(/janela de 24 h está fechada/)).toBeTruthy()
+    fireEvent.click(within(review).getByRole('button', { name: 'Enviar link de agenda' }))
     expect((await screen.findByRole('alert')).textContent).toContain('janela de 24 h')
     expect(api.confirmAppointment).not.toHaveBeenCalled()
   })
 
   it('DEC-076: não há controle de duração, mesmo com o campo antigo no serviço', async () => {
     renderScreen(makeApi({ service: { durationAdjustable: true, durationMinMinutes: 30, durationMaxMinutes: 90 } }))
-    await screen.findByRole('heading', { name: /Marina/ })
+    await chooseService()
     await pickTime()
     expect(screen.queryByRole('button', { name: 'Aumentar 15 min' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Diminuir 15 min' })).toBeNull()
   })
 
-  it('conflito: «Nada foi reservado», mantém serviço e profissional', async () => {
+  it('conflito: «Nada foi reservado», volta a «Quando» e mantém serviço e profissional', async () => {
     const api = makeApi()
     api.checkAvailabilitySlot.mockResolvedValueOnce({ available: false, reasons: [] })
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    fireEvent.click(screen.getByRole('button', { name: 'Dra. Ana' }))
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('radio', { name: /Marcar já/ }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar e enviar' }))
+    await chooseService()
+    fireEvent.click(await screen.findByRole('button', { name: /Profissional/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /Dra\. Ana/ }))
+    const review = await openReview()
+    fireEvent.click(within(review).getByRole('radio', { name: /Marcar já/ }))
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirmar e enviar' }))
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Nada foi reservado')
     expect(alert.textContent).toContain('Suas escolhas foram mantidas')
     await waitFor(() => expect(document.activeElement).toBe(alert))
-    expect(screen.getByRole('button', { name: /Limpeza/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Dra. Ana' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    expect(screen.getByText(/^Limpeza · 45 min/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Profissional/ }).textContent).toContain('Dra. Ana')
     expect(api.confirmAppointment).not.toHaveBeenCalled()
     expect(api.sendClientWebLink).not.toHaveBeenCalled()
-  })
-
-  it('dia sem horários oferece «Próximo livre»', async () => {
-    const api = makeApi({ emptyFirstDay: true })
-    renderScreen(api)
-    expect(await screen.findByText('Sem horários livres neste dia.')).toBeTruthy()
-    const next = await screen.findByRole('button', { name: /Próximo livre: .*09:00/ })
-    fireEvent.click(next)
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(false),
-    )
   })
 
   it('sinal Pix com conversa: proposta inclui o sinal (sem marcar)', async () => {
     const api = makeApi({ service: { requiresSignal: true, signalKind: 'fixed', signalFixedCents: 9000 } })
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: 'Revisar' })).toBeTruthy()
-    expect(within(dialog).getByText(/Sinal Pix de/)).toBeTruthy()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link de agenda' }))
+    await chooseService()
+    const review = await openReview()
+    expect(within(review).getByText(/Sinal Pix de/)).toBeTruthy()
+    fireEvent.click(within(review).getByRole('button', { name: 'Enviar link de agenda' }))
     expect(await screen.findByRole('heading', { name: 'Link enviado' })).toBeTruthy()
     expect(api.sendClientWebLink).toHaveBeenCalled()
     expect(api.createPixCharge).not.toHaveBeenCalled()
     expect(api.confirmWithoutSignal).not.toHaveBeenCalled()
   })
 
-  it('Voltar regressa à conversa de origem', async () => {
+  it('Voltar leva à ficha e fechar regressa à conversa de origem', async () => {
     renderScreen(makeApi())
-    await screen.findByRole('heading', { name: /Marina/ })
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    await screen.findByRole('heading', { name: 'Qual serviço?' })
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'conv_1' }),
     )
+  })
+
+  it('trocar a cliente vinda da conversa desliga a conversa: marca para a cliente escolhida, sem link', async () => {
+    const api = Object.assign(makeApi(), {
+      listInboxContacts: vi.fn(async () => ({
+        contacts: [{ id: 'c_lia', waId: '5511977770000', displayName: 'Lia Costa', createdAt: 0, blockedAt: null }],
+        nextBefore: null,
+      })),
+    })
+    renderScreen(api)
+    fireEvent.click(await screen.findByRole('button', { name: 'Alterar cliente' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Lia Costa/ }))
+    await chooseService()
+    const review = await openReview()
+    expect(within(review).getByText('Lia Costa')).toBeTruthy()
+    expect(within(review).queryByRole('radio', { name: /Marcar já/ })).toBeNull()
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirmar agendamento' }))
+    await waitFor(() => expect(api.confirmAppointment).toHaveBeenCalled())
+    expect(api.confirmAppointment).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ contactId: 'c_lia', conversationId: undefined }),
+      expect.anything(),
+    )
+    expect(api.sendClientWebLink).not.toHaveBeenCalled()
   })
 })
 
@@ -297,8 +421,9 @@ describe('AgendarScreen embutido nas Conversas (DEC-074)', () => {
     const onClose = vi.fn()
     const api = makeApi()
     renderEmbedded(api, onClose)
-    expect(await screen.findByRole('heading', { name: 'Agendar · Marina Souza' })).toBeTruthy()
+    expect(await screen.findByText('Marina Souza')).toBeTruthy()
     expect(api.getInboxConversation).toHaveBeenCalledWith('t1', 'conv_1', expect.anything(), expect.anything())
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
     fireEvent.click(screen.getByRole('button', { name: 'Fechar Agendar' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(navigatePanel).not.toHaveBeenCalled()
@@ -308,17 +433,11 @@ describe('AgendarScreen embutido nas Conversas (DEC-074)', () => {
     const onClose = vi.fn()
     const api = makeApi()
     renderEmbedded(api, onClose)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link de agenda' }))
+    await chooseService()
+    const review = await openReview()
+    fireEvent.click(within(review).getByRole('button', { name: 'Enviar link de agenda' }))
     await screen.findByRole('heading', { name: 'Link enviado' })
-    expect(api.sendClientWebLink).toHaveBeenCalledWith(
-      't1',
-      expect.objectContaining({ conversationId: 'conv_1' }),
-      expect.anything(),
-    )
+    expect(api.sendClientWebLink).toHaveBeenCalledWith('t1', expect.objectContaining({ conversationId: 'conv_1' }), expect.anything())
     expect(api.confirmAppointment).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à conversa' }))
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -326,8 +445,7 @@ describe('AgendarScreen embutido nas Conversas (DEC-074)', () => {
   })
 })
 
-
-describe('AgendarScreen — «Para quem» e variantes sem «Ambos»', () => {
+describe('AgendarScreen — «Para quem» e variantes sem «Ambos» (DEC-079)', () => {
   const z = (id: string, name: string, audience: string, sortOrder: number) => ({
     id, name, audience, sortOrder, active: true, durationMinutes: 10, priceCents: 5000,
   })
@@ -343,19 +461,20 @@ describe('AgendarScreen — «Para quem» e variantes sem «Ambos»', () => {
     ],
   }
 
-  it('pede a linha antes das zonas e filtra sem rótulo de gênero', async () => {
+  it('o serviço com variantes segue para «Quais zonas?», que pede a linha antes das zonas', async () => {
     renderScreen(makeApi({ service: depil }))
-    expect(await screen.findByRole('radiogroup', { name: 'Para quem' })).toBeTruthy()
+    await chooseService()
+    expect(await screen.findByRole('heading', { name: 'Quais zonas?' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Para quem' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Buço/ })).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Feminino' }))
     expect(screen.getByRole('button', { name: /Buço/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Sobrancelha/ })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /Axila/ })).toHaveLength(1)
     expect(screen.queryByText(/Ambos/)).toBeNull()
-    expect(screen.queryByText(/· Feminino ·/)).toBeNull()
   })
 
-  it('o cartão do serviço conta opções pelo nome, como a lista de Serviços', async () => {
+  it('a linha do serviço conta opções pelo nome, como a lista de Serviços', async () => {
     renderScreen(makeApi({ service: depil }))
     // Quatro variantes gravadas, três nomes (Axila feminino e masculino é uma só).
     expect(await screen.findByText('3 zonas')).toBeTruthy()
@@ -364,6 +483,7 @@ describe('AgendarScreen — «Para quem» e variantes sem «Ambos»', () => {
 
   it('trocar a linha tira só as da outra linha e permite desfazer', async () => {
     renderScreen(makeApi({ service: depil }))
+    await chooseService()
     fireEvent.click(await screen.findByRole('radio', { name: 'Feminino' }))
     fireEvent.click(screen.getByRole('button', { name: /Buço/ }))
     fireEvent.click(screen.getByRole('button', { name: /Sobrancelha/ }))
@@ -376,9 +496,26 @@ describe('AgendarScreen — «Para quem» e variantes sem «Ambos»', () => {
 
   it('serviço só unissex não mostra «Para quem»', async () => {
     renderScreen(makeApi({ service: { ...depil, zones: [z('a', 'Ventosaterapia', 'ambos', 0)] } }))
+    await chooseService()
     expect(await screen.findByRole('button', { name: /Ventosaterapia/ })).toBeTruthy()
     expect(screen.queryByRole('radiogroup', { name: 'Para quem' })).toBeNull()
     expect(screen.queryByText(/Ambos/)).toBeNull()
+  })
+
+  it('DEC-078: zonas somam tempo e preço num só horário; «Continuar» leva a «Quando»', async () => {
+    const api = makeApi({ service: depil })
+    renderScreen(api)
+    await chooseService()
+    fireEvent.click(await screen.findByRole('radio', { name: 'Feminino' }))
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Buço/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Sobrancelha/ }))
+    expect(screen.getByText('20 min num só horário')).toBeTruthy()
+    fireEvent.click(cta())
+    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    await waitFor(() =>
+      expect(api.queryAvailability).toHaveBeenCalledWith('t1', expect.objectContaining({ durationMinutes: 20 }), expect.anything()),
+    )
   })
 
   it('revisão usa a linha do Agendar mesmo com variantes só «ambos»', async () => {
@@ -387,27 +524,24 @@ describe('AgendarScreen — «Para quem» e variantes sem «Ambos»', () => {
         service: {
           ...depil,
           name: 'Depilação',
-          zones: [
-            z('axm', 'Axila', 'masculino', 0),
-            z('axf', 'Axila', 'feminino', 1),
-            z('sob', 'Sobrancelha', 'ambos', 2),
-          ],
+          zones: [z('axm', 'Axila', 'masculino', 0), z('axf', 'Axila', 'feminino', 1), z('sob', 'Sobrancelha', 'ambos', 2)],
         },
       }),
     )
+    await chooseService('Depilação')
     fireEvent.click(await screen.findByRole('radio', { name: 'Feminino' }))
     fireEvent.click(screen.getByRole('button', { name: /Sobrancelha/ }))
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(/Depilação · Feminino ·/)).toBeTruthy()
+    fireEvent.click(cta())
+    const review = await openReview()
+    expect(within(review).getByText(/Depilação · Feminino ·/)).toBeTruthy()
   })
 })
 
-describe('AgendarScreen — painel único', () => {
-  it('não mostra o alternador Horário exato | Por período no topo', async () => {
+describe('AgendarScreen — conclusão', () => {
+  it('não mostra o alternador Horário exato | Por período; «Reservar bloco» fica em «Quando»', async () => {
     renderScreen(makeApi())
-    await screen.findByRole('heading', { name: /Marina/ })
+    await chooseService()
+    await screen.findByRole('heading', { name: 'Quando?' })
     expect(screen.queryByRole('radiogroup', { name: 'Como escolher o horário' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Reservar bloco' })).toBeTruthy()
   })
@@ -415,12 +549,10 @@ describe('AgendarScreen — painel único', () => {
   it('«Marcar já» confirma direto, avisa pelo WhatsApp e não envia o link', async () => {
     const api = makeApi()
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('radio', { name: /Marcar já/ }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar e enviar' }))
+    await chooseService()
+    const review = await openReview()
+    fireEvent.click(within(review).getByRole('radio', { name: /Marcar já/ }))
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirmar e enviar' }))
     await waitFor(() => expect(api.confirmAppointment).toHaveBeenCalled())
     await waitFor(() => expect(api.sendInboxMessage).toHaveBeenCalled())
     expect(api.sendClientWebLink).not.toHaveBeenCalled()
@@ -447,12 +579,10 @@ describe('AgendarScreen — painel único', () => {
         }),
     )
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('radio', { name: /Marcar já/ }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar e enviar' }))
+    await chooseService()
+    const review = await openReview()
+    fireEvent.click(within(review).getByRole('radio', { name: /Marcar já/ }))
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirmar e enviar' }))
     await waitFor(() => expect(api.sendInboxMessage).toHaveBeenCalled())
     // Grade recarregada pelo evento da própria marcação enquanto o aviso está pendente.
     await new Promise((r) => setTimeout(r, 50))
@@ -465,13 +595,11 @@ describe('AgendarScreen — painel único', () => {
   it('serviço com sinal Pix não oferece «Marcar já» (só o link)', async () => {
     const api = makeApi({ service: { requiresSignal: true, signalKind: 'fixed', signalFixedCents: 9000 } })
     renderScreen(api)
-    await screen.findByRole('heading', { name: /Marina/ })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).queryByRole('radio', { name: /Marcar já/ })).toBeNull()
-    expect(within(dialog).queryByRole('radiogroup', { name: 'Como concluir' })).toBeNull()
-    expect(within(dialog).getByRole('button', { name: 'Enviar link de agenda' })).toBeTruthy()
+    await chooseService()
+    const review = await openReview()
+    expect(within(review).queryByRole('radio', { name: /Marcar já/ })).toBeNull()
+    expect(within(review).queryByRole('radiogroup', { name: 'Como concluir' })).toBeNull()
+    expect(within(review).getByRole('button', { name: 'Enviar link de agenda' })).toBeTruthy()
   })
 
   it('serviço com variantes não oferece o bloco (DEC-150)', async () => {
@@ -484,7 +612,10 @@ describe('AgendarScreen — painel único', () => {
         },
       }),
     )
-    await screen.findByRole('button', { name: /Axila/ })
+    await chooseService()
+    fireEvent.click(await screen.findByRole('button', { name: /Axila/ }))
+    fireEvent.click(cta())
+    await screen.findByRole('heading', { name: 'Quando?' })
     expect(screen.queryByRole('button', { name: 'Reservar bloco' })).toBeNull()
   })
 })
@@ -495,14 +626,7 @@ describe('AgendarScreen — Combos atalho opção C (DEC-080)', () => {
     { id: 'z-mp', name: 'Meia perna', audience: 'ambos', sortOrder: 1, active: true, durationMinutes: 30, priceCents: 14000 },
     { id: 'z-bu', name: 'Buço', audience: 'ambos', sortOrder: 2, active: true, durationMinutes: 10, priceCents: 4000 },
   ]
-  const combo = {
-    id: 'c-ax-mp',
-    name: 'Axilas + meia perna',
-    priceCents: 18000,
-    zoneIds: ['z-ax', 'z-mp'],
-    active: true,
-    sortOrder: 0,
-  }
+  const combo = { id: 'c-ax-mp', name: 'Axilas + meia perna', priceCents: 18000, zoneIds: ['z-ax', 'z-mp'], active: true, sortOrder: 0 }
   const depilWithCombo = {
     name: 'Depilação',
     variantKind: 'Zona',
@@ -512,41 +636,35 @@ describe('AgendarScreen — Combos atalho opção C (DEC-080)', () => {
     combos: [combo],
   }
 
-  it('mostra pill-atalho sob Zonas e marca/desmarca o conjunto', async () => {
+  it('mostra o atalho de pacote e marca/desmarca o conjunto', async () => {
     renderScreen(makeApi({ service: depilWithCombo }))
+    await chooseService('Depilação')
     expect(await screen.findByText('Atalho de pacote')).toBeTruthy()
     const shortcut = screen.getByRole('button', { name: 'Pacote Axilas + meia perna' })
     expect(shortcut.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(shortcut)
     expect(shortcut.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: /Axilas ·/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: /Meia perna ·/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: /Buço ·/ }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: /^Axilas ·/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Meia perna ·/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Buço ·/ }).getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(shortcut)
     expect(shortcut.getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('button', { name: /Axilas ·/ }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('button', { name: /Meia perna ·/ }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: /^Axilas ·/ }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('callout verde quando o combo aplica (DEC-080)', async () => {
     renderScreen(makeApi({ service: depilWithCombo }))
+    await chooseService('Depilação')
     fireEvent.click(await screen.findByRole('button', { name: 'Pacote Axilas + meia perna' }))
     expect(await screen.findByText(/Combo aplicado · Axilas \+ meia perna/)).toBeTruthy()
-    expect(screen.getByText(/45 min · R\$ 180,00/)).toBeTruthy()
+    expect(screen.getByText(/^45 min · R\$ 180,00/)).toBeTruthy()
     expect(screen.getByText(/\(economia R\$ 40,00\)/)).toBeTruthy()
-    expect(screen.queryByText(/combo Axilas \+ meia perna, economia de/)).toBeNull()
   })
 
   it('sem combos activos não mostra o atalho', async () => {
-    renderScreen(
-      makeApi({
-        service: {
-          ...depilWithCombo,
-          combos: [{ ...combo, active: false }],
-        },
-      }),
-    )
-    await screen.findByRole('button', { name: /Axilas ·/ })
+    renderScreen(makeApi({ service: { ...depilWithCombo, combos: [{ ...combo, active: false }] } }))
+    await chooseService('Depilação')
+    await screen.findByRole('button', { name: /^Axilas ·/ })
     expect(screen.queryByText('Atalho de pacote')).toBeNull()
     expect(screen.queryByRole('button', { name: /Pacote/ })).toBeNull()
   })
@@ -562,95 +680,64 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     return Object.assign(api, {
       listInboxContacts: vi.fn(async (_t: string, query?: { q?: string }) => {
         const q = (query?.q ?? '').trim().toLowerCase()
-        const contacts = q
-          ? directory.filter((c) => (c.displayName ?? '').toLowerCase().includes(q))
-          : directory
+        const contacts = q ? directory.filter((c) => (c.displayName ?? '').toLowerCase().includes(q)) : directory
         return { contacts, nextBefore: null }
       }),
     })
-  }
-
-  function ctaDisabled() {
-    const cta = screen.getByRole('button', { name: 'Revisar e confirmar', hidden: true })
-    return cta.hasAttribute('disabled') || cta.getAttribute('data-disabled') === 'true' || cta.getAttribute('aria-disabled') === 'true'
   }
 
   beforeEach(() => {
     window.history.replaceState(null, '', '/t/t1/agenda/agendar')
   })
 
-  it('sem cliente escolhida, «Revisar e confirmar» fica desativado mesmo com horário', async () => {
+  it('abre na ficha: só a linha Cliente se abre enquanto não há cliente', async () => {
     renderScreen(withDirectory(makeApi()))
-    expect(await screen.findByRole('heading', { name: 'Agendar horário' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Escolha o cliente/ })).toBeTruthy()
-    expect(screen.queryByRole('searchbox', { name: 'Buscar pelo nome' })).toBeNull()
-    await pickTime()
-    expect(ctaDisabled()).toBe(true)
-    expect(screen.getByText(/escolha o cliente/)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Novo agendamento' })).toBeTruthy()
+    const rows = within(screen.getByRole('list', { name: 'Ficha do agendamento' })).getAllByRole('button')
+    expect(rows).toHaveLength(4)
+    expect(rows[0]!.getAttribute('data-state')).toBe('current')
+    expect(rows.slice(1).every(isDisabled)).toBe(true)
   })
 
   it('texto digitado na busca não conta como cliente e não há criar cliente', async () => {
     const api = withDirectory(makeApi())
     renderScreen(api)
-    await screen.findByRole('heading', { name: 'Agendar horário' })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: /Escolha o cliente/ }))
-    const search = await screen.findByRole('searchbox', { name: 'Buscar pelo nome' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Cliente:/ }))
+    const search = await screen.findByRole('searchbox', { name: 'Buscar cliente' })
     fireEvent.change(search, { target: { value: 'Pessoa inventada' } })
     expect(await screen.findByText('Nenhum cliente com esse nome.')).toBeTruthy()
-    expect(screen.queryByRole('option')).toBeNull()
     expect(screen.queryByRole('button', { name: /Nova cliente|Criar cliente/ })).toBeNull()
-    expect(api.listInboxContacts).toHaveBeenCalledWith(
-      't1',
-      expect.objectContaining({ q: 'Pessoa inventada' }),
-      expect.anything(),
+    await waitFor(() =>
+      expect(api.listInboxContacts).toHaveBeenCalledWith('t1', expect.objectContaining({ q: 'Pessoa inventada' }), expect.anything()),
     )
-    expect(ctaDisabled()).toBe(true)
+    expect(screen.getByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
     expect(api.confirmAppointment).not.toHaveBeenCalled()
   })
 
-  it('escolhe da lista, mostra o nome no rodapé e confirma com esse contactId', async () => {
+  it('escolhe da lista, segue para o serviço e confirma com esse contactId', async () => {
     const api = withDirectory(makeApi())
     renderScreen(api)
-    await screen.findByRole('heading', { name: 'Agendar horário' })
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: /Escolha o cliente/ }))
-    fireEvent.change(await screen.findByRole('searchbox', { name: 'Buscar pelo nome' }), {
-      target: { value: 'Marina' },
-    })
-    await waitFor(() => expect(screen.queryByRole('option', { name: /Lia Costa/ })).toBeNull())
-    const option = (await screen.findByRole('option', { name: /Marina Souza/ }))
-    expect(api.listInboxContacts).toHaveBeenCalledWith(
-      't1',
-      expect.objectContaining({ q: 'Marina' }),
-      expect.anything(),
-    )
-    fireEvent.click(option)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Agendar · Marina Souza' })).toBeTruthy()
-    const summary = document.querySelector('.agd-summary')
-    expect(summary?.textContent).toContain('Limpeza')
-    expect(summary?.textContent).toContain('Marina Souza')
-    expect(ctaDisabled()).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Revisar e confirmar' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Marina Souza')).toBeTruthy()
-    expect(within(dialog).queryByText('Sem contato vinculado')).toBeNull()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar agendamento' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Cliente:/ }))
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Buscar cliente' }), { target: { value: 'Marina' } })
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Lia Costa/ })).toBeNull())
+    fireEvent.click(await screen.findByRole('button', { name: /^Marina Souza/ }))
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    expect(within(screen.getByRole('group', { name: 'Cliente' })).getByText('Marina Souza')).toBeTruthy()
+    await chooseService()
+    const review = await openReview()
+    expect(within(review).getByText('Marina Souza')).toBeTruthy()
+    expect(within(review).queryByText('Sem contato vinculado')).toBeNull()
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirmar agendamento' }))
     await waitFor(() => expect(api.confirmAppointment).toHaveBeenCalled())
     expect(api.confirmAppointment).toHaveBeenCalledWith(
       't1',
-      expect.objectContaining({
-        contactId: 'c_marina',
-        contactLabel: 'Marina Souza',
-        conversationId: undefined,
-      }),
+      expect.objectContaining({ contactId: 'c_marina', contactLabel: 'Marina Souza', conversationId: undefined }),
       expect.anything(),
     )
     expect(api.sendClientWebLink).not.toHaveBeenCalled()
   })
 
-  it('com contactId e sem conversa mostra o cliente já associada e não pede outra', async () => {
+  it('com contactId e sem conversa a cliente vem preenchida e o fluxo começa no serviço', async () => {
     window.history.replaceState(null, '', '/t/t1/agenda/agendar?contactId=c1')
     const api = makeApi()
     api.getInboxContact.mockResolvedValue({
@@ -658,17 +745,11 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
       conversations: [],
     })
     renderScreen(api)
-    expect(await screen.findByRole('heading', { name: 'Agendar · Marina Souza' })).toBeTruthy()
-    expect(screen.getByText(/da agenda/)).toBeTruthy()
-    const cliente = screen.getByRole('region', { name: 'Cliente' })
-    expect(within(cliente).getByText('Marina Souza')).toBeTruthy()
-    expect(within(cliente).queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Escolha o cliente/ })).toBeNull()
-    await pickTime()
-    const cta = screen.getByRole('button', { name: 'Revisar e confirmar' })
-    expect(cta.hasAttribute('disabled') || cta.getAttribute('aria-disabled') === 'true').toBe(false)
-    fireEvent.click(cta)
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar agendamento' }))
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    expect(within(await screen.findByRole('group', { name: 'Cliente' })).getByText('Marina Souza')).toBeTruthy()
+    await chooseService()
+    const review = await openReview()
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirmar agendamento' }))
     await waitFor(() => expect(api.confirmAppointment).toHaveBeenCalled())
     expect(api.confirmAppointment).toHaveBeenCalledWith(
       't1',
@@ -700,34 +781,82 @@ describe('DEC-236 — Pix pendente no horário escolhido', () => {
     return api
   }
 
-  it('avisa e só libera o Revisar depois de «Marcar mesmo assim»; nada é reservado', async () => {
+  it('avisa em «Quando», junto ao horário, e só libera depois de «Marcar mesmo assim»', async () => {
     const api = withPendingPix()
     renderScreen(api)
+    await chooseService()
     await pickTime('14:15')
     const warn = await screen.findByRole('alert')
     expect(warn.textContent).toContain(
       'Bruna Teste tem um Pix pendente às 14:30 com Dra. Ana (vence às 11:00). Se pagar depois, fica paga sem horário.',
     )
-    expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(true)
+    expect(isDisabled(cta())).toBe(true)
     fireEvent.click(within(warn).getByRole('button', { name: 'Marcar mesmo assim' }))
-    expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(false)
+    expect(isDisabled(cta())).toBe(false)
     expect(screen.queryByRole('button', { name: 'Marcar mesmo assim' })).toBeNull()
     expect(api.createPixCharge).not.toHaveBeenCalled()
   })
 
   it('«Escolher outro» limpa o horário; horário sem sobreposição não avisa', async () => {
     renderScreen(withPendingPix())
+    await chooseService()
     await pickTime('14:15')
     fireEvent.click(await screen.findByRole('button', { name: 'Escolher outro' }))
-    expect(screen.getByRole('button', { name: '14:15' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: /^14:15/ }).getAttribute('aria-pressed')).toBe('false')
     await pickTime('09:00')
     expect(screen.queryByText(/Pix pendente/)).toBeNull()
   })
 
   it('o Pix da própria conversa não avisa', async () => {
     renderScreen(withPendingPix('conv_1'))
+    await chooseService()
     await pickTime('14:15')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Revisar' }).hasAttribute('disabled')).toBe(false))
+    await waitFor(() => expect(isDisabled(cta())).toBe(false))
     expect(screen.queryByText(/Pix pendente/)).toBeNull()
+  })
+})
+
+describe('Desktop: painel ao lado da agenda (DEC-320 (4)–(6))', () => {
+  it('em acordeão: o passo aberto, os feitos numa linha com «Alterar», os seguintes apagados', async () => {
+    const onSelection = vi.fn()
+    const api = makeApi()
+    const { rerender } = render(
+      <AgendarScreen
+        tenantId="t1"
+        api={api as unknown as PanelApi}
+        generation={1}
+        panel={{ onClose: vi.fn(), onSelection, pick: null }}
+      />,
+    )
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Alterar cliente' })).toBeTruthy()
+    await chooseService()
+    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Alterar serviço' })).toBeTruthy()
+    expect(screen.getByText('Ou clique num espaço livre da agenda ao lado.')).toBeTruthy()
+    await pickTime('14:15')
+    // O horário escolhido vai para a agenda (o bloco tracejado).
+    await waitFor(() =>
+      expect(onSelection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ serviceName: 'Limpeza', slot: expect.objectContaining({ professionalId: 'pro_ana' }) }),
+      ),
+    )
+    // Um livre tocado na agenda preenche «Quando».
+    const date = (api.queryAvailability.mock.calls[0]![1] as { date: string }).date
+    rerender(
+      <AgendarScreen
+        tenantId="t1"
+        api={api as unknown as PanelApi}
+        generation={1}
+        panel={{ onClose: vi.fn(), onSelection, pick: { date, time: '09:00', professionalId: 'pro_ana', nonce: 1 } }}
+      />,
+    )
+    await waitFor(() => expect(screen.getByRole('button', { name: /^09:00/ }).getAttribute('aria-pressed')).toBe('true'))
+    await waitFor(() =>
+      expect(onSelection).toHaveBeenLastCalledWith(expect.objectContaining({ slot: expect.objectContaining({ startsAt: at(date, 9) }) })),
+    )
+    // A profissional da linha tocada passa a ser o filtro de «Quando».
+    expect(screen.getByRole('button', { name: /Profissional/ }).textContent).toContain('Dra. Ana')
+    expect(api.queryAvailability).toHaveBeenLastCalledWith('t1', expect.objectContaining({ date, professionalId: 'pro_ana' }), expect.anything())
   })
 })

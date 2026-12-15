@@ -2,6 +2,7 @@ import { CalendarDays, ChevronLeft } from 'lucide-react'
 import type { ClientWebAppointment } from './api'
 import { formatPrice } from './booking-model'
 import { addAppointmentToCalendar } from './calendar'
+import { formatClockTime } from './PixDeadline'
 import { DirectionsLink } from './DirectionsLink'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 
@@ -10,11 +11,14 @@ export function CalendarButton({
   appointment,
   clinicName,
   locationUrl,
+  address = null,
   quiet = false,
 }: {
   appointment: ClientWebAppointment
   clinicName: string
   locationUrl: string | null | undefined
+  /** DEC-323 (4): morada lida do link do mapa; entra no local do evento. */
+  address?: string | null
   /** Só aparência: ligação discreta em vez de botão com contorno. */
   quiet?: boolean
 }) {
@@ -23,7 +27,7 @@ export function CalendarButton({
       type="button"
       className={`cw-btn ${quiet ? 'cw-btn-text' : 'cw-btn-secondary'}`}
       aria-label={`Pôr no calendário: ${appointment.serviceName}`}
-      onClick={() => addAppointmentToCalendar(appointment, clinicName, locationUrl)}
+      onClick={() => addAppointmentToCalendar(appointment, clinicName, { url: locationUrl, address })}
     >
       <CalendarDays aria-hidden="true" className="cw-i" />
       Pôr no calendário
@@ -40,6 +44,7 @@ export function AppointmentDetails({
   clinicName,
   timezone,
   locationUrl,
+  address = null,
   onBack,
   onReschedule,
   onCancel,
@@ -48,6 +53,7 @@ export function AppointmentDetails({
   clinicName: string
   timezone: string
   locationUrl: string | null | undefined
+  address?: string | null
   onBack: () => void
   onReschedule: () => void
   onCancel: () => void
@@ -67,30 +73,42 @@ export function AppointmentDetails({
         </div>
       </header>
       <main className="cw-main">
-        <dl className="cw-dl cw-rise">
-          <div><dt>Serviço</dt><dd>{a.serviceName}</dd></div>
-          {options && <div><dt>{a.comboName?.trim() ? 'Combo' : 'Inclui'}</dt><dd>{options}</dd></div>}
-          <div><dt>Com</dt><dd>{a.professionalName}</dd></div>
-          <div><dt>Duração</dt><dd>{formatDurationMinutes(a.startsAt, a.endsAt)}</dd></div>
-          {a.priceCents != null && <div><dt>Preço</dt><dd>{formatPrice(a.priceCents)}</dd></div>}
-          {a.hasPaidSignal && <div><dt>Sinal</dt><dd>Pago</dd></div>}
-        </dl>
-        <section className="cw-card" aria-labelledby="cw-local-title">
-          <h2 id="cw-local-title" className="cw-card-title">{clinicName}</h2>
-          <div className="cw-card-actions">
+        <section className="cw-detail-card cw-rise" aria-label="Marcação">
+          <div className="cw-detail-head">
+            <span className="cw-detail-main">
+              <span className="cw-detail-title">{a.serviceName}</span>
+              <span className="cw-appt-sub">
+                {formatClockTime(a.startsAt, timezone)} até {formatClockTime(a.endsAt, timezone)}
+                {a.professionalName ? ` · com ${a.professionalName}` : ''}
+              </span>
+            </span>
+            {a.hasPaidSignal && <span className="cw-pill cw-pill-ok">Sinal pago</span>}
+          </div>
+          <dl className="cw-detail-dl">
+            {options && <div><dt>{a.comboName?.trim() ? 'Combo' : 'Zonas'}</dt><dd>{options}</dd></div>}
+            <div><dt>Duração</dt><dd>{formatDurationMinutes(a.startsAt, a.endsAt)}</dd></div>
+            {a.priceCents != null && <div><dt>Preço</dt><dd>{formatPrice(a.priceCents)}</dd></div>}
+          </dl>
+        </section>
+        <section className="cw-detail-card" aria-labelledby="cw-local-title">
+          <span className="cw-detail-main">
+            <h2 id="cw-local-title" className="cw-detail-place">{clinicName}</h2>
+            {address && <span className="cw-appt-sub">{address}</span>}
+          </span>
+          <div className="cw-card-links cw-card-links--pair">
             <DirectionsLink url={locationUrl} />
-            <CalendarButton appointment={a} clinicName={clinicName} locationUrl={locationUrl} />
+            <CalendarButton appointment={a} clinicName={clinicName} locationUrl={locationUrl} address={address} />
           </div>
         </section>
         <p className="cw-caption">«Pôr no calendário» guarda um evento no seu celular com a data, a hora e a clínica.</p>
       </main>
-      <footer className="cw-bar cw-bar-pair">
+      <footer className="cw-bar cw-bar-col">
         <button type="button" className="cw-btn cw-btn-secondary" aria-label={`Remarcar ${a.serviceName}`} onClick={onReschedule}>
           Remarcar
         </button>
         <button
           type="button"
-          className={`cw-btn cw-btn-secondary${a.hasPaidSignal ? '' : ' cw-btn-warn'}`}
+          className="cw-btn cw-btn-text cw-btn-quiet"
           aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`}
           onClick={onCancel}
         >

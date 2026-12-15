@@ -197,7 +197,9 @@ import {
   type WebCancelResult,
 } from '../clientweb/manage'
 import { pickClientWebSlots, type ClientWebPickResult, type ClientWebWhen } from '../clientweb/pick'
+import { openBookRequest, openCancelRequest, withdrawRequest } from '../clientweb/requests'
 import {
+  bookRequestFromWebInput,
   findRecentWebBooking,
   listClientWebSlots,
   planWebProposal,
@@ -1253,6 +1255,16 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       const team = await this.#clientWebCallTeam(caller, input.conversationId, 'web-signal-team', {
         afterHoursAlert: signalTeamAlertDetail(bookedService, input.variantIds, input.slotId),
       })
+      // DEC-323 (3): o pedido fica guardado para o cliente o ver no Início e a equipe no painel.
+      const stored = bookRequestFromWebInput(this.#db, caller.tenantId, input)
+      if (stored) {
+        openBookRequest(
+          this.#db,
+          caller.tenantId,
+          { ...stored, contactId: input.contactId, conversationId: input.conversationId },
+          this.#clock,
+        )
+      }
       return { status: 'signal_team', team }
     }
 
@@ -1550,12 +1562,37 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     tenantId: string
     contactId: string
     conversationId: string
+    /** DEC-323 (2)/(3): pedido de cancelamento de uma marcação com sinal pago; fica guardado. */
+    appointmentId?: string | null
   }): Promise<{ status: 'asked' | 'after_hours' } | null> {
     this.#ensureReady()
     const caller = workerCaller(input.tenantId)
     this.#assertInstanceTenant(caller)
     if (!sessionOwnsConversation(this.#db, input)) return null
-    return { status: await this.#clientWebCallTeam(caller, input.conversationId, 'web-ask-team') }
+    const status = await this.#clientWebCallTeam(caller, input.conversationId, 'web-ask-team')
+    if (input.appointmentId) {
+      openCancelRequest(
+        this.#db,
+        caller.tenantId,
+        { contactId: input.contactId, conversationId: input.conversationId, appointmentId: input.appointmentId },
+        this.#clock,
+      )
+    }
+    return { status }
+  }
+
+  /** DEC-323 (3): «Desistir» do pedido na página. Só o próprio contacto, só um pedido aberto. */
+  async clientWebWithdrawRequest(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+    requestId: string
+  }): Promise<{ status: 'withdrawn' | 'not_found' } | null> {
+    this.#ensureReady()
+    const caller = workerCaller(input.tenantId)
+    this.#assertInstanceTenant(caller)
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    return { status: withdrawRequest(this.#db, caller.tenantId, input, this.#clock) }
   }
 
   /** Página web da cliente: chama a equipe (fora do horário, explica a próxima abertura, DEC-113). */
@@ -2536,6 +2573,13 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
     return clinicInbox.getContactDetailOp(this.#db, caller, contactId, this.#clock)
+  }
+
+  /** DEC-323 (3): a equipe fecha um pedido da página do cliente. */
+  async closeInboxClientWebRequest(caller: ClinicCaller, input: { contactId: string; requestId: string }) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicInbox.closeClientWebRequestOp(this.#db, caller, input, this.#clock)
   }
 
   async assignInboxConversation(caller: ClinicCaller, input: AssignConversationInput) {

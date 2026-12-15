@@ -1025,10 +1025,10 @@
   min-height: var(--size-control-default);
   margin: var(--space-1) var(--space-1) var(--space-2);
   padding: 0 var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-border);
+  border: var(--size-border-width) solid var(--color-field-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-app);
-  color: var(--color-text-muted);
+  background: var(--color-field-bg);
+  color: var(--color-text-secondary);
 }
 
 .clinic-menu-search input {
@@ -3438,9 +3438,9 @@ button.panel-auth-inline-link {
   width: 100%;
   min-height: var(--size-control-default);
   padding: 0 var(--space-3) 0 calc(var(--space-3) + 24px);
-  border: 0;
+  border: var(--size-border-width) solid var(--color-field-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  background: var(--color-field-bg);
   color: var(--color-text-primary);
 }
 
@@ -3829,7 +3829,7 @@ button.panel-auth-inline-link {
 
 .inbox-template-param input {
   padding: var(--space-2);
-  border: var(--size-border-width) solid var(--color-line-border);
+  border: var(--size-border-width) solid var(--color-field-border);
   border-radius: var(--radius-md);
   font: inherit;
 }
@@ -5622,10 +5622,10 @@ button.panel-auth-inline-link {
   max-height: 120px;
   resize: none;
   padding: 10px var(--space-4);
-  border: var(--size-border-width) solid var(--color-line-border);
+  border: var(--size-border-width) solid var(--color-field-border);
   border-radius: 22px;
   font: inherit;
-  background: var(--color-surface-sunken);
+  background: var(--color-field-bg);
   color: var(--color-text-primary);
 }
 
@@ -9228,9 +9228,9 @@ button.panel-auth-inline-link {
 
   .conversas-3col-list .inbox-search-input {
     min-height: var(--size-control-default);
-    border: 0;
+    border: var(--size-border-width) solid var(--color-field-border);
     border-radius: var(--radius-md);
-    background: var(--color-surface-sunken);
+    background: var(--color-field-bg);
     padding-block: 0;
   }
 
@@ -19963,9 +19963,9 @@ button.panel-auth-inline-link {
   width: 100%;
   min-height: var(--size-control-default);
   padding: 0 var(--space-3) 0 calc(var(--space-3) + 26px);
-  border: 0;
+  border: var(--size-border-width) solid var(--color-field-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  background: var(--color-field-bg);
   color: var(--color-text-primary);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
@@ -20733,9 +20733,9 @@ button.panel-auth-inline-link {
   flex: 1;
   min-height: 64px;
   padding: var(--space-2) var(--space-3);
-  border: var(--size-border-width) solid var(--color-line-border);
+  border: var(--size-border-width) solid var(--color-field-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-card);
+  background: var(--color-field-bg);
   color: var(--color-text-primary);
   font: inherit;
   font-size: var(--font-size-body);
@@ -20884,6 +20884,12 @@ button.panel-auth-inline-link {
 }
 
 .contact-agenda-item--pix {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-tint);
+}
+
+/* DEC-323 (3): pedido feito na página da cliente; nada marcado ainda (ou cancelamento pedido). */
+.contact-agenda-item--request {
   border-color: var(--color-warning-border);
   background: var(--color-warning-tint);
 }
@@ -22986,8 +22992,8 @@ button.hub-tile:focus-visible {
  * Chão: fundo da app, menu e cabeçalho, sem sombra (surface-app, mais fundo nos tokens v0.16.0).
  * Cartão: branco com --elevation-e1 (mais visível na v0.16.0).
  * Elevado: o escolhido ou o próximo sobe com --elevation-e2 (conversa aberta, «Próxima»).
- * Afundado: onde se escreve ou se escolhe, surface-sunken com uma marca interna. */
-.inbox-search-input,
+ * Afundado: trilhos onde se escolhe, surface-sunken com uma marca interna (os campos de
+ * escrever saíram daqui pela DEC-319: ver «CAMPOS DE ESCREVER»). */
 .panel-segmented {
   background: var(--color-surface-sunken);
   box-shadow: inset 0 1px 3px rgba(18, 12, 30, 0.12);
@@ -22996,6 +23002,18 @@ button.hub-tile:focus-visible {
 .panel-segmented-item[data-selected] {
   background: var(--color-surface-raised);
   box-shadow: var(--elevation-e1);
+}
+
+/* Tema escuro (DEC-320 (7), Paulo, 14/12/2026): perto do preto o afundado mede só ~1,06:1 contra o
+ * chão; o contorno fino é que marca o limite do trilho. */
+:root[data-theme='dark'] .panel-segmented {
+  box-shadow: inset 0 0 0 var(--size-border-width) var(--color-line-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .panel-segmented {
+    box-shadow: inset 0 0 0 var(--size-border-width) var(--color-line-border);
+  }
 }
 
 .agenda-next {
@@ -23099,6 +23117,31 @@ button.hub-tile:focus-visible {
   left: var(--space-4);
 }
 
+/* ====== CAMPOS DE ESCREVER (DEC-319, Paulo, 14/12/2026, caminho B) ======
+ * Branco com contorno em qualquer lugar (no chão ou num cartão): o lilás afundado com texto
+ * cinza-violeta por cima cansava a leitura. Exemplo em text.secondary; ao escrever, o contorno
+ * passa a violeta com halo lilás nas buscas, além do anel de foco do teclado. A caixa de mensagem
+ * no dock continua dentro da cápsula branca com o foco próprio. O afundado fica para trilhos. */
+.inbox-search-input::placeholder,
+.people-search-input::placeholder,
+.clinic-menu-search input::placeholder,
+.inbox-composer-input::placeholder {
+  color: var(--color-field-placeholder);
+  opacity: 1;
+}
+
+.inbox-search-input:focus,
+.people-search-input:focus,
+.clinic-menu-search[data-focus-within] {
+  border-color: var(--color-field-focus-border);
+  box-shadow: 0 0 0 3px var(--color-field-focus-halo);
+}
+/* A busca de pessoas abre fora de .panel-root: sem isto ficava com o anel do navegador. */
+.people-search-input:focus-visible {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+/* ====== CAMPOS DE ESCREVER: FIM ====== */
 /*
  * DEC-316 (Paulo, 14/12/2026) — Agenda focada no celular.
  * O dia é o título (‹ Hoje ›), sem faixa da semana, resumo, novidades nem «Precisa de você» por

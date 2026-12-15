@@ -45,6 +45,7 @@ export const OPERATIONAL_RESET_TABLES: readonly string[] = [
   'appointment_allocations',
   'appointments',
   'client_web_rr_cursor',
+  'client_web_requests',
   'visit_zone_snapshots',
   'visit_combo_snapshots',
   'room_sex_block_exceptions',

@@ -3,8 +3,11 @@
  * própria página, sem pedido ao servidor, e o formato depende do aparelho — `.ics` no iPhone e no
  * computador, link de modelo do Google Agenda no Android (onde o `.ics` em regra não cria evento).
  * Os dois formatos saem de `calendarEventFields`: título neutro «Horário na {clínica}» e o serviço
- * só na descrição (o link do Google leva o título ao Google). Nenhum dado do cliente. Sem lembrete
- * (Em aberto na DEC-257).
+ * só na descrição (o link do Google leva o título ao Google). Nenhum dado do cliente.
+ *
+ * DEC-323 (5) (Paulo, 14/12/2026): o `.ics` leva um lembrete 2 h antes (VALARM). O link do Google
+ * Agenda não aceita lembrete: lá vale o lembrete padrão da própria agenda do cliente.
+ * DEC-323 (4): com a morada lida do link do mapa, o local é «clínica, morada».
  */
 import type { ClientWebAppointment } from './api'
 
@@ -40,6 +43,17 @@ function fold(line: string): string {
 
 type CalendarAppointment = Pick<ClientWebAppointment, 'id' | 'serviceName' | 'startsAt' | 'endsAt' | 'professionalName'>
 
+/** Onde fica a clínica: o link do mapa e, quando se lê dele, a morada (DEC-323 (4)). */
+export type CalendarPlace = string | null | undefined | { url: string | null | undefined; address?: string | null }
+
+function placeOf(p: CalendarPlace): { url: string | null | undefined; address: string | null } {
+  if (p != null && typeof p === 'object') return { url: p.url, address: p.address?.trim() || null }
+  return { url: p, address: null }
+}
+
+/** DEC-323 (5): minutos antes do início em que o `.ics` lembra. */
+export const ICS_REMINDER_MINUTES = 120
+
 export type CalendarEventFields = {
   title: string
   description: string
@@ -51,8 +65,9 @@ export type CalendarEventFields = {
 export function calendarEventFields(
   a: CalendarAppointment,
   clinicName: string,
-  locationUrl: string | null | undefined,
+  place: CalendarPlace,
 ): CalendarEventFields {
+  const { url: locationUrl, address } = placeOf(place)
   const url = locationUrl?.trim().startsWith('https://') ? locationUrl.trim() : null
   const service = a.serviceName.trim()
   const description = [
@@ -61,13 +76,13 @@ export function calendarEventFields(
   ]
     .filter(Boolean)
     .join(' ')
-  return { title: `Horário na ${clinicName}`, description, location: clinicName, url }
+  return { title: `Horário na ${clinicName}`, description, location: address ? `${clinicName}, ${address}` : clinicName, url }
 }
 
 export function buildAppointmentIcs(
   a: CalendarAppointment,
   clinicName: string,
-  locationUrl: string | null | undefined,
+  locationUrl: CalendarPlace,
   now: number = Date.now(),
 ): string {
   const { title, description, location, url } = calendarEventFields(a, clinicName, locationUrl)
@@ -86,6 +101,11 @@ export function buildAppointmentIcs(
     `LOCATION:${escapeText(location)}`,
     ...(description ? [`DESCRIPTION:${escapeText(description)}`] : []),
     ...(url ? [`URL:${url}`] : []),
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeText(title)}`,
+    `TRIGGER:-PT${ICS_REMINDER_MINUTES / 60}H`,
+    'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
   ]
@@ -109,7 +129,7 @@ export function downloadAppointmentIcs(ics: string): void {
 export function buildGoogleCalendarUrl(
   a: CalendarAppointment,
   clinicName: string,
-  locationUrl: string | null | undefined,
+  locationUrl: CalendarPlace,
 ): string {
   const { title, description, location } = calendarEventFields(a, clinicName, locationUrl)
   const params = new URLSearchParams({
@@ -136,7 +156,7 @@ export function calendarTargetFor(userAgent: string | null | undefined): Calenda
 export function addAppointmentToCalendar(
   a: CalendarAppointment,
   clinicName: string,
-  locationUrl: string | null | undefined,
+  locationUrl: CalendarPlace,
   userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
 ): CalendarTarget {
   const target = calendarTargetFor(userAgent)

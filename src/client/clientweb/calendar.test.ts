@@ -30,8 +30,22 @@ describe('«Pôr no calendário» (DEC-232, DEC-257)', () => {
     expect(lines).toContain('LOCATION:Clínica Aurora')
     expect(lines).toContain('URL:https://maps.app.goo.gl/clinica-teste')
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
-    // Sem lembrete e sem dados do cliente.
-    expect(ics).not.toMatch(/VALARM|ATTENDEE|ORGANIZER|Marina/)
+    // DEC-323 (5): um lembrete, 2 h antes; nenhum dado do cliente.
+    expect(lines).toContain('BEGIN:VALARM')
+    expect(lines).toContain('TRIGGER:-PT2H')
+    expect(lines).toContain('ACTION:DISPLAY')
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(1)
+    expect(ics).not.toMatch(/ATTENDEE|ORGANIZER|Marina/)
+  })
+
+  it('DEC-323 (4): com a morada lida do mapa, o local é «clínica, morada»', () => {
+    const ics = buildAppointmentIcs(
+      APT,
+      'Clínica Aurora',
+      { url: 'https://maps.app.goo.gl/clinica-teste', address: 'Rua Exemplo 100, São Paulo' },
+      Date.UTC(2026, 10, 20, 12),
+    )
+    expect(ics.replace(/\r\n /g, '')).toContain('LOCATION:Clínica Aurora\\, Rua Exemplo 100\\, São Paulo')
   })
 
   it('escapa vírgulas e ponto e vírgula e ignora link que não é https', () => {

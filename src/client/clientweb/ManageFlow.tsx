@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowRight, ChevronLeft } from 'lucide-react'
-import { Boneco, type BonecoGesto } from '../ui/Boneco'
+import { ArrowRight, Check, ChevronLeft } from 'lucide-react'
+import type { BonecoGesto } from '../ui/Boneco'
 import {
   askTeam,
   cancelAppointment,
@@ -16,12 +16,17 @@ import { FeedbackCard } from './FeedbackCard'
 import { ResultLayout } from './ResultLayout'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 import { TimeStep } from './TimeStep'
+import { CalendarButton } from './Details'
+import { DirectionsLink } from './DirectionsLink'
+import { AppointmentRow, DoneIcon, withWho } from './AppointmentRow'
 
 type Common = {
   appointment: ClientWebAppointment
   timezone: string
   onExit: () => void
   onSessionLost: () => void
+  /** Nome, link do mapa e morada da clínica: «Como chegar», «Pôr no calendário» e o cabeçalho. */
+  place?: { clinicName: string; locationUrl: string | null | undefined; address?: string | null }
 }
 
 function StepHeader({ title, caption, onBack }: { title: string; caption: string; onBack: () => void }) {
@@ -68,12 +73,13 @@ function ResultScreen({
  * Remarcar (C-07; DEC-232, C-19): mesmo serviço e zonas, outra hora; sem sinal novo. DEC-218: reabre com a
  * profissional anterior. Num só passo: tocar numa hora marca-a, e o botão diz a hora nova por extenso.
  */
-export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, catalog }: Common & { catalog: Catalog }) {
+export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, catalog, place }: Common & { catalog: Catalog }) {
   const [slot, setSlot] = useState<Slot | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [outcome, setOutcome] = useState<'booked' | 'paused' | 'error' | null>(null)
   const [bookedProfessionalName, setBookedProfessionalName] = useState<string | null>(null)
+  const [booked, setBooked] = useState<{ startsAt: number; endsAt: number } | null>(null)
   const matchedService = catalog.services.find((s) => s.id === appointment.serviceId)
   const professionals = matchedService?.professionals ?? []
   // Preferência pré-escolhida = profissional da marcação (RR-4), se ainda estiver no catálogo.
@@ -104,6 +110,7 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
     if (res === 'error') return setOutcome('error')
     if (res.status === 'booked') {
       setBookedProfessionalName(res.appointment.professionalName ?? preferredName)
+      setBooked({ startsAt: res.appointment.startsAt, endsAt: res.appointment.endsAt })
       return setOutcome('booked')
     }
     if (res.status === 'paused') return setOutcome('paused')
@@ -117,17 +124,33 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
   }
 
   if (outcome === 'booked') {
-    const l = slot ? civilDayLabel(slot.date) : null
-    const withWho = bookedProfessionalName ? ` com ${bookedProfessionalName}` : ''
+    // C-44: o horário novo num cartão, com o de antes por baixo.
+    const moved = { ...appointment, ...(booked ?? {}), professionalName: bookedProfessionalName ?? appointment.professionalName }
     return (
-      <ResultScreen
+      <ResultLayout
+        card
         tone="ok"
-        title="Marcação remarcada"
-        body={`${l && slot ? `${l.weekday} ${l.dayMonth}, ${slot.time}${withWho}. ` : ''}Enviamos um recibo no seu WhatsApp. Se não foi você quem remarcou, toque em «Falar com a equipe» na mensagem.`}
+        icon={<DoneIcon />}
+        title="Horário mudado"
         onExit={onExit}
+        exitLabel="Ver minha agenda"
+        after={<FeedbackCard purpose="reschedule" appointmentId={appointment.id} serviceId={appointment.serviceId} />}
       >
-        <FeedbackCard purpose="reschedule" appointmentId={appointment.id} serviceId={appointment.serviceId} />
-      </ResultScreen>
+        <p className="cw-body cw-muted">Enviamos a confirmação no WhatsApp.</p>
+        <AppointmentRow
+          filled
+          a={moved}
+          timezone={timezone}
+          sub={`${appointment.serviceName}${withWho(moved.professionalName)}`}
+          extra={<span className="cw-appt-sub cw-struck">antes: {currentWhenShort}</span>}
+        />
+        {place && (
+          <div className="cw-card-links cw-card-links--pair">
+            <DirectionsLink url={place.locationUrl} />
+            <CalendarButton appointment={moved} clinicName={place.clinicName} locationUrl={place.locationUrl} address={place.address ?? null} />
+          </div>
+        )}
+      </ResultLayout>
     )
   }
   if (outcome === 'paused') {
@@ -139,10 +162,15 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
 
   return (
     <>
-      <StepHeader title="Nova data e hora" caption="Remarcar" onBack={onExit} />
+      <StepHeader
+        title="Mudar para quando?"
+        caption={`${appointment.serviceName} · ${formatDurationMinutes(appointment.startsAt, appointment.endsAt)}${withWho(appointment.professionalName)}`}
+        onBack={onExit}
+      />
       <TimeStep
         catalog={catalog}
-        subtitle={`${appointment.serviceName} · ${formatDurationMinutes(appointment.startsAt, appointment.endsAt)}`}
+        subtitle=""
+        confirmHint={`Mesmo serviço, sem custo para mudar${appointment.hasPaidSignal ? '; o sinal continua valendo' : ''}.${preferredName ? ` Continua com ${preferredName}.` : ''}`}
         selectedSlotId={slot?.id ?? null}
         lead={
           <>
@@ -157,7 +185,6 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
                 <span className="cw-fromto-new" aria-live="polite">{newWhen ?? 'Escolha abaixo'}</span>
               </div>
             </section>
-            <p className="cw-note cw-margin">Remarcar não gera novo sinal. O serviço e as zonas ficam iguais.</p>
           </>
         }
         depsKey={`resched:${appointment.id}:${preferredProfessionalId ?? 'any'}`}
@@ -210,10 +237,18 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
  * Cancelar (C-08): sem sinal cancela. Com sinal pago pede à equipe (DEC-232, C-20): oferece primeiro remarcar,
  * que mantém o sinal, e explica o que acontece; nunca afirma perda nem devolução do sinal.
  */
-export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onReschedule }: Common & { onReschedule?: () => void }) {
+export function CancelFlow({
+  appointment,
+  timezone,
+  onExit,
+  onSessionLost,
+  onReschedule,
+  onBookAnother,
+  place,
+}: Common & { onReschedule?: () => void; onBookAnother?: () => void }) {
   const [sending, setSending] = useState(false)
   const [outcome, setOutcome] = useState<'cancelled' | 'asked' | 'after_hours' | 'not_found' | 'error' | null>(null)
-  const when = formatAppointmentWhen(appointment.startsAt, timezone)
+  const duration = formatDurationMinutes(appointment.startsAt, appointment.endsAt)
 
   async function cancel() {
     if (sending) return
@@ -231,29 +266,58 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
   async function ask() {
     if (sending) return
     setSending(true)
-    const res = await askTeam()
+    // DEC-323 (2)/(3): o pedido leva a marcação; fica guardado e aparece no Início e no painel.
+    const res = await askTeam(appointment.id)
     if (res === 'unauthorized') return onSessionLost()
     setOutcome(res === 'asked' ? 'asked' : res === 'after_hours' ? 'after_hours' : 'error')
   }
 
   if (outcome === 'cancelled') {
+    // C-47: o que foi cancelado num cartão; marcar outro é o passo seguinte.
     return (
-      <ResultScreen
+      <ResultLayout
+        card
         tone="ok"
-        gesto="acolher"
-        title="Marcação cancelada"
-        body="Enviamos um recibo no seu WhatsApp. Se não foi você quem cancelou, toque em «Falar com a equipe» na mensagem."
+        icon={<DoneIcon />}
+        title="Horário cancelado"
         onExit={onExit}
+        after={<FeedbackCard purpose="cancel" appointmentId={appointment.id} serviceId={appointment.serviceId} />}
+        bar={
+          <>
+            {onBookAnother && (
+              <button type="button" className="cw-btn cw-btn-primary" onClick={onBookAnother}>
+                Agendar outro horário
+              </button>
+            )}
+            <button type="button" className={`cw-btn ${onBookAnother ? 'cw-btn-text' : 'cw-btn-secondary'}`} onClick={onExit}>
+              Ver minha agenda
+            </button>
+          </>
+        }
       >
-        <FeedbackCard purpose="cancel" appointmentId={appointment.id} serviceId={appointment.serviceId} />
-      </ResultScreen>
+        <p className="cw-body cw-muted">Enviamos a confirmação no WhatsApp. Quando quiser, é só marcar de novo.</p>
+        <AppointmentRow struck a={appointment} timezone={timezone} sub={appointment.professionalName ? `com ${appointment.professionalName}` : duration} />
+      </ResultLayout>
     )
   }
-  if (outcome === 'asked') {
-    return <ResultScreen tone="ok" gesto="acolher" title="A equipe foi avisada" body="Responderemos no seu WhatsApp para tratar do cancelamento." onExit={onExit} />
-  }
-  if (outcome === 'after_hours') {
-    return <ResultScreen tone="ok" gesto="acolher" title="Pedido recebido" body="A equipe está fora do horário. Enviámos o próximo horário de atendimento no seu WhatsApp." onExit={onExit} />
+  if (outcome === 'asked' || outcome === 'after_hours') {
+    // DEC-323 (2), C-53: fim do pedido de cancelamento; a marcação continua até a equipe cancelar.
+    return (
+      <ResultLayout card tone="ok" title="Pedido enviado" onExit={onExit} exitLabel="Ver minha agenda">
+        <p className="cw-body cw-muted">
+          {outcome === 'after_hours'
+            ? 'A equipe está fora do horário. Quando voltar, responde no WhatsApp e diz o que acontece com o sinal.'
+            : 'A equipe responde no WhatsApp e diz o que acontece com o sinal, pela política da clínica.'}
+        </p>
+        <AppointmentRow a={appointment} timezone={timezone} sub={`${duration}${withWho(appointment.professionalName)}`} />
+        <ol className="cw-track cw-track--plain" aria-label="Andamento">
+          <li className="is-done"><strong>Pedido de cancelamento enviado</strong></li>
+          <li className="is-now is-wait"><strong>A equipe responde no WhatsApp</strong></li>
+          <li><strong>Horário cancelado</strong></li>
+        </ol>
+        <p className="cw-appt-sub">Até lá, a marcação continua.</p>
+      </ResultLayout>
+    )
   }
   if (outcome === 'not_found') {
     return <ResultScreen tone="warn" title="Esta marcação já não existe" body="Ela pode já ter sido cancelada ou realizada." onExit={onExit} />
@@ -262,64 +326,68 @@ export function CancelFlow({ appointment, timezone, onExit, onSessionLost, onRes
     return <ResultScreen tone="warn" title="Não foi possível concluir" body="Nada foi alterado. Tente outra vez ou fale com a equipe no WhatsApp." onExit={onExit} />
   }
 
+  const paid = appointment.hasPaidSignal
+  const offer = onReschedule && (
+    <section className="cw-offer" aria-labelledby="cw-offer-title">
+      <h2 id="cw-offer-title" className="cw-offer-title">Prefere mudar o dia?</h2>
+      <p className="cw-offer-body">
+        {paid ? 'Remarcar é na hora, aqui mesmo, e o sinal continua valendo.' : 'Dá para escolher outra hora aqui mesmo, sem custo.'}
+      </p>
+      <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={onReschedule}>
+        Remarcar em vez de cancelar
+      </button>
+    </section>
+  )
   return (
     <>
-      <StepHeader title={appointment.hasPaidSignal ? 'Pedir cancelamento' : 'Cancelar marcação?'} caption="Cancelar" onBack={onExit} />
+      <StepHeader title={paid ? 'Pedir cancelamento' : 'Cancelar este horário?'} caption={place?.clinicName ?? 'Cancelar'} onBack={onExit} />
       <main className="cw-main">
-        <dl className="cw-dl cw-rise">
-          <div><dt>Marcação</dt><dd>{appointment.serviceName}</dd></div>
-          <div><dt>Quando</dt><dd>{when}</dd></div>
-          {appointment.hasPaidSignal && <div><dt>Sinal</dt><dd>Pago</dd></div>}
-        </dl>
-        {appointment.hasPaidSignal ? (
+        <AppointmentRow
+          a={appointment}
+          timezone={timezone}
+          sub={`${appointment.zoneNames.length > 0 ? `${appointment.zoneNames.join(', ')} · ` : ''}${duration}${paid ? '' : withWho(appointment.professionalName)}`}
+          extra={paid ? <span className="cw-appt-paid">Sinal pago</span> : undefined}
+        />
+        {paid ? (
           <>
-            {onReschedule && (
-              <section className="cw-offer" aria-labelledby="cw-offer-title">
-                <h2 id="cw-offer-title" className="cw-offer-title">Prefere mudar o dia?</h2>
-                <p className="cw-offer-body">Remarcar é na hora, aqui mesmo, e o sinal continua a valer.</p>
-                <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={onReschedule}>
-                  Remarcar em vez de cancelar
-                </button>
-              </section>
-            )}
-            <section className="cw-steps" aria-labelledby="cw-steps-title">
-              <h2 id="cw-steps-title" className="cw-steps-title">Esta marcação tem sinal pago</h2>
+            {offer}
+            <section className="cw-steps-card" aria-labelledby="cw-steps-title">
+              <h2 id="cw-steps-title" className="cw-card-title">Como funciona com sinal pago</h2>
               <ol className="cw-steps-list">
                 <li><strong>Você pede aqui</strong><span>A equipe recebe o pedido na hora.</span></li>
                 <li><strong>A equipe responde no WhatsApp</strong><span>Ela diz o que acontece com o sinal, pela política da clínica.</span></li>
-                <li><strong>Até lá, a marcação continua</strong><span>O horário só é libertado quando a equipe cancelar.</span></li>
+                <li><strong>Até lá, a marcação continua</strong><span>O horário só é liberado quando a equipe cancelar.</span></li>
               </ol>
             </section>
           </>
         ) : (
           <>
-            <p className="cw-note">Depois de cancelar, o horário fica livre para outras pessoas.</p>
-            <div className="cw-figure-end">
-              <Boneco gesto="abracar" size={88} halo="var(--color-care-tint)" />
-            </div>
+            <section className="cw-checks-card" aria-labelledby="cw-checks-title">
+              <h2 id="cw-checks-title" className="cw-card-title">O que acontece</h2>
+              <ul className="cw-checks">
+                <li><Check aria-hidden="true" className="cw-i cw-i-sm" />Não tem custo: este horário não tem sinal.</li>
+                <li><Check aria-hidden="true" className="cw-i cw-i-sm" />O horário fica livre para outra pessoa.</li>
+                <li><Check aria-hidden="true" className="cw-i cw-i-sm" />Você recebe a confirmação no WhatsApp.</li>
+              </ul>
+            </section>
+            {offer}
           </>
         )}
       </main>
-      {appointment.hasPaidSignal ? (
-        <footer className="cw-bar cw-bar-col">
+      <footer className="cw-bar cw-bar-col">
+        {paid ? (
           <button type="button" className="cw-btn cw-btn-secondary" disabled={sending} onClick={() => void ask()}>
             {sending ? 'A enviar…' : 'Pedir cancelamento à equipe'}
           </button>
-          <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>
-            Manter marcação
+        ) : (
+          <button type="button" className="cw-btn cw-btn-secondary cw-btn-warn" disabled={sending} onClick={() => void cancel()}>
+            {sending ? 'A cancelar…' : 'Cancelar horário'}
           </button>
-        </footer>
-      ) : (
-        // Ficar com o horário é a ação principal; cancelar vem a seguir, com contorno de aviso.
-        <footer className="cw-bar cw-bar-col">
-          <button type="button" className="cw-btn cw-btn-primary" disabled={sending} onClick={onExit}>
-            Manter marcação
-          </button>
-          <button type="button" className="cw-btn cw-btn-danger" disabled={sending} onClick={() => void cancel()}>
-            {sending ? 'A cancelar…' : 'Cancelar marcação'}
-          </button>
-        </footer>
-      )}
+        )}
+        <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onExit}>
+          {paid ? 'Manter marcação' : 'Manter horário'}
+        </button>
+      </footer>
     </>
   )
 }

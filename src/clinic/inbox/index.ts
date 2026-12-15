@@ -32,6 +32,7 @@ export {
   closeConversationOp,
   flagConversationForReviewOp,
   getContactDetailOp,
+  closeClientWebRequestOp,
   getConversationDetailOp,
   getReviewConversationDetailOp,
   listContactsDirectoryOp,

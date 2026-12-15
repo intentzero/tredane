@@ -14,6 +14,7 @@ import {
 import type {
   AppointmentNoticeSummary,
   AppointmentReasonOption,
+  ClientWebRequestItem,
   ContactAppointmentItem,
   PanelApi,
   PixChargeDetail,
@@ -67,6 +68,10 @@ type Props = {
   onRetryUpcoming: () => void;
   /** Pix por pagar da conversa (DEC-047: não reserva o horário). */
   pendingPix: PixChargeDetail | null;
+  /** DEC-323 (3): pedidos da página do cliente ainda abertos. */
+  clientWebRequests?: ClientWebRequestItem[];
+  /** Contato da conversa (para fechar um pedido da página). */
+  contactId?: string | null;
   /** Janela de 24 h aberta: sem ela não se envia nada ao contato. */
   windowOpen: boolean;
   /** DEC-310: modelo de cada aviso aprovado na Meta (só conta fora das 24 h). */
@@ -194,7 +199,7 @@ function AgendaList(
           </div>
         ) : props.upcomingLoad === "loading" ? (
           <InlineLoading label="Carregando horários…" />
-        ) : upcoming.length === 0 && !pendingPix ? (
+        ) : upcoming.length === 0 && !pendingPix && (props.clientWebRequests ?? []).length === 0 ? (
           <p className="panel-field-hint">Nenhum horário marcado.</p>
         ) : null}
         <ul className="contact-agenda-list">
@@ -252,6 +257,9 @@ function AgendaList(
               </div>
             </li>
           ) : null}
+          {(props.clientWebRequests ?? []).map((r) => (
+            <ClientWebRequestRow key={r.id} {...props} request={r} />
+          ))}
         </ul>
       </div>
       <div className="contact-agenda-foot">
@@ -275,6 +283,78 @@ function AgendaList(
         ) : null}
       </div>
     </>
+  );
+}
+
+/**
+ * DEC-323 (3): pedido feito na página do cliente. A equipe marca pelo «Marcar novo horário» (o
+ * pedido fecha sozinho quando a marcação existe) ou cancela o horário; «Fechar pedido» é para
+ * quando combinou de outra forma ou recusou. Fechar não envia nada ao contato.
+ */
+function ClientWebRequestRow(
+  props: Props & { request: ClientWebRequestItem; onView: (v: ContactAgendaView) => void },
+) {
+  const { request: r, timezone: tz } = props;
+  const [closing, setClosing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const when = `${formatShortDate(civilDateInZone(r.startsAt, tz), tz)} · ${formatSlotTime(r.startsAt, tz)}`;
+  const what = r.zoneNames.length > 0 ? `${r.serviceName} (${r.zoneNames.join(", ")})` : r.serviceName;
+  async function close() {
+    if (!props.contactId) return;
+    setClosing(true);
+    setError(null);
+    try {
+      await props.api.closeClientWebRequest(props.tenantId, props.contactId, r.id, {
+        generation: props.generation,
+        expectGeneration: () => props.generation,
+      });
+      props.onChanged("Pedido fechado.");
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setClosing(false);
+    }
+  }
+  return (
+    <li className="contact-agenda-item contact-agenda-item--request">
+      <p className="contact-agenda-when">
+        {r.kind === "book" ? "Pedido pela página" : "Pediu para cancelar"} · {when}
+      </p>
+      <p className="contact-agenda-what">{what}</p>
+      <p className="contact-agenda-who">
+        {r.kind === "book"
+          ? "Nada marcado: combine o sinal e marque. O pedido fecha quando o horário for marcado."
+          : "O sinal está pago. O horário continua marcado até a equipe cancelar."}
+        {r.professionalName ? ` Pediu ${r.professionalName}.` : ""}
+      </p>
+      {error ? (
+        <p className="panel-field-hint" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="contact-agenda-actions">
+        {r.kind === "book" ? (
+          <Button className="panel-btn-secondary" isDisabled={props.busy || closing} onPress={props.onBookNew}>
+            Marcar este horário
+          </Button>
+        ) : r.appointmentId ? (
+          <Button
+            className="panel-btn-secondary contact-agenda-danger"
+            isDisabled={props.busy || closing}
+            onPress={() => r.appointmentId && props.onView({ kind: "cancel", appointmentId: r.appointmentId })}
+          >
+            Cancelar horário
+          </Button>
+        ) : null}
+        <Button
+          className="panel-btn-secondary"
+          isDisabled={props.busy || closing || !props.contactId}
+          onPress={() => void close()}
+        >
+          {closing ? "Fechando…" : "Fechar pedido"}
+        </Button>
+      </div>
+    </li>
   );
 }
 

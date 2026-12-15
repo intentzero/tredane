@@ -1,6 +1,6 @@
 import { variantKindWord } from '../../../../ai/types'
 import { variantOptionsLabel } from '../../../../clinic/catalog/variant-kind'
-import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, TriangleAlert, X } from 'lucide-react'
+import { CalendarDays, Check, CheckCheck, Clock, TriangleAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
@@ -19,6 +19,7 @@ import {
   type AvailabilityResponse,
   type AvailabilitySlot,
   type ClinicConfigSnapshot,
+  type ContactProfile,
   type InboxDirectoryContact,
   type MessagingWindow,
   type PanelApi,
@@ -26,7 +27,20 @@ import {
 } from '../../api'
 import { navigatePanel } from '../../routes'
 import { contactLabel, maskPhone } from '../inbox/format'
-import { ClientePicker } from './ClientePicker'
+import {
+  ClientChip,
+  ClienteStep,
+  DoneLine,
+  EarliestFree,
+  Ficha,
+  ROW_LABEL,
+  ServiceStep,
+  StepTop,
+  type FichaRowView,
+  type ServiceRow,
+} from './AgendarSteps'
+import type { AgendarPick, AgendarSelection } from './agendarGhost'
+import { PanelSelect, type PanelSelectOption } from '../../ui/PanelSelect'
 import { priceVisit } from '../../../../clinic/catalog/combo'
 import { ReservarBlocoSheet } from '../holds/ReservarBlocoSheet'
 import { InboxRealtimeProvider, isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
@@ -34,11 +48,11 @@ import { ListSkeleton } from '../../states/ListSkeleton'
 import { ErrorState } from '../../states/StatusScreens'
 import { friendlyError } from '../../copy/errors'
 import { useVisiblePolling } from '../../ui/useVisiblePolling'
-import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
 import { civilDateInZone, formatDayLabel, formatSlotTime, reasonLabel, upcomingCivilDates } from './format'
 import {
   CALENDAR_HORIZON_DAYS,
-  NEXT_FREE_HORIZON_DAYS,
+  EARLIEST_FREE_HORIZON_DAYS,
+  FICHA_ROWS,
   WAIVE_REASONS,
   defaultConfirmationMessage,
   defaultNotify,
@@ -50,14 +64,24 @@ import {
   originRoute,
   slotKey,
   splitByPeriod,
-  uniqueTimes,
   visibleDays,
+  fichaRowOf,
+  findEarliestFree,
+  nextStep,
+  rowDone,
+  rowEnabled,
+  searchServices,
+  servicesDoneBefore,
+  shortProName,
+  timeOptions,
+  type AgendarProgress,
+  type AgendarStep,
+  type FichaRow,
   type ScheduleContext,
 } from './agendarModel'
 import { pendingPixIn } from './freeSlots'
 import './agendar.css'
 import { InlineLoading } from '../../states/InlineLoading'
-import { AvatarMark } from '../../ui/AvatarMark'
 
 type Props = {
   tenantId: string
@@ -75,6 +99,16 @@ type Props = {
     quote?: string | null
     /** DEC-231 (2): «Remarcar por ela» — abre em modo remarcar este compromisso. */
     rescheduleAppointmentId?: string
+  }
+  /**
+   * DEC-320 (4)–(6): no desktop (a partir de 1024 px) o Agendar abre num painel ao lado da
+   * agenda, em acordeão. A agenda mostra o horário escolhido tracejado e um livre tocado nela
+   * preenche «Quando».
+   */
+  panel?: {
+    onClose: () => void
+    onSelection: (selection: AgendarSelection | null) => void
+    pick: AgendarPick | null
   }
 }
 
@@ -204,11 +238,6 @@ function isConflictError(err: unknown): boolean {
   return false
 }
 
-function shortDate(iso: string, tz: string): string {
-  const l = formatDayLabel(iso, tz)
-  return `${l.weekday} ${Number(l.day)}`
-}
-
 function slashDate(iso: string): string {
   const [, m, d] = iso.split('-')
   return `${d}/${m}`
@@ -229,13 +258,19 @@ type Success = {
   noticeDetail?: string
 }
 
+
 /**
- * TEL-05 / M-04 (+ M-34 sinal) — redesenho mobile (Proposto por Paulo, 27/10/2026).
- * Confirmação atómica (#35/#36), sinal Pix (#38/#40, DEC-047/049), aviso REQ-033.
- * DEC-051–058 Confirmados (card t1868s7504) — docs/product/agendar-em-aberto.md.
+ * TEL-05 / M-04 — Agendar horário pelo painel.
+ * DEC-320 (Paulo, 14/12/2026): uma pergunta por tela. No celular, a ficha com quatro linhas
+ * (Cliente, Serviço, Quando, Revisar); cada linha abre a sua tela e volta preenchida. No
+ * desktop (a partir de 1024 px, `panel`), a mesma ficha em acordeão num painel ao lado da agenda.
+ * Confirmação atómica (#35/#36), sinal Pix (#38/#40, DEC-047/049), aviso REQ-033;
+ * conflitos continuam decididos no servidor.
  */
 export function AgendarScreen(props: Props) {
   // DEC-057 (Confirmado, card t1868s7504): WebSocket invalida a grade; polling fica de reserva.
+  // No painel ao lado da agenda a ligação já é a da agenda (um só WebSocket por tela).
+  if (props.panel) return <AgendarScreenInner {...props} />
   return (
     <InboxRealtimeProvider
       tenantId={props.tenantId}
@@ -248,7 +283,9 @@ export function AgendarScreen(props: Props) {
   )
 }
 
-function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
+type Screen = 'ficha' | AgendarStep
+
+function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Props) {
   const ctx = useMemo<ScheduleContext>(
     () =>
       embedded
@@ -260,42 +297,54 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
         : readScheduleContext(),
     [embedded?.conversationId, embedded?.contactId, embedded?.rescheduleAppointmentId],
   )
+  const accordion = Boolean(panel)
   const fo = useMemo(() => ({ generation, expectGeneration: () => generation }), [generation])
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [pix, setPix] = useState<PixSnapshot | null>(null)
   const [contact, setContact] = useState<Contact | null>(null)
   /**
    * DEC-203: só o Agendar da Agenda, sem conversa e sem contactId, pede o cliente.
-   * A partir da conversa o cliente já associada é a do compromisso.
+   * DEC-320 (1): vindo da conversa a cliente vem preenchida, com «Alterar».
    */
   const needsClientPick = !ctx.conversationId && !ctx.contactId
   const [pickedClient, setPickedClient] = useState<InboxDirectoryContact | null>(null)
+  /**
+   * Trocar a cliente vinda da conversa desliga a conversa: o link e o aviso iriam para
+   * outra pessoa. A marcação passa a ser da cliente escolhida, como na Agenda (DEC-203).
+   */
   const bookingCtx = useMemo<ScheduleContext>(
-    () => (pickedClient ? { ...ctx, contactId: pickedClient.id } : ctx),
+    () =>
+      pickedClient
+        ? { ...ctx, conversationId: undefined, opportunityId: undefined, contactId: pickedClient.id }
+        : ctx,
     [ctx, pickedClient],
   )
   /** DEC-180 — isenção durável no Contato (salta o sinal). */
   const [contactSignalWaived, setContactSignalWaived] = useState(false)
   const [window24, setWindow24] = useState<MessagingWindow | null>(null)
+  /** «Já fez antes» (DEC-320 (2)): o histórico da ficha do contato (DEC-281), se houver. */
+  const [procedures, setProcedures] = useState<ContactProfile['procedures'] | null>(null)
   /** «Por período» = reserva por bloco (antigo «Reservar bloco»); só com conversa. */
   const [periodOpen, setPeriodOpen] = useState(false)
   const [serviceId, setServiceId] = useState('')
   const [zoneIds, setZoneIds] = useState<string[]>([])
   const [line, setLine] = useState<Line | null>(null)
   const [lineUndo, setLineUndo] = useState<{ line: Line; zoneIds: string[]; dropped: string[] } | null>(null)
+  /** DEC-320 (1): a profissional é filtro dentro de «Quando» (padrão Qualquer). */
   const [professionalId, setProfessionalId] = useState<string>(ctx.professionalId ?? ANY)
   const [date, setDate] = useState('')
   const [availability, setAvailability] = useState<AvailabilityResponse | null>(null)
   const [selected, setSelected] = useState<AvailabilitySlot | null>(null)
   const [conflict, setConflict] = useState<{ message: string; lostStartsAt: number | null } | null>(null)
-  const [nextFree, setNextFree] = useState<{ date: string; slot: AvailabilitySlot } | null | 'none' | 'searching'>(null)
+  const [earliest, setEarliest] = useState<{ date: string; slot: AvailabilitySlot } | null | 'none' | 'searching'>(null)
   const [loadingConfig, setLoadingConfig] = useState(true)
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [reviewOpen, setReviewOpen] = useState(false)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [success, setSuccess] = useState<Success | null>(null)
   const [reschedule, setReschedule] = useState<{ id: string; version: number } | null>(null)
+  /** Tela à vista (celular) ou passo aberto (acordeão do desktop). */
+  const [screen, setScreen] = useState<Screen>(() => (needsClientPick ? (accordion ? 'cliente' : 'ficha') : 'servico'))
   /** DEC-236: Pix pendentes do dia escolhido (só aviso; nada fica reservado). */
   const [pendingPix, setPendingPix] = useState<AgendaPendingPix[]>([])
   /** Horário (slotKey) em que a equipe já tocou «Marcar mesmo assim». */
@@ -308,7 +357,14 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
    * Um conflito verdadeiro chega como erro do pedido (`onConflict`).
    */
   const submittingRef = useRef(false)
-  const prefillTime = useRef<string | null>(ctx.time ?? null)
+  /** Hora (e profissional) de um livre escolhido na Agenda, a pré-escolher quando os horários chegarem. */
+  /**
+   * Horário a pré-escolher quando a grade chegar. `date` e `filter` dizem a que pedido ele
+   * pertence: uma resposta atrasada de outro dia ou de outro filtro não o consome.
+   */
+  const prefill = useRef<{ time: string; professionalId?: string; date?: string; filter?: string } | null>(
+    ctx.time ? { time: ctx.time, professionalId: ctx.professionalId } : null,
+  )
 
   const timezone = config?.settings.timezone ?? 'America/Sao_Paulo'
   const allDays = useMemo(
@@ -329,8 +385,6 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
         if (cancelled) return
         setConfig(snap)
         setPix(pixSnap)
-        const firstSvc = snap.services.find((s) => s.active)
-        setServiceId((prev) => prev || firstSvc?.id || '')
         setDate((prev) => prev || ctx.date || upcomingCivilDates(snap.settings.timezone, Date.now(), 1)[0]!)
       } catch (err) {
         if (cancelled) return
@@ -362,6 +416,8 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
         const svcAtLoad = config.services.find((sv) => sv.id === apt.serviceId)
         setLine(lineOf(activeZonesOf(svcAtLoad).filter((z) => ids.includes(z.id))))
         setDate(civilDateInZone(apt.startsAt, config.settings.timezone))
+        // Remarcar: cliente e serviço já respondidos; a pergunta é o novo «Quando».
+        setScreen('quando')
       })
       .catch(() => {
         /* o formulário continua utilizável se o compromisso não carregar */
@@ -371,7 +427,22 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     }
   }, [api, tenantId, fo, config, ctx.rescheduleAppointmentId])
 
-  // Contato real no cabeçalho (substitui «Contato sintético»).
+  /** «Já fez antes»: o histórico vem na ficha do contato (DEC-281); sem ele, a secção não aparece. */
+  const loadProcedures = useCallback(
+    async (contactId: string) => {
+      try {
+        const det = await api.getInboxContact(tenantId, contactId, fo)
+        setProcedures(det?.profile?.procedures ?? null)
+        return det
+      } catch {
+        setProcedures(null)
+        return null
+      }
+    },
+    [api, tenantId, fo],
+  )
+
+  // Contato real (substitui «Contato sintético»).
   useEffect(() => {
     let cancelled = false
     async function loadContact() {
@@ -382,21 +453,23 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
           setContact({ name: conv.contact.displayName, phone: maskPhone(conv.contact.waId) })
           setContactSignalWaived(conv.contact.signalWaived === true)
           setWindow24(conv.messagingWindow)
+          const id = ctx.contactId ?? conv.contact.id
+          if (id) void loadProcedures(id)
         } else if (ctx.contactId) {
-          const det = await api.getInboxContact(tenantId, ctx.contactId, fo)
-          if (cancelled) return
+          const det = await loadProcedures(ctx.contactId)
+          if (cancelled || !det) return
           setContact({ name: det.contact.displayName, phone: maskPhone(det.contact.waId) })
           setContactSignalWaived(det.contact.signalWaived === true)
         }
       } catch {
-        // Sem contato legível: o cabeçalho mostra só «Agendar horário».
+        // Sem contato legível: a ficha mostra só «Para quem é o horário?».
       }
     }
     void loadContact()
     return () => {
       cancelled = true
     }
-  }, [api, tenantId, fo, ctx.conversationId, ctx.contactId])
+  }, [api, tenantId, fo, ctx.conversationId, ctx.contactId, loadProcedures])
 
   const reloadSlots = useCallback(async () => {
     if (!serviceId || !date) return
@@ -421,17 +494,23 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
         fo,
       )
       setAvailability(res)
+      // O horário pedido (Agenda ou livre tocado ao lado) é lido fora do atualizador do estado:
+      // no modo estrito o React chama o atualizador duas vezes e a segunda já não o veria.
+      const want = prefill.current
+      const forThisRequest =
+        want != null && (want.date == null || want.date === date) && (want.filter == null || want.filter === professionalId)
+      if (want && forThisRequest) {
+        // Pré-seleciona se este serviço o oferece.
+        const hit = res.slots.find(
+          (s) =>
+            formatSlotTime(s.startsAt, timezone) === want.time
+            && (!want.professionalId || s.professionalId === want.professionalId),
+        )
+        prefill.current = null
+        setSelected(hit ?? null)
+        return
+      }
       setSelected((prev) => {
-        if (!prev && prefillTime.current) {
-          // Horário livre escolhido na Agenda: pré-seleciona se este serviço o oferece.
-          const hit = res.slots.find(
-            (s) =>
-              formatSlotTime(s.startsAt, timezone) === prefillTime.current
-              && (!ctx.professionalId || s.professionalId === ctx.professionalId),
-          )
-          prefillTime.current = null
-          return hit ?? null
-        }
         if (!prev) return null
         const still = res.slots.find((s) => slotKey(s) === slotKey(prev))
         if (!still) {
@@ -450,7 +529,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     } finally {
       setLoadingSlots(false)
     }
-  }, [api, tenantId, fo, serviceId, date, professionalId, config, zoneIds, timezone, ctx.professionalId])
+  }, [api, tenantId, fo, serviceId, date, professionalId, config, zoneIds, timezone])
 
   useEffect(() => {
     void reloadSlots()
@@ -472,7 +551,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     void reloadPendingPix()
   }, [reloadPendingPix])
 
-  // DEC-236: no celular o aviso nasce abaixo da dobra e o Revisar fica inativo; traz o aviso à vista.
+  // DEC-236: o aviso nasce junto ao horário; traz o aviso à vista quando aparece.
   const pixWarnRef = useRef<HTMLDivElement | null>(null)
   const pixWarnKey = useRef<string | null>(null)
   useEffect(() => {
@@ -492,53 +571,47 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   // Polling de reserva (DEC-057) caso o WebSocket caia.
   useVisiblePolling(() => void reloadSlots(), 15_000)
 
-  // «Próximo livre» (DEC-055 Confirmado): mesma escolha, até 14 dias, no cliente.
-  useEffect(() => {
-    setNextFree(null)
-    if (!availability || availability.slots.length > 0 || availability.date !== date) return
-    let cancelled = false
-    async function search() {
-      setNextFree('searching')
-      const idx = allDays.indexOf(date)
-      const candidates = allDays.slice(idx + 1, idx + 1 + NEXT_FREE_HORIZON_DAYS)
-      for (const d of candidates) {
-        try {
-          const svc = config?.services.find((s) => s.id === serviceId)
-          const visit = visitQuote(svc, zoneIds)
-          const res = await api.queryAvailability(
-            tenantId,
-            {
-              serviceId,
-              date: d,
-              professionalId: professionalId === ANY ? undefined : professionalId,
-              ...(visit.zoned && visit.minutes ? { durationMinutes: visit.minutes } : {}),
-            },
-            fo,
-          )
-          if (cancelled) return
-          const first = uniqueTimes(res.slots)[0]
-          if (first) {
-            setNextFree({ date: d, slot: first })
-            return
-          }
-        } catch {
-          break
-        }
-      }
-      if (!cancelled) setNextFree('none')
-    }
-    void search()
-    return () => {
-      cancelled = true
-    }
-  }, [availability, date, allDays, api, tenantId, fo, serviceId, professionalId, config, zoneIds])
-
   useEffect(() => {
     if (conflict) conflictRef.current?.focus()
   }, [conflict])
 
   const service = config?.services.find((s) => s.id === serviceId)
   const visit = visitQuote(service, zoneIds)
+  const zonesReady = visit.zones.length > 0 && (!needsLine(service) || line != null)
+  const slotsReady = Boolean(service) && (!visit.zoned || zonesReady)
+
+  // DEC-320 (3): «Mais cedo livre» — a mesma escolha, de hoje até 14 dias, no cliente.
+  useEffect(() => {
+    setEarliest(null)
+    if (!slotsReady || !serviceId || allDays.length === 0) return
+    let cancelled = false
+    setEarliest('searching')
+    const minutes = visit.zoned ? visit.minutes : null
+    void findEarliestFree(
+      allDays,
+      async (d) =>
+        (
+          await api.queryAvailability(
+            tenantId,
+            {
+              serviceId,
+              date: d,
+              professionalId: professionalId === ANY ? undefined : professionalId,
+              ...(minutes ? { durationMinutes: minutes } : {}),
+            },
+            fo,
+          )
+        ).slots,
+      () => cancelled,
+    ).then((hit) => {
+      if (!cancelled) setEarliest(hit ?? 'none')
+    })
+    return () => {
+      cancelled = true
+    }
+    // As zonas entram pela duração somada (`visit.minutes`), não pela lista.
+  }, [slotsReady, serviceId, visit.minutes, professionalId, allDays, api, tenantId, fo])
+
   const packageCombos = activeCombosForLine(service, line)
   const amountCents = service ? signalAmountCents(service, visit.zoned ? visit.priceCents : service.priceCents) : null
   const percentBlocked = Boolean(
@@ -564,9 +637,97 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
         && (!service || service.professionalIds.includes(r.id)),
     ) ?? []
 
+  const hasClient = needsClientPick ? pickedClient != null : true
+  /** Cliente presa ao pedido: remarcar o mesmo compromisso ou confirmar um sinal já pago. */
+  const clientLocked = paidSignalMode || Boolean(ctx.rescheduleAppointmentId)
+  const progress: AgendarProgress = {
+    hasClient,
+    hasService: Boolean(service),
+    zoned: visit.zoned,
+    zonesReady,
+    hasSlot: selected != null,
+  }
+
+  // DEC-320 (5): o horário escolhido vai para a agenda ao lado como bloco tracejado.
+  const onSelection = panel?.onSelection
+  const contactName = contact?.name ?? contact?.phone ?? null
+  useEffect(() => {
+    if (!onSelection) return
+    onSelection(selected && service ? { slot: selected, serviceName: service.name, contactLabel: contactName } : null)
+  }, [onSelection, selected, service, contactName])
+  useEffect(() => () => onSelection?.(null), [onSelection])
+
+  // DEC-320 (5): um livre tocado na agenda ao lado preenche «Quando».
+  const pick = panel?.pick
+  useEffect(() => {
+    if (!pick) return
+    setConflict(null)
+    // O livre tocado é de uma profissional: ela passa a ser o filtro de «Quando», porque com
+    // «Qualquer» o servidor oferece uma só profissional por hora e ela pode não ser esta.
+    const target =
+      pick.professionalId && professionals.some((p) => p.id === pick.professionalId) ? pick.professionalId : ANY
+    const proChanges = target !== professionalId && (target !== ANY || Boolean(pick.professionalId))
+    if (proChanges) setProfessionalId(target)
+    if (!proChanges && pick.date === date && availability?.date === date) {
+      // O dia já está à vista: escolhe já o horário tocado, se este serviço o oferece.
+      const hit = availability.slots.find(
+        (s) =>
+          formatSlotTime(s.startsAt, timezone) === pick.time
+          && (!pick.professionalId || s.professionalId === pick.professionalId),
+      )
+      prefill.current = null
+      setSelected(hit ?? null)
+    } else {
+      prefill.current = { time: pick.time, professionalId: pick.professionalId, date: pick.date, filter: target }
+      setSelected(null)
+      setDate(pick.date)
+    }
+    if (service) setScreen((cur) => (cur === 'cliente' || cur === 'ficha' ? cur : visit.zoned && !zonesReady ? 'zonas' : 'quando'))
+    // Só o toque novo conta (nonce); o resto é o estado do momento.
+  }, [pick?.nonce])
+
   function back() {
-    if (embedded) embedded.onClose()
+    if (panel) panel.onClose()
+    else if (embedded) embedded.onClose()
     else navigatePanel(originRoute(tenantId, ctx))
+  }
+
+  /** Depois de responder: a próxima pergunta em aberto (tudo respondido leva a «Revisar»). */
+  function advance(next: Partial<AgendarProgress> = {}) {
+    setScreen(nextStep({ ...progress, ...next }))
+  }
+
+  function openRow(row: FichaRow) {
+    if (row === 'servico' && service && visit.zoned && !zonesReady) setScreen('zonas')
+    else setScreen(row)
+  }
+
+  function pickService(id: string) {
+    const svc = config?.services.find((s) => s.id === id)
+    if (!svc) return
+    const zoned = activeZonesOf(svc).length > 0
+    if (id === serviceId) {
+      // O mesmo serviço: mantém as escolhas e segue (as variantes podem ser revistas).
+      setScreen(zoned ? 'zonas' : nextStep({ ...progress, hasService: true }))
+      return
+    }
+    setServiceId(id)
+    setZoneIds([])
+    setLine(null)
+    setLineUndo(null)
+    setSelected(null)
+    setConflict(null)
+    advance({ hasService: true, zoned, zonesReady: false, hasSlot: false })
+  }
+
+  function pickClient(c: InboxDirectoryContact) {
+    setPickedClient(c)
+    setContact({ name: c.displayName, phone: maskPhone(c.waId) })
+    setContactSignalWaived(c.signalWaived === true)
+    setWindow24(null)
+    setProcedures(null)
+    void loadProcedures(c.id)
+    advance({ hasClient: true })
   }
 
   function pickTime(slot: AvailabilitySlot) {
@@ -574,19 +735,43 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     setConflict(null)
   }
 
+  function toggleZone(z: ReturnType<typeof activeZonesOf>[number]) {
+    const opposite = z.audience === 'feminino' ? 'masculino' : z.audience === 'masculino' ? 'feminino' : null
+    setZoneIds((prev) => {
+      if (prev.includes(z.id)) return prev.filter((id) => id !== z.id)
+      const active = activeZonesOf(service)
+      const kept = opposite ? prev.filter((id) => active.find((row) => row.id === id)?.audience !== opposite) : prev
+      return [...kept, z.id]
+    })
+    setSelected(null)
+    setConflict(null)
+  }
+
+  function chooseLine(l: Line) {
+    if (line === l) return
+    const active = activeZonesOf(service)
+    const dropped = active.filter((z) => zoneIds.includes(z.id) && z.audience !== 'ambos' && z.audience !== l)
+    if (line && dropped.length > 0) setLineUndo({ line, zoneIds, dropped: dropped.map((z) => z.name) })
+    else setLineUndo(null)
+    setZoneIds((prev) => prev.filter((id) => !dropped.some((z) => z.id === id)))
+    setLine(l)
+    setSelected(null)
+    setConflict(null)
+  }
+
   async function onConflict(message: string) {
     submittingRef.current = false
     const lost = selected?.startsAt ?? null
-    setReviewOpen(false)
     setSelected(null)
     setConflict({ message, lostStartsAt: lost })
+    setScreen('quando')
     await reloadSlots()
   }
 
   // DEC-236: o horário escolhido cai num Pix pendente de outra conversa, da mesma profissional.
   const pixClash = selected
     ? pendingPixIn(
-        pendingPix.filter((p) => !ctx.conversationId || p.conversationId !== ctx.conversationId),
+        pendingPix.filter((p) => !bookingCtx.conversationId || p.conversationId !== bookingCtx.conversationId),
         selected.professionalId,
         selected.startsAt,
         selected.endsAt,
@@ -595,36 +780,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   const pixBlocking = pixClash != null && selected != null && pixAck !== slotKey(selected)
   const pixBlockingKey = pixBlocking && selected ? slotKey(selected) : null
 
-  const whenLabel = selected
-    ? `${shortDate(date, timezone)}, ${formatSlotTime(selected.startsAt, timezone)}`
-    : ''
-
   if (loadingConfig && !config) return <ListSkeleton label="Carregando agenda…" rows={5} />
   if (error && !config) {
     return <ErrorState title="Agenda indisponível" description={error} actionLabel="Voltar" onAction={back} />
   }
   if (!config) return null
 
-  const header = (
-    <header className="panel-header agd-header">
-      <Button className="panel-icon-btn" aria-label={embedded ? 'Fechar Agendar' : 'Voltar'} onPress={back}>
-        {embedded ? <X aria-hidden size={20} strokeWidth={2} /> : <ChevronLeft aria-hidden size={22} strokeWidth={2} />}
-      </Button>
-      {contact?.name ? (
-        <span className="agd-avatar" aria-hidden="true">
-          <AvatarMark label={contact.name} />
-        </span>
-      ) : null}
-      <div className="agd-header-text">
-        <h1 className="panel-title agd-title">
-          {contact?.name ? `Agendar · ${contact.name}` : 'Agendar horário'}
-        </h1>
-        <span className="panel-subtitle">
-          {[contact?.phone, originLabel(ctx)].filter(Boolean).join(' · ')}
-        </span>
-      </div>
-    </header>
-  )
   const quoted = embedded?.quote ? (
     <blockquote className="conversas-agendar-quote">
       <span className="conversas-agendar-quote-label">Última mensagem do cliente</span>
@@ -637,7 +798,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
       <AgendarSuccess
         success={success}
         contact={contact}
-        hasConversation={Boolean(ctx.conversationId)}
+        hasConversation={Boolean(bookingCtx.conversationId)}
         onConversation={back}
         onAgenda={() =>
           navigatePanel(
@@ -661,7 +822,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
   if (!config.readiness.schedulingAllowed) {
     return (
       <div className="agd" data-screen="m04-agendar">
-        {header}
+        <StepTop row={null} onBack={back} backLabel="Fechar Agendar" closeIcon />
         <div className="panel-scroll">
           <p className="clinic-banner" role="status">
             A agenda desta clínica ainda não foi configurada. O responsável precisa de serviços,
@@ -672,21 +833,124 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
     )
   }
 
-  const times = availability && availability.date === date ? uniqueTimes(availability.slots) : []
-  const periods = splitByPeriod(times, timezone)
+  /* ---------- Respostas da ficha ---------- */
+  const serviceSummary = service
+    ? [
+        service.name,
+        visit.zoned && visit.zones.length > 0
+          ? `${visit.zones.length} ${variantTitle(service, visit.zones.length).toLowerCase()}`
+          : null,
+        visit.minutes ? `${visit.minutes} min` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : null
+  const zonesNames = visit.zoned && visit.zones.length > 0 ? visit.zones.map((z) => z.name).join(', ') : null
+  const priceNow = visit.zoned ? (visit.zones.length > 0 ? visit.priceCents : null) : (service?.priceCents ?? null)
+  const whenSummary = selected
+    ? `${whenDay(date, timezone, allDays[0])} · ${formatSlotTime(selected.startsAt, timezone)}–${formatSlotTime(selected.endsAt, timezone)}`
+    : null
+  const whoSummary = selected
+    ? `com ${shortProName(selected.professionalName)}${selected.roomResourceName ? ` · ${selected.roomResourceName}` : ''}`
+    : null
+
+  const rowView = (row: FichaRow): FichaRowView => {
+    const done = rowDone(row, progress)
+    const current = nextStep(progress) === row || (row === 'servico' && nextStep(progress) === 'zonas')
+    const value =
+      row === 'cliente'
+        ? hasClient
+          ? (contact?.name || contact?.phone || (pickedClient ? contactLabel(pickedClient) : null))
+          : null
+        : row === 'servico'
+          ? serviceSummary
+          : row === 'quando'
+            ? whenSummary
+            : null
+    const detail =
+      row === 'servico'
+        ? [zonesNames, priceNow != null ? formatBrl(priceNow) : null].filter(Boolean).join(' · ') || null
+        : row === 'quando'
+          ? whoSummary
+          : null
+    return {
+      row,
+      value,
+      detail,
+      state: done ? 'done' : current ? 'current' : 'future',
+      enabled: rowEnabled(row, progress) && !(row === 'cliente' && clientLocked && hasClient),
+    }
+  }
+
+  /* ---------- Serviço ---------- */
+  const serviceRow = (s: Service): ServiceRow => {
+    const zones = activeZonesOf(s)
+    if (zones.length > 0) {
+      const prices = zones.map((z) => z.priceCents).filter((c): c is number => c != null)
+      return {
+        id: s.id,
+        name: s.name,
+        meta: (
+          <>
+            <span>{variantOptionsLabel(s)}</span>
+            <span> · escolher a seguir</span>
+          </>
+        ),
+        side: prices.length > 0 ? `desde ${formatBrl(Math.min(...prices))}` : null,
+        more: true,
+      }
+    }
+    return {
+      id: s.id,
+      name: s.name,
+      meta: `${s.durationMinutes} min`,
+      side: s.priceCents != null ? formatBrl(s.priceCents) : null,
+      more: false,
+    }
+  }
+  const allServiceRows = searchServices(config.services, '').map(serviceRow)
+  const doneBeforeRows = servicesDoneBefore(config.services, procedures).map(serviceRow)
+
+  /* ---------- Quando ---------- */
+  const options = availability && availability.date === date ? timeOptions(availability.slots) : []
+  const periods = splitByPeriod(options.map((o) => o.slot), timezone)
+  const optionOf = new Map(options.map((o) => [o.startsAt, o] as const))
   const alternatives =
-    conflict?.lostStartsAt != null ? new Set(nearestAlternatives(times, conflict.lostStartsAt)) : new Set<number>()
-  const days = visibleDays(allDays, date)
+    conflict?.lostStartsAt != null
+      ? new Set(nearestAlternatives(options.map((o) => o.slot), conflict.lostStartsAt))
+      : new Set<number>()
+  const lostLabel = conflict?.lostStartsAt != null ? formatSlotTime(conflict.lostStartsAt, timezone) : null
+  const stripDays = visibleDays(allDays, date, 7)
+  const earliestLabel =
+    earliest && typeof earliest === 'object'
+      ? `${whenDay(earliest.date, timezone, allDays[0]).toLowerCase()} ${formatSlotTime(earliest.slot.startsAt, timezone)}`
+      : null
+
+  const conflictBanner = conflict ? (
+    <div className="agd-banner" role="alert" tabIndex={-1} ref={conflictRef}>
+      <TriangleAlert aria-hidden size={20} strokeWidth={2} />
+      <div>
+        <strong>{conflict.message.includes('Nada foi reservado') ? conflict.message : `${conflict.message} Nada foi reservado.`}</strong>
+        <span>
+          Suas escolhas foram mantidas.
+          {alternatives.size > 0 ? ' Os horários livres mais próximos estão destacados.' : ''}
+          {lostLabel ? ` ${lostLabel} não está mais livre.` : ''}
+        </span>
+      </div>
+    </div>
+  ) : null
 
   const renderTimes = (list: AvailabilitySlot[], title: string) =>
-    list.length === 0 && !(conflict?.lostStartsAt != null && title === 'Tarde') ? null : (
+    list.length === 0 ? null : (
       <div className="agd-period" role="group" aria-label={title}>
         <h3 className="agd-period-title">{title}</h3>
         <div className="agd-time-grid">
           {list.map((slot) => {
+            const opt = optionOf.get(slot.startsAt)
             const pressed = selected?.startsAt === slot.startsAt
             const alt = alternatives.has(slot.startsAt)
             const seats = seatsLabel(slot)
+            const time = formatSlotTime(slot.startsAt, timezone)
             return (
               <button
                 key={slot.startsAt}
@@ -694,15 +958,11 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
                 className="agd-time"
                 data-alt={alt || undefined}
                 aria-pressed={pressed}
-                aria-label={`${formatSlotTime(slot.startsAt, timezone)}${seats ? `, ${seats === 'último lugar' ? 'último lugar livre na sala' : `${seats} lugares livres na sala`}` : ''}${alt ? ', livre mais próximo' : ''}`}
+                aria-label={`${time}${opt ? `, ${opt.professionalNames.length >= 3 ? `${opt.professionalNames.length} profissionais livres` : `com ${opt.professionalNames.join(' ou ')}`}` : ''}${seats ? `, ${seats === 'último lugar' ? 'último lugar livre na sala' : `${seats} lugares livres na sala`}` : ''}${alt ? ', livre mais próximo' : ''}`}
                 onClick={() => pickTime(slot)}
               >
-                {formatSlotTime(slot.startsAt, timezone)}
-                {seats ? (
-                  <span className="agd-time-seats" data-last={seats === 'último lugar' || undefined}>
-                    {seats}
-                  </span>
-                ) : null}
+                <span className="agd-time-t">{time}</span>
+                <span className="agd-time-who">{seats ?? opt?.who}</span>
               </button>
             )
           })}
@@ -710,453 +970,529 @@ function AgendarScreenInner({ tenantId, api, generation, embedded }: Props) {
       </div>
     )
 
-  const lostLabel =
-    conflict?.lostStartsAt != null ? formatSlotTime(conflict.lostStartsAt, timezone) : null
+  const pixWarn =
+    pixClash && selected ? (
+      <div
+        ref={pixWarnRef}
+        className="agd-warn agd-pix-warn"
+        role={pixBlocking ? 'alert' : 'note'}
+        data-slot={pixBlockingKey ?? undefined}
+      >
+        <TriangleAlert aria-hidden size={20} strokeWidth={2} />
+        <div>
+          <span>
+            {pixClash.contactLabel} tem um Pix pendente às {formatSlotTime(pixClash.startsAt, timezone)} com{' '}
+            {selected.professionalName}
+            {pixClash.expiresAt != null ? ` (vence às ${formatSlotTime(pixClash.expiresAt, timezone)})` : ''}. Se
+            pagar depois, fica paga sem horário.
+          </span>
+          {pixBlocking ? (
+            <span className="agd-pix-actions">
+              <Button className="panel-btn agd-btn" onPress={() => setPixAck(slotKey(selected))}>
+                Marcar mesmo assim
+              </Button>
+              <Button
+                className="panel-btn agd-btn"
+                onPress={() => {
+                  setSelected(null)
+                  setPixAck(null)
+                }}
+              >
+                Escolher outro
+              </Button>
+            </span>
+          ) : null}
+        </div>
+      </div>
+    ) : null
 
-  return (
-    <div className="agd" data-screen="m04-agendar">
-      {header}
-      {quoted}
-      <div className="panel-scroll agd-scroll">
-        {conflict ? (
-          <div className="agd-banner" role="alert" tabIndex={-1} ref={conflictRef}>
-            <TriangleAlert aria-hidden size={20} strokeWidth={2} />
-            <div>
-              <strong>{conflict.message.includes('Nada foi reservado') ? conflict.message : `${conflict.message} Nada foi reservado.`}</strong>
-              <span>
-                Suas escolhas foram mantidas.
-                {alternatives.size > 0 ? ' Os horários livres mais próximos estão destacados.' : ''}
-                {lostLabel ? ` ${lostLabel} não está mais livre.` : ''}
-              </span>
-            </div>
+  const proOptions: PanelSelectOption[] = [
+    { id: ANY, label: 'Qualquer profissional' },
+    ...professionals.map((p) => ({ id: p.id, label: p.name })),
+  ]
+
+  const quandoBody = (
+    <div className="agd-step-body">
+      {paidSignalMode ? (
+        <p className="agd-note" role="note">
+          Sinal já pago — escolha outro horário para confirmar.
+        </p>
+      ) : null}
+      <PanelSelect
+        label="Profissional"
+        hideLabel
+        className="agd-pro-filter"
+        options={proOptions}
+        value={professionals.some((p) => p.id === professionalId) ? professionalId : ANY}
+        onChange={(id) => {
+          setProfessionalId(id)
+          setSelected(null)
+          setConflict(null)
+        }}
+      />
+      <div className="agd-days-head">
+        <span className="agd-days-month">{monthLabel(date)}</span>
+        <button type="button" className="agd-link" onClick={() => setCalendarOpen(true)}>
+          <CalendarDays aria-hidden size={16} strokeWidth={2} /> Ver mês
+        </button>
+      </div>
+      <div className="agd-days" role="radiogroup" aria-label="Dia">
+        {stripDays.map((d) => {
+          const l = formatDayLabel(d, timezone)
+          const isToday = d === allDays[0]
+          return (
+            <button
+              key={d}
+              type="button"
+              role="radio"
+              className="agd-dayb"
+              aria-checked={date === d}
+              data-today={isToday || undefined}
+              aria-label={`${isToday ? 'hoje' : l.weekday} ${Number(l.day)}`}
+              onClick={() => {
+                setDate(d)
+                setSelected(null)
+              }}
+            >
+              <span className="agd-dayb-wd">{isToday ? 'hoje' : l.weekday}</span>
+              <span className="agd-dayb-n">{Number(l.day)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <EarliestFree
+        state={earliest === 'searching' ? 'searching' : earliest === 'none' ? 'none' : earliest ? 'found' : null}
+        label={earliestLabel}
+        horizonDays={EARLIEST_FREE_HORIZON_DAYS}
+        onUse={() => {
+          if (!earliest || typeof earliest !== 'object') return
+          setDate(earliest.date)
+          setSelected(earliest.slot)
+          setConflict(null)
+        }}
+      />
+      <section aria-labelledby="agd-time" aria-busy={loadingSlots}>
+        <h2 id="agd-time" className="panel-sr-only">
+          Horário
+        </h2>
+        {loadingSlots && options.length === 0 ? <InlineLoading label="Carregando horários…" /> : null}
+        {availability && availability.date === date && options.length === 0 && !loadingSlots ? (
+          <div className="agd-empty" role="status">
+            <Clock aria-hidden size={22} strokeWidth={2} />
+            <p>Sem horários livres neste dia.</p>
           </div>
         ) : null}
-        {paidSignalMode ? (
-          <p className="agd-note" role="note">
-            Sinal já pago — escolha outro horário para confirmar.
+        {renderTimes(periods.manha, 'Manhã')}
+        {renderTimes(periods.tarde, 'Tarde')}
+        {lostLabel && !options.some((t) => t.startsAt === conflict?.lostStartsAt) ? (
+          <p className="agd-lost">
+            <s>{lostLabel}</s> ocupado
           </p>
         ) : null}
-
-        {needsClientPick ? (
-          <ClientePicker
-            api={api}
-            tenantId={tenantId}
-            fo={fo}
-            value={pickedClient}
-            onPick={(c) => {
-              setPickedClient(c)
-              setContact({ name: c.displayName, phone: maskPhone(c.waId) })
-              setContactSignalWaived(c.signalWaived === true)
-            }}
-          />
-        ) : contact ? (
-          <section aria-labelledby="agd-client">
-            <h2 id="agd-client" className="agd-label">Cliente</h2>
-            <p className="agd-client-known">{contact.name || contact.phone}</p>
-          </section>
+        {pixWarn}
+        {bookingCtx.conversationId && service && !visit.zoned ? (
+          <p className="agd-note">
+            Precisa de outra duração?{' '}
+            <button type="button" className="agd-link" onClick={() => setPeriodOpen(true)}>
+              Reservar bloco
+            </button>
+          </p>
         ) : null}
+        {accordion ? <p className="agd-note">Ou clique num espaço livre da agenda ao lado.</p> : null}
+      </section>
+    </div>
+  )
 
-        <section aria-labelledby="agd-svc">
-          <h2 id="agd-svc" className="agd-label">Serviço</h2>
-          <div className="agd-services" role="group" aria-labelledby="agd-svc">
-            {config.services
-              .filter((s) => s.active)
-              .map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="agd-service"
-                  aria-pressed={s.id === serviceId}
-                  onClick={() => {
-                    setServiceId(s.id)
-                    setZoneIds([])
-                    setLine(null)
-                    setLineUndo(null)
-                    setSelected(null)
-                    setConflict(null)
-                  }}
-                >
-                  <span className="agd-service-name">{s.name}</span>
-                  {activeZonesOf(s).length > 0 ? (
-                    <span className="agd-service-meta">{variantOptionsLabel(s)}</span>
-                  ) : (
-                    <>
-                      <span className="agd-service-meta">{s.durationMinutes} min</span>
-                      {s.priceCents != null ? (
-                        <span className="agd-service-meta">{formatBrl(s.priceCents)}</span>
-                      ) : null}
-                    </>
-                  )}
-                </button>
-              ))}
+  const zonasBody = service ? (
+    <div className="agd-step-body">
+      {needsLine(service) ? (
+        <section aria-labelledby="agd-line">
+          <h2 id="agd-line" className="agd-label">
+            Para quem
+          </h2>
+          <div className="agd-mode agd-line" role="radiogroup" aria-labelledby="agd-line">
+            {(['feminino', 'masculino'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                role="radio"
+                aria-checked={line === l}
+                className="agd-mode-btn"
+                onClick={() => chooseLine(l)}
+              >
+                {l === 'feminino' ? 'Feminino' : 'Masculino'}
+              </button>
+            ))}
           </div>
+          {lineUndo ? (
+            <p className="agd-note agd-line-undo" role="status">
+              <span>
+                Tiramos {lineUndo.dropped.join(', ')} ({lineUndo.line}).
+              </span>
+              <button
+                type="button"
+                className="agd-link"
+                onClick={() => {
+                  setLine(lineUndo.line)
+                  setZoneIds(lineUndo.zoneIds)
+                  setLineUndo(null)
+                  setSelected(null)
+                }}
+              >
+                Desfazer
+              </button>
+            </p>
+          ) : null}
+          {!line ? <p className="agd-note">Escolha para quem para ver as opções.</p> : null}
         </section>
-
-        {needsLine(service) ? (
-          <section aria-labelledby="agd-line">
-            <h2 id="agd-line" className="agd-label">Para quem</h2>
-            <div className="agd-mode agd-line" role="radiogroup" aria-labelledby="agd-line">
-              {(['feminino', 'masculino'] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  role="radio"
-                  aria-checked={line === l}
-                  className="agd-mode-btn"
-                  onClick={() => {
-                    if (line === l) return
-                    const active = activeZonesOf(service)
-                    const dropped = active.filter((z) => zoneIds.includes(z.id) && z.audience !== 'ambos' && z.audience !== l)
-                    if (line && dropped.length > 0) {
-                      setLineUndo({ line, zoneIds, dropped: dropped.map((z) => z.name) })
-                    } else {
-                      setLineUndo(null)
-                    }
-                    setZoneIds((prev) => prev.filter((id) => !dropped.some((z) => z.id === id)))
-                    setLine(l)
-                    setSelected(null)
-                    setConflict(null)
-                  }}
-                >
-                  {l === 'feminino' ? 'Feminino' : 'Masculino'}
-                </button>
-              ))}
-            </div>
-            {lineUndo ? (
-              <p className="agd-note agd-line-undo" role="status">
-                <span>
-                  Tiramos {lineUndo.dropped.join(', ')} ({lineUndo.line}).
-                </span>
-                <button
-                  type="button"
-                  className="agd-link"
-                  onClick={() => {
-                    setLine(lineUndo.line)
-                    setZoneIds(lineUndo.zoneIds)
-                    setLineUndo(null)
-                    setSelected(null)
-                  }}
-                >
-                  Desfazer
-                </button>
-              </p>
-            ) : null}
-            {!line ? <p className="agd-note">Escolha para quem para ver as opções.</p> : null}
-          </section>
-        ) : null}
-
-        {visit.zoned && (!needsLine(service) || line) ? (
+      ) : null}
+      {!needsLine(service) || line ? (
+        <>
+          {packageCombos.length > 0 ? (
+            <section aria-labelledby="agd-combo-shortcuts">
+              <h2 id="agd-combo-shortcuts" className="agd-label">
+                Atalho de pacote
+              </h2>
+              <div className="agd-pills agd-combo-shortcuts">
+                {packageCombos.map((c) => {
+                  const on = c.zoneIds.every((id) => zoneIds.includes(id))
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="agd-pill agd-pill-combo"
+                      aria-pressed={on}
+                      aria-label={`Pacote ${c.name}`}
+                      onClick={() => {
+                        setZoneIds((prev) => toggleComboZoneIds(prev, c.zoneIds))
+                        setSelected(null)
+                        setConflict(null)
+                      }}
+                    >
+                      {c.name} · {formatBrl(c.priceCents)}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          ) : null}
           <section aria-labelledby="agd-zones">
-            <h2 id="agd-zones" className="agd-label">{variantTitle(service)}</h2>
-            {packageCombos.length > 0 ? (
-              <>
-                <p id="agd-combo-shortcuts" className="agd-sublabel">
-                  Atalho de pacote
-                </p>
-                <div
-                  className="agd-pills agd-combo-shortcuts"
-                  role="group"
-                  aria-labelledby="agd-combo-shortcuts"
-                >
-                  {packageCombos.map((c) => {
-                    const on = c.zoneIds.every((id) => zoneIds.includes(id))
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className="agd-pill agd-pill-combo"
-                        aria-pressed={on}
-                        aria-label={`Pacote ${c.name}`}
-                        onClick={() => {
-                          setZoneIds((prev) => toggleComboZoneIds(prev, c.zoneIds))
-                          setSelected(null)
-                          setConflict(null)
-                        }}
-                      >
-                        {c.name} · {formatBrl(c.priceCents)}
-                      </button>
-                    )
-                  })}
-                </div>
-              </>
-            ) : null}
-            <div className="agd-pills" role="group" aria-labelledby="agd-zones">
+            <h2 id="agd-zones" className="agd-label">
+              {variantTitle(service)}
+              {needsLine(service) && line ? ` · ${genderLabel(line)}` : ''}
+            </h2>
+            <ul className="agd-list" aria-labelledby="agd-zones">
               {visibleZonesOf(service, line).map((z) => {
                 const on = zoneIds.includes(z.id)
                 const chosen = chosenZones(service, zoneIds)
                 const opposite = z.audience === 'feminino' ? 'masculino' : z.audience === 'masculino' ? 'feminino' : null
                 const blocked = !on && opposite != null && chosen.some((row) => row.audience === opposite)
                 return (
-                  <button
-                    key={z.id}
-                    type="button"
-                    className="agd-pill"
-                    aria-pressed={on}
-                    disabled={blocked}
-                    onClick={() => {
-                      setZoneIds((prev) => {
-                        if (prev.includes(z.id)) return prev.filter((id) => id !== z.id)
-                        const active = activeZonesOf(service)
-                        const kept = opposite
-                          ? prev.filter((id) => active.find((row) => row.id === id)?.audience !== opposite)
-                          : prev
-                        return [...kept, z.id]
-                      })
-                      setSelected(null)
-                      setConflict(null)
-                    }}
-                  >
-                    {z.name} · {z.durationMinutes} min
-                    {z.priceCents != null ? ` · ${formatBrl(z.priceCents)}` : ' · sem preço'}
-                  </button>
+                  <li key={z.id}>
+                    <button
+                      type="button"
+                      className="agd-item agd-item--check"
+                      aria-pressed={on}
+                      aria-label={`${z.name} · ${z.durationMinutes} min · ${z.priceCents != null ? formatBrl(z.priceCents) : 'sem preço'}`}
+                      disabled={blocked}
+                      onClick={() => toggleZone(z)}
+                    >
+                      <span className="agd-check-box" aria-hidden>
+                        {on ? <Check size={16} strokeWidth={2.6} /> : null}
+                      </span>
+                      <span className="agd-item-text">
+                        <span className="agd-item-name">{z.name}</span>
+                        <span className="agd-item-meta">
+                          {z.durationMinutes} min
+                          {z.priceCents != null ? ` · ${formatBrl(z.priceCents)}` : ' · sem preço'}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
                 )
               })}
-            </div>
-            {visit.zones.length === 0 ? (
-              <p className="agd-note">Escolha ao menos uma para ver horários.</p>
-            ) : visit.combo ? (
+            </ul>
+            {visit.combo ? (
               <div className="agd-combo-applied" role="status">
                 <strong>Combo aplicado · {visit.combo.combo.name}</strong>
                 <span>
                   {visit.minutes} min
                   {visit.priceCents != null ? ` · ${formatBrl(visit.priceCents)}` : ''}{' '}
-                  <span className="agd-combo-applied-muted">
-                    (economia {formatBrl(visit.combo.discountCents)})
-                  </span>
+                  <span className="agd-combo-applied-muted">(economia {formatBrl(visit.combo.discountCents)})</span>
                 </span>
               </div>
-            ) : (
-              <p className="agd-note">
-                {visit.minutes} min
-                {visit.priceCents != null ? ` · ${formatBrl(visit.priceCents)}` : ' · sem preço somado'}
-              </p>
-            )}
+            ) : null}
           </section>
-        ) : null}
-
-        <section aria-labelledby="agd-pro">
-          <h2 id="agd-pro" className="agd-label">Profissional</h2>
-          <div className="agd-pills" role="group" aria-labelledby="agd-pro">
-            {[{ id: ANY, name: 'Qualquer' }, ...professionals].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="agd-pill"
-                aria-pressed={professionalId === p.id}
-                onClick={() => {
-                  setProfessionalId(p.id)
-                  setSelected(null)
-                  setConflict(null)
-                }}
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="agd-day">
-          <div className="agd-row">
-            <h2 id="agd-day" className="agd-label">Dia</h2>
-            <button type="button" className="agd-link" onClick={() => setCalendarOpen(true)}>
-              Ver calendário <ChevronRight aria-hidden size={16} strokeWidth={2} />
-            </button>
-          </div>
-          <div className="agd-day-grid" role="group" aria-labelledby="agd-day">
-            {days.map((d) => {
-              const l = formatDayLabel(d, timezone)
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  className="agd-day"
-                  aria-pressed={date === d}
-                  aria-label={`${l.weekday} ${l.day}`}
-                  onClick={() => {
-                    setDate(d)
-                    setSelected(null)
-                  }}
-                >
-                  <span>{l.weekday}</span>
-                  <span>{Number(l.day)}</span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-
-        <section aria-labelledby="agd-time" aria-busy={loadingSlots}>
-          <h2 id="agd-time" className="agd-label">Horário</h2>
-          {loadingSlots && times.length === 0 ? <InlineLoading label="Carregando horários…" /> : null}
-          {availability && availability.date === date && times.length === 0 && !loadingSlots ? (
-            <div className="agd-empty" role="status">
-              <Clock aria-hidden size={22} strokeWidth={2} />
-              <p>Sem horários livres neste dia.</p>
-              {nextFree === 'searching' ? <p className="panel-meta">Procurando o próximo livre…</p> : null}
-              {nextFree === 'none' ? (
-                <p className="panel-meta">Nenhum horário livre nos próximos {NEXT_FREE_HORIZON_DAYS} dias.</p>
-              ) : null}
-              {nextFree && typeof nextFree === 'object' ? (
-                <Button
-                  className="panel-btn panel-btn-primary agd-btn"
-                  onPress={() => {
-                    setDate(nextFree.date)
-                    setSelected(nextFree.slot)
-                    setConflict(null)
-                  }}
-                >
-                  Próximo livre: {shortDate(nextFree.date, timezone)}, {formatSlotTime(nextFree.slot.startsAt, timezone)}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-          {renderTimes(periods.manha, 'Manhã')}
-          {renderTimes(periods.tarde, 'Tarde')}
-          {ctx.conversationId && service && !visit.zoned ? (
-            <p className="agd-note">
-              Precisa de outra duração?{' '}
-              <button type="button" className="agd-link" onClick={() => setPeriodOpen(true)}>
-                Reservar bloco
-              </button>
-            </p>
-          ) : null}
-          {lostLabel && !times.some((t) => t.startsAt === conflict?.lostStartsAt) ? (
-            <p className="agd-lost">
-              <s>{lostLabel}</s> ocupado
-            </p>
-          ) : null}
-          {pixClash && selected ? (
-            <div
-              ref={pixWarnRef}
-              className="agd-warn agd-pix-warn"
-              role={pixBlocking ? 'alert' : 'note'}
-              data-slot={pixBlockingKey ?? undefined}
-            >
-              <TriangleAlert aria-hidden size={20} strokeWidth={2} />
-              <div>
-                <span>
-                  {pixClash.contactLabel} tem um Pix pendente às {formatSlotTime(pixClash.startsAt, timezone)} com{' '}
-                  {selected.professionalName}
-                  {pixClash.expiresAt != null ? ` (vence às ${formatSlotTime(pixClash.expiresAt, timezone)})` : ''}. Se
-                  pagar depois, fica paga sem horário.
-                </span>
-                {pixBlocking ? (
-                  <span className="agd-pix-actions">
-                    <Button className="panel-btn agd-btn" onPress={() => setPixAck(slotKey(selected))}>
-                      Marcar mesmo assim
-                    </Button>
-                    <Button
-                      className="panel-btn agd-btn"
-                      onPress={() => {
-                        setSelected(null)
-                        setPixAck(null)
-                      }}
-                    >
-                      Escolher outro
-                    </Button>
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-        </section>
-      </div>
-
-      <footer className="panel-footer agd-footer">
-        <p className="agd-summary" aria-live="polite">
-          {percentBlocked ? (
-            <span>Sinal em porcentagem precisa de preço em todas as variantes escolhidas. </span>
-          ) : null}
-          {service ? <strong>{service.name}</strong> : null}
-          {needsClientPick ? (pickedClient ? ` · ${contactLabel(pickedClient)}` : ' · escolha o cliente') : ''}
-          {selected ? ` · ${selected.professionalName}` : professionalId !== ANY ? ` · ${professionals.find((p) => p.id === professionalId)?.name ?? ''}` : ''}
-          {selected
-            ? ` · ${whenLabel}${selected.roomResourceName ? ` · ${selected.roomResourceName}` : ''}`
-            : ` · ${shortDate(date, timezone)} · escolha um horário`}
-        </p>
-        <Button
-          className="panel-btn panel-btn-primary agd-btn"
-          isDisabled={!selected || pixBlocking || percentBlocked || (visit.zoned && visit.zones.length === 0) || (needsClientPick && !pickedClient)}
-          onPress={() => setReviewOpen(true)}
-        >
-          {ctx.conversationId && ctx.contactId ? 'Revisar' : 'Revisar e confirmar'}
-        </Button>
-      </footer>
-
-      <CalendarSheet
-        isOpen={calendarOpen}
-        onOpenChange={setCalendarOpen}
-        days={allDays}
-        value={date}
-        timezone={timezone}
-        onPick={(d) => {
-          setDate(d)
-          setSelected(null)
-          setCalendarOpen(false)
-        }}
-      />
-
-      {selected && service ? (
-        <ReviewSheet
-          isOpen={reviewOpen}
-          onOpenChange={setReviewOpen}
-          api={api}
-          tenantId={tenantId}
-          fo={fo}
-          ctx={bookingCtx}
-          service={service}
-          line={line}
-          zoneIds={visit.zones.map((z) => z.id)}
-          slot={selected}
-          date={date}
-          timezone={timezone}
-          contact={contact}
-          window24={window24}
-          requiresSignal={requiresSignal}
-          paidSignalMode={paidSignalMode}
-          amountCents={amountCents}
-          canCreateCharge={pix?.account.canCreateCharge === true}
-          deadlineSeconds={pix?.signalSettings.deadlineSeconds ?? config.settings.signalDeadlineSeconds ?? DEFAULT_DEADLINE_SECONDS}
-          reschedule={reschedule}
-          onConflict={onConflict}
-          onSubmitting={(on) => {
-            submittingRef.current = on
-          }}
-          onSuccess={(s) => {
-            setReviewOpen(false)
-            setSuccess(s)
-          }}
-        />
-      ) : null}
-      {ctx.conversationId ? (
-        <ReservarBlocoSheet
-          open={periodOpen}
-          tenantId={tenantId}
-          api={api}
-          generation={generation}
-          conversationId={ctx.conversationId}
-          contactName={contact?.name ?? null}
-          windowOpen={window24?.open === true}
-          initialServiceId={serviceId}
-          initialProfessionalId={professionalId === ANY ? undefined : professionalId}
-          initialDate={date}
-          onClose={() => setPeriodOpen(false)}
-          onReserved={async (message) => {
-            if (message && ctx.conversationId) {
-              await api.sendInboxMessage(
-                tenantId,
-                ctx.conversationId,
-                { body: message.trim(), clientRequestId: crypto.randomUUID() },
-                fo,
-              )
-            }
-            setPeriodOpen(false)
-            back()
-          }}
-        />
+        </>
       ) : null}
     </div>
+  ) : null
+
+  /* ---------- Rodapé de cada pergunta (só quando há o que fazer) ---------- */
+  const zonasFooter =
+    service && visit.zoned && visit.zones.length > 0 ? (
+      <footer className="panel-footer agd-footer agd-footer--row">
+        <p className="agd-summary" aria-live="polite">
+          <strong>
+            {visit.zones.length} {variantTitle(service, visit.zones.length).toLowerCase()}
+            {visit.priceCents != null ? ` · ${formatBrl(visit.priceCents)}` : ' · sem preço somado'}
+          </strong>
+          <span>{visit.minutes} min num só horário</span>
+        </p>
+        <Button className="panel-btn panel-btn-primary agd-cta" isDisabled={!zonesReady} onPress={() => advance()}>
+          Continuar
+        </Button>
+      </footer>
+    ) : null
+  const quandoFooter = selected ? (
+    <footer className="panel-footer agd-footer agd-footer--row">
+      <p className="agd-summary" aria-live="polite">
+        {percentBlocked ? <span>Sinal em porcentagem precisa de preço em todas as variantes escolhidas. </span> : null}
+        <strong>{whenSummary}</strong>
+        <span>{whoSummary}</span>
+      </p>
+      <Button
+        className="panel-btn panel-btn-primary agd-cta"
+        isDisabled={pixBlocking || percentBlocked}
+        onPress={() => setScreen('revisar')}
+      >
+        Continuar
+      </Button>
+    </footer>
+  ) : null
+
+  const review =
+    selected && service ? (
+      <ReviewStep
+        api={api}
+        tenantId={tenantId}
+        fo={fo}
+        ctx={bookingCtx}
+        service={service}
+        line={line}
+        zoneIds={visit.zones.map((z) => z.id)}
+        slot={selected}
+        date={date}
+        timezone={timezone}
+        contact={contact}
+        window24={window24}
+        requiresSignal={requiresSignal}
+        paidSignalMode={paidSignalMode}
+        amountCents={amountCents}
+        canCreateCharge={pix?.account.canCreateCharge === true}
+        deadlineSeconds={pix?.signalSettings.deadlineSeconds ?? config.settings.signalDeadlineSeconds ?? DEFAULT_DEADLINE_SECONDS}
+        reschedule={reschedule}
+        onConflict={onConflict}
+        onSubmitting={(on) => {
+          submittingRef.current = on
+        }}
+        onSuccess={(s) => setSuccess(s)}
+        onEdit={openRow}
+        canChangeClient={!clientLocked}
+      />
+    ) : null
+
+  const clienteBody = (
+    <ClienteStep
+      api={api}
+      tenantId={tenantId}
+      fo={fo}
+      timezone={timezone}
+      value={pickedClient?.id ?? null}
+      onPick={pickClient}
+    />
   )
+  const servicoBody = (
+    <ServiceStep
+      all={allServiceRows}
+      doneBefore={doneBeforeRows}
+      value={serviceId}
+      onPick={pickService}
+      filter={(q) => searchServices(config.services, q).map(serviceRow)}
+    />
+  )
+
+  const step: AgendarStep =
+    screen === 'ficha' ? nextStep(progress) : screen === 'revisar' && !review ? nextStep(progress) : screen
+  const bodyOf = (s: AgendarStep) =>
+    s === 'cliente' ? clienteBody : s === 'servico' ? servicoBody : s === 'zonas' ? zonasBody : s === 'quando' ? quandoBody : review
+  const footerOf = (s: AgendarStep) => (s === 'zonas' ? zonasFooter : s === 'quando' ? quandoFooter : null)
+  const titleOf = (s: AgendarStep) =>
+    s === 'cliente'
+      ? 'Para quem é?'
+      : s === 'servico'
+        ? 'Qual serviço?'
+        : s === 'zonas'
+          ? `Quais ${variantTitle(service).toLowerCase()}?`
+          : s === 'quando'
+            ? reschedule
+              ? 'Para quando?'
+              : 'Quando?'
+            : 'Tudo certo?'
+  const changeClient = clientLocked ? undefined : () => setScreen('cliente')
+  const reportPeriod = bookingCtx.conversationId ? (
+    <ReservarBlocoSheet
+      open={periodOpen}
+      tenantId={tenantId}
+      api={api}
+      generation={generation}
+      conversationId={bookingCtx.conversationId}
+      contactName={contact?.name ?? null}
+      windowOpen={window24?.open === true}
+      initialServiceId={serviceId}
+      initialProfessionalId={professionalId === ANY ? undefined : professionalId}
+      initialDate={date}
+      onClose={() => setPeriodOpen(false)}
+      onReserved={async (message) => {
+        if (message && bookingCtx.conversationId) {
+          await api.sendInboxMessage(
+            tenantId,
+            bookingCtx.conversationId,
+            { body: message.trim(), clientRequestId: crypto.randomUUID() },
+            fo,
+          )
+        }
+        setPeriodOpen(false)
+        back()
+      }}
+    />
+  ) : null
+  const calendar = (
+    <CalendarSheet
+      isOpen={calendarOpen}
+      onOpenChange={setCalendarOpen}
+      days={allDays}
+      value={date}
+      timezone={timezone}
+      onPick={(d) => {
+        setDate(d)
+        setSelected(null)
+        setCalendarOpen(false)
+      }}
+    />
+  )
+  const title = reschedule ? 'Remarcar horário' : 'Novo agendamento'
+
+  /* ---------- Desktop: a ficha em acordeão, ao lado da agenda ---------- */
+  if (accordion) {
+    return (
+      <div className="agd agd--accordion" data-screen="m04-agendar">
+        <header className="agd-acc-head">
+          <h1 className="agd-acc-title">{title}</h1>
+          <button type="button" className="agd-icon-btn" aria-label="Fechar Agendar" onClick={back}>
+            <X aria-hidden size={20} strokeWidth={2} />
+          </button>
+        </header>
+        <div className="panel-scroll agd-acc-scroll">
+          {conflictBanner}
+          {FICHA_ROWS.map((row, i) => {
+            const v = rowView(row)
+            const open = fichaRowOf(step) === row
+            if (open) {
+              return (
+                <section key={row} className="agd-acc-open" aria-labelledby={`agd-acc-${row}`}>
+                  <div className="agd-acc-q">
+                    <span className="agd-acc-num" aria-hidden>
+                      {i + 1}
+                    </span>
+                    <h2 id={`agd-acc-${row}`} className="agd-acc-qtitle">
+                      {titleOf(step)}
+                    </h2>
+                  </div>
+                  {step === 'zonas' && service ? <p className="agd-context">{service.name}</p> : null}
+                  {step === 'quando' && serviceSummary ? <p className="agd-context">{serviceSummary}</p> : null}
+                  {bodyOf(step)}
+                </section>
+              )
+            }
+            if (v.state === 'done' && v.value) {
+              return (
+                <DoneLine
+                  key={row}
+                  row={row}
+                  value={v.value}
+                  detail={v.detail}
+                  onEdit={v.enabled ? () => openRow(row) : undefined}
+                />
+              )
+            }
+            return (
+              <div key={row} className="agd-acc-later" aria-disabled="true">
+                <span className="agd-acc-num" aria-hidden>
+                  {i + 1}
+                </span>
+                <span>{ROW_LABEL[row]}</span>
+              </div>
+            )
+          })}
+        </div>
+        {footerOf(step)}
+        {calendar}
+        {reportPeriod}
+      </div>
+    )
+  }
+
+  /* ---------- Celular e tablet: a ficha e uma pergunta por tela ---------- */
+  if (screen === 'ficha') {
+    return (
+      <div className="agd agd--steps" data-screen="m04-agendar">
+        <StepTop row={null} onBack={back} backLabel={embedded ? 'Fechar Agendar' : 'Fechar'} closeIcon />
+        {quoted}
+        <div className="panel-scroll agd-scroll">
+          <div className="agd-step-head">
+            <h1 className="agd-step-title">{title}</h1>
+            <p className="agd-step-sub">
+              {contact?.name ? `${contact.name} · ${originLabel(ctx)}` : 'Quatro respostas e fica pronto.'}
+            </p>
+          </div>
+          {conflictBanner}
+          <Ficha rows={FICHA_ROWS.map(rowView)} onOpen={openRow} />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="agd agd--steps" data-screen="m04-agendar" data-step={step}>
+      <StepTop row={fichaRowOf(step)} onBack={() => setScreen('ficha')} backLabel="Voltar à ficha" />
+      <div className="panel-scroll agd-scroll">
+        <div className="agd-step-head">
+          {step === 'servico' && hasClient && (contact?.name || contact?.phone) ? (
+            <ClientChip name={contact.name || contact.phone} onChange={changeClient} />
+          ) : null}
+          {step === 'zonas' && service ? <p className="agd-context">{service.name}</p> : null}
+          {step === 'quando' && serviceSummary ? <p className="agd-context">{serviceSummary}</p> : null}
+          <h1 className="agd-step-title">{titleOf(step)}</h1>
+        </div>
+        {step === 'servico' ? quoted : null}
+        {conflictBanner}
+        {bodyOf(step)}
+      </div>
+      {footerOf(step)}
+      {calendar}
+      {reportPeriod}
+    </div>
+  )
+}
+
+/** «Hoje», «Amanhã» ou «Ter 15». */
+function whenDay(iso: string, tz: string, today: string | undefined): string {
+  if (today && iso === today) return 'Hoje'
+  const l = formatDayLabel(iso, tz)
+  if (today) {
+    const [y, m, d] = today.split('-').map(Number)
+    const next = new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10)
+    if (iso === next) return 'Amanhã'
+  }
+  const wd = l.weekday.charAt(0).toUpperCase() + l.weekday.slice(1)
+  return `${wd} ${Number(l.day)}`
+}
+
+function monthLabel(iso: string): string {
+  if (!iso) return ''
+  const m = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 7)}-15T12:00:00Z`))
+  return m.charAt(0).toUpperCase() + m.slice(1)
 }
 
 function CalendarSheet(props: {
@@ -1219,8 +1555,6 @@ function CalendarSheet(props: {
 }
 
 type ReviewProps = {
-  isOpen: boolean
-  onOpenChange: (v: boolean) => void
   api: PanelApi
   tenantId: string
   fo: { generation: number; expectGeneration: () => number }
@@ -1244,12 +1578,18 @@ type ReviewProps = {
   onSubmitting: (on: boolean) => void
   onSuccess: (s: Success) => void
   reschedule: { id: string; version: number } | null
+  /** «Alterar» de cada linha volta à pergunta (DEC-320). */
+  onEdit: (row: FichaRow) => void
+  /** Sem «Alterar» na cliente quando ela vem presa ao pedido (remarcar, sinal já pago). */
+  canChangeClient: boolean
 }
 
-function ReviewSheet(p: ReviewProps) {
+/**
+ * «Tudo certo?» — o último passo da ficha (DEC-320), na própria tela e não numa folha:
+ * o resumo com «Alterar» em cada linha e o «Como concluir» de sempre (DEC-047, DEC-202).
+ */
+function ReviewStep(p: ReviewProps) {
   const { api, tenantId, fo, ctx, service, slot, timezone } = p
-  // iOS: com teclado aberto a folha sobe (mensagem / «Outro» waiver).
-  const sheetStyle = useVisualViewportSheet(p.isOpen, { mode: 'lift' })
   const start = formatSlotTime(slot.startsAt, timezone)
   const end = formatSlotTime(slot.endsAt, timezone)
   const dayLabel = formatDayLabel(p.date, timezone)
@@ -1270,10 +1610,7 @@ function ReviewSheet(p: ReviewProps) {
   useEffect(() => {
     if (!notifyTouched.current) setNotify(defaultNotify(Boolean(ctx.conversationId), p.window24))
   }, [ctx.conversationId, p.window24])
-  // Cada abertura da revisão volta ao padrão «Enviar link de agenda».
-  useEffect(() => {
-    if (p.isOpen) setWay('proposal')
-  }, [p.isOpen])
+  // Cada entrada na revisão volta ao padrão «Enviar link de agenda» (o estado nasce assim).
   const setNotifyByUser = (v: boolean) => {
     notifyTouched.current = true
     setNotify(v)
@@ -1517,41 +1854,41 @@ function ReviewSheet(p: ReviewProps) {
   const reviewServiceLabel = reviewLine
     ? `${service.name} · ${genderLabel(reviewLine)} · ${Math.round((slot.endsAt - slot.startsAt) / 60000)} min`
     : base.serviceLabel
-  const rows: Array<[string, string]> = [
-    ['Paciente', p.contact?.name || p.contact?.phone || 'Sem contato vinculado'],
-    ['Serviço', reviewServiceLabel],
-    ['Profissional', slot.professionalName],
-    ['Quando', whenLong],
-  ]
-  if (slot.roomResourceName) rows.push(['Sala', slot.roomResourceName])
   const quote = visitQuote(service, p.zoneIds)
-  const kindLabel = variantTitle(service, 1)
-  if (quote.zoned && quote.zones.length > 0) {
-    for (const zone of quote.zones) {
-      const bits: string[] = [zone.name]
-      if (zone.priceCents != null) bits.push(formatBrl(zone.priceCents))
-      rows.push([kindLabel, bits.join(' · ')])
-    }
-    if (quote.priceCents != null) rows.push(['Valor', formatBrl(quote.priceCents)])
-  } else if (service.priceCents != null) {
-    rows.push(['Valor', formatBrl(service.priceCents)])
-  }
+  const zonesDetail = quote.zoned && quote.zones.length > 0 ? quote.zones.map((z) => z.name).join(', ') : null
+  const total = quote.zoned ? (quote.zones.length > 0 ? quote.priceCents : null) : service.priceCents
+  const summary = (
+    <dl className="agd-review-rows">
+      <ReviewRow
+        label="Cliente"
+        value={p.contact?.name || p.contact?.phone || 'Sem contato vinculado'}
+        onEdit={p.canChangeClient ? () => p.onEdit('cliente') : undefined}
+      />
+      <ReviewRow
+        label="Serviço"
+        value={reviewServiceLabel}
+        detail={quote.combo ? `${zonesDetail} · combo ${quote.combo.combo.name}` : zonesDetail}
+        onEdit={() => p.onEdit('servico')}
+      />
+      <ReviewRow
+        label="Quando"
+        value={whenLong}
+        detail={`com ${slot.professionalName}${slot.roomResourceName ? ` · ${slot.roomResourceName}` : ''}`}
+        onEdit={() => p.onEdit('quando')}
+      />
+      {total != null ? (
+        <div className="agd-review-total">
+          <dt>Total</dt>
+          <dd>{formatBrl(total)}</dd>
+        </div>
+      ) : null}
+    </dl>
+  )
 
   return (
-    <ModalOverlay isOpen={p.isOpen} onOpenChange={(v) => !busy && p.onOpenChange(v)} isDismissable={!busy} className="panel-overlay">
-      <Modal className="panel-choice-modal">
-        <Dialog className="panel-sheet agd-sheet" style={sheetStyle} aria-labelledby="agd-review-title">
-          <span className="panel-sheet-handle" aria-hidden="true" />
-          <Heading slot="title" id="agd-review-title" className="panel-title">
-            {proposalAvailable
-              ? 'Revisar'
-              : p.reschedule
-                ? 'Reagendar'
-                : p.requiresSignal
-                  ? 'Sinal por Pix'
-                  : 'Revisar agendamento'}
-          </Heading>
-          <div className="agd-sheet-body">
+        <section className="agd-review" aria-label={p.reschedule ? 'Revisar o reagendamento' : 'Revisar'}>
+          <div className="agd-review-body">
+            {summary}
             {err ? (
               <div className="agd-banner" role="alert">
                 <TriangleAlert aria-hidden size={20} strokeWidth={2} />
@@ -1591,14 +1928,6 @@ function ReviewSheet(p: ReviewProps) {
 
             {proposalPath ? (
               <>
-                <dl className="agd-table">
-                  {rows.map(([k, v]) => (
-                    <div key={`${k}:${v}`} className="agd-table-row">
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
                 {p.requiresSignal && p.amountCents != null ? (
                   <div className="agd-warn" role="note">
                     <Clock aria-hidden size={20} strokeWidth={2} />
@@ -1700,14 +2029,6 @@ function ReviewSheet(p: ReviewProps) {
               </>
             ) : (
               <>
-                <dl className="agd-table">
-                  {rows.map(([k, v]) => (
-                    <div key={`${k}:${v}`} className="agd-table-row">
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
                 {p.reschedule ? (
                   <label className="panel-field">
                     Motivo
@@ -1743,13 +2064,25 @@ function ReviewSheet(p: ReviewProps) {
                 </Button>
               </>
             )}
-            <Button className="panel-btn panel-btn-ghost agd-btn" slot="close" isDisabled={busy}>
-              Voltar e alterar
-            </Button>
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+        </section>
+  )
+}
+
+function ReviewRow({ label, value, detail, onEdit }: { label: string; value: string; detail?: string | null; onEdit?: () => void }) {
+  return (
+    <div className="agd-review-row">
+      <dt>{label}</dt>
+      <dd>
+        <span className="agd-review-value">{value}</span>
+        {detail ? <span className="agd-review-detail">{detail}</span> : null}
+      </dd>
+      {onEdit ? (
+        <button type="button" className="agd-link agd-change" aria-label={`Alterar ${label.toLowerCase()}`} onClick={onEdit}>
+          Alterar
+        </button>
+      ) : null}
+    </div>
   )
 }
 
