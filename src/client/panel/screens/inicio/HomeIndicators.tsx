@@ -62,6 +62,8 @@ function subline(ind: Indicators, key: IndicatorKey): string {
   const w = ind.windows.at(-1)!
   if (key === 'revenue') {
     const parts = [`${formatBrl(w.signalsPaidCents ?? 0)} recebidos em sinais`]
+    const charged = w.arrivedCharged ?? 0
+    if (charged > 0) parts.push(charged === 1 ? '1 com valor cobrado' : `${charged} com valor cobrado`)
     const out = w.arrivedWithoutPrice ?? 0
     if (out > 0) parts.push(out === 1 ? '1 atendimento sem preço ficou de fora' : `${out} atendimentos sem preço ficaram de fora`)
     return parts.join(' · ')
@@ -168,7 +170,7 @@ function IndicatorDetail({
         <h3 className="inicio-kpi-detail-title">{DETAIL_TITLES[which]}</h3>
         <p className="inicio-figure-sub">
           {which === 'revenue'
-            ? `${formatBrl(total)} em 8 semanas, pelo preço do cadastro dos atendimentos com comparência registrada.`
+            ? `${formatBrl(total)} em 8 semanas: o valor cobrado, quando registrado, e senão o preço do cadastro, dos atendimentos com comparência registrada.`
             : which === 'arrived'
               ? `${total} ${total === 1 ? 'comparência registrada' : 'comparências registradas'} em 8 semanas.`
               : `${total} ${total === 1 ? 'falta registrada' : 'faltas registradas'} em 8 semanas.`}

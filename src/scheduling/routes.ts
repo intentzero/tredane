@@ -107,6 +107,7 @@ function createDoGateway(env: WorkerBindings, tenantId: string): SchedulingGatew
       stub.getClinicAppointment(caller, appointmentId),
     queryAgenda: (caller, input) => stub.queryClinicAgenda(caller, input),
     setAttendance: (caller, input) => stub.setClinicAppointmentAttendance(caller, input),
+    setCharged: (caller, input) => stub.setClinicAppointmentCharged(caller, input),
     getClientFeedback: (caller) => stub.getClientFeedbackOverview(caller),
     updateClientFeedbackSettings: (caller, input) => stub.updateClientFeedbackSettings(caller, input),
     listAgendaNovelties: (caller) => stub.listClinicAgendaNovelties(caller),
@@ -335,7 +336,30 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
         callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
         c.req.param('appointmentId'),
       )
-      return c.json(serializeAppointmentDetail(detail))
+      return c.json(serializeAppointmentDetail(detail, { money: ctx.role === 'owner' }))
+    } catch (err) {
+      return schedulingErrorResponse(c, err)
+    }
+  })
+
+  /** DEC-326 (6)(vi): valor cobrado num atendimento com «Chegou»; só a responsável. */
+  app.put('/api/tenants/:tenantId/appointments/:appointmentId/charged', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.agenda.operate')
+      if (ctx.role !== 'owner') {
+        return c.json({ error: 'forbidden', message: 'Só a responsável registra o valor cobrado' }, 403)
+      }
+      const body = await c.req.json<{ chargedCents?: number | null }>().catch(() => null)
+      if (!body || !('chargedCents' in body)) {
+        throw new ValidationError('missing_body', 'chargedCents é obrigatório')
+      }
+      const gw = await resolveGateway(c.env, ctx.tenantId, opts)
+      const result = await gw.setCharged(
+        callerFromContext(ctx.tenantId, c.get('principal').clerkUserId),
+        { appointmentId: c.req.param('appointmentId'), chargedCents: body.chargedCents ?? null },
+      )
+      return c.json(result)
     } catch (err) {
       return schedulingErrorResponse(c, err)
     }

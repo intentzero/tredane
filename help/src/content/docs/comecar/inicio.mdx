@@ -34,7 +34,7 @@ Uma fila com uma linha por pessoa, as mais urgentes primeiro. O número grande c
 - **Presença:** o cliente ainda não respondeu se vem. <span class="ui">Abrir</span> leva ao horário na Agenda.
 - **Conversas com você:** as que estão com você e têm mensagem por ler, numa linha só. <span class="ui">Abrir</span> leva a Conversas já no filtro <span class="ui">Minhas</span>.
 
-Fica em âmbar a espera que passou de 15 minutos de horário aberto, a conversa que precisa de alguém e o Pix que vence em menos de 1 hora. Quando há mais de 12 linhas, <span class="ui">E mais N</span> leva a Conversas.
+Fica em âmbar a espera que passou de 15 minutos de horário aberto, a conversa que precisa de alguém e o Pix que vence em menos de 1 hora. Quando há mais de 12 linhas, <span class="ui">E mais N</span> leva a Conversas. No celular a fila mostra as 3 mais urgentes; <span class="ui">Ver todas (N)</span> abre as outras ali mesmo.
 
 Sem nada pendente, uma linha diz <span class="ui">Tudo em dia</span> e quantas conversas a assistente atende naquele momento. Quando a última pendência se resolve com o Início aberto, o boneco festeja. Quem pediu ao aparelho para reduzir o movimento vê tudo parado.
 
@@ -46,7 +46,17 @@ Com a janela larga, tocar no nome de uma linha não sai do Início: a linha fica
 - **Sem campo de resposta:** quando a conversa está encerrada, o cliente está bloqueado, passaram 24 horas desde a última mensagem dele (aí só um modelo aprovado, em Conversas) ou a conversa está com outra pessoa. Use <span class="ui">Abrir em Conversas</span>.
 - **Presença:** o dia, o serviço, a profissional e a sala, com <span class="ui">Abrir na Agenda</span>.
 
+## Seu dia
+
+No celular, o primeiro cartão do Início mostra o dia de hoje: um anel com quantos atendimentos já foram feitos do total, a faixa do expediente com um ponto por marcação e o momento de agora, e a próxima cliente. Conta como feito o horário com <span class="ui">Chegou</span> e o que já terminou sem <span class="ui">Não veio</span>. No computador, o anel e a faixa ficam dentro de <span class="ui">O dia até agora</span>. Se a clínica não abre hoje, o cartão diz isso e oferece <span class="ui">+ Marcar</span>.
+
+## O que correu bem hoje
+
+No celular e no tablet, três números do dia: conversas que a assistente respondeu, marcações que as clientes fizeram pela página e, só para a responsável, os sinais Pix pagos hoje. No computador, os sinais pagos juntam-se a <span class="ui">A assistente hoje</span>.
+
 ## Hoje na agenda
+
+No computador e no tablet:
 
 O total do dia e as próximas marcações, cada uma com o estado (<span class="ui">em 40 min</span>, <span class="ui">Confirmou</span>, <span class="ui">Sem resposta</span>). Quando há um horário livre de pelo menos 30 minutos, aparece o próximo livre com <span class="ui">+ Marcar</span>, que abre o Agendar já com o profissional e a hora. <span class="ui">Ver agenda</span> abre o dia inteiro.
 
@@ -55,7 +65,7 @@ O total do dia e as próximas marcações, cada uma com o estado (<span class="u
 - **Assistente hoje:** quantas conversas a assistente respondeu hoje e quantas marcações o cliente fez pela página. Só contagens, nunca o conteúdo das conversas.
 - **Esta semana:** quantas clientes estão em andamento no Acompanhar, os sinais recebidos (sem os reembolsados) e as faltas que a equipe marcou.
 
-No celular e no tablet, cada um ocupa uma linha só, por baixo da agenda, com o nome por cima dos números: <span class="ui">Assistente ligada</span> com <span class="ui">14 respostas · 4 marcações</span> e <span class="ui">Esta semana</span> com <span class="ui">30 em andamento · R$ 350 em sinais</span>. A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador, o alto do Início tem <span class="ui">O dia até agora</span>, que diz quantas clientes precisam de você e quantos horários ainda há hoje, com <span class="ui">Atender a mais antiga</span>, e por baixo a fila <span class="ui">Como vai a clínica</span>, onde <span class="ui">A assistente hoje</span> mostra as conversas respondidas, as marcações pela página e a linha dos últimos sete dias. O cartão <span class="ui">Esta semana</span> fica mais abaixo e mostra também quantas clientes há em cada etapa.
+No celular e no tablet, cada um ocupa uma linha só, com o nome por cima: <span class="ui">Assistente ligada</span> com o que ela faz agora (<span class="ui">atende 5 conversas agora</span>) e <span class="ui">Esta semana</span> com <span class="ui">30 em andamento · R$ 350 em sinais</span>. A linha da semana abre o Acompanhar; a da assistente abre Clínica › Assistente, só para a responsável. No computador, o alto do Início tem <span class="ui">O dia até agora</span>, que diz quantas clientes precisam de você e quantos horários ainda há hoje, com <span class="ui">Atender a mais antiga</span>, e por baixo a fila <span class="ui">Como vai a clínica</span>, onde <span class="ui">A assistente hoje</span> mostra as conversas respondidas, as marcações pela página e a linha dos últimos sete dias. O cartão <span class="ui">Esta semana</span> fica mais abaixo e mostra também quantas clientes há em cada etapa.
 
 Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, inclusive quando a responsável liga o WhatsApp, o Pix ou a assistente noutro aparelho. Se a conexão cair, aparece <span class="ui">Reconectando…</span>; ao voltar, o Início relê tudo.
 
@@ -63,9 +73,11 @@ Os números e o estado da clínica mudam sozinhos enquanto a tela está aberta, 
 
 Uma fila de números dos últimos sete dias, cada um com uma linha que mostra as últimas oito semanas:
 
-- **Ocupação em 7 dias:** a parte do expediente dos próximos sete dias que já tem marcação ou bloqueio.
-- **Comparências** e **Faltas:** os horários em que a equipe marcou <span class="ui">Compareceu</span> ou <span class="ui">Não veio</span>. A percentagem é sobre os horários com presença marcada; os que terminaram sem marcação aparecem como <span class="ui">N sem registro</span> e não entram na conta. Vale a pena marcar sempre, para o número dizer a verdade.
-- **Faturamento estimado:** só a responsável vê. Soma o preço do cadastro dos atendimentos com comparência marcada. É uma estimativa: desconto, pacote ou cortesia não entram, e atendimento sem preço no cadastro fica de fora (a tela diz quantos). A linha de baixo mostra os sinais Pix já recebidos.
+- **Ocupação em 7 dias:** a parte do expediente dos próximos sete dias que já tem marcação ou bloqueio. A partir do dia em que o painel com esta versão abre, cada dia que fecha fica guardado; com duas semanas guardadas, o cartão ganha a linha da ocupação semana a semana.
+- **Comparências** e **Faltas:** os horários em que a equipe marcou <span class="ui">Compareceu</span> ou <span class="ui">Não veio</span>. A percentagem é sobre os horários com presença marcada; os que terminaram sem marcação aparecem como <span class="ui">N sem registro</span> e não entram na conta. Vale a pena marcar sempre, para o número dizer a verdade. Ao tocar em <span class="ui">Faltas</span>, por baixo das oito semanas aparece quem faltou nos últimos sete dias; toque no nome para abrir a conversa.
+- **Faturamento estimado:** só a responsável vê. Soma o preço do cadastro dos atendimentos com comparência marcada. É uma estimativa: desconto, pacote ou cortesia não entram, e atendimento sem preço no cadastro fica de fora (a tela diz quantos). Para contar o que a cliente pagou de facto, abra o horário na Agenda depois de marcar <span class="ui">Chegou</span> e use <span class="ui">Registrar valor</span>: esse valor entra no lugar do preço do cadastro, e o cartão diz quantos atendimentos têm valor cobrado. Se a presença deixar de ser <span class="ui">Chegou</span>, o valor sai. A linha de baixo mostra os sinais Pix já recebidos.
+
+Os números contam até ao valor só na primeira vez que você abre o Início no dia; nas outras vezes aparecem já prontos.
 
 A etiqueta por baixo compara os últimos sete dias com a média das quatro semanas anteriores: <span class="ui">3 a mais</span>, <span class="ui">1 a menos</span>, <span class="ui">16% acima</span> ou <span class="ui">na média</span>. Verde quer dizer que melhorou (nas faltas, que desceu). Enquanto a clínica não tem quatro semanas de marcações, a etiqueta diz <span class="ui">sem comparação</span>.
 

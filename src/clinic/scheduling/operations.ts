@@ -101,7 +101,7 @@ export {
   queryAgendaViewOp,
 }
 
-export { setAppointmentAttendanceOp } from './attendance'
+export { setAppointmentAttendanceOp, setAppointmentChargedOp } from './attendance'
 export type {
   AppointmentAttendance,
   SetAttendanceInput,

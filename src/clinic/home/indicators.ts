@@ -40,6 +40,11 @@ export type HomeTrendWindow = {
    * histórico gravado (`daily_occupancy`). `null` sem nenhum dia gravado ou sem expediente.
    */
   occupancyPct: number | null
+  /**
+   * DEC-326 (6)(vi): comparências com valor cobrado registrado (o faturamento usa esse valor no
+   * lugar do preço do cadastro). `null` para quem não é a responsável.
+   */
+  arrivedCharged: number | null
 }
 
 export type HomeIndicators = {
@@ -80,6 +85,7 @@ export function readHomeIndicators(
     arrivedWithoutPrice: 0,
     signalsPaidCents: 0,
     occupancyPct: null,
+    arrivedCharged: 0,
   }))
   occupancyByWindow(db, tenantId, starts, today).forEach((pct, i) => {
     windows[i]!.occupancyPct = pct
@@ -119,9 +125,11 @@ export function readHomeIndicators(
     starts_at: number
     ends_at: number
     attendance: string | null
+    charged_cents: number | null
     service_price_cents: number | null
   }>(
-    `SELECT a.id, a.starts_at, a.ends_at, a.attendance, s.price_cents AS service_price_cents
+    `SELECT a.id, a.starts_at, a.ends_at, a.attendance, a.charged_cents,
+            s.price_cents AS service_price_cents
        FROM appointments a
        LEFT JOIN services s ON s.tenant_id = a.tenant_id AND s.id = a.service_id
       WHERE a.tenant_id = ? AND a.status = 'confirmed'
@@ -136,6 +144,12 @@ export function readHomeIndicators(
       w.noShows += 1
     } else if (row.attendance === 'arrived') {
       w.arrived += 1
+      if (row.charged_cents != null) {
+        // DEC-326 (6)(vi): o valor cobrado registrado vale mais do que o preço do cadastro.
+        w.arrivedCharged = (w.arrivedCharged ?? 0) + 1
+        w.revenueCents = (w.revenueCents ?? 0) + Number(row.charged_cents)
+        continue
+      }
       const price = visitPriceCents(combos.get(row.id), zones.get(row.id) ?? [], row.service_price_cents)
       if (price == null) w.arrivedWithoutPrice = (w.arrivedWithoutPrice ?? 0) + 1
       else w.revenueCents = (w.revenueCents ?? 0) + price
@@ -191,6 +205,7 @@ export function withoutIndicatorMoney(indicators: HomeIndicators): HomeIndicator
       revenueCents: null,
       arrivedWithoutPrice: null,
       signalsPaidCents: null,
+      arrivedCharged: null,
     })),
   }
 }

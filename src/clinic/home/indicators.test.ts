@@ -112,6 +112,7 @@ describe('indicadores do Início (DEC-286)', () => {
         arrivedWithoutPrice: 1,
         signalsPaidCents: 5000,
         occupancyPct: null, // sem expediente gravado (DEC-326 (6)(iv))
+        arrivedCharged: 0,
       })
       expect(ind.windows.at(-2)).toMatchObject({ arrived: 1, noShows: 0, revenueCents: 15000, signalsPaidCents: 3000 })
       expect(ind.windows[0]).toMatchObject({ arrived: 0, noShows: 1 })

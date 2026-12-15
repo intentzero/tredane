@@ -4699,6 +4699,16 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return result
   }
 
+  /** DEC-326 (6)(vi) — valor cobrado; sem evento em tempo real (só a responsável o lê). */
+  async setClinicAppointmentCharged(
+    caller: ClinicCaller,
+    input: { appointmentId: string; chargedCents: number | null },
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    return clinicScheduling.setAppointmentChargedOp(this.#db, caller, input, this.#clock)
+  }
+
   async #afterHoldMutation(caller: ClinicCaller, outbox: OutboxRow[]): Promise<void> {
     if (outbox.length > 0) {
       await this.#fanoutOutboxes(caller, outbox, true)

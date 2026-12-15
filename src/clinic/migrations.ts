@@ -476,6 +476,11 @@ import {
   MIGRATION_NAME as M95_NAME,
   STATEMENTS as M95_STATEMENTS,
 } from './migrations/0095_daily_occupancy'
+import {
+  MIGRATION_ID as M96_ID,
+  MIGRATION_NAME as M96_NAME,
+  STATEMENTS as M96_STATEMENTS,
+} from './migrations/0096_appointment_charged'
 import type { Clock } from '../db/clock'
 
 export type ClinicMigration = {
@@ -581,6 +586,7 @@ export const CLINIC_MIGRATIONS: readonly ClinicMigration[] = [
   { id: M93_ID, name: M93_NAME, statements: M93_STATEMENTS },
   { id: M94_ID, name: M94_NAME, statements: M94_STATEMENTS },
   { id: M95_ID, name: M95_NAME, statements: M95_STATEMENTS },
+  { id: M96_ID, name: M96_NAME, statements: M96_STATEMENTS },
 ]
 
 export type MigrationResult = {
