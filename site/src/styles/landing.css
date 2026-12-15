@@ -249,6 +249,26 @@
 .lp-scene.is-booked .lp-agcard-slot > small { color: var(--sage-ink); font-weight: 700; }
 .lp-scene.is-booked .lp-agcard-slot span span { color: var(--sage-ink); }
 .lp-agcard-foot { padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; line-height: 17px; color: var(--ink-2); }
+/* Legenda (15/12/2026, opção A do canvas «Landing — hero no celular»). No computador o cartão não existe
+   (display: contents) e os balões continuam por cima do aparelho; no celular e no tablet a cena é um só
+   aparelho e a legenda vai para um cartão por baixo dele, com o boneco. O agente e a agenda ao lado ficam
+   só no computador: por baixo do aparelho contavam a mesma marcação outra vez. */
+.lp-cap { display: contents; }
+.lp-cap-bn { display: none; }
+@media (max-width: 1000px) {
+  .lp-aside { display: none; }
+  /* Os balões vivem dentro do aparelho (no computador ficam por cima dele); aqui o cartão sai por baixo,
+     no espaço que a margem do aparelho reserva. */
+  .lp-phone { margin-bottom: 92px; }
+  .lp-cap { position: absolute; top: calc(100% + 23px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: min(350px, calc(100vw - 40px)); height: 72px; box-sizing: border-box; padding: 12px 16px; border-radius: 20px; background: #FFFFFF; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .lp-cap-bn { --bn: 44px; flex: none; }
+  .lp-cap-hi { display: block; }
+  .lp-scene.is-booked .lp-cap-hi { display: none; }
+  .lp-scene.is-booked .lp-cap-party { display: block; }
+  .lp-scene[data-cap="1"] .lp-cap .lp-note-1, .lp-scene[data-cap="2"] .lp-cap .lp-note-2, .lp-scene[data-cap="3"] .lp-cap .lp-note-3, .lp-scene[data-cap="4"] .lp-cap .lp-note-4, .lp-scene[data-cap="5"] .lp-cap .lp-note-5, .lp-scene[data-cap="6"] .lp-cap .lp-note-6 { display: block; animation: lp-cap .4s ease both; }
+  .lp-cap .lp-note { position: static; max-width: none; width: auto; flex: 1; padding: 0; border-radius: 0; background: none; box-shadow: none; transform: none; color: var(--ink); font-size: 16px; line-height: 22px; }
+}
+@keyframes lp-cap { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 @media (max-width: 360px) { .lp-aside { gap: 8px; } .lp-bn-hero { --bn: 72px; } .lp-say { max-width: 110px; padding-inline: 10px; } }
 .lp-dots { display: flex; gap: 6px; margin-top: 6px; }
 .lp-dots li { width: 6px; height: 6px; border-radius: 999px; background: rgba(33, 19, 57, .18); transition: width .3s, background-color .3s; }
