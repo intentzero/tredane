@@ -3944,6 +3944,8 @@ export type HomeTrendWindow = {
   revenueCents: number | null
   arrivedWithoutPrice: number | null
   signalsPaidCents: number | null
+  /** DEC-326 (6)(iv): ocupação dos dias fechados da janela (%); ausente em servidor antigo. */
+  occupancyPct?: number | null
 }
 
 export type HomeIndicators = {

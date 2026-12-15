@@ -2,14 +2,15 @@
  * Indicadores do Início (DEC-286, Proposto): comparências, faltas e faturamento estimado em
  * janelas de sete dias, e as conversas que a assistente respondeu por dia.
  *
- * Tudo é lido na hora; nada é gravado, nenhuma regra automática lê estes números e eles não
- * entram no contexto da IA. O faturamento é uma estimativa: atendimentos com comparência
+ * Tudo é lido na hora, menos a ocupação de cada dia, gravada quando o dia fecha (DEC-326 (6)(iv),
+ * `occupancy.ts`); nenhuma regra automática lê estes números e eles não entram no contexto da IA. O faturamento é uma estimativa: atendimentos com comparência
  * registrada, pelo preço do cadastro (a mesma regra do «gasto» do perfil, DEC-281).
  */
 import { AI_ACTOR_ID } from '../ai-actor'
 import { addCivilDays } from '../ai/slot-offer'
 import { visitPriceCents } from '../profile/contact-profile'
 import { clinicDayBounds } from '../scheduling/timezone'
+import { occupancyByWindow } from './occupancy'
 import type { ClinicDb } from '../store'
 
 /** Janelas de sete dias na tendência; a última termina hoje. */
@@ -34,6 +35,11 @@ export type HomeTrendWindow = {
   arrivedWithoutPrice: number | null
   /** Sinais Pix pagos na janela. `null` para quem não é a responsável. */
   signalsPaidCents: number | null
+  /**
+   * DEC-326 (6)(iv): ocupação dos dias já fechados da janela (percentagem inteira), lida do
+   * histórico gravado (`daily_occupancy`). `null` sem nenhum dia gravado ou sem expediente.
+   */
+  occupancyPct: number | null
 }
 
 export type HomeIndicators = {
@@ -73,7 +79,11 @@ export function readHomeIndicators(
     revenueCents: 0,
     arrivedWithoutPrice: 0,
     signalsPaidCents: 0,
+    occupancyPct: null,
   }))
+  occupancyByWindow(db, tenantId, starts, today).forEach((pct, i) => {
+    windows[i]!.occupancyPct = pct
+  })
 
   const zones = new Map<string, Array<{ priceCents: number | null }>>()
   for (const z of db.all<{ owner_id: string; price_cents: number | null }>(
