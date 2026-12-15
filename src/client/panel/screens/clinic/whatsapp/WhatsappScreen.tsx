@@ -42,6 +42,7 @@ function embeddedSignupUserMessage(kind: EmbeddedSignupErrorKind): string {
   }
 }
 import { useWhatsapp } from './useWhatsapp'
+import { WhatsappMonthCard } from './WhatsappMonthCard'
 import { isStagingHostname, WhatsappDevSyncAction } from './WhatsappDevSyncAction'
 import { friendlyError, friendlyReason } from '../../../copy/errors'
 import { Banner } from '../../../states/Banner'
@@ -538,6 +539,9 @@ export function WhatsappScreen({
           <dd>{conn.lastInboundAt ? `recebida ${formatWhen(conn.lastInboundAt)}` : 'nenhuma ainda'}</dd>
         </dl>
       </section>
+
+      {/* DEC-332: mensagens do mês, só para a responsável. */}
+      {isOwner ? <WhatsappMonthCard api={api} tenantId={tenantId} generation={generation} /> : null}
 
       {/* DEC-208: cartão «Modelos de mensagem» retirado do MVP (sem envio de templates). */}
 

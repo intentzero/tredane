@@ -207,3 +207,34 @@ describe('HTTP — WhatsApp conexão (#31)', () => {
     }
   })
 })
+
+describe('HTTP — WhatsApp mensagens do mês (DEC-332)', () => {
+  it('só a responsável lê a contagem do mês', async () => {
+    const { app, close, auth } = testWhatsappApp()
+    try {
+      const att = await app.request(
+        'http://localhost/api/tenants/clinic-demo-a/whatsapp/month-usage',
+        auth('user_synth_attendant_a'),
+      )
+      expect(att.status).toBe(403)
+
+      const own = await app.request(
+        'http://localhost/api/tenants/clinic-demo-a/whatsapp/month-usage',
+        auth('user_synth_owner_a'),
+      )
+      expect(own.status).toBe(200)
+      const body = (await own.json()) as Record<string, unknown>
+      expect(Object.keys(body).sort()).toEqual(['freeServiceMessages', 'month', 'replies', 'templates', 'today'])
+      expect(body.replies).toBe(0)
+      expect(body.freeServiceMessages).toBe(1000)
+
+      const other = await app.request(
+        'http://localhost/api/tenants/clinic-demo-b/whatsapp/month-usage',
+        auth('user_synth_owner_a'),
+      )
+      expect(other.status).toBe(403)
+    } finally {
+      close()
+    }
+  })
+})

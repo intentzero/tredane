@@ -45,6 +45,13 @@ function mockApi(sync: { status: number; body: unknown }): PanelApi {
   return {
     getMe: vi.fn(async () => ({ clerkUserId: 'user_ficticio_dono' })),
     getWhatsappConnection: vi.fn(async () => connected),
+    getWhatsappMonthUsage: vi.fn(async () => ({
+      month: '2026-12',
+      today: '2026-12-15',
+      replies: 320,
+      templates: 45,
+      freeServiceMessages: 1000,
+    })),
     devSyncExistingWhatsappBinding: vi.fn(async () => sync),
   } as unknown as PanelApi
 }
@@ -161,5 +168,20 @@ describe('WhatsappDevSyncScreen (partilha a acção)', () => {
     await user.click(screen.getByRole('button', { name: DEV_SYNC_BUTTON_LABEL }))
     await screen.findByText(describeDevSyncResult(200, okBody))
     expect(screen.getByText(/HTTP 200/)).toBeTruthy()
+  })
+})
+
+describe('WhatsappScreen — mensagens do mês (DEC-332)', () => {
+  it('a responsável vê o cartão do mês abaixo do estado da conexão', async () => {
+    renderMain(mockApi({ status: 200, body: okBody }), true)
+    expect(await screen.findByRole('heading', { name: 'Mensagens em dezembro' })).toBeTruthy()
+  })
+
+  it('quem não é responsável não vê o cartão e a tela não chama a rota', async () => {
+    const api = mockApi({ status: 200, body: okBody })
+    renderMain(api, false)
+    await screen.findByText('Conectado')
+    expect(screen.queryByRole('heading', { name: /Mensagens em/ })).toBeNull()
+    expect((api as unknown as { getWhatsappMonthUsage: ReturnType<typeof vi.fn> }).getWhatsappMonthUsage).not.toHaveBeenCalled()
   })
 })

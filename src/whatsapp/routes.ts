@@ -251,6 +251,30 @@ export function createWhatsappRoutes(opts: WhatsappRouteOptions = {}) {
     }
   })
 
+  /**
+   * DEC-332: mensagens do WhatsApp no mês (contagem do Tredane, fuso da clínica).
+   * Só a responsável (`clinic.config.write`): é sobre a fatura da clínica na Meta.
+   */
+  app.get('/api/tenants/:tenantId/whatsapp/month-usage', ...tenant, async (c) => {
+    try {
+      const ctx = c.get('tenantContext')!
+      requireClinicPermission(ctx, 'clinic.config.write')
+      const tenantId = ctx.tenantId
+      const mem = opts.clinicDbFactory?.(tenantId)
+      let usage: clinicWhatsapp.WhatsappMonthUsage | null = null
+      if (mem) {
+        usage = clinicWhatsapp.readWhatsappMonthUsage(mem.db, tenantId, mem.clock)
+      } else if (c.env.CLINIC) {
+        const stub = c.env.CLINIC.get(c.env.CLINIC.idFromName(clinicDurableObjectName(tenantId)))
+        usage = await stub.getWhatsappMonthUsage(workerCaller(tenantId, c.get('principal').clerkUserId))
+      }
+      if (!usage) return c.json({ error: 'clinic_unavailable' }, 503)
+      return c.json(usage)
+    } catch (err) {
+      return waError(c, err)
+    }
+  })
+
   app.post('/api/tenants/:tenantId/whatsapp/session', ...tenant, async (c) => {
     try {
       const ctx = c.get('tenantContext')!
