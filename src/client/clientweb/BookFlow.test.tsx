@@ -235,7 +235,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     })
     await user.click(await screen.findByRole('button', { name: '14:15' }))
     expect(await screen.findByRole('heading', { name: 'Confira e confirme' })).toBeTruthy()
-    expect(screen.getByText('Paula')).toBeTruthy()
+    expect(screen.getByText(/com Paula/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByRole('heading', { name: 'Horário marcado' })).toBeTruthy()
     expect(screen.getByText(/com Gi/)).toBeTruthy()

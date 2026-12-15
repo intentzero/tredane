@@ -318,7 +318,8 @@
 
 /* Cabeçalho dos passos: Voltar e passo numa linha, título em Fraunces, progresso em segmentos. */
 .cw-stepbar { flex: none; background: var(--color-surface-card); border-bottom: 1px solid var(--color-line-divider); padding: 4px var(--cw-gutter) 16px; }
-.cw-step-header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-left: -12px; }
+.cw-step-header { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-left: -12px; }
+.cw-step-header .cw-progress { flex: 1; margin: 0 4px 0 0; }
 .cw-step-header .cw-caption { font-size: var(--font-size-small); line-height: var(--line-height-small); }
 .cw-step-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cw-clinic { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
@@ -908,5 +909,65 @@
 @media (prefers-reduced-motion: reduce) {
   .cw-rise, .cw-icon, .cw-sheet, .cw-shim { animation: none; }
   .cw-btn, .cw-row, .cw-time, .cw-seg-btn, .cw-again-btn { transition: none; }
-  .cw-btn:active:not(:disabled), .cw-row:active, .cw-time:active, .cw-seg-btn:active, .cw-again-btn:active { transform: none; }
+  .cw-btn:active:not(:disabled), .cw-later-row:active, .cw-time:active, .cw-seg-btn:active, .cw-again-btn:active { transform: none; }
 }
+
+/* Alinhamento aos mocks C-37 e C-48: «Próximo» em destaque e «Depois» em linhas compactas. */
+.cw-section-h { margin: 0; font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: var(--font-weight-medium); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-text-secondary); }
+.cw-later { display: flex; flex-direction: column; gap: 12px; }
+.cw-card--next .cw-tile { background: var(--color-primary-fill); color: var(--color-primary-on-fill); }
+.cw-tile--outline { background: var(--color-surface-card); box-shadow: inset 0 0 0 1.5px var(--color-primary-border); }
+.cw-card-time { font-family: var(--font-family-display); font-size: var(--font-size-display); line-height: var(--line-height-display); font-weight: var(--font-weight-medium); }
+.cw-card-links--pair { margin: 0; flex-wrap: nowrap; gap: 8px; }
+.cw-card-links--pair .cw-btn { flex: 1 1 0; padding: 0 8px; gap: 6px; white-space: nowrap; font-size: var(--font-size-small); border: 1px solid var(--color-line-border); }
+.cw-divider { margin: 0; border: 0; height: 1px; background: var(--color-line-divider); }
+.cw-card-actions--end { flex-wrap: nowrap; align-items: center; }
+.cw-card-actions--end .cw-btn-text { flex: 0 0 auto; }
+.cw-card-details { align-self: center; margin-top: -8px; }
+.cw-later-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--color-line-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+.cw-later-row:active { background: var(--color-primary-tint); }
+.cw-later-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cw-later-row-note { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-warning-ink); }
+
+/* Lista de serviços como um só cartão com divisórias (C-49). */
+.cw-rows--group { gap: 0; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e1); overflow: hidden; }
+.cw-rows--group .cw-row { border: 0; border-radius: 0; box-shadow: none; }
+.cw-rows--group li + li { border-top: 1px solid var(--color-line-divider); }
+.cw-muted--free { color: var(--color-success-ink); }
+
+/* Início vazio (C-48): «Da última vez» numa linha, os mais marcados num só cartão. */
+.cw-last { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e2); }
+.cw-last-icon { flex: none; width: 48px; height: 48px; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; background: var(--color-care-tint); color: var(--color-care-ink); }
+.cw-last-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cw-last-btn { flex: none; width: auto; min-height: 40px; padding: 0 16px; }
+.cw-rows--list { gap: 0; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e1); overflow: hidden; }
+.cw-rows--list .cw-row { border: 0; border-radius: 0; box-shadow: none; }
+.cw-rows--list li + li { border-top: 1px solid var(--color-line-divider); }
+
+/* Peça este horário / Confira e confirme (C-41, C-52): horário em destaque, tabela curta, passos num cartão. */
+.cw-slot-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e2); }
+.cw-slot-card .cw-tile { background: var(--color-primary-fill); color: var(--color-primary-on-fill); }
+.cw-slot-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cw-steps-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e1); }
+.cw-steps-card .cw-card-title { margin: 0; }
+.cw-steps-card .cw-steps-list li > strong, .cw-steps-card .cw-steps-list li > span { display: block; }
+.cw-steps-card .cw-steps-list li > span { color: var(--color-text-secondary); font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.cw-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.cw-steps-card .cw-steps-list { counter-reset: cw-step; }
+.cw-steps-card .cw-steps-list li { counter-increment: cw-step; }
+.cw-steps-card .cw-steps-list li::before { content: counter(cw-step); border: 0; background: var(--color-nav-base); color: var(--color-nav-icon-active); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center; }

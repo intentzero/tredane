@@ -242,25 +242,22 @@ export function BookFlow({
           <button type="button" className="cw-icon-btn" onClick={back} aria-label="Voltar">
             <ChevronLeft aria-hidden="true" className="cw-i" />
           </button>
-          <span className="cw-caption">
-            Passo {position} de {totalSteps}
-          </span>
+          <div
+            role="progressbar"
+            aria-label={`Passo ${position} de ${totalSteps}`}
+            aria-valuemin={1}
+            aria-valuemax={totalSteps}
+            aria-valuenow={position}
+            className="cw-progress"
+          >
+            {Array.from({ length: totalSteps }, (_, i) => (
+              <span key={i} className={`cw-progress-seg${i < position ? ' is-done' : ''}`} />
+            ))}
+          </div>
         </div>
         <div className="cw-step-title">
-          <span className="cw-clinic">{clinicName}</span>
+          <span className="cw-clinic">{clinicName} · Agendar</span>
           <h1 className="cw-title">{titles[step as Exclude<Step, 'done'>]}</h1>
-        </div>
-        <div
-          role="progressbar"
-          aria-label="Progresso"
-          aria-valuemin={1}
-          aria-valuemax={totalSteps}
-          aria-valuenow={position}
-          className="cw-progress"
-        >
-          {Array.from({ length: totalSteps }, (_, i) => (
-            <span key={i} className={`cw-progress-seg${i < position ? ' is-done' : ''}`} />
-          ))}
         </div>
       </header>
 
@@ -549,7 +546,7 @@ function ServiceList({
       ) : services.length === 0 ? (
         <p className="cw-note cw-margin">Não há serviços para marcar aqui. Fale com a equipe pelo WhatsApp.</p>
       ) : (
-        <ul className="cw-rows" aria-label="Serviços">
+        <ul className="cw-rows cw-rows--group" aria-label="Serviços">
           {services.map((s) => {
             const zonesFrom = s.zones.length > 0 ? Math.min(...zonesForLine(s, line).map((z) => z.priceCents ?? Infinity)) : null
             return (
@@ -702,6 +699,13 @@ function ZoneStep({
   )
 }
 
+/** Hora de fim («HH:MM» + minutos), só para o resumo. */
+function endClock(time: string, minutes: number): string {
+  const [h, m] = time.split(':').map(Number) as [number, number]
+  const total = (h * 60 + m + minutes) % (24 * 60)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
 function Review({
   service,
   zoneIds,
@@ -760,28 +764,29 @@ function Review({
   return (
     <>
       <main className="cw-main">
-        <p className="cw-note">Esta página não pede pagamento nem senha.</p>
-        <dl className="cw-dl cw-rise">
-          {/* Cabeça do resumo: enfeite; a data, a hora e a duração estão nas linhas abaixo. */}
-          <div className="cw-dl-head" aria-hidden="true">
-            <DateTile date={slot.date} />
-            <span className="cw-dl-head-main">
-              <span className="cw-big">{slot.time}</span>
-              <span className="cw-muted">{totals.minutes} min</span>
+        {service.signal !== 'team' && <p className="cw-note">Esta página não pede pagamento nem senha.</p>}
+        <section className="cw-slot-card cw-rise" aria-label="Horário">
+          <DateTile date={slot.date} />
+          <span className="cw-slot-card-main">
+            <span className="cw-big">{slot.time}</span>
+            <span className="cw-muted">
+              até {endClock(slot.time, totals.minutes)} · com {preferredName ?? 'quem estiver livre'}
             </span>
-          </div>
+            <span className="cw-sr-only">
+              {label.weekday} {label.dayMonth}
+            </span>
+          </span>
+          <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onChange}>
+            Mudar
+          </button>
+        </section>
+        <dl className="cw-dl cw-rise">
           <div><dt>Serviço</dt><dd>{service.name}</dd></div>
           {zones.length > 0 && (
             <div><dt>{service.variantKindPlural ?? 'Opções'}</dt><dd>{zones.map((z) => z.name).join(', ')}</dd></div>
           )}
           <div>
-            <dt>Com</dt>
-            <dd>{preferredName ?? 'Sem preferência'}</dd>
-          </div>
-          <div><dt>Quando</dt><dd>{label.weekday} {label.dayMonth}, {slot.time}</dd></div>
-          <div><dt>Duração</dt><dd>{totals.minutes} min</dd></div>
-          <div>
-            <dt>Preço</dt>
+            <dt>Valor</dt>
             <dd>
               {formatPrice(totals.priceCents)}
               {totals.combo
@@ -789,19 +794,25 @@ function Review({
                 : ''}
             </dd>
           </div>
+          {service.signal !== 'none' && (
+            <div><dt>Sinal</dt><dd>{service.signal === 'team' ? 'combinado com a equipe' : 'Pix no WhatsApp'}</dd></div>
+          )}
         </dl>
-        {preferredProfessionalId == null && (service.professionals?.length ?? 0) > 1 && (
+        {service.signal !== 'team' && preferredProfessionalId == null && (service.professionals?.length ?? 0) > 1 && (
           <p className="cw-note" role="note">
             A clínica escolhe quem atende entre quem estiver livre neste horário (rodízio). O nome aparece no recibo do WhatsApp.
           </p>
         )}
         {service.signal === 'team' ? (
           // DEC-322 (3): o que acontece a seguir, em três passos; nada fica marcado por aqui.
-          <ol className="cw-track" aria-label="O que acontece a seguir">
-            <li className="is-now"><strong>Você pede este horário</strong><span>Nada fica marcado ainda</span></li>
-            <li><strong>A equipe responde no WhatsApp</strong><span>Combina o sinal com você</span></li>
-            <li><strong>Horário confirmado</strong><span>Depois do sinal</span></li>
-          </ol>
+          <section className="cw-steps-card" aria-labelledby="cw-next-h">
+            <h2 id="cw-next-h" className="cw-card-title">O que acontece agora</h2>
+            <ol className="cw-steps-list" aria-label="O que acontece a seguir">
+              <li><strong>Você pede aqui</strong><span>A equipe recebe o pedido na hora.</span></li>
+              <li><strong>A equipe responde no WhatsApp</strong><span>Confirma o horário e combina o sinal com você.</span></li>
+              <li><strong>Até lá o horário não é seu</strong><span>Se for ocupado antes, a equipe sugere outro.</span></li>
+            </ol>
+          </section>
         ) : (
           <p className="cw-notice" role="note">
             {service.signal === 'pix'
@@ -820,7 +831,7 @@ function Review({
             : sending ? 'A confirmar…' : 'Confirmar'}
         </button>
         <button type="button" className="cw-btn cw-btn-text" disabled={sending} onClick={onChange}>
-          Alterar
+          {service.signal === 'team' ? 'Agora não' : 'Alterar'}
         </button>
       </footer>
     </>

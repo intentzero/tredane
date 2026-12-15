@@ -197,7 +197,7 @@ describe('ClientWebApp (C-01, C-09)', () => {
     expect(screen.getByText('Você não tem marcações futuras.')).toBeTruthy()
     expect(screen.getByText('Agende o próximo horário')).toBeTruthy()
     expect(screen.queryByRole('list')).toBeNull()
-    expect(container.querySelector('.cw-bar')).toBeNull()
+    // C-48: a barra de baixo existe também sem marcações (primário «Agendar novo horário»).
     expect(container.querySelector('.cw-empty-hero')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Agendar novo horário' })).toBeTruthy()
   })
@@ -227,11 +227,11 @@ describe('ClientWebApp (C-01, C-09)', () => {
     mockApi()
     const { container } = render(<ClientWebApp />)
     await screen.findByRole('heading', { name: 'Olá, Marina' })
-    // Ordem do cartão na direção «Pele e luz» (DEC-284): primeiro Remarcar e Cancelar, depois as ligações.
+    // C-37: no «Próximo» primeiro as ligações, depois Remarcar e Cancelar; o resto vai em linhas «Depois».
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Pôr no calendário',
       'Remarcar',
       'Cancelar',
-      'Pôr no calendário',
       'Detalhes',
       'Agendar novo horário',
     ])

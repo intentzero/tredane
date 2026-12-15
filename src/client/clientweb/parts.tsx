@@ -18,13 +18,13 @@ export function civilDateOf(startsAt: number, timezone: string): string {
  * Selo do dia (dia da semana, número, mês). É enfeite: a data já está escrita ao lado,
  * por isso o selo fica fora da leitura de tela.
  */
-export function DateTile({ date }: { date: string }) {
+export function DateTile({ date, outline = false }: { date: string; outline?: boolean }) {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number]
   if (!y || !m || !d) return null
   const at = new Date(Date.UTC(y, m - 1, d))
   const short = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('pt-BR', { ...opts, timeZone: 'UTC' }).format(at).replace('.', '')
   return (
-    <span className="cw-tile" aria-hidden="true">
+    <span className={`cw-tile${outline ? ' cw-tile--outline' : ''}`} aria-hidden="true">
       <span className="cw-tile-wd">{short({ weekday: 'short' })}</span>
       <span className="cw-tile-num">{String(d).padStart(2, '0')}</span>
       <span className="cw-tile-mo">{short({ month: 'short' })}</span>

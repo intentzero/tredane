@@ -21,6 +21,7 @@ import { clientWebTokenFromPath } from './routes'
 import { formatPrice } from './booking-model'
 import { clinicInitials, formatAppointmentWhen, formatDurationMinutes } from './format'
 import { civilDateOf, DateTile, Waiting } from './parts'
+import { formatClockTime } from './PixDeadline'
 import { Boneco } from '../ui/Boneco'
 
 /** Linha 3 do card: zonas ou combo · preço (omitida se não há nenhum). */
@@ -291,6 +292,7 @@ function Home({
   const bookRequests = (state.requests ?? []).filter((r) => r.kind === 'book')
   const signals = state.pendingSignals ?? []
   const hasAppointments = state.appointments.length > 0
+  const later = state.appointments.slice(1)
   const hasItems = hasAppointments || bookRequests.length > 0 || signals.length > 0
   return (
     <>
@@ -300,6 +302,7 @@ function Home({
           <h1 className="cw-title">{state.firstName ? `Olá, ${state.firstName}` : 'Olá'}</h1>
           <p className="cw-muted">{hasItems ? 'Suas próximas marcações' : 'Você não tem marcações futuras.'}</p>
         </div>
+        {hasItems && later.length > 0 && <h2 className="cw-section-h">Próximo</h2>}
         {hasItems && (
           <ul className="cw-list" aria-label="Marcações futuras">
             {signals.map((p) => (
@@ -308,7 +311,7 @@ function Home({
             {bookRequests.map((r) => (
               <RequestCard key={r.id} request={r} timezone={state.timezone} onBook={onBook} onWithdraw={onWithdraw} />
             ))}
-            {state.appointments.map((a, i) => (
+            {state.appointments.slice(0, 1).map((a, i) => (
               <li key={a.id} className={`cw-card cw-rise${i === 0 ? ' cw-card--next' : ''}`}>
                 <div className="cw-card-top">
                   <DateTile date={civilDateOf(a.startsAt, state.timezone)} />
@@ -324,6 +327,7 @@ function Home({
                         Confirmada{i === 0 ? ` · ${relativeDay(a.startsAt, state.timezone)}` : ''}
                       </span>
                     )}
+                    <span className="cw-card-time">{formatClockTime(a.startsAt, state.timezone)}</span>
                     <span className="cw-card-title">{a.serviceName}</span>
                     <span className="cw-muted">
                       {formatAppointmentWhen(a.startsAt, state.timezone)} · {formatDurationMinutes(a.startsAt, a.endsAt)}
@@ -334,14 +338,19 @@ function Home({
                 {a.cancelRequested && (
                   <p className="cw-card-note">A equipe responde no WhatsApp. Até lá, a marcação continua.</p>
                 )}
-                <div className="cw-card-actions">
+                <div className="cw-card-links cw-card-links--pair">
+                  <DirectionsLink url={state.locationUrl} />
+                  <CalendarButton appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} address={state.address ?? null} />
+                </div>
+                <hr className="cw-divider" />
+                <div className="cw-card-actions cw-card-actions--end">
                   <button type="button" className="cw-btn cw-btn-secondary" aria-label={`Remarcar ${a.serviceName}`} onClick={() => onReschedule(a)}>
                     Remarcar
                   </button>
                   {!a.cancelRequested && (
                     <button
                       type="button"
-                      className={`cw-btn cw-btn-secondary${a.hasPaidSignal ? '' : ' cw-btn-warn'}`}
+                      className="cw-btn cw-btn-text cw-btn-warn"
                       aria-label={`${a.hasPaidSignal ? 'Pedir cancelamento de' : 'Cancelar'} ${a.serviceName}`}
                       onClick={() => onCancel(a)}
                     >
@@ -349,16 +358,38 @@ function Home({
                     </button>
                   )}
                 </div>
-                <div className="cw-card-links">
-                  <CalendarButton quiet appointment={a} clinicName={state.clinicName} locationUrl={state.locationUrl} address={state.address ?? null} />
-                  <DirectionsLink quiet url={state.locationUrl} />
-                  <button type="button" className="cw-btn cw-btn-text" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
-                    Detalhes
-                  </button>
-                </div>
+                <button type="button" className="cw-btn cw-btn-text cw-card-details" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
+                  Detalhes
+                </button>
               </li>
             ))}
           </ul>
+        )}
+        {later.length > 0 && (
+          <section aria-labelledby="cw-later-h" className="cw-later">
+            <h2 id="cw-later-h" className="cw-section-h">
+              Depois
+            </h2>
+            <ul className="cw-list">
+              {later.map((a) => (
+                <li key={a.id}>
+                  <button type="button" className="cw-later-row" aria-label={`Detalhes de ${a.serviceName}`} onClick={() => onDetails(a)}>
+                    <DateTile date={civilDateOf(a.startsAt, state.timezone)} outline />
+                    <span className="cw-later-row-info">
+                      <span className="cw-card-title">
+                        {formatClockTime(a.startsAt, state.timezone)} · {a.serviceName}
+                      </span>
+                      <span className="cw-muted">
+                        {[appointmentCardDetail(a), formatDurationMinutes(a.startsAt, a.endsAt)].filter(Boolean).join(' · ')}
+                      </span>
+                      {a.cancelRequested && <span className="cw-later-row-note">Cancelamento pedido</span>}
+                    </span>
+                    <ChevronRight aria-hidden="true" className="cw-i" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {!hasItems && <EmptyHome state={state} onBook={onBook} />}
         {hasItems && <AddressLine address={state.address ?? null} url={state.locationUrl ?? null} />}
@@ -368,10 +399,10 @@ function Home({
           </div>
         )}
       </main>
-      {hasItems && (
+      {(
         <footer className="cw-bar cw-bar-col">
           <button type="button" className="cw-btn cw-btn-primary" onClick={() => onBook()}>
-            Agendar novo horário
+            {hasItems ? 'Agendar novo horário' : state.lastVisit ? 'Ver todos os serviços' : 'Agendar novo horário'}
           </button>
           <SafeNote />
         </footer>
@@ -495,13 +526,24 @@ function EmptyHome({ state, onBook }: { state: ClientWebState; onBook: (preset?:
   const last = state.lastVisit ?? null
   const popularIds = state.popularServiceIds ?? []
   const popularKey = popularIds.join(',')
-  const [names, setNames] = useState<Map<string, string> | null>(null)
+  const [names, setNames] = useState<Map<string, { name: string; meta: string }> | null>(null)
   useEffect(() => {
     if (!popularKey) return
     let cancelled = false
     void fetchCatalog().then((c) => {
       if (cancelled || c === 'unauthorized' || c === 'error') return
-      setNames(new Map(c.services.map((s) => [s.id, s.name])))
+      setNames(
+        new Map(
+          c.services.map((s) => {
+            const from = s.zones.length > 0 ? Math.min(...s.zones.map((z) => z.priceCents ?? Infinity)) : null
+            const meta =
+              s.zones.length > 0
+                ? `${s.variantKindPlural ?? 'Opções'} à escolha${from != null && Number.isFinite(from) ? ` · desde ${formatPrice(from)}` : ''}`
+                : `${s.durationMinutes} min · ${formatPrice(s.priceCents)}`
+            return [s.id, { name: s.name, meta }]
+          }),
+        ),
+      )
     })
     return () => {
       cancelled = true
@@ -512,19 +554,23 @@ function EmptyHome({ state, onBook }: { state: ClientWebState; onBook: (preset?:
   return (
     <div className="cw-empty-home">
       {last && (
-        <section className="cw-card cw-card--next cw-rise" aria-label="Da última vez">
-          <span className="cw-caption-title">Da última vez</span>
-          <span className="cw-card-title">{last.serviceName}</span>
-          <span className="cw-muted">
-            com {last.professionalName}
-            {last.priceCents != null ? ` · ${formatPrice(last.priceCents)}` : ''}
+        <section className="cw-last cw-rise" aria-label="Da última vez">
+          <span className="cw-last-icon" aria-hidden="true">
+            <RotateCcw className="cw-i" />
+          </span>
+          <span className="cw-last-info">
+            <span className="cw-muted">Da última vez</span>
+            <span className="cw-card-title">{last.serviceName}</span>
+            <span className="cw-muted">
+              com {last.professionalName}
+              {last.priceCents != null ? ` · ${formatPrice(last.priceCents)}` : ''}
+            </span>
           </span>
           <button
             type="button"
-            className="cw-btn cw-btn-primary"
+            className="cw-btn cw-btn-primary cw-last-btn"
             onClick={() => onBook({ serviceId: last.serviceId, zoneIds: last.zoneIds, repeat: true })}
           >
-            <RotateCcw aria-hidden="true" className="cw-i cw-i-sm" />
             Repetir
           </button>
         </section>
@@ -541,12 +587,13 @@ function EmptyHome({ state, onBook }: { state: ClientWebState; onBook: (preset?:
       {popular.length > 0 && (
         <section aria-labelledby="cw-popular-title">
           <h2 id="cw-popular-title" className="cw-group-title">Mais marcados aqui</h2>
-          <ul className="cw-rows cw-rows-card">
+          <ul className="cw-rows cw-rows--list">
             {popular.map((id) => (
               <li key={id}>
                 <button type="button" className="cw-row" onClick={() => onBook({ serviceId: id })}>
                   <span className="cw-row-main">
-                    <span className="cw-row-title">{names?.get(id)}</span>
+                    <span className="cw-row-title">{names?.get(id)?.name}</span>
+                    <span className="cw-muted">{names?.get(id)?.meta}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="cw-i cw-chevron" />
                 </button>
@@ -555,10 +602,6 @@ function EmptyHome({ state, onBook }: { state: ClientWebState; onBook: (preset?:
           </ul>
         </section>
       )}
-      <button type="button" className={`cw-btn ${last ? 'cw-btn-secondary' : 'cw-btn-primary'}`} onClick={() => onBook()}>
-        {last ? 'Ver todos os serviços' : 'Agendar novo horário'}
-      </button>
-      <SafeNote />
       <AddressLine address={state.address ?? null} url={state.locationUrl ?? null} />
     </div>
   )

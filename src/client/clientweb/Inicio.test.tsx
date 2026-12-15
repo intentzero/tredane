@@ -210,7 +210,7 @@ describe('Início (DEC-321 a DEC-323)', () => {
     // Só serviços que o catálogo da página ainda serve, sem repetir o da última vez.
     const popular = await screen.findByRole('heading', { name: 'Mais marcados aqui' })
     const list = popular.parentElement!
-    expect(within(list).getByRole('button', { name: 'Avaliação' })).toBeTruthy()
+    expect(within(list).getByRole('button', { name: /^Avaliação/ })).toBeTruthy()
     expect(within(list).queryByRole('button', { name: 'Limpeza de pele' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Repetir' }))
     expect(await screen.findByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
