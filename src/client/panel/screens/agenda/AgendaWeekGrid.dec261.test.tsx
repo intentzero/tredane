@@ -109,7 +109,7 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     vi.unstubAllGlobals()
   })
 
-  function renderGrid(anchor: string, onAnchorChange = vi.fn(), onStep = vi.fn()) {
+  function renderGrid(anchor: string, onAnchorChange = vi.fn()) {
     const utils = render(
       <AgendaWeekGrid
         weekDays={strip}
@@ -125,11 +125,10 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
         onOpenDay={() => {}}
         anchor={anchor}
         onAnchorChange={onAnchorChange}
-        onStep={onStep}
       />,
     )
     const scroller = screen.getByRole('region', { name: /role para os lados/ })
-    return { ...utils, scroller, onAnchorChange, onStep }
+    return { ...utils, scroller, onAnchorChange }
   }
 
   it('abre no primeiro dia pedido e, ao rolar, leva ao pai o novo primeiro dia', () => {
@@ -158,7 +157,7 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
   })
 
   it('um primeiro dia que muda por fora (mês pequeno, Hoje) leva a grade até ele', () => {
-    const { scroller, rerender, onAnchorChange, onStep } = renderGrid(TODAY)
+    const { scroller, rerender, onAnchorChange } = renderGrid(TODAY)
     rerender(
       <AgendaWeekGrid
         weekDays={strip}
@@ -174,7 +173,6 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
         onOpenDay={() => {}}
         anchor="2026-12-16"
         onAnchorChange={onAnchorChange}
-        onStep={onStep}
       />,
     )
     expect(scroller.scrollLeft).toBe(13 * COL)
@@ -186,32 +184,27 @@ describe('DEC-261 — a grade rola para os lados e diz qual é o primeiro dia à
     expect(scroller.scrollLeft).toBe(0)
   })
 
-  it('pistas: borda com seta para cada lado com dias, etiqueta até a pessoa rolar, mês no cabeçalho', () => {
-    const { scroller, onStep } = renderGrid(TODAY)
+  it('DEC-329: sem setas nas bordas nem etiqueta de rolagem; mês no cabeçalho; a rolagem da pessoa fica lembrada', () => {
+    const { scroller } = renderGrid(TODAY)
     act(() => {
       fireEvent.scroll(scroller)
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ver os 7 dias depois' }))
-    expect(onStep).toHaveBeenCalledWith(7)
-    fireEvent.click(screen.getByRole('button', { name: 'Ver os 7 dias antes' }))
-    expect(onStep).toHaveBeenCalledWith(-7)
-    // DEC-266: as setas ficam na linha do cabeçalho — ‹ no canto das horas, › na ponta direita.
-    expect(screen.getByRole('button', { name: 'Ver os 7 dias antes' }).closest('.agenda-wgrid-month')).toBeTruthy()
-    // Revisão da DEC-266 (12/12/2026): sem esbatido à esquerda, que tapava o contorno de hoje.
-    expect(document.querySelector('.agenda-wgrid-edge--start')).toBeNull()
+    // A régua dos dias (no cabeçalho da Agenda) substitui as setas das bordas e a etiqueta.
+    expect(screen.queryByRole('button', { name: 'Ver os 7 dias depois' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ver os 7 dias antes' })).toBeNull()
+    expect(screen.queryByText('Role para os lados para ver outros dias')).toBeNull()
     // DEC-265: sem régua por baixo; o mês do primeiro dia à vista fica no canto das horas.
     expect(document.querySelector('.agenda-wgrid-pos')).toBeNull()
     expect(document.querySelector('.agenda-wgrid-month')?.textContent).toBe('dez')
 
     // A rolagem da própria grade (posicionar em hoje) não conta como a pessoa ter rolado.
-    expect(screen.getByText('Role para os lados para ver outros dias')).toBeTruthy()
+    expect(localStorage.getItem(WEEK_SCROLL_SEEN_KEY)).toBeNull()
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
     fireEvent.wheel(scroller, { deltaX: 140 })
     scroller.scrollLeft = 8 * COL
     act(() => {
       fireEvent.scroll(scroller)
     })
-    expect(screen.queryByText('Role para os lados para ver outros dias')).toBeNull()
     expect(localStorage.getItem(WEEK_SCROLL_SEEN_KEY)).toBe('1')
   })
 

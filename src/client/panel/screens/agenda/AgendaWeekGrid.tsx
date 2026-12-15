@@ -1,5 +1,4 @@
 import { isAgendarGhost } from './agendarGhost'
-import { ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
 import { arrivedLabel, attendancePending } from './AttendanceBar'
@@ -33,6 +32,10 @@ const GUTTER = 56
 /** DEC-316: no celular a coluna das horas é mais estreita e a hora tem altura fixa. */
 const COMPACT_GUTTER = 40
 const COMPACT_HOUR_HEIGHT = 42
+/** DEC-329: no celular a hora cresce até encher o espaço por cima da barra de baixo, até este máximo. */
+const COMPACT_MAX_HOUR_HEIGHT = 72
+/** DEC-329: folga por baixo da grade do celular (borda e um respiro antes da barra de baixo). */
+const COMPACT_FIT_BOTTOM = 4
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
 
@@ -77,8 +80,11 @@ type Props = {
   anchor?: string
   /** DEC-261: a rolagem da pessoa mudou o primeiro dia à vista. */
   onAnchorChange?: (day: string) => void
-  /** DEC-261: setas das bordas (± 7 dias). */
-  onStep?: (delta: number) => void
+  /**
+   * DEC-329: quantos dias cabem à vista (a régua dos dias mostra essa janela). Só chega depois de
+   * a grade ter largura; sem layout (testes) nunca é chamado.
+   */
+  onVisibleCount?: (count: number) => void
   /**
    * DEC-262: vista «Todas» — uma linha por profissional e, em cada dia, a barra do expediente
    * dela; sem isto, a grade de horas (uma profissional, ou a clínica só com uma).
@@ -93,8 +99,8 @@ type Props = {
   /** DEC-270: «Ver por · Salas»: abre o dia só com essa sala (`null` = «Sem sala»). */
   onOpenRoomDay?: (day: string, roomId: string | null) => void
   /**
-   * DEC-316: celular — três dias à vista com o quarto a espreitar, horas de 42 px e coluna das
-   * horas de 40 px; as setas ficam no cabeçalho da Agenda, não na borda da grade.
+   * DEC-316/329: celular — três dias enchem a largura, a hora cresce até a grade encher a altura
+   * (42 a 72 px) e a coluna das horas tem 40 px; a régua dos dias fica no cabeçalho da Agenda.
    */
   compact?: boolean
 }
@@ -133,7 +139,7 @@ export function AgendaWeekGrid({
   toneOfItem,
   anchor,
   onAnchorChange,
-  onStep,
+  onVisibleCount,
   team = false,
   lineRows,
   onPickRow,
@@ -176,7 +182,7 @@ export function AgendaWeekGrid({
   const programmatic = useRef(0)
   const frame = useRef(0)
   const settle = useRef(0)
-  const [edges, setEdges] = useState({ left: false, right: false })
+  const visibleCount = useRef(0)
   const [seen, setSeen] = useState(readSeen)
 
   const headEl = (day: string) => scrollRef.current?.querySelector<HTMLElement>(`[data-wday="${day}"]`) ?? null
@@ -209,18 +215,19 @@ export function AgendaWeekGrid({
     const el = scrollRef.current
     if (!el) return
     lastLeft.current = el.scrollLeft
-    setEdges((cur) => {
-      const left = el.scrollLeft > 1
-      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
-      return cur.left === left && cur.right === right ? cur : { left, right }
-    })
     const x = el.scrollLeft + gutter
+    const end = el.scrollLeft + el.clientWidth
     let first: string | null = null
+    let count = 0
     for (const h of el.querySelectorAll<HTMLElement>('[data-wday]')) {
-      if (h.offsetLeft + h.offsetWidth / 2 > x) {
-        first = h.dataset.wday ?? null
-        break
-      }
+      const mid = h.offsetLeft + h.offsetWidth / 2
+      if (mid > x && first == null) first = h.dataset.wday ?? null
+      if (mid > x && mid < end && h.offsetWidth > 0) count += 1
+    }
+    // DEC-329: a régua dos dias acompanha quantos dias cabem (3 no celular, 7 no desktop, menos no tablet).
+    if (count > 0 && count !== visibleCount.current) {
+      visibleCount.current = count
+      onVisibleCount?.(count)
     }
     if (first && first !== reported.current && byPerson) {
       reported.current = first
@@ -337,14 +344,24 @@ export function AgendaWeekGrid({
   // DEC-265: o expediente inteiro cabe na altura da janela; a hora encolhe até ao mínimo.
   const bodyRef = useRef<HTMLDivElement>(null)
   const [hourH, setHourH] = useState(compact ? COMPACT_HOUR_HEIGHT : WEEK_HOUR_HEIGHT)
+  // DEC-329: no celular a hora também se ajusta, mas para encher o espaço até à barra de baixo
+  // (o fundo da área que rola), de 42 até 72 px.
   useLayoutEffect(() => {
-    if (team || compact) return
+    if (team) return
     const fit = () => {
       const el = bodyRef.current
       if (!el) return
       const r = el.getBoundingClientRect()
       // Sem layout (testes) ou com a página já rolada para baixo da grade: fica como está.
       if (r.height === 0 || r.top < 0) return
+      if (compact) {
+        const area = el.closest('.panel-scroll')?.getBoundingClientRect()
+        const bottom = area && area.height > 0 ? area.bottom : window.innerHeight
+        const avail = bottom - r.top - COMPACT_FIT_BOTTOM
+        const h = Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, Math.floor(avail / hours.length)))
+        setHourH((cur) => (cur === h ? cur : h))
+        return
+      }
       const avail = window.innerHeight - r.top - FIT_BOTTOM
       const h = Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, Math.floor(avail / hours.length)))
       setHourH((cur) => (cur === h ? cur : h))
@@ -554,12 +571,6 @@ export function AgendaWeekGrid({
       <div className="agenda-wgrid" style={gutterStyle}>
         <div className="agenda-wgrid-heads" style={{ gridTemplateColumns: template }}>
           <span className="agenda-wgrid-month">
-            {/* DEC-266: as setas vivem na linha do cabeçalho, onde nunca tapam um horário. */}
-            {scrolling && edges.left && !compact ? (
-              <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias antes" onClick={() => onStep?.(-7)}>
-                <ChevronLeft aria-hidden size={16} strokeWidth={2.2} />
-              </button>
-            ) : null}
             <span>{monthName(firstShown, team ? 'long' : 'short')}</span>
           </span>
           {weekDays.map((day) => {
@@ -745,22 +756,8 @@ export function AgendaWeekGrid({
 
   return (
     <div className={`agenda-wgrid-strip${compact ? ' agenda-wgrid-strip--compact' : ''}`} style={gutterStyle}>
-      <div className="agenda-wgrid-frame">
-        {grid}
-        {edges.right && !compact ? (
-          <span className="agenda-wgrid-edge agenda-wgrid-edge--end">
-            <button type="button" className="agenda-wgrid-edge-btn" aria-label="Ver os 7 dias depois" onClick={() => onStep?.(7)}>
-              <ChevronRight aria-hidden size={16} strokeWidth={2.2} />
-            </button>
-          </span>
-        ) : null}
-        {!seen ? (
-          <span className="agenda-wgrid-hint">
-            <MoveHorizontal aria-hidden size={14} strokeWidth={2} />
-            {compact ? 'Deslize para ver mais dias' : 'Role para os lados para ver outros dias'}
-          </span>
-        ) : null}
-      </div>
+      {/* DEC-329: a régua dos dias (no cabeçalho) substitui as setas das bordas e a etiqueta de rolagem. */}
+      <div className="agenda-wgrid-frame">{grid}</div>
     </div>
   )
 }
