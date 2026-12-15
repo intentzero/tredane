@@ -10,6 +10,7 @@ import {
   type ScheduleHold,
 } from '../../api'
 import { errorDetail, friendlyError } from '../../copy/errors'
+import { useDetailEntry } from '../../../ui/stepMotion'
 import { useOutsideClose } from '../../ui/useOutsideClose'
 import { navigatePanel } from '../../routes'
 import { ListSkeleton } from '../../states/ListSkeleton'
@@ -204,8 +205,14 @@ export function AgendaDayWeek({
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const panelOpen = wide && openId != null
+  // DEC-324: trocar de horário com o painel aberto, o conteúdo esmaece e sobe 8 px.
+  useDetailEntry(panelRef, panelOpen ? openId : null, { fromEmpty: false })
   // DEC-250: no celular o horário abre numa folha por cima do dia.
   const sheetOpen = narrow && !readOnly && openId != null
+  // DEC-324: o último horário aberto fica na folha enquanto ela desce.
+  const lastSheetId = useRef<string | null>(null)
+  if (openId != null) lastSheetId.current = openId
+  const sheetId = sheetOpen ? openId : lastSheetId.current
   useOutsideClose(panelRef, () => closePanel(), panelOpen)
 
   // Esc fecha o painel; o foco vai ao painel ao abrir e volta ao item ao fechar.
@@ -1117,12 +1124,12 @@ export function AgendaDayWeek({
           onSaved={() => void load()}
         />
       ) : null}
-      {sheetOpen ? (
-        <AgendaSheet label="Compromisso" onClose={closePanel}>
+      {narrow && !readOnly && sheetId ? (
+        <AgendaSheet isOpen={sheetOpen} label="Compromisso" onClose={closePanel}>
           <CompromissoScreen
-            key={openId}
+            key={sheetId}
             tenantId={tenantId}
-            appointmentId={openId!}
+            appointmentId={sheetId}
             api={api}
             generation={generation}
             isOwner={isOwner}

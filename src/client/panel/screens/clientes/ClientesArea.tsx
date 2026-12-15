@@ -1,4 +1,5 @@
 import { Users } from 'lucide-react'
+import { useRef } from 'react'
 import { useAuthSession } from '../../auth/AuthContext'
 import { useTenant } from '../../tenant/TenantContext'
 import { LoadingState } from '../../states/StatusScreens'
@@ -6,6 +7,7 @@ import type { ClientesListFilter, ClientesSection } from '../../routes'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { InboxContactScreen } from '../inbox/InboxContact'
 import { ClientesList } from './ClientesList'
+import { useDetailEntry } from '../../../ui/stepMotion'
 
 type Props = {
   tenantId: string
@@ -24,6 +26,9 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
   const { generation, active } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
+  // DEC-324: no desktop, trocar de cliente faz a ficha esmaecer e subir 8 px.
+  const fichaRef = useRef<HTMLElement | null>(null)
+  useDetailEntry(fichaRef, wide && section === 'ficha' && contactId ? contactId : null)
 
   if (!api || status.phase !== 'ready') {
     return <LoadingState label="Preparando sessão…" />
@@ -41,7 +46,7 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
             initialFilter={filter}
           />
         </section>
-        <section className="clientes-2col-ficha" aria-label="Ficha">
+        <section ref={fichaRef} className="clientes-2col-ficha" aria-label="Ficha">
           {section === 'ficha' && contactId ? (
             <InboxContactScreen
               tenantId={tenantId}

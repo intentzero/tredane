@@ -123,9 +123,8 @@ export function PeopleSearchButton({
         <Search aria-hidden="true" size={variant === 'field' ? 18 : 20} strokeWidth={2} />
         {variant === 'field' ? <span aria-hidden="true">Buscar cliente ou tela</span> : null}
       </Button>
-      {open ? (
-        <PeopleSearchDialog tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />
-      ) : null}
+      {/* DEC-324: fica montado para a busca poder sair com movimento. */}
+      <PeopleSearchDialog isOpen={open} tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />
     </>
   )
 }
@@ -156,16 +155,17 @@ export function SearchShortcut({ tenantId, isOwner }: { tenantId: string; isOwne
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  return open ? (
-    <PeopleSearchDialog tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />
-  ) : null
+  return <PeopleSearchDialog isOpen={open} tenantId={tenantId} isOwner={isOwner} onClose={() => setOpen(false)} />
 }
 
 export function PeopleSearchDialog({
+  isOpen = true,
   tenantId,
   isOwner = false,
   onClose,
 }: {
+  /** Fechada, a busca sai com movimento antes de desmontar (DEC-324). */
+  isOpen?: boolean
   tenantId: string
   isOwner?: boolean
   onClose: () => void
@@ -173,7 +173,7 @@ export function PeopleSearchDialog({
   const { api, clerkUserId } = useAuthSession()
   return (
     <ModalOverlay
-      isOpen
+      isOpen={isOpen}
       isDismissable
       onOpenChange={(o) => {
         if (!o) onClose()

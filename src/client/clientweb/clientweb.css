@@ -40,6 +40,15 @@
 @keyframes cw-shim { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .cw-rise { animation: cw-rise var(--motion-duration-slow) var(--motion-easing-standard) both; }
 
+/* Vista e passo (DEC-324): o invólucro ocupa o lugar dos filhos na coluna da página (sem mudar a
+   composição) e entra pela direita ao avançar e pela esquerda ao voltar (ui/stepMotion.ts).
+   Só `backwards`: acabada a entrada, nada de transform preso. */
+.cw-view { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+@keyframes cw-step-in-forward { from { opacity: 0; transform: translateX(24px); } }
+@keyframes cw-step-in-back { from { opacity: 0; transform: translateX(-24px); } }
+[data-step-entry='forward'] { animation: cw-step-in-forward var(--motion-duration-base) var(--motion-easing-standard) backwards; }
+[data-step-entry='back'] { animation: cw-step-in-back var(--motion-duration-base) var(--motion-easing-standard) backwards; }
+
 /* Cabeçalho da agenda: selo e nome da clínica. */
 .cw-header {
   flex: none;
@@ -908,7 +917,7 @@
 .cw-bar-cta { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cw-rise, .cw-icon, .cw-sheet, .cw-shim { animation: none; }
+  .cw-rise, .cw-icon, .cw-sheet, .cw-shim, [data-step-entry] { animation: none; }
   .cw-btn, .cw-row, .cw-time, .cw-seg-btn, .cw-again-btn { transition: none; }
   .cw-btn:active:not(:disabled), .cw-later-row:active, .cw-time:active, .cw-seg-btn:active, .cw-again-btn:active { transform: none; }
 }

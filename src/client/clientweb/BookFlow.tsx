@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useStepEntry, type StepRank } from "../ui/stepMotion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -45,6 +46,10 @@ import { PixDeadline } from "./PixDeadline";
 import { Boneco } from "../ui/Boneco";
 
 type Step = "service" | "zones" | "time" | "review" | "done";
+
+/** DEC-324: profundidade de cada passo (o resultado depois de confirmar). */
+const STEP_RANK: StepRank = { service: 0, zones: 1, time: 2, review: 3, done: 4 };
+
 type Outcome =
   | "booked"
   | "pix_signal"
@@ -100,6 +105,8 @@ export function BookFlow({
   );
   const [line, setLine] = useState<Line | null>(null);
   const [step, setStep] = useState<Step>("service");
+  // DEC-324: o passo seguinte entra pela direita e o anterior pela esquerda.
+  const entry = useStepEntry(step, STEP_RANK);
   const [service, setService] = useState<CatalogService | null>(null);
   const [zoneIds, setZoneIds] = useState<string[]>([]);
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -261,28 +268,30 @@ export function BookFlow({
 
   if (step === "done" && outcome) {
     return (
-      <Done
-        outcome={outcome}
-        slot={slot}
-        timezone={timezone}
-        professionalName={bookedProfessionalName}
-        locationUrl={locationUrl}
-        clinicName={clinicName}
-        address={address}
-        serviceName={service?.name ?? ""}
-        bookedTimes={bookedTimes}
-        onExit={onExit}
-        serviceId={service?.id ?? null}
-        appointmentId={bookedAppointmentId}
-        onPickAnother={() => {
-          setOutcome(null);
-          setSlot(null);
-          setSlotNotice(
-            "O prazo do sinal passou e o horário voltou a ficar livre. Escolha outro.",
-          );
-          setStep("time");
-        }}
-      />
+      <div key="done" className="cw-view" data-step-entry={entry ?? undefined}>
+        <Done
+          outcome={outcome}
+          slot={slot}
+          timezone={timezone}
+          professionalName={bookedProfessionalName}
+          locationUrl={locationUrl}
+          clinicName={clinicName}
+          address={address}
+          serviceName={service?.name ?? ""}
+          bookedTimes={bookedTimes}
+          onExit={onExit}
+          serviceId={service?.id ?? null}
+          appointmentId={bookedAppointmentId}
+          onPickAnother={() => {
+            setOutcome(null);
+            setSlot(null);
+            setSlotNotice(
+              "O prazo do sinal passou e o horário voltou a ficar livre. Escolha outro.",
+            );
+            setStep("time");
+          }}
+        />
+      </div>
     );
   }
 
@@ -325,7 +334,11 @@ export function BookFlow({
             ))}
           </div>
         </div>
-        <div className="cw-step-title">
+        <div
+          key={step}
+          className="cw-step-title"
+          data-step-entry={entry ?? undefined}
+        >
           <span className="cw-clinic">
             {step === "zones" && service
               ? `${service.name} · ${service.variantSelection === "uma" ? "escolha uma" : "pode escolher várias"}`
@@ -335,140 +348,142 @@ export function BookFlow({
         </div>
       </header>
 
-      {step === "service" && (
-        <ServiceList
-          catalog={catalog}
-          line={line}
-          needsLine={needsLine}
-          onLine={setLine}
-          lastVisit={lastVisit}
-          onPick={chooseService}
-          onRepeat={(svc) => {
-            const zones = (lastVisit?.zoneIds ?? []).filter((id) =>
-              zonesForLine(svc, line).some((z) => z.id === id),
-            );
-            chooseService(svc, zones);
-            if (
-              (svc.professionals ?? []).some(
-                (p) => p.id === lastVisit?.professionalId,
-              )
-            ) {
-              setPreferredProfessionalId(lastVisit?.professionalId ?? null);
-            }
-            if (svc.zones.length === 0 || zones.length > 0) setStep("time");
-          }}
-        />
-      )}
-
-      {step === "zones" && service && (
-        <ZoneStep
-          service={service}
-          line={line}
-          selected={zoneIds}
-          onToggle={(id) =>
-            setZoneIds((cur) =>
-              service.variantSelection === "uma"
-                ? [id]
-                : cur.includes(id)
-                  ? cur.filter((z) => z !== id)
-                  : [...cur, id],
-            )
-          }
-          onToggleCombo={(combo) =>
-            setZoneIds((cur) => {
-              const allOn = combo.zoneIds.every((id) => cur.includes(id));
-              if (allOn) return cur.filter((id) => !combo.zoneIds.includes(id));
-              return [...new Set([...cur, ...combo.zoneIds])];
-            })
-          }
-          onNext={() => setStep("time")}
-        />
-      )}
-
-      {step === "time" && service && (
-        <TimeStep
-          catalog={catalog}
-          subtitle={`${service.name} · ${visitTotals(service, zoneIds).minutes} min`}
-          confirmHint={
-            service.signal === "team"
-              ? "Nada fica marcado por aqui: no fim, você pede à equipe."
-              : "Nada fica marcado antes de Confirmar."
-          }
-          lead={
-            service.signal === "team" ? (
-              <p className="cw-ask-note cw-margin" role="note">
-                <Clock aria-hidden="true" className="cw-i cw-i-sm" />
-                <span>
-                  <strong>Aqui você pede o horário.</strong> Este serviço tem
-                  sinal: a equipe confirma e combina o pagamento no WhatsApp.
-                </span>
-              </p>
-            ) : null
-          }
-          depsKey={`${service.id}:${zoneIds.join(",")}:${preferredProfessionalId ?? "any"}`}
-          initialWhen={initialWhen}
-          pick={(q) =>
-            fetchPick({
-              serviceId: service.id,
-              variantIds: zoneIds,
-              ...q,
-              professionalId: preferredProfessionalId,
-            })
-          }
-          loadDays={(from, to) =>
-            fetchSlots({
-              serviceId: service.id,
-              variantIds: zoneIds,
-              from,
-              to,
-              daysOnly: true,
-              professionalId: preferredProfessionalId,
-            })
-          }
-          notice={slotNotice}
-          onSessionLost={onSessionLost}
-          professionals={service.professionals ?? []}
-          preferredProfessionalId={preferredProfessionalId}
-          onPreferredProfessionalChange={(id) => {
-            setPreferredProfessionalId(id);
-            setSlot(null);
-            setSlotNotice(null);
-          }}
-          onPick={(s) => {
-            setSlot(s);
-            setSlotNotice(null);
-            setStep("review");
-          }}
-        />
-      )}
-
-      {step === "review" && service && slot && (
-        <Review
-          service={service}
-          zoneIds={zoneIds}
-          line={line}
-          slot={slot}
-          preferredProfessionalId={preferredProfessionalId}
-          onChange={onExit}
-          onSessionLost={onSessionLost}
-          onChangeTime={() => setStep("time")}
-          onResult={(r, professionalName, appointmentId, times) => {
-            if (r === "slot_taken") {
-              setSlotNotice(
-                "Esse horário acabou de ser ocupado. Escolha outro.",
+      <div key={step} className="cw-view" data-step-entry={entry ?? undefined}>
+        {step === "service" && (
+          <ServiceList
+            catalog={catalog}
+            line={line}
+            needsLine={needsLine}
+            onLine={setLine}
+            lastVisit={lastVisit}
+            onPick={chooseService}
+            onRepeat={(svc) => {
+              const zones = (lastVisit?.zoneIds ?? []).filter((id) =>
+                zonesForLine(svc, line).some((z) => z.id === id),
               );
-              setSlot(null);
-              setStep("time");
-              return;
+              chooseService(svc, zones);
+              if (
+                (svc.professionals ?? []).some(
+                  (p) => p.id === lastVisit?.professionalId,
+                )
+              ) {
+                setPreferredProfessionalId(lastVisit?.professionalId ?? null);
+              }
+              if (svc.zones.length === 0 || zones.length > 0) setStep("time");
+            }}
+          />
+        )}
+
+        {step === "zones" && service && (
+          <ZoneStep
+            service={service}
+            line={line}
+            selected={zoneIds}
+            onToggle={(id) =>
+              setZoneIds((cur) =>
+                service.variantSelection === "uma"
+                  ? [id]
+                  : cur.includes(id)
+                    ? cur.filter((z) => z !== id)
+                    : [...cur, id],
+              )
             }
-            setBookedProfessionalName(professionalName);
-            setBookedAppointmentId(appointmentId ?? null);
-            setBookedTimes(times ?? null);
-            setOutcome(r);
-            setStep("done");
-          }}
-        />
-      )}
+            onToggleCombo={(combo) =>
+              setZoneIds((cur) => {
+                const allOn = combo.zoneIds.every((id) => cur.includes(id));
+                if (allOn) return cur.filter((id) => !combo.zoneIds.includes(id));
+                return [...new Set([...cur, ...combo.zoneIds])];
+              })
+            }
+            onNext={() => setStep("time")}
+          />
+        )}
+
+        {step === "time" && service && (
+          <TimeStep
+            catalog={catalog}
+            subtitle={`${service.name} · ${visitTotals(service, zoneIds).minutes} min`}
+            confirmHint={
+              service.signal === "team"
+                ? "Nada fica marcado por aqui: no fim, você pede à equipe."
+                : "Nada fica marcado antes de Confirmar."
+            }
+            lead={
+              service.signal === "team" ? (
+                <p className="cw-ask-note cw-margin" role="note">
+                  <Clock aria-hidden="true" className="cw-i cw-i-sm" />
+                  <span>
+                    <strong>Aqui você pede o horário.</strong> Este serviço tem
+                    sinal: a equipe confirma e combina o pagamento no WhatsApp.
+                  </span>
+                </p>
+              ) : null
+            }
+            depsKey={`${service.id}:${zoneIds.join(",")}:${preferredProfessionalId ?? "any"}`}
+            initialWhen={initialWhen}
+            pick={(q) =>
+              fetchPick({
+                serviceId: service.id,
+                variantIds: zoneIds,
+                ...q,
+                professionalId: preferredProfessionalId,
+              })
+            }
+            loadDays={(from, to) =>
+              fetchSlots({
+                serviceId: service.id,
+                variantIds: zoneIds,
+                from,
+                to,
+                daysOnly: true,
+                professionalId: preferredProfessionalId,
+              })
+            }
+            notice={slotNotice}
+            onSessionLost={onSessionLost}
+            professionals={service.professionals ?? []}
+            preferredProfessionalId={preferredProfessionalId}
+            onPreferredProfessionalChange={(id) => {
+              setPreferredProfessionalId(id);
+              setSlot(null);
+              setSlotNotice(null);
+            }}
+            onPick={(s) => {
+              setSlot(s);
+              setSlotNotice(null);
+              setStep("review");
+            }}
+          />
+        )}
+
+        {step === "review" && service && slot && (
+          <Review
+            service={service}
+            zoneIds={zoneIds}
+            line={line}
+            slot={slot}
+            preferredProfessionalId={preferredProfessionalId}
+            onChange={onExit}
+            onSessionLost={onSessionLost}
+            onChangeTime={() => setStep("time")}
+            onResult={(r, professionalName, appointmentId, times) => {
+              if (r === "slot_taken") {
+                setSlotNotice(
+                  "Esse horário acabou de ser ocupado. Escolha outro.",
+                );
+                setSlot(null);
+                setStep("time");
+                return;
+              }
+              setBookedProfessionalName(professionalName);
+              setBookedAppointmentId(appointmentId ?? null);
+              setBookedTimes(times ?? null);
+              setOutcome(r);
+              setStep("done");
+            }}
+          />
+        )}
+      </div>
     </>
   );
 }
