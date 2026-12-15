@@ -32,6 +32,8 @@ export const OPERATIONAL_RESET_TABLES: readonly string[] = [
   'pix_charges',
   'scheduling_intents',
   'appointment_notices',
+  // DEC-326 (6)(iv): a ocupação gravada sai com as marcações de que deriva.
+  'daily_occupancy',
   'outbound_messages',
   'attachments',
   'messages',

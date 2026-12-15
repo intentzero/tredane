@@ -112,3 +112,14 @@ describe('indicadores do Início: comparação e desenho (DEC-286)', () => {
     expect(sparkGeometry([], 176, 40)).toEqual({ kind: 'empty', line: '', area: '', points: [] })
   })
 })
+
+describe('linha da Ocupação (DEC-326 (6)(iv))', () => {
+  it('começa na primeira janela com valor e repete a anterior num buraco', async () => {
+    const { occupancyTrend } = await import('./InicioScreen')
+    expect(occupancyTrend(null)).toEqual([])
+    expect(occupancyTrend([{ occupancyPct: null }, { occupancyPct: undefined }])).toEqual([])
+    expect(
+      occupancyTrend([{ occupancyPct: null }, { occupancyPct: 40 }, { occupancyPct: null }, { occupancyPct: 55 }]),
+    ).toEqual([40, 40, 55])
+  })
+})

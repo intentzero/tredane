@@ -24,6 +24,7 @@ import { clinicCivilDateFromUtc, clinicDayBounds } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { readHomeIndicators, withoutIndicatorMoney, type HomeIndicators } from './indicators'
+import { recordClosedDays } from './occupancy'
 
 /** Ação de auditoria da marcação feita pela cliente na página web (DEC-196). */
 export const WEB_BOOKED_AUDIT_ACTION = 'appointment.client_web_booked'
@@ -325,6 +326,8 @@ export function homeSummaryOp(
   )
 
   const queue = buildHomeQueue(db, tenantId, caller.actorId ?? null, clock, now)
+  // DEC-326 (6)(iv): grava os dias que já fecharam, para a linha da Ocupação.
+  recordClosedDays(db, tenantId, timezone, today, clock)
 
   return {
     timezone,

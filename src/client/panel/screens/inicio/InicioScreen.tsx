@@ -358,7 +358,7 @@ export function InicioContent({
       {wide && !setupIncomplete && summary.state.phase === 'ready' ? (
         <HomeIndicators
           indicators={indicators}
-          lead={<OccupancyFigure state={week.state} />}
+          lead={<OccupancyFigure state={week.state} trend={occupancyTrend(indicators?.windows ?? null)} />}
           noShowsList={noShowsList}
           trail={
             <>
@@ -456,7 +456,7 @@ export function InicioContent({
             // DEC-286 e DEC-315: no celular e no tablet os indicadores vêm depois da fila e de «Hoje».
             <HomeIndicators
               indicators={indicators}
-              lead={<OccupancyFigure state={week.state} />}
+              lead={<OccupancyFigure state={week.state} trend={occupancyTrend(indicators?.windows ?? null)} />}
               noShowsList={noShowsList}
             />
           ) : null}
@@ -605,7 +605,26 @@ function DayHero({
   )
 }
 
-function OccupancyFigure({ state }: { state: Block<AgendaViewResponse | null> }) {
+/**
+ * DEC-326 (6)(iv): a linha da Ocupação usa as janelas com dias gravados, da primeira que tem
+ * valor até à atual; uma janela pelo meio sem valor repete a anterior.
+ */
+export function occupancyTrend(windows: Array<{ occupancyPct?: number | null }> | null): number[] {
+  if (!windows) return []
+  const first = windows.findIndex((w) => w.occupancyPct != null)
+  if (first < 0) return []
+  const out: number[] = []
+  for (const w of windows.slice(first)) out.push(w.occupancyPct ?? out.at(-1) ?? 0)
+  return out
+}
+
+function OccupancyFigure({
+  state,
+  trend = [],
+}: {
+  state: Block<AgendaViewResponse | null>
+  trend?: number[]
+}) {
   let open = 0
   let busy = 0
   if (state.phase === 'ready' && state.data) {
@@ -651,6 +670,14 @@ function OccupancyFigure({ state }: { state: Block<AgendaViewResponse | null> })
             : 'Sem expediente nos próximos 7 dias'
           : 'Calculando a ocupação…'}
       </p>
+      {trend.length >= 2 ? (
+        <>
+          <Sparkline values={trend} label={`Ocupação das últimas ${trend.length} semanas`} />
+          <span className="inicio-kpi-foot">
+            <span className="inicio-kpi-span">{trend.length} semanas</span>
+          </span>
+        </>
+      ) : null}
     </section>
   )
 }
