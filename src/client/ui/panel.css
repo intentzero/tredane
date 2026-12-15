@@ -25979,3 +25979,11 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== INÍCIO COMO NO CANVAS, DESKTOP: FIM ====== */
+
+/* Tablet (DEC-331): quatro cartões em 2 × 2, não 3 + 1; a ocupação ganha largura para os «N h livres». */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .inicio-kpis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
