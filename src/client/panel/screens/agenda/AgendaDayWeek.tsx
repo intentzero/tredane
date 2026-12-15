@@ -312,14 +312,16 @@ export function AgendaDayWeek({
   }, [api, tenantId, generation])
 
   // DEC-260: entrar na Semana começa sempre hoje; ‹ e › andam 7 dias a partir daí.
-  const prevView = useRef(view)
-  useEffect(() => {
-    if (prevView.current === view) return
-    prevView.current = view
+  // Acerta-se ainda no render e não num efeito: com o efeito, a Semana chegava a abrir (e a pedir)
+  // no dia que o Dia mostrava e só depois deslizava até hoje.
+  const [prevView, setPrevView] = useState(view)
+  if (prevView !== view) {
+    setPrevView(view)
     if (view === 'week' && !isCivilDateParam(focusDate)) {
-      setDate(upcomingCivilDates(data?.timezone ?? DEFAULT_TZ, Date.now(), 1)[0]!)
+      const todayNow = upcomingCivilDates(data?.timezone ?? DEFAULT_TZ, Date.now(), 1)[0]!
+      if (date !== todayNow) setDate(todayNow)
     }
-  }, [view, focusDate, data?.timezone])
+  }
 
   // Deep link: query `date=` e/ou compromisso noutro dia ≠ hoje.
   useEffect(() => {
