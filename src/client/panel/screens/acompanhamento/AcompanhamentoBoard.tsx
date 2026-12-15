@@ -1,6 +1,6 @@
 import { avatarTone } from '../inbox/format'
-import { CalendarDays, MessageCircle, Send } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Bell, CalendarDays, ChevronRight, MessageCircle, Send } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
   OpportunityStage,
@@ -9,7 +9,7 @@ import type {
   PipelineStageCount,
 } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
-import { navigatePanel } from '../../routes'
+import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
 import { EmptyState, ErrorState } from '../../states/StatusScreens'
 import {
   STAGE_ORDER,
@@ -43,9 +43,11 @@ type Props = {
   tenantId: string
   api: PanelApi
   generation: number
+  /** DEC-334: no celular, «Em andamento · Todas» por cima da faixa das etapas. */
+  lead?: ReactNode
 }
 
-export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
+export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) {
   const staffName = useStaffLabel()
   const [stage, setStage] = useState<OpportunityStage>('em_atendimento')
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
@@ -352,13 +354,14 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     )
   }
 
-  // Quem precisa de você vem num bloco à parte, antes dos outros (proposta do canvas, DEC-325).
+  // DEC-334(3): uma só lista; quem precisa de você vem primeiro, com o motivo em âmbar na
+  // linha. O bloco «N precisam de você» saiu: essa fila é a do Início, a um toque.
   const sorted = windowLabel ? [] : sortOpenCards(list)
-  const urgentCards = sorted.filter(isUrgent)
-  const otherCards = sorted.filter((c) => !isUrgent(c))
+  const homeRoute: PanelRoute = { kind: 'area', area: 'inicio', tenantId }
 
   return (
     <div className="acomp-root">
+      {lead}
       <header className="acomp-header acomp-header--track">
         {/* As cinco etapas numa faixa que rola, com o nome inteiro e a contagem; a escolhida em branco. */}
         {/* Botões nativos e não o Tab do React Aria: o Tab escolhe ao tocar, e deslizar a faixa
@@ -418,33 +421,28 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
           ))
         ) : (
           <>
-            {urgentCards.length > 0 ? (
-              <section className="acomp-m-group" data-group="needs_you" aria-labelledby="acomp-needs-you">
-                <h2 id="acomp-needs-you" className="acomp-m-day acomp-m-day--late">
+            {urgentCount > 0 ? (
+              <a
+                className="acomp-m-home-line"
+                href={panelHref(homeRoute)}
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigatePanel(homeRoute)
+                }}
+              >
+                <Bell aria-hidden size={18} strokeWidth={2} />
+                <span className="acomp-m-home-line-text">
                   {urgentCount === 1 ? '1 precisa de você' : `${urgentCount} precisam de você`}
-                </h2>
-                <div className="acomp-m-list">
-                  {urgentCards.map((card) => (
-                    <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
-                  ))}
-                </div>
-              </section>
+                </span>
+                <span className="acomp-m-home-line-go">Ver no Início</span>
+                <ChevronRight aria-hidden size={18} strokeWidth={2} />
+              </a>
             ) : null}
-            {otherCards.length > 0 ? (
-              <section className="acomp-m-group" aria-labelledby="acomp-others">
-                <div className="acomp-m-group-head">
-                  <h2 id="acomp-others" className="acomp-m-day">
-                    {OTHERS_TITLE[stage] ?? 'Os outros'}
-                  </h2>
-                  {otherCards.length > 1 ? <span className="acomp-m-group-hint">mais antigos primeiro</span> : null}
-                </div>
-                <div className="acomp-m-list">
-                  {otherCards.map((card) => (
-                    <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
-                  ))}
-                </div>
-              </section>
-            ) : null}
+            <div className="acomp-m-list">
+              {sorted.map((card) => (
+                <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
+              ))}
+            </div>
           </>
         )}
         {list.length > 0 && notLoadedText(stageTotal - list.length) ? (
@@ -458,10 +456,3 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   )
 }
 
-/** Título do bloco de quem não precisa de você, por etapa. */
-const OTHERS_TITLE: Partial<Record<OpportunityStage, string>> = {
-  novo_contato: 'Chegaram',
-  em_atendimento: 'Em andamento',
-  horario_proposto: 'Em andamento',
-  agendado: 'Agendados',
-}

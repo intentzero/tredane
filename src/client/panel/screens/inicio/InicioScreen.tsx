@@ -9,7 +9,7 @@
 import { HomeIndicators, Sparkline } from './HomeIndicators'
 import { deltaLine, seriesOf, sparkGeometry } from './indicatorsModel'
 import { useUser } from '@clerk/react'
-import { ChevronRight, Plus, RotateCw, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
@@ -526,17 +526,6 @@ export function InicioContent({
           ) : null}
         </div>
       </div>
-      {phone ? (
-        // DEC-331: no celular o «Agendar» lima flutua por cima da barra, como no canvas.
-        <a
-          className="inicio-fab"
-          href={panelHref({ kind: 'area', area: 'agenda', tenantId, section: 'agendar' })}
-          onClick={go({ kind: 'area', area: 'agenda', tenantId, section: 'agendar' })}
-        >
-          <Plus aria-hidden="true" size={20} strokeWidth={2.5} />
-          Agendar
-        </a>
-      ) : null}
     </div>
     </HomeIntroContext.Provider>
   )
