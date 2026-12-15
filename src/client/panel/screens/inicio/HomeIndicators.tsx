@@ -123,7 +123,10 @@ export function HomeIndicators({
               {/* DEC-331: como no canvas, a variação numa linha; o detalhe (registo das presenças,
                   sinais, valor cobrado) fica no painel que o cartão abre. */}
               <span className="inicio-kpi-delta" data-tone={deltaLine(indicators, key).tone}>
-                {deltaLine(indicators, key).text}
+                <span className="inicio-kpi-delta-long">{deltaLine(indicators, key).text}</span>
+                <span className="inicio-kpi-delta-short" aria-hidden="true">
+                  {deltaLine(indicators, key).short}
+                </span>
               </span>
             </button>
           )

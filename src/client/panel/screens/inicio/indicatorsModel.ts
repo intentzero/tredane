@@ -129,23 +129,24 @@ export function revenueIsCharged(ind: HomeIndicators): boolean {
 /**
  * DEC-331: a variação numa linha, como no canvas — «↑ 8% sobre a média», «↓ 1 a menos que a
  * média», «na média» ou «sem comparação». Comparências e faturamento em percentagem; faltas em
- * número (poucas faltas dariam percentagens enormes).
+ * número (poucas faltas dariam percentagens enormes). `short` é a forma que cabe num cartão de
+ * 80 px no celular («↑ 15%», «↓ 2», «—»); a frase inteira fica para quem lê com leitor de tela.
  */
-export function deltaLine(ind: HomeIndicators, key: IndicatorKey): { text: string; tone: IndicatorDelta['tone'] } {
+export function deltaLine(ind: HomeIndicators, key: IndicatorKey): { text: string; short: string; tone: IndicatorDelta['tone'] } {
   const d = indicatorDelta(ind, key)
-  if (d.direction === 'none') return { text: 'sem comparação', tone: 'neutral' }
-  if (d.direction === 'flat') return { text: 'na média', tone: 'neutral' }
+  if (d.direction === 'none') return { text: 'sem comparação', short: '—', tone: 'neutral' }
+  if (d.direction === 'flat') return { text: 'na média', short: '=', tone: 'neutral' }
   const up = d.direction === 'up'
   const arrow = up ? '↑' : '↓'
   if (key === 'noShows') {
     const n = d.label.split(' ')[0]
-    return { text: `${arrow} ${n} a ${up ? 'mais' : 'menos'} que a média`, tone: d.tone }
+    return { text: `${arrow} ${n} a ${up ? 'mais' : 'menos'} que a média`, short: `${arrow} ${n}`, tone: d.tone }
   }
   const values = seriesOf(ind, key)
   const current = values.at(-1) ?? 0
   const before = values.slice(-1 - TREND_BASELINE, -1)
   const mean = before.reduce((n, v) => n + v, 0) / before.length
-  if (mean <= 0) return { text: 'sem comparação', tone: 'neutral' }
+  if (mean <= 0) return { text: 'sem comparação', short: '—', tone: 'neutral' }
   const pct = Math.abs(roundAway(((current - mean) / mean) * 100))
-  return { text: `${arrow} ${pct}% ${up ? 'sobre a' : 'abaixo da'} média`, tone: d.tone }
+  return { text: `${arrow} ${pct}% ${up ? 'sobre a' : 'abaixo da'} média`, short: `${arrow} ${pct}%`, tone: d.tone }
 }
