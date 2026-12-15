@@ -1332,6 +1332,27 @@ export function createPanelApi(getToken: TokenGetter) {
       }
     },
 
+    /** DEC-326 (6)(vi): a responsável registra (ou limpa) o valor cobrado. */
+    async setAppointmentCharged(
+      tenantId: string,
+      appointmentId: string,
+      chargedCents: number | null,
+      opts?: FetchOpts,
+    ): Promise<{ appointmentId: string; chargedCents: number | null }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/appointments/${encodeURIComponent(appointmentId)}/charged`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chargedCents }),
+        },
+        opts,
+      )
+      assertGeneration(opts)
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { appointmentId: string; chargedCents: number | null }
+    },
+
     /** DEC-234: a equipe regista a confirmação por outro meio ou pergunta de novo. */
     async setAppointmentPresence(
       tenantId: string,
@@ -3946,6 +3967,8 @@ export type HomeTrendWindow = {
   signalsPaidCents: number | null
   /** DEC-326 (6)(iv): ocupação dos dias fechados da janela (%); ausente em servidor antigo. */
   occupancyPct?: number | null
+  /** DEC-326 (6)(vi): comparências com valor cobrado registrado; `null` sem dinheiro. */
+  arrivedCharged?: number | null
 }
 
 export type HomeIndicators = {
@@ -4054,6 +4077,8 @@ export type AppointmentDetailResponse = {
   cancelledAt: number | null
   /** DEC-205: chegou / não veio. */
   attendance?: 'arrived' | 'no_show' | null
+  /** DEC-326 (6)(vi): valor cobrado em centavos; só vem para a responsável. */
+  chargedCents?: number | null
   createdAt: number
   /** DEC-234: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null

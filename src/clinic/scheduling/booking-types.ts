@@ -102,6 +102,8 @@ export type AppointmentDetail = AppointmentRow & {
   /** Cópia das zonas no momento da marcação (DEC-078). */
   zones: ZoneSnapshot[]
   events: AppointmentEventView[]
+  /** DEC-326 (6)(vi): valor cobrado (centavos); a rota só o manda à responsável. */
+  chargedCents?: number | null
   /** DEC-234: confirmação de presença; null = plano ainda não calculado. */
   presence?: import('./presence-plan').PresenceView | null
 }

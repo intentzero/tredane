@@ -3,6 +3,7 @@
  * Uma transactionSync: valida recursos, grava compromisso + alocações +
  * histórico + outbox. Sem I/O externo na TX (REQ-033 / ADR-0005).
  */
+import { readChargedCents } from './attendance'
 import { loadPresenceView } from './presence-plan'
 import type { Clock } from '../../db/clock'
 import {
@@ -168,6 +169,7 @@ function enrichDetail(
     zones,
     events: listAppointmentEvents(db, tenantId, apt.id),
     presence: apt.status === 'confirmed' ? loadPresenceView(db, tenantId, apt.id) : null,
+    chargedCents: readChargedCents(db, tenantId, apt.id),
   }
 }
 

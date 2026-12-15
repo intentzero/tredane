@@ -18,6 +18,7 @@ import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone, compromissoStatusLabel, formatLongDate, formatSlotTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
+import { ChargedSection } from './ChargedSection'
 
 type Props = {
   tenantId: string
@@ -402,6 +403,18 @@ export function CompromissoScreen({
               setDetail((d) => (d ? { ...d, presence } : d))
               onChanged?.()
             }}
+          />
+        ) : null}
+
+        {isOwner && mode === 'view' && detail.status === 'confirmed' && detail.attendance === 'arrived' ? (
+          <ChargedSection
+            key={`${detail.id}:${detail.chargedCents ?? 'none'}`}
+            api={api}
+            tenantId={tenantId}
+            appointmentId={detail.id}
+            generation={generation}
+            chargedCents={detail.chargedCents ?? null}
+            onChanged={(chargedCents) => setDetail((d) => (d ? { ...d, chargedCents } : d))}
           />
         ) : null}
 

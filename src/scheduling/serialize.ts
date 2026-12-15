@@ -94,8 +94,13 @@ function serializeListItem(item: AppointmentListItem, professionalView = false) 
   }
 }
 
-export function serializeAppointmentDetail(detail: AppointmentDetail) {
+export function serializeAppointmentDetail(
+  detail: AppointmentDetail,
+  /** DEC-286 / DEC-326 (6)(vi): o valor cobrado só sai para a responsável. */
+  opts: { money?: boolean } = {},
+) {
   return {
+    ...(opts.money ? { chargedCents: detail.chargedCents ?? null } : {}),
     id: detail.id,
     tenantId: detail.tenantId,
     serviceId: detail.serviceId,

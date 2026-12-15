@@ -521,3 +521,62 @@ describe('HTTP — novidades da agenda (DEC-248(2), #1107)', () => {
     }
   })
 })
+
+describe('HTTP — valor cobrado (DEC-326 (6)(vi))', () => {
+  it('só a responsável registra e lê; pede «Chegou»; sai quando a presença muda', async () => {
+    const { app, close, auth } = testSchedulingApp()
+    try {
+      const seeded = await seedReadyClinic(app, auth)
+      const created = await app.request(
+        'http://localhost/api/tenants/clinic-demo-a/appointments',
+        auth('user_synth_attendant_a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clientRequestId: 'http-charged-1',
+            serviceId: seeded.serviceId,
+            professionalId: seeded.proId,
+            roomResourceId: seeded.roomId,
+            startsAt: zonedCivilToUtc(TZ, 2024, 1, 8, 9, 0),
+            contactLabel: 'Ana',
+          }),
+        }),
+      )
+      const apt = (await created.json()) as { id: string }
+      const base = `http://localhost/api/tenants/clinic-demo-a/appointments/${apt.id}`
+      const charge = (user: string, chargedCents: number | null) =>
+        app.request(
+          `${base}/charged`,
+          auth(user, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chargedCents }),
+          }),
+        )
+      const attend = (attendance: 'arrived' | 'no_show' | null) =>
+        app.request(
+          `${base}/attendance`,
+          auth('user_synth_owner_a', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ attendance }),
+          }),
+        )
+      const detail = async (user: string) =>
+        (await (await app.request(base, auth(user))).json()) as { chargedCents?: number | null }
+
+      expect((await charge('user_synth_owner_a', 18000)).status).toBe(409)
+      await attend('arrived')
+      expect((await charge('user_synth_attendant_a', 18000)).status).toBe(403)
+      expect((await charge('user_synth_owner_a', -1)).status).toBe(400)
+      expect((await charge('user_synth_owner_a', 18050)).status).toBe(200)
+      expect((await detail('user_synth_owner_a')).chargedCents).toBe(18050)
+      expect('chargedCents' in (await detail('user_synth_attendant_a'))).toBe(false)
+      await attend('no_show')
+      await attend('arrived')
+      expect((await detail('user_synth_owner_a')).chargedCents).toBeNull()
+    } finally {
+      close()
+    }
+  })
+})

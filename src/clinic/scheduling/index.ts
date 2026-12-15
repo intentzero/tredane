@@ -55,6 +55,9 @@ export {
 } from './novelties'
 export {
   setAppointmentAttendanceOp,
+  setAppointmentChargedOp,
+  MAX_CHARGED_CENTS,
+  type SetChargedInput,
   type AppointmentAttendance,
   type SetAttendanceInput,
   type SetAttendanceResult,

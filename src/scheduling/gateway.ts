@@ -97,6 +97,11 @@ export type SchedulingGateway = {
     version: number
     professionalId: string
   }>
+  /** DEC-326 (6)(vi): valor cobrado num atendimento com «Chegou». */
+  setCharged(
+    caller: ClinicCaller,
+    input: { appointmentId: string; chargedCents: number | null },
+  ): Promise<{ appointmentId: string; chargedCents: number | null }>
   /** DEC-252: avaliações das clientes (Clínica › Assistente) e o interruptor. */
   getClientFeedback(caller: ClinicCaller): Promise<ClientFeedbackOverview>
   updateClientFeedbackSettings(caller: ClinicCaller, input: { enabled: boolean }): Promise<ClientFeedbackSettings>
@@ -171,6 +176,9 @@ export function createMemorySchedulingGateway(
     },
     async setAttendance(caller, input) {
       return clinicScheduling.setAppointmentAttendanceOp(db, caller, input, clock)
+    },
+    async setCharged(caller, input) {
+      return clinicScheduling.setAppointmentChargedOp(db, caller, input, clock)
     },
     async getClientFeedback(caller) {
       return readClientFeedbackOverviewOp(db, caller, clock)
