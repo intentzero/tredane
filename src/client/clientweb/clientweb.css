@@ -60,8 +60,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-nav-base);
-  color: var(--color-nav-icon-active);
+  /* Igual a nav-base no claro; no escuro inverte, para não sumir no fundo. */
+  background: var(--color-text-primary);
+  color: var(--color-surface-card);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
 }
@@ -970,7 +971,7 @@
 
 .cw-steps-card .cw-steps-list { counter-reset: cw-step; }
 .cw-steps-card .cw-steps-list li { counter-increment: cw-step; }
-.cw-steps-card .cw-steps-list li::before { content: counter(cw-step); border: 0; background: var(--color-nav-base); color: var(--color-nav-icon-active); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center; }
+.cw-steps-card .cw-steps-list li::before { content: counter(cw-step); border: 0; background: var(--color-text-primary); color: var(--color-surface-card); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center; }
 
 /* «Quando prefere?» (C-40, C-51): conveniências em cápsulas e as três horas num cartão. */
 .cw-wchips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1081,3 +1082,5 @@
 /* Andamento: o passo em espera leva um ponto ao centro. */
 .cw-track--plain li.is-wait::after { content: ''; position: absolute; left: 9px; top: 9px; transform: none; border: 0; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--color-warning-ink); }
 .cw-bar-cta .cw-btn { white-space: nowrap; }
+/* Cartão da morada: «Como chegar» do tamanho do texto, para a morada não quebrar à toa. */
+.cw-address .cw-btn-text { flex: none; min-height: 44px; padding: 0 4px; font-size: var(--font-size-small); line-height: var(--line-height-small); }
