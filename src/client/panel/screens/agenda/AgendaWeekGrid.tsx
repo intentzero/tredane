@@ -15,6 +15,8 @@ import { PresenceDot, presenceMark } from './presence'
 import { toneClass } from './tones'
 import { NewPill, useAgendaNewIds } from './Novelties'
 import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
+import { WeekEmptyMotif } from './EmptyDay'
+import { weekMotifTop } from './emptyDayMotif'
 
 /** Mais alta que a grade do dia (64): na semana a coluna é estreita e o bloco leva nome e estado. */
 export const WEEK_HOUR_HEIGHT = 72
@@ -32,6 +34,12 @@ const SNAP_MIN = 30
 const GUTTER = 56
 /** DEC-316: no celular a coluna das horas é mais estreita e a hora tem altura fixa. */
 const COMPACT_GUTTER = 40
+/**
+ * DEC-333: largura mínima da coluna das horas para a pílula de «agora» caber inteira, em qualquer hora:
+ * «16:01» em legenda (12 px) com algarismos tabulares mede até ~2,6 em, mais 4 px de cada lado dentro
+ * da pílula e 2 px de folga até às bordas da coluna. `nowPill.test.ts` confere-a contra o token.
+ */
+export const NOW_PILL_GUTTER = 44
 const COMPACT_HOUR_HEIGHT = 42
 /** DEC-329: no celular a hora cresce até encher o espaço por cima da barra de baixo, até este máximo. */
 const COMPACT_MAX_HOUR_HEIGHT = 72
@@ -205,11 +213,10 @@ export function AgendaWeekGrid({
     : (selected.length > 0 ? professionals.filter((p) => selected.includes(p.id)) : professionals).map((p) => shortName(p.name))
   // No tablet a grade é estreita: a coluna dos nomes para nos 160 px para caberem pelo menos dois dias.
   const desktop = useMediaQuery('(min-width: 1280px)')
+  // DEC-333: fora das linhas, a coluna das horas nunca é mais estreita que a pílula de «agora».
   const gutter = team
     ? teamGutterWidth(rowLabels, desktop ? TEAM_GUTTER_MAX_DESKTOP : TEAM_GUTTER_MAX_TABLET)
-    : compact
-      ? COMPACT_GUTTER
-      : GUTTER
+    : Math.max(compact ? COMPACT_GUTTER : GUTTER, NOW_PILL_GUTTER)
   const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null)
   const scrolling = !!onAnchorChange
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -785,12 +792,25 @@ export function AgendaWeekGrid({
                 {day === today && nowMin > startHour * 60 ? (
                   <span className="agenda-wgrid-elapsed" style={{ height: px(clamp(nowMin)) }} aria-hidden />
                 ) : null}
+                {items.length === 0 && day >= today ? (() => {
+                  // DEC-333: dia sem nenhum horário — o boneco da data, fora da linha de «agora».
+                  const size = compact ? 40 : 56
+                  const top = weekMotifTop(day, height, size, showNow ? px(nowMin) : null, day === today)
+                  return top == null ? null : <WeekEmptyMotif day={day} top={top} size={size} />
+                })() : null}
                 {bandsOf(day).map((b, k) => (
                   <span key={k} className="agenda-wgrid-band" style={{ top: b.top, height: b.height }}>
                     {b.height >= 24 ? b.label : ''}
                   </span>
                 ))}
-                {day === today && showNow ? <span className="agenda-wgrid-now" style={{ top: px(nowMin) }} aria-hidden /> : null}
+                {showNow ? (
+                  // DEC-333: «agora» atravessa a semana — sólido em hoje, tracejado nos outros dias.
+                  <span
+                    className={`agenda-wgrid-now${day === today ? ' agenda-wgrid-now--today' : ''}`}
+                    style={{ top: px(nowMin) }}
+                    aria-hidden
+                  />
+                ) : null}
                 {g ? (
                   <span className="agenda-wgrid-ghost" style={{ top: px(g.min), height: hourH - 2 }} aria-hidden>
                     <strong>+ Marcar {hhmm(g.min)}</strong>

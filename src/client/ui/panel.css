@@ -17808,12 +17808,18 @@ button.panel-auth-inline-link {
   font-variant-numeric: tabular-nums;
 }
 
-/* A hora de «agora» fica na coluna das horas: nunca por cima de um bloco. */
+/* A hora de «agora» fica na coluna das horas: nunca por cima de um bloco.
+   DEC-333: ocupa a coluna com 2 px de folga de cada lado e centra a hora; a coluna nunca é mais
+   estreita que ela (`NOW_PILL_GUTTER`), por isso nunca fica cortada. */
 .agenda-wgrid-now-pill {
   position: absolute;
-  right: var(--space-1);
+  left: 2px;
+  right: 2px;
+  z-index: 1;
   transform: translateY(-50%);
-  padding: 1px 6px;
+  padding: 1px var(--space-1);
+  text-align: center;
+  white-space: nowrap;
   border-radius: var(--radius-pill);
   background: var(--color-danger-ink);
   color: var(--color-surface-card);
@@ -18456,9 +18462,76 @@ button.panel-auth-inline-link {
   position: absolute;
   left: 0;
   right: 0;
+  z-index: 3;
+  height: 0;
+  /* DEC-333: nos outros dias, «agora» é um traço fino tracejado; em hoje, sólido (abaixo). */
+  border-top: var(--size-border-width) dashed color-mix(in srgb, var(--color-danger-ink) 45%, transparent);
+  pointer-events: none;
+}
+
+/* Em hoje a linha passa por cima do contorno violeta (z-index 2) e encosta à pílula, com um ponto. */
+.agenda-wgrid-now--today {
+  left: -2px;
   height: 2px;
   margin-top: -1px;
+  border-top: 0;
   background: var(--color-danger-ink);
+}
+
+.agenda-wgrid-now--today::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-ink);
+}
+
+/*
+ * DEC-333: dia sem nenhum horário — o boneco da data (`emptyDayMotif`), só ilustração.
+ * No Dia do celular a figura (boneco e texto) fica num lugar do espaço livre escolhido pela data;
+ * na Semana, um boneco pequeno na coluna, sem receber cliques (o «+ Marcar» continua por baixo).
+ */
+.agenda-empty-day {
+  --motif-w: 224px;
+  --motif-h: 188px;
+  position: relative;
+  min-height: 420px;
+}
+
+.agenda-empty-day-figure {
+  position: absolute;
+  left: calc(var(--space-4) + var(--motif-x, 0.5) * (100% - var(--motif-w) - 2 * var(--space-4)));
+  top: calc(var(--space-4) + var(--motif-y, 0) * (100% - var(--motif-h) - 2 * var(--space-4)));
+  width: var(--motif-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.agenda-empty-day-figure .agenda-pager-empty {
+  margin: var(--space-2) 0 0;
+}
+
+.agenda-empty-day-line {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+}
+
+.agenda-empty-day-mirror {
+  transform: scaleX(-1);
+}
+
+.agenda-wgrid-motif {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 

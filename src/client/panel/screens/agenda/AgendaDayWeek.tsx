@@ -44,6 +44,7 @@ import type { AgendaRoom } from './AgendaContext'
 import { agendaMonthMarks } from './monthMarks'
 import { useWeekStrip } from './weekStrip'
 import { DaySwipe } from './DaySwipe'
+import { AgendaEmptyDay } from './EmptyDay'
 import { DayPager, type DayPagerHandle } from './DayPager'
 import { dayHeading } from './dayHeading'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
@@ -1039,7 +1040,7 @@ export function AgendaDayWeek({
               const dayEntries = entriesFor(day)
               const dayHolds = holdsFor(day)
               if (dayEntries.length === 0 && dayHolds.length === 0) {
-                return <p className="agenda-pager-empty">Nenhum horário neste dia.</p>
+                return <AgendaEmptyDay day={day} />
               }
               return dayList(dayEntries, dayHolds)
             }}
