@@ -67,11 +67,12 @@ export function ContactProfileSection({ profile }: { profile: ContactProfile }) 
                 ) : null}
               </dd>
             </div>
+            {profile.spentCents != null ? (
             <div className="ic-profile-wide">
               <dt>Gasto em procedimentos realizados</dt>
               <dd>
                 {money(profile.spentCents)}
-                {profile.attendedWithoutPrice > 0 ? (
+                {(profile.attendedWithoutPrice ?? 0) > 0 ? (
                   <span className="ic-profile-sub">
                     {' '}
                     · {profile.attendedWithoutPrice} sem preço no cadastro
@@ -79,6 +80,7 @@ export function ContactProfileSection({ profile }: { profile: ContactProfile }) 
                 ) : null}
               </dd>
             </div>
+            ) : null}
           </dl>
 
           {profile.unrecorded > 0 ? (

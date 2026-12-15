@@ -275,7 +275,10 @@ export function createSchedulingRoutes(opts: SchedulingRouteOptions = {}) {
         },
       )
       return c.json(
-        serializeAgendaView(result, { professionalView: ctx.role === 'professional' }),
+        serializeAgendaView(result, {
+          professionalView: ctx.role === 'professional',
+          money: ctx.role === 'owner',
+        }),
       )
     } catch (err) {
       return schedulingErrorResponse(c, err)

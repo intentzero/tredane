@@ -21599,6 +21599,61 @@ button.hub-tile:focus-visible {
   }
 }
 
+/* ——— DEC-327 (5)(c): campo rápido do valor cobrado depois de «Chegou» ———
+ * Flutua onde ficam os avisos (`--layer-toast`), sem bloquear a Agenda. */
+.agenda-charged-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--size-bottom-nav) + 2 * var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--layer-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(calc(100vw - var(--space-6)), 400px);
+  padding: var(--space-4);
+  box-sizing: border-box;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e3);
+  transform: translateX(-50%);
+  animation: panel-toast-in var(--motion-duration-base) var(--motion-easing-standard);
+}
+
+.agenda-charged-prompt-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-charged-prompt-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.agenda-charged-prompt-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.agenda-charged-prompt-actions > * {
+  flex: 1;
+}
+
+@media (min-width: 1280px) {
+  .agenda-charged-prompt {
+    bottom: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-charged-prompt {
+    animation: none;
+  }
+}
+
 /* Carregando dentro de uma folha, de um campo ou de uma lista curta (DEC-272). */
 .panel-inline-loading {
   display: flex;

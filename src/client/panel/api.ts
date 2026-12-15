@@ -2997,8 +2997,9 @@ export type ContactProfile = {
   cancelledByClient: number
   rescheduled: number
   rescheduledByClient: number
-  spentCents: number
-  attendedWithoutPrice: number
+  /** DEC-327 (6): `null` para quem não é a responsável. */
+  spentCents: number | null
+  attendedWithoutPrice: number | null
   lastAttendedAt: number | null
   procedures: Array<{ serviceId: string; name: string; count: number; lastAt: number }>
   labels: Array<{ id: 'frequente' | 'falta' | 'desmarca' | 'remarca'; text: string; reason: string }>
@@ -3800,6 +3801,8 @@ export type AgendaAppointmentItem = {
   bookedByAi?: boolean
   /** DEC-205: chegou / não veio. */
   attendance?: 'arrived' | 'no_show' | null
+  /** DEC-327 (5)(b): valor cobrado em centavos; só vem para a responsável. */
+  chargedCents?: number | null
   /** DEC-234: confirmação de presença pelo WhatsApp. */
   presence?: AppointmentPresence | null
 }

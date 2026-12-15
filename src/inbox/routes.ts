@@ -3,6 +3,7 @@
  * Leituras e atribuição: owner + attendant (clinic.inbox.read / reply).
  * Sem Acompanhamento (#30) nem webhooks Meta (F3).
  */
+import { contactProfileForRole } from '../clinic/profile/contact-profile'
 import { Hono } from 'hono'
 import { requireClinicPermission } from '../auth/authorize'
 import {
@@ -327,7 +328,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
           upcoming: result.appointments.upcoming,
           past: result.appointments.past,
         },
-        profile: result.profile,
+        profile: contactProfileForRole(result.profile, ctx.role),
         noticeTemplates: result.noticeTemplates ?? null,
         clientWebRequests: (result.clientWebRequests ?? []).map((r) => ({
           id: r.id,
@@ -739,7 +740,7 @@ export function createInboxRoutes(opts: InboxRouteOptions = {}) {
         // O nome da pessoa, nunca o papel: a ficha mostra «Escolhido por …».
         actorDisplayName: await resolveOutboundAuthorDisplayName(c.env, principal.clerkUserId, null),
       })
-      return c.json({ profile: result.profile })
+      return c.json({ profile: contactProfileForRole(result.profile, ctx.role) })
     } catch (err) {
       return inboxErrorResponse(c, err)
     }

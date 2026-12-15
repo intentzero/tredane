@@ -27,7 +27,8 @@ import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
 import { AgendaSheet } from './AgendaSheet'
 import { AgendaWeekGrid } from './AgendaWeekGrid'
-import { AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
+import { ChargedPrompt, type ChargedPromptTarget } from './ChargedPrompt'
+import { arrivedLabel, AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
 import { CompromissoScreen } from './CompromissoScreen'
 import { AgendarScreen } from './AgendarScreen'
@@ -151,6 +152,8 @@ export function AgendaDayWeek({
   /** DEC-320 (5): o livre tocado na agenda, que preenche «Quando» no painel. */
   const [agendarPick, setAgendarPick] = useState<AgendarPick | null>(null)
   const [blockOpen, setBlockOpen] = useState(false)
+  // DEC-327 (5)(c): o campo rápido do valor depois de «Chegou» (só a responsável).
+  const [chargePrompt, setChargePrompt] = useState<ChargedPromptTarget | null>(null)
   const [date, setDate] = useState(
     () =>
       (isCivilDateParam(focusDate) ? focusDate : null) ??
@@ -251,10 +254,24 @@ export function AgendaDayWeek({
         return {
           ...cur,
           appointments: cur.appointments.map((a) =>
-            a.id === id ? { ...a, attendance: result.attendance, version: result.version } : a,
+            a.id === id
+              ? {
+                  ...a,
+                  attendance: result.attendance,
+                  version: result.version,
+                  // O valor cobrado sai com a presença (DEC-326 (6)(vi)).
+                  chargedCents: result.attendance === 'arrived' ? a.chargedCents : null,
+                }
+              : a,
           ),
         }
       })
+      if (isOwner && result.attendance === 'arrived') {
+        const item = data?.appointments.find((a) => a.id === id)
+        if (item?.chargedCents == null) setChargePrompt({ appointmentId: id, contactLabel: item?.contactLabel ?? null })
+      } else if (chargePrompt?.appointmentId === id) {
+        setChargePrompt(null)
+      }
     } catch {
       /* o próximo load corrige */
       void load()
@@ -1138,6 +1155,26 @@ export function AgendaDayWeek({
           />
         </AgendaSheet>
       ) : null}
+      {chargePrompt ? (
+        <ChargedPrompt
+          key={chargePrompt.appointmentId}
+          api={api}
+          tenantId={tenantId}
+          generation={generation}
+          target={chargePrompt}
+          onClose={() => setChargePrompt(null)}
+          onSaved={(appointmentId, chargedCents) =>
+            setData((cur) =>
+              cur
+                ? {
+                    ...cur,
+                    appointments: cur.appointments.map((a) => (a.id === appointmentId ? { ...a, chargedCents } : a)),
+                  }
+                : cur,
+            )
+          }
+        />
+      ) : null}
     </div>
   )
 
@@ -1463,7 +1500,7 @@ function DayGrid({
         }
         const attendanceLabel =
           item.attendance === 'arrived'
-            ? 'Chegou'
+            ? arrivedLabel(item)
             : item.attendance === 'no_show'
               ? 'Não veio'
               : null

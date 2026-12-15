@@ -68,8 +68,10 @@ function agendaFirstName(label: string | null | undefined): string | null {
   return trimmed.split(/\s+/)[0] || null
 }
 
-function serializeListItem(item: AppointmentListItem, professionalView = false) {
+function serializeListItem(item: AppointmentListItem, professionalView = false, money = false) {
   return {
+    // DEC-327 (5)(b) e (6): o valor cobrado só sai para a responsável.
+    ...(money ? { chargedCents: item.chargedCents ?? null } : {}),
     id: item.id,
     serviceId: item.serviceId,
     serviceName: item.serviceName,
@@ -150,9 +152,10 @@ export function serializeAppointmentDetail(
 
 export function serializeAgendaView(
   result: AgendaViewResult,
-  opts?: { professionalView?: boolean },
+  opts?: { professionalView?: boolean; money?: boolean },
 ) {
   const professionalView = opts?.professionalView === true
+  const money = opts?.money === true && !professionalView
   return {
     tenantId: result.tenantId,
     timezone: result.timezone,
@@ -161,7 +164,7 @@ export function serializeAgendaView(
     rangeStartsAt: result.rangeStartsAt,
     rangeEndsAt: result.rangeEndsAt,
     asOf: result.asOf,
-    appointments: result.appointments.map((item) => serializeListItem(item, professionalView)),
+    appointments: result.appointments.map((item) => serializeListItem(item, professionalView, money)),
     holds: result.holds.map((hold) => {
       const row = serializeHold(hold)
       if (!professionalView) return row

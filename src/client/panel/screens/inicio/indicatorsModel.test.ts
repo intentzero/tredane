@@ -3,6 +3,7 @@ import type { HomeIndicators, HomeTrendWindow } from '../../api'
 import {
   formatIndicatorValue,
   indicatorDelta,
+  revenueIsCharged,
   shareOfRecorded,
   shortCivil,
   sparkGeometry,
@@ -121,5 +122,17 @@ describe('linha da Ocupação (DEC-326 (6)(iv))', () => {
     expect(
       occupancyTrend([{ occupancyPct: null }, { occupancyPct: 40 }, { occupancyPct: null }, { occupancyPct: 55 }]),
     ).toEqual([40, 40, 55])
+  })
+})
+
+describe('«Faturamento» sem «estimado» (DEC-327 (4))', () => {
+  it('só quando todas as comparências da janela atual têm valor cobrado', () => {
+    expect(revenueIsCharged(ind([{ arrived: 3, arrivedCharged: 3 }]))).toBe(true)
+    expect(revenueIsCharged(ind([{ arrived: 3, arrivedCharged: 2 }]))).toBe(false)
+    // Sem comparências não há faturamento a afirmar, nem para a equipe (contagem a null).
+    expect(revenueIsCharged(ind([{ arrived: 0, arrivedCharged: 0 }]))).toBe(false)
+    expect(revenueIsCharged(ind([{ arrived: 2, arrivedCharged: null }]))).toBe(false)
+    // Conta a janela atual (a última), não as anteriores.
+    expect(revenueIsCharged(ind([{ arrived: 2, arrivedCharged: 2 }, { arrived: 2, arrivedCharged: 1 }]))).toBe(false)
   })
 })
