@@ -109,9 +109,11 @@ describe('Agenda — dia no celular', () => {
     await screen.findByText('Laura Pires')
     expect(screen.getByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
     expect(screen.getByText('qua, 28 out')).toBeTruthy()
-    // Três painéis lado a lado: ontem, hoje e amanhã; só o do meio é lido.
-    const panels = document.querySelectorAll('.agenda-pager-panel')
-    expect([...panels].map((p) => p.getAttribute('data-day'))).toEqual(['2026-10-27', '2026-10-28', '2026-10-29'])
+    // DEC-330: uma fila de dias lado a lado em volta do dia; só o dia é lido.
+    const panels = [...document.querySelectorAll('.agenda-pager-panel')]
+    expect(panels).toHaveLength(15)
+    expect(panels.filter((p) => !p.hasAttribute('inert')).map((p) => p.getAttribute('data-day'))).toEqual(['2026-10-28'])
+    expect(panels[6]!.getAttribute('data-day')).toBe('2026-10-27')
     expect(panels[0]!.hasAttribute('inert')).toBe(true)
     expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Dia seguinte' }))
@@ -129,18 +131,20 @@ describe('Agenda — dia no celular', () => {
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
     await screen.findByText('Laura Pires')
     const pager = document.querySelector('.agenda-pager') as HTMLElement
-    const mid = pager.children[1] as HTMLElement
+    const mid = pager.children[7] as HTMLElement
     Object.defineProperty(pager, 'clientWidth', { configurable: true, value: 390 })
     Object.defineProperty(mid, 'offsetWidth', { configurable: true, value: 390 })
-    Object.defineProperty(mid, 'offsetLeft', { configurable: true, value: 390 })
+    Object.defineProperty(mid, 'offsetLeft', { configurable: true, value: 7 * 390 })
     const calls = (api.queryAgenda as ReturnType<typeof vi.fn>).mock.calls.length
-    pager.scrollLeft = 390 + 250
+    // Dedo no ecrã: o título segue o dedo, a data não muda.
+    fireEvent.touchStart(pager, { touches: [{ clientX: 200, clientY: 300 }] })
+    pager.scrollLeft = 7 * 390 + 250
     fireEvent.scroll(pager)
     expect(await screen.findByRole('heading', { level: 2, name: 'Amanhã' })).toBeTruthy()
     expect(screen.getByText('qui, 29 out')).toBeTruthy()
     // Ainda não encaixou: nada se pede ao servidor.
     expect((api.queryAgenda as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls)
-    pager.scrollLeft = 390 + 100
+    pager.scrollLeft = 7 * 390 + 100
     fireEvent.scroll(pager)
     expect(await screen.findByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
   })
