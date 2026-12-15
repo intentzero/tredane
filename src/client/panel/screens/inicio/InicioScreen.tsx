@@ -51,6 +51,8 @@ import {
   useJustCleared,
 } from './homeMotion'
 import { NeedsYouQueue, PHONE_QUEUE_ROWS, queueRow } from './NeedsYouQueue'
+import { DayRing, DayStrip, DayTimeline } from './DayStrip'
+import { dayProgress } from './dayProgress'
 import {
   agendaHeadline,
   appointmentTag,
@@ -258,6 +260,11 @@ export function InicioContent({
   )
 
   const indicators = summary.state.phase === 'ready' ? (summary.state.data.indicators ?? null) : null
+  // DEC-326 (2): o dia à vista, lido da agenda de hoje que o Início já carrega.
+  const day =
+    agenda.state.phase === 'ready'
+      ? dayProgress(agenda.state.data.appointments, agenda.state.data.availability, today, now)
+      : null
   // DEC-318: quando a fila esvazia nesta sessão, o boneco festeja uma vez.
   const celebrate = useJustCleared(summaryTotal)
 
@@ -326,6 +333,7 @@ export function InicioContent({
             queue={queue}
             total={summaryTotal ?? queue.length}
             celebrate={celebrate}
+            day={day}
             upcoming={
               agenda.state.phase === 'ready'
                 ? agenda.state.data.appointments.filter((a) => a.status === 'confirmed' && a.endsAt > now).length
@@ -381,6 +389,17 @@ export function InicioContent({
 
       <div className="inicio-grid">
         <div className="inicio-col inicio-col--main">
+          {phone ? (
+            <DayCard
+              tenantId={tenantId}
+              today={today}
+              timezone={timezone}
+              now={now}
+              state={agenda.state}
+              day={day}
+              onRetry={() => agenda.reload()}
+            />
+          ) : null}
           {setupIncomplete && setupSteps ? (
             <SetupCard tenantId={tenantId} steps={setupSteps} />
           ) : (
@@ -400,6 +419,7 @@ export function InicioContent({
               limit={phone ? PHONE_QUEUE_ROWS : undefined}
             />
           )}
+          {phone ? null : (
           <AgendaCard
             tenantId={tenantId}
             today={today}
@@ -409,6 +429,7 @@ export function InicioContent({
             whatsappConnected={whatsappConnected}
             onRetry={() => agenda.reload()}
           />
+          )}
           {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
             // DEC-286 e DEC-315: no celular e no tablet os indicadores vêm depois da fila e de «Hoje».
             <HomeIndicators indicators={indicators} lead={<OccupancyFigure state={week.state} />} />
@@ -496,6 +517,7 @@ function DayHero({
   total,
   upcoming,
   celebrate,
+  day,
 }: {
   tenantId: string
   timezone: string
@@ -505,6 +527,8 @@ function DayHero({
   upcoming: number | null
   /** DEC-318: a fila acabou de esvaziar; o boneco festeja uma vez. */
   celebrate: boolean
+  /** DEC-326 (2): o anel e a faixa do dia, por baixo da frase. */
+  day: ReturnType<typeof dayProgress>
 }) {
   // A mais antiga: a que espera há mais tempo entre as que têm hora de início da espera.
   const oldest = queue.reduce<HomeQueueItem | null>((best, item) => {
@@ -538,6 +562,12 @@ function DayHero({
           <a className="panel-btn inicio-hero-cta" href={panelHref(route)} onClick={go(route)}>
             Atender a mais antiga
           </a>
+        ) : null}
+        {day ? (
+          <div className="inicio-hero-day">
+            <DayRing done={day.done} total={day.total} />
+            <DayTimeline progress={day} timezone={timezone} now={now} />
+          </div>
         ) : null}
       </div>
       <Boneco
@@ -756,6 +786,58 @@ function SetupCard({
       <a className="inicio-link" href={panelHref(hub)} onClick={go(hub)}>
         Ver o que já está pronto
       </a>
+    </section>
+  )
+}
+
+/** DEC-326 (2): no celular, «Seu dia» no topo, no lugar de «Hoje na agenda». */
+function DayCard({
+  tenantId,
+  today,
+  timezone,
+  now,
+  state,
+  day,
+  onRetry,
+}: {
+  tenantId: string
+  today: string
+  timezone: string
+  now: number
+  state: Block<AgendaViewResponse>
+  day: ReturnType<typeof dayProgress>
+  onRetry: () => void
+}) {
+  const agendaRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
+  const marcar: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: today }
+  let body: ReactNode
+  if (state.phase === 'error') body = <BlockError what="a agenda de hoje" onRetry={onRetry} />
+  else if (state.phase === 'loading') body = <CardSkeleton />
+  else if (!day) {
+    body = (
+      <>
+        <p className="inicio-card-sub">A clínica não abre hoje.</p>
+        <a className="panel-btn-secondary inicio-marcar" href={panelHref(marcar)} onClick={go(marcar)}>
+          + Marcar
+        </a>
+      </>
+    )
+  } else body = <DayStrip progress={day} tenantId={tenantId} today={today} timezone={timezone} now={now} />
+  return (
+    <section
+      className="inicio-card inicio-card--day"
+      aria-labelledby="inicio-dia"
+      aria-busy={state.phase === 'loading' || undefined}
+    >
+      <div className="inicio-card-head">
+        <h2 id="inicio-dia" className="inicio-card-title">
+          Seu dia
+        </h2>
+        <a className="inicio-link" href={panelHref(agendaRoute)} onClick={go(agendaRoute)}>
+          Ver agenda
+        </a>
+      </div>
+      {body}
     </section>
   )
 }
