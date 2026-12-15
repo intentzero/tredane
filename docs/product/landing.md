@@ -432,6 +432,18 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 
 **Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
 
+## Hero no celular: um só aparelho (15/12/2026)
+
+**Confirmado** (Paulo Santos, 15/12/2026, America/Sao_Paulo, «Implement A» sobre o canvas privado [«Landing — hero no celular»](https://claude.ai/artifact/1quukTg8Ya5xnWBVrhkpRU)). Origem: «no celular vejo o mock do celular por cima do ecrã do assistente, isto confunde; no computador funciona bem». **Revê**, só até 1000 px, a cena da secção [«Seis seções, movimento e o boneco»](#seis-seções-movimento-e-o-boneco-14122026); o computador não muda.
+
+| Até 1000 px (celular e tablet) | Antes | Agora |
+|---|---|---|
+| Ao lado do aparelho | O boneco que fala e o cartão «Agenda · sexta» vinham por baixo do aparelho e contavam a mesma marcação outra vez | Saem. A agenda da clínica é só o último passo dentro do aparelho |
+| Legenda de cada passo | Balão rosa inclinado por cima da tela do aparelho | Cartão branco por baixo do aparelho, com o boneco (acena; festeja com o horário marcado) e o texto do passo. Altura fixa de 72 px, a página não salta |
+| Momentos sem legenda (vazio e «digitando») | — | O cartão mantém o passo anterior em vez de ficar vazio (`data-cap` no script; o `data-note` do computador não muda) |
+
+**Verificado em local (15/12/2026):** build de produção; no navegador a 390, 360, 768 e 1280 px, sem rolagem horizontal; o texto mais longo da legenda cabe em duas linhas a 360 px; no computador o cartão não existe e os balões e o cartão da agenda continuam como antes. No simulador do iPhone 16 Pro, o cartão fica por baixo do aparelho e nada o tapa. Não verificado: tema de «menos movimento» no aparelho.
+
 ## Seis seções, movimento e o boneco (14/12/2026)
 
 **Confirmado** (Paulo Santos, 14/12/2026, America/Sao_Paulo). Sete decisões, uma a uma, sobre o canvas privado «Melhorias da landing page do Tredane»; o movimento e o boneco sobre o canvas privado «Landing Tredane: animações e o boneco» (quadros 1440 px, 390 px e 390 px com a barra), com «Sim, fala» para o boneco falar como o agente e «Sim, implementa» para levar ao site. A redação nova segue **Proposta** até Paulo a ver no site. **Publicado** a 14/12/2026, a partir do branch do PR #1353, a pedido do Paulo («abre o PR e publica em staging e produção»): staging (staging.tredane.com) versão `e0cf79ec` do Worker `tredane-site-staging`; produção (tredane.com) versão `638f6778` do Worker `tredane-site-production`. Conferido depois do deploy só que o HTML publicado tem a estrutura nova; a página publicada não foi vista num navegador.

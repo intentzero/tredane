@@ -101,7 +101,7 @@ const faqMore = faq.slice(6)
 <p class="lp-cta-note">O piloto é gratuito. Abre uma conversa no WhatsApp com o Paulo. Sem formulário.</p>
 </div>
 
-<div class="lp-scene is-asked is-answered is-day is-slot is-booked" data-scene data-b="11" data-view="agenda" data-note="6" role="group" aria-label="Exemplo de um atendimento: a pergunta às 21:40, a resposta do agente, a marcação na página e o horário na agenda da clínica">
+<div class="lp-scene is-asked is-answered is-day is-slot is-booked" data-scene data-b="11" data-view="agenda" data-note="6" data-cap="6" role="group" aria-label="Exemplo de um atendimento: a pergunta às 21:40, a resposta do agente, a marcação na página e o horário na agenda da clínica">
 <div class="lp-device">
 <div class="lp-owner">
 <p class="lp-owner-client"><Icon name="user" size={16} stroke={2.2} /><Seg e="Celular da cliente" s="Celular do paciente" /></p>
@@ -148,12 +148,17 @@ const faqMore = faq.slice(6)
 <p class="lp-agenda-row"><small>14:00</small><span><b>Marina Alves</b><span><Seg e="Peeling" s="Psicologia" /> · com Paula</span></span></p>
 </div>
 </div>
+<!-- No celular e no tablet a legenda é um cartão por baixo do aparelho, com o boneco; no computador os balões ficam por cima (15/12/2026). -->
+<div class="lp-cap">
+<Boneco gesto="acenar" class="lp-cap-bn lp-cap-hi" />
+<Boneco gesto="festejar" class="lp-cap-bn lp-cap-party" />
 <p class="lp-note lp-note-1">21:40. A clínica já fechou.</p>
 <p class="lp-note lp-note-2">Resposta na hora, com o seu preço.</p>
 <p class="lp-note lp-note-3">Um toque e a agenda abre.</p>
 <p class="lp-note lp-note-4">Só aparecem horários livres.</p>
 <p class="lp-note lp-note-5">Marcado. Ninguém parou para responder.</p>
 <p class="lp-note lp-note-6">De manhã, já está na agenda da clínica.</p>
+</div>
 </div>
 <ol class="lp-dots" aria-hidden="true"><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-past"></li><li class="is-on"></li></ol>
 </div>
@@ -481,6 +486,8 @@ if (root && picker && scene && hero) {
     scene.dataset.view = b < 6 ? 'chat' : b < 10 ? 'page' : b === 10 ? 'done' : 'agenda'
     const note = b <= 1 ? 1 : b <= 3 ? 2 : b <= 5 ? 3 : b <= 9 ? 4 : b === 10 ? 5 : 6
     scene.dataset.note = b === 0 || b === 2 ? '' : String(note)
+    // O cartão da legenda no celular nunca fica vazio: mantém o passo enquanto o balão do computador some.
+    scene.dataset.cap = String(b === 2 ? 1 : note)
     scene.classList.toggle('is-asked', b >= 1)
     scene.classList.toggle('is-typing', b === 2)
     scene.classList.toggle('is-answered', b >= 3)
