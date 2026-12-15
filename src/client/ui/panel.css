@@ -23546,8 +23546,9 @@ button.hub-tile:focus-visible {
     text-align: center;
   }
 
-  /* Com o deslize, o dia ocupa a altura do <main> e cada painel rola por dentro (o mock). */
-  .panel-shell-main .agenda-day:has(> .agenda-body--pager) {
+  /* Com o deslize, o dia ocupa a altura do <main> e cada painel rola por dentro (o mock).
+     DEC-329: a Semana também; sem isto a área media a própria grade e ficava 59 px acima da barra de baixo. */
+  .panel-shell-main .agenda-day:has(> :is(.agenda-body--pager, .agenda-body--mweek)) {
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
@@ -23685,6 +23686,8 @@ button.hub-tile:focus-visible {
 
   /* DEC-329: a grade vai até à barra de baixo, sem faixa do chão por baixo dela (come o respiro do <main>). */
   .panel-shell-main .agenda-body--mweek {
+    flex: 1;
+    min-height: 0;
     padding-bottom: 0;
     margin-bottom: calc(-1 * var(--space-4));
   }
