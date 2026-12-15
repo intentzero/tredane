@@ -224,7 +224,15 @@ describe('HTTP — WhatsApp mensagens do mês (DEC-332)', () => {
       )
       expect(own.status).toBe(200)
       const body = (await own.json()) as Record<string, unknown>
-      expect(Object.keys(body).sort()).toEqual(['freeServiceMessages', 'month', 'replies', 'templates', 'today'])
+      expect(Object.keys(body).sort()).toEqual([
+        'freeServiceMessages',
+        'month',
+        'paymentBlocked',
+        'replies',
+        'templates',
+        'today',
+        'undeliveredReplies',
+      ])
       expect(body.replies).toBe(0)
       expect(body.freeServiceMessages).toBe(1000)
 

@@ -1,7 +1,7 @@
 /**
  * DEC-332 — cartão «Mensagens em <mês>» na tela do WhatsApp conectado (M-126 a M-128).
  * Só a responsável o vê; a rota recusa os outros papéis. Contagem do Tredane, lida ao abrir a
- * tela; sem valor em reais. O estado «sem cartão» (M-129) fica Em aberto (DEC-332 (vi)).
+ * tela; sem valor em reais. O estado «sem cartão» (M-129) entra com o erro 131042 (DEC-332 (viii)).
  */
 import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -59,10 +59,13 @@ export function WhatsappMonthCard({
 
 export function WhatsappMonthCardView({ view }: { view: MonthUsageView }) {
   const v = view
+  const blocked = v.state === 'blocked'
   const numberLabel =
-    v.state === 'over'
+    v.above > 0
       ? `${repliesWord(v.replies)} · ${formatCount(v.above)} acima das ${formatCount(v.free)}`
-      : `${repliesWord(v.replies)} de ${formatCount(v.free)} sem custo`
+      : blocked && v.remaining === 0
+        ? 'respostas sem custo usadas'
+        : `${repliesWord(v.replies)} de ${formatCount(v.free)} sem custo`
   const barLabel =
     v.state === 'over'
       ? `${formatCount(v.replies)} respostas, ${formatCount(v.above)} acima das ${formatCount(v.free)}`
@@ -92,6 +95,29 @@ export function WhatsappMonthCardView({ view }: { view: MonthUsageView }) {
           cobra cada resposta no cartão da clínica.
         </p>
       ) : null}
+      {blocked ? (
+        <div className="whatsapp-month-band whatsapp-month-band--blocked" role="status">
+          <strong>As respostas pararam de chegar às clientes</strong>
+          <span>
+            A conta da clínica na Meta não tem cartão. Depois das {formatCount(v.free)}, a Meta não
+            entrega as respostas deste mês.
+            {v.undelivered > 0
+              ? ` ${formatCount(v.undelivered)} ${v.undelivered === 1 ? 'resposta não chegou' : 'respostas não chegaram'}; nas Conversas ${v.undelivered === 1 ? 'aparece' : 'aparecem'} como «Não enviada».`
+              : null}
+          </span>
+        </div>
+      ) : null}
+      {blocked ? (
+        <a
+          className="panel-btn-primary whatsapp-month-card-cta"
+          href={WHATSAPP_MANAGER_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Cadastrar cartão no WhatsApp Manager
+          <span className="visually-hidden"> (abre em outra janela)</span>
+        </a>
+      ) : null}
       {v.state === 'over' ? (
         <p className="whatsapp-month-band" role="status">
           As {formatCount(v.above)} {repliesWord(v.above)} acima das {formatCount(v.free)}{' '}
@@ -102,13 +128,20 @@ export function WhatsappMonthCardView({ view }: { view: MonthUsageView }) {
       <p className="whatsapp-month-note">
         {v.state === 'calm'
           ? `As primeiras ${formatCount(v.free)} respostas do mês não são cobradas pela Meta. Volta a zero em ${v.resetsOn}.`
-          : `Volta a zero em ${v.resetsOn}.`}
+          : blocked
+            ? `Com o cartão, a entrega volta logo e cada resposta acima das ${formatCount(v.free)} passa a ser cobrada. Volta a zero em ${v.resetsOn}.`
+            : `Volta a zero em ${v.resetsOn}.`}
       </p>
       <hr className="whatsapp-month-rule" />
       <div className="whatsapp-month-templates">
         <strong>{templatesLabel(v.templates)}</strong>
-        <span>Confirmação de presença e avisos de horário. A Meta cobra cada um.</span>
+        <span>
+          {blocked
+            ? 'Confirmação de presença e avisos de horário. Sem cartão, também não são entregues.'
+            : 'Confirmação de presença e avisos de horário. A Meta cobra cada um.'}
+        </span>
       </div>
+      {blocked ? null : (
       <a
         className="panel-btn-secondary whatsapp-month-manager"
         href={WHATSAPP_MANAGER_URL}
@@ -119,6 +152,7 @@ export function WhatsappMonthCardView({ view }: { view: MonthUsageView }) {
         <ArrowUpRight aria-hidden size={16} strokeWidth={2} />
         <span className="visually-hidden"> (abre em outra janela)</span>
       </a>
+      )}
       <p className="whatsapp-month-source">
         Contagem do Tredane. O valor cobrado e o cartão ficam na conta da clínica na Meta.
       </p>

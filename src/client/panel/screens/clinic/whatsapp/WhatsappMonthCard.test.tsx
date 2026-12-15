@@ -15,6 +15,8 @@ const base: WhatsappMonthUsage = {
   replies: 320,
   templates: 45,
   freeServiceMessages: 1000,
+  paymentBlocked: false,
+  undeliveredReplies: 0,
 }
 
 describe('monthUsageView', () => {
@@ -65,6 +67,37 @@ describe('WhatsappMonthCardView', () => {
     render(<WhatsappMonthCardView view={monthUsageView({ ...base, replies: 1240 })} />)
     expect(screen.getByText('respostas · 240 acima das 1.000')).toBeTruthy()
     expect(screen.getByRole('status').textContent).toMatch(/As 240 respostas acima das 1.000 são cobradas/)
+  })
+})
+
+describe('sem cartão (M-129, DEC-332 (viii))', () => {
+  const blocked = { ...base, replies: 1000, templates: 88, paymentBlocked: true, undeliveredReplies: 38 }
+
+  it('vale mais do que os outros estados', () => {
+    expect(monthUsageView(blocked).state).toBe('blocked')
+    expect(monthUsageView({ ...blocked, replies: 870 }).state).toBe('blocked')
+  })
+
+  it('faixa rosé com as respostas que não chegaram e o cartão como ação principal', () => {
+    render(<WhatsappMonthCardView view={monthUsageView(blocked)} />)
+    expect(screen.getByText('respostas sem custo usadas')).toBeTruthy()
+    const band = screen.getByRole('status')
+    expect(band.textContent).toMatch(/As respostas pararam de chegar às clientes/)
+    expect(band.textContent).toMatch(/38 respostas não chegaram; nas Conversas aparecem como «Não enviada»\./)
+    const cta = screen.getByRole('link', { name: /Cadastrar cartão no WhatsApp Manager/ })
+    expect(cta.getAttribute('href')).toBe('https://business.facebook.com/wa/manage/')
+    expect(screen.queryByRole('link', { name: /Ver gastos/ })).toBeNull()
+    expect(screen.getByText(/Com o cartão, a entrega volta logo/)).toBeTruthy()
+    expect(screen.getByText(/Sem cartão, também não são entregues/)).toBeTruthy()
+  })
+
+  it('no singular e sem a frase das Conversas quando não há respostas recusadas', () => {
+    const { unmount } = render(<WhatsappMonthCardView view={monthUsageView({ ...blocked, undeliveredReplies: 1 })} />)
+    expect(screen.getByRole('status').textContent).toMatch(/1 resposta não chegou; nas Conversas aparece como «Não enviada»\./)
+    unmount()
+    render(<WhatsappMonthCardView view={monthUsageView({ ...blocked, replies: 400, undeliveredReplies: 0 })} />)
+    expect(screen.getByRole('status').textContent).not.toMatch(/Não enviada/)
+    expect(screen.getByText('respostas de 1.000 sem custo')).toBeTruthy()
   })
 })
 

@@ -150,6 +150,9 @@ export async function processWhatsappMessage(
         statusMessageId: msg.statusMessageId ?? '',
         status: msg.status ?? 'unknown',
         providerTimestamp: msg.providerTimestamp ?? null,
+        metaErrorCode: msg.metaErrorCode ?? null,
+        pricingCategory: msg.pricingCategory ?? null,
+        pricingType: msg.pricingType ?? null,
       })
     } else if (msg.kind === 'account_interrupt') {
       if (deps.syncAdminDb) {

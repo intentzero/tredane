@@ -942,6 +942,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       statusMessageId: string
       status: string
       providerTimestamp?: number | null
+      metaErrorCode?: number | null
+      pricingCategory?: string | null
+      pricingType?: string | null
     },
   ): Promise<{ duplicate: boolean; inboundId: string; advanced: boolean }> {
     this.#ensureReady()
@@ -975,6 +978,8 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       outcome: 'succeeded' | 'failed' | 'uncertain'
       providerMessageId?: string | null
       errorCode?: string | null
+      /** DEC-332 (vii): `error.code` da Graph quando a Meta recusou o envio. */
+      metaErrorCode?: number | null
     },
   ): Promise<{ deliveryState: string; advanced: boolean }> {
     this.#ensureReady()

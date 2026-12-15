@@ -42,6 +42,10 @@ export type WhatsappWebhookQueueMessage = {
   responseJson?: string
   status?: string
   statusMessageId?: string
+  /** DEC-332 (vii) e (ix): erro e pricing de um estado da Meta (só kind status). */
+  metaErrorCode?: number | null
+  pricingCategory?: string | null
+  pricingType?: string | null
   interruptReason?: string
   /** Synthetic-only: força falha permanente após N tentativas → DLQ. */
   __poison?: boolean

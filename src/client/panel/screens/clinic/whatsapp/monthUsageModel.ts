@@ -2,7 +2,8 @@
  * DEC-332 — estado e frases do cartão «Mensagens em <mês>» (M-126 a M-128).
  *
  * O aviso entra a 80 % das mensagens sem custo (DEC-332 (iii)). O estado «sem cartão» (M-129)
- * continua Em aberto (DEC-332 (vi)) e não é mostrado.
+ * entra quando a Meta recusou por pagamento (131042) e nada foi entregue depois (DEC-332 (viii));
+ * vale mais do que os outros três.
  */
 import type { WhatsappMonthUsage } from '../../../api'
 
@@ -24,7 +25,7 @@ const MONTHS = [
   'dezembro',
 ] as const
 
-export type MonthUsageState = 'calm' | 'near' | 'over'
+export type MonthUsageState = 'calm' | 'near' | 'over' | 'blocked'
 
 export type MonthUsageView = {
   state: MonthUsageState
@@ -41,6 +42,8 @@ export type MonthUsageView = {
   above: number
   /** Parte da barra até às sem custo, 0 a 100. */
   freePct: number
+  /** Respostas recusadas pela Meta por pagamento (só no estado `blocked`). */
+  undelivered: number
 }
 
 export function monthUsageView(u: WhatsappMonthUsage): MonthUsageView {
@@ -49,8 +52,13 @@ export function monthUsageView(u: WhatsappMonthUsage): MonthUsageView {
   const replies = Math.max(0, u.replies)
   const above = Math.max(0, replies - free)
   const remaining = Math.max(0, free - replies)
-  const state: MonthUsageState =
-    replies > free ? 'over' : replies >= Math.ceil(free * MONTH_USAGE_WARN_RATIO) ? 'near' : 'calm'
+  const state: MonthUsageState = u.paymentBlocked
+    ? 'blocked'
+    : replies > free
+      ? 'over'
+      : replies >= Math.ceil(free * MONTH_USAGE_WARN_RATIO)
+        ? 'near'
+        : 'calm'
   const freePct = replies > free ? Math.round((free / replies) * 100) : Math.round((replies / free) * 100)
   return {
     state,
@@ -62,6 +70,7 @@ export function monthUsageView(u: WhatsappMonthUsage): MonthUsageView {
     remaining,
     above,
     freePct,
+    undelivered: u.paymentBlocked ? Math.max(0, u.undeliveredReplies) : 0,
   }
 }
 

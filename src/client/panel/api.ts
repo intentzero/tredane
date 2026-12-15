@@ -4130,6 +4130,10 @@ export type WhatsappMonthUsage = {
   /** Modelos (avisos automáticos) aceites pela Meta no mês. */
   templates: number
   freeServiceMessages: number
+  /** DEC-332 (viii): a Meta recusou por pagamento (131042) e nada foi entregue depois. */
+  paymentBlocked: boolean
+  /** Respostas do mês recusadas com 131042. */
+  undeliveredReplies: number
 }
 
 export type WhatsappConnection = {

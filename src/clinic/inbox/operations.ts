@@ -76,6 +76,8 @@ import {
 import { AI_ACTOR_NAME, isAiActorId } from '../ai-actor'
 import {
   applyOutboundDeliveryUpdate,
+  recordOutboundMetaError,
+  recordOutboundPricing,
   findOutboundByClientRequestId,
   findOutboundByProviderMessageId,
   insertOutboundMessage,
@@ -1761,6 +1763,7 @@ export function applyOutboundSendResultOp(
     outcome: 'succeeded' | 'failed' | 'uncertain'
     providerMessageId?: string | null
     errorCode?: string | null
+    metaErrorCode?: number | null
   },
   clock: Clock,
 ): InboxMutationResult<{
@@ -1788,6 +1791,7 @@ export function applyOutboundSendResultOp(
         nextState,
         providerMessageId: input.providerMessageId ?? null,
         failureReason: input.errorCode ?? null,
+        metaErrorCode: nextState === 'failed' ? (input.metaErrorCode ?? null) : null,
       },
       clock,
     )
@@ -1832,11 +1836,24 @@ export function applyOutboundSendResultOp(
       )
       for (const o of orphans) {
         let status = ''
+        let saved: OrphanStatusExtras = { metaErrorCode: null, pricingCategory: null, pricingType: null }
         try {
-          status = String((JSON.parse(o.payload_json) as { status?: unknown }).status ?? '')
+          const parsed = JSON.parse(o.payload_json) as Record<string, unknown>
+          status = String(parsed.status ?? '')
+          saved = orphanStatusExtras(parsed)
         } catch {
           continue
         }
+        recordOutboundPricing(
+          db,
+          {
+            tenantId: meta.tenantId,
+            outboundId: input.outboundId,
+            pricingCategory: saved.pricingCategory,
+            pricingType: saved.pricingType,
+          },
+          clock,
+        )
         const mapped = mapMetaStatusToDelivery(status)
         if (!mapped || mapped === 'accepted') continue
         const replay = applyOutboundDeliveryUpdate(
@@ -1846,10 +1863,23 @@ export function applyOutboundSendResultOp(
             outboundId: input.outboundId,
             nextState: mapped,
             providerMessageId: input.providerMessageId,
-            failureReason: mapped === 'failed' ? status : null,
+            failureReason:
+              mapped === 'failed'
+                ? saved.metaErrorCode
+                  ? `meta_status_${saved.metaErrorCode}`
+                  : status
+                : null,
+            metaErrorCode: mapped === 'failed' ? saved.metaErrorCode : null,
           },
           clock,
         )
+        if (mapped === 'failed') {
+          recordOutboundMetaError(
+            db,
+            { tenantId: meta.tenantId, outboundId: input.outboundId, metaErrorCode: saved.metaErrorCode },
+            clock,
+          )
+        }
         if (replay?.advanced) {
           outboxes.push(
             insertOutboxEvent(
@@ -1899,6 +1929,23 @@ export function applyOutboundSendResultOp(
   })
 }
 
+type OrphanStatusExtras = {
+  metaErrorCode: number | null
+  pricingCategory: string | null
+  pricingType: string | null
+}
+
+/** Erro e pricing guardados no payload de um estado órfão (DEC-332); valores estranhos viram `null`. */
+function orphanStatusExtras(payload: Record<string, unknown>): OrphanStatusExtras {
+  const code = payload.metaErrorCode
+  const word = (v: unknown) => (typeof v === 'string' && /^[a-z_]{1,40}$/.test(v) ? v : null)
+  return {
+    metaErrorCode: typeof code === 'number' && Number.isInteger(code) && code > 0 ? code : null,
+    pricingCategory: word(payload.pricingCategory),
+    pricingType: word(payload.pricingType),
+  }
+}
+
 /**
  * Status Meta (delivered/read/failed) reconciliado com outbound (#33).
  * Dedup inbound + avanço monotónico; fora de ordem não regride.
@@ -1911,6 +1958,10 @@ export function reconcileOutboundStatusOp(
     statusMessageId: string
     status: string
     providerTimestamp?: number | null
+    /** DEC-332 (vii) e (ix): erro e pricing do estado, já validados pelo parser. */
+    metaErrorCode?: number | null
+    pricingCategory?: string | null
+    pricingType?: string | null
   },
   clock: Clock,
 ): InboxMutationResult<{
@@ -1934,6 +1985,10 @@ export function reconcileOutboundStatusOp(
           statusMessageId: input.statusMessageId,
           status: input.status,
           providerTimestamp: input.providerTimestamp ?? null,
+          // Guardados para a reaplicação dos estados órfãos (DEC-332 (vii) e (ix)).
+          metaErrorCode: input.metaErrorCode ?? null,
+          pricingCategory: input.pricingCategory ?? null,
+          pricingType: input.pricingType ?? null,
         },
       },
       clock,
@@ -1989,7 +2044,32 @@ export function reconcileOutboundStatusOp(
         outboundId: outbound.id,
         nextState: mapped,
         providerMessageId: input.statusMessageId,
-        failureReason: mapped === 'failed' ? input.status : null,
+        // DEC-332 (vii): com código, o motivo diz qual («meta_status_131042»), como o envio
+        // diz «meta_http_400_<código>»; sem código fica o estado, como antes.
+        failureReason:
+          mapped === 'failed'
+            ? input.metaErrorCode
+              ? `meta_status_${input.metaErrorCode}`
+              : input.status
+            : null,
+        metaErrorCode: mapped === 'failed' ? (input.metaErrorCode ?? null) : null,
+      },
+      clock,
+    )
+    if (mapped === 'failed') {
+      recordOutboundMetaError(
+        db,
+        { tenantId: meta.tenantId, outboundId: outbound.id, metaErrorCode: input.metaErrorCode ?? null },
+        clock,
+      )
+    }
+    recordOutboundPricing(
+      db,
+      {
+        tenantId: meta.tenantId,
+        outboundId: outbound.id,
+        pricingCategory: input.pricingCategory ?? null,
+        pricingType: input.pricingType ?? null,
       },
       clock,
     )
