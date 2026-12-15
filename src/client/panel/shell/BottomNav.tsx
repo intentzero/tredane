@@ -4,12 +4,14 @@ import { useAgendaNovelties } from '../agendaNovelties'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea, PanelRoute } from '../routes'
 import { BrandMark } from '../ui/Brand'
-import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
+import { areaNavLabel, areaRoute, navigatePanel, panelHref, resolvePanelRoute } from '../routes'
 import { ShellActions } from './ShellActions'
 import { useHomeBadgeCount, useHomeQueueCount } from '../screens/inicio/homeQueueCount'
 import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { clientesTabRoute } from '../screens/clientes/clientesView'
+import { agendaTabRoute } from '../screens/agenda/agendaView'
+import { retapArea } from './areaReset'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -76,6 +78,15 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
   const homeBadge = useHomeBadgeCount(tenantId)
   const needsPerson = useNeedsPersonCount(tenantId)
 
+  // DEC-334: no celular a aba Clientes volta à última vista; DEC-338 (3): a Agenda volta ao
+  // Dia ou à Semana, como ficou, em todas as larguras.
+  const tabRoute = (area: PanelArea): PanelRoute =>
+    phone && area === 'clientes'
+      ? clientesTabRoute(tenantId)
+      : area === 'agenda'
+        ? agendaTabRoute(tenantId)
+        : areaRoute(tenantId, area)
+
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
   const phoneColumns = areas.filter((a) => a !== 'clinica').length + (showAgendar ? 1 : 0)
 
@@ -100,7 +111,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         const Icon = areaIcon(area)
         // DEC-334: no celular a vista «Em andamento» (rota do Acompanhar) é da aba Clientes.
         const current = area === active || (phone && area === 'clientes' && active === 'acompanhamento')
-        const route = phone && area === 'clientes' ? clientesTabRoute(tenantId) : areaRoute(tenantId, area)
+        const route = tabRoute(area)
         return (
           <Fragment key={area}>
             {showAgendar && area === 'agenda' ? (
@@ -124,8 +135,14 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
               aria-current={current ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault()
+                // DEC-338 (3): na aba da área à vista o toque leva ao começo, um passo por toque.
+                const here = resolvePanelRoute(window.location.pathname, window.location.search)
+                if (current && here?.kind === 'area' && here.tenantId === tenantId) {
+                  retapArea(here)
+                  return
+                }
                 // A vista lembrada pode ter mudado depois deste render (o efeito do seletor).
-                navigatePanel(phone && area === 'clientes' ? clientesTabRoute(tenantId) : route)
+                navigatePanel(tabRoute(area))
               }}
             >
               <span className="panel-nav-icon">

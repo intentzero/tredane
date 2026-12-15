@@ -1,3 +1,4 @@
+import { useAreaStart } from '../../shell/areaReset'
 import { avatarTone } from '../inbox/format'
 import { Bell, CalendarDays, ChevronRight, MessageCircle, Send } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -47,9 +48,18 @@ type Props = {
   lead?: ReactNode
 }
 
+/** A etapa com que a lista abre, e para onde volta ao tocar de novo na aba (DEC-338 (3)). */
+const START_STAGE: OpportunityStage = 'em_atendimento'
+
 export function AcompanhamentoBoard({ tenantId, api, generation, lead }: Props) {
   const staffName = useStaffLabel()
-  const [stage, setStage] = useState<OpportunityStage>('em_atendimento')
+  const [stage, setStage] = useState<OpportunityStage>(START_STAGE)
+  // DEC-338 (3): o começo da lista é a etapa com que ela abre.
+  useAreaStart('acompanhamento', () => {
+    if (stage === START_STAGE) return false
+    setStage(START_STAGE)
+    return true
+  })
   const [items, setItems] = useState<PipelineOpportunity[] | null>(null)
   const [counts, setCounts] = useState<PipelineStageCount[] | null>(null)
   const [error, setError] = useState<string | null>(null)

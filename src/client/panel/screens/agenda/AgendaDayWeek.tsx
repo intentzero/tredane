@@ -46,6 +46,8 @@ import { useWeekStrip } from './weekStrip'
 import { DaySwipe } from './DaySwipe'
 import { AgendaEmptyDay } from './EmptyDay'
 import { DayPager, type DayPagerHandle } from './DayPager'
+import { lastAgendaView, rememberAgendaView } from './agendaView'
+import { useAreaStart } from '../../shell/areaReset'
 import { dayHeading } from './dayHeading'
 import { freeMsOfDay, freeSlotsOfDay, isClosedDay, type FreeSlot } from './freeSlots'
 import {
@@ -91,8 +93,6 @@ type Props = {
   agendar?: boolean
 }
 
-/** A última vista (Dia ou Semana) antes de abrir o Agendar ao lado; a rota do Agendar não a diz. */
-let lastAgendaView: 'day' | 'week' = 'day'
 
 const DEFAULT_TZ = 'America/Sao_Paulo'
 
@@ -146,8 +146,9 @@ export function AgendaDayWeek({
   agendar = false,
 }: Props) {
   // DEC-320: com o Agendar ao lado, Dia · Semana troca só a vista (a rota continua no Agendar).
-  const [agendarView, setAgendarView] = useState<'day' | 'week'>(lastAgendaView)
-  if (!agendar) lastAgendaView = routeView
+  const [agendarView, setAgendarView] = useState<'day' | 'week'>(() => lastAgendaView(tenantId))
+  // DEC-338 (3): a aba Agenda volta a esta vista; o Agendar ao lado também parte dela.
+  if (!agendar) rememberAgendaView(tenantId, routeView)
   const view = agendar ? agendarView : routeView
   /** DEC-320 (5): o horário escolhido no painel, tracejado na agenda. */
   const [agendarSel, setAgendarSel] = useState<AgendarSelection | null>(null)
@@ -467,6 +468,12 @@ export function AgendaDayWeek({
 
   const timezone = data?.timezone ?? DEFAULT_TZ
   const today = upcomingCivilDates(timezone, now, 1)[0]!
+  // DEC-338 (3): o começo da Agenda é hoje, na vista em que está (Dia ou Semana).
+  useAreaStart('agenda', () => {
+    if (date === today) return false
+    setDate(today)
+    return true
+  })
   const strip = useWeekStrip({ api, tenantId, generation, enabled: stripOn, anchor: date, today, refreshKey: data })
   const step = view === 'week' ? 7 : 1
   // DEC-320 (5): o horário escolhido no painel fica à vista (o dia dele, ou a semana que o tem).

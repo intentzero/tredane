@@ -26,6 +26,9 @@ export function setLeaveGuard(next: LeaveGuard | null): void {
 
 /** Aplica a mudança de endereço, ou pede confirmação se a ficha estiver suja. */
 export function commitPanelHref(href: string, replace: boolean): void {
+  // DEC-338 (3): ir para o endereço em que já se está não acrescenta entrada ao histórico
+  // (o «voltar» do Android repetia a mesma tela) nem anima uma troca de tela que não houve.
+  if (!replace && href === hrefNow()) replace = true
   const apply = () => {
     const fromPath = window.location.pathname
     if (replace) window.history.replaceState(null, '', href)
