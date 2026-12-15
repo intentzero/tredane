@@ -3958,7 +3958,8 @@ export type HomeSummary = {
     /** Conversas que a assistente atende agora; null com a IA desligada. */
     handlingNow: number | null
   }
-  week: { signalsPaidCount: number; signalsPaidCents: number; noShows: number }
+  /** DEC-336 (1): `signalsPaidCents` é `null` para quem não é a responsável. */
+  week: { signalsPaidCount: number; signalsPaidCents: number | null; noShows: number }
   clinic: {
     whatsapp: 'disconnected' | 'connected' | 'interrupted'
     pix: 'disconnected' | 'connected' | 'revoked'
