@@ -18,8 +18,6 @@ type Props = {
   now: number
   onOpen: (id: string) => void
   onSchedule?: () => void
-  /** DEC-231 (3): «+ Marcar» num bloco livre (profissional e início preenchidos). */
-  onScheduleAt?: (startsAt: number, professionalId: string) => void
   onOpenHold: (hold: ScheduleHold) => void
   /** DEC-205: quem pode marcar chegada; se houver id, só nessa coluna. */
   attendanceForProfessionalId?: string | null
@@ -64,7 +62,7 @@ function AptCard({
       ? presenceMark(item.presence, { startsAt: item.startsAt, timezone, now })
       : null
   return (
-    <div className={`agenda-card-wrap agenda-card--tone-${tone}${chip?.kind === 'next' ? ' agenda-card-wrap--next' : ''}`}>
+    <div className={`agenda-card-wrap agenda-card--tone-${tone}${chip ? ` agenda-card-wrap--${chip.kind}` : ''}`}>
       <button type="button" className={`agenda-card agenda-card--tone-${tone}`} onClick={() => onOpen(item.id)}>
         <span className="agenda-card-body">
           <span className="agenda-card-title">
@@ -114,7 +112,6 @@ export function AgendaDayList({
   now,
   onOpen,
   onSchedule,
-  onScheduleAt,
   onOpenHold,
   attendanceForProfessionalId = null,
   canMarkAttendance = false,
@@ -123,7 +120,7 @@ export function AgendaDayList({
 }: Props) {
   const [showResolved, setShowResolved] = useState(false)
   // Só hoje: o que já passou e não pede nada recolhe numa linha (DEC-315): horários com presença
-  // marcada e livres ou bloqueios que já acabaram. O que ainda pede presença fica à vista.
+  // marcada e bloqueios que já acabaram. O que ainda pede presença fica à vista.
   const nowIdx = entries.findIndex((e) => e.kind === 'now')
   const folded =
     nowIdx < 0
@@ -132,7 +129,7 @@ export function AgendaDayList({
           (e, i) =>
             i < nowIdx &&
             ((e.kind === 'apt' && e.item.status === 'confirmed' && e.item.attendance != null) ||
-              ((e.kind === 'free' || e.kind === 'block') && e.endsAt <= now)),
+              (e.kind === 'block' && e.endsAt <= now)),
         )
   const resolved = folded.filter((e): e is Extract<DayEntry, { kind: 'apt' }> => e.kind === 'apt')
   // DEC-250: só hoje (há linha «Agora»). Em curso = já começou e ainda não acabou;
@@ -189,7 +186,7 @@ export function AgendaDayList({
         </section>
       ) : null}
 
-      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Livres só com uma profissional (DEC-231). */}
+      {/* Dia vazio: sem cartão «Livre» nem faixa «Agendar horário» — o FAB cobre (Paulo). Sem livres (DEC-328). */}
       {entries.length === 0 ? null : (
         <ol className="agenda-rows" aria-label="Horários do dia">
           {foldable ? (
@@ -214,35 +211,6 @@ export function AgendaDayList({
                 <li key={e.key} className="agenda-row agenda-row--now" aria-label="Agora">
                   <span className="agenda-now-line" aria-hidden="true" />
                   <span className="agenda-now-label">Agora {formatSlotTime(now, timezone)}</span>
-                </li>
-              )
-            }
-            if (e.kind === 'free') {
-              const span = `${formatSlotTime(e.startsAt, timezone)}–${formatSlotTime(e.endsAt, timezone)}`
-              const dur = durationLabel(e.endsAt - e.startsAt)
-              const pix = e.pendingPixAt != null ? `Pix pendente às ${formatSlotTime(e.pendingPixAt, timezone)}` : null
-              return (
-                <li key={e.key} className="agenda-row">
-                  <span className="agenda-row-time agenda-row-time--free">{formatSlotTime(e.startsAt, timezone)}</span>
-                  {onScheduleAt ? (
-                    <button
-                      type="button"
-                      className="agenda-free"
-                      aria-label={`Livre ${span}, ${dur}, ${e.professionalName}${pix ? `, ${pix}` : ''}. Marcar nesse horário`}
-                      onClick={() => onScheduleAt(e.startsAt, e.professionalId)}
-                    >
-                      <span>
-                        Livre {span} · {dur}
-                        {pix ? <span className="agenda-free-pix">{pix}</span> : null}
-                      </span>
-                      <strong>+ Marcar</strong>
-                    </button>
-                  ) : (
-                    <span className="agenda-free agenda-free--static">
-                      Livre {span} · {dur}
-                      {pix ? <span className="agenda-free-pix">{pix}</span> : null}
-                    </span>
-                  )}
                 </li>
               )
             }

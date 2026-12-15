@@ -283,11 +283,11 @@ describe('DEC-250 — peças puras', () => {
   it('lista do dia: extras só com marcações; bloqueio repetido entra uma vez', () => {
     const block = { id: 'b', startsAt: at(12, 30), endsAt: at(13), reason: 'folga', scope: 'clinic' as const }
     const extras = { blocks: [block, block], closesAt: at(19) }
-    expect(buildDayEntries([], new Map(), FIXED_NOW, [], extras)).toEqual([])
-    const kinds = buildDayEntries([apt('a1', 'Carla', 10, 0, 60, 'gi')], new Map(), FIXED_NOW, [], extras).map((e) => e.kind)
+    expect(buildDayEntries([], new Map(), FIXED_NOW, extras)).toEqual([])
+    const kinds = buildDayEntries([apt('a1', 'Carla', 10, 0, 60, 'gi')], new Map(), FIXED_NOW, extras).map((e) => e.kind)
     expect(kinds).toEqual(['apt', 'now', 'block', 'end'])
     // Com algo marcado depois do fecho, a linha «Fim do expediente» não entra.
-    const late = buildDayEntries([apt('a9', 'Lívia', 20, 0, 60, 'gi')], new Map(), FIXED_NOW, [], { closesAt: at(19) })
+    const late = buildDayEntries([apt('a9', 'Lívia', 20, 0, 60, 'gi')], new Map(), FIXED_NOW, { closesAt: at(19) })
     expect(late.map((e) => e.kind)).toEqual(['now', 'apt'])
   })
 })

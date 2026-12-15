@@ -33,7 +33,7 @@ describe('lista do dia', () => {
     const items = [apt('a', 0, 1, null)]
     const closesAt = BASE + 6 * H
     const kinds = (now: number) =>
-      buildDayEntries(items, new Map(), now, [], { closesAt }).map((e) => e.kind)
+      buildDayEntries(items, new Map(), now, { closesAt }).map((e) => e.kind)
     expect(kinds(BASE + 8 * H)).toEqual(['apt', 'end', 'now'])
     expect(kinds(BASE + 3 * H)).toEqual(['apt', 'now', 'end'])
   })
@@ -70,11 +70,10 @@ describe('lista do dia', () => {
     expect(shortName('Dr. Tiago')).toBe('Tiago')
   })
 
-  it('DEC-231: livres de uma profissional entram por hora, só num dia com marcações', () => {
-    const free = [{ key: 'p1:x', professionalId: 'p1', professionalName: 'Bruna', startsAt: BASE + 2 * H, endsAt: BASE + 4 * H }]
-    const withApt = buildDayEntries([apt('a', 0, 1, null), apt('b', 5, 1, null)], new Map(), null, free)
-    expect(withApt.map((e) => e.kind)).toEqual(['apt', 'free', 'apt'])
-    expect(buildDayEntries([], new Map(), null, free)).toEqual([])
+  it('DEC-328: a lista do dia não tem livres; só marcações e o que tira tempo', () => {
+    const block = { id: 'b', startsAt: BASE + 2 * H, endsAt: BASE + 3 * H, reason: 'almoco', scope: 'professional' as const }
+    const out = buildDayEntries([apt('a', 0, 1, null), apt('b', 5, 1, null)], new Map(), null, { blocks: [block] })
+    expect(out.map((e) => e.kind)).toEqual(['apt', 'block', 'apt'])
   })
 })
 

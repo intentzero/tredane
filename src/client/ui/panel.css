@@ -23133,6 +23133,50 @@ button.hub-tile:focus-visible {
   background: var(--color-surface-card);
   box-shadow: var(--elevation-e1);
 }
+
+/* DEC-328 (Paulo, 15/12/2026): os horários do Dia são cartões sobre o chão. Antes o cartão era
+   afundado (surface-sunken com faixa de cor à esquerda) e sumia no chão #F3EEFA. A cor da
+   profissional passa a um ponto antes do nome dela; o «Agora» e a «Próxima» sobem a e2. */
+.agenda-card-wrap {
+  border-left: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.agenda-card-wrap > .agenda-card {
+  background: transparent;
+}
+
+.agenda-card-wrap--now,
+.agenda-card-wrap--next {
+  box-shadow: var(--elevation-e2);
+}
+
+.agenda-card-wrap--now {
+  outline: 1.5px solid var(--color-primary-border);
+  outline-offset: -1.5px;
+}
+
+.agenda-card-chip--now {
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.agenda-card-who::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--agenda-tone-edge, var(--color-primary-base));
+}
+
+.agenda-card-wrap .agenda-attendance-bar {
+  border-top-color: var(--color-primary-tint);
+}
 /* ====== QUATRO CAMADAS: FIM ====== */
 
 /* DEC-314: no Dia, rolar para os lados muda de dia (DaySwipe.tsx). */
@@ -23435,12 +23479,12 @@ button.hub-tile:focus-visible {
     display: flex;
   }
 
+  /* DEC-328: cada dia tem a largura do ecrã e o gutter fica dentro do painel; com padding e gap no
+     scroller, as bordas dos dias vizinhos espreitavam em repouso. */
   .agenda-pager {
     flex: 1;
     min-width: 0;
     display: flex;
-    gap: 6px;
-    padding-inline: 14px;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -23460,8 +23504,9 @@ button.hub-tile:focus-visible {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    /* O <main> já dá os 16 px abaixo do cabeçalho (DEC-316 B): sem mais chão por cima do primeiro horário. */
-    padding: 0 0 150px;
+    /* O <main> já dá os 16 px abaixo do cabeçalho (DEC-316 B): sem mais chão por cima do primeiro horário.
+       Dos lados, o gutter único de 16 px (DEC-307). */
+    padding: 0 var(--space-4) 150px;
     scroll-snap-align: center;
     scroll-snap-stop: always;
   }

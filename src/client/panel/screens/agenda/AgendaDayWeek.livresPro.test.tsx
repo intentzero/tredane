@@ -89,7 +89,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Agenda celular — livres com uma profissional (DEC-231)', () => {
+describe('Agenda celular — sem livres na lista do dia (DEC-328, revê DEC-231 (3))', () => {
   it('com várias profissionais, a lista do celular só tem marcações (DEC-316: sem «Quem atende»)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="day" />)
     const list = await screen.findByRole('list', { name: 'Horários do dia' })
@@ -97,10 +97,11 @@ describe('Agenda celular — livres com uma profissional (DEC-231)', () => {
     expect(screen.queryByRole('button', { name: /^Gi, 1 horário/ })).toBeNull()
   })
 
-
-  it('numa clínica com uma só profissional ativa, «Todas» já mostra os livres dela', async () => {
+  it('nem com uma só profissional ativa a lista mostra livres: só o que ocupa ou tira tempo', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi(true)} generation={1} view="day" />)
-    await screen.findByRole('button', { name: 'Livre 11:00–13:00, 2 h, Gi. Marcar nesse horário' })
+    const list = await screen.findByRole('list', { name: 'Horários do dia' })
+    expect(within(list).queryByRole('button', { name: /^Livre / })).toBeNull()
+    expect(within(list).queryByText(/^Livre /)).toBeNull()
     expect(screen.queryByRole('button', { name: /^Gi, 1 horário/ })).toBeNull()
   })
 })

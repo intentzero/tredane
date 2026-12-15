@@ -124,6 +124,27 @@ describe('Agenda — dia no celular', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Ontem' })).toBeTruthy()
   })
 
+  it('DEC-328: a meio do deslize o título já é o dia que passou do meio; recuar devolve o dia', async () => {
+    const api = mockApi()
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
+    await screen.findByText('Laura Pires')
+    const pager = document.querySelector('.agenda-pager') as HTMLElement
+    const mid = pager.children[1] as HTMLElement
+    Object.defineProperty(pager, 'clientWidth', { configurable: true, value: 390 })
+    Object.defineProperty(mid, 'offsetWidth', { configurable: true, value: 390 })
+    Object.defineProperty(mid, 'offsetLeft', { configurable: true, value: 390 })
+    const calls = (api.queryAgenda as ReturnType<typeof vi.fn>).mock.calls.length
+    pager.scrollLeft = 390 + 250
+    fireEvent.scroll(pager)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Amanhã' })).toBeTruthy()
+    expect(screen.getByText('qui, 29 out')).toBeTruthy()
+    // Ainda não encaixou: nada se pede ao servidor.
+    expect((api.queryAgenda as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls)
+    pager.scrollLeft = 390 + 100
+    fireEvent.scroll(pager)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
+  })
+
   it('DEC-316: o Dia do celular pede sete dias em torno do dia, para o vizinho já ter dados', async () => {
     const api = mockApi()
     render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" />)
