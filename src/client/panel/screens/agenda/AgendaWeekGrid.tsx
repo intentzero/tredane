@@ -331,7 +331,10 @@ export function AgendaWeekGrid({
   // Se a rolagem é da pessoa decide-se no próprio evento, não quando o quadro corre.
   const personScrolled = useRef(false)
   const onScroll = () => {
-    if (scrollRef.current) lastLeft.current = scrollRef.current.scrollLeft
+    const el = scrollRef.current
+    // Rolar as horas (a grade rola por dentro quando não cabe) não muda o dia à vista.
+    if (el && el.scrollLeft === lastLeft.current && el.scrollTop > 0) return
+    if (el) lastLeft.current = el.scrollLeft
     if (Date.now() < personUntil.current) {
       personScrolled.current = true
       // A rolagem dela continua (inércia do trackpad ou do toque): a janela acompanha.
@@ -458,38 +461,56 @@ export function AgendaWeekGrid({
    * iPad a 15/12/2026: a grade passava 150 px do fundo da área, a página rolava, o cabeçalho saía
    * e ficava uma faixa vazia por baixo.
    */
+  /*
+   * Quando nem com a hora no mínimo o expediente cabe (iPad em paisagem no Safari com a barra de
+   * abas, 15/12/2026: a página rolava 80 px e o resumo saía), a página não rola: a grade fica com a
+   * altura que sobra e as horas rolam dentro dela, com o cabeçalho dos dias fixo (Paulo, 15/12/2026).
+   * Só no tablet e no desktop; no celular quem rola continua a ser a área.
+   */
+  const [clipH, setClipH] = useState<number | null>(null)
   const fit = () => {
     if (team) return
     const el = bodyRef.current
-    if (!el) return
+    const sc = scrollRef.current
+    if (!el || !sc) return
     const r = el.getBoundingClientRect()
     // Sem layout (testes): fica como está.
     if (r.height === 0) return
+    const sr = sc.getBoundingClientRect()
     // Mede-se contra o <main> do painel, o que tem a altura da janela. A área da agenda pode ter
     // a altura do próprio conteúdo (tablet: quem rola é o <main>); medi-la era medir a grade.
     const area = el.closest<HTMLElement>('.panel-shell-main')
     const ar = area?.getBoundingClientRect()
-    const from = el.closest<HTMLElement>('.agenda-wgrid-strip') ?? scrollRef.current ?? el
+    const from = el.closest<HTMLElement>('.agenda-wgrid-strip') ?? sc
     const fr = from.getBoundingClientRect()
-    // A conta faz-se como se nada estivesse rolado.
+    // A conta faz-se como se nada estivesse rolado. Mede-se a caixa que rola (a grade), e não o
+    // corpo das horas: a altura dela não depende de a grade estar cortada ou não.
     let scrolled = 0
-    for (let node = el.parentElement; node; node = node.parentElement) {
-      if (node !== scrollRef.current) scrolled += node.scrollTop
+    for (let node = sc.parentElement; node; node = node.parentElement) {
+      scrolled += node.scrollTop
       if (node === area) break
     }
-    const top = r.top + scrolled
+    const top = sr.top + scrolled
     let bottom = window.innerHeight
-    let below = Math.max(0, fr.bottom - r.bottom) + cssPx(getComputedStyle(from).marginBottom)
+    let below = Math.max(0, fr.bottom - sr.bottom) + cssPx(getComputedStyle(from).marginBottom)
     if (area && ar && ar.height > 0) {
       const as = getComputedStyle(area)
       bottom = ar.bottom - cssPx(as.borderBottomWidth) - cssPx(as.paddingBottom)
-      below = Math.max(0, fr.bottom - r.bottom) + tailBelow(from, area)
+      below = Math.max(0, fr.bottom - sr.bottom) + tailBelow(from, area)
     }
-    const avail = bottom - top - below - (compact ? COMPACT_FIT_BOTTOM : FIT_BOTTOM)
+    // Altura máxima da caixa que rola e, dentro dela, o que não são horas: o cabeçalho dos dias e a
+    // borda de cima; a barra de rolagem e a borda de baixo.
+    const boxAvail = bottom - top - below - (compact ? COMPACT_FIT_BOTTOM : FIT_BOTTOM)
+    const headPart = r.top - sr.top + sc.scrollTop
+    const footPart = Math.max(0, sr.height - sc.clientHeight - cssPx(getComputedStyle(sc).borderTopWidth))
+    const avail = boxAvail - headPart - footPart
+    const fitted = Math.floor(avail / hours.length)
     const h = compact
-      ? Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, Math.floor(avail / hours.length)))
-      : Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, Math.floor(avail / hours.length)))
+      ? Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, fitted))
+      : Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, fitted))
     setHourH((cur) => (cur === h ? cur : h))
+    const clip = !compact && fitted < MIN_WEEK_HOUR_HEIGHT ? Math.max(0, Math.floor(boxAvail)) : null
+    setClipH((cur) => (cur === clip ? cur : clip))
   }
   const fitRef = useRef(fit)
   fitRef.current = fit
@@ -690,7 +711,8 @@ export function AgendaWeekGrid({
 
   const grid = (
     <div
-      className={`agenda-wgrid-scroll${scrolling ? ' agenda-wgrid-scroll--strip' : ''}`}
+      className={`agenda-wgrid-scroll${scrolling ? ' agenda-wgrid-scroll--strip' : ''}${clipH != null ? ' agenda-wgrid-scroll--hours' : ''}`}
+      style={clipH != null ? { maxHeight: clipH } : undefined}
       ref={scrollRef}
       onScroll={scrolling ? onScroll : undefined}
       onWheel={scrolling ? markPerson : undefined}

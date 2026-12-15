@@ -17898,6 +17898,23 @@ button.panel-auth-inline-link {
 }
 
 /*
+ * Quando o expediente não cabe nem com a hora no mínimo, a grade tem a altura que sobra (em linha,
+ * no componente) e as horas rolam dentro dela; o cabeçalho dos dias fica fixo em cima e a página
+ * não rola (Paulo, 15/12/2026).
+ */
+.agenda-wgrid-scroll--hours {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.agenda-wgrid-scroll--hours .agenda-wgrid-heads {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--color-surface-card);
+}
+
+/*
  * DEC-329: régua dos dias da Semana — um trilho afundado com uma casa por dia e a janela branca
  * (cartão com e1) sobre os dias à vista; acompanha o deslize da grade e leva-a ao dia tocado.
  */
@@ -26259,9 +26276,9 @@ button.hub-tile:focus-visible {
 
 /*
  * Semana do tablet e do desktop em janela baixa (paisagem do iPad: 820 px). A grade não passa de
- * 44 px por hora (DEC-265), por isso o que a antecede tem de caber no que sobra: a faixa dos dias
+ * 38 px por hora (DEC-265), por isso o que a antecede tem de caber no que sobra: a faixa dos dias
  * sai (cada dia da grade abre o dia, e a régua leva a grade a cada dia, logo a faixa repetia os
- * dois) e o resumo e a régua apertam-se. No Dia a faixa fica.
+ * dois; Confirmado, Paulo 15/12/2026) e o resumo e a régua apertam-se. No Dia a faixa fica.
  */
 @media (min-width: 768px) and (max-height: 900px) {
   .agenda-day:has(.agenda-wgrid-strip) > .agenda-weekstrip {
