@@ -18,6 +18,11 @@ type Props = {
   showSearch?: boolean
   /** DEC-271(f): a busca mostra as telas da Clínica só à responsável. */
   isOwner?: boolean
+  /**
+   * DEC-338 (5): no cabeçalho os Avisos vão para o menu da conta (ponto âmbar no avatar com
+   * o push desligado). O menu lateral do desktop mantém o sino (o mesmo lá é Proposto).
+   */
+  avisosInMenu?: boolean
 }
 
 /** null = a carregar / indeterminado; true = push entregável; false = não chega aviso. */
@@ -57,7 +62,9 @@ function useDevicePushActive(tenantId: string): PushActive {
 
 /**
  * Sino de avisos + avatar da conta.
- * No celular fica no cabeçalho; no desktop (≥ 1280 px) no fundo do menu lateral
+ * DEC-338 (5): no cabeçalho (abaixo de 1280 px) o sino sai e «Avisos» vai para o menu da
+ * conta, com um ponto âmbar no avatar quando o push está desligado neste aparelho.
+ * No desktop (≥ 1280 px) o sino continua no fundo do menu lateral
  * (mock ConversasDesktopProposta / DEC-068). CSS esconde uma das duas instâncias.
  *
  * Estado visual do sino (Confirmado Paulo / mock notif-estado-sino):
@@ -70,6 +77,7 @@ export function ShellActions({
   accountPlacement,
   showSearch = false,
   isOwner = false,
+  avisosInMenu = false,
 }: Props) {
   const pushActive = useDevicePushActive(tenantId)
 
@@ -90,19 +98,25 @@ export function ShellActions({
   return (
     <div className={className}>
       {showSearch ? <PeopleSearchButton tenantId={tenantId} isOwner={isOwner} /> : null}
-      <Button
-        className={avisosClass}
-        aria-label={avisosLabel}
-        onPress={() => navigatePanel({ kind: 'area', area: 'avisos', tenantId })}
-      >
-        {pushActive === false ? (
-          <BellOff aria-hidden="true" size={20} strokeWidth={2} />
-        ) : (
-          <Bell aria-hidden="true" size={20} strokeWidth={2} />
-        )}
-      </Button>
+      {avisosInMenu ? null : (
+        <Button
+          className={avisosClass}
+          aria-label={avisosLabel}
+          onPress={() => navigatePanel({ kind: 'area', area: 'avisos', tenantId })}
+        >
+          {pushActive === false ? (
+            <BellOff aria-hidden="true" size={20} strokeWidth={2} />
+          ) : (
+            <Bell aria-hidden="true" size={20} strokeWidth={2} />
+          )}
+        </Button>
+      )}
       <AccountControl
         placement={accountPlacement}
+        onOpenAvisos={
+          avisosInMenu ? () => navigatePanel({ kind: 'area', area: 'avisos', tenantId }) : undefined
+        }
+        avisosOff={avisosInMenu && pushActive === false}
         onOpenClinic={isOwner ? () => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'hub' }) : undefined}
       />
     </div>

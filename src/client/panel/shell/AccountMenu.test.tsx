@@ -71,4 +71,28 @@ describe('AccountMenu', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     expect(window.localStorage.getItem('tredane-theme')).toBe('dark')
   })
+
+  it('DEC-338 (5): «Avisos» no menu; com o push desligado, ponto âmbar e o estado no item', async () => {
+    const user = userEvent.setup()
+    const onOpenAvisos = vi.fn()
+    const { rerender, container } = render(
+      <AccountMenu name="Ana" onSignOut={() => undefined} onOpenAvisos={onOpenAvisos} />,
+    )
+    expect(container.querySelector('.panel-avatar-dot')).toBeNull()
+    rerender(<AccountMenu name="Ana" onSignOut={() => undefined} onOpenAvisos={onOpenAvisos} avisosOff />)
+    expect(container.querySelector('.panel-avatar-dot')).not.toBeNull()
+    const trigger = screen.getByRole('button', { name: /Avisos desligados neste aparelho/ })
+    await user.click(trigger)
+    await user.click(await screen.findByRole('menuitem', { name: 'Avisos desligados neste aparelho' }))
+    expect(onOpenAvisos).toHaveBeenCalledTimes(1)
+  })
+
+  it('sem onOpenAvisos (menu lateral do desktop) não há item nem ponto', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<AccountMenu name="Ana" onSignOut={() => undefined} avisosOff />)
+    expect(container.querySelector('.panel-avatar-dot')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Conta: Ana/ }))
+    await screen.findByRole('menu')
+    expect(screen.queryByRole('menuitem', { name: /Avisos/ })).toBeNull()
+  })
 })

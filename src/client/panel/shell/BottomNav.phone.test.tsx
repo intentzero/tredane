@@ -111,3 +111,65 @@ describe('«Em andamento · Todas» (DEC-334)', () => {
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
   })
 })
+
+describe('toque repetido e Agendar marcado (DEC-338)', () => {
+  it('com o Agendar aberto no celular fica marcado o «Agendar» do centro, não a Agenda', () => {
+    setWidth(390)
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Agendar' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('no tablet o Agendar aberto continua a marcar a Agenda', () => {
+    setWidth(900)
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('tocar na aba ativa com uma folha aberta volta à raiz sem acrescentar histórico', async () => {
+    setWidth(390)
+    const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'compromisso', appointmentId: 'a' }}
+      />,
+    )
+    await user.click(screen.getByRole('link', { name: 'Agenda' }))
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'agenda', section: 'dia' }), true)
+  })
+
+  it('tocar no «Agendar» já aberto não faz nada', async () => {
+    setWidth(390)
+    const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    render(
+      <BottomNav
+        tenantId="t"
+        active="agenda"
+        showClinica={false}
+        route={{ kind: 'area', area: 'agenda', tenantId: 't', section: 'agendar' }}
+      />,
+    )
+    await user.click(screen.getByRole('link', { name: 'Agendar' }))
+    expect(spy).not.toHaveBeenCalled()
+  })
+})

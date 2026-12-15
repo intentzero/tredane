@@ -1,3 +1,4 @@
+import type { ShellAreaRoute } from './KeptAreas'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuthSession } from '../auth/AuthContext'
 import type { PanelArea } from '../routes'
@@ -33,6 +34,8 @@ type Props = {
   hideNav?: boolean
   /** Conversa aberta: no celular fica em tela cheia, sem barra inferior (ux-ui.md). */
   immersiveOnPhone?: boolean
+  /** DEC-338 (3) e (6): a rota à vista, para a barra. */
+  route?: ShellAreaRoute
 }
 
 export function PanelShell({
@@ -41,6 +44,7 @@ export function PanelShell({
   children,
   hideNav,
   immersiveOnPhone,
+  route,
 }: Props) {
   const { active, selectTenant, listState, generation } = useTenant()
   const { api } = useAuthSession()
@@ -234,6 +238,7 @@ export function PanelShell({
             className="panel-shell-actions"
             tenantId={ctx.tenantId}
             accountPlacement="bottom end"
+            avisosInMenu
             showSearch={!isProfessional}
             isOwner={isOwner}
           />
@@ -282,6 +287,7 @@ export function PanelShell({
           agendaOnly={isProfessional}
           identity={desktop ? navIdentity : undefined}
           roleLabel={roleLabel}
+          route={route}
         />
       ) : null}
     </div>
