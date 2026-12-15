@@ -3926,6 +3926,8 @@ export type HomeSummary = {
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
   }
+  /** DEC-326 (3): sinais Pix pagos hoje; `null` para quem não é a responsável; ausente em servidor antigo. */
+  todayPix?: { signalsPaidCount: number | null; signalsPaidCents: number | null }
   /** DEC-286: tendências em janelas de sete dias. Ausente em servidor antigo. */
   indicators?: HomeIndicators
 }

@@ -6,7 +6,7 @@ import { newId } from '../ids'
 import { ingestContactMessage } from '../operations'
 import { clinicDayBounds } from '../scheduling/timezone'
 import { bootClinicDb } from '../test-db'
-import { homeSummaryOp, WEB_BOOKED_AUDIT_ACTION } from './summary'
+import { homeSummaryOp, WEB_BOOKED_AUDIT_ACTION, withoutHomeMoney } from './summary'
 
 const TZ = 'America/Sao_Paulo'
 const H = 3_600_000
@@ -172,6 +172,10 @@ describe('resumo do Início', () => {
         handlingNow: 1,
       })
       expect(s.week).toEqual({ signalsPaidCount: 2, signalsPaidCents: 12000, noShows: 1 })
+      // DEC-326 (3): só o que foi pago desde a meia-noite da clínica; reembolsados não contam.
+      expect(s.todayPix).toEqual({ signalsPaidCount: 1, signalsPaidCents: 7000 })
+      expect(withoutHomeMoney(s).todayPix).toEqual({ signalsPaidCount: null, signalsPaidCents: null })
+      expect(withoutHomeMoney(s).indicators.windows.every((w) => w.revenueCents === null)).toBe(true)
 
       // DEC-271(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
       expect(s.needsYou.total).toBe(5)

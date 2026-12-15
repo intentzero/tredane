@@ -15,7 +15,7 @@ import { isAuthError } from '../auth/errors'
 import { ClinicError, workerCaller } from '../clinic'
 import { clinicDurableObjectName } from '../clinic/demo/do-name'
 import type { WorkerBindings } from '../worker/bindings'
-import { withoutIndicatorMoney } from '../clinic/home'
+import { withoutHomeMoney } from '../clinic/home'
 import type { HomeGateway } from './gateway'
 
 type HomeEnv = {
@@ -67,12 +67,8 @@ export function createHomeRoutes(opts: HomeRouteOptions = {}) {
         const summary = await gw.summary(
           workerCaller(ctx.tenantId, c.get('principal').clerkUserId),
         )
-        // DEC-286: o faturamento e os sinais dos indicadores só chegam à responsável.
-        return c.json(
-          ctx.role === 'owner'
-            ? summary
-            : { ...summary, indicators: withoutIndicatorMoney(summary.indicators) },
-        )
+        // DEC-286 e DEC-326 (3): o dinheiro do Início só chega à responsável.
+        return c.json(ctx.role === 'owner' ? summary : withoutHomeMoney(summary))
       } catch (err) {
         return homeErrorResponse(c, err)
       }

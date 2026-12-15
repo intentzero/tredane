@@ -24841,3 +24841,65 @@ button.hub-tile:focus-visible {
     transform: scaleX(0);
   }
 }
+
+/* ——— DEC-326 (3): «O que correu bem hoje», abaixo de 1280 px ———
+ * Dois ou três números em Fraunces lado a lado; o Pix só para a responsável. */
+.inicio-good {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inicio-good-title {
+  margin: 0;
+  padding: 0 var(--space-1);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-good-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.inicio-good-grid[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.inicio-good-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.inicio-good-figure {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-figure);
+  line-height: var(--line-height-figure);
+  color: var(--color-primary-ink);
+}
+
+.inicio-good-tile[data-tone='care'] .inicio-good-figure {
+  color: var(--color-care-ink);
+}
+
+.inicio-good-tile[data-tone='success'] .inicio-good-figure {
+  color: var(--color-success-ink);
+}
+
+.inicio-good-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
