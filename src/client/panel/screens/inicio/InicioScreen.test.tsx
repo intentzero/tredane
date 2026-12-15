@@ -840,6 +840,42 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       expect(within(section).queryByRole('region', { name: 'Faltas por semana' })).toBeNull()
     })
 
+    it('DEC-326 (6)(v): o detalhe das Faltas lista quem faltou nos 7 dias, com a conversa de cada pessoa', async () => {
+      const navigate = await import('../../routes')
+      const spy = vi.spyOn(navigate, 'navigatePanel').mockImplementation(() => undefined)
+      const base = makeApi()
+      const queryAgenda = vi.fn(async (_t: string, q: { date: string; view: string }) =>
+        q.date === '2026-12-08'
+          ? {
+              appointments: [
+                appt({ id: 'n1', startsAt: NOW - 50 * 60 * MIN, attendance: 'no_show', contactLabel: 'Bruna Lima', conversationId: 'c7' }),
+                appt({ id: 'n2', startsAt: NOW - 20 * 60 * MIN, attendance: 'no_show', contactLabel: 'Paula Reis' }),
+                appt({ id: 'ok', startsAt: NOW - 30 * 60 * MIN, attendance: 'arrived', contactLabel: 'Veio' }),
+                appt({ id: 'cx', startsAt: NOW - 30 * 60 * MIN, attendance: 'no_show', status: 'cancelled', contactLabel: 'Cancelada' }),
+              ],
+              availability: [],
+            }
+          : (base.queryAgenda as (...a: unknown[]) => unknown)(_t, q),
+      )
+      renderInicio(
+        makeApi({
+          getInboxConversation: conversation,
+          getHomeSummary: vi.fn(async () => summary({ indicators })),
+          queryAgenda,
+        }),
+      )
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      fireEvent.click(within(section).getByRole('button', { name: /Faltas/ }))
+      const detail = within(section).getByRole('region', { name: 'Faltas por semana' })
+      await within(detail).findByText('Paula Reis')
+      expect(queryAgenda).toHaveBeenCalledWith('t', { date: '2026-12-08', view: 'week', weekStart: 'date' }, expect.anything())
+      const names = within(detail).getAllByRole('link').map((a) => a.querySelector('strong')?.textContent)
+      expect(names).toEqual(['Paula Reis', 'Bruna Lima'])
+      fireEvent.click(within(detail).getByRole('link', { name: /Bruna Lima/ }))
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'c7' }))
+      spy.mockRestore()
+    })
+
     it('sem os valores em dinheiro (quem não é a responsável) o faturamento não aparece', async () => {
       const redacted = {
         ...indicators,

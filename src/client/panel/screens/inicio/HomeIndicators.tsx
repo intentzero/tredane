@@ -76,11 +76,14 @@ export function HomeIndicators({
   indicators,
   lead,
   trail,
+  noShowsList,
 }: {
   /** `null` com servidor antigo: ficam só os cartões prontos. */
   indicators: Indicators | null
   lead?: ReactNode
   trail?: ReactNode
+  /** DEC-326 (6)(v): «Quem faltou», por baixo do detalhe das Faltas; só monta quando ele abre. */
+  noShowsList?: (startsOn: string) => ReactNode
 }) {
   const [open, setOpen] = useState<IndicatorKey | null>(null)
   const panelId = useId()
@@ -134,12 +137,26 @@ export function HomeIndicators({
         })}
         {trail}
       </div>
-      <div id={`${panelId}-d`}>{open && indicators ? <IndicatorDetail indicators={indicators} which={open} /> : null}</div>
+      <div id={`${panelId}-d`}>{open && indicators ? (
+          <IndicatorDetail
+            indicators={indicators}
+            which={open}
+            extra={open === 'noShows' && noShowsList ? noShowsList(indicators.windows.at(-1)!.startsOn) : null}
+          />
+        ) : null}</div>
     </section>
   )
 }
 
-function IndicatorDetail({ indicators, which }: { indicators: Indicators; which: IndicatorKey }) {
+function IndicatorDetail({
+  indicators,
+  which,
+  extra,
+}: {
+  indicators: Indicators
+  which: IndicatorKey
+  extra?: ReactNode
+}) {
   const values = seriesOf(indicators, which)
   const total = values.reduce((n, v) => n + v, 0)
   const W = 560
@@ -185,6 +202,7 @@ function IndicatorDetail({ indicators, which }: { indicators: Indicators; which:
           </tbody>
         </table>
       </div>
+      {extra}
     </div>
   )
 }

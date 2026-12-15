@@ -52,6 +52,7 @@ import {
 } from './homeMotion'
 import { NeedsYouQueue, PHONE_QUEUE_ROWS, queueRow } from './NeedsYouQueue'
 import { DayRing, DayStrip, DayTimeline } from './DayStrip'
+import { NoShowList } from './NoShowList'
 import { dayProgress } from './dayProgress'
 import {
   agendaHeadline,
@@ -260,6 +261,17 @@ export function InicioContent({
   )
 
   const indicators = summary.state.phase === 'ready' ? (summary.state.data.indicators ?? null) : null
+  // DEC-326 (6)(v): «Quem faltou» por baixo do detalhe das Faltas.
+  const noShowsList = (startsOn: string) => (
+    <NoShowList
+      api={api}
+      tenantId={tenantId}
+      generation={generation}
+      startsOn={startsOn}
+      timezone={timezone}
+      now={now}
+    />
+  )
   // DEC-326 (2): o dia à vista, lido da agenda de hoje que o Início já carrega.
   const day =
     agenda.state.phase === 'ready'
@@ -347,6 +359,7 @@ export function InicioContent({
         <HomeIndicators
           indicators={indicators}
           lead={<OccupancyFigure state={week.state} />}
+          noShowsList={noShowsList}
           trail={
             <>
             {whatsappConnected ? (
@@ -441,7 +454,11 @@ export function InicioContent({
           )}
           {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
             // DEC-286 e DEC-315: no celular e no tablet os indicadores vêm depois da fila e de «Hoje».
-            <HomeIndicators indicators={indicators} lead={<OccupancyFigure state={week.state} />} />
+            <HomeIndicators
+              indicators={indicators}
+              lead={<OccupancyFigure state={week.state} />}
+              noShowsList={noShowsList}
+            />
           ) : null}
         </div>
 
