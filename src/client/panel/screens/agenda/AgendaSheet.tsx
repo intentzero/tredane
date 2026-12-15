@@ -6,17 +6,20 @@ import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
  * DEC-069), sem trocar de tela. O conteúdo traz o próprio título e o botão de fechar.
  */
 export function AgendaSheet({
+  isOpen = true,
   label,
   onClose,
   children,
 }: {
+  /** Fechada, a folha desce antes de desmontar (DEC-324): quem a usa deixa-a montada. */
+  isOpen?: boolean
   label: string
   onClose: () => void
   children: ReactNode
 }) {
   return (
     <ModalOverlay
-      isOpen
+      isOpen={isOpen}
       isDismissable
       onOpenChange={(open) => {
         if (!open) onClose()

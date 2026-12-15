@@ -10350,24 +10350,12 @@ button.panel-auth-inline-link {
     border-radius: 0;
     border-left: var(--size-border-width) solid var(--color-line-border);
     box-shadow: var(--elevation-e2);
-    animation: clinic-panel-in var(--motion-duration-base) var(--motion-easing-standard);
+    /* DEC-324: painel que desliza por cima, entra e sai pela direita. */
+    --panel-sheet-from: translateX(100%);
   }
 
   .clinic-sheet .panel-sheet-handle {
     display: none;
-  }
-
-  @keyframes clinic-panel-in {
-    from {
-      transform: translateX(24px);
-      opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .clinic-sheet.panel-choice-sheet {
-      animation: none;
-    }
   }
 }
 
@@ -18554,6 +18542,88 @@ button.panel-auth-inline-link {
   }
 }
 
+/* ——— Folhas e diálogos (DEC-324) ———
+ * O React Aria marca o ModalOverlay com `data-exiting` ao fechar e só o desmonta quando a animação
+ * do próprio overlay acaba: o fundo esmaece e a folha desce no mesmo tempo. Ao abrir, o fundo
+ * aparece e a folha sobe. `--panel-sheet-from` diz de onde a superfície vem: de baixo por defeito,
+ * da direita no painel lateral, um pouco abaixo no diálogo central e na busca.
+ * Enquanto fecha, o toque já passa à tela de trás. */
+:is(.panel-overlay, .people-search-overlay) {
+  animation: panel-overlay-in var(--motion-duration-base) var(--motion-easing-standard) backwards;
+}
+
+:is(.panel-overlay, .people-search-overlay)[data-exiting] {
+  pointer-events: none;
+  animation: panel-overlay-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+}
+
+.panel-sheet,
+.conversas-agendar-sheet,
+.block-contact-dialog,
+.people-search {
+  animation: panel-sheet-in var(--motion-duration-base) var(--motion-easing-standard) backwards;
+}
+
+[data-exiting] :is(.panel-sheet, .conversas-agendar-sheet, .block-contact-dialog, .people-search) {
+  animation: panel-sheet-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+}
+
+.block-contact-dialog,
+.people-search {
+  --panel-sheet-from: translateY(12px) scale(0.98);
+}
+
+@keyframes panel-overlay-in {
+  from { opacity: 0; }
+}
+
+@keyframes panel-overlay-out {
+  to { opacity: 0; }
+}
+
+@keyframes panel-sheet-in {
+  from { transform: var(--panel-sheet-from, translateY(100%)); }
+}
+
+@keyframes panel-sheet-out {
+  to { transform: var(--panel-sheet-from, translateY(100%)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.panel-overlay, .people-search-overlay),
+  :is(.panel-overlay, .people-search-overlay)[data-exiting],
+  :is(.panel-sheet, .conversas-agendar-sheet, .block-contact-dialog, .people-search),
+  [data-exiting] :is(.panel-sheet, .conversas-agendar-sheet, .block-contact-dialog, .people-search) {
+    animation: none;
+  }
+}
+
+/* ——— Passos de um fluxo (DEC-324) ———
+ * `data-step-entry` vem de `useStepEntry` (ui/stepMotion.ts) no elemento do passo, que leva
+ * `key` do passo para remontar: o seguinte entra pela direita, o anterior pela esquerda.
+ * Só `backwards`: acabada a entrada, o elemento fica sem transform (não prende `position: fixed`). */
+[data-step-entry='forward'] {
+  animation: panel-step-in-forward var(--motion-duration-base) var(--motion-easing-standard) backwards;
+}
+
+[data-step-entry='back'] {
+  animation: panel-step-in-back var(--motion-duration-base) var(--motion-easing-standard) backwards;
+}
+
+@keyframes panel-step-in-forward {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
+@keyframes panel-step-in-back {
+  from { opacity: 0; transform: translateX(-24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-step-entry] {
+    animation: none;
+  }
+}
+
 /* ——— Início (TEL-14 / DEC-240; M-96 a M-100, desktop/Inicio) ——— */
 .inicio {
   display: flex;
@@ -23903,7 +23973,7 @@ button.hub-tile:focus-visible {
   }
 }
 
-/* ====== ACOMPANHAR NO CELULAR (DEC-324, Paulo, 14/12/2026) ======
+/* ====== ACOMPANHAR NO CELULAR (DEC-325, Paulo, 14/12/2026) ======
  * Faixa de etapas que rola, com o nome inteiro e a contagem (revê a grade da DEC-271(d));
  * quem precisa de você num bloco à parte, antes dos outros; a linha inteira abre o detalhe
  * e o próximo passo é um botão redondo de 44 px com ícone. O detalhe abre em folha por cima

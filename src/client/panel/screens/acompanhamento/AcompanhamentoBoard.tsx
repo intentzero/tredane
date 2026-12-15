@@ -352,7 +352,7 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     )
   }
 
-  // Quem precisa de você vem num bloco à parte, antes dos outros (proposta do canvas, DEC-324).
+  // Quem precisa de você vem num bloco à parte, antes dos outros (proposta do canvas, DEC-325).
   const sorted = windowLabel ? [] : sortOpenCards(list)
   const urgentCards = sorted.filter(isUrgent)
   const otherCards = sorted.filter((c) => !isUrgent(c))

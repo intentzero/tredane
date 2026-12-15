@@ -1,6 +1,6 @@
 # Histórico do design
 
-## 14/12/2026 — Acompanhar no celular (DEC-324)
+## 14/12/2026 — Acompanhar no celular (DEC-325)
 
 - Abaixo de 1280 px: faixa de etapas em cápsula que rola (`acomp-stage-track`), blocos «N precisam de você» e «Em andamento» em caixas de borda a borda no celular (`acomp-m-list`, DEC-307), linha inteira tocável (`acomp-m-open`) e próximo passo em botão redondo de 44 px (`acomp-m-next`).
 - Contato em folha por cima da lista (`acomp-detail--v2`, `acomp-d-*`) e «Mudar etapa» com as cinco opções (`acomp-move-*`). Só tokens; estado premido em tudo o que se toca.

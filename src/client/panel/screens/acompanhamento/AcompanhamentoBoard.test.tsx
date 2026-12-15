@@ -100,7 +100,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     expect(screen.queryByRole('button', { name: 'Ver em Clientes' })).toBeNull()
   })
 
-  it('DEC-324: as cinco etapas numa faixa que rola, com o nome inteiro e a contagem', async () => {
+  it('DEC-325: as cinco etapas numa faixa que rola, com o nome inteiro e a contagem', async () => {
     const list = vi.fn(async () => ({
       opportunities: [],
       counts: [
@@ -180,7 +180,7 @@ describe('AcompanhamentoBoard — visual DEC-251', () => {
     const names = [...container.querySelectorAll('.acomp-m-line .acomp-m-name')].map((n) => n.textContent)
     expect(names).toEqual(['Juliana Costa', 'Tatiane Prado', 'Mariana Souza'])
     expect(screen.getByText('1 precisa de você')).toBeTruthy()
-    // DEC-324: quem precisa de você num bloco à parte, antes de «Em andamento».
+    // DEC-325: quem precisa de você num bloco à parte, antes de «Em andamento».
     expect(screen.getByRole('heading', { name: '1 precisa de você', level: 2 })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Em andamento', level: 2 })).toBeTruthy()
     // Âmbar só para quem precisa de você.

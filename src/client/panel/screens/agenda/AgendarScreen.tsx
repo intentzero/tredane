@@ -26,6 +26,7 @@ import {
   type PixSnapshot,
 } from '../../api'
 import { navigatePanel } from '../../routes'
+import { useStepEntry, type StepRank } from '../../../ui/stepMotion'
 import { contactLabel, maskPhone } from '../inbox/format'
 import {
   ClientChip,
@@ -284,6 +285,11 @@ export function AgendarScreen(props: Props) {
 }
 
 type Screen = 'ficha' | AgendarStep
+
+/** DEC-324: profundidade de cada tela do Agendar no celular (a ficha antes das perguntas). */
+const STEPS_RANK: StepRank = { ficha: 0, cliente: 1, servico: 2, zonas: 3, quando: 4, revisar: 5 }
+/** DEC-324: no desktop, a ordem das linhas da ficha em acordeão. */
+const ACCORDION_RANK: StepRank = { cliente: 0, servico: 1, quando: 2, revisar: 3 }
 
 function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Props) {
   const ctx = useMemo<ScheduleContext>(
@@ -647,6 +653,14 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     zonesReady,
     hasSlot: selected != null,
   }
+  /** O passo à vista: na ficha e no «Tudo certo?» sem horário, o primeiro que falta. */
+  const step: AgendarStep =
+    screen === 'ficha' || (screen === 'revisar' && !(selected && service)) ? nextStep(progress) : screen
+  // DEC-324: o passo seguinte entra pela direita e o anterior pela esquerda; no desktop, a linha aberta.
+  const stepEntry = useStepEntry(
+    accordion ? fichaRowOf(step) : screen === 'ficha' ? 'ficha' : step,
+    accordion ? ACCORDION_RANK : STEPS_RANK,
+  )
 
   // DEC-320 (5): o horário escolhido vai para a agenda ao lado como bloco tracejado.
   const onSelection = panel?.onSelection
@@ -1312,8 +1326,6 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     />
   )
 
-  const step: AgendarStep =
-    screen === 'ficha' ? nextStep(progress) : screen === 'revisar' && !review ? nextStep(progress) : screen
   const bodyOf = (s: AgendarStep) =>
     s === 'cliente' ? clienteBody : s === 'servico' ? servicoBody : s === 'zonas' ? zonasBody : s === 'quando' ? quandoBody : review
   const footerOf = (s: AgendarStep) => (s === 'zonas' ? zonasFooter : s === 'quando' ? quandoFooter : null)
@@ -1390,7 +1402,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
             const open = fichaRowOf(step) === row
             if (open) {
               return (
-                <section key={row} className="agd-acc-open" aria-labelledby={`agd-acc-${row}`}>
+                <section
+                  key={row}
+                  className="agd-acc-open"
+                  aria-labelledby={`agd-acc-${row}`}
+                  data-step-entry={stepEntry ?? undefined}
+                >
                   <div className="agd-acc-q">
                     <span className="agd-acc-num" aria-hidden>
                       {i + 1}
@@ -1439,7 +1456,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       <div className="agd agd--steps" data-screen="m04-agendar">
         <StepTop row={null} onBack={back} backLabel={embedded ? 'Fechar Agendar' : 'Fechar'} closeIcon />
         {quoted}
-        <div className="panel-scroll agd-scroll">
+        <div key="ficha" className="panel-scroll agd-scroll" data-step-entry={stepEntry ?? undefined}>
           <div className="agd-step-head">
             <h1 className="agd-step-title">{title}</h1>
             <p className="agd-step-sub">
@@ -1456,7 +1473,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   return (
     <div className="agd agd--steps" data-screen="m04-agendar" data-step={step}>
       <StepTop row={fichaRowOf(step)} onBack={() => setScreen('ficha')} backLabel="Voltar à ficha" />
-      <div className="panel-scroll agd-scroll">
+      <div key={step} className="panel-scroll agd-scroll" data-step-entry={stepEntry ?? undefined}>
         <div className="agd-step-head">
           {step === 'servico' && hasClient && (contact?.name || contact?.phone) ? (
             <ClientChip name={contact.name || contact.phone} onChange={changeClient} />

@@ -20,6 +20,7 @@ import { friendlyError } from '../../copy/errors'
 import { useOutsideClose } from '../../ui/useOutsideClose'
 import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
 import { consumeAgendarOpen } from './agendarFocus'
+import { useDetailEntry } from '../../../ui/stepMotion'
 
 type Props = {
   tenantId: string
@@ -277,6 +278,9 @@ export function ConversasThreeCol({
   // O conteúdo só é buscado na primeira abertura; depois fica montado (escondido).
   const [everOpened, setEverOpened] = useState(false)
   const asideRef = useRef<HTMLElement | null>(null)
+  // DEC-324: trocar de conversa, a coluna da conversa esmaece e sobe 8 px.
+  const threadColRef = useRef<HTMLDivElement | null>(null)
+  useDetailEntry(threadColRef, conversationId ?? null)
   const agendarRef = useRef<HTMLElement | null>(null)
   useOutsideClose(asideRef, () => setOpen(false), hasThread && panelOpen)
   useOutsideClose(agendarRef, () => setAgendarOpen(false), agendarOpen)
@@ -365,7 +369,7 @@ export function ConversasThreeCol({
           initialFilter={filter}
         />
       </div>
-      <div className="conversas-3col-thread">
+      <div ref={threadColRef} className="conversas-3col-thread">
         {!hasThread ? <ConversasEmptyPane /> : null}
         {conversationId ? (
           <InboxThread
