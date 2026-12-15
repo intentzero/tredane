@@ -179,10 +179,12 @@ describe('AcompanhamentoBoard — visual DEC-251', () => {
     await screen.findByText('Juliana Costa')
     const names = [...container.querySelectorAll('.acomp-m-line .acomp-m-name')].map((n) => n.textContent)
     expect(names).toEqual(['Juliana Costa', 'Tatiane Prado', 'Mariana Souza'])
-    expect(screen.getByText('1 precisa de você')).toBeTruthy()
-    // DEC-325: quem precisa de você num bloco à parte, antes de «Em andamento».
-    expect(screen.getByRole('heading', { name: '1 precisa de você', level: 2 })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Em andamento', level: 2 })).toBeTruthy()
+    // DEC-334(3): sem bloco à parte; uma linha leva à fila do Início e a lista é uma só.
+    const homeLine = screen.getByRole('link', { name: /1 precisa de você.*Ver no Início/ })
+    expect(homeLine.getAttribute('href')).toBe('/c/t/inicio')
+    expect(screen.queryByRole('heading', { name: /precisa/, level: 2 })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Em andamento', level: 2 })).toBeNull()
+    expect(container.querySelectorAll('.acomp-m-list')).toHaveLength(1)
     // Âmbar só para quem precisa de você.
     expect(screen.getByText('Precisa de alguém agora').className).toContain('acomp-m-age--late')
     expect(screen.getByText('há 2 dias nesta etapa').className).not.toContain('acomp-m-age--late')
