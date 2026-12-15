@@ -92,10 +92,39 @@ export function dayProgress(
   }
 }
 
-/** A frase do anel: «Faltam 5 atendimentos · fecha às 20:00». */
+/** «20h», «19h30»: a hora redonda do canvas (DEC-331). */
+export function hourLabel(clock: string): string {
+  const [h, m] = clock.split(':')
+  return m === '00' ? `${h}h` : `${h}h${m}`
+}
+
+/** A frase do anel, como no canvas (DEC-331): «Faltam 5 atendimentos. Fecha às 20h.» */
 export function daySentence(p: DayProgress, closes: string, now: number): string {
-  if (p.total === 0) return now < p.closesAt ? `Nenhuma marcação hoje · fecha às ${closes}` : 'Nenhuma marcação hoje'
-  if (p.left === 0) return p.noShows > 0 ? 'Dia feito, com faltas registradas' : 'Dia feito: todos atendidos'
+  const at = hourLabel(closes)
+  if (p.total === 0) return now < p.closesAt ? `Nenhuma marcação hoje. Fecha às ${at}.` : 'Nenhuma marcação hoje.'
+  if (p.left === 0) return p.noShows > 0 ? 'Dia feito, com faltas registradas.' : 'Dia feito: todos atendidos.'
   const left = p.left === 1 ? 'Falta 1 atendimento' : `Faltam ${p.left} atendimentos`
-  return now < p.closesAt ? `${left} · fecha às ${closes}` : left
+  return now < p.closesAt ? `${left}. Fecha às ${at}.` : `${left}.`
+}
+
+/**
+ * DEC-331: a linha verde por baixo da frase, «2 horários livres à tarde». Conta os livres de pelo
+ * menos 30 min que ainda não passaram; o período só aparece quando todos caem no mesmo.
+ */
+export function freeLine(
+  slots: ReadonlyArray<{ startsAt: number; endsAt: number }>,
+  now: number,
+  hourOf: (ms: number) => number,
+): string | null {
+  const ahead = slots
+    .map((s) => ({ startsAt: Math.max(s.startsAt, now), endsAt: s.endsAt }))
+    .filter((s) => s.endsAt - s.startsAt >= 30 * 60_000)
+  if (ahead.length === 0) return null
+  const period = (ms: number) => {
+    const h = hourOf(ms)
+    return h < 12 ? 'de manhã' : h < 18 ? 'à tarde' : 'à noite'
+  }
+  const periods = new Set(ahead.map((s) => period(s.startsAt)))
+  const when = periods.size === 1 ? [...periods][0] : 'hoje'
+  return `${ahead.length} ${ahead.length === 1 ? 'horário livre' : 'horários livres'} ${when}`
 }

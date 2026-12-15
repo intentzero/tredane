@@ -1,4 +1,4 @@
-import { Check, LogOut, Monitor, Moon, Sun, User, UserRound } from 'lucide-react'
+import { Check, LogOut, Monitor, Moon, SlidersHorizontal, Sun, User, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -29,6 +29,11 @@ export type AccountMenuProps = {
   onSignOut: () => void
   /** Abre o perfil Clerk (só em AUTH_MODE=clerk). */
   onOpenProfile?: () => void
+  /**
+   * DEC-331: «Configurar a clínica», só para a responsável. No celular a Clínica não está na
+   * barra e o Início já não tem o atalho no cabeçalho (como no canvas).
+   */
+  onOpenClinic?: () => void
   /** Posição do menu (cabeçalho: bottom end; rail desktop: top). */
   placement?: 'bottom end' | 'top' | 'top start' | 'top end'
 }
@@ -52,6 +57,7 @@ export function AccountMenu({
   email,
   onSignOut,
   onOpenProfile,
+  onOpenClinic,
   placement = 'bottom end',
 }: AccountMenuProps) {
   const initials = accountInitials(name, email)
@@ -70,6 +76,7 @@ export function AccountMenu({
           aria-label="Menu da conta"
           onAction={(key) => {
             if (key === 'perfil') onOpenProfile?.()
+            if (key === 'clinica') onOpenClinic?.()
             if (key === 'sair') onSignOut()
           }}
         >
@@ -92,6 +99,15 @@ export function AccountMenu({
               >
                 <UserRound aria-hidden="true" size={18} strokeWidth={2} />
                 <span>Dados pessoais</span>
+              </MenuItem>
+            </>
+          ) : null}
+          {onOpenClinic ? (
+            <>
+              <Separator className="panel-account-sep" />
+              <MenuItem id="clinica" className="panel-account-item" textValue="Configurar a clínica">
+                <SlidersHorizontal aria-hidden="true" size={18} strokeWidth={2} />
+                <span>Configurar a clínica</span>
               </MenuItem>
             </>
           ) : null}

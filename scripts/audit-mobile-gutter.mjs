@@ -31,8 +31,9 @@ const LIMIT = 20;
 const ALIGNED = [".agenda-lanes-ticks"];
 
 const T = `/c/${tenant}`;
+// O Início fica de fora: pela DEC-331 (Paulo, 15/12/2026) os cartões dele flutuam com 16 px de
+// margem e o texto fica a 32–34 px da borda, como no canvas «Início animado com o boneco».
 const routes = [
-  `${T}/inicio`,
   `${T}/conversas`,
   `${T}/acompanhamento`,
   `${T}/agenda`,

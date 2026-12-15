@@ -4,9 +4,7 @@
  * reenvia a cobrança Pix que ainda espera; **Abrir** leva ao sítio onde a coisa se resolve.
  * O âmbar só marca o que já passou do prazo (DEC-231(1)) ou o Pix que vence em menos de 1 h.
  */
-import { avatarTone } from '../../../ui/avatarInitials'
-import { AvatarMark } from '../../ui/AvatarMark'
-import { Check } from 'lucide-react'
+import { Check, Clock, MessageCircle, UserPlus } from 'lucide-react'
 import { Boneco } from '../../../ui/Boneco'
 import { Confetti, CountUp, useLeaving } from './homeMotion'
 import { useState } from 'react'
@@ -29,6 +27,15 @@ export type QueueRow = {
   /** Onde a linha leva ao tocar no nome. */
   route: PanelRoute
   action: { kind: 'assume' | 'remind' | 'open'; label: string }
+  /** DEC-331: a linha lê-se como frase («Júlia quer falar com alguém») e a linha de baixo diz quando. */
+  title: string
+  sub: string
+  /** O ícone e a cor do círculo: conversa (rosé), Pix (âmbar), presença ou resposta (lilás). */
+  tone: 'talk' | 'pix' | 'presence' | 'mine'
+}
+
+function cap(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** Texto, prazo, destino e ação de cada linha; puro, para testar sem tela. */
@@ -55,6 +62,11 @@ export function queueRow(
         late: item.needsPerson || (item.waitAlertAt != null && now >= item.waitAlertAt),
         route: thread(item.conversationId),
         action: { kind: 'assume', label: 'Assumir' },
+        title: item.needsPerson
+          ? `${item.contactLabel} quer falar com alguém`
+          : `${item.contactLabel} está sem responsável`,
+        sub: `Há ${waitLabel(now - item.since)}`,
+        tone: 'talk',
       }
     case 'pix':
       return {
@@ -72,6 +84,14 @@ export function queueRow(
           ? thread(item.conversationId)
           : { kind: 'area', area: 'agenda', tenantId, section: 'dia' },
         action: { kind: 'remind', label: 'Lembrar' },
+        title: `Sinal Pix de ${item.contactLabel} por pagar`,
+        sub: [
+          item.startsAt != null ? cap(dayAndTime(item.startsAt, timezone, now)) : null,
+          item.expiresAt != null ? dueLabel('vence', item.expiresAt, timezone, now) : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        tone: 'pix',
       }
     case 'presence':
       return {
@@ -88,6 +108,14 @@ export function queueRow(
           appointmentId: item.appointmentId,
         },
         action: { kind: 'open', label: 'Abrir' },
+        title: `${item.contactLabel} não confirmou presença`,
+        sub: [
+          cap(dayAndTime(item.startsAt, timezone, now)),
+          item.deadlineAt != null ? dueLabel('prazo', item.deadlineAt, timezone, now) : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        tone: 'presence',
       }
     case 'mine':
       return {
@@ -100,100 +128,44 @@ export function queueRow(
           ? thread(item.single.conversationId)
           : { kind: 'area', area: 'conversas', tenantId, section: 'lista', filter: 'mine' },
         action: { kind: 'open', label: 'Abrir' },
+        title: item.single
+          ? `${item.single.contactLabel} espera a sua resposta`
+          : `${item.count} conversas esperam a sua resposta`,
+        sub: item.since != null ? `Desde ${formatClock(item.since, timezone)}` : 'Com você',
+        tone: 'mine',
       }
   }
 }
 
 type RowState = { busy: boolean; note: string | null; done: boolean }
 
-export function NeedsYouQueue({
+const TONE_ICON = { talk: MessageCircle, pix: Clock, presence: UserPlus, mine: MessageCircle } as const
+
+/**
+ * A ação de uma linha (Assumir, Lembrar, Abrir), a mesma na fila e na pré-visualização do
+ * desktop: o botão da pré-visualização faz o que o botão da linha faz.
+ */
+export function useQueueAction({
   api,
   tenantId,
   generation,
-  summary,
-  timezone,
-  now,
+  authorName,
   onChanged,
-  authorName = null,
-  selectedKey = null,
-  onSelect,
-  celebrate = false,
-  limit,
 }: {
   api: PanelApi
   tenantId: string
   generation: number
-  summary: HomeSummary
-  timezone: string
-  now: number
-  /** Depois de uma ação, refaz o resumo. */
+  authorName: string | null
   onChanged: () => void
-  /** Primeiro nome de quem está logada: assina o «Lembrar» (como o envio em Conversas, DEC-088). */
-  authorName?: string | null
-  /** DEC-271(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
-  selectedKey?: string | null
-  onSelect?: (item: HomeQueueItem) => void
-  /** DEC-318: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
-  celebrate?: boolean
-  /** DEC-326 (4): no celular, quantas linhas mostrar antes de «Ver todas (N)». */
-  limit?: number
 }) {
   const staffName = useStaffLabel()
   const [states, setStates] = useState<Record<string, RowState>>({})
-  const [expanded, setExpanded] = useState(false)
-  const queue = summary.needsYou.queue ?? []
-  const total = summary.needsYou.total ?? queue.length
   const set = (key: string, s: Partial<RowState>) =>
     setStates((prev) => ({
       ...prev,
       [key]: { busy: false, note: null, done: false, ...prev[key], ...s },
     }))
   const opts = { generation, expectGeneration: () => generation }
-  const rows = queue.map((item) => {
-    const row = queueRow(item, tenantId, timezone, now)
-    return { item, row, key: row.key }
-  })
-  // DEC-318: quem saiu da fila fica um instante com um visto antes de fechar.
-  const leaving = useLeaving(rows)
-
-  if (queue.length === 0 && leaving.length === 0) {
-    return (
-      <section
-        className="inicio-card inicio-card--done"
-        data-celebrate={celebrate ? 'true' : undefined}
-        aria-labelledby="inicio-emdia"
-      >
-        {/* DEC-318: o boneco descansa; quando a fila acaba de esvaziar, festeja uma vez. */}
-        <span className="inicio-done-boneco">
-          <Boneco gesto={celebrate ? 'festejar' : 'descansar'} size={56} halo />
-        </span>
-        {celebrate ? <Confetti /> : null}
-        {/* DEC-315: uma linha, não uma faixa; o título e a frase seguem juntos. */}
-        <div className="inicio-done-line">
-          <h2 id="inicio-emdia" className="inicio-card-title">
-            Tudo em dia
-          </h2>
-          <p className="inicio-card-sub">
-            Nenhuma conversa espera por você.
-            {summary.assistantToday.handlingNow
-              ? ` A assistente atende ${summary.assistantToday.handlingNow} agora.`
-              : ''}
-          </p>
-        </div>
-      </section>
-    )
-  }
-
-  const waiting = queue
-    .map((i) => (i.kind === 'unassigned' ? i.since : i.kind === 'mine' ? i.since : null))
-    .filter((t): t is number => t != null)
-  const oldest = waiting.length > 0 ? Math.min(...waiting) : null
-  const shownCount = queue.reduce((n, i) => n + (i.kind === 'mine' ? i.count : 1), 0)
-  const more = total - shownCount
-  // DEC-326 (4): no celular, as mais urgentes primeiro (a fila já vem por urgência) e o resto
-  // abre no mesmo lugar, porque a fila mistura conversas, Pix e presença.
-  const folded = limit !== undefined && !expanded && rows.length > limit
-  const visible = folded ? rows.slice(0, limit) : rows
 
   async function act(item: HomeQueueItem, row: QueueRow) {
     if (row.action.kind === 'open') {
@@ -248,115 +220,213 @@ export function NeedsYouQueue({
     }
   }
 
+  /** O rótulo do botão: «…» enquanto corre e «Enviado» depois de lembrar. */
+  function label(row: QueueRow): string {
+    const st = states[row.key]
+    if (st?.busy) return '…'
+    return row.action.kind === 'remind' && st?.done ? 'Enviado' : row.action.label
+  }
+  function disabled(row: QueueRow): boolean {
+    const st = states[row.key]
+    return st?.busy === true || (row.action.kind === 'remind' && st?.done === true)
+  }
+  return { states, act, label, disabled }
+}
+
+/** O círculo colorido com o ícone do tipo de pendência (DEC-331, como no canvas). */
+export function QueueIcon({ tone, done = false }: { tone: QueueRow['tone']; done?: boolean }) {
+  const Icon = TONE_ICON[tone]
   return (
-    <section className="inicio-card inicio-card--queue" aria-labelledby="inicio-precisa">
+    <span className="inicio-queue-icon" data-tone={tone} aria-hidden="true">
+      <Icon size={20} strokeWidth={2} />
+      {done ? (
+        <span className="inicio-queue-tick">
+          <Check size={20} strokeWidth={3} />
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+export function NeedsYouQueue({
+  api,
+  tenantId,
+  generation,
+  summary,
+  timezone,
+  now,
+  onChanged,
+  authorName = null,
+  selectedKey = null,
+  onSelect,
+  celebrate = false,
+  limit,
+  layout = 'wide',
+}: {
+  api: PanelApi
+  tenantId: string
+  generation: number
+  summary: HomeSummary
+  timezone: string
+  now: number
+  /** Depois de uma ação, refaz o resumo. */
+  onChanged: () => void
+  /** Primeiro nome de quem está logada: assina o «Lembrar» (como o envio em Conversas, DEC-088). */
+  authorName?: string | null
+  /** DEC-271(e): no desktop, tocar no nome escolhe a linha para a pré-visualização. */
+  selectedKey?: string | null
+  onSelect?: (item: HomeQueueItem) => void
+  /** DEC-318: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
+  celebrate?: boolean
+  /** DEC-326 (4): no celular, quantas linhas mostrar antes de «Ver todas (N)». */
+  limit?: number
+  /** DEC-331: no celular o título fica por cima do cartão; do tablet para cima, dentro dele. */
+  layout?: 'phone' | 'wide'
+}) {
+  const { states, act, label, disabled } = useQueueAction({ api, tenantId, generation, authorName, onChanged })
+  const [expanded, setExpanded] = useState(false)
+  const queue = summary.needsYou.queue ?? []
+  const total = summary.needsYou.total ?? queue.length
+  const rows = queue.map((item) => {
+    const row = queueRow(item, tenantId, timezone, now)
+    return { item, row, key: row.key }
+  })
+  // DEC-318: quem saiu da fila fica um instante com um visto antes de fechar.
+  const leaving = useLeaving(rows)
+
+  if (queue.length === 0 && leaving.length === 0) {
+    const a = summary.assistantToday
+    return (
+      <section
+        className="inicio-card inicio-card--done"
+        data-layout={layout}
+        data-celebrate={celebrate ? 'true' : undefined}
+        aria-labelledby="inicio-emdia"
+      >
+        {/* DEC-318: o boneco descansa; quando a fila acaba de esvaziar, festeja uma vez. */}
+        <span className="inicio-done-boneco">
+          <Boneco gesto={celebrate ? 'festejar' : 'descansar'} size={layout === 'phone' ? 96 : 64} halo />
+        </span>
+        {celebrate ? <Confetti /> : null}
+        <div className="inicio-done-line">
+          <h2 id="inicio-emdia" className="inicio-done-title">
+            {layout === 'phone' ? 'Tudo em dia!' : 'Tudo em dia'}
+          </h2>
+          <p className="inicio-card-sub">
+            Ninguém espera por você.
+            {a.handlingNow
+              ? ` A assistente atende ${a.handlingNow} agora e avisa se precisar.`
+              : a.conversationsAnswered > 0
+                ? ' A assistente segue nas conversas e avisa se precisar.'
+                : ''}
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  const shownCount = queue.reduce((n, i) => n + (i.kind === 'mine' ? i.count : 1), 0)
+  const more = total - shownCount
+  // DEC-326 (4): no celular, as mais urgentes primeiro (a fila já vem por urgência) e o resto
+  // abre no mesmo lugar, porque a fila mistura conversas, Pix e presença.
+  const folded = limit !== undefined && !expanded && rows.length > limit
+  const visible = folded ? rows.slice(0, limit) : rows
+  const part = needsPersonPart(total, summary.needsYou.needsPersonCount)
+
+  return (
+    <section className="inicio-needs" data-layout={layout} aria-labelledby="inicio-precisa">
       <div className="inicio-needs-head">
-        <CountUp className="inicio-needs-count" value={total} />
-        <h2 id="inicio-precisa" className="inicio-card-title">
-          {total === 1 ? 'precisa de você' : 'precisam de você'}
+        <h2 id="inicio-precisa" className="inicio-needs-title">
+          {layout === 'phone' ? 'Só você resolve' : 'Precisam de você'}{' '}
+          <span className="inicio-needs-count">
+            · <CountUp value={total} />
+          </span>
         </h2>
-        {/* DEC-318: no celular o boneco olha para a fila (a saudação não tem lugar para ele). */}
-        <Boneco gesto="olhar" size={48} className="inicio-needs-boneco" />
+        <span className="inicio-needs-order">o mais urgente primeiro</span>
       </div>
-      {needsPersonPart(total, summary.needsYou.needsPersonCount) ? (
-        <p className="inicio-card-sub">{needsPersonPart(total, summary.needsYou.needsPersonCount)}</p>
-      ) : null}
-      {oldest !== null ? (
-        <p className="inicio-card-sub">A mais antiga espera há {waitLabel(now - oldest)}.</p>
-      ) : null}
-      <ul className="inicio-queue">
-        {visible.map(({ item, row }) => {
-          const st = states[row.key]
-          const solid = row.action.kind === 'assume'
-          return (
-            <li
-              key={row.key}
-              className="inicio-queue-row"
-              data-late={row.late ? 'true' : undefined}
-              data-selected={onSelect && selectedKey === row.key ? 'true' : undefined}
-            >
-              {'contactLabel' in item ? (
-                <span className="panel-avatar-tone" data-tone={avatarTone(row.who)} aria-hidden="true">
-                  <AvatarMark label={row.who} />
-                </span>
-              ) : null}
-              <a
-                className="inicio-queue-main"
-                href={panelHref(row.route)}
-                aria-current={onSelect && selectedKey === row.key ? 'true' : undefined}
-                aria-controls={onSelect ? 'inicio-preview' : undefined}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-                  e.preventDefault()
-                  if (onSelect) onSelect(item)
-                  else navigatePanel(row.route)
-                }}
+      <div className="inicio-needs-card">
+        {part ? <p className="inicio-card-sub inicio-needs-part">{part}</p> : null}
+        <ul className="inicio-queue">
+          {visible.map(({ item, row }, index) => {
+            const st = states[row.key]
+            const selected = onSelect !== undefined && selectedKey === row.key
+            // Como no canvas: só a primeira ação é cheia; as outras em contorno.
+            const solid = index === 0
+            return (
+              <li
+                key={row.key}
+                className="inicio-queue-row"
+                data-late={row.late ? 'true' : undefined}
+                data-selected={selected ? 'true' : undefined}
               >
-                <strong className="inicio-queue-who">{row.who}</strong>
-                <span className="inicio-queue-what">
-                  {row.what}
-                  {row.due ? (
-                    <>
-                      {' · '}
-                      <span className="inicio-queue-due">{row.due}</span>
-                    </>
-                  ) : null}
-                </span>
-                {st?.note ? (
-                  <span className="inicio-queue-note" role="status">
-                    {st.note}
+                <a
+                  className="inicio-queue-main"
+                  href={panelHref(row.route)}
+                  aria-current={selected ? 'true' : undefined}
+                  aria-controls={onSelect ? 'inicio-preview' : undefined}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+                    e.preventDefault()
+                    if (onSelect) onSelect(item)
+                    else navigatePanel(row.route)
+                  }}
+                >
+                  <QueueIcon tone={row.tone} />
+                  <span className="inicio-queue-text">
+                    <strong className="inicio-queue-who">{row.title}</strong>
+                    <span className="inicio-queue-what">{row.sub}</span>
+                    {st?.note ? (
+                      <span className="inicio-queue-note" role="status">
+                        {st.note}
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </a>
-              <Button
-                className={`${solid ? 'panel-btn-primary' : 'panel-btn-secondary'} panel-btn-compact inicio-queue-action`}
-                aria-label={`${row.action.label}: ${row.who}`}
-                isDisabled={st?.busy === true || (row.action.kind === 'remind' && st?.done === true)}
-                onPress={() => void act(item, row)}
-              >
-                {st?.busy ? '…' : row.action.kind === 'remind' && st?.done ? 'Enviado' : row.action.label}
-              </Button>
-            </li>
-          )
-        })}
-        {leaving.map(({ item, row }) => (
-          <li key={`saiu-${row.key}`} className="inicio-queue-row" data-leaving="true" aria-hidden="true">
-            {'contactLabel' in item ? (
-              <span className="panel-avatar-tone" data-tone={avatarTone(row.who)}>
-                <AvatarMark label={row.who} />
+                </a>
+                <Button
+                  className={`${solid ? 'panel-btn-primary' : 'panel-btn-secondary'} inicio-queue-action`}
+                  aria-label={`${row.action.label}: ${row.who}`}
+                  isDisabled={disabled(row)}
+                  onPress={() => void act(item, row)}
+                >
+                  {label(row)}
+                </Button>
+              </li>
+            )
+          })}
+          {leaving.map(({ row }) => (
+            <li key={`saiu-${row.key}`} className="inicio-queue-row" data-leaving="true" aria-hidden="true">
+              <span className="inicio-queue-main">
+                <QueueIcon tone={row.tone} done />
+                <span className="inicio-queue-text">
+                  <strong className="inicio-queue-who">{row.title}</strong>
+                  <span className="inicio-queue-what">{row.sub}</span>
+                </span>
               </span>
-            ) : null}
-            <span className="inicio-queue-main">
-              <strong className="inicio-queue-who">{row.who}</strong>
-              <span className="inicio-queue-what">{row.what}</span>
-            </span>
-            <span className="inicio-queue-gone">
-              <Check size={18} strokeWidth={2.5} />
-            </span>
-          </li>
-        ))}
-      </ul>
-      {folded ? (
-        <Button
-          className="inicio-queue-more inicio-queue-all"
-          aria-expanded="false"
-          onPress={() => setExpanded(true)}
-        >
-          {`Ver todas (${total})`}
-        </Button>
-      ) : null}
-      {!folded && more > 0 ? (
-        <a
-          className="inicio-queue-more"
-          href={panelHref({ kind: 'area', area: 'conversas', tenantId, section: 'lista' })}
-          onClick={(e) => {
-            e.preventDefault()
-            navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'lista' })
-          }}
-        >
-          {more === 1 ? 'E mais 1 em Conversas e na Agenda' : `E mais ${more} em Conversas e na Agenda`}
-        </a>
-      ) : null}
+            </li>
+          ))}
+        </ul>
+        {folded ? (
+          <Button
+            className="inicio-queue-more inicio-queue-all"
+            aria-expanded="false"
+            onPress={() => setExpanded(true)}
+          >
+            {`Ver todas (${total})`}
+          </Button>
+        ) : null}
+        {!folded && more > 0 ? (
+          <a
+            className="inicio-queue-more"
+            href={panelHref({ kind: 'area', area: 'conversas', tenantId, section: 'lista' })}
+            onClick={(e) => {
+              e.preventDefault()
+              navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'lista' })
+            }}
+          >
+            {more === 1 ? 'E mais 1 em Conversas e na Agenda' : `E mais ${more} em Conversas e na Agenda`}
+          </a>
+        ) : null}
+      </div>
     </section>
   )
 }

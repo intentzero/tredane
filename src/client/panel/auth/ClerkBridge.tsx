@@ -91,9 +91,11 @@ export function SignUpScreen() {
 type AccountControlProps = {
   /** Posição do menu da conta (rail desktop abre para cima). */
   placement?: 'bottom end' | 'top' | 'top start' | 'top end'
+  /** DEC-331: «Configurar a clínica» no menu da conta, só para a responsável. */
+  onOpenClinic?: () => void
 }
 
-function ClerkAccountControl({ placement }: AccountControlProps) {
+function ClerkAccountControl({ placement, onOpenClinic }: AccountControlProps) {
   const { signOut: clearLocal } = useAuthSession()
   const { signOut, openUserProfile } = useClerk()
   const { user } = useUser()
@@ -102,6 +104,7 @@ function ClerkAccountControl({ placement }: AccountControlProps) {
       name={user?.fullName ?? user?.firstName ?? null}
       email={user?.primaryEmailAddress?.emailAddress ?? null}
       placement={placement}
+      onOpenClinic={onOpenClinic}
       onOpenProfile={() => openUserProfile({ appearance: clerkUserProfileAppearance })}
       onSignOut={() => {
         void (async () => {
@@ -113,11 +116,12 @@ function ClerkAccountControl({ placement }: AccountControlProps) {
   )
 }
 
-function SyntheticAccountControl({ placement }: AccountControlProps) {
+function SyntheticAccountControl({ placement, onOpenClinic }: AccountControlProps) {
   const { signOut } = useAuthSession()
   return (
     <AccountMenu
       placement={placement}
+      onOpenClinic={onOpenClinic}
       onSignOut={() => {
         void signOut().then(() => navigatePanel({ kind: 'entrar' }, true))
       }}
@@ -126,10 +130,10 @@ function SyntheticAccountControl({ placement }: AccountControlProps) {
 }
 
 /** Avatar com menu da conta (Sair dentro do menu). */
-export function AccountControl({ placement }: AccountControlProps = {}) {
+export function AccountControl({ placement, onOpenClinic }: AccountControlProps = {}) {
   const { authMode } = useAuthSession()
-  if (authMode === 'clerk') return <ClerkAccountControl placement={placement} />
-  return <SyntheticAccountControl placement={placement} />
+  if (authMode === 'clerk') return <ClerkAccountControl placement={placement} onOpenClinic={onOpenClinic} />
+  return <SyntheticAccountControl placement={placement} onOpenClinic={onOpenClinic} />
 }
 
 type SignOutProps = {

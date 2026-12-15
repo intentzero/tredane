@@ -7,14 +7,16 @@
  * evento em tempo real refaz o carregamento sem piscar (§6.2).
  */
 import { HomeIndicators, Sparkline } from './HomeIndicators'
+import { deltaLine, seriesOf, sparkGeometry } from './indicatorsModel'
 import { useUser } from '@clerk/react'
-import { ChevronRight, RotateCw, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, Plus, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from 'react-aria-components'
 import type {
   AgendaAppointmentItem,
   AgendaViewResponse,
   ClinicConfigSnapshot,
+  HomeIndicators as HomeIndicatorsData,
   HomeQueueItem,
   HomeSummary,
   PanelApi,
@@ -51,9 +53,9 @@ import {
   useJustCleared,
 } from './homeMotion'
 import { NeedsYouQueue, PHONE_QUEUE_ROWS, queueRow } from './NeedsYouQueue'
-import { DayRing, DayStrip, DayTimeline } from './DayStrip'
+import { DayStrip } from './DayStrip'
 import { NoShowList } from './NoShowList'
-import { dayProgress } from './dayProgress'
+import { dayProgress, freeLine } from './dayProgress'
 import {
   agendaHeadline,
   appointmentTag,
@@ -61,6 +63,7 @@ import {
   formatBrl,
   formatClock,
   formatToday,
+  formatTodayShort,
   greeting,
   nextFreeSlot,
 } from './inicioModel'
@@ -146,6 +149,7 @@ export function InicioScreen({ tenantId }: { tenantId: string }) {
       isOwner={role === 'owner'}
       firstName={name}
       viewerId={clerkUserId ?? null}
+      clinicName={active.phase === 'ready' ? active.context.name : null}
     />
   )
   return (
@@ -171,6 +175,7 @@ export function InicioContent({
   isOwner,
   firstName = null,
   viewerId = null,
+  clinicName = null,
   now: nowProp,
 }: {
   api: PanelApi
@@ -181,6 +186,8 @@ export function InicioContent({
   viewerId?: string | null
   /** Primeiro nome de quem está logada; sem nome, a saudação fica só «Boa tarde». */
   firstName?: string | null
+  /** DEC-331: no celular a data leva o nome da clínica («Ter., 15 dez · Clínica Aurora»). */
+  clinicName?: string | null
   /** Testes: relógio fixo. */
   now?: number
 }) {
@@ -311,13 +318,19 @@ export function InicioContent({
 
   const hello = (
     <div className="inicio-hello">
-      {/* DEC-318: o boneco acena ao lado da saudação; só ilustra. */}
-      <Boneco gesto="acenar" size={44} className="inicio-hello-boneco" />
+      {/* DEC-318 e DEC-331: o boneco acena ao lado da saudação (também no celular); só ilustra. */}
+      <Boneco gesto="acenar" size={50} className="inicio-hello-boneco" />
       <div className="inicio-hello-text">
         <p className="inicio-greeting">
           {firstName ? `${greeting(timezone, now)}, ${firstName}` : greeting(timezone, now)}
         </p>
-        <p className="inicio-date">{formatToday(timezone, now)}</p>
+        <p className="inicio-date">
+          <span className="inicio-date-long">{formatToday(timezone, now)}</span>
+          <span className="inicio-date-short">
+            {formatTodayShort(timezone, now)}
+            {clinicName ? ` · ${clinicName}` : ''}
+          </span>
+        </p>
       </div>
     </div>
   )
@@ -345,7 +358,6 @@ export function InicioContent({
             queue={queue}
             total={summaryTotal ?? queue.length}
             celebrate={celebrate}
-            day={day}
             upcoming={
               agenda.state.phase === 'ready'
                 ? agenda.state.data.appointments.filter((a) => a.status === 'confirmed' && a.endsAt > now).length
@@ -370,10 +382,16 @@ export function InicioContent({
                 <p className="panel-figure">
                   <CountUp value={summary.state.data.assistantToday.conversationsAnswered} />
                 </p>
+                {indicators ? (
+                  <Sparkline
+                    values={indicators.assistantDaily.map((d) => d.conversationsAnswered)}
+                    label="A assistente: conversas respondidas por dia em 7 dias"
+                  />
+                ) : null}
                 <p className="inicio-figure-sub">
                   {summary.state.data.assistantToday.conversationsAnswered === 1
-                    ? 'conversa respondida'
-                    : 'conversas respondidas'}
+                    ? 'conversa'
+                    : 'conversas'}
                   {` · ${summary.state.data.assistantToday.webBookings} ${
                     summary.state.data.assistantToday.webBookings === 1 ? 'marcação' : 'marcações'
                   } pela página`}
@@ -389,17 +407,6 @@ export function InicioContent({
                     : ''}
                   {aiOn === false ? ' · desligada' : ''}
                 </p>
-                {indicators ? (
-                  <>
-                    <Sparkline
-                      values={indicators.assistantDaily.map((d) => d.conversationsAnswered)}
-                      label="A assistente: conversas respondidas por dia em 7 dias"
-                    />
-                    <span className="inicio-kpi-foot">
-                      <span className="inicio-kpi-span">7 dias</span>
-                    </span>
-                  </>
-                ) : null}
               </section>
             ) : null}
             </>
@@ -437,6 +444,7 @@ export function InicioContent({
               onSelect={wide ? setPicked : undefined}
               celebrate={celebrate}
               limit={phone ? PHONE_QUEUE_ROWS : undefined}
+              layout={phone ? 'phone' : 'wide'}
             />
           )}
           {!wide && whatsappConnected && !setupIncomplete && summary.state.phase === 'ready' ? (
@@ -451,10 +459,21 @@ export function InicioContent({
             state={agenda.state}
             whatsappConnected={whatsappConnected}
             onRetry={() => agenda.reload()}
+            canvas={wide}
           />
           )}
-          {!wide && !setupIncomplete && summary.state.phase === 'ready' ? (
-            // DEC-286 e DEC-315: no celular e no tablet os indicadores vêm depois da fila e de «Hoje».
+          {phone && !setupIncomplete && summary.state.phase === 'ready' && indicators ? (
+            // DEC-331: no celular «Como vai a clínica» é uma linha; tocar abre os cartões ali mesmo.
+            <WeekGlance indicators={indicators}>
+              <HomeIndicators
+                indicators={indicators}
+                lead={<OccupancyFigure state={week.state} trend={occupancyTrend(indicators.windows)} />}
+                noShowsList={noShowsList}
+              />
+            </WeekGlance>
+          ) : null}
+          {!wide && !phone && !setupIncomplete && summary.state.phase === 'ready' ? (
+            // DEC-286 e DEC-315: no tablet os indicadores vêm depois da fila e de «Hoje».
             <HomeIndicators
               indicators={indicators}
               lead={<OccupancyFigure state={week.state} trend={occupancyTrend(indicators?.windows ?? null)} />}
@@ -479,8 +498,8 @@ export function InicioContent({
               onChanged={() => summary.reload(true)}
             />
           ) : null}
-          {whatsappConnected && !wide ? (
-            // DEC-271(a): no celular e no tablet, Assistente e Esta semana numa linha cada.
+          {whatsappConnected && !wide && !phone ? (
+            // DEC-271(a): no tablet, Assistente e Esta semana numa linha cada (DEC-331: no celular saem).
             <SummaryLines
               tenantId={tenantId}
               isOwner={isOwner}
@@ -496,7 +515,6 @@ export function InicioContent({
           {whatsappConnected && wide ? (
             <>
               <WeekCard
-                tenantId={tenantId}
                 summary={summary.state}
                 pipeline={pipeline.state}
                 onRetry={() => {
@@ -506,11 +524,19 @@ export function InicioContent({
               />
             </>
           ) : null}
-          {isOwner && summary.state.phase === 'ready' ? (
-            <ClinicStatusCard tenantId={tenantId} clinic={summary.state.data.clinic} />
-          ) : null}
         </div>
       </div>
+      {phone ? (
+        // DEC-331: no celular o «Agendar» lima flutua por cima da barra, como no canvas.
+        <a
+          className="inicio-fab"
+          href={panelHref({ kind: 'area', area: 'agenda', tenantId, section: 'agendar' })}
+          onClick={go({ kind: 'area', area: 'agenda', tenantId, section: 'agendar' })}
+        >
+          <Plus aria-hidden="true" size={20} strokeWidth={2.5} />
+          Agendar
+        </a>
+      ) : null}
     </div>
     </HomeIntroContext.Provider>
   )
@@ -544,7 +570,6 @@ function DayHero({
   total,
   upcoming,
   celebrate,
-  day,
 }: {
   tenantId: string
   timezone: string
@@ -554,9 +579,8 @@ function DayHero({
   upcoming: number | null
   /** DEC-318: a fila acabou de esvaziar; o boneco festeja uma vez. */
   celebrate: boolean
-  /** DEC-326 (2): o anel e a faixa do dia, por baixo da frase. */
-  day: ReturnType<typeof dayProgress>
 }) {
+  // DEC-331: como no canvas, sem o anel e a faixa do dia (a DEC-326 (2) punha-os aqui).
   // A mais antiga: a que espera há mais tempo entre as que têm hora de início da espera.
   const oldest = queue.reduce<HomeQueueItem | null>((best, item) => {
     const since = 'since' in item ? item.since : null
@@ -589,12 +613,6 @@ function DayHero({
           <a className="panel-btn inicio-hero-cta" href={panelHref(route)} onClick={go(route)}>
             Atender a mais antiga
           </a>
-        ) : null}
-        {day ? (
-          <div className="inicio-hero-day">
-            <DayRing done={day.done} total={day.total} />
-            <DayTimeline progress={day} timezone={timezone} now={now} />
-          </div>
         ) : null}
       </div>
       <Boneco
@@ -643,42 +661,42 @@ function OccupancyFigure({
   const hours = (m: number) => Math.round(m / 60)
   const R = 26
   const C = 2 * Math.PI * R
+  // DEC-331: como no canvas, o anel à esquerda e «N h livres» por baixo do número.
   return (
-    <section className="inicio-figure" aria-labelledby="inicio-fig-oc" aria-busy={!ready || undefined}>
-      <h2 id="inicio-fig-oc" className="inicio-figure-title">
-        Ocupação em 7 dias
-      </h2>
-      <div className="inicio-figure-row">
+    <section
+      className="inicio-figure inicio-figure--occupancy"
+      aria-labelledby="inicio-fig-oc"
+      aria-busy={!ready || undefined}
+    >
+      <svg className="inicio-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <circle className="inicio-ring-track" cx="32" cy="32" r={R} />
+        <circle
+          className="inicio-ring-value"
+          cx="32"
+          cy="32"
+          r={R}
+          strokeDasharray={`${(C * pct) / 100} ${C}`}
+          transform="rotate(-90 32 32)"
+        />
+      </svg>
+      <div className="inicio-figure-col">
+        <h2 id="inicio-fig-oc" className="inicio-figure-title">
+          Ocupação
+        </h2>
         <p className="panel-figure">
           {ready ? <CountUp value={open > 0 ? pct : 0} format={(n) => `${n}%`} /> : '…'}
         </p>
-        <svg className="inicio-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-          <circle className="inicio-ring-track" cx="32" cy="32" r={R} />
-          <circle
-            className="inicio-ring-value"
-            cx="32"
-            cy="32"
-            r={R}
-            strokeDasharray={`${(C * pct) / 100} ${C}`}
-            transform="rotate(-90 32 32)"
-          />
-        </svg>
-      </div>
-      <p className="inicio-figure-sub">
-        {ready
-          ? open > 0
-            ? `${hours(busy)} de ${hours(open)} horas ocupadas`
-            : 'Sem expediente nos próximos 7 dias'
-          : 'Calculando a ocupação…'}
-      </p>
-      {trend.length >= 2 ? (
-        <>
+        <p className="inicio-figure-sub">
+          {ready
+            ? open > 0
+              ? `${hours(open - busy)} h livres`
+              : 'Sem expediente em 7 dias'
+            : 'Calculando…'}
+        </p>
+        {trend.length >= 2 ? (
           <Sparkline values={trend} label={`Ocupação das últimas ${trend.length} semanas`} />
-          <span className="inicio-kpi-foot">
-            <span className="inicio-kpi-span">{trend.length} semanas</span>
-          </span>
-        </>
-      ) : null}
+        ) : null}
+      </div>
     </section>
   )
 }
@@ -734,6 +752,7 @@ function NeedsYouBlock({
   onSelect,
   celebrate,
   limit,
+  layout,
 }: {
   api: PanelApi
   tenantId: string
@@ -748,6 +767,7 @@ function NeedsYouBlock({
   onSelect?: (item: HomeQueueItem) => void
   celebrate: boolean
   limit?: number
+  layout: 'phone' | 'wide'
 }) {
   if (summary.phase === 'error') {
     return (
@@ -783,6 +803,7 @@ function NeedsYouBlock({
       onSelect={onSelect}
       celebrate={celebrate}
       limit={limit}
+      layout={layout}
     />
   )
 }
@@ -844,7 +865,10 @@ function SetupCard({
   )
 }
 
-/** DEC-326 (2): no celular, «Seu dia» no topo, no lugar de «Hoje na agenda». */
+/**
+ * DEC-326 (2): no celular, «Seu dia» no topo, no lugar de «Hoje na agenda». DEC-331: a forma do
+ * canvas — o título pequeno ao lado do anel, a frase, os livres a verde, a faixa e a próxima.
+ */
 function DayCard({
   tenantId,
   today,
@@ -862,8 +886,13 @@ function DayCard({
   day: ReturnType<typeof dayProgress>
   onRetry: () => void
 }) {
-  const agendaRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
   const marcar: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: today }
+  const free =
+    state.phase === 'ready'
+      ? freeLine(freeSlotsOfDay(state.data.availability, today), now, (ms) =>
+          Number(formatClock(ms, timezone).split(':')[0]),
+        )
+      : null
   let body: ReactNode
   if (state.phase === 'error') body = <BlockError what="a agenda de hoje" onRetry={onRetry} />
   else if (state.phase === 'loading') body = <CardSkeleton />
@@ -876,22 +905,68 @@ function DayCard({
         </a>
       </>
     )
-  } else body = <DayStrip progress={day} tenantId={tenantId} today={today} timezone={timezone} now={now} />
+  } else {
+    body = (
+      <DayStrip
+        progress={day}
+        tenantId={tenantId}
+        today={today}
+        timezone={timezone}
+        now={now}
+        free={free}
+        titleId="inicio-dia"
+      />
+    )
+  }
   return (
     <section
       className="inicio-card inicio-card--day"
       aria-labelledby="inicio-dia"
       aria-busy={state.phase === 'loading' || undefined}
     >
-      <div className="inicio-card-head">
-        <h2 id="inicio-dia" className="inicio-card-title">
+      {day && state.phase === 'ready' ? null : (
+        <h2 id="inicio-dia" className="inicio-day-title">
           Seu dia
         </h2>
-        <a className="inicio-link" href={panelHref(agendaRoute)} onClick={go(agendaRoute)}>
-          Ver agenda
-        </a>
-      </div>
+      )}
       {body}
+    </section>
+  )
+}
+
+/** DEC-331: no celular «Como vai a clínica» é uma linha, como no canvas; tocar abre os cartões. */
+function WeekGlance({ indicators, children }: { indicators: HomeIndicatorsData; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const arrived = seriesOf(indicators, 'arrived')
+  const current = arrived.at(-1) ?? 0
+  const noShows = seriesOf(indicators, 'noShows').at(-1) ?? 0
+  const delta = deltaLine(indicators, 'arrived')
+  const g = sparkGeometry(arrived, 64, 28, 3)
+  return (
+    <section className="inicio-glance" aria-labelledby="inicio-glance-t">
+      <h2 id="inicio-glance-t" className="visually-hidden">
+        Como vai a clínica
+      </h2>
+      <button
+        type="button"
+        className="inicio-glance-row"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <svg className="inicio-glance-spark" viewBox="0 0 64 28" width="64" height="28" aria-hidden="true">
+          <path className="inicio-spark-line" d={g.line} pathLength={g.kind === 'empty' ? undefined : 1} />
+        </svg>
+        <span className="inicio-glance-text">
+          <strong>
+            7 dias: {current} {current === 1 ? 'comparência' : 'comparências'}
+          </strong>
+          <span data-tone={delta.tone}>
+            {delta.text} · {noShows} {noShows === 1 ? 'falta' : 'faltas'}
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" size={20} className="inicio-glance-chevron" />
+      </button>
+      {open ? children : null}
     </section>
   )
 }
@@ -904,6 +979,7 @@ function AgendaCard({
   state,
   whatsappConnected,
   onRetry,
+  canvas = false,
 }: {
   tenantId: string
   today: string
@@ -913,6 +989,8 @@ function AgendaCard({
   /** Sem WhatsApp, a agenda vazia lembra que a equipe já pode marcar (M-100, DEC-240). */
   whatsappConnected: boolean
   onRetry: () => void
+  /** DEC-331, desktop: como no canvas, só as próximas, a primeira em destaque; sem livres nem contagem. */
+  canvas?: boolean
 }) {
   const agendaRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'dia' }
   const marcar: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: today }
@@ -937,7 +1015,7 @@ function AgendaCard({
         }
       : null
     const freeRow =
-      free && freeRoute ? (
+      !canvas && free && freeRoute ? (
         <li className="inicio-free-row">
           <span className="inicio-agenda-time">{formatClock(free.startsAt, timezone)}</span>
           <span className="inicio-free-text">
@@ -962,11 +1040,22 @@ function AgendaCard({
         freePlaced = true
       }
       rows.push(
-        <AgendaRow key={a.id} tenantId={tenantId} today={today} timezone={timezone} now={now} a={a} />,
+        <AgendaRow
+          key={a.id}
+          tenantId={tenantId}
+          today={today}
+          timezone={timezone}
+          now={now}
+          a={a}
+          next={canvas && rows.length === 0}
+          minutes={canvas}
+        />,
       )
     }
     if (freeRow && !freePlaced) rows.push(<Fragment key="free">{freeRow}</Fragment>)
-    body = (
+    body = canvas && rows.length > 0 ? (
+      <ul className="inicio-agenda-list">{rows}</ul>
+    ) : (
       <>
         <p className="inicio-card-sub">
           {appts.length === 0
@@ -976,7 +1065,7 @@ function AgendaCard({
             : agendaHeadline(appts, now, timezone)}
         </p>
         {rows.length > 0 ? <ul className="inicio-agenda-list">{rows}</ul> : null}
-        {free ? null : (
+        {free && !canvas ? null : (
           <a className="panel-btn-secondary inicio-marcar" href={panelHref(marcar)} onClick={go(marcar)}>
             + Marcar
           </a>
@@ -1005,12 +1094,18 @@ function AgendaRow({
   timezone,
   now,
   a,
+  next = false,
+  minutes = false,
 }: {
   tenantId: string
   today: string
   timezone: string
   now: number
   a: AgendaAppointmentItem
+  /** DEC-331: a próxima fica em destaque, com o «em N min» a pulsar. */
+  next?: boolean
+  /** DEC-331: a duração entra no detalhe («Limpeza de pele · 60 min · Ana · Sala 2»). */
+  minutes?: boolean
 }) {
   const route: PanelRoute = {
     kind: 'area',
@@ -1020,10 +1115,21 @@ function AgendaRow({
     appointmentId: a.id,
     date: today,
   }
-  const tag = appointmentTag(a, now)
-  const detail = [a.serviceName, a.professionalName, a.roomResourceName].filter(Boolean).join(' · ')
+  const soon = next && a.startsAt > now ? Math.round((a.startsAt - now) / 60_000) : null
+  const tag =
+    soon !== null && soon < 120
+      ? { label: `em ${soon} min`, tone: 'soon' as const }
+      : appointmentTag(a, now)
+  const detail = [
+    a.serviceName,
+    minutes ? `${Math.round((a.endsAt - a.startsAt) / 60_000)} min` : null,
+    a.professionalName,
+    a.roomResourceName,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <li>
+    <li data-next={next ? 'true' : undefined}>
       <a className="inicio-agenda-row" href={panelHref(route)} onClick={go(route)}>
         <span className="inicio-agenda-time">{formatClock(a.startsAt, timezone)}</span>
         <span className="inicio-agenda-text">
@@ -1181,18 +1287,30 @@ const OPEN_STAGES = [
   { stage: 'agendado', label: 'Agendado', cls: 'agendado' },
 ] as const
 
+/** «9 novos», «6 em atendimento», «2 propostos», «14 agendados». */
+function stageWord(stage: (typeof OPEN_STAGES)[number]['stage'], n: number): string {
+  const one = n === 1
+  switch (stage) {
+    case 'novo_contato':
+      return one ? 'novo' : 'novos'
+    case 'em_atendimento':
+      return 'em atendimento'
+    case 'horario_proposto':
+      return one ? 'proposto' : 'propostos'
+    case 'agendado':
+      return one ? 'agendado' : 'agendados'
+  }
+}
+
 function WeekCard({
-  tenantId,
   summary,
   pipeline,
   onRetry,
 }: {
-  tenantId: string
   summary: Block<HomeSummary>
   pipeline: Block<PipelineListResponse>
   onRetry: () => void
 }) {
-  const route: PanelRoute = { kind: 'area', area: 'acompanhamento', tenantId, section: 'quadro' }
   let body: ReactNode
   if (summary.phase === 'error' || pipeline.phase === 'error') {
     body = <BlockError what="o resumo da semana" onRetry={onRetry} />
@@ -1204,108 +1322,32 @@ function WeekCard({
       count: pipeline.data.counts.find((c) => c.stage === st.stage)?.count ?? 0,
     }))
     const open = stages.reduce((t, s) => t + s.count, 0)
-    const w = summary.data.week
+    // DEC-331: como no canvas, a barra numa peça e uma frase com as etapas.
     body = (
       <>
-        <p className="inicio-card-sub">
-          {open === 1 ? '1 cliente em andamento' : `${open} clientes em andamento`} ·{' '}
-          {formatBrl(w.signalsPaidCents)} em sinais recebidos
-          {w.noShows > 0 ? ` · ${w.noShows === 1 ? '1 falta' : `${w.noShows} faltas`}` : ''}
-        </p>
         {open > 0 ? (
-          <div
-            className="inicio-stage-bar"
-            role="img"
-            aria-label={stages.map((s) => `${s.label} ${s.count}`).join(', ')}
-          >
+          <div className="inicio-stage-bar" aria-hidden="true">
             {stages
               .filter((s) => s.count > 0)
               .map((s) => (
-                <span
-                  key={s.stage}
-                  className={`inicio-stage inicio-stage--${s.cls}`}
-                  style={{ flexGrow: s.count }}
-                >
-                  {s.count}
-                </span>
+                <span key={s.stage} className={`inicio-stage inicio-stage--${s.cls}`} style={{ flexGrow: s.count }} />
               ))}
           </div>
         ) : null}
-        <ul className="inicio-stage-legend" aria-hidden="true">
-          {stages.map((s) => (
-            <li key={s.stage}>
-              <span className={`inicio-stage-dot inicio-stage--${s.cls}`} />
-              {s.label}
-            </li>
-          ))}
-        </ul>
+        <p className="inicio-card-sub">
+          {open === 0
+            ? 'Nenhum cliente em andamento.'
+            : stages.map((s) => `${s.count} ${stageWord(s.stage, s.count)}`).join(' · ')}
+        </p>
       </>
     )
   }
   return (
-    <section className="inicio-card" aria-labelledby="inicio-semana">
-      <div className="inicio-card-head">
-        <h2 id="inicio-semana" className="inicio-card-title">
-          Esta semana
-        </h2>
-        <a className="inicio-link" href={panelHref(route)} onClick={go(route)}>
-          Acompanhar
-        </a>
-      </div>
-      {body}
-    </section>
-  )
-}
-
-/** Só no desktop e só para a responsável (DEC-240). */
-function ClinicStatusCard({ tenantId, clinic }: { tenantId: string; clinic: HomeSummary['clinic'] }) {
-  const rows: Array<{ label: string; value: string; ok: boolean; route?: PanelRoute }> = [
-    {
-      label: 'WhatsApp',
-      value:
-        clinic.whatsapp === 'connected'
-          ? 'Conectado'
-          : clinic.whatsapp === 'interrupted'
-            ? 'Interrompido'
-            : 'Não conectado',
-      ok: clinic.whatsapp === 'connected',
-      route: { kind: 'area', area: 'clinica', tenantId, section: 'whatsapp' },
-    },
-    {
-      label: 'Sinal por Pix',
-      value: clinic.pix === 'connected' ? 'Conta ativa' : clinic.pix === 'revoked' ? 'Acesso revogado' : 'Sem conta',
-      ok: clinic.pix === 'connected',
-      route: { kind: 'area', area: 'clinica', tenantId, section: 'recebimento' },
-    },
-    {
-      label: 'Confirmação de presença',
-      value: clinic.presenceAskEnabled ? 'Ligada' : 'Desligada',
-      ok: clinic.presenceAskEnabled,
-    },
-  ]
-  return (
-    <section className="inicio-card inicio-card--clinic" aria-labelledby="inicio-clinica">
-      <h2 id="inicio-clinica" className="inicio-card-title">
-        A clínica
+    <section className="inicio-card inicio-card--week" aria-labelledby="inicio-semana">
+      <h2 id="inicio-semana" className="inicio-card-title">
+        Esta semana
       </h2>
-      <ul className="inicio-clinic-list">
-        {rows.map((r) => (
-          <li key={r.label}>
-            <span>{r.label}</span>
-            {r.route ? (
-              <a
-                className={`inicio-clinic-value${r.ok ? ' is-ok' : ''}`}
-                href={panelHref(r.route)}
-                onClick={go(r.route)}
-              >
-                {r.value}
-              </a>
-            ) : (
-              <span className={`inicio-clinic-value${r.ok ? ' is-ok' : ''}`}>{r.value}</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      {body}
     </section>
   )
 }

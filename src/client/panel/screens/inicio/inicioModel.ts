@@ -36,7 +36,7 @@ export function greeting(timeZone: string, now: number): string {
   return 'Boa noite'
 }
 
-/** «Quinta, 10 de dezembro · 14:20». */
+/** «Quinta, 10 de dezembro» (DEC-331: sem a hora, como no canvas). */
 export function formatToday(timeZone: string, now: number): string {
   const weekday = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'long' })
     .format(new Date(now))
@@ -45,7 +45,18 @@ export function formatToday(timeZone: string, now: number): string {
     new Date(now),
   )
   const cap = weekday.charAt(0).toUpperCase() + weekday.slice(1)
-  return `${cap}, ${day} · ${formatClock(now, timeZone)}`
+  return `${cap}, ${day}`
+}
+
+/** DEC-331, no celular: «Ter., 15 dez» (a hora fica no «agora» de «Seu dia»). */
+export function formatTodayShort(timeZone: string, now: number): string {
+  const weekday = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short' }).format(new Date(now))
+  const day = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric' }).format(new Date(now))
+  const month = new Intl.DateTimeFormat('pt-BR', { timeZone, month: 'short' })
+    .format(new Date(now))
+    .replace(/\.$/, '')
+  const w = weekday.endsWith('.') ? weekday : `${weekday}.`
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${day} ${month}`
 }
 
 export function formatBrl(cents: number): string {
