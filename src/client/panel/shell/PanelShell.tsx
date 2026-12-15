@@ -206,7 +206,10 @@ export function PanelShell({
           <div className="panel-shell-lead">
             <BrandMark size={32} />
             <div className="panel-shell-titles">
-              <h1 className="panel-title-lg">{areaTitle(area)}</h1>
+              {/* DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes. */}
+              <h1 className="panel-title-lg">
+                {areaTitle(phone && area === 'acompanhamento' ? 'clientes' : area)}
+              </h1>
               {desktop ? null : identity}
             </div>
           </div>

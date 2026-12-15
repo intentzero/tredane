@@ -1013,7 +1013,7 @@
 .cw-slots-card .cw-times-pick .cw-time { min-height: 64px; border-radius: var(--radius-lg); border-color: var(--color-line-border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--font-size-headline); line-height: var(--line-height-headline); }
 .cw-time-sub { font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .cw-time.is-on .cw-time-sub { color: inherit; }
-/* DEC-334 (B): «logo depois» cabe na largura da hora; o serviço vai só para o leitor de ecrã. */
+/* DEC-336 (B): «logo depois» cabe na largura da hora; o serviço vai só para o leitor de ecrã. */
 .cw-time-next { padding-inline: 6px; text-align: center; color: var(--color-text-secondary); }
 .cw-slots-more { align-self: center; }
 .cw-slots-card .cw-rail-block { display: flex; flex-direction: column; gap: 8px; }

@@ -13,7 +13,7 @@ const TZ = 'America/Sao_Paulo'
 const at = (h: number, m = 0) => zonedCivilToUtc(TZ, 2024, 1, 8, h, m)
 const MIN = 60_000
 
-describe('visitas da própria cliente (DEC-334 (B)): regras puras', () => {
+describe('visitas da própria cliente (DEC-336 (B)): regras puras', () => {
   const dep: OwnVisit = { startsAt: at(10), endsAt: at(10, 45), serviceName: 'Depilação' }
 
   it('qualquer sobreposição, de qualquer duração, recusa a hora; encostar não é sobrepor', () => {
@@ -102,7 +102,7 @@ type Seed = ReturnType<typeof seed>
 const pickMassagem = (s: Seed, req: PickRequest, contactId: string | null = 'ct_bruna') =>
   pickClientWebSlots(s.db, TENANT, s.clock, { serviceId: s.mass.id, variantIds: [], contactId, ...req })
 
-describe('pickClientWebSlots com as visitas da cliente (DEC-334 (B))', () => {
+describe('pickClientWebSlots com as visitas da cliente (DEC-336 (B))', () => {
   it('depois de marcar a depilação às 10:00, a massagem oferece primeiro 10:45 e 09:00, com o rótulo', () => {
     const s = seed()
     try {

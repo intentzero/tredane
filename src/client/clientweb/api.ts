@@ -135,7 +135,7 @@ export type Slot = {
   id: string
   date: string
   time: string
-  /** DEC-334 (B): hora colada a uma visita da própria cliente («logo depois da sua …»). */
+  /** DEC-336 (B): hora colada a uma visita da própria cliente («logo depois da sua …»). */
   nextTo?: { side: 'before' | 'after'; gapMinutes: number; serviceName: string }
 }
 

@@ -1,5 +1,5 @@
 /**
- * Visitas da própria cliente num dia (DEC-334 (B)): marcações confirmadas, horários com o Pix do
+ * Visitas da própria cliente num dia (DEC-336 (B)): marcações confirmadas, horários com o Pix do
  * sinal por pagar e pedidos de marcação ainda abertos à equipe (DEC-287). Servem a escolha das horas na página para duas coisas:
  *
  * - a cliente não está em dois lugares ao mesmo tempo: uma hora que se sobrepõe a uma visita dela
@@ -11,7 +11,7 @@
  */
 import type { ClinicDb } from '../clinic/store'
 
-/** Intervalo máximo que ainda conta como «seguido» (DEC-334 (iii), valor Proposto). */
+/** Intervalo máximo que ainda conta como «seguido» (DEC-336 (iii), valor Proposto). */
 export const OWN_NEXT_TO_MAX_GAP_MINUTES = 30
 
 const MIN_MS = 60_000

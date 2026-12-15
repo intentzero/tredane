@@ -312,7 +312,7 @@ export function TimeStep({
                 type="button"
                 className={`cw-time${selectedSlotId === s.id ? ' is-on' : ''}`}
                 aria-pressed={selectedSlotId !== undefined ? selectedSlotId === s.id : undefined}
-                // DEC-334 (B): o nome inteiro («10:45, logo depois da sua Depilação»); à vista só «logo depois».
+                // DEC-336 (B): o nome inteiro («10:45, logo depois da sua Depilação»); à vista só «logo depois».
                 aria-label={s.nextTo ? `${s.time}, ${nextToLabel(s.nextTo).short}${nextToLabel(s.nextTo).rest}` : undefined}
                 onClick={() => onPick(s)}
               >

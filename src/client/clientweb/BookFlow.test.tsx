@@ -222,7 +222,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(calls.some((c) => JSON.stringify(c.body ?? {}).match(/tenant|contact/i))).toBe(false)
   })
 
-  it('DEC-334 (B): «Marcar outro serviço» volta à lista no mesmo dia e mostra a hora colada com o rótulo', async () => {
+  it('DEC-336 (B): «Marcar outro serviço» volta à lista no mesmo dia e mostra a hora colada com o rótulo', async () => {
     const calls = mockApi({
       pick: (body) => {
         const page = defaultPick(body)

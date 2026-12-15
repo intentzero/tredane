@@ -53,7 +53,7 @@ export const RAIL_PER_PART = 4
 /** Afastamento mínimo entre horas da fila, para a fila não parecer uma grade. */
 export const RAIL_MIN_GAP_MINUTES = 45
 
-/** Hora sugerida; `nextTo` quando fica colada a uma visita da própria cliente (DEC-334 (B)). */
+/** Hora sugerida; `nextTo` quando fica colada a uma visita da própria cliente (DEC-336 (B)). */
 export type ClientWebPickSlot = ClientWebSlot & { nextTo?: NextTo }
 
 export type ClientWebPickResult =
@@ -90,7 +90,7 @@ export type PickContext = {
   /** DEC-287: a marcação leva sinal para esta cliente; omitido, vale o espelho do serviço. */
   signalRequired?: boolean
   /**
-   * DEC-334 (B): a cliente da sessão. As visitas dela no dia tiram as horas que se sobrepõem e põem
+   * DEC-336 (B): a cliente da sessão. As visitas dela no dia tiram as horas que se sobrepõem e põem
    * primeiro as coladas. Omitido (testes, laboratório), nada muda.
    */
   contactId?: string | null
@@ -205,7 +205,7 @@ function dayCandidates(
 }
 
 /**
- * DEC-334 (B): de cada lado de cada visita da cliente, a hora livre mais colada (até
+ * DEC-336 (B): de cada lado de cada visita da cliente, a hora livre mais colada (até
  * `OWN_NEXT_TO_MAX_GAP_MINUTES`); primeiro as de «depois», no máximo `limit`.
  */
 function ownNextToPicks(
@@ -316,7 +316,7 @@ export function pickWebSlots(
       ? dayHourMs(ctx.timezone, win.date, 0) +
         (Number(req.requestedTime.slice(0, 2)) * 60 + Number(req.requestedTime.slice(3))) * 60_000
       : null
-  // DEC-334 (B): as horas coladas a uma visita dela vêm primeiro; a hora pedida guarda sempre um lugar.
+  // DEC-336 (B): as horas coladas a uma visita dela vêm primeiro; a hora pedida guarda sempre um lugar.
   const own = ctx.contactId ? listOwnDayVisits(db, tenantId, ctx.contactId, day, now, ctx.excludeAppointmentId) : []
   const nextTo = ownNextToPicks(inWindow, ctx.durationMinutes, own, requested != null ? PICK_PAGE_SIZE - 1 : PICK_PAGE_SIZE)
   const rest = PICK_PAGE_SIZE - nextTo.size

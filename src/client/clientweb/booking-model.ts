@@ -220,7 +220,7 @@ export function civilDayLabel(date: string): { weekday: string; short: string; d
 }
 
 /**
- * DEC-334 (B): rótulo da hora colada a uma visita da cliente. À vista só «logo depois» (cabe na
+ * DEC-336 (B): rótulo da hora colada a uma visita da cliente. À vista só «logo depois» (cabe na
  * hora, em três colunas no celular); o leitor de ecrã ouve também o serviço («… da sua Depilação»).
  */
 export function nextToLabel(n: NonNullable<import('./api').Slot['nextTo']>): { short: string; rest: string } {

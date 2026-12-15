@@ -283,7 +283,7 @@ export function BookFlow({
           serviceId={service?.id ?? null}
           appointmentId={bookedAppointmentId}
           onBookAnother={() => {
-            // DEC-334 (B): outro serviço no mesmo dia; as horas coladas a esta visita vêm primeiro.
+            // DEC-336 (B): outro serviço no mesmo dia; as horas coladas a esta visita vêm primeiro.
             const date = slot?.date ?? null;
             setOutcome(null);
             setService(null);
@@ -1205,7 +1205,7 @@ function Done({
   serviceId: string | null;
   appointmentId: string | null;
   onPickAnother: () => void;
-  /** DEC-334 (B): «Marcar outro serviço» no mesmo dia. */
+  /** DEC-336 (B): «Marcar outro serviço» no mesmo dia. */
   onBookAnother: () => void;
 }) {
   const label = slot ? civilDayLabel(slot.date) : null;
@@ -1274,7 +1274,7 @@ function Done({
   const c = copy[outcome];
   const team =
     outcome === "signal_team" || outcome === "signal_team_after_hours";
-  // DEC-334 (B): juntar outro serviço à visita; a saída passa a texto, como em «Horário cancelado».
+  // DEC-336 (B): juntar outro serviço à visita; a saída passa a texto, como em «Horário cancelado».
   const doneBar = (
     <>
       <button type="button" className="cw-btn cw-btn-primary" onClick={onBookAnother}>
