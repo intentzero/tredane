@@ -291,6 +291,54 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
+  it('DEC-326 (2): no celular «Seu dia» vem no topo, com o anel, a faixa e a próxima, no lugar de «Hoje na agenda»', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.startsWith('not all'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderInicio(makeApi())
+      const card = await screen.findByRole('region', { name: 'Seu dia' })
+      await waitFor(() => expect(within(card).getByText('1 atendimento feito de 3')).toBeTruthy())
+      expect(within(card).getByText(/Faltam 2 atendimentos/)).toBeTruthy()
+      expect(card.querySelectorAll('.inicio-day-dot')).toHaveLength(3)
+      expect(within(card).getByRole('link', { name: /Limpeza de pele profunda/ })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Hoje na agenda' })).toBeNull()
+      // O cartão do dia vem antes da fila.
+      const order = [...document.querySelectorAll('.inicio-col--main > section')].map((el) => el.getAttribute('aria-labelledby'))
+      expect(order[0]).toBe('inicio-dia')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('DEC-326 (2): no desktop o anel e a faixa entram no cartão do dia', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280') || (q.includes('768') && !q.startsWith('not all')),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderInicio(
+        makeApi({
+          getInboxConversation: vi.fn(async () => ({
+            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+          })),
+        }),
+      )
+      const hero = (await screen.findByRole('heading', { name: 'O dia até agora' })).closest('section')!
+      await waitFor(() => expect(hero.querySelector('.inicio-hero-day .inicio-day-track')).toBeTruthy())
+      expect(within(hero).getByText('1 atendimento feito de 3')).toBeTruthy()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('DEC-271(a): para a equipe a linha da assistente não abre a Clínica', async () => {
     renderInicio(makeApi(), false)
     const lines = await screen.findByRole('region', { name: 'Resumo de hoje e da semana' })
