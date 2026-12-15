@@ -1,0 +1,157 @@
+# ADR-0024 — Porta do canal: o domínio fala intenção, o WhatsApp é um adaptador
+
+- **Estado:** **Proposto.** Nada neste ADR está decidido. Escrito a pedido do Paulo a 15/12/2026 («Escrever o ADR»), depois da pergunta «qual seria uma maneira inteligente de desacoplarmos a funcionalidade do tredane o mais possivel do whatsapp?». As decisões que faltam estão na secção 7 (DEC-335).
+- **Origem:** leitura do código do ramo de trabalho a 15/12/2026 (base `edf5de6b`): `src/whatsapp/`, `src/clinic/inbox/`, `src/clinic/whatsapp/`, `src/clinic/outbox.ts`, `src/clinic/inbound.ts`, `src/lab/turn.ts` e as migrações 0001, 0004, 0006 e 0015. As contagens vêm de buscas por termo, não da leitura de cada ficheiro. **Não** houve laboratório de staging nem protótipo.
+- **Relacionados:** DEC-003, DEC-009, DEC-040, DEC-099, DEC-186, DEC-202, DEC-208, DEC-234, DEC-239, DEC-244, DEC-267, DEC-274, DEC-304, DEC-310, DEC-311, DEC-332; [ADR-0012](0012-clinic-durable-object-sqlite.md); [ADR-0018](0018-pagina-web-cliente.md); [ADR-0020](0020-plano-de-resposta.md).
+- **Escopo:** a fronteira entre o domínio da clínica (conversa, IA, propostas, agenda, Pix, follow-up) e o canal de mensagens. **Não** propõe um segundo canal, não muda a DEC-003 (o WhatsApp oficial continua a ser o único canal em produção), nem a DEC-202 (o chat não marca), nem quem decide o turno (DEC-239, ADR-0019).
+
+## 1. Problema
+
+### 1.1 O que existe
+
+**Confirmado (leitura do código, 15/12/2026):**
+
+- Há um módulo do canal, `src/whatsapp/` (webhook, envio, modelos, Embedded Signup, mídia). Fora dele, 204 ficheiros que não são testes mencionam `whatsapp`, `wamid`, `waba` ou `wa_id`.
+- O domínio não importa o cliente da Meta para enviar: grava um evento `whatsapp.send` no outbox e o consumidor da fila faz a chamada. A costura de transporte já existe.
+- O laboratório (DEC-186, `src/lab/turn.ts`) conversa com a clínica demo sem a Meta. Importa só `ClinicDb`, lê os eventos `whatsapp.send` e liquida-os por conta própria. É, na prática, um segundo canal sem contrato.
+- Marcar, remarcar e cancelar já não dependem do canal: são da página web (DEC-202, ADR-0018), cujo link identifica o contato pelo servidor.
+
+O que prende o domínio ao WhatsApp são quatro vazamentos:
+
+| Vazamento | Onde está | Efeito |
+| --- | --- | --- |
+| **Identidade** | `contacts.wa_id` com `UNIQUE (tenant_id, wa_id)` (migração 0001); tombstones por `wa_id` (0015, DEC-099); `conversations` sem coluna de canal (0004) | O contato é um número de WhatsApp; uma conversa não sabe por onde veio |
+| **Formato da mensagem** | `SendOutboundInput` em `src/clinic/inbox/types.ts`: `template`, `interactive` com `buttons`, `list`, `flow`, `ctaUrl`, limites «≤3 botões», «≤20 caracteres» nos comentários; 11 ficheiros de `src/clinic/` montam `interactive:` e 5 montam `template:` | Handlers da IA, propostas e follow-up escrevem a mensagem no formato da Cloud API |
+| **Regra de entrega** | `src/clinic/inbox/window.ts` (janela de 24 h, `WHATSAPP_MESSAGING_WINDOW_MS`), lida por 9 ficheiros de domínio: presença, pós-agendamento, aviso de horário, lembrete e cobrança do sinal, rascunho da IA, envio e resultado de propostas, operações da inbox | Uma regra da Meta é consultada como regra de negócio |
+| **Estados do provedor** | `mapMetaStatusToDelivery`, `recordOutboundMetaError`, `recordOutboundPricing` em `src/clinic/inbox/outbound.ts`; `outbound_messages` com colunas da Meta (0097); tipos `whatsapp.send` e `whatsapp.mark_read` no outbox | O domínio conhece os códigos e os nomes da Meta |
+
+### 1.2 Classe e camada (DEC-244)
+
+**Classe:** *o domínio descreve o que quer dizer no formato de um provedor.* Cada funcionalidade nova que fala com a cliente (DEC-234, DEC-274, DEC-304) repete os quatro vazamentos, porque o único vocabulário disponível para «enviar» é o da Cloud API.
+
+**Camada:** o contrato de envio e de entrada entre `src/clinic/` e o canal. Não é o transporte (a fila e o outbox já separam) nem a tela.
+
+**O que isto custa hoje, sem segundo canal:**
+
+- Uma mudança da Meta (limite de botão, regra de janela, categoria de modelo) toca ficheiros de agenda, Pix e IA.
+- O laboratório imita o canal lendo um evento com nome de WhatsApp; o que ele prova depende de continuar a imitar bem.
+- Os testes de domínio montam e conferem estruturas da Cloud API para verificar uma regra que não é da Meta.
+
+## 2. Opções
+
+| Opção | Resumo | Estado |
+| --- | --- | --- |
+| (a) Ficar como está | O WhatsApp é o único canal; o vocabulário da Meta continua no domínio. | **Alternativa real.** Custo zero agora; a classe continua aberta e cada funcionalidade a alarga |
+| (b) Só renomear | Trocar `whatsapp.*` por nomes neutros, sem mudar o contrato. | **Descartada pelo agente:** é cosmética; `interactive.buttons` com outro nome continua a ser o formato da Meta |
+| **(c) Porta do canal** | O domínio emite intenção e pergunta ao canal se pode falar; o adaptador declara capacidades, renderiza e traduz estados. | **Proposto** |
+| (d) Plataforma de canais | Vários canais por clínica, roteamento, preferências do contato. | **Fora deste ADR.** Não há segundo canal decidido; desenhar para N canais agora seria inferir escopo |
+
+## 3. Desenho (Proposto)
+
+### 3.1 A porta
+
+Um adaptador por canal, com uma interface única. O domínio só conhece a interface.
+
+| Operação | Entrada | Saída |
+| --- | --- | --- |
+| `capacidades()` | — | o que o canal sabe fazer (3.3) |
+| `podeFalar(contato, propósito, agora)` | endereço, propósito fechado | `livre`, `so_pre_aprovada` ou `nao`, com o motivo (3.4) |
+| `renderizar(intenção)` | intenção de saída (3.2) | a mensagem no formato do provedor, ou recusa com motivo |
+| `enviar(mensagem)` | o que `renderizar` devolveu | referência do provedor ou erro normalizado |
+| `lerEntrada(evento)` | evento bruto do provedor | mensagem de entrada normalizada: texto, mídia ou toque numa ação, com endereço e chave de idempotência |
+| `lerEstado(evento)` | evento bruto do provedor | `aceite`, `entregue`, `lida` ou `falhou`, com código normalizado |
+
+O outbox passa a gravar `canal.enviar` com o nome do canal no payload. A fila e a idempotência (ADR-0012) ficam como estão.
+
+### 3.2 Intenção de saída
+
+O domínio deixa de escolher botão, lista ou modelo. Emite:
+
+- **propósito**, de uma lista fechada (por exemplo `resposta`, `encaminhar_agenda`, `confirmar_presenca`, `aviso_horario`, `cobrar_sinal`, `troca_de_maos`);
+- **texto**, já escrito pelo código (DEC-104) ou pelo caminho que valer para a redação;
+- **ações**, cada uma com identificador estável e rótulo (por exemplo «Sim, vou» e «Não vou»), ou um **link** com rótulo («Abrir agenda»);
+- **factos** nomeados que um modelo pré-aprovado precise preencher (nome, data, hora).
+
+O adaptador decide a forma. No WhatsApp: ações viram botões de resposta, link vira `cta_url`, e fora da janela o propósito escolhe o modelo aprovado e os factos preenchem os parâmetros. O catálogo de modelos (`src/clinic/inbox/templates.ts`, DEC-310, DEC-311) passa a ser do adaptador.
+
+**Relação com o ADR-0020.** O plano tipado daquele ADR (ato, factos, efeito, frase de reserva) e esta intenção descrevem a mesma coisa de dois lados: lá para o modelo redigir, aqui para o canal renderizar. Este ADR **não depende** de o ADR-0020 ser aceite; se for, o «efeito» do plano é a lista de ações daqui e convém um só tipo.
+
+### 3.3 Capacidades
+
+O adaptador declara, em dados: número máximo de ações por mensagem, tamanho máximo do rótulo, se tem botão de link, lista, mídia de saída, indicador de digitação e recibo de leitura. O renderizador comum degrada a partir daí: ações a mais viram lista ou texto, rótulo longo é recusado em teste e não cortado em produção.
+
+Os limites que hoje estão em comentários («≤3», «≤20») passam a ser valores conferidos por teste sobre todas as intenções do catálogo.
+
+### 3.4 Política de entrega
+
+O domínio deixa de ler a janela. Pergunta `podeFalar(contato, propósito, agora)`:
+
+- `livre`: pode enviar texto e ações;
+- `so_pre_aprovada`: só uma mensagem que o provedor aprovou para aquele propósito; se não houver, é `nao`;
+- `nao`: não envia, com motivo (`sem_modelo`, `contato_bloqueou`, `canal_interrompido`).
+
+A janela de 24 h (DEC-040) e a regra dos modelos (DEC-208, DEC-234) passam a ser a resposta do adaptador WhatsApp. As regras de negócio que hoje se apoiam na janela (o aviso de troca de mãos só sai com a janela aberta, DEC-274; a presença não pergunta sem tempo, DEC-234) continuam iguais no comportamento: mudam de «a janela está aberta?» para «posso falar com este propósito?».
+
+O painel continua a mostrar à equipe quanto tempo falta, lido de um campo que o adaptador devolve junto da resposta.
+
+### 3.5 Identidade
+
+O contato deixa de ter `wa_id`. Uma tabela de endereços guarda `(canal, endereço)` por contato, única por clínica; a conversa ganha o canal por onde corre. Os tombstones da DEC-099 passam a `(canal, endereço)`.
+
+É a única parte com migração de dados em cada Clinic DO e a que mais ficheiros toca (`contacts.ts`, `conversations.ts`, retenção, busca, rótulo do contato). **Recomendação do agente:** não fazer sem um segundo canal decidido (7(3)).
+
+### 3.6 O que continua a ser do WhatsApp
+
+Ficam dentro do adaptador e numa tela de configuração, sem tentativa de generalizar:
+
+- Embedded Signup e o estado da ligação (DEC-009);
+- sincronização e submissão de modelos (DEC-310, DEC-311);
+- contagem e `pricing` das mensagens do mês (DEC-332);
+- códigos de erro da Meta e o estado «sem cartão».
+
+O espelho `whatsapp_channel` no Clinic DO e o índice no D1 são dados do adaptador. O domínio lê só «o canal está ligado?».
+
+### 3.7 O laboratório como segundo adaptador
+
+O laboratório passa a implementar a porta: recebe a intenção renderizada com as capacidades que declarar, devolve a referência e os estados. Deixa de ler o outbox por nome de evento. Não muda a DEC-186: continua só em staging, só na clínica demo, e nada sai para a Meta.
+
+## 4. Prova de que cobre a classe
+
+Duas provas, as duas em CI:
+
+1. **Cerca.** Um teste recusa, em `src/clinic/**` fora da pasta do adaptador, a importação de `src/whatsapp/` e os termos do provedor (`whatsapp`, `meta`, `wamid`, `waba`, `wa_id`, `template`, `interactive`, `cta_url`) em código. Enquanto a migração corre, o teste tem uma lista dos ficheiros ainda permitidos, que só pode encolher. A classe só está fechada quando a lista estiver vazia; até lá a cerca impede que cresça.
+2. **Contrato.** A mesma bateria corre contra o adaptador WhatsApp (com o cliente da Meta simulado) e contra o do laboratório: toda intenção do catálogo renderiza dentro das capacidades declaradas, todo toque numa ação volta com o identificador que saiu, todo estado do provedor cai num dos quatro estados normalizados.
+
+Um caso por frase não serve de prova aqui (DEC-244): a matriz é intenções × capacidades × resposta de `podeFalar`.
+
+## 5. Fases
+
+Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
+
+| Fase | O que faz | Migração de dados |
+| --- | --- | --- |
+| F0 | Cerca com a lista do que existe hoje | Não |
+| F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador | Não |
+| F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template` | Não |
+| F3 | `podeFalar` no lugar da leitura da janela | Não |
+| F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |
+
+F0 a F3 valem sem segundo canal. F4 só se paga com um.
+
+## 6. Riscos e o que não muda
+
+- **Regressão no envio.** F2 troca o caminho de todas as mensagens automáticas. Mitigação: `npm run eval:scorecard` e a bateria de contrato antes e depois; a comparação é a mensagem renderizada byte a byte nos casos L1 existentes.
+- **Abstração para um canal só.** Uma interface com um único adaptador real pode modelar mal o segundo. O laboratório reduz o risco mas não o elimina: ele imita o WhatsApp. Por isso as capacidades são dados e não métodos, e F4 espera.
+- **Cópia do painel.** A palavra «WhatsApp» aparece em dezenas de telas. Este ADR não a remove (7(5)).
+- **Não muda:** DEC-003, DEC-202, DEC-239, o isolamento entre clínicas (o adaptador recebe a clínica do job, nunca do evento do provedor sem resolver o vínculo no D1), a idempotência por chave do provedor e a retenção.
+
+## 7. Decisões que faltam (DEC-335)
+
+Todas do Paulo. Nenhuma bloqueia código em produção hoje; (1) bloqueia qualquer implementação deste ADR.
+
+1. **Direção.** Aceitar a opção (c) ou ficar na (a). Recomendação do agente: (c).
+2. **Até onde ir agora.** Só F0 e F1 (cerca e porta, baratas), F0 a F3 (fecha três dos quatro vazamentos), ou nada até haver segundo canal. Recomendação do agente: F0 a F3.
+3. **Identidade (F4).** Agora ou só com segundo canal decidido. Recomendação do agente: esperar.
+4. **Degradação sem botões.** Num canal sem ações tocáveis, a resposta «1» da cliente conta como toque na primeira ação? Toca a DEC-202 («texto livre da cliente nunca marca») e a DEC-234 (registar presença). Sem resposta, o renderizador recusa a intenção com ações nesse canal em vez de degradar para texto numerado.
+5. **Cópia do painel.** Manter «WhatsApp» nas telas enquanto houver um só canal, ou passar já a um nome vindo do adaptador. Recomendação do agente: manter.
+6. **Segundo canal.** **Em aberto**, sem proposta. Este ADR não escolhe nem recomenda um; registar aqui quando houver.
