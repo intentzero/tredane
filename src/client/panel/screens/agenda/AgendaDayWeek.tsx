@@ -27,6 +27,7 @@ import { AgendaDayList, durationLabel } from './AgendaDayList'
 import { AgendaNeedsStrip } from './AgendaNeedsStrip'
 import { AgendaSheet } from './AgendaSheet'
 import { AgendaWeekGrid } from './AgendaWeekGrid'
+import { AgendaWeekRuler } from './AgendaWeekRuler'
 import { ChargedPrompt, type ChargedPromptTarget } from './ChargedPrompt'
 import { arrivedLabel, AttendanceBar, attendanceMarked, attendancePending } from './AttendanceBar'
 import { PresenceDot, presenceMark } from './presence'
@@ -166,6 +167,8 @@ export function AgendaDayWeek({
   const [now, setNow] = useState(() => Date.now())
   // DEC-250: ao rolar a lista, o Agendar do celular encolhe para não tapar o cartão.
   const [fabCompact, setFabCompact] = useState(false)
+  // DEC-329: quantos dias da Semana cabem à vista (a grade diz depois de ter largura).
+  const [visibleDays, setVisibleDays] = useState<number | null>(null)
   // DEC-316: no celular as setas rolam o deslize nativo até ao dia ao lado.
   const pagerRef = useRef<DayPagerHandle>(null)
   // DEC-328: o dia que o deslize mostra a meio do gesto, ligado à data de onde partiu (outra data
@@ -677,9 +680,18 @@ export function AgendaDayWeek({
               : `${formatShortDate(date, timezone).split(', ')[0]} a ${formatShortDate(shiftCivil(date, 2), timezone).split(', ')[0]}`,
         }
       : dayHeading(headDay, today, timezone)
-  const trackDays = useStrip ? strip.days : weekDays
-  const trackIdx = Math.max(0, trackDays.indexOf(date))
-  const trackPos = trackDays.length > 3 ? Math.min(1, trackIdx / (trackDays.length - 3)) : 0
+  // DEC-329: a régua dos dias — 7 no celular (3 à vista), 14 no tablet e no desktop (7 à vista).
+  const weekRuler = (
+    <AgendaWeekRuler
+      first={date}
+      visible={visibleDays ?? (narrow ? 3 : 7)}
+      length={narrow ? 7 : 14}
+      today={today}
+      timezone={timezone}
+      compact={narrow}
+      onPick={(day) => setDate(day)}
+    />
+  )
   const dayList = (dayEntries: typeof entries, dayHolds: ScheduleHold[]) => (
     <AgendaDayList
       entries={dayEntries}
@@ -810,8 +822,23 @@ export function AgendaDayWeek({
               ))}
             </div>
           ) : (
-            <div className="agenda-dhead-track" aria-hidden>
-              <span className="agenda-dhead-thumb" style={{ left: `${trackPos * 100}%` }} />
+            // DEC-329: na Semana, a régua dos dias e o «Agendar» sempre à vista (sem botão a flutuar sobre a grade).
+            <div className="agenda-dhead-week">
+              {weekRuler}
+              {readOnly ? null : (
+                <Button
+                  className="panel-btn-primary panel-btn-accent panel-btn-compact agenda-dhead-add"
+                  onPress={() =>
+                    fabPro
+                      ? navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date, professionalId: fabPro.id, fromWeek: true })
+                      : goSchedule()
+                  }
+                  aria-label={fabPro ? `Marcar com ${shortName(fabPro.name)}` : 'Agendar'}
+                >
+                  <Plus aria-hidden size={18} strokeWidth={2} />
+                  <span className="agenda-dhead-add-label">Agendar</span>
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -1060,6 +1087,7 @@ export function AgendaDayWeek({
               needs={needsAttendance.length + needsPix.length}
             />
             )}
+            {narrow || !useStrip ? null : <div className="agenda-ruler-row">{weekRuler}</div>}
             <AgendaWeekGrid
               compact={narrow}
               weekDays={gridDays}
@@ -1070,7 +1098,7 @@ export function AgendaDayWeek({
               availability={weekAvailability}
               anchor={date}
               onAnchorChange={setDate}
-              onStep={(delta) => setDate((d) => shiftCivil(d, delta))}
+              onVisibleCount={setVisibleDays}
               team={teamView}
               lineRows={lineRows}
               onPickRow={pickRow}

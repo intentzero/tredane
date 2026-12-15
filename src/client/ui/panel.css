@@ -17682,7 +17682,9 @@ button.panel-auth-inline-link {
 
 .agenda-wgrid-scroll--strip {
   container-type: inline-size;
-  scroll-snap-type: x mandatory;
+  /* DEC-329: o deslize segue o impulso do dedo ou do trackpad e só encaixa no início de um dia
+     quando para perto dele (antes «mandatory» e, no celular, um gesto = um dia). */
+  scroll-snap-type: x proximity;
   scroll-padding-inline-start: var(--agenda-gutter, 56px);
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
@@ -17725,65 +17727,95 @@ button.panel-auth-inline-link {
   border-right: var(--size-border-width) solid var(--color-line-border);
 }
 
-/* Bordas: há mais dias para esse lado. Esbatido discreto e uma seta pequena. */
-.agenda-wgrid-edge {
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-}
-
 /*
- * À esquerda não há esbatido (revisão da DEC-266, 12/12/2026): tapava o contorno de hoje e o início
- * do texto do primeiro dia à vista. A pista de que há dias antes é a seta ‹ no canto das horas.
+ * DEC-329: régua dos dias da Semana — um trilho afundado com uma casa por dia e a janela branca
+ * (cartão com e1) sobre os dias à vista; acompanha o deslize da grade e leva-a ao dia tocado.
  */
-
-.agenda-wgrid-edge--end {
-  right: 1px;
-  width: 96px;
-  /* DEC-266: a seta fica na linha do cabeçalho, sobre o dia que espreita, nunca sobre um horário. */
-  align-items: flex-start;
-  padding-top: var(--space-3);
-  justify-content: flex-end;
-  padding-right: var(--space-2);
-  border-start-end-radius: var(--radius-xl);
-  border-end-end-radius: var(--radius-xl);
-  background: linear-gradient(to left, var(--color-surface-card) 20%, transparent);
+.agenda-ruler-row {
+  margin: 0 var(--space-4) var(--space-3);
 }
 
-.panel-root .agenda-wgrid-edge-btn {
-  pointer-events: auto;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: var(--size-border-width) solid var(--color-line-border);
+.agenda-ruler {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--ruler-len), minmax(0, 1fr));
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.agenda-ruler-window {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: calc(3px + (100% - 6px) * var(--ruler-from) / var(--ruler-len));
+  width: calc((100% - 6px) * var(--ruler-win) / var(--ruler-len));
   border-radius: var(--radius-pill);
   background: var(--color-surface-card);
-  color: var(--color-primary-ink);
   box-shadow: var(--elevation-e1);
+  transition: left var(--motion-duration-base) var(--motion-easing-standard),
+    width var(--motion-duration-base) var(--motion-easing-standard);
+}
+
+.agenda-ruler-day {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
   cursor: pointer;
-  opacity: 0.9;
-  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
-.panel-root .agenda-wgrid-month .agenda-wgrid-edge-btn {
-  width: 28px;
-  height: 28px;
+.agenda-ruler-day:active {
+  background: color-mix(in srgb, var(--color-primary-base) 10%, transparent);
 }
 
-.panel-root .agenda-wgrid-edge-btn:hover {
-  opacity: 1;
-}
-
-.panel-root .agenda-wgrid-edge-btn:focus-visible {
+.agenda-ruler-day:focus-visible {
   outline: var(--size-focus-ring-width) solid var(--color-primary-ink);
-  outline-offset: var(--size-focus-ring-offset);
+  outline-offset: calc(-1 * var(--size-focus-ring-width));
+}
+
+.agenda-ruler-day--on {
+  color: var(--color-text-primary);
+}
+
+.agenda-ruler-wd {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.agenda-ruler-n {
+  font-weight: var(--font-weight-semibold);
+}
+
+.agenda-ruler-day--today .agenda-ruler-n {
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.agenda-ruler--compact .agenda-ruler-day {
+  min-height: 38px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-ruler-window {
+    transition: none;
+  }
 }
 
 /* DEC-265: o mês do primeiro dia à vista, no canto das horas; rola com os dias (sem régua por baixo). */
@@ -17810,33 +17842,6 @@ button.panel-auth-inline-link {
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   font-weight: var(--font-weight-semibold);
-}
-
-/* A pista flutua por cima da grade (não ocupa altura) até a pessoa rolar. */
-.agenda-wgrid-hint {
-  position: absolute;
-  left: 50%;
-  bottom: var(--space-4);
-  z-index: 6;
-  transform: translateX(-50%);
-  pointer-events: none;
-  box-shadow: var(--elevation-e1);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-ink);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-medium);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panel-root .agenda-wgrid-edge-btn {
-    transition: none;
-  }
 }
 
 .agenda-wgrid-col {
@@ -23420,24 +23425,21 @@ button.hub-tile:focus-visible {
     background: var(--color-primary-ink);
   }
 
-  .agenda-dhead-track {
-    position: relative;
-    align-self: center;
-    width: 72px;
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: var(--color-primary-tint);
+  /* DEC-329: na Semana, a régua dos 7 dias e o «Agendar» numa linha por baixo do título. */
+  .agenda-dhead-week {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
-  .agenda-dhead-thumb {
-    position: absolute;
-    top: 0;
-    width: 24px;
-    height: 6px;
-    margin-left: -12px;
-    border-radius: var(--radius-pill);
-    background: var(--color-primary-ink);
-    transition: left var(--motion-duration-base) var(--motion-easing-standard);
+  .agenda-dhead-week .agenda-ruler {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-root .agenda-dhead-add {
+    flex: none;
+    min-height: 44px;
   }
 
   .agenda-dhead-live {
@@ -23499,10 +23501,36 @@ button.hub-tile:focus-visible {
 
   .panel-shell-header[data-compact] .agenda-dhead-sub,
   .panel-shell-header[data-compact] .agenda-dhead-dots,
-  .panel-shell-header[data-compact] .agenda-dhead-track,
+  .panel-shell-header[data-compact] .agenda-dhead-week .agenda-ruler,
   .panel-shell-header[data-compact] .agenda-dhead-hoje,
   .panel-shell-header[data-compact] .agenda-dhead .agenda-view-toggle {
     display: none;
+  }
+
+  /* DEC-329: no cabeçalho encolhido a Semana fica numa linha: o título e o «Agendar» só com o «+». */
+  .panel-shell-header[data-compact] .agenda-dhead:has(.agenda-dhead-week) {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .panel-shell-header[data-compact] .agenda-dhead:has(.agenda-dhead-week) .agenda-dhead-row {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-shell-header[data-compact] .agenda-dhead-add-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-root .panel-shell-header[data-compact] .agenda-dhead-add {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
   }
 
   .panel-shell-header[data-compact] .agenda-dhead-title {
@@ -23638,25 +23666,30 @@ button.hub-tile:focus-visible {
     text-overflow: ellipsis;
   }
 
-  /* Semana do celular: três dias à vista e o quarto a espreitar. */
+  /* DEC-329: três dias enchem a largura (antes 104 px com o quarto a espreitar; a régua diz que há mais). */
   .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid {
-    --wgrid-col: 104px;
-  }
-
-  /*
-   * Um gesto, um dia: sem isto o impulso do dedo decidia onde parava e um deslize curto andava
-   * dois ou três dias, sem relação com o dedo. É a mesma regra do deslize do Dia.
-   */
-  .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid-head:not(.agenda-wgrid-head--closed) {
-    scroll-snap-stop: always;
+    --wgrid-col: calc((100cqi - var(--agenda-gutter)) / 3);
   }
 
   .agenda-wgrid-strip--compact .agenda-wblock {
     padding: 2px var(--space-1);
   }
 
+  /* DEC-329: a grade vai até à barra de baixo, sem faixa do chão por baixo dela (come o respiro do <main>). */
+  .panel-shell-main .agenda-body--mweek {
+    padding-bottom: 0;
+    margin-bottom: calc(-1 * var(--space-4));
+  }
+
   .panel-shell-main .agenda-body--mweek .agenda-wgrid-strip--compact {
     margin-inline: 0;
+    margin-bottom: 0;
+  }
+
+  .panel-shell-main .agenda-body--mweek .agenda-wgrid-strip--compact .agenda-wgrid-scroll {
+    border-radius: 0;
+    border-inline: 0;
+    border-bottom: 0;
   }
 
   /* Hoje já é o número em pílula; a palavra não cabe em 104 px (o rótulo acessível diz «hoje»). */
@@ -23666,16 +23699,6 @@ button.hub-tile:focus-visible {
 
   .agenda-wgrid-strip--compact .agenda-wgrid-head-free {
     display: none;
-  }
-
-  /* No topo da grade (sempre à vista), nunca no fim dela, que fica sob a barra de baixo. */
-  .agenda-wgrid-strip--compact .agenda-wgrid-hint {
-    top: 120px;
-    bottom: auto;
-    white-space: nowrap;
-    background: var(--color-text-primary);
-    color: var(--color-surface-card);
-    box-shadow: var(--elevation-e2);
   }
 }
 

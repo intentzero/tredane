@@ -203,10 +203,22 @@ describe('DEC-250 — dia no celular', () => {
 })
 
 describe('DEC-316 — semana no celular', () => {
-  it('três dias à vista; ‹ › andam três dias; a primeira vez há a pista «Deslize para ver mais dias»', async () => {
+  it('três dias à vista; ‹ › andam três dias; régua dos 7 dias e «Agendar» à vista (DEC-329)', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
     expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
-    expect(screen.getByText('Deslize para ver mais dias')).toBeTruthy()
+    expect(screen.queryByText('Deslize para ver mais dias')).toBeNull()
+    const ruler = screen.getByRole('group', { name: 'Ir para o dia' })
+    expect(within(ruler).getAllByRole('button')).toHaveLength(7)
+    expect(within(ruler).getByRole('button', { name: /28 de outubro, hoje/ }).getAttribute('aria-current')).toBe('date')
+    // Os três dias à vista ficam dentro da janela da régua.
+    expect(ruler.querySelectorAll('.agenda-ruler-day--on')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+    expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'agendar', date: '2026-10-28', fromWeek: true }))
+    navigatePanel.mockClear()
+    fireEvent.click(within(ruler).getByRole('button', { name: /^Sexta, 30 de outubro$/ }))
+    expect(await screen.findByRole('heading', { level: 2, name: '30 out – 1 nov' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar a hoje' }))
+    expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '3 dias depois' }))
     expect(await screen.findByRole('heading', { level: 2, name: '31 out – 2 nov' })).toBeTruthy()

@@ -91,7 +91,6 @@ function grid(weekDays: string[], onAnchorChange: (d: string) => void) {
       onOpenDay={() => {}}
       anchor={TODAY}
       onAnchorChange={onAnchorChange}
-      onStep={() => {}}
     />
   )
 }
