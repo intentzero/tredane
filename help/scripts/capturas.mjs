@@ -26,24 +26,28 @@ const OWNER = 'user_synth_owner_a'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'capturas')
 
 const c = (rest) => `/c/${TENANT}/${rest}`
+// Primeiro horário do dia à vista. No celular o Dia (DayPager) tem os dias vizinhos ao lado,
+// escondidos com aria-hidden; os nomes da demo mudam com a data, por isso nada de nomes aqui.
+const CARTAO_DO_DIA = '.agenda-pager-panel:not([aria-hidden="true"]) .agenda-card'
 
 /**
  * nome: ficheiro (sem .png) · rota: caminho do painel · espera: texto que tem de
- * estar visível · tocar: textos a tocar por ordem antes da captura. Toda captura
+ * estar visível · css: elemento que também tem de estar visível · tocar: textos a
+ * tocar por ordem antes da captura · tocarCss: elemento a tocar depois deles. Toda captura
  * espera que nenhum «Carregando…» esteja à vista.
  */
 const CAPTURAS = [
   { nome: 'clinicas', rota: '/clinicas', espera: 'Escolha a clínica' },
-  { nome: 'inicio', rota: c('inicio'), espera: 'precisam de você' },
+  { nome: 'inicio', rota: c('inicio'), espera: 'Como vai a clínica' },
   // O navegador das capturas recusa avisos: a tela mostra o estado «bloqueados».
   { nome: 'avisos-bloqueados', rota: c('avisos'), espera: 'Avisos no celular' },
   { nome: 'conversas-lista', rota: c('conversas'), espera: 'Sem responsável' },
   { nome: 'conversa-sem-responsavel', rota: c('conversas'), espera: 'Sem responsável', tocar: ['Maria Conceição'] },
   { nome: 'conversa-com-voce', rota: c('conversas'), espera: 'Sem responsável', tocar: ['Sérgio Teixeira'] },
-  { nome: 'agenda-dia', rota: c('agenda'), espera: 'Quem atende' },
+  { nome: 'agenda-dia', rota: c('agenda'), espera: 'Hoje', css: CARTAO_DO_DIA },
   { nome: 'agenda-semana', rota: c('agenda/semana'), espera: 'Semana' },
-  { nome: 'agenda-agendar', rota: c('agenda/agendar'), espera: 'Escolha a cliente' },
-  { nome: 'agenda-compromisso', rota: c('agenda'), espera: 'Quem atende', tocar: ['Cláudia Peixoto'] },
+  { nome: 'agenda-agendar', rota: c('agenda/agendar'), espera: 'Para quem é o horário?' },
+  { nome: 'agenda-compromisso', rota: c('agenda'), espera: 'Hoje', css: CARTAO_DO_DIA, tocarCss: CARTAO_DO_DIA },
   { nome: 'acompanhar', rota: c('acompanhamento'), espera: 'Em atendimento' },
   { nome: 'clientes', rota: c('clientes'), espera: 'Com horário' },
   { nome: 'clinica', rota: c('clinica'), espera: 'Quando atende' },
@@ -86,11 +90,32 @@ for (const cap of lista) {
   try {
     await page.goto(BASE + cap.rota, { waitUntil: 'load' })
     await page.getByText(cap.espera, { exact: false }).first().waitFor({ state: 'visible', timeout: 30000 })
+    if (cap.css) await page.locator(cap.css).first().waitFor({ state: 'visible', timeout: 30000 })
     for (const alvo of cap.tocar ?? []) {
       await page.getByText(alvo, { exact: false }).first().click()
     }
-    // Nenhuma captura com «Carregando…» à vista.
-    await page.getByText('Carregando').first().waitFor({ state: 'hidden', timeout: 30000 })
+    if (cap.tocarCss) await page.locator(cap.tocarCss).first().click()
+    // Nenhuma captura com «Carregando…» à vista. Só conta o que se vê dentro do ecrã: o Dia
+    // do celular (DayPager, DEC-316) prepara os dias vizinhos escondidos.
+    await page.waitForFunction(
+      /* global document, NodeFilter -- corre no navegador */
+      () => {
+        const W = window.innerWidth
+        const H = window.innerHeight
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent.includes('Carregando')) continue
+          const el = n.parentElement
+          // Dias vizinhos escondidos e texto só para leitor de ecrã não se veem.
+          if (!el || el.closest('[aria-hidden="true"], .panel-sr-only')) continue
+          const r = el.getBoundingClientRect()
+          if (r.width > 0 && r.height > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) return false
+        }
+        return true
+      },
+      null,
+      { timeout: 30000 },
+    )
     await page.waitForTimeout(1500)
     await page.screenshot({ path: join(OUT, `${cap.nome}.png`) })
     console.log('ok   ', cap.nome)
