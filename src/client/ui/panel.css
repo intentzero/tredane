@@ -23749,3 +23749,100 @@ button.hub-tile:focus-visible {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translate(-60px, -40px) rotate(-180deg); }
 }
+
+/*
+ * DEC-318 (desktop) — o cartão «O dia até agora» com vida: duas auras derivam devagar por trás
+ * (as da abertura, DEC-317, em ponto pequeno), o boneco acena ao chegar, a frase entra quando
+ * muda e a pré-visualização troca com uma entrada curta. Nada disto corre ao abrir a tela além
+ * do aceno (sem cascata, DEC-315), e tudo para com «reduzir movimento».
+ */
+.inicio-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* As auras vêm primeiro no HTML: o texto e o boneco, posicionados depois, pintam por cima. */
+.inicio-hero > :not(.inicio-hero-aura) {
+  position: relative;
+}
+
+.inicio-hero-aura {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.inicio-hero-aura--care {
+  width: 420px;
+  left: -140px;
+  top: -200px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-care-border) var(--hero-aura-care, 70%), transparent),
+    transparent
+  );
+}
+
+.inicio-hero-aura--primary {
+  width: 360px;
+  right: -60px;
+  bottom: -220px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-primary-border) var(--hero-aura-primary, 45%), transparent),
+    transparent
+  );
+}
+
+/* No escuro as bordas já são escuras: menos opacidade, como na abertura. */
+:root[data-theme='dark'] .inicio-hero {
+  --hero-aura-care: 45%;
+  --hero-aura-primary: 35%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .inicio-hero {
+    --hero-aura-care: 45%;
+    --hero-aura-primary: 35%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-hero-aura {
+    will-change: transform;
+    animation: inicio-hero-aura-a 19s ease-in-out infinite alternate;
+  }
+
+  .inicio-hero-aura--primary {
+    animation: inicio-hero-aura-b 26s ease-in-out infinite alternate;
+  }
+
+  .inicio-hero-sentence[data-changed] {
+    animation: inicio-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-preview[data-swapped] > * {
+    animation: inicio-rise var(--motion-duration-base) var(--motion-easing-standard) both;
+  }
+}
+
+@keyframes inicio-hero-aura-a {
+  to {
+    transform: translate(120px, 60px) scale(1.12);
+  }
+}
+
+@keyframes inicio-hero-aura-b {
+  to {
+    transform: translate(-140px, -40px) scale(0.92);
+  }
+}
+
+@keyframes inicio-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
