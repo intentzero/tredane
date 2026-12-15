@@ -524,6 +524,10 @@ describe('agendar pela página (C-02 a C-06)', () => {
         await user.click(screen.getByRole('button', { name: 'Pedir este horário' }))
         expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
         expect(screen.queryByRole('heading', { name: 'Horário marcado' })).toBeNull()
+        // C-53: andamento num cartão; nada foi marcado ainda.
+        const steps = within(screen.getByRole('list', { name: 'Andamento' })).getAllByRole('listitem').map((li) => li.textContent)
+        expect(steps).toEqual(['Pedido enviado', 'A equipe confirma', 'Horário marcado'])
+        expect(screen.getByText(/para confirmar .* às 14:15, e combinar o sinal\./)).toBeTruthy()
         expect(calls.some((c) => c.url.endsWith('/api/c/book'))).toBe(true)
       }
     } finally {
@@ -541,8 +545,10 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(await screen.findByRole('heading', { name: 'Falta só o sinal' })).toBeTruthy()
     expect(screen.getByText(/14:15/)).toBeTruthy()
     const steps = within(screen.getByRole('list', { name: 'Andamento' })).getAllByRole('listitem').map((li) => li.textContent)
-    expect(steps).toEqual(['Horário escolhido', 'Pagar o sinalPix no seu WhatsApp', 'Horário reservadoA confirmação chega no WhatsApp'])
-    expect(screen.getByText(/só fica reservado depois do pagamento/)).toBeTruthy()
+    // C-42: andamento curto e a frase do Pix com o dia e a hora; a saída é «Ver minha agenda».
+    expect(steps).toEqual(['Pedido feito', 'Sinal por pagar', 'Horário garantido'])
+    expect(screen.getByText(/Com ele pago, o horário de .* às 14:15, fica seu\./)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ver minha agenda' })).toBeTruthy()
   })
 
   it('o botão Voltar percorre os passos e sai para as marcações', async () => {

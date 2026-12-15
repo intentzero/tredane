@@ -1013,3 +1013,14 @@
 /* C-40: a escolha de «Quem prefere?» pinta-se como as conveniências. */
 .cw-pref .cw-pref-chip.is-on { background: var(--color-primary-fill); border-color: var(--color-primary-fill); color: var(--color-primary-on-fill); box-shadow: var(--elevation-e2); }
 .cw-pref .cw-pref-chip.is-on .cw-pref-av { background: var(--color-surface-card); color: var(--color-primary-ink); }
+
+/* Telas de fim com o andamento num cartão (C-42 «Falta só o sinal», C-53 «Pedido enviado»). */
+.cw-result--card { text-align: left; align-items: stretch; }
+.cw-result-card { display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e2); }
+.cw-result-card .cw-title { margin: 0; }
+.cw-result-card .cw-body { margin: -10px 0 0; }
+.cw-track--plain { padding: 0; border: 0; background: transparent; box-shadow: none; gap: 10px; }
+.cw-track--plain li.is-done::before { background: var(--color-success-ink); border-color: var(--color-success-ink); }
+.cw-track--plain li.is-done::after { border-color: var(--color-success-tint); }
+.cw-track--plain li.is-wait::before { background: var(--color-warning-tint); border: 2px solid var(--color-warning-ink); }
+.cw-track--plain li:not(.is-done):not(.is-now) strong { color: var(--color-text-secondary); font-weight: var(--font-weight-regular); }

@@ -699,6 +699,13 @@ function ZoneStep({
   )
 }
 
+/** «terça 15» (dia da semana por extenso, sem «-feira»), para as frases das telas de fim. */
+function longDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
+  const wd = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return `${wd.replace(/-feira$/, '')} ${d}`
+}
+
 /** Hora de fim («HH:MM» + minutos), só para o resumo. */
 function endClock(time: string, minutes: number): string {
   const [h, m] = time.split(':').map(Number) as [number, number]
@@ -861,17 +868,18 @@ function Done({
 }) {
   const label = slot ? civilDayLabel(slot.date) : null
   // DEC-323 (1): a hora-limite vem do estado da página (o Pix acabado de criar é o de prazo mais tardio).
-  const [pixExpiresAt, setPixExpiresAt] = useState<number | null>(null)
+  const [pix, setPix] = useState<{ expiresAt: number; amountCents: number } | null>(null)
+  const pixExpiresAt = pix?.expiresAt ?? null
   useEffect(() => {
     if (outcome !== 'pix_signal') return
     let cancelled = false
     void fetchState().then((r) => {
       if (cancelled || r.kind !== 'ok') return
-      const latest = (r.state.pendingSignals ?? []).reduce<number | null>(
-        (max, p) => (max == null || p.expiresAt > max ? p.expiresAt : max),
+      const latest = (r.state.pendingSignals ?? []).reduce<{ expiresAt: number; amountCents: number } | null>(
+        (max, p) => (max == null || p.expiresAt > max.expiresAt ? { expiresAt: p.expiresAt, amountCents: p.amountCents } : max),
         null,
       )
-      setPixExpiresAt(latest)
+      setPix(latest)
     })
     return () => {
       cancelled = true
@@ -910,6 +918,45 @@ function Done({
     },
   }
   const c = copy[outcome]
+  const team = outcome === 'signal_team' || outcome === 'signal_team_after_hours'
+  // C-42 e C-53: título, frase com o dia e a hora, andamento e prazo num cartão; sem boneco.
+  if ((outcome === 'pix_signal' || team) && slot) {
+    const when = `${longDay(slot.date)}, às ${slot.time}`
+    const body =
+      outcome === 'pix_signal'
+        ? `Enviamos o Pix${pix ? ` de ${formatPrice(pix.amountCents)}` : ' do sinal'} para o seu WhatsApp. Com ele pago, o horário de ${when}, fica seu.`
+        : outcome === 'signal_team'
+          ? `A equipe responde no WhatsApp para confirmar ${when}, e combinar o sinal.`
+          : `A equipe está fora do horário. Quando voltar, responde no WhatsApp para confirmar ${when}, e combinar o sinal.`
+    return (
+      <ResultLayout
+        card
+        tone="ok"
+        title={c.title}
+        onExit={onExit}
+        exitLabel="Ver minha agenda"
+        after={<FeedbackCard purpose="book" appointmentId={appointmentId} serviceId={serviceId} />}
+      >
+        <p className="cw-body cw-muted">{body}</p>
+        {outcome === 'pix_signal' ? (
+          <ol className="cw-track cw-track--plain" aria-label="Andamento">
+            <li className="is-done"><strong>Pedido feito</strong></li>
+            <li className="is-now is-wait"><strong>Sinal por pagar</strong></li>
+            <li><strong>Horário garantido</strong></li>
+          </ol>
+        ) : (
+          <ol className="cw-track cw-track--plain" aria-label="Andamento">
+            <li className="is-done"><strong>Pedido enviado</strong></li>
+            <li className="is-now is-wait"><strong>A equipe confirma</strong></li>
+            <li><strong>Horário marcado</strong></li>
+          </ol>
+        )}
+        {outcome === 'pix_signal' && pixExpiresAt != null && (
+          <PixDeadline expiresAt={pixExpiresAt} timezone={timezone} onPickAnother={onPickAnother} />
+        )}
+      </ResultLayout>
+    )
+  }
   return (
     <ResultLayout
       tone={c.tone}
