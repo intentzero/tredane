@@ -308,6 +308,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
     try {
       const { unmount } = renderInicio(
         makeApi({
+        getInboxConversation: vi.fn(async () => ({
+          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+        })),
           getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 0, signalsPaidCents: 0 } })),
         }),
       )
@@ -316,6 +319,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
       unmount()
       renderInicio(
         makeApi({
+        getInboxConversation: vi.fn(async () => ({
+          id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+        })),
           getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 2, signalsPaidCents: 9000 } })),
         }),
       )
