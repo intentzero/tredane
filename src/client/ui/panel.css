@@ -17716,6 +17716,12 @@ button.panel-auth-inline-link {
   scroll-snap-align: start;
 }
 
+/* Um dia fechado (44 px) nunca é o primeiro dia à vista: encaixar nele gastava a largura e a
+   legenda dizia «dom a ter» com uma coluna quase vazia (DEC-316, 15/12/2026). */
+.agenda-wgrid-scroll--strip .agenda-wgrid-head--closed {
+  scroll-snap-align: none;
+}
+
 .agenda-wgrid-scroll--strip .agenda-wgrid-heads > span:first-child,
 .agenda-wgrid-scroll--strip .agenda-wgrid-gutter {
   position: sticky;
@@ -23414,6 +23420,14 @@ button.hub-tile:focus-visible {
   /* Semana do celular: três dias à vista e o quarto a espreitar. */
   .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid {
     --wgrid-col: 104px;
+  }
+
+  /*
+   * Um gesto, um dia: sem isto o impulso do dedo decidia onde parava e um deslize curto andava
+   * dois ou três dias, sem relação com o dedo. É a mesma regra do deslize do Dia.
+   */
+  .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid-head:not(.agenda-wgrid-head--closed) {
+    scroll-snap-stop: always;
   }
 
   .agenda-wgrid-strip--compact .agenda-wblock {
