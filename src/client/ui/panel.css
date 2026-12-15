@@ -23545,7 +23545,7 @@ button.hub-tile:focus-visible {
 
   /* DEC-328: cada dia tem a largura do ecrã e o gutter fica dentro do painel; com padding e gap no
      scroller, as bordas dos dias vizinhos espreitavam em repouso.
-     DEC-329: sem `scroll-behavior: smooth` — no Safari o encaixe virava uma animação programada e o
+     DEC-330: sem `scroll-behavior: smooth` — no Safari o encaixe virava uma animação programada e o
      deslize seguinte, feito durante ela, perdia-se. As setas pedem `behavior: 'smooth'` no próprio
      `scrollTo`. */
   .agenda-pager {

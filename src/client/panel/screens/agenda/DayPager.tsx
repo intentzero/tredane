@@ -13,7 +13,7 @@ import { civilDiff, shiftCivil } from './weekStrip'
  * DEC-328: durante o gesto, `onPeek` diz o dia que ocupa mais de metade do ecrã, para o cabeçalho
  * mudar com o dedo em vez de esperar o encaixe. Só a data (`onChange`) pede dados ao servidor.
  *
- * DEC-329: deslizes rápidos seguidos não travam. Antes, a cada encaixe a data mudava e o scroller
+ * DEC-330: deslizes rápidos seguidos não travam. Antes, a cada encaixe a data mudava e o scroller
  * era reposto no painel do meio (`scrollLeft`). No iOS um dedo que pousa enquanto a rolagem ainda
  * desacelera não chega à página como toque, por isso a reposição caía a meio do deslize seguinte e
  * cortava-o; e, com só três painéis, o segundo deslize batia no fim. Agora a fila de painéis tem

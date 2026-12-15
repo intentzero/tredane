@@ -109,7 +109,7 @@ describe('Agenda — dia no celular', () => {
     await screen.findByText('Laura Pires')
     expect(screen.getByRole('heading', { level: 2, name: 'Hoje' })).toBeTruthy()
     expect(screen.getByText('qua, 28 out')).toBeTruthy()
-    // DEC-329: uma fila de dias lado a lado em volta do dia; só o dia é lido.
+    // DEC-330: uma fila de dias lado a lado em volta do dia; só o dia é lido.
     const panels = [...document.querySelectorAll('.agenda-pager-panel')]
     expect(panels).toHaveLength(15)
     expect(panels.filter((p) => !p.hasAttribute('inert')).map((p) => p.getAttribute('data-day'))).toEqual(['2026-10-28'])

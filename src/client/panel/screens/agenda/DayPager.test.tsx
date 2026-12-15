@@ -65,7 +65,7 @@ const shown = () =>
     .filter((p) => !p.hasAttribute('inert'))
     .map((p) => p.getAttribute('data-day'))
 
-describe('DayPager — DEC-329: deslizes rápidos não travam', () => {
+describe('DayPager — DEC-330: deslizes rápidos não travam', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     localStorage.setItem('tredane.agenda.daySwiped', '1')
