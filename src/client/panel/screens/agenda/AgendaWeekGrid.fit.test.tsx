@@ -38,12 +38,12 @@ beforeEach(() => {
     const bodyHeight = 11 * hourH
     if (el.classList.contains('agenda-wgrid-body')) return new DOMRect(0, bodyTop, 800, bodyHeight)
     if (el.classList.contains('panel-shell-main')) return new DOMRect(0, 100, 800, AREA_BOTTOM - 100)
-    if (el.classList.contains('agenda-wgrid-strip')) {
-      const body = el.querySelector<HTMLElement>('.agenda-wgrid-body')
-      const h = 11 * parseFloat(body?.style.getPropertyValue('--wgrid-hour') || '0')
-      return new DOMRect(0, bodyTop - 60, 800, 60 + h + 1)
-    }
+    if (el.classList.contains('agenda-wgrid-strip') || el.classList.contains('agenda-wgrid-scroll')) return new DOMRect(0, bodyTop - 60, 800, boxHeight(el))
     return new DOMRect(0, 0, 0, 0)
+  })
+  // A caixa que rola: o que está dentro das bordas (sem a borda de 1 px de baixo).
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('agenda-wgrid-scroll') ? boxHeight(this) - 1 : 0
   })
 })
 
@@ -52,6 +52,15 @@ afterEach(() => {
   localStorage.clear()
   vi.restoreAllMocks()
 })
+
+/** Cabeçalho dos dias (60) + horas + borda (1); com `max-height` em linha, a caixa fica cortada. */
+function boxHeight(el: Element) {
+  const body = el.querySelector<HTMLElement>('.agenda-wgrid-body')
+  const full = 60 + 11 * parseFloat(body?.style.getPropertyValue('--wgrid-hour') || '0') + 1
+  const box = el.classList.contains('agenda-wgrid-scroll') ? (el as HTMLElement) : el.querySelector<HTMLElement>('.agenda-wgrid-scroll')
+  const max = parseFloat(box?.style.maxHeight || '')
+  return Number.isFinite(max) ? Math.min(full, max) : full
+}
 
 function page() {
   return (
@@ -99,6 +108,29 @@ describe('DEC-265 — a Semana cabe na área que rola', () => {
     rerender(page())
     expect(hour()).toBeLessThan(before)
     expect(fits()).toBe(true)
+  })
+
+  it('quando nem com a hora no mínimo cabe, a grade corta e as horas rolam por dentro', () => {
+    const { rerender } = render(page())
+    expect(document.querySelector('.agenda-wgrid-scroll--hours')).toBeNull()
+    // iPad em paisagem no Safari com a barra de abas: sobra pouco por baixo do resumo e da régua.
+    top = 640
+    rerender(page())
+    expect(hour()).toBe(38)
+    const box = document.querySelector<HTMLElement>('.agenda-wgrid-scroll')!
+    expect(box.classList.contains('agenda-wgrid-scroll--hours')).toBe(true)
+    // A caixa acaba no fundo do <main>, com a margem da faixa e o padding da área da agenda.
+    const max = parseFloat(box.style.maxHeight)
+    expect(top - 60 + max + 16 + 16).toBeLessThanOrEqual(AREA_BOTTOM - 16)
+    expect(top - 60 + max + 16 + 16).toBeGreaterThanOrEqual(AREA_BOTTOM - 16 - 4)
+    // Uma segunda conta, já cortada, dá o mesmo (não salta entre cortar e não cortar).
+    rerender(page())
+    expect(parseFloat(box.style.maxHeight)).toBe(max)
+    // Com espaço de novo, deixa de cortar.
+    top = 300
+    rerender(page())
+    expect(box.classList.contains('agenda-wgrid-scroll--hours')).toBe(false)
+    expect(box.style.maxHeight).toBe('')
   })
 
   it('com a área rolada, a conta é a mesma', () => {
