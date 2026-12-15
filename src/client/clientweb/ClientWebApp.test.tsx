@@ -83,7 +83,9 @@ describe('ClientWebApp (C-01, C-09)', () => {
     render(<ClientWebApp />)
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
     expect(screen.getByText('Limpeza de pele')).toBeTruthy()
-    expect(screen.getByText(/qua 25\/11 · 14:15 · 45 min/)).toBeTruthy()
+    // C-37: a data fica no selo (e por extenso para leitores de tela); por baixo, duração e quem atende.
+    expect(screen.getByText(/qua 25\/11 · 14:15/)).toBeTruthy()
+    expect(screen.getByText(/^45 min/)).toBeTruthy()
     expect(screen.getByText(/R\$\s*120/).textContent?.replace(/\s/g, ' ')).toMatch(/R\$ 120/)
     expect(window.location.pathname).toBe('/c')
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['POST /api/c/exchange', 'GET /api/c/state'])
@@ -127,9 +129,9 @@ describe('ClientWebApp (C-01, C-09)', () => {
     )
     render(<ClientWebApp />)
     await screen.findByRole('heading', { name: 'Olá, Marina' })
-    expect(screen.getByText(/Axilas, Meia perna, Buço/).textContent?.replace(/\s/g, ' ')).toMatch(
-      /Axilas, Meia perna, Buço · R\$ 280/,
-    )
+    // C-37: no próximo, as zonas por baixo do nome e o preço na faixa do estado.
+    expect(screen.getByText(/^Axilas, Meia perna, Buço/)).toBeTruthy()
+    expect(screen.getByText(/R\$\s*280, pago na clínica/)).toBeTruthy()
     expect(screen.getByText(/Combo axilas \+ virilha/).textContent?.replace(/\s/g, ' ')).toMatch(
       /Combo axilas \+ virilha · R\$ 180/,
     )

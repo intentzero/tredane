@@ -351,7 +351,7 @@ describe('Detalhes da marcação (DEC-232, C-21)', () => {
     await user.click(screen.getByRole('button', { name: 'Detalhes de Limpeza de pele' }))
     expect(await screen.findByRole('heading', { name: 'qua 25/11 · 14:15' })).toBeTruthy()
     const text = document.body.textContent ?? ''
-    for (const t of ['Limpeza de pele', 'Gi', '45 min', 'Pago', 'Pôr no calendário']) expect(text).toContain(t)
+    for (const t of ['Limpeza de pele', 'Gi', '45 min', 'Sinal pago', 'Pôr no calendário']) expect(text).toContain(t)
     expect(text).toMatch(/R\$\s120/)
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
     expect(await screen.findByRole('heading', { name: 'Pedir cancelamento' })).toBeTruthy()

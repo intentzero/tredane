@@ -224,6 +224,7 @@ export function ClientWebApp() {
           lastVisit={view.state.lastVisit ?? null}
           repeat={view.repeat ?? false}
           locationUrl={view.state.locationUrl ?? null}
+          address={view.state.address ?? null}
           initialServiceId={view.serviceId}
           initialAudienceLine={view.audienceLine}
           suggestedLine={view.state.suggestedLine ?? null}
@@ -237,19 +238,6 @@ export function ClientWebApp() {
       {view.kind === 'unavailable' && <LinkUnavailable />}
       {view.kind === 'error' && <LoadError />}
     </div>
-  )
-}
-
-function AppointmentDetail({ a }: { a: ClientWebAppointment }) {
-  if (!appointmentCardDetail(a)) return null
-  const label = a.comboName?.trim() || (a.zoneNames.length > 0 ? a.zoneNames.join(', ') : '')
-  const price = a.priceCents != null ? formatPrice(a.priceCents) : ''
-  return (
-    <span className="cw-card-detail">
-      {label}
-      {label && price ? ' · ' : null}
-      {price ? <span className="cw-card-price">{price}</span> : null}
-    </span>
   )
 }
 
@@ -314,7 +302,15 @@ function Home({
       <main className="cw-main">
         <div className="cw-intro">
           <h1 className="cw-title">{state.firstName ? `Olá, ${state.firstName}` : 'Olá'}</h1>
-          <p className="cw-muted">{hasItems ? 'Suas próximas marcações' : 'Você não tem marcações futuras.'}</p>
+          <p className="cw-muted">
+            {state.appointments.length === 1
+              ? 'Você tem 1 horário marcado.'
+              : state.appointments.length > 1
+                ? `Você tem ${state.appointments.length} horários marcados.`
+                : hasItems
+                  ? 'Suas próximas marcações'
+                  : 'Você não tem marcações futuras.'}
+          </p>
         </div>
         {hasItems && later.length > 0 && <h2 className="cw-section-h">Próximo</h2>}
         {hasItems && (
@@ -330,25 +326,39 @@ function Home({
                 <div className="cw-card-top">
                   <DateTile date={civilDateOf(a.startsAt, state.timezone)} />
                   <div className="cw-card-info">
-                    {a.cancelRequested ? (
-                      <span className="cw-chip cw-chip-wait">
-                        <Send aria-hidden="true" className="cw-i cw-i-sm" />
-                        Cancelamento pedido
-                      </span>
-                    ) : (
-                      <span className="cw-chip">
-                        <Check aria-hidden="true" className="cw-i cw-i-sm" />
-                        Confirmada{i === 0 ? ` · ${relativeDay(a.startsAt, state.timezone)}` : ''}
-                      </span>
-                    )}
-                    <span className="cw-card-time">{formatClockTime(a.startsAt, state.timezone)}</span>
+                    <span className="cw-card-timerow">
+                      <span className="cw-card-time">{formatClockTime(a.startsAt, state.timezone)}</span>
+                      {i === 0 && <span className="cw-pill-care">{relativeDay(a.startsAt, state.timezone)}</span>}
+                    </span>
                     <span className="cw-card-title">{a.serviceName}</span>
                     <span className="cw-muted">
-                      {formatAppointmentWhen(a.startsAt, state.timezone)} · {formatDurationMinutes(a.startsAt, a.endsAt)}
+                      <span className="cw-sr-only">{formatAppointmentWhen(a.startsAt, state.timezone)} · </span>
+                      {[
+                        a.comboName?.trim() || (a.zoneNames.length > 0 ? a.zoneNames.join(', ') : ''),
+                        formatDurationMinutes(a.startsAt, a.endsAt),
+                        a.professionalName ? `com ${a.professionalName}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
-                    <AppointmentDetail a={a} />
                   </div>
                 </div>
+                {a.cancelRequested ? (
+                  <p className="cw-card-strip cw-card-strip--wait">
+                    <Send aria-hidden="true" className="cw-i cw-i-sm" />
+                    Cancelamento pedido
+                  </p>
+                ) : (
+                  // C-37: o estado em palavras, numa faixa verde.
+                  <p className="cw-card-strip">
+                    <Check aria-hidden="true" className="cw-i cw-i-sm" />
+                    {a.hasPaidSignal
+                      ? 'Confirmado · sinal pago'
+                      : a.priceCents != null
+                        ? `Confirmado · ${formatPrice(a.priceCents)}, pago na clínica`
+                        : 'Confirmado'}
+                  </p>
+                )}
                 {a.cancelRequested && (
                   <p className="cw-card-note">A equipe responde no WhatsApp. Até lá, a marcação continua.</p>
                 )}
@@ -396,7 +406,11 @@ function Home({
                       <span className="cw-muted">
                         {[appointmentCardDetail(a), formatDurationMinutes(a.startsAt, a.endsAt)].filter(Boolean).join(' · ')}
                       </span>
-                      {a.cancelRequested && <span className="cw-later-row-note">Cancelamento pedido</span>}
+                      {a.cancelRequested ? (
+                        <span className="cw-later-row-note">Cancelamento pedido</span>
+                      ) : (
+                        a.hasPaidSignal && <span className="cw-later-row-ok">Sinal pago</span>
+                      )}
                     </span>
                     <ChevronRight aria-hidden="true" className="cw-i" />
                   </button>

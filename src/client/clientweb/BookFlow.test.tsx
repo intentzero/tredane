@@ -208,7 +208,8 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(await screen.findByRole('heading', { name: 'Horário marcado' })).toBeTruthy()
-    expect(screen.getByText(/Se não foi você quem marcou/)).toBeTruthy()
+    expect(screen.getByText('Enviamos a confirmação no WhatsApp.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Pôr no calendário/ })).toBeTruthy()
 
     const book = calls.find((c) => c.url.endsWith('/api/c/book'))!
     expect(book.body).toEqual({
@@ -250,7 +251,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Depilação a laser/ }))
     await user.click(await screen.findByLabelText('Axilas'))
-    await user.click(screen.getByRole('button', { name: 'Ver horários' }))
+    await user.click(screen.getByRole('button', { name: 'Escolher horário' }))
     expect(await screen.findByRole('heading', { name: 'Quando prefere?' })).toBeTruthy()
     expect(screen.queryByText('Quem prefere?')).toBeNull()
   })
@@ -264,20 +265,20 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(await screen.findByRole('heading', { name: 'Quais zonas?' })).toBeTruthy()
     expect(screen.queryByText('Barba')).toBeNull()
     expect(screen.getByLabelText('Combo Axilas + virilha')).toBeTruthy()
-    const next = screen.getByRole('button', { name: 'Ver horários' }) as HTMLButtonElement
+    const next = screen.getByRole('button', { name: 'Escolher horário' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
     await user.click(screen.getByLabelText('Axilas'))
     await user.click(screen.getByLabelText('Virilha'))
     const total = screen.getByRole('status')
-    expect(within(total).getByText(/2 opções · 30 min · combo Axilas \+ virilha/)).toBeTruthy()
+    expect(within(total).getByText(/^2 zonas · R\$\s?200$/)).toBeTruthy()
     // Soma sem combo = R$ 230; DEC-080 aplica o combo a R$ 200.
-    expect(within(total).getByText(/^R\$\s?200$/)).toBeTruthy()
-    expect(within(total).getByText(/economia R\$\s?30/)).toBeTruthy()
+    expect(within(total).getByText(/^30 min · economia R\$\s?30$/)).toBeTruthy()
     await user.click(next)
 
     await user.click(await screen.findByRole('button', { name: '09:00' }))
-    expect(await screen.findByText(/o horário só fica reservado depois do pagamento/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    // C-41: como fica com o sinal, em três passos.
+    expect(await screen.findByText('Com o Pix pago, o horário é seu')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Confirmar e receber o Pix' }))
     await screen.findByRole('heading', { name: 'Horário marcado' })
 
     const avail = calls.find((c) => c.url.endsWith('/api/c/availability'))!
@@ -581,7 +582,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await screen.findByRole('heading', { name: 'Quais zonas?' })
     await check(document.body)
     await user.click(screen.getByLabelText('Axilas'))
-    await user.click(screen.getByRole('button', { name: 'Ver horários' }))
+    await user.click(screen.getByRole('button', { name: 'Escolher horário' }))
     await screen.findByRole('button', { name: '09:00' })
     await check(document.body)
     await user.click(screen.getByRole('button', { name: '09:00' }))
@@ -603,7 +604,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await user.click(within(results).getByRole('button', { name: /Axilas.*Zona/ }))
     expect(await screen.findByRole('heading', { name: 'Quais zonas?' })).toBeTruthy()
     expect((screen.getByLabelText('Axilas') as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByRole('button', { name: 'Ver horários' })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: 'Escolher horário' })).toHaveProperty('disabled', false)
     expect(calls.length).toBeGreaterThan(0)
   })
 

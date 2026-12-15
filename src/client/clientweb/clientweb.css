@@ -1045,3 +1045,39 @@
 .cw-offer { gap: 8px; background: var(--color-surface-card); color: var(--color-text-primary); box-shadow: var(--elevation-e1); }
 .cw-offer-title { font-family: inherit; font-size: var(--font-size-message); line-height: var(--line-height-message); }
 .cw-offer-body { color: var(--color-text-secondary); }
+.cw-struck { text-decoration: line-through; }
+
+/* Detalhes (C-21). */
+.cw-detail-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e1); }
+.cw-detail-head { display: flex; align-items: flex-start; gap: 12px; }
+.cw-detail-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cw-detail-title { font-size: var(--font-size-headline); line-height: var(--line-height-headline); font-weight: var(--font-weight-medium); }
+.cw-detail-place { margin: 0; font-size: var(--font-size-message); line-height: var(--line-height-message); font-weight: var(--font-weight-medium); }
+.cw-detail-dl { margin: 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--color-line-divider); padding-top: 12px; }
+.cw-detail-dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.cw-detail-dl dt { color: var(--color-text-secondary); }
+.cw-detail-dl dd { margin: 0; text-align: right; }
+.cw-pill-ok { flex: none; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-success-tint); color: var(--color-success-ink); font-size: var(--font-size-small); line-height: var(--line-height-small); font-weight: var(--font-weight-medium); }
+.cw-btn-quiet { color: var(--color-text-secondary); }
+
+/* Zonas e combos em grupo (C-39): um cartão por grupo, linhas com divisória, visto redondo. */
+.cw-group { gap: 0; }
+.cw-group > legend { margin: 0 0 8px; padding: 0; }
+.cw-group .cw-check-row { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--color-surface-card); }
+.cw-group .cw-check-row.is-on { background: var(--color-surface-card); }
+.cw-group .cw-check-row + .cw-check-row { border-top: 1px solid var(--color-line-divider); }
+.cw-group-card { margin: 0; border-radius: var(--radius-xl); background: var(--color-surface-card); box-shadow: var(--elevation-e1); overflow: hidden; }
+.cw-group .cw-check-row input { border-radius: var(--radius-pill); }
+.cw-group .cw-check-row:active { background: var(--color-primary-tint); }
+.cw-check-price { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--font-size-message); line-height: var(--line-height-message); font-weight: var(--font-weight-medium); }
+.cw-save { font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-success-ink); font-weight: var(--font-weight-regular); }
+
+/* Início (C-37): hora com «em N dias» rosé e o estado numa faixa. */
+.cw-card-timerow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cw-pill-care { padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-care-tint); color: var(--color-care-ink); font-size: var(--font-size-small); line-height: var(--line-height-small); font-weight: var(--font-weight-medium); }
+.cw-card-strip { margin: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-lg); background: var(--color-success-tint); color: var(--color-success-ink); font-size: var(--font-size-small); line-height: var(--line-height-small); font-weight: var(--font-weight-medium); }
+.cw-card-strip--wait { background: var(--color-warning-tint); color: var(--color-warning-ink); }
+.cw-later-row-ok { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-success-ink); }
+/* Andamento: o passo em espera leva um ponto ao centro. */
+.cw-track--plain li.is-wait::after { content: ''; position: absolute; left: 9px; top: 9px; transform: none; border: 0; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--color-warning-ink); }
+.cw-bar-cta .cw-btn { white-space: nowrap; }

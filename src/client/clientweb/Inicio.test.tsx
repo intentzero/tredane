@@ -160,7 +160,8 @@ describe('Início (DEC-321 a DEC-323)', () => {
   it('o próximo horário diz quando é em palavras (C-37)', async () => {
     mockApi({ appointments: [APT] })
     await home()
-    expect(screen.getByText('Confirmada · em 2 dias')).toBeTruthy()
+    expect(screen.getByText('em 2 dias')).toBeTruthy()
+    expect(screen.getByText(/^Confirmado/)).toBeTruthy()
   })
 
   it('Pix à espera (DEC-323 (1)): «Pague até HH:MM» e, quando passa, o horário voltou a ficar livre', async () => {

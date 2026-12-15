@@ -18,8 +18,7 @@ import { formatAppointmentWhen, formatDurationMinutes } from './format'
 import { TimeStep } from './TimeStep'
 import { CalendarButton } from './Details'
 import { DirectionsLink } from './DirectionsLink'
-import { civilDateOf, DateTile } from './parts'
-import { formatClockTime } from './PixDeadline'
+import { AppointmentRow, DoneIcon, withWho } from './AppointmentRow'
 
 type Common = {
   appointment: ClientWebAppointment
@@ -29,46 +28,6 @@ type Common = {
   /** Nome, link do mapa e morada da clínica: «Como chegar», «Pôr no calendário» e o cabeçalho. */
   place?: { clinicName: string; locationUrl: string | null | undefined; address?: string | null }
 }
-
-/** C-44 a C-47: a marcação num cartão (selo do dia, hora · serviço, linha de baixo). */
-function AppointmentRow({
-  a,
-  timezone,
-  sub,
-  extra,
-  filled = false,
-}: {
-  a: Pick<ClientWebAppointment, 'startsAt' | 'serviceName'>
-  timezone: string
-  sub: string
-  extra?: ReactNode
-  filled?: boolean
-}) {
-  return (
-    <div className={`cw-appt${filled ? ' cw-appt--filled' : ''}`}>
-      <DateTile date={civilDateOf(a.startsAt, timezone)} outline={!filled} />
-      <span className="cw-appt-main">
-        <span className="cw-appt-title">
-          {formatClockTime(a.startsAt, timezone)}
-          {filled ? '' : ` · ${a.serviceName}`}
-        </span>
-        <span className="cw-appt-sub">{sub}</span>
-        {extra}
-      </span>
-    </div>
-  )
-}
-
-/** Visto de «Horário mudado» e «Horário cancelado». Enfeite. */
-function DoneIcon() {
-  return (
-    <span className="cw-result-icon" aria-hidden="true">
-      <Check className="cw-i" />
-    </span>
-  )
-}
-
-const withWho = (name: string | null | undefined) => (name ? ` · com ${name}` : '')
 
 function StepHeader({ title, caption, onBack }: { title: string; caption: string; onBack: () => void }) {
   return (
@@ -183,7 +142,7 @@ export function RescheduleFlow({ appointment, timezone, onExit, onSessionLost, c
           a={moved}
           timezone={timezone}
           sub={`${appointment.serviceName}${withWho(moved.professionalName)}`}
-          extra={<span className="cw-appt-sub">antes: {currentWhenShort}</span>}
+          extra={<span className="cw-appt-sub cw-struck">antes: {currentWhenShort}</span>}
         />
         {place && (
           <div className="cw-card-links cw-card-links--pair">
@@ -337,7 +296,7 @@ export function CancelFlow({
         }
       >
         <p className="cw-body cw-muted">Enviamos a confirmação no WhatsApp. Quando quiser, é só marcar de novo.</p>
-        <AppointmentRow a={appointment} timezone={timezone} sub={appointment.professionalName ? `com ${appointment.professionalName}` : duration} />
+        <AppointmentRow struck a={appointment} timezone={timezone} sub={appointment.professionalName ? `com ${appointment.professionalName}` : duration} />
       </ResultLayout>
     )
   }
