@@ -1,6 +1,6 @@
 # ADR-0024 — Porta do canal: o domínio fala intenção, o WhatsApp é um adaptador
 
-- **Estado:** **Proposto.** Nada neste ADR está decidido. Escrito a pedido do Paulo a 15/12/2026 («Escrever o ADR»), depois da pergunta «qual seria uma maneira inteligente de desacoplarmos a funcionalidade do tredane o mais possivel do whatsapp?». As decisões que faltam estão na secção 7 (DEC-335).
+- **Estado:** **Direção Confirmada** (Paulo, 15/12/2026, em «me guia nas decisões em aberto, uma por uma», com o AskUserQuestion; respostas na secção 7, DEC-335). O detalhe do desenho (nomes das operações, lista de propósitos, forma das capacidades) continua **Proposto** até à implementação de cada fase. **Nada está implementado.** Escrito a pedido do Paulo a 15/12/2026 («Escrever o ADR»), depois da pergunta «qual seria uma maneira inteligente de desacoplarmos a funcionalidade do tredane o mais possivel do whatsapp?».
 - **Origem:** leitura do código do ramo de trabalho a 15/12/2026 (base `edf5de6b`): `src/whatsapp/`, `src/clinic/inbox/`, `src/clinic/whatsapp/`, `src/clinic/outbox.ts`, `src/clinic/inbound.ts`, `src/lab/turn.ts` e as migrações 0001, 0004, 0006 e 0015. As contagens vêm de buscas por termo, não da leitura de cada ficheiro. **Não** houve laboratório de staging nem protótipo.
 - **Relacionados:** DEC-003, DEC-009, DEC-040, DEC-099, DEC-186, DEC-202, DEC-208, DEC-234, DEC-239, DEC-244, DEC-267, DEC-274, DEC-304, DEC-310, DEC-311, DEC-332; [ADR-0012](0012-clinic-durable-object-sqlite.md); [ADR-0018](0018-pagina-web-cliente.md); [ADR-0020](0020-plano-de-resposta.md).
 - **Escopo:** a fronteira entre o domínio da clínica (conversa, IA, propostas, agenda, Pix, follow-up) e o canal de mensagens. **Não** propõe um segundo canal, não muda a DEC-003 (o WhatsApp oficial continua a ser o único canal em produção), nem a DEC-202 (o chat não marca), nem quem decide o turno (DEC-239, ADR-0019).
@@ -43,10 +43,10 @@ O que prende o domínio ao WhatsApp são quatro vazamentos:
 | --- | --- | --- |
 | (a) Ficar como está | O WhatsApp é o único canal; o vocabulário da Meta continua no domínio. | **Alternativa real.** Custo zero agora; a classe continua aberta e cada funcionalidade a alarga |
 | (b) Só renomear | Trocar `whatsapp.*` por nomes neutros, sem mudar o contrato. | **Descartada pelo agente:** é cosmética; `interactive.buttons` com outro nome continua a ser o formato da Meta |
-| **(c) Porta do canal** | O domínio emite intenção e pergunta ao canal se pode falar; o adaptador declara capacidades, renderiza e traduz estados. | **Proposto** |
+| **(c) Porta do canal** | O domínio emite intenção e pergunta ao canal se pode falar; o adaptador declara capacidades, renderiza e traduz estados. | **Direção Confirmada** (Paulo, 15/12/2026) |
 | (d) Plataforma de canais | Vários canais por clínica, roteamento, preferências do contato. | **Fora deste ADR.** Não há segundo canal decidido; desenhar para N canais agora seria inferir escopo |
 
-## 3. Desenho (Proposto)
+## 3. Desenho (direção Confirmada; detalhe Proposto)
 
 ### 3.1 A porta
 
@@ -98,7 +98,7 @@ O painel continua a mostrar à equipe quanto tempo falta, lido de um campo que o
 
 O contato deixa de ter `wa_id`. Uma tabela de endereços guarda `(canal, endereço)` por contato, única por clínica; a conversa ganha o canal por onde corre. Os tombstones da DEC-099 passam a `(canal, endereço)`.
 
-É a única parte com migração de dados em cada Clinic DO e a que mais ficheiros toca (`contacts.ts`, `conversations.ts`, retenção, busca, rótulo do contato). **Recomendação do agente:** não fazer sem um segundo canal decidido (7(3)).
+É a única parte com migração de dados em cada Clinic DO e a que mais ficheiros toca (`contacts.ts`, `conversations.ts`, retenção, busca, rótulo do contato). **Confirmado** (Paulo, 15/12/2026, 7(3)): faz-se já, depois da F3, sem esperar por um segundo canal. A recomendação do agente era esperar; o Paulo escolheu «Fazer já, depois da F3».
 
 ### 3.6 O que continua a ser do WhatsApp
 
@@ -135,23 +135,31 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 | F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template` | Não |
 | F3 | `podeFalar` no lugar da leitura da janela | Não |
 | F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |
+| F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)) | Não |
 
-F0 a F3 valem sem segundo canal. F4 só se paga com um.
+**Confirmado** (Paulo, 15/12/2026): implementam-se F0 a F3, depois a F4 e a F5, por esta ordem. Com a F4 feita, a lista de exceções da cerca (secção 4) pode chegar a vazia.
+
+A F5 muda telas do painel: quem a implementa atualiza os artigos da central de ajuda cujo `telas:` inclui cada tela alterada, os mocks e `docs/product/ux-ui.md`, como manda o `AGENTS.md`. A tela de configuração do canal (3.6) continua a chamar-se pelo nome do provedor.
 
 ## 6. Riscos e o que não muda
 
 - **Regressão no envio.** F2 troca o caminho de todas as mensagens automáticas. Mitigação: `npm run eval:scorecard` e a bateria de contrato antes e depois; a comparação é a mensagem renderizada byte a byte nos casos L1 existentes.
 - **Abstração para um canal só.** Uma interface com um único adaptador real pode modelar mal o segundo. O laboratório reduz o risco mas não o elimina: ele imita o WhatsApp. Por isso as capacidades são dados e não métodos, e F4 espera.
-- **Cópia do painel.** A palavra «WhatsApp» aparece em dezenas de telas. Este ADR não a remove (7(5)).
+- **Cópia do painel.** A palavra «WhatsApp» aparece em dezenas de telas, na central de ajuda e nos mocks. A F5 troca-a pelo nome vindo do adaptador (7(5)); com um só canal o texto que a equipe lê fica igual, e o risco é uma frase que deixe de concordar com o nome.
+- **F4 sem segundo canal.** A migração de identidade corre sem um segundo canal real que a exercite. A prova fica só no laboratório e na bateria de contrato.
 - **Não muda:** DEC-003, DEC-202, DEC-239, o isolamento entre clínicas (o adaptador recebe a clínica do job, nunca do evento do provedor sem resolver o vínculo no D1), a idempotência por chave do provedor e a retenção.
 
-## 7. Decisões que faltam (DEC-335)
+## 7. Decisões (DEC-335)
 
-Todas do Paulo. Nenhuma bloqueia código em produção hoje; (1) bloqueia qualquer implementação deste ADR.
+Respostas do Paulo a 15/12/2026, uma por uma, pelo AskUserQuestion.
 
-1. **Direção.** Aceitar a opção (c) ou ficar na (a). Recomendação do agente: (c).
-2. **Até onde ir agora.** Só F0 e F1 (cerca e porta, baratas), F0 a F3 (fecha três dos quatro vazamentos), ou nada até haver segundo canal. Recomendação do agente: F0 a F3.
-3. **Identidade (F4).** Agora ou só com segundo canal decidido. Recomendação do agente: esperar.
-4. **Degradação sem botões.** Num canal sem ações tocáveis, a resposta «1» da cliente conta como toque na primeira ação? Toca a DEC-202 («texto livre da cliente nunca marca») e a DEC-234 (registar presença). Sem resposta, o renderizador recusa a intenção com ações nesse canal em vez de degradar para texto numerado.
-5. **Cópia do painel.** Manter «WhatsApp» nas telas enquanto houver um só canal, ou passar já a um nome vindo do adaptador. Recomendação do agente: manter.
-6. **Segundo canal.** **Em aberto**, sem proposta. Este ADR não escolhe nem recomenda um; registar aqui quando houver.
+| # | Pergunta | Resposta | Estado |
+| --- | --- | --- | --- |
+| 1 | Direção | «Aceitar a porta»: opção (c) | **Confirmado** |
+| 2 | Até onde ir agora | «F0 a F3» | **Confirmado** |
+| 3 | Identidade (F4) | «Fazer já, depois da F3». A recomendação do agente era esperar por um segundo canal | **Confirmado** |
+| 4 | Canal sem botões tocáveis | «Recusar a intenção»: esse canal não envia mensagens com ações de resposta; o link sai como texto com URL. A DEC-202 e a DEC-234 ficam intactas. Rever quando existir um canal assim | **Confirmado** |
+| 5 | Cópia do painel | «Nome vindo do adaptador» (fase F5). A recomendação do agente era manter «WhatsApp» | **Confirmado** |
+| 6 | Segundo canal | «Continua em aberto». Nenhum canal fica registado; a escolha vem numa DEC própria | **Em aberto** |
+
+**O que continua Proposto:** os nomes das operações da porta (3.1), a lista fechada de propósitos (3.2) e a forma dos dados de capacidades (3.3). Fecham-se no PR de cada fase.
