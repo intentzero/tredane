@@ -20,9 +20,10 @@ import { WEEK_GRID_RULER, hoursUnderNowPill } from './nowPill'
 export const WEEK_HOUR_HEIGHT = 72
 /**
  * DEC-265: a hora encolhe até este mínimo para o expediente caber na altura da janela,
- * sem rolar na vertical; abaixo disto a página rola como antes.
+ * sem rolar na vertical; abaixo disto a página rola como antes. Paulo, 15/12/2026: de 44 para
+ * 38 px, para o iPad em paisagem (820 px) caber sem rolar; um bloco de 30 min fica com 19 px.
  */
-const MIN_WEEK_HOUR_HEIGHT = 44
+const MIN_WEEK_HOUR_HEIGHT = 38
 /** Folga entre a grade (com o que tem por baixo das horas) e o fundo da área que rola. */
 const FIT_BOTTOM = 4
 /** O «+ Marcar» ao passar o rato salta de meia em meia hora. */

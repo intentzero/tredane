@@ -26210,3 +26210,24 @@ button.hub-tile:focus-visible {
     height: var(--size-touch);
   }
 }
+
+/*
+ * Semana do tablet e do desktop em janela baixa (paisagem do iPad: 820 px). A grade não passa de
+ * 44 px por hora (DEC-265), por isso o que a antecede tem de caber no que sobra: a faixa dos dias
+ * sai (cada dia da grade abre o dia, e a régua leva a grade a cada dia, logo a faixa repetia os
+ * dois) e o resumo e a régua apertam-se. No Dia a faixa fica.
+ */
+@media (min-width: 768px) and (max-height: 900px) {
+  .agenda-day:has(.agenda-wgrid-strip) > .agenda-weekstrip {
+    display: none;
+  }
+
+  .agenda-day:has(.agenda-wgrid-strip) .agenda-wsum {
+    min-height: 28px;
+    margin-bottom: var(--space-1);
+  }
+
+  .agenda-day:has(.agenda-wgrid-strip) .agenda-ruler-row {
+    margin-bottom: var(--space-2);
+  }
+}
