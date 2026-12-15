@@ -12,6 +12,7 @@ import { AcompanhamentoWideBoard } from './AcompanhamentoWideBoard'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { AgendaSheet } from '../agenda/AgendaSheet'
 import { navigatePanel } from '../../routes'
+import { ClientesViewSwitch } from '../clientes/ClientesViewSwitch'
 
 type Props = {
   tenantId: string
@@ -27,6 +28,8 @@ export function AcompanhamentoArea({ tenantId, section, opportunityId }: Props) 
   const { api, status } = useAuthSession()
   const { generation } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
+  // DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes.
+  const phone = useMediaQuery('(max-width: 767.98px)')
 
   const backToList = () =>
     navigatePanel({ kind: 'area', area: 'acompanhamento', tenantId, section: 'quadro' })
@@ -53,7 +56,12 @@ export function AcompanhamentoArea({ tenantId, section, opportunityId }: Props) 
         />
       ) : (
         <>
-          <AcompanhamentoBoard tenantId={tenantId} api={api} generation={generation} />
+          <AcompanhamentoBoard
+            tenantId={tenantId}
+            api={api}
+            generation={generation}
+            lead={phone ? <ClientesViewSwitch tenantId={tenantId} current="andamento" /> : undefined}
+          />
           {/* DEC-325: no celular e no tablet o contato abre em folha por cima da lista. */}
           {section === 'detalhe' && opportunityId ? (
             <AgendaSheet label="Contato em andamento" onClose={backToList}>

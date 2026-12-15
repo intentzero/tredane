@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as routes from '../routes'
+import { ClientesViewSwitch } from '../screens/clientes/ClientesViewSwitch'
+import { resetClientesViews } from '../screens/clientes/clientesView'
+import { BottomNav } from './BottomNav'
+
+vi.mock('../auth/AuthContext', () => ({ useAuthSession: () => ({ api: null }) }))
+vi.mock('../agendaNovelties', () => ({ useAgendaNovelties: () => [] }))
+vi.mock('./ShellActions', () => ({ ShellActions: () => null }))
+
+/** Simula uma largura: as consultas `max-width` e `min-width` respondem como no aparelho. */
+function setWidth(px: number) {
+  window.matchMedia = ((query: string) => {
+    const max = /max-width:\s*([\d.]+)px/.exec(query)
+    const min = /min-width:\s*([\d.]+)px/.exec(query)
+    let matches = true
+    if (max) matches = matches && px <= Number(max[1])
+    if (min) matches = matches && px >= Number(min[1])
+    if (query.startsWith('not all and')) matches = !matches
+    return {
+      matches,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    } as unknown as MediaQueryList
+  }) as typeof window.matchMedia
+}
+
+const original = window.matchMedia
+
+beforeEach(() => resetClientesViews())
+afterEach(() => {
+  cleanup()
+  window.matchMedia = original
+  vi.restoreAllMocks()
+})
+
+function labels(nav: HTMLElement) {
+  return within(nav)
+    .getAllByRole('link')
+    .map((a) => a.querySelector('.panel-nav-label')?.textContent)
+}
+
+describe('barra do celular (DEC-334)', () => {
+  it('Início · Conversas · Agendar · Agenda · Clientes, sem Acompanhar', () => {
+    setWidth(390)
+    render(<BottomNav tenantId="t" active="inicio" showClinica />)
+    const nav = screen.getByRole('navigation', { name: 'Áreas' })
+    // A Clínica fica na lista mas escondida por CSS no celular (DEC-240).
+    expect(labels(nav)).toEqual(['Início', 'Conversas', 'Agendar', 'Agenda', 'Clientes', 'Clínica'])
+    expect(nav.className).toContain('panel-nav-5')
+    const agendar = within(nav).getByRole('link', { name: 'Agendar' })
+    expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
+    expect(agendar.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('na vista «Em andamento» (rota do Acompanhar) a aba Clientes fica marcada', () => {
+    setWidth(390)
+    render(<BottomNav tenantId="t" active="acompanhamento" showClinica={false} />)
+    const clientes = screen.getByRole('link', { name: 'Clientes' })
+    expect(clientes.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('a aba Clientes volta à última vista usada; na primeira vez, «Em andamento»', async () => {
+    setWidth(390)
+    const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    const { rerender } = render(<BottomNav tenantId="t" active="inicio" showClinica={false} />)
+    await user.click(screen.getByRole('link', { name: 'Clientes' }))
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ area: 'acompanhamento', section: 'quadro' }))
+
+    // Escolher «Todas» guarda a vista; a aba passa a abrir a lista de Clientes.
+    rerender(
+      <>
+        <ClientesViewSwitch tenantId="t" current="todas" />
+        <BottomNav tenantId="t" active="clientes" showClinica={false} />
+      </>,
+    )
+    await user.click(screen.getByRole('link', { name: 'Clientes' }))
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
+  })
+
+  it('no tablet e no desktop o menu lateral mantém o Acompanhar e não tem «Agendar»', () => {
+    setWidth(1024)
+    render(<BottomNav tenantId="t" active="acompanhamento" showClinica />)
+    const nav = screen.getByRole('navigation', { name: 'Áreas' })
+    expect(labels(nav)).toEqual(['Início', 'Conversas', 'Acompanhar', 'Agenda', 'Clientes', 'Clínica'])
+    expect(within(nav).getByRole('link', { name: 'Acompanhar' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('a profissional (só Agenda) não tem «Agendar» na barra', () => {
+    setWidth(390)
+    render(<BottomNav tenantId="t" active="agenda" showClinica={false} agendaOnly />)
+    const nav = screen.getByRole('navigation', { name: 'Áreas' })
+    expect(labels(nav)).toEqual(['Agenda'])
+  })
+})
+
+describe('«Em andamento · Todas» (DEC-334)', () => {
+  it('marca a vista atual e navega para a outra', async () => {
+    const spy = vi.spyOn(routes, 'navigatePanel').mockImplementation(() => undefined)
+    render(<ClientesViewSwitch tenantId="t" current="andamento" />)
+    const nav = screen.getByRole('navigation', { name: 'Vista de Clientes' })
+    expect(within(nav).getByRole('link', { name: 'Em andamento' }).getAttribute('aria-current')).toBe('page')
+    const todas = within(nav).getByRole('link', { name: 'Todas' })
+    expect(todas.getAttribute('href')).toBe('/c/t/clientes')
+    await userEvent.setup().click(todas)
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ area: 'clientes', section: 'lista' }))
+  })
+})

@@ -1,21 +1,25 @@
-import { Bell, Calendar, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Bell, Calendar, CalendarPlus, House, Kanban, MessageCircle, SlidersHorizontal, Users } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
 import { useAgendaNovelties } from '../agendaNovelties'
 import { useAuthSession } from '../auth/AuthContext'
-import type { PanelArea } from '../routes'
+import type { PanelArea, PanelRoute } from '../routes'
 import { BrandMark } from '../ui/Brand'
 import { areaNavLabel, areaRoute, navigatePanel, panelHref } from '../routes'
 import { ShellActions } from './ShellActions'
 import { useHomeBadgeCount, useHomeQueueCount } from '../screens/inicio/homeQueueCount'
 import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
 import { useMediaQuery } from '../ui/useMediaQuery'
+import { clientesTabRoute } from '../screens/clientes/clientesView'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
  * DEC-240 põe o Início em primeiro. No celular (< 768 px) a Clínica sai da barra e vira o
  * ícone no cabeçalho do Início; o menu lateral mantém a Clínica.
+ * DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes e o lugar dele é do
+ * «Agendar», no centro: Início · Conversas · Agendar · Agenda · Clientes.
  */
 const BASE_AREAS: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes']
+const PHONE_AREAS: PanelArea[] = ['inicio', 'conversas', 'agenda', 'clientes']
 
 type Props = {
   tenantId: string
@@ -48,17 +52,21 @@ function areaIcon(area: PanelArea) {
 
 export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity, roleLabel }: Props) {
   const desktop = useMediaQuery('(min-width: 1280px)')
+  const phone = useMediaQuery('(max-width: 767.98px)')
+  const base = phone ? PHONE_AREAS : BASE_AREAS
   const areas: PanelArea[] = agendaOnly
     ? ['agenda']
     : showClinica
-      ? [...BASE_AREAS, 'clinica']
-      : BASE_AREAS
+      ? [...base, 'clinica']
+      : base
+  // DEC-334: o «Agendar» do centro, só no celular e só para quem opera a agenda.
+  const showAgendar = phone && !agendaOnly
+  const agendarRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar' }
 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
   // DEC-316: no celular a Agenda não tem a faixa de novidades; o selo apontaria para nada.
   // O «Novo» continua no cartão do horário; no tablet e no desktop a faixa e o selo ficam.
-  const phone = useMediaQuery('(max-width: 767.98px)')
   const allNovelties = useAgendaNovelties(api, tenantId, !agendaOnly).length
   const novelties = phone ? 0 : allNovelties
   // DEC-271(a): o total da fila do Início; é a linha «N precisam de você» do menu lateral.
@@ -69,7 +77,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
   const needsPerson = useNeedsPersonCount(tenantId)
 
   // A Clínica não conta para as colunas do celular: lá ela fica escondida (DEC-240).
-  const phoneColumns = areas.filter((a) => a !== 'clinica').length
+  const phoneColumns = areas.filter((a) => a !== 'clinica').length + (showAgendar ? 1 : 0)
 
   return (
     <nav
@@ -90,56 +98,74 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       )}
       {areas.map((area) => {
         const Icon = areaIcon(area)
-        const current = area === active
-        const route = areaRoute(tenantId, area)
+        // DEC-334: no celular a vista «Em andamento» (rota do Acompanhar) é da aba Clientes.
+        const current = area === active || (phone && area === 'clientes' && active === 'acompanhamento')
+        const route = phone && area === 'clientes' ? clientesTabRoute(tenantId) : areaRoute(tenantId, area)
         return (
-          <a
-            key={area}
-            href={panelHref(route)}
-            className={area === 'clinica' ? 'panel-nav-rail-only' : undefined}
-            aria-current={current ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault()
-              navigatePanel(route)
-            }}
-          >
-            <span className="panel-nav-icon">
-              <Icon aria-hidden="true" size={24} strokeWidth={2} />
+          <Fragment key={area}>
+            {showAgendar && area === 'agenda' ? (
+              <a
+                className="panel-nav-agendar"
+                href={panelHref(agendarRoute)}
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigatePanel(agendarRoute)
+                }}
+              >
+                <span className="panel-nav-agendar-pill">
+                  <CalendarPlus aria-hidden="true" size={22} strokeWidth={2} />
+                </span>
+                <span className="panel-nav-label">Agendar</span>
+              </a>
+            ) : null}
+            <a
+              href={panelHref(route)}
+              className={area === 'clinica' ? 'panel-nav-rail-only' : undefined}
+              aria-current={current ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                // A vista lembrada pode ter mudado depois deste render (o efeito do seletor).
+                navigatePanel(phone && area === 'clientes' ? clientesTabRoute(tenantId) : route)
+              }}
+            >
+              <span className="panel-nav-icon">
+                <Icon aria-hidden="true" size={24} strokeWidth={2} />
+                {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
+                  <span className="panel-nav-badge" aria-hidden="true">
+                    {homeBadge > 9 ? '9+' : homeBadge}
+                  </span>
+                ) : null}
+                {area === 'conversas' && needsPerson > 0 ? (
+                  <span className="panel-nav-badge panel-nav-badge--attention" aria-hidden="true">
+                    {needsPerson > 99 ? '99+' : needsPerson}
+                  </span>
+                ) : null}
+                {area === 'agenda' && novelties > 0 ? (
+                  <span className="panel-nav-badge" aria-hidden="true">
+                    {novelties > 9 ? '9+' : novelties}
+                  </span>
+                ) : null}
+              </span>
+              <span className="panel-nav-label">{areaNavLabel(area)}</span>
               {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
-                <span className="panel-nav-badge" aria-hidden="true">
-                  {homeBadge > 9 ? '9+' : homeBadge}
+                <span className="panel-sr-only">
+                  {homeBadge === 1 ? ', 1 precisa de você' : `, ${homeBadge} precisam de você`}
                 </span>
               ) : null}
               {area === 'conversas' && needsPerson > 0 ? (
-                <span className="panel-nav-badge panel-nav-badge--attention" aria-hidden="true">
-                  {needsPerson > 99 ? '99+' : needsPerson}
+                <span className="panel-sr-only">
+                  {needsPerson === 1
+                    ? ', 1 precisa de alguém'
+                    : `, ${needsPerson} precisam de alguém`}
                 </span>
               ) : null}
               {area === 'agenda' && novelties > 0 ? (
-                <span className="panel-nav-badge" aria-hidden="true">
-                  {novelties > 9 ? '9+' : novelties}
+                <span className="panel-sr-only">
+                  {novelties === 1 ? ', 1 novidade' : `, ${novelties} novidades`}
                 </span>
               ) : null}
-            </span>
-            <span className="panel-nav-label">{areaNavLabel(area)}</span>
-            {area === 'inicio' && homeBadge > 0 && !agendaOnly ? (
-              <span className="panel-sr-only">
-                {homeBadge === 1 ? ', 1 precisa de você' : `, ${homeBadge} precisam de você`}
-              </span>
-            ) : null}
-            {area === 'conversas' && needsPerson > 0 ? (
-              <span className="panel-sr-only">
-                {needsPerson === 1
-                  ? ', 1 precisa de alguém'
-                  : `, ${needsPerson} precisam de alguém`}
-              </span>
-            ) : null}
-            {area === 'agenda' && novelties > 0 ? (
-              <span className="panel-sr-only">
-                {novelties === 1 ? ', 1 novidade' : `, ${novelties} novidades`}
-              </span>
-            ) : null}
-          </a>
+            </a>
+          </Fragment>
         )
       })}
       {/* DEC-284: quem espera por uma pessoa, numa linha, por cima da conta (só desktop). */}

@@ -6,6 +6,8 @@ Uma variável é válida se:
   - é declarada no próprio CSS do painel (propriedade local, ex.: --row-h), ou
   - é declarada no próprio arquivo, mesmo .ts (a abertura escreve o CSS numa string antes
     do bundle e declara ali as suas propriedades locais, ex.: --aura-care), ou
+  - é definida por um componente no `style` do JSX (`{ '--motif-x': 0.3 }`): a chave entre
+    aspas declara a propriedade para o CSS que a lê, noutro arquivo, ou
   - é uma variável que a biblioteca define em tempo de execução (RUNTIME_VARS).
 
 Motivo: `var(--color-primary, #2f5bd3)` com token inexistente cai sempre no valor
@@ -27,6 +29,8 @@ RUNTIME_VARS = {
 
 DECL = re.compile(r"(--[a-z0-9-]+)\s*:")
 USE = re.compile(r"var\(\s*(--[a-z0-9-]+)")
+# Chave de objeto de estilo no JSX/TS: '--x': valor (ou "--x": valor).
+STYLE_KEY = re.compile(r"['\"](--[a-z0-9-]+)['\"]\s*:")
 
 
 def main() -> int:
@@ -35,6 +39,8 @@ def main() -> int:
     for p in files:
         if p.suffix == ".css":
             defined |= set(DECL.findall(p.read_text(encoding="utf-8")))
+        else:
+            defined |= set(STYLE_KEY.findall(p.read_text(encoding="utf-8")))
     defined |= set(DECL.findall(TOKENS.read_text(encoding="utf-8")))
 
     problems = []
