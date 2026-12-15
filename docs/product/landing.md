@@ -466,7 +466,11 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 - No computador a legenda rosé da cena passa a sair pela direita do aparelho, porque à esquerda ficam agora o boneco e o cartão da agenda.
 - O canvas encurta o balão do celular para «Oi!»; o site usa a mesma frase em todas as larguras.
 
-**Em aberto** (não bloqueia o desenvolvimento; bloqueia a publicação): Lighthouse e axe a 390 e 1440 px com a página nova; leitor de ecrã (VoiceOver) e um celular real, incluindo a barra fixa com o teclado e a área segura do iPhone. Os mocks em `docs/design/landing/` continuam na estrutura anterior.
+**Verificado na página publicada (14/12/2026, tredane.com, Chrome 159):**
+- **Lighthouse:** desktop 99 em desempenho e 100 em acessibilidade, boas práticas e SEO; celular 100 nas quatro. A primeira corrida no celular deu 68 (TBT de 3,6 s, uma tarefa longa sem script atrás); três corridas seguintes deram 100 (TBT 0 ms, LCP 0,9 s), e o mesmo build servido localmente também deu 100, com e sem animações. Tratado como variação do ambiente, não como defeito. Staging: 100, 100 e 100 (SEO 69, por causa do `noindex`).
+- **axe-core** (WCAG 2.0 a 2.2 A e AA e boas práticas, via `puppeteer-core`): 0 violações a 390 e a 1440 px. Contraste «incompleto» (o axe não decide sobre degradê ou sobreposição): título, linha de apoio, nota do botão e legendas da abertura sobre o banho de cor (pior ponto 6,0:1, já calculado acima), e, a 1440 px, a citação do Paulo e a linha da foto, tinta sobre o cartão branco do piloto.
+
+**Em aberto** (não bloqueia o desenvolvimento): o «reduzir movimento» visto num navegador; leitor de ecrã (VoiceOver) e um celular real, incluindo a barra fixa com o teclado e a área segura do iPhone. Os mocks em `docs/design/landing/` continuam na estrutura anterior.
 
 ## Direção Pele e luz (12/12/2026)
 
