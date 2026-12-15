@@ -1,4 +1,4 @@
-import { ChevronLeft, CircleAlert, X } from 'lucide-react'
+import { ChevronLeft, CircleAlert, MessageCircle, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
 import type { PanelApi, PipelineOpportunityDetail } from '../../api'
@@ -7,13 +7,17 @@ import { ErrorState, LoadingState } from '../../states/StatusScreens'
 import { civilDateInZone } from '../agenda/format'
 import {
   STAGE_LABELS,
+  STAGE_ORDER,
+  STAGE_TAB_LABELS,
   appointmentLine,
   linkedMissed,
   contactLabel,
   relativeTime,
 } from './format'
 import { MoveSheet } from './MoveSheet'
-import { canUndoMove } from './boardModel'
+import { STAGE_GRID_LABELS, canUndoMove, stayLabel } from './boardModel'
+import { avatarTone } from '../inbox/format'
+import { AvatarMark } from '../../ui/AvatarMark'
 import { UndoToast, useToast } from '../../states/UndoToast'
 import type { OpportunityStage } from '../../api'
 import { useClinicTimezone } from '../../clinicTimezone'
@@ -145,10 +149,40 @@ export function AcompanhamentoDetail({
   if (!data) return null
 
   const name = contactLabel(data.contact.displayName, data.contact.waId)
+  const since = data.stageEnteredAt ?? data.lastInteractionAt
+  const stayText = since != null ? stayLabel(since) : null
+  const subtitle = [
+    STAGE_TAB_LABELS[data.stage],
+    stayText ? (stayText === 'agora' ? 'chegou agora' : `${stayText} nesta etapa`) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const attention = data.needsPerson
+    ? 'Precisa de alguém agora'
+    : data.stage === 'em_atendimento' && data.hasPendingPix
+      ? 'Aguardando Pix'
+      : null
+  const openConversation = () =>
+    navigatePanel({
+      kind: 'area',
+      area: 'conversas',
+      tenantId,
+      section: 'thread',
+      conversationId: data.conversationId,
+    })
+  const openContact = () =>
+    navigatePanel({
+      kind: 'area',
+      area: 'conversas',
+      tenantId,
+      section: 'contato',
+      conversationId: data.conversationId,
+      contactId: data.contactId,
+    })
 
   return (
-    <div className="acomp-detail">
-      <header className="inbox-thread-header">
+    <div className="acomp-detail acomp-detail--v2">
+      <header className="acomp-d-head">
         {onClose ? null : (
           <Button
             className="panel-icon-btn"
@@ -165,164 +199,162 @@ export function AcompanhamentoDetail({
             <ChevronLeft aria-hidden size={22} strokeWidth={2} />
           </Button>
         )}
-        <div className="inbox-thread-title">
-          <span className="inbox-thread-name">{name}</span>
-          <span className="inbox-thread-sub">Contato em andamento</span>
+        <span
+          className={`inbox-avatar inbox-avatar--md inbox-avatar--${avatarTone(name)} acomp-d-avatar`}
+          aria-hidden
+        >
+          <AvatarMark label={name} />
+        </span>
+        <div className="acomp-d-title">
+          <h2 className="acomp-d-name">{name}</h2>
+          <span className="acomp-d-sub">{subtitle}</span>
         </div>
-        <Button className="panel-move" onPress={() => setMoveOpen(true)}>
-          Mover
-        </Button>
         {onClose ? (
-          <Button className="panel-icon-btn" aria-label="Fechar contato" onPress={onClose}>
+          <Button className="panel-icon-btn acomp-d-close" aria-label="Fechar contato" onPress={onClose}>
             <X aria-hidden size={20} strokeWidth={2} />
           </Button>
         ) : null}
       </header>
 
-      {moveError ? (
-        <p className="acomp-banner-error" role="alert">
-          {moveError}
-        </p>
-      ) : null}
+      <div className="acomp-d-body">
+        {moveError ? (
+          <p className="acomp-banner-error" role="alert">
+            {moveError}
+          </p>
+        ) : null}
 
-      <dl className="inbox-contact-dl">
-        <div>
-          <dt>Etapa</dt>
-          <dd>{STAGE_LABELS[data.stage]}</dd>
-        </div>
-        <div>
-          <dt>Responsável</dt>
-          <dd>
-            {data.assigneeClerkUserId || data.assigneeDisplayName
-              ? staffName(data.assigneeClerkUserId, data.assigneeDisplayName, 'Equipe')
-              : 'Sem responsável'}
-          </dd>
-        </div>
-        <div>
-          <dt>Última interação</dt>
-          <dd>{relativeTime(data.lastInteractionAt)}</dd>
-        </div>
-        <div>
-          <dt>Próximo compromisso</dt>
-          <dd>
-            {appointmentLine(
-              data.linkedAppointment?.startsAt,
-              data.missingAppointment,
-              linkedMissed(data.linkedAppointment),
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Ciclo</dt>
-          <dd>{data.cycleNumber}</dd>
-        </div>
-      </dl>
+        {attention ? (
+          <div className="acomp-d-attention" role="status">
+            <CircleAlert aria-hidden size={18} strokeWidth={2.2} />
+            <strong>{attention}</strong>
+          </div>
+        ) : null}
 
-      {data.missingAppointment ? (
-        <div className="acomp-alert">
-          <CircleAlert aria-hidden size={18} strokeWidth={2.4} />
-          <div>
-            <strong>Sem compromisso vinculado</strong>
-            <p>Pode agendar um horário sem alterar a etapa automaticamente.</p>
-            <Button
-              className="panel-btn-primary panel-btn-accent"
-              onPress={() =>
-                navigatePanel({
-                  kind: 'area',
-                  area: 'agenda',
-                  tenantId,
-                  section: 'agendar',
-                  conversationId: data.conversationId,
-                  contactId: data.contactId,
-                  opportunityId: data.id,
-                })
-              }
-            >
-              Agendar horário
+        <section className="acomp-d-section" aria-labelledby="acomp-d-stage">
+          <div className="acomp-d-section-head">
+            <h3 id="acomp-d-stage" className="acomp-d-label">
+              Etapa
+            </h3>
+            <Button className="acomp-d-link" onPress={() => setMoveOpen(true)}>
+              Mudar etapa
             </Button>
           </div>
-        </div>
-      ) : data.linkedAppointment ? (
-        <div className="acomp-alert acomp-alert-ok">
+          <ol className="acomp-d-track" aria-label="Etapas">
+            {STAGE_ORDER.map((id) => (
+              <li
+                key={id}
+                aria-current={id === data.stage ? 'step' : undefined}
+                data-current={id === data.stage ? 'true' : undefined}
+              >
+                {STAGE_GRID_LABELS[id]}
+              </li>
+            ))}
+          </ol>
+          <p className="acomp-d-hint">Ciclo n.º {data.cycleNumber}</p>
+        </section>
+
+        <dl className="acomp-d-facts">
           <div>
-            <strong>Compromisso vinculado</strong>
-            <p>
-              {new Date(data.linkedAppointment.startsAt).toLocaleString('pt-BR', {
-                dateStyle: 'full',
-                timeStyle: 'short',
-                timeZone: timezone,
-              })}
-            </p>
-            <Button
-              className="panel-btn-secondary"
-              onPress={() =>
-                navigatePanel({
-                  kind: 'area',
-                  area: 'agenda',
-                  tenantId,
-                  section: 'compromisso',
-                  appointmentId: data.linkedAppointment!.id,
-                  date: civilDateInZone(data.linkedAppointment!.startsAt, timezone),
-                })
-              }
-            >
-              Ver na agenda
-            </Button>
+            <dt>Responsável</dt>
+            <dd>
+              {data.assigneeClerkUserId || data.assigneeDisplayName
+                ? staffName(data.assigneeClerkUserId, data.assigneeDisplayName, 'Equipe')
+                : 'Sem responsável'}
+            </dd>
           </div>
-        </div>
-      ) : null}
+          <div>
+            <dt>Última interação</dt>
+            <dd>{relativeTime(data.lastInteractionAt)}</dd>
+          </div>
+          <div className="acomp-d-facts-wide">
+            <dt>Próximo compromisso</dt>
+            <dd>
+              {data.linkedAppointment && !linkedMissed(data.linkedAppointment)
+                ? new Date(data.linkedAppointment.startsAt).toLocaleString('pt-BR', {
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    timeZone: timezone,
+                  })
+                : appointmentLine(
+                    data.linkedAppointment?.startsAt,
+                    data.missingAppointment,
+                    linkedMissed(data.linkedAppointment),
+                  )}
+            </dd>
+            {data.missingAppointment ? (
+              <Button
+                className="panel-btn-primary panel-btn-accent acomp-d-fact-action"
+                onPress={() =>
+                  navigatePanel({
+                    kind: 'area',
+                    area: 'agenda',
+                    tenantId,
+                    section: 'agendar',
+                    conversationId: data.conversationId,
+                    contactId: data.contactId,
+                    opportunityId: data.id,
+                  })
+                }
+              >
+                Agendar horário
+              </Button>
+            ) : data.linkedAppointment ? (
+              <Button
+                className="panel-btn-secondary acomp-d-fact-action"
+                onPress={() =>
+                  navigatePanel({
+                    kind: 'area',
+                    area: 'agenda',
+                    tenantId,
+                    section: 'compromisso',
+                    appointmentId: data.linkedAppointment!.id,
+                    date: civilDateInZone(data.linkedAppointment!.startsAt, timezone),
+                  })
+                }
+              >
+                Ver na agenda
+              </Button>
+            ) : null}
+          </div>
+        </dl>
 
-      <p className="clinic-muted acomp-knowledge-hint">
-        Respostas do conhecimento da clínica (FAQ) aparecem no fio da conversa como mensagem da
-        IA — a equipe acompanha ali.
-      </p>
-
-      <div className="acomp-links">
-        <Button
-          className="panel-btn-secondary"
-          onPress={() =>
-            navigatePanel({
-              kind: 'area',
-              area: 'conversas',
-              tenantId,
-              section: 'thread',
-              conversationId: data.conversationId,
-            })
-          }
-        >
-          Abrir conversa
-        </Button>
-        <Button
-          className="panel-btn-secondary"
-          onPress={() =>
-            navigatePanel({
-              kind: 'area',
-              area: 'conversas',
-              tenantId,
-              section: 'contato',
-              conversationId: data.conversationId,
-              contactId: data.contactId,
-            })
-          }
-        >
-          Ver contato
-        </Button>
+        <section className="acomp-d-section" aria-labelledby="acomp-d-history">
+          <h3 id="acomp-d-history" className="acomp-d-label">
+            O que aconteceu
+          </h3>
+          <ol className="acomp-d-timeline">
+            {[...data.history].reverse().map((h) => (
+              <li key={h.id}>
+                <span className="acomp-d-dot" aria-hidden />
+                <span className="acomp-d-event">
+                  <span className="acomp-d-event-what">
+                    {h.fromStage
+                      ? `${STAGE_LABELS[h.fromStage]} → ${STAGE_LABELS[h.toStage]}`
+                      : `Entrou em ${STAGE_LABELS[h.toStage]}`}
+                  </span>
+                  <span className="acomp-d-event-meta">
+                    {h.actorDisplayName ?? 'Sistema'} · {relativeTime(h.createdAt)}
+                    {h.note ? ` · ${h.note}` : ''}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
 
-      <h2 className="inbox-contact-h">Histórico de etapas</h2>
-      <ol className="acomp-history">
-        {data.history.map((h) => (
-          <li key={h.id}>
-            <span className="acomp-history-stage">
-              {h.fromStage ? STAGE_LABELS[h.fromStage] : '—'} → {STAGE_LABELS[h.toStage]}
-            </span>
-            <span className="acomp-history-meta">
-              {h.actorDisplayName ?? 'Sistema'} · {relativeTime(h.createdAt)}
-              {h.note ? ` · ${h.note}` : ''}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <footer className="acomp-d-foot">
+        <Button className="acomp-d-round" aria-label={`Ver contato de ${name}`} onPress={openContact}>
+          <UserRound aria-hidden size={20} strokeWidth={2} />
+        </Button>
+        <Button className="panel-btn-primary acomp-d-main" onPress={openConversation}>
+          <MessageCircle aria-hidden size={18} strokeWidth={2} />
+          Abrir conversa
+        </Button>
+      </footer>
 
       <UndoToast toast={notice.toast} onDismiss={notice.dismiss} />
 

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Acompanhar — detalhe do contato</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4C259E}a:hover{color:#211339}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F3EEFA; font-family: Roboto, system-ui, sans-serif; color: #211339">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 28px; line-height: 34px">Acompanhar</div>
+    <div style="height: 48px; border-radius: 999px; background: #E6DEF6"></div>
+    <div style="height: 220px; border-radius: 20px; background: #FFFFFF"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(18,12,30,.42)"></div>
+
+  <section role="dialog" aria-modal="true" aria-labelledby="dn" style="position: absolute; left: 0; right: 0; bottom: 0; top: 64px; background: #FFFFFF; border-radius: 28px 28px 0 0; box-shadow: 0 -8px 32px rgba(18,12,30,.18); display: flex; flex-direction: column">
+    <div style="display: flex; justify-content: center; padding: 8px 0 0"><span style="width: 40px; height: 4px; border-radius: 8px; background: #D6CCE8"></span></div>
+
+    <div style="padding: 12px 16px 0; display: flex; align-items: flex-start; gap: 12px">
+      <span aria-hidden="true" style="flex: none; width: 52px; height: 52px; border-radius: 20px; background: #F9E1E8; color: #8C2F52; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">ML</span>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <h1 id="dn" style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 24px; line-height: 30px">Marina Lopes</h1>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #5E5168">Drenagem linfática · cliente desde mar/2026</p>
+      </div>
+      <button type="button" aria-label="Fechar" style="flex: none; width: 44px; height: 44px; border-radius: 20px; border: 0; background: #F3EEFA; display: flex; align-items: center; justify-content: center; color: #211339">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+
+    <div style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+      <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: #FFF1D6; color: #7A4B00">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <strong style="font-size: 14px; line-height: 20px">Precisa de alguém agora</strong>
+          <span style="font-size: 14px; line-height: 20px">Perguntou se pode fazer a drenagem grávida. A assistente passou para a equipe há 8 min.</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5E5168">Etapa</h2>
+          <button type="button" style="min-height: 44px; padding: 0 4px; border: 0; background: none; color: #4C259E; font-size: 14px; font-weight: 500; cursor: pointer">Mudar etapa</button>
+        </div>
+        <ol aria-label="Etapas" style="margin: 0; padding: 4px; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: #E6DEF6; border-radius: 999px">
+          <li style="padding: 6px 0; border-radius: 999px; text-align: center; font-size: 12px; line-height: 18px; color: #5E5168">Novo</li>
+          <li aria-current="step" style="padding: 6px 0; border-radius: 999px; text-align: center; font-size: 12px; line-height: 18px; font-weight: 700; background: #FFFFFF; color: #211339; box-shadow: 0 1px 2px rgba(33,19,57,.1)">Em atend.</li>
+          <li style="padding: 6px 0; border-radius: 999px; text-align: center; font-size: 12px; line-height: 18px; color: #5E5168">Agendado</li>
+          <li style="padding: 6px 0; border-radius: 999px; text-align: center; font-size: 12px; line-height: 18px; color: #5E5168">Concluído</li>
+        </ol>
+        <p style="margin: 0; font-size: 13px; line-height: 18px; color: #6A5A7A">Há 2 dias nesta etapa · ciclo n.º 3</p>
+      </div>
+
+      <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="padding: 12px 14px; border-radius: 16px; background: #F3EEFA">
+          <dt style="font-size: 12px; line-height: 16px; color: #5E5168">Responsável</dt>
+          <dd style="margin: 2px 0 0; font-size: 15px; line-height: 22px; font-weight: 500">Ninguém ainda</dd>
+        </div>
+        <div style="padding: 12px 14px; border-radius: 16px; background: #F3EEFA">
+          <dt style="font-size: 12px; line-height: 16px; color: #5E5168">Próximo horário</dt>
+          <dd style="margin: 2px 0 0; font-size: 15px; line-height: 22px; font-weight: 500">Nenhum</dd>
+        </div>
+      </dl>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5E5168">O que aconteceu</h2>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+          <li style="display: flex; gap: 12px; padding-bottom: 14px">
+            <span aria-hidden="true" style="flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 8px; background: #7A4B00"></span>
+            <span style="display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 20px">Passou para a equipe</span><span style="font-size: 12px; line-height: 18px; color: #6A5A7A">hoje, 14:32</span></span>
+          </li>
+          <li style="display: flex; gap: 12px; padding-bottom: 14px">
+            <span aria-hidden="true" style="flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 8px; background: #8E7FA8"></span>
+            <span style="display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 20px">Pediu preço da drenagem; a assistente respondeu</span><span style="font-size: 12px; line-height: 18px; color: #6A5A7A">hoje, 14:28</span></span>
+          </li>
+          <li style="display: flex; gap: 12px">
+            <span aria-hidden="true" style="flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 8px; background: #8E7FA8"></span>
+            <span style="display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 20px">Entrou em atendimento</span><span style="font-size: 12px; line-height: 18px; color: #6A5A7A">sex, 12/12</span></span>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <div style="flex: none; padding: 12px 16px 28px; border-top: 1px solid #E9E2F3; display: flex; gap: 8px">
+      <button type="button" aria-label="Ver horários de Marina Lopes" style="flex: none; width: 52px; height: 52px; border-radius: 20px; border: 1px solid #D6CCE8; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #4C259E">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"></rect><path d="M8 3v4M16 3v4M3.5 10h17"></path></svg>
+      </button>
+      <button type="button" style="flex: 1; height: 52px; border-radius: 20px; border: 0; background: #4C259E; color: #FFFFFF; font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+        Assumir e responder
+      </button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

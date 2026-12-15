@@ -100,7 +100,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
     expect(screen.queryByRole('button', { name: 'Ver em Clientes' })).toBeNull()
   })
 
-  it('DEC-271(d): as cinco etapas numa grade fixa, com a contagem', async () => {
+  it('DEC-325: as cinco etapas numa faixa que rola, com o nome inteiro e a contagem', async () => {
     const list = vi.fn(async () => ({
       opportunities: [],
       counts: [
@@ -124,7 +124,7 @@ describe('AcompanhamentoBoard (celular) — etapas finais', () => {
       'Concluído: 4',
       'Perdido: 2',
     ])
-    expect(container.querySelector('.acomp-stage-grid')).toBeTruthy()
+    expect(container.querySelector('.acomp-stage-track')).toBeTruthy()
     // Sem total grande nem barra (revê DEC-251(5) e DEC-259(b)).
     expect(screen.queryByRole('region', { name: 'Contatos por etapa' })).toBeNull()
     expect((await screen.findByRole('tab', { name: 'Em atendimento: 6' })).getAttribute('aria-selected')).toBe('true')
@@ -180,6 +180,9 @@ describe('AcompanhamentoBoard — visual DEC-251', () => {
     const names = [...container.querySelectorAll('.acomp-m-line .acomp-m-name')].map((n) => n.textContent)
     expect(names).toEqual(['Juliana Costa', 'Tatiane Prado', 'Mariana Souza'])
     expect(screen.getByText('1 precisa de você')).toBeTruthy()
+    // DEC-325: quem precisa de você num bloco à parte, antes de «Em andamento».
+    expect(screen.getByRole('heading', { name: '1 precisa de você', level: 2 })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Em andamento', level: 2 })).toBeTruthy()
     // Âmbar só para quem precisa de você.
     expect(screen.getByText('Precisa de alguém agora').className).toContain('acomp-m-age--late')
     expect(screen.getByText('há 2 dias nesta etapa').className).not.toContain('acomp-m-age--late')

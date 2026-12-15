@@ -1,6 +1,7 @@
 import { avatarTone } from '../inbox/format'
-import { Fragment, useEffect, useState } from 'react'
-import { Button, Tab, TabList, Tabs } from 'react-aria-components'
+import { CalendarDays, MessageCircle, Send } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Button } from 'react-aria-components'
 import type {
   OpportunityStage,
   PanelApi,
@@ -20,7 +21,7 @@ import {
 import { TERMINAL_WINDOW_LABEL, TerminalWindowNote } from './TerminalWindowNote'
 import {
   NEXT_STEP_LABEL,
-  STAGE_GRID_LABELS,
+  type NextStep,
   groupByDay,
   isUrgent,
   notLoadedText,
@@ -62,6 +63,26 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
   const names = useClinicNames(api, tenantId, generation)
   const [linkSent, setLinkSent] = useState<Record<string, string>>({})
   const [sendingId, setSendingId] = useState<string | null>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  /** Setas, Home e End movem a etapa, como numa lista de abas. */
+  function onTrackKey(e: KeyboardEvent<HTMLDivElement>) {
+    const i = STAGE_ORDER.indexOf(stage)
+    const next =
+      e.key === 'ArrowRight' ? STAGE_ORDER[(i + 1) % STAGE_ORDER.length]
+      : e.key === 'ArrowLeft' ? STAGE_ORDER[(i - 1 + STAGE_ORDER.length) % STAGE_ORDER.length]
+      : e.key === 'Home' ? STAGE_ORDER[0]
+      : e.key === 'End' ? STAGE_ORDER[STAGE_ORDER.length - 1]
+      : null
+    if (!next) return
+    e.preventDefault()
+    setStage(next)
+    trackRef.current?.querySelector<HTMLElement>(`#acomp-stage-${next}`)?.focus()
+  }
+  // A faixa rola para o lado: a etapa escolhida fica sempre à vista.
+  useEffect(() => {
+    const chip = trackRef.current?.querySelector<HTMLElement>('[data-selected]')
+    chip?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [stage, items])
 
   // DEC-202 / DEC-251: a equipe envia «Abrir agenda» a quem concluiu e ainda não voltou a marcar.
   async function sendAgenda(card: PipelineOpportunity) {
@@ -229,6 +250,14 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
     return { text: label === 'agora' ? 'chegou agora nesta etapa' : `${label} nesta etapa`, late: false }
   }
 
+  /** Próximo passo como botão redondo de 44 px com ícone; o nome do passo fica no rótulo. */
+  function nextIcon(step: NextStep) {
+    if (step === 'appointment') return <CalendarDays aria-hidden size={20} strokeWidth={2} />
+    if (step === 'agenda_link') return <Send aria-hidden size={20} strokeWidth={2} />
+    return <MessageCircle aria-hidden size={20} strokeWidth={2} />
+  }
+
+  /** A linha inteira abre o detalhe; o botão redondo à direita faz o próximo passo. */
   function openRow(card: PipelineOpportunity) {
     const name = contactLabel(card.contact.displayName, card.contact.waId)
     const step = nextStepOf(card)
@@ -246,34 +275,36 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
         data-card-kind={card.cardKind ?? 'cycle'}
         data-urgent={age.late ? 'true' : undefined}
       >
-        <div className="acomp-m-line-body">
-          <span className="acomp-m-line-top">
-            <button type="button" className="acomp-m-name" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
-              {name}
-            </button>
-            {aptCount > 1 && card.stage === 'agendado' ? (
-              <span className="acomp-apt-count" aria-label={`${aptCount} horários confirmados`}>
-                {aptCount}
-              </span>
+        <button type="button" className="acomp-m-open" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
+          {avatar(name, 'md')}
+          <span className="acomp-m-line-body">
+            <span className="acomp-m-line-top">
+              <span className="acomp-m-name">{name}</span>
+              {aptCount > 1 && card.stage === 'agendado' ? (
+                <span className="acomp-apt-count" aria-label={`${aptCount} horários confirmados`}>
+                  {aptCount}
+                </span>
+              ) : null}
+            </span>
+            <span className="acomp-m-what">{whatLine(card)}</span>
+            {!sendState && age.text ? (
+              <span className={`acomp-m-age${age.late ? ' acomp-m-age--late' : ''}`}>{age.text}</span>
             ) : null}
           </span>
-          <span className="acomp-m-what">{whatLine(card)}</span>
-          {sendState ? (
-            <span className="acomp-m-sent" role="status">
-              {sendState}
-            </span>
-          ) : age.text ? (
-            <span className={`acomp-m-age${age.late ? ' acomp-m-age--late' : ''}`}>{age.text}</span>
-          ) : null}
-        </div>
-        {step === 'agenda_link' && sendState ? null : (
+        </button>
+        {sendState ? (
+          <span className="acomp-m-sent" role="status">
+            {sendState}
+          </span>
+        ) : (
           <Button
-            className="panel-btn-secondary acomp-m-next"
+            className="acomp-m-next"
+            data-step={step}
             aria-label={`${NEXT_STEP_LABEL[step]}: ${name}`}
             isDisabled={step === 'agenda_link' && sendingId === card.id}
             onPress={onNext}
           >
-            {NEXT_STEP_LABEL[step]}
+            {nextIcon(step)}
           </Button>
         )}
       </article>
@@ -292,72 +323,83 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
           (card.stage === 'perdido' ? 'Sem horário marcado' : 'Atendimento concluído')
     const sendState = linkSent[card.id]
     return (
-      <article className="acomp-m-row" data-card-kind={card.cardKind ?? 'cycle'}>
-        {avatar(name, 'sm')}
-        <div className="acomp-m-body">
-          <button type="button" className="acomp-m-name" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
-            {name}
-          </button>
-          <span className="acomp-m-meta">{detail}</span>
-          {sendState ? (
-            <span className="acomp-m-sent" role="status">
-              {sendState}
-            </span>
-          ) : null}
-        </div>
-        {card.nextAppointmentStartsAt != null ? (
+      <article className="acomp-m-line acomp-m-row" data-card-kind={card.cardKind ?? 'cycle'}>
+        <button type="button" className="acomp-m-open" aria-label={`Abrir ${name}`} onClick={() => openDetail(card)}>
+          {avatar(name, 'md')}
+          <span className="acomp-m-line-body">
+            <span className="acomp-m-name">{name}</span>
+            <span className="acomp-m-what">{detail}</span>
+          </span>
+        </button>
+        {sendState ? (
+          <span className="acomp-m-sent" role="status">
+            {sendState}
+          </span>
+        ) : card.nextAppointmentStartsAt != null ? (
           <span className="acomp-m-back">Volta {shortDate(card.nextAppointmentStartsAt)}</span>
-        ) : card.stage === 'concluido' && !sendState ? (
+        ) : card.stage === 'concluido' ? (
           <Button
-            className="panel-btn-secondary acomp-m-send"
+            className="acomp-m-next"
+            data-step="agenda_link"
             aria-label={`Enviar agenda para ${name}`}
             isDisabled={sendingId === card.id}
             onPress={() => void sendAgenda(card)}
           >
-            Enviar agenda
+            <Send aria-hidden size={20} strokeWidth={2} />
           </Button>
         ) : null}
       </article>
     )
   }
 
+  // Quem precisa de você vem num bloco à parte, antes dos outros (proposta do canvas, DEC-325).
+  const sorted = windowLabel ? [] : sortOpenCards(list)
+  const urgentCards = sorted.filter(isUrgent)
+  const otherCards = sorted.filter((c) => !isUrgent(c))
+
   return (
     <div className="acomp-root">
-      <header className="acomp-header acomp-header--grid">
-        {/* DEC-271(d): as cinco etapas numa grade fixa, com a contagem; a escolhida cheia na tinta do texto. */}
-        <Tabs
-          selectedKey={stage}
-          onSelectionChange={(key) => {
-            if (typeof key === 'string') setStage(key as OpportunityStage)
-          }}
+      <header className="acomp-header acomp-header--track">
+        {/* As cinco etapas numa faixa que rola, com o nome inteiro e a contagem; a escolhida em branco. */}
+        {/* Botões nativos e não o Tab do React Aria: o Tab escolhe ao tocar, e deslizar a faixa
+            escolhia a etapa onde o dedo começou. O clique não dispara depois de rolar. */}
+        <div
+          ref={trackRef}
+          role="tablist"
+          aria-label="Etapas"
+          className="acomp-stage-track"
+          onKeyDown={onTrackKey}
         >
-          <TabList className="acomp-stage-grid" aria-label="Etapas">
-            {STAGE_ORDER.map((id) => {
-              const n = countMap.get(id) ?? 0
-              return (
-                <Tab key={id} id={id} className="acomp-stage-cell" aria-label={`${STAGE_TAB_LABELS[id]}: ${n}`}>
-                  <span className="acomp-stage-n">{n}</span>
-                  <span className="acomp-stage-label">{STAGE_GRID_LABELS[id]}</span>
-                </Tab>
-              )
-            })}
-          </TabList>
-        </Tabs>
+          {STAGE_ORDER.map((id) => {
+            const n = countMap.get(id) ?? 0
+            const selected = id === stage
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`acomp-stage-${id}`}
+                aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
+                data-selected={selected ? 'true' : undefined}
+                className="acomp-stage-chip"
+                aria-label={`${STAGE_TAB_LABELS[id]}: ${n}`}
+                onClick={() => setStage(id)}
+              >
+                <span className="acomp-stage-label">{STAGE_TAB_LABELS[id]}</span>
+                <span className="acomp-stage-n">{n}</span>
+              </button>
+            )
+          })}
+        </div>
       </header>
 
-      <div className="panel-scroll-sm acomp-list" role="tabpanel">
-        <div className="acomp-stage-head">
-          <h1 className="acomp-stage-title">
-            {STAGE_TAB_LABELS[stage]} · {stageTotal}
-          </h1>
-          {windowLabel ? (
-            <span className="acomp-stage-hint">{windowLabel.toLowerCase()}</span>
-          ) : urgentCount > 0 ? (
-            <span className="acomp-stage-hint acomp-stage-hint--late">
-              {urgentCount === 1 ? '1 precisa de você' : `${urgentCount} precisam de você`}
-            </span>
-          ) : null}
-        </div>
+      <div className="panel-scroll-sm acomp-list" role="tabpanel" aria-labelledby={`acomp-stage-${stage}`}>
+        {/* O nome da etapa já está na faixa: o título fica só para leitores de tela. */}
+        <h1 className="acomp-sr-only">
+          {STAGE_TAB_LABELS[stage]} · {stageTotal}
+        </h1>
+        {windowLabel ? <p className="acomp-window">{windowLabel.toLowerCase()}</p> : null}
         {list.length === 0 ? (
           <EmptyState
             title={windowLabel ? `Ninguém nos ${windowLabel.toLowerCase()}` : 'Ninguém nesta etapa agora'}
@@ -367,15 +409,43 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
           groupByDay(list).map((g) => (
             <section key={g.key} className="acomp-m-group" aria-label={g.label}>
               <h2 className="acomp-m-day">{g.label}</h2>
-              {g.cards.map((card) => (
-                <Fragment key={card.boardKey ?? card.id}>{terminalRow(card)}</Fragment>
-              ))}
+              <div className="acomp-m-list">
+                {g.cards.map((card) => (
+                  <Fragment key={card.boardKey ?? card.id}>{terminalRow(card)}</Fragment>
+                ))}
+              </div>
             </section>
           ))
         ) : (
-          sortOpenCards(list).map((card) => (
-            <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
-          ))
+          <>
+            {urgentCards.length > 0 ? (
+              <section className="acomp-m-group" data-group="needs_you" aria-labelledby="acomp-needs-you">
+                <h2 id="acomp-needs-you" className="acomp-m-day acomp-m-day--late">
+                  {urgentCount === 1 ? '1 precisa de você' : `${urgentCount} precisam de você`}
+                </h2>
+                <div className="acomp-m-list">
+                  {urgentCards.map((card) => (
+                    <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            {otherCards.length > 0 ? (
+              <section className="acomp-m-group" aria-labelledby="acomp-others">
+                <div className="acomp-m-group-head">
+                  <h2 id="acomp-others" className="acomp-m-day">
+                    {OTHERS_TITLE[stage] ?? 'Os outros'}
+                  </h2>
+                  {otherCards.length > 1 ? <span className="acomp-m-group-hint">mais antigos primeiro</span> : null}
+                </div>
+                <div className="acomp-m-list">
+                  {otherCards.map((card) => (
+                    <Fragment key={card.boardKey ?? card.id}>{openRow(card)}</Fragment>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </>
         )}
         {list.length > 0 && notLoadedText(stageTotal - list.length) ? (
           <div className="acomp-archive-note" data-stage={stage}>
@@ -384,7 +454,14 @@ export function AcompanhamentoBoard({ tenantId, api, generation }: Props) {
         ) : null}
         <TerminalWindowNote tenantId={tenantId} stage={stage} archivedCount={archivedCount} />
       </div>
-
     </div>
   )
+}
+
+/** Título do bloco de quem não precisa de você, por etapa. */
+const OTHERS_TITLE: Partial<Record<OpportunityStage, string>> = {
+  novo_contato: 'Chegaram',
+  em_atendimento: 'Em andamento',
+  horario_proposto: 'Em andamento',
+  agendado: 'Agendados',
 }

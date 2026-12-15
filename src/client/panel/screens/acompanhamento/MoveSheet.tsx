@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -34,12 +35,12 @@ export function MoveSheet({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      className="panel-overlay panel-overlay--modal"
+      className="panel-overlay panel-overlay--modal panel-overlay--nested"
       isDismissable={!busy}
     >
       <Modal>
         <Dialog
-          className="panel-sheet"
+          className="panel-sheet acomp-move-sheet"
           style={{ position: 'fixed', left: 0, right: 0, bottom: 0 }}
           aria-labelledby="move-sheet-title"
           aria-describedby="move-sheet-desc"
@@ -62,28 +63,33 @@ export function MoveSheet({
               >
                 Etapa atual: {STAGE_LABELS[currentStage]}
               </p>
-              {STAGE_ORDER.filter((s) => s !== currentStage).map((stage) => (
-                <Button
-                  key={stage}
-                  className={`panel-sheet-option${stage === 'perdido' ? ' danger' : ''}`}
-                  style={
-                    stage === 'agendado'
-                      ? { minHeight: 56 }
-                      : undefined
-                  }
-                  isDisabled={busy}
-                  onPress={() => {
-                    onMove(stage)
-                  }}
-                >
-                  <span>{STAGE_LABELS[stage]}</span>
-                  {stage === 'agendado' ? (
-                    <span className="hint-warn">
-                      Sem compromisso vinculado — agende depois
-                    </span>
-                  ) : null}
-                </Button>
-              ))}
+              <div className="acomp-move-list">
+                {STAGE_ORDER.map((stage) => {
+                  const current = stage === currentStage
+                  return (
+                    <Button
+                      key={stage}
+                      className="acomp-move-option"
+                      data-current={current ? 'true' : undefined}
+                      data-danger={stage === 'perdido' ? 'true' : undefined}
+                      isDisabled={busy || current}
+                      onPress={() => {
+                        onMove(stage)
+                      }}
+                    >
+                      <span>{STAGE_LABELS[stage]}</span>
+                      {current ? (
+                        <span className="acomp-move-hint">
+                          agora <Check aria-hidden size={18} strokeWidth={2.4} />
+                        </span>
+                      ) : stage === 'agendado' ? (
+                        <span className="acomp-move-hint">pode ficar sem horário</span>
+                      ) : null}
+                    </Button>
+                  )
+                })}
+              </div>
+              <p className="acomp-move-note">Muda na hora. Por alguns segundos aparece «Desfazer».</p>
               <Button
                 className="panel-btn-secondary"
                 style={{ marginTop: 8 }}

@@ -212,7 +212,7 @@ describe('AcompanhamentoDetail — Desfazer (DEC-272)', () => {
     const api = { getPipelineOpportunity: vi.fn(async () => ({ opportunity: opp })), movePipelineStage } as unknown as PanelApi
     render(<AcompanhamentoDetail tenantId="t" opportunityId="opp_1" api={api} generation={1} />)
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Mover' }))
+    await user.click(await screen.findByRole('button', { name: 'Mudar etapa' }))
     await user.click(await screen.findByRole('button', { name: /^Em atendimento/ }))
     expect(await screen.findByText('Paulo foi para Em atendimento.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Desfazer' }))
@@ -233,7 +233,7 @@ describe('AcompanhamentoDetail — Desfazer (DEC-272)', () => {
     const api = { getPipelineOpportunity: vi.fn(async () => ({ opportunity: opp })), movePipelineStage } as unknown as PanelApi
     render(<AcompanhamentoDetail tenantId="t" opportunityId="opp_1" api={api} generation={1} />)
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Mover' }))
+    await user.click(await screen.findByRole('button', { name: 'Mudar etapa' }))
     await user.click(await screen.findByRole('button', { name: /^Perdido/ }))
     expect(await screen.findByText('Paulo foi para Perdido.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()

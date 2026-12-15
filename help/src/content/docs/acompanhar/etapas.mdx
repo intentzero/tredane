@@ -2,10 +2,10 @@
 title: Entender as etapas do Acompanhamento
 description: O que significa cada etapa do quadro e como um cliente passa de uma para outra.
 papel: [equipe, responsavel]
-telas: [TEL-03, M-83]
+telas: [TEL-03, M-83, M-112]
 jornadas: [JRN-03, JRN-04]
 estado: confirmado
-revisado: 2026-12-13
+revisado: 2026-12-14
 sidebar:
   order: 1
 ---
@@ -20,7 +20,7 @@ Para ver, de relance, em que ponto está cada cliente. Abra a aba <span class="u
 
 ## As etapas
 
-Cada etapa mostra o nome e a contagem de clientes.
+Cada etapa mostra o nome e a contagem de clientes. No celular as etapas ficam numa faixa: deslize para os lados para ver todas e toque numa para a abrir.
 
 | Etapa | O que significa |
 | --- | --- |
@@ -30,7 +30,7 @@ Cada etapa mostra o nome e a contagem de clientes.
 | **Concluído** | O horário passou e o cliente estava confirmado. |
 | **Perdido** | O cliente desistiu ou a conversa terminou sem horário. |
 
-<Captura src={capAcompanhar} alt="Acompanhamento com a contagem por etapa e os cartões de Em atendimento com Enviar agenda." />
+<Captura src={capAcompanhar} alt="Acompanhamento no celular: faixa com as etapas e a contagem, e a lista de Em atendimento, cada linha com o botão de enviar agenda." />
 
 ## Como a etapa muda
 
@@ -51,9 +51,11 @@ Para marcar como perdida à mão, use o menu **⋮** da conversa → <span class
 
 ## Abrir um contato
 
-Toque no cartão para ver a etapa, quem é responsável, a última interação, o próximo compromisso e o histórico de etapas. Dali você abre a conversa, vê o contato ou toca em <span class="ui">Agendar horário</span>.
+No celular, quem precisa de você aparece primeiro, num bloco à parte, com o motivo em âmbar (por exemplo, **Precisa de alguém agora** ou **Aguardando Pix**). Os outros vêm depois, os mais antigos na etapa primeiro.
 
-O cartão também mostra o próximo passo: <span class="ui">Abrir conversa</span>, <span class="ui">Ver horário</span> ou <span class="ui">Enviar agenda</span>, que manda o link da agenda ao cliente. Fora das 24 horas do WhatsApp o link não sai; escreva pela conversa.
+Toque na linha para abrir o contato por cima da lista. Lá você vê a etapa, quem é responsável, a última interação, o próximo compromisso e o que aconteceu. Em baixo ficam <span class="ui">Abrir conversa</span> e o botão para ver o contato; no próximo compromisso, <span class="ui">Agendar horário</span> ou <span class="ui">Ver na agenda</span>.
+
+O botão redondo à direita de cada linha faz o próximo passo: abrir a conversa, ver o horário ou enviar a agenda, que manda o link da agenda ao cliente. Fora das 24 horas do WhatsApp o link não sai; escreva pela conversa.
 
 No computador, cada coluna tem uma cor clara e um ponto ao lado do nome, só para a distinguir. Um cartão que «respira», com <span class="ui">Conversa ativa</span>, teve mensagem nos últimos 2 minutos. Quando um cartão muda de coluna, ele desliza até à nova; ao chegar em **Agendado** solta confete, e em **Perdido** assenta em cinza. Se o seu sistema estiver com «reduzir movimento», nada disto se mexe.
 
@@ -61,4 +63,4 @@ No computador, use <span class="ui">Buscar contato</span>, os filtros <span clas
 
 ## Mudar a etapa à mão
 
-No contato aberto, toque em <span class="ui">Mover</span> e escolha a etapa. Mover para **Agendado** não cria um horário: o cartão fica «Sem compromisso vinculado» até você agendar.
+No contato aberto, toque em <span class="ui">Mudar etapa</span> e escolha a etapa. Por alguns segundos aparece <span class="ui">Desfazer</span>. Mover para **Agendado** não cria um horário: o cartão fica «Sem compromisso vinculado» até você agendar.
