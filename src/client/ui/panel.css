@@ -20288,6 +20288,15 @@ button.panel-auth-inline-link {
   min-height: var(--size-touch);
 }
 
+/* DEC-326 (4): «Ver todas (N)» abre o resto da fila no lugar; parece-se com o link de baixo. */
+.inicio-queue-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
 .inicio-queue-more {
   display: inline-flex;
   align-items: center;
@@ -23725,7 +23734,8 @@ button.hub-tile:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .inicio-spark:not([data-kind='empty']) .inicio-spark-line[pathLength] {
+  /* DEC-326 (1): as linhas desenham-se e o anel enche só na primeira abertura do dia. */
+  .inicio[data-intro] .inicio-spark:not([data-kind='empty']) .inicio-spark-line[pathLength] {
     stroke-dasharray: 1;
     animation: inicio-draw calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
   }
@@ -23735,7 +23745,7 @@ button.hub-tile:focus-visible {
   }
 
   /* O anel da ocupação enche do zero até ao valor (só «from»: acaba no traço do próprio anel). */
-  .inicio-ring-value {
+  .inicio[data-intro] .inicio-ring-value {
     animation: inicio-ring-in calc(var(--motion-duration-slow) * 3) var(--motion-easing-standard) both;
   }
 

@@ -357,6 +357,42 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(done.querySelector('.inicio-confetti')?.getAttribute('aria-hidden')).toBe('true')
   })
 
+  it('DEC-326 (4): no celular a fila mostra 3 linhas e «Ver todas (N)» abre o resto no lugar', async () => {
+    render(
+      <NeedsYouQueue
+        api={makeApi()}
+        tenantId="t1"
+        generation={1}
+        summary={summary()}
+        timezone="America/Sao_Paulo"
+        now={NOW}
+        onChanged={() => {}}
+        limit={3}
+      />,
+    )
+    expect(document.querySelectorAll('.inicio-queue-row')).toHaveLength(3)
+    expect(screen.queryByText(/E mais/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+    expect(document.querySelectorAll('.inicio-queue-row')).toHaveLength(5)
+    expect(screen.queryByRole('button', { name: /Ver todas/ })).toBeNull()
+  })
+
+  it('DEC-326 (4): do tablet para cima a fila vem inteira, sem «Ver todas»', () => {
+    render(
+      <NeedsYouQueue
+        api={makeApi()}
+        tenantId="t1"
+        generation={1}
+        summary={summary()}
+        timezone="America/Sao_Paulo"
+        now={NOW}
+        onChanged={() => {}}
+      />,
+    )
+    expect(document.querySelectorAll('.inicio-queue-row')).toHaveLength(5)
+    expect(screen.queryByRole('button', { name: /Ver todas/ })).toBeNull()
+  })
+
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
     renderInicio(makeApi({ getClinicConfig: vi.fn(async () => config(['whatsapp'])) }), false)
     expect(await screen.findByText('precisam de você')).toBeTruthy()
