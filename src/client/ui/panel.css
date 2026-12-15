@@ -540,12 +540,15 @@
 .panel-nav-icon {
   position: relative;
   display: inline-flex;
+  flex: none;
 }
 
+/* O selo prende-se ao início do desenho de 24 px (nunca à caixa com padding), cresce para a
+   direita com «99+» e não se mexe quando a aba fica ativa. */
 .panel-nav-badge {
   position: absolute;
   top: -6px;
-  right: -10px;
+  left: 14px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -25966,12 +25969,22 @@ button.hub-tile:focus-visible {
     text-decoration: none;
   }
 
-  /* A barra de baixo: a área ativa numa pílula lilás. */
-  .panel-app .panel-nav a[aria-current='page'] .panel-nav-icon {
-    padding: var(--space-1) 18px;
-    border-radius: var(--radius-pill);
+  /* A barra de baixo: a área ativa é o link inteiro em lilás, a cobrir ícone e nome. O ícone
+     nunca ganha padding, para o selo não saltar de lugar ao trocar de aba. */
+  .panel-app .panel-nav a {
+    margin: 0 var(--space-1);
+    padding: var(--space-1) 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .panel-app .panel-nav a[aria-current='page'] {
     background: var(--color-primary-tint);
     color: var(--color-primary-ink);
+  }
+
+  /* Anel na cor do cartão: o selo âmbar não se perde no lilás da aba ativa. */
+  .panel-app .panel-nav .panel-nav-badge {
+    box-shadow: 0 0 0 2px var(--color-surface-card);
   }
 
   .panel-app .panel-nav a[aria-current='page'] .panel-nav-label {
