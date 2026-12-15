@@ -23,8 +23,8 @@ export const WEEK_HOUR_HEIGHT = 72
  * sem rolar na vertical; abaixo disto a página rola como antes.
  */
 const MIN_WEEK_HOUR_HEIGHT = 44
-/** Espaço por baixo da grade: margem da faixa, barra de rolagem nativa e a borda. */
-const FIT_BOTTOM = 32
+/** Folga entre a grade (com o que tem por baixo das horas) e o fundo da área que rola. */
+const FIT_BOTTOM = 4
 /** O «+ Marcar» ao passar o rato salta de meia em meia hora. */
 const SNAP_MIN = 30
 /** Largura da coluna das horas (igual a `--agenda-gutter` da grade). */
@@ -415,35 +415,52 @@ export function AgendaWeekGrid({
   const [hourH, setHourH] = useState(compact ? COMPACT_HOUR_HEIGHT : WEEK_HOUR_HEIGHT)
   // DEC-329: no celular a hora também se ajusta, mas para encher o espaço até à barra de baixo
   // (o fundo da área que rola), de 42 até 72 px.
+  /*
+   * A conta mede sempre o fundo da área que rola (`.panel-scroll`, sem o padding) e não a janela, e
+   * faz-se como se a área não estivesse rolada. Corre em cada render: o que entra por cima da grade
+   * (resumo, régua, cabeçalho em duas linhas) muda o espaço sem mudar o tamanho da janela. Visto no
+   * iPad a 15/12/2026: a grade passava 150 px do fundo da área, a página rolava, o cabeçalho saía
+   * e ficava uma faixa vazia por baixo.
+   */
+  const fit = () => {
+    if (team) return
+    const el = bodyRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    // Sem layout (testes): fica como está.
+    if (r.height === 0) return
+    const area = el.closest<HTMLElement>('.panel-scroll')
+    const ar = area?.getBoundingClientRect()
+    const top = r.top + (area?.scrollTop ?? 0)
+    const bottom =
+      area && ar && ar.height > 0 ? ar.bottom - (parseFloat(getComputedStyle(area).paddingBottom) || 0) : window.innerHeight
+    // O que a grade tem por baixo das horas (borda, barra de rolagem horizontal, margem da faixa).
+    const strip = el.closest<HTMLElement>('.agenda-wgrid-strip')
+    const sr = strip?.getBoundingClientRect()
+    const below =
+      strip && sr && sr.height > 0 ? Math.max(0, sr.bottom + (parseFloat(getComputedStyle(strip).marginBottom) || 0) - r.bottom) : 0
+    const avail = bottom - top - below - (compact ? COMPACT_FIT_BOTTOM : FIT_BOTTOM)
+    const h = compact
+      ? Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, Math.floor(avail / hours.length)))
+      : Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, Math.floor(avail / hours.length)))
+    setHourH((cur) => (cur === h ? cur : h))
+  }
+  const fitRef = useRef(fit)
+  fitRef.current = fit
+  useLayoutEffect(() => fitRef.current())
   useLayoutEffect(() => {
     if (team) return
-    const fit = () => {
-      const el = bodyRef.current
-      if (!el) return
-      const r = el.getBoundingClientRect()
-      // Sem layout (testes) ou com a página já rolada para baixo da grade: fica como está.
-      if (r.height === 0 || r.top < 0) return
-      if (compact) {
-        const area = el.closest('.panel-scroll')?.getBoundingClientRect()
-        const bottom = area && area.height > 0 ? area.bottom : window.innerHeight
-        const avail = bottom - r.top - COMPACT_FIT_BOTTOM
-        const h = Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, Math.floor(avail / hours.length)))
-        setHourH((cur) => (cur === h ? cur : h))
-        return
-      }
-      const avail = window.innerHeight - r.top - FIT_BOTTOM
-      const h = Math.max(MIN_WEEK_HOUR_HEIGHT, Math.min(WEEK_HOUR_HEIGHT, Math.floor(avail / hours.length)))
-      setHourH((cur) => (cur === h ? cur : h))
-    }
-    fit()
-    window.addEventListener('resize', fit)
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+    const run = () => fitRef.current()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
     ro?.observe(document.body)
+    const area = bodyRef.current?.closest('.panel-scroll')
+    if (area) ro?.observe(area)
     return () => {
-      window.removeEventListener('resize', fit)
+      window.removeEventListener('resize', run)
       ro?.disconnect()
     }
-  }, [team, compact, hours.length])
+  }, [team])
 
   const height = hours.length * hourH
   const px = (min: number) => ((min - startHour * 60) / 60) * hourH
