@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 15/12/2026 — Mensagens do WhatsApp no mês (DEC-332)
+
+- Quatro mocks novos na tela do WhatsApp conectado, vindos do canvas «DEC-332 · Mensagens do WhatsApp no mês»: `mobile/WhatsappMensagensMes.dc.html` (M-126), `WhatsappMensagensPerto` (M-127), `WhatsappMensagensAcima` (M-128) e `WhatsappMensagensSemCartao` (M-129, estado **Em aberto**). Base: M-23, sem a lista de modelos (DEC-208).
+- Só tokens: número grande em Fraunces 500 a 34 px (`font.size.jumbo`), barra no afundado `#E6DEF6`, faixas em `warning` (âmbar) e `care` (rosé), botões em cápsula com 44 px de área. `check_mocks.py` passa; previews M-126 a M-129 gerados.
+- Por implementar; a especificação está em [ux-ui.md](../product/ux-ui.md) (TEL-09, WhatsApp).
+
 ## 14/12/2026 — Acompanhar no celular (DEC-325)
 
 - Abaixo de 1280 px: faixa de etapas em cápsula que rola (`acomp-stage-track`), blocos «N precisam de você» e «Em andamento» em caixas de borda a borda no celular (`acomp-m-list`, DEC-307), linha inteira tocável (`acomp-m-open`) e próximo passo em botão redondo de 44 px (`acomp-m-next`).

@@ -1085,6 +1085,38 @@
       "title": "M-125 Conversa encerrada, dentro das 24 h: escrever reabre (DEC-304)",
       "is_interactive": false,
       "radius": 32
+    },
+    "WhatsappMensagensMes.dc.html": {
+      "x": 0,
+      "y": 29966,
+      "w": 390,
+      "h": 844,
+      "title": "M-126 WhatsApp · mensagens do mês (DEC-332)",
+      "radius": 32
+    },
+    "WhatsappMensagensPerto.dc.html": {
+      "x": 470,
+      "y": 29966,
+      "w": 390,
+      "h": 844,
+      "title": "M-127 WhatsApp · perto das 1.000 (DEC-332)",
+      "radius": 32
+    },
+    "WhatsappMensagensAcima.dc.html": {
+      "x": 940,
+      "y": 29966,
+      "w": 390,
+      "h": 844,
+      "title": "M-128 WhatsApp · passou das 1.000 (DEC-332)",
+      "radius": 32
+    },
+    "WhatsappMensagensSemCartao.dc.html": {
+      "x": 1410,
+      "y": 29966,
+      "w": 390,
+      "h": 920,
+      "title": "M-129 WhatsApp · sem cartão (DEC-332, Em aberto)",
+      "radius": 32
     }
   },
   "order": [
@@ -1209,7 +1241,11 @@
     "InicioPerfilProposta.dc.html",
     "AvisarHorarioFolha.dc.html",
     "ConversaEncerradaFora.dc.html",
-    "ConversaEncerradaDentro.dc.html"
+    "ConversaEncerradaDentro.dc.html",
+    "WhatsappMensagensMes.dc.html",
+    "WhatsappMensagensPerto.dc.html",
+    "WhatsappMensagensAcima.dc.html",
+    "WhatsappMensagensSemCartao.dc.html"
   ],
   "notes": {
     "row1": {
