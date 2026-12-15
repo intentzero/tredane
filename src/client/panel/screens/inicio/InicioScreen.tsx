@@ -380,10 +380,11 @@ export function InicioContent({
                   {summary.state.data.assistantToday.handlingNow
                     ? ` · atende ${summary.state.data.assistantToday.handlingNow} agora`
                     : ''}
-                  {/* DEC-326 (3): no desktop «O que correu bem hoje» junta-se aqui; o Pix só para a responsável. */}
-                  {summary.state.data.todayPix?.signalsPaidCount != null
-                    ? ` · ${summary.state.data.todayPix.signalsPaidCount} ${
-                        summary.state.data.todayPix.signalsPaidCount === 1 ? 'sinal Pix pago' : 'sinais Pix pagos'
+                  {/* DEC-326 (3): no desktop «O que correu bem hoje» junta-se aqui; o Pix só para a responsável
+                      e, pela DEC-327 (2), só com pelo menos um sinal pago. */}
+                  {(summary.state.data.todayPix?.signalsPaidCount ?? 0) > 0
+                    ? ` · ${summary.state.data.todayPix!.signalsPaidCount} ${
+                        summary.state.data.todayPix!.signalsPaidCount === 1 ? 'sinal Pix pago' : 'sinais Pix pagos'
                       }`
                     : ''}
                   {aiOn === false ? ' · desligada' : ''}
@@ -1060,6 +1061,8 @@ function GoodToday({ summary }: { summary: HomeSummary }) {
       ? [{ key: 'pix', value: pix, label: pix === 1 ? 'sinal Pix pago' : 'sinais Pix pagos', tone: 'success' }]
       : []),
   ]
+  // DEC-327 (1): com tudo a zero não há nada de bom para contar; o bloco não aparece.
+  if (tiles.every((t) => t.value === 0)) return null
   return (
     <section className="inicio-good" aria-labelledby="inicio-bom">
       <h2 id="inicio-bom" className="inicio-good-title">

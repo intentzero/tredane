@@ -11,6 +11,7 @@ import { CountUp } from './homeMotion'
 import {
   formatIndicatorValue,
   indicatorDelta,
+  revenueIsCharged,
   seriesOf,
   shareOfRecorded,
   shortCivil,
@@ -29,6 +30,10 @@ const DETAIL_TITLES: Record<IndicatorKey, string> = {
   arrived: 'Comparências por semana',
   noShows: 'Faltas por semana',
   revenue: 'Faturamento estimado por semana',
+}
+
+function titleOf(ind: Indicators, key: IndicatorKey): string {
+  return key === 'revenue' && revenueIsCharged(ind) ? 'Faturamento' : TITLES[key]
 }
 
 export function Sparkline({ values, label }: { values: number[]; label: string }) {
@@ -122,13 +127,13 @@ export function HomeIndicators({
               aria-controls={`${panelId}-d`}
               onClick={() => setOpen(open === key ? null : key)}
             >
-              <span className="inicio-figure-title">{TITLES[key]}</span>
+              <span className="inicio-figure-title">{titleOf(indicators, key)}</span>
               <CountUp
                 className="panel-figure inicio-kpi-value"
                 value={current}
                 format={(n) => formatIndicatorValue(key, n)}
               />
-              <Sparkline values={values} label={`${TITLES[key]}: tendência de 8 semanas`} />
+              <Sparkline values={values} label={`${titleOf(indicators, key)}: tendência de 8 semanas`} />
               <span className="inicio-figure-sub">{subline(indicators, key)}</span>
               <span className="inicio-kpi-foot">
                 <DeltaChip delta={indicatorDelta(indicators, key)} />

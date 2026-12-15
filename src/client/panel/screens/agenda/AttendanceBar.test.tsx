@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AgendaAppointmentItem } from '../../api'
 import { AgendaDayList } from './AgendaDayList'
-import { AttendanceBar, attendancePending } from './AttendanceBar'
+import { arrivedLabel, AttendanceBar, attendancePending, chargedShort } from './AttendanceBar'
 import { buildDayEntries } from './dayList'
 
 const H = 3_600_000
@@ -145,5 +145,28 @@ describe('presença por marcar', () => {
     fireEvent.click(screen.getByRole('button', { name: /1 anterior · 1 chegou/ }))
     expect(screen.getByText('Cliente a')).toBeTruthy()
     expect(screen.getByText('Bloqueado')).toBeTruthy()
+  })
+})
+
+describe('selo do valor cobrado (DEC-327 (5)(b))', () => {
+  it('ao lado de «Chegou», sem centavos quando são zero', () => {
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18000 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180')
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: 18050 }).replace(/\s/g, ' ')).toBe('Chegou · R$ 180,50')
+    expect(arrivedLabel({ attendance: 'arrived', chargedCents: null })).toBe('Chegou')
+    // Sem «Chegou» não há valor (a API já o limpa; o selo não confia nisso).
+    expect(chargedShort({ attendance: 'no_show', chargedCents: 18000 })).toBeNull()
+    // Para a equipe a API não manda o campo.
+    expect(arrivedLabel({ attendance: 'arrived' })).toBe('Chegou')
+  })
+
+  it('o estado marcado no cartão mostra o valor', () => {
+    render(
+      <AttendanceBar
+        item={{ ...apt('a', -1, 'arrived'), chargedCents: 9000 }}
+        now={BASE}
+        onSet={() => undefined}
+      />,
+    )
+    expect(screen.getByText(/Chegou · R\$\s?90/)).toBeTruthy()
   })
 })

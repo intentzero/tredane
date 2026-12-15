@@ -297,6 +297,34 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
+  it('DEC-327 (2): no desktop «· N sinais Pix pagos» só aparece com pelo menos um', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      const { unmount } = renderInicio(
+        makeApi({
+          getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 0, signalsPaidCents: 0 } })),
+        }),
+      )
+      await screen.findByRole('heading', { name: 'A assistente hoje' })
+      expect(screen.queryByText(/sina(l|is) Pix pagos?/)).toBeNull()
+      unmount()
+      renderInicio(
+        makeApi({
+          getHomeSummary: vi.fn(async () => summary({ todayPix: { signalsPaidCount: 2, signalsPaidCents: 9000 } })),
+        }),
+      )
+      expect(await screen.findByText(/· 2 sinais Pix pagos/)).toBeTruthy()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('DEC-326 (2): no celular «Seu dia» vem no topo, com o anel, a faixa e a próxima, no lugar de «Hoje na agenda»', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
@@ -355,6 +383,21 @@ describe('Início (TEL-14 / DEC-240)', () => {
     )
     const good = await screen.findByRole('region', { name: 'O que correu bem hoje' })
     expect(within(good).getAllByRole('listitem').at(-1)?.textContent).toBe('3sinais Pix pagos')
+  })
+
+  it('DEC-327 (1): com os três números a zero, «O que correu bem hoje» não aparece', async () => {
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({
+            assistantToday: { conversationsAnswered: 0, webBookings: 0, handlingNow: 0 },
+            todayPix: { signalsPaidCount: 0, signalsPaidCents: 0 },
+          }),
+        ),
+      }),
+    )
+    await screen.findByRole('heading', { name: 'Como vai a clínica' })
+    expect(screen.queryByRole('region', { name: 'O que correu bem hoje' })).toBeNull()
   })
 
   it('DEC-271(a): para a equipe a linha da assistente não abre a Clínica', async () => {
@@ -824,6 +867,17 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       expect(
         within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' }).getAttribute('data-kind'),
       ).toBe('trend')
+    })
+
+    it('DEC-327 (4): com valor cobrado em todas as comparências da janela, diz só «Faturamento»', async () => {
+      const charged = {
+        ...indicators,
+        windows: windows.map((w, i) => (i === windows.length - 1 ? { ...w, arrivedCharged: w.arrived } : w)),
+      }
+      renderInicio(makeApi({ getInboxConversation: conversation, getHomeSummary: vi.fn(async () => summary({ indicators: charged })) }))
+      const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
+      expect(within(section).queryByRole('button', { name: /Faturamento estimado/ })).toBeNull()
+      expect(within(section).getByRole('button', { name: /^Faturamento/ })).toBeTruthy()
     })
 
     it('tocar num indicador abre as oito semanas em tabela e tocar de novo fecha', async () => {

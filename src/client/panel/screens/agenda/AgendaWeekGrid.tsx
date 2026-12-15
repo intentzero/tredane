@@ -2,7 +2,7 @@ import { isAgendarGhost } from './agendarGhost'
 import { ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { AgendaAppointmentItem, AgendaProfessionalAvailability } from '../../api'
-import { attendancePending } from './AttendanceBar'
+import { arrivedLabel, attendancePending } from './AttendanceBar'
 import { durationLabel, type AgendaProfessional } from './AgendaDayList'
 import { layoutDay, minutesOfDay } from './dayGrid'
 import { buildLane, buildRoomLane, laneTicks, type LaneRange } from './lanes'
@@ -683,7 +683,7 @@ export function AgendaWeekGrid({
                   const pending = attendancePending(item, now)
                   const tag =
                     item.attendance === 'arrived'
-                      ? { cls: 'yes', text: 'Chegou' }
+                      ? { cls: 'yes', text: arrivedLabel(item) }
                       : item.attendance === 'no_show'
                         ? { cls: 'no', text: 'Não veio' }
                         : pending

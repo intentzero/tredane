@@ -572,6 +572,17 @@ describe('HTTP — valor cobrado (DEC-326 (6)(vi))', () => {
       expect((await charge('user_synth_owner_a', 18050)).status).toBe(200)
       expect((await detail('user_synth_owner_a')).chargedCents).toBe(18050)
       expect('chargedCents' in (await detail('user_synth_attendant_a'))).toBe(false)
+      // DEC-327 (5)(b) e (6): o item da Agenda leva o valor só para a responsável.
+      const agendaItem = async (user: string) => {
+        const res = await app.request(
+          `http://localhost/api/tenants/clinic-demo-a/agenda?date=2024-01-08&view=day`,
+          auth(user),
+        )
+        const body = (await res.json()) as { appointments: Array<{ id: string; chargedCents?: number | null }> }
+        return body.appointments.find((a) => a.id === apt.id)!
+      }
+      expect((await agendaItem('user_synth_owner_a')).chargedCents).toBe(18050)
+      expect('chargedCents' in (await agendaItem('user_synth_attendant_a'))).toBe(false)
       await attend('no_show')
       await attend('arrived')
       expect((await detail('user_synth_owner_a')).chargedCents).toBeNull()

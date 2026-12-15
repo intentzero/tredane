@@ -228,13 +228,14 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
     starts_at: number
     status: string
     attendance: string | null
+    charged_cents: number | null
     cancelled_by: string | null
     service_name: string | null
     service_audience: string | null
     service_price_cents: number | null
     third_party: number
   }>(
-    `SELECT a.id, a.service_id, a.starts_at, a.status, a.attendance, a.cancelled_by,
+    `SELECT a.id, a.service_id, a.starts_at, a.status, a.attendance, a.charged_cents, a.cancelled_by,
             s.name AS service_name, s.audiencia AS service_audience, s.price_cents AS service_price_cents,
             EXISTS (
               SELECT 1 FROM appointment_proposals p
@@ -278,8 +279,12 @@ function readProfileVisits(db: ClinicDb, tenantId: string, contactId: string): P
   return rows.map((row) => {
     const visitZones = zones.get(row.id) ?? []
     const combo = combos.get(row.id)
-    // Mesma regra do cartão da visita na página (visitCardFields): combo, variantes, serviço.
-    const priceCents = visitPriceCents(combo, visitZones, row.service_price_cents)
+    // DEC-327 (5)(a): o valor cobrado registrado vale mais do que o preço do cadastro (a mesma
+    // regra do faturamento). Sem ele, a do cartão da visita na página: combo, variantes, serviço.
+    const priceCents =
+      row.charged_cents != null && row.attendance === 'arrived'
+        ? Number(row.charged_cents)
+        : visitPriceCents(combo, visitZones, row.service_price_cents)
 
     let line = asSex(row.service_audience)
     if (!line) {
@@ -352,4 +357,18 @@ export function suggestedSexForContact(
   )
   if (!contact) return null
   return asSex(contact.sex) ?? inferSexFromVisits(readProfileVisits(db, tenantId, contactId))
+}
+
+/**
+ * DEC-327 (6): o gasto é dinheiro e só sai da API para a responsável; para os outros papéis a
+ * ficha segue com `spentCents` e `attendedWithoutPrice` a `null` (as contagens ficam).
+ */
+export function contactProfileForRole(
+  profile: ContactProfile,
+  role: string,
+): Omit<ContactProfile, 'spentCents' | 'attendedWithoutPrice'> & {
+  spentCents: number | null
+  attendedWithoutPrice: number | null
+} {
+  return role === 'owner' ? profile : { ...profile, spentCents: null, attendedWithoutPrice: null }
 }

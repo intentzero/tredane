@@ -49,6 +49,7 @@ type AptSql = {
   applied_duration_minutes: number | null
   confirmed_by: string | null
   attendance: string | null
+  charged_cents: number | null
 } & PresenceSql
 
 function addCivilDays(date: string, days: number): string {
@@ -121,7 +122,7 @@ export function queryAgendaViewOp(
             contact_id, conversation_id, opportunity_id,
             version, change_reason, occupies_until,
             default_duration_minutes, applied_duration_minutes, confirmed_by,
-            attendance, ${PRESENCE_COLUMNS}
+            attendance, charged_cents, ${PRESENCE_COLUMNS}
      FROM appointments
      WHERE tenant_id = ?
        AND starts_at < ?
@@ -188,6 +189,8 @@ export function queryAgendaViewOp(
       bookedByAi: row.confirmed_by === AI_AUTOBOOK_ACTOR,
       attendance:
         row.attendance === 'arrived' || row.attendance === 'no_show' ? row.attendance : null,
+      chargedCents:
+        row.attendance === 'arrived' && row.charged_cents != null ? Number(row.charged_cents) : null,
       presence: row.status === 'confirmed' ? presenceViewFromRow(db, meta.tenantId, row) : null,
     })
   }

@@ -116,3 +116,12 @@ export function sparkGeometry(values: number[], width: number, height: number, p
   const area = kind === 'trend' ? `${line} L${r(points.at(-1)!.x)} ${height} L${r(points[0]!.x)} ${height} Z` : ''
   return { kind, line, area, points }
 }
+
+/**
+ * DEC-327 (4): o faturamento só deixa de dizer «estimado» quando todas as comparências da janela
+ * atual têm valor cobrado registrado; basta faltar uma para voltar a «estimado».
+ */
+export function revenueIsCharged(ind: HomeIndicators): boolean {
+  const w = ind.windows.at(-1)
+  return w != null && w.arrived > 0 && (w.arrivedCharged ?? 0) >= w.arrived
+}

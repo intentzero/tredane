@@ -1,7 +1,7 @@
 import { isAgendarGhost } from './agendarGhost'
 import type { CSSProperties } from 'react'
 import type { AgendaAppointmentItem, AgendaPendingPix, AgendaProfessionalAvailability } from '../../api'
-import { attendancePending } from './AttendanceBar'
+import { arrivedLabel, attendancePending } from './AttendanceBar'
 import { durationLabel } from './AgendaDayList'
 import { layoutDay, minutesOfDay, visibleHours } from './dayGrid'
 import { shortName } from './dayList'
@@ -48,7 +48,7 @@ type Props = {
 type Mark = { cls: 'todo' | 'yes' | 'no'; text: string }
 
 function markOf(item: AgendaAppointmentItem, now: number): Mark | null {
-  if (item.attendance === 'arrived') return { cls: 'yes', text: 'Chegou' }
+  if (item.attendance === 'arrived') return { cls: 'yes', text: arrivedLabel(item) }
   if (item.attendance === 'no_show') return { cls: 'no', text: 'Não veio' }
   if (attendancePending(item, now)) return { cls: 'todo', text: 'Marcar presença' }
   return null

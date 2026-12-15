@@ -1,0 +1,81 @@
+/**
+ * DEC-327 (5)(c): logo depois de «Chegou», a responsável vê um campo rápido e opcional para o
+ * valor cobrado. Não é modal: flutua na camada dos avisos, não rouba o foco e «Agora não» fecha
+ * sem gravar (Proposto: não volta a abrir sozinho para o mesmo horário). O valor fica sempre
+ * editável no detalhe do horário (`ChargedSection`).
+ */
+import { useState } from 'react'
+import { Button } from 'react-aria-components'
+import type { PanelApi } from '../../api'
+import { friendlyError } from '../../copy/errors'
+import { parsePriceToCents } from '../clinic/format'
+import { MoneyField } from '../clinic/MoneyField'
+
+export type ChargedPromptTarget = { appointmentId: string; contactLabel: string | null }
+
+type Props = {
+  api: PanelApi
+  tenantId: string
+  generation: number
+  target: ChargedPromptTarget
+  onSaved: (appointmentId: string, chargedCents: number | null) => void
+  onClose: () => void
+}
+
+export function ChargedPrompt({ api, tenantId, generation, target, onSaved, onClose }: Props) {
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const who = target.contactLabel?.trim() || 'a cliente'
+
+  async function save() {
+    const cents = parsePriceToCents(value)
+    if (cents == null) {
+      setError('Escreva o valor, como 180,00.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await api.setAppointmentCharged(tenantId, target.appointmentId, cents, {
+        generation,
+        expectGeneration: () => generation,
+      })
+      onSaved(target.appointmentId, res.chargedCents)
+      onClose()
+    } catch (err) {
+      setError(friendlyError(err, 'Não conseguimos guardar o valor. Tente de novo.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="agenda-charged-prompt" role="region" aria-labelledby="agenda-charged-prompt-t">
+      <p id="agenda-charged-prompt-t" className="agenda-charged-prompt-title">
+        Quanto {who} pagou?
+      </p>
+      <form
+        className="agenda-charged-prompt-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void save()
+        }}
+      >
+        <MoneyField label="Valor cobrado (opcional)" value={value} onChange={setValue} isDisabled={busy} />
+        <div className="agenda-charged-prompt-actions">
+          <Button type="submit" className="panel-btn-primary" isDisabled={busy || !value.trim()}>
+            Guardar
+          </Button>
+          <Button className="panel-btn-secondary" isDisabled={busy} onPress={onClose}>
+            Agora não
+          </Button>
+        </div>
+      </form>
+      {error ? (
+        <p className="panel-alert" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  )
+}

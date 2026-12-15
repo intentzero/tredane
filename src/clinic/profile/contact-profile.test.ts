@@ -11,6 +11,7 @@ import type { ClinicDb, SqlValue } from '../store'
 import { bootClinicDb } from '../test-db'
 import {
   PROFILE_LABEL_RULES,
+  contactProfileForRole,
   inferSexFromVisits,
   profileLabels,
   readContactProfile,
@@ -209,6 +210,28 @@ describe('readContactProfile — leitura do banco', () => {
     }
     return { db, clock, caller, contact, other, apt }
   }
+
+  it('DEC-327 (5)(a): o gasto prefere o valor cobrado e só sai para a responsável', () => {
+    const { db, clock, contact, apt } = boot()
+    const charged = apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 3 * DAY, attendance: 'arrived' })
+    apt({ contactId: contact.id, serviceId: 'svc_f', startsAt: NOW - 2 * DAY, attendance: 'arrived' })
+    // Sem preço no cadastro, mas com valor cobrado: entra na soma e não conta como «sem preço».
+    const laser = apt({ contactId: contact.id, serviceId: 'svc_q', startsAt: NOW - DAY, attendance: 'arrived' })
+    db.run(`UPDATE appointments SET charged_cents = 12000 WHERE id = ?`, charged)
+    db.run(`UPDATE appointments SET charged_cents = 25000 WHERE id = ?`, laser)
+
+    const profile = readContactProfile(db, T, contact.id, clock)!
+    expect(profile.spentCents).toBe(12000 + 8000 + 25000)
+    expect(profile.attendedWithoutPrice).toBe(0)
+
+    expect(contactProfileForRole(profile, 'owner').spentCents).toBe(45000)
+    for (const role of ['attendant', 'professional']) {
+      const team = contactProfileForRole(profile, role)
+      expect(team.spentCents).toBeNull()
+      expect(team.attendedWithoutPrice).toBeNull()
+      expect(team.attended).toBe(3)
+    }
+  })
 
   it('conta só as marcações deste contato, com preço das variantes e remarcações', () => {
     const { db, clock, contact, other, apt } = boot()

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { AgendaAppointmentItem, ScheduleHold } from '../../api'
 import { BLOCK_REASON_LABELS } from '../clinic/format'
 import { formatSlotTime } from './format'
-import { AttendanceBar } from './AttendanceBar'
+import { arrivedLabel, AttendanceBar } from './AttendanceBar'
 import { PresenceChip, presenceMark } from './presence'
 import { PROFESSIONAL_TONES, shortName, type DayEntry } from './dayList'
 
@@ -55,7 +55,7 @@ function AptCard({
   // DEC-165 (tela 12): duas linhas; a profissional pela cor da margem e pelas iniciais
   // (o nome continua para leitor de tela), a sala no fim da segunda linha.
   const tone = toneOf(professionals, item.professionalId)
-  const attendanceLabel = item.attendance === 'arrived' ? 'Chegou' : item.attendance === 'no_show' ? 'Não veio' : null
+  const attendanceLabel = item.attendance === 'arrived' ? arrivedLabel(item) : item.attendance === 'no_show' ? 'Não veio' : null
   // DEC-234: a presença pedida pelo WhatsApp sai de cena quando a chegada já foi marcada.
   const presence =
     item.status === 'confirmed' && item.attendance == null

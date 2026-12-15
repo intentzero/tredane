@@ -12,6 +12,27 @@ export function attendancePending(item: AgendaAppointmentItem, now: number): boo
   return item.status === 'confirmed' && item.attendance == null && item.startsAt <= now
 }
 
+/**
+ * DEC-327 (5)(b): o valor cobrado como selo curto ao lado de «Chegou» («R$ 180» ou «R$ 180,50»).
+ * Só vem na API para a responsável, por isso para os outros papéis é sempre `null`.
+ */
+export function chargedShort(item: Pick<AgendaAppointmentItem, 'attendance' | 'chargedCents'>): string | null {
+  if (item.attendance !== 'arrived' || item.chargedCents == null) return null
+  const cents = item.chargedCents
+  return (cents / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+/** «Chegou», ou «Chegou · R$ 180» quando a responsável registrou o valor. */
+export function arrivedLabel(item: Pick<AgendaAppointmentItem, 'attendance' | 'chargedCents'>): string {
+  const money = chargedShort(item)
+  return money ? `Chegou · ${money}` : 'Chegou'
+}
+
 /** Presença já marcada: mostra o estado e deixa desfazer. */
 export function attendanceMarked(item: AgendaAppointmentItem): boolean {
   return item.status === 'confirmed' && item.attendance != null
@@ -59,7 +80,7 @@ export function AttendanceBar({ item, now, onSet, variant = 'card' }: Props) {
     return (
       <div className={`agenda-attendance-bar agenda-attendance-bar--${variant} agenda-attendance-bar--done`}>
         <span className={`agenda-attendance-state agenda-attendance-state--${item.attendance}`}>
-          {item.attendance === 'arrived' ? 'Chegou' : 'Não veio'}
+          {item.attendance === 'arrived' ? arrivedLabel(item) : 'Não veio'}
         </span>
         <button
           type="button"
@@ -150,7 +171,7 @@ function GridAttendance({ item, now, onSet }: Pick<Props, 'item' | 'now' | 'onSe
           }}
         >
           {arrived ? <Check aria-hidden size={14} strokeWidth={2.4} /> : <X aria-hidden size={14} strokeWidth={2.4} />}
-          {arrived ? 'Chegou' : 'Não veio'}
+          {arrived ? arrivedLabel(item) : 'Não veio'}
           <ChevronDown aria-hidden size={14} strokeWidth={2.2} />
         </button>
         {open ? (

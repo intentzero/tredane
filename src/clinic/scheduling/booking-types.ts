@@ -142,6 +142,8 @@ export type AppointmentListItem = {
   bookedByAi: boolean
   /** DEC-205: chegou / não veio; null = ainda sem registo. */
   attendance?: 'arrived' | 'no_show' | null
+  /** DEC-327 (5)(b): valor cobrado com «Chegou»; a API só o manda à responsável. */
+  chargedCents?: number | null
   /** DEC-234: confirmação de presença; null = plano ainda não calculado. */
   presence?: import('./presence-plan').PresenceView | null
 }
