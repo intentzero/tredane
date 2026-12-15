@@ -246,37 +246,50 @@ export function AgendaDayWeek({
     returnFocus.current?.focus?.({ preventScroll: true })
   }
 
+  // Presença otimista: o toque em «Chegou», «Não veio» ou «Desfazer» muda o cartão na hora; a
+  // resposta do servidor só acerta a versão. Cada horário guarda o pedido em curso: um `load()`
+  // que chegue entretanto não repõe o estado antigo, e só a resposta do último toque conta.
+  const pendingAttendance = useRef(new Map<string, { seq: number; attendance: 'arrived' | 'no_show' | null }>())
+  const attendanceSeq = useRef(0)
+
+  function patchAttendance(id: string, patch: (a: AgendaAppointmentItem) => AgendaAppointmentItem) {
+    setData((cur) => (cur ? { ...cur, appointments: cur.appointments.map((a) => (a.id === id ? patch(a) : a)) } : cur))
+  }
+
   async function setAttendance(id: string, attendance: 'arrived' | 'no_show' | null) {
+    const before = data?.appointments.find((a) => a.id === id)
+    const seq = ++attendanceSeq.current
+    pendingAttendance.current.set(id, { seq, attendance })
+    patchAttendance(id, (a) => ({
+      ...a,
+      attendance,
+      // O valor cobrado sai com a presença (DEC-326 (6)(vi)).
+      chargedCents: attendance === 'arrived' ? a.chargedCents : null,
+    }))
+    if (isOwner && attendance === 'arrived') {
+      if (before?.chargedCents == null) setChargePrompt({ appointmentId: id, contactLabel: before?.contactLabel ?? null })
+    } else if (chargePrompt?.appointmentId === id) {
+      setChargePrompt(null)
+    }
     try {
       const result = await api.setAppointmentAttendance(tenantId, id, attendance, {
         generation,
         expectGeneration: () => generation,
       })
-      setData((cur) => {
-        if (!cur) return cur
-        return {
-          ...cur,
-          appointments: cur.appointments.map((a) =>
-            a.id === id
-              ? {
-                  ...a,
-                  attendance: result.attendance,
-                  version: result.version,
-                  // O valor cobrado sai com a presença (DEC-326 (6)(vi)).
-                  chargedCents: result.attendance === 'arrived' ? a.chargedCents : null,
-                }
-              : a,
-          ),
-        }
-      })
-      if (isOwner && result.attendance === 'arrived') {
-        const item = data?.appointments.find((a) => a.id === id)
-        if (item?.chargedCents == null) setChargePrompt({ appointmentId: id, contactLabel: item?.contactLabel ?? null })
-      } else if (chargePrompt?.appointmentId === id) {
-        setChargePrompt(null)
-      }
+      if (pendingAttendance.current.get(id)?.seq !== seq) return
+      pendingAttendance.current.delete(id)
+      patchAttendance(id, (a) => ({
+        ...a,
+        attendance: result.attendance,
+        version: result.version,
+        chargedCents: result.attendance === 'arrived' ? a.chargedCents : null,
+      }))
     } catch {
-      /* o próximo load corrige */
+      if (pendingAttendance.current.get(id)?.seq !== seq) return
+      pendingAttendance.current.delete(id)
+      // Falhou: volta ao que estava e o próximo load corrige o resto.
+      if (before) patchAttendance(id, (a) => ({ ...a, attendance: before.attendance, chargedCents: before.chargedCents }))
+      setChargePrompt((cur) => (cur?.appointmentId === id ? null : cur))
       void load()
     }
   }
@@ -376,7 +389,18 @@ export function AgendaDayWeek({
       )
       // DEC-261: ao rolar a semana, só a resposta do último dia pedido conta.
       if (req !== loadReq.current) return
-      setData(res)
+      const pending = pendingAttendance.current
+      setData(
+        pending.size === 0
+          ? res
+          : {
+              ...res,
+              appointments: res.appointments.map((a) => {
+                const p = pending.get(a.id)
+                return p ? { ...a, attendance: p.attendance } : a
+              }),
+            },
+      )
     } catch (err) {
       if (req !== loadReq.current) return
       if (err instanceof PanelApiError && err.message === 'stale_tenant_response') return
