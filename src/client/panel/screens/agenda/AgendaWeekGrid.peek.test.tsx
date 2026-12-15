@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(NOW)
   localStorage.clear()
+  sessionStorage.clear()
   scrollBy.mockReset()
   scrollTo.mockReset()
   patch(Element.prototype, 'clientWidth', { get(this: Element) { return isScroller(this) ? VIEW : 0 } })
@@ -75,14 +76,15 @@ afterEach(() => {
     else delete (proto as Record<string, unknown>)[key]
   }
   localStorage.clear()
+  sessionStorage.clear()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
-function grid(anchor: string) {
+function grid(anchor: string, weekDays: string[] = STRIP) {
   return (
     <AgendaWeekGrid
-      weekDays={STRIP}
+      weekDays={weekDays}
       today={TODAY}
       timezone={TZ}
       now={NOW}
@@ -129,5 +131,28 @@ describe('DEC-329 — a espreitadela de entrada não corta a navegação', () =>
     fireEvent.wheel(screen.getByRole('region', { name: /role para os lados/ }), { deltaX: 200 })
     advance(3000)
     expect(scrollBy).not.toHaveBeenCalled()
+  })
+
+  // O dia escolhido ainda não está na faixa (o bloco dele a carregar): a grade não o pode mostrar
+  // já, e pode até montar de novo antes de ele chegar. Visto em staging depois do #1376.
+  it('um dia escolhido que ainda não carregou também tira a espreitadela', () => {
+    const near = STRIP.slice(0, 7)
+    const { rerender } = render(grid(TODAY, near))
+    advance(300)
+    rerender(grid('2026-12-24', near))
+    advance(3000)
+    expect(scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('e não volta quando a grade monta de novo nesta visita', () => {
+    const near = STRIP.slice(0, 7)
+    const { rerender, unmount } = render(grid(TODAY, near))
+    advance(300)
+    rerender(grid('2026-12-24', near))
+    unmount()
+    render(grid('2026-12-24'))
+    advance(3000)
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: offsetOf('2026-12-24') - GUTTER }))
   })
 })

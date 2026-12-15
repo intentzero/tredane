@@ -47,6 +47,29 @@ function readSeen(): boolean {
   }
 }
 
+/**
+ * DEC-329: nesta visita alguém já levou a Semana a outro dia ou mexeu nela; a espreitadela de
+ * entrada não volta a sair, nem quando a grade monta de novo (o dia escolhido ainda a carregar).
+ * Na sessão e não no aparelho: escolher um dia na régua não ensina a rolar, a pista pode vir noutra visita.
+ */
+const WEEK_PEEK_OFF_KEY = 'tredane.agenda.weekPeekOff'
+
+function readPeekOff(): boolean {
+  try {
+    return sessionStorage.getItem(WEEK_PEEK_OFF_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writePeekOff() {
+  try {
+    sessionStorage.setItem(WEEK_PEEK_OFF_KEY, '1')
+  } catch {
+    /* sem armazenamento: só a grade montada fica a saber */
+  }
+}
+
 /** «4 chegaram · 1 não veio» de um dia que já passou. */
 export function attendanceSummary(items: readonly AgendaAppointmentItem[]): string {
   const arrived = items.filter((a) => a.attendance === 'arrived').length
@@ -189,7 +212,14 @@ export function AgendaWeekGrid({
    * outro dia (régua, Hoje, mês pequeno), a espreitadela já não sai nem volta. A meio de uma rolagem
    * animada, o `scrollBy` dela cortava-a e a grade recuava antes de chegar ao dia escolhido.
    */
-  const peekOff = useRef(false)
+  const peekOff = useRef(readPeekOff())
+  const stopPeek = () => {
+    if (peekOff.current) return
+    peekOff.current = true
+    writePeekOff()
+  }
+  /** O dia com que a grade montou: qualquer outro `anchor` é navegação, carregado ou não. */
+  const mountAnchor = useRef(anchor)
 
   const headEl = (day: string) => scrollRef.current?.querySelector<HTMLElement>(`[data-wday="${day}"]`) ?? null
   const scrollToDay = (day: string, smooth: boolean) => {
@@ -258,7 +288,7 @@ export function AgendaWeekGrid({
   const finishRef = useRef(finishProgrammatic)
   finishRef.current = finishProgrammatic
   const markPerson = () => {
-    peekOff.current = true
+    stopPeek()
     personUntil.current = Date.now() + 1500
     misplaced.current = false
   }
@@ -325,9 +355,13 @@ export function AgendaWeekGrid({
     if (!scrolling || !anchor || (anchor === reported.current && !misplaced.current)) return
     // Na primeira vez e ao repor um dia que ficou fora do sítio, vai direto, sem animação.
     const jump = reported.current == null || anchor === reported.current
-    if (reported.current != null && anchor !== reported.current) peekOff.current = true
     if (scrollToDay(anchor, !jump)) readScroll()
   }, [anchor, firstDay, lastDay, scrolling])
+
+  // Levada a outro dia (régua, Hoje, mês pequeno): conta mesmo que o dia ainda não esteja na grade.
+  useEffect(() => {
+    if (anchor !== mountAnchor.current) stopPeek()
+  }, [anchor])
 
   // Pista de entrada, uma vez por aparelho: a grade espreita o dia seguinte e volta.
   useEffect(() => {
