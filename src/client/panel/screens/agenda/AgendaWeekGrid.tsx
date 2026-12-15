@@ -323,6 +323,29 @@ export function AgendaWeekGrid({
     }
   }, [])
 
+  /*
+   * A largura da grade mudou (janela, painel do Agendar ao lado, mês pequeno): as colunas mudam de
+   * largura e a mesma posição em px já é outro dia. Visto em produção a 15/12/2026: com 24 à
+   * esquerda, alargar a grade mostrava 29 e voltar à largura mostrava 21, com o título ainda em
+   * 24–30. O primeiro dia à vista volta ao sítio, sem animação (ou continua a animação que ia a ele).
+   */
+  const scrollToDayRef = useRef(scrollToDay)
+  scrollToDayRef.current = scrollToDay
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!scrolling || !el || typeof ResizeObserver !== 'function') return
+    let width = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth
+      if (w === width) return
+      width = w
+      const day = reported.current
+      if (day) scrollToDayRef.current(day, Date.now() < programmatic.current)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [scrolling])
+
   // Dias entraram ou saíram à esquerda (blocos novos, blocos largados): o primeiro dia à vista não salta.
   useLayoutEffect(() => {
     const el = scrollRef.current
