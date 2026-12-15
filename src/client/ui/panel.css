@@ -26168,3 +26168,21 @@ button.hub-tile:focus-visible {
     flex: none;
   }
 }
+
+/*
+ * Avatar da conta em rosé (DEC-331, canvas): iniciais em `care-ink` sobre `care-tint`, nos dois
+ * temas (os tokens já trocam). No Início do desktop, onde fica no cabeçalho ao lado do «Agendar»,
+ * o círculo enche os 44 px do botão, como no mock.
+ */
+.panel-avatar {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+  border-color: var(--color-care-border);
+}
+
+@media (min-width: 1280px) {
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-avatar {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+}
