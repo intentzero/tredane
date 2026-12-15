@@ -192,25 +192,30 @@ function renderInicio(api: PanelApi, isOwner = true) {
 describe('Início (TEL-14 / DEC-240)', () => {
   it('mostra o que precisa de você, a agenda de hoje, a assistente e a semana', async () => {
     renderInicio(makeApi())
-    expect(await screen.findByText('precisam de você')).toBeTruthy()
-    expect(screen.getByText('7')).toBeTruthy()
-    expect(screen.getByText('A mais antiga espera há 42 min.')).toBeTruthy()
+    // DEC-331: como no canvas, o título fora do cartão e cada linha numa frase com o assunto.
+    const head = await screen.findByRole('heading', { name: /Precisam de você/ })
+    expect(head.textContent).toBe('Precisam de você · 7')
+    expect(screen.getByText('o mais urgente primeiro')).toBeTruthy()
     const rows = screen.getAllByRole('listitem').filter((li) => li.classList.contains('inicio-queue-row'))
-    expect(rows.map((r) => r.querySelector('.inicio-queue-who')?.textContent)).toEqual([
-      'João Pedro Almeida',
-      'Camila Rocha',
-      'Maria Conceição Souza',
-      'Renata Dias',
-      '3 conversas com você',
+    expect(
+      rows.map((r) => [r.querySelector('.inicio-queue-who')?.textContent, r.querySelector('.inicio-queue-what')?.textContent]),
+    ).toEqual([
+      ['João Pedro Almeida está sem responsável', 'Há 42 min'],
+      ['Sinal Pix de Camila Rocha por pagar', 'Sábado 10:00 · vence em 18 min'],
+      ['Maria Conceição Souza está sem responsável', 'Há 12 min'],
+      ['Renata Dias não confirmou presença', 'Amanhã 9:00 · prazo 18:00'],
+      ['3 conversas esperam a sua resposta', 'Desde 13:47'],
     ])
     // Âmbar só no que já passou do prazo ou no Pix que vence em menos de 1 h.
     expect(rows.map((r) => r.getAttribute('data-late'))).toEqual(['true', 'true', null, null, null])
-    expect(screen.getByText('espera há 42 min')).toBeTruthy()
-    expect(screen.getByText(/Sinal de R\$\s?50 · sábado 10:00/)).toBeTruthy()
-    expect(screen.getByText('Pix vence em 18 min')).toBeTruthy()
-    expect(screen.getByText('Presença amanhã 9:00', { exact: false })).toBeTruthy()
-    expect(screen.getByText('prazo 18:00')).toBeTruthy()
-    expect(screen.getByText('desde 13:47')).toBeTruthy()
+    // O ícone redondo diz o assunto: conversa, Pix, presença.
+    expect(rows.map((r) => r.querySelector('.inicio-queue-icon')?.getAttribute('data-tone'))).toEqual([
+      'talk',
+      'pix',
+      'talk',
+      'presence',
+      'mine',
+    ])
     expect(screen.getByRole('button', { name: 'Assumir: João Pedro Almeida' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Lembrar: Camila Rocha' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Abrir: Renata Dias' })).toBeTruthy()
@@ -223,7 +228,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
     )
 
     expect(screen.getByText('Boa tarde, Larissa')).toBeTruthy()
-    expect(screen.getByText('Quinta, 10 de dezembro · 14:20')).toBeTruthy()
+    // DEC-331: a data sem a hora; no celular a curta, com a clínica.
+    expect(screen.getByText('Quinta, 10 de dezembro')).toBeTruthy()
+    expect(screen.getByText('Qui., 10 dez')).toBeTruthy()
 
     expect(
       await screen.findByText('3 marcações · 1 já atendida · a próxima às 15:00'),
@@ -255,8 +262,8 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(week.getAttribute('href')).toBe('/c/t/acompanhamento')
     expect(screen.queryByRole('heading', { name: 'Assistente hoje' })).toBeNull()
 
-    // A clínica (desktop) e o ícone do cabeçalho são da responsável.
-    expect(screen.getByRole('heading', { name: 'A clínica' })).toBeTruthy()
+    // DEC-331: o cartão «A clínica» saiu; o ícone do cabeçalho continua a ser da responsável.
+    expect(screen.queryByRole('heading', { name: 'A clínica' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Configurar a clínica' })).toBeTruthy()
   })
 
@@ -277,20 +284,19 @@ describe('Início (TEL-14 / DEC-240)', () => {
       renderInicio(api)
       // DEC-284: a assistente é um número em Fraunces ao lado do cartão do dia e da ocupação.
       expect(await screen.findByRole('heading', { name: 'A assistente hoje' })).toBeTruthy()
-      expect(screen.getByText(/conversas? respondidas? · \d+ marcaç(ão|ões) pela página/)).toBeTruthy()
+      expect(screen.getByText(/^conversas? · \d+ marcaç(ão|ões) pela página/)).toBeTruthy()
       expect(screen.getByRole('heading', { name: 'O dia até agora' })).toBeTruthy()
-      expect(screen.getByRole('heading', { name: 'Ocupação em 7 dias' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'Ocupação' })).toBeTruthy()
       // A ocupação é a dos sete dias a contar de hoje (DEC-260), não a da semana de segunda a domingo.
       expect(api.queryAgenda).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ view: 'week', weekStart: 'date' }),
         expect.anything(),
       )
-      expect(await screen.findByText('0 de 10 horas ocupadas')).toBeTruthy()
-      expect(
-        await screen.findByText(/30 clientes em andamento · R\$\s?350 em sinais recebidos · 2 faltas/),
-      ).toBeTruthy()
-      expect(screen.getByRole('img', { name: 'Novo 9, Em atendimento 6, Proposto 4, Agendado 11' })).toBeTruthy()
+      // DEC-331: como no canvas, «N h livres» por baixo da percentagem.
+      expect(await screen.findByText('10 h livres')).toBeTruthy()
+      // «Esta semana»: a barra e uma frase com as etapas.
+      expect(await screen.findByText('9 novos · 6 em atendimento · 4 propostos · 11 agendados')).toBeTruthy()
       expect(screen.queryByRole('region', { name: 'Resumo de hoje e da semana' })).toBeNull()
     } finally {
       window.matchMedia = original
@@ -355,7 +361,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
-  it('DEC-326 (2): no desktop o anel e a faixa entram no cartão do dia', async () => {
+  it('DEC-331: no desktop o cartão do dia é só a frase, como no canvas (sem anel nem faixa)', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
       matches: q.includes('1280') || (q.includes('768') && !q.startsWith('not all')),
@@ -372,8 +378,9 @@ describe('Início (TEL-14 / DEC-240)', () => {
         }),
       )
       const hero = (await screen.findByRole('heading', { name: 'O dia até agora' })).closest('section')!
-      await waitFor(() => expect(hero.querySelector('.inicio-hero-day .inicio-day-track')).toBeTruthy())
-      expect(within(hero).getByText('1 atendimento feito de 3')).toBeTruthy()
+      expect(within(hero).getByRole('heading', { name: 'O dia até agora' })).toBeTruthy()
+      expect(hero.querySelector('.inicio-day-track')).toBeNull()
+      expect(hero.querySelector('.inicio-ring')).toBeNull()
     } finally {
       window.matchMedia = original
     }
@@ -433,7 +440,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     )
     expect(await screen.findByText('Tudo em dia')).toBeTruthy()
     expect(
-      screen.getByText('Nenhuma conversa espera por você. A assistente atende 5 agora.'),
+      screen.getByText('Ninguém espera por você. A assistente atende 5 agora e avisa se precisar.'),
     ).toBeTruthy()
      // DEC-318: abrir já sem pendências não festeja; o boneco descansa e não há confetes.
     const done = document.querySelector('.inicio-card--done')!
@@ -444,7 +451,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
 
   it('DEC-318: o boneco acena ao lado da saudação e só ilustra', async () => {
     renderInicio(makeApi())
-    await screen.findByText('precisam de você')
+    await screen.findByRole('heading', { name: /Precisam de você/ })
     const boneco = document.querySelector('.inicio-hello svg.bn-acenar')!
     expect(boneco).toBeTruthy()
     expect(boneco.getAttribute('aria-hidden')).toBe('true')
@@ -510,7 +517,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
 
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
     renderInicio(makeApi({ getClinicConfig: vi.fn(async () => config(['whatsapp'])) }), false)
-    expect(await screen.findByText('precisam de você')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: /Precisam de você/ })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'A clínica' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Configurar a clínica' })).toBeNull()
     // A configuração por acabar não substitui o bloco para a atendente.
@@ -533,7 +540,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     ).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: 'Configuração da clínica' }).getAttribute('aria-valuenow')).toBe('4')
     expect(screen.getByRole('link', { name: 'Conectar WhatsApp' })).toBeTruthy()
-    expect(screen.queryByText('precisam de você')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Precisam de você/ })).toBeNull()
     // Sem WhatsApp conectado, Assistente e Esta semana ficam escondidos.
     await waitFor(() => expect(screen.queryByText('Assistente hoje')).toBeNull())
     expect(screen.queryByText('Esta semana')).toBeNull()
@@ -546,7 +553,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
       .mockResolvedValue({ appointments: [] })
     renderInicio(makeApi({ queryAgenda }))
     expect(await screen.findByText('Não foi possível carregar a agenda de hoje.')).toBeTruthy()
-    expect(screen.getByText('precisam de você')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Precisam de você/ })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByText('Nenhuma marcação hoje.')).toBeTruthy()
   })
@@ -689,125 +696,42 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
     )
   }
 
-  it('abre com a primeira linha à direita: mensagens, motivo e Assumir e enviar', async () => {
+  it('DEC-331: abre com a primeira linha à direita: os balões e dois botões, sem campo de resposta', async () => {
     const api = previewApi()
     renderWide(api)
     const preview = await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
     expect(await within(preview).findByText('Vocês fazem depilação a laser masculina?')).toBeTruthy()
-    expect(within(preview).getByText('IA')).toBeTruthy()
+    expect(within(preview).getByText('Fazemos, sim.')).toBeTruthy()
     // Mensagens de sistema não entram na pré-visualização.
     expect(within(preview).queryByText('Conversa pausada')).toBeNull()
-    expect(within(preview).getByText('A IA prometeu retorno da equipe')).toBeTruthy()
-    expect(within(preview).queryByText('Resposta de presença')).toBeNull()
-    expect(within(preview).getByRole('button', { name: 'Assumir e enviar' })).toBeTruthy()
-    expect(within(preview).getByRole('link', { name: 'Abrir em Conversas' }).getAttribute('href')).toBe(
+    // Como no canvas: responde-se em Conversas, não daqui.
+    expect(within(preview).queryByRole('textbox')).toBeNull()
+    expect(within(preview).getByRole('button', { name: 'Assumir' })).toBeTruthy()
+    expect(within(preview).getByRole('link', { name: 'Abrir conversa' }).getAttribute('href')).toBe(
       '/c/t/conversas/c1',
     )
+    expect(preview.querySelector('.inicio-preview-avatar')?.textContent).toBe('J')
     const first = screen
       .getAllByRole('link', { name: /João Pedro Almeida/ })
       .find((a) => a.classList.contains('inicio-queue-main'))!
     expect(first.getAttribute('aria-current')).toBe('true')
   })
 
-  it('Assumir e enviar atribui com a versão da conversa e envia com o nome de quem escreve', async () => {
+  it('DEC-331: Assumir na pré-visualização é o mesmo da fila: atribui com a versão da linha e não envia nada', async () => {
     const api = previewApi()
     const user = userEvent.setup()
     renderWide(api)
-    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
-    await user.type(field, 'Oi, João! Sou a Larissa.')
-    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
+    const preview = await screen.findByRole('region', { name: 'Pré-visualização: João Pedro Almeida' })
+    await user.click(within(preview).getByRole('button', { name: 'Assumir' }))
     await waitFor(() =>
-      expect(api.sendInboxMessage).toHaveBeenCalledWith(
+      expect(api.assignInboxConversation).toHaveBeenCalledWith(
         't',
         'c1',
-        expect.objectContaining({ body: 'Oi, João! Sou a Larissa.', authorDisplayName: 'Larissa' }),
+        expect.objectContaining({ expectedAssignmentVersion: expect.any(Number) }),
         expect.anything(),
       ),
     )
-    expect(api.assignInboxConversation).toHaveBeenCalledWith(
-      't',
-      'c1',
-      { expectedAssignmentVersion: 3 },
-      expect.anything(),
-    )
-    expect(await screen.findByText('Oi, João! Sou a Larissa.')).toBeTruthy()
-    expect(screen.getByText('Enviada.')).toBeTruthy()
-  })
-
-  it('se o envio falha depois de assumir, a nova tentativa só envia (não reatribui nem acusa a própria pessoa)', async () => {
-    let calls = 0
-    const api = previewApi({
-      sendInboxMessage: vi.fn(async (_t: string, _c: string, body: { body: string }) => {
-        calls += 1
-        if (calls === 1) throw new Error('rede')
-        return {
-          duplicate: false,
-          conversation: {},
-          message: { id: 'm9', direction: 'outbound', body: body.body, authorDisplayName: 'Larissa', createdAt: NOW },
-        }
-      }),
-    })
-    const user = userEvent.setup()
-    renderWide(api)
-    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
-    await user.type(field, 'Oi!')
-    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
-    expect(await screen.findByText('A mensagem não foi enviada. Tente de novo.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Enviar' }))
-    expect(await screen.findByText('Enviada.')).toBeTruthy()
-    expect(api.assignInboxConversation).toHaveBeenCalledTimes(1)
-    expect(api.sendInboxMessage).toHaveBeenCalledTimes(2)
-  })
-
-  it('se a conversa já ficou com a própria pessoa noutra versão, envia em vez de dizer que ela assumiu antes', async () => {
-    const api = previewApi({
-      assignInboxConversation: vi.fn(async () => ({
-        versionMatched: false,
-        conversation: { assigneeClerkUserId: 'user_me', assigneeDisplayName: 'Larissa', assignmentVersion: 5 },
-      })),
-    })
-    const user = userEvent.setup()
-    renderWide(api)
-    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
-    await user.type(field, 'Oi!')
-    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
-    expect(await screen.findByText('Enviada.')).toBeTruthy()
-    expect(screen.queryByText(/assumiu antes de você/)).toBeNull()
-  })
-
-  it('se outra pessoa assumiu antes, não envia e o texto fica no campo', async () => {
-    const api = previewApi({
-      assignInboxConversation: vi.fn(async () => ({
-        versionMatched: false,
-        conversation: { assigneeClerkUserId: 'user_ana', assigneeDisplayName: 'Ana', assignmentVersion: 4 },
-      })),
-    })
-    const user = userEvent.setup()
-    renderWide(api)
-    const field = await screen.findByRole('textbox', { name: 'Resposta para João Pedro Almeida' })
-    await user.type(field, 'Oi!')
-    await user.click(screen.getByRole('button', { name: 'Assumir e enviar' }))
-    expect(await screen.findByText('Ana assumiu antes de você. A mensagem não foi enviada.')).toBeTruthy()
     expect(api.sendInboxMessage).not.toHaveBeenCalled()
-  })
-
-  it('já com você é só Enviar; com outra pessoa, fechada ou fora das 24 h leva a Conversas', async () => {
-    for (const [over, text] of [
-      [{ assigneeClerkUserId: 'user_ana', assigneeDisplayName: 'Ana' }, 'Está com Ana.'],
-      [{ status: 'closed' }, 'A conversa está encerrada.'],
-      [{ messagingWindow: { open: false } }, /24 h/],
-    ] as const) {
-      const api = previewApi({ getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id, over)) })
-      const { unmount } = renderWide(api)
-      expect(await screen.findByText(text)).toBeTruthy()
-      expect(screen.queryByRole('textbox', { name: /Resposta para/ })).toBeNull()
-      unmount()
-    }
-    const api = previewApi({
-      getInboxConversation: vi.fn(async (_t: string, id: string) => conv(id, { assigneeClerkUserId: 'user_me' })),
-    })
-    renderWide(api)
-    expect(await screen.findByRole('button', { name: 'Enviar' })).toBeTruthy()
   })
 
   it('tocar noutra linha troca a pré-visualização sem sair do Início; presença mostra o horário', async () => {
@@ -833,7 +757,7 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
     window.matchMedia = original
     const api = previewApi()
     renderWide(api)
-    await screen.findByText('precisam de você')
+    await screen.findByRole('heading', { name: /Precisam de você/ })
     expect(screen.queryByRole('region', { name: /Pré-visualização/ })).toBeNull()
     expect(api.getInboxConversation).not.toHaveBeenCalled()
   })
@@ -862,13 +786,14 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       const section = await screen.findByRole('region', { name: 'Como vai a clínica' })
       const arrived = within(section).getByRole('button', { name: /Comparências/ })
       expect(arrived.textContent).toContain('43')
-      expect(arrived.textContent).toContain('93% das presenças registradas · 2 sem registro')
-      expect(arrived.textContent).toContain('6 a mais')
+      // DEC-331: como no canvas, a variação numa linha; o detalhe fica no painel que o cartão abre.
+      expect(arrived.querySelector('.inicio-kpi-delta')?.textContent).toBe('↑ 15% sobre a média')
       const noShows = within(section).getByRole('button', { name: /Faltas/ })
-      expect(noShows.textContent).toContain('2 a menos')
+      expect(noShows.querySelector('.inicio-kpi-delta')?.textContent).toBe('↓ 2 a menos que a média')
       const revenue = within(section).getByRole('button', { name: /Faturamento estimado/ })
       expect(revenue.textContent).toContain('R$ 6.480')
-      expect(revenue.textContent).toContain('1 atendimento sem preço ficou de fora')
+      await userEvent.setup().click(arrived)
+      expect(section.textContent).toContain('93% das presenças registradas · 2 sem registro')
       expect(within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' })).toBeTruthy()
       expect(
         within(section).getByRole('img', { name: 'Faltas: tendência de 8 semanas' }).getAttribute('data-kind'),

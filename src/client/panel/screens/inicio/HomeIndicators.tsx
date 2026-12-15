@@ -3,20 +3,18 @@
  * dias, cada um com a linha das oito semanas e a comparação com a média das quatro anteriores.
  * A ocupação e a assistente entram como cartões prontos (`lead` e `trail`).
  */
-import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import type { HomeIndicators as Indicators } from '../../api'
 import { formatBrl } from './inicioModel'
 import { CountUp } from './homeMotion'
 import {
   formatIndicatorValue,
-  indicatorDelta,
+  deltaLine,
   revenueIsCharged,
   seriesOf,
   shareOfRecorded,
   shortCivil,
   sparkGeometry,
-  type IndicatorDelta,
   type IndicatorKey,
 } from './indicatorsModel'
 
@@ -48,18 +46,6 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
       <path className="inicio-spark-line" d={g.line} pathLength={g.kind === 'empty' ? undefined : 1} />
       {last && g.kind !== 'empty' ? <circle className="inicio-spark-dot" cx={last.x} cy={last.y} r={4} /> : null}
     </svg>
-  )
-}
-
-function DeltaChip({ delta }: { delta: IndicatorDelta }) {
-  // Sem histórico não há direção a mostrar: só as palavras.
-  const Icon =
-    delta.direction === 'up' ? ArrowUp : delta.direction === 'down' ? ArrowDown : delta.direction === 'flat' ? Minus : null
-  return (
-    <span className="inicio-kpi-chip" data-tone={delta.tone} data-direction={delta.direction}>
-      {Icon ? <Icon aria-hidden="true" size={14} strokeWidth={2.5} /> : null}
-      {delta.label}
-    </span>
   )
 }
 
@@ -134,10 +120,10 @@ export function HomeIndicators({
                 format={(n) => formatIndicatorValue(key, n)}
               />
               <Sparkline values={values} label={`${titleOf(indicators, key)}: tendência de 8 semanas`} />
-              <span className="inicio-figure-sub">{subline(indicators, key)}</span>
-              <span className="inicio-kpi-foot">
-                <DeltaChip delta={indicatorDelta(indicators, key)} />
-                <span className="inicio-kpi-span">8 semanas</span>
+              {/* DEC-331: como no canvas, a variação numa linha; o detalhe (registo das presenças,
+                  sinais, valor cobrado) fica no painel que o cartão abre. */}
+              <span className="inicio-kpi-delta" data-tone={deltaLine(indicators, key).tone}>
+                {deltaLine(indicators, key).text}
               </span>
             </button>
           )
@@ -173,6 +159,7 @@ function IndicatorDetail({
     <div className="inicio-kpi-detail" role="region" aria-label={DETAIL_TITLES[which]}>
       <div className="inicio-kpi-detail-text">
         <h3 className="inicio-kpi-detail-title">{DETAIL_TITLES[which]}</h3>
+        <p className="inicio-figure-sub">{subline(indicators, which)}</p>
         <p className="inicio-figure-sub">
           {which === 'revenue'
             ? `${formatBrl(total)} em 8 semanas: o valor cobrado, quando registrado, e senão o preço do cadastro, dos atendimentos com comparência registrada.`

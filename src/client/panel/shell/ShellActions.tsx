@@ -101,7 +101,10 @@ export function ShellActions({
           <Bell aria-hidden="true" size={20} strokeWidth={2} />
         )}
       </Button>
-      <AccountControl placement={accountPlacement} />
+      <AccountControl
+        placement={accountPlacement}
+        onOpenClinic={isOwner ? () => navigatePanel({ kind: 'area', area: 'clinica', tenantId, section: 'hub' }) : undefined}
+      />
     </div>
   )
 }

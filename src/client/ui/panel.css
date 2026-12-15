@@ -23041,7 +23041,8 @@ button.hub-tile:focus-visible {
       .vc-list
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
-      .inicio-kpis-grid > :not(:first-child)
+      .inicio-kpis-grid > :not(:first-child),
+      .inicio *
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     margin-inline: calc(-1 * var(--space-4));
     border-radius: 0;
@@ -23077,7 +23078,8 @@ button.hub-tile:focus-visible {
       .equipe-roles-grid > div
     ):not(
       .hub-tiles > :not(.hub-tile--who, .hub-tile--channels),
-      .inicio-kpis-grid > :not(:first-child)
+      .inicio-kpis-grid > :not(:first-child),
+      .inicio *
     ):not(:is([role="dialog"], .panel-overlay, .agenda-sheet) *) {
     padding-inline: var(--space-4);
   }
@@ -25143,3 +25145,805 @@ button.hub-tile:focus-visible {
   display: flex;
   gap: var(--space-2);
 }
+
+/* ====== INÍCIO COMO NO CANVAS (DEC-331, Paulo, 15/12/2026) ======
+ * Referência: canvas «Início animado com o boneco» (Main.dc.html a 390 px, Desktop.dc.html a
+ * 1440 px). Revê a DEC-307 só no Início do celular (cartões flutuantes com 16 px de margem, 20 px
+ * de canto e e1), a DEC-318 (1) (o boneco acena ao lado da saudação) e a DEC-326 (2) no desktop
+ * (o cartão do dia sem anel nem faixa). Os tamanhos de letra seguem o papel mais próximo do mock
+ * (DEC-238). Mantém a busca branca com contorno (DEC-319) e as seis áreas do menu.
+ */
+
+/* — Comum a todas as larguras — */
+.panel-app .inicio .inicio-ring-track {
+  stroke: var(--color-primary-tint);
+}
+
+.panel-app .inicio .inicio-ring-value {
+  stroke: var(--color-primary-base);
+}
+
+.inicio-day-title,
+.inicio-figure-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.inicio-day-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.panel-app .inicio .inicio-day-sentence {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-day-free {
+  margin: 0;
+  color: var(--color-success-ink);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.panel-app .inicio .inicio-day-ring {
+  width: 68px;
+  height: 68px;
+}
+
+.panel-app .inicio .inicio-day-ring-figure {
+  font-size: var(--font-size-title);
+}
+
+.panel-app .inicio .inicio-day-past {
+  background: var(--color-primary-border);
+  opacity: 0.45;
+}
+
+.panel-app .inicio .inicio-day-now {
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+}
+
+.panel-app .inicio .inicio-day-next {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-app);
+}
+
+.inicio-day-next-when {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--color-surface-card);
+}
+
+.inicio-day-next-em {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inicio-day-next-min {
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: 1;
+}
+
+.inicio-day-next-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inicio-day-next-text strong {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-medium);
+}
+
+.inicio-day-next-text span {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-app .inicio .inicio-tag {
+  flex: none;
+  padding: var(--space-1) 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.panel-app .inicio .inicio-tag--ok {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.panel-app .inicio .inicio-tag--wait {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+/* A fila: título fora do cartão, linhas com o ícone redondo da cor do assunto. */
+.panel-app .inicio .inicio-needs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.panel-app .inicio .inicio-needs-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panel-app .inicio .inicio-needs-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel-app .inicio .inicio-needs-count {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: var(--font-weight-regular);
+}
+
+.inicio-needs-order {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-needs-card {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--elevation-e1);
+}
+
+.panel-app .inicio .inicio-needs-part {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.panel-app .inicio .inicio-queue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-app .inicio .inicio-queue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 14px 14px 14px var(--space-4);
+  border-top: var(--size-border-width) solid var(--color-primary-tint);
+  border-bottom: 0;
+  background: none;
+}
+
+.panel-app .inicio .inicio-queue-row:first-child {
+  border-top: 0;
+}
+
+.panel-app .inicio .inicio-queue-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.inicio-queue-icon {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-ink);
+}
+
+.inicio-queue-icon[data-tone='talk'] {
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.inicio-queue-icon[data-tone='pix'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.inicio-queue-tick {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+.panel-app .inicio .inicio-queue-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-app .inicio .inicio-queue-who {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-default);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: normal;
+}
+
+.panel-app .inicio .inicio-queue-what,
+.panel-app .inicio .inicio-queue-note {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-app .inicio .inicio-queue-action {
+  flex: none;
+  width: auto;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-primary-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-primary-ink);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.panel-app .inicio .inicio-queue-row:first-child .inicio-queue-action {
+  border-color: var(--color-primary-fill);
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+}
+
+.panel-app .inicio .inicio-queue-more {
+  display: flex;
+  justify-content: center;
+  min-height: var(--size-touch);
+  align-items: center;
+  border-top: var(--size-border-width) solid var(--color-primary-tint);
+}
+
+/* «Tudo em dia!»: o boneco festeja sobre um halo lilás. */
+.panel-app .inicio .inicio-card--done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.panel-app .inicio .inicio-card--done[data-layout='wide'] {
+  flex-direction: row;
+  text-align: left;
+}
+
+.panel-app .inicio .inicio-done-boneco {
+  border-radius: var(--radius-pill);
+  background: radial-gradient(closest-side, var(--color-primary-tint), transparent);
+}
+
+.inicio-done-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-headline);
+}
+
+/* «O que correu bem hoje». */
+.panel-app .inicio .inicio-good-title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel-app .inicio .inicio-good-tile {
+  padding: 14px var(--space-3);
+  border-radius: var(--radius-xl);
+}
+
+.panel-app .inicio .inicio-good-figure {
+  font-size: var(--font-size-hero);
+  line-height: var(--line-height-hero);
+}
+
+/* Como vai a clínica: rótulo em caixa alta, o número e a variação numa linha. */
+.inicio-kpi-delta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inicio-kpi-delta[data-tone='good'] {
+  color: var(--color-success-ink);
+}
+
+.inicio-kpi-delta[data-tone='bad'] {
+  color: var(--color-care-ink);
+}
+
+.panel-app .inicio .inicio-figure--occupancy {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.inicio-figure-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.inicio-figure--occupancy .inicio-ring {
+  flex: none;
+}
+
+/* — Celular — */
+@media (max-width: 767.98px) {
+  /* O cabeçalho do Início é só o boneco, a saudação, a data e o sino. */
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) 10px;
+  }
+
+  /* O nome da clínica vai para a linha da data; o selo e o «Ao vivo» ficam nas outras áreas. */
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) :is(.panel-shell-clinic, .brand-swap) {
+    display: none;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) .panel-shell-slot {
+    order: 0;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) .panel-shell-actions {
+    order: 1;
+    flex: none;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-icon-btn[aria-label*='Avisos']),
+  .panel-app[data-area='inicio'] .panel-shell-header .inicio-clinic-link {
+    display: none;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-icon-btn[aria-label*='Avisos'] {
+    width: var(--size-touch);
+    height: var(--size-touch);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot .inicio-hello-boneco {
+    display: block;
+    margin-left: -6px;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot .inicio-greeting {
+    font-size: var(--font-size-hero);
+    line-height: var(--line-height-hero);
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-slot .inicio-date {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+
+  .panel-app[data-area='inicio'] .inicio-date-long {
+    display: none;
+  }
+
+  /* Cartões flutuantes com 16 px de margem (revê a DEC-307 só aqui). */
+  .panel-app .inicio .inicio-grid,
+  .panel-app .inicio .inicio-col {
+    gap: var(--space-4);
+  }
+
+  .panel-app .inicio {
+    padding-top: var(--space-1);
+    padding-bottom: 112px;
+  }
+
+  .panel-app .inicio :is(.inicio-card, .inicio-figure, .inicio-kpi-detail, .inicio-reconnecting) {
+    margin-inline: 0;
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+  }
+
+  .panel-app .inicio .inicio-card--day {
+    padding: 18px;
+  }
+
+  .panel-app .inicio .inicio-card--done {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  /* Uma linha da semana, que abre os cartões no lugar. */
+  .inicio-glance {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .inicio-glance-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: 14px var(--space-4);
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e1);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .inicio-glance-spark {
+    flex: none;
+  }
+
+  .inicio-glance-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .inicio-glance-text strong {
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-default);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .inicio-glance-text span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .inicio-glance-text span[data-tone='good'] {
+    color: var(--color-success-ink);
+  }
+
+  .inicio-glance-chevron {
+    flex: none;
+    color: var(--color-text-muted);
+    transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  .inicio-glance-row[aria-expanded='true'] .inicio-glance-chevron {
+    transform: rotate(90deg);
+  }
+
+  /* «Agendar» em lima, flutuante por cima da barra. */
+  .inicio-fab {
+    position: fixed;
+    right: var(--space-4);
+    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    z-index: var(--layer-fixed);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 56px;
+    padding: 0 22px 0 18px;
+    border: 1.5px solid var(--color-accent-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-fill);
+    box-shadow: var(--elevation-e2);
+    color: var(--color-accent-on-fill);
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+  }
+
+  /* A barra de baixo: a área ativa numa pílula lilás. */
+  .panel-app .panel-nav a[aria-current='page'] .panel-nav-icon {
+    padding: var(--space-1) 18px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+  }
+
+  .panel-app .panel-nav a[aria-current='page'] .panel-nav-label {
+    color: var(--color-primary-ink);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+@media (min-width: 768px) {
+  .inicio-fab,
+  .inicio-glance,
+  .inicio-date-short {
+    display: none;
+  }
+}
+/* ====== INÍCIO COMO NO CANVAS: FIM ====== */
+
+/* ====== INÍCIO COMO NO CANVAS, DESKTOP (DEC-331) ====== */
+@media (min-width: 1280px) {
+  /* Menu lateral: a marca ao lado do nome da clínica; a área ativa em lilás. */
+  .panel-nav .panel-nav-head {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+  }
+
+  .panel-nav .panel-nav-head > .panel-nav-brand {
+    grid-column: 1;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--color-primary-tint);
+  }
+
+  .panel-nav .panel-nav-head .panel-clinic-current {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .panel-nav .panel-nav-head .clinic-initials {
+    display: none;
+  }
+
+  .panel-nav .panel-nav-head .panel-clinic-switch-name {
+    font-size: var(--font-size-message);
+    line-height: var(--line-height-default);
+  }
+
+  .panel-nav .panel-nav-head .panel-live {
+    grid-column: 2;
+    grid-row: 2;
+    position: static;
+    justify-self: start;
+  }
+
+  .panel-app .panel-nav a[aria-current='page'] {
+    background: var(--color-primary-tint);
+    box-shadow: none;
+    color: var(--color-primary-ink);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* «A assistente hoje»: cartão branco, número em violeta. */
+  .panel-app .inicio .inicio-kpis-grid > .inicio-figure:last-child {
+    background: var(--color-surface-card);
+  }
+
+  .panel-app .inicio .inicio-kpis-grid > .inicio-figure:last-child .panel-figure {
+    color: var(--color-primary-ink);
+  }
+
+  /* A fila: a linha escolhida pinta-se com o chão. */
+  .panel-app .inicio .inicio-needs[data-layout='wide'] .inicio-queue-row {
+    padding: 6px var(--space-4) 6px var(--space-2);
+  }
+
+  .panel-app .inicio .inicio-needs[data-layout='wide'] .inicio-queue-main {
+    padding: 10px var(--space-3);
+    border-radius: 14px;
+  }
+
+  .panel-app .inicio .inicio-queue-row[data-selected] .inicio-queue-main {
+    background: var(--color-surface-app);
+  }
+
+  .panel-app .inicio .inicio-needs[data-layout='wide'] .inicio-queue-action {
+    min-height: 40px;
+  }
+
+  /* Hoje na agenda: a próxima em destaque, com o «em N min» a pulsar. */
+  .panel-app .inicio .inicio-agenda-list > li[data-next] .inicio-agenda-row {
+    border-radius: 14px;
+    background: var(--color-surface-app);
+  }
+
+  .panel-app .inicio .inicio-agenda-list > li[data-next] + li {
+    border-top: 0;
+  }
+
+  .panel-app .inicio .inicio-tag--soon {
+    background: var(--color-primary-fill);
+    color: var(--color-primary-on-fill);
+  }
+
+  /* Esta semana: uma barra de 12 px em quatro tons e a frase. */
+  .panel-app .inicio .inicio-stage-bar {
+    display: flex;
+    gap: 3px;
+    height: 12px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+  }
+
+  .panel-app .inicio .inicio-stage-bar .inicio-stage {
+    min-width: 6px;
+    padding: 0;
+  }
+
+  .panel-app .inicio .inicio-stage-bar .inicio-stage--novo {
+    background: var(--color-primary-border);
+  }
+
+  .panel-app .inicio .inicio-stage-bar .inicio-stage--atendimento {
+    background: var(--color-primary-base);
+  }
+
+  .panel-app .inicio .inicio-stage-bar .inicio-stage--proposto {
+    background: var(--color-primary-fill);
+  }
+
+  .panel-app .inicio .inicio-stage-bar .inicio-stage--agendado {
+    background: var(--color-stage-agendado-ink);
+  }
+
+  /* A pré-visualização: inicial, nome, balões e dois botões lado a lado. */
+  .panel-app .inicio .inicio-preview {
+    padding: var(--space-5);
+    box-shadow: var(--elevation-e2);
+  }
+
+  .panel-app .inicio .inicio-preview-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .panel-app .inicio .inicio-preview-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: left;
+  }
+
+  .inicio-preview-avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-ink);
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .inicio-preview-avatar[data-tone='talk'] {
+    background: var(--color-care-tint);
+    color: var(--color-care-ink);
+  }
+
+  .inicio-preview-avatar[data-tone='pix'] {
+    background: var(--color-warning-tint);
+    color: var(--color-warning-ink);
+  }
+
+  .panel-app .inicio .inicio-preview-who {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-app .inicio .inicio-preview-name {
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    font-weight: var(--font-weight-medium);
+    text-align: left;
+  }
+
+  .panel-app .inicio .inicio-preview-meta {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    text-align: left;
+  }
+
+  .panel-app .inicio .inicio-preview-msg {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: var(--color-surface-app);
+    color: var(--color-text-primary);
+  }
+
+  .panel-app .inicio .inicio-preview-msg--out {
+    background: var(--color-primary-base);
+    color: var(--color-primary-on-fill);
+  }
+
+  .panel-app .inicio .inicio-preview-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .panel-app .inicio .inicio-preview-actions > * {
+    flex: 1;
+    width: auto;
+  }
+}
+/* ====== INÍCIO COMO NO CANVAS, DESKTOP: FIM ====== */
