@@ -180,3 +180,24 @@ describe('DEC-260 — o mês pequeno marca os sete dias à vista', () => {
     expect(screen.getByRole('button', { name: /12 de dezembro.*, à vista$/ })).toBeTruthy()
   })
 })
+
+describe('DEC-260 — voltar do Dia à Semana começa logo em hoje', () => {
+  // Visto em produção a 15/12/2026: com o Dia num dia à frente, a Semana abria nesse dia e só
+  // depois deslizava até hoje, porque a volta a hoje corria num efeito, depois de a grade montar.
+  it('a Semana nunca abre nem pede o dia que o Dia mostrava', async () => {
+    const api = mockApi()
+    const { rerender } = render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" focusDate="2026-10-31" />)
+    await screen.findAllByText(/31/)
+    vi.mocked(api.queryAgenda).mockClear()
+    rerender(<AgendaDayWeek tenantId="t" api={api} generation={1} view="week" />)
+    await screen.findByRole('region', { name: 'Resumo nos próximos 7 dias' })
+    const current = document.querySelector('.agenda-wgrid-head[aria-current="date"]') as HTMLElement
+    expect(current.dataset.wday).toBe('2026-10-28')
+    // Só os blocos à volta de hoje: com o dia antigo um instante na grade, a faixa pedia também o
+    // bloco de 11/11 para mostrar 31/10 e os dias a seguir.
+    const weekQueries = vi.mocked(api.queryAgenda).mock.calls
+      .map(([, q]) => q as { date: string; weekStart?: string })
+      .filter((q) => q.weekStart === 'date')
+    expect(weekQueries.map((q) => q.date)).toEqual(['2026-10-21', '2026-10-28', '2026-11-04'])
+  })
+})
