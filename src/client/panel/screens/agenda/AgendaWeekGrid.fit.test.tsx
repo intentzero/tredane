@@ -2,6 +2,9 @@
 /**
  * DEC-265 — no tablet e no desktop a Semana cabe na área que rola; a página não rola.
  *
+ * No tablet (768 a 1279 px) quem rola é o <main> e a área da agenda tem a altura do próprio
+ * conteúdo: medir até ao fundo dela era medir a grade, e no iPad sobravam ~130 px vazios.
+ *
  * Visto no iPad a 15/12/2026: a grade passava uns 150 px do fundo da área. Ao rolar, o cabeçalho
  * (Hoje, Dia · Semana, «Agendar») saía e sobrava uma faixa vazia por baixo. Em produção, a
  * 1440 × 813, a área tinha 735 px de conteúdo para 653 à vista.
@@ -34,7 +37,7 @@ beforeEach(() => {
     const bodyTop = top - scrollTop
     const bodyHeight = 11 * hourH
     if (el.classList.contains('agenda-wgrid-body')) return new DOMRect(0, bodyTop, 800, bodyHeight)
-    if (el.classList.contains('panel-scroll')) return new DOMRect(0, 100, 800, AREA_BOTTOM - 100)
+    if (el.classList.contains('panel-shell-main')) return new DOMRect(0, 100, 800, AREA_BOTTOM - 100)
     if (el.classList.contains('agenda-wgrid-strip')) {
       const body = el.querySelector<HTMLElement>('.agenda-wgrid-body')
       const h = 11 * parseFloat(body?.style.getPropertyValue('--wgrid-hour') || '0')
@@ -52,7 +55,9 @@ afterEach(() => {
 
 function page() {
   return (
-    <div className="panel-scroll" style={{ paddingBottom: '16px' }}>
+    <main className="panel-shell-main" style={{ paddingBottom: '16px' }}>
+      {/* No tablet a área da agenda tem a altura do conteúdo: quem rola é o <main>. */}
+      <div className="panel-scroll" style={{ paddingBottom: '16px' }}>
       <div className="agenda-wgrid-strip" style={{ marginBottom: '16px' }}>
         <AgendaWeekGrid
           weekDays={DAYS}
@@ -68,13 +73,14 @@ function page() {
           onOpenDay={() => {}}
         />
       </div>
-    </div>
+      </div>
+    </main>
   )
 }
 
 const hour = () => parseFloat(document.querySelector<HTMLElement>('.agenda-wgrid-body')!.style.getPropertyValue('--wgrid-hour'))
-/** O fundo da grade (com a margem da faixa) não passa o fundo da área sem o padding. */
-const fits = () => top + 11 * hour() + 1 + 16 <= AREA_BOTTOM - 16
+/** O fundo da grade (com a margem da faixa e o padding da área da agenda) não passa o fundo do <main>. */
+const fits = () => top + 11 * hour() + 1 + 16 + 16 <= AREA_BOTTOM - 16
 
 describe('DEC-265 — a Semana cabe na área que rola', () => {
   it('a hora mede-se até ao fundo da área, não até ao fundo da janela', () => {
@@ -82,7 +88,7 @@ describe('DEC-265 — a Semana cabe na área que rola', () => {
     render(page())
     expect(fits()).toBe(true)
     // E usa o espaço: uma hora a mais já não caberia.
-    expect(top + 11 * (hour() + 1) + 1 + 16).toBeGreaterThan(AREA_BOTTOM - 16 - 4)
+    expect(top + 11 * (hour() + 1) + 1 + 16 + 16).toBeGreaterThan(AREA_BOTTOM - 16 - 4)
     vi.unstubAllGlobals()
   })
 
@@ -99,7 +105,7 @@ describe('DEC-265 — a Semana cabe na área que rola', () => {
     const { rerender } = render(page())
     const before = hour()
     scrollTop = 150
-    document.querySelector<HTMLElement>('.panel-scroll')!.scrollTop = 150
+    document.querySelector<HTMLElement>('.panel-shell-main')!.scrollTop = 150
     rerender(page())
     expect(hour()).toBe(before)
   })

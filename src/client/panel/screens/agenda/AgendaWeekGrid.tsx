@@ -39,6 +39,34 @@ const COMPACT_FIT_BOTTOM = 4
 /** DEC-261: a pessoa já rolou a semana neste aparelho; as pistas de entrada deixam de aparecer. */
 export const WEEK_SCROLL_SEEN_KEY = 'tredane.agenda.weekScrolled'
 
+const cssPx = (v: string) => parseFloat(v) || 0
+
+/**
+ * DEC-265 / DEC-329: o que fica entre o fundo de `from` e o fundo do conteúdo de `area`.
+ * Conta margens, paddings e bordas dos invólucros e o que vem a seguir na mesma coluna. Só
+ * mede caixas que não dependem da altura da grade, por isso a conta não se mede a si mesma.
+ */
+function tailBelow(from: HTMLElement, area: HTMLElement): number {
+  let tail = 0
+  for (let node: HTMLElement | null = from; node && node !== area; node = node.parentElement) {
+    const cs = getComputedStyle(node)
+    if (node !== from) tail += cssPx(cs.paddingBottom) + cssPx(cs.borderBottomWidth)
+    tail += cssPx(cs.marginBottom)
+    const parent = node.parentElement
+    if (!parent) continue
+    const ps = getComputedStyle(parent)
+    // Só o que vem por baixo conta: numa linha (flex em linha, grelha) o irmão fica ao lado.
+    const column = ps.display === 'block' || (ps.display.includes('flex') && ps.flexDirection.startsWith('column'))
+    if (!column) continue
+    for (let sib = node.nextElementSibling as HTMLElement | null; sib; sib = sib.nextElementSibling as HTMLElement | null) {
+      const ss = getComputedStyle(sib)
+      if (ss.display === 'none' || ss.position === 'absolute' || ss.position === 'fixed') continue
+      tail += sib.getBoundingClientRect().height + cssPx(ss.marginTop) + cssPx(ss.marginBottom) + cssPx(ps.rowGap)
+    }
+  }
+  return tail
+}
+
 function readSeen(): boolean {
   try {
     return localStorage.getItem(WEEK_SCROLL_SEEN_KEY) === '1'
@@ -429,16 +457,26 @@ export function AgendaWeekGrid({
     const r = el.getBoundingClientRect()
     // Sem layout (testes): fica como está.
     if (r.height === 0) return
-    const area = el.closest<HTMLElement>('.panel-scroll')
+    // Mede-se contra o <main> do painel, o que tem a altura da janela. A área da agenda pode ter
+    // a altura do próprio conteúdo (tablet: quem rola é o <main>); medi-la era medir a grade.
+    const area = el.closest<HTMLElement>('.panel-shell-main')
     const ar = area?.getBoundingClientRect()
-    const top = r.top + (area?.scrollTop ?? 0)
-    const bottom =
-      area && ar && ar.height > 0 ? ar.bottom - (parseFloat(getComputedStyle(area).paddingBottom) || 0) : window.innerHeight
-    // O que a grade tem por baixo das horas (borda, barra de rolagem horizontal, margem da faixa).
-    const strip = el.closest<HTMLElement>('.agenda-wgrid-strip')
-    const sr = strip?.getBoundingClientRect()
-    const below =
-      strip && sr && sr.height > 0 ? Math.max(0, sr.bottom + (parseFloat(getComputedStyle(strip).marginBottom) || 0) - r.bottom) : 0
+    const from = el.closest<HTMLElement>('.agenda-wgrid-strip') ?? scrollRef.current ?? el
+    const fr = from.getBoundingClientRect()
+    // A conta faz-se como se nada estivesse rolado.
+    let scrolled = 0
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (node !== scrollRef.current) scrolled += node.scrollTop
+      if (node === area) break
+    }
+    const top = r.top + scrolled
+    let bottom = window.innerHeight
+    let below = Math.max(0, fr.bottom - r.bottom) + cssPx(getComputedStyle(from).marginBottom)
+    if (area && ar && ar.height > 0) {
+      const as = getComputedStyle(area)
+      bottom = ar.bottom - cssPx(as.borderBottomWidth) - cssPx(as.paddingBottom)
+      below = Math.max(0, fr.bottom - r.bottom) + tailBelow(from, area)
+    }
     const avail = bottom - top - below - (compact ? COMPACT_FIT_BOTTOM : FIT_BOTTOM)
     const h = compact
       ? Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, Math.floor(avail / hours.length)))
@@ -454,8 +492,9 @@ export function AgendaWeekGrid({
     window.addEventListener('resize', run)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
     ro?.observe(document.body)
-    const area = bodyRef.current?.closest('.panel-scroll')
-    if (area) ro?.observe(area)
+    for (const area of [bodyRef.current?.closest('.panel-scroll'), bodyRef.current?.closest('.panel-shell-main')]) {
+      if (area) ro?.observe(area)
+    }
     return () => {
       window.removeEventListener('resize', run)
       ro?.disconnect()
