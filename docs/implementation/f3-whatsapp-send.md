@@ -2,6 +2,8 @@
 
 **Estado:** implementação da issue [#33](https://github.com/intentzero/tredane/issues/33) (épico [#14](https://github.com/intentzero/tredane/issues/14)). Depende de [#32](https://github.com/intentzero/tredane/issues/32) (webhooks) e [#31](https://github.com/intentzero/tredane/issues/31) (conexão). Anexos R2 = [#34](f3-attachments.md). Dados sintéticos / `META_MODE=synthetic` até gates [#18](https://github.com/intentzero/tredane/issues/18) e GATE-10.
 
+**Desde a F1 do [ADR-0024](../adr/0024-porta-do-canal.md) (15/12/2026):** o outbox grava `channel.send` (antes `whatsapp.send`, ainda aceite) e o envio passa pelo despacho genérico `src/channel/dispatch.ts`; a chamada à Meta é do adaptador em `src/whatsapp/outbound-send.ts`. O resultado traz `providerErrorCode` (antes `metaErrorCode`). As referências a `whatsapp.send` abaixo descrevem o fluxo, que não mudou.
+
 ## Decisões aplicadas
 
 | ID | Comportamento |

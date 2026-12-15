@@ -255,7 +255,7 @@ describe('DEC-160 dual-unread filter badges', () => {
     }
   })
 
-  it('após IA zerar unread_count, mark_read humano ainda grava read_at e whatsapp.mark_read', () => {
+  it('após IA zerar unread_count, mark_read humano ainda grava read_at e channel.mark_read', () => {
     const { db, clock, close } = boot()
     try {
       const contact = upsertContact(
@@ -331,7 +331,7 @@ describe('DEC-160 dual-unread filter badges', () => {
       )!
       expect(row.read_by_display_name).toBe('Owner')
       expect(row.read_at).toBeGreaterThan(0)
-      const mark = r.outbox.find((o) => o.type === 'whatsapp.mark_read')
+      const mark = r.outbox.find((o) => o.type === 'channel.mark_read')
       expect(mark).toBeTruthy()
       expect(JSON.parse(mark!.payloadJson)).toMatchObject({
         providerMessageId: 'wamid.rita_1',

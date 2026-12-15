@@ -303,7 +303,7 @@ describe('pós-Agendado sem esclarecer spurioso', () => {
         s.clock,
       )
       expect(result.status).toBe('booked')
-      const agSend = result.outbox.find((row) => row.type === 'whatsapp.send')
+      const agSend = result.outbox.find((row) => row.type === 'channel.send')
       const outbound = clinicInbox.findOutboundByClientRequestId(
         s.db,
         s.tenantId,

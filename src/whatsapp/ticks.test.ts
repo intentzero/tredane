@@ -1,6 +1,6 @@
 /**
  * Tiques: status da Meta que chega antes do id do provedor não pode ficar órfão;
- * abrir a conversa marca «Lida por» e gera recibo de leitura (whatsapp.mark_read).
+ * abrir a conversa marca «Lida por» e gera recibo de leitura (channel.mark_read).
  */
 import { describe, expect, it } from 'vitest'
 import { bootClinicDb } from '../clinic/test-db'
@@ -58,7 +58,7 @@ describe('tiques e recibos de leitura', () => {
         },
         clock,
       )
-      const ob = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const ob = sent.outbox.find((o) => o.type === 'channel.send')!
       // Webhook de status chega primeiro (corrida com a resposta HTTP da Meta).
       reconcileOutboundStatusOp(
         db,
@@ -93,7 +93,7 @@ describe('tiques e recibos de leitura', () => {
     }
   })
 
-  it('abrir a conversa grava «Lida por» e emite whatsapp.mark_read (uma vez)', async () => {
+  it('abrir a conversa grava «Lida por» e emite channel.mark_read (uma vez)', async () => {
     const { db, clock, close } = setup()
     try {
       const caller = workerCaller(T_A, ATT)
@@ -117,7 +117,7 @@ describe('tiques e recibos de leitura', () => {
         },
         clock,
       )
-      const mark = r.outbox.find((o) => o.type === 'whatsapp.mark_read')
+      const mark = r.outbox.find((o) => o.type === 'channel.mark_read')
       expect(JSON.parse(mark!.payloadJson)).toMatchObject({ providerMessageId: "wamid.in_2" })
       const row = db.get<{ read_by_display_name: string; read_at: number }>(
         `SELECT read_by_display_name, read_at FROM messages WHERE external_message_id = ?`,
@@ -131,7 +131,7 @@ describe('tiques e recibos de leitura', () => {
         { conversationId: ing.conversation!.id, readerClerkUserId: ATT, readerDisplayName: 'Ana' },
         clock,
       )
-      expect(again.outbox.some((o) => o.type === 'whatsapp.mark_read')).toBe(false)
+      expect(again.outbox.some((o) => o.type === 'channel.mark_read')).toBe(false)
 
       // Clínica demo: o consumer nunca chama a Meta.
       let called = false
@@ -140,7 +140,7 @@ describe('tiques e recibos de leitura', () => {
           tenantId: T_A,
           eventId: mark!.id,
           idempotencyKey: mark!.idempotencyKey,
-          type: 'whatsapp.mark_read',
+          type: 'channel.mark_read',
           payload: { providerMessageId: 'wamid.in_2' },
         } as never,
         {

@@ -159,12 +159,12 @@ describe('consumer clinic_outbox com META_MODE=live sem META_CONFIG_ID', () => {
         },
         clinic.clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
       const envelope: ClinicOutboxQueueMessage = {
         source: 'clinic_outbox',
         tenantId: T_A,
         eventId: sendOb.id,
-        type: 'whatsapp.send',
+        type: 'channel.send',
         idempotencyKey: sendOb.idempotencyKey,
         payload: JSON.parse(sendOb.payloadJson) as Record<string, unknown>,
       }

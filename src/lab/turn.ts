@@ -7,6 +7,8 @@
  * envio é marcado como entregue de forma sintética, só para a proposta avançar.
  */
 import type { ClinicDb } from '../clinic/store'
+import { CHANNEL_SEND_TYPES } from '../clinic/inbox/dispatch'
+import { labChannelAdapter, type LabSettledSend } from './channel'
 
 export type LabTap = { buttonId: string; title: string; kind: 'button' | 'list' }
 
@@ -97,11 +99,8 @@ export type LabHooks = {
     conversationId: string
     limit?: number
   }) => Promise<Array<{ status: string; conversationId: string; reason?: string }>>
-  settleOutbound: (row: {
-    outboxEventId: string
-    idempotencyKey: string
-    outboundId: string
-  }) => Promise<void>
+  /** Grava no DO um envio que o adaptador do laboratório já executou. */
+  settleOutbound: (row: LabSettledSend) => Promise<void>
   newId: () => string
 }
 
@@ -175,10 +174,11 @@ async function settleLabSends(
 ): Promise<LabSends> {
   const sends = db.all<OutboxSql>(
     `SELECT rowid AS rid, id, idempotency_key, payload_json, occurred_at FROM outbox_events
-     WHERE tenant_id = ? AND type = 'whatsapp.send'
+     WHERE tenant_id = ? AND type IN (?, ?)
        AND (occurred_at >= ? OR processing_state IN ('pending', 'publishing', 'published'))
      ORDER BY occurred_at, id`,
     tenantId,
+    ...CHANNEL_SEND_TYPES,
     sinceMs,
   )
   const out: LabSends = {
@@ -200,7 +200,7 @@ async function settleLabSends(
       if (opts.alreadySettled?.has(row.id)) continue
       const hasCta = readCtaUrl(payload.interactiveCtaUrl) != null
       if (hasCta && row.occurred_at > sinceMs - LAB_SETTLE_FOREIGN_CTA_AFTER_MS) continue
-      if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
+      if (outboundId) await settleQuietly(settleOutbound, tenantId, row, payload, outboundId)
       opts.settled?.add(row.id)
       continue
     }
@@ -216,18 +216,21 @@ async function settleLabSends(
       if (messageId) out.ctaByMessage.set(messageId, cta)
       out.ctaUrl = cta
     }
-    if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
+    if (outboundId) await settleQuietly(settleOutbound, tenantId, row, payload, outboundId)
   }
   return out
 }
 
 async function settleQuietly(
   settleOutbound: LabHooks['settleOutbound'],
+  tenantId: string,
   row: OutboxSql,
+  payload: Record<string, unknown>,
   outboundId: string,
 ): Promise<void> {
   try {
-    await settleOutbound({ outboxEventId: row.id, idempotencyKey: row.idempotency_key, outboundId })
+    const result = await labChannelAdapter.send({ tenantId, eventId: row.id, payload })
+    await settleOutbound({ outboxEventId: row.id, idempotencyKey: row.idempotency_key, outboundId, result })
   } catch {
     /* já resolvido ou sem estado a avançar: o laboratório só observa */
   }

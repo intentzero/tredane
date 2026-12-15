@@ -130,7 +130,7 @@ describe('llm_jobs claim/apply/fail (DEC-188)', () => {
         },
       })
       expect(applied.status).toBe('applied')
-      expect(applied.outbox.some((o) => o.type === 'whatsapp.send')).toBe(true)
+      expect(applied.outbox.some((o) => o.type === 'channel.send')).toBe(true)
 
       const again = claimLlmJobForTenant(
         db,

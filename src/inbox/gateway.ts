@@ -1,4 +1,5 @@
 import type { ContactDirectoryFilter } from '../clinic/inbox'
+import { isChannelSendType } from '../clinic/inbox/dispatch'
 import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
 import type { Clock } from '../db/clock'
 import type { WorkerBindings } from '../worker/bindings'
@@ -206,7 +207,7 @@ async function drainMemoryWhatsappSends(
   accessTokenMarker?: string,
 ): Promise<void> {
   const meta = createSyntheticMetaAdapter()
-  const pending = listPendingOutbox(db, tenantId).filter((o) => o.type === 'whatsapp.send')
+  const pending = listPendingOutbox(db, tenantId).filter((o) => isChannelSendType(o.type))
   for (const row of pending) {
     const envelope = toEventEnvelope(row)
     const payload = envelope.payload

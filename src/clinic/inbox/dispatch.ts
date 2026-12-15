@@ -13,6 +13,21 @@ import type { ClinicDb } from '../store'
 import type { ClinicCaller } from '../envelopes'
 import { applyOutboundSendResultOp } from './operations'
 import type { OutboxRow } from '../outbox'
+import { CHANNEL_SEND_TYPE } from '../channel/port'
+
+/**
+ * Nome do envio no outbox antes da F1 do ADR-0024. Os envios gravados antes da publicação
+ * ainda podem ser reivindicados, esperar ou ficar por resolver no sweep durante uns minutos.
+ * Retirar depois de uma semana em produção sem nenhum por resolver.
+ */
+const LEGACY_SEND_TYPE = 'whatsapp.send'
+
+/** Todos os nomes que um envio tem no outbox (o atual primeiro). */
+export const CHANNEL_SEND_TYPES: readonly string[] = [CHANNEL_SEND_TYPE, LEGACY_SEND_TYPE]
+
+export function isChannelSendType(type: string): boolean {
+  return CHANNEL_SEND_TYPES.includes(type)
+}
 
 /** Claim sem resultado após este tempo → resolvido como unknown. */
 export const OUTBOUND_CLAIM_STALE_MS = 60_000
@@ -77,7 +92,7 @@ export function claimOutboundSendOp(
       caller.tenantId,
       input.outboxEventId,
     )
-    if (!row || row.type !== 'whatsapp.send' || row.idempotency_key !== input.idempotencyKey) {
+    if (!row || !isChannelSendType(row.type) || row.idempotency_key !== input.idempotencyKey) {
       return { status: 'missing' }
     }
     const ob = db.get<{ delivery_state: string }>(
@@ -183,7 +198,7 @@ export function deferOutboundSendOp(
       caller.tenantId,
       input.outboxEventId,
     )
-    if (!row || row.type !== 'whatsapp.send' || row.idempotency_key !== input.idempotencyKey) {
+    if (!row || !isChannelSendType(row.type) || row.idempotency_key !== input.idempotencyKey) {
       return { deferred: false, reason: 'not_claimed' }
     }
     const ob = db.get<{ delivery_state: string }>(
@@ -236,10 +251,11 @@ export function sweepStuckOutboundOp(
             e.idempotency_key, o.created_at AS created_at
      FROM outbox_events e
      JOIN outbound_messages o ON o.tenant_id = e.tenant_id AND o.id = e.aggregate_id
-     WHERE e.tenant_id = ? AND e.type = 'whatsapp.send'
+     WHERE e.tenant_id = ? AND e.type IN (?, ?)
        AND e.processing_state = 'published' AND o.delivery_state = 'pending'
      LIMIT 50`,
     caller.tenantId,
+    ...CHANNEL_SEND_TYPES,
   )
   const resolved: string[] = []
   const outbox: OutboxRow[] = []

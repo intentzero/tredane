@@ -76,12 +76,11 @@ import {
 import { AI_ACTOR_NAME, isAiActorId } from '../ai-actor'
 import {
   applyOutboundDeliveryUpdate,
-  recordOutboundMetaError,
+  recordOutboundProviderError,
   recordOutboundPricing,
   findOutboundByClientRequestId,
   findOutboundByProviderMessageId,
   insertOutboundMessage,
-  mapMetaStatusToDelivery,
   setOutboundOutboxEventId,
   type OutboundMessageRow,
 } from './outbound'
@@ -124,6 +123,11 @@ import {
   type ReviewFlagSource,
 } from './review-flag'
 import { makeWaitAlertCalculator } from './wait-alert'
+import {
+  CHANNEL_MARK_READ_TYPE,
+  CHANNEL_SEND_TYPE,
+  parseChannelDeliveryState,
+} from '../channel/port'
 
 export type InboxMutationResult<T> = {
   value: T
@@ -819,10 +823,10 @@ export function markConversationReadOp(
             db,
             {
               tenantId: meta.tenantId,
-              type: 'whatsapp.mark_read',
+              type: CHANNEL_MARK_READ_TYPE,
               aggregateType: 'conversation',
               aggregateId: input.conversationId,
-              idempotencyKey: `whatsapp.mark_read:${wamid}`,
+              idempotencyKey: `${CHANNEL_MARK_READ_TYPE}:${wamid}`,
               payload: {
                 conversationId: input.conversationId,
                 providerMessageId: wamid,
@@ -1661,10 +1665,10 @@ export function sendOutboundMessageOp(
       db,
       {
         tenantId: meta.tenantId,
-        type: 'whatsapp.send',
+        type: CHANNEL_SEND_TYPE,
         aggregateType: 'outbound_message',
         aggregateId: outbound.id,
-        idempotencyKey: `whatsapp.send:${input.clientRequestId}`,
+        idempotencyKey: `${CHANNEL_SEND_TYPE}:${input.clientRequestId}`,
         payload: {
           conversationId: input.conversationId,
           messageId: message.id,
@@ -1763,7 +1767,7 @@ export function applyOutboundSendResultOp(
     outcome: 'succeeded' | 'failed' | 'uncertain'
     providerMessageId?: string | null
     errorCode?: string | null
-    metaErrorCode?: number | null
+    providerErrorCode?: number | null
   },
   clock: Clock,
 ): InboxMutationResult<{
@@ -1791,7 +1795,7 @@ export function applyOutboundSendResultOp(
         nextState,
         providerMessageId: input.providerMessageId ?? null,
         failureReason: input.errorCode ?? null,
-        metaErrorCode: nextState === 'failed' ? (input.metaErrorCode ?? null) : null,
+        providerErrorCode: nextState === 'failed' ? (input.providerErrorCode ?? null) : null,
       },
       clock,
     )
@@ -1836,7 +1840,7 @@ export function applyOutboundSendResultOp(
       )
       for (const o of orphans) {
         let status = ''
-        let saved: OrphanStatusExtras = { metaErrorCode: null, pricingCategory: null, pricingType: null }
+        let saved: OrphanStatusExtras = { providerErrorCode: null, pricingCategory: null, pricingType: null }
         try {
           const parsed = JSON.parse(o.payload_json) as Record<string, unknown>
           status = String(parsed.status ?? '')
@@ -1854,7 +1858,7 @@ export function applyOutboundSendResultOp(
           },
           clock,
         )
-        const mapped = mapMetaStatusToDelivery(status)
+        const mapped = parseChannelDeliveryState(status)
         if (!mapped || mapped === 'accepted') continue
         const replay = applyOutboundDeliveryUpdate(
           db,
@@ -1865,18 +1869,18 @@ export function applyOutboundSendResultOp(
             providerMessageId: input.providerMessageId,
             failureReason:
               mapped === 'failed'
-                ? saved.metaErrorCode
-                  ? `meta_status_${saved.metaErrorCode}`
+                ? saved.providerErrorCode
+                  ? `meta_status_${saved.providerErrorCode}`
                   : status
                 : null,
-            metaErrorCode: mapped === 'failed' ? saved.metaErrorCode : null,
+            providerErrorCode: mapped === 'failed' ? saved.providerErrorCode : null,
           },
           clock,
         )
         if (mapped === 'failed') {
-          recordOutboundMetaError(
+          recordOutboundProviderError(
             db,
-            { tenantId: meta.tenantId, outboundId: input.outboundId, metaErrorCode: saved.metaErrorCode },
+            { tenantId: meta.tenantId, outboundId: input.outboundId, providerErrorCode: saved.providerErrorCode },
             clock,
           )
         }
@@ -1930,17 +1934,18 @@ export function applyOutboundSendResultOp(
 }
 
 type OrphanStatusExtras = {
-  metaErrorCode: number | null
+  providerErrorCode: number | null
   pricingCategory: string | null
   pricingType: string | null
 }
 
 /** Erro e pricing guardados no payload de um estado órfão (DEC-332); valores estranhos viram `null`. */
 function orphanStatusExtras(payload: Record<string, unknown>): OrphanStatusExtras {
-  const code = payload.metaErrorCode
+  // `metaErrorCode`: estados guardados antes da F1 do ADR-0024.
+  const code = payload.providerErrorCode ?? payload.metaErrorCode
   const word = (v: unknown) => (typeof v === 'string' && /^[a-z_]{1,40}$/.test(v) ? v : null)
   return {
-    metaErrorCode: typeof code === 'number' && Number.isInteger(code) && code > 0 ? code : null,
+    providerErrorCode: typeof code === 'number' && Number.isInteger(code) && code > 0 ? code : null,
     pricingCategory: word(payload.pricingCategory),
     pricingType: word(payload.pricingType),
   }
@@ -1959,7 +1964,7 @@ export function reconcileOutboundStatusOp(
     status: string
     providerTimestamp?: number | null
     /** DEC-332 (vii) e (ix): erro e pricing do estado, já validados pelo parser. */
-    metaErrorCode?: number | null
+    providerErrorCode?: number | null
     pricingCategory?: string | null
     pricingType?: string | null
   },
@@ -1986,7 +1991,7 @@ export function reconcileOutboundStatusOp(
           status: input.status,
           providerTimestamp: input.providerTimestamp ?? null,
           // Guardados para a reaplicação dos estados órfãos (DEC-332 (vii) e (ix)).
-          metaErrorCode: input.metaErrorCode ?? null,
+          providerErrorCode: input.providerErrorCode ?? null,
           pricingCategory: input.pricingCategory ?? null,
           pricingType: input.pricingType ?? null,
         },
@@ -2006,7 +2011,7 @@ export function reconcileOutboundStatusOp(
       }
     }
 
-    const mapped = mapMetaStatusToDelivery(input.status)
+    const mapped = parseChannelDeliveryState(input.status)
     if (!mapped || !input.statusMessageId) {
       return {
         value: {
@@ -2048,18 +2053,18 @@ export function reconcileOutboundStatusOp(
         // diz «meta_http_400_<código>»; sem código fica o estado, como antes.
         failureReason:
           mapped === 'failed'
-            ? input.metaErrorCode
-              ? `meta_status_${input.metaErrorCode}`
+            ? input.providerErrorCode
+              ? `meta_status_${input.providerErrorCode}`
               : input.status
             : null,
-        metaErrorCode: mapped === 'failed' ? (input.metaErrorCode ?? null) : null,
+        providerErrorCode: mapped === 'failed' ? (input.providerErrorCode ?? null) : null,
       },
       clock,
     )
     if (mapped === 'failed') {
-      recordOutboundMetaError(
+      recordOutboundProviderError(
         db,
-        { tenantId: meta.tenantId, outboundId: outbound.id, metaErrorCode: input.metaErrorCode ?? null },
+        { tenantId: meta.tenantId, outboundId: outbound.id, providerErrorCode: input.providerErrorCode ?? null },
         clock,
       )
     }

@@ -73,7 +73,6 @@ export {
   enqueueTypingIndicator,
   enqueueTypingIndicatorForLatestInbound,
   wamidFromExternalMessageId,
-  WHATSAPP_TYPING_INDICATOR_TYPE,
 } from './typing-indicator'
 export {
   getAiDailyUsage,

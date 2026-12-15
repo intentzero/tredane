@@ -142,7 +142,7 @@ describe('DEC-083', () => {
     try {
       const out = await runInbound(s, 'Quero uma pessoa')
       expect(out.reason).toBe('human_team_offer')
-      expect(out.replyOutbox?.some((row) => row.type === 'whatsapp.send')).toBe(true)
+      expect(out.replyOutbox?.some((row) => row.type === 'channel.send')).toBe(true)
       expect(s.calls()).toBe(0)
       expect(readAiReplyPause(s.db, s.tenantId, s.cnv.id)).toBeNull()
       const sent = s.db.get<{ body: string; interactive_json: string | null }>(
@@ -383,7 +383,7 @@ describe('DEC-083', () => {
     try {
       const out = await runInbound(s, 'Qual o horário de funcionamento da clínica?')
       expect(out.reason).toBe('catalog_reply')
-      expect(out.replyOutbox?.some((row) => row.type === 'whatsapp.send')).toBe(true)
+      expect(out.replyOutbox?.some((row) => row.type === 'channel.send')).toBe(true)
       expect(s.calls()).toBe(0)
       const sent = s.db.get<{ body: string }>(
         `SELECT body FROM messages WHERE tenant_id = ? AND direction = 'outbound' ORDER BY created_at DESC LIMIT 1`,
@@ -429,7 +429,7 @@ describe('DEC-083', () => {
       if (!('action' in click) || click.action !== 'human' || !('outbox' in click)) {
         throw new Error('expected human')
       }
-      expect(click.outbox.some((row) => row.type === 'whatsapp.send')).toBe(true)
+      expect(click.outbox.some((row) => row.type === 'channel.send')).toBe(true)
       expect(click.outbox.some((row) => row.type === 'conversation.ai_pause')).toBe(true)
       expect(getProposal(s.db, s.tenantId, proposal.id)?.state).not.toBe('encaminhada')
       expect(s.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM appointments`)!.n).toBe(0)
@@ -478,7 +478,7 @@ describe('DEC-083', () => {
       }
       expect(click.reoffer).toBe(true)
       // Sem whatsapp.send de handoff aqui — o Clinic DO abre o menu IA.
-      expect(click.outbox.some((row) => row.type === 'whatsapp.send')).toBe(false)
+      expect(click.outbox.some((row) => row.type === 'channel.send')).toBe(false)
       expect(click.outbox.some((row) => row.type === 'conversation.ai_pause')).toBe(false)
       expect(s.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM appointments`)!.n).toBe(0)
       expect(getProposal(s.db, s.tenantId, proposal.id)?.state).toBe('substituida')

@@ -304,7 +304,7 @@ describe('S5: book sem sinal', () => {
       const result = await confirmClick(s, proposal.id, proposal.version)
       expect(result.status).toBe('booked')
       if (result.status !== 'booked') return
-      const agSend = result.outbox.find((row) => row.type === 'whatsapp.send')
+      const agSend = result.outbox.find((row) => row.type === 'channel.send')
       expect(agSend).toBeTruthy()
       const outbound = clinicInbox.findOutboundByClientRequestId(
         s.db,
@@ -332,7 +332,7 @@ describe('S5: book sem sinal', () => {
         s.clock,
         s.caller,
       )
-      expect(reconciled.outbox.some((row) => row.type === 'whatsapp.send')).toBe(true)
+      expect(reconciled.outbox.some((row) => row.type === 'channel.send')).toBe(true)
       const rows = s.db.all<{ body: string; created_at: number }>(
         `SELECT body, created_at FROM messages
          WHERE tenant_id = ? AND conversation_id = ? AND direction = 'outbound'

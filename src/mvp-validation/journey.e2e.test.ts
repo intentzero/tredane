@@ -283,7 +283,7 @@ describe('MVP-31 — jornada E2E sintética (#45)', () => {
         },
         a.clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
       applyOutboundSendResultOp(
         a.db,
         queueCaller(CLINIC_A),

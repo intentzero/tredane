@@ -96,7 +96,6 @@ export {
   findOutboundByClientRequestId,
   findOutboundByProviderMessageId,
   canAdvanceDelivery,
-  mapMetaStatusToDelivery,
   type OutboundMessageRow,
 } from './outbound'
 
