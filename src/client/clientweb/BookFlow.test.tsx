@@ -299,7 +299,8 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(picks(calls)[0]!.body).not.toHaveProperty('wantChips')
     expect(document.querySelectorAll('.cw-times-pick .cw-time')).toHaveLength(3)
     expect(screen.getByText('Hoje, terça 17')).toBeTruthy()
-    // Fila: as horas do servidor (sugeridas marcadas) + «Outra hora?». Sem contagens nem «Mais cedo/tarde».
+    // Fila: atrás de «Outros horários» (C-40); as horas do servidor + «Outra hora?». Sem contagens nem «Mais cedo/tarde».
+    await user.click(screen.getByRole('button', { name: 'Outros horários' }))
     const railEl = document.querySelector('.cw-rail')!
     expect(railEl.querySelectorAll('.cw-time:not(.cw-time-ask)')).toHaveLength(6)
     // As sugeridas não levam cor própria na fila (leitura de «ocupado» em teste de utilizador).
@@ -309,13 +310,13 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(screen.getByRole('button', { name: 'Tarde' }).hasAttribute('disabled')).toBe(false)
     expect(screen.getByRole('button', { name: 'Noite' }).hasAttribute('disabled')).toBe(false)
 
-    // Outro dia da faixa: pede esse dia ao servidor.
-    await user.click(screen.getByRole('button', { name: /qua.*18|Amanhã/ }))
+    // Outra conveniência: pede esse dia ao servidor.
+    await user.click(screen.getByRole('radio', { name: 'Amanhã' }))
     await waitFor(() => expect(picks(calls).pop()!.body).toMatchObject({ when: { date: '2026-11-18' } }))
     expect(await screen.findByText('Amanhã, quarta 18')).toBeTruthy()
   })
 
-  it('faixa de dias: «encerrado» hoje depois do fecho, «fechado» sem expediente e «cheio» só com a clínica aberta', async () => {
+  it('cápsulas de conveniência: «encerrado» hoje depois do fecho e «cheio» só com a clínica aberta', async () => {
     const empty = [
       { date: '2026-11-17', reason: 'ended' },
       { date: '2026-11-19', reason: 'full' },
@@ -333,10 +334,9 @@ describe('agendar pela página (C-02 a C-06)', () => {
     const user = await openBooking()
     await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
-    expect((await screen.findByRole('button', { name: /Hoje.*encerrado/ })).getAttribute('aria-disabled')).toBe('true')
-    expect(screen.getByRole('button', { name: /qui.*cheio/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /sex.*fechado/ })).toBeTruthy()
-    expect(screen.queryByText('cheio', { selector: '.cw-day-note' })).toBeTruthy()
+    expect((await screen.findByRole('radio', { name: /Agora.*encerrado/ })).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('radio', { name: /Qui.*cheio/ }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Amanhã' }).getAttribute('aria-disabled')).toBeNull()
   })
 
   it('«Outra hora?»: pergunta uma hora ao servidor e escolhe a resposta', async () => {
@@ -349,6 +349,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     const user = await openBooking()
     await user.click(await screen.findByRole('radio', { name: 'Feminino' }))
     await user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }))
+    await user.click(await screen.findByRole('button', { name: 'Outros horários' }))
     await user.click(await screen.findByRole('button', { name: 'Outra hora?' }))
     const dialog = await screen.findByRole('dialog', { name: 'Que hora procura?' })
     await user.click(within(dialog).getByRole('button', { name: '15h' }))
@@ -441,7 +442,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     await screen.findByRole('heading', { name: 'Quando prefere?' })
     await waitFor(() => expect(picks(calls).length).toBeGreaterThan(0))
     expect(picks(calls)[0]!.body).toMatchObject({ when: { date: '2026-11-19', dayPart: 'tarde' } })
-    expect((await screen.findByRole('button', { name: /qui.*19/ })).getAttribute('aria-pressed')).toBe('true')
+    expect((await screen.findByRole('radio', { name: /Qui.*19/ })).getAttribute('aria-checked')).toBe('true')
   })
 
   it('link do chat só com período («de manhã») abre em «Hoje de manhã»', async () => {
@@ -654,7 +655,7 @@ describe('agendar pela página (C-02 a C-06)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(await screen.findByRole('button', { name: '10:00' })).toBeTruthy()
     expect(picks(calls).pop()!.body).toMatchObject({ when: { date: '2026-11-19', dayPart: null }, requestedTime: '10:15' })
-    expect(screen.getByRole('button', { name: /qui.*19/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('radio', { name: /Qui.*19/ }).getAttribute('aria-checked')).toBe('true')
     // Escape fecha.
     await user.click(screen.getByRole('button', { name: 'Outra data' }))
     await screen.findByRole('dialog', { name: 'Escolher data' })

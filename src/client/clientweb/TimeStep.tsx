@@ -17,7 +17,7 @@ type Part = 'manha' | 'tarde' | 'noite'
 const PART_LABEL: Record<Part, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' }
 const partOf = (time: string): Part => (time < '12:00' ? 'manha' : time < '18:00' ? 'tarde' : 'noite')
 
-/** Dias da faixa: hoje e os 6 seguintes (o resto está em «Outra data»). */
+/** Dias lidos para saber quais estão fechados ou cheios (as cápsulas e o calendário). */
 const STRIP_DAYS = 7
 
 function whenKey(w: PickWhen | null): string {
@@ -78,6 +78,7 @@ export function TimeStep({
   const [retry, setRetry] = useState(0)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [askOpen, setAskOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [activePart, setActivePart] = useState<Part | null>(null)
   const railRef = useRef<HTMLDivElement | null>(null)
   const pickRef = useRef(pick)
@@ -150,7 +151,7 @@ export function TimeStep({
     const target = el.querySelector<HTMLElement>(`[data-time="${firstSuggested}"]`)
     if (target) el.scrollLeft = Math.max(0, target.offsetLeft - 16)
     setActivePart(partOf(firstSuggested))
-  }, [done?.date, firstSuggested])
+  }, [done?.date, firstSuggested, moreOpen])
 
   function onRailScroll() {
     const el = railRef.current
@@ -174,16 +175,68 @@ export function TimeStep({
   const selectedDate = done?.date ?? null
   const dateChoice = when != null && typeof when !== 'string' ? when.date : null
   const emptyReasonOf = (d: string) => (days && !days.slotDates.has(d) ? days.empty.find((e) => e.date === d)?.reason ?? null : null)
-  const stripDates = Array.from({ length: STRIP_DAYS }, (_, i) => addDays(catalog.today, i)).filter(
-    (d) => !days || days.slotDates.has(d) || emptyReasonOf(d) != null || d === catalog.today,
-  )
-  const outsideStrip = selectedDate != null && !stripDates.includes(selectedDate) ? selectedDate : null
+  const tomorrow = addDays(catalog.today, 1)
+  const afterTomorrow = addDays(catalog.today, 2)
+  const dayNote = (d: string) => {
+    const off = emptyReasonOf(d)
+    return off === 'ended' ? 'encerrado' : off === 'closed' ? 'fechado' : off === 'full' ? 'cheio' : null
+  }
+  const shortDay = (d: string) => {
+    const l = civilDayLabel(d)
+    return `${l.weekday.charAt(0).toUpperCase()}${l.weekday.slice(1)} ${l.short}`
+  }
+  // C-40/C-51: conveniências em cápsulas; outro dia fica em «Outra data».
+  const chips: { key: string; label: string; date: string; when: PickWhen }[] = [
+    { key: 'agora', label: 'Agora', date: catalog.today, when: 'agora' },
+    { key: 'amanha', label: 'Amanhã', date: tomorrow, when: { date: tomorrow } },
+    { key: 'd2', label: shortDay(afterTomorrow), date: afterTomorrow, when: { date: afterTomorrow } },
+  ]
+  const outsideChips = selectedDate != null && !chips.some((c) => c.date === selectedDate) ? selectedDate : null
   const railParts = new Set(rail.map((r) => partOf(r.time)))
-
+  const preferredName = professionals.find((p) => p.id === preferredProfessionalId)?.name ?? null
   return (
     <main className="cw-main cw-flush">
       <p className="cw-muted cw-margin">{subtitle}</p>
       {lead}
+      <div className="cw-wchips cw-margin" role="radiogroup" aria-label="Quando prefere?">
+        {chips.map((c) => {
+          const note = dayNote(c.date)
+          const on = selectedDate === c.date
+          return (
+            <button
+              key={c.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-disabled={note != null || undefined}
+              className={`cw-wchip${on ? ' is-on' : ''}${note ? ' is-full' : ''}`}
+              onClick={() => {
+                if (note) return
+                setRequestedTime(null)
+                setWhen(c.when)
+              }}
+            >
+              {c.label}
+              {note && <span className="cw-wchip-note"> · {note}</span>}
+            </button>
+          )
+        })}
+        {outsideChips && (
+          <button type="button" role="radio" aria-checked="true" className="cw-wchip is-on" onClick={() => setCalendarOpen(true)}>
+            {shortDay(outsideChips)}
+          </button>
+        )}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={calendarOpen}
+          className="cw-wchip cw-wchip-other"
+          onClick={() => setCalendarOpen(true)}
+        >
+          <CalendarDays aria-hidden="true" className="cw-i cw-i-sm" />
+          Outra data
+        </button>
+      </div>
       {showPref && (
         <div className="cw-pref cw-margin">
           <p className="cw-pref-label" id="cw-pref-label">
@@ -222,80 +275,36 @@ export function TimeStep({
           {notice}
         </p>
       )}
-      <div className="cw-pref cw-when cw-margin">
-        <p className="cw-pref-label" id="cw-when-label">
-          Dia
-        </p>
-        <div className="cw-days" role="group" aria-labelledby="cw-when-label">
-          {stripDates.map((d) => {
-            const label = civilDayLabel(d)
-            const off = emptyReasonOf(d)
-            const full = off != null
-            const note = off === 'ended' ? 'encerrado' : off === 'closed' ? 'fechado' : off === 'full' ? 'cheio' : ''
-            const on = selectedDate === d
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={on}
-                aria-disabled={full || undefined}
-                className={`cw-day${on ? ' is-on' : ''}${full ? ' is-full' : ''}`}
-                onClick={() => {
-                  if (full) return
-                  setRequestedTime(null)
-                  setWhen({ date: d })
-                }}
-              >
-                <span className="cw-day-wd">{d === catalog.today ? 'Hoje' : d === addDays(catalog.today, 1) ? 'Amanhã' : label.weekday}</span>
-                <span className="cw-day-num">{label.short}</span>
-                <span className="cw-day-note">{note}</span>
-              </button>
-            )
-          })}
-          {outsideStrip && (
-            <button type="button" aria-pressed="true" className="cw-day is-on" onClick={() => setCalendarOpen(true)}>
-              <span className="cw-day-wd">{civilDayLabel(outsideStrip).weekday}</span>
-              <span className="cw-day-num">{civilDayLabel(outsideStrip).short}</span>
-              <span className="cw-day-note" />
-            </button>
-          )}
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={calendarOpen}
-            className="cw-day cw-day-other"
-            onClick={() => setCalendarOpen(true)}
-          >
-            <CalendarDays aria-hidden="true" className="cw-i" />
-            Outra data
-          </button>
-        </div>
-      </div>
-      {page === 'loading' && (
-        <p role="status" className="cw-muted cw-margin">
-          A procurar horários…
-        </p>
-      )}
-      {page === 'error' && (
-        <div className="cw-margin">
-          <p role="alert" className="cw-alert">
-            Não foi possível carregar os horários.
+      <section className="cw-slots-card cw-margin" aria-labelledby="cw-pick-title" aria-busy={page === 'loading' || undefined}>
+        {done && (
+          <div className="cw-slots-head">
+            <h2 id="cw-pick-title" className="cw-slots-title">
+              {pickHeading(done.date, catalog.today)}
+            </h2>
+            {selectedSlotId === undefined && shown.length > 0 && <span className="cw-slots-hint">toque para rever</span>}
+          </div>
+        )}
+        {page === 'loading' && (
+          <p role="status" className="cw-muted">
+            A procurar horários…
           </p>
-          <button type="button" className="cw-btn cw-btn-secondary" onClick={() => setRetry((n) => n + 1)}>
-            Tentar outra vez
-          </button>
-        </div>
-      )}
-      {done && done.earliestPossible && shown.length > 0 && (
-        <p role="status" className="cw-lead-note cw-margin">
-          O mais cedo possível é às {done.earliestPossible}.
-        </p>
-      )}
-      {done && shown.length > 0 && (
-        <section className="cw-margin" aria-labelledby="cw-pick-title">
-          <h2 id="cw-pick-title" className="cw-caption-title">
-            {pickHeading(done.date, catalog.today)}
-          </h2>
+        )}
+        {page === 'error' && (
+          <div className="cw-slots-empty">
+            <p role="alert" className="cw-alert">
+              Não foi possível carregar os horários.
+            </p>
+            <button type="button" className="cw-btn cw-btn-secondary" onClick={() => setRetry((n) => n + 1)}>
+              Tentar outra vez
+            </button>
+          </div>
+        )}
+        {done && done.earliestPossible && shown.length > 0 && (
+          <p role="status" className="cw-lead-note">
+            O mais cedo possível é às {done.earliestPossible}.
+          </p>
+        )}
+        {done && shown.length > 0 && (
           <div className="cw-times cw-times-pick">
             {shown.map((s) => (
               <button
@@ -306,72 +315,83 @@ export function TimeStep({
                 onClick={() => onPick(s)}
               >
                 {s.time}
+                {preferredName && (
+                  // O nome já está escolhido em «Quem prefere?»: só aparência, fora do nome do botão.
+                  <span className="cw-time-sub" aria-hidden="true">
+                    com {preferredName}
+                  </span>
+                )}
               </button>
             ))}
           </div>
-        </section>
-      )}
-      {done && shown.length > 0 && (
-        <section className="cw-margin cw-rail-block" aria-labelledby="cw-rail-title">
-          <h2 id="cw-rail-title" className="cw-caption-title">
-            Outros horários
-          </h2>
-          <div className="cw-parts" role="group" aria-label="Ir para o período">
-            {(['manha', 'tarde', 'noite'] as const).map((part) => (
-              <button
-                key={part}
-                type="button"
-                aria-pressed={activePart === part}
-                disabled={!railParts.has(part)}
-                className={`cw-pref-chip${activePart === part ? ' is-on' : ''}`}
-                onClick={() => jumpTo(part)}
-              >
-                {PART_LABEL[part]}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {done && shown.length > 0 && (
-        <div className="cw-rail-wrap">
-          <div ref={railRef} className="cw-rail" role="group" aria-labelledby="cw-rail-title" onScroll={onRailScroll}>
-            {rail.map((s, i) => {
-              const part = partOf(s.time)
-              const first = i === 0 || partOf(rail[i - 1]!.time) !== part
-              return (
-                <div key={s.id} className="cw-rail-item" data-time={s.time} data-first={first ? part : undefined}>
-                  <span className="cw-rail-head">{first ? PART_LABEL[part] : ''}</span>
-                  <button
-                    type="button"
-                    className={`cw-time${selectedSlotId === s.id ? ' is-on' : ''}`}
-                    aria-pressed={selectedSlotId !== undefined ? selectedSlotId === s.id : undefined}
-                    onClick={() => onPick(s)}
-                  >
-                    {s.time}
+        )}
+        {done && shown.length > 0 && (
+          <button
+            type="button"
+            className="cw-btn cw-btn-text cw-slots-more"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            {moreOpen ? 'Menos horários' : 'Outros horários'}
+          </button>
+        )}
+        {done && shown.length > 0 && moreOpen && (
+          <div className="cw-rail-block">
+            <div className="cw-parts" role="group" aria-label="Ir para o período">
+              {(['manha', 'tarde', 'noite'] as const).map((part) => (
+                <button
+                  key={part}
+                  type="button"
+                  aria-pressed={activePart === part}
+                  disabled={!railParts.has(part)}
+                  className={`cw-pref-chip${activePart === part ? ' is-on' : ''}`}
+                  onClick={() => jumpTo(part)}
+                >
+                  {PART_LABEL[part]}
+                </button>
+              ))}
+            </div>
+            <div className="cw-rail-wrap">
+              <div ref={railRef} className="cw-rail" role="group" aria-label="Outros horários" onScroll={onRailScroll}>
+                {rail.map((s, i) => {
+                  const part = partOf(s.time)
+                  const first = i === 0 || partOf(rail[i - 1]!.time) !== part
+                  return (
+                    <div key={s.id} className="cw-rail-item" data-time={s.time} data-first={first ? part : undefined}>
+                      <span className="cw-rail-head">{first ? PART_LABEL[part] : ''}</span>
+                      <button
+                        type="button"
+                        className={`cw-time${selectedSlotId === s.id ? ' is-on' : ''}`}
+                        aria-pressed={selectedSlotId !== undefined ? selectedSlotId === s.id : undefined}
+                        onClick={() => onPick(s)}
+                      >
+                        {s.time}
+                      </button>
+                    </div>
+                  )
+                })}
+                <div className="cw-rail-item cw-rail-ask">
+                  <span className="cw-rail-head" />
+                  <button type="button" className="cw-time cw-time-ask" aria-haspopup="dialog" onClick={() => setAskOpen(true)}>
+                    Outra hora?
                   </button>
                 </div>
-              )
-            })}
-            <div className="cw-rail-item cw-rail-ask">
-              <span className="cw-rail-head" />
-              <button type="button" className="cw-time cw-time-ask" aria-haspopup="dialog" onClick={() => setAskOpen(true)}>
-                Outra hora?
-              </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-      {done && shown.length === 0 && (
-        <div className="cw-empty-pick cw-margin" role="status">
-          <p className="cw-empty-pick-title">{emptyCopy(done.emptyReason)}</p>
-          {done.nextAvailable && (
-            <button type="button" className="cw-btn cw-btn-secondary" onClick={() => onPick(done.nextAvailable!)}>
-              Próximo livre: {nextFreeWhen(done.nextAvailable.date, catalog.today)}, {done.nextAvailable.time}
-            </button>
-          )}
-          <p className="cw-muted">Nenhum serve? Fale com a equipe no WhatsApp.</p>
-        </div>
-      )}
+        )}
+        {done && shown.length === 0 && (
+          <div className="cw-slots-empty" role="status">
+            <p className="cw-empty-pick-title">{emptyCopy(done.emptyReason)}</p>
+            {done.nextAvailable && (
+              <button type="button" className="cw-btn cw-btn-secondary" onClick={() => onPick(done.nextAvailable!)}>
+                Próximo livre: {nextFreeWhen(done.nextAvailable.date, catalog.today)}, {done.nextAvailable.time}
+              </button>
+            )}
+            <p className="cw-muted">Nenhum serve? Fale com a equipe no WhatsApp.</p>
+          </div>
+        )}
+      </section>
       {done && <p className="cw-muted cw-margin">{confirmHint}</p>}
       {askOpen && selectedDate && (
         <AskTimeSheet

@@ -971,3 +971,45 @@
 .cw-steps-card .cw-steps-list { counter-reset: cw-step; }
 .cw-steps-card .cw-steps-list li { counter-increment: cw-step; }
 .cw-steps-card .cw-steps-list li::before { content: counter(cw-step); border: 0; background: var(--color-nav-base); color: var(--color-nav-icon-active); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center; }
+
+/* «Quando prefere?» (C-40, C-51): conveniências em cápsulas e as três horas num cartão. */
+.cw-wchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cw-wchip {
+  min-height: 44px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line-border);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-message);
+  line-height: var(--line-height-message);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform var(--motion-duration-fast) var(--motion-easing-standard);
+}
+.cw-wchip:active { transform: scale(0.98); }
+.cw-wchip.is-on { background: var(--color-primary-fill); border-color: var(--color-primary-fill); color: var(--color-primary-on-fill); font-weight: var(--font-weight-medium); box-shadow: var(--elevation-e2); }
+.cw-wchip.is-full { background: transparent; border-style: dashed; border-color: var(--cw-line-soft); color: var(--color-text-secondary); cursor: default; }
+.cw-wchip.is-full:active { transform: none; }
+.cw-wchip-note { font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.cw-slots-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--color-surface-card); border-radius: var(--radius-xl); box-shadow: var(--elevation-e1); }
+.cw-slots-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cw-slots-title { margin: 0; font-size: var(--font-size-message); line-height: var(--line-height-message); font-weight: var(--font-weight-medium); }
+.cw-slots-hint { font-size: var(--font-size-small); line-height: var(--line-height-small); color: var(--color-text-secondary); }
+.cw-slots-card .cw-times-pick .cw-time { min-height: 64px; border-radius: var(--radius-lg); border-color: var(--color-line-border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--font-size-headline); line-height: var(--line-height-headline); }
+.cw-time-sub { font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+.cw-time.is-on .cw-time-sub { color: inherit; }
+.cw-slots-more { align-self: center; }
+.cw-slots-card .cw-rail-block { display: flex; flex-direction: column; gap: 8px; }
+.cw-slots-card .cw-rail-wrap { margin: 0 -16px; }
+.cw-slots-empty { display: flex; flex-direction: column; gap: 8px; }
+.cw-slots-card .cw-rail { padding: 0 16px 4px; scroll-padding-inline: 16px; }
+.cw-slots-card .cw-rail-wrap::before { background: linear-gradient(to right, var(--color-surface-card), transparent); }
+.cw-slots-card .cw-rail-wrap::after { background: linear-gradient(to left, var(--color-surface-card), transparent); }
+/* C-40: a escolha de «Quem prefere?» pinta-se como as conveniências. */
+.cw-pref .cw-pref-chip.is-on { background: var(--color-primary-fill); border-color: var(--color-primary-fill); color: var(--color-primary-on-fill); box-shadow: var(--elevation-e2); }
+.cw-pref .cw-pref-chip.is-on .cw-pref-av { background: var(--color-surface-card); color: var(--color-primary-ink); }
