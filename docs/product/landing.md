@@ -432,6 +432,42 @@ Origem: a 375 px a página tinha 16,5 telas; a história das 21:40 era contada t
 
 **Verificado em local (12/12/2026):** `astro check` sem erros e build; a 375 px a linha do hero cabe em duas linhas e não há rolagem horizontal.
 
+## Seis seções, movimento e o boneco (14/12/2026)
+
+**Confirmado** (Paulo Santos, 14/12/2026, America/Sao_Paulo). Sete decisões, uma a uma, sobre o canvas privado «Melhorias da landing page do Tredane»; o movimento e o boneco sobre o canvas privado «Landing Tredane: animações e o boneco» (quadros 1440 px, 390 px e 390 px com a barra), com «Sim, fala» para o boneco falar como o agente e «Sim, implementa» para levar ao site. A redação nova segue **Proposta** até Paulo a ver no site. **Ainda não publicado** (nem staging nem produção).
+
+**Revê:** a [«Ordem das seções, repetições e perguntas»](#ordem-das-seções-repetições-e-perguntas-12122026) (os botões no meio de «Confiança» e de «Feito para equipe» saem; a ordem passa a ser a de baixo), a [«Estrutura enxuta e planos em seção própria»](#estrutura-enxuta-e-planos-em-seção-própria-05122026) (os planos voltam para dentro do piloto) e, na [«Direção Pele e luz»](#direção-pele-e-luz-12122026), as linhas «Por que um agente», «Sinal por Pix», «Para quem é», «Planos», as etiquetas das quatro funções na abertura e o ponto «a agenda da clínica não é um cartão fixo ao lado do aparelho». Cores, fontes, botões, cena de doze momentos e seletor «Estética | Saúde» ficam como estavam.
+
+| # | Decisão | Agora no site |
+| --- | --- | --- |
+| 1 | Juntar planos e piloto | Uma seção «Piloto e planos» (`#piloto`). Os três preços entram no cartão escuro do piloto, por baixo da citação: «Depois do piloto, os planos de referência. Toda a equipe acessa, em qualquer plano.» Sai a faixa «Algum plano cabe na sua clínica?» e o seu botão. `#planos` continua como âncora dos preços («Ver planos» na abertura) |
+| 2 | Fundir «Por que um agente» em «Como funciona» | O título passa a «A cliente quer marcar agora. A clínica só responde amanhã.» (no exemplo de saúde, «O paciente…»), com «Com o Tredane, a resposta sai na hora, de noite e de dia. E a cliente resolve sozinha, sem ligar e sem esperar:» ao lado. Saem o cartão lilás, o título «O que a cliente resolve sozinha.» e o boneco que esperava |
+| 3 | Sinal por Pix em faixa curta | Faixa âmbar dentro de «Feito para equipe»: «Sinal por Pix, nos serviços que você escolher.» / «Marcou, pagou o sinal, garantiu. O dinheiro cai direto na sua conta, e a política de cancelamento aparece antes do pagamento.» e a etiqueta que passa de «Aguardando sinal» a «Sinal pago · sexta 10:00 garantida». Saem a seção própria, os três pontos e o cartão com a conversa |
+| 4 | «Para quem é» num cartão do piloto | Cartão ao lado de «A clínica recebe» e «O que pedimos», por baixo do cartão escuro: Estética, Saúde por sessão (em atendimento particular) e «Não faz: convênio e plano de saúde, prontuário, consultório médico e odontologia.» Sai do menu |
+| 5 | Abertura | Cartão fixo «Agenda · sexta» ao lado do aparelho (Júlia Santos às 09:00; às 10:00 «Livre» até a marcação e depois a pessoa da cena com «Novo»; «Ninguém parou para responder.»). Saem as quatro etiquetas Marcar, Remarcar, Cancelar e Tirar dúvidas |
+| 6 | Botão fixo no celular | Até 760 px, depois da abertura, uma barra no fundo com «Piloto gratuito / Sem formulário» e «Conversar no WhatsApp» (mensagem do topo). Some quando o piloto está na tela. Saem, em todas as larguras, os botões do fim de «Confiança» e de «Feito para equipe» |
+| 7 | «Agente» em vez de «IA» | «Dúvida de saúde nunca é respondida pelo agente. Vai para a sua equipe.»; «O que o agente responde sozinho?»; «E se o agente errar?» («… vêm do seu cadastro, não do agente»); «… e devolve para o agente quando terminar.» «IA» fica só em «responde que é uma IA». Ficam seis perguntas à vista e «Ver as outras 5 perguntas» abre as restantes |
+
+**Menu:** Como funciona, Confiança, Para a equipe, Piloto e planos, Perguntas. Seções: abertura, Como funciona, Pode confiar, Feito para equipe (com o Pix), Piloto e planos (com Para quem é), Perguntas.
+
+**O boneco** (desenho de `docs/design/tools/boneco.py`; o gesto `festejar` entrou em `site/src/components/boneco.generated.ts`, gerado, sem edição à mão):
+- Abertura: por cima do cartão da agenda (no celular, ao lado dele, por baixo do aparelho). Acena com o balão «Oi! Eu respondo por aqui.»; quando o horário é marcado na cena, salta com os braços no ar e confete e o balão passa a «Marcado!». Fala como o agente (Paulo, «Sim, fala»).
+- «Pode confiar»: acolhe sobre um disco branco (só a partir de 761 px, como antes).
+- Citação do piloto: aceno pequeno, sem olhos. Perguntas: olha para os lados (só a partir de 901 px).
+- Celular: espreita por trás do botão fixo e acena.
+- Sempre `aria-hidden`; o balão também é decorativo, porque a cena já tem a sua descrição.
+
+**Movimento:** anel que pulsa no «Quero minha agenda cheia»; em «Como funciona» os cartões levantam um de cada vez a cada 2 s e o controle de cada um cresce; em «Feito para equipe» os avisos chegam um a um, «Precisa de alguém» pulsa e a etiqueta do Pix troca de estado; os blocos sobem 28 px ao entrar na tela (só onde o navegador tem `animation-timeline: view()`), sem mudar a opacidade; nas perguntas o «+» roda e a resposta aparece. Os laços só correm com a seção na tela e os desenhos do boneco na abertura param fora dela. Com «menos movimento» nada se move e o boneco fica na pose parada; sem script a cena fica no fim (marcado), o seletor não aparece e a barra fixa não existe.
+
+**Contraste dos pares novos** (WCAG 2): lilás `#CBB8FF` (preço anual) sobre a caixa do plano no cartão escuro `#2E2145` 8,3:1; `#E3D9F6` sobre a mesma caixa 10,9:1; âmbar `#7A4B00` sobre a faixa `#FFF1D6` 6,6:1 e sobre branco 7,4:1; rosé `#8C2F52` sobre `#F9E1E8` 6,4:1; branco sobre sálvia `#17604A` («Novo») 7,5:1; sálvia sobre `#DDF1E8` 6,3:1.
+
+**Onde o site difere do canvas, de propósito:**
+- No celular o cartão da agenda e o boneco ficam por baixo do aparelho, lado a lado, e não por cima do ecrã: por cima tapariam a resposta do agente e as legendas.
+- No computador a legenda rosé da cena passa a sair pela direita do aparelho, porque à esquerda ficam agora o boneco e o cartão da agenda.
+- O canvas encurta o balão do celular para «Oi!»; o site usa a mesma frase em todas as larguras.
+
+**Em aberto** (não bloqueia o desenvolvimento; bloqueia a publicação): Lighthouse e axe a 390 e 1440 px com a página nova; leitor de ecrã (VoiceOver) e um celular real, incluindo a barra fixa com o teclado e a área segura do iPhone. Os mocks em `docs/design/landing/` continuam na estrutura anterior.
+
 ## Direção Pele e luz (12/12/2026)
 
 **Confirmado** (Paulo Santos, 12/12/2026, America/Sao_Paulo, «implementa tudo do canvas»; [DEC-284](decisions.md)). **Substitui** a [«Direção violeta e lima»](#direção-violeta-e-lima-23112026) na landing. É uma mudança só de visual: textos, ordem das seções, links, preços, perguntas, rodapé legal, meta tags e o comportamento da cena do hero e do seletor «Estética | Saúde» ficam como estavam. Desenho aprovado: os quadros «Landing no desktop» (1440 px) e «Landing no celular» (390 px) do canvas privado da direção. **Ainda não publicado.**
