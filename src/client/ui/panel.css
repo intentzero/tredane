@@ -25769,14 +25769,20 @@ button.hub-tile:focus-visible {
     background: var(--color-primary-tint);
   }
 
-  .panel-nav .panel-nav-head .panel-clinic-current {
+  /* Uma clínica: texto; mais de uma: o botão seletor. Os dois ficam na coluna do nome. */
+  .panel-nav .panel-nav-head :is(.panel-clinic-current, .panel-clinic-switch--nav) {
     grid-column: 2;
     grid-row: 1;
+    min-width: 0;
     min-height: 0;
     padding: 0;
     border: 0;
     background: none;
     box-shadow: none;
+  }
+
+  .panel-nav .panel-nav-head .panel-clinic-switch-name {
+    overflow-wrap: anywhere;
   }
 
   .panel-nav .panel-nav-head .clinic-initials {
