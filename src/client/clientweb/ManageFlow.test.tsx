@@ -125,10 +125,11 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     const calls = mockApi()
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
-    expect(await screen.findByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Mudar para quando?' })).toBeTruthy()
     expect(await screen.findByText('Quem prefere?')).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Gi' }).getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('Remarcar não gera novo sinal. O serviço e as zonas ficam iguais.')).toBeTruthy()
+    // C-43: por baixo das horas, mesmo serviço e quem continua.
+    expect(screen.getByText('Mesmo serviço, sem custo para mudar. Continua com Gi.')).toBeTruthy()
     // Antes de escolher, só há «Manter …»: nada se remarca sem uma hora tocada.
     expect(screen.queryByRole('button', { name: /^Remarcar para/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Manter qua 25/11, 14:15' })).toBeTruthy()
@@ -136,12 +137,13 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     expect(hour.getAttribute('aria-pressed')).toBe('false')
     await user.click(hour)
     // Mesmo ecrã: a hora fica marcada e o botão diz a hora nova por extenso; nada foi enviado ainda.
-    expect(screen.getByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Mudar para quando?' })).toBeTruthy()
     expect(hour.getAttribute('aria-pressed')).toBe('true')
     expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
     await user.click(screen.getByRole('button', { name: /^Remarcar para \S+ 17\/11, 14:15$/ }))
-    expect(await screen.findByRole('heading', { name: 'Marcação remarcada' })).toBeTruthy()
-    expect(screen.getByText(/Se não foi você quem remarcou/)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Horário mudado' })).toBeTruthy()
+    // C-44: a hora de antes fica à vista.
+    expect(screen.getByText('antes: qua 25/11, 14:15')).toBeTruthy()
 
     const avail = calls.find((c) => c.url.endsWith('/api/c/availability') && c.body && 'when' in c.body)!
     expect(avail.body).toEqual({
@@ -165,7 +167,7 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     await user.click(await screen.findByRole('button', { name: '14:15' }))
     await user.click(await screen.findByRole('button', { name: /^Remarcar para/ }))
     expect((await screen.findByRole('alert')).textContent).toBe('Esse horário acabou de ser ocupado. Escolha outro.')
-    expect(screen.queryByRole('heading', { name: 'Marcação remarcada' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Horário mudado' })).toBeNull()
     // A escolha caiu: volta a só haver «Manter …».
     expect(screen.queryByRole('button', { name: /^Remarcar para/ })).toBeNull()
   })
@@ -205,7 +207,7 @@ describe('remarcar pela página (C-07; DEC-232 num passo)', () => {
     const calls = mockApi()
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
-    await screen.findByRole('heading', { name: 'Nova data e hora' })
+    await screen.findByRole('heading', { name: 'Mudar para quando?' })
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
     expect(calls.some((c) => c.url.endsWith('/api/c/reschedule'))).toBe(false)
@@ -217,18 +219,18 @@ describe('cancelar pela página (C-08)', () => {
     const calls = mockApi()
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Cancelar Limpeza de pele' }))
-    expect(await screen.findByRole('heading', { name: 'Cancelar marcação?' })).toBeTruthy()
-    await user.dblClick(screen.getByRole('button', { name: 'Cancelar marcação' }))
-    expect(await screen.findByRole('heading', { name: 'Marcação cancelada' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Cancelar este horário?' })).toBeTruthy()
+    await user.dblClick(screen.getByRole('button', { name: 'Cancelar horário' }))
+    expect(await screen.findByRole('heading', { name: 'Horário cancelado' })).toBeTruthy()
     expect(calls.filter((c) => c.url.endsWith('/api/c/cancel'))).toHaveLength(1)
     expect(calls.find((c) => c.url.endsWith('/api/c/cancel'))!.body).toEqual({ appointmentId: 'apt-1' })
   })
 
-  it('«Manter marcação» não cancela', async () => {
+  it('«Manter horário» não cancela', async () => {
     const calls = mockApi()
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Cancelar Limpeza de pele' }))
-    await user.click(await screen.findByRole('button', { name: 'Manter marcação' }))
+    await user.click(await screen.findByRole('button', { name: 'Manter horário' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
     expect(calls.some((c) => c.url.endsWith('/api/c/cancel'))).toBe(false)
   })
@@ -238,9 +240,9 @@ describe('cancelar pela página (C-08)', () => {
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
     expect(await screen.findByRole('heading', { name: 'Pedir cancelamento' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Cancelar marcação' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancelar horário' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Prefere mudar o dia?' })).toBeTruthy()
-    expect(screen.getByText('O horário só é libertado quando a equipe cancelar.')).toBeTruthy()
+    expect(screen.getByText('O horário só é liberado quando a equipe cancelar.')).toBeTruthy()
     // Nunca afirma perda nem devolução do sinal: isso é a equipe que diz.
     expect(document.body.textContent).not.toMatch(/perde|devolvid|reembols/i)
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento à equipe' }))
@@ -260,7 +262,7 @@ describe('cancelar pela página (C-08)', () => {
     const user = await home()
     await user.click(screen.getByRole('button', { name: 'Pedir cancelamento de Limpeza de pele' }))
     await user.click(await screen.findByRole('button', { name: 'Remarcar em vez de cancelar' }))
-    expect(await screen.findByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Mudar para quando?' })).toBeTruthy()
     await screen.findByRole('button', { name: '14:15' })
     expect(calls.find((c) => c.url.endsWith('/api/c/availability'))!.body).toMatchObject({ appointmentId: 'apt-1' })
     expect(calls.some((c) => c.url.endsWith('/api/c/ask-team') || c.url.endsWith('/api/c/cancel'))).toBe(false)
@@ -269,7 +271,7 @@ describe('cancelar pela página (C-08)', () => {
   it('fora do expediente diz isso; marcação inexistente e erro têm aviso próprio', async () => {
     for (const [setup, click, title] of [
       [{ signal: true, ask: { status: 'after_hours' } }, 'Pedir cancelamento à equipe', 'Pedido enviado'],
-      [{ cancel: { status: 'not_found' } }, 'Cancelar marcação', 'Esta marcação já não existe'],
+      [{ cancel: { status: 'not_found' } }, 'Cancelar horário', 'Esta marcação já não existe'],
     ] as const) {
       cleanup()
       resetExchangesForTest()
@@ -291,9 +293,9 @@ describe('cancelar pela página (C-08)', () => {
     }
     await check()
     await user.click(screen.getByRole('button', { name: 'Cancelar Limpeza de pele' }))
-    await screen.findByRole('heading', { name: 'Cancelar marcação?' })
+    await screen.findByRole('heading', { name: 'Cancelar este horário?' })
     await check()
-    await user.click(screen.getByRole('button', { name: 'Manter marcação' }))
+    await user.click(screen.getByRole('button', { name: 'Manter horário' }))
     await screen.findByRole('heading', { name: 'Olá, Marina' })
     await user.click(screen.getByRole('button', { name: 'Remarcar Limpeza de pele' }))
     await screen.findByRole('button', { name: '14:15' })
@@ -308,14 +310,14 @@ describe('link de remarcar e cancelar abre direto na marcação (Fase 5)', () =>
   it('finalidade cancelar com a marcação alvo abre o ecrã de cancelar', async () => {
     mockApi({ exchange: { ok: true, purpose: 'cancelar', appointmentId: 'apt-1' } })
     render(<ClientWebApp />)
-    expect(await screen.findByRole('heading', { name: 'Cancelar marcação?' })).toBeTruthy()
-    expect(screen.getByText('Limpeza de pele')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Cancelar este horário?' })).toBeTruthy()
+    expect(screen.getByText(/· Limpeza de pele$/)).toBeTruthy()
   })
 
   it('finalidade remarcar abre as horas da marcação', async () => {
     const calls = mockApi({ exchange: { ok: true, purpose: 'remarcar', appointmentId: 'apt-1' } })
     render(<ClientWebApp />)
-    expect(await screen.findByRole('heading', { name: 'Nova data e hora' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Mudar para quando?' })).toBeTruthy()
     await screen.findByRole('button', { name: '14:15' })
     expect(calls.find((c) => c.url.endsWith('/api/c/availability'))!.body).toMatchObject({ appointmentId: 'apt-1' })
   })
@@ -332,12 +334,12 @@ describe('link de remarcar e cancelar abre direto na marcação (Fase 5)', () =>
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
   })
 
-  it('depois de cancelar por este link, «Ver minhas marcações» volta ao início', async () => {
+  it('depois de cancelar por este link, «Ver minha agenda» volta ao início', async () => {
     mockApi({ exchange: { ok: true, purpose: 'cancelar', appointmentId: 'apt-1' } })
     const user = userEvent.setup()
     render(<ClientWebApp />)
-    await user.click(await screen.findByRole('button', { name: 'Cancelar marcação' }))
-    await user.click(await screen.findByRole('button', { name: 'Ver minhas marcações' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancelar horário' }))
+    await user.click(await screen.findByRole('button', { name: 'Ver minha agenda' }))
     expect(await screen.findByRole('heading', { name: 'Olá, Marina' })).toBeTruthy()
   })
 })

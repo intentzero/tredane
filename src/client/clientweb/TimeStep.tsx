@@ -196,7 +196,7 @@ export function TimeStep({
   const preferredName = professionals.find((p) => p.id === preferredProfessionalId)?.name ?? null
   return (
     <main className="cw-main cw-flush">
-      <p className="cw-muted cw-margin">{subtitle}</p>
+      {subtitle && <p className="cw-muted cw-margin">{subtitle}</p>}
       {lead}
       <div className="cw-wchips cw-margin" role="radiogroup" aria-label="Quando prefere?">
         {chips.map((c) => {

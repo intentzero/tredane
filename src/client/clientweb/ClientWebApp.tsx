@@ -192,6 +192,7 @@ export function ClientWebApp() {
           timezone={view.state.timezone}
           onExit={() => void refresh()}
           onSessionLost={sessionLost}
+          place={{ clinicName: view.state.clinicName, locationUrl: view.state.locationUrl, address: view.state.address ?? null }}
         />
       )}
       {view.kind === 'cancel' && (
@@ -201,6 +202,19 @@ export function ClientWebApp() {
           onExit={() => void refresh()}
           onSessionLost={sessionLost}
           onReschedule={() => void openReschedule(view.state, view.appointment)}
+          onBookAnother={() =>
+            setView({
+              kind: 'booking',
+              state: view.state,
+              serviceId: null,
+              audienceLine: null,
+              variantIds: [],
+              preferredDate: null,
+              dayPart: null,
+              repeat: false,
+            })
+          }
+          place={{ clinicName: view.state.clinicName, locationUrl: view.state.locationUrl, address: view.state.address ?? null }}
         />
       )}
       {view.kind === 'booking' && (

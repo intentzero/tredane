@@ -19,6 +19,8 @@ export function ResultLayout({
   figure,
   card = false,
   exitLabel = 'Ver minhas marcações',
+  icon,
+  bar,
 }: {
   tone: 'ok' | 'warn'
   title: string
@@ -34,6 +36,10 @@ export function ResultLayout({
   /** C-42/C-53: título, texto e andamento num cartão, sem boneco; a saída é secundária. */
   card?: boolean
   exitLabel?: string
+  /** Só no cartão: selo antes do título (p. ex. o visto de «Horário mudado»). Enfeite. */
+  icon?: ReactNode
+  /** Só no cartão: botões da barra de baixo no lugar da saída única. */
+  bar?: ReactNode
 }) {
   const pose = gesto ?? (tone === 'ok' ? 'festejar' : 'encolher')
   const halo = tone === 'warn' ? 'var(--color-warning-tint)' : pose === 'festejar' ? 'var(--color-success-tint)' : true
@@ -41,13 +47,16 @@ export function ResultLayout({
     return (
       <main className="cw-main cw-result cw-result--card" role="status">
         <section className="cw-result-card">
+          {icon}
           <h1 className="cw-title">{title}</h1>
           {children}
         </section>
         <div className="cw-result-bar">
-          <button type="button" className="cw-btn cw-btn-secondary" onClick={onExit}>
-            {exitLabel}
-          </button>
+          {bar ?? (
+            <button type="button" className="cw-btn cw-btn-secondary" onClick={onExit}>
+              {exitLabel}
+            </button>
+          )}
         </div>
         {after}
       </main>
