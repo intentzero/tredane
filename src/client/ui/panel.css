@@ -17736,6 +17736,10 @@ button.panel-auth-inline-link {
 }
 
 .agenda-ruler {
+  /* Casas na régua, primeira casa à vista e casas à vista: o componente escreve-as em linha. */
+  --ruler-len: 7;
+  --ruler-from: 0;
+  --ruler-win: 3;
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--ruler-len), minmax(0, 1fr));
