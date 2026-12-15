@@ -365,7 +365,10 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
     expect(canAdvanceDelivery('failed', 'accepted')).toBe(false)
     expect(canAdvanceDelivery('unknown', 'accepted')).toBe(true)
     expect(canAdvanceDelivery('pending', 'failed')).toBe(true)
-    expect(canAdvanceDelivery('accepted', 'failed')).toBe(false)
+    // DEC-332: falha tardia da Meta («sent» e depois «failed») passa a «Não enviada».
+    expect(canAdvanceDelivery('accepted', 'failed')).toBe(true)
+    expect(canAdvanceDelivery('delivered', 'failed')).toBe(false)
+    expect(canAdvanceDelivery('read', 'failed')).toBe(false)
   })
 
   it('consumer clinic_outbox chama Meta sintético e actualiza DO', async () => {

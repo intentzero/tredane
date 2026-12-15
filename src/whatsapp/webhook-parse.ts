@@ -101,6 +101,11 @@ export type ParsedWebhookItem =
       statusMessageId: string
       status: string
       providerTimestamp: number | null
+      /** DEC-332 (vii): `errors[0].code` de um estado (por exemplo 131042), ou `null`. */
+      metaErrorCode: number | null
+      /** DEC-332 (ix): `pricing.category` e `pricing.type`, só palavras curtas; `null` se faltar. */
+      pricingCategory: string | null
+      pricingType: string | null
     }
   | ParsedAccountInterrupt
 
@@ -151,6 +156,21 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function asString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+/** Código inteiro do primeiro erro de um estado da Meta (`errors[0].code`), ou `null`. */
+function statusErrorCode(value: unknown): number | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const first = asRecord(value[0])
+  const code = first?.code
+  if (typeof code === 'number' && Number.isInteger(code) && code > 0) return code
+  if (typeof code === 'string' && /^[0-9]{1,9}$/.test(code)) return Number(code)
+  return null
+}
+
+/** Palavra curta do `pricing` (`service`, `free_customer_service`…); qualquer outra coisa é `null`. */
+function pricingWord(value: unknown): string | null {
+  return typeof value === 'string' && /^[a-z_]{1,40}$/.test(value) ? value : null
 }
 
 function parseUnixSeconds(value: unknown): number | null {
@@ -516,6 +536,9 @@ export function parseWhatsappWebhookPayload(
           statusMessageId: id,
           status,
           providerTimestamp: parseUnixSeconds(s.timestamp),
+          metaErrorCode: statusErrorCode(s.errors),
+          pricingCategory: pricingWord(asRecord(s.pricing)?.category),
+          pricingType: pricingWord(asRecord(s.pricing)?.type),
         })
       }
     }

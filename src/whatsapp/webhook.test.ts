@@ -673,3 +673,87 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
     }
   })
 })
+
+describe('Webhook Meta — erro e pricing dos estados (DEC-332 (vii) e (ix))', () => {
+  it('um estado failed com 131042 e pricing chega ao DO com o código e o pricing', async () => {
+    const h = harness()
+    try {
+      await h.connect(T_A, OWNER_A, 'pnid_a_dec332')
+      const raw = JSON.stringify({
+        object: 'whatsapp_business_account',
+        entry: [
+          {
+            id: 'e',
+            changes: [
+              {
+                field: 'messages',
+                value: {
+                  metadata: { phone_number_id: 'pnid_a_dec332' },
+                  statuses: [
+                    {
+                      id: 'wamid.OUT_332',
+                      status: 'failed',
+                      timestamp: '1700000300',
+                      recipient_id: '5511000000003',
+                      errors: [{ code: 131042, title: 'Business eligibility payment issue' }],
+                      pricing: { billable: true, pricing_model: 'PMP', category: 'service', type: 'regular' },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      })
+      const sig = await computeHubSignature256(raw, SYNTHETIC_APP_SECRET)
+      const ing = await ingestWhatsappWebhook(
+        {
+          store: h.store,
+          clock: h.clock,
+          queue: { send: async (m) => { h.queue.push(m) } },
+          env: { META_MODE: 'synthetic' },
+        },
+        { rawBody: raw, signatureHeader: sig },
+      )
+      expect(ing.ok).toBe(true)
+      const msg = h.queue.find((m) => m.kind === 'status')!
+      expect(msg).toMatchObject({ metaErrorCode: 131042, pricingCategory: 'service', pricingType: 'regular' })
+
+      const seen: unknown[] = []
+      await handleInboundQueueBatch(
+        {
+          queue: 'tredane-inbound-dev',
+          messages: [
+            { id: 'q332', timestamp: new Date(), body: msg, attempts: 1, ack: () => undefined, retry: () => undefined },
+          ],
+        } as unknown as MessageBatch<WhatsappWebhookQueueMessage>,
+        {
+          env: {} as never,
+          clock: h.clock,
+          syncAdminDb: h.admin.db,
+          clinicStub: () => ({
+            ingestMessage: async () => {
+              throw new Error('should_not_ingest_on_status')
+            },
+            applyWhatsappInterrupt: async () => ({ status: 'interrupted' }),
+            recordInboundStatus: async (_caller, input) => {
+              seen.push(input)
+              return { duplicate: false, inboundId: 'in_332', advanced: false }
+            },
+          }),
+        },
+      )
+      expect(seen).toEqual([
+        expect.objectContaining({
+          statusMessageId: 'wamid.OUT_332',
+          status: 'failed',
+          metaErrorCode: 131042,
+          pricingCategory: 'service',
+          pricingType: 'regular',
+        }),
+      ])
+    } finally {
+      h.close()
+    }
+  })
+})

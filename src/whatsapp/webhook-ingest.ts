@@ -205,6 +205,9 @@ function itemToQueueMessage(
         status: item.status,
         statusMessageId: item.statusMessageId,
         providerTimestamp: item.providerTimestamp,
+        metaErrorCode: item.metaErrorCode,
+        pricingCategory: item.pricingCategory,
+        pricingType: item.pricingType,
       }
     case 'account_interrupt':
       return {

@@ -21,6 +21,9 @@ import type { ClinicDb } from '../store'
 /** Mensagens de serviço por mês e por número que a Meta não cobra (desde 01/10/2026). */
 export const WHATSAPP_FREE_SERVICE_MESSAGES = 1000
 
+/** Erro da Meta de método de pagamento (conta sem cartão, crédito inativo ou acima do limite). */
+export const META_PAYMENT_ERROR_CODE = 131042
+
 export type WhatsappMonthUsage = {
   /** Mês civil no fuso da clínica (AAAA-MM). */
   month: string
@@ -29,6 +32,13 @@ export type WhatsappMonthUsage = {
   replies: number
   templates: number
   freeServiceMessages: number
+  /**
+   * DEC-332 (viii): a Meta recusou envios por pagamento (131042) e nada foi entregue depois
+   * disso no mês. Some sozinho quando uma mensagem volta a ser entregue.
+   */
+  paymentBlocked: boolean
+  /** Respostas do mês recusadas com 131042 (aparecem como «Não enviada»). */
+  undeliveredReplies: number
 }
 
 /** Mês seguinte a «AAAA-MM», no primeiro dia (AAAA-MM-01). */
@@ -51,6 +61,8 @@ export function readWhatsappMonthUsage(db: ClinicDb, tenantId: string, clock: Cl
       -- Estados que a Meta aceitou; pending, failed e unknown não contam.
       WHERE tenant_id = ? AND created_at >= ? AND created_at < ?
         AND delivery_state IN ('accepted', 'delivered', 'read')
+        -- DEC-332 (vii): a Meta pode recusar depois de aceitar; o que ela recusou não conta.
+        AND meta_error_code IS NULL
       GROUP BY kind`,
     tenantId,
     from,
@@ -62,5 +74,29 @@ export function readWhatsappMonthUsage(db: ClinicDb, tenantId: string, clock: Cl
     if (r.kind === 'template') templates += r.n
     else replies += r.n
   }
-  return { month, today, replies, templates, freeServiceMessages: WHATSAPP_FREE_SERVICE_MESSAGES }
+  const payment = db.get<{ last_refused: number | null; last_delivered: number | null; refused_replies: number }>(
+    `SELECT
+       MAX(CASE WHEN meta_error_code = ? THEN updated_at END) AS last_refused,
+       MAX(CASE WHEN delivery_state IN ('delivered', 'read') THEN updated_at END) AS last_delivered,
+       COUNT(CASE WHEN meta_error_code = ? AND kind <> 'template' THEN 1 END) AS refused_replies
+     FROM outbound_messages
+     WHERE tenant_id = ? AND created_at >= ? AND created_at < ?`,
+    META_PAYMENT_ERROR_CODE,
+    META_PAYMENT_ERROR_CODE,
+    tenantId,
+    from,
+    to,
+  )
+  const lastRefused = payment?.last_refused ?? null
+  const lastDelivered = payment?.last_delivered ?? null
+  const paymentBlocked = lastRefused !== null && (lastDelivered === null || lastRefused > lastDelivered)
+  return {
+    month,
+    today,
+    replies,
+    templates,
+    freeServiceMessages: WHATSAPP_FREE_SERVICE_MESSAGES,
+    paymentBlocked,
+    undeliveredReplies: paymentBlocked ? (payment?.refused_replies ?? 0) : 0,
+  }
 }

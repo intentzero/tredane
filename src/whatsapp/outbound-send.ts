@@ -190,6 +190,8 @@ async function processSendResultMessage(
       p.outcome === 'succeeded' || p.outcome === 'failed' ? p.outcome : 'uncertain',
     providerMessageId: typeof p.providerMessageId === 'string' ? p.providerMessageId : null,
     errorCode: typeof p.errorCode === 'string' ? p.errorCode : null,
+    metaErrorCode:
+      typeof p.metaErrorCode === 'number' && Number.isInteger(p.metaErrorCode) ? p.metaErrorCode : null,
   }
   if (!input.outboundId || !input.outboxEventId) return 'ack'
   const applied = await applyWithRetry(stubFor(deps, msg.tenantId), msg.tenantId, input, {
@@ -614,6 +616,7 @@ export async function processClinicOutboxMessage(
     providerMessageId:
       sendResult.outcome === 'succeeded' ? sendResult.providerMessageId : null,
     errorCode: sendResult.outcome === 'succeeded' ? null : sendResult.errorCode,
+    metaErrorCode: sendResult.outcome === 'failed' ? (sendResult.metaCode ?? null) : null,
   }
   const rq = resultQueueFor(deps)
   if (mode === 'queue' && rq) {

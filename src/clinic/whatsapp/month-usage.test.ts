@@ -17,6 +17,7 @@ function send(
   kind: 'text' | 'template' | 'interactive',
   state: string,
   at: number,
+  opts: { metaErrorCode?: number; updatedAt?: number } = {},
 ) {
   seq += 1
   const msgId = `msg_${seq}`
@@ -31,8 +32,8 @@ function send(
   )
   db.run(
     `INSERT INTO outbound_messages (id, tenant_id, conversation_id, message_id, client_request_id,
-      kind, delivery_state, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      kind, delivery_state, created_at, updated_at, meta_error_code)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     `out_${seq}`,
     TENANT,
     convId,
@@ -41,7 +42,8 @@ function send(
     kind,
     state,
     at,
-    at,
+    opts.updatedAt ?? at,
+    opts.metaErrorCode ?? null,
   )
 }
 
@@ -68,6 +70,8 @@ describe('DEC-332 — mensagens do WhatsApp no mês', () => {
         replies: 3,
         templates: 1,
         freeServiceMessages: WHATSAPP_FREE_SERVICE_MESSAGES,
+        paymentBlocked: false,
+        undeliveredReplies: 0,
       })
     } finally {
       close()
@@ -112,6 +116,58 @@ describe('DEC-332 — mensagens do WhatsApp no mês', () => {
       const u = readWhatsappMonthUsage(db, TENANT, clock)
       expect(u.month).toBe('2027-01')
       expect(u.replies).toBe(1)
+    } finally {
+      close()
+    }
+  })
+
+  it('sem cartão (DEC-332 (viii)): 131042 depois da última entregue bloqueia e conta as respostas recusadas', () => {
+    const { db, clock, close } = setup()
+    try {
+      send(db, 'conv_1', 'text', 'delivered', NOW - 5000, { updatedAt: NOW - 5000 })
+      send(db, 'conv_1', 'text', 'failed', NOW - 4000, { metaErrorCode: 131042, updatedAt: NOW - 4000 })
+      send(db, 'conv_1', 'interactive', 'failed', NOW - 3000, { metaErrorCode: 131042, updatedAt: NOW - 3000 })
+      send(db, 'conv_1', 'template', 'failed', NOW - 2000, { metaErrorCode: 131042, updatedAt: NOW - 2000 })
+      // Outra falha qualquer não conta como pagamento.
+      send(db, 'conv_1', 'text', 'failed', NOW - 1000, { metaErrorCode: 131026, updatedAt: NOW - 1000 })
+      const u = readWhatsappMonthUsage(db, TENANT, clock)
+      expect(u.paymentBlocked).toBe(true)
+      expect(u.undeliveredReplies).toBe(2)
+      expect(u.replies).toBe(1)
+    } finally {
+      close()
+    }
+  })
+
+  it('uma entregue depois do 131042 desbloqueia (a clínica cadastrou o cartão)', () => {
+    const { db, clock, close } = setup()
+    try {
+      send(db, 'conv_1', 'text', 'failed', NOW - 4000, { metaErrorCode: 131042, updatedAt: NOW - 4000 })
+      send(db, 'conv_1', 'text', 'delivered', NOW - 1000, { updatedAt: NOW - 1000 })
+      const u = readWhatsappMonthUsage(db, TENANT, clock)
+      expect(u.paymentBlocked).toBe(false)
+      expect(u.undeliveredReplies).toBe(0)
+    } finally {
+      close()
+    }
+  })
+
+  it('um envio aceite que a Meta recusou depois não conta como resposta', () => {
+    const { db, clock, close } = setup()
+    try {
+      send(db, 'conv_1', 'text', 'accepted', NOW - 1000, { metaErrorCode: 131026 })
+      send(db, 'conv_1', 'text', 'delivered', NOW - 1000)
+      expect(readWhatsappMonthUsage(db, TENANT, clock).replies).toBe(1)
+    } finally {
+      close()
+    }
+  })
+
+  it('um 131042 do mês passado não bloqueia o mês novo', () => {
+    const { db, clock, close } = setup()
+    try {
+      send(db, 'conv_1', 'text', 'failed', Date.UTC(2026, 10, 30, 12, 0, 0), { metaErrorCode: 131042 })
+      expect(readWhatsappMonthUsage(db, TENANT, clock).paymentBlocked).toBe(false)
     } finally {
       close()
     }

@@ -51,6 +51,8 @@ function mockApi(sync: { status: number; body: unknown }): PanelApi {
       replies: 320,
       templates: 45,
       freeServiceMessages: 1000,
+      paymentBlocked: false,
+      undeliveredReplies: 0,
     })),
     devSyncExistingWhatsappBinding: vi.fn(async () => sync),
   } as unknown as PanelApi

@@ -10,7 +10,7 @@
 | REQ-012 / AC-16 | Composer + `POST …/messages` com `clientRequestId`; roles owner/attendant |
 | REQ-013 / AC-07 | Timeout → `unknown` (Desconhecido); sem retry automático; falha → nova intenção humana |
 | REQ-033 | Falha de envio **não** toca appointments |
-| states.md | Estados: pending → accepted → delivered → read; failed/unknown; monotónico |
+| states.md | Estados: pending → accepted → delivered → read; failed/unknown; monotónico, com uma exceção: aceite → falhada quando a Meta avisa pelo webhook que a mensagem falhou depois de a aceitar ([DEC-332](../product/decisions.md) (x), Paulo 15/12/2026); entregue e lida nunca voltam atrás |
 | GATE-10 | Textos/aprovação Meta reais pendentes; catálogo sintético TMPL-01/02/03 |
 
 ## Fluxo

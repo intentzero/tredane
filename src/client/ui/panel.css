@@ -16175,6 +16175,30 @@ button.panel-auth-inline-link {
   color: var(--color-text-primary);
 }
 
+/* M-129 (DEC-332 (viii)): a Meta recusou por pagamento; faixa rosé e o cartão como ação principal. */
+.whatsapp-month-band--blocked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-color: var(--color-care-border);
+  background: var(--color-care-tint);
+  color: var(--color-care-ink);
+}
+
+.whatsapp-month-band--blocked strong {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel-btn-primary.whatsapp-month-card-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
 /* M-126 a M-128: cápsula do tamanho do texto, contorno e texto violeta (não o secundário largo). */
 .panel-btn-secondary.whatsapp-month-manager {
   align-self: flex-start;

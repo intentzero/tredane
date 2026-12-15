@@ -381,8 +381,10 @@ export function canAdvanceDelivery(
   if (current === 'failed') return false
   if (current === 'read') return false
   if (next === 'failed') {
-    // Falha confirmada só a partir de pending/unknown (não após aceite Meta).
-    return current === 'pending' || current === 'unknown'
+    // A Meta pode aceitar e depois avisar pelo webhook que falhou («sent» e depois «failed»,
+    // por exemplo 131042 sem pagamento): aceite → falhada vale (Paulo, 15/12/2026, DEC-332).
+    // Entregue ou lida nunca voltam atrás.
+    return current === 'pending' || current === 'unknown' || current === 'accepted'
   }
   if (current === 'unknown') {
     return next === 'accepted' || next === 'delivered' || next === 'read'
@@ -399,6 +401,57 @@ export function mapMetaStatusToDelivery(status: string): OutboundDeliveryState |
   return null
 }
 
+/**
+ * DEC-332 (vii): guarda o código de erro que a Meta manda num estado `failed`, mesmo quando o
+ * estado não passa a `failed` (a regra de #33 não deixa uma mensagem aceite pela Meta voltar a
+ * falhar). Não apaga um código já gravado.
+ */
+export function recordOutboundMetaError(
+  db: ClinicDb,
+  input: { tenantId: string; outboundId: string; metaErrorCode: number | null },
+  clock: Clock,
+): void {
+  if (!input.metaErrorCode) return
+  db.run(
+    `UPDATE outbound_messages
+     SET meta_error_code = COALESCE(meta_error_code, ?), updated_at = ?
+     WHERE tenant_id = ? AND id = ?`,
+    input.metaErrorCode,
+    clock.nowMs(),
+    input.tenantId,
+    input.outboundId,
+  )
+}
+
+/**
+ * DEC-332 (ix): guarda o `pricing` que a Meta manda num estado. Grava mesmo quando o estado não
+ * avança (os estados chegam fora de ordem) e nunca apaga um valor com `null`.
+ */
+export function recordOutboundPricing(
+  db: ClinicDb,
+  input: {
+    tenantId: string
+    outboundId: string
+    pricingCategory: string | null
+    pricingType: string | null
+  },
+  clock: Clock,
+): void {
+  if (!input.pricingCategory && !input.pricingType) return
+  db.run(
+    `UPDATE outbound_messages
+     SET pricing_category = COALESCE(?, pricing_category),
+         pricing_type = COALESCE(?, pricing_type),
+         updated_at = ?
+     WHERE tenant_id = ? AND id = ?`,
+    input.pricingCategory,
+    input.pricingType,
+    clock.nowMs(),
+    input.tenantId,
+    input.outboundId,
+  )
+}
+
 export function applyOutboundDeliveryUpdate(
   db: ClinicDb,
   input: {
@@ -407,6 +460,8 @@ export function applyOutboundDeliveryUpdate(
     nextState: OutboundDeliveryState
     providerMessageId?: string | null
     failureReason?: string | null
+    /** DEC-332 (vii): código da Meta, gravado só quando o envio passa a `failed`. */
+    metaErrorCode?: number | null
   },
   clock: Clock,
 ): { outbound: OutboundMessageRow; message: MessageRow; advanced: boolean } | null {
@@ -482,12 +537,15 @@ export function applyOutboundDeliveryUpdate(
      SET delivery_state = ?,
          provider_message_id = COALESCE(?, provider_message_id),
          failure_reason = CASE WHEN ? = 'failed' THEN ? ELSE failure_reason END,
+         meta_error_code = CASE WHEN ? = 'failed' THEN COALESCE(?, meta_error_code) ELSE meta_error_code END,
          updated_at = ?
      WHERE tenant_id = ? AND id = ?`,
     input.nextState,
     input.providerMessageId ?? null,
     input.nextState,
     input.failureReason ?? null,
+    input.nextState,
+    input.metaErrorCode ?? null,
     now,
     input.tenantId,
     input.outboundId,
