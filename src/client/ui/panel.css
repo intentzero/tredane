@@ -25470,6 +25470,13 @@ button.hub-tile:focus-visible {
   text-align: center;
 }
 
+.panel-app .inicio .inicio-card--done:not([data-layout='wide']) .inicio-done-line {
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  row-gap: var(--space-1);
+}
+
 .panel-app .inicio .inicio-card--done[data-layout='wide'] {
   flex-direction: row;
   text-align: left;
