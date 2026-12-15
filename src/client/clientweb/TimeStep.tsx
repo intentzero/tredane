@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, CatalogProfessional, EmptyDay, PickPage, PickQuery, PickResult, PickWhen, Slot, SlotsResult } from './api'
 import { AskTimeSheet } from './AskTimeSheet'
 import { CalendarSheet } from './CalendarSheet'
-import { addDays, civilDayLabel, nextFreeWhen, pickHeading } from './booking-model'
+import { addDays, civilDayLabel, nextFreeWhen, nextToLabel, pickHeading } from './booking-model'
 import { avatarInitials } from '../ui/avatarInitials'
 import { CalendarDays } from 'lucide-react'
 
@@ -312,14 +312,22 @@ export function TimeStep({
                 type="button"
                 className={`cw-time${selectedSlotId === s.id ? ' is-on' : ''}`}
                 aria-pressed={selectedSlotId !== undefined ? selectedSlotId === s.id : undefined}
+                // DEC-334 (B): o nome inteiro («10:45, logo depois da sua Depilação»); à vista só «logo depois».
+                aria-label={s.nextTo ? `${s.time}, ${nextToLabel(s.nextTo).short}${nextToLabel(s.nextTo).rest}` : undefined}
                 onClick={() => onPick(s)}
               >
                 {s.time}
-                {preferredName && (
-                  // O nome já está escolhido em «Quem prefere?»: só aparência, fora do nome do botão.
-                  <span className="cw-time-sub" aria-hidden="true">
-                    com {preferredName}
+                {s.nextTo ? (
+                  <span className="cw-time-sub cw-time-next" aria-hidden="true">
+                    {nextToLabel(s.nextTo).short}
                   </span>
+                ) : (
+                  preferredName && (
+                    // O nome já está escolhido em «Quem prefere?»: só aparência, fora do nome do botão.
+                    <span className="cw-time-sub" aria-hidden="true">
+                      com {preferredName}
+                    </span>
+                  )
                 )}
               </button>
             ))}

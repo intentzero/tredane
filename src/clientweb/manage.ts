@@ -235,6 +235,8 @@ export function pickRescheduleSlots(
       today: catalog.today,
       // Remarcar não cobra sinal (DEC-287): vale a antecedência da clínica.
       signalRequired: false,
+      // DEC-334 (B): as outras visitas dela no dia não se sobrepõem e atraem a nova hora.
+      contactId: session.contactId,
     },
     input,
   )
