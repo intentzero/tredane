@@ -184,6 +184,12 @@ export function AgendaWeekGrid({
   const settle = useRef(0)
   const visibleCount = useRef(0)
   const [seen, setSeen] = useState(readSeen)
+  /**
+   * A pista de entrada só corre numa grade parada: depois de a pessoa mexer ou de alguém a levar a
+   * outro dia (régua, Hoje, mês pequeno), a espreitadela já não sai nem volta. A meio de uma rolagem
+   * animada, o `scrollBy` dela cortava-a e a grade recuava antes de chegar ao dia escolhido.
+   */
+  const peekOff = useRef(false)
 
   const headEl = (day: string) => scrollRef.current?.querySelector<HTMLElement>(`[data-wday="${day}"]`) ?? null
   const scrollToDay = (day: string, smooth: boolean) => {
@@ -252,6 +258,7 @@ export function AgendaWeekGrid({
   const finishRef = useRef(finishProgrammatic)
   finishRef.current = finishProgrammatic
   const markPerson = () => {
+    peekOff.current = true
     personUntil.current = Date.now() + 1500
     misplaced.current = false
   }
@@ -318,6 +325,7 @@ export function AgendaWeekGrid({
     if (!scrolling || !anchor || (anchor === reported.current && !misplaced.current)) return
     // Na primeira vez e ao repor um dia que ficou fora do sítio, vai direto, sem animação.
     const jump = reported.current == null || anchor === reported.current
+    if (reported.current != null && anchor !== reported.current) peekOff.current = true
     if (scrollToDay(anchor, !jump)) readScroll()
   }, [anchor, firstDay, lastDay, scrolling])
 
@@ -325,17 +333,21 @@ export function AgendaWeekGrid({
   useEffect(() => {
     if (!scrolling || seen) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let back = 0
     const go = window.setTimeout(() => {
       const el = scrollRef.current
-      if (!el) return
+      if (!el || peekOff.current) return
       programmatic.current = Date.now() + 1400
       if (typeof el.scrollBy === 'function') el.scrollBy({ left: 56, behavior: 'smooth' })
-      window.setTimeout(() => {
+      back = window.setTimeout(() => {
         const day = reported.current
-        if (day) scrollToDay(day, true)
+        if (day && !peekOff.current) scrollToDay(day, true)
       }, 550)
     }, 900)
-    return () => window.clearTimeout(go)
+    return () => {
+      window.clearTimeout(go)
+      window.clearTimeout(back)
+    }
   }, [scrolling])
   const newIds = useAgendaNewIds()
   const { startHour, endHour } = range
