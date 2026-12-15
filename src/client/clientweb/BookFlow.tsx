@@ -542,12 +542,13 @@ function ServiceList({
     <main className="cw-main cw-flush">
       {needsLine && (
         // DEC-322 (2): «Para quem é?» em cima, pré-escolhido pelo sexo sugerido; trocar é um toque.
+        // DEC-337: as opções são as cápsulas dos dias (`cw-wchip`), nunca uma calha afundada.
         <div className="cw-margin cw-forwho">
           <p className="cw-pref-label" id="cw-forwho-label">
             Para quem é?
           </p>
           <div
-            className="cw-seg"
+            className="cw-forwho-row"
             role="radiogroup"
             aria-labelledby="cw-forwho-label"
           >
@@ -557,7 +558,7 @@ function ServiceList({
                 type="button"
                 role="radio"
                 aria-checked={line === l}
-                className={`cw-seg-btn${line === l ? " is-on" : ""}`}
+                className={`cw-wchip cw-forwho-btn${line === l ? " is-on" : ""}`}
                 onClick={() => onLine(l)}
               >
                 {l === "feminino" ? "Feminino" : "Masculino"}
