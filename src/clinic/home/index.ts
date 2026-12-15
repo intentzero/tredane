@@ -2,6 +2,7 @@ export {
   HOME_PIX_SOON_MS,
   HOME_QUEUE_LIMIT,
   homeSummaryOp,
+  withoutHomeMoney,
   WEB_BOOKED_AUDIT_ACTION,
   type HomeQueueItem,
   type HomeSummary,

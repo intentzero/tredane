@@ -112,7 +112,10 @@ describe('retenção — exclusão de contacto', () => {
   it('DEC-099: evento novo abre contacto limpo; replay do evento anterior não restaura histórico', () => {
     const { db, close } = bootClinicDb()
     try {
-      const clock = systemClock
+      // Estritamente crescente: duas mensagens no mesmo milissegundo empatariam em
+      // `created_at` e a ordem passaria a depender do id aleatório.
+      let last = 0
+      const clock = { nowMs: () => (last = Math.max(last + 1, systemClock.nowMs())) }
       const tenantId = 'clinic-demo-retention-reopen'
       const caller = workerCaller(tenantId, 'user_synth_owner_reopen')
       const waId = '5511999990002'

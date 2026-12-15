@@ -239,7 +239,13 @@ describe('Início (TEL-14 / DEC-240)', () => {
     // DEC-271(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada,
     // o título por cima e cada dado inteiro (a quebra só cai entre dados).
     const ai = await screen.findByRole('link', { name: /Assistente ligada/ })
-    expect(ai.textContent).toMatch(/Assistente ligada 14 respostas · 4 marcações/)
+    expect(ai.textContent).toMatch(/Assistente ligada atende 5 conversas agora/)
+    // DEC-326 (3): as respostas e as marcações de hoje vão para «O que correu bem hoje».
+    const good = screen.getByRole('region', { name: 'O que correu bem hoje' })
+    expect(within(good).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '14conversas respondidas pela assistente',
+      '4marcações feitas pelas clientes',
+    ])
     expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
     const week = screen.getByRole('link', { name: /Esta semana/ })
     expect(week.textContent).toMatch(/Esta semana 30 em andamento · R\$\s?350 em sinais · 2 faltas/)
@@ -291,10 +297,70 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
+  it('DEC-326 (2): no celular «Seu dia» vem no topo, com o anel, a faixa e a próxima, no lugar de «Hoje na agenda»', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.startsWith('not all'),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderInicio(makeApi())
+      const card = await screen.findByRole('region', { name: 'Seu dia' })
+      await waitFor(() => expect(within(card).getByText('1 atendimento feito de 3')).toBeTruthy())
+      expect(within(card).getByText(/Faltam 2 atendimentos/)).toBeTruthy()
+      expect(card.querySelectorAll('.inicio-day-dot')).toHaveLength(3)
+      expect(within(card).getByRole('link', { name: /Limpeza de pele profunda/ })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Hoje na agenda' })).toBeNull()
+      // O cartão do dia vem antes da fila.
+      const order = [...document.querySelectorAll('.inicio-col--main > section')].map((el) => el.getAttribute('aria-labelledby'))
+      expect(order[0]).toBe('inicio-dia')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('DEC-326 (2): no desktop o anel e a faixa entram no cartão do dia', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('1280') || (q.includes('768') && !q.startsWith('not all')),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderInicio(
+        makeApi({
+          getInboxConversation: vi.fn(async () => ({
+            id: 'c1', status: 'open', assigneeClerkUserId: null, messages: [], messagingWindow: { open: true },
+          })),
+        }),
+      )
+      const hero = (await screen.findByRole('heading', { name: 'O dia até agora' })).closest('section')!
+      await waitFor(() => expect(hero.querySelector('.inicio-hero-day .inicio-day-track')).toBeTruthy())
+      expect(within(hero).getByText('1 atendimento feito de 3')).toBeTruthy()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('DEC-326 (3): com os sinais de hoje (responsável), «O que correu bem hoje» tem três números', async () => {
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({ todayPix: { signalsPaidCount: 3, signalsPaidCents: 15000 } }),
+        ),
+      }),
+    )
+    const good = await screen.findByRole('region', { name: 'O que correu bem hoje' })
+    expect(within(good).getAllByRole('listitem').at(-1)?.textContent).toBe('3sinais Pix pagos')
+  })
+
   it('DEC-271(a): para a equipe a linha da assistente não abre a Clínica', async () => {
     renderInicio(makeApi(), false)
     const lines = await screen.findByRole('region', { name: 'Resumo de hoje e da semana' })
-    expect(lines.textContent).toMatch(/Assistente ligada 14 respostas · 4 marcações/)
+    expect(lines.textContent).toMatch(/Assistente ligada atende 5 conversas agora/)
     expect(screen.queryByRole('link', { name: /Assistente/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Esta semana/ })).toBeTruthy()
   })
@@ -355,6 +421,42 @@ describe('Início (TEL-14 / DEC-240)', () => {
     expect(done.getAttribute('data-celebrate')).toBe('true')
     expect(done.querySelector('svg.bn-festejar')).toBeTruthy()
     expect(done.querySelector('.inicio-confetti')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('DEC-326 (4): no celular a fila mostra 3 linhas e «Ver todas (N)» abre o resto no lugar', async () => {
+    render(
+      <NeedsYouQueue
+        api={makeApi()}
+        tenantId="t1"
+        generation={1}
+        summary={summary()}
+        timezone="America/Sao_Paulo"
+        now={NOW}
+        onChanged={() => {}}
+        limit={3}
+      />,
+    )
+    expect(document.querySelectorAll('.inicio-queue-row')).toHaveLength(3)
+    expect(screen.queryByText(/E mais/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+    expect(document.querySelectorAll('.inicio-queue-row')).toHaveLength(5)
+    expect(screen.queryByRole('button', { name: /Ver todas/ })).toBeNull()
+  })
+
+  it('DEC-326 (4): do tablet para cima a fila vem inteira, sem «Ver todas»', () => {
+    render(
+      <NeedsYouQueue
+        api={makeApi()}
+        tenantId="t1"
+        generation={1}
+        summary={summary()}
+        timezone="America/Sao_Paulo"
+        now={NOW}
+        onChanged={() => {}}
+      />,
+    )
+    expect(document.querySelectorAll('.inicio-queue-row')).toHaveLength(5)
+    expect(screen.queryByRole('button', { name: /Ver todas/ })).toBeNull()
   })
 
   it('a atendente vê o mesmo Início sem «A clínica» nem o ícone da Clínica', async () => {
