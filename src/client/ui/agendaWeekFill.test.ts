@@ -29,3 +29,16 @@ describe('DEC-329 — a Semana do celular ocupa a altura do <main>', () => {
     expect(body).toMatch(/min-height:\s*0/)
   })
 })
+
+describe('Semana do tablet e do desktop em janela baixa', () => {
+  const short = css.match(/@media \(min-width: 768px\) and \(max-height: 900px\) \{([\s\S]*?)\n\}\n/)?.[1] ?? ''
+
+  it('a faixa dos dias sai da Semana, e só da Semana', () => {
+    expect(short).toMatch(/\.agenda-day:has\(\.agenda-wgrid-strip\) > \.agenda-weekstrip\s*\{\s*display:\s*none/)
+  })
+
+  it('o resumo e a régua apertam-se', () => {
+    expect(short).toMatch(/\.agenda-wsum\s*\{[^}]*min-height:\s*28px/)
+    expect(short).toMatch(/\.agenda-ruler-row\s*\{[^}]*margin-bottom:\s*var\(--space-2\)/)
+  })
+})
