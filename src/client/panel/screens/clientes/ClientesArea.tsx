@@ -7,6 +7,7 @@ import type { ClientesListFilter, ClientesSection } from '../../routes'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { InboxContactScreen } from '../inbox/InboxContact'
 import { ClientesList } from './ClientesList'
+import { ClientesViewSwitch } from './ClientesViewSwitch'
 import { useDetailEntry } from '../../../ui/stepMotion'
 
 type Props = {
@@ -25,6 +26,8 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
   const { api, status } = useAuthSession()
   const { generation, active } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
+  // DEC-334: no celular Clientes tem «Em andamento · Todas» por cima da lista.
+  const phone = useMediaQuery('(max-width: 767.98px)')
   const isOwner = active.phase === 'ready' && active.context.role === 'owner'
   // DEC-324: no desktop, trocar de cliente faz a ficha esmaecer e subir 8 px.
   const fichaRef = useRef<HTMLElement | null>(null)
@@ -86,6 +89,7 @@ export function ClientesArea({ tenantId, section, contactId, filter }: Props) {
 
   return (
     <div className="clientes-mobile">
+      {phone ? <ClientesViewSwitch tenantId={tenantId} current="todas" /> : null}
       <ClientesList
         tenantId={tenantId}
         api={api}
