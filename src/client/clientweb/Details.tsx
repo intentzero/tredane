@@ -1,12 +1,12 @@
 import { CalendarDays, ChevronLeft } from 'lucide-react'
 import type { ClientWebAppointment } from './api'
 import { formatPrice } from './booking-model'
-import { addAppointmentToCalendar } from './calendar'
+import { addAppointmentToCalendar, isIosOutsideSafari } from './calendar'
 import { formatClockTime } from './PixDeadline'
 import { DirectionsLink } from './DirectionsLink'
 import { formatAppointmentWhen, formatDurationMinutes } from './format'
 
-/** «Pôr no calendário» (DEC-232, DEC-257): `.ics` ou Google Agenda, conforme o aparelho. */
+/** «Pôr no calendário» (DEC-232, DEC-257): `.ics` ou Google Agenda, conforme o navegador. */
 export function CalendarButton({
   appointment,
   clinicName,
@@ -22,16 +22,27 @@ export function CalendarButton({
   /** Só aparência: ligação discreta em vez de botão com contorno. */
   quiet?: boolean
 }) {
+  // Revisão da DEC-257 (15/12/2026): fora do Safari no iOS o botão abre o Google Agenda e diz
+  // como chegar ao Calendário do iPhone.
+  const outsideSafari = typeof navigator !== 'undefined' && isIosOutsideSafari(navigator.userAgent)
   return (
-    <button
-      type="button"
-      className={`cw-btn ${quiet ? 'cw-btn-text' : 'cw-btn-secondary'}`}
-      aria-label={`Pôr no calendário: ${appointment.serviceName}`}
-      onClick={() => addAppointmentToCalendar(appointment, clinicName, { url: locationUrl, address })}
-    >
-      <CalendarDays aria-hidden="true" className="cw-i" />
-      Pôr no calendário
-    </button>
+    <>
+      <button
+        type="button"
+        className={`cw-btn ${quiet ? 'cw-btn-text' : 'cw-btn-secondary'}`}
+        aria-label={`Pôr no calendário: ${appointment.serviceName}`}
+        aria-describedby={outsideSafari ? `cw-cal-hint-${appointment.id}` : undefined}
+        onClick={() => addAppointmentToCalendar(appointment, clinicName, { url: locationUrl, address })}
+      >
+        <CalendarDays aria-hidden="true" className="cw-i" />
+        Pôr no calendário
+      </button>
+      {outsideSafari && (
+        <p id={`cw-cal-hint-${appointment.id}`} className="cw-caption cw-cal-hint">
+          Abre o Google Agenda. Para o Calendário do iPhone, abra esta página no Safari.
+        </p>
+      )}
+    </>
   )
 }
 
