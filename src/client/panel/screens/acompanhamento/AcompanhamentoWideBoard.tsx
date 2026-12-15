@@ -38,6 +38,7 @@ import {
 } from './format'
 import { AvatarMark } from '../../ui/AvatarMark'
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { useDetailEntry } from '../../../ui/stepMotion'
 
 /** Etapas com coluna própria, incluindo o destino terminal DEC-228. */
 const MAIN_STAGES: OpportunityStage[] = [
@@ -91,6 +92,8 @@ export function AcompanhamentoWideBoard({ tenantId, api, generation, openId }: P
   const [profFilter, setProfFilter] = useState<string[]>([])
   const returnFocus = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
+  // DEC-324: trocar de cartão com o painel aberto, o conteúdo esmaece e sobe 8 px.
+  useDetailEntry(panelRef, openId ?? null, { fromEmpty: false })
   const boardRef = useRef<HTMLDivElement | null>(null)
   // DEC-305: momento ao entrar em Agendado (confete) ou Perdido (assenta em cinza), à chegada do voo.
   const [moments, setMoments] = useState<Record<string, BoardMoment>>({})

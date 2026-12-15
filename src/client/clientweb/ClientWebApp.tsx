@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Clock, Link2, Lock, MapPin, RotateCcw, Send } from 'lucide-react'
 import './clientweb.css'
 import {
@@ -23,6 +23,7 @@ import { clinicInitials, formatAppointmentWhen, formatDurationMinutes } from './
 import { civilDateOf, DateTile, Waiting } from './parts'
 import { formatClockTime } from './PixDeadline'
 import { Boneco } from '../ui/Boneco'
+import { useStepEntry, type StepRank } from '../ui/stepMotion'
 
 /** Linha 3 do card: zonas ou combo · preço (omitida se não há nenhum). */
 export function appointmentCardDetail(a: Pick<ClientWebAppointment, 'zoneNames' | 'comboName' | 'priceCents'>): string | null {
@@ -53,8 +54,15 @@ type View =
   | { kind: 'unavailable' }
   | { kind: 'error' }
 
+/** DEC-324: profundidade de cada vista da página (o início, o horário, os fluxos). */
+const VIEW_RANK: StepRank = { ready: 0, details: 1, booking: 1, reschedule: 2, cancel: 2 }
+
 export function ClientWebApp() {
   const [view, setView] = useState<View>({ kind: 'loading' })
+  // DEC-324: a vista mais funda entra pela direita e a volta pela esquerda; o «A abrir…» não conta.
+  const lastKind = useRef<View['kind']>('loading')
+  if (view.kind !== 'loading') lastKind.current = view.kind
+  const entry = useStepEntry(lastKind.current, VIEW_RANK)
   const sessionLost = useCallback(() => setView({ kind: 'unavailable' }), [])
   const refresh = useCallback(async () => {
     setView({ kind: 'loading' })
@@ -145,98 +153,101 @@ export function ClientWebApp() {
 
   return (
     <div className="cw-root">
-      {view.kind === 'loading' && (
-        <Waiting>A abrir a sua agenda…</Waiting>
-      )}
-      {view.kind === 'ready' && (
-        <Home
-          state={view.state}
-          onBook={(preset) =>
-            setView({
-              kind: 'booking',
-              state: view.state,
-              serviceId: preset?.serviceId ?? null,
-              audienceLine: preset?.line ?? (preset?.repeat ? view.state.suggestedLine ?? null : null),
-              variantIds: preset?.zoneIds ?? [],
-              preferredDate: null,
-              dayPart: null,
-              repeat: preset?.repeat ?? false,
-            })
-          }
-          onWithdraw={async (r) => {
-            const res = await withdrawRequest(r.id)
-            if (res === 'unauthorized') return sessionLost()
-            void refresh()
-          }}
-          onCancel={(appointment) => setView({ kind: 'cancel', state: view.state, appointment })}
-          onReschedule={(appointment) => void openReschedule(view.state, appointment)}
-          onDetails={(appointment) => setView({ kind: 'details', state: view.state, appointment })}
-        />
-      )}
-      {view.kind === 'details' && (
-        <AppointmentDetails
-          appointment={view.appointment}
-          clinicName={view.state.clinicName}
-          timezone={view.state.timezone}
-          locationUrl={view.state.locationUrl}
-          address={view.state.address ?? null}
-          onBack={() => setView({ kind: 'ready', state: view.state })}
-          onReschedule={() => void openReschedule(view.state, view.appointment)}
-          onCancel={() => setView({ kind: 'cancel', state: view.state, appointment: view.appointment })}
-        />
-      )}
-      {view.kind === 'reschedule' && (
-        <RescheduleFlow
-          appointment={view.appointment}
-          catalog={view.catalog}
-          timezone={view.state.timezone}
-          onExit={() => void refresh()}
-          onSessionLost={sessionLost}
-          place={{ clinicName: view.state.clinicName, locationUrl: view.state.locationUrl, address: view.state.address ?? null }}
-        />
-      )}
-      {view.kind === 'cancel' && (
-        <CancelFlow
-          appointment={view.appointment}
-          timezone={view.state.timezone}
-          onExit={() => void refresh()}
-          onSessionLost={sessionLost}
-          onReschedule={() => void openReschedule(view.state, view.appointment)}
-          onBookAnother={() =>
-            setView({
-              kind: 'booking',
-              state: view.state,
-              serviceId: null,
-              audienceLine: null,
-              variantIds: [],
-              preferredDate: null,
-              dayPart: null,
-              repeat: false,
-            })
-          }
-          place={{ clinicName: view.state.clinicName, locationUrl: view.state.locationUrl, address: view.state.address ?? null }}
-        />
-      )}
-      {view.kind === 'booking' && (
-        <BookFlow
-          clinicName={view.state.clinicName}
-          timezone={view.state.timezone}
-          lastVisit={view.state.lastVisit ?? null}
-          repeat={view.repeat ?? false}
-          locationUrl={view.state.locationUrl ?? null}
-          address={view.state.address ?? null}
-          initialServiceId={view.serviceId}
-          initialAudienceLine={view.audienceLine}
-          suggestedLine={view.state.suggestedLine ?? null}
-          initialVariantIds={view.variantIds}
-          initialPreferredDate={view.preferredDate}
-          initialDayPart={view.dayPart}
-          onExit={() => void refresh()}
-          onSessionLost={sessionLost}
-        />
-      )}
-      {view.kind === 'unavailable' && <LinkUnavailable />}
-      {view.kind === 'error' && <LoadError />}
+      {/* O carregamento fica dentro da vista anterior: voltar a ler a agenda não repete a entrada. */}
+      <div key={lastKind.current} className="cw-view" data-step-entry={entry ?? undefined}>
+        {view.kind === 'loading' && (
+          <Waiting>A abrir a sua agenda…</Waiting>
+        )}
+        {view.kind === 'ready' && (
+          <Home
+            state={view.state}
+            onBook={(preset) =>
+              setView({
+                kind: 'booking',
+                state: view.state,
+                serviceId: preset?.serviceId ?? null,
+                audienceLine: preset?.line ?? (preset?.repeat ? view.state.suggestedLine ?? null : null),
+                variantIds: preset?.zoneIds ?? [],
+                preferredDate: null,
+                dayPart: null,
+                repeat: preset?.repeat ?? false,
+              })
+            }
+            onWithdraw={async (r) => {
+              const res = await withdrawRequest(r.id)
+              if (res === 'unauthorized') return sessionLost()
+              void refresh()
+            }}
+            onCancel={(appointment) => setView({ kind: 'cancel', state: view.state, appointment })}
+            onReschedule={(appointment) => void openReschedule(view.state, appointment)}
+            onDetails={(appointment) => setView({ kind: 'details', state: view.state, appointment })}
+          />
+        )}
+        {view.kind === 'details' && (
+          <AppointmentDetails
+            appointment={view.appointment}
+            clinicName={view.state.clinicName}
+            timezone={view.state.timezone}
+            locationUrl={view.state.locationUrl}
+            address={view.state.address ?? null}
+            onBack={() => setView({ kind: 'ready', state: view.state })}
+            onReschedule={() => void openReschedule(view.state, view.appointment)}
+            onCancel={() => setView({ kind: 'cancel', state: view.state, appointment: view.appointment })}
+          />
+        )}
+        {view.kind === 'reschedule' && (
+          <RescheduleFlow
+            appointment={view.appointment}
+            catalog={view.catalog}
+            timezone={view.state.timezone}
+            onExit={() => void refresh()}
+            onSessionLost={sessionLost}
+            place={{ clinicName: view.state.clinicName, locationUrl: view.state.locationUrl, address: view.state.address ?? null }}
+          />
+        )}
+        {view.kind === 'cancel' && (
+          <CancelFlow
+            appointment={view.appointment}
+            timezone={view.state.timezone}
+            onExit={() => void refresh()}
+            onSessionLost={sessionLost}
+            onReschedule={() => void openReschedule(view.state, view.appointment)}
+            onBookAnother={() =>
+              setView({
+                kind: 'booking',
+                state: view.state,
+                serviceId: null,
+                audienceLine: null,
+                variantIds: [],
+                preferredDate: null,
+                dayPart: null,
+                repeat: false,
+              })
+            }
+            place={{ clinicName: view.state.clinicName, locationUrl: view.state.locationUrl, address: view.state.address ?? null }}
+          />
+        )}
+        {view.kind === 'booking' && (
+          <BookFlow
+            clinicName={view.state.clinicName}
+            timezone={view.state.timezone}
+            lastVisit={view.state.lastVisit ?? null}
+            repeat={view.repeat ?? false}
+            locationUrl={view.state.locationUrl ?? null}
+            address={view.state.address ?? null}
+            initialServiceId={view.serviceId}
+            initialAudienceLine={view.audienceLine}
+            suggestedLine={view.state.suggestedLine ?? null}
+            initialVariantIds={view.variantIds}
+            initialPreferredDate={view.preferredDate}
+            initialDayPart={view.dayPart}
+            onExit={() => void refresh()}
+            onSessionLost={sessionLost}
+          />
+        )}
+        {view.kind === 'unavailable' && <LinkUnavailable />}
+        {view.kind === 'error' && <LoadError />}
+      </div>
     </div>
   )
 }
