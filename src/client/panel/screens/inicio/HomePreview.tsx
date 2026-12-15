@@ -18,6 +18,7 @@ import type {
 } from '../../api'
 import { friendlyError } from '../../copy/errors'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
+import { useChangeCount } from './homeMotion'
 import { isAiActorId } from '../../../../clinic/ai-actor'
 import { dayAndTime, formatClock } from './inicioModel'
 import type { QueueRow } from './NeedsYouQueue'
@@ -58,18 +59,21 @@ export function HomePreview(props: Props) {
       : item.kind === 'mine'
         ? (item.single?.conversationId ?? null)
         : null
+  // DEC-318: trocar de linha na fila troca o conteúdo com uma entrada curta; abrir não anima.
+  const swaps = useChangeCount(row.key)
   return (
     <section
       id="inicio-preview"
       className="inicio-card inicio-preview"
       aria-label={`Pré-visualização: ${row.who}`}
+      data-swapped={swaps > 0 ? 'true' : undefined}
     >
       {conversationId ? (
         <ConversationPreview key={conversationId} {...props} conversationId={conversationId} />
       ) : item.kind === 'presence' ? (
         <AppointmentPreview key={item.appointmentId} {...props} appointmentId={item.appointmentId} />
       ) : (
-        <div className="inicio-preview-plain">
+        <div key={row.key} className="inicio-preview-plain">
           <h2 className="inicio-card-title">{row.who}</h2>
           <p className="inicio-card-sub">
             {row.what}

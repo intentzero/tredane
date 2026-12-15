@@ -141,7 +141,9 @@ export const DayPager = forwardRef<DayPagerHandle, Props>(function DayPager(
             inert={i === 1 ? undefined : true}
             data-day={day}
           >
-            {renderDay(day)}
+            {/* Sempre 1 px mais alto que o painel: num dia curto o arrastar vertical ainda responde
+                (o iOS dá o elástico), em vez de uma área morta por baixo dos horários. */}
+            <div className="agenda-pager-fill">{renderDay(day)}</div>
           </section>
         ))}
       </div>

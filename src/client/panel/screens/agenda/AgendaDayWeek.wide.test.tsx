@@ -156,6 +156,14 @@ describe('Agenda — coluna de contexto no desktop (DEC-068)', () => {
     )
   })
 
+  it('DEC-316: «Agendar» na Semana guarda a origem, para o «Voltar» regressar à Semana', async () => {
+    render(<AgendaDayWeek tenantId="t" api={mockApi()} generation={1} view="week" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Agendar' }))
+    await waitFor(() =>
+      expect(navigatePanel).toHaveBeenCalledWith(expect.objectContaining({ section: 'agendar', fromWeek: true })),
+    )
+  })
+
   it('dia sem horários não mostra a faixa «Nenhum horário…» nem «Agendar horário»', async () => {
     const api = mockApi()
     ;(api.queryAgenda as ReturnType<typeof vi.fn>).mockResolvedValue({

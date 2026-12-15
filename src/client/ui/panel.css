@@ -17716,6 +17716,12 @@ button.panel-auth-inline-link {
   scroll-snap-align: start;
 }
 
+/* Um dia fechado (44 px) nunca é o primeiro dia à vista: encaixar nele gastava a largura e a
+   legenda dizia «dom a ter» com uma coluna quase vazia (DEC-316, 15/12/2026). */
+.agenda-wgrid-scroll--strip .agenda-wgrid-head--closed {
+  scroll-snap-align: none;
+}
+
 .agenda-wgrid-scroll--strip .agenda-wgrid-heads > span:first-child,
 .agenda-wgrid-scroll--strip .agenda-wgrid-gutter {
   position: sticky;
@@ -23257,6 +23263,78 @@ button.hub-tile:focus-visible {
     transition: left var(--motion-duration-base) var(--motion-easing-standard);
   }
 
+  .agenda-dhead-live {
+    color: var(--color-text-secondary);
+  }
+
+  .agenda-dhead-live-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-success-ink);
+    vertical-align: 1px;
+  }
+
+  /*
+   * DEC-316, opção B (Paulo, 14/12/2026): o cabeçalho do dia mora no cabeçalho do painel
+   * (ShellSlot). «Agenda» fica só para o leitor de tela e «Ao vivo» passa para a legenda do dia:
+   * sai a faixa do chão que separava os dois cartões e uma linha inteira. Recolhido ao rolar,
+   * a linha fica com as iniciais, o dia e as ações; o resto volta perto do topo.
+   */
+  .panel-app[data-area='agenda'] .panel-shell-header:not([data-compact]) {
+    grid-template-areas:
+      'clinic actions actions'
+      'slot slot slot';
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-header[data-compact] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'clinic slot actions';
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-titles > .panel-title-lg,
+  .panel-app[data-area='agenda'] .panel-shell-clinic > .panel-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app[data-area='agenda'] .panel-shell-slot {
+    display: block;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .panel-shell-slot > .agenda-dhead {
+    padding: 0 0 0 var(--space-2);
+    background: transparent;
+    border-bottom: 0;
+  }
+
+  .panel-shell-header[data-compact] .panel-shell-slot > .agenda-dhead {
+    padding-left: 0;
+  }
+
+  .panel-shell-header[data-compact] .agenda-dhead-sub,
+  .panel-shell-header[data-compact] .agenda-dhead-dots,
+  .panel-shell-header[data-compact] .agenda-dhead-track,
+  .panel-shell-header[data-compact] .agenda-dhead-hoje,
+  .panel-shell-header[data-compact] .agenda-dhead .agenda-view-toggle {
+    display: none;
+  }
+
+  .panel-shell-header[data-compact] .agenda-dhead-title {
+    font-family: var(--font-family);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    text-align: center;
+  }
+
   /* Com o deslize, o dia ocupa a altura do <main> e cada painel rola por dentro (o mock). */
   .panel-shell-main .agenda-day:has(> .agenda-body--pager) {
     height: 100%;
@@ -23313,9 +23391,19 @@ button.hub-tile:focus-visible {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    padding: var(--space-3) 0 150px;
+    /* O <main> já dá os 16 px abaixo do cabeçalho (DEC-316 B): sem mais chão por cima do primeiro horário. */
+    padding: 0 0 150px;
     scroll-snap-align: center;
     scroll-snap-stop: always;
+  }
+
+  /*
+   * Um dia mais curto que o ecrã não tinha o que rolar: o arrastar vertical por baixo dos
+   * horários não fazia nada (área morta). O conteúdo ocupa sempre a altura do painel + 1 px.
+   */
+  .agenda-pager-fill {
+    display: flow-root; /* a margem do «Nenhum horário» fica dentro: sobra só 1 px */
+    min-height: calc(100% + 1px);
   }
 
   .agenda-pager-panel--nudge {
@@ -23375,6 +23463,14 @@ button.hub-tile:focus-visible {
   /* Semana do celular: três dias à vista e o quarto a espreitar. */
   .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid {
     --wgrid-col: 104px;
+  }
+
+  /*
+   * Um gesto, um dia: sem isto o impulso do dedo decidia onde parava e um deslize curto andava
+   * dois ou três dias, sem relação com o dedo. É a mesma regra do deslize do Dia.
+   */
+  .agenda-wgrid-strip--compact .agenda-wgrid-scroll--strip .agenda-wgrid-head:not(.agenda-wgrid-head--closed) {
+    scroll-snap-stop: always;
   }
 
   .agenda-wgrid-strip--compact .agenda-wblock {
@@ -23709,4 +23805,101 @@ button.hub-tile:focus-visible {
 @keyframes inicio-conf-f {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translate(-60px, -40px) rotate(-180deg); }
+}
+
+/*
+ * DEC-318 (desktop) — o cartão «O dia até agora» com vida: duas auras derivam devagar por trás
+ * (as da abertura, DEC-317, em ponto pequeno), o boneco acena ao chegar, a frase entra quando
+ * muda e a pré-visualização troca com uma entrada curta. Nada disto corre ao abrir a tela além
+ * do aceno (sem cascata, DEC-315), e tudo para com «reduzir movimento».
+ */
+.inicio-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* As auras vêm primeiro no HTML: o texto e o boneco, posicionados depois, pintam por cima. */
+.inicio-hero > :not(.inicio-hero-aura) {
+  position: relative;
+}
+
+.inicio-hero-aura {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.inicio-hero-aura--care {
+  width: 420px;
+  left: -140px;
+  top: -200px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-care-border) var(--hero-aura-care, 70%), transparent),
+    transparent
+  );
+}
+
+.inicio-hero-aura--primary {
+  width: 360px;
+  right: -60px;
+  bottom: -220px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-primary-border) var(--hero-aura-primary, 45%), transparent),
+    transparent
+  );
+}
+
+/* No escuro as bordas já são escuras: menos opacidade, como na abertura. */
+:root[data-theme='dark'] .inicio-hero {
+  --hero-aura-care: 45%;
+  --hero-aura-primary: 35%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .inicio-hero {
+    --hero-aura-care: 45%;
+    --hero-aura-primary: 35%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-hero-aura {
+    will-change: transform;
+    animation: inicio-hero-aura-a 19s ease-in-out infinite alternate;
+  }
+
+  .inicio-hero-aura--primary {
+    animation: inicio-hero-aura-b 26s ease-in-out infinite alternate;
+  }
+
+  .inicio-hero-sentence[data-changed] {
+    animation: inicio-rise var(--motion-duration-slow) var(--motion-easing-standard) both;
+  }
+
+  .inicio-preview[data-swapped] > * {
+    animation: inicio-rise var(--motion-duration-base) var(--motion-easing-standard) both;
+  }
+}
+
+@keyframes inicio-hero-aura-a {
+  to {
+    transform: translate(120px, 60px) scale(1.12);
+  }
+}
+
+@keyframes inicio-hero-aura-b {
+  to {
+    transform: translate(-140px, -40px) scale(0.92);
+  }
+}
+
+@keyframes inicio-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

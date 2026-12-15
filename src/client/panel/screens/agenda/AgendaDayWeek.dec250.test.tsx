@@ -210,6 +210,7 @@ describe('DEC-316 — semana no celular', () => {
     expect(screen.queryByRole('button', { name: 'Voltar a hoje' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '3 dias depois' }))
     expect(await screen.findByRole('heading', { level: 2, name: '31 out – 2 nov' })).toBeTruthy()
+    expect(document.querySelector('.agenda-dhead-sub')?.textContent).toMatch(/^sáb a seg/)
     fireEvent.click(screen.getByRole('button', { name: 'Voltar a hoje' }))
     expect(await screen.findByRole('heading', { level: 2, name: '28–30 out' })).toBeTruthy()
   })

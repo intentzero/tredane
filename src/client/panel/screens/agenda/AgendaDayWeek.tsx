@@ -18,6 +18,7 @@ import { useMediaQuery } from '../../ui/useMediaQuery'
 import { useVisiblePolling } from '../../ui/useVisiblePolling'
 import { isScheduleEvent, useInboxRealtime } from '../../realtime/InboxRealtime'
 import { ShellSlot } from '../../shell/ShellSlot'
+import { useOnline } from '../../shell/ShellIdentity'
 import { AgendaContext } from './AgendaContext'
 import { AgendaDayTeam } from './AgendaDayTeam'
 import { GROUP_BY_PREF, asGroupBy, hourWidthFor, layoutOf, lineRowsOf, readGroupBy, writeGroupBy, type GroupBy, type LineRow } from './lineRows'
@@ -418,6 +419,8 @@ export function AgendaDayWeek({
     setDate((cur) => (view === 'day' ? ghostDay : ghostDay < cur || ghostDay > shiftCivil(cur, 6) ? ghostDay : cur))
   }, [ghostDay, view])
 
+  // «ao vivo» na legenda do dia no celular (DEC-316 B); antes do retorno cedo (regra dos hooks).
+  const online = useOnline()
   if (loading && !data) return <ListSkeleton label="Carregando agenda…" rows={5} />
   if (error && !data) {
     return (
@@ -472,7 +475,7 @@ export function AgendaDayWeek({
 
   const goSchedule = () => {
     if (readOnly || agendar) return
-    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date })
+    navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date, fromWeek: view === 'week' || undefined })
   }
   /** DEC-231 (3): «+ Marcar» num livre abre o Agendar com profissional e início. */
   const goScheduleAt = (startsAt: number, professionalId: string) => {
@@ -489,6 +492,7 @@ export function AgendaDayWeek({
       date,
       time: formatSlotTime(startsAt, timezone),
       professionalId,
+      fromWeek: view === 'week' || undefined,
     })
   }
 
@@ -640,7 +644,12 @@ export function AgendaDayWeek({
     view === 'week'
       ? {
           title: formatShortDateRange(date, shiftCivil(date, 2), timezone),
-          sub: date === today ? 'De hoje em diante' : `A partir de ${formatShortDate(date, timezone)}`,
+          // O título já tem as datas e, fora de hoje, «Hoje» tira largura: a legenda diz os dias da
+          // semana («sáb a seg»), que cabem sempre.
+          sub:
+            date === today
+              ? 'De hoje em diante'
+              : `${formatShortDate(date, timezone).split(', ')[0]} a ${formatShortDate(shiftCivil(date, 2), timezone).split(', ')[0]}`,
         }
       : dayHeading(date, today, timezone)
   const trackDays = useStrip ? strip.days : weekDays
@@ -724,6 +733,9 @@ export function AgendaDayWeek({
   const work = (
     <div className="agenda-day" data-screen={view === 'week' ? 'm13-semana' : 'm06-agenda'}>
       {narrow ? (
+        // DEC-316 (opção B do canvas de 14/12): o dia é o título no próprio cabeçalho do painel,
+        // sem a palavra «Agenda» (a aba de baixo já a diz) e sem a faixa do chão entre os dois.
+        <ShellSlot>
         <div className="agenda-dhead">
           <div className="agenda-dhead-row">
             {/* DEC-316: o dedo desliza; as setas ficam só para leitor de tela e teclado. */}
@@ -736,7 +748,17 @@ export function AgendaDayWeek({
             </Button>
             <div className="agenda-dhead-text" aria-live="polite">
               <h2 className={`agenda-dhead-title${view === 'week' ? ' agenda-dhead-title--range' : ''}`}>{mobileHead.title}</h2>
-              <p className="agenda-dhead-sub">{mobileHead.sub}</p>
+              <p className="agenda-dhead-sub">
+                {mobileHead.sub}
+                {online ? (
+                  <span className="agenda-dhead-live">
+                    {' · '}
+                    <span className="agenda-dhead-live-dot" aria-hidden />
+                    {/* Fora de hoje o «Hoje» tira largura à legenda: fica o ponto, o texto só para o leitor de tela. */}
+                    <span className={offToday ? 'panel-sr-only' : undefined}>ao vivo</span>
+                  </span>
+                ) : null}
+              </p>
             </div>
             <Button
               className="panel-sr-only"
@@ -769,6 +791,7 @@ export function AgendaDayWeek({
             </div>
           )}
         </div>
+        </ShellSlot>
       ) : (
         <ShellSlot>
           <div className="agenda-bar">
@@ -1047,7 +1070,7 @@ export function AgendaDayWeek({
                   : (day, time) =>
                       agendar
                         ? setAgendarPick({ date: day, time, nonce: Date.now() })
-                        : navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time })
+                        : navigatePanel({ kind: 'area', area: 'agenda', tenantId, section: 'agendar', date: day, time, fromWeek: true })
               }
             />
           </>

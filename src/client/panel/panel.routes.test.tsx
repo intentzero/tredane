@@ -171,6 +171,15 @@ describe('panel routes (#22)', () => {
     ).toBe('/c/clinic-demo-a/agenda/compromisso/apt_1?date=2026-11-02')
   })
 
+  it('o Agendar aberto a partir da Semana guarda a origem (`?from=semana`)', () => {
+    expect(
+      resolvePanelRoute('/c/clinic-demo-a/agenda/agendar', '?date=2026-12-18&time=10:00&from=semana'),
+    ).toMatchObject({ section: 'agendar', date: '2026-12-18', time: '10:00', fromWeek: true })
+    expect(
+      panelHref({ kind: 'area', area: 'agenda', tenantId: 'clinic-demo-a', section: 'agendar', date: '2026-12-18', fromWeek: true }),
+    ).toBe('/c/clinic-demo-a/agenda/agendar?date=2026-12-18&from=semana')
+  })
+
   it('o compromisso aberto a partir da Semana guarda a origem (`?from=semana`) e volta à Semana', () => {
     expect(
       resolvePanelRoute('/c/clinic-demo-a/agenda/compromisso/apt_1', '?date=2026-11-02&from=semana'),

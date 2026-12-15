@@ -42,7 +42,7 @@ import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { publishHomeQueueCount } from './homeQueueCount'
 import { HomePreview } from './HomePreview'
-import { CountUp, useJustCleared } from './homeMotion'
+import { CountUp, useArrivalWave, useChangeCount, useJustCleared } from './homeMotion'
 import { NeedsYouQueue, queueRow } from './NeedsYouQueue'
 import {
   agendaHeadline,
@@ -500,13 +500,26 @@ function DayHero({
     return bestSince === null || since < bestSince ? item : best
   }, null) ?? queue[0] ?? null
   const route = oldest ? queueRow(oldest, tenantId, timezone, now).route : null
+  // DEC-318: o boneco acena ao chegar; a frase só entra quando muda, nunca ao abrir.
+  const waving = useArrivalWave()
+  const sentence = dayHeroSentence(total, upcoming)
+  // Enquanto a agenda de hoje não chega, a frase ainda vai mudar: isso não é uma mudança.
+  const sentenceChanges = useChangeCount(upcoming === null ? null : sentence)
   return (
     <section className="inicio-hero" aria-labelledby="inicio-hero-t">
+      <span className="inicio-hero-aura inicio-hero-aura--care" aria-hidden="true" />
+      <span className="inicio-hero-aura inicio-hero-aura--primary" aria-hidden="true" />
       <div className="inicio-hero-text">
         <h2 id="inicio-hero-t" className="inicio-hero-eyebrow">
           O dia até agora
         </h2>
-        <p className="inicio-hero-sentence">{dayHeroSentence(total, upcoming)}</p>
+        <p
+          key={sentenceChanges}
+          className="inicio-hero-sentence"
+          data-changed={sentenceChanges > 0 ? 'true' : undefined}
+        >
+          {sentence}
+        </p>
         {route ? (
           <a className="panel-btn inicio-hero-cta" href={panelHref(route)} onClick={go(route)}>
             Atender a mais antiga
@@ -514,7 +527,7 @@ function DayHero({
         ) : null}
       </div>
       <Boneco
-        gesto={celebrate ? 'festejar' : total === 0 ? 'descansar' : 'olhar'}
+        gesto={celebrate ? 'festejar' : waving ? 'acenar' : total === 0 ? 'descansar' : 'olhar'}
         size={150}
         halo="var(--color-surface-card)"
       />

@@ -4,6 +4,8 @@
 Uma variável é válida se:
   - está em src/client/ui/tokens.css (gerado de tokens.json), ou
   - é declarada no próprio CSS do painel (propriedade local, ex.: --row-h), ou
+  - é declarada no próprio arquivo, mesmo .ts (a abertura escreve o CSS numa string antes
+    do bundle e declara ali as suas propriedades locais, ex.: --aura-care), ou
   - é uma variável que a biblioteca define em tempo de execução (RUNTIME_VARS).
 
 Motivo: `var(--color-primary, #2f5bd3)` com token inexistente cai sempre no valor
@@ -37,9 +39,11 @@ def main() -> int:
 
     problems = []
     for p in files:
-        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        text = p.read_text(encoding="utf-8")
+        local = set(DECL.findall(text))
+        for n, line in enumerate(text.splitlines(), 1):
             for name in USE.findall(line):
-                if name not in defined:
+                if name not in defined and name not in local:
                     problems.append(f"{p.relative_to(ROOT)}:{n}: {name} não existe em tokens.css")
 
     if problems:
