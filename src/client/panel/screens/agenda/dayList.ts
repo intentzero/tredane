@@ -5,8 +5,9 @@
  *
  * Confirmado (Paulo, Agenda sem «Livre»): a lista não inclui cartões de
  * horário livre — só compromissos (e blocos de sala); o FAB cobre Agendar.
- * Revisto pela DEC-231 (3): com uma só profissional escolhida, os blocos livres
- * dela entram na lista (`free`), mas só num dia que já tem marcações (M-59 não muda).
+ * A DEC-231 (3) chegou a pôr os livres de uma profissional na lista; a DEC-328
+ * (Paulo, 15/12/2026) tira-os de novo: só o que ocupa ou tira tempo (marcações,
+ * bloqueios, Pix pendente, fim do expediente).
  */
 import type { AgendaAppointmentItem, AgendaPendingPix } from '../../api'
 
@@ -25,16 +26,6 @@ export type DayEntry =
       items: AgendaAppointmentItem[]
     }
   | { kind: 'now'; key: string; startsAt: number }
-  | {
-      kind: 'free'
-      key: string
-      startsAt: number
-      endsAt: number
-      professionalId: string
-      professionalName: string
-      /** DEC-236: Pix pendente que cai neste livre (nota, sem reservar). */
-      pendingPixAt?: number
-    }
   /** DEC-250: bloqueio (folga, feriado…) dentro do dia, com rótulo. */
   | { kind: 'block'; key: string; startsAt: number; endsAt: number; reason: string; scope: 'professional' | 'clinic' }
   /** DEC-250: Pix de sinal por pagar com horário neste dia; o horário não está reservado (DEC-047). */
@@ -44,22 +35,12 @@ export type DayEntry =
 
 export type DayBlock = { id: string; startsAt: number; endsAt: number; reason: string; scope: 'professional' | 'clinic' }
 
-/** DEC-250: o que a lista do dia mostra além de marcações e livres. */
+/** DEC-250: o que a lista do dia mostra além das marcações. */
 export type DayExtras = {
   blocks?: readonly DayBlock[]
   pendingPix?: readonly AgendaPendingPix[]
   /** Fim do expediente (ms); null ou ausente = sem marca. */
   closesAt?: number | null
-}
-
-/** Bloco livre de uma profissional (vem de `freeSlotsOfDay`). */
-export type DayFreeBlock = {
-  key: string
-  professionalId: string
-  professionalName: string
-  startsAt: number
-  endsAt: number
-  pendingPixAt?: number
 }
 
 function peakOf(items: AgendaAppointmentItem[], from: number, to: number): number {
@@ -77,7 +58,6 @@ export function buildDayEntries(
   items: AgendaAppointmentItem[],
   roomCapacity: ReadonlyMap<string, number>,
   now: number | null,
-  free: readonly DayFreeBlock[] = [],
   extras: DayExtras = {},
 ): DayEntry[] {
   const entries: DayEntry[] = []
@@ -118,9 +98,8 @@ export function buildDayEntries(
     }
     flush()
   }
-  // DEC-231 (3): livres só entre marcações reais — dia vazio continua sem cartões «Livre».
+  // Dia vazio continua sem nada além de «Nenhum horário» (o FAB cobre Agendar).
   if (entries.length > 0) {
-    for (const f of free) entries.push({ kind: 'free', ...f, key: `free:${f.key}` })
     // DEC-250: bloqueios, Pix pendente e fim do expediente só num dia que já tem marcações.
     const seen = new Set<string>()
     for (const b of extras.blocks ?? []) {

@@ -165,6 +165,9 @@ export function AgendaDayWeek({
   const [fabCompact, setFabCompact] = useState(false)
   // DEC-316: no celular as setas rolam o deslize nativo até ao dia ao lado.
   const pagerRef = useRef<DayPagerHandle>(null)
+  // DEC-328: o dia que o deslize mostra a meio do gesto, ligado à data de onde partiu (outra data
+  // = o gesto acabou ou a data mudou por outro caminho, e o cabeçalho volta a seguir a data).
+  const [peek, setPeek] = useState<{ from: string; day: string } | null>(null)
   const narrow = useMediaQuery('(max-width: 767.98px)')
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [selected, setSelected] = useState<string[]>([])
@@ -560,17 +563,12 @@ export function AgendaDayWeek({
           .filter((a) => a.startsAt > now && passesFilters(a))
           .sort((a, b) => a.startsAt - b.startsAt)[0] ?? null)
       : null
-  // DEC-231 (3): no celular, os livres aparecem só com uma profissional escolhida;
-  // numa clínica com uma só profissional ativa, «Todas» já é essa profissional.
-  const onlyPro = professionals.length === 1 ? [professionals[0]!.id] : null
-  const singlePro =
-    narrow && !readOnly ? (selected.length === 1 ? selected : selected.length === 0 ? onlyPro : null) : null
+  // DEC-328: a lista do dia no celular mostra só o que ocupa ou tira tempo; sem livres.
   const entriesFor = (day: string) =>
     buildDayEntries(
       (byDay.get(day) ?? []).filter(passesFilters),
       roomCapacity,
       day === today ? now : null,
-      singlePro ? freeSlotsOfDay(data?.availability, day, singlePro, data?.pendingPix) : [],
       narrow && !readOnly ? dayExtras(day) : {},
     )
   const entries = entriesFor(date)
@@ -640,7 +638,10 @@ export function AgendaDayWeek({
   // DEC-170: no desktop, navegação, data, Dia/Semana e Agendar vão para o
   // cabeçalho do shell; no celular, uma linha (data + Dia/Semana) e a faixa
   // de dias com setas de semana.
-  const onToday = view === 'day' ? date === today : weekDays[0] === today
+  // DEC-328: durante o deslize, o cabeçalho já mostra o dia que passou do meio do ecrã;
+  // a data só muda (e os dados só se pedem) quando o gesto encaixa.
+  const headDay = view === 'day' && narrow && peek?.from === date ? peek.day : date
+  const onToday = view === 'day' ? headDay === today : weekDays[0] === today
   const offToday = !onToday
   // DEC-316: cabeçalho do celular — o dia (ou os três dias da Semana) é o título.
   const stepDay = (delta: 1 | -1) => {
@@ -658,7 +659,7 @@ export function AgendaDayWeek({
               ? 'De hoje em diante'
               : `${formatShortDate(date, timezone).split(', ')[0]} a ${formatShortDate(shiftCivil(date, 2), timezone).split(', ')[0]}`,
         }
-      : dayHeading(date, today, timezone)
+      : dayHeading(headDay, today, timezone)
   const trackDays = useStrip ? strip.days : weekDays
   const trackIdx = Math.max(0, trackDays.indexOf(date))
   const trackPos = trackDays.length > 3 ? Math.min(1, trackIdx / (trackDays.length - 3)) : 0
@@ -671,7 +672,6 @@ export function AgendaDayWeek({
       now={now}
       onOpen={(id) => openAppointment(id)}
       onSchedule={readOnly ? undefined : goSchedule}
-      onScheduleAt={readOnly ? undefined : goScheduleAt}
       onOpenHold={(h) => {
         if (readOnly || !h.conversationId) return
         navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })
@@ -789,7 +789,7 @@ export function AgendaDayWeek({
           {view === 'day' ? (
             <div className="agenda-dhead-dots" aria-hidden>
               {Array.from({ length: 7 }, (_, i) => (
-                <span key={i} className={`agenda-dhead-dot${i === weekdayIndex(date) ? ' agenda-dhead-dot--on' : ''}`} />
+                <span key={i} className={`agenda-dhead-dot${i === weekdayIndex(headDay) ? ' agenda-dhead-dot--on' : ''}`} />
               ))}
             </div>
           ) : (
@@ -959,6 +959,7 @@ export function AgendaDayWeek({
             ref={pagerRef}
             date={date}
             onChange={setDate}
+            onPeek={(day) => setPeek((cur) => (cur?.from === date && cur.day === day ? cur : { from: date, day }))}
             onPanelScroll={(top) => {
               const compact = top > 8
               setFabCompact((cur) => (cur === compact ? cur : compact))
@@ -982,7 +983,6 @@ export function AgendaDayWeek({
             now={now}
             onOpen={(id) => openAppointment(id)}
             onSchedule={readOnly ? undefined : goSchedule}
-            onScheduleAt={readOnly ? undefined : goScheduleAt}
             onOpenHold={(h) => {
               if (readOnly || !h.conversationId) return
               navigatePanel({ kind: 'area', area: 'conversas', tenantId, section: 'thread', conversationId: h.conversationId })

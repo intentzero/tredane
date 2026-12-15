@@ -11,6 +11,9 @@ import { shiftCivil } from './weekStrip'
  * gesto inteiro. Quando a rolagem para num vizinho, a data muda e o scroller volta, sem animar,
  * ao painel do meio, que já é esse dia: nada salta. As setas rolam até ao vizinho do mesmo modo.
  * O servidor continua a decidir tudo; o gesto só muda a data pedida.
+ *
+ * DEC-328: durante o gesto, `onPeek` diz o dia que ocupa mais de metade do ecrã, para o cabeçalho
+ * mudar com o dedo em vez de esperar o encaixe. Só a data (`onChange`) pede dados ao servidor.
  */
 
 /** O dispositivo já deslizou entre dias: a pista de entrada não volta. */
@@ -33,13 +36,15 @@ export type DayPagerHandle = { go: (delta: 1 | -1) => void }
 type Props = {
   date: string
   onChange: (day: string) => void
+  /** DEC-328: o dia à vista a meio do gesto (o vizinho passou do meio, ou voltou). */
+  onPeek?: (day: string) => void
   renderDay: (day: string) => ReactNode
   /** Rolagem vertical dentro de um painel (o Agendar encolhe). */
   onPanelScroll?: (scrollTop: number) => void
 }
 
 export const DayPager = forwardRef<DayPagerHandle, Props>(function DayPager(
-  { date, onChange, renderDay, onPanelScroll },
+  { date, onChange, onPeek, renderDay, onPanelScroll },
   ref,
 ) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -47,6 +52,8 @@ export const DayPager = forwardRef<DayPagerHandle, Props>(function DayPager(
   const [seen, setSeen] = useState(readSeen)
   const changeRef = useRef(onChange)
   changeRef.current = onChange
+  const peekRef = useRef(onPeek)
+  peekRef.current = onPeek
   const dateRef = useRef(date)
   dateRef.current = date
 
@@ -91,9 +98,22 @@ export const DayPager = forwardRef<DayPagerHandle, Props>(function DayPager(
       window.clearTimeout(timer)
       settle()
     }
+    // DEC-328: a cada passo da rolagem, o dia mais à vista vai para o cabeçalho (só quando muda).
+    let shown = ''
+    const peek = () => {
+      const mid = el.children[1] as HTMLElement | undefined
+      if (!mid) return
+      const step = mid.offsetWidth || el.clientWidth
+      const delta = Math.round((el.scrollLeft - middleLeft()) / step)
+      const day = delta === 0 ? dateRef.current : shiftCivil(dateRef.current, delta > 0 ? 1 : -1)
+      if (day === shown) return
+      shown = day
+      peekRef.current?.(day)
+    }
     // Onde não há `scrollend`, espera a rolagem parar.
     const native = 'onscrollend' in el
     const onScroll = () => {
+      peek()
       if (native) return
       window.clearTimeout(timer)
       timer = window.setTimeout(settle, 140)
