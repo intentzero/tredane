@@ -303,7 +303,7 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
-  it('DEC-336 (1): para a atendente a linha «Esta semana» não tem o valor dos sinais', async () => {
+  it('DEC-338 (1): para a atendente a linha «Esta semana» não tem o valor dos sinais', async () => {
     renderInicio(
       makeApi({
         getHomeSummary: vi.fn(async () =>

@@ -12,7 +12,7 @@ const TZ = 'America/Sao_Paulo'
 
 /**
  * Caminhos de campos `…Cents` com valor, fora da fila `needsYou`. Para a equipe tem de ser
- * vazio (DEC-286, DEC-326 (3), DEC-336 (1)).
+ * vazio (DEC-286, DEC-326 (3), DEC-338 (1)).
  */
 function moneyLeaks(value: unknown, path = ''): string[] {
   if (Array.isArray(value)) return value.flatMap((v, i) => moneyLeaks(v, `${path}[${i}]`))
@@ -191,7 +191,7 @@ describe('resumo do Início', () => {
       expect(s.todayPix).toEqual({ signalsPaidCount: 1, signalsPaidCents: 7000 })
       expect(withoutHomeMoney(s).todayPix).toEqual({ signalsPaidCount: null, signalsPaidCents: null })
       expect(withoutHomeMoney(s).indicators.windows.every((w) => w.revenueCents === null)).toBe(true)
-      // DEC-336 (1): nenhuma soma em dinheiro chega à equipe. Vale para todo campo terminado
+      // DEC-338 (1): nenhuma soma em dinheiro chega à equipe. Vale para todo campo terminado
       // em `Cents`, incluindo um que se acrescente depois; só o Pix de cada linha da fila
       // (`needsYou`) fica, porque é a ação que a equipe faz.
       expect(s.week.signalsPaidCents).toBe(12000)

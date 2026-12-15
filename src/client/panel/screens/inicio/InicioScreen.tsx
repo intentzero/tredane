@@ -1216,7 +1216,7 @@ function SummaryLines({
         : ['sem conversas agora']
   const weekFacts = [
     `${open} em andamento`,
-    // DEC-336 (1): o dinheiro só chega à responsável; para a equipe o dado não aparece.
+    // DEC-338 (1): o dinheiro só chega à responsável; para a equipe o dado não aparece.
     ...(w.signalsPaidCents != null ? [`${formatBrl(w.signalsPaidCents)} em sinais`] : []),
     ...(w.noShows > 0 ? [w.noShows === 1 ? '1 falta' : `${w.noShows} faltas`] : []),
   ]

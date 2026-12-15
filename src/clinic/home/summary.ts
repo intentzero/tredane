@@ -76,7 +76,7 @@ export type HomeSummary = {
   week: {
     /** Sinais pagos na semana (status `paid`; reembolsados não contam). */
     signalsPaidCount: number
-    /** DEC-336 (1): só chega à responsável; para a equipe a rota manda `null` (`withoutHomeMoney`). */
+    /** DEC-338 (1): só chega à responsável; para a equipe a rota manda `null` (`withoutHomeMoney`). */
     signalsPaidCents: number | null
     /** Marcações da semana registradas como «Não veio». */
     noShows: number
@@ -544,7 +544,7 @@ function buildHomeQueue(
 }
 
 /**
- * DEC-286, DEC-326 (3) e DEC-336 (1): o resumo como a equipe o recebe. Toda soma em dinheiro
+ * DEC-286, DEC-326 (3) e DEC-338 (1): o resumo como a equipe o recebe. Toda soma em dinheiro
  * (o faturamento, os sinais dos indicadores, da semana e de hoje) só chega à responsável.
  * Fica o valor de cada Pix da fila (`needsYou`): é a ação que a equipe tem de fazer.
  * Um campo novo terminado em `Cents` fora de `needsYou` tem de sair aqui: o teste
