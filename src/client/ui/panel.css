@@ -26008,3 +26008,26 @@ button.hub-tile:focus-visible {
     display: none;
   }
 }
+
+/*
+ * Início entre 768 e 1279 px (DEC-331): a saudação e as ações numa só linha, a saudação à esquerda
+ * e as ações à direita. A regra da barra da Agenda (`.panel-shell-slot:not(:empty)` na segunda
+ * linha) apanhava também a saudação, e as ações ficavam sozinhas numa linha por cima, à esquerda.
+ */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) .panel-shell-slot {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header:not([data-compact]) .panel-shell-actions {
+    order: 1;
+    flex: none;
+  }
+}
