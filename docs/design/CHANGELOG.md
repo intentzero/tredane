@@ -4,7 +4,7 @@
 
 - Abaixo de 1280 px: faixa de etapas em cápsula que rola (`acomp-stage-track`), blocos «N precisam de você» e «Em andamento» em caixas de borda a borda no celular (`acomp-m-list`, DEC-307), linha inteira tocável (`acomp-m-open`) e próximo passo em botão redondo de 44 px (`acomp-m-next`).
 - Contato em folha por cima da lista (`acomp-detail--v2`, `acomp-d-*`) e «Mudar etapa» com as cinco opções (`acomp-move-*`). Só tokens; estado premido em tudo o que se toca.
-- Referência: canvas «Acompanhamento no celular»; o mock M-112 em `.dc.html` não foi refeito.
+- Mocks: `mobile/AcompanharEtapas.dc.html` (M-112, refeito), `AcompanharContato.dc.html` e `AcompanharMover.dc.html` (novos), vindos do canvas «Acompanhamento no celular»; `check_mocks.py` passa. Captura da ajuda refeita.
 
 ## 14/12/2026 — Página do cliente implementada pelos C-37 a C-53 (DEC-321 a DEC-323)
 
