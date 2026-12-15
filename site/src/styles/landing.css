@@ -518,7 +518,7 @@
 .lp-legal { display: flex; flex-direction: column; font-size: 13px; line-height: 20px; color: var(--ink-2); }
 
 /* Botão fixo no celular (14/12/2026): aparece depois da abertura e some quando o piloto está na tela.
-   O boneco espreita por trás da barra e acena. Sem script a barra não existe; no computador nunca aparece. */
+   O boneco acena dentro da barra, ao lado do texto: fora dela ficava por cima do que rola (15/12/2026). Sem script a barra não existe; no computador nunca aparece. */
 .lp-bar { display: none; }
 @media (max-width: 760px) {
   .lp-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; transform: translateY(calc(100% + 64px)); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
@@ -527,11 +527,14 @@
   .lp-bar-in p { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; color: var(--ink-2); }
   .lp-bar-in p b { font-size: 15px; line-height: 20px; color: var(--ink); }
   .lp-bar .lp-btn { min-height: 48px; padding: 0 18px; font-size: 15px; }
-  .lp-bn-bar { --bn: 60px; position: absolute; left: 18px; top: -44px; z-index: 0; }
+  .lp-bn-bar { --bn: 36px; flex: none; margin-right: -2px; }
+  .lp-bar-in p { white-space: nowrap; }
   .lp.has-bar .lp-foot { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 400px) { .lp-bar .lp-btn { padding: 0 14px; font-size: 14px; } .lp-bar .lp-btn svg { display: none; } }
-@media (max-width: 360px) { .lp-bar-in p span { display: none; } }
+/* Com o boneco na barra, o ícone do botão sai até 440 px para o texto caber numa linha. */
+@media (max-width: 440px) { .lp-bar .lp-btn svg { display: none; } }
+@media (max-width: 400px) { .lp-bar .lp-btn { padding: 0 14px; font-size: 14px; } }
+@media (max-width: 360px) { .lp-bar-in p span, .lp-bn-bar { display: none; } }
 
 /* Movimento das seções (14/12/2026). Os laços só correm com a seção na tela (script: [data-live].is-live)
    e nada se move com «menos movimento». Os blocos sobem 28 px ao entrar, sem nunca ficarem invisíveis. */
