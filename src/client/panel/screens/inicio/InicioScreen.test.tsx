@@ -787,9 +787,11 @@ describe('Início no desktop: fila e pré-visualização (DEC-271(e))', () => {
       const arrived = within(section).getByRole('button', { name: /Comparências/ })
       expect(arrived.textContent).toContain('43')
       // DEC-331: como no canvas, a variação numa linha; o detalhe fica no painel que o cartão abre.
-      expect(arrived.querySelector('.inicio-kpi-delta')?.textContent).toBe('↑ 15% sobre a média')
+      expect(arrived.querySelector('.inicio-kpi-delta-long')?.textContent).toBe('↑ 15% sobre a média')
+      expect(arrived.querySelector('.inicio-kpi-delta-short')?.textContent).toBe('↑ 15%')
       const noShows = within(section).getByRole('button', { name: /Faltas/ })
-      expect(noShows.querySelector('.inicio-kpi-delta')?.textContent).toBe('↓ 2 a menos que a média')
+      expect(noShows.querySelector('.inicio-kpi-delta-long')?.textContent).toBe('↓ 2 a menos que a média')
+      expect(noShows.querySelector('.inicio-kpi-delta-short')?.textContent).toBe('↓ 2')
       const revenue = within(section).getByRole('button', { name: /Faturamento estimado/ })
       expect(revenue.textContent).toContain('R$ 6.480')
       await userEvent.setup().click(arrived)
