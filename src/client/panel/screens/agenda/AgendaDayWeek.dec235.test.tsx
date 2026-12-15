@@ -148,6 +148,28 @@ describe('DEC-235 (2) e (3) — desktop', () => {
     expect(setAppointmentAttendance).toHaveBeenCalledWith('t', 'a1', 'arrived', expect.anything())
   })
 
+  it('a presença muda na hora, antes de o servidor responder', async () => {
+    const { api, setAppointmentAttendance } = mockApi()
+    setAppointmentAttendance.mockImplementation(() => new Promise(() => {}))
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
+    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
+    // Sem esperar a promessa: o horário deixa de estar por marcar e sai de «Precisa de você».
+    expect(within(context).queryByRole('heading', { name: /Precisa de você/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Chegou: Cliente a1/ })).toBeNull()
+  })
+
+  it('se o servidor recusa, a presença volta ao que estava', async () => {
+    const { api, setAppointmentAttendance } = mockApi()
+    setAppointmentAttendance.mockImplementation(async () => {
+      throw new Error('falhou')
+    })
+    render(<AgendaDayWeek tenantId="t" api={api} generation={1} view="day" canMarkAttendance />)
+    const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
+    fireEvent.click(within(context).getByRole('button', { name: 'Chegou: Cliente a1, 09:00' }))
+    expect(await within(context).findByRole('heading', { name: 'Precisa de você · 1' })).toBeTruthy()
+  })
+
   it('sem permissão de marcar presença, «Precisa de você» não aparece', async () => {
     render(<AgendaDayWeek tenantId="t" api={mockApi().api} generation={1} view="day" />)
     const context = await screen.findByRole('complementary', { name: 'Contexto da agenda' })
