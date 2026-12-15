@@ -23348,6 +23348,15 @@ button.hub-tile:focus-visible {
     scroll-snap-stop: always;
   }
 
+  /*
+   * Um dia mais curto que o ecrã não tinha o que rolar: o arrastar vertical por baixo dos
+   * horários não fazia nada (área morta). O conteúdo ocupa sempre a altura do painel + 1 px.
+   */
+  .agenda-pager-fill {
+    display: flow-root; /* a margem do «Nenhum horário» fica dentro: sobra só 1 px */
+    min-height: calc(100% + 1px);
+  }
+
   .agenda-pager-panel--nudge {
     animation: agenda-pager-nudge 2400ms 1200ms ease-in-out 1;
   }
