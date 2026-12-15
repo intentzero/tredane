@@ -239,7 +239,13 @@ describe('Início (TEL-14 / DEC-240)', () => {
     // DEC-271(a): abaixo de 1280 px, Assistente e Esta semana numa linha cada,
     // o título por cima e cada dado inteiro (a quebra só cai entre dados).
     const ai = await screen.findByRole('link', { name: /Assistente ligada/ })
-    expect(ai.textContent).toMatch(/Assistente ligada 14 respostas · 4 marcações/)
+    expect(ai.textContent).toMatch(/Assistente ligada atende 5 conversas agora/)
+    // DEC-326 (3): as respostas e as marcações de hoje vão para «O que correu bem hoje».
+    const good = screen.getByRole('region', { name: 'O que correu bem hoje' })
+    expect(within(good).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '14conversas respondidas pela assistente',
+      '4marcações feitas pelas clientes',
+    ])
     expect(ai.getAttribute('href')).toBe('/c/t/clinica/assistente')
     const week = screen.getByRole('link', { name: /Esta semana/ })
     expect(week.textContent).toMatch(/Esta semana 30 em andamento · R\$\s?350 em sinais · 2 faltas/)
@@ -339,10 +345,22 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
+  it('DEC-326 (3): com os sinais de hoje (responsável), «O que correu bem hoje» tem três números', async () => {
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({ todayPix: { signalsPaidCount: 3, signalsPaidCents: 15000 } }),
+        ),
+      }),
+    )
+    const good = await screen.findByRole('region', { name: 'O que correu bem hoje' })
+    expect(within(good).getAllByRole('listitem').at(-1)?.textContent).toBe('3sinais Pix pagos')
+  })
+
   it('DEC-271(a): para a equipe a linha da assistente não abre a Clínica', async () => {
     renderInicio(makeApi(), false)
     const lines = await screen.findByRole('region', { name: 'Resumo de hoje e da semana' })
-    expect(lines.textContent).toMatch(/Assistente ligada 14 respostas · 4 marcações/)
+    expect(lines.textContent).toMatch(/Assistente ligada atende 5 conversas agora/)
     expect(screen.queryByRole('link', { name: /Assistente/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Esta semana/ })).toBeTruthy()
   })

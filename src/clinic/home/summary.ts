@@ -23,7 +23,7 @@ import { addCivilDays } from '../ai/slot-offer'
 import { clinicCivilDateFromUtc, clinicDayBounds } from '../scheduling/timezone'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
-import { readHomeIndicators, type HomeIndicators } from './indicators'
+import { readHomeIndicators, withoutIndicatorMoney, type HomeIndicators } from './indicators'
 
 /** Ação de auditoria da marcação feita pela cliente na página web (DEC-196). */
 export const WEB_BOOKED_AUDIT_ACTION = 'appointment.client_web_booked'
@@ -83,6 +83,14 @@ export type HomeSummary = {
     whatsapp: 'disconnected' | 'connected' | 'interrupted'
     pix: 'disconnected' | 'connected' | 'revoked'
     presenceAskEnabled: boolean
+  }
+  /**
+   * DEC-326 (3): sinais Pix pagos desde a meia-noite da clínica, para «O que correu bem hoje».
+   * Só chegam à responsável; para a equipe a rota manda `null` (`withoutHomeMoney`).
+   */
+  todayPix: {
+    signalsPaidCount: number | null
+    signalsPaidCents: number | null
   }
   /** DEC-286: tendências em janelas de sete dias; o dinheiro só chega à responsável. */
   indicators: HomeIndicators
@@ -286,6 +294,13 @@ export function homeSummaryOp(
     weekEndsAt,
   )
 
+  const paidToday = db.get<{ n: number | null; cents: number | null }>(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS cents FROM pix_charges
+     WHERE tenant_id = ? AND status = 'paid' AND paid_at >= ?`,
+    tenantId,
+    dayStartsAt,
+  )
+
   const noShows = count(
     db,
     `SELECT COUNT(*) AS n FROM appointments
@@ -333,6 +348,10 @@ export function homeSummaryOp(
       whatsapp: (wa?.status as HomeSummary['clinic']['whatsapp']) ?? 'disconnected',
       pix: (pix?.status as HomeSummary['clinic']['pix']) ?? 'disconnected',
       presenceAskEnabled: presence?.presence_ask_enabled === 1,
+    },
+    todayPix: {
+      signalsPaidCount: Number(paidToday?.n ?? 0),
+      signalsPaidCents: Number(paidToday?.cents ?? 0),
     },
     indicators: readHomeIndicators(db, tenantId, timezone, today, now),
   }
@@ -517,5 +536,17 @@ function buildHomeQueue(
     queue: candidates.slice(0, HOME_QUEUE_LIMIT).map((c) => c.item),
     total,
     nonConversationTotal,
+  }
+}
+
+/**
+ * DEC-286 e DEC-326 (3): o resumo como a equipe o recebe. O faturamento, os sinais dos
+ * indicadores e os sinais pagos hoje só chegam à responsável.
+ */
+export function withoutHomeMoney(summary: HomeSummary): HomeSummary {
+  return {
+    ...summary,
+    todayPix: { signalsPaidCount: null, signalsPaidCents: null },
+    indicators: withoutIndicatorMoney(summary.indicators),
   }
 }

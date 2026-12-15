@@ -367,6 +367,12 @@ export function InicioContent({
                   {summary.state.data.assistantToday.handlingNow
                     ? ` · atende ${summary.state.data.assistantToday.handlingNow} agora`
                     : ''}
+                  {/* DEC-326 (3): no desktop «O que correu bem hoje» junta-se aqui; o Pix só para a responsável. */}
+                  {summary.state.data.todayPix?.signalsPaidCount != null
+                    ? ` · ${summary.state.data.todayPix.signalsPaidCount} ${
+                        summary.state.data.todayPix.signalsPaidCount === 1 ? 'sinal Pix pago' : 'sinais Pix pagos'
+                      }`
+                    : ''}
                   {aiOn === false ? ' · desligada' : ''}
                 </p>
                 {indicators ? (
@@ -419,6 +425,9 @@ export function InicioContent({
               limit={phone ? PHONE_QUEUE_ROWS : undefined}
             />
           )}
+          {!wide && whatsappConnected && !setupIncomplete && summary.state.phase === 'ready' ? (
+            <GoodToday summary={summary.state.data} />
+          ) : null}
           {phone ? null : (
           <AgendaCard
             tenantId={tenantId}
@@ -983,6 +992,48 @@ function AgendaRow({
 }
 
 /**
+ * DEC-326 (3): abaixo de 1280 px, «O que correu bem hoje» — o que a assistente e as clientes
+ * fizeram hoje e, só para a responsável, os sinais Pix pagos. Os números contam na primeira
+ * abertura do dia (DEC-326 (1)).
+ */
+function GoodToday({ summary }: { summary: HomeSummary }) {
+  const a = summary.assistantToday
+  const pix = summary.todayPix?.signalsPaidCount ?? null
+  const tiles: Array<{ key: string; value: number; label: string; tone: string }> = [
+    {
+      key: 'ai',
+      value: a.conversationsAnswered,
+      label: a.conversationsAnswered === 1 ? 'conversa respondida pela assistente' : 'conversas respondidas pela assistente',
+      tone: 'primary',
+    },
+    {
+      key: 'web',
+      value: a.webBookings,
+      label: a.webBookings === 1 ? 'marcação feita pela cliente' : 'marcações feitas pelas clientes',
+      tone: 'care',
+    },
+    ...(pix !== null
+      ? [{ key: 'pix', value: pix, label: pix === 1 ? 'sinal Pix pago' : 'sinais Pix pagos', tone: 'success' }]
+      : []),
+  ]
+  return (
+    <section className="inicio-good" aria-labelledby="inicio-bom">
+      <h2 id="inicio-bom" className="inicio-good-title">
+        O que correu bem hoje
+      </h2>
+      <ul className="inicio-good-grid" data-count={tiles.length}>
+        {tiles.map((t) => (
+          <li key={t.key} className="inicio-good-tile" data-tone={t.tone}>
+            <CountUp className="inicio-good-figure" value={t.value} />
+            <span className="inicio-good-label">{t.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
  * DEC-271(a) (Paulo, 11/12/2026): abaixo de 1280 px, Assistente hoje e Esta semana numa
  * linha cada — a mesma informação dos cartões, com menos altura; a fila fica no centro.
  * Paulo, 12/12/2026: o título por cima dos dados, para a frase não quebrar a meio de um dado.
@@ -1013,10 +1064,14 @@ function SummaryLines({
     0,
   )
   const aiTitle = aiOn === null ? 'Assistente hoje' : aiOn ? 'Assistente ligada' : 'Assistente desligada'
-  const aiFacts = [
-    a.conversationsAnswered === 1 ? '1 resposta' : `${a.conversationsAnswered} respostas`,
-    a.webBookings === 1 ? '1 marcação' : `${a.webBookings} marcações`,
-  ]
+  // DEC-326 (3): as respostas e as marcações de hoje estão em «O que correu bem hoje»;
+  // a linha diz o estado da assistente agora.
+  const aiFacts =
+    aiOn === false
+      ? ['não responde às clientes']
+      : a.handlingNow
+        ? [a.handlingNow === 1 ? 'atende 1 conversa agora' : `atende ${a.handlingNow} conversas agora`]
+        : ['sem conversas agora']
   const weekFacts = [
     `${open} em andamento`,
     `${formatBrl(w.signalsPaidCents)} em sinais`,
