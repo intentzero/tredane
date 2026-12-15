@@ -90,10 +90,10 @@ describe('painéis laterais (CSS)', () => {
     expect(css).toMatch(
       /grid-template-columns:\s*var\(--conversas-list-width\)\s+minmax\(var\(--conversas-thread-min\),\s*1fr\)/,
     )
-    expect(css).toMatch(/\.conversas-3col-list\s+\.inbox-search-input\s*\{[^}]*background:\s*var\(--color-surface-sunken\)/s)
+    expect(css).toMatch(/\.conversas-3col-list\s+\.inbox-search-input\s*\{[^}]*background:\s*var\(--color-field-bg\)/s)
   })
 
-  it('Conversas mobile M-54: lista full-bleed, busca sunken, sem cartão (Opção A Confirmada)', () => {
+  it('Conversas mobile M-54: lista full-bleed, busca em campo branco com contorno, sem cartão (Opção A Confirmada)', () => {
     expect(css).toMatch(/Lista Conversas \(M-54 Confirmado/)
     // Primeiro `.inbox-root {` do ficheiro = base mobile (antes dos overrides desktop).
     const root = css.match(/\.inbox-root\s*\{([^}]*)\}/)?.[1] ?? ''
@@ -102,8 +102,9 @@ describe('painéis laterais (CSS)', () => {
 
     const searchIdx = css.search(/(?<![-\w.])\.inbox-search-input\s*\{/)
     const search = css.slice(searchIdx).match(/\.inbox-search-input\s*\{([^}]*)\}/)?.[1] ?? ''
-    expect(search).toMatch(/background:\s*var\(--color-surface-sunken\)/)
-    expect(search).toMatch(/border:\s*0/)
+    // DEC-319: campo branco com contorno, nunca o afundado.
+    expect(search).toMatch(/background:\s*var\(--color-field-bg\)/)
+    expect(search).toMatch(/border:\s*var\(--size-border-width\)\s+solid\s+var\(--color-field-border\)/)
     expect(search).toMatch(/border-radius:\s*var\(--radius-md\)/)
     expect(search).toMatch(/min-height:\s*var\(--size-control-default\)/)
 
