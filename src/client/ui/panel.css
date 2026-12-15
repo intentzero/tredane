@@ -25987,3 +25987,24 @@ button.hub-tile:focus-visible {
     gap: var(--space-3);
   }
 }
+
+/*
+ * Início no desktop (DEC-331, canvas): o avatar da conta fica à direita do «Agendar», no cabeçalho;
+ * o sino fica no fundo do menu lateral. Só no Início: nas outras áreas o cabeçalho do shell some ou
+ * muda, e a conta continua no menu.
+ */
+@media (min-width: 1280px) {
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions {
+    display: flex;
+    flex: none;
+    margin-left: var(--space-3);
+  }
+
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-avatar-btn) {
+    display: none;
+  }
+
+  .panel-app[data-area='inicio'] .panel-nav-actions .panel-avatar-btn {
+    display: none;
+  }
+}
