@@ -24760,6 +24760,21 @@ button.hub-tile:focus-visible {
   line-height: var(--line-height-title);
 }
 
+.inicio-day-ring-figure {
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+}
+
+/* O total fica menor: «20/20» tem de caber no miolo do anel (46 px). */
+.inicio-day-ring-total {
+  color: var(--color-text-secondary);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
 .inicio-day-sentence {
   margin: 0;
   color: var(--color-text-primary);
@@ -24897,11 +24912,10 @@ button.hub-tile:focus-visible {
 
 .inicio-good-title {
   margin: 0;
-  padding: 0 var(--space-1);
   color: var(--color-text-primary);
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
 }
 
 .inicio-good-grid {

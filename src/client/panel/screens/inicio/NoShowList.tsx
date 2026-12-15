@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import type { AgendaAppointmentItem, PanelApi } from '../../api'
 import { navigatePanel, panelHref, type PanelRoute } from '../../routes'
+import { civilDateInZone } from '../agenda/format'
 import { dayAndTime } from './inicioModel'
 
 type State = { phase: 'loading' } | { phase: 'ready'; rows: AgendaAppointmentItem[] } | { phase: 'error' }
@@ -78,7 +79,7 @@ export function NoShowList({
                   tenantId,
                   section: 'compromisso',
                   appointmentId: a.id,
-                  date: startsOn,
+                  date: civilDateInZone(a.startsAt, timezone),
                 }
             return (
               <li key={a.id}>

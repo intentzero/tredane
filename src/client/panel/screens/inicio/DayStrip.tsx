@@ -30,13 +30,22 @@ export function DayRing({ done, total }: { done: number; total: number }) {
         ) : null}
       </svg>
       <span className="inicio-day-ring-figure" aria-hidden="true">
-        <CountUp value={done} />/{total}
+        <CountUp value={done} />
+        <span className="inicio-day-ring-total">/{total}</span>
       </span>
       <span className="visually-hidden">
         {done === 1 ? '1 atendimento feito' : `${done} atendimentos feitos`} de {total}
       </span>
     </span>
   )
+}
+
+/**
+ * Posição na faixa: as pontas são meio-círculos de 12 px, por isso o expediente começa e acaba
+ * a 12 px das bordas e um ponto às 9:00 fica inteiro dentro da faixa.
+ */
+function along(at: number): string {
+  return `calc(12px + (100% - 24px) * ${at.toFixed(4)})`
 }
 
 export function DayTimeline({
@@ -54,13 +63,13 @@ export function DayTimeline({
     <div className="inicio-day-line" aria-hidden="true">
       <div className="inicio-day-track">
         {progress.nowAt !== null ? (
-          <span className="inicio-day-past" style={{ width: `${progress.nowAt * 100}%` }} />
+          <span className="inicio-day-past" style={{ width: along(progress.nowAt) }} />
         ) : null}
         {progress.dots.map((d) => (
-          <span key={d.id} className="inicio-day-dot" data-state={d.state} style={{ left: `${d.at * 100}%` }} />
+          <span key={d.id} className="inicio-day-dot" data-state={d.state} style={{ left: along(d.at) }} />
         ))}
         {progress.nowAt !== null ? (
-          <span className="inicio-day-now" style={{ left: `${progress.nowAt * 100}%` }} />
+          <span className="inicio-day-now" style={{ left: along(progress.nowAt) }} />
         ) : null}
       </div>
       <div className="inicio-day-scale">
