@@ -4,11 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CELEBRATE_MS,
   CountUp,
+  HomeIntroContext,
   LEAVE_MS,
   WAVE_MS,
   countFrame,
   easeOut,
+  homeIntroKey,
   useArrivalWave,
+  useDailyIntro,
   useChangeCount,
   useJustCleared,
   useLeaving,
@@ -79,6 +82,46 @@ describe('contagem (DEC-318)', () => {
       vi.advanceTimersByTime(2000)
     })
     expect(container.textContent).toBe('12')
+  })
+})
+
+describe('entrada só na primeira abertura do dia (DEC-326 (1))', () => {
+  afterEach(() => window.localStorage.clear())
+
+  it('a primeira abertura do dia conta; a seguinte, no mesmo dia, não; no dia seguinte volta a contar', () => {
+    const first = renderHook(() => useDailyIntro('t1', 'u1', '2026-12-14'))
+    expect(first.result.current).toBe(true)
+    expect(window.localStorage.getItem(homeIntroKey('t1', 'u1'))).toBe('2026-12-14')
+    first.unmount()
+    expect(renderHook(() => useDailyIntro('t1', 'u1', '2026-12-14')).result.current).toBe(false)
+    expect(renderHook(() => useDailyIntro('t1', 'u1', '2026-12-15')).result.current).toBe(true)
+  })
+
+  it('cada clínica e cada pessoa têm a sua primeira abertura', () => {
+    renderHook(() => useDailyIntro('t1', 'u1', '2026-12-14'))
+    expect(renderHook(() => useDailyIntro('t2', 'u1', '2026-12-14')).result.current).toBe(true)
+    expect(renderHook(() => useDailyIntro('t1', 'u2', '2026-12-14')).result.current).toBe(true)
+  })
+
+  it('fora da primeira abertura o número aparece já feito, e uma mudança ainda conta', async () => {
+    allowMotion(true)
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    const { container, rerender } = render(
+      <HomeIntroContext.Provider value={false}>
+        <CountUp value={12} />
+      </HomeIntroContext.Provider>,
+    )
+    expect(container.textContent).toBe('12')
+    rerender(
+      <HomeIntroContext.Provider value={false}>
+        <CountUp value={2} />
+      </HomeIntroContext.Provider>,
+    )
+    expect(container.textContent).toBe('12')
+    await act(async () => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(container.textContent).toBe('2')
   })
 })
 

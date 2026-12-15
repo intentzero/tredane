@@ -42,8 +42,15 @@ import { clinicSetupSteps } from '../clinic/setupSteps'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { publishHomeQueueCount } from './homeQueueCount'
 import { HomePreview } from './HomePreview'
-import { CountUp, useArrivalWave, useChangeCount, useJustCleared } from './homeMotion'
-import { NeedsYouQueue, queueRow } from './NeedsYouQueue'
+import {
+  CountUp,
+  HomeIntroContext,
+  useArrivalWave,
+  useChangeCount,
+  useDailyIntro,
+  useJustCleared,
+} from './homeMotion'
+import { NeedsYouQueue, PHONE_QUEUE_ROWS, queueRow } from './NeedsYouQueue'
 import {
   agendaHeadline,
   appointmentTag,
@@ -232,6 +239,10 @@ export function InicioContent({
 
   // Duas colunas só a partir de 1280 px (.inicio-grid); abaixo, as linhas de resumo.
   const wide = useMediaQuery('(min-width: 1280px)')
+  // DEC-326 (4): no celular a fila mostra as 3 mais urgentes; do tablet para cima, todas.
+  const phone = useMediaQuery('not all and (min-width: 768px)')
+  // DEC-326 (1): a entrada animada só na primeira abertura do dia.
+  const intro = useDailyIntro(tenantId, viewerId, today)
 
   // DEC-271(e): a escolha segue a versão nova da mesma linha; se a linha saiu da fila (ex.: depois
   // de enviar), a pré-visualização fica com ela até escolher outra. Sem escolha, a primeira.
@@ -293,7 +304,8 @@ export function InicioContent({
   )
 
   return (
-    <div className="inicio">
+    <HomeIntroContext.Provider value={intro}>
+    <div className="inicio" data-intro={intro ? 'true' : undefined}>
       <ClinicHeaderLink tenantId={tenantId} isOwner={isOwner} />
       {realtime === 'reconnecting' ? (
         <p className="inicio-reconnecting" role="status">
@@ -385,6 +397,7 @@ export function InicioContent({
               selectedKey={previewItem?.key ?? null}
               onSelect={wide ? setPicked : undefined}
               celebrate={celebrate}
+              limit={phone ? PHONE_QUEUE_ROWS : undefined}
             />
           )}
           <AgendaCard
@@ -451,6 +464,7 @@ export function InicioContent({
         </div>
       </div>
     </div>
+    </HomeIntroContext.Provider>
   )
 }
 
@@ -635,6 +649,7 @@ function NeedsYouBlock({
   selectedKey,
   onSelect,
   celebrate,
+  limit,
 }: {
   api: PanelApi
   tenantId: string
@@ -648,6 +663,7 @@ function NeedsYouBlock({
   selectedKey: string | null
   onSelect?: (item: HomeQueueItem) => void
   celebrate: boolean
+  limit?: number
 }) {
   if (summary.phase === 'error') {
     return (
@@ -682,6 +698,7 @@ function NeedsYouBlock({
       selectedKey={selectedKey}
       onSelect={onSelect}
       celebrate={celebrate}
+      limit={limit}
     />
   )
 }

@@ -118,6 +118,7 @@ export function NeedsYouQueue({
   selectedKey = null,
   onSelect,
   celebrate = false,
+  limit,
 }: {
   api: PanelApi
   tenantId: string
@@ -134,9 +135,12 @@ export function NeedsYouQueue({
   onSelect?: (item: HomeQueueItem) => void
   /** DEC-318: a fila acabou de esvaziar nesta sessão; o boneco festeja. */
   celebrate?: boolean
+  /** DEC-326 (4): no celular, quantas linhas mostrar antes de «Ver todas (N)». */
+  limit?: number
 }) {
   const staffName = useStaffLabel()
   const [states, setStates] = useState<Record<string, RowState>>({})
+  const [expanded, setExpanded] = useState(false)
   const queue = summary.needsYou.queue ?? []
   const total = summary.needsYou.total ?? queue.length
   const set = (key: string, s: Partial<RowState>) =>
@@ -186,6 +190,10 @@ export function NeedsYouQueue({
   const oldest = waiting.length > 0 ? Math.min(...waiting) : null
   const shownCount = queue.reduce((n, i) => n + (i.kind === 'mine' ? i.count : 1), 0)
   const more = total - shownCount
+  // DEC-326 (4): no celular, as mais urgentes primeiro (a fila já vem por urgência) e o resto
+  // abre no mesmo lugar, porque a fila mistura conversas, Pix e presença.
+  const folded = limit !== undefined && !expanded && rows.length > limit
+  const visible = folded ? rows.slice(0, limit) : rows
 
   async function act(item: HomeQueueItem, row: QueueRow) {
     if (row.action.kind === 'open') {
@@ -257,7 +265,7 @@ export function NeedsYouQueue({
         <p className="inicio-card-sub">A mais antiga espera há {waitLabel(now - oldest)}.</p>
       ) : null}
       <ul className="inicio-queue">
-        {rows.map(({ item, row }) => {
+        {visible.map(({ item, row }) => {
           const st = states[row.key]
           const solid = row.action.kind === 'assume'
           return (
@@ -328,7 +336,16 @@ export function NeedsYouQueue({
           </li>
         ))}
       </ul>
-      {more > 0 ? (
+      {folded ? (
+        <Button
+          className="inicio-queue-more inicio-queue-all"
+          aria-expanded="false"
+          onPress={() => setExpanded(true)}
+        >
+          {`Ver todas (${total})`}
+        </Button>
+      ) : null}
+      {!folded && more > 0 ? (
         <a
           className="inicio-queue-more"
           href={panelHref({ kind: 'area', area: 'conversas', tenantId, section: 'lista' })}
@@ -343,6 +360,9 @@ export function NeedsYouQueue({
     </section>
   )
 }
+
+/** DEC-326 (4): linhas da fila à vista no celular antes de «Ver todas». */
+export const PHONE_QUEUE_ROWS = 3
 
 /**
  * O cartão conta tudo o que precisa de você; a faixa e o separador contam só as conversas

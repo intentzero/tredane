@@ -4,7 +4,7 @@
  * muda (a frase do dia, a pré-visualização). Tudo para com «reduzir movimento» e fica parado
  * onde não há `matchMedia` (jsdom): o valor final aparece logo.
  */
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
 /** Duração da contagem; curta para não atrasar a leitura. */
 export const COUNT_MS = 700
@@ -32,8 +32,46 @@ export function countFrame(from: number, to: number, t: number): number {
 }
 
 /**
- * Um número que conta: na primeira vez, de 0 até ao valor; depois, do valor anterior ao novo
- * (a fila que desce de 3 para 2).
+ * DEC-326 (1): a entrada animada (números que contam do zero, o anel que enche, as linhas que se
+ * desenham) só corre na primeira abertura do Início em cada dia. Fora dela os números aparecem
+ * já feitos; uma mudança durante a sessão continua a contar do antigo para o novo.
+ */
+export const HomeIntroContext = createContext(true)
+
+/** Onde o aparelho guarda o dia da última entrada animada: por clínica e por pessoa. */
+export function homeIntroKey(tenantId: string, viewerId: string | null): string {
+  return `tredane:inicio:entrada:${tenantId}:${viewerId ?? 'anon'}`
+}
+
+function readIntroDay(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Verdadeiro se esta é a primeira abertura do Início hoje (`today`, dia civil da clínica).
+ * Decide uma vez ao montar e guarda o dia; nada vai à API. Sem `localStorage` (modo privado),
+ * conta sempre, como antes.
+ */
+export function useDailyIntro(tenantId: string, viewerId: string | null, today: string): boolean {
+  const key = homeIntroKey(tenantId, viewerId)
+  const [intro] = useState(() => readIntroDay(key) !== today)
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(key, today)
+    } catch {
+      // Sem armazenamento: a próxima abertura volta a contar.
+    }
+  }, [key, today])
+  return intro
+}
+
+/**
+ * Um número que conta: na primeira abertura do dia, de 0 até ao valor; depois, do valor anterior
+ * ao novo (a fila que desce de 3 para 2).
  */
 export function CountUp({
   value,
@@ -44,7 +82,8 @@ export function CountUp({
   format?: (n: number) => string
   className?: string
 }) {
-  const [shown, setShown] = useState(() => (motionAllowed() ? 0 : value))
+  const intro = useContext(HomeIntroContext)
+  const [shown, setShown] = useState(() => (intro && motionAllowed() ? 0 : value))
   const shownRef = useRef(shown)
   shownRef.current = shown
 
