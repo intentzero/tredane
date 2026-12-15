@@ -2,7 +2,7 @@
 
 ## 15/12/2026 — Mensagens do WhatsApp no mês (DEC-332)
 
-- Quatro mocks novos na tela do WhatsApp conectado, vindos do canvas «DEC-332 · Mensagens do WhatsApp no mês»: `mobile/WhatsappMensagensMes.dc.html` (M-126), `WhatsappMensagensPerto` (M-127), `WhatsappMensagensAcima` (M-128) e `WhatsappMensagensSemCartao` (M-129, estado **Em aberto**). Base: M-23, sem a lista de modelos (DEC-208).
+- Quatro mocks novos na tela do WhatsApp conectado, vindos do canvas «DEC-332 · Mensagens do WhatsApp no mês»: `mobile/WhatsappMensagensMes.dc.html` (M-126), `WhatsappMensagensPerto` (M-127), `WhatsappMensagensAcima` (M-128) e `WhatsappMensagensSemCartao` (M-129, estado **Confirmado** a 15/12/2026, por implementar). Base: M-23, sem a lista de modelos (DEC-208).
 - Só tokens: número grande em Fraunces 500 a 34 px (`font.size.jumbo`), barra no afundado `#E6DEF6`, faixas em `warning` (âmbar) e `care` (rosé), botões em cápsula com 44 px de área. `check_mocks.py` passa; previews M-126 a M-129 gerados.
 - Por implementar; a especificação está em [ux-ui.md](../product/ux-ui.md) (TEL-09, WhatsApp).
 
