@@ -1,5 +1,11 @@
 # Histórico do design
 
+## 14/12/2026 — Acompanhar no celular (DEC-324)
+
+- Abaixo de 1280 px: faixa de etapas em cápsula que rola (`acomp-stage-track`), blocos «N precisam de você» e «Em andamento» em caixas de borda a borda no celular (`acomp-m-list`, DEC-307), linha inteira tocável (`acomp-m-open`) e próximo passo em botão redondo de 44 px (`acomp-m-next`).
+- Contato em folha por cima da lista (`acomp-detail--v2`, `acomp-d-*`) e «Mudar etapa» com as cinco opções (`acomp-move-*`). Só tokens; estado premido em tudo o que se toca.
+- Referência: canvas «Acompanhamento no celular»; o mock M-112 em `.dc.html` não foi refeito.
+
 ## 14/12/2026 — Página do cliente implementada pelos C-37 a C-53 (DEC-321 a DEC-323)
 
 - A página segue os mocks nos passos, títulos e estados: «Para quem é?» em seletor no topo da lista, «Marcar de novo», «Sem custo», rodapé das opções que diz o que falta, pedido com sinal pela equipe do aviso ao «Pedido enviado», próximo horário em destaque e Início vazio com «Repetir», os mais marcados e a morada.

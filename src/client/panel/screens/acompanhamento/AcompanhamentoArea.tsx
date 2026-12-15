@@ -10,6 +10,8 @@ import { AcompanhamentoBoard } from './AcompanhamentoBoard'
 import { AcompanhamentoDetail } from './AcompanhamentoDetail'
 import { AcompanhamentoWideBoard } from './AcompanhamentoWideBoard'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { AgendaSheet } from '../agenda/AgendaSheet'
+import { navigatePanel } from '../../routes'
 
 type Props = {
   tenantId: string
@@ -25,6 +27,9 @@ export function AcompanhamentoArea({ tenantId, section, opportunityId }: Props) 
   const { api, status } = useAuthSession()
   const { generation } = useTenant()
   const wide = useMediaQuery('(min-width: 1280px)')
+
+  const backToList = () =>
+    navigatePanel({ kind: 'area', area: 'acompanhamento', tenantId, section: 'quadro' })
 
   if (!api || status.phase !== 'ready') {
     return <LoadingState label="Preparando sessão…" />
@@ -46,15 +51,23 @@ export function AcompanhamentoArea({ tenantId, section, opportunityId }: Props) 
           generation={generation}
           openId={section === 'detalhe' ? opportunityId : undefined}
         />
-      ) : section === 'detalhe' && opportunityId ? (
-        <AcompanhamentoDetail
-          tenantId={tenantId}
-          opportunityId={opportunityId}
-          api={api}
-          generation={generation}
-        />
       ) : (
-        <AcompanhamentoBoard tenantId={tenantId} api={api} generation={generation} />
+        <>
+          <AcompanhamentoBoard tenantId={tenantId} api={api} generation={generation} />
+          {/* DEC-324: no celular e no tablet o contato abre em folha por cima da lista. */}
+          {section === 'detalhe' && opportunityId ? (
+            <AgendaSheet label="Contato em andamento" onClose={backToList}>
+              <AcompanhamentoDetail
+                key={opportunityId}
+                tenantId={tenantId}
+                opportunityId={opportunityId}
+                api={api}
+                generation={generation}
+                onClose={backToList}
+              />
+            </AgendaSheet>
+          ) : null}
+        </>
       )}
     </InboxRealtimeProvider>
   )
