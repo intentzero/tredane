@@ -1,7 +1,8 @@
 /**
  * DEC-232 «Pôr no calendário», revisto pela DEC-257 (Paulo, 09/12/2026): o evento é gerado na
- * própria página, sem pedido ao servidor, e o formato depende do aparelho — `.ics` no iPhone e no
- * computador, link de modelo do Google Agenda no Android (onde o `.ics` em regra não cria evento).
+ * própria página, sem pedido ao servidor, e o formato depende do navegador — `.ics` no Safari do
+ * iPhone e no computador, link de modelo do Google Agenda no Android e nos outros navegadores do
+ * iOS (onde o `.ics` não cria evento; revisão de 15/12/2026).
  * Os dois formatos saem de `calendarEventFields`: título neutro «Horário na {clínica}» e o serviço
  * só na descrição (o link do Google leva o título ao Google). Nenhum dado do cliente.
  *
@@ -144,12 +145,32 @@ export function buildGoogleCalendarUrl(
 
 export type CalendarTarget = 'ics' | 'google'
 
+/** iPhone, iPad e iPod; o iPad em modo computador diz-se Mac e não se distingue pelo agente. */
+const IOS_RE = /\b(iPhone|iPad|iPod)\b/
+/** O Safari diz «Version/N … Safari/»; outros navegadores e apps juntam o seu próprio sinal. */
+const SAFARI_RE = /\bVersion\/[\d.]+\b.*\bSafari\//
+const NOT_SAFARI_RE = /\b(CriOS|FxiOS|EdgiOS|OPiOS|OPT|GSA|DuckDuckGo|YaBrowser|Brave|FBAN|FBAV|Instagram|WhatsApp|Line|Snapchat|Twitter)\//
+
 /**
- * DEC-257: Android abre o Google Agenda; tudo o resto (iPhone, iPad, computador, agente
+ * Revisão da DEC-257 (Paulo, 15/12/2026): no iOS só o Safari entrega o `.ics` ao Calendário.
+ * Chrome, Firefox, Edge e os navegadores dentro de apps ignoram o ficheiro (o toque não faz nada),
+ * por isso recebem o Google Agenda, que abre em qualquer navegador. A lista é do que funciona
+ * (o Safari); tudo o que não se reconhece como Safari no iOS vai para o Google.
+ */
+export function isIosOutsideSafari(userAgent: string | null | undefined): boolean {
+  const ua = userAgent ?? ''
+  if (!IOS_RE.test(ua)) return false
+  return !SAFARI_RE.test(ua) || NOT_SAFARI_RE.test(ua)
+}
+
+/**
+ * DEC-257: o formato é o que o navegador consegue entregar ao calendário. Android e iOS fora do
+ * Safari abrem o Google Agenda; o resto (Safari no iPhone e iPad, computador, agente
  * desconhecido) recebe o `.ics`, que é o formato padrão.
  */
 export function calendarTargetFor(userAgent: string | null | undefined): CalendarTarget {
-  return /\bAndroid\b/i.test(userAgent ?? '') ? 'google' : 'ics'
+  if (/\bAndroid\b/i.test(userAgent ?? '')) return 'google'
+  return isIosOutsideSafari(userAgent) ? 'google' : 'ics'
 }
 
 /** Ação do botão «Pôr no calendário»: escolhe o formato pelo aparelho. */
