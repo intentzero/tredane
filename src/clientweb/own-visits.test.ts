@@ -179,6 +179,32 @@ describe('pickClientWebSlots com as visitas da cliente (DEC-334 (B))', () => {
     }
   })
 
+  it('o pedido de marcação aberto à equipe conta como visita dela; desistido deixa de contar', () => {
+    const s = seed()
+    try {
+      s.db.run(
+        `INSERT INTO client_web_requests (id, tenant_id, contact_id, conversation_id, kind, state, service_id, service_name,
+           starts_at, ends_at, created_at, updated_at)
+         VALUES ('req_1', ?, 'ct_bruna', 'cnv_1', 'book', 'open', ?, 'Depilação', ?, ?, ?, ?)`,
+        TENANT,
+        s.dep.id,
+        at(10),
+        at(10, 45),
+        s.clock.nowMs(),
+        s.clock.nowMs(),
+      )
+      const r = pickMassagem(s, { when: { date: '2024-01-08' }, askTime: '10:00' })
+      if (!r.ok) throw new Error(r.error)
+      expect(r.slots.find((x) => x.time === '10:45')?.nextTo).toMatchObject({ side: 'after', serviceName: 'Depilação' })
+      expect(r.ask?.slot.time).not.toBe('10:00')
+      s.db.run(`UPDATE client_web_requests SET state = 'withdrawn' WHERE id = 'req_1'`)
+      const later = pickMassagem(s, { when: { date: '2024-01-08' }, askTime: '10:00' })
+      expect(later.ok && later.ask).toEqual({ slot: expect.objectContaining({ time: '10:00' }), exact: true })
+    } finally {
+      s.close()
+    }
+  })
+
   it('a hora pedida continua a sair, mesmo com horas coladas à visita dela', () => {
     const s = seed()
     try {

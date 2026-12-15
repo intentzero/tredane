@@ -1,6 +1,6 @@
 /**
- * Visitas da própria cliente num dia (DEC-334 (B)): marcações confirmadas e horários com o Pix do
- * sinal por pagar. Servem a escolha das horas na página para duas coisas:
+ * Visitas da própria cliente num dia (DEC-334 (B)): marcações confirmadas, horários com o Pix do
+ * sinal por pagar e pedidos de marcação ainda abertos à equipe (DEC-287). Servem a escolha das horas na página para duas coisas:
  *
  * - a cliente não está em dois lugares ao mesmo tempo: uma hora que se sobrepõe a uma visita dela
  *   nunca é oferecida, seja qual for o serviço ou a profissional;
@@ -56,6 +56,16 @@ export function listOwnDayVisits(
     day.dayEndsAt,
     day.dayStartsAt,
   )
+  const requests = db.all<{ starts_at: number; ends_at: number; service_name: string }>(
+    `SELECT starts_at, ends_at, service_name
+       FROM client_web_requests
+      WHERE tenant_id = ? AND contact_id = ? AND kind = 'book' AND state = 'open'
+        AND starts_at < ? AND ends_at > ?`,
+    tenantId,
+    contactId,
+    day.dayEndsAt,
+    day.dayStartsAt,
+  )
   const out: OwnVisit[] = []
   for (const a of appointments) {
     if (excludeAppointmentId && a.id === excludeAppointmentId) continue
@@ -63,6 +73,9 @@ export function listOwnDayVisits(
   }
   for (const p of pending) {
     out.push({ startsAt: p.starts_at, endsAt: p.ends_at!, serviceName: p.name?.trim() || 'marcação' })
+  }
+  for (const r of requests) {
+    out.push({ startsAt: r.starts_at, endsAt: r.ends_at, serviceName: r.service_name.trim() || 'marcação' })
   }
   return out.sort((a, b) => a.startsAt - b.startsAt)
 }
