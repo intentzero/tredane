@@ -239,4 +239,34 @@ describe('ConversasThreeCol', () => {
     expect(frame()?.getAttribute('data-agendar')).toBe('open')
     expect(frame()?.getAttribute('data-contact')).toBe('closed')
   })
+
+  it('DEC-337: ↓ abre a conversa seguinte da lista e o foco segue a linha; ? abre os atalhos', () => {
+    localStorage.clear()
+    stubMatchMedia(true)
+    const { container } = render(
+      <ConversasThreeCol tenantId="t" api={api} generation={1} viewerId="u" isOwner />,
+    )
+    const list = container.querySelector('.conversas-3col-list')!
+    const clicks: string[] = []
+    for (const id of ['c1', 'c2']) {
+      const b = document.createElement('button')
+      b.className = 'inbox-row'
+      b.textContent = id
+      // Como a lista real: a linha aberta fica marcada.
+      b.addEventListener('click', () => {
+        clicks.push(id)
+        list.querySelectorAll('.inbox-row').forEach((r) => r.classList.toggle('inbox-row--active', r === b))
+      })
+      list.appendChild(b)
+    }
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(clicks).toEqual(['c1'])
+    expect(document.activeElement?.textContent).toBe('c1')
+    fireEvent.keyDown(window, { key: 'j' })
+    expect(clicks).toEqual(['c1', 'c2'])
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(clicks).toEqual(['c1', 'c2'])
+    fireEvent.keyDown(window, { key: '?', shiftKey: true })
+    expect(screen.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeTruthy()
+  })
 })

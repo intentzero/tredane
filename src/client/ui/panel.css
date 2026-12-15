@@ -26412,3 +26412,73 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== CLIENTES COM EM ANDAMENTO NO CELULAR: FIM ====== */
+
+/* ====== ATALHOS DAS CONVERSAS (DEC-337, Paulo, 15/12/2026) ====== */
+.panel-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  box-sizing: border-box;
+  border: var(--size-border-width) solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.conversas-shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.conversas-shortcuts-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.conversas-shortcuts-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  border-top: var(--size-border-width) solid var(--color-line-divider);
+}
+
+.conversas-shortcuts-row dt {
+  display: flex;
+  gap: var(--space-1);
+  flex: none;
+  width: 64px;
+}
+
+.conversas-shortcuts-row dd {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.conversas-list-head .conversas-shortcuts-btn {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+.conversas-list-head {
+  position: relative;
+}
+
+.conversas-empty-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* ====== ATALHOS DAS CONVERSAS: FIM ====== */

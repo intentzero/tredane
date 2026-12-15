@@ -1,4 +1,4 @@
-import { MessageCircle, X } from 'lucide-react'
+import { Keyboard, MessageCircle, X } from 'lucide-react'
 import { useUser } from '@clerk/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
@@ -21,6 +21,7 @@ import { useOutsideClose } from '../../ui/useOutsideClose'
 import { useVisualViewportSheet } from '../../ui/useVisualViewportSheet'
 import { consumeAgendarOpen } from './agendarFocus'
 import { useDetailEntry } from '../../../ui/stepMotion'
+import { ConversasShortcutsDialog, useConversasShortcuts } from './shortcuts'
 
 type Props = {
   tenantId: string
@@ -288,6 +289,27 @@ export function ConversasThreeCol({
   const agendarReturnFocus = useRef<HTMLElement | null>(null)
   const userToggled = useRef(false)
   const agendarConversationId = useRef(conversationId)
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+
+  // DEC-337: ↑ ↓ (e K J) passam à conversa anterior ou seguinte pela ordem da lista; o foco
+  // segue a linha, para a tecla seguinte continuar dali.
+  const moveRow = (dir: 1 | -1) => {
+    const rows = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('.inbox-row') ?? [])
+    if (rows.length === 0) return
+    const focused = rows.findIndex((r) => r === document.activeElement)
+    const from = focused >= 0 ? focused : rows.findIndex((r) => r.classList.contains('inbox-row--active'))
+    const to = from < 0 ? (dir === 1 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, from + dir))
+    const row = rows[to]
+    if (!row) return
+    row.focus()
+    if (to !== from || !row.classList.contains('inbox-row--active')) row.click()
+  }
+  useConversasShortcuts({
+    next: () => moveRow(1),
+    prev: () => moveRow(-1),
+    help: () => setShortcutsOpen(true),
+  })
 
   // Trocar de conversa fecha o Agendar: o painel nunca marca para a pessoa errada.
   // Não limpar no primeiro mount — senão apaga o pedido vindo do Contato (DEC-162).
@@ -358,8 +380,8 @@ export function ConversasThreeCol({
       data-contact={!hasThread ? 'none' : panelOpen ? 'open' : 'closed'}
       data-agendar={agendarOpen ? 'open' : undefined}
     >
-      <div className="conversas-3col-list">
-        <ConversasListHead />
+      <div ref={listRef} className="conversas-3col-list">
+        <ConversasListHead onShowShortcuts={() => setShortcutsOpen(true)} />
         <InboxList
           tenantId={tenantId}
           api={api}
@@ -370,7 +392,8 @@ export function ConversasThreeCol({
         />
       </div>
       <div ref={threadColRef} className="conversas-3col-thread">
-        {!hasThread ? <ConversasEmptyPane /> : null}
+        {!hasThread ? <ConversasEmptyPane onShowShortcuts={() => setShortcutsOpen(true)} /> : null}
+        <ConversasShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
         {conversationId ? (
           <InboxThread
             tenantId={tenantId}
@@ -401,6 +424,7 @@ export function ConversasThreeCol({
                 setRescheduleId(id)
                 setAgendarOpen(true)
               },
+              onShowShortcuts: () => setShortcutsOpen(true),
             }}
           />
         ) : null}
@@ -720,7 +744,7 @@ function ContactViaConversation({
  * Topo da coluna da lista no desktop largo (≥ 1280 px): mesmo chrome do shell
  * (título + clínica com chevron + «Ao vivo»). Sino/conta ficam no rail.
  */
-function ConversasListHead() {
+function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const { active, listState } = useTenant()
   const online = useOnline()
   if (active.phase !== 'ready') return null
@@ -737,17 +761,33 @@ function ConversasListHead() {
           offline={!online}
         />
       </div>
+      {/* DEC-337: a porta visível dos atalhos (também abre com ?). */}
+      <button
+        type="button"
+        className="panel-icon-btn conversas-shortcuts-btn"
+        aria-label="Atalhos de teclado"
+        title="Atalhos de teclado (?)"
+        onClick={onShowShortcuts}
+      >
+        <Keyboard aria-hidden size={20} strokeWidth={2} />
+      </button>
     </div>
   )
 }
 
 /** Área de trabalho de `/conversas` sem conversa aberta: a moldura não muda ao abrir uma. */
-function ConversasEmptyPane() {
+function ConversasEmptyPane({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   return (
     <div className="conversas-empty-pane">
       <MessageCircle aria-hidden size={40} strokeWidth={1.6} />
       <h2>Escolha uma conversa</h2>
       <p>A lista fica no mesmo lugar quando uma conversa abre.</p>
+      <p className="conversas-empty-keys">
+        <kbd className="panel-kbd">↓</kbd> abre a primeira · <kbd className="panel-kbd">?</kbd> mostra os atalhos
+      </p>
+      <button type="button" className="panel-link-btn" onClick={onShowShortcuts}>
+        Ver atalhos de teclado
+      </button>
     </div>
   )
 }
