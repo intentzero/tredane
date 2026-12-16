@@ -367,6 +367,14 @@ Directório operacional da clínica activa (DEC-038): encontrar o contacto sem a
 
 Mocks: `desktop/ClientesLista.dc.html`, `desktop/ClientesFicha.dc.html` (screens.md).
 
+#### Identidade do contato, foto e aniversário (DEC-349; mocks M-130 a M-133)
+
+**Estado:** direção **Confirmada** (Paulo, 16/12/2026, [DEC-349](decisions.md)); desenho **Proposto**; nada implementado. **Problema:** a atendente pode responder na conversa errada quando só o nome e o número distinguem as pessoas.
+
+- **Sempre, sem foto (REQ-133):** na lista, iniciais com cor fixa por contato, final do número (••4321), o próximo horário ou o último procedimento; contato sem nome mostra o nome do perfil do WhatsApp; aviso âmbar quando dois contatos à vista têm o mesmo primeiro nome; a busca aceita o final do número. Na conversa, o cabeçalho mostra o número mascarado e, por cima do campo, «Para <nome> ••4321»; o campo e o enviar dizem o nome no texto de acessibilidade.
+- **Foto (REQ-134):** uma por contato, na ficha em 112 px; «Adicionar foto» com Tirar foto, Da galeria e Do chat (este abre as imagens recebidas, recorte redondo e «Usar esta foto para reconhecer <nome>?»). Tocar na foto abre-a em tela cheia (M-133) com a origem, quem e a data, Trocar e Remover (com confirmação). Na lista e no cabeçalho o avatar não amplia: abre a conversa ou a ficha. A foto nunca vai à IA nem à página de outra pessoa.
+- **Aniversário (REQ-135):** um só campo na ficha que abre o seletor em folha (C-55); ao lado, se a cliente aceitou ofertas e quando. A equipe não marca o «sim» por ela.
+
 ### TEL-11 — Sinal por Pix
 
 **Estado:** telas **propostas** sobre decisões **Confirmadas** (DEC-047, [sinal.md](sinal.md), REQ-076 a REQ-082).
@@ -473,6 +481,8 @@ Os quatro números com «falta a consulta» pedem um endpoint de resumo do Iníc
 - **Tempo real:** a página não abre WebSocket; a marcação aparece no painel pelos eventos da agenda. Sem permissões de painel: a sessão só dá acesso aos dados do próprio contacto (REQ-111, AC-88).
 - **Identidade da clínica (Confirmado na direção, [DEC-340](decisions.md), Paulo 15/12/2026; implementado a 15/12/2026, em produção desde 16/12/2026):** o logotipo da clínica abre o cabeçalho e aparece pequeno junto do nome da clínica nos passos de agendar; sem logotipo ficam as iniciais. O acento escolhido muda só a família `primary` (e o foco dos campos) da página, por `data-accent`; o chão continua lilás e estados, `care-*`, IA, lima e boneco não mudam. O link partilhado leva `og:image` com o logotipo e título com o nome da clínica. A página não tem rodapé nem marca Tredane. O logotipo é servido em `/marca/<id>.png`, sem `tenant_id` nem `contact_id`, com cache longo; um logotipo novo tem outro endereço.
 - **Em aberto:** domínio e nome da página; tom do texto de segurança; confirmação com a Meta do botão com URL fora das 24 h (TMPL-05).
+
+**Aniversário e «Seus dados» (DEC-349, direção Confirmada; mocks C-54 a C-57 Propostos; nada implementado):** depois de marcar, a confirmação mostra o cartão opcional «Quando é o seu aniversário?» (some quando há data; no máximo 3 vezes, Proposto) com o seletor em folha: mês numa grade de 12, depois os dias desse mês, sem dia da semana, e «Incluir o ano» desligado por padrão. A caixa «Quero receber ofertas da clínica pelo WhatsApp» vem desmarcada e é separada da data. O Início tem o botão «Seus dados» no topo, com: foto (pôr, trocar, remover; só a equipe a vê), nome do cadastro e WhatsApp só leitura, «Como quer ser chamada», aniversário, «Ofertas pelo WhatsApp» com a data do «sim» e «Pedir para apagar meus dados» (abre um alerta à equipe; nada se apaga sozinho). Os pedidos continuam sem `tenant_id` nem `contact_id` (ADR-0018).
 
 ## 5. Componentes
 
