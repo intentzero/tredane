@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as routes from '../routes'
 import { ClientesViewSwitch } from '../screens/clientes/ClientesViewSwitch'
 import { resetClientesViews } from '../screens/clientes/clientesView'
 import { BottomNav } from './BottomNav'
+import { clearAgendarContext, setAgendarContext } from '../screens/agenda/agendarContext'
 
 vi.mock('../auth/AuthContext', () => ({ useAuthSession: () => ({ api: null }) }))
 vi.mock('../agendaNovelties', () => ({ useAgendaNovelties: () => [] }))
@@ -55,6 +56,25 @@ describe('barra do celular (DEC-334)', () => {
     const agendar = within(nav).getByRole('link', { name: 'Agendar' })
     expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
     expect(agendar.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('DEC-341: na Agenda o «Agendar» leva o dia à vista, a profissional e a volta à Semana', () => {
+    setWidth(390)
+    const ctx = { tenantId: 't', date: '2026-10-30', professionalId: 'p1', fromWeek: true as const }
+    act(() => setAgendarContext(ctx))
+    render(<BottomNav tenantId="t" active="agenda" showClinica={false} />)
+    const agendar = screen.getByRole('link', { name: 'Agendar' })
+    const href = agendar.getAttribute('href') ?? ''
+    expect(href).toContain('/c/t/agenda/agendar?')
+    expect(href).toContain('date=2026-10-30')
+    expect(href).toContain('p1')
+    // Sair da Agenda limpa o contexto: o «Agendar» volta a abrir sem data.
+    act(() => clearAgendarContext(ctx))
+    expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
+    // O contexto de outra clínica não vale aqui.
+    act(() => setAgendarContext({ ...ctx, tenantId: 'outra' }))
+    expect(agendar.getAttribute('href')).toBe('/c/t/agenda/agendar')
+    act(() => setAgendarContext(null))
   })
 
   it('na vista «Em andamento» (rota do Acompanhar) a aba Clientes fica marcada', () => {

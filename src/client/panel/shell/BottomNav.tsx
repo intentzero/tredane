@@ -10,6 +10,7 @@ import { useHomeBadgeCount, useHomeQueueCount } from '../screens/inicio/homeQueu
 import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { clientesTabRoute } from '../screens/clientes/clientesView'
+import { useAgendarContext } from '../screens/agenda/agendarContext'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -17,6 +18,7 @@ import { clientesTabRoute } from '../screens/clientes/clientesView'
  * ícone no cabeçalho do Início; o menu lateral mantém a Clínica.
  * DEC-334: no celular o Acompanhar é a vista «Em andamento» de Clientes e o lugar dele é do
  * «Agendar», no centro: Início · Conversas · Agendar · Agenda · Clientes.
+ * DEC-341: é o único «Agendar» do celular; a Agenda não tem outro no Dia nem na Semana.
  */
 const BASE_AREAS: PanelArea[] = ['inicio', 'conversas', 'acompanhamento', 'agenda', 'clientes']
 const PHONE_AREAS: PanelArea[] = ['inicio', 'conversas', 'agenda', 'clientes']
@@ -61,7 +63,21 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       : base
   // DEC-334: o «Agendar» do centro, só no celular e só para quem opera a agenda.
   const showAgendar = phone && !agendaOnly
-  const agendarRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar' }
+  // DEC-341: na Agenda do celular o «Agendar» leva o dia à vista e a profissional escolhida.
+  const agendarCtx = useAgendarContext(tenantId)
+  const agendarRoute: PanelRoute = {
+    kind: 'area',
+    area: 'agenda',
+    tenantId,
+    section: 'agendar',
+    ...(agendarCtx
+      ? {
+          date: agendarCtx.date,
+          ...(agendarCtx.professionalId ? { professionalId: agendarCtx.professionalId } : {}),
+          ...(agendarCtx.fromWeek ? { fromWeek: true } : {}),
+        }
+      : {}),
+  }
 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
