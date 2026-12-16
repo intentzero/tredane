@@ -33,6 +33,8 @@ type Props = {
   hideNav?: boolean
   /** Conversa aberta: no celular fica em tela cheia, sem barra inferior (ux-ui.md). */
   immersiveOnPhone?: boolean
+  /** DEC-338 (6): o fluxo do Agendar está aberto; no celular a barra marca o «Agendar». */
+  agendarOpen?: boolean
 }
 
 export function PanelShell({
@@ -41,6 +43,7 @@ export function PanelShell({
   children,
   hideNav,
   immersiveOnPhone,
+  agendarOpen = false,
 }: Props) {
   const { active, selectTenant, listState, generation } = useTenant()
   const { api } = useAuthSession()
@@ -280,6 +283,7 @@ export function PanelShell({
           active={area}
           showClinica={isOwner}
           agendaOnly={isProfessional}
+          agendarOpen={agendarOpen}
           identity={desktop ? navIdentity : undefined}
           roleLabel={roleLabel}
         />

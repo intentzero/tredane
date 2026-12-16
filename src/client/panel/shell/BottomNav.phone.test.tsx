@@ -44,6 +44,31 @@ function labels(nav: HTMLElement) {
     .map((a) => a.querySelector('.panel-nav-label')?.textContent)
 }
 
+describe('Agendar marcado no seu fluxo (DEC-338 (6))', () => {
+  it('no celular, com o Agendar aberto, marca o «Agendar» e não a Agenda', () => {
+    setWidth(390)
+    render(<BottomNav tenantId="t" active="agenda" agendarOpen showClinica={false} />)
+    expect(screen.getByRole('link', { name: 'Agendar' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('no celular, na Agenda sem o fluxo, marca a Agenda e não o «Agendar»', () => {
+    setWidth(390)
+    render(<BottomNav tenantId="t" active="agenda" showClinica={false} />)
+    expect(screen.getByRole('link', { name: 'Agendar' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('no tablet e no desktop o menu lateral continua a marcar a Agenda', () => {
+    for (const px of [800, 1440]) {
+      setWidth(px)
+      render(<BottomNav tenantId="t" active="agenda" agendarOpen showClinica={false} />)
+      expect(screen.getByRole('link', { name: 'Agenda' }).getAttribute('aria-current')).toBe('page')
+      cleanup()
+    }
+  })
+})
+
 describe('barra do celular (DEC-334)', () => {
   it('Início · Conversas · Agendar · Agenda · Clientes, sem Acompanhar', () => {
     setWidth(390)

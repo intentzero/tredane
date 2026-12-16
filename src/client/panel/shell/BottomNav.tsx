@@ -29,6 +29,12 @@ type Props = {
   showClinica: boolean
   /** DEC-204: profissional vê só a agenda. */
   agendaOnly?: boolean
+  /**
+   * DEC-338 (6): o fluxo do Agendar está aberto. No celular fica marcado o «Agendar» do centro e
+   * não a aba Agenda; no tablet e no desktop o menu lateral continua a marcar a Agenda (a partir
+   * de 1024 px o Agendar abre ao lado da agenda, DEC-320 (6)).
+   */
+  agendarOpen?: boolean
   /** DEC-284: no desktop a clínica e o «Ao vivo» ficam no topo do menu, ao lado do símbolo. */
   identity?: ReactNode
   /** DEC-284: papel de quem está logada, ao lado da conta no fundo do menu (só desktop). */
@@ -52,7 +58,15 @@ function areaIcon(area: PanelArea) {
   }
 }
 
-export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity, roleLabel }: Props) {
+export function BottomNav({
+  tenantId,
+  active,
+  showClinica,
+  agendaOnly,
+  agendarOpen = false,
+  identity,
+  roleLabel,
+}: Props) {
   const desktop = useMediaQuery('(min-width: 1280px)')
   const phone = useMediaQuery('(max-width: 767.98px)')
   const base = phone ? PHONE_AREAS : BASE_AREAS
@@ -64,6 +78,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
   // DEC-334: o «Agendar» do centro, só no celular e só para quem opera a agenda.
   const showAgendar = phone && !agendaOnly
   const agendarRoute: PanelRoute = { kind: 'area', area: 'agenda', tenantId, section: 'agendar' }
+  const agendarCurrent = showAgendar && agendarOpen
 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
@@ -110,7 +125,9 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       {areas.map((area) => {
         const Icon = areaIcon(area)
         // DEC-334: no celular a vista «Em andamento» (rota do Acompanhar) é da aba Clientes.
-        const current = area === active || (phone && area === 'clientes' && active === 'acompanhamento')
+        const current =
+          (area === active && !(area === 'agenda' && agendarCurrent)) ||
+          (phone && area === 'clientes' && active === 'acompanhamento')
         const route = tabRoute(area)
         return (
           <Fragment key={area}>
@@ -118,6 +135,7 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
               <a
                 className="panel-nav-agendar"
                 href={panelHref(agendarRoute)}
+                aria-current={agendarCurrent ? 'page' : undefined}
                 onClick={(e) => {
                   e.preventDefault()
                   navigatePanel(agendarRoute)
