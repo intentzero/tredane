@@ -1,6 +1,7 @@
 import { Keyboard, MessageCircle, X } from 'lucide-react'
 import { useUser } from '@clerk/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components'
 import { useAuthSession } from '../../auth/AuthContext'
 import {
@@ -13,7 +14,8 @@ import type { ConversasSection } from '../../routes'
 import { InboxContactScreen } from './InboxContact'
 import { InboxList } from './InboxList'
 import { InboxThread } from './InboxThread'
-import { AgendarScreen } from '../agenda/AgendarScreen'
+import { AgendarScreen, type AgendarDraft } from '../agenda/AgendarScreen'
+import { AgendarMinimizeContext } from '../agenda/AgendarSteps'
 import { ShellIdentity, useOnline } from '../../shell/ShellIdentity'
 import { InboxRealtimeProvider } from '../../realtime/InboxRealtime'
 import { friendlyError } from '../../copy/errors'
@@ -284,7 +286,7 @@ export function ConversasThreeCol({
   useDetailEntry(threadColRef, conversationId ?? null)
   const agendarRef = useRef<HTMLElement | null>(null)
   useOutsideClose(asideRef, () => setOpen(false), hasThread && panelOpen)
-  useOutsideClose(agendarRef, () => setAgendarOpen(false), agendarOpen)
+  // DEC-344: o Agendar é coluna ao lado da conversa; clicar fora (escrever, ler) não o fecha.
   const returnFocus = useRef<HTMLElement | null>(null)
   const agendarReturnFocus = useRef<HTMLElement | null>(null)
   const userToggled = useRef(false)
@@ -337,8 +339,12 @@ export function ConversasThreeCol({
   useEffect(() => {
     if (!agendarOpen) return
     const onKey = (e: KeyboardEvent) => {
-      // Esc dentro da folha de revisão fecha só a folha.
-      if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) setAgendarOpen(false)
+      // Esc dentro da folha de revisão fecha só a folha. DEC-344: Esc no campo de escrever não
+      // fecha o Agendar que está ao lado; só com o foco no painel (ou em nada).
+      if (e.key !== 'Escape' || document.querySelector('[role="dialog"]')) return
+      const active = document.activeElement
+      const inPanel = !active || active === document.body || agendarRef.current?.contains(active)
+      if (inPanel) setAgendarOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -478,7 +484,7 @@ export function ConversasThreeCol({
  * DEC-162 (M-69): no celular, Agendar abre em folha sobre a conversa — não troca de aba.
  * Fechar devolve à conversa no mesmo ponto.
  */
-function MobileThread({
+export function MobileThread({
   tenantId,
   conversationId,
   api,
@@ -496,11 +502,29 @@ function MobileThread({
   staffDisplayName: string | null
 }) {
   // DEC-162: Contato focado no celular pede a folha Agendar ao voltar à conversa.
-  const [agendarOpen, setAgendarOpen] = useState(() => consumeAgendarOpen())
+  // DEC-345 (C): a folha pode ficar recolhida numa barra por cima do compositor ('min'),
+  // com o fluxo montado: o que já foi escolhido não se perde enquanto se responde.
+  const [mode, setMode] = useState<'closed' | 'open' | 'min'>(() => (consumeAgendarOpen() ? 'open' : 'closed'))
+  const agendarOpen = mode === 'open'
+  const [draft, setDraft] = useState<AgendarDraft | null>(null)
   /** DEC-231 (2): compromisso a remarcar quando a folha abre por «Remarcar por ela». */
   const [rescheduleId, setRescheduleId] = useState<string | null>(null)
   const sheetRef = useRef<HTMLElement | null>(null)
   const agendarConversationId = useRef(conversationId)
+  // O fluxo vive num nó próprio, estável: entra na folha quando ela abre e passa ao
+  // esconderijo quando ela recolhe (o React não o desmonta; só o nó muda de sítio).
+  const hostRef = useRef<HTMLDivElement | null>(null)
+  if (!hostRef.current && typeof document !== 'undefined') {
+    hostRef.current = document.createElement('div')
+    hostRef.current.className = 'conversas-agendar-host'
+  }
+  const parkRef = useRef<HTMLDivElement | null>(null)
+  const slotRef = useCallback((el: HTMLDivElement | null) => {
+    const host = hostRef.current
+    if (!host) return
+    if (el) el.appendChild(host)
+    else parkRef.current?.appendChild(host)
+  }, [])
   // iOS: a folha usa 100dvh; com teclado sobe e encolhe ao visualViewport (mantém o vão space-8).
   const lift = useVisualViewportSheet(agendarOpen, { mode: 'lift' })
   const modalStyle =
@@ -515,11 +539,16 @@ function MobileThread({
           maxHeight: `calc(${lift.maxHeight}px - var(--space-8))`,
         } as const)
       : undefined
+  const close = useCallback(() => {
+    setMode('closed')
+    setDraft(null)
+  }, [])
+  const minimize = useCallback(() => setMode('min'), [])
   useEffect(() => {
     if (agendarConversationId.current === conversationId) return
     agendarConversationId.current = conversationId
-    setAgendarOpen(false)
-  }, [conversationId])
+    close()
+  }, [conversationId, close])
   return (
     <>
       <InboxThread
@@ -534,36 +563,55 @@ function MobileThread({
           open: agendarOpen,
           controlsId: 'conversas-agendar-sheet',
           onToggle: () => {
-            setRescheduleId(null)
-            setAgendarOpen((o) => !o)
+            if (mode === 'open') return close()
+            if (mode === 'closed') setRescheduleId(null)
+            setMode('open')
           },
           onReschedule: (id) => {
+            setDraft(null)
             setRescheduleId(id)
-            setAgendarOpen(true)
+            setMode('open')
           },
+          minimized:
+            mode === 'min'
+              ? { draft, onResume: () => setMode('open'), onDiscard: close }
+              : undefined,
         }}
       />
       <ModalOverlay
         isOpen={agendarOpen}
-        onOpenChange={setAgendarOpen}
+        // Tocar fora com algo escolhido recolhe (não perde o trabalho); sem nada, fecha.
+        onOpenChange={(next) => {
+          if (!next) (draft ? minimize : close)()
+        }}
         isDismissable
         className="panel-overlay conversas-agendar-sheet-overlay"
       >
         <Modal className="conversas-agendar-sheet-modal" style={modalStyle}>
           <Dialog className="conversas-agendar-sheet" aria-label="Agendar horário">
-            <ConversasAgendarPanel
-              asideRef={sheetRef}
-              tenantId={tenantId}
-              conversationId={conversationId}
-              api={api}
-              generation={generation}
-              onClose={() => setAgendarOpen(false)}
-              variant="sheet"
-              rescheduleAppointmentId={rescheduleId}
-            />
+            <div ref={slotRef} className="conversas-agendar-slot" />
           </Dialog>
         </Modal>
       </ModalOverlay>
+      <div ref={parkRef} hidden className="conversas-agendar-park" />
+      {mode !== 'closed' && hostRef.current
+        ? createPortal(
+            <AgendarMinimizeContext.Provider value={minimize}>
+              <ConversasAgendarPanel
+                asideRef={sheetRef}
+                tenantId={tenantId}
+                conversationId={conversationId}
+                api={api}
+                generation={generation}
+                onClose={close}
+                onDraftChange={setDraft}
+                variant="sheet"
+                rescheduleAppointmentId={rescheduleId}
+              />
+            </AgendarMinimizeContext.Provider>,
+            hostRef.current,
+          )
+        : null}
     </>
   )
 }
@@ -576,6 +624,7 @@ function ConversasAgendarPanel({
   api,
   generation,
   onClose,
+  onDraftChange,
   variant = 'aside',
   rescheduleAppointmentId,
 }: {
@@ -585,6 +634,8 @@ function ConversasAgendarPanel({
   api: NonNullable<ReturnType<typeof useAuthSession>['api']>
   generation: number
   onClose: () => void
+  /** DEC-345 (C): resumo do que já foi escolhido, para a barra do Agendar recolhido. */
+  onDraftChange?: (draft: AgendarDraft | null) => void
   /** `sheet`: folha no celular, com a última mensagem do cliente citada (DEC-162). */
   variant?: 'aside' | 'sheet'
   /** DEC-231 (2): aberto por «Remarcar por ela». */
@@ -640,6 +691,7 @@ function ConversasAgendarPanel({
             onClose,
             quote: quote?.body ?? null,
             rescheduleAppointmentId: rescheduleAppointmentId ?? undefined,
+            onDraftChange,
           }}
         />
       )}

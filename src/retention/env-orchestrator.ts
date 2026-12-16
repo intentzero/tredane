@@ -489,7 +489,7 @@ async function runEnvStep(
         )
         .run()
       await db
-        .prepare(`UPDATE tenants SET status = 'purged', updated_at = ? WHERE id = ?`)
+        .prepare(`UPDATE tenants SET status = 'purged', logo_id = NULL, logo_updated_at = NULL, updated_at = ? WHERE id = ?`)
         .bind(purgedAt, tenantId)
         .run()
       await writeAuditD1(db, {

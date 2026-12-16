@@ -61,7 +61,6 @@ describe('painéis laterais (CSS)', () => {
 
   it.each([
     '\\.conversas-3col > \\.conversas-3col-contact',
-    '\\.conversas-3col > \\.conversas-3col-agendar',
     '\\.acomp-panel,\\s*\\.agenda-panel,\\s*\\.clinic-panel',
   ])('%s é fixo, do topo ao fundo da janela', (sel) => {
     const body = css.match(new RegExp(`${sel}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
@@ -72,8 +71,17 @@ describe('painéis laterais (CSS)', () => {
 
   it('o conteúdo ao lado não é empurrado quando o painel abre', () => {
     expect(css).not.toMatch(/data-contact='open'\]\s*\.conversas-3col-thread/)
-    expect(css).not.toMatch(/data-agendar='open'\]\s*\.conversas-3col-thread/)
     expect(css).not.toMatch(/data-panel='open'\]\s*\.acomp-wide-(board|bar)/)
+  })
+
+  it('DEC-344: o Agendar das Conversas é coluna ao lado da conversa (empurra, não tapa o Enviar)', () => {
+    const body = css.match(/\.conversas-3col > \.conversas-3col-agendar\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(body).not.toMatch(/position:\s*fixed/)
+    expect(body).toMatch(/grid-column:\s*2/)
+    expect(css).toMatch(
+      /\.conversas-3col:not\(\.conversas-3col--drawer\)\[data-agendar='open'\]\s*\{\s*grid-template-columns:\s*minmax\(var\(--conversas-thread-min\),\s*1fr\)\s+420px/,
+    )
+    expect(css).toMatch(/\[data-agendar='open'\] > \.conversas-3col-list\s*\{\s*display:\s*none/)
   })
 
   it('a ficha do contato só abre aberta onde é coluna (por cima tapava o Enviar)', async () => {

@@ -41,7 +41,7 @@ import { TimeStep } from "./TimeStep";
 import { DirectionsLink } from "./DirectionsLink";
 import { Highlight } from "./Highlight";
 import { searchCatalog, filterCombos, filterZones } from "./search-model";
-import { DateTile, Waiting } from "./parts";
+import { ClinicMark, DateTile, Waiting } from "./parts";
 import { PixDeadline } from "./PixDeadline";
 import { Boneco } from "../ui/Boneco";
 
@@ -60,6 +60,8 @@ type Outcome =
 
 type Props = {
   clinicName: string;
+  /** DEC-340: logotipo da clínica ao lado do nome no topo do passo. */
+  clinicLogoUrl?: string | null;
   /** Fuso da clínica: hora-limite do Pix (DEC-323 (1)). */
   timezone?: string;
   /** DEC-211: link do Google Business para «Como chegar». */
@@ -86,6 +88,7 @@ type Props = {
 
 export function BookFlow({
   clinicName,
+  clinicLogoUrl = null,
   timezone = "America/Sao_Paulo",
   locationUrl = null,
   address = null,
@@ -354,10 +357,15 @@ export function BookFlow({
           className="cw-step-title"
           data-step-entry={entry ?? undefined}
         >
-          <span className="cw-clinic">
-            {step === "zones" && service
-              ? `${service.name} · ${service.variantSelection === "uma" ? "escolha uma" : "pode escolher várias"}`
-              : `${clinicName} · Agendar`}
+          <span className="cw-clinic-row">
+            {step === "zones" && service ? null : (
+              <ClinicMark name={clinicName} logoUrl={clinicLogoUrl} size="sm" />
+            )}
+            <span className="cw-clinic">
+              {step === "zones" && service
+                ? `${service.name} · ${service.variantSelection === "uma" ? "escolha uma" : "pode escolher várias"}`
+                : `${clinicName} · Agendar`}
+            </span>
           </span>
           <h1 className="cw-title">{titles[step as Exclude<Step, "done">]}</h1>
         </div>
