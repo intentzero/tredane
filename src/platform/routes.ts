@@ -100,7 +100,7 @@ import {
   removeTimeEntry,
 } from '../costs/routes-handlers'
 import { getAiSwitches, putAiSwitch } from './ai-switch'
-import { getCostAlertRecipients, putCostAlertRecipients } from './cost-alerts'
+import { getCostAlertRecipients, putCostAlertRecipients, sendTestErrorAlert } from './cost-alerts'
 import { getCostsNow } from '../costs/now'
 import { spendThresholdsFromEnv } from '../costs/spend-watch'
 import { cfWarnUsdFromEnv } from '../costs/cf-usage'
@@ -1251,6 +1251,24 @@ export function createPlatformRoutes(opts: PlatformRouteOptions = {}): Hono<Plat
       requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
       const body: unknown = await c.req.json().catch(() => null)
       const out = await putCostAlertRecipients(healthDb(c.env), body, timeCtx(c, ''))
+      c.header('Cache-Control', 'no-store')
+      return c.json(out.body, out.status)
+    } catch (err) {
+      return adminErrorResponse(c, err)
+    }
+  })
+
+  // DEC-355: aviso de erros de teste, para provar que o e-mail chega aos destinatários.
+  routes.post('/api/platform/error-alert-test', requireSuperadmin(), async (c) => {
+    try {
+      requirePlatformPermission(c.get('principal'), 'platform.tenants.write')
+      const out = await sendTestErrorAlert(
+        healthDb(c.env),
+        emailFor(c.env),
+        baseUrlFor(c.env),
+        c.env.ERROR_WATCH_SERVICE?.trim() ?? '',
+        timeCtx(c, ''),
+      )
       c.header('Cache-Control', 'no-store')
       return c.json(out.body, out.status)
     } catch (err) {
