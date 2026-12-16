@@ -166,15 +166,6 @@
   flex: none;
 }
 
-/* Sino de avisos no chrome — estado push neste aparelho (mock notif-estado-sino). */
-.panel-icon-btn--avisos-on {
-  color: var(--color-success-ink);
-}
-
-.panel-icon-btn--avisos-off {
-  color: var(--color-danger-ink);
-}
-
 .panel-title {
   margin: 0;
   font-size: var(--font-size-title);
@@ -26212,8 +26203,8 @@ button.hub-tile:focus-visible {
 }
 
 /*
- * Início no desktop (DEC-331, canvas): o avatar da conta fica à direita do «Agendar», no cabeçalho;
- * o sino fica no fundo do menu lateral. Só no Início: nas outras áreas o cabeçalho do shell some ou
+ * Início no desktop (DEC-331, canvas): o avatar da conta fica à direita do «Agendar», no cabeçalho
+ * (com «Avisos» no menu, DEC-338 (5)); o do fundo do menu lateral esconde-se. Só no Início: nas outras áreas o cabeçalho do shell some ou
  * muda, e a conta continua no menu.
  */
 @media (min-width: 1280px) {
@@ -26421,10 +26412,10 @@ button.hub-tile:focus-visible {
 }
 /* ====== CLIENTES COM EM ANDAMENTO NO CELULAR: FIM ====== */
 
-/* ====== AVISOS NO MENU DA CONTA (DEC-338 (5), Paulo, 15/12/2026) ======
- * O sino do cabeçalho saiu: «Avisos» está no menu da conta. Com o push desligado neste
- * aparelho, o avatar leva um ponto âmbar (o mesmo tom dos selos de atenção da barra) e o item
- * do menu diz o estado. O menu lateral do desktop mantém o sino. */
+/* ====== AVISOS NO MENU DA CONTA (DEC-338 (5), Paulo, 15/12/2026, também no desktop) ======
+ * Não há sino: «Avisos» está no menu da conta, no cabeçalho e no fundo do menu lateral. Com o
+ * push desligado neste aparelho, o avatar e o item levam um ponto âmbar (o tom dos selos de
+ * atenção da barra). O rótulo do item com o estado é Proposto e não se faz. */
 .panel-avatar-btn {
   position: relative;
 }
@@ -26441,7 +26432,12 @@ button.hub-tile:focus-visible {
   box-shadow: 0 0 0 2px var(--color-surface-card);
 }
 
-.panel-account-item--warn {
-  color: var(--color-warning-ink);
+.panel-account-item-dot {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-attention-ink);
 }
 /* ====== AVISOS NO MENU DA CONTA: FIM ====== */

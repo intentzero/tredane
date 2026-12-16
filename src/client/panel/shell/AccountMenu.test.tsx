@@ -72,7 +72,7 @@ describe('AccountMenu', () => {
     expect(window.localStorage.getItem('tredane-theme')).toBe('dark')
   })
 
-  it('DEC-338 (5): «Avisos» no menu; com o push desligado, ponto âmbar e o estado no item', async () => {
+  it('DEC-338 (5): «Avisos» no menu; com o push desligado, ponto âmbar no avatar e no item, rótulo sem o estado', async () => {
     const user = userEvent.setup()
     const onOpenAvisos = vi.fn()
     const { rerender, container } = render(
@@ -83,11 +83,13 @@ describe('AccountMenu', () => {
     expect(container.querySelector('.panel-avatar-dot')).not.toBeNull()
     const trigger = screen.getByRole('button', { name: /Avisos desligados neste aparelho/ })
     await user.click(trigger)
-    await user.click(await screen.findByRole('menuitem', { name: 'Avisos desligados neste aparelho' }))
+    const item = await screen.findByRole('menuitem', { name: 'Avisos' })
+    expect(item.querySelector('.panel-account-item-dot')).not.toBeNull()
+    await user.click(item)
     expect(onOpenAvisos).toHaveBeenCalledTimes(1)
   })
 
-  it('sem onOpenAvisos (menu lateral do desktop) não há item nem ponto', async () => {
+  it('sem onOpenAvisos não há item nem ponto', async () => {
     const user = userEvent.setup()
     const { container } = render(<AccountMenu name="Ana" onSignOut={() => undefined} avisosOff />)
     expect(container.querySelector('.panel-avatar-dot')).toBeNull()

@@ -1,4 +1,4 @@
-import { Bell, BellOff, Check, LogOut, Monitor, Moon, SlidersHorizontal, Sun, User, UserRound } from 'lucide-react'
+import { Bell, Check, LogOut, Monitor, Moon, SlidersHorizontal, Sun, User, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -38,7 +38,8 @@ export type AccountMenuProps = {
   placement?: 'bottom end' | 'top' | 'top start' | 'top end'
   /**
    * DEC-338 (5): «Avisos» no menu da conta, no lugar do sino do cabeçalho. Com o push
-   * desligado neste aparelho (`avisosOff`), o avatar leva um ponto âmbar e o item diz o estado.
+   * desligado neste aparelho (`avisosOff`), o avatar e o item levam um ponto âmbar; o rótulo do item
+   * dizer o estado é Proposto e não se faz.
    */
   onOpenAvisos?: () => void
   avisosOff?: boolean
@@ -127,17 +128,10 @@ export function AccountMenu({
           {onOpenAvisos ? (
             <>
               <Separator className="panel-account-sep" />
-              <MenuItem
-                id="avisos"
-                className={`panel-account-item${avisosOff ? ' panel-account-item--warn' : ''}`}
-                textValue={avisosOff ? 'Avisos desligados neste aparelho' : 'Avisos'}
-              >
-                {avisosOff ? (
-                  <BellOff aria-hidden="true" size={18} strokeWidth={2} />
-                ) : (
-                  <Bell aria-hidden="true" size={18} strokeWidth={2} />
-                )}
-                <span>{avisosOff ? 'Avisos desligados neste aparelho' : 'Avisos'}</span>
+              <MenuItem id="avisos" className="panel-account-item" textValue="Avisos">
+                <Bell aria-hidden="true" size={18} strokeWidth={2} />
+                <span>Avisos</span>
+                {avisosOff ? <span className="panel-account-item-dot" aria-hidden="true" /> : null}
               </MenuItem>
             </>
           ) : null}

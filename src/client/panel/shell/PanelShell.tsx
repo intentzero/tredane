@@ -238,7 +238,6 @@ export function PanelShell({
             className="panel-shell-actions"
             tenantId={ctx.tenantId}
             accountPlacement="bottom end"
-            avisosInMenu
             showSearch={!isProfessional}
             isOwner={isOwner}
           />
