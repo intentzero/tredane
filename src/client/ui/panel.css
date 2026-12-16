@@ -12959,9 +12959,12 @@ button.panel-auth-inline-link {
   border-color: var(--color-accent-border);
 }
 
+/* Premido (Agendar aberto ao lado, DEC-344): o fundo escuro leva a sua própria cor de texto;
+ * sem ela ficava a do lima (`--color-accent-on-fill`), escuro sobre escuro. */
 .inbox-thread-header .panel-header-action--primary[aria-pressed='true'] {
   background: var(--color-text-primary);
   border-color: var(--color-text-primary);
+  color: var(--color-text-on-primary);
 }
 
 /* DEC-274(1): no celular, Agendar mantém o texto (revê o só-ícone da DEC-161(3)). */
