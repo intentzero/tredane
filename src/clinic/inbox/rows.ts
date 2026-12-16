@@ -87,6 +87,8 @@ export function mapContactSummary(row: {
   signal_waive_reason?: string | null
   signal_waived_by_display_name?: string | null
   signal_waived_at?: number | null
+  photo_id?: string | null
+  preferred_name?: string | null
 }): ContactSummary {
   return {
     id: row.id,
@@ -101,6 +103,9 @@ export function mapContactSummary(row: {
     signalWaiveReason: row.signal_waive_reason ?? null,
     signalWaivedByDisplayName: row.signal_waived_by_display_name ?? null,
     signalWaivedAt: row.signal_waived_at ?? null,
+    photoId: row.photo_id ?? null,
+    // DEC-349 (ii): só o cabeçalho da conversa e a ficha o leem; a lista não o traz.
+    ...(row.preferred_name !== undefined ? { preferredName: row.preferred_name } : {}),
   }
 }
 

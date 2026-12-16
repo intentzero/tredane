@@ -1,0 +1,46 @@
+---
+title: Foto e aniversário do cliente
+description: Como pôr a foto de um cliente para a equipe o reconhecer, guardar o aniversário e ver se ele aceita ofertas.
+papel: [responsavel, equipe]
+telas: [TEL-01, TEL-12]
+estado: proposto
+draft: true
+revisado: 2026-12-16
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components'
+
+<Aside type="caution" title="Rascunho">
+A foto e o aniversário estão decididos (DEC-349), mas ainda não estão no painel. Este artigo só vai ao ar quando estiverem em produção.
+</Aside>
+
+## Saber com quem está falando
+
+Cada conversa mostra a foto do cliente ou as iniciais numa cor que não muda, o final do número (por exemplo, ••4321) e o próximo horário ou o último procedimento. Por cima do campo de mensagem aparece <span class="ui">Para</span> e o nome de quem vai receber. Se houver dois clientes com o mesmo primeiro nome na lista, um aviso lembra de olhar o final do número. Para procurar, pode escrever os últimos dígitos do número.
+
+## Pôr a foto
+
+<Steps>
+
+1. Abra a ficha do cliente.
+2. Em <span class="ui">Adicionar foto</span>, toque em <span class="ui">Tirar foto</span>, <span class="ui">Da galeria</span> ou <span class="ui">Do chat</span>.
+3. Com <span class="ui">Do chat</span>, escolha uma imagem que o cliente mandou.
+4. Arraste a foto para pôr o rosto no círculo (use <span class="ui">Zoom</span> para aproximar) e toque em <span class="ui">Usar foto</span>.
+
+</Steps>
+
+Peça autorização antes de fotografar. A foto serve só para a equipe reconhecer o cliente: não vai para a assistente nem aparece para outras pessoas. Tocar na foto da ficha abre-a em tela cheia, com quem a pôs e quando, e os botões <span class="ui">Trocar</span> e <span class="ui">Remover</span>. O cliente também pode pôr, trocar ou remover a própria foto na página dele.
+
+## Aniversário e ofertas
+
+Na ficha, toque em <span class="ui">Aniversário</span>, escolha o mês e depois o dia. O ano é opcional. Ao lado aparece se o cliente aceitou receber ofertas e quando. Só o cliente liga ou desliga as ofertas, na página dele; a equipe não marca por ele. Por agora o Tredane não envia promoções: guarda a data e o consentimento.
+
+## Nome de tratamento e pedido para apagar
+
+Se o cliente escolheu na página dele como quer ser chamado, a ficha mostra esse nome e o cabeçalho da conversa mostra-o ao lado do nome do cadastro (por exemplo, «Mariana Souza · Mari»). O nome do cadastro continua o da equipe.
+
+Se o cliente pedir na página para apagar os dados, a equipe recebe um alerta e a ficha mostra a data do pedido e o prazo de 15 dias para responder. Confirme com o cliente e exclua o contato pela ficha; nada se apaga sozinho.
+
+## Aniversariantes do mês
+
+Em <span class="ui">Clientes</span>, o filtro <span class="ui">Aniversariantes do mês</span> mostra quem faz aniversário no mês corrente, pela ordem do dia. Cada linha diz o dia e se o cliente aceita ofertas; o ano não aparece na lista.

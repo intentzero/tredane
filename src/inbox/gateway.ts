@@ -61,6 +61,9 @@ export function createClinicDoInboxGateway(
     unblockContact: (caller, input) => stub.unblockInboxContact(caller, input),
     setContactSignalWaive: (caller, input) => stub.setInboxContactSignalWaive(caller, input),
     setContactSex: (caller, input) => stub.setInboxContactSex(caller, input),
+    setContactBirthday: (caller, input) => stub.setInboxContactBirthday(caller, input),
+    setContactPhoto: (caller, input) => stub.setInboxContactPhoto(caller, input),
+    getContactPhotoId: (caller, input) => stub.getInboxContactPhotoId(caller, input),
     sendOutbound: (caller, input) => stub.sendInboxOutbound(caller, input),
     seedDemo: (caller, opts) => stub.seedInboxDemo(caller, opts),
   }
@@ -107,6 +110,7 @@ export type InboxGateway = {
     }
     profile: import('../clinic/profile/contact-profile').ContactProfile
     clientWebRequests?: import('../clientweb/requests').ClientWebRequest[]
+    details?: import('../clinic/profile/contact-details').ContactDetails
     noticeTemplates?: Record<
       import('../clinic/scheduling/appointment-notice-view').AppointmentNoticeKind,
       boolean
@@ -179,6 +183,15 @@ export type InboxGateway = {
     caller: ClinicCaller,
     input: import('../clinic/profile/contact-sex').SetContactSexInput,
   ): Promise<{ profile: import('../clinic/profile/contact-profile').ContactProfile }>
+  setContactBirthday(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-details').SetContactBirthdayInput,
+  ): Promise<{ details: import('../clinic/profile/contact-details').ContactDetails }>
+  setContactPhoto(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-details').SetContactPhotoInput,
+  ): Promise<{ details: import('../clinic/profile/contact-details').ContactDetails; previousPhotoId: string | null }>
+  getContactPhotoId(caller: ClinicCaller, input: { contactId: string }): Promise<string | null>
   sendOutbound(
     caller: ClinicCaller,
     input: SendOutboundInput,
@@ -348,6 +361,18 @@ export function createMemoryInboxGateway(db: ClinicDb, clock: Clock): InboxGatew
     async setContactSex(caller, input) {
       const { setContactSexOp } = await import('../clinic/profile/contact-sex')
       return setContactSexOp(db, caller, input, clock)
+    },
+    async setContactBirthday(caller, input) {
+      const { setContactBirthdayOp } = await import('../clinic/profile/contact-details')
+      return setContactBirthdayOp(db, caller, input, clock)
+    },
+    async setContactPhoto(caller, input) {
+      const { setContactPhotoOp } = await import('../clinic/profile/contact-details')
+      return setContactPhotoOp(db, caller, input, clock)
+    },
+    async getContactPhotoId(caller, input) {
+      const { contactPhotoId } = await import('../clinic/profile/contact-details')
+      return contactPhotoId(db, caller.tenantId, input.contactId)
     },
     async sendOutbound(caller, input) {
       const result = clinicInbox.sendOutboundMessageOp(db, caller, input, clock)

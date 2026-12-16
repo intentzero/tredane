@@ -95,6 +95,12 @@ describe('InboxThread — cabeçalho e Assumir', () => {
     expect(screen.queryByRole('button', { name: 'Assumir conversa' })).toBeNull()
   })
 
+  it('DEC-349 (ii): o cabeçalho mostra o nome de tratamento ao lado do nome do cadastro', async () => {
+    const d = detail()
+    renderThread(mockApi({ ...d, contact: { ...d.contact, preferredName: 'Mari' } } as InboxConversationDetail))
+    expect(await screen.findByText(/· Mari/)).toBeTruthy()
+  })
+
   it('de outra pessoa: diz quem está atendendo', async () => {
     renderThread(
       mockApi(detail({ status: 'open', assigneeClerkUserId: 'user_outro', assigneeDisplayName: 'Bruno' })),

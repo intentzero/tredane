@@ -35,6 +35,7 @@ import {
   type ClinicWipeResult,
 } from './orchestrator'
 import { deleteAttachmentObjects } from './r2-purge'
+import { deleteContactPhoto } from '../contact-photo/photo'
 import { startTenantPurgeWorkflow } from './workflow-start'
 import { tickTenantPurgeOnEnv } from './env-orchestrator'
 
@@ -51,6 +52,7 @@ export type RetentionClinicStub = {
   ) => Promise<{
     contactId: string
     deletedAttachmentIds: string[]
+    deletedPhotoId?: string | null
     deletedMessageCount: number
     anonymizedAppointmentCount: number
     auditId: string
@@ -180,6 +182,10 @@ export function createRetentionRoutes(opts: RetentionRouteOptions = {}) {
             tenantId,
             result.deletedAttachmentIds,
           )
+        }
+        // DEC-349: a foto do contato sai com ele.
+        if (bucket && result.deletedPhotoId) {
+          r2Deleted += await deleteContactPhoto(bucket, tenantId, contactId, result.deletedPhotoId)
         }
 
         c.header('Cache-Control', 'no-store')

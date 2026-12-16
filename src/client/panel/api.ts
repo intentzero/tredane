@@ -2111,7 +2111,7 @@ export function createPanelApi(getToken: TokenGetter) {
       tenantId: string,
       query: {
         q?: string
-        filter?: 'all' | 'blocked' | 'with_appointment' | 'concluded'
+        filter?: 'all' | 'blocked' | 'with_appointment' | 'concluded' | 'birthday_month'
         limit?: number
       } = {},
       opts?: FetchOpts,
@@ -2654,6 +2654,64 @@ export function createPanelApi(getToken: TokenGetter) {
       return (await res.json()) as { profile: ContactProfile }
     },
 
+    /** DEC-349 — a equipe escreve ou apaga (null) o aniversário. */
+    async setContactBirthday(
+      tenantId: string,
+      contactId: string,
+      birthday: { day: number; month: number; year: number | null } | null,
+    ): Promise<{ details: ContactDetails }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/birthday`,
+        { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ birthday }) },
+      )
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { details: ContactDetails }
+    },
+
+    /** DEC-349 — envia a foto (já recortada no painel); o servidor recusa SVG e recodifica. */
+    async uploadContactPhoto(
+      tenantId: string,
+      contactId: string,
+      file: Blob,
+      source: 'team' | 'chat',
+    ): Promise<{ details: ContactDetails }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/photo?source=${source}`,
+        { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file },
+      )
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { details: ContactDetails }
+    },
+
+    async removeContactPhoto(tenantId: string, contactId: string): Promise<{ details: ContactDetails }> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/photo`,
+        { method: 'DELETE' },
+      )
+      if (!res.ok) throw await parseError(res)
+      return (await res.json()) as { details: ContactDetails }
+    },
+
+    /** DEC-349 — imagem recebida no chat (para «Usar como foto»): o Blob pela rota autenticada. */
+    async fetchAttachmentBlob(tenantId: string, attachmentId: string): Promise<Blob> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/attachments/${encodeURIComponent(attachmentId)}/content`,
+      )
+      if (!res.ok) throw await parseError(res)
+      return res.blob()
+    },
+
+    /** DEC-349 — a foto pela sessão do painel (o `<img>` não manda o token): devolve o Blob. */
+    async fetchContactPhoto(tenantId: string, contactId: string, photoId: string): Promise<Blob> {
+      const res = await authFetch(
+        `/api/tenants/${encodeURIComponent(tenantId)}/inbox/contacts/${encodeURIComponent(contactId)}/photo/${encodeURIComponent(photoId)}`,
+        {},
+        { readOnly: true },
+      )
+      if (!res.ok) throw await parseError(res)
+      return res.blob()
+    },
+
     /** DEC-180 — isenção durável do sinal no Contato. */
     async setContactSignalWaive(
       tenantId: string,
@@ -2881,6 +2939,19 @@ export type InboxContact = {
   signalWaiveReason?: string | null
   signalWaivedByDisplayName?: string | null
   signalWaivedAt?: number | null
+  /** DEC-349: id opaco da foto; o ficheiro só sai pela rota autenticada. */
+  photoId?: string | null
+  /** DEC-349 (ii): nome de tratamento; só no detalhe da conversa. */
+  preferredName?: string | null
+}
+
+/** DEC-349: dados do contato fora das marcações. Não vão à IA. */
+export type ContactDetails = {
+  preferredName: string | null
+  birthday: { day: number; month: number; year: number | null; source: 'team' | 'client'; setAt: number } | null
+  offers: { accepted: boolean; at: number } | null
+  photo: { id: string; source: 'team' | 'chat' | 'client'; setByDisplayName: string | null; setAt: number } | null
+  dataDeletionRequestedAt: number | null
 }
 
 export type InboxConversation = {
@@ -2905,6 +2976,9 @@ export type InboxConversation = {
   aiDrafting?: boolean
   /** DEC-271(b): etapa do ciclo mais recente do cliente; null sem ciclo. */
   stage?: { stage: OpportunityStage; open: boolean } | null
+  /** DEC-349 (REQ-133): próximo horário confirmado e última visita do contato. */
+  nextVisit?: { startsAt: number; serviceName: string } | null
+  lastVisit?: { startsAt: number; serviceName: string } | null
   /** DEC-157 — marcada para revisão humana. */
   forReview?: boolean
   reviewFlaggedAt?: number | null
@@ -2932,6 +3006,14 @@ export type InboxMessage = {
   /** Mensagem do cliente lida pela equipa («Lida por Ana · 17:40»). */
   readByDisplayName?: string | null
   readAt?: number | null
+  /** Anexos (metadados); o ficheiro só sai pela rota autenticada. */
+  attachments?: Array<{
+    id: string
+    contentType: string | null
+    byteSize: number | null
+    filename: string | null
+    status: 'pending' | 'ready' | 'unavailable' | 'failed' | 'deleted'
+  }>
 }
 
 export type InboxCounts = {
@@ -3036,6 +3118,9 @@ export type InboxContactVisit = { startsAt: number; serviceName: string }
 export type InboxDirectoryContact = InboxContact & {
   nextVisit?: InboxContactVisit | null
   lastVisit?: InboxContactVisit | null
+  /** DEC-349: dia e mês do aniversário (sem o ano) e o «sim» às ofertas. */
+  birthday?: { day: number; month: number } | null
+  offersAccepted?: boolean
 }
 
 export type PersonSearchConversation = {
@@ -3142,6 +3227,8 @@ export type InboxContactDetail = {
   noticeTemplates?: Record<AppointmentNoticeSummary['kind'], boolean> | null
   /** DEC-323 (3): pedidos da página do cliente ainda abertos. */
   clientWebRequests?: ClientWebRequestItem[]
+  /** DEC-349; ausente em respostas antigas. */
+  details?: ContactDetails | null
   /** Horários do contacto (fase 1 Clientes / paridade Contato). */
   appointments?: {
     upcoming: ContactAppointmentItem[]

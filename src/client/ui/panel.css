@@ -25994,7 +25994,8 @@ button.hub-tile:focus-visible {
 
 .clientes-view-switch a:focus-visible {
   outline: 2px solid var(--color-field-focus-border);
-  outline-offset: 2px;
+  /* Por dentro: encostadas ao topo do `main`, por fora o anel era cortado. */
+  outline-offset: -2px;
 }
 
 /* Clientes vai de borda a borda no celular: o seletor traz o gutter. */
@@ -26572,6 +26573,346 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== LISTA NO CHÃO NO CELULAR: FIM ====== */
+
+/* ====== FOTO E ANIVERSÁRIO DO CONTATO (DEC-349, Paulo, 16/12/2026; mocks M-130 a M-133) ======
+ * A foto só ajuda a equipe a reconhecer a cliente; as iniciais com a cor do contato continuam a
+ * ser a identidade de base. A tela cheia usa o violeta-noite da navegação (DEC-284). */
+.contact-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.inbox-row-tail,
+.inbox-thread-tail,
+.inbox-thread-preferred {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.inbox-namesake {
+  margin: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inbox-composer-to {
+  margin: 0;
+  /* O invólucro já dá 8 px; mais 8 px fecha o gutter único de 16 px (DEC-307). */
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inbox-composer-to strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-photo-hero {
+  position: relative;
+  display: inline-flex;
+}
+
+.ic-photo-hero .ic-avatar {
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-hero);
+  line-height: var(--line-height-hero);
+}
+
+.ic-avatar--photo {
+  cursor: zoom-in;
+  background: var(--color-surface-sunken);
+}
+
+.ic-avatar--photo[data-pressed] {
+  transform: scale(0.97);
+}
+
+.ic-photo-camera {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border: 3px solid var(--color-surface-card);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-fill);
+  color: var(--color-primary-on-fill);
+  cursor: pointer;
+}
+
+.ic-photo-camera[data-pressed] {
+  transform: scale(0.94);
+}
+
+.ic-photo-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+}
+
+.ic-photo-source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ic-photo-sheet .panel-title {
+  margin: var(--space-2) 0 0;
+}
+
+.ic-photo-preview {
+  align-self: center;
+  width: 160px;
+  height: 160px;
+  margin: var(--space-2) 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-surface-sunken);
+}
+
+.ic-photo-confirm-title {
+  text-align: center;
+}
+
+.ic-photo-chat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.ic-photo-chat-item {
+  aspect-ratio: 1;
+  padding: 0;
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+  cursor: pointer;
+}
+
+.ic-photo-chat-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ic-photo-chat-item[data-pressed] {
+  transform: scale(0.97);
+}
+
+.ic-photo-chat-skeleton {
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.ic-photo-viewer-overlay {
+  inset: 0;
+  background: var(--color-nav-base);
+}
+
+.ic-photo-viewer-modal {
+  position: absolute;
+  inset: 0;
+}
+
+.ic-photo-viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  color: var(--color-nav-icon);
+  outline: none;
+}
+
+.ic-photo-viewer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ic-photo-viewer-name {
+  margin: 0;
+  color: var(--color-text-on-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-photo-viewer-tail {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-photo-viewer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-nav-active);
+  color: var(--color-text-on-primary);
+  cursor: pointer;
+}
+
+.ic-photo-viewer-frame {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.ic-photo-viewer-img {
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: var(--color-nav-active);
+}
+
+.ic-photo-viewer-meta p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.ic-photo-viewer-actions {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.ic-photo-viewer-btn {
+  flex: 1;
+  min-height: var(--size-control-lg);
+  border: var(--size-border-width) solid var(--color-nav-icon);
+  border-radius: var(--radius-pill);
+  background: var(--color-nav-active);
+  color: var(--color-text-on-primary);
+  font-size: var(--font-size-button);
+  line-height: var(--line-height-default);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.ic-photo-viewer-btn--quiet {
+  background: transparent;
+}
+
+.ic-photo-viewer-btn[data-pressed],
+.ic-photo-viewer-close[data-pressed] {
+  transform: scale(0.97);
+}
+
+.ic-birthday-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Como o título e as notas do cartão: o gutter de 16 px (DEC-307). */
+  width: calc(100% - 2 * var(--space-4));
+  margin: 0 var(--space-4);
+  min-height: var(--size-control-lg);
+  padding: 0 var(--space-4);
+  border: var(--size-border-width) solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-field-bg);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.ic-birthday-field[data-pressed] {
+  background: var(--color-primary-tint);
+}
+
+.ic-birthday-empty {
+  color: var(--color-text-muted);
+}
+
+.ic-birthday-action {
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-birthday-offers {
+  margin: var(--space-2) var(--space-4) 0;
+}
+
+.ic-birthday-offers .ic-profile-note {
+  margin: 0;
+}
+
+.ic-birthday-chip {
+  display: inline-flex;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ic-birthday-chip--yes {
+  background: var(--color-success-tint);
+  color: var(--color-success-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-avatar--photo[data-pressed],
+  .ic-photo-camera[data-pressed],
+  .ic-photo-chat-item[data-pressed],
+  .ic-photo-viewer-btn[data-pressed],
+  .ic-photo-viewer-close[data-pressed] {
+    transform: none;
+  }
+}
+.inbox-row-visit {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.inbox-row-visit--next {
+  color: var(--color-primary-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ====== FOTO E ANIVERSÁRIO DO CONTATO: FIM ====== */
+
 /* ====== FOLHA DE TRABALHO (DEC-351, Paulo, 16/12/2026) ======
  * O chão liso de ponta a ponta era plano e monótono. O menu (e no celular o cabeçalho) fica no
  * chão; o trabalho assenta numa folha mais clara (`surface.sheet`, entre o chão e o cartão), com
@@ -26760,3 +27101,42 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== INÍCIO E MENU DO DESKTOP COMO NO CELULAR: FIM ====== */
+
+/* ====== ANEL DE FOCO POR DENTRO NO QUE ENCOSTA NO CORTE (Paulo, 16/12/2026) ======
+ * O anel global (`.panel-root :focus-visible`) é desenhado 2 px FORA da caixa. Numa linha de
+ * largura inteira dentro de uma lista com `overflow` o corte come os lados e sobram os cantos e a
+ * base: uma «borda quebrada» (caso: a linha da conversa aberta em Conversas). A classe é o anel
+ * por fora num elemento que encosta num ancestral que corta; por dentro nunca é cortado (mesma
+ * regra dos campos de texto, no topo do ficheiro). `node scripts/audit-focus-clip.mjs` mede todas
+ * as telas e recusa o anel cortado; quem acrescenta uma linha de largura inteira, uma célula de
+ * grade ou uma faixa que rola, acrescenta aqui o seu seletor. */
+.panel-root :is(
+    .inbox-row,
+    .conferir-row,
+    .clinic-nav-row,
+    .clinic-row-btn,
+    .week-grid-day,
+    .agd-item,
+    .agd-ficha-row,
+    .ic-danger-row,
+    .acomp-card,
+    .inicio-queue-main,
+    .inicio-glance-row,
+    .inicio-link,
+    .agenda-card,
+    .agenda-needs-who,
+    .agenda-needs-yes,
+    .agenda-needs-no,
+    .agenda-wgrid-scroll,
+    .agenda-dteam,
+    .agenda-wgrid-head,
+    .agenda-wblock,
+    .agenda-dteam-block,
+    .kn-sug,
+    .hub-link,
+    .inbox-filters .panel-chip,
+    .acomp-wide .panel-chip
+  ):focus-visible {
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+/* ====== ANEL DE FOCO POR DENTRO: FIM ====== */

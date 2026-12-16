@@ -34,7 +34,9 @@ import {
 } from './urgency'
 import { InboxEmptyStart } from './InboxEmptyStart'
 import { STAGE_TAB_LABELS } from '../acompanhamento/format'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { ContactAvatarMark } from '../../ui/ContactPhoto'
+import { namesakeNotice, phoneTail, repeatedFirstNames, visitHint } from './contactIdentity'
+import { useClinicTimezone } from '../../clinicTimezone'
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 
@@ -174,6 +176,8 @@ export function InboxList({
   const [loading, setLoading] = useState(true)
   /** DEC-231 (1): relógio de 1 min — «espera há N» avança e o âmbar acende sem refetch. */
   const [now, setNow] = useState(() => Date.now())
+  // DEC-008: dias e horas da linha no fuso da clínica.
+  const timeZone = useClinicTimezone(api, tenantId, generation)
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(id)
@@ -318,9 +322,15 @@ export function InboxList({
   // DEC-162: grupos por urgência; «Encerradas» fica numa lista simples.
   const groups =
     filter === 'closed' ? [{ group: null, items: list }] : groupByUrgency(list)
+  // DEC-349 (REQ-133): duas pessoas com o mesmo primeiro nome à vista pedem o final do número.
+  const namesake = namesakeNotice(
+    repeatedFirstNames(list.map((c) => ({ contactId: c.contactId, label: c.contact.displayName ?? '' }))),
+  )
 
   function renderRow(c: InboxConversation) {
     const label = contactLabel(c.contact)
+    const tail = phoneTail(c.contact.waId)
+    const visit = visitHint(c, timeZone, now)
     const drafting = draftingById[c.id] === true
     const escalated = escalatedById[c.id] === true
     const waiting = isWaitingOnTeam(c)
@@ -355,18 +365,26 @@ export function InboxList({
             })
           }
         >
+          {/* DEC-271(b): a lista é num só tom; DEC-349: a foto entra quando existe, e o final do número ao lado do nome. */}
           <span className="inbox-avatar inbox-avatar--neutral" aria-hidden>
-            <AvatarMark label={label} />
+            <ContactAvatarMark api={api} tenantId={tenantId} contactId={c.contactId} photoId={c.contact.photoId} label={label} />
           </span>
           <span className="inbox-row-main">
             <span className="inbox-row-top">
-              <span className="inbox-row-name">{label}</span>
+              <span className="inbox-row-name">
+                {label}
+                {tail && c.contact.displayName ? <span className="inbox-row-tail"> {tail}</span> : null}
+              </span>
               <span className={`inbox-row-time${overdue ? ' inbox-row-time--waiting' : ''}`}>
                 {waiting && c.lastMessageAt != null
                   ? waitingLabel(c.lastMessageAt, now)
                   : relativeTime(c.lastMessageAt)}
               </span>
             </span>
+            {/* DEC-349 (REQ-133, M-130): o próximo horário ou o último procedimento separa homónimos. */}
+            {visit ? (
+              <span className={`inbox-row-visit${visit.next ? ' inbox-row-visit--next' : ''}`}>{visit.text}</span>
+            ) : null}
             <span className="inbox-row-preview-line">
               <span className="inbox-row-preview">
                 {stage ? <span className="inbox-row-stage">{stage} · </span> : null}
@@ -482,6 +500,11 @@ export function InboxList({
         />
       ) : (
         <div className="inbox-groups">
+          {namesake ? (
+            <p className="inbox-namesake" role="note">
+              {namesake}
+            </p>
+          ) : null}
           {groups.map(({ group, items: rows }) =>
             group == null ? (
               <ul key="all" className="inbox-list">

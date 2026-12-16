@@ -85,7 +85,8 @@ import {
   staffFirstNameFromDisplay,
   synthStaffFirstName,
 } from "../../auth/staffDisplayName";
-import { AvatarMark } from "../../ui/AvatarMark"
+import { ContactAvatarMark } from "../../ui/ContactPhoto"
+import { phoneTail } from "./contactIdentity"
 import { useStaffLabel } from '../../team/TeamDirectory'
 import { useChannelName } from "../../tenant/TenantContext";
 
@@ -463,6 +464,7 @@ export function InboxThread({
   const [pixSheetId, setPixSheetId] = useState<string | null>(null);
   const [pixAlerts, setPixAlerts] = useState<PixPaymentAlert[]>([]);
   const composerId = useId();
+  const composerToId = useId();
   const timelineRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
   const sendInFlightRef = useRef(false);
@@ -1309,6 +1311,7 @@ export function InboxThread({
     ? `${staffName(detail.assigneeClerkUserId, detail.assigneeDisplayName, "Outra pessoa")} está atendendo esta conversa.`
     : "Ninguém está atendendo esta conversa.";
   const contactFirstName = label.split(" ")[0] || "O cliente";
+  const contactTail = detail.contact.displayName ? phoneTail(detail.contact.waId) : null;
   // DEC-162: o cliente falou por último — a espera aparece sob o nome.
   const lastHuman = [...detail.messages]
     .reverse()
@@ -1455,13 +1458,27 @@ export function InboxThread({
           }
         >
           <span
-            className={`inbox-avatar inbox-avatar--sm inbox-avatar--${avatarTone(label)}`}
+            className="inbox-avatar inbox-avatar--sm panel-avatar-tone"
+            data-tone={avatarTone(detail.contactId)}
             aria-hidden
           >
-            <AvatarMark label={label} />
+            <ContactAvatarMark
+              api={api}
+              tenantId={tenantId}
+              contactId={detail.contactId}
+              photoId={detail.contact.photoId}
+              label={label}
+            />
           </span>
           <span className="inbox-thread-who">
-            <span className="inbox-thread-name">{label}</span>
+            <span className="inbox-thread-name">
+              {label}
+              {/* DEC-349 (ii): o nome de tratamento ao lado do nome do cadastro («Mariana Souza · Mari»). */}
+              {detail.contact.preferredName && detail.contact.displayName ? (
+                <span className="inbox-thread-preferred"> · {detail.contact.preferredName}</span>
+              ) : null}
+              {contactTail ? <span className="inbox-thread-tail"> {contactTail}</span> : null}
+            </span>
             <span className="inbox-thread-sub">
               {/* Uma só etiqueta: a etapa (muda sozinha, DEC-062). O estado da conversa só aparece
                   quando é exceção (bloqueada/encerrada) ou quando não há oportunidade. */}
@@ -2137,6 +2154,11 @@ export function InboxThread({
               ) : null}
             </div>
             {windowOpen ? (
+              <>
+              {/* DEC-349 (REQ-133): para quem vai, sempre à vista e lido com o campo e o enviar. */}
+              <p className="inbox-composer-to" id={composerToId}>
+                Para <strong>{contactTail ? `${label} ${contactTail}` : label}</strong>
+              </p>
               <form
                 className="inbox-composer"
                 onSubmit={(e) => {
@@ -2147,6 +2169,7 @@ export function InboxThread({
                 <TextField
                   className="inbox-composer-field"
                   aria-label="Mensagem"
+                  aria-describedby={composerToId}
                   value={draft}
                   onChange={setDraft}
                 >
@@ -2190,11 +2213,13 @@ export function InboxThread({
                   className="inbox-send"
                   type="submit"
                   aria-label="Enviar"
+                  aria-describedby={composerToId}
                   isDisabled={busy || !draft.trim()}
                 >
                   <SendHorizontal aria-hidden size={20} strokeWidth={2} />
                 </Button>
               </form>
+              </>
             ) : (
               <div className="inbox-composer inbox-composer-template" role="status">
                 <p className="panel-subtitle" style={{ margin: 0 }}>

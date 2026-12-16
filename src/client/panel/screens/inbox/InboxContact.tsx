@@ -18,7 +18,7 @@ import { DeleteContactDialog } from './DeleteContactDialog'
 import { contactLabel, conversationBadge, maskPhone, relativeTime } from './format'
 import { friendlyError } from '../../copy/errors'
 import { Badge } from '../../states/Badge'
-import { AvatarMark } from '../../ui/AvatarMark'
+import { useContactPhotoBirthday } from './ContactPhotoBirthday'
 import { useStaffLabel } from '../../team/TeamDirectory'
 
 type Props = {
@@ -221,6 +221,24 @@ export function InboxContactScreen({
       cancelled = true
     }
   }, [api, tenantId, contactId, generation, agendaTick, liveTick])
+
+  // DEC-349: foto, tela cheia e aniversário. Hook antes dos retornos antecipados.
+  const photoParts = useContactPhotoBirthday({
+    api,
+    tenantId,
+    contactId,
+    label: data ? contactLabel(data.contact) : '',
+    address: data?.contact.waId ?? '',
+    details: data?.details,
+    conversations: data?.conversations ?? [],
+    canEdit: data?.contact.blockedAt == null,
+    onDetails: (details) =>
+      setData((prev) =>
+        prev
+          ? { ...prev, details, contact: { ...prev.contact, photoId: details.photo?.id ?? null } }
+          : prev,
+      ),
+  })
 
   if (deleteSuccess) {
     return (
@@ -429,9 +447,7 @@ export function InboxContactScreen({
       </header>
 
       <div className="ic-id">
-        <span className="ic-avatar" aria-hidden="true">
-          <AvatarMark label={label} />
-        </span>
+        {photoParts.hero}
         <h2 className="ic-name">{label}</h2>
         <span className="ic-phone">
           <span aria-live="polite">
@@ -583,6 +599,10 @@ export function InboxContactScreen({
           </dd>
         </div>
       </dl>
+
+      {photoParts.photoCard}
+      {photoParts.birthdayCard}
+      {photoParts.dialogs}
 
       {data.profile ? (
         <ContactSexField

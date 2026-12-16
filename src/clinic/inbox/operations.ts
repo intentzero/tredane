@@ -1,3 +1,6 @@
+import { ensureClinicSettings } from '../config/settings'
+import { clinicCivilDateFromUtc } from '../scheduling/timezone'
+import { readContactDetails, type ContactDetails } from '../profile/contact-details'
 import type { Clock } from '../../db/clock'
 import { closeRequestByTeam, listOpenRequests, type ClientWebRequest } from '../../clientweb/requests'
 import {
@@ -31,6 +34,7 @@ import {
   getConversationWithContact,
   listContactsDirectory,
   listConversations,
+  contactVisitsByContact,
   loadContactSummary,
   requireConversation,
   setConversationAssignee,
@@ -164,11 +168,23 @@ export function listConversationsOp(
   const listed = listConversations(db, meta.tenantId, input)
   const counts = countInboxFilters(db, meta.tenantId, input.viewerClerkUserId)
   const waitAlertAt = makeWaitAlertCalculator(db, meta.tenantId, clock)
-  const items = listed.items.map((it) =>
-    it.status !== 'closed' && it.lastMessageDirection === 'inbound' && it.lastMessageAt != null
-      ? { ...it, waitAlertAt: waitAlertAt(it.lastMessageAt) }
-      : it,
+  // DEC-349 (REQ-133): o próximo horário ou o último procedimento separa homónimos na lista.
+  const visits = contactVisitsByContact(
+    db,
+    meta.tenantId,
+    [...new Set(listed.items.map((it) => it.contactId))],
+    clock.nowMs(),
   )
+  const items = listed.items.map((it) => {
+    const withVisit = {
+      ...it,
+      nextVisit: visits.next.get(it.contactId) ?? null,
+      lastVisit: visits.last.get(it.contactId) ?? null,
+    }
+    return it.status !== 'closed' && it.lastMessageDirection === 'inbound' && it.lastMessageAt != null
+      ? { ...withVisit, waitAlertAt: waitAlertAt(it.lastMessageAt) }
+      : withVisit
+  })
   return { ...listed, items, counts }
 }
 
@@ -402,11 +418,15 @@ export function listContactsDirectoryOp(
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
   const meta = bindOrAssertTenant(db, caller, clock)
+  const nowMs = clock.nowMs()
+  // DEC-349: «o mês» é o da clínica, não o do servidor.
+  const tz = ensureClinicSettings(db, meta.tenantId, clock).timezone || 'America/Sao_Paulo'
   const result = listContactsDirectory(db, meta.tenantId, {
     q: input.q,
     filter: input.filter,
     limit: input.limit,
-    nowMs: clock.nowMs(),
+    nowMs,
+    currentMonth: Number(clinicCivilDateFromUtc(tz, nowMs).slice(5, 7)),
   })
   return { contacts: result.items, nextBefore: result.nextBefore }
 }
@@ -427,6 +447,8 @@ export function getContactDetailOp(
   noticeTemplates: Record<AppointmentNoticeKind, boolean>
   /** DEC-323 (3): pedidos da página do cliente ainda abertos (marcação com sinal pela equipe ou cancelamento). */
   clientWebRequests: ClientWebRequest[]
+  /** DEC-349: aniversário, ofertas, nome de tratamento, foto e pedido de apagar. Não vai à IA. */
+  details: ContactDetails
 } {
   assertClinicSchemaReady(db)
   assertValidCaller(caller)
@@ -448,7 +470,8 @@ export function getContactDetailOp(
     channelPreApprovedReady(db, meta.tenantId, purpose),
   )
   const clientWebRequests = listOpenRequests(db, meta.tenantId, contactId, clock)
-  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests }
+  const details = readContactDetails(db, meta.tenantId, contactId)!
+  return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests, details }
 }
 
 /** DEC-323 (3): a equipe fecha um pedido da página (já tratado, recusado ou combinado de outra forma). */

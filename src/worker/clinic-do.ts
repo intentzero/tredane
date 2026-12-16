@@ -1611,6 +1611,86 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return { status: withdrawRequest(this.#db, caller.tenantId, input, this.#clock) }
   }
 
+  /** DEC-349 — «Seus dados»: o que a página mostra à própria cliente. */
+  async clientWebDetails(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+  }): Promise<import('../clinic/profile/contact-details').ClientWebDetails | null> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(workerCaller(input.tenantId))
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    const { readClientWebDetails } = await import('../clientweb/details')
+    return readClientWebDetails(this.#db, input.tenantId, input.contactId)
+  }
+
+  /** DEC-349 — a cliente muda nome de tratamento, aniversário ou ofertas. Campo inválido: `{ error }`. */
+  async clientWebUpdateDetails(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+    patch: import('../clinic/profile/contact-details').ClientDetailsPatch
+  }): Promise<
+    | { details: import('../clinic/profile/contact-details').ClientWebDetails }
+    | { error: string }
+    | null
+  > {
+    this.#ensureReady()
+    this.#assertInstanceTenant(workerCaller(input.tenantId))
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    const { updateClientWebDetails } = await import('../clientweb/details')
+    return updateClientWebDetails(this.#db, input.tenantId, input.contactId, input.patch, this.#clock)
+  }
+
+  /** DEC-349 — a cliente põe, troca ou remove a sua foto (o ficheiro já está no R2). */
+  async clientWebSetPhoto(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+    photoId: string | null
+  }): Promise<{
+    details: import('../clinic/profile/contact-details').ClientWebDetails
+    previousPhotoId: string | null
+  } | null> {
+    this.#ensureReady()
+    const caller = workerCaller(input.tenantId)
+    this.#assertInstanceTenant(caller)
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    const { setClientWebPhoto } = await import('../clientweb/details')
+    return setClientWebPhoto(this.#db, caller, input, this.#clock)
+  }
+
+  /** DEC-349 — id da foto da cliente da sessão (a página só a vê por aqui). */
+  async clientWebPhotoId(input: { tenantId: string; contactId: string; conversationId: string }): Promise<string | null> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(workerCaller(input.tenantId))
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    const { contactPhotoId } = await import('../clinic/profile/contact-details')
+    return contactPhotoId(this.#db, input.tenantId, input.contactId)
+  }
+
+  /**
+   * DEC-349 — «Pedir para apagar meus dados»: marca o pedido e abre o alerta à equipe sem pausar
+   * a IA. Nada se apaga sozinho: a equipe confirma com a cliente e exclui pelo caminho de sempre.
+   */
+  async clientWebRequestDataDeletion(input: {
+    tenantId: string
+    contactId: string
+    conversationId: string
+  }): Promise<{ status: 'requested' | 'already' } | null> {
+    this.#ensureReady()
+    const caller = workerCaller(input.tenantId)
+    this.#assertInstanceTenant(caller)
+    if (!sessionOwnsConversation(this.#db, input)) return null
+    const { requestClientWebDataDeletion } = await import('../clientweb/details')
+    const result = requestClientWebDataDeletion(this.#db, input, this.#clock)
+    if (result.outbox.length > 0) {
+      await this.#fanoutOutboxes(caller, result.outbox, true)
+      await this.#drain(caller)
+    }
+    return { status: result.status }
+  }
+
   /** Página web da cliente: chama a equipe (fora do horário, explica a próxima abertura, DEC-113). */
   async #clientWebCallTeam(
     caller: ClinicCaller,
@@ -2752,6 +2832,36 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     this.#assertInstanceTenant(caller)
     const { setContactSexOp } = await import('../clinic/profile/contact-sex')
     return setContactSexOp(this.#db, caller, input, this.#clock)
+  }
+
+  /** DEC-349 — aniversário escrito pela equipe na ficha. */
+  async setInboxContactBirthday(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-details').SetContactBirthdayInput,
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const { setContactBirthdayOp } = await import('../clinic/profile/contact-details')
+    return setContactBirthdayOp(this.#db, caller, input, this.#clock)
+  }
+
+  /** DEC-349 — foto do contato (o ficheiro já está no R2; devolve o id anterior para apagar). */
+  async setInboxContactPhoto(
+    caller: ClinicCaller,
+    input: import('../clinic/profile/contact-details').SetContactPhotoInput,
+  ) {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const { setContactPhotoOp } = await import('../clinic/profile/contact-details')
+    return setContactPhotoOp(this.#db, caller, input, this.#clock)
+  }
+
+  /** DEC-349 — id da foto atual (a rota do ficheiro só serve a foto em vigor). */
+  async getInboxContactPhotoId(caller: ClinicCaller, input: { contactId: string }): Promise<string | null> {
+    this.#ensureReady()
+    this.#assertInstanceTenant(caller)
+    const { contactPhotoId } = await import('../clinic/profile/contact-details')
+    return contactPhotoId(this.#db, caller.tenantId, input.contactId)
   }
 
   /** DEC-180 — isenção durável do sinal no Contato. */

@@ -18,7 +18,7 @@ import {
 import { AvatarMark } from '../../ui/AvatarMark'
 import { useChannelName } from '../../tenant/TenantContext'
 
-type Filter = 'all' | 'with_appointment' | 'blocked' | ClientesListFilter
+type Filter = 'all' | 'with_appointment' | 'blocked' | 'birthday_month' | ClientesListFilter
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'Todas' },
@@ -26,7 +26,22 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'blocked', label: 'Bloqueadas' },
   // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
   { id: 'concluded', label: 'Concluídos' },
+  // DEC-349 (iv), Confirmado 16/12/2026: aniversário neste mês, no fuso da clínica; mostra todas e diz quem aceitou ofertas.
+  { id: 'birthday_month', label: 'Aniversariantes do mês' },
 ]
+
+/** DEC-349: «Aniversário hoje» ou «Aniversário 14/12», e se aceitou ofertas. Sem o ano. */
+export function birthdayLine(
+  birthday: { day: number; month: number },
+  offersAccepted: boolean,
+  todayDay: number,
+): string {
+  const when =
+    birthday.day === todayDay
+      ? 'Aniversário hoje'
+      : `Aniversário ${String(birthday.day).padStart(2, '0')}/${String(birthday.month).padStart(2, '0')}`
+  return `${when} · ${offersAccepted ? 'aceita ofertas' : 'sem ofertas'}`
+}
 
 type Props = {
   tenantId: string
@@ -160,6 +175,10 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
 
   const list = items ?? []
   const emptyAll = list.length === 0 && filter === 'all' && !q.trim()
+  // DEC-349: o dia de hoje no fuso da clínica, para «Aniversário hoje».
+  const todayDay = Number(
+    new Intl.DateTimeFormat('en-CA', { timeZone, day: '2-digit' }).format(new Date()),
+  )
 
   return (
     <div className="inbox-root clientes-list">
@@ -210,11 +229,19 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
 
       {list.length === 0 ? (
         <EmptyState
-          title={emptyAll ? 'Nenhum cliente ainda' : 'Nenhum cliente neste filtro'}
+          title={
+            emptyAll
+              ? 'Nenhum cliente ainda'
+              : filter === 'birthday_month' && !q.trim()
+                ? 'Ninguém faz aniversário este mês'
+                : 'Nenhum cliente neste filtro'
+          }
           description={
             emptyAll
               ? `Os contatos aparecem aqui quando chegam pelo ${channel} ou são marcados na agenda.`
-              : 'Tente outro filtro ou limpe a busca.'
+              : filter === 'birthday_month' && !q.trim()
+                ? 'O aniversário entra pela ficha do contato ou em «Seus dados», na página da cliente.'
+                : 'Tente outro filtro ou limpe a busca.'
           }
         />
       ) : (
@@ -223,9 +250,11 @@ export function ClientesList({ tenantId, api, generation, activeContactId, initi
             const label = contactLabel(c)
             const active = c.id === activeContactId
             const visit =
-              c.nextVisit !== undefined || c.lastVisit !== undefined
-                ? visitLine(c, timeZone)
-                : null
+              filter === 'birthday_month' && c.birthday
+                ? { text: birthdayLine(c.birthday, c.offersAccepted === true, todayDay), next: false }
+                : c.nextVisit !== undefined || c.lastVisit !== undefined
+                  ? visitLine(c, timeZone)
+                  : null
             return (
               <li key={c.id}>
                 <button

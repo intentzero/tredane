@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha: foto e aniversário</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F3EEFA;font-family:Roboto,system-ui,sans-serif;color:#211339;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="padding:8px 12px 0 4px;display:flex;align-items:center">
+<a href="ConversaIdentidade.dc.html" aria-label="Voltar à conversa" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#211339">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+</a>
+<span style="font-size: 15px;font-weight:500">Ficha</span>
+</div>
+
+<div style="padding:8px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:10px">
+<div style="position:relative;width:112px;height:112px">
+<div data-picture-slot style="width:112px;height:112px;border-radius: 999px;background:#F9E1E8;color:#8C2F52;display:flex;align-items:center;justify-content:center;font-weight:700;font-size: 34px">AS</div>
+<a href="FichaFotoTelaCheia.dc.html" aria-label="Ver a foto de Ana Souza em tela cheia" style="position:absolute;inset:0;border-radius: 999px"></a>
+<button type="button" aria-label="Adicionar foto" style="position:absolute;right:-2px;bottom:-2px;width:44px;height:44px;border-radius: 999px;border:3px solid #F3EEFA;background:#4C259E;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+</button>
+</div>
+<h1 style="margin:0;font-family:Fraunces,Georgia,serif;font-weight:500;font-size: 24px">Ana Souza</h1>
+<div style="font-size: 14px;color:#5E5168">+55 11 9••••-4321 · Feminino</div>
+</div>
+
+<div style="margin:0 16px;background:#fff;border-radius: 20px;padding:16px;box-shadow:0 1px 2px rgba(33,19,57,.08),0 2px 8px rgba(33,19,57,.06);display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:700;font-size: 15px">Adicionar foto</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" style="height:44px;padding:0 16px;border-radius: 999px;border:1px solid #CBB8FF;background:#EEE8FB;color:#4C259E;font:inherit;font-size: 14px;font-weight:500;cursor:pointer">Tirar foto</button>
+<button type="button" style="height:44px;padding:0 16px;border-radius: 999px;border:1px solid #CBB8FF;background:#EEE8FB;color:#4C259E;font:inherit;font-size: 14px;font-weight:500;cursor:pointer">Da galeria</button>
+<button type="button" style="height:44px;padding:0 16px;border-radius: 999px;border:1px solid #CBB8FF;background:#fff;color:#4C259E;font:inherit;font-size: 14px;font-weight:500;cursor:pointer">Do chat</button>
+</div>
+<p style="margin:0;font-size: 12px;line-height:1.45;color:#5E5168">Só para a equipe reconhecer a cliente. Peça autorização antes de fotografar. Nunca vai para a IA nem para a página da cliente.</p>
+</div>
+
+<div style="margin:12px 16px 0;background:#fff;border-radius: 20px;padding:16px;box-shadow:0 1px 2px rgba(33,19,57,.08),0 2px 8px rgba(33,19,57,.06);display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:700;font-size: 15px">Aniversário</div>
+<a href="#aniversario" style="height:52px;display:flex;align-items:center;gap:12px;border:1px solid #8E7FA8;border-radius: 12px;background:#fff;padding:0 14px;text-decoration:none;color:#211339">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5C32C9" stroke-width="2" aria-hidden="true"><path d="M4 11h16v9H4zM12 11V7"/><path d="M12 7c-1.5 0-2-1.2-2-2s1-2 2-3c1 1 2 2.2 2 3s-.5 2-2 2z"/><path d="M4 15c2 1 4 1 4 0s2-1 4 0 4 1 4 0 2-1 4 0"/></svg>
+<span style="flex:1;font-size: 16px">14 de março</span>
+<span style="font-size: 14px;color:#4C259E;font-weight:500">Alterar</span>
+</a>
+<div style="display:flex;align-items:center;gap:8px;font-size: 13px;color:#5E5168">
+<span style="display:inline-block;background:#DDF1E8;color:#17604A;border-radius: 999px;padding:3px 10px;font-weight:500">Aceita promoções</span>
+<span>pela página, 12/12/2026</span>
+</div>
+</div>
+
+<div style="margin:12px 16px 0;font-size: 12px;line-height:1.45;color:#6A5A7A">A equipe vê se ela aceitou promoções, mas não marca por ela: o «sim» é da cliente e pode ser retirado.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

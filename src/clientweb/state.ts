@@ -11,7 +11,7 @@ import type { ClinicDb } from '../clinic/store'
 import { loadUpcomingAppointments } from '../clinic/ai/upcoming'
 import { readComboSnapshot } from '../clinic/config/combos'
 import { readZoneSnapshots } from '../clinic/config/zones'
-import { clientWebFirstName } from './first-name'
+import { clientWebGreetingName } from './first-name'
 import { hasPaidSignal } from './manage'
 import { addressFromMapUrl } from './address'
 import { listOpenRequests, type ClientWebRequest } from './requests'
@@ -75,6 +75,8 @@ export type ClientWebClinicState = {
    * A página só o usa como ponto de partida; a troca continua à vista.
    */
   suggestedLine: 'feminino' | 'masculino' | null
+  /** DEC-349: a cliente já disse o aniversário (o cartão opcional deixa de aparecer). */
+  birthdayKnown: boolean
   /** DEC-323 (4): morada lida do link do mapa; null quando o link não a traz. */
   address: string | null
   appointments: ClientWebClinicAppointment[]
@@ -225,8 +227,8 @@ export function readClientWebState(
   input: { tenantId: string; contactId: string; conversationId: string },
 ): ClientWebClinicState | null {
   if (!sessionOwnsConversation(db, input)) return null
-  const contact = db.get<{ display_name: string | null }>(
-    'SELECT display_name FROM contacts WHERE tenant_id = ? AND id = ?',
+  const contact = db.get<{ display_name: string | null; preferred_name: string | null; birthday_month: number | null }>(
+    'SELECT display_name, preferred_name, birthday_month FROM contacts WHERE tenant_id = ? AND id = ?',
     input.tenantId,
     input.contactId,
   )
@@ -245,7 +247,8 @@ export function readClientWebState(
   const cancelAsked = new Set(requests.flatMap((r) => (r.kind === 'cancel' && r.appointmentId ? [r.appointmentId] : [])))
   const locationUrl = gb?.google_business_url?.trim() || null
   return {
-    firstName: clientWebFirstName(contact.display_name),
+    firstName: clientWebGreetingName(contact.preferred_name, contact.display_name),
+    birthdayKnown: contact.birthday_month !== null,
     timezone: tz?.timezone ?? 'America/Sao_Paulo',
     locationUrl,
     address: addressFromMapUrl(locationUrl),

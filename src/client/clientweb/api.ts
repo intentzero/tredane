@@ -77,6 +77,8 @@ export type ClientWebState = {
   locationUrl?: string | null
   /** DEC-281: sexo a pré-escolher em «Para quem é?»; a troca continua à vista. */
   suggestedLine?: 'feminino' | 'masculino' | null
+  /** DEC-349: já disse o aniversário (o cartão opcional não aparece). */
+  birthdayKnown?: boolean
   /** DEC-323 (4): morada lida do link do mapa; ausente quando o link não a traz. */
   address?: string | null
   appointments: ClientWebAppointment[]
@@ -580,6 +582,76 @@ export async function sendFeedback(input: {
       body: JSON.stringify(input),
     })
     return res.ok ? 'saved' : 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+/* DEC-349: «Seus dados». A clínica e o contato vêm só da sessão (ADR-0018). */
+export type ClientWebDetails = {
+  displayName: string | null
+  preferredName: string | null
+  birthday: { day: number; month: number; year: number | null } | null
+  offers: boolean
+  offersAt: number | null
+  photoVersion: string | null
+  dataDeletionRequested: boolean
+}
+
+export type DetailsResult = ClientWebDetails | 'unauthorized' | 'invalid' | 'error'
+
+async function detailsCall(path: string, init: RequestInit): Promise<DetailsResult> {
+  try {
+    const res = await fetch(path, { credentials: 'same-origin', ...init })
+    if (res.status === 401) return 'unauthorized'
+    if (res.status === 400 || res.status === 413 || res.status === 415 || res.status === 422) return 'invalid'
+    if (!res.ok) return 'error'
+    return (await json<ClientWebDetails>(res)) ?? 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+export function fetchMyDetails(): Promise<DetailsResult> {
+  return detailsCall('/api/c/me', {})
+}
+
+export function updateMyDetails(patch: {
+  preferredName?: string | null
+  birthday?: { day: number; month: number; year: number | null } | null
+  offers?: boolean
+}): Promise<DetailsResult> {
+  return detailsCall('/api/c/me', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  })
+}
+
+export function uploadMyPhoto(file: Blob): Promise<DetailsResult> {
+  return detailsCall('/api/c/me/photo', {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  })
+}
+
+export function removeMyPhoto(): Promise<DetailsResult> {
+  return detailsCall('/api/c/me/photo', { method: 'DELETE' })
+}
+
+/** URL da foto da própria cliente (pela sessão); `v` muda a cada troca. */
+export function myPhotoUrl(version: string): string {
+  return `/api/c/me/photo?v=${encodeURIComponent(version)}`
+}
+
+export async function requestDataDeletion(): Promise<'requested' | 'already' | 'unauthorized' | 'error'> {
+  try {
+    const res = await fetch('/api/c/me/delete-request', { method: 'POST', credentials: 'same-origin' })
+    if (res.status === 401) return 'unauthorized'
+    if (!res.ok) return 'error'
+    const body = await json<{ status: 'requested' | 'already' }>(res)
+    return body?.status ?? 'error'
   } catch {
     return 'error'
   }
