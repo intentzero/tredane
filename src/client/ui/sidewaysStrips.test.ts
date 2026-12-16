@@ -27,12 +27,12 @@ function rules(): { selectors: string[]; body: string }[] {
   const out: { selectors: string[]; body: string }[] = []
   const re = /([^{}]+)\{([^{}]*)\}/g
   for (const m of css.matchAll(re)) {
-    const selectors = m[1]
+    const selectors = (m[1] ?? '')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
-    out.push({ selectors, body: m[2] })
+    out.push({ selectors, body: m[2] ?? '' })
   }
   return out
 }
