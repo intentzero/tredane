@@ -464,12 +464,32 @@
   gap: 6px;
 }
 .agd-steps-bar {
+  position: relative;
   width: 32px;
   height: 4px;
+  overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
 }
-.agd-steps-bar[data-on] { background: var(--color-primary-base); }
+/* DEC-352: o segmento enche da esquerda em vez de saltar de cor. */
+.agd-steps-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-primary-base);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-duration-slow) var(--motion-easing-standard);
+}
+.agd-steps-bar[data-on]::after { transform: scaleX(1); }
+.agd-steps-count {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
 .agd-scroll { gap: var(--space-4); }
 .agd-step-head { display: flex; flex-direction: column; gap: var(--space-2); }
 .agd-step-title {
@@ -491,61 +511,11 @@
 .agd-step-body section { display: flex; flex-direction: column; }
 .agd-label { letter-spacing: var(--letter-spacing-label); }
 
-/* A ficha: quatro linhas num cartão; a pergunta da vez sobe com o anel violeta. */
-.agd-ficha {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-card);
-  box-shadow: var(--elevation-e1);
-}
-.agd-ficha-item + .agd-ficha-item { border-top: var(--size-border-width) solid var(--color-line-divider); }
-.agd-ficha-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 72px;
-  padding: var(--space-4);
-  border: 0;
-  border-radius: var(--radius-xl);
-  background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.agd-ficha-row:disabled { cursor: default; }
-.agd-ficha-row:not(:disabled):active { background: var(--color-primary-tint); }
-.agd-ficha-row[data-state='current'] {
-  position: relative;
-  box-shadow: inset 0 0 0 2px var(--color-primary-base), var(--elevation-e2);
-}
-.agd-ficha-mark {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-tint);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  font-weight: var(--font-weight-medium);
-}
-.agd-ficha-row[data-state='current'] .agd-ficha-mark {
-  background: var(--color-primary-fill);
-  color: var(--color-primary-on-fill);
-}
-.agd-ficha-row[data-state='done'] .agd-ficha-mark,
+/* As linhas já respondidas (acordeão do desktop e «Revisar»); a ficha de entrada do celular saiu pela DEC-352. */
 .agd-done-mark {
   background: var(--color-success-tint);
   color: var(--color-success-ink);
 }
-.agd-ficha-text,
 .agd-done-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .agd-ficha-label {
   font-size: var(--font-size-caption);
@@ -555,20 +525,16 @@
   text-transform: uppercase;
   color: var(--color-text-secondary);
 }
-.agd-ficha-row[data-state='current'] .agd-ficha-label { color: var(--color-primary-ink); }
-.agd-ficha-value,
 .agd-done-value {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   font-weight: var(--font-weight-medium);
 }
-.agd-ficha-row[data-state='future'] .agd-ficha-value { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .agd-ficha-detail {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-text-secondary);
 }
-.agd-ficha-chev { flex: none; color: var(--color-primary-ink); }
 
 .agd-client-chip {
   align-self: flex-start;
@@ -941,3 +907,72 @@
     padding-inline: var(--space-4);
   }
 }
+
+/* ====== FLUXO DIRETO (DEC-352, Paulo, 16/12/2026) ======
+ * As respostas dadas ficam em cima da pergunta como etiquetas que levam de volta a ela; a que
+ * acabou de ser dada entra com um pequeno salto. Trocar de dia faz os horários subirem 8 px.
+ * No sucesso o círculo aparece e o visto desenha-se. Só transform e opacidade (e o traço do
+ * visto), tempos e curva dos tokens, preenchimento `backwards`; nada com «reduzir movimento». */
+.agd-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.agd-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--size-border-width) solid var(--color-line-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+button.agd-answer { cursor: pointer; }
+.agd-answer svg { flex: none; color: var(--color-primary-ink); }
+.agd-answer-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A área de toque chega aos 44 px sem engordar a etiqueta. */
+button.agd-answer { position: relative; }
+button.agd-answer::before { content: ''; position: absolute; inset: -6px 0; }
+.agd-answer[data-fresh] {
+  animation: agd-answer-in var(--motion-duration-base) var(--motion-easing-standard) var(--motion-duration-fast) backwards;
+}
+@keyframes agd-answer-in {
+  from { opacity: 0; transform: scale(0.85); }
+}
+
+.agd-times { display: flex; flex-direction: column; gap: inherit; }
+.agd-times[data-day-entry] {
+  animation: agd-day-in var(--motion-duration-base) var(--motion-easing-standard) backwards;
+}
+@keyframes agd-day-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.agd-success-icon {
+  animation: agd-success-pop var(--motion-duration-slow) var(--motion-easing-standard) backwards;
+}
+.agd-success-icon svg path {
+  stroke-dasharray: 24;
+  animation: agd-success-draw var(--motion-duration-slow) var(--motion-easing-standard) var(--motion-duration-base) backwards;
+}
+@keyframes agd-success-pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+@keyframes agd-success-draw {
+  from { stroke-dashoffset: 24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agd-steps-bar::after { transition: none; }
+  .agd-answer[data-fresh],
+  .agd-times[data-day-entry],
+  .agd-success-icon,
+  .agd-success-icon svg path { animation: none; }
+}
+/* ====== FLUXO DIRETO: FIM ====== */

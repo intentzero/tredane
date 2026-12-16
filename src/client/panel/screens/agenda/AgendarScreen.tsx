@@ -29,14 +29,15 @@ import { navigatePanel } from '../../routes'
 import { useStepEntry, type StepRank } from '../../../ui/stepMotion'
 import { contactLabel, maskPhone } from '../inbox/format'
 import {
+  AnswerChips,
   ClientChip,
   ClienteStep,
   DoneLine,
   EarliestFree,
-  Ficha,
   ROW_LABEL,
   ServiceStep,
   StepTop,
+  type AnswerChip,
   type FichaRowView,
   type ServiceRow,
 } from './AgendarSteps'
@@ -61,7 +62,6 @@ import {
   formatDeadline,
   nearestAlternatives,
   seatsLabel,
-  originLabel,
   originRoute,
   slotKey,
   splitByPeriod,
@@ -290,10 +290,13 @@ export function AgendarScreen(props: Props) {
   )
 }
 
-type Screen = 'ficha' | AgendarStep
+type Screen = AgendarStep
 
-/** DEC-324: profundidade de cada tela do Agendar no celular (a ficha antes das perguntas). */
-const STEPS_RANK: StepRank = { ficha: 0, cliente: 1, servico: 2, zonas: 3, quando: 4, revisar: 5 }
+/**
+ * DEC-324: profundidade de cada tela do Agendar no celular. Pela DEC-352 não há ficha de
+ * entrada: o fluxo abre na primeira pergunta e a ficha preenchida é o «Revisar».
+ */
+const STEPS_RANK: StepRank = { cliente: 1, servico: 2, zonas: 3, quando: 4, revisar: 5 }
 /** DEC-324: no desktop, a ordem das linhas da ficha em acordeão. */
 const ACCORDION_RANK: StepRank = { cliente: 0, servico: 1, quando: 2, revisar: 3 }
 
@@ -356,7 +359,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
   const [success, setSuccess] = useState<Success | null>(null)
   const [reschedule, setReschedule] = useState<{ id: string; version: number } | null>(null)
   /** Tela à vista (celular) ou passo aberto (acordeão do desktop). */
-  const [screen, setScreen] = useState<Screen>(() => (needsClientPick ? (accordion ? 'cliente' : 'ficha') : 'servico'))
+  const [screen, setScreen] = useState<Screen>(() => (needsClientPick ? 'cliente' : 'servico'))
   /** DEC-236: Pix pendentes do dia escolhido (só aviso; nada fica reservado). */
   const [pendingPix, setPendingPix] = useState<AgendaPendingPix[]>([])
   /** Horário (slotKey) em que a equipe já tocou «Marcar mesmo assim». */
@@ -659,14 +662,15 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     zonesReady,
     hasSlot: selected != null,
   }
-  /** O passo à vista: na ficha e no «Tudo certo?» sem horário, o primeiro que falta. */
-  const step: AgendarStep =
-    screen === 'ficha' || (screen === 'revisar' && !(selected && service)) ? nextStep(progress) : screen
+  /** O passo à vista: no «Tudo certo?» sem horário, o primeiro que falta. */
+  const step: AgendarStep = screen === 'revisar' && !(selected && service) ? nextStep(progress) : screen
   // DEC-324: o passo seguinte entra pela direita e o anterior pela esquerda; no desktop, a linha aberta.
   const stepEntry = useStepEntry(
-    accordion ? fichaRowOf(step) : screen === 'ficha' ? 'ficha' : step,
+    accordion ? fichaRowOf(step) : step,
     accordion ? ACCORDION_RANK : STEPS_RANK,
   )
+  // DEC-352: trocar de dia faz os horários subirem; o primeiro dia à vista entra com o passo.
+  const daysEntered = useChangedSince(date)
 
   // DEC-320 (5): o horário escolhido vai para a agenda ao lado como bloco tracejado.
   const onSelection = panel?.onSelection
@@ -702,7 +706,7 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       setSelected(null)
       setDate(pick.date)
     }
-    if (service) setScreen((cur) => (cur === 'cliente' || cur === 'ficha' ? cur : visit.zoned && !zonesReady ? 'zonas' : 'quando'))
+    if (service) setScreen((cur) => (cur === 'cliente' ? cur : visit.zoned && !zonesReady ? 'zonas' : 'quando'))
     // Só o toque novo conta (nonce); o resto é o estado do momento.
   }, [pick?.nonce])
 
@@ -729,6 +733,26 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     if (panel) panel.onClose()
     else if (embedded) embedded.onClose()
     else navigatePanel(originRoute(tenantId, ctx))
+  }
+
+  /**
+   * DEC-352: o passo antes deste, para a seta de voltar; `null` no primeiro, onde o topo fecha.
+   * Vinda da conversa a cliente já vem (DEC-320 (1)): o primeiro passo é o serviço, e trocar a
+   * cliente por «Alterar» volta ao serviço.
+   */
+  function previousOf(s: AgendarStep): AgendarStep | null {
+    switch (s) {
+      case 'revisar':
+        return 'quando'
+      case 'quando':
+        return visit.zoned ? 'zonas' : 'servico'
+      case 'zonas':
+        return 'servico'
+      case 'servico':
+        return needsClientPick ? 'cliente' : null
+      case 'cliente':
+        return needsClientPick ? null : 'servico'
+    }
   }
 
   /** Depois de responder: a próxima pergunta em aberto (tudo respondido leva a «Revisar»). */
@@ -1121,8 +1145,12 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
             <p>Sem horários livres neste dia.</p>
           </div>
         ) : null}
-        {renderTimes(periods.manha, 'Manhã')}
-        {renderTimes(periods.tarde, 'Tarde')}
+        {options.length > 0 ? (
+          <div key={date} className="agd-times" data-day-entry={daysEntered || undefined}>
+            {renderTimes(periods.manha, 'Manhã')}
+            {renderTimes(periods.tarde, 'Tarde')}
+          </div>
+        ) : null}
         {lostLabel && !options.some((t) => t.startsAt === conflict?.lostStartsAt) ? (
           <p className="agd-lost">
             <s>{lostLabel}</s> ocupado
@@ -1475,39 +1503,40 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     )
   }
 
-  /* ---------- Celular e tablet: a ficha e uma pergunta por tela ---------- */
-  if (screen === 'ficha') {
-    return (
-      <div className="agd agd--steps" data-screen="m04-agendar">
-        <StepTop row={null} onBack={back} backLabel={embedded ? 'Fechar Agendar' : 'Fechar'} closeIcon />
-        {quoted}
-        <div key="ficha" className="panel-scroll agd-scroll" data-step-entry={stepEntry ?? undefined}>
-          <div className="agd-step-head">
-            <h1 className="agd-step-title">{title}</h1>
-            <p className="agd-step-sub">
-              {contact?.name ? `${contact.name} · ${originLabel(ctx)}` : 'Quatro respostas e fica pronto.'}
-            </p>
-          </div>
-          {conflictBanner}
-          <Ficha rows={FICHA_ROWS.map(rowView)} onOpen={openRow} />
-        </div>
-      </div>
-    )
+  /* ---------- Celular e tablet: uma pergunta por tela (DEC-320), sem ficha de entrada (DEC-352) ---------- */
+  const previous = previousOf(step)
+  const clientLabel = hasClient ? contact?.name || contact?.phone || null : null
+  /** DEC-352: o que já foi respondido fica em cima, como etiquetas que levam de volta à pergunta. */
+  const answers: AnswerChip[] = []
+  if ((step === 'zonas' || step === 'quando') && clientLabel) {
+    answers.push({ key: 'cliente', what: 'cliente', label: clientLabel, onPress: changeClient })
   }
-
+  if (step === 'zonas' && service) {
+    answers.push({ key: 'servico', what: 'serviço', label: service.name, onPress: () => setScreen('servico'), fresh: stepEntry === 'forward' })
+  }
+  if (step === 'quando' && serviceSummary) {
+    answers.push({
+      key: 'servico',
+      what: 'serviço',
+      label: serviceSummary,
+      onPress: () => setScreen(visit.zoned ? 'zonas' : 'servico'),
+      fresh: stepEntry === 'forward',
+    })
+  }
   return (
     <div className="agd agd--steps" data-screen="m04-agendar" data-step={step}>
-      <StepTop row={fichaRowOf(step)} onBack={() => setScreen('ficha')} backLabel="Voltar à ficha" />
+      {previous ? (
+        <StepTop row={fichaRowOf(step)} onBack={() => setScreen(previous)} backLabel="Voltar" />
+      ) : (
+        <StepTop row={fichaRowOf(step)} onBack={back} backLabel={embedded ? 'Fechar Agendar' : 'Fechar'} closeIcon />
+      )}
       <div key={step} className="panel-scroll agd-scroll" data-step-entry={stepEntry ?? undefined}>
         <div className="agd-step-head">
-          {step === 'servico' && hasClient && (contact?.name || contact?.phone) ? (
-            <ClientChip name={contact.name || contact.phone} onChange={changeClient} />
-          ) : null}
-          {step === 'zonas' && service ? <p className="agd-context">{service.name}</p> : null}
-          {step === 'quando' && serviceSummary ? <p className="agd-context">{serviceSummary}</p> : null}
+          {step === 'servico' && clientLabel ? <ClientChip name={clientLabel} onChange={changeClient} /> : null}
+          {answers.length > 0 ? <AnswerChips items={answers} /> : null}
           <h1 className="agd-step-title">{titleOf(step)}</h1>
         </div>
-        {step === 'servico' ? quoted : null}
+        {step === 'servico' || step === 'cliente' ? quoted : null}
         {conflictBanner}
         {bodyOf(step)}
       </div>
@@ -1516,6 +1545,17 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
       {reportPeriod}
     </div>
   )
+}
+
+/**
+ * DEC-352: `true` depois de `value` mudar pela primeira vez desde a montagem. Serve para o
+ * movimento que só deve correr numa troca (o dia), não na entrada da tela.
+ */
+function useChangedSince<T>(value: T): boolean {
+  const first = useRef(value)
+  const changed = useRef(false)
+  if (!changed.current && value !== first.current) changed.current = true
+  return changed.current
 }
 
 /** «Hoje», «Amanhã» ou «Ter 15». */
