@@ -11,8 +11,7 @@ import { readZoneSnapshots, zoneLabel } from '../config/zones'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
@@ -93,7 +92,7 @@ export function remindPixChargeOp(
   const snaps = readZoneSnapshots(db, meta.tenantId, 'pix_charge', charge.id)
   const timezone = charge.timezone ?? 'America/Sao_Paulo'
   const deadlineSeconds = charge.deadlineSecondsSnapshot ?? settings.deadlineSeconds
-  const window = messagingWindowForConversation(db, meta.tenantId, charge.conversationId, now)
+  const viaPreApproved = canSpeak(db, meta.tenantId, charge.conversationId, 'cobrar_sinal', now).mode !== 'free'
 
   const sendInput = chargeMessageSendInput({
     conversationId: charge.conversationId,
@@ -130,14 +129,14 @@ export function remindPixChargeOp(
       action: PIX_REMINDED_AUDIT_ACTION,
       objectType: 'pix_charge',
       objectId: charge.id,
-      detail: { messageId: sent.value.message.id, viaTemplate: !window.open },
+      detail: { messageId: sent.value.message.id, viaTemplate: viaPreApproved },
     },
     clock,
   )
   return {
     charge,
     messageId: sent.value.message.id,
-    viaTemplate: !window.open,
+    viaTemplate: viaPreApproved,
     outbox: sent.outbox,
   }
 }

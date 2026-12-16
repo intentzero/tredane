@@ -9,7 +9,6 @@ import type { ContactDirectoryFilter } from '../clinic/inbox'
 import { countUnreadConversations, getConversation, touchConversationMessage } from '../clinic/inbox/conversations'
 import { appointmentPushKindFor } from '../push/appointment-change'
 import type { AppointmentPushKind } from '../push/send'
-import { messagingWindowForConversation } from '../clinic/inbox/window'
 import { isHumanAttendedConversation } from '../push/human-attended'
 import { insertMessage } from '../clinic/inbox/messages'
 import { insertOutboxEvent } from '../clinic/outbox'
@@ -1103,7 +1102,10 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     const tenantId = caller.tenantId
     const conv = getConversation(this.#db, tenantId, input.conversationId)
     if (!conv) return { status: 'not_found' }
-    if (!messagingWindowForConversation(this.#db, tenantId, input.conversationId, this.#clock.nowMs()).open) {
+    if (
+      clinicInbox.canSpeak(this.#db, tenantId, input.conversationId, 'encaminhar_agenda', this.#clock.nowMs())
+        .mode !== 'free'
+    ) {
       return { status: 'window_closed' }
     }
     const prepare = this.#prepareClientWebOffer()

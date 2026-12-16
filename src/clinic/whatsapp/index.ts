@@ -56,3 +56,16 @@ export {
   whatsappPreApprovedActionLabels as channelPreApprovedActionLabels,
   WHATSAPP_CAPABILITIES as CHANNEL_CAPABILITIES,
 } from './render'
+export {
+  computeMessagingWindow,
+  lastInboundAtForConversation,
+  messagingWindowForConversation,
+  whatsappCanSpeak,
+  WHATSAPP_MESSAGING_WINDOW_MS,
+  type MessagingWindow,
+} from './window'
+/* F3: «posso falar?» e o tempo que falta, para o domínio e o painel. */
+export {
+  whatsappCanSpeak as channelCanSpeak,
+  messagingWindowForConversation as channelConversationWindow,
+} from './window'

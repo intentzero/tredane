@@ -15,9 +15,8 @@ import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { insertMessage } from '../inbox/messages'
-import { sendOutboundMessageOp } from '../inbox/operations'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { requireConversation, touchConversationMessage } from '../inbox/conversations'
-import { messagingWindowForConversation } from '../inbox/window'
 import type { MessageRow } from '../inbox/types'
 import type { OutboundMessageRow } from '../inbox/outbound'
 import { assertClinicSchemaReady } from '../migrations'
@@ -103,14 +102,8 @@ export function sendProposalToWhatsAppOp(
   }
 
   requireConversation(db, meta.tenantId, proposal.conversationId)
-  const window = messagingWindowForConversation(
-    db,
-    meta.tenantId,
-    proposal.conversationId,
-    clock.nowMs(),
-  )
-
-  if (!window.open) {
+  // A proposta só sai em texto livre (sem mensagem pré-aprovada); o canal decide (ADR-0024 F3).
+  if (canSpeak(db, meta.tenantId, proposal.conversationId, 'proposta', clock.nowMs()).mode !== 'free') {
     // AC #175: janela fechada / sem template de proposta aprovado → equipe, sem envio irregular.
     markProposalSendPending(db, meta.tenantId, proposal.id, clock)
     const now = clock.nowMs()

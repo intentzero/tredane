@@ -23,8 +23,7 @@ import { retireActiveProposal } from '../proposals/proposals'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { clearConversationUnread } from '../inbox/conversations'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { assertClinicSchemaReady } from '../migrations'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import { PROPOSAL_BUTTON_TITLE_MAX } from '../proposals/interactive-limits'
@@ -148,13 +147,10 @@ export function sendPostBookingFollowupOp(
     return { status: 'skipped_stop_requested' }
   }
 
-  const window = messagingWindowForConversation(
-    db,
-    meta.tenantId,
-    input.conversationId,
-    clock.nowMs(),
-  )
-  if (!window.open) return { status: 'skipped_closed_window' }
+  // O seguimento só sai em texto livre (DEC-086); o canal decide se pode (ADR-0024 F3).
+  if (canSpeak(db, meta.tenantId, input.conversationId, 'seguimento', clock.nowMs()).mode !== 'free') {
+    return { status: 'skipped_closed_window' }
+  }
 
   const agendaUrl = input.agendaUrl?.trim() || null
   // Com a página: «Abrir agenda». Sem ela: «Marcar outro» e «Terminar» (DEC-086).
