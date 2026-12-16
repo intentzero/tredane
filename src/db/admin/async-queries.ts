@@ -28,6 +28,8 @@ export type AsyncTenantMembershipSummary = AsyncMembershipRow & {
   tenantName: string
   /** Clínica de teste (`tenants.is_test`, DEC-269): o seletor mostra a etiqueta «Teste». */
   tenantIsTest: boolean
+  /** Logotipo da clínica (DEC-340): o seletor mostra-o no lugar das iniciais. */
+  tenantLogoId: string | null
 }
 
 async function assertAdminSchemaReadyAsync(db: AsyncAdminDb): Promise<void> {
@@ -167,9 +169,10 @@ export async function listActiveMembershipsForUserAsync(
     revoked_at: number | null
     tenant_name: string
     is_test: number
+    logo_id: string | null
   }>(
     `SELECT m.tenant_id, m.clerk_user_id, m.role, m.status, m.created_at, m.revoked_at,
-            t.name AS tenant_name, t.is_test
+            t.name AS tenant_name, t.is_test, t.logo_id
      FROM tenant_memberships m
      INNER JOIN tenants t ON t.id = m.tenant_id
      WHERE m.clerk_user_id = ? AND m.status = 'active' AND t.status = 'active'
@@ -180,6 +183,7 @@ export async function listActiveMembershipsForUserAsync(
     ...mapMembership(row),
     tenantName: row.tenant_name,
     tenantIsTest: Number(row.is_test) === 1,
+    tenantLogoId: row.logo_id ?? null,
   }))
 }
 

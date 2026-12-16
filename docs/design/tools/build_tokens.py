@@ -72,6 +72,32 @@ out.append('[data-theme="light"]:not(:root) {')
 out += light_island_block('  ')
 out.append('  color-scheme: light;')
 out.append('}')
+# Acentos da clínica (DEC-340): só a família primary e o foco do campo, sob [data-accent].
+# Valem só na página da cliente, que põe data-accent no seu topo; o painel não o põe.
+# Claro por defeito; escuro pelo data-theme explícito ou pelo sistema, como o resto dos tokens.
+ACCENT_KEYS = {'primary': ('base', 'ink', 'tint', 'border', 'fill', 'onFill'), 'field': ('focusBorder', 'focusHalo')}
+
+def accent_lines(acc, theme, indent):
+    lines = []
+    for group, keys in ACCENT_KEYS.items():
+        for k in keys:
+            lines.append('%s--color-%s-%s: %s;' % (indent, kebab(group), kebab(k), acc[theme][group][k]))
+    return lines
+
+for name, acc in t.get('accents', {}).items():
+    if name.startswith('$'): continue
+    out.append('/* Acento %s (DEC-340) */' % acc['label'])
+    out.append('[data-accent="%s"] {' % name)
+    out += accent_lines(acc, 'color', '  ')
+    out.append('}')
+    out.append(':root[data-theme="dark"] [data-accent="%s"], :root[data-theme="dark"][data-accent="%s"] {' % (name, name))
+    out += accent_lines(acc, 'colorDark', '  ')
+    out.append('}')
+    out.append('@media (prefers-color-scheme: dark) {')
+    out.append('  :root:not([data-theme="light"]) [data-accent="%s"], :root:not([data-theme="light"])[data-accent="%s"] {' % (name, name))
+    out += accent_lines(acc, 'colorDark', '    ')
+    out.append('  }')
+    out.append('}')
 # Densidade de toque (DEC-168): aparelho de toque recebe controles maiores; desktop fica na DEC-081.
 touch = t.get('touch')
 if touch:

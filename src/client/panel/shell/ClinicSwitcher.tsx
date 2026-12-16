@@ -35,14 +35,32 @@ function roleLabel(role: TenantSummary['role']): string {
   return 'Atendente'
 }
 
-/** Iniciais num quadrado com a cor da clínica (sai do id, nunca do nome). */
-function ClinicInitials({ tenantId, name, size }: { tenantId: string; name: string; size?: 'lg' }) {
+/**
+ * Iniciais num quadrado com a cor da clínica (sai do id, nunca do nome). Com logotipo (DEC-340), o
+ * logotipo no mesmo lugar, num selo claro nos dois temas; o painel continua violeta (sem acento).
+ */
+function ClinicInitials({
+  tenantId,
+  name,
+  size,
+  logoUrl,
+}: {
+  tenantId: string
+  name: string
+  size?: 'lg'
+  logoUrl?: string | null
+}) {
+  const [failed, setFailed] = useState(false)
+  const cls = `clinic-initials${size === 'lg' ? ' clinic-initials--lg' : ''}`
+  if (logoUrl && !failed) {
+    return (
+      <span className={`${cls} clinic-initials--logo`} data-theme="light" aria-hidden="true">
+        <img src={logoUrl} alt="" decoding="async" onError={() => setFailed(true)} />
+      </span>
+    )
+  }
   return (
-    <span
-      className={`clinic-initials${size === 'lg' ? ' clinic-initials--lg' : ''}`}
-      data-tone={clinicTone(tenantId)}
-      aria-hidden="true"
-    >
+    <span className={cls} data-tone={clinicTone(tenantId)} aria-hidden="true">
       {clinicInitials(name)}
     </span>
   )
@@ -87,11 +105,12 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
   const { contains } = useFilter({ sensitivity: 'base' })
   const nav = variant === 'nav'
   const activeIsTest = tenants.find((t) => t.tenantId === tenantId)?.test === true
+  const activeLogo = tenants.find((t) => t.tenantId === tenantId)?.logoUrl ?? null
 
   // Conteúdo da linha do menu lateral: o nome nunca se corta, quebra em quantas linhas precisar.
   const navContent = (
     <>
-      <ClinicInitials tenantId={tenantId} name={name} />
+      <ClinicInitials tenantId={tenantId} name={name} logoUrl={activeLogo} />
       <span className="panel-clinic-switch-copy">
         <span className="panel-clinic-switch-name">{name}</span>
         <ClinicMeta role={role} test={activeIsTest} className="panel-clinic-switch-meta" />
@@ -105,7 +124,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
     if (phone) {
       return (
         <span className="panel-clinic-pill">
-          <ClinicInitials tenantId={tenantId} name={name} />
+          <ClinicInitials tenantId={tenantId} name={name} logoUrl={activeLogo} />
           <span className="panel-clinic-switch-name">{name}</span>
         </span>
       )
@@ -137,7 +156,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
 
   const row = (t: TenantSummary, current: boolean, size?: 'lg') => (
     <>
-      <ClinicInitials tenantId={t.tenantId} name={t.name} size={size} />
+      <ClinicInitials tenantId={t.tenantId} name={t.name} size={size} logoUrl={t.logoUrl} />
       <span className="clinic-pick-copy">
         <span className="clinic-pick-name">{t.name}</span>
         <ClinicMeta role={roleLabel(t.role)} test={t.test} className="clinic-pick-meta" />
@@ -169,7 +188,7 @@ export function ClinicSwitcher({ tenantId, name, area, tenants, variant = 'inlin
           aria-expanded={sheetOpen}
           onPress={() => setSheetOpen(true)}
         >
-          <ClinicInitials tenantId={tenantId} name={name} />
+          <ClinicInitials tenantId={tenantId} name={name} logoUrl={activeLogo} />
           <span className="panel-clinic-switch-name">{name}</span>
           <ChevronDown aria-hidden="true" size={16} strokeWidth={2} />
         </Button>
