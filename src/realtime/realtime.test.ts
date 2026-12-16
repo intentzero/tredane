@@ -127,7 +127,7 @@ describe('Realtime — fence e fan-out fail-closed (#23)', () => {
         caller,
         {
           providerEventKey: 'wa:rt:1',
-          waId: '5511999000100',
+          channel: 'whatsapp', address: '5511999000100',
           body: 'olá',
         },
         clock,
@@ -240,7 +240,7 @@ describe('Realtime — fence e fan-out fail-closed (#23)', () => {
       bindOrAssertTenant(clinic.db, workerCaller(tenantId), clock)
       const contact = upsertContact(
         clinic.db,
-        { tenantId, waId: '5511999000472', displayName: 'BF' },
+        { tenantId, channel: 'whatsapp', address: '5511999000472', displayName: 'BF' },
         clock,
       )
       const cnv = createConversation(

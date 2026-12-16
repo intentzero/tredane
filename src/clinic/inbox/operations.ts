@@ -91,6 +91,7 @@ import { contactHasPendingPix } from './pending-pix'
 import { isDemoTenantId } from '../demo/ids'
 import {
   CHANNEL_CAPABILITIES,
+  CLINIC_DEFAULT_CHANNEL,
   channelCanSpeak,
   channelConversationWindow,
   channelPreApprovedActionLabels,
@@ -1194,6 +1195,12 @@ function renderIntentForSend(
 }
 
 /**
+ * O canal da clínica enquanto houver um só (ADR-0024 §3.5, F4): contatos criados pela própria
+ * clínica (demonstração, sementes) correm nele. Vem do adaptador.
+ */
+export const DEFAULT_CHANNEL: string = CLINIC_DEFAULT_CHANNEL
+
+/**
  * Posso falar com o contato desta conversa, com este propósito, agora? (ADR-0024 §3.4, F3)
  * O domínio pergunta isto em vez de ler a janela do provedor; quem responde é o canal.
  */
@@ -1743,8 +1750,9 @@ export function sendOutboundMessageOp(
           kind,
           templateName,
           templateLanguage,
-          waId: getConversationWithContact(db, meta.tenantId, input.conversationId)!.contact
-            .waId,
+          // Endereço do contato no canal da conversa (ADR-0024 §3.5).
+          address: getConversationWithContact(db, meta.tenantId, input.conversationId)!.contact
+            .address,
           phoneNumberId: channel?.phoneNumberId ?? null,
           // Corpo só na fila interna — logs do consumer não devem ecoá-lo.
           // Texto livre humano: body com prefixo [Nome] (DEC-088).
@@ -2189,6 +2197,8 @@ export function appendInboundToConversation(
   input: {
     tenantId: string
     contactId: string
+    /** Canal por onde a mensagem chegou; a conversa nova corre nele (ADR-0024 §3.5). */
+    channel?: string
     providerEventKey: string
     body: string
     /** Timestamp do provedor (ms) — ordenação Meta (#32). */
@@ -2214,7 +2224,12 @@ export function appendInboundToConversation(
   if (!conversation) {
     conversation = createConversation(
       db,
-      { tenantId: input.tenantId, contactId: input.contactId, status: 'new' },
+      {
+        tenantId: input.tenantId,
+        contactId: input.contactId,
+        status: 'new',
+        ...(input.channel ? { channel: input.channel } : {}),
+      },
       clock,
     )
     createdConversation = true

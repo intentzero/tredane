@@ -59,7 +59,7 @@ describe('clínica com mais de 100 contatos', () => {
       const r = ingestContactMessage(
         booted.db,
         caller,
-        { providerEventKey: `wa:cap:${i}`, waId, displayName: `Pessoa ${i}`, body: 'oi' },
+        { providerEventKey: `wa:cap:${i}`, channel: 'whatsapp', address: waId, displayName: `Pessoa ${i}`, body: 'oi' },
         clock,
       )
       contactIds.push(r.conversation!.contactId)

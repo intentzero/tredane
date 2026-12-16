@@ -117,7 +117,8 @@ async function sendViaMeta(
       : payload.kind === 'interactive'
         ? 'interactive'
         : 'text'
-  const waId = typeof payload.waId === 'string' ? payload.waId : ''
+  // F4: o envio grava `address`; `waId` fica para mensagens já na fila antes do deploy.
+  const waId = payloadAddress(payload)
   const body = typeof payload.body === 'string' ? payload.body : ''
   const templateName =
     typeof payload.templateName === 'string' ? payload.templateName : ''
@@ -315,7 +316,7 @@ export function createWhatsappChannelAdapter(deps: ProcessOutboundSendDeps): Cha
   return {
     name: 'whatsapp',
     canAttempt(payload) {
-      return typeof payload.waId === 'string' && payload.waId.length > 0
+      return payloadAddress(payload).length > 0
     },
     async send(request) {
       // Falha a ler credenciais lança: a Meta não foi chamada e o despacho liberta o envio.
@@ -399,4 +400,10 @@ export async function processClinicOutboxMessage(
   deps: ProcessOutboundSendDeps,
 ): Promise<OutboxProcessOutcome> {
   return dispatchChannelOutbox(msg, createWhatsappChannelAdapter(deps), deps)
+}
+
+/** Endereço do contato no pedido de envio (ADR-0024 F4); aceita o nome antigo na transição. */
+function payloadAddress(payload: Readonly<Record<string, unknown>>): string {
+  if (typeof payload.address === 'string' && payload.address.length > 0) return payload.address
+  return typeof payload.waId === 'string' ? payload.waId : ''
 }

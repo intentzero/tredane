@@ -47,7 +47,9 @@ describe('clínica demo (backlog item 3)', () => {
 
       // Nenhum «Paulo» como paciente; números não roteáveis (DDD 00).
       const names = db.all<{ display_name: string; wa_id: string }>(
-        'SELECT display_name, wa_id FROM contacts WHERE tenant_id = ?',
+        `SELECT ct.display_name, ca.address AS wa_id FROM contacts ct
+         JOIN contact_addresses ca ON ca.tenant_id = ct.tenant_id AND ca.contact_id = ct.id
+         WHERE ct.tenant_id = ?`,
         DEMO_CLINIC_TENANT_ID,
       )
       const labels = db.all<{ contact_label: string }>(

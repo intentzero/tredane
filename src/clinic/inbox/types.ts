@@ -63,7 +63,9 @@ export type MessageRow = {
 
 export type ContactSummary = {
   id: string
-  waId: string
+  /** Canal e endereço principais (ADR-0024 §3.5); a forma do endereço é do canal. */
+  channel: string
+  address: string
   displayName: string | null
   createdAt: number
   /** Bloqueado pela equipe (Proposto): mensagens novas não entram no painel. */

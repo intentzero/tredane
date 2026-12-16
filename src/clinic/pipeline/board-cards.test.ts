@@ -74,7 +74,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { tenantId, caller, pro, room, svc } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900002222', displayName: 'Lia Dual' },
+        { tenantId, channel: 'whatsapp', address: '5511900002222', displayName: 'Lia Dual' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -152,7 +152,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { tenantId, caller, pro, room, svc } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900003333', displayName: 'Mia Merge' },
+        { tenantId, channel: 'whatsapp', address: '5511900003333', displayName: 'Mia Merge' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -237,7 +237,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { tenantId, caller, pro, room, svc } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900002777', displayName: 'Paulo Handoff' },
+        { tenantId, channel: 'whatsapp', address: '5511900002777', displayName: 'Paulo Handoff' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -295,7 +295,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { tenantId, caller, pro, room, svc } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900002666', displayName: 'Paulo Twin' },
+        { tenantId, channel: 'whatsapp', address: '5511900002666', displayName: 'Paulo Twin' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -357,7 +357,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { tenantId, caller, pro, room, svc } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900002777', displayName: 'Gislaine Twin' },
+        { tenantId, channel: 'whatsapp', address: '5511900002777', displayName: 'Gislaine Twin' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -437,7 +437,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { caller, pro, room, svc, tenantId } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900004444', displayName: 'Nia Só' },
+        { tenantId, channel: 'whatsapp', address: '5511900004444', displayName: 'Nia Só' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -504,7 +504,7 @@ describe('DEC-187 — cartão gémeo de atendimento + merge Agendado', () => {
       const { caller, tenantId } = seedClinic(db, clock)
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900005555', displayName: 'Oia Manual' },
+        { tenantId, channel: 'whatsapp', address: '5511900005555', displayName: 'Oia Manual' },
         clock,
       )
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)

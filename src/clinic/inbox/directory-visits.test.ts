@@ -19,7 +19,7 @@ describe('directório Clientes — próximo horário e última visita', () => {
         caller,
         {
           providerEventKey: 'wa:evt:dir-1',
-          waId: '5511999990011',
+          channel: 'whatsapp', address: '5511999990011',
           displayName: 'Bia Fictícia',
           body: 'Oi',
         },
@@ -30,7 +30,7 @@ describe('directório Clientes — próximo horário e última visita', () => {
         caller,
         {
           providerEventKey: 'wa:evt:dir-2',
-          waId: '5511999990012',
+          channel: 'whatsapp', address: '5511999990012',
           displayName: 'Cris Fictícia',
           body: 'Oi',
         },
@@ -87,7 +87,7 @@ describe('directório Clientes — próximo horário e última visita', () => {
       const contactId = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:evt:dir-3', waId: '5511999990013', displayName: 'Dani Fictícia', body: 'Oi' },
+        { providerEventKey: 'wa:evt:dir-3', channel: 'whatsapp', address: '5511999990013', displayName: 'Dani Fictícia', body: 'Oi' },
         systemClock,
       ).contact!.id
       db.run(

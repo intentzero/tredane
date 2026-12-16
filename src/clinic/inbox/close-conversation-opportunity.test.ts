@@ -62,7 +62,7 @@ describe('closeConversationOp — oportunidade / Em atendimento', () => {
         caller,
         {
           providerEventKey: 'wa:encerrar:no-future',
-          waId: '5511987111001',
+          channel: 'whatsapp', address: '5511987111001',
           displayName: 'Paulo',
           body: 'oi',
         },
@@ -193,7 +193,7 @@ describe('closeConversationOp — oportunidade / Em atendimento', () => {
         caller,
         {
           providerEventKey: 'wa:encerrar:future',
-          waId: '5511987111002',
+          channel: 'whatsapp', address: '5511987111002',
           displayName: 'Paulo',
           body: 'oi',
         },

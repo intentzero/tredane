@@ -95,7 +95,7 @@ function setup() {
   const ing = ingestContactMessage(
     boot.db,
     caller,
-    { providerEventKey: 'wa:332:in', waId: '5511999000332', body: 'oi' },
+    { providerEventKey: 'wa:332:in', channel: 'whatsapp', address: '5511999000332', body: 'oi' },
     boot.clock,
   )
   let n = 0

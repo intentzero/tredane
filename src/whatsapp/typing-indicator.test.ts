@@ -229,7 +229,7 @@ describe('autodraft onTyping (DEC-136)', () => {
     )
     const contact = upsertContact(
       db,
-      { tenantId: T_A, waId: '5511900000136', displayName: 'Ana Ficticia' },
+      { tenantId: T_A, channel: 'whatsapp', address: '5511900000136', displayName: 'Ana Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId: T_A, contactId: contact.id, status: 'open' }, clock)

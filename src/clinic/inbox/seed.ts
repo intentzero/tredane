@@ -1,4 +1,5 @@
 import type { Clock } from '../../db/clock'
+import { DEFAULT_CHANNEL } from './operations'
 import { upsertContact } from '../contacts'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
@@ -40,7 +41,7 @@ export function seedSyntheticInboxOp(
       db,
       {
         tenantId: meta.tenantId,
-        waId: '5511987001001',
+        channel: DEFAULT_CHANNEL, address: '5511987001001',
         displayName: 'Marina Alves',
         id: 'ctc_seed_marina',
       },
@@ -50,7 +51,7 @@ export function seedSyntheticInboxOp(
       db,
       {
         tenantId: meta.tenantId,
-        waId: '5511987001002',
+        channel: DEFAULT_CHANNEL, address: '5511987001002',
         displayName: 'Juliana Prado',
         id: 'ctc_seed_juliana',
       },
@@ -60,7 +61,7 @@ export function seedSyntheticInboxOp(
       db,
       {
         tenantId: meta.tenantId,
-        waId: '5511987001003',
+        channel: DEFAULT_CHANNEL, address: '5511987001003',
         displayName: 'Carla Mendes',
         id: 'ctc_seed_carla',
       },
@@ -70,7 +71,7 @@ export function seedSyntheticInboxOp(
       db,
       {
         tenantId: meta.tenantId,
-        waId: '5511987001004',
+        channel: DEFAULT_CHANNEL, address: '5511987001004',
         displayName: 'Renata Lima',
         id: 'ctc_seed_renata',
       },

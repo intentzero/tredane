@@ -3,6 +3,7 @@ import { writeOperationalAudit } from './audit'
 import {
   ContactTombstonedError,
   upsertContact,
+  type ContactAddress,
   type ContactRow,
 } from './contacts'
 import type { ClinicCaller } from './envelopes'
@@ -20,17 +21,14 @@ import {
   type OutboxRow,
 } from './outbox'
 import { ensureOpenOpportunity } from './pipeline/operations'
-import {
-  deleteContactTombstone,
-  findContactTombstoneByWaId,
-} from './retention/tombstones'
+import { deleteContactTombstone, findContactTombstone } from './retention/tombstones'
 import type { ClinicDb } from './store'
 import { bindOrAssertTenant } from './tenant'
 import { touchWhatsappLastInbound } from './whatsapp/channel'
 
-export type IngestContactMessageInput = {
+/** Mensagem de um contato, vinda de um canal (ADR-0024 §3.5): o endereço é o do canal. */
+export type IngestContactMessageInput = ContactAddress & {
   providerEventKey: string
-  waId: string
   displayName?: string
   body: string
   /** Timestamp do provedor (ms); preserva ordem Meta quando disponível (#32). */
@@ -54,8 +52,8 @@ type IngestContactMessageBase = {
 
 /**
  * Resultado da ingestão. `suppressedTombstone` (DEC-099): replay de um evento
- * de provedor já gravado enquanto o wa_id ainda tem tombstone. Não abre
- * conversa. Um evento novo do mesmo wa_id abre contacto limpo e limpa o
+ * de provedor já gravado enquanto o endereço ainda tem tombstone. Não abre
+ * conversa. Um evento novo do mesmo endereço abre contacto limpo e limpa o
  * tombstone.
  */
 export type IngestContactMessageResult =
@@ -82,8 +80,9 @@ export function ingestContactMessage(
   assertValidCaller(caller)
   const meta = bindOrAssertTenant(db, caller, clock)
 
+  const at: ContactAddress = { channel: input.channel, address: input.address }
   return db.transactionSync(() => {
-    const tombstone = findContactTombstoneByWaId(db, meta.tenantId, input.waId)
+    const tombstone = findContactTombstone(db, meta.tenantId, at)
     const priorInbound = findInboundByKey(db, meta.tenantId, input.providerEventKey)
 
     // DEC-099: replay de evento já gravado (também os de antes da exclusão)
@@ -111,7 +110,7 @@ export function ingestContactMessage(
           objectId: tombstone.contactId,
           detail: {
             providerEventKey: input.providerEventKey,
-            // Sem wa_id completo / corpo
+            // Sem endereço completo / corpo
           },
         },
         clock,
@@ -129,11 +128,11 @@ export function ingestContactMessage(
       }
     }
 
-    // Evento novo do wa_id excluído: contacto limpo e o tombstone sai,
+    // Evento novo do endereço excluído: contacto limpo e o tombstone sai,
     // para as mensagens seguintes seguirem o fluxo normal.
     let reopenedFromContactId: string | null = null
     if (tombstone) {
-      deleteContactTombstone(db, meta.tenantId, input.waId)
+      deleteContactTombstone(db, meta.tenantId, at)
       reopenedFromContactId = tombstone.contactId
     }
 
@@ -143,7 +142,8 @@ export function ingestContactMessage(
         tenantId: meta.tenantId,
         providerEventKey: input.providerEventKey,
         payload: {
-          waId: input.waId,
+          channel: at.channel,
+          address: at.address,
           displayName: input.displayName ?? null,
           // Sem corpo completo no inbound_events para alinhar REQ-070 em dumps;
           // a mensagem lógica guarda o texto na tabela messages.
@@ -159,7 +159,7 @@ export function ingestContactMessage(
       try {
         contact = upsertContact(
           db,
-          { tenantId: meta.tenantId, waId: input.waId, displayName: input.displayName },
+          { tenantId: meta.tenantId, ...at, displayName: input.displayName },
           clock,
         )
       } catch (err) {
@@ -193,7 +193,7 @@ export function ingestContactMessage(
 
     const contact = upsertContact(
       db,
-      { tenantId: meta.tenantId, waId: input.waId, displayName: input.displayName },
+      { tenantId: meta.tenantId, ...at, displayName: input.displayName },
       clock,
     )
 
@@ -209,7 +209,7 @@ export function ingestContactMessage(
           detail: {
             previousContactId: reopenedFromContactId,
             providerEventKey: input.providerEventKey,
-            // Sem wa_id completo / corpo
+            // Sem endereço completo / corpo
           },
         },
         clock,
@@ -254,6 +254,7 @@ export function ingestContactMessage(
       {
         tenantId: meta.tenantId,
         contactId: contact.id,
+        channel: at.channel,
         providerEventKey: input.providerEventKey,
         body: input.body,
         occurredAtMs: input.occurredAtMs,
@@ -304,8 +305,8 @@ export function ingestContactMessage(
         objectId: contact.id,
         detail: {
           providerEventKey: input.providerEventKey,
-          // DEC-099: a reabertura não regista wa_id nem corpo.
-          ...(reopenedFromContactId ? {} : { waId: input.waId }),
+          // DEC-099: a reabertura não regista o endereço nem o corpo.
+          ...(reopenedFromContactId ? {} : { channel: at.channel, address: at.address }),
           conversationId: appended.conversation.id,
           messageId: appended.message.id,
           opportunityId: ensured.opportunity.id,
@@ -324,7 +325,8 @@ export function ingestContactMessage(
         idempotencyKey: `contact.upserted:${input.providerEventKey}`,
         payload: {
           contactId: contact.id,
-          waId: contact.waId,
+          channel: contact.channel,
+          address: contact.address,
           providerEventKey: input.providerEventKey,
           bodyPreview: input.body.slice(0, 120),
           conversationId: appended.conversation.id,

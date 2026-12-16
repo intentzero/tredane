@@ -17,7 +17,7 @@ function setup() {
   const clock = createControllableClock(NOW)
   const boot = bootClinicDb({ clock })
   const tenantId = 'clinic-demo-a'
-  const contact = upsertContact(boot.db, { tenantId, waId: '550000000901', displayName: 'Cliente' }, clock)
+  const contact = upsertContact(boot.db, { tenantId, channel: 'whatsapp', address: '550000000901', displayName: 'Cliente' }, clock)
   const cnv = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
   setCatalogPendingAsk(
     boot.db,

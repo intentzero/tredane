@@ -39,6 +39,12 @@ export const CONVERSATION_CHILDREN_WITH_OWN_CHILDREN = [
   'conversations',
 ] as const
 
+/**
+ * Filhas só de `contacts`, apagadas por contacto antes dele (`deleteContactAddresses`): os
+ * endereços do contato (ADR-0024 §3.5, migração 0098).
+ */
+export const CONTACT_CHILD_TABLES = ['contact_addresses'] as const
+
 function tableExists(db: ClinicDb, name: string): boolean {
   const row = db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ?`,

@@ -80,7 +80,7 @@ async function setup() {
   const ing = ingestContactMessage(
     clinic.db,
     caller,
-    { providerEventKey: 'wa:inline:1', waId: '5511999000099', body: 'oi' },
+    { providerEventKey: 'wa:inline:1', channel: 'whatsapp', address: '5511999000099', body: 'oi' },
     clinic.clock,
   )
   const sent = sendOutboundMessageOp(

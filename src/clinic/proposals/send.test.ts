@@ -106,7 +106,7 @@ function seed(tenantId = 'clinic-demo-s4-a') {
   setAiProfileOp(db, caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-teste' }, clock)
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000202', displayName: 'Ana Silva' },
+    { tenantId, channel: 'whatsapp', address: '5511999000202', displayName: 'Ana Silva' },
     clock,
   )
   const conversation = createConversation(

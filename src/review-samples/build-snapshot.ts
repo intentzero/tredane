@@ -67,7 +67,7 @@ export function buildReviewSampleSnapshot(
     tenantName: input.tenantName ?? null,
     conversationId: input.conversationId,
     contactId: item.contact.id,
-    contactWaId: item.contact.waId,
+    contactWaId: item.contact.address,
     contactDisplayName: item.contact.displayName,
     flagSource: input.source,
     flagReason: input.reason,

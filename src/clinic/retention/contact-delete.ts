@@ -5,7 +5,7 @@
  */
 import type { Clock } from '../../db/clock'
 import { writeOperationalAudit } from '../audit'
-import { getContact } from '../contacts'
+import { deleteContactAddresses, getContact } from '../contacts'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { NotFoundError, ValidationError } from '../errors'
@@ -14,7 +14,7 @@ import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { bindOrAssertTenant } from '../tenant'
 import { ANONYMIZED_CONTACT_LABEL, type DeleteContactResult } from './types'
-import { findContactTombstoneByWaId, insertContactTombstone } from './tombstones'
+import { findContactTombstone, insertContactTombstone } from './tombstones'
 import { deleteConversationState } from './conversation-state'
 
 export type DeleteContactOpResult = {
@@ -67,7 +67,7 @@ function listAttachmentIdsForMessages(
 
 /**
  * Exclui contacto e cascata clínica. Não apaga objectos R2 — devolve ids.
- * Auditoria sem wa_id, nome ou corpos de mensagem.
+ * Auditoria sem endereço, nome ou corpos de mensagem.
  */
 export function deleteContactOp(
   db: ClinicDb,
@@ -85,7 +85,7 @@ export function deleteContactOp(
       throw new NotFoundError('contact_not_found', 'Contacto não encontrado nesta clínica')
     }
 
-    const existingTombstone = findContactTombstoneByWaId(db, meta.tenantId, contact.waId)
+    const existingTombstone = findContactTombstone(db, meta.tenantId, contact)
     if (existingTombstone) {
       throw new ValidationError(
         'contact_already_deleted',
@@ -227,13 +227,15 @@ export function deleteContactOp(
       db,
       {
         tenantId: meta.tenantId,
-        waId: contact.waId,
+        channel: contact.channel,
+        address: contact.address,
         contactId: contact.id,
         deletedByClerkUserId: caller.actorId ?? null,
       },
       now,
     )
 
+    deleteContactAddresses(db, meta.tenantId, contactId)
     db.run(
       `DELETE FROM contacts WHERE tenant_id = ? AND id = ?`,
       meta.tenantId,
@@ -254,7 +256,7 @@ export function deleteContactOp(
           conversationCount: conversationIds.length,
           opportunityCount: deletedOpportunityCount,
           anonymizedAppointmentCount,
-          // Sem wa_id, displayName ou corpos.
+          // Sem endereço, displayName ou corpos.
         },
       },
       clock,
@@ -284,7 +286,7 @@ export function deleteContactOp(
     return {
       value: {
         contactId,
-        tombstoneWaId: contact.waId,
+        tombstoneAddress: contact.address,
         deletedMessageCount: messageIds.length,
         deletedAttachmentIds: attachmentIds,
         anonymizedAppointmentCount,

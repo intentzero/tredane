@@ -18,7 +18,7 @@ function setup() {
       const r = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: i.providerEventKey, waId: i.waId, displayName: i.displayName, body: i.body },
+        { providerEventKey: i.providerEventKey, channel: 'whatsapp', address: i.waId, displayName: i.displayName, body: i.body },
         clock,
       )
       return { conversationId: r.conversation?.id ?? null, contactId: r.conversation?.contactId ?? null }
@@ -221,7 +221,7 @@ describe('turno do laboratório (DEC-186)', () => {
       const first = ingestContactMessage(
         db,
         workerCaller(DEMO_CLINIC_TENANT_ID, 'user_lab_test'),
-        { providerEventKey: 'pre', waId: WA, body: 'Quero marcar' },
+        { providerEventKey: 'pre', channel: 'whatsapp', address: WA, body: 'Quero marcar' },
         clock,
       )
       const conversationId = first.conversation!.id

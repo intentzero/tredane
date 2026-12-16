@@ -108,7 +108,7 @@ async function seed(
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000011', displayName: 'Ana Silva' },
+    { tenantId, channel: 'whatsapp', address: '5511999000011', displayName: 'Ana Silva' },
     clock,
   )
   const conversation = createConversation(
@@ -508,7 +508,7 @@ describe('pix payment → atomic confirm (#39)', () => {
     )
     const contactB = upsertContact(
       dbB,
-      { tenantId: 'clinic-demo-b', waId: '5511888000022', displayName: 'B' },
+      { tenantId: 'clinic-demo-b', channel: 'whatsapp', address: '5511888000022', displayName: 'B' },
       clock,
     )
     const convB = createConversation(
@@ -631,7 +631,7 @@ describe('pix payment → atomic confirm (#39)', () => {
       db,
       {
         tenantId: seeded.tenantId,
-        waId: '5511999000099',
+        channel: 'whatsapp', address: '5511999000099',
         displayName: 'Bruno',
       },
       clock,

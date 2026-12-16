@@ -526,7 +526,7 @@ describe('agendamento atómico (#36)', () => {
     const { db, close } = bootClinicDb({ clock })
     try {
       const { caller, pro, room, svc, tenantId } = seedClinic(db, clock)
-      const contact = upsertContact(db, { tenantId, waId: '5511900001111', displayName: 'Marina Souza' }, clock)
+      const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900001111', displayName: 'Marina Souza' }, clock)
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
       const opp = ensureOpenOpportunity(
         db,
@@ -654,7 +654,7 @@ describe('agendamento atómico (#36)', () => {
       const { db, close } = bootClinicDb({ clock })
       try {
         const { caller, pro, room, svc, tenantId } = seedClinic(db, clock)
-        const contact = upsertContact(db, { tenantId, waId: '5511900003333', displayName: 'Marina Alves' }, clock)
+        const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900003333', displayName: 'Marina Alves' }, clock)
         const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
         const opp = ensureOpenOpportunity(
           db,
@@ -722,7 +722,7 @@ describe('agendamento atómico (#36)', () => {
     const { db, close } = bootClinicDb({ clock })
     try {
       const { caller, pro, room, svc, tenantId } = seedClinic(db, clock)
-      const contact = upsertContact(db, { tenantId, waId: '5511900002222', displayName: 'Marina Souza' }, clock)
+      const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900002222', displayName: 'Marina Souza' }, clock)
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
       const start = zonedCivilToUtc(TZ, 2024, 1, 8, 9, 0)
       const apt = confirmAppointmentOp(
@@ -865,7 +865,7 @@ describe('agendamento atómico (#36)', () => {
     const { db, close } = bootClinicDb({ clock })
     try {
       const { caller, pro, room, svc, tenantId } = seedClinic(db, clock)
-      const contact = upsertContact(db, { tenantId, waId: '5511900003333', displayName: 'Marina Souza' }, clock)
+      const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900003333', displayName: 'Marina Souza' }, clock)
       const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
       const opp = ensureOpenOpportunity(
         db,

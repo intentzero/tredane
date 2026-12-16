@@ -215,7 +215,7 @@ async function drainMemoryWhatsappSends(
     const kind = payload.kind === 'template' ? 'template' : 'text'
     const clientRequestId = String(payload.clientRequestId ?? '')
     const body = String(payload.body ?? '')
-    const waId = String(payload.waId ?? '000')
+    const waId = String(payload.address ?? payload.waId ?? '000')
     const phoneNumberId = String(payload.phoneNumberId ?? 'synth_phone')
     const accessToken = accessTokenMarker ?? `synth_token_${phoneNumberId}`
 

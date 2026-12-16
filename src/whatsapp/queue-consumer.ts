@@ -3,6 +3,7 @@
  * whatsapp_webhook → DO ingest (dedup) / status / interrupção.
  * clinic_outbox → envio Meta + reconciliação (`whatsapp.send`).
  */
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { queueCaller, workerCaller } from '../clinic'
 import { systemClock, type Clock } from '../db/clock'
 import { createChannelLogger } from '../ops/log'
@@ -206,7 +207,8 @@ export async function processWhatsappMessage(
         caller,
         {
           providerEventKey: msg.providerEventKey,
-          waId: msg.waId,
+          channel: WHATSAPP_CHANNEL_ID,
+          address: msg.waId,
           displayName: msg.displayName,
           body:
             msg.kind === 'list_reply'
@@ -367,7 +369,8 @@ export async function processWhatsappMessage(
         caller,
         {
           providerEventKey: msg.providerEventKey,
-          waId: msg.waId,
+          channel: WHATSAPP_CHANNEL_ID,
+          address: msg.waId,
           displayName: msg.displayName,
           body: msg.body,
           occurredAtMs: msg.providerTimestamp ?? undefined,

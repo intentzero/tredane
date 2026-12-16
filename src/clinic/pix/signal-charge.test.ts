@@ -121,7 +121,7 @@ async function seedSignalClinic(
     db,
     {
       tenantId,
-      waId: '5511999000011',
+      channel: 'whatsapp', address: '5511999000011',
       displayName: 'Ana Silva',
     },
     clock,

@@ -33,7 +33,7 @@ describe('candidateBreaksHolds: ler os holds do dia uma vez dá o mesmo que a le
       const conv = ingestContactMessage(
         db,
         workerCaller(TENANT),
-        { providerEventKey: 'wa:hold:eq', waId: '5511999990002', displayName: 'Marina', body: 'Oi' },
+        { providerEventKey: 'wa:hold:eq', channel: 'whatsapp', address: '5511999990002', displayName: 'Marina', body: 'Oi' },
         clock,
       ).conversation!
       // Bloco de 60 min algures entre 8:00 e 12:00, com a hora marcada às 8:00.

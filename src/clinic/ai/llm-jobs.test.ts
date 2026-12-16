@@ -41,7 +41,7 @@ function seed() {
   setClinicAiAssistEnabled(db, tenantId, true, clock)
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999990001', displayName: 'Ana' },
+    { tenantId, channel: 'whatsapp', address: '5511999990001', displayName: 'Ana' },
     clock,
   )
   const conv = createConversation(db, { tenantId, contactId: contact.id }, clock)

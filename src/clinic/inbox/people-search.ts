@@ -38,7 +38,7 @@ export type PersonSearchItem = ContactDirectoryItem & {
 
 /**
  * Telefone escrito com máscara («(11) 90000-0142») procura-se só pelos dígitos,
- * porque o `wa_id` guarda só dígitos. Nome continua como foi escrito.
+ * porque o endereço guarda só dígitos. Nome continua como foi escrito.
  */
 export function normalizePeopleQuery(raw: string | null | undefined): string {
   const q = (raw ?? '').trim()

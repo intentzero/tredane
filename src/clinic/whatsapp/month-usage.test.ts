@@ -50,7 +50,7 @@ function send(
 function setup() {
   const clock = createControllableClock(NOW)
   const boot = bootClinicDb({ clock })
-  upsertContact(boot.db, { tenantId: TENANT, waId: '5511900000000', displayName: 'Synth', id: 'ct_1' }, clock)
+  upsertContact(boot.db, { tenantId: TENANT, channel: 'whatsapp', address: '5511900000000', displayName: 'Synth', id: 'ct_1' }, clock)
   createConversation(boot.db, { tenantId: TENANT, contactId: 'ct_1', status: 'open', id: 'conv_1' }, clock)
   return { ...boot, clock }
 }

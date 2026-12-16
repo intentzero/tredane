@@ -69,3 +69,6 @@ export {
   whatsappCanSpeak as channelCanSpeak,
   messagingWindowForConversation as channelConversationWindow,
 } from './window'
+export { WHATSAPP_CHANNEL_ID } from './channel-id'
+/* F4: o canal das clínicas enquanto o WhatsApp for o único (contatos de demonstração). */
+export { WHATSAPP_CHANNEL_ID as CLINIC_DEFAULT_CHANNEL } from './channel-id'

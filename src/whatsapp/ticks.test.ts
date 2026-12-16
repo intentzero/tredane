@@ -43,7 +43,7 @@ describe('tiques e recibos de leitura', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:tk:1', waId: '5511999000101', body: 'oi' },
+        { providerEventKey: 'wa:tk:1', channel: 'whatsapp', address: '5511999000101', body: 'oi' },
         clock,
       )
       const sent = sendOutboundMessageOp(
@@ -102,7 +102,7 @@ describe('tiques e recibos de leitura', () => {
         caller,
         {
           providerEventKey: 'wa:msg:wamid.in_2',
-          waId: '5511999000102',
+          channel: 'whatsapp', address: '5511999000102',
           body: 'tem horário?',
         },
         clock,

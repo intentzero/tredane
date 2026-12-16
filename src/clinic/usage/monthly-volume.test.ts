@@ -20,7 +20,7 @@ describe('volume da clínica por mês (DEC-269)', () => {
       const caller = workerCaller(tenantId, 'user_synth_owner_a')
       let evt = 0
       const ingest = (waId: string) =>
-        ingestContactMessage(db, caller, { providerEventKey: `wa:evt:vol-${++evt}`, waId, displayName: 'Cliente Fictícia', body: 'Oi' }, clock)
+        ingestContactMessage(db, caller, { providerEventKey: `wa:evt:vol-${++evt}`, channel: 'whatsapp', address: waId, displayName: 'Cliente Fictícia', body: 'Oi' }, clock)
       // Novembro: duas clientes, uma delas com duas mensagens.
       ingest('5511999990201')
       ingest('5511999990201')

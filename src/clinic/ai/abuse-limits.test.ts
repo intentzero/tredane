@@ -39,7 +39,7 @@ function seed(tenantId = 'clinic-demo-a') {
   setClinicAiAssistEnabled(db, tenantId, true, clock)
   const contacts: Record<string, { contactId: string; conversationId: string }> = {}
   const addContact = (key: string, waId: string) => {
-    const contact = upsertContact(db, { tenantId, waId, displayName: `Contato ${key}` }, clock)
+    const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: waId, displayName: `Contato ${key}` }, clock)
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
     contacts[key] = { contactId: contact.id, conversationId: cnv.id }
     return contacts[key]!

@@ -116,7 +116,7 @@ async function seedBookable(tenantId = 'clinic-demo-s5-a') {
   setAiProfileOp(db, caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-teste' }, clock)
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000505', displayName: 'Ana Silva' },
+    { tenantId, channel: 'whatsapp', address: '5511999000505', displayName: 'Ana Silva' },
     clock,
   )
   const conversation = createConversation(
@@ -264,7 +264,7 @@ async function confirmClick(
 
 describe('S5: schema e chaves', () => {
   it('mantém CLINIC_SCHEMA_VERSION e prefixos estáveis', () => {
-    expect(CLINIC_SCHEMA_VERSION).toBe(97)
+    expect(CLINIC_SCHEMA_VERSION).toBe(98)
     expect(PROPOSAL_BOOK_CLIENT_REQUEST_PREFIX).toBe('proposal.book:')
     expect(PROPOSAL_PIX_CLIENT_REQUEST_PREFIX).toBe('proposal.pix:')
     expect(proposalBookClientRequestId('p1', 2)).toBe('proposal.book:p1:v2')
@@ -778,7 +778,7 @@ describe('S5: book sem sinal', () => {
 
       const other = upsertContact(
         s.db,
-        { tenantId: s.tenantId, waId: '5511999000999', displayName: 'Beatriz Costa' },
+        { tenantId: s.tenantId, channel: 'whatsapp', address: '5511999000999', displayName: 'Beatriz Costa' },
         s.clock,
       )
       const click = handleProposalButtonClick(

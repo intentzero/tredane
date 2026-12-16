@@ -157,7 +157,7 @@ describe('DEC-148 booking_session T1', () => {
     setClinicAiAssistEnabled(db, tenantId, true, clock)
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000148', displayName: 'Ana Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000148', displayName: 'Ana Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -271,7 +271,7 @@ describe('DEC-148 booking_session T1', () => {
     workerCaller(tenantId, 'user_synth_owner_a')
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000149', displayName: 'Bia Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000149', displayName: 'Bia Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -310,7 +310,7 @@ describe('DEC-148 booking_session T1', () => {
     setClinicAiAssistEnabled(db, tenantId, true, clock)
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000150', displayName: 'Carla Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000150', displayName: 'Carla Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -353,7 +353,7 @@ describe('DEC-148 booking_session T1', () => {
     setClinicAiAssistEnabled(db, tenantId, true, clock)
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000150', displayName: 'Carla Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000150', displayName: 'Carla Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -403,7 +403,7 @@ describe('DEC-148 booking_session T1', () => {
     workerCaller(tenantId, 'user_synth_owner_a')
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000151', displayName: 'Dora Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000151', displayName: 'Dora Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -440,7 +440,7 @@ describe('DEC-148 booking_session T1', () => {
     workerCaller(tenantId, 'user_synth_owner_a')
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000152', displayName: 'Eva Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000152', displayName: 'Eva Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -511,7 +511,7 @@ describe('DEC-148 booking_session T3 Flow', () => {
     workerCaller(tenantId, 'user_synth_owner_a')
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000160', displayName: 'Flow Ficticia' },
+      { tenantId, channel: 'whatsapp', address: '5511900000160', displayName: 'Flow Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
@@ -612,7 +612,7 @@ describe('DEC-148 booking_session T3 Flow', () => {
     workerCaller(tenantId, 'user_synth_owner_a')
     const contact = upsertContact(
       db,
-      { tenantId, waId: '5511900000161', displayName: 'Agendar Flow' },
+      { tenantId, channel: 'whatsapp', address: '5511900000161', displayName: 'Agendar Flow' },
       clock,
     )
     const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)

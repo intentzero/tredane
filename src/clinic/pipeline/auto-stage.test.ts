@@ -36,7 +36,7 @@ function setup() {
   const ingested = ingestContactMessage(
     db,
     caller,
-    { providerEventKey: `wa:auto:${Math.random()}`, waId: '5511987002001', displayName: 'Carla', body: 'oi' },
+    { providerEventKey: `wa:auto:${Math.random()}`, channel: 'whatsapp', address: '5511987002001', displayName: 'Carla', body: 'oi' },
     clock,
   )
   return { ...booted, caller, conversationId: ingested.conversation!.id }

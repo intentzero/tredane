@@ -46,8 +46,8 @@ describe('shedDueAlarmBacklog', () => {
     const clock = createControllableClock(NOW)
     const boot = bootClinicDb({ clock })
     try {
-      const c1 = upsertContact(boot.db, { tenantId: TENANT, waId: '550000009001', displayName: 'A' }, clock)
-      const c2 = upsertContact(boot.db, { tenantId: TENANT, waId: '550000009002', displayName: 'B' }, clock)
+      const c1 = upsertContact(boot.db, { tenantId: TENANT, channel: 'whatsapp', address: '550000009001', displayName: 'A' }, clock)
+      const c2 = upsertContact(boot.db, { tenantId: TENANT, channel: 'whatsapp', address: '550000009002', displayName: 'B' }, clock)
       const conv1 = createConversation(boot.db, { tenantId: TENANT, contactId: c1.id }, clock)
       const conv2 = createConversation(boot.db, { tenantId: TENANT, contactId: c2.id }, clock)
       for (const id of [conv1.id, conv2.id]) {
@@ -86,7 +86,7 @@ describe('shedDueAlarmBacklog', () => {
       for (let i = 0; i < ALARM_SHED_IDLE_THRESHOLD; i++) {
         const contact = upsertContact(
           boot.db,
-          { tenantId: TENANT, waId: `55000000901${i}`, displayName: `C${i}` },
+          { tenantId: TENANT, channel: 'whatsapp', address: `55000000901${i}`, displayName: `C${i}` },
           clock,
         )
         const conv = createConversation(boot.db, { tenantId: TENANT, contactId: contact.id }, clock)
@@ -100,7 +100,7 @@ describe('shedDueAlarmBacklog', () => {
       }
       const futureContact = upsertContact(
         boot.db,
-        { tenantId: TENANT, waId: '550000009099', displayName: 'Future' },
+        { tenantId: TENANT, channel: 'whatsapp', address: '550000009099', displayName: 'Future' },
         clock,
       )
       const future = createConversation(boot.db, { tenantId: TENANT, contactId: futureContact.id }, clock)
@@ -176,7 +176,7 @@ describe('shedDueAlarmBacklog', () => {
       connectWa(boot.db, clock)
       const contact = upsertContact(
         boot.db,
-        { tenantId: TENANT, waId: '5511987654321', displayName: 'Idle' },
+        { tenantId: TENANT, channel: 'whatsapp', address: '5511987654321', displayName: 'Idle' },
         clock,
       )
       const conv = createConversation(boot.db, { tenantId: TENANT, contactId: contact.id }, clock)
@@ -208,7 +208,7 @@ describe('shedDueAlarmBacklog', () => {
       )
       const contact2 = upsertContact(
         boot.db,
-        { tenantId: TENANT, waId: '5511987654322', displayName: 'B' },
+        { tenantId: TENANT, channel: 'whatsapp', address: '5511987654322', displayName: 'B' },
         clock,
       )
       const conv2 = createConversation(boot.db, { tenantId: TENANT, contactId: contact2.id }, clock)

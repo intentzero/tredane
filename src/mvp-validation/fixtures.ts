@@ -2,6 +2,7 @@
  * Fixtures sintéticas partilhadas pelo harness E2E (#45).
  * Nomes, WA IDs e clínicas fictícias apenas.
  */
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { createControllableClock } from '../db/clock'
 import {
   setWeeklyWindowsOp,
@@ -155,7 +156,8 @@ export async function seedOperationalClinic(opts: {
     db,
     {
       tenantId: opts.tenantId,
-      waId: opts.waId,
+      channel: WHATSAPP_CHANNEL_ID,
+      address: opts.waId,
       displayName: opts.displayName,
     },
     clock,

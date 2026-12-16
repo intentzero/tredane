@@ -74,7 +74,7 @@ function seedClinic(
   }
   const contact = upsertContact(
     db,
-    { tenantId, waId: opts.waId, displayName: opts.displayName },
+    { tenantId, channel: 'whatsapp', address: opts.waId, displayName: opts.displayName },
     clock,
   )
   const cnv = createConversation(
@@ -153,7 +153,7 @@ describe('S8 minimização de contexto IA (#179)', () => {
       })
       const contactB = upsertContact(
         db,
-        { tenantId, waId: '5511987009011', displayName: 'Bia B' },
+        { tenantId, channel: 'whatsapp', address: '5511987009011', displayName: 'Bia B' },
         clock,
       )
       const cnvB = createConversation(

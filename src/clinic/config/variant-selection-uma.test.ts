@@ -244,7 +244,7 @@ describe('mudança varias → uma (DEC-149 / P1)', () => {
 
       const contact = upsertContact(
         db,
-        { tenantId: caller.tenantId, waId: '5511999000999', displayName: 'Ana Silva' },
+        { tenantId: caller.tenantId, channel: 'whatsapp', address: '5511999000999', displayName: 'Ana Silva' },
         clock,
       )
       const conversation = createConversation(

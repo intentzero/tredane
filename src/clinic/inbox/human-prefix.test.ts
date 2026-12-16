@@ -103,7 +103,7 @@ describe('DEC-088 human outbound prefix', () => {
         caller,
         {
           providerEventKey: 'wa:prefix:1',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           body: 'oi',
         },
         clock,
@@ -155,7 +155,7 @@ describe('DEC-088 human outbound prefix', () => {
         caller,
         {
           providerEventKey: 'wa:prefix:role',
-          waId: '5511987001888',
+          channel: 'whatsapp', address: '5511987001888',
           body: 'oi',
         },
         clock,

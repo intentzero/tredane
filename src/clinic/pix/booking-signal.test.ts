@@ -44,7 +44,7 @@ async function seed(opts: { signalOn: boolean; waived: boolean; pixConnected: bo
     { enabled: opts.signalOn, amountKind: 'fixed', fixedCents: 5_000 },
     clock,
   )
-  const contact = upsertContact(db, { tenantId: TENANT, waId: '5511999000011', displayName: 'Ana Teste' }, clock)
+  const contact = upsertContact(db, { tenantId: TENANT, channel: 'whatsapp', address: '5511999000011', displayName: 'Ana Teste' }, clock)
   const conversation = createConversation(db, { tenantId: TENANT, contactId: contact.id }, clock)
   if (opts.waived) {
     setContactSignalWaiveOp(

@@ -6,6 +6,8 @@
  * Nada aqui chama a Meta: o consumer da fila ignora o tenant demo e o resultado do
  * envio é marcado como entregue de forma sintética, só para a proposta avançar.
  */
+import { findContactByAddress } from '../clinic/contacts'
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import type { ClinicDb } from '../clinic/store'
 import { CHANNEL_SEND_TYPES } from '../clinic/inbox/dispatch'
 import { labChannelAdapter, type LabSettledSend } from './channel'
@@ -449,13 +451,14 @@ export function readLabState(
   budget: { used: number; cap: number },
 ): LabStateResult {
   const limit = Math.min(Math.max(input.messageLimit ?? 40, 1), 100)
-  const contact =
-    db.get<Record<string, unknown>>(
-      `SELECT * FROM contacts WHERE tenant_id = ? AND wa_id = ?`,
-      tenantId,
-      input.waId,
-    ) ?? null
-  const contactId = contact ? String(contact.id) : null
+  const found = findContactByAddress(db, tenantId, { channel: WHATSAPP_CHANNEL_ID, address: input.waId })
+  const row = found
+    ? db.get<Record<string, unknown>>(`SELECT * FROM contacts WHERE tenant_id = ? AND id = ?`, tenantId, found.id)
+    : undefined
+  // `wa_id` na resposta do laboratório é o endereço (a coluna é só espelho desde a migração 0098).
+  const contact: Record<string, unknown> | null =
+    row && found ? { ...row, wa_id: found.address, channel: found.channel, address: found.address } : null
+  const contactId = found?.id ?? null
   const conversations = contactId
     ? db.all<Record<string, unknown>>(
         `SELECT * FROM conversations WHERE tenant_id = ? AND contact_id = ? ORDER BY updated_at DESC LIMIT 5`,

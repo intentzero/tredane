@@ -71,12 +71,12 @@ describe('resolveReplacedStartsAt / recibo Remarcado (TRE-93)', () => {
       const ing = ingestContactMessage(
         db,
         workerCaller(TENANT, 'system:ai-autodraft'),
-        { providerEventKey: 'wa:tre93', waId: '5511999990000', body: 'oi' },
+        { providerEventKey: 'wa:tre93', channel: 'whatsapp', address: '5511999990000', body: 'oi' },
         clock,
       )
       const contact = upsertContact(
         db,
-        { tenantId: TENANT, waId: '5511999990000', displayName: 'Gi' },
+        { tenantId: TENANT, channel: 'whatsapp', address: '5511999990000', displayName: 'Gi' },
         clock,
       )
       const startsOld = zonedCivilToUtc(TZ, 2024, 1, 8, 9, 0)

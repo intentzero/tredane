@@ -39,7 +39,7 @@ function boot(opts: { approved: boolean }) {
   const ingested = ingestContactMessage(
     db,
     workerCaller(TENANT, 'user_synth_owner_a'),
-    { providerEventKey: 'wa:speak:1', waId: '5511987001999', body: 'oi' },
+    { providerEventKey: 'wa:speak:1', channel: 'whatsapp', address: '5511987001999', body: 'oi' },
     clock,
   )
   return { db, clock, close, conversationId: ingested.conversation!.id }

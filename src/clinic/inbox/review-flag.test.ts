@@ -56,7 +56,7 @@ function seedConversation() {
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511900000099', displayName: 'Ana Fictícia' },
+    { tenantId, channel: 'whatsapp', address: '5511900000099', displayName: 'Ana Fictícia' },
     clock,
   )
   const cnv = createConversation(

@@ -107,7 +107,7 @@ describe(`redator com a resposta publicada da FAQ (${LIVE ? 'live' : 'sem execu�
           const c = { ...c0, published: c0.published === SIGNAL_MARK ? signalPublished : c0.published }
           for (let run = 0; run < RUNS; run++) {
             if (live.spentUsd() >= CEILING_USD) break
-            const contact = upsertContact(db, { tenantId, waId: `55000009990${rows.length + unmeasured.length + 10}`, displayName: 'Ana' }, clock)
+            const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: `55000009990${rows.length + unmeasured.length + 10}`, displayName: 'Ana' }, clock)
             const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
             const context = (await buildAiContextPayload(db, tenantId, conv.id, { clock, clinicName: 'Clínica Fictícia' })).payload as AiContextPayload
             const ask = () =>

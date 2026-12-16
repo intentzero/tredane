@@ -44,7 +44,7 @@ function seed() {
     caller,
     {
       providerEventKey: `wa:suppress:${clock.nowMs()}`,
-      waId: '5511987001880',
+      channel: 'whatsapp', address: '5511987001880',
       body: 'oi',
     },
     clock,

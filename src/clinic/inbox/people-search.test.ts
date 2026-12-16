@@ -17,7 +17,7 @@ describe('busca única por pessoa', () => {
       ingestContactMessage(
         boot.db,
         caller,
-        { providerEventKey: `wa:evt:ps-${n}`, waId: `55119876500${10 + n}`, displayName: name, body },
+        { providerEventKey: `wa:evt:ps-${n}`, channel: 'whatsapp', address: `55119876500${10 + n}`, displayName: name, body },
         systemClock,
       )
     return { ...boot, ingest }
@@ -119,7 +119,7 @@ describe('etapa nas linhas de Conversas', () => {
         ingestContactMessage(
           db,
           caller,
-          { providerEventKey: `wa:evt:ls-${n}`, waId: `55119876511${10 + n}`, displayName: name, body: 'Oi' },
+          { providerEventKey: `wa:evt:ls-${n}`, channel: 'whatsapp', address: `55119876511${10 + n}`, displayName: name, body: 'Oi' },
           systemClock,
         )
       const a = ingest(1, 'Ana Souza')

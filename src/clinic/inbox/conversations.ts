@@ -6,7 +6,8 @@ import type {
   MessageDirection,
   OpportunityStage,
 } from '../constants'
-import { NotFoundError } from '../errors'
+import { getContact, primaryAddressJoin } from '../contacts'
+import { NotFoundError, ValidationError } from '../errors'
 import { newId } from '../ids'
 import { assertClinicSchemaReady } from '../migrations'
 import { visitedAppointmentSql } from '../scheduling/outcome'
@@ -150,7 +151,6 @@ type ConvSqlRow = {
   review_flagged_at: number | null
   review_flagged_source: string | null
   review_flag_reason: string | null
-  contact_wa_id?: string
   contact_display_name?: string | null
   contact_created_at?: number
 }
@@ -217,6 +217,8 @@ export function createConversation(
     contactId: string
     status?: ConversationStatus
     id?: string
+    /** Canal da conversa; sem ele, o do endereço principal do contato (ADR-0024 §3.5). */
+    channel?: string
   },
   clock: Clock,
 ): ConversationRow {
@@ -224,17 +226,22 @@ export function createConversation(
   const id = input.id ?? newId('cnv')
   const now = clock.nowMs()
   const status = input.status ?? 'new'
+  const channel = input.channel ?? getContact(db, input.tenantId, input.contactId)?.channel
+  if (!channel) {
+    throw new ValidationError('conversation_channel_missing', 'Contato sem endereço: a conversa precisa de um canal')
+  }
   db.run(
     `INSERT INTO conversations (
-      id, tenant_id, contact_id, status,
+      id, tenant_id, contact_id, status, channel,
       assignee_clerk_user_id, assignee_display_name, assignment_version,
       last_message_at, last_message_preview, last_message_direction,
       unread_count, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, NULL, NULL, 0, NULL, NULL, NULL, 0, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, NULL, NULL, NULL, 0, ?, ?)`,
     id,
     input.tenantId,
     input.contactId,
     status,
+    channel,
     now,
     now,
   )
@@ -437,7 +444,7 @@ export function listConversations(
   const searchSql = q
     ? `AND (
         IFNULL(ct.display_name, '') LIKE ? OR
-        ct.wa_id LIKE ? OR
+        IFNULL(ca.address, '') LIKE ? OR
         IFNULL(c.last_message_preview, '') LIKE ?
       )`
     : ''
@@ -450,7 +457,8 @@ export function listConversations(
 
   const rows = db.all<
     ConvSqlRow & {
-      contact_wa_id: string
+      contact_channel: string | null
+      contact_address: string | null
       contact_display_name: string | null
       contact_created_at: number
       contact_blocked_at: number | null
@@ -466,7 +474,8 @@ export function listConversations(
        ${LAST_OUTBOUND_AUTHOR_COLS},
        CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person,
        CASE WHEN ${AI_DRAFTING_SQL} THEN 1 ELSE 0 END AS ai_drafting,
-       ct.wa_id AS contact_wa_id,
+       ca.channel AS contact_channel,
+       ca.address AS contact_address,
        ct.display_name AS contact_display_name,
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
@@ -475,6 +484,7 @@ export function listConversations(
      FROM conversations c
      INNER JOIN contacts ct
        ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
+     ${primaryAddressJoin()}
      WHERE c.tenant_id = ?
        ${contactSql}
        ${filterSql}
@@ -500,7 +510,8 @@ export function listConversations(
     ...mapConversation(row),
     contact: mapContactSummary({
       id: row.contact_id,
-      wa_id: row.contact_wa_id,
+      channel: row.contact_channel,
+      address: row.contact_address,
       display_name: row.contact_display_name,
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
@@ -595,7 +606,8 @@ export function getConversationWithContact(
   assertClinicSchemaReady(db)
   const row = db.get<
     ConvSqlRow & {
-      contact_wa_id: string
+      contact_channel: string | null
+      contact_address: string | null
       contact_display_name: string | null
       contact_created_at: number
       contact_blocked_at: number | null
@@ -615,7 +627,8 @@ export function getConversationWithContact(
        ${LAST_OUTBOUND_AUTHOR_COLS},
        CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person,
        CASE WHEN ${AI_DRAFTING_SQL} THEN 1 ELSE 0 END AS ai_drafting,
-       ct.wa_id AS contact_wa_id,
+       ca.channel AS contact_channel,
+       ca.address AS contact_address,
        ct.display_name AS contact_display_name,
        ct.created_at AS contact_created_at,
        ct.blocked_at AS contact_blocked_at,
@@ -628,6 +641,7 @@ export function getConversationWithContact(
      FROM conversations c
      INNER JOIN contacts ct
        ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
+     ${primaryAddressJoin()}
      WHERE c.tenant_id = ? AND c.id = ?`,
     tenantId,
     conversationId,
@@ -637,7 +651,8 @@ export function getConversationWithContact(
     ...mapConversation(row),
     contact: mapContactSummary({
       id: row.contact_id,
-      wa_id: row.contact_wa_id,
+      channel: row.contact_channel,
+      address: row.contact_address,
       display_name: row.contact_display_name,
       created_at: row.contact_created_at,
       blocked_at: row.contact_blocked_at,
@@ -694,7 +709,8 @@ export function loadContactSummary(
   assertClinicSchemaReady(db)
   const row = db.get<{
     id: string
-    wa_id: string
+    channel: string | null
+    address: string | null
     display_name: string | null
     created_at: number
     blocked_at: number | null
@@ -705,10 +721,12 @@ export function loadContactSummary(
     signal_waived_by_display_name: string | null
     signal_waived_at: number | null
   }>(
-    `SELECT id, wa_id, display_name, created_at, blocked_at, blocked_by_display_name, blocked_reason,
-            signal_waived, signal_waive_reason, signal_waived_by_display_name, signal_waived_at
-     FROM contacts
-     WHERE tenant_id = ? AND id = ?`,
+    `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at, ct.blocked_at,
+            ct.blocked_by_display_name, ct.blocked_reason, ct.signal_waived, ct.signal_waive_reason,
+            ct.signal_waived_by_display_name, ct.signal_waived_at
+     FROM contacts ct
+     ${primaryAddressJoin()}
+     WHERE ct.tenant_id = ? AND ct.id = ?`,
     tenantId,
     contactId,
   )
@@ -725,7 +743,7 @@ export function isContactDirectoryFilter(value: string): value is ContactDirecto
 /**
  * Directório Clientes (fase 1): lista + busca por nome/telefone; filtros bloqueadas / com horário /
  * concluídos (algum ciclo em Concluído, mesmo fora da janela do quadro; DEC-251).
- * Ordenação alfabética por nome (ou wa_id). Sem campos clínicos; o sexo fica no perfil da ficha (DEC-281).
+ * Ordenação alfabética por nome (ou endereço). Sem campos clínicos; o sexo fica no perfil da ficha (DEC-281).
  */
 export function listContactsDirectory(
   db: ClinicDb,
@@ -744,7 +762,7 @@ export function listContactsDirectory(
   const searchSql = q
     ? `AND (
         IFNULL(ct.display_name, '') LIKE ? OR
-        ct.wa_id LIKE ?
+        IFNULL(ca.address, '') LIKE ?
       )`
     : ''
   const searchParams = q ? [`%${q}%`, `%${q}%`] : []
@@ -774,20 +792,22 @@ export function listContactsDirectory(
 
   const rows = db.all<{
     id: string
-    wa_id: string
+    channel: string | null
+    address: string | null
     display_name: string | null
     created_at: number
     blocked_at: number | null
     blocked_by_display_name: string | null
     blocked_reason: string | null
   }>(
-    `SELECT ct.id, ct.wa_id, ct.display_name, ct.created_at,
+    `SELECT ct.id, ca.channel, ca.address, ct.display_name, ct.created_at,
             ct.blocked_at, ct.blocked_by_display_name, ct.blocked_reason
      FROM contacts ct
+     ${primaryAddressJoin()}
      WHERE ct.tenant_id = ?
        ${searchSql}
        ${filterSql}
-     ORDER BY LOWER(IFNULL(ct.display_name, ct.wa_id)), ct.id
+     ORDER BY LOWER(IFNULL(ct.display_name, ca.address)), ct.id
      LIMIT ?`,
     tenantId,
     ...searchParams,
@@ -872,4 +892,17 @@ export function latestStageByContact(
     map.set(r.contact_id, { stage, open: r.status === 'open' })
   }
   return map
+}
+
+/** O canal por onde a conversa corre (ADR-0024 §3.5, F4). */
+export function conversationChannel(
+  db: ClinicDb,
+  tenantId: string,
+  conversationId: string,
+): string | undefined {
+  return db.get<{ channel: string }>(
+    `SELECT channel FROM conversations WHERE tenant_id = ? AND id = ?`,
+    tenantId,
+    conversationId,
+  )?.channel
 }

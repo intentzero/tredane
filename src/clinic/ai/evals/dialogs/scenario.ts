@@ -2,6 +2,7 @@
  * Cenário de referência da matriz (docs/implementation/matriz-dialogos-conversacional.md).
  * Relógio: qui 05/11/2026 10:00 America/Sao_Paulo. Dados fictícios.
  */
+import { DEFAULT_CHANNEL } from '../../../inbox/operations'
 import { SimulatedAiAdapter, type AiProviderAdapter } from '../../../../ai'
 import { allowedPricesCents as allowedPricesCentsOf } from '../../../../ai/reply-facts'
 import { listServices } from '../../../config/services'
@@ -269,7 +270,7 @@ export function bootDialogScenario(opts: {
     },
     clock,
   )
-  const contact = upsertContact(db, { tenantId, waId: '5511900000406', displayName: 'Carla Teste' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: DEFAULT_CHANNEL, address: '5511900000406', displayName: 'Carla Teste' }, clock)
   const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   clock.set(nowMs)
 

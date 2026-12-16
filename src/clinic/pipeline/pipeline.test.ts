@@ -43,7 +43,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         workerCaller('clinic-demo-a'),
         {
           providerEventKey: 'wa:a:1',
-          waId: '5511999990001',
+          channel: 'whatsapp', address: '5511999990001',
           displayName: 'Marina A',
           body: 'Oi',
         },
@@ -54,7 +54,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         workerCaller('clinic-demo-b'),
         {
           providerEventKey: 'wa:b:1',
-          waId: '5511999990001',
+          channel: 'whatsapp', address: '5511999990001',
           displayName: 'Marina B',
           body: 'Oi',
         },
@@ -97,7 +97,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         workerCaller('clinic-demo-a', 'user_synth_attendant_a'),
         {
           providerEventKey: 'wa:move:1',
-          waId: '5511987002001',
+          channel: 'whatsapp', address: '5511987002001',
           displayName: 'Beatriz',
           body: 'Quero horário',
         },
@@ -185,7 +185,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         workerCaller('clinic-demo-a', 'user_a'),
         {
           providerEventKey: 'wa:stale:1',
-          waId: '5511987002002',
+          channel: 'whatsapp', address: '5511987002002',
           displayName: 'Carla',
           body: 'Oi',
         },
@@ -307,7 +307,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
           caller,
           {
             providerEventKey: `wa:window:${n}`,
-            waId: `55119870031${String(n).padStart(2, '0')}`,
+            channel: 'whatsapp', address: `55119870031${String(n).padStart(2, '0')}`,
             displayName: `Cliente ${n}`,
             body: 'Oi',
           },
@@ -382,7 +382,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         caller,
         {
           providerEventKey: 'wa:lost-projection:1',
-          waId: '5511987002099',
+          channel: 'whatsapp', address: '5511987002099',
           displayName: 'Paulo',
           body: 'Oi',
         },
@@ -523,7 +523,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         workerCaller('clinic-demo-a'),
         {
           providerEventKey: 'wa:ens:1',
-          waId: '5511987002003',
+          channel: 'whatsapp', address: '5511987002003',
           displayName: 'Pat',
           body: 'Oi',
         },
@@ -564,7 +564,7 @@ describe('Pipeline / Acompanhamento (#30)', () => {
         ingestContactMessage(
           db,
           caller,
-          { providerEventKey: `wa:counts:${i}`, waId: `55119999900${10 + i}`, body: 'Oi' },
+          { providerEventKey: `wa:counts:${i}`, channel: 'whatsapp', address: `55119999900${10 + i}`, body: 'Oi' },
           clock,
         )
       }

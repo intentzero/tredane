@@ -2,9 +2,6 @@
   "src/clinic/ai/autodraft.ts": {
     "interactive": 10
   },
-  "src/clinic/ai/context.ts": {
-    "wa_id": 3
-  },
   "src/clinic/ai/debounce.ts": {
     "interactive": 4
   },
@@ -29,7 +26,6 @@
   },
   "src/clinic/ai/evals/dialogs/scenario.ts": {
     "importa-adaptador": 1,
-    "wa_id": 1,
     "waba": 2,
     "whatsapp": 4
   },
@@ -63,11 +59,10 @@
     "whatsapp": 9
   },
   "src/clinic/contacts.ts": {
-    "wa_id": 28
+    "wa_id": 1
   },
   "src/clinic/demo/seed.ts": {
     "importa-adaptador": 1,
-    "wa_id": 1,
     "waba": 2,
     "whatsapp": 2
   },
@@ -79,14 +74,7 @@
     "whatsapp": 1
   },
   "src/clinic/home/summary.ts": {
-    "wa_id": 11,
     "whatsapp": 4
-  },
-  "src/clinic/inbox/contact-label.ts": {
-    "wa_id": 6
-  },
-  "src/clinic/inbox/conversations.ts": {
-    "wa_id": 18
   },
   "src/clinic/inbox/dispatch.ts": {
     "whatsapp": 1
@@ -105,7 +93,6 @@
     "interactive": 66,
     "meta": 4,
     "template": 41,
-    "wa_id": 2,
     "wamid": 4,
     "whatsapp": 5
   },
@@ -118,17 +105,10 @@
   "src/clinic/inbox/review-flag.ts": {
     "interactive": 1
   },
-  "src/clinic/inbox/rows.ts": {
-    "wa_id": 3
-  },
-  "src/clinic/inbox/seed.ts": {
-    "wa_id": 4
-  },
   "src/clinic/inbox/types.ts": {
     "cta_url": 3,
     "interactive": 15,
-    "template": 2,
-    "wa_id": 1
+    "template": 2
   },
   "src/clinic/index.ts": {
     "importa-adaptador": 1,
@@ -136,15 +116,11 @@
   },
   "src/clinic/operations.ts": {
     "importa-adaptador": 1,
-    "wa_id": 15,
     "whatsapp": 2
   },
   "src/clinic/outbox.ts": {
     "cta_url": 5,
     "interactive": 3
-  },
-  "src/clinic/pipeline/seed.ts": {
-    "wa_id": 5
   },
   "src/clinic/pix/charges.ts": {
     "whatsapp": 10
@@ -153,11 +129,9 @@
     "whatsapp": 1
   },
   "src/clinic/pix/remind.ts": {
-    "template": 3,
-    "wa_id": 1
+    "template": 3
   },
   "src/clinic/pix/signal-charge.ts": {
-    "wa_id": 2,
     "whatsapp": 20
   },
   "src/clinic/pix/types.ts": {
@@ -179,12 +153,6 @@
     "interactive": 8,
     "meta": 2
   },
-  "src/clinic/retention/contact-delete.ts": {
-    "wa_id": 7
-  },
-  "src/clinic/retention/index.ts": {
-    "wa_id": 1
-  },
   "src/clinic/retention/operational-reset.ts": {
     "template": 1,
     "whatsapp": 3
@@ -192,12 +160,6 @@
   "src/clinic/retention/tenant-purge-local.ts": {
     "template": 1,
     "whatsapp": 3
-  },
-  "src/clinic/retention/tombstones.ts": {
-    "wa_id": 17
-  },
-  "src/clinic/retention/types.ts": {
-    "wa_id": 1
   },
   "src/clinic/scheduling/appointment-notice-view.ts": {
     "template": 2

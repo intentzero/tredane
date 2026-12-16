@@ -60,7 +60,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:s:1', waId: '5511999000001', body: 'oi' },
+        { providerEventKey: 'wa:s:1', channel: 'whatsapp', address: '5511999000001', body: 'oi' },
         clock,
       )
       const a = sendOutboundMessageOp(
@@ -108,7 +108,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         caller,
         {
           providerEventKey: 'wa:old:1',
-          waId: '5511999000002',
+          channel: 'whatsapp', address: '5511999000002',
           body: 'mensagem antiga',
           occurredAtMs: base,
         },
@@ -146,7 +146,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         caller,
         {
           providerEventKey: 'wa:tpl:1',
-          waId: '5511999000003',
+          channel: 'whatsapp', address: '5511999000003',
           body: 'x',
           occurredAtMs: base,
         },
@@ -223,7 +223,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:st:1', waId: '5511999000004', body: 'oi' },
+        { providerEventKey: 'wa:st:1', channel: 'whatsapp', address: '5511999000004', body: 'oi' },
         clock,
       )
 
@@ -421,7 +421,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         clinic.db,
         caller,
-        { providerEventKey: 'wa:q:1', waId: '5511999000005', body: 'oi' },
+        { providerEventKey: 'wa:q:1', channel: 'whatsapp', address: '5511999000005', body: 'oi' },
         clinic.clock,
       )
       const sent = sendOutboundMessageOp(
@@ -528,7 +528,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:appt:1', waId: '5511999000006', body: 'oi' },
+        { providerEventKey: 'wa:appt:1', channel: 'whatsapp', address: '5511999000006', body: 'oi' },
         clock,
       )
       sendOutboundMessageOp(

@@ -39,7 +39,7 @@ describe('buildClinicAiContext — política de sinal DEC-180', () => {
 
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511999000099', displayName: 'Lia' },
+        { tenantId, channel: 'whatsapp', address: '5511999000099', displayName: 'Lia' },
         clock,
       )
       const { clinic } = await buildClinicAiContext(db, tenantId, clock, {
@@ -92,7 +92,7 @@ describe('buildClinicAiContext — política de sinal DEC-180', () => {
 
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511999000098', displayName: 'Bia' },
+        { tenantId, channel: 'whatsapp', address: '5511999000098', displayName: 'Bia' },
         clock,
       )
       const { clinic } = await buildClinicAiContext(db, tenantId, clock, {
@@ -116,7 +116,7 @@ describe('buildClinicAiContext — política de sinal DEC-180', () => {
       expect(ensureClinicSettings(db, tenantId, clock).signalCancellationPolicy).toBe('')
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511999000096', displayName: 'Duda' },
+        { tenantId, channel: 'whatsapp', address: '5511999000096', displayName: 'Duda' },
         clock,
       )
       const { clinic } = await buildClinicAiContext(db, tenantId, clock, {
@@ -152,7 +152,7 @@ describe('buildClinicAiContext — política de sinal DEC-180', () => {
       )
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511999000097', displayName: 'Nara' },
+        { tenantId, channel: 'whatsapp', address: '5511999000097', displayName: 'Nara' },
         clock,
       )
       const { clinic } = await buildClinicAiContext(db, tenantId, clock, {
