@@ -1,4 +1,4 @@
-import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
+import { createClinicBrandRoutes, type ClinicBrandRouteOptions } from '../clinic-brand/routes'
 import { createClientWebRoutes, type ClientWebRouteOptions } from '../clientweb/routes'
 import { createPreferenceRoutes } from '../preferences/routes'
 import { createClientWebShellRoutes, type ClientWebShellOptions } from '../clientweb/shell'
@@ -155,6 +155,8 @@ export type CreateAppOptions = {
   whatsappWebhook?: WhatsappWebhookRouteOptions
   /** Anexos R2 (#34). */
   attachments?: AttachmentRouteOptions
+  /** DEC-340: identidade da clínica (acento e logotipo). */
+  clinicBrand?: ClinicBrandRouteOptions
   /** Conta Pix / sinais (#37). */
   pixAccount?: PixAccountRouteOptions
   /** Webhooks Pix/Woovi (#39). */
@@ -336,6 +338,16 @@ export function createApp(opts: CreateAppOptions = {}) {
     clockFactory: opts.push?.clockFactory ?? opts.clockFactory,
   }
   app.route('/', createPushRoutes(pushOpts))
+
+  // DEC-340: identidade da clínica — acento (só na página da cliente) e logotipo.
+  app.route(
+    '/',
+    createClinicBrandRoutes({
+      syncAdminDbFactory: opts.syncAdminDbFactory,
+      clockFactory: opts.clockFactory,
+      ...opts.clinicBrand,
+    }),
+  )
 
   // DEC-264: preferências da pessoa nesta clínica (vista da Agenda).
   app.route(

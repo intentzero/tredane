@@ -3,8 +3,8 @@
  * Só desenho: as regras (variantes, sinal, conflitos) ficam no `AgendarScreen` e no servidor.
  * Tudo o que pode crescer é lista com busca, nunca grade de cartões (3 ou 300 itens, a mesma tela).
  */
-import { Check, ChevronLeft, ChevronRight, Search, User, X, Zap } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, User, X, Zap } from 'lucide-react'
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react'
 import { Input, SearchField } from 'react-aria-components'
 import type { InboxDirectoryContact, PanelApi } from '../../api'
 import { friendlyError } from '../../copy/errors'
@@ -40,6 +40,13 @@ export type FichaRowView = {
 }
 
 /** Barra de cima de cada pergunta: voltar à ficha e os quatro passos. */
+/**
+ * DEC-345 (C): no celular, o Agendar aberto da conversa recolhe numa barra por cima do
+ * compositor sem perder o que já foi escolhido. Quem monta a folha dá a ação; o topo de
+ * cada passo mostra «Recolher».
+ */
+export const AgendarMinimizeContext = createContext<(() => void) | null>(null)
+
 export function StepTop({
   row,
   onBack,
@@ -52,6 +59,7 @@ export function StepTop({
   closeIcon?: boolean
 }) {
   const index = row ? FICHA_ROWS.indexOf(row) : -1
+  const minimize = useContext(AgendarMinimizeContext)
   return (
     <div className="agd-top">
       <button type="button" className="agd-icon-btn" aria-label={backLabel} onClick={onBack}>
@@ -64,7 +72,13 @@ export function StepTop({
           ))}
         </div>
       ) : null}
-      <span className="agd-top-end" aria-hidden />
+      {minimize ? (
+        <button type="button" className="agd-icon-btn agd-top-end" aria-label="Recolher Agendar e voltar à conversa" onClick={minimize}>
+          <ChevronDown aria-hidden size={22} strokeWidth={2} />
+        </button>
+      ) : (
+        <span className="agd-top-end" aria-hidden />
+      )}
     </div>
   )
 }

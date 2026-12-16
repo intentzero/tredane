@@ -3,6 +3,8 @@
  * Nunca envia nem recebe `tenant_id` ou `contact_id`; o token só vai no corpo da troca.
  */
 
+import type { ClinicAccent } from '../../clinic-brand/accents'
+
 export type ClientWebAppointment = {
   id: string
   serviceName: string
@@ -65,6 +67,10 @@ export type ClientWebRequest = {
 
 export type ClientWebState = {
   clinicName: string
+  /** DEC-340: logotipo da clínica (`/marca/<id>.png`); ausente ou null sem logotipo. */
+  clinicLogoUrl?: string | null
+  /** DEC-340: acento da página (só aqui; o painel continua violeta). */
+  clinicAccent?: ClinicAccent
   firstName: string | null
   timezone: string
   /** DEC-211: «Como chegar» (link do Google Business); ausente sem link. */

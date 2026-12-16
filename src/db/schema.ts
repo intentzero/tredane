@@ -1,4 +1,5 @@
 import { integer, primaryKey, real, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { CLINIC_ACCENTS } from '../clinic-brand/accents'
 
 /**
  * Schema D1 central (DEC-038 / ADR-0012).
@@ -64,6 +65,11 @@ export const tenants = sqliteTable('tenants', {
   pendingDeletionAt: integer('pending_deletion_at'),
   /** Clínica de teste (DEC-269): fora dos totais de custo; a infra dela é custo da plataforma. */
   isTest: integer('is_test', { mode: 'boolean' }).notNull().default(false),
+  /** Acento da página da cliente (DEC-340): só a família `primary`; o painel continua violeta. */
+  accent: text('accent', { enum: CLINIC_ACCENTS }).notNull().default('violeta'),
+  /** Logotipo recodificado no R2 (DEC-340); identificador opaco da rota pública `/marca/<id>.png`. */
+  logoId: text('logo_id'),
+  logoUpdatedAt: integer('logo_updated_at'),
 }, (table) => [
   index('tenants_status_idx').on(table.status),
 ])
