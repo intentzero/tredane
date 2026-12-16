@@ -119,7 +119,12 @@ O laboratório passa a implementar a porta: recebe a intenção renderizada com 
 
 Duas provas, as duas em CI:
 
-1. **Cerca.** Um teste recusa, em `src/clinic/**` fora da pasta do adaptador, a importação de `src/whatsapp/` e os termos do provedor (`whatsapp`, `meta`, `wamid`, `waba`, `wa_id`, `template`, `interactive`, `cta_url`) em código. Enquanto a migração corre, o teste tem uma lista dos ficheiros ainda permitidos, que só pode encolher. A classe só está fechada quando a lista estiver vazia; até lá a cerca impede que cresça.
+1. **Cerca** (F0, **implementada**: `src/clinic/channel-fence.test.ts`). O teste lê o código de `src/clinic/` com o analisador do TypeScript (identificadores e textos, sem comentários) e conta, por ficheiro, a importação de `src/whatsapp/` ou `src/clinic/whatsapp/` e as palavras do provedor: `whatsapp`, `meta`, `wamid`, `waba`, `wa_id`, `template`, `interactive`, `cta_url`. Ficam fora os testes, `src/clinic/migrations/` (histórico) e `src/clinic/whatsapp/` (dados do adaptador, 3.6).
+   - A linha de base (`src/clinic/channel-fence.baseline.json`) guarda o número de cada palavra em cada ficheiro. Ficheiro novo com uma palavra, ou número acima da base, falha. Número abaixo da base também falha até a base descer, com `CHANNEL_FENCE_SHRINK=1 npx vitest run src/clinic/channel-fence.test.ts`, que nunca sobe um número.
+   - Contagem por ficheiro, e não só a lista de ficheiros: um ficheiro já na base também não pode ganhar uma palavra.
+   - Exceções, por serem do Tredane e não da Meta: a variável `meta` e os metadados `clinic_meta`, `requestMeta`, `resourceMeta`; o prefixo «meta-» do português num texto; o identificador solto `template`/`templates` e os nomes das frases fixas (DEC-104) em `dialogue-acts.ts`. Um nome novo para algo nosso entra nessas listas, na revisão.
+   - Base a 15/12/2026: 63 ficheiros e 1315 ocorrências; 6 ficheiros importam o adaptador. A classe só está fechada com a base vazia; até lá a cerca impede que cresça.
+   - **Limite conhecido:** a propriedade solta `template:` num envio não conta, porque o mesmo identificador nomeia as frases fixas. Um envio novo com modelo da Meta quase sempre traz outra palavra contada (o nome do modelo, `WhatsappTemplate…`), mas não é garantido. Fecha-se na F2, quando `SendOutboundInput` deixar de ter `template`.
 2. **Contrato.** A mesma bateria corre contra o adaptador WhatsApp (com o cliente da Meta simulado) e contra o do laboratório: toda intenção do catálogo renderiza dentro das capacidades declaradas, todo toque numa ação volta com o identificador que saiu, todo estado do provedor cai num dos quatro estados normalizados.
 
 Um caso por frase não serve de prova aqui (DEC-244): a matriz é intenções × capacidades × resposta de `podeFalar`.
@@ -130,7 +135,7 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 
 | Fase | O que faz | Migração de dados |
 | --- | --- | --- |
-| F0 | Cerca com a lista do que existe hoje | Não |
+| F0 | Cerca com a contagem do que existe hoje. **Implementada** (15/12/2026) | Não |
 | F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador | Não |
 | F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template` | Não |
 | F3 | `podeFalar` no lugar da leitura da janela | Não |

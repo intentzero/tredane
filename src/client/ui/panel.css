@@ -12959,9 +12959,9 @@ button.panel-auth-inline-link {
   border-color: var(--color-accent-border);
 }
 
-/* Aberto: cápsula escura com o texto claro. A cor do texto vai junto com o fundo (com a do lima
- * o rótulo sumia, escuro sobre escuro), e o seletor repete o de `.conversas-3col` para o hover
- * não voltar a pintar de lima o que está aberto. */
+/* Premido (Agendar aberto ao lado, DEC-344): o fundo escuro leva a sua própria cor de texto;
+ * sem ela ficava a do lima (`--color-accent-on-fill`), escuro sobre escuro. O seletor repete o
+ * de `.conversas-3col` para o hover não voltar a pintar de lima o que está aberto. */
 .inbox-thread-header .panel-header-action--primary[aria-pressed='true'],
 .conversas-3col .inbox-thread-header .panel-header-action--primary[aria-pressed='true'],
 .conversas-3col .inbox-thread-header .panel-header-action--primary[aria-pressed='true'][data-hovered] {
