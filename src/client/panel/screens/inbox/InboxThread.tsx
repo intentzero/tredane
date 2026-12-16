@@ -54,6 +54,7 @@ import {
 } from "./ThreadActionsSheet";
 import { TransferSheet } from "./TransferSheet";
 import { CLIENT_WEB_CTA_TEXT } from "../../../../clientweb/offer";
+import { ConversasShortcuts } from "./shortcuts";
 import {
   ContactAgendaSheet,
   NOTICE_WAITING_META,
@@ -118,6 +119,8 @@ type Props = {
       onResume: () => void;
       onDiscard: () => void;
     };
+    /** DEC-343: «Atalhos de teclado» no ⋮ (a folha vive na área, ao lado da lista). */
+    onShowShortcuts?: () => void;
   };
 };
 
@@ -1232,6 +1235,10 @@ export function InboxThread({
           },
         ]
       : []),
+    // DEC-343: no desktop o ⋮ é a porta visível dos atalhos (o cabeçalho da lista some a 1280 px).
+    ...(agendarPanel?.onShowShortcuts
+      ? [{ id: "shortcuts", label: "Atalhos de teclado", group: "ajuda" as const }]
+      : []),
   ];
   // DEC-161: no desktop a ficha abre pelo nome — «Ver contato» não entra no ⋮.
   const menuActions = narrow
@@ -1258,6 +1265,7 @@ export function InboxThread({
       setBlockOpen(true);
     }
     if (id === "delete") setDeleteOpen(true);
+    if (id === "shortcuts") agendarPanel?.onShowShortcuts?.();
   }
   const pendingPix =
     pixCharges.find((c) => c.status === "awaiting_payment") ?? null;
@@ -1394,6 +1402,15 @@ export function InboxThread({
 
   return (
     <div className="inbox-thread">
+      {/* DEC-343: só no desktop (lista · conversa), onde o Agendar abre ao lado. */}
+      {agendarPanel ? (
+        <ConversasShortcuts
+          assume={canAssume && !busy ? () => void assume() : null}
+          reply={composerShown ? () => document.getElementById(composerId)?.focus() : null}
+          schedule={!blocked && !busy ? agendarPanel.onToggle : null}
+          transfer={detail.status !== "closed" && !blocked ? () => setTransferOpen(true) : null}
+        />
+      ) : null}
       <header className="inbox-thread-header">
         <Button
           className="panel-icon-btn inbox-thread-back"
@@ -1471,6 +1488,7 @@ export function InboxThread({
             isDisabled={busy}
             {...(agendarPanel
               ? {
+                  "aria-keyshortcuts": "N",
                   "aria-pressed": agendarPanel.open,
                   "aria-controls": agendarPanel.controlsId,
                 }
@@ -2147,6 +2165,13 @@ export function InboxThread({
                     onKeyDown={(e) => {
                       // Desktop: Enter envia; Shift+Enter nova linha (WhatsApp Web).
                       // Celular: Enter continua nova linha — envio pelo botão (#941/#944).
+                      // DEC-343: Esc sai do campo e devolve as teclas aos atalhos (antes de fechar
+                      // a ficha do contato, que escuta o Esc na janela).
+                      if (e.key === "Escape" && agendarPanel) {
+                        e.stopPropagation();
+                        e.currentTarget.blur();
+                        return;
+                      }
                       if (narrow) return;
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();

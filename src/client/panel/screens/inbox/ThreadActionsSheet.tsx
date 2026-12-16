@@ -6,7 +6,7 @@ export type ThreadAction = {
   /** Ação destrutiva: texto vermelho e separador antes. */
   danger?: boolean
   /** DEC-161: grupo do ⋮ (contato · etapa · equipe · destrutivas); separador quando muda. */
-  group?: 'contato' | 'etapa' | 'equipe' | 'risco'
+  group?: 'contato' | 'etapa' | 'equipe' | 'risco' | 'ajuda'
 }
 
 /** Separador antes do item quando o grupo muda (ou na primeira destrutiva). */
