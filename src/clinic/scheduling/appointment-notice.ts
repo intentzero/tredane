@@ -282,7 +282,7 @@ export function sendStaffAppointmentNotice(
     throw new ConflictError('notice_not_applicable', 'Só dá para avisar sobre um horário futuro confirmado')
   }
   if (!apt.conversation_id) {
-    throw new ConflictError('notice_no_conversation', 'Este horário não tem conversa no WhatsApp')
+    throw new ConflictError('notice_no_conversation', 'Este horário não tem conversa com o contato')
   }
   const blocked = db.get<{ blocked_at: number | null }>(
     `SELECT c.blocked_at FROM conversations v JOIN contacts c

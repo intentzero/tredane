@@ -34,7 +34,7 @@ export function formatPresenceWhen(ms: number, timezone: string, now: number): s
 const SKIP_LABEL: Record<NonNullable<AppointmentPresence['skipReason']>, string | null> = {
   recent: null,
   disabled: null,
-  no_conversation: 'Sem conversa no WhatsApp · não perguntamos',
+  no_conversation: 'Sem conversa com o contato · não perguntamos',
   blocked: 'Contato bloqueado · não perguntamos',
   late: 'A pergunta não saiu a tempo',
   no_template: 'Sem modelo aprovado · não perguntamos',

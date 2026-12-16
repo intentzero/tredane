@@ -6,6 +6,7 @@ import { MobileThread } from './ConversasArea'
 
 vi.mock('../../tenant/TenantContext', () => ({
   useTenant: () => ({ active: { phase: 'none' }, listState: { phase: 'idle', tenants: [] } }),
+  useChannelName: () => 'WhatsApp',
 }))
 
 afterEach(() => {

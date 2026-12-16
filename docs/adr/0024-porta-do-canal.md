@@ -167,6 +167,14 @@ Ficam dentro do adaptador e numa tela de configuração, sem tentativa de genera
 
 O espelho `whatsapp_channel` no Clinic DO e o índice no D1 são dados do adaptador. O domínio lê só «o canal está ligado?».
 
+**Implementado na F5** (15/12/2026; nome do canal no painel, 7(5)):
+
+- O adaptador declara o nome que a equipe lê (`WHATSAPP_CHANNEL_NAME` em `src/clinic/whatsapp/channel-id.ts`); `src/channel/names.ts` dá o canal da clínica (`clinicChannelInfo`) e o nome de cada canal (`channelDisplayName`). O contexto da clínica (`GET /api/tenants/:tenantId/context`) passa a levar `channel: { id, name }`.
+- O painel lê o nome por `useChannelName()` (`src/client/panel/tenant/TenantContext.tsx`), com um valor de reserva só para quando não há clínica aberta ou o servidor é antigo (`src/client/panel/channel/channelName.ts`). As frases sobre a mensagem que chega ou sai passaram a usar o nome: avisos e link do Agendar, do horário e da agenda do contato, presença e atendimento automático em Clínica, «Também atende no …» na ficha e na Equipe, FAQ, Clientes vazio, Conversas vazio, Pix, troca de mãos e Avisos. Três frases ficaram sem o nome, porque não precisam dele: «Sem conversa com o contato · não perguntamos», «Este horário não tem conversa com o contato» (também no servidor) e «Fora da janela do …» no Acompanhar, no lugar de «Fora das 24 h do WhatsApp».
+- Continuam a dizer «WhatsApp» por escrito, como pede esta secção: a tela de configuração (`screens/clinic/whatsapp/`), o passo «5 · WhatsApp» e «Conectar», o estado da ligação no Início e em Conversas, os erros da Meta ao ligar e a lista do que os cartões de staging mantêm.
+- **Prova:** `src/client/panel/channel/channel-copy-fence.test.ts` lê os textos do painel com o analisador do TypeScript (aspas, modelos e texto de JSX, sem comentários) e só deixa «WhatsApp» nos ficheiros da ligação, com o número exato de cada um. `src/auth/http.test.ts` confere o canal no contexto e `channelName.test.ts` o valor de reserva.
+- **Fica de fora:** a página web da cliente (`src/client/clientweb/`) e a Platform Admin (`src/client/admin/`), porque a decisão 7(5) fala do painel; estendê-la a elas fica **Em aberto**. A concordância («no», «pelo») supõe um nome masculino (**Proposto**, a rever com um segundo canal). O nome é o mesmo para todas as clínicas enquanto houver um só canal; com um segundo, `clinicChannelInfo` passa a ler o canal ligado em cada clínica.
+
 ### 3.7 O laboratório como segundo adaptador
 
 O laboratório passa a implementar a porta: recebe a intenção renderizada com as capacidades que declarar, devolve a referência e os estados. Deixa de ler o outbox por nome de evento. Não muda a DEC-186: continua só em staging, só na clínica demo, e nada sai para a Meta.
@@ -196,7 +204,7 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 | F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template`. **Implementada** (15/12/2026; detalhe em 3.3) | Não |
 | F3 | `podeFalar` no lugar da leitura da janela. **Implementada** (15/12/2026; detalhe em 3.4) | Não |
 | F4 | Endereços do contato e canal na conversa. **Implementada** (15/12/2026; detalhe em 3.5) | Sim, por Clinic DO (migração 0098) |
-| F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)) | Não |
+| F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)). **Implementada** (15/12/2026; detalhe em 3.6) | Não |
 
 **Confirmado** (Paulo, 15/12/2026): implementam-se F0 a F3, depois a F4 e a F5, por esta ordem. Com a F4 feita, a lista de exceções da cerca (secção 4) pode chegar a vazia.
 

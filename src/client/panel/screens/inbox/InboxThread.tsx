@@ -87,6 +87,7 @@ import {
 } from "../../auth/staffDisplayName";
 import { AvatarMark } from "../../ui/AvatarMark"
 import { useStaffLabel } from '../../team/TeamDirectory'
+import { useChannelName } from "../../tenant/TenantContext";
 
 type Props = {
   tenantId: string;
@@ -125,11 +126,14 @@ type Props = {
 };
 
 /** DEC-274(6): a troca de mãos aconteceu; diz só quando o aviso ao contato não saiu. */
-function handoverNoticeMessage(status: HandoverNoticeStatus | undefined): string | null {
+function handoverNoticeMessage(
+  status: HandoverNoticeStatus | undefined,
+  channel: string,
+): string | null {
   if (status === "window_closed") {
     return "Passaram 24 horas: o aviso da troca não foi enviado ao contato.";
   }
-  if (status === "failed") return "O aviso da troca não saiu no WhatsApp.";
+  if (status === "failed") return `O aviso da troca não saiu no ${channel}.`;
   return null;
 }
 
@@ -421,6 +425,7 @@ export function InboxThread({
   contactPanel,
   agendarPanel,
 }: Props) {
+  const channel = useChannelName()
   const staffName = useStaffLabel()
   const authorDisplayName =
     staffFirstNameFromDisplay(staffDisplayName) ??
@@ -784,7 +789,7 @@ export function InboxThread({
         generation,
         expectGeneration: () => generation,
       });
-      setNotice(handoverNoticeMessage(res.handoverNotice));
+      setNotice(handoverNoticeMessage(res.handoverNotice, channel));
       setDetail((prev) =>
         prev
           ? {
@@ -821,7 +826,7 @@ export function InboxThread({
           { offerAssume: true },
         );
       } else {
-        setNotice(handoverNoticeMessage(res.handoverNotice));
+        setNotice(handoverNoticeMessage(res.handoverNotice, channel));
       }
       setDetail((prev) => {
         if (!prev) return prev
@@ -927,7 +932,7 @@ export function InboxThread({
         }
       });
       setTransferOpen(false);
-      setNotice(handoverNoticeMessage(res.handoverNotice));
+      setNotice(handoverNoticeMessage(res.handoverNotice, channel));
     } catch (err) {
       setNotice(
         friendlyError(

@@ -14,6 +14,7 @@ import {
   analyzeGeneralPolicyConflict,
   formatPolicyConflictMessage,
 } from '../../../../clinic/ai/policy-conflict'
+import { useChannelName } from '../../tenant/TenantContext'
 
 /**
  * Opt-in de IA por clínica (política de privacidade §6). Default desligado.
@@ -30,6 +31,7 @@ export function AiAssistCard({
   generation: number
   initialEnabled: boolean
 }) {
+  const channel = useChannelName()
   const [enabled, setEnabled] = useState(initialEnabled)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +64,7 @@ export function AiAssistCard({
   return (
     <section className="panel-card" aria-labelledby="ai-optin-t">
       <h2 id="ai-optin-t" className="panel-title-md">
-        Atendimento automático no WhatsApp
+        Atendimento automático no {channel}
       </h2>
       <label className="panel-switch-row">
         <span>
@@ -88,7 +90,7 @@ export function AiAssistCard({
           disabled={busy}
           aria-checked={enabled}
           onChange={(e) => void toggle(e.target.checked)}
-          aria-label="Atendimento automático no WhatsApp"
+          aria-label={`Atendimento automático no ${channel}`}
         />
       </label>
       <details className="ai-optin-more">

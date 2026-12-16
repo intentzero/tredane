@@ -250,6 +250,8 @@ describe('HTTP — Clerk/tenant auth (#21)', () => {
       expect(await b.json()).toMatchObject({
         tenantId: 'clinic-demo-b',
         role: 'attendant',
+        // ADR-0024 F5: o nome do canal vem do adaptador, não do painel.
+        channel: { id: 'whatsapp', name: 'WhatsApp' },
       })
     } finally {
       close()

@@ -32,6 +32,7 @@ import { InlineLoading } from "../../states/InlineLoading";
 import { navigatePanel } from "../../routes";
 import { PanelSelect } from "../../ui/PanelSelect";
 import { civilDateInZone, formatShortDate, formatSlotTime } from "../agenda/format";
+import { useChannelName } from "../../tenant/TenantContext";
 
 /**
  * DEC-274 (M-115, M-116, M-117) — agenda do contato aberta da conversa.
@@ -478,6 +479,7 @@ function SendLink(props: Props & { titleId: string; onBack: () => void }) {
 function CancelAppointment(
   props: Props & { titleId: string; appointmentId: string; onBack: () => void },
 ) {
+  const channel = useChannelName();
   const { timezone: tz, contactFirstName: name } = props;
   const appt = props.upcoming.find((a) => a.id === props.appointmentId) ?? null;
   const [reasons, setReasons] = useState<AppointmentReasonOption[]>([]);
@@ -539,11 +541,11 @@ function CancelAppointment(
       );
       props.onChanged(
         res.cancelNotice === "sent"
-          ? `Horário cancelado. Aviso enviado a ${name} pelo WhatsApp.`
+          ? `Horário cancelado. Aviso enviado a ${name} pelo ${channel}.`
           : res.cancelNotice === "window_closed"
             ? "Horário cancelado. A mensagem pronta ainda não está aprovada: o aviso não foi enviado."
             : res.cancelNotice === "failed"
-              ? "Horário cancelado. O aviso no WhatsApp não saiu."
+              ? `Horário cancelado. O aviso no ${channel} não saiu.`
               : "Horário cancelado. Nenhuma mensagem saiu.",
       );
       props.onClose();
@@ -623,7 +625,7 @@ function CancelAppointment(
               onChange={setNotify}
             >
               <span className="contact-agenda-check-box" aria-hidden="true" />
-              <span>Avisar {name} pelo WhatsApp</span>
+              <span>Avisar {name} pelo {channel}</span>
             </Checkbox>
             <p className="panel-field-hint" role="note">
               {!canNotify

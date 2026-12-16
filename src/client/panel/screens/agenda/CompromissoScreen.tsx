@@ -19,6 +19,7 @@ import { civilDateInZone, compromissoStatusLabel, formatLongDate, formatSlotTime
 import { friendlyError } from '../../copy/errors'
 import { PresenceSection } from './PresenceSection'
 import { ChargedSection } from './ChargedSection'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Props = {
   tenantId: string
@@ -46,6 +47,7 @@ export function CompromissoScreen({
   onClose,
   onChanged,
 }: Props) {
+  const channel = useChannelName()
   const timezone = useClinicTimezone(api, tenantId, generation)
   // DEC-248(2): abrir o detalhe de um horário Novo conta como «vi» (só para este membro).
   useEffect(() => {
@@ -167,11 +169,11 @@ export function CompromissoScreen({
         onChanged?.()
         const aviso =
           result.cancelNotice === 'sent'
-            ? ' O cliente foi avisada no WhatsApp.'
+            ? ` O cliente foi avisada no ${channel}.`
             : result.cancelNotice === 'window_closed'
               ? ' A janela de 24 h está fechada: o aviso não foi enviado.'
               : result.cancelNotice === 'failed'
-                ? ' O aviso no WhatsApp não saiu.'
+                ? ` O aviso no ${channel} não saiu.`
                 : ''
         if (disposition === 'retain') {
           setMessage(`Compromisso cancelado. Sinal retido (decisão registrada).${aviso}`)
@@ -202,11 +204,11 @@ export function CompromissoScreen({
         onChanged?.()
         setMessage(
           updated.cancelNotice === 'sent'
-            ? 'Compromisso cancelado. O cliente foi avisada no WhatsApp.'
+            ? `Compromisso cancelado. O cliente foi avisada no ${channel}.`
             : updated.cancelNotice === 'window_closed'
               ? 'Compromisso cancelado. A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.cancelNotice === 'failed'
-                ? 'Compromisso cancelado. O aviso no WhatsApp não saiu.'
+                ? `Compromisso cancelado. O aviso no ${channel} não saiu.`
                 : 'Compromisso cancelado. Recursos liberados.',
         )
       }
