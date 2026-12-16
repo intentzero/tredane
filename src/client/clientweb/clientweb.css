@@ -75,6 +75,21 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
 }
+/* DEC-340: logotipo da clínica num selo claro nos dois temas (data-theme="light", ilha clara). */
+.cw-logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--color-surface-card);
+  border-radius: var(--radius-md);
+}
+.cw-logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.cw-logo--md { width: 48px; height: 48px; padding: 4px; }
+.cw-logo--sm { width: 24px; height: 24px; padding: 2px; border-radius: var(--radius-sm); }
+.cw-clinic-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cw-header-name { font-size: var(--font-size-message); line-height: var(--line-height-message); font-weight: var(--font-weight-medium); }
 .cw-safe {
   margin: 0;

@@ -52,6 +52,7 @@ export type ClinicaSection =
   | 'whatsapp-desconectar'
   | 'whatsapp-dev-sync'
   | 'recebimento'
+  | 'identidade'
   | 'conhecimento'
   | 'assistente'
   | 'assistente-protecoes'
@@ -200,6 +201,7 @@ function parseClinicaRest(rest: string | undefined): {
     return { section: 'whatsapp' }
   }
   if (head === 'recebimento') return { section: 'recebimento' }
+  if (head === 'identidade') return { section: 'identidade' }
   if (head === 'conhecimento') return { section: 'conhecimento' }
   if (head === 'assistente') {
     // `/assistente/persona` legado (DEC-089 revista) → índice do assistente
@@ -477,6 +479,8 @@ export function panelHref(route: PanelRoute): string {
           return `${base}/whatsapp/dev-sync`
         case 'recebimento':
           return `${base}/recebimento`
+        case 'identidade':
+          return `${base}/identidade`
         case 'conhecimento':
           return `${base}/conhecimento`
         case 'assistente':

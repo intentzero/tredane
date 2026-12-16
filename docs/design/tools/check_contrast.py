@@ -34,5 +34,29 @@ for theme, label in (('color', 'claro'), ('colorDark', 'escuro')):
         ok = r >= p['min']
         fails += 0 if ok else 1
         print('%s %5.2f (mín %.1f)  [%s] %s sobre %s — %s' % ('OK   ' if ok else 'FALHA', r, p['min'], label, p['fg'], p['bg'], p['use']))
+
+# Acentos da clínica (DEC-340): cada um tem de trazer todas as chaves que muda e passar, nos dois
+# temas, os pares que tocam primary.* ou field.focus* e os accentPairs. Um acento sem um par não entra.
+ACCENT_KEYS = {'primary': ('base', 'ink', 'tint', 'border', 'fill', 'onFill'), 'field': ('focusBorder', 'focusHalo')}
+accent_pairs = [p for p in t['contrastPairs'] if 'primary.' in p['fg'] + p['bg'] or 'field.focus' in p['fg'] + p['bg']]
+accent_pairs += t.get('accentPairs', [])
+for name, acc in t.get('accents', {}).items():
+    if name.startswith('$'): continue
+    for theme, label in (('color', 'claro'), ('colorDark', 'escuro')):
+        missing = [g + '.' + k for g, keys in ACCENT_KEYS.items() for k in keys if k not in acc.get(theme, {}).get(g, {})]
+        if missing:
+            fails += 1
+            print('FALHA acento %s [%s] sem %s' % (name, label, ', '.join(missing)))
+            continue
+        def res(path, theme=theme, acc=acc):
+            g, k = path.split('.')
+            if g in ACCENT_KEYS and k in ACCENT_KEYS[g]: return acc[theme][g][k]
+            return resolve(path, theme)
+        for p in accent_pairs:
+            total += 1
+            r = ratio(res(p['fg']), res(p['bg']))
+            ok = r >= p['min']
+            fails += 0 if ok else 1
+            print('%s %5.2f (mín %.1f)  [acento %s, %s] %s sobre %s — %s' % ('OK   ' if ok else 'FALHA', r, p['min'], name, label, p['fg'], p['bg'], p['use']))
 print('\n%d par(es) abaixo do mínimo' % fails if fails else '\nTodos os %d pares (claro e escuro) atendem ao mínimo' % total)
 sys.exit(1 if fails else 0)
