@@ -26,7 +26,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'blocked', label: 'Bloqueadas' },
   // DEC-251: quem tem algum ciclo concluído, também os que já saíram do quadro.
   { id: 'concluded', label: 'Concluídos' },
-  // DEC-349: aniversário neste mês, no fuso da clínica; mostra todas e diz quem aceitou ofertas (Proposto).
+  // DEC-349 (iv), Confirmado 16/12/2026: aniversário neste mês, no fuso da clínica; mostra todas e diz quem aceitou ofertas.
   { id: 'birthday_month', label: 'Aniversariantes do mês' },
 ]
 
