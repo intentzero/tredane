@@ -26986,3 +26986,26 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== SEM TÍTULO NAS ABAS: FIM ====== */
+
+/* ====== LISTA NO CHÃO NO CELULAR (DEC-348, Paulo, 16/12/2026) ======
+ * Clientes e Conversas partilham `.inbox-root`, que era branco de cima a baixo; as outras abas
+ * assentam no chão. No celular a busca, os filtros e o vazio ficam no chão (a busca continua
+ * branca com contorno, DEC-319) e as linhas são uma faixa branca de borda a borda com as linhas
+ * de cima e de baixo (DEC-307), da altura das linhas, que rola por dentro. */
+@media (max-width: 767.98px) {
+  .inbox-root {
+    background: transparent;
+  }
+
+  .inbox-root > .inbox-filters {
+    border-bottom: 0;
+  }
+
+  .inbox-root > .inbox-list {
+    flex: 0 1 auto;
+    background: var(--color-surface-card);
+    border-top: var(--size-border-width) solid var(--color-line-border);
+    border-bottom: var(--size-border-width) solid var(--color-line-border);
+  }
+}
+/* ====== LISTA NO CHÃO NO CELULAR: FIM ====== */
