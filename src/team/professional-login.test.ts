@@ -24,6 +24,9 @@ const emailTransport: EmailTransport = {
   async sendSpendAlert() {
     return { ok: true, providerMessageId: 'msg' }
   },
+  async sendErrorAlert() {
+    return { ok: true, providerMessageId: 'msg' }
+  },
 }
 
 describe('login da profissional (DEC-204 revista — Equipe primeiro)', () => {

@@ -74,6 +74,7 @@ export const CENTRAL_AUDIT_ACTIONS = [
   'cost_alert_recipients.set',
   'ai_spend.alert',
   'cf_spend.alert',
+  'worker_errors.alert',
 ] as const
 
 export type CentralAuditAction = (typeof CENTRAL_AUDIT_ACTIONS)[number]

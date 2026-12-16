@@ -10,9 +10,11 @@ import type {
   SupportAccessRequestEmailPayload,
   SupportSessionStartedEmailPayload,
   SpendAlertEmailPayload,
+  ErrorAlertEmailPayload,
 } from './types'
 import {
   renderSpendAlertEmail,
+  renderErrorAlertEmail,
   renderInvitationEmail,
   renderSupportAccessRequestEmail,
   renderSupportSessionStartedEmail,
@@ -129,6 +131,11 @@ export function createCloudflareEmailTransport(opts: {
       const baseErr = assertAppBaseUrl(payload.appBaseUrl)
       if (baseErr) return baseErr
       return sendRendered(payload.toEmail, renderSpendAlertEmail(payload))
+    },
+    async sendErrorAlert(payload: ErrorAlertEmailPayload): Promise<EmailSendResult> {
+      const baseErr = assertAppBaseUrl(payload.appBaseUrl)
+      if (baseErr) return baseErr
+      return sendRendered(payload.toEmail, renderErrorAlertEmail(payload))
     },
   }
 }

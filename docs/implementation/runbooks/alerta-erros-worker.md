@@ -1,0 +1,31 @@
+# Alerta de erros do Worker de produção
+
+**Estado:** **Proposto** (DEC-355, 16/12/2026). Implementado e desligado: só corre com o segredo abaixo.
+
+## O que faz
+
+A cada 10 minutos (o cron de saúde, `*/10 * * * *`), `runErrorWatchCron` (`src/ops/health-cron.ts`) pergunta ao Workers Observability da Cloudflare pelos eventos com `$metadata.error` do Worker `ERROR_WATCH_SERVICE` nos últimos 11 minutos. Se houver pelo menos `ERROR_WATCH_MIN` (padrão 1), avisa por e-mail os endereços da lista «Quem recebe os avisos por e-mail» (tela «Custos agora»; a lista serve custos e erros, DEC-355) e grava a auditoria «Alerta de erros do Worker» (`worker_errors.alert`).
+
+- O texto do erro perde ids, e-mails e números longos antes de sair.
+- O mesmo erro repete no máximo uma vez por hora; um erro novo passa logo.
+- Erro de esquema ou migração (`schema`, `migração`, `FOREIGN KEY`, `no such column`) sai com assunto próprio: um Clinic DO que falha a migração recusa os pedidos da clínica.
+- Só avisa. Nada é desligado.
+
+## Ligar (produção)
+
+O `ERROR_WATCH_SERVICE` já vem em `wrangler.jsonc` (produção). Falta o segredo, que se cria fora do chat:
+
+1. Na Cloudflare, criar um token de API com **só** a leitura do Workers Observability (nenhum outro âmbito), na conta da Tredane.
+2. `npx wrangler secret put CF_OBSERVABILITY_TOKEN --env production`
+3. Conferir que a lista de destinatários não está vazia (sem lista só há log e auditoria).
+4. Esperar uma volta do cron e ler, no Workers Logs, o evento `ops.error_watch`:
+   - `outcome: skipped` e `missing: …` — falta uma variável ou o segredo;
+   - `outcome: error` — a leitura falhou (token sem permissão, API mudou); o texto do erro está em `detail.error`;
+   - `outcome: ok` — leu e não havia erros (ou estavam abaixo do mínimo);
+   - `outcome: alerted` ou `alerted_migration` — enviou aviso.
+
+## Limites conhecidos (Em aberto na DEC-355)
+
+- O formato da API de telemetria **não foi confirmado contra a API real**. O primeiro uso com o token confirma-o; até lá um `error` em `ops.error_watch` pode ser só o formato.
+- Se o vigia falhar, só o log o diz. Não há aviso de que o vigia parou.
+- Staging não está vigiado.
