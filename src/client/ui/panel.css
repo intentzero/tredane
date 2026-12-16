@@ -26861,10 +26861,11 @@ button.hub-tile:focus-visible {
 }
 /* ====== ATALHOS DAS CONVERSAS: FIM ====== */
 
-/* ====== BARRA FLUTUANTE NO CELULAR (DEC-346, Paulo, 16/12/2026) ======
- * Abaixo de 768 px a barra de baixo é um cartão branco com e2, a 12 px das bordas e por cima
- * da área segura; abas de 64 px, ícone de 26 px e nome de 13 px; o «Agendar» é um círculo lima
- * que sai por cima do cartão. Continua no fluxo da coluna: o <main> acaba por cima dela.
+/* ====== BARRA FLUTUANTE NO CELULAR (DEC-346, compacta pela DEC-347, Paulo, 16/12/2026) ======
+ * Abaixo de 768 px a barra de baixo é um cartão branco com e2, a 8 px das bordas; em baixo a
+ * 8 px ou à área segura menos 14 px (o traço do iPhone fica por baixo do cartão). Abas de
+ * 56 px, ícone de 24 px e nome de 13 px; o «Agendar» é um círculo lima de 52 px que sai 14 px
+ * por cima do cartão. Continua no fluxo da coluna: o <main> acaba por cima dela.
  * Revê a DEC-307 só aqui (é a única superfície de largura inteira que vira cartão).
  * --panel-nav-clear: altura que a barra tira ao fundo da tela, para o que fica preso por cima. */
 :root {
@@ -26873,19 +26874,19 @@ button.hub-tile:focus-visible {
 
 @media (max-width: 767.98px) {
   :root {
-    --panel-nav-tab: 64px;
-    --panel-nav-inset: 6px;
-    --panel-nav-clear: calc(var(--panel-nav-tab) + 2 * var(--panel-nav-inset) + var(--space-3));
+    --panel-nav-tab: 56px;
+    --panel-nav-inset: var(--space-1);
+    --panel-nav-clear: calc(var(--panel-nav-tab) + 2 * var(--panel-nav-inset) + var(--space-2));
   }
 
   .panel-app .panel-nav {
     position: relative;
     z-index: 1;
     gap: 2px;
-    margin: 0 var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
+    margin: 0 var(--space-2) max(var(--space-2), calc(env(safe-area-inset-bottom, 0px) - 14px));
     padding: var(--panel-nav-inset);
     border: 0;
-    border-radius: 28px;
+    border-radius: 26px;
     background: var(--color-surface-card);
     box-shadow: var(--elevation-e2);
   }
@@ -26894,7 +26895,7 @@ button.hub-tile:focus-visible {
     min-height: var(--panel-nav-tab);
     margin: 0;
     padding: 0;
-    gap: var(--space-1);
+    gap: 2px;
     border-radius: 22px;
     color: var(--color-text-secondary);
     font-size: var(--font-size-small);
@@ -26906,37 +26907,26 @@ button.hub-tile:focus-visible {
     white-space: nowrap;
   }
 
-  .panel-app .panel-nav .panel-nav-icon svg {
-    width: 26px;
-    height: 26px;
-  }
-
-  /* O selo segue o ícone maior: preso ao início do desenho, cresce para a direita. */
-  .panel-app .panel-nav .panel-nav-badge {
-    top: -6px;
-    left: 16px;
-  }
-
-  /* «Agendar»: o círculo sai 22 px por cima do cartão; o nome fica na linha dos outros. */
+  /* «Agendar»: o círculo sai 14 px por cima do cartão; o nome fica na linha dos outros. */
   .panel-app .panel-nav a.panel-nav-agendar {
     position: relative;
     justify-content: flex-end;
-    padding-bottom: var(--space-2);
+    padding-bottom: 6px;
   }
 
   .panel-app .panel-nav-agendar-pill {
     position: absolute;
-    top: -22px;
+    top: -18px;
     left: 50%;
-    width: 60px;
-    height: 60px;
-    margin: 0 0 0 -30px;
+    width: 52px;
+    height: 52px;
+    margin: 0 0 0 -26px;
     box-shadow: var(--elevation-e2);
   }
 
   .panel-app .panel-nav-agendar-pill svg {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
 
   /* Aberto (DEC-338 (6)): anel violeta no círculo e nome violeta, sem o fundo lilás. */
@@ -26966,3 +26956,33 @@ button.hub-tile:focus-visible {
   flex-shrink: 0;
 }
 /* ====== FAIXAS QUE ROLAM PARA OS LADOS: FIM ====== */
+
+/* ====== SEM TÍTULO NAS ABAS (DEC-347, Paulo, 16/12/2026) ======
+ * No celular, em Conversas e em Clientes (com «Em andamento»), o título repete a aba marcada na
+ * barra: sai da vista e fica para o leitor de tela. «Ao vivo» passa a ponto ao lado da cápsula
+ * da clínica (o texto fica para o leitor de tela). Uma linha: clínica, ponto, busca e conta.
+ * Recolhido ao rolar continua como antes. Início (DEC-315) e Agenda (DEC-316) têm regras suas. */
+@media (max-width: 767.98px) {
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) {
+    grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr) auto;
+    grid-template-areas: 'clinic live slot actions';
+    row-gap: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-titles > .panel-title-lg,
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-clinic > .panel-live .panel-live-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-clinic > .panel-live {
+    justify-self: start;
+    padding: 0 var(--space-2);
+  }
+}
+/* ====== SEM TÍTULO NAS ABAS: FIM ====== */
