@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 
 /**
- * DEC-337: atalhos de uma tecla nas Conversas a partir de 1024 px (lista · conversa).
+ * DEC-341: atalhos de uma tecla nas Conversas a partir de 1024 px (lista · conversa).
  * Cada ação já existe num botão; a tecla só a encurta. Nada novo acontece por teclado.
  * As letras são as da parte «Em Conversas» da regra única do painel (mock
  * `docs/design/desktop/BuscaComandos.dc.html`, DEC-271): G fica livre para «Ir para».

@@ -292,7 +292,7 @@ export function ConversasThreeCol({
   const listRef = useRef<HTMLDivElement | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
-  // DEC-337: ↑ ↓ (e K J) passam à conversa anterior ou seguinte pela ordem da lista; o foco
+  // DEC-341: ↑ ↓ (e K J) passam à conversa anterior ou seguinte pela ordem da lista; o foco
   // segue a linha, para a tecla seguinte continuar dali.
   const moveRow = (dir: 1 | -1) => {
     const rows = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('.inbox-row') ?? [])
@@ -761,7 +761,7 @@ function ConversasListHead({ onShowShortcuts }: { onShowShortcuts: () => void })
           offline={!online}
         />
       </div>
-      {/* DEC-337: a porta visível dos atalhos (também abre com ?). */}
+      {/* DEC-341: a porta visível dos atalhos (também abre com ?). */}
       <button
         type="button"
         className="panel-icon-btn conversas-shortcuts-btn"

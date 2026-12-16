@@ -147,20 +147,24 @@ export type CalendarTarget = 'ics' | 'google'
 
 /** iPhone, iPad e iPod; o iPad em modo computador diz-se Mac e não se distingue pelo agente. */
 const IOS_RE = /\b(iPhone|iPad|iPod)\b/
-/** O Safari diz «Version/N … Safari/»; outros navegadores e apps juntam o seu próprio sinal. */
-const SAFARI_RE = /\bVersion\/[\d.]+\b.*\bSafari\//
-const NOT_SAFARI_RE = /\b(CriOS|FxiOS|EdgiOS|OPiOS|OPT|GSA|DuckDuckGo|YaBrowser|Brave|FBAN|FBAV|Instagram|WhatsApp|Line|Snapchat|Twitter)\//
+/**
+ * O agente do Safari no iOS acaba exatamente em «… Version/N Mobile/X Safari/N». Os outros
+ * navegadores metem o seu sinal no meio (CriOS, FxiOS, EdgiOS, GSA) e as apps acrescentam-no no
+ * fim — o WhatsApp diz-se Safari e junta «[WAiOS/…]» (visto nos logs de staging a 15/12/2026).
+ */
+const IOS_SAFARI_RE = /\) Version\/[\d.]+ Mobile\/\w+ Safari\/[\d.]+$/
 
 /**
  * Revisão da DEC-257 (Paulo, 15/12/2026): no iOS só o Safari entrega o `.ics` ao Calendário.
- * Chrome, Firefox, Edge e os navegadores dentro de apps ignoram o ficheiro (o toque não faz nada),
- * por isso recebem o Google Agenda, que abre em qualquer navegador. A lista é do que funciona
- * (o Safari); tudo o que não se reconhece como Safari no iOS vai para o Google.
+ * Chrome, Firefox, Edge e os navegadores dentro de apps (WhatsApp, Instagram…) ignoram o ficheiro
+ * e o toque não faz nada, por isso recebem o Google Agenda, que abre em qualquer navegador.
+ * Reconhece-se o que funciona, pela forma exata do agente do Safari, e não uma lista do que
+ * falha: qualquer acréscimo ao agente, de app conhecida ou não, conta como fora do Safari.
  */
 export function isIosOutsideSafari(userAgent: string | null | undefined): boolean {
-  const ua = userAgent ?? ''
+  const ua = (userAgent ?? '').trim()
   if (!IOS_RE.test(ua)) return false
-  return !SAFARI_RE.test(ua) || NOT_SAFARI_RE.test(ua)
+  return !IOS_SAFARI_RE.test(ua)
 }
 
 /**
@@ -179,10 +183,12 @@ export function addAppointmentToCalendar(
   clinicName: string,
   locationUrl: CalendarPlace,
   userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  navigate: (url: string) => void = (url) => window.location.assign(url),
 ): CalendarTarget {
   const target = calendarTargetFor(userAgent)
   if (target === 'google') {
-    window.open(buildGoogleCalendarUrl(a, clinicName, locationUrl), '_blank', 'noopener,noreferrer')
+    // No mesmo separador: os navegadores dentro de apps ignoram `window.open` para outro separador.
+    navigate(buildGoogleCalendarUrl(a, clinicName, locationUrl))
   } else {
     downloadAppointmentIcs(buildAppointmentIcs(a, clinicName, locationUrl))
   }

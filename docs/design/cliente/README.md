@@ -45,7 +45,7 @@ Os mocks **C-37 a C-47** (14/12/2026) vêm do canvas privado «Fluxo de agendame
 | C-46 | `C-46-PedirCancelamento.html` | Pedir cancelamento com sinal pago: oferta de remarcar, três passos e «Pedir cancelamento à equipe» (DEC-232 c) | JRN-22 · REQ-114 |
 | C-47 | `C-47-Cancelado.html` | Horário cancelado: a marcação riscada, «Agendar outro horário» e «Foi fácil cancelar?» | JRN-22 · REQ-114, REQ-122 |
 | C-48 | `C-48-InicioVazio.html` | Início sem horários: «Repetir» a última marcação a que o cliente compareceu, os 3 serviços mais marcados e a morada (DEC-322) | JRN-20 · REQ-115 |
-| C-49 | `C-49-ServicoParaQuem.html` | Agendar 1 de 4 com «Para quem é?» em seletor no topo da lista (pré-escolhido, DEC-281) e «sem custo» no preço zero (DEC-322) | JRN-21 · REQ-112 |
+| C-49 | `C-49-ServicoParaQuem.html` | Agendar 1 de 4 com «Para quem é?» em duas cápsulas no topo da lista, como os dias (pré-escolhido, DEC-281; cápsulas pela DEC-337) e «sem custo» no preço zero (DEC-322) | JRN-21 · REQ-112 |
 | C-50 | `C-50-ZonasSemEscolha.html` | Zonas sem escolha: o rodapé diz «Escolha pelo menos uma zona» (DEC-322) | JRN-21 · REQ-112 |
 | C-51 | `C-51-QuandoPedido.html` | «Quando prefere?» com sinal pela equipe: aviso «Aqui você pede o horário» no topo (DEC-322) | JRN-21 · REQ-112 |
 | C-52 | `C-52-PecaHorario.html` | Revisão «Peça este horário»: o que acontece a seguir em três passos e «Pedir este horário» (DEC-322) | JRN-21 · REQ-112 |
