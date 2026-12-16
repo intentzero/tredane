@@ -1,4 +1,4 @@
-import { Check, LogOut, Monitor, Moon, SlidersHorizontal, Sun, User, UserRound } from 'lucide-react'
+import { Bell, BellOff, Check, LogOut, Monitor, Moon, SlidersHorizontal, Sun, User, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -34,6 +34,13 @@ export type AccountMenuProps = {
    * barra e o Início já não tem o atalho no cabeçalho (como no canvas).
    */
   onOpenClinic?: () => void
+  /**
+   * DEC-338 (5): «Avisos» vive no menu da conta (sai o sino do cabeçalho). Sem esta função o
+   * item não aparece (o menu lateral do desktop ainda tem o sino; Proposto mudá-lo também).
+   */
+  onOpenAvisos?: () => void
+  /** DEC-338 (5), DEC-248(1): o push não chega a este aparelho; o avatar leva o ponto âmbar. */
+  avisosOff?: boolean
   /** Posição do menu (cabeçalho: bottom end; rail desktop: top). */
   placement?: 'bottom end' | 'top' | 'top start' | 'top end'
 }
@@ -58,6 +65,8 @@ export function AccountMenu({
   onSignOut,
   onOpenProfile,
   onOpenClinic,
+  onOpenAvisos,
+  avisosOff = false,
   placement = 'bottom end',
 }: AccountMenuProps) {
   const initials = accountInitials(name, email)
@@ -65,10 +74,14 @@ export function AccountMenu({
   const [theme, setTheme] = useState<ThemePreference>(() => readThemePreference())
   return (
     <MenuTrigger>
-      <Button className="panel-avatar-btn" aria-label={`Conta: ${who}. Abrir menu.`}>
+      <Button
+        className="panel-avatar-btn"
+        aria-label={`Conta: ${who}.${avisosOff ? ' Avisos desligados neste aparelho.' : ''} Abrir menu.`}
+      >
         <span className="panel-avatar" aria-hidden="true">
           {initials || <User size={20} strokeWidth={2} />}
         </span>
+        {avisosOff ? <span className="panel-avatar-dot" aria-hidden="true" data-testid="avisos-dot" /> : null}
       </Button>
       <Popover className="panel-account-popover" placement={placement} offset={4}>
         <Menu
@@ -77,6 +90,7 @@ export function AccountMenu({
           onAction={(key) => {
             if (key === 'perfil') onOpenProfile?.()
             if (key === 'clinica') onOpenClinic?.()
+            if (key === 'avisos') onOpenAvisos?.()
             if (key === 'sair') onSignOut()
           }}
         >
@@ -108,6 +122,20 @@ export function AccountMenu({
               <MenuItem id="clinica" className="panel-account-item" textValue="Configurar a clínica">
                 <SlidersHorizontal aria-hidden="true" size={18} strokeWidth={2} />
                 <span>Configurar a clínica</span>
+              </MenuItem>
+            </>
+          ) : null}
+          {onOpenAvisos ? (
+            <>
+              {onOpenClinic ? null : <Separator className="panel-account-sep" />}
+              <MenuItem id="avisos" className="panel-account-item" textValue="Avisos">
+                {avisosOff ? (
+                  <BellOff aria-hidden="true" size={18} strokeWidth={2} />
+                ) : (
+                  <Bell aria-hidden="true" size={18} strokeWidth={2} />
+                )}
+                <span className="panel-account-item-label">Avisos</span>
+                {avisosOff ? <span className="panel-account-item-dot" aria-hidden="true" /> : null}
               </MenuItem>
             </>
           ) : null}

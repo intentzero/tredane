@@ -72,3 +72,30 @@ describe('AccountMenu', () => {
     expect(window.localStorage.getItem('tredane-theme')).toBe('dark')
   })
 })
+
+describe('Avisos no menu da conta (DEC-338 (5))', () => {
+  it('o item «Avisos» abre a tela; sem push, o avatar leva o ponto âmbar e o rótulo diz porquê', async () => {
+    const user = userEvent.setup()
+    const onOpenAvisos = vi.fn()
+    render(<AccountMenu name="Bruno" onSignOut={vi.fn()} onOpenAvisos={onOpenAvisos} avisosOff />)
+    const trigger = screen.getByRole('button', {
+      name: 'Conta: Bruno. Avisos desligados neste aparelho. Abrir menu.',
+    })
+    expect(screen.getByTestId('avisos-dot')).toBeTruthy()
+    await user.click(trigger)
+    await user.click(await screen.findByRole('menuitem', { name: 'Avisos' }))
+    expect(onOpenAvisos).toHaveBeenCalledTimes(1)
+  })
+
+  it('com o push a chegar não há ponto; sem onOpenAvisos não há item', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<AccountMenu name="Bruno" onSignOut={vi.fn()} onOpenAvisos={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Conta: Bruno. Abrir menu.' })).toBeTruthy()
+    expect(screen.queryByTestId('avisos-dot')).toBeNull()
+    unmount()
+    render(<AccountMenu name="Bruno" onSignOut={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Conta: Bruno/ }))
+    await screen.findByRole('menu')
+    expect(screen.queryByRole('menuitem', { name: 'Avisos' })).toBeNull()
+  })
+})

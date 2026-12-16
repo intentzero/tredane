@@ -6113,6 +6113,30 @@ button.panel-auth-inline-link {
   flex: none;
 }
 
+/* DEC-338 (5): com o push desligado neste aparelho, um ponto âmbar no avatar (o texto vai no rótulo). */
+.panel-avatar-btn {
+  position: relative;
+}
+
+.panel-avatar-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-attention-ink);
+  box-shadow: 0 0 0 2px var(--color-surface-card);
+}
+
+.panel-account-item-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-attention-ink);
+  flex: none;
+}
+
 .panel-avatar-btn[data-focus-visible] {
   outline: 2px solid var(--color-primary-base);
   outline-offset: 2px;
@@ -25827,17 +25851,10 @@ button.hub-tile:focus-visible {
     flex: none;
   }
 
-  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-icon-btn[aria-label*='Avisos']),
+  /* DEC-338 (5): no lugar do sino fica o avatar da conta, onde estão os Avisos. */
+  .panel-app[data-area='inicio'] .panel-shell-header .panel-shell-actions > :not(.panel-avatar-btn),
   .panel-app[data-area='inicio'] .panel-shell-header .inicio-clinic-link {
     display: none;
-  }
-
-  .panel-app[data-area='inicio'] .panel-shell-header .panel-icon-btn[aria-label*='Avisos'] {
-    width: var(--size-touch);
-    height: var(--size-touch);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-card);
-    box-shadow: var(--elevation-e1);
   }
 
   .panel-app[data-area='inicio'] .panel-shell-slot .inicio-hello-boneco {

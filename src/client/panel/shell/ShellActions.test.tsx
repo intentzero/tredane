@@ -3,8 +3,21 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../auth/ClerkBridge', () => ({
-  AccountControl: ({ placement }: { placement?: string }) => (
-    <button type="button" data-placement={placement ?? 'bottom end'}>
+  AccountControl: ({
+    placement,
+    onOpenAvisos,
+    avisosOff,
+  }: {
+    placement?: string
+    onOpenAvisos?: () => void
+    avisosOff?: boolean
+  }) => (
+    <button
+      type="button"
+      data-placement={placement ?? 'bottom end'}
+      data-avisos-off={avisosOff ? 'true' : 'false'}
+      onClick={onOpenAvisos}
+    >
       Conta
     </button>
   ),
@@ -125,5 +138,23 @@ describe('ShellActions', () => {
     await waitFor(() =>
       expect(getDevicePushState).toHaveBeenLastCalledWith({}, 'clinic-a', { force: true }),
     )
+  })
+
+  it('DEC-338 (5): no cabeçalho os Avisos vão para o menu da conta, com o ponto se o push não chega', async () => {
+    const user = userEvent.setup()
+    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" avisosInMenu />)
+    const conta = screen.getByRole('button', { name: 'Conta' })
+    await waitFor(() => expect(conta.getAttribute('data-avisos-off')).toBe('true'))
+    expect(screen.queryByRole('button', { name: /Avisos/ })).toBeNull()
+    await user.click(conta)
+    expect(navigatePanel).toHaveBeenCalledWith({ kind: 'area', area: 'avisos', tenantId: 'clinic-a' })
+  })
+
+  it('DEC-338 (5): com o push a chegar o avatar não leva ponto', async () => {
+    getDevicePushState.mockResolvedValue('active')
+    render(<ShellActions className="panel-shell-actions" tenantId="clinic-a" avisosInMenu />)
+    await waitFor(() => expect(getDevicePushState).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.getByRole('button', { name: 'Conta' }).getAttribute('data-avisos-off')).toBe('false')
   })
 })

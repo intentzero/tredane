@@ -236,6 +236,7 @@ export function PanelShell({
             accountPlacement="bottom end"
             showSearch={!isProfessional}
             isOwner={isOwner}
+            avisosInMenu
           />
         </header>
       ) : null}
