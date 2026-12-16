@@ -26,7 +26,7 @@ Cada linha liga um mock a sua especificação. **A especificação manda:** em c
 | M-10 | `Clinicas` | TEL-08 | JRN-07 · REQ-005 · AC-17 | Escolha da clínica com papel em cada uma; aparece só com mais de uma clínica | M-01 |
 | M-11 | `JanelaFechada` | TEL-01, DEC-040 | JRN-02 · REQ-012 | Fora da janela de 24 h: texto livre **bloqueado**, aviso, **Escolher modelo** | M-12 |
 | M-12 | `Modelos` | TEL-01, DEC-040 | JRN-02 · REQ-012 | Lista de modelos aprovados, campos a preencher, prévia não editável, aviso de custo, **Enviar modelo** | M-11 |
-| M-13 | `Semana` | TEL-04 (semana) | JRN-04 · REQ-034 | Alternador Dia/Semana, lista agrupada por dia, dia com bloqueio, dia atual destacado. **Revisto pela DEC-329 (15/12/2026):** grade que enche o celular, régua dos dias e «Agendar» no cabeçalho; referência no canvas «Agenda semanal — melhorias celular e desktop» (sem `.dc.html` neste repositório) | M-06 |
+| M-13 | `Semana` | TEL-04 (semana) | JRN-04 · REQ-034 | Alternador Dia/Semana, lista agrupada por dia, dia com bloqueio, dia atual destacado. **Revisto pela DEC-329 (15/12/2026):** grade que enche o celular e régua dos dias no cabeçalho (o «Agendar» do cabeçalho saiu pela DEC-341: fica o da barra); referência no canvas «Agenda semanal — melhorias celular e desktop» (sem `.dc.html` neste repositório) | M-06 |
 | M-14 | `Instalar` | PWA e avisos, DEC-040 | — · Q-UX-05 | Passo a passo de instalação no iPhone, quatro avisos configuráveis, **Ativar avisos** | M-01 |
 
 ## Área Clínica (só o responsável)

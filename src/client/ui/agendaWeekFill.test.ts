@@ -37,8 +37,7 @@ describe('Semana do tablet e do desktop em janela baixa', () => {
     expect(short).toMatch(/\.agenda-day:has\(\.agenda-wgrid-strip\) > \.agenda-weekstrip\s*\{\s*display:\s*none/)
   })
 
-  it('o resumo e a régua apertam-se', () => {
+  it('o resumo aperta-se', () => {
     expect(short).toMatch(/\.agenda-wsum\s*\{[^}]*min-height:\s*28px/)
-    expect(short).toMatch(/\.agenda-ruler-row\s*\{[^}]*margin-bottom:\s*var\(--space-2\)/)
   })
 })

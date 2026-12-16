@@ -8140,7 +8140,8 @@ button.panel-auth-inline-link {
 }
 
 /*
- * Agendar na zona do polegar, já com o dia que a pessoa está a ver.
+ * Botão na zona do polegar: hoje só o «Bloquear horário» da profissional (DEC-341: o
+ * «Agendar» do celular é o da barra de baixo).
  * Folga = altura externa da tab bar (min-height dos links + padding vertical
  * --space-2 × 2) + --space-4; a safe-area entra porque a barra a inclui no
  * padding-bottom e o FAB é fixed à viewport (Confirmado, Paulo).
@@ -8185,8 +8186,8 @@ button.panel-auth-inline-link {
   outline-offset: var(--size-focus-ring-offset);
 }
 
-.agenda-body:has(.agenda-list) {
-  /* Folga para o FAB (altura + espaço acima da tab bar externa). */
+.agenda-body:has(.agenda-list):has(~ .agenda-fab) {
+  /* Folga para o FAB (altura + espaço acima da tab bar externa); sem FAB, sem folga. */
   padding-bottom: calc(var(--size-control-lg) + var(--space-4) + 2 * var(--space-2) + var(--space-4));
 }
 
@@ -17355,23 +17356,6 @@ button.panel-auth-inline-link {
   background: var(--color-line-border);
 }
 
-/* Agendar do celular encolhe ao rolar: deixa de tapar o cartão. */
-.agenda-fab--compact {
-  width: 48px;
-  min-height: 48px;
-  padding: 0;
-  justify-content: center;
-}
-
-.agenda-fab--compact .agenda-fab-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Horário em folha (celular). */
 .agenda-sheet {
   display: flex;
@@ -17909,10 +17893,6 @@ button.panel-auth-inline-link {
  * DEC-329: régua dos dias da Semana — um trilho afundado com uma casa por dia e a janela branca
  * (cartão com e1) sobre os dias à vista; acompanha o deslize da grade e leva-a ao dia tocado.
  */
-.agenda-ruler-row {
-  margin: 0 var(--space-4) var(--space-3);
-}
-
 .agenda-ruler {
   /* Casas na régua, primeira casa à vista e casas à vista: o componente escreve-as em linha. */
   --ruler-len: 7;
@@ -23679,21 +23659,15 @@ button.hub-tile:focus-visible {
     background: var(--color-primary-ink);
   }
 
-  /* DEC-329: na Semana, a régua dos 7 dias e o «Agendar» numa linha por baixo do título. */
+  /* DEC-329: na Semana, a régua dos 7 dias numa linha por baixo do título (DEC-341: sem «Agendar»). */
   .agenda-dhead-week {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
   }
 
   .agenda-dhead-week .agenda-ruler {
     flex: 1;
     min-width: 0;
-  }
-
-  .panel-root .agenda-dhead-add {
-    flex: none;
-    min-height: 44px;
   }
 
   .agenda-dhead-live {
@@ -23755,36 +23729,10 @@ button.hub-tile:focus-visible {
 
   .panel-shell-header[data-compact] .agenda-dhead-sub,
   .panel-shell-header[data-compact] .agenda-dhead-dots,
-  .panel-shell-header[data-compact] .agenda-dhead-week .agenda-ruler,
+  .panel-shell-header[data-compact] .agenda-dhead-week,
   .panel-shell-header[data-compact] .agenda-dhead-hoje,
   .panel-shell-header[data-compact] .agenda-dhead .agenda-view-toggle {
     display: none;
-  }
-
-  /* DEC-329: no cabeçalho encolhido a Semana fica numa linha: o título e o «Agendar» só com o «+». */
-  .panel-shell-header[data-compact] .agenda-dhead:has(.agenda-dhead-week) {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .panel-shell-header[data-compact] .agenda-dhead:has(.agenda-dhead-week) .agenda-dhead-row {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .panel-shell-header[data-compact] .agenda-dhead-add-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .panel-root .panel-shell-header[data-compact] .agenda-dhead-add {
-    width: 44px;
-    padding: 0;
-    justify-content: center;
   }
 
   .panel-shell-header[data-compact] .agenda-dhead-title {
@@ -26284,10 +26232,6 @@ button.hub-tile:focus-visible {
   .agenda-day:has(.agenda-wgrid-strip) .agenda-wsum {
     min-height: 28px;
     margin-bottom: var(--space-1);
-  }
-
-  .agenda-day:has(.agenda-wgrid-strip) .agenda-ruler-row {
-    margin-bottom: var(--space-2);
   }
 }
 
