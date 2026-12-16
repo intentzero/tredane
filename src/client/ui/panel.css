@@ -12959,9 +12959,15 @@ button.panel-auth-inline-link {
   border-color: var(--color-accent-border);
 }
 
-.inbox-thread-header .panel-header-action--primary[aria-pressed='true'] {
+/* Premido (Agendar aberto ao lado, DEC-344): o fundo escuro leva a sua própria cor de texto;
+ * sem ela ficava a do lima (`--color-accent-on-fill`), escuro sobre escuro. O seletor repete o
+ * de `.conversas-3col` para o hover não voltar a pintar de lima o que está aberto. */
+.inbox-thread-header .panel-header-action--primary[aria-pressed='true'],
+.conversas-3col .inbox-thread-header .panel-header-action--primary[aria-pressed='true'],
+.conversas-3col .inbox-thread-header .panel-header-action--primary[aria-pressed='true'][data-hovered] {
   background: var(--color-text-primary);
   border-color: var(--color-text-primary);
+  color: var(--color-text-on-primary);
 }
 
 /* DEC-274(1): no celular, Agendar mantém o texto (revê o só-ícone da DEC-161(3)). */
@@ -25561,6 +25567,8 @@ button.hub-tile:focus-visible {
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--color-surface-app);
+  /* DEC-339: o chão sobre o cartão fica a ΔE00 6,2 no escuro; o contorno diz que se toca. */
+  border: var(--size-border-width) solid var(--color-line-border);
 }
 
 .inicio-day-next-when {
