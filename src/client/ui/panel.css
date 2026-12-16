@@ -9389,21 +9389,36 @@ button.panel-auth-inline-link {
   color: var(--color-text-on-primary);
 }
 
-/* DEC-074: o Agendar entra da direita por cima do contato (420 px), até ao topo. */
+/* DEC-344 (revê DEC-074 no formato): o Agendar é uma coluna de 420 px ao lado da conversa, que
+ * recua para lhe dar lugar; nada fica por baixo, e o campo de escrever continua à vista para
+ * responder e marcar ao mesmo tempo. A lista sai enquanto o Agendar está aberto (a 1280–1440 px
+ * não cabem lista, conversa legível e Agendar) e volta ao fechar. */
+.conversas-3col[data-agendar='open'],
+.conversas-3col:not(.conversas-3col--drawer)[data-agendar='open'] {
+  grid-template-columns: minmax(var(--conversas-thread-min), 1fr) 420px;
+}
+
+.conversas-3col[data-agendar='open'] > .conversas-3col-list {
+  display: none;
+}
+
+.conversas-3col[data-agendar='open'] > .conversas-3col-thread {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 .conversas-3col > .conversas-3col-agendar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 420px;
-  max-width: 100%;
-  z-index: calc(var(--layer-overlay) + 2);
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   border-left: var(--size-border-width) solid var(--color-line-border);
-  box-shadow: var(--elevation-e2);
   background: var(--color-surface-app);
+  overflow: hidden;
   outline: none;
   animation: conversas-agendar-in var(--motion-duration-base) var(--motion-easing-standard);
 }
@@ -9415,7 +9430,8 @@ button.panel-auth-inline-link {
 
 @keyframes conversas-agendar-in {
   from {
-    transform: translateX(104%);
+    transform: translateX(var(--space-6));
+    opacity: 0;
   }
   to {
     transform: translateX(0);
@@ -11947,6 +11963,124 @@ button.panel-auth-inline-link {
 .inbox-dock-pills > .inbox-next-appt[data-disabled] {
   opacity: 0.6;
   cursor: default;
+}
+
+/* DEC-345 (A): «Enviar agenda» ao lado da faixa «Próximo»; a faixa encolhe para lhe dar lugar. */
+.inbox-dock-pills > .inbox-next-appt:has(+ .inbox-send-agenda) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.inbox-send-agenda {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inbox-send-agenda[data-pressed] {
+  background: var(--color-primary-ink);
+}
+
+.inbox-send-agenda[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+.inbox-send-agenda[data-disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* DEC-345 (C): Agendar recolhido no celular — barra por cima do compositor, um toque continua. */
+.inbox-agendar-min {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inbox-agendar-min-resume {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: var(--size-border-width) solid var(--color-primary-base);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inbox-agendar-min-resume > svg {
+  flex: none;
+  color: var(--color-primary-ink);
+}
+
+.inbox-agendar-min-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.inbox-agendar-min-text > strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-agendar-min-text > span {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-agendar-min-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-base);
+  color: var(--color-text-on-primary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-agendar-min-resume[data-focus-visible] {
+  outline: var(--size-focus-ring-width) solid var(--color-primary-base);
+  outline-offset: var(--size-focus-ring-offset);
+}
+
+/* O fluxo do Agendar vive num nó estável que entra na folha ou fica escondido (DEC-345). */
+.conversas-agendar-slot,
+.conversas-agendar-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .inbox-dock-pills > .inbox-window-banner--soon {
@@ -22407,6 +22541,7 @@ button.hub-tile:focus-visible {
   .conversas-3col > .conversas-3col-list,
   .conversas-3col > .conversas-3col-thread,
   .conversas-3col > .conversas-3col-contact,
+  .conversas-3col > .conversas-3col-agendar,
   .conversas-3col > .conversas-empty-pane {
     border: var(--size-border-width) solid var(--color-line-border);
     border-radius: var(--radius-xl);
@@ -22416,6 +22551,11 @@ button.hub-tile:focus-visible {
   }
 
   .conversas-3col > .conversas-3col-thread {
+    overflow: hidden;
+  }
+
+  /* DEC-344: o Agendar é o terceiro cartão; o fluxo rola por dentro, como o da Agenda. */
+  .conversas-3col > .conversas-3col-agendar {
     overflow: hidden;
   }
 

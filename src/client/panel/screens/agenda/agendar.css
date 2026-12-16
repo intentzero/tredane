@@ -456,7 +456,7 @@
   cursor: pointer;
 }
 .agd-icon-btn:active { background: var(--color-primary-tint); }
-.agd-top-end { flex: none; width: 44px; }
+.agd-top-end { flex: none; width: 44px; margin-left: auto; }
 .agd-steps {
   flex: 1;
   display: flex;
