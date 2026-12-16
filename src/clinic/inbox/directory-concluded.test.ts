@@ -22,7 +22,7 @@ describe('directório Clientes — filtro Concluídos', () => {
         ingestContactMessage(
           db,
           caller,
-          { providerEventKey: `wa:evt:conc-${n}`, waId: `55119999900${20 + n}`, displayName: name, body: 'Oi' },
+          { providerEventKey: `wa:evt:conc-${n}`, channel: 'whatsapp', address: `55119999900${20 + n}`, displayName: name, body: 'Oi' },
           systemClock,
         ).contact!.id
       const ids = {

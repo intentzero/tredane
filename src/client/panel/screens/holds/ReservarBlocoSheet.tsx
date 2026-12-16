@@ -19,6 +19,7 @@ import {
 import { HoldSelect } from './HoldSelect'
 import { useVisualViewportSheet } from './useVisualViewportSheet'
 import { InlineLoading } from '../../states/InlineLoading'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Props = {
   open: boolean
@@ -55,6 +56,7 @@ function slotTime(ms: number, timeZone: string): string {
 }
 
 export function ReservarBlocoSheet(props: Props) {
+  const channel = useChannelName()
   const { open, tenantId, api, generation, conversationId, contactName, windowOpen, onClose, onReserved, initialServiceId, initialProfessionalId, initialDate } = props
   const [config, setConfig] = useState<ClinicConfigSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -493,7 +495,7 @@ export function ReservarBlocoSheet(props: Props) {
                 {windowOpen ? (
                   <label className="agd-check">
                     <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-                    <span>Avisar a paciente pelo WhatsApp</span>
+                    <span>Avisar a paciente pelo {channel}</span>
                   </label>
                 ) : null}
                 {!windowOpen || notify ? (

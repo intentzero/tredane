@@ -23,12 +23,12 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
     try {
       const a = upsertContact(
         boot.db,
-        { tenantId: 'clinic-demo-a', waId: '551100000001', displayName: 'A' },
+        { tenantId: 'clinic-demo-a', channel: 'whatsapp', address: '551100000001', displayName: 'A' },
         clock,
       )
       const b = upsertContact(
         boot.db,
-        { tenantId: 'clinic-demo-b', waId: '551100000002', displayName: 'B' },
+        { tenantId: 'clinic-demo-b', channel: 'whatsapp', address: '551100000002', displayName: 'B' },
         clock,
       )
       const cnvA = createConversation(boot.db, { tenantId: 'clinic-demo-a', contactId: a.id }, clock)
@@ -62,7 +62,7 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
     try {
       const contact = upsertContact(
         boot.db,
-        { tenantId: 'clinic-demo-a', waId: '551100000003', displayName: 'C' },
+        { tenantId: 'clinic-demo-a', channel: 'whatsapp', address: '551100000003', displayName: 'C' },
         clock,
       )
       const cnv = createConversation(boot.db, { tenantId: 'clinic-demo-a', contactId: contact.id }, clock)
@@ -97,7 +97,7 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
     try {
       const contact = upsertContact(
         boot.db,
-        { tenantId: 'clinic-demo-ttl', waId: '551100000003', displayName: 'T' },
+        { tenantId: 'clinic-demo-ttl', channel: 'whatsapp', address: '551100000003', displayName: 'T' },
         clock,
       )
       const cnv = createConversation(
@@ -158,7 +158,7 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
       )
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511999000130', displayName: 'Cliente' },
+        { tenantId, channel: 'whatsapp', address: '5511999000130', displayName: 'Cliente' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -220,7 +220,7 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
       )
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511999000131', displayName: 'Cliente' },
+        { tenantId, channel: 'whatsapp', address: '5511999000131', displayName: 'Cliente' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -254,7 +254,7 @@ describe('ActiveCatalogSubject (DEC-223)', () => {
     try {
       const contact = upsertContact(
         boot.db,
-        { tenantId: 'clinic-demo-acs-clear', waId: '551100000004', displayName: 'C' },
+        { tenantId: 'clinic-demo-acs-clear', channel: 'whatsapp', address: '551100000004', displayName: 'C' },
         clock,
       )
       const cnv = createConversation(

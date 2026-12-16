@@ -25,7 +25,7 @@ describe('rascunho automático órfão', () => {
     try {
       const tenantId = 'clinic-demo-a'
       const caller = workerCaller(tenantId)
-      const contact = upsertContact(boot.db, { tenantId, waId: '5511900000099', displayName: 'Cliente' }, clock)
+      const contact = upsertContact(boot.db, { tenantId, channel: 'whatsapp', address: '5511900000099', displayName: 'Cliente' }, clock)
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
       const created = clock.nowMs() - 120_000
       boot.db.run(

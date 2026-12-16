@@ -25,7 +25,7 @@ import {
   type MetaTemplateCreateError,
   type MetaTemplateStatusEntry,
   type WhatsappTemplateCatalogEntry,
-} from '../clinic/inbox/templates'
+} from '../clinic/whatsapp/templates'
 import { createChannelLogger } from '../ops/log'
 import { metaSealKeys } from '../security/sealed-secret'
 import type { WorkerBindings } from '../worker/bindings'

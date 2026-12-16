@@ -42,6 +42,7 @@ export {
   returnConversationToAiOp,
   sendHandoverNoticeOp,
   sendOutboundMessageOp,
+  canSpeak,
   unblockContactOp,
   type ContactAppointmentItem,
   type HandoverNoticeStatus,
@@ -96,33 +97,6 @@ export {
   findOutboundByClientRequestId,
   findOutboundByProviderMessageId,
   canAdvanceDelivery,
-  mapMetaStatusToDelivery,
   type OutboundMessageRow,
 } from './outbound'
 
-export {
-  applyMetaTemplateStatusEvent,
-  applyMetaTemplateStatuses,
-  whatsappTemplateStatesForAdmin,
-  type WhatsappTemplateAdminState,
-  type MetaTemplateCreateError,
-  isWhatsappTemplateApproved,
-  listWhatsappTemplates,
-  mapMetaTemplateStatus,
-  metaTemplateName,
-  resolveWhatsappTemplateVersion,
-  reconcileWhatsappTemplateCatalog,
-  seedSyntheticWhatsappTemplates,
-  upsertWhatsappTemplates,
-  validateTemplateSend,
-  SYNTHETIC_WHATSAPP_TEMPLATES,
-  type MetaTemplateStatusEntry,
-  type WhatsappTemplateMode,
-  type WhatsappTemplateRow,
-} from './templates'
-
-export {
-  computeMessagingWindow,
-  messagingWindowForConversation,
-  type MessagingWindow,
-} from './window'

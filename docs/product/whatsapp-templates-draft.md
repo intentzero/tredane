@@ -18,7 +18,7 @@ Não inventar a categoria cobrada pela Meta nem o preço: a Meta decide a catego
 
 ## Fonte da verdade dos textos
 
-O catálogo `SYNTHETIC_WHATSAPP_TEMPLATES` em `src/clinic/inbox/templates.ts` é o que o painel mostra como prévia. Também dá a ordem dos parâmetros no envio. O texto submetido à Meta tem de ser **igual** ao `bodyPreview` desse catálogo, com `{{nome}}` trocado por `{{n}}` na ordem de `paramKeys`. Quem muda um texto muda os dois no mesmo PR.
+O catálogo `SYNTHETIC_WHATSAPP_TEMPLATES` em `src/clinic/whatsapp/templates.ts` é o que o painel mostra como prévia. Também dá a ordem dos parâmetros no envio. O texto submetido à Meta tem de ser **igual** ao `bodyPreview` desse catálogo, com `{{nome}}` trocado por `{{n}}` na ordem de `paramKeys`. Quem muda um texto muda os dois no mesmo PR.
 
 **Mudar o texto de um modelo já criado (DEC-311).** A Meta não deixa editar o texto de um modelo aprovado sem nova análise. No catálogo:
 1. Copiar o texto atual (`bodyPreview`, `paramKeys`, `quickReplies`) para `previousVersions`, com o número da versão atual.

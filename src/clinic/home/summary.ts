@@ -9,6 +9,7 @@
  * Dia e semana são do fuso da clínica (DEC-008); a semana começa à segunda
  * (DEC-040).
  */
+import { primaryAddressJoin } from '../contacts'
 import type { Clock } from '../../db/clock'
 import { AI_ACTOR_ID } from '../ai-actor'
 import { ensureClinicSettings } from '../config/settings'
@@ -364,8 +365,8 @@ export function homeSummaryOp(
 type QueueCandidate = { item: HomeQueueItem; urgentAt: number; late: boolean }
 
 /** Nome ou telefone com máscara: o mesmo formato das outras telas (nunca o número inteiro). */
-function label(name: string | null | undefined, waId?: string | null): string {
-  return contactDisplayLabel(name, waId)
+function label(name: string | null | undefined, address?: string | null): string {
+  return contactDisplayLabel(name, address)
 }
 
 /**
@@ -388,13 +389,14 @@ function buildHomeQueue(
     last_message_at: number | null
     assignment_version: number
     display_name: string | null
-    wa_id: string
+    address: string | null
     needs_person: number
   }>(
-    `SELECT c.id, c.last_message_at, c.assignment_version, ct.display_name, ct.wa_id,
+    `SELECT c.id, c.last_message_at, c.assignment_version, ct.display_name, ca.address,
             CASE WHEN ${NEEDS_PERSON_SQL} THEN 1 ELSE 0 END AS needs_person
        FROM conversations c
        JOIN contacts ct ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
+       ${primaryAddressJoin()}
       WHERE c.tenant_id = ?
         AND (
           (c.assignee_clerk_user_id IS NULL AND ${DUAL_UNREAD_SQL})
@@ -418,7 +420,7 @@ function buildHomeQueue(
         kind: 'unassigned',
         key: `conv:${r.id}`,
         conversationId: r.id,
-        contactLabel: label(r.display_name, r.wa_id),
+        contactLabel: label(r.display_name, r.address),
         since,
         waitAlertAt: alertAt,
         needsPerson: r.needs_person === 1,
@@ -436,12 +438,13 @@ function buildHomeQueue(
     starts_at: number | null
     expires_at: number | null
     display_name: string | null
-    wa_id: string | null
+    address: string | null
   }>(
     `SELECT p.id, p.conversation_id, p.amount_cents, p.starts_at, p.expires_at,
-            ct.display_name, ct.wa_id
+            ct.display_name, ca.address
        FROM pix_charges p
        LEFT JOIN contacts ct ON ct.tenant_id = p.tenant_id AND ct.id = p.contact_id
+       ${primaryAddressJoin()}
       WHERE p.tenant_id = ? AND p.status = 'awaiting_payment'
         AND (p.expires_at IS NULL OR p.expires_at > ?)
       ORDER BY p.expires_at IS NULL, p.expires_at, p.id`,
@@ -455,7 +458,7 @@ function buildHomeQueue(
         key: `pix:${r.id}`,
         chargeId: r.id,
         conversationId: r.conversation_id,
-        contactLabel: label(r.display_name, r.wa_id),
+        contactLabel: label(r.display_name, r.address),
         amountCents: Number(r.amount_cents),
         startsAt: r.starts_at,
         expiresAt: r.expires_at,
@@ -498,11 +501,12 @@ function buildHomeQueue(
       id: string
       last_message_at: number | null
       display_name: string | null
-      wa_id: string
+      address: string | null
     }>(
-      `SELECT c.id, c.last_message_at, ct.display_name, ct.wa_id
+      `SELECT c.id, c.last_message_at, ct.display_name, ca.address
          FROM conversations c
          JOIN contacts ct ON ct.tenant_id = c.tenant_id AND ct.id = c.contact_id
+         ${primaryAddressJoin()}
         WHERE c.tenant_id = ? AND c.assignee_clerk_user_id = ? AND ${DUAL_UNREAD_SQL}
         ORDER BY c.last_message_at, c.id`,
       tenantId,
@@ -520,7 +524,7 @@ function buildHomeQueue(
           since,
           single:
             mine.length === 1
-              ? { conversationId: first.id, contactLabel: label(first.display_name, first.wa_id) }
+              ? { conversationId: first.id, contactLabel: label(first.display_name, first.address) }
               : null,
         },
         urgentAt: alertAt ?? since ?? now,

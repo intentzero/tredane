@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createControllableClock } from '../../db/clock'
 import { bootClinicDb } from '../test-db'
 import {
+  CONTACT_CHILD_TABLES,
   CONVERSATION_CHILDREN_WITH_OWN_CHILDREN,
   CONVERSATION_STATE_TABLES,
 } from './conversation-state'
@@ -26,7 +27,11 @@ describe('estado da conversa apagado com a conversa (AC-52 / lab_reset)', () => 
   it('toda a tabela com FK para conversations ou contacts está tratada pelos dois caminhos', () => {
     const { db, close } = bootClinicDb({ clock: createControllableClock(0) })
     try {
-      const handled = new Set<string>([...CONVERSATION_STATE_TABLES, ...CONVERSATION_CHILDREN_WITH_OWN_CHILDREN])
+      const handled = new Set<string>([
+        ...CONVERSATION_STATE_TABLES,
+        ...CONVERSATION_CHILDREN_WITH_OWN_CHILDREN,
+        ...CONTACT_CHILD_TABLES,
+      ])
       const missing = [...fkChildren(db, 'conversations'), ...fkChildren(db, 'contacts')].filter(
         (table) => !handled.has(table),
       )

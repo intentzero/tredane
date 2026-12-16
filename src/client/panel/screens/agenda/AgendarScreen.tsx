@@ -83,6 +83,7 @@ import {
 import { pendingPixIn } from './freeSlots'
 import './agendar.css'
 import { InlineLoading } from '../../states/InlineLoading'
+import { useChannelName } from '../../tenant/TenantContext'
 
 type Props = {
   tenantId: string
@@ -1630,6 +1631,7 @@ type ReviewProps = {
  * o resumo com «Alterar» em cada linha e o «Como concluir» de sempre (DEC-047, DEC-202).
  */
 function ReviewStep(p: ReviewProps) {
+  const channel = useChannelName()
   const { api, tenantId, fo, ctx, service, slot, timezone } = p
   const start = formatSlotTime(slot.startsAt, timezone)
   const end = formatSlotTime(slot.endsAt, timezone)
@@ -1712,7 +1714,7 @@ function ReviewStep(p: ReviewProps) {
       return { notice: 'sent' }
     } catch (e) {
       // REQ-033: falha do aviso não desfaz o compromisso.
-      return { notice: 'failed', noticeDetail: friendlyError(e, 'O WhatsApp não enviou.') }
+      return { notice: 'failed', noticeDetail: friendlyError(e, `O ${channel} não enviou.`) }
     }
   }
 
@@ -1807,7 +1809,7 @@ function ReviewStep(p: ReviewProps) {
             updated.rescheduleNotice === 'window_closed'
               ? 'A janela de 24 h está fechada: o aviso não foi enviado.'
               : updated.rescheduleNotice === 'failed'
-                ? 'O aviso no WhatsApp não saiu.'
+                ? `O aviso no ${channel} não saiu.`
                 : undefined,
         })
         return
@@ -1980,7 +1982,7 @@ function ReviewStep(p: ReviewProps) {
                 ) : null}
                 <section className="agd-proposal" aria-labelledby="agd-proposal-title">
                   <h3 id="agd-proposal-title" className="agd-proposal-title">
-                    Link pelo WhatsApp
+                    Link pelo {channel}
                   </h3>
                   {canNotify ? (
                     <p className="agd-proposal-hint">
@@ -1991,7 +1993,7 @@ function ReviewStep(p: ReviewProps) {
                     <p className="agd-proposal-hint" role="note">
                       {ctx.conversationId
                         ? 'A janela de 24 h está fechada: o link não pode ser enviado. Retome o contato pelo cliente.'
-                        : 'Sem conversa vinculada não dá para enviar o link pelo WhatsApp.'}
+                        : `Sem conversa vinculada não dá para enviar o link pelo ${channel}.`}
                     </p>
                   )}
                 </section>
@@ -2135,12 +2137,13 @@ function NoticeField(p: {
   message: string
   setMessage: (v: string) => void
 }) {
+  const channel = useChannelName()
   if (!p.canNotify) {
     return (
       <p className="agd-note" role="note">
         {p.hasConversation
-          ? 'Aviso pelo WhatsApp indisponível: a janela de 24 h está fechada. Fora dela só um modelo aprovado pode ser enviado.'
-          : 'Sem conversa vinculada: o aviso pelo WhatsApp não será enviado.'}
+          ? `Aviso pelo ${channel} indisponível: a janela de 24 h está fechada. Fora dela só um modelo aprovado pode ser enviado.`
+          : `Sem conversa vinculada: o aviso pelo ${channel} não será enviado.`}
       </p>
     )
   }
@@ -2148,11 +2151,11 @@ function NoticeField(p: {
     <div className="agd-notice">
       <label className="agd-check">
         <input type="checkbox" checked={p.notify} onChange={(e) => p.setNotify(e.target.checked)} />
-        <span>Enviar confirmação ao contato pelo WhatsApp</span>
+        <span>Enviar confirmação ao contato pelo {channel}</span>
       </label>
       {p.notify ? (
         <TextField className="panel-field" value={p.message} onChange={p.setMessage}>
-          <Label>Mensagem para o contato (WhatsApp)</Label>
+          <Label>Mensagem para o contato ({channel})</Label>
           <TextArea className="agd-textarea" rows={4} />
           <span className="panel-field-hint">Enviada ao confirmar. Você pode editar o texto.</span>
         </TextField>
@@ -2168,6 +2171,7 @@ function AgendarSuccess(props: {
   onConversation: () => void
   onAgenda: () => void
 }) {
+  const channel = useChannelName()
   const { success } = props
   const ref = useRef<HTMLHeadingElement | null>(null)
   useEffect(() => ref.current?.focus(), [])
@@ -2214,7 +2218,7 @@ function AgendarSuccess(props: {
           <div className="agd-table-row"><dt>Profissional</dt><dd>{success.professionalName}</dd></div>
           <div className="agd-table-row"><dt>Quando</dt><dd>{success.whenLabel}</dd></div>
           <div className="agd-table-row">
-            <dt>WhatsApp</dt>
+            <dt>{channel}</dt>
             <dd
               data-notice={success.notice === 'proposed' || success.notice === 'sent' ? 'sent' : success.notice === 'failed' ? 'failed' : undefined}
               role={success.notice === 'failed' ? 'alert' : undefined}

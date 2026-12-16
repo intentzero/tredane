@@ -95,7 +95,7 @@ function setup() {
   const ing = ingestContactMessage(
     boot.db,
     caller,
-    { providerEventKey: 'wa:332:in', waId: '5511999000332', body: 'oi' },
+    { providerEventKey: 'wa:332:in', channel: 'whatsapp', address: '5511999000332', body: 'oi' },
     boot.clock,
   )
   let n = 0
@@ -113,7 +113,7 @@ function setup() {
       },
       boot.clock,
     )
-    const ob = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+    const ob = sent.outbox.find((o) => o.type === 'channel.send')!
     return { outboundId: sent.value.outbound.id, ob }
   }
   return { ...boot, send }
@@ -158,7 +158,7 @@ describe('DO — o que a Meta diz de cada envio fica na intenção de envio', ()
           providerEventKey: 'st:a:failed',
           statusMessageId: 'wamid.a',
           status: 'failed',
-          metaErrorCode: 131042,
+          providerErrorCode: 131042,
           pricingCategory: 'service',
           pricingType: 'regular',
         },
@@ -207,7 +207,7 @@ describe('DO — o que a Meta diz de cada envio fica na intenção de envio', ()
       reconcileOutboundStatusOp(
         db,
         queueCaller(T_A),
-        { providerEventKey: 'st:b2', statusMessageId: 'wamid.b2', status: 'delivered', metaErrorCode: 131042 },
+        { providerEventKey: 'st:b2', statusMessageId: 'wamid.b2', status: 'delivered', providerErrorCode: 131042 },
         clock,
       )
       expect(row(db, a.outboundId)).toMatchObject({ failure_reason: 'failed', meta_error_code: null })
@@ -273,7 +273,7 @@ describe('DO — o que a Meta diz de cada envio fica na intenção de envio', ()
           providerEventKey: 'st:d:failed',
           statusMessageId: 'wamid.d',
           status: 'failed',
-          metaErrorCode: 131042,
+          providerErrorCode: 131042,
           pricingCategory: 'service',
           pricingType: 'regular',
         },
@@ -316,7 +316,7 @@ describe('DO — o que a Meta diz de cada envio fica na intenção de envio', ()
           idempotencyKey: ob.idempotencyKey,
           outcome: 'failed',
           errorCode: 'meta_http_400_131042',
-          metaErrorCode: 131042,
+          providerErrorCode: 131042,
         },
         clock,
       )

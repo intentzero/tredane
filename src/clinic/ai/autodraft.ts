@@ -13,6 +13,7 @@
  *   Injeção e assunto fora do agendamento pausam a IA (DEC-083). Modelo falhou / saída
  *   rejeitada → frase DEC-107 + alerta à equipe, sem pausar a IA (#404 / #489).
  */
+import { intentWithChoices, toActions } from '../channel/intent'
 import { isStopRequested, markStopRequested } from '../feedback/client-feedback'
 import { conversationHasUpcomingVisit } from './upcoming'
 import { closeAttendance } from '../inbox/close-attendance'
@@ -36,7 +37,7 @@ import { needsAudienceLine } from './variant-line'
 import { getConversation } from '../inbox/conversations'
 import { HANDOVER_NOTICE_ACTOR } from '../inbox/handover-notice'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
-import { sendOutboundMessageOp } from '../inbox/operations'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import {
   clientWebMyAppointmentsBody,
   clientWebOfferBody,
@@ -53,7 +54,6 @@ import {
   clinicTodayOpenState,
   hubOpeningBody,
 } from '../../clientweb/hub'
-import { messagingWindowForConversation } from '../inbox/window'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
 import { classifyTurn, type TurnClass } from './classify-turn'
@@ -788,7 +788,7 @@ export async function runDueAutoDrafts(
     // AI off e funil/LLM.
     const reviewFlagMatch = parseReviewFlagRequest(inboundBody)
     if (reviewFlagMatch.matched) {
-      if (!messagingWindowForConversation(db, tenantId, job.conversationId, now).open) {
+      if (canSpeak(db, tenantId, job.conversationId, 'resposta', now).mode !== 'free') {
         skip('window_closed')
         continue
       }
@@ -812,13 +812,12 @@ export async function runDueAutoDrafts(
           caller,
           {
             conversationId: job.conversationId,
-            body: REVIEW_FLAG_CLIENT_ACK,
+            intent: intentWithChoices('resposta', REVIEW_FLAG_CLIENT_ACK, {
+              actions: toActions(reviewFlagAckInteractiveButtons(job.conversationId)),
+            }),
             clientRequestId: `ai-review-flag:${job.messageId}`,
             authorClerkUserId: AUTODRAFT_ACTOR_ID,
             authorDisplayName: AUTODRAFT_ACTOR_NAME,
-            interactive: {
-              buttons: reviewFlagAckInteractiveButtons(job.conversationId),
-            },
           },
           clock,
         )
@@ -837,7 +836,7 @@ export async function runDueAutoDrafts(
       continue
     }
     if (!isClinicAiAssistEnabled(db, tenantId)) { skip('ai_not_enabled'); continue }
-    if (!messagingWindowForConversation(db, tenantId, job.conversationId, now).open) { skip('window_closed'); continue }
+    if (canSpeak(db, tenantId, job.conversationId, 'resposta', now).mode !== 'free') { skip('window_closed'); continue }
     // DEC-226 / CF-26: mídia sem texto → frase fixa; nunca handoff. Antes da pausa
     // DEC-083 para a cliente ainda ouvir «não consigo ver/ouvir» com IA pausada.
     {
@@ -856,11 +855,9 @@ export async function runDueAutoDrafts(
             caller,
             {
               conversationId: job.conversationId,
-              body: MEDIA_ASK_TEXT,
-              interactive: (() => {
-                const buttons = humanTeamOfferButtons(db, tenantId, clock)
-                return buttons.length > 0 ? { buttons } : undefined
-              })(),
+              intent: intentWithChoices('resposta', MEDIA_ASK_TEXT, {
+                actions: toActions(humanTeamOfferButtons(db, tenantId, clock)),
+              }),
               clientRequestId: `ai-media-ask:${job.messageId}`,
               authorClerkUserId: AUTODRAFT_ACTOR_ID,
               authorDisplayName: AUTODRAFT_ACTOR_NAME,

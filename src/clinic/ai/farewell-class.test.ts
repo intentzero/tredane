@@ -120,7 +120,7 @@ async function setup(opts: { classify: boolean; body: string }) {
     clock,
   )
   setClinicAiAssistEnabled(db, tenantId, true, clock)
-  const contact = upsertContact(db, { tenantId, waId: '5511900000002', displayName: 'Cliente Teste' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000002', displayName: 'Cliente Teste' }, clock)
   const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   insertMessage(
     db,
@@ -152,10 +152,7 @@ async function setup(opts: { classify: boolean; body: string }) {
     llmOutOfDo: true,
     intentLlmEnabled: opts.classify,
     enqueueLlmJob: async () => {},
-    prepareClientWebOffer: async () => ({
-      buttons: [],
-      ctaUrl: { displayText: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' },
-    }) as never,
+    prepareClientWebOffer: async () => ({ label: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' }) as never,
   }
   await runDueAutoDrafts(db, caller, clock, deps, { limit: 1 })
   const job = getLlmJobByIdempotency(

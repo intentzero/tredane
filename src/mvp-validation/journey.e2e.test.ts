@@ -55,7 +55,7 @@ describe('MVP-31 — jornada E2E sintética (#45)', () => {
         workerCaller(CLINIC_A, ATT_A),
         {
           providerEventKey: 'wa:mvp31:a:1',
-          waId: '5511999001010',
+          channel: 'whatsapp', address: '5511999001010',
           displayName: 'Carla Fictícia',
           body: 'Quero agendar limpeza',
         },
@@ -119,7 +119,7 @@ describe('MVP-31 — jornada E2E sintética (#45)', () => {
         workerCaller(CLINIC_B, 'user_synth_owner_b'),
         {
           providerEventKey: 'wa:mvp31:b:1',
-          waId: '5511999001010',
+          channel: 'whatsapp', address: '5511999001010',
           displayName: 'Carla Outra Clínica',
           body: 'Olá B',
         },
@@ -283,7 +283,7 @@ describe('MVP-31 — jornada E2E sintética (#45)', () => {
         },
         a.clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
       applyOutboundSendResultOp(
         a.db,
         queueCaller(CLINIC_A),

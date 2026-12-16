@@ -70,7 +70,7 @@ async function setup(body: string) {
     { ...base, name: 'Toxina botulínica (3 regiões)', priceCents: 120000, clientExplanation: 'Testa, glabela e pés de galinha.' },
     clock,
   )
-  const contact = upsertContact(db, { tenantId, waId: '5511900000001', displayName: 'Bia' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000001', displayName: 'Bia' }, clock)
   const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   const msg = insertMessage(
     db,

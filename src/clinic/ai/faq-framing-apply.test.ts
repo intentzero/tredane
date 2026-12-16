@@ -129,7 +129,7 @@ async function setup(opts: { body: string; framing?: boolean; classify?: boolean
     'owner',
     clock,
   )
-  const contact = upsertContact(db, { tenantId, waId: '5511900000003', displayName: 'Cliente Teste' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000003', displayName: 'Cliente Teste' }, clock)
   const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   const msg = insertMessage(
     db,
@@ -149,10 +149,7 @@ async function setup(opts: { body: string; framing?: boolean; classify?: boolean
       queued.push(m)
     },
     prepareClientWebOffer: async () =>
-      ({
-        buttons: [],
-        ctaUrl: { displayText: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' },
-      }) as never,
+      ({ label: 'Abrir agenda', url: 'https://staging.example.com/c/cw1_AAAAAAAAAAAAAAAAAAAAAAAA' }) as never,
   }
   const outcomes = await runDueAutoDrafts(db, caller, clock, deps, { limit: 1 })
   const job = getLlmJobByIdempotency(

@@ -7,7 +7,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { AI_ACTOR_ID, AI_ACTOR_NAME } from '../ai-actor'
 import { readAiReplyPause } from '../ai/human-handoff'
 import {
@@ -62,7 +62,7 @@ describe('closeConversationOp — oportunidade / Em atendimento', () => {
         caller,
         {
           providerEventKey: 'wa:encerrar:no-future',
-          waId: '5511987111001',
+          channel: 'whatsapp', address: '5511987111001',
           displayName: 'Paulo',
           body: 'oi',
         },
@@ -193,7 +193,7 @@ describe('closeConversationOp — oportunidade / Em atendimento', () => {
         caller,
         {
           providerEventKey: 'wa:encerrar:future',
-          waId: '5511987111002',
+          channel: 'whatsapp', address: '5511987111002',
           displayName: 'Paulo',
           body: 'oi',
         },

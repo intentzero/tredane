@@ -16,13 +16,12 @@ import { readZoneSnapshots, zoneLabel } from '../config/zones'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
-import { sendOutboundMessageOp } from '../inbox/operations'
 import {
-  isWhatsappTemplateApproved,
-  SYNTHETIC_WHATSAPP_TEMPLATES,
-  whatsappTemplateVersions,
-} from '../inbox/templates'
-import { messagingWindowForConversation } from '../inbox/window'
+  outboundPreApprovedActionLabels,
+  outboundPreApprovedReady,
+  sendOutboundMessageOp,
+  canSpeak,
+} from '../inbox/operations'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import { getPixSignalSettings } from '../pix/signal-settings'
@@ -47,8 +46,6 @@ import { isStopRequested } from '../feedback/client-feedback'
 export const PRESENCE_ACTOR = 'system:presence-ask'
 export const PRESENCE_ACTOR_DISPLAY = 'Sistema'
 
-export const PRESENCE_TEMPLATE_NAME = 'tredane_confirmacao_presenca'
-export const PRESENCE_TEMPLATE_LANGUAGE = 'pt_BR'
 
 export const PRESENCE_BUTTONS = {
   yes: { idSuffix: 'yes', title: 'Confirmo presença' },
@@ -332,12 +329,8 @@ function presenceButtonTitlesByAction(): Map<string, 'yes' | 'change'> {
     [PRESENCE_BUTTONS.yes.title, 'yes'],
     [PRESENCE_BUTTONS.change.title, 'change'],
   ])
-  const entry = SYNTHETIC_WHATSAPP_TEMPLATES.find(
-    (t) => t.name === PRESENCE_TEMPLATE_NAME && t.language === PRESENCE_TEMPLATE_LANGUAGE,
-  )
-  if (!entry) return titles
-  for (const v of whatsappTemplateVersions(entry)) {
-    const [yes, change] = v.quickReplies
+  for (const labels of outboundPreApprovedActionLabels('confirmar_presenca')) {
+    const [yes, change] = labels
     if (yes && !titles.has(yes)) titles.set(yes, 'yes')
     if (change && !titles.has(change)) titles.set(change, 'change')
   }
@@ -420,7 +413,7 @@ export function presenceAskBody(input: {
  * (`reconcileWhatsappTemplateCatalog`), nunca este envio.
  */
 function presenceTemplateApproved(db: ClinicDb, tenantId: string): boolean {
-  return isWhatsappTemplateApproved(db, tenantId, PRESENCE_TEMPLATE_NAME, PRESENCE_TEMPLATE_LANGUAGE)
+  return outboundPreApprovedReady(db, tenantId, 'confirmar_presenca')
 }
 
 type SendAskResult =
@@ -443,16 +436,23 @@ function sendPresenceAsk(
   const deadline =
     deadlineAt != null && deadlineAt > now ? formatBookedWhenAt(settings.timezone, deadlineAt) : null
   const caller = workerCaller(tenantId, PRESENCE_ACTOR)
-  const window = messagingWindowForConversation(db, tenantId, row.conversation_id, now)
-
+  // Texto livre ou a mensagem pré-aprovada da presença (DEC-234); o canal decide (ADR-0024 F3).
+  if (canSpeak(db, tenantId, row.conversation_id, 'confirmar_presenca', now).mode === 'none') {
+    return { ok: false, reason: 'no_template' }
+  }
+  const actions = [
+    { id: presenceButtonId(row.id, 'yes'), label: PRESENCE_BUTTONS.yes.title },
+    { id: presenceButtonId(row.id, 'change'), label: PRESENCE_BUTTONS.change.title },
+  ]
   try {
-    if (window.open) {
-      const sent = sendOutboundMessageOp(
-        db,
-        caller,
-        {
-          conversationId: row.conversation_id,
-          body: presenceAskBody({
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId: row.conversation_id,
+        intent: {
+          purpose: 'confirmar_presenca',
+          text: presenceAskBody({
             firstName: info.firstName,
             clinicName: opts.clinicName,
             service: info.service,
@@ -461,45 +461,23 @@ function sendPresenceAsk(
             deadline,
             keepsSignal: settings.cancelWindowSource === 'signal',
           }),
-          interactive: {
-            buttons: [
-              { id: presenceButtonId(row.id, 'yes'), title: PRESENCE_BUTTONS.yes.title },
-              { id: presenceButtonId(row.id, 'change'), title: PRESENCE_BUTTONS.change.title },
-            ],
+          actions,
+          preApproved: {
+            facts: {
+              nome_contato: info.firstName ?? 'tudo bem',
+              nome_clinica: opts.clinicName ?? 'clínica',
+              servico: info.service,
+              data_hora: when,
+              // A mensagem pré-aprovada diz sempre «faça isso até {{prazo}}» e não pode omitir a
+              // frase como o texto livre. Com o prazo já passado (pergunta reaberta pela equipe) a
+              // resposta vale até ao início do horário (`setPresenceByTeamOp`), e é essa a hora.
+              prazo: deadline ?? when,
+            },
+            // O toque devolve o identificador e não depende do rótulo (DEC-311): «sim» primeiro.
+            actions,
           },
-          omitHumanTeamAugment: true,
-          clientRequestId: opts.clientRequestId,
-          authorClerkUserId: PRESENCE_ACTOR,
-          authorDisplayName: PRESENCE_ACTOR_DISPLAY,
         },
-        clock,
-      )
-      return { ok: true, messageId: sent.value.message.id, outbox: sent.outbox }
-    }
-    if (!presenceTemplateApproved(db, tenantId)) return { ok: false, reason: 'no_template' }
-    // O modelo diz sempre «faça isso até {{prazo}}» e não pode omitir a frase como o texto
-    // livre. Com o prazo já passado (pergunta reaberta pela equipe) a resposta vale até ao
-    // início do horário (`setPresenceByTeamOp`), e é essa a hora que o modelo diz.
-    const templateDeadline = deadline ?? when
-    const sent = sendOutboundMessageOp(
-      db,
-      caller,
-      {
-        conversationId: row.conversation_id,
-        template: {
-          name: PRESENCE_TEMPLATE_NAME,
-          language: PRESENCE_TEMPLATE_LANGUAGE,
-          params: {
-            nome_contato: info.firstName ?? 'tudo bem',
-            nome_clinica: opts.clinicName ?? 'clínica',
-            servico: info.service,
-            data_hora: when,
-            prazo: templateDeadline,
-          },
-          // O clique devolve o payload e não depende do texto do botão (DEC-311): a ordem é a
-          // dos botões do modelo, «sim» primeiro.
-          quickReplyPayloads: [presenceButtonId(row.id, 'yes'), presenceButtonId(row.id, 'change')],
-        },
+        omitHumanTeamAugment: true,
         clientRequestId: opts.clientRequestId,
         authorClerkUserId: PRESENCE_ACTOR,
         authorDisplayName: PRESENCE_ACTOR_DISPLAY,

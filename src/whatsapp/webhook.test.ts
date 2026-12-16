@@ -348,7 +348,8 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
           caller: ReturnType<typeof queueCaller>,
           input: {
             providerEventKey: string
-            waId: string
+            channel: string
+            address: string
             displayName?: string
             body: string
             occurredAtMs?: number
@@ -595,7 +596,8 @@ describe('Webhook Meta — ingest, dedup, isolamento (#32)', () => {
                 caller: ReturnType<typeof queueCaller>,
                 input: {
                   providerEventKey: string
-                  waId: string
+                  channel: string
+                  address: string
                   displayName?: string
                   body: string
                   occurredAtMs?: number
@@ -747,7 +749,7 @@ describe('Webhook Meta — erro e pricing dos estados (DEC-332 (vii) e (ix))', (
         expect.objectContaining({
           statusMessageId: 'wamid.OUT_332',
           status: 'failed',
-          metaErrorCode: 131042,
+          providerErrorCode: 131042,
           pricingCategory: 'service',
           pricingType: 'regular',
         }),

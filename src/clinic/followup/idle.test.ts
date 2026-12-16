@@ -9,7 +9,7 @@ import { AI_ACTOR_ID } from '../ai-actor'
 import { notifyHumanHandoff, readAiReplyPause } from '../ai/human-handoff'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { findOpenOpportunityForConversation } from '../pipeline'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 import { insertMessage } from '../inbox/messages'
@@ -53,7 +53,7 @@ function connectWa(
 
 describe('DEC-208 idle timeout 30 min', () => {
   it('migração 46 e parse de botões legados', () => {
-    expect(CLINIC_SCHEMA_VERSION).toBe(97)
+    expect(CLINIC_SCHEMA_VERSION).toBe(98)
     expect(parseIdleButtonId(idleButtonId('cnv_1', 'continue'))).toEqual({
       conversationId: 'cnv_1',
       action: 'continue',
@@ -76,7 +76,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:1',
-          waId: '5511987001666',
+          channel: 'whatsapp', address: '5511987001666',
           body: 'oi',
         },
         clock,
@@ -146,7 +146,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:future-close',
-          waId: '5511987001777',
+          channel: 'whatsapp', address: '5511987001777',
           body: 'oi',
         },
         clock,
@@ -218,7 +218,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:2',
-          waId: '5511987001555',
+          channel: 'whatsapp', address: '5511987001555',
           body: 'oi',
         },
         clock,
@@ -285,7 +285,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:3',
-          waId: '5511987001444',
+          channel: 'whatsapp', address: '5511987001444',
           body: 'oi',
         },
         clock,
@@ -349,7 +349,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:assumir-close',
-          waId: '5511987001555',
+          channel: 'whatsapp', address: '5511987001555',
           body: 'Quero remarcar',
         },
         clock,
@@ -427,7 +427,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:text-end',
-          waId: '5511987001444',
+          channel: 'whatsapp', address: '5511987001444',
           body: 'quero liberacao',
         },
         clock,
@@ -510,7 +510,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:align',
-          waId: '5511987001333',
+          channel: 'whatsapp', address: '5511987001333',
           body: 'quero liberacao',
         },
         clock,
@@ -564,7 +564,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:abrir-rearm',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           body: 'oi',
         },
         clock,
@@ -593,7 +593,7 @@ describe('DEC-208 idle timeout 30 min', () => {
         caller,
         {
           providerEventKey: 'wa:idle:abrir-rearm:ask',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           body: 'Oi tudo bem? Quero agendar uma depilação para amanha',
         },
         clock,

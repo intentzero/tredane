@@ -13,7 +13,7 @@ import { assignConversationOp } from '../inbox/operations'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 import { setConversationIdle } from './idle-state'
 import { suppressFollowupsAfterClientEnd } from './suppress-after-end'
@@ -44,7 +44,7 @@ function seed() {
     caller,
     {
       providerEventKey: `wa:suppress:${clock.nowMs()}`,
-      waId: '5511987001880',
+      channel: 'whatsapp', address: '5511987001880',
       body: 'oi',
     },
     clock,

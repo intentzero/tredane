@@ -98,7 +98,7 @@ function setup() {
     return ingestContactMessage(
       booted.db,
       caller,
-      { providerEventKey: `wa:att:${n}`, waId, body },
+      { providerEventKey: `wa:att:${n}`, channel: 'whatsapp', address: waId, body },
       clock,
     )
   }

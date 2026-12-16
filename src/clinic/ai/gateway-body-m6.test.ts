@@ -99,13 +99,13 @@ function seedClinicWithAgenda() {
   // Outra cliente — nome/waId não podem ir ao wire da Carla.
   upsertContact(
     db,
-    { tenantId, waId: '5511977776666', displayName: 'Bia OutraCliente' },
+    { tenantId, channel: 'whatsapp', address: '5511977776666', displayName: 'Bia OutraCliente' },
     clock,
   )
 
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511988887777', displayName: 'Carla Demo' },
+    { tenantId, channel: 'whatsapp', address: '5511988887777', displayName: 'Carla Demo' },
     clock,
   )
   const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)

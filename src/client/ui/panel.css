@@ -8160,15 +8160,14 @@ button.panel-auth-inline-link {
 /*
  * Botão na zona do polegar: hoje só o «Bloquear horário» da profissional (DEC-341: o
  * «Agendar» do celular é o da barra de baixo).
- * Folga = altura externa da tab bar (min-height dos links + padding vertical
- * --space-2 × 2) + --space-4; a safe-area entra porque a barra a inclui no
+ * Folga = altura externa da tab bar (--panel-nav-clear, DEC-346) + --space-4; a safe-area entra porque a barra a inclui no
  * padding-bottom e o FAB é fixed à viewport (Confirmado, Paulo).
  */
 .agenda-fab {
   position: fixed;
   right: var(--space-4);
   bottom: calc(
-    var(--size-bottom-nav) + 2 * var(--space-2) + var(--space-4) + env(safe-area-inset-bottom, 0px)
+    var(--panel-nav-clear) + var(--space-4) + env(safe-area-inset-bottom, 0px)
   );
   z-index: 5;
   min-height: var(--size-control-lg);
@@ -12959,9 +12958,15 @@ button.panel-auth-inline-link {
   border-color: var(--color-accent-border);
 }
 
-.inbox-thread-header .panel-header-action--primary[aria-pressed='true'] {
+/* Premido (Agendar aberto ao lado, DEC-344): o fundo escuro leva a sua própria cor de texto;
+ * sem ela ficava a do lima (`--color-accent-on-fill`), escuro sobre escuro. O seletor repete o
+ * de `.conversas-3col` para o hover não voltar a pintar de lima o que está aberto. */
+.inbox-thread-header .panel-header-action--primary[aria-pressed='true'],
+.conversas-3col .inbox-thread-header .panel-header-action--primary[aria-pressed='true'],
+.conversas-3col .inbox-thread-header .panel-header-action--primary[aria-pressed='true'][data-hovered] {
   background: var(--color-text-primary);
   border-color: var(--color-text-primary);
+  color: var(--color-text-on-primary);
 }
 
 /* DEC-274(1): no celular, Agendar mantém o texto (revê o só-ícone da DEC-161(3)). */
@@ -21920,7 +21925,7 @@ button.hub-tile:focus-visible {
 .panel-toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--size-bottom-nav) + 2 * var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--panel-nav-clear) + var(--space-3) + env(safe-area-inset-bottom, 0px));
   z-index: var(--layer-toast);
   display: flex;
   align-items: center;
@@ -21993,7 +21998,7 @@ button.hub-tile:focus-visible {
 .agenda-charged-prompt {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--size-bottom-nav) + 2 * var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--panel-nav-clear) + var(--space-3) + env(safe-area-inset-bottom, 0px));
   z-index: var(--layer-toast);
   display: flex;
   flex-direction: column;
@@ -25561,6 +25566,8 @@ button.hub-tile:focus-visible {
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--color-surface-app);
+  /* DEC-339: o chão sobre o cartão fica a ΔE00 6,2 no escuro; o contorno diz que se toca. */
+  border: var(--size-border-width) solid var(--color-line-border);
 }
 
 .inicio-day-next-when {
@@ -26853,3 +26860,152 @@ button.hub-tile:focus-visible {
   gap: var(--space-1);
 }
 /* ====== ATALHOS DAS CONVERSAS: FIM ====== */
+
+/* ====== BARRA FLUTUANTE NO CELULAR (DEC-346, compacta pela DEC-347, Paulo, 16/12/2026) ======
+ * Abaixo de 768 px a barra de baixo é um cartão branco com e2, a 8 px das bordas; em baixo a
+ * 8 px ou à área segura menos 14 px (o traço do iPhone fica por baixo do cartão). Abas de
+ * 56 px, ícone de 24 px e nome de 13 px; o «Agendar» é um círculo lima de 52 px que sai 14 px
+ * por cima do cartão. Continua no fluxo da coluna: o <main> acaba por cima dela.
+ * Revê a DEC-307 só aqui (é a única superfície de largura inteira que vira cartão).
+ * --panel-nav-clear: altura que a barra tira ao fundo da tela, para o que fica preso por cima. */
+:root {
+  --panel-nav-clear: calc(var(--size-bottom-nav) + 2 * var(--space-2));
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --panel-nav-tab: 56px;
+    --panel-nav-inset: var(--space-1);
+    --panel-nav-clear: calc(var(--panel-nav-tab) + 2 * var(--panel-nav-inset) + var(--space-2));
+  }
+
+  .panel-app .panel-nav {
+    position: relative;
+    z-index: 1;
+    gap: 2px;
+    margin: 0 var(--space-2) max(var(--space-2), calc(env(safe-area-inset-bottom, 0px) - 14px));
+    padding: var(--panel-nav-inset);
+    border: 0;
+    border-radius: 26px;
+    background: var(--color-surface-card);
+    box-shadow: var(--elevation-e2);
+  }
+
+  .panel-app .panel-nav a {
+    min-height: var(--panel-nav-tab);
+    margin: 0;
+    padding: 0;
+    gap: 2px;
+    border-radius: 22px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .panel-app .panel-nav .panel-nav-label {
+    white-space: nowrap;
+  }
+
+  /* «Agendar»: o círculo sai 14 px por cima do cartão; o nome fica na linha dos outros. */
+  .panel-app .panel-nav a.panel-nav-agendar {
+    position: relative;
+    justify-content: flex-end;
+    padding-bottom: 6px;
+  }
+
+  .panel-app .panel-nav-agendar-pill {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    width: 52px;
+    height: 52px;
+    margin: 0 0 0 -26px;
+    box-shadow: var(--elevation-e2);
+  }
+
+  .panel-app .panel-nav-agendar-pill svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Aberto (DEC-338 (6)): anel violeta no círculo e nome violeta, sem o fundo lilás. */
+  .panel-app .panel-nav a.panel-nav-agendar[aria-current='page'] {
+    background: transparent;
+  }
+
+  .panel-app .panel-nav a.panel-nav-agendar[aria-current='page'] .panel-nav-agendar-pill {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: 3px;
+  }
+}
+/* ====== BARRA FLUTUANTE NO CELULAR: FIM ====== */
+
+/* ====== FAIXAS QUE ROLAM PARA OS LADOS NÃO ENCOLHEM (16/12/2026) ======
+ * Classe: uma faixa com overflow-x (chips, abas) perde a altura mínima automática do flex
+ * (overflow ≠ visible ⇒ min-height 0); numa coluna flex com pouco espaço o navegador espreme-a
+ * e corta os chips ao meio (Clientes vazio no celular, com a barra flutuante da DEC-346).
+ * Toda faixa de uma linha fica com a sua altura; quem rola é a lista ou a tela.
+ * `src/client/ui/sidewaysStrips.test.ts` obriga cada overflow-x novo a decidir. */
+.panel-day-row,
+.panel-tabs,
+.clinic-tabs-scroll,
+.inbox-filters,
+.kn-chips,
+.agenda-wk-filter {
+  flex-shrink: 0;
+}
+/* ====== FAIXAS QUE ROLAM PARA OS LADOS: FIM ====== */
+
+/* ====== SEM TÍTULO NAS ABAS (DEC-347, Paulo, 16/12/2026) ======
+ * No celular, em Conversas e em Clientes (com «Em andamento»), o título repete a aba marcada na
+ * barra: sai da vista e fica para o leitor de tela. «Ao vivo» passa a ponto ao lado da cápsula
+ * da clínica (o texto fica para o leitor de tela). Uma linha: clínica, ponto, busca e conta.
+ * Recolhido ao rolar continua como antes. Início (DEC-315) e Agenda (DEC-316) têm regras suas. */
+@media (max-width: 767.98px) {
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) {
+    grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr) auto;
+    grid-template-areas: 'clinic live slot actions';
+    row-gap: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-titles > .panel-title-lg,
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-clinic > .panel-live .panel-live-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel-app:is([data-area='conversas'], [data-area='clientes'], [data-area='acompanhamento']) .panel-shell-header:not([data-compact]) .panel-shell-clinic > .panel-live {
+    justify-self: start;
+    padding: 0 var(--space-2);
+  }
+}
+/* ====== SEM TÍTULO NAS ABAS: FIM ====== */
+
+/* ====== LISTA NO CHÃO NO CELULAR (DEC-348, Paulo, 16/12/2026) ======
+ * Clientes e Conversas partilham `.inbox-root`, que era branco de cima a baixo; as outras abas
+ * assentam no chão. No celular a busca, os filtros e o vazio ficam no chão (a busca continua
+ * branca com contorno, DEC-319) e as linhas são uma faixa branca de borda a borda com as linhas
+ * de cima e de baixo (DEC-307), da altura das linhas, que rola por dentro. */
+@media (max-width: 767.98px) {
+  .inbox-root {
+    background: transparent;
+  }
+
+  .inbox-root > .inbox-filters {
+    border-bottom: 0;
+  }
+
+  .inbox-root > .inbox-list {
+    flex: 0 1 auto;
+    background: var(--color-surface-card);
+    border-top: var(--size-border-width) solid var(--color-line-border);
+    border-bottom: var(--size-border-width) solid var(--color-line-border);
+  }
+}
+/* ====== LISTA NO CHÃO NO CELULAR: FIM ====== */

@@ -22,7 +22,7 @@ import { ingestContactMessage } from '../operations'
 import { assignConversationOp, sendOutboundMessageOp } from './operations'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 
 function seedConversation() {
@@ -51,7 +51,7 @@ function seedConversation() {
     caller,
     {
       providerEventKey: `wa:staff-takeover:${clock.nowMs()}`,
-      waId: '5511987665544',
+      channel: 'whatsapp', address: '5511987665544',
       body: 'oi',
     },
     clock,
@@ -122,7 +122,7 @@ describe('staff takeover — IA não responde à cliente', () => {
         workerCaller(s.tenantId, AI_ACTOR_ID),
         {
           providerEventKey: `wa:staff-in:${s.clock.nowMs()}`,
-          waId: '5511987665544',
+          channel: 'whatsapp', address: '5511987665544',
           body: 'tem horário?',
         },
         s.clock,
@@ -444,7 +444,7 @@ describe('staff takeover — IA não responde à cliente', () => {
         workerCaller(s.tenantId, AI_ACTOR_ID),
         {
           providerEventKey: `wa:idle-resume:${s.clock.nowMs()}`,
-          waId: '5511987665544',
+          channel: 'whatsapp', address: '5511987665544',
           body: 'Oi bom dia. Quero cancelar o meu agendamento',
         },
         s.clock,

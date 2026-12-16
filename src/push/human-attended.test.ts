@@ -31,7 +31,7 @@ describe('isHumanAttendedConversation (DEC-173)', () => {
       )
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900000174', displayName: 'Lia' },
+        { tenantId, channel: 'whatsapp', address: '5511900000174', displayName: 'Lia' },
         clock,
       )
       const cnv = createConversation(

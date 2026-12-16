@@ -7,7 +7,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { readAiReplyPause, resumeAiReply } from '../ai/human-handoff'
 import { enqueueLatestUnansweredInbound, getAutoDraftJob } from '../ai/autodraft'
 import {
@@ -54,7 +54,7 @@ function setup(waId = '5511987000274') {
   const ingested = ingestContactMessage(
     db,
     caller,
-    { providerEventKey: `wa:dec274:${waId}`, waId, displayName: 'Rafael', body: 'oi' },
+    { providerEventKey: `wa:dec274:${waId}`, channel: 'whatsapp', address: waId, displayName: 'Rafael', body: 'oi' },
     clock,
   )
   return { ...booted, clock, caller, conversationId: ingested.conversation!.id }
@@ -299,7 +299,7 @@ describe('returnConversationToAiOp — Devolver à IA', () => {
       ingestContactMessage(
         ctx.db,
         ctx.caller,
-        { providerEventKey: 'wa:dec274:pergunta', waId: '5511987000274', displayName: 'Rafael', body: 'quanto custa?' },
+        { providerEventKey: 'wa:dec274:pergunta', channel: 'whatsapp', address: '5511987000274', displayName: 'Rafael', body: 'quanto custa?' },
         ctx.clock,
       )
       let jobMessage: string | null = null

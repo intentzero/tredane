@@ -12,7 +12,7 @@ function setup() {
   const boot = bootClinicDb()
   const caller = workerCaller('clinic-demo-a', 'user_synth_attendant_a')
   const ing = (key: string, body: string, waId = '5511999000101') =>
-    ingestContactMessage(boot.db, caller, { providerEventKey: key, waId, body }, boot.clock)
+    ingestContactMessage(boot.db, caller, { providerEventKey: key, channel: 'whatsapp', address: waId, body }, boot.clock)
   return { ...boot, caller, ing }
 }
 

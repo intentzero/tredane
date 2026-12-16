@@ -8,8 +8,8 @@ import { bootClinicDb } from '../clinic/test-db'
 import {
   enqueueTypingIndicator,
   wamidFromExternalMessageId,
-  WHATSAPP_TYPING_INDICATOR_TYPE,
 } from '../clinic/ai/typing-indicator'
+import { CHANNEL_TYPING_INDICATOR_TYPE } from '../clinic/channel/port'
 import { upsertContact } from '../clinic/contacts'
 import { createConversation } from '../clinic/inbox/conversations'
 import { insertMessage } from '../clinic/inbox/messages'
@@ -85,7 +85,7 @@ describe('live markMessageRead + typing_indicator (DEC-136)', () => {
   })
 })
 
-describe('processClinicOutboxMessage whatsapp.typing_indicator', () => {
+describe('processClinicOutboxMessage channel.typing_indicator', () => {
   it('pede markMessageRead com typingIndicator e o wamid; falha ack e não propaga', async () => {
     const admin = bootAdminDb()
     const clinic = bootClinicDb()
@@ -123,8 +123,8 @@ describe('processClinicOutboxMessage whatsapp.typing_indicator', () => {
           source: 'clinic_outbox',
           tenantId: T_A,
           eventId: 'evt_typing_1',
-          type: WHATSAPP_TYPING_INDICATOR_TYPE,
-          idempotencyKey: 'whatsapp.typing_indicator:wamid.TYPING_OK',
+          type: CHANNEL_TYPING_INDICATOR_TYPE,
+          idempotencyKey: 'channel.typing_indicator:wamid.TYPING_OK',
           payload: { providerMessageId: 'wamid.TYPING_OK', conversationId: 'cnv_x' },
         } satisfies ClinicOutboxQueueMessage,
         {
@@ -154,8 +154,8 @@ describe('processClinicOutboxMessage whatsapp.typing_indicator', () => {
           source: 'clinic_outbox',
           tenantId: T_A,
           eventId: 'evt_typing_2',
-          type: WHATSAPP_TYPING_INDICATOR_TYPE,
-          idempotencyKey: 'whatsapp.typing_indicator:wamid.TYPING_FAIL',
+          type: CHANNEL_TYPING_INDICATOR_TYPE,
+          idempotencyKey: 'channel.typing_indicator:wamid.TYPING_FAIL',
           payload: { providerMessageId: 'wamid.TYPING_FAIL' },
         } satisfies ClinicOutboxQueueMessage,
         {
@@ -174,8 +174,8 @@ describe('processClinicOutboxMessage whatsapp.typing_indicator', () => {
           source: 'clinic_outbox',
           tenantId: T_A,
           eventId: 'evt_typing_3',
-          type: WHATSAPP_TYPING_INDICATOR_TYPE,
-          idempotencyKey: 'whatsapp.typing_indicator:wamid.TYPING_THROW',
+          type: CHANNEL_TYPING_INDICATOR_TYPE,
+          idempotencyKey: 'channel.typing_indicator:wamid.TYPING_THROW',
           payload: { providerMessageId: 'wamid.TYPING_THROW' },
         } satisfies ClinicOutboxQueueMessage,
         {
@@ -229,7 +229,7 @@ describe('autodraft onTyping (DEC-136)', () => {
     )
     const contact = upsertContact(
       db,
-      { tenantId: T_A, waId: '5511900000136', displayName: 'Ana Ficticia' },
+      { tenantId: T_A, channel: 'whatsapp', address: '5511900000136', displayName: 'Ana Ficticia' },
       clock,
     )
     const cnv = createConversation(db, { tenantId: T_A, contactId: contact.id, status: 'open' }, clock)
@@ -252,7 +252,7 @@ describe('autodraft onTyping (DEC-136)', () => {
       { conversationId: cnv.id, messageId: msg.id },
       clock,
     )
-    expect(enqueued?.type).toBe(WHATSAPP_TYPING_INDICATOR_TYPE)
+    expect(enqueued?.type).toBe(CHANNEL_TYPING_INDICATOR_TYPE)
     expect(JSON.parse(enqueued!.payloadJson)).toMatchObject({
       providerMessageId: 'wamid.TYPING_AUTO',
       messageId: msg.id,

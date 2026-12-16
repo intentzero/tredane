@@ -166,7 +166,7 @@ describe('Agendar — DEC-076 retira duração ajustável; DEC-052 mantém-se', 
       const conv = ingestContactMessage(
         db,
         workerCaller(tenantId),
-        { providerEventKey: 'wa:dec052', waId: '5511999990052', displayName: 'Marina', body: 'Oi' },
+        { providerEventKey: 'wa:dec052', channel: 'whatsapp', address: '5511999990052', displayName: 'Marina', body: 'Oi' },
         clock,
       ).conversation!
       const opp = ensureOpenOpportunity(db, { tenantId, contactId: conv.contactId, conversationId: conv.id }, clock).opportunity

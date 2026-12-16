@@ -86,7 +86,7 @@ function seed(tenantId = 'clinic-demo-proposals-a') {
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000101', displayName: 'Ana Silva' },
+    { tenantId, channel: 'whatsapp', address: '5511999000101', displayName: 'Ana Silva' },
     clock,
   )
   const conversation = createConversation(
@@ -245,7 +245,7 @@ describe('S3: persistência e validação', () => {
 
       const other = upsertContact(
         s.db,
-        { tenantId: s.tenantId, waId: '5511999000102', displayName: 'Bia Costa' },
+        { tenantId: s.tenantId, channel: 'whatsapp', address: '5511999000102', displayName: 'Bia Costa' },
         s.clock,
       )
       expect(() =>

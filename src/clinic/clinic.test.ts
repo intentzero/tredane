@@ -81,7 +81,7 @@ describe('Clinic SQLite — migrations por instância', () => {
         callerA,
         {
           providerEventKey: 'wa:evt:same-logical-id',
-          waId: '5511999990001',
+          channel: 'whatsapp', address: '5511999990001',
           displayName: 'Ana A',
           body: 'olá A',
         },
@@ -92,7 +92,7 @@ describe('Clinic SQLite — migrations por instância', () => {
         callerB,
         {
           providerEventKey: 'wa:evt:same-logical-id',
-          waId: '5511999990001',
+          channel: 'whatsapp', address: '5511999990001',
           displayName: 'Bruno B',
           body: 'olá B',
         },
@@ -127,7 +127,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
           },
           {
             providerEventKey: 'k1',
-            waId: '5511000000001',
+            channel: 'whatsapp', address: '5511000000001',
             body: 'x',
           },
           clock,
@@ -140,7 +140,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
           workerCaller('evil-tenant'),
           {
             providerEventKey: 'k2',
-            waId: '5511000000002',
+            channel: 'whatsapp', address: '5511000000002',
             body: 'x',
           },
           clock,
@@ -152,7 +152,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
         workerCaller('clinic-demo-a'),
         {
           providerEventKey: 'k3',
-          waId: '5511000000003',
+          channel: 'whatsapp', address: '5511000000003',
           body: 'ok',
         },
         clock,
@@ -165,7 +165,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
           workerCaller('clinic-demo-b'),
           {
             providerEventKey: 'k4',
-            waId: '5511000000004',
+            channel: 'whatsapp', address: '5511000000004',
             body: 'cross',
           },
           clock,
@@ -185,7 +185,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
         caller,
         {
           providerEventKey: 'wa:dup:1',
-          waId: '5511888777666',
+          channel: 'whatsapp', address: '5511888777666',
           body: 'primeira',
         },
         clock,
@@ -198,7 +198,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
         caller,
         {
           providerEventKey: 'wa:dup:1',
-          waId: '5511888777666',
+          channel: 'whatsapp', address: '5511888777666',
           body: 'reentrega',
         },
         clock,
@@ -223,7 +223,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
         caller,
         {
           providerEventKey: 'wa:crash:1',
-          waId: '5511777666555',
+          channel: 'whatsapp', address: '5511777666555',
           displayName: 'Carla',
           body: 'antes do publish',
         },
@@ -294,7 +294,7 @@ describe('Clinic — envelopes, tenant e outbox', () => {
         caller,
         {
           providerEventKey: 'wa:retry:1',
-          waId: '5511666555444',
+          channel: 'whatsapp', address: '5511666555444',
           body: 'retry',
         },
         clock,

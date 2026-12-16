@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { PanelApiError, type TenantContextResponse, type TenantSummary } from '../api'
+import { channelNameOf } from '../channel/channelName'
 import { useAuthSession } from '../auth/AuthContext'
 import {
   clearPickingClinic,
@@ -234,6 +235,15 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 export function useActiveClinicName(): string | null {
   const ctx = useContext(TenantCtx)
   return ctx?.active.phase === 'ready' ? ctx.active.context.name : null
+}
+
+/**
+ * Nome do canal por onde a clínica atende, como a equipe o lê («pelo WhatsApp») — vem do adaptador
+ * pelo contexto da clínica (ADR-0024 F5). Fora do provider ou com servidor antigo, o de reserva.
+ */
+export function useChannelName(): string {
+  const ctx = useContext(TenantCtx)
+  return channelNameOf(ctx?.active.phase === 'ready' ? ctx.active.context : null)
 }
 
 export function useTenant(): TenantContextValue {

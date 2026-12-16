@@ -24,9 +24,7 @@ import { isStopRequested } from '../feedback/client-feedback'
 import { newId } from '../ids'
 import { setConversationAssignee } from '../inbox/conversations'
 import { isHumanStaffAuthor } from '../inbox/human-prefix'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import { isWhatsappTemplateApproved } from '../inbox/templates'
-import { messagingWindowForConversation } from '../inbox/window'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import { syncOpenOpportunityAssignee } from '../pipeline/appointment-stage'
@@ -35,8 +33,7 @@ import { bindOrAssertTenant } from '../tenant'
 import { formatBookedWhenAt } from './format-booked-when'
 
 import {
-  NOTICE_TEMPLATE_LANGUAGE,
-  NOTICE_TEMPLATES,
+  NOTICE_PURPOSES,
   type AppointmentNoticeKind,
   type NoticeChannel,
 } from './appointment-notice-view'
@@ -56,7 +53,7 @@ export function isStaffNoticeKind(v: unknown): v is StaffNoticeKind {
 }
 
 export const APPOINTMENT_NOTICE_ACTOR = 'system:appointment-notice'
-export { NOTICE_TEMPLATE_LANGUAGE, NOTICE_TEMPLATES } from './appointment-notice-view'
+export { NOTICE_PURPOSES } from './appointment-notice-view'
 
 export const NOTICE_AGENDA_TITLE = 'Abrir agenda'
 export const NOTICE_TALK_TITLE = 'Pode falar'
@@ -120,14 +117,6 @@ export function noticeFacts(
   }
 }
 
-/**
- * DEC-310: o modelo do aviso está aprovado nesta clínica. Só o estado gravado decide (lido da
- * Meta, ou o catálogo do modo sintético); o envio nunca cria nem aprova o modelo.
- */
-function noticeTemplateApproved(db: ClinicDb, tenantId: string, name: string): boolean {
-  return isWhatsappTemplateApproved(db, tenantId, name, NOTICE_TEMPLATE_LANGUAGE)
-}
-
 export type DeliverNoticeResult =
   | {
       status: 'sent'
@@ -173,8 +162,10 @@ export function deliverAppointmentNotice(
   if (!apt?.conversation_id) return { status: 'failed', outbox: [] }
   const conversationId = apt.conversation_id
   const now = clock.nowMs()
-  const window = messagingWindowForConversation(db, tenantId, conversationId, now)
-  if (!window.open && !input.allowTemplate) return { status: 'window_closed', outbox: [] }
+  // Texto livre, ou a mensagem pré-aprovada do aviso quando a equipe a permite (ADR-0024 F3).
+  const verdict = canSpeak(db, tenantId, conversationId, NOTICE_PURPOSES[input.kind], now)
+  const free = verdict.mode === 'free'
+  if (!free && !input.allowTemplate) return { status: 'window_closed', outbox: [] }
 
   const facts = noticeFacts(db, tenantId, apt, input.clinicName, clock)
   const noticeId = newId('ntc')
@@ -187,54 +178,39 @@ export function deliverAppointmentNotice(
   let channel: NoticeChannel
   let messageId: string
   let outbox: OutboxRow[]
+  // Dentro da janela sai o texto (remarcar leva o botão; falar, cancelar e remarcação feita vão
+  // como texto). Fora dela, a mensagem pré-aprovada do aviso, sempre com o botão.
+  const action = { id: noticeButtonId(noticeId, button.action), label: button.title }
+  const inWindowBody = input.inWindowBody ?? appointmentNoticeBody(input.kind, facts)
+  const withButton = !input.inWindowBody && input.kind === 'reschedule_request'
+  if (verdict.mode === 'none') {
+    return { status: 'no_template', outbox: [] }
+  }
+  const sender = free
+    ? author
+    : { id: APPOINTMENT_NOTICE_ACTOR, displayName: input.actorDisplayName?.trim() || 'Equipe' }
   try {
-    if (window.open) {
-      channel = 'text'
-      const body = input.inWindowBody ?? appointmentNoticeBody(input.kind, facts)
-      // Remarcar leva o botão; falar, cancelar e remarcação feita vão como texto.
-      const withButton = !input.inWindowBody && input.kind === 'reschedule_request'
-      const sent = sendOutboundMessageOp(
-        db,
-        caller,
-        {
-          conversationId,
-          body,
-          ...(withButton
-            ? { interactive: { buttons: [{ id: noticeButtonId(noticeId, button.action), title: button.title }] } }
-            : {}),
-          omitHumanTeamAugment: true,
-          clientRequestId: input.clientRequestId,
-          authorClerkUserId: author.id,
-          authorDisplayName: author.displayName,
+    channel = free ? 'text' : 'template'
+    const sent = sendOutboundMessageOp(
+      db,
+      caller,
+      {
+        conversationId,
+        intent: {
+          purpose: NOTICE_PURPOSES[input.kind],
+          text: inWindowBody,
+          ...(withButton ? { actions: [action] } : {}),
+          preApproved: { facts: { ...facts }, actions: [action] },
         },
-        clock,
-      )
-      messageId = sent.value.message.id
-      outbox = sent.outbox
-    } else {
-      channel = 'template'
-      const name = NOTICE_TEMPLATES[input.kind]
-      if (!noticeTemplateApproved(db, tenantId, name)) return { status: 'no_template', outbox: [] }
-      const sent = sendOutboundMessageOp(
-        db,
-        caller,
-        {
-          conversationId,
-          template: {
-            name,
-            language: NOTICE_TEMPLATE_LANGUAGE,
-            params: { ...facts },
-            quickReplyPayloads: [noticeButtonId(noticeId, button.action)],
-          },
-          clientRequestId: input.clientRequestId,
-          authorClerkUserId: APPOINTMENT_NOTICE_ACTOR,
-          authorDisplayName: input.actorDisplayName?.trim() || 'Equipe',
-        },
-        clock,
-      )
-      messageId = sent.value.message.id
-      outbox = sent.outbox
-    }
+        ...(free ? { omitHumanTeamAugment: true } : {}),
+        clientRequestId: input.clientRequestId,
+        authorClerkUserId: sender.id,
+        authorDisplayName: sender.displayName,
+      },
+      clock,
+    )
+    messageId = sent.value.message.id
+    outbox = sent.outbox
   } catch (err) {
     if (err instanceof ValidationError && err.code.startsWith('template_')) {
       return { status: 'no_template', outbox: [] }
@@ -306,7 +282,7 @@ export function sendStaffAppointmentNotice(
     throw new ConflictError('notice_not_applicable', 'Só dá para avisar sobre um horário futuro confirmado')
   }
   if (!apt.conversation_id) {
-    throw new ConflictError('notice_no_conversation', 'Este horário não tem conversa no WhatsApp')
+    throw new ConflictError('notice_no_conversation', 'Este horário não tem conversa com o contato')
   }
   const blocked = db.get<{ blocked_at: number | null }>(
     `SELECT c.blocked_at FROM conversations v JOIN contacts c

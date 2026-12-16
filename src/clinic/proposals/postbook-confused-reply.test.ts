@@ -56,7 +56,7 @@ async function seed() {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   setClinicAiAssistEnabled(db, tenantId, true, clock)
   const room = upsertResourceOp(
     db,
@@ -128,7 +128,7 @@ async function seed() {
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000777', displayName: 'Cliente Staging' },
+    { tenantId, channel: 'whatsapp', address: '5511999000777', displayName: 'Cliente Staging' },
     clock,
   )
   const conversation = createConversation(
@@ -303,7 +303,7 @@ describe('pós-Agendado sem esclarecer spurioso', () => {
         s.clock,
       )
       expect(result.status).toBe('booked')
-      const agSend = result.outbox.find((row) => row.type === 'whatsapp.send')
+      const agSend = result.outbox.find((row) => row.type === 'channel.send')
       const outbound = clinicInbox.findOutboundByClientRequestId(
         s.db,
         s.tenantId,

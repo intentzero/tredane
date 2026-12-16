@@ -511,7 +511,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
             appointmentId: null,
             serviceId: null,
           })
-          const url = offered?.ctaUrl?.url
+          const url = offered?.url
           if (!url) throw new Error('GU-23: harness sem URL')
           const follow = sendPostBookingFollowupOp(
             s.db,
@@ -1027,7 +1027,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
               appointmentId: 'apt_gu_1',
               serviceName: cancelled.serviceName,
               startsAt: cancelled.startsAt,
-              agendaUrl: offered?.ctaUrl?.url ?? null,
+              agendaUrl: offered?.url ?? null,
             },
             s.clock,
             done.outbox,
@@ -1609,7 +1609,7 @@ export const GU_DIALOG_CASES: DialogCase[] = [
               appointmentId: 'apt_gu_1',
               serviceName: cancelled.serviceName,
               startsAt: cancelled.startsAt,
-              agendaUrl: offered?.ctaUrl?.url ?? null,
+              agendaUrl: offered?.url ?? null,
             },
             s.clock,
             done.outbox,

@@ -1,4 +1,5 @@
 import type { Clock } from '../../db/clock'
+import { DEFAULT_CHANNEL } from '../inbox/operations'
 import { insertSyntheticAppointment } from '../config/appointments'
 import { upsertResource } from '../config/resources'
 import { upsertService } from '../config/services'
@@ -176,7 +177,7 @@ function ensureExtraConversations(
     t0,
     {
       contactId: 'ctc_seed_beatriz',
-      waId: '5511987001005',
+      address: '5511987001005',
       displayName: 'Beatriz Rocha',
       conversationId: 'cnv_seed_beatriz',
       messageId: 'msg_seed_beatriz_1',
@@ -194,7 +195,7 @@ function ensureExtraConversations(
     t0,
     {
       contactId: 'ctc_seed_patricia',
-      waId: '5511987001006',
+      address: '5511987001006',
       displayName: 'Patrícia Nogueira',
       conversationId: 'cnv_seed_patricia',
       messageId: 'msg_seed_patricia_1',
@@ -214,7 +215,7 @@ function ensureOne(
   t0: number,
   spec: {
     contactId: string
-    waId: string
+    address: string
     displayName: string
     conversationId: string
     messageId: string
@@ -236,7 +237,8 @@ function ensureOne(
     db,
     {
       tenantId,
-      waId: spec.waId,
+      channel: DEFAULT_CHANNEL,
+      address: spec.address,
       displayName: spec.displayName,
       id: spec.contactId,
     },

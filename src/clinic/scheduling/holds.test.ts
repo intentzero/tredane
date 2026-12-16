@@ -62,7 +62,7 @@ function setup() {
       workerCaller(tenantId),
       {
         providerEventKey: `wa:hold:${n}`,
-        waId: `551199999000${n}`,
+        channel: 'whatsapp', address: `551199999000${n}`,
         displayName: `Marina ${n}`,
         body: 'Oi',
       },

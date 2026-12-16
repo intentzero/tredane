@@ -3,6 +3,7 @@
  * preparada → envio_pendente → outbox interactive → enviada | envio_incerto.
  * Janela 24 h fechada → handoff à equipe (sem envio irregular / sem template inventado).
  */
+import { intentWithChoices, toActions } from '../channel/intent'
 import type { Clock } from '../../db/clock'
 import {
   APPOINTMENT_PROPOSAL_VALIDITY_MS,
@@ -14,9 +15,8 @@ import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { insertMessage } from '../inbox/messages'
-import { sendOutboundMessageOp } from '../inbox/operations'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { requireConversation, touchConversationMessage } from '../inbox/conversations'
-import { messagingWindowForConversation } from '../inbox/window'
 import type { MessageRow } from '../inbox/types'
 import type { OutboundMessageRow } from '../inbox/outbound'
 import { assertClinicSchemaReady } from '../migrations'
@@ -102,14 +102,8 @@ export function sendProposalToWhatsAppOp(
   }
 
   requireConversation(db, meta.tenantId, proposal.conversationId)
-  const window = messagingWindowForConversation(
-    db,
-    meta.tenantId,
-    proposal.conversationId,
-    clock.nowMs(),
-  )
-
-  if (!window.open) {
+  // A proposta só sai em texto livre (sem mensagem pré-aprovada); o canal decide (ADR-0024 F3).
+  if (canSpeak(db, meta.tenantId, proposal.conversationId, 'proposta', clock.nowMs()).mode !== 'free') {
     // AC #175: janela fechada / sem template de proposta aprovado → equipe, sem envio irregular.
     markProposalSendPending(db, meta.tenantId, proposal.id, clock)
     const now = clock.nowMs()
@@ -195,10 +189,9 @@ export function sendProposalToWhatsAppOp(
       sendCaller,
       {
         conversationId: proposal.conversationId,
-        body: interactive.body,
-        interactive: {
-          buttons: interactive.buttons.map((b) => ({ id: b.id, title: b.title })),
-        },
+        intent: intentWithChoices('proposta', interactive.body, {
+          actions: toActions(interactive.buttons),
+        }),
         clientRequestId,
         authorClerkUserId: PROPOSAL_SEND_ACTOR,
         authorDisplayName: PROPOSAL_SEND_ACTOR_DISPLAY,

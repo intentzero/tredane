@@ -203,7 +203,7 @@ describe(`redator com o facto sinal (${LIVE ? 'live' : 'sem execução'})`, () =
               RULES,
               tenantId,
             )
-            const contact = upsertContact(db, { tenantId, waId: '5500000999001', displayName: 'Ana' }, clock)
+            const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5500000999001', displayName: 'Ana' }, clock)
             const conv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
             const deps = { mode: 'live', adapter } as unknown as AiAssistDeps
             const ask = () =>

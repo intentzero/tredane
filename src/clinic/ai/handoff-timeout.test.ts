@@ -87,7 +87,7 @@ function seed(nowMs: number) {
     clock,
   )
   setClinicAiAssistEnabled(db, tenantId, true, clock)
-  const contact = upsertContact(db, { tenantId, waId: '5511900000012', displayName: 'Ana' }, clock)
+  const contact = upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511900000012', displayName: 'Ana' }, clock)
   const cnv = createConversation(db, { tenantId, contactId: contact.id, status: 'open' }, clock)
   // Abre a janela 24 h do WhatsApp para o outbound do timeout / after-hours.
   insertMessage(
@@ -328,7 +328,7 @@ describe('DEC-224 fora do expediente', () => {
         { conversationId: s.cnv.id, clientRequestId: 'after-hours-1' },
         s.clock,
       )
-      expect(reply.outbox.some((o) => o.type === 'whatsapp.send')).toBe(true)
+      expect(reply.outbox.some((o) => o.type === 'channel.send')).toBe(true)
       expect(readAiReplyPause(s.db, s.tenantId, s.cnv.id)).toBeNull()
       expect(readHandoffTimeoutAt(s.db, s.tenantId, s.cnv.id)).toBeNull()
       const pending = s.db.get<{ id: string }>(

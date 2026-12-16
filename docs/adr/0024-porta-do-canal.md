@@ -63,6 +63,17 @@ Um adaptador por canal, com uma interface única. O domínio só conhece a inter
 
 O outbox passa a gravar `canal.enviar` com o nome do canal no payload. A fila e a idempotência (ADR-0012) ficam como estão.
 
+**Implementado na F1** (15/12/2026; os nomes no código seguem o inglês dos outros eventos do outbox):
+
+- **Contrato:** `src/clinic/channel/port.ts` define `ChannelAdapter` (`canAttempt`, `send`, `markRead`), o resultado `ChannelSendOutcome` (`succeeded` com `providerRef`; `failed` com `errorCode`, `providerErrorCode` e `retryable`; `uncertain`) e os estados `accepted`, `delivered`, `read` e `failed`. `capacidades`, `renderizar` e `podeFalar` ficam para a F2 e a F3.
+- **Outbox:** o domínio grava `channel.send`, `channel.mark_read` e `channel.typing_indicator`. O despacho da fila aceita os nomes de antes (`whatsapp.send` e os outros dois) e o DO ainda reivindica e resolve no sweep um envio gravado com o nome de antes (`CHANNEL_SEND_TYPES` em `src/clinic/inbox/dispatch.ts`). Retirar os nomes de antes depois de uma semana em produção sem os ver.
+- **Despacho genérico:** `src/channel/dispatch.ts` reivindica, espera depois de uma recusa temporária (DEC-302), grava o resultado e reaplica pela fila. O adaptador WhatsApp (`src/whatsapp/outbound-send.ts`) só lê as credenciais, chama a Graph e traduz o resultado; a tabela das recusas temporárias continua no adaptador (`send-refusals.ts`).
+- **Estados e erros:** o adaptador traduz `sent` em `accepted` antes do DO, e o DO recebe `providerErrorCode`. O domínio lê ainda `sent` e `metaErrorCode` nos eventos guardados antes da F1, e o DO aceita `metaErrorCode` de um Worker antigo durante a publicação.
+- **Laboratório:** `src/lab/channel.ts` cumpre a mesma porta (`lab.<evento>` como referência); o turno do laboratório executa cada envio por ele antes de o gravar no DO. O despacho da fila continua a nunca enviar pela clínica demo.
+- **Prova:** `src/channel/dispatch.test.ts` corre o despacho com um adaptador falso, os nomes de antes e os dois adaptadores. A cerca da F0 desceu de 1315 para 1269 ocorrências (`meta` 134 → 99, `whatsapp` 223 → 212).
+
+**O que a F1 deixou de fora, de propósito:** o nome do canal no payload (a conversa ainda não tem canal; entra na F4), a forma do payload (F2), o identificador do provedor no recibo de leitura (F4), o motivo `meta_status_<código>` e a coluna `meta_error_code` (o painel lê o motivo; mudar exige migração), e os nomes dos eventos de log `whatsapp_send.*` (as consultas de observabilidade usam-nos).
+
 ### 3.2 Intenção de saída
 
 O domínio deixa de escolher botão, lista ou modelo. Emite:
@@ -82,6 +93,18 @@ O adaptador declara, em dados: número máximo de ações por mensagem, tamanho 
 
 Os limites que hoje estão em comentários («≤3», «≤20») passam a ser valores conferidos por teste sobre todas as intenções do catálogo.
 
+**Implementado na F2** (15/12/2026):
+
+- **Intenção:** `src/clinic/channel/intent.ts` define `OutboundIntent` (propósito, texto, `actions`, `link` e `preApproved` com os factos e as respostas da mensagem pré-aprovada) e a lista fechada de propósitos: `resposta`, `encaminhar_agenda`, `proposta`, `seguimento`, `troca_de_maos`, `confirmar_presenca`, `aviso_remarcar`, `aviso_falar`, `aviso_cancelado`, `aviso_alterado` e `cobrar_sinal`. Os avisos têm um propósito por tipo porque cada um tem a sua mensagem pré-aprovada.
+- **Capacidades:** `ChannelCapabilities` em `src/clinic/channel/port.ts`; os valores do WhatsApp (3 botões de 20, lista de 10 linhas de 24, link de 20, texto de 1024 com escolhas e 4000 sem) vivem em `src/clinic/whatsapp/render.ts`. Acima de três respostas o adaptador usa a lista; acima da lista recusa. Sem botão de link, o link sai como texto com o URL (7(4)). `src/clinic/whatsapp/render.test.ts` confere todas as respostas e links fixos do catálogo contra estes valores.
+- **Renderizar:** `renderWhatsappIntent` devolve a mesma forma que o envio gravava antes (texto, `interactive` ou modelo), por isso nada muda no que a cliente recebe nem no que fica gravado. Corre dentro de `sendOutboundMessageOp`, que aceita `intent` em vez de `body`, `template` e `interactive` (as duas formas no mesmo pedido são recusadas).
+- **Mensagens pré-aprovadas:** o propósito escolhe o modelo (`WHATSAPP_PRE_APPROVED`) quando a janela está fechada. O catálogo de modelos passou de `src/clinic/inbox/templates.ts` para `src/clinic/whatsapp/templates.ts`, e a política do sinal que cabe no corpo do modelo (DEC-311(3)) passou para o adaptador.
+- **«Falar com a equipe»** (DEC-216) junta-se à intenção (`augmentIntentWithHumanTeam`), não à forma, com o lugar livre tirado das capacidades.
+- **Quem deixou de montar a forma:** handlers da IA, rascunho automático, reserva do modelo, ofertas de equipe, proposta e o seu resultado, seguimento depois de marcar, presença, avisos sobre um horário, cobrança e lembrete do sinal, avisos de troca de mãos e os envios do «Abrir agenda» e do mapa no Clinic DO. O «Abrir agenda» e o «Abrir mapa» são agora `OutboundLink` (`clientWebOfferLink`, `locationMapLink`).
+- **Junção única:** o domínio só chega ao adaptador por `src/clinic/inbox/operations.ts`, que já o importava e continua com uma só importação (`renderIntentForSend`, `outboundPreApprovedReady`, `outboundPreApprovedActionLabels`). A cerca desceu de 1269 para 810 ocorrências (`template` 314 → 123, `interactive` 376 → 319, `whatsapp` 212 → 88), em 58 ficheiros.
+
+**O que a F2 deixou de fora:** a janela ainda é lida pelo domínio para escolher a mensagem pré-aprovada e para recusar (F3, `podeFalar`); os tipos da forma (`SendOutboundInteractiveInput` e companhia) continuam em `src/clinic/inbox/types.ts` porque a forma fica gravada e o painel a lê; o envio pelo painel continua a mandar `template` por nome; os ajudantes de botões fixos ainda devolvem `{ id, title }`, convertidos por `toActions`; e as avaliações L1 continuam a ler a forma gravada.
+
 ### 3.4 Política de entrega
 
 O domínio deixa de ler a janela. Pergunta `podeFalar(contato, propósito, agora)`:
@@ -94,11 +117,44 @@ A janela de 24 h (DEC-040) e a regra dos modelos (DEC-208, DEC-234) passam a ser
 
 O painel continua a mostrar à equipe quanto tempo falta, lido de um campo que o adaptador devolve junto da resposta.
 
+**Implementado na F3** (15/12/2026; nomes em inglês como o resto do outbox):
+
+- **Resposta do canal:** `DeliveryVerdict` em `src/clinic/channel/port.ts`, com `mode` `free` (livre), `pre_approved_only` (só pré-aprovada) ou `none` (não), o motivo e `freeUntil`, o fim do texto livre.
+- **Regra no adaptador:** a janela de 24 h passou de `src/clinic/inbox/window.ts` para `src/clinic/whatsapp/window.ts`, com `WHATSAPP_MESSAGING_WINDOW_MS`. `whatsappCanSpeak` responde: janela aberta → `free`; fechada e mensagem pré-aprovada do propósito pronta (DEC-310) → `pre_approved_only`; senão → `none`, motivo `no_pre_approved`.
+- **O domínio pergunta pelo propósito:** `canSpeak(db, tenantId, conversa, propósito, agora)` em `src/clinic/inbox/operations.ts`, a mesma junção da F2. Perguntam assim:
+  - o rascunho da IA (`resposta`);
+  - o seguimento depois de marcar (`seguimento`);
+  - a presença (`confirmar_presenca`);
+  - o lembrete do sinal (`cobrar_sinal`);
+  - o envio e o resultado da proposta (`proposta`);
+  - os avisos sobre um horário (o propósito do tipo);
+  - o aviso de troca de mãos (`troca_de_maos`) e o aviso de conversa encerrada;
+  - o «Abrir agenda» enviado pela equipe no Clinic DO (`encaminhar_agenda`).
+- **O renderizador** escolhe a mensagem pré-aprovada pela mesma resposta.
+- **Comportamento igual:** a regra de cada sítio não mudou. Só sai em texto livre o que antes exigia a janela aberta, e só cai em `no_template` o que antes não tinha janela nem modelo aprovado.
+- **Prova da classe** (DEC-244): `src/clinic/whatsapp/window.test.ts` corre a matriz propósito × janela × mensagem aprovada. A cerca impede que um ficheiro de domínio volte a importar a janela. A base desceu para 804 ocorrências em 57 ficheiros.
+
+**Ficam de fora:**
+- Os motivos «contato bloqueou» e «canal interrompido» continuam a ser verificados no envio e não aparecem em `canSpeak` (**Propostos**).
+- A validação da forma dentro de `sendOutboundMessageOp` continua a ler a janela do adaptador, porque valida uma forma do WhatsApp.
+- O painel continua a receber `messagingWindow` (aberta, fim e tempo restante) na conversa, agora lido do adaptador.
+
 ### 3.5 Identidade
 
 O contato deixa de ter `wa_id`. Uma tabela de endereços guarda `(canal, endereço)` por contato, única por clínica; a conversa ganha o canal por onde corre. Os tombstones da DEC-099 passam a `(canal, endereço)`.
 
 É a única parte com migração de dados em cada Clinic DO e a que mais ficheiros toca (`contacts.ts`, `conversations.ts`, retenção, busca, rótulo do contato). **Confirmado** (Paulo, 15/12/2026, 7(3)): faz-se já, depois da F3, sem esperar por um segundo canal. A recomendação do agente era esperar; o Paulo escolheu «Fazer já, depois da F3».
+
+**Implementado na F4** (15/12/2026, migração 0098, `CLINIC_SCHEMA_VERSION` 98):
+
+- **Endereços.** Tabela `contact_addresses` com chave `(tenant_id, channel, address)` e chave estrangeira para o contato; o contato acha-se por `findContactByAddress` e cria-se por `upsertContact` com `{ channel, address }` (`src/clinic/contacts.ts`). O mesmo texto de endereço noutro canal é outro contato. O primeiro endereço do contato (o mais antigo) é o que o painel mostra, por `primaryAddressJoin()`.
+- **A coluna `contacts.wa_id` fica como espelho físico.** **Confirmado** (Paulo, 15/12/2026, «Manter como espelho», pelo AskUserQuestion): é `UNIQUE`, a tabela é referida por chaves estrangeiras e o Clinic DO não as desliga, por isso reconstruir a tabela nesta migração era risco sem ganho. Escreve-se num só lugar (`upsertContact`, como `canal:endereço`) e não se lê. Sai numa migração própria, mais tarde (**Proposto**; sem data).
+- **Conversa.** `conversations.channel`, por defeito o canal do primeiro endereço do contato; `conversationChannel` lê-o. As conversas que existiam ficaram com `whatsapp`.
+- **Lápides da DEC-099.** `contact_address_tombstones` com chave `(tenant_id, channel, address)`; a migração copiou as de `contact_deletion_tombstones` e apagou essa tabela. A exclusão de contato apaga os endereços antes do contato e grava a lápide do primeiro endereço; uma mensagem nova do mesmo par limpa-a, e um par noutro canal não é bloqueado.
+- **Entrada.** O ingest recebe `{ channel, address }`; o canal `whatsapp` vem do adaptador (`WHATSAPP_CHANNEL_ID` em `src/clinic/whatsapp/channel-id.ts`) e os contatos que a própria clínica cria (demonstração, sementes) usam `DEFAULT_CHANNEL`, exportado pela junção `src/clinic/inbox/operations.ts`. O pedido de envio no outbox leva `address`; o adaptador ainda aceita `waId` dos envios que já estavam na fila antes do deploy.
+- **Prova.** `src/clinic/migrations/0098_contact_addresses.test.ts` sobe um banco na versão 97 com dados e aplica a 0098; `src/clinic/contact-addresses.test.ts` prova o contato por par, a conversa no seu canal, a lápide só do par apagado e a busca pelo endereço. A cerca desceu de 804 para 678 ocorrências e `wa_id` de 127 para 1 (o espelho).
+
+**O que a F4 deixou de fora, de propósito:** o campo `waId` da API do painel e do laboratório (os serializadores fora de `src/clinic/` mapeiam o endereço para esse nome; a cópia do painel é da F5), a remoção da coluna espelho, o identificador do provedor no recibo de leitura e a coluna `contact_wa_id` das amostras de revisão no D1.
 
 ### 3.6 O que continua a ser do WhatsApp
 
@@ -111,6 +167,14 @@ Ficam dentro do adaptador e numa tela de configuração, sem tentativa de genera
 
 O espelho `whatsapp_channel` no Clinic DO e o índice no D1 são dados do adaptador. O domínio lê só «o canal está ligado?».
 
+**Implementado na F5** (15/12/2026; nome do canal no painel, 7(5)):
+
+- O adaptador declara o nome que a equipe lê (`WHATSAPP_CHANNEL_NAME` em `src/clinic/whatsapp/channel-id.ts`); `src/channel/names.ts` dá o canal da clínica (`clinicChannelInfo`) e o nome de cada canal (`channelDisplayName`). O contexto da clínica (`GET /api/tenants/:tenantId/context`) passa a levar `channel: { id, name }`.
+- O painel lê o nome por `useChannelName()` (`src/client/panel/tenant/TenantContext.tsx`), com um valor de reserva só para quando não há clínica aberta ou o servidor é antigo (`src/client/panel/channel/channelName.ts`). As frases sobre a mensagem que chega ou sai passaram a usar o nome: avisos e link do Agendar, do horário e da agenda do contato, presença e atendimento automático em Clínica, «Também atende no …» na ficha e na Equipe, FAQ, Clientes vazio, Conversas vazio, Pix, troca de mãos e Avisos. Três frases ficaram sem o nome, porque não precisam dele: «Sem conversa com o contato · não perguntamos», «Este horário não tem conversa com o contato» (também no servidor) e «Fora da janela do …» no Acompanhar, no lugar de «Fora das 24 h do WhatsApp».
+- Continuam a dizer «WhatsApp» por escrito, como pede esta secção: a tela de configuração (`screens/clinic/whatsapp/`), o passo «5 · WhatsApp» e «Conectar», o estado da ligação no Início e em Conversas, os erros da Meta ao ligar e a lista do que os cartões de staging mantêm.
+- **Prova:** `src/client/panel/channel/channel-copy-fence.test.ts` lê os textos do painel com o analisador do TypeScript (aspas, modelos e texto de JSX, sem comentários) e só deixa «WhatsApp» nos ficheiros da ligação, com o número exato de cada um. `src/auth/http.test.ts` confere o canal no contexto e `channelName.test.ts` o valor de reserva.
+- **Fica de fora:** a página web da cliente (`src/client/clientweb/`) e a Platform Admin (`src/client/admin/`), porque a decisão 7(5) fala do painel; estendê-la a elas fica **Em aberto**. A concordância («no», «pelo») supõe um nome masculino (**Proposto**, a rever com um segundo canal). O nome é o mesmo para todas as clínicas enquanto houver um só canal; com um segundo, `clinicChannelInfo` passa a ler o canal ligado em cada clínica.
+
 ### 3.7 O laboratório como segundo adaptador
 
 O laboratório passa a implementar a porta: recebe a intenção renderizada com as capacidades que declarar, devolve a referência e os estados. Deixa de ler o outbox por nome de evento. Não muda a DEC-186: continua só em staging, só na clínica demo, e nada sai para a Meta.
@@ -119,7 +183,12 @@ O laboratório passa a implementar a porta: recebe a intenção renderizada com 
 
 Duas provas, as duas em CI:
 
-1. **Cerca.** Um teste recusa, em `src/clinic/**` fora da pasta do adaptador, a importação de `src/whatsapp/` e os termos do provedor (`whatsapp`, `meta`, `wamid`, `waba`, `wa_id`, `template`, `interactive`, `cta_url`) em código. Enquanto a migração corre, o teste tem uma lista dos ficheiros ainda permitidos, que só pode encolher. A classe só está fechada quando a lista estiver vazia; até lá a cerca impede que cresça.
+1. **Cerca** (F0, **implementada**: `src/clinic/channel-fence.test.ts`). O teste lê o código de `src/clinic/` com o analisador do TypeScript (identificadores e textos, sem comentários) e conta, por ficheiro, a importação de `src/whatsapp/` ou `src/clinic/whatsapp/` e as palavras do provedor: `whatsapp`, `meta`, `wamid`, `waba`, `wa_id`, `template`, `interactive`, `cta_url`. Ficam fora os testes, `src/clinic/migrations/` (histórico) e `src/clinic/whatsapp/` (dados do adaptador, 3.6).
+   - A linha de base (`src/clinic/channel-fence.baseline.json`) guarda o número de cada palavra em cada ficheiro. Ficheiro novo com uma palavra, ou número acima da base, falha. Número abaixo da base também falha até a base descer, com `CHANNEL_FENCE_SHRINK=1 npx vitest run src/clinic/channel-fence.test.ts`, que nunca sobe um número.
+   - Contagem por ficheiro, e não só a lista de ficheiros: um ficheiro já na base também não pode ganhar uma palavra.
+   - Exceções, por serem do Tredane e não da Meta: a variável `meta` e os metadados `clinic_meta`, `requestMeta`, `resourceMeta`; o prefixo «meta-» do português num texto; o identificador solto `template`/`templates` e os nomes das frases fixas (DEC-104) em `dialogue-acts.ts`. Um nome novo para algo nosso entra nessas listas, na revisão.
+   - Base a 15/12/2026: 63 ficheiros e 1315 ocorrências; 6 ficheiros importam o adaptador. A classe só está fechada com a base vazia; até lá a cerca impede que cresça.
+   - **Limite conhecido:** a propriedade solta `template:` num envio não conta, porque o mesmo identificador nomeia as frases fixas. Um envio novo com modelo da Meta quase sempre traz outra palavra contada (o nome do modelo, `WhatsappTemplate…`), mas não é garantido. Fecha-se na F2, quando `SendOutboundInput` deixar de ter `template`.
 2. **Contrato.** A mesma bateria corre contra o adaptador WhatsApp (com o cliente da Meta simulado) e contra o do laboratório: toda intenção do catálogo renderiza dentro das capacidades declaradas, todo toque numa ação volta com o identificador que saiu, todo estado do provedor cai num dos quatro estados normalizados.
 
 Um caso por frase não serve de prova aqui (DEC-244): a matriz é intenções × capacidades × resposta de `podeFalar`.
@@ -130,12 +199,12 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 
 | Fase | O que faz | Migração de dados |
 | --- | --- | --- |
-| F0 | Cerca com a lista do que existe hoje | Não |
-| F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador | Não |
-| F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template` | Não |
-| F3 | `podeFalar` no lugar da leitura da janela | Não |
-| F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |
-| F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)) | Não |
+| F0 | Cerca com a contagem do que existe hoje. **Implementada** (15/12/2026) | Não |
+| F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador. **Implementada** (15/12/2026; detalhe em 3.1) | Não |
+| F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template`. **Implementada** (15/12/2026; detalhe em 3.3) | Não |
+| F3 | `podeFalar` no lugar da leitura da janela. **Implementada** (15/12/2026; detalhe em 3.4) | Não |
+| F4 | Endereços do contato e canal na conversa. **Implementada** (15/12/2026; detalhe em 3.5) | Sim, por Clinic DO (migração 0098) |
+| F5 | O painel lê o nome do canal do adaptador em vez de escrever «WhatsApp» (7(5)). **Implementada** (15/12/2026; detalhe em 3.6) | Não |
 
 **Confirmado** (Paulo, 15/12/2026): implementam-se F0 a F3, depois a F4 e a F5, por esta ordem. Com a F4 feita, a lista de exceções da cerca (secção 4) pode chegar a vazia.
 
@@ -160,6 +229,7 @@ Respostas do Paulo a 15/12/2026, uma por uma, pelo AskUserQuestion.
 | 3 | Identidade (F4) | «Fazer já, depois da F3». A recomendação do agente era esperar por um segundo canal | **Confirmado** |
 | 4 | Canal sem botões tocáveis | «Recusar a intenção»: esse canal não envia mensagens com ações de resposta; o link sai como texto com URL. A DEC-202 e a DEC-234 ficam intactas. Rever quando existir um canal assim | **Confirmado** |
 | 5 | Cópia do painel | «Nome vindo do adaptador» (fase F5). A recomendação do agente era manter «WhatsApp» | **Confirmado** |
-| 6 | Segundo canal | «Continua em aberto». Nenhum canal fica registado; a escolha vem numa DEC própria. A comparação está na [DEC-346](../product/decisions.md#dec-346--segundo-canal-da-porta-do-canal-proposto) (16/12/2026): recomendação **Proposta** de Instagram Direct, alcance **Confirmado** de um adaptador só em staging | **Em aberto** |
+| 6 | Segundo canal | «Continua em aberto». Nenhum canal fica registado; a escolha vem numa DEC própria. A comparação está na [DEC-350](../product/decisions.md#dec-350--segundo-canal-da-porta-do-canal-proposto) (16/12/2026): recomendação **Proposta** de Instagram Direct, alcance **Confirmado** de um adaptador só em staging | **Em aberto** |
+| 7 | Coluna `contacts.wa_id` na F4 | «Manter como espelho»: escrita num só lugar, nunca lida; sai numa migração própria mais tarde (3.5) | **Confirmado** |
 
 **O que continua Proposto:** os nomes das operações da porta (3.1), a lista fechada de propósitos (3.2) e a forma dos dados de capacidades (3.3). Fecham-se no PR de cada fase.

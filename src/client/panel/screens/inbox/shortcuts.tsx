@@ -35,6 +35,8 @@ export const CONVERSAS_SHORTCUTS: { keys: string[]; label: string }[] = [
 
 /** A lista e a conversa. A ficha do contato e o Agendar têm os seus campos e ficam de fora. */
 const SCOPE = '.conversas-3col-list, .conversas-3col-thread'
+/** O Agendar ao lado da conversa (DEC-344): com o foco dentro dele só o N vale, para o fechar. */
+const AGENDAR = '.conversas-3col-agendar'
 /** Com uma folha ou menu aberto, as teclas são dela. */
 const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"]'
 /** Controlos que usam as setas por conta própria. */
@@ -89,7 +91,11 @@ export function conversasShortcut(e: KeyLike, active: Element | null, doc: Docum
   const el = active && active !== doc.body && active !== doc.documentElement ? active : null
   if (el) {
     if (isEditable(el)) return null
-    if (!el.closest(SCOPE)) return null
+    // Dentro do Agendar aberto, o N que o abriu fecha-o; as outras teclas são dos seus campos e listas.
+    if (el.closest(AGENDAR)) return action === 'schedule' ? action : null
+    // Um contentor que tem a lista ou a conversa dentro (o `<main>` focado por um clique numa
+    // área vazia) conta como a página: o foco não saiu das Conversas.
+    if (!el.closest(SCOPE) && !el.querySelector(SCOPE)) return null
     if (arrow && el.closest(ARROW_OWNERS)) return null
   }
   return action

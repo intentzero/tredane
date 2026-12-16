@@ -59,6 +59,7 @@ import {
 } from './human-prefix'
 import {
   augmentOutboundWithHumanTeam,
+  augmentIntentWithHumanTeam,
   HUMAN_HANDOFF_BUTTON_ID,
   HUMAN_HANDOFF_BUTTON_TITLE,
   pauseAiForStaffTakeover,
@@ -76,20 +77,29 @@ import {
 import { AI_ACTOR_NAME, isAiActorId } from '../ai-actor'
 import {
   applyOutboundDeliveryUpdate,
-  recordOutboundMetaError,
+  recordOutboundProviderError,
   recordOutboundPricing,
   findOutboundByClientRequestId,
   findOutboundByProviderMessageId,
   insertOutboundMessage,
-  mapMetaStatusToDelivery,
   setOutboundOutboxEventId,
   type OutboundMessageRow,
 } from './outbound'
-import { validateTemplateSend } from './templates'
-import { messagingWindowForConversation } from './window'
+import { outboundIntent, type OutboundIntent, type OutboundPurpose } from '../channel/intent'
+import type { DeliveryVerdict } from '../channel/port'
 import { contactHasPendingPix } from './pending-pix'
 import { isDemoTenantId } from '../demo/ids'
-import { getWhatsappChannel } from '../whatsapp/channel'
+import {
+  CHANNEL_CAPABILITIES,
+  CLINIC_DEFAULT_CHANNEL,
+  channelCanSpeak,
+  channelConversationWindow,
+  channelPreApprovedActionLabels,
+  channelPreApprovedReady,
+  getWhatsappChannel,
+  applyOutboundIntent,
+  validateTemplateSend,
+} from '../whatsapp'
 import { advanceToInServiceIfNew } from '../pipeline/auto-stage'
 import { syncOpenOpportunityAssignee } from '../pipeline/appointment-stage'
 import { findOpenOpportunityForConversation } from '../pipeline/opportunities'
@@ -124,6 +134,11 @@ import {
   type ReviewFlagSource,
 } from './review-flag'
 import { makeWaitAlertCalculator } from './wait-alert'
+import {
+  CHANNEL_MARK_READ_TYPE,
+  CHANNEL_SEND_TYPE,
+  parseChannelDeliveryState,
+} from '../channel/port'
 
 export type InboxMutationResult<T> = {
   value: T
@@ -175,7 +190,8 @@ export function getConversationDetailOp(
     limit: input.messageLimit,
     before: input.before,
   })
-  const messagingWindow = messagingWindowForConversation(
+  // O tempo que falta para a equipe vem do canal (ADR-0024 §3.4).
+  const messagingWindow = channelConversationWindow(
     db,
     meta.tenantId,
     input.conversationId,
@@ -428,7 +444,9 @@ export function getContactDetailOp(
   const hasPendingPix = contactHasPendingPix(db, meta.tenantId, contactId, clock.nowMs())
   const appointments = listAppointmentsForContact(db, meta.tenantId, contactId, clock)
   const profile = readContactProfile(db, meta.tenantId, contactId, clock)!
-  const noticeTemplates = noticeTemplateApprovals(db, meta.tenantId)
+  const noticeTemplates = noticeTemplateApprovals((purpose) =>
+    channelPreApprovedReady(db, meta.tenantId, purpose),
+  )
   const clientWebRequests = listOpenRequests(db, meta.tenantId, contactId, clock)
   return { contact, conversations, hasPendingPix, appointments, profile, noticeTemplates, clientWebRequests }
 }
@@ -707,7 +725,8 @@ export function sendHandoverNoticeOp(
   if (!conv || conv.status === 'closed') return { status: 'skipped', outbox: [] }
   if (isStopRequested(db, tenantId, input.conversationId)) return { status: 'skipped', outbox: [] }
   const now = clock.nowMs()
-  if (!messagingWindowForConversation(db, tenantId, input.conversationId, now).open) {
+  // DEC-274: o aviso só sai em texto livre; o canal decide se pode (ADR-0024 F3).
+  if (canSpeak(db, tenantId, input.conversationId, 'troca_de_maos', now).mode !== 'free') {
     return { status: 'window_closed', outbox: [] }
   }
   const body = handoverNoticeText(input.kind, input.staffDisplayName)
@@ -725,11 +744,13 @@ export function sendHandoverNoticeOp(
       caller,
       {
         conversationId: input.conversationId,
-        body,
-        interactive:
-          input.kind === 'returned_to_ai'
-            ? { buttons: [{ id: HUMAN_HANDOFF_BUTTON_ID, title: HUMAN_HANDOFF_BUTTON_TITLE }] }
-            : null,
+        // Devolver à IA leva «Falar com a equipe» (DEC-274).
+        intent: outboundIntent('troca_de_maos', body, {
+          actions:
+            input.kind === 'returned_to_ai'
+              ? [{ id: HUMAN_HANDOFF_BUTTON_ID, label: HUMAN_HANDOFF_BUTTON_TITLE }]
+              : null,
+        }),
         clientRequestId: `handover.${input.kind}:${input.conversationId}:${now}`,
         authorClerkUserId: HANDOVER_NOTICE_ACTOR,
         authorDisplayName: HANDOVER_NOTICE_DISPLAY,
@@ -819,10 +840,10 @@ export function markConversationReadOp(
             db,
             {
               tenantId: meta.tenantId,
-              type: 'whatsapp.mark_read',
+              type: CHANNEL_MARK_READ_TYPE,
               aggregateType: 'conversation',
               aggregateId: input.conversationId,
-              idempotencyKey: `whatsapp.mark_read:${wamid}`,
+              idempotencyKey: `${CHANNEL_MARK_READ_TYPE}:${wamid}`,
               payload: {
                 conversationId: input.conversationId,
                 providerMessageId: wamid,
@@ -1024,13 +1045,7 @@ export function closeConversationOp(
   // Aviso à cliente enquanto a conversa ainda está aberta (sendOutbound rearma
   // reopenIfClosed). Best-effort: fora da janela 24 h não bloqueia o Encerrar.
   try {
-    const window = messagingWindowForConversation(
-      db,
-      meta.tenantId,
-      input.conversationId,
-      notifyAt,
-    )
-    if (window.open) {
+    if (canSpeak(db, meta.tenantId, input.conversationId, 'resposta', notifyAt).mode === 'free') {
       const notice = sendOutboundMessageOp(
         db,
         caller,
@@ -1159,6 +1174,62 @@ export function closeConversationOp(
  * Idempotente por clientRequestId (outbound_messages). Janela 24 h no backend.
  * Não toca appointments (REQ-033).
  */
+/**
+ * A intenção vira a forma do canal (ADR-0024 F2). O «Falar com a equipe» (DEC-216) junta-se
+ * à intenção, não à forma; `canSpeak` decide se sai a mensagem pré-aprovada (F3).
+ */
+function renderIntentForSend(
+  db: ClinicDb,
+  tenantId: string,
+  input: SendOutboundInput,
+  intent: OutboundIntent,
+  clock: Clock,
+): SendOutboundInput {
+  const postBooking = (intent.actions ?? []).some((a) => a.id.startsWith('fu:post:'))
+  const augmented =
+    postBooking || input.omitHumanTeamAugment
+      ? intent
+      : augmentIntentWithHumanTeam(intent, CHANNEL_CAPABILITIES)
+  const verdict = canSpeak(db, tenantId, input.conversationId, intent.purpose, clock.nowMs())
+  return applyOutboundIntent(input, augmented, { windowOpen: verdict.mode === 'free' })
+}
+
+/**
+ * O canal da clínica enquanto houver um só (ADR-0024 §3.5, F4): contatos criados pela própria
+ * clínica (demonstração, sementes) correm nele. Vem do adaptador.
+ */
+export const DEFAULT_CHANNEL: string = CLINIC_DEFAULT_CHANNEL
+
+/**
+ * Posso falar com o contato desta conversa, com este propósito, agora? (ADR-0024 §3.4, F3)
+ * O domínio pergunta isto em vez de ler a janela do provedor; quem responde é o canal.
+ */
+export function canSpeak(
+  db: ClinicDb,
+  tenantId: string,
+  conversationId: string,
+  purpose: OutboundPurpose,
+  nowMs: number,
+): DeliveryVerdict {
+  return channelCanSpeak(db, tenantId, conversationId, purpose, nowMs)
+}
+
+/** O propósito tem mensagem pré-aprovada pronta nesta clínica (DEC-310). */
+export function outboundPreApprovedReady(
+  db: ClinicDb,
+  tenantId: string,
+  purpose: OutboundPurpose,
+): boolean {
+  return channelPreApprovedReady(db, tenantId, purpose)
+}
+
+/** Rótulos das respostas da mensagem pré-aprovada em cada versão que já saiu, pela posição. */
+export function outboundPreApprovedActionLabels(
+  purpose: OutboundPurpose,
+): ReadonlyArray<readonly string[]> {
+  return channelPreApprovedActionLabels(purpose)
+}
+
 export function sendOutboundMessageOp(
   db: ClinicDb,
   caller: ClinicCaller,
@@ -1177,10 +1248,15 @@ export function sendOutboundMessageOp(
   // Pós-agendamento DEC-086 (fu:post:…): Paulo 18/11/2026 — T3 «Abrir agenda»|«Terminar»
   // sem injectar «Falar com a equipe» (DEC-202: marcar só na página).
   // Ack de pedido de equipe: só «Abrir agenda» (Equipe seria redundante).
+  const intentRendered = Boolean(input.intent)
+  if (input.intent) {
+    input = renderIntentForSend(db, meta.tenantId, input, input.intent, clock)
+  }
   const isPostBookingFollowup = Boolean(
     input.interactive?.buttons?.some((b) => b.id.startsWith('fu:post:')),
   )
   if (
+    !intentRendered &&
     !isPostBookingFollowup &&
     !input.omitHumanTeamAugment &&
     (input.interactive?.buttons?.length || input.interactive?.list?.sections?.length)
@@ -1309,7 +1385,8 @@ export function sendOutboundMessageOp(
       )
     }
 
-    const window = messagingWindowForConversation(
+    // Validação da forma renderizada: a janela do canal, lida no adaptador.
+    const window = channelConversationWindow(
       db,
       meta.tenantId,
       input.conversationId,
@@ -1661,10 +1738,10 @@ export function sendOutboundMessageOp(
       db,
       {
         tenantId: meta.tenantId,
-        type: 'whatsapp.send',
+        type: CHANNEL_SEND_TYPE,
         aggregateType: 'outbound_message',
         aggregateId: outbound.id,
-        idempotencyKey: `whatsapp.send:${input.clientRequestId}`,
+        idempotencyKey: `${CHANNEL_SEND_TYPE}:${input.clientRequestId}`,
         payload: {
           conversationId: input.conversationId,
           messageId: message.id,
@@ -1673,8 +1750,9 @@ export function sendOutboundMessageOp(
           kind,
           templateName,
           templateLanguage,
-          waId: getConversationWithContact(db, meta.tenantId, input.conversationId)!.contact
-            .waId,
+          // Endereço do contato no canal da conversa (ADR-0024 §3.5).
+          address: getConversationWithContact(db, meta.tenantId, input.conversationId)!.contact
+            .address,
           phoneNumberId: channel?.phoneNumberId ?? null,
           // Corpo só na fila interna — logs do consumer não devem ecoá-lo.
           // Texto livre humano: body com prefixo [Nome] (DEC-088).
@@ -1763,7 +1841,7 @@ export function applyOutboundSendResultOp(
     outcome: 'succeeded' | 'failed' | 'uncertain'
     providerMessageId?: string | null
     errorCode?: string | null
-    metaErrorCode?: number | null
+    providerErrorCode?: number | null
   },
   clock: Clock,
 ): InboxMutationResult<{
@@ -1791,7 +1869,7 @@ export function applyOutboundSendResultOp(
         nextState,
         providerMessageId: input.providerMessageId ?? null,
         failureReason: input.errorCode ?? null,
-        metaErrorCode: nextState === 'failed' ? (input.metaErrorCode ?? null) : null,
+        providerErrorCode: nextState === 'failed' ? (input.providerErrorCode ?? null) : null,
       },
       clock,
     )
@@ -1836,7 +1914,7 @@ export function applyOutboundSendResultOp(
       )
       for (const o of orphans) {
         let status = ''
-        let saved: OrphanStatusExtras = { metaErrorCode: null, pricingCategory: null, pricingType: null }
+        let saved: OrphanStatusExtras = { providerErrorCode: null, pricingCategory: null, pricingType: null }
         try {
           const parsed = JSON.parse(o.payload_json) as Record<string, unknown>
           status = String(parsed.status ?? '')
@@ -1854,7 +1932,7 @@ export function applyOutboundSendResultOp(
           },
           clock,
         )
-        const mapped = mapMetaStatusToDelivery(status)
+        const mapped = parseChannelDeliveryState(status)
         if (!mapped || mapped === 'accepted') continue
         const replay = applyOutboundDeliveryUpdate(
           db,
@@ -1865,18 +1943,18 @@ export function applyOutboundSendResultOp(
             providerMessageId: input.providerMessageId,
             failureReason:
               mapped === 'failed'
-                ? saved.metaErrorCode
-                  ? `meta_status_${saved.metaErrorCode}`
+                ? saved.providerErrorCode
+                  ? `meta_status_${saved.providerErrorCode}`
                   : status
                 : null,
-            metaErrorCode: mapped === 'failed' ? saved.metaErrorCode : null,
+            providerErrorCode: mapped === 'failed' ? saved.providerErrorCode : null,
           },
           clock,
         )
         if (mapped === 'failed') {
-          recordOutboundMetaError(
+          recordOutboundProviderError(
             db,
-            { tenantId: meta.tenantId, outboundId: input.outboundId, metaErrorCode: saved.metaErrorCode },
+            { tenantId: meta.tenantId, outboundId: input.outboundId, providerErrorCode: saved.providerErrorCode },
             clock,
           )
         }
@@ -1930,17 +2008,18 @@ export function applyOutboundSendResultOp(
 }
 
 type OrphanStatusExtras = {
-  metaErrorCode: number | null
+  providerErrorCode: number | null
   pricingCategory: string | null
   pricingType: string | null
 }
 
 /** Erro e pricing guardados no payload de um estado órfão (DEC-332); valores estranhos viram `null`. */
 function orphanStatusExtras(payload: Record<string, unknown>): OrphanStatusExtras {
-  const code = payload.metaErrorCode
+  // `metaErrorCode`: estados guardados antes da F1 do ADR-0024.
+  const code = payload.providerErrorCode ?? payload.metaErrorCode
   const word = (v: unknown) => (typeof v === 'string' && /^[a-z_]{1,40}$/.test(v) ? v : null)
   return {
-    metaErrorCode: typeof code === 'number' && Number.isInteger(code) && code > 0 ? code : null,
+    providerErrorCode: typeof code === 'number' && Number.isInteger(code) && code > 0 ? code : null,
     pricingCategory: word(payload.pricingCategory),
     pricingType: word(payload.pricingType),
   }
@@ -1959,7 +2038,7 @@ export function reconcileOutboundStatusOp(
     status: string
     providerTimestamp?: number | null
     /** DEC-332 (vii) e (ix): erro e pricing do estado, já validados pelo parser. */
-    metaErrorCode?: number | null
+    providerErrorCode?: number | null
     pricingCategory?: string | null
     pricingType?: string | null
   },
@@ -1986,7 +2065,7 @@ export function reconcileOutboundStatusOp(
           status: input.status,
           providerTimestamp: input.providerTimestamp ?? null,
           // Guardados para a reaplicação dos estados órfãos (DEC-332 (vii) e (ix)).
-          metaErrorCode: input.metaErrorCode ?? null,
+          providerErrorCode: input.providerErrorCode ?? null,
           pricingCategory: input.pricingCategory ?? null,
           pricingType: input.pricingType ?? null,
         },
@@ -2006,7 +2085,7 @@ export function reconcileOutboundStatusOp(
       }
     }
 
-    const mapped = mapMetaStatusToDelivery(input.status)
+    const mapped = parseChannelDeliveryState(input.status)
     if (!mapped || !input.statusMessageId) {
       return {
         value: {
@@ -2048,18 +2127,18 @@ export function reconcileOutboundStatusOp(
         // diz «meta_http_400_<código>»; sem código fica o estado, como antes.
         failureReason:
           mapped === 'failed'
-            ? input.metaErrorCode
-              ? `meta_status_${input.metaErrorCode}`
+            ? input.providerErrorCode
+              ? `meta_status_${input.providerErrorCode}`
               : input.status
             : null,
-        metaErrorCode: mapped === 'failed' ? (input.metaErrorCode ?? null) : null,
+        providerErrorCode: mapped === 'failed' ? (input.providerErrorCode ?? null) : null,
       },
       clock,
     )
     if (mapped === 'failed') {
-      recordOutboundMetaError(
+      recordOutboundProviderError(
         db,
-        { tenantId: meta.tenantId, outboundId: outbound.id, metaErrorCode: input.metaErrorCode ?? null },
+        { tenantId: meta.tenantId, outboundId: outbound.id, providerErrorCode: input.providerErrorCode ?? null },
         clock,
       )
     }
@@ -2118,6 +2197,8 @@ export function appendInboundToConversation(
   input: {
     tenantId: string
     contactId: string
+    /** Canal por onde a mensagem chegou; a conversa nova corre nele (ADR-0024 §3.5). */
+    channel?: string
     providerEventKey: string
     body: string
     /** Timestamp do provedor (ms) — ordenação Meta (#32). */
@@ -2143,7 +2224,12 @@ export function appendInboundToConversation(
   if (!conversation) {
     conversation = createConversation(
       db,
-      { tenantId: input.tenantId, contactId: input.contactId, status: 'new' },
+      {
+        tenantId: input.tenantId,
+        contactId: input.contactId,
+        status: 'new',
+        ...(input.channel ? { channel: input.channel } : {}),
+      },
       clock,
     )
     createdConversation = true

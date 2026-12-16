@@ -3,7 +3,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { sendOutboundMessageOp } from './operations'
 import {
   applyHumanOutboundPrefix,
@@ -103,7 +103,7 @@ describe('DEC-088 human outbound prefix', () => {
         caller,
         {
           providerEventKey: 'wa:prefix:1',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           body: 'oi',
         },
         clock,
@@ -121,7 +121,7 @@ describe('DEC-088 human outbound prefix', () => {
         clock,
       )
       expect(sent.value.message.body).toBe('Oi')
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')
       expect(sendOb).toBeTruthy()
       const payload = JSON.parse(sendOb!.payloadJson) as { body: string }
       expect(payload.body).toBe('[Maria] Oi')
@@ -155,7 +155,7 @@ describe('DEC-088 human outbound prefix', () => {
         caller,
         {
           providerEventKey: 'wa:prefix:role',
-          waId: '5511987001888',
+          channel: 'whatsapp', address: '5511987001888',
           body: 'oi',
         },
         clock,
@@ -172,7 +172,7 @@ describe('DEC-088 human outbound prefix', () => {
         },
         clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')
       expect(sendOb).toBeTruthy()
       const payload = JSON.parse(sendOb!.payloadJson) as { body: string }
       expect(payload.body).toBe(`[${HUMAN_OUTBOUND_FALLBACK_NAME}] Oi`)

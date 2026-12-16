@@ -10,6 +10,7 @@ const tenantState = vi.hoisted(() => ({
 
 vi.mock('../../tenant/TenantContext', () => ({
   useTenant: () => tenantState,
+  useChannelName: () => 'WhatsApp',
 }))
 
 beforeEach(() => {

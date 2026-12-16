@@ -229,7 +229,7 @@ describe('Anexos — isolamento R2 e HTTP (#34)', () => {
         callerA,
         {
           providerEventKey: 'wa:msg:att1',
-          waId: '5511999000001',
+          channel: 'whatsapp', address: '5511999000001',
           body: 'com anexo',
         },
         bootA.clock,
@@ -361,7 +361,7 @@ describe('Anexos — isolamento R2 e HTTP (#34)', () => {
         callerA,
         {
           providerEventKey: 'wa:msg:rev1',
-          waId: '5511999000002',
+          channel: 'whatsapp', address: '5511999000002',
           body: 'rev',
         },
         bootA.clock,

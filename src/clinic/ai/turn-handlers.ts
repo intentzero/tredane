@@ -34,7 +34,12 @@ import type { ClinicCaller } from '../envelopes'
 import { ClinicError } from '../errors'
 import { priceFollowupInteractiveButtons } from '../followup/post-booking'
 import { sendOutboundMessageOp } from '../inbox/operations'
-import type { SendOutboundInteractiveInput } from '../inbox/types'
+import {
+  intentWithChoices,
+  toActions,
+  type OutboundChoices,
+  type OutboundLink,
+} from '../channel/intent'
 import type { OutboxRow } from '../outbox'
 import { formatBookedWhenAt } from '../scheduling/format-booked-when'
 import { clinicCivilDateFromUtc } from '../scheduling/timezone'
@@ -55,7 +60,7 @@ import {
   replyHumanTeamOffer,
 } from './human-handoff'
 import { HOW_TO_END_REPLY, markEndHelpHintSent } from './end-help-hint'
-import { locationMapOfferInteractive } from './location-map-offer'
+import { locationMapOfferChoices } from './location-map-offer'
 import { buildNamedDayTimeHoursReply, buildOpeningHoursReply } from './opening-hours-reply'
 import { rulesPolicyReply, signalAnswer } from './policy-reply'
 import { promiseTeamFollowUp } from './promise-team-follow-up'
@@ -155,7 +160,7 @@ function serviceNameOf(ctx: TurnHandlerCtx, serviceId: string | null): string | 
  */
 export async function agendaHomeCta(
   ctx: Pick<TurnHandlerCtx, 'deps' | 'tenantId' | 'conversationId'>,
-): Promise<SendOutboundInteractiveInput | null> {
+): Promise<OutboundLink | null> {
   if (ctx.deps.autoBookPaused === true || !ctx.deps.prepareClientWebOffer) return null
   try {
     const offered = await ctx.deps.prepareClientWebOffer({
@@ -167,7 +172,7 @@ export async function agendaHomeCta(
       audienceLine: null,
       variantIds: [],
     })
-    return offered?.ctaUrl ? offered : null
+    return offered?.url ? offered : null
   } catch {
     return null
   }
@@ -230,15 +235,14 @@ export async function sendWebRoute(
           rescheduleWhen,
         }))
   const clientRequestId = `ai-web-${route.purpose}:${messageId}`
-  const send = (body: string, interactive?: SendOutboundInteractiveInput): boolean => {
+  const send = (body: string, choices?: OutboundChoices): boolean => {
     try {
       const sent = sendOutboundMessageOp(
         db,
         caller,
         {
           conversationId,
-          body,
-          ...(interactive ? { interactive } : {}),
+          intent: intentWithChoices('encaminhar_agenda', body, choices),
           clientRequestId,
           authorClerkUserId: AI_ACTOR_ID,
           authorDisplayName: AI_ACTOR_NAME,
@@ -256,7 +260,7 @@ export async function sendWebRoute(
   if (route.purpose === 'home' && bodyOverride) {
     if (allowCta) {
       const offered = await agendaHomeLink(ctx)
-      if (offered && send(bodyOverride, offered)) {
+      if (offered && send(bodyOverride, { link: offered })) {
         sentOk = true
         outcome = 'cta'
       }
@@ -264,13 +268,13 @@ export async function sendWebRoute(
     if (!sentOk) {
       // Cumprimento / home: sem cta_url (ou pausa da owner) → texto; reply só se a
       // página puder sair (lab). Nunca handoff no cumprimento (GU-14).
-      const homeInteractive = allowCta
-        ? { buttons: [openAgendaReplyButton(route.serviceId)] }
+      const homeChoices = allowCta
+        ? { actions: toActions([openAgendaReplyButton(route.serviceId)]) }
         : undefined
-      sentOk = send(bodyOverride, homeInteractive) || (homeInteractive ? send(bodyOverride) : false)
+      sentOk = send(bodyOverride, homeChoices) || (homeChoices ? send(bodyOverride) : false)
     }
   } else if (allowCta && deps.prepareClientWebOffer) {
-    let offered: SendOutboundInteractiveInput | null = null
+    let offered: OutboundLink | null = null
     try {
       // DEC-220: Abrir agenda (agendar/home) → purpose=home; remarcar/cancelar deep-link.
       const linkPurpose = clientWebAbrirAgendaLinkPurpose(route.purpose)
@@ -289,7 +293,7 @@ export async function sendWebRoute(
     } catch {
       offered = null
     }
-    if (offered && routeBody && send(routeBody, offered)) {
+    if (offered && routeBody && send(routeBody, { link: offered })) {
       sentOk = true
       outcome = 'cta'
     }
@@ -299,7 +303,8 @@ export async function sendWebRoute(
   // (home já caiu acima; pausa da owner / teto em «quero marcar» escalam abaixo.)
   if (!sentOk && route.purpose !== 'home' && allowCta && routeBody) {
     sentOk =
-      send(routeBody, { buttons: [openAgendaReplyButton(route.serviceId)] }) || send(routeBody)
+      send(routeBody, { actions: toActions([openAgendaReplyButton(route.serviceId)]) }) ||
+      send(routeBody)
   }
   if (!sentOk) {
     // Pausa da owner, ou teto em «quero marcar»: passa à equipe (GU-12/13, web-link-limit).
@@ -322,7 +327,7 @@ export async function sendWebRoute(
 }
 
 /** Link da home sem engolir o erro de quem não tem `prepare` (igual a `agendaHomeCta`, mas aceita reply). */
-async function agendaHomeLink(ctx: TurnHandlerCtx): Promise<SendOutboundInteractiveInput | null> {
+async function agendaHomeLink(ctx: TurnHandlerCtx): Promise<OutboundLink | null> {
   if (!ctx.deps.prepareClientWebOffer) return null
   try {
     return await ctx.deps.prepareClientWebOffer({
@@ -475,8 +480,7 @@ export async function handleCatalogList(ctx: TurnHandlerCtx, listText: string): 
       ctx.caller,
       {
         conversationId: ctx.conversationId,
-        body: listText,
-        interactive: agendaCta ?? undefined,
+        intent: intentWithChoices('resposta', listText, { link: agendaCta }),
         omitHumanTeamAugment: Boolean(agendaCta),
         clientRequestId: agendaCta ? `ai-web-home:${ctx.messageId}` : `ai-catalog-list:${ctx.messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
@@ -577,8 +581,8 @@ export async function handleCatalogInfo(
   const locationOffer = plan.kind === 'mapa'
   const whichService = plan.kind === 'qual_servico'
   const mapsUrl = locationOffer ? ensureClinicSettings(db, tenantId, clock).googleBusinessUrl : ''
-  const locationInteractive = locationOffer
-    ? locationMapOfferInteractive(mapsUrl, db, tenantId, clock, { serviceId: single?.id ?? null })
+  const locationChoices = locationOffer
+    ? locationMapOfferChoices(mapsUrl, db, tenantId, clock, { serviceId: single?.id ?? null })
     : null
   // TRE-113: «De qual serviço?» sem Abrir agenda (só esclarecimento).
   const offersAgenda = wantsAgendaCta && !isPriceTotal && !locationOffer && !whichService
@@ -597,16 +601,15 @@ export async function handleCatalogInfo(
       caller,
       {
         conversationId,
-        body: catalogText,
-        interactive: agendaCta
-          ? agendaCta
-          : locationInteractive
-            ? locationInteractive
-            : buttons && buttons.length > 0
-              ? { buttons }
-              : undefined,
+        intent: intentWithChoices(
+          'resposta',
+          catalogText,
+          agendaCta
+            ? { link: agendaCta }
+            : (locationChoices ?? { actions: toActions(buttons) }),
+        ),
         omitHumanTeamAugment: Boolean(
-          agendaCta || locationInteractive?.ctaUrl || (!isPriceTotal && !locationOffer),
+          agendaCta || locationChoices?.link || (!isPriceTotal && !locationOffer),
         ),
         clientRequestId: agendaCta ? `ai-web-home:${messageId}` : `ai-catalog:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
@@ -797,8 +800,7 @@ export async function handleAiTransparency(ctx: TurnHandlerCtx): Promise<TurnHan
       caller,
       {
         conversationId,
-        body: AI_TRANSPARENCY_TEXT,
-        interactive: buttons.length > 0 ? { buttons } : undefined,
+        intent: intentWithChoices('resposta', AI_TRANSPARENCY_TEXT, { actions: toActions(buttons) }),
         clientRequestId: `ai-transparency:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
         authorDisplayName: AI_ACTOR_NAME,
@@ -861,8 +863,7 @@ async function sendPolicyText(
       caller,
       {
         conversationId,
-        body: policy,
-        interactive: buttons.length > 0 ? { buttons } : undefined,
+        intent: intentWithChoices('resposta', policy, { actions: toActions(buttons) }),
         clientRequestId: `ai-policy:${messageId}`,
         authorClerkUserId: AI_ACTOR_ID,
         authorDisplayName: AI_ACTOR_NAME,

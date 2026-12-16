@@ -6,14 +6,16 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { SYNTHETIC_WHATSAPP_TEMPLATES, seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { SYNTHETIC_WHATSAPP_TEMPLATES, seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { loadPresenceView, planPresenceAsk } from '../scheduling/presence-plan'
+import { WHATSAPP_PRE_APPROVED } from '../whatsapp/render'
+
+const PRESENCE_TEMPLATE_NAME = WHATSAPP_PRE_APPROVED.confirmar_presenca!
 import {
   handlePresenceButtonClick,
   nextPresenceWakeAt,
   parsePresenceButtonId,
   presenceButtonId,
-  PRESENCE_TEMPLATE_NAME,
   setPresenceByTeamOp,
   sweepPresence,
   syncPresencePlans,
@@ -98,7 +100,7 @@ function boot(nowMs: number) {
   const ingested = ingestContactMessage(
     db,
     owner,
-    { providerEventKey: 'wa:rsvp:1', waId: '5511987001777', body: 'oi' },
+    { providerEventKey: 'wa:rsvp:1', channel: 'whatsapp', address: '5511987001777', body: 'oi' },
     clock,
   )
   const conversationId = ingested.conversation!.id

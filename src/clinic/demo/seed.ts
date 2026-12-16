@@ -1,4 +1,5 @@
 import type { Clock } from '../../db/clock'
+import { DEFAULT_CHANNEL } from '../inbox/operations'
 import { insertSyntheticAppointment } from '../config/appointments'
 import { setWeeklyWindows } from '../config/availability'
 import { listResources, upsertResource } from '../config/resources'
@@ -422,7 +423,7 @@ export function seedDemoClinicOp(
       }
       const contact = upsertContact(
         db,
-        { tenantId, waId: `55000000000${c.waSuffix}`, displayName: c.name, id: `ctc_demo_${c.key}` },
+        { tenantId, channel: DEFAULT_CHANNEL, address: `55000000000${c.waSuffix}`, displayName: c.name, id: `ctc_demo_${c.key}` },
         clock,
       )
       createConversation(db, { tenantId, contactId: contact.id, status: 'new', id: cnvId }, clock)

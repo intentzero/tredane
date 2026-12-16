@@ -17,6 +17,7 @@
 | Store | Versão | Alteração |
 | --- | --- | --- |
 | Clinic DO SQLite | **15** (`0015_contact_retention`) | `contact_deletion_tombstones`; `clinic_purge_state` |
+| Clinic DO SQLite | **98** (`0098_contact_addresses`) | `contact_deletion_tombstones` passa a `contact_address_tombstones`, por `(canal, endereço)` (ADR-0024 §3.5, F4) |
 | Admin D1 | **13** (`0013_tenant_purge`) | Colunas de progresso em `tenant_deletion_commands`; tabela `purged_tenants`; status tenant `purged` |
 
 ## Fluxo — exclusão de contacto

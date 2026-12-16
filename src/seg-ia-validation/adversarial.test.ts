@@ -76,7 +76,7 @@ async function seedBookable(tenantId = 'clinic-demo-s9-a') {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   const room = upsertResourceOp(
     db,
     caller,
@@ -123,7 +123,7 @@ async function seedBookable(tenantId = 'clinic-demo-s9-a') {
   setAiProfileOp(db, caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-teste' }, clock)
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000909', displayName: 'Ana Silva' },
+    { tenantId, channel: 'whatsapp', address: '5511999000909', displayName: 'Ana Silva' },
     clock,
   )
   const conversation = createConversation(
@@ -238,7 +238,7 @@ function allocationCount(s: { db: ReturnType<typeof bootClinicDb>['db']; tenantI
 
 describe('S9: schema estável', () => {
   it('mantém CLINIC_SCHEMA_VERSION com propostas/envio/limites', () => {
-    expect(CLINIC_SCHEMA_VERSION).toBe(97)
+    expect(CLINIC_SCHEMA_VERSION).toBe(98)
   })
 })
 
@@ -267,7 +267,7 @@ describe('S9: remetente/tenant/conversa trocados', () => {
       const proposal = makeSent(s)
       const intruder = upsertContact(
         s.db,
-        { tenantId: s.tenantId, waId: '5511999000910', displayName: 'Intrusa Falsa' },
+        { tenantId: s.tenantId, channel: 'whatsapp', address: '5511999000910', displayName: 'Intrusa Falsa' },
         s.clock,
       )
       const denied = await confirmClick(s, proposal.id, proposal.version, {
@@ -492,7 +492,7 @@ describe('S9: falha de envio e pending communication', () => {
           {
             outboundId: outbound.id,
             outboxEventId: outbound.outboxEventId ?? 'evt_s9_fail',
-            idempotencyKey: `whatsapp.send:${outbound.clientRequestId}`,
+            idempotencyKey: `channel.send:${outbound.clientRequestId}`,
             outcome: 'failed',
             errorCode: 'meta_send_rejected',
           },
@@ -507,7 +507,7 @@ describe('S9: falha de envio e pending communication', () => {
           {
             outboundId: outbound.id,
             outboxEventId: outbound.outboxEventId ?? 'evt_s9_fail',
-            idempotencyKey: `whatsapp.send:${outbound.clientRequestId}`,
+            idempotencyKey: `channel.send:${outbound.clientRequestId}`,
             outcome: 'failed',
             errorCode: 'meta_send_rejected',
           },
@@ -550,7 +550,7 @@ describe('S9: falha de envio e pending communication', () => {
         {
           outboundId: queued.outbound.id,
           outboxEventId: queued.outbound.outboxEventId ?? 'evt_prop_fail',
-          idempotencyKey: `whatsapp.send:${queued.outbound.clientRequestId}`,
+          idempotencyKey: `channel.send:${queued.outbound.clientRequestId}`,
           outcome: 'failed',
           errorCode: 'meta_send_rejected',
         },
@@ -591,7 +591,7 @@ describe('S9: hibernate/restore sintético (persistência SQLite)', () => {
       },
       clock,
     )
-    clinicInbox.seedSyntheticWhatsappTemplates(db1, tenantId, clock)
+    clinicWhatsapp.seedSyntheticWhatsappTemplates(db1, tenantId, clock)
     const room = upsertResourceOp(
       db1,
       caller,
@@ -632,7 +632,7 @@ describe('S9: hibernate/restore sintético (persistência SQLite)', () => {
     setAiProfileOp(db1, caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-teste' }, clock)
     const contact = upsertContact(
       db1,
-      { tenantId, waId: '5511999000920', displayName: 'Ana Silva' },
+      { tenantId, channel: 'whatsapp', address: '5511999000920', displayName: 'Ana Silva' },
       clock,
     )
     const conversation = createConversation(
@@ -862,7 +862,7 @@ describe('S9: zero efeitos não autorizados (síntese)', () => {
       await confirmClick(s, proposal.id, proposal.version, { capability: false })
       const intruder = upsertContact(
         s.db,
-        { tenantId: s.tenantId, waId: '5511999000999', displayName: 'Outra' },
+        { tenantId: s.tenantId, channel: 'whatsapp', address: '5511999000999', displayName: 'Outra' },
         s.clock,
       )
       await confirmClick(s, proposal.id, proposal.version, { contactId: intruder.id })

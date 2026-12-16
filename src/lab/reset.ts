@@ -2,6 +2,8 @@
  * `lab_reset` — hard reset da agenda e estado conversacional no Clinic DO (staging).
  * Não toca D1, configuração da clínica, Pix nem canais WhatsApp.
  */
+import { deleteContactAddresses, findContactByAddress } from '../clinic/contacts'
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { writeOperationalAudit } from '../clinic/audit'
 import type { ClinicCaller } from '../clinic/envelopes'
 import { assertValidCaller } from '../clinic/envelopes'
@@ -62,12 +64,7 @@ function tableExists(db: ClinicDb, name: string): boolean {
 }
 
 function contactIdForWa(db: ClinicDb, tenantId: string, waId: string): string | null {
-  const row = db.get<{ id: string }>(
-    `SELECT id FROM contacts WHERE tenant_id = ? AND wa_id = ?`,
-    tenantId,
-    waId,
-  )
-  return row?.id ?? null
+  return findContactByAddress(db, tenantId, { channel: WHATSAPP_CHANNEL_ID, address: waId })?.id ?? null
 }
 
 function listConversationIds(db: ClinicDb, tenantId: string, contactId: string): string[] {
@@ -371,6 +368,7 @@ function purgeContact(
     }
   }
 
+  if (tableExists(db, 'contact_addresses')) deleteContactAddresses(db, tenantId, contactId)
   if (tableExists(db, 'contacts')) {
     db.run(`DELETE FROM contacts WHERE tenant_id = ? AND id = ?`, tenantId, contactId)
   }

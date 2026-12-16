@@ -18,8 +18,8 @@ import {
   sendOutboundMessageOp,
 } from '../clinic/inbox/operations'
 import { canAdvanceDelivery } from '../clinic/inbox/outbound'
-import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
-import { WHATSAPP_MESSAGING_WINDOW_MS } from '../clinic/constants'
+import { seedSyntheticWhatsappTemplates } from '../clinic/whatsapp/templates'
+import { WHATSAPP_MESSAGING_WINDOW_MS } from '../clinic/whatsapp/window'
 import { createSyntheticMetaAdapter, SYNTHETIC_CODES } from './meta'
 import { handleInboundQueueBatch } from './queue-consumer'
 import type { ClinicOutboxQueueMessage } from './queue-types'
@@ -60,7 +60,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:s:1', waId: '5511999000001', body: 'oi' },
+        { providerEventKey: 'wa:s:1', channel: 'whatsapp', address: '5511999000001', body: 'oi' },
         clock,
       )
       const a = sendOutboundMessageOp(
@@ -108,7 +108,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         caller,
         {
           providerEventKey: 'wa:old:1',
-          waId: '5511999000002',
+          channel: 'whatsapp', address: '5511999000002',
           body: 'mensagem antiga',
           occurredAtMs: base,
         },
@@ -146,7 +146,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         caller,
         {
           providerEventKey: 'wa:tpl:1',
-          waId: '5511999000003',
+          channel: 'whatsapp', address: '5511999000003',
           body: 'x',
           occurredAtMs: base,
         },
@@ -223,7 +223,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:st:1', waId: '5511999000004', body: 'oi' },
+        { providerEventKey: 'wa:st:1', channel: 'whatsapp', address: '5511999000004', body: 'oi' },
         clock,
       )
 
@@ -239,7 +239,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         },
         clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
 
       applyOutboundSendResultOp(
         db,
@@ -321,7 +321,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         },
         clock,
       )
-      const failOb = failSend.outbox.find((o) => o.type === 'whatsapp.send')!
+      const failOb = failSend.outbox.find((o) => o.type === 'channel.send')!
       applyOutboundSendResultOp(
         db,
         queueCaller(T_A),
@@ -421,7 +421,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         clinic.db,
         caller,
-        { providerEventKey: 'wa:q:1', waId: '5511999000005', body: 'oi' },
+        { providerEventKey: 'wa:q:1', channel: 'whatsapp', address: '5511999000005', body: 'oi' },
         clinic.clock,
       )
       const sent = sendOutboundMessageOp(
@@ -436,12 +436,12 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         },
         clinic.clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
       const envelope: ClinicOutboxQueueMessage = {
         source: 'clinic_outbox',
         tenantId: T_A,
         eventId: sendOb.id,
-        type: 'whatsapp.send',
+        type: 'channel.send',
         idempotencyKey: sendOb.idempotencyKey,
         payload: JSON.parse(sendOb.payloadJson) as Record<string, unknown>,
       }
@@ -528,7 +528,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
       const ing = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:appt:1', waId: '5511999000006', body: 'oi' },
+        { providerEventKey: 'wa:appt:1', channel: 'whatsapp', address: '5511999000006', body: 'oi' },
         clock,
       )
       sendOutboundMessageOp(

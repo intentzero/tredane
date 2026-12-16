@@ -19,7 +19,7 @@ import {
 import { upsertContact } from '../contacts'
 import { createConversation } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import {
   confirmAppointmentOp,
   zonedCivilToUtc,
@@ -111,7 +111,7 @@ async function seed(
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000040', displayName: 'Bia Costa' },
+    { tenantId, channel: 'whatsapp', address: '5511999000040', displayName: 'Bia Costa' },
     clock,
   )
   const conversation = createConversation(

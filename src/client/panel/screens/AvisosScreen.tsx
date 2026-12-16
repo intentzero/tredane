@@ -24,6 +24,7 @@ import {
 } from '../pushHealth'
 import { navigatePanel } from '../routes'
 import { isSoundEnabled, playMessageSound, setSoundEnabled } from '../sound'
+import { useChannelName } from '../tenant/TenantContext'
 
 type Props = {
   tenantId: string
@@ -39,6 +40,7 @@ type Status =
   | { phase: 'error'; message: string }
 
 export function AvisosScreen({ tenantId, clinicName }: Props) {
+  const channel = useChannelName()
   const { api } = useAuthSession()
   const [notifyNew, setNotifyNew] = useState(true)
   const [soundOn, setSoundOn] = useState(isSoundEnabled())
@@ -366,7 +368,7 @@ export function AvisosScreen({ tenantId, clinicName }: Props) {
 
         <p className="panel-card panel-muted-sm">
           Em {clinicName}, o aviso pode mostrar o nome do contato e da clínica
-          («Ana · {clinicName}»), sem o texto da mensagem WhatsApp.
+          («Ana · {clinicName}»), sem o texto da mensagem do {channel}.
           Não notifica cada mensagem da IA automática — só quando a equipe
           precisa agir.
         </p>

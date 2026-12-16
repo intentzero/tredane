@@ -22,7 +22,7 @@ import { upsertContact } from '../contacts'
 import { queueCaller, workerCaller } from '../index'
 import { conversationNeedsPerson, createConversation } from '../inbox/conversations'
 import { insertMessage } from '../inbox/messages'
-import { clinicInbox } from '../index'
+import { clinicInbox, clinicWhatsapp } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
 import {
@@ -68,7 +68,7 @@ function seed(tenantId = 'clinic-demo-s4-a') {
     },
     clock,
   )
-  clinicInbox.seedSyntheticWhatsappTemplates(db, tenantId, clock)
+  clinicWhatsapp.seedSyntheticWhatsappTemplates(db, tenantId, clock)
   const room = upsertResourceOp(db, caller, { kind: 'room', name: 'Sala 1' }, clock)
   const pro = upsertResourceOp(
     db,
@@ -106,7 +106,7 @@ function seed(tenantId = 'clinic-demo-s4-a') {
   setAiProfileOp(db, caller, { googleBusinessUrl: 'https://maps.app.goo.gl/clinica-teste' }, clock)
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511999000202', displayName: 'Ana Silva' },
+    { tenantId, channel: 'whatsapp', address: '5511999000202', displayName: 'Ana Silva' },
     clock,
   )
   const conversation = createConversation(
@@ -149,7 +149,7 @@ function simulateMetaAccepted(
     {
       outboundId: outbound.id,
       outboxEventId: outbound.outboxEventId,
-      idempotencyKey: `whatsapp.send:${clientRequestId}`,
+      idempotencyKey: `channel.send:${clientRequestId}`,
       outcome: 'succeeded',
       providerMessageId: `wamid.synth_${clientRequestId.slice(-12)}`,
     },
@@ -540,7 +540,7 @@ describe('S4: botões e resultado', () => {
         s.tenantId,
       )
       expect(sys?.body).toMatch(/alterar a proposta/i)
-      expect(click.outbox.some((row) => row.type === 'whatsapp.send')).toBe(false)
+      expect(click.outbox.some((row) => row.type === 'channel.send')).toBe(false)
     } finally {
       s.close()
     }
@@ -623,7 +623,7 @@ describe('S4: botões e resultado', () => {
         {
           outboundId: result.outbound.id,
           outboxEventId: result.outbound.outboxEventId ?? 'evt_fail',
-          idempotencyKey: `whatsapp.send:${result.outbound.clientRequestId}`,
+          idempotencyKey: `channel.send:${result.outbound.clientRequestId}`,
           outcome: 'failed',
           errorCode: 'meta_send_rejected',
         },
@@ -887,7 +887,7 @@ describe('proposal_send ultrapassado não fica pendente', () => {
         {
           outboundId: queued.outbound.id,
           outboxEventId: queued.outbound.outboxEventId ?? 'evt_fail',
-          idempotencyKey: `whatsapp.send:${queued.outbound.clientRequestId}`,
+          idempotencyKey: `channel.send:${queued.outbound.clientRequestId}`,
           outcome: 'failed',
           errorCode: 'meta_send_rejected',
         },
@@ -947,7 +947,7 @@ describe('proposal_send ultrapassado não fica pendente', () => {
         {
           outboundId: queued.outbound.id,
           outboxEventId: queued.outbound.outboxEventId ?? 'evt_ok',
-          idempotencyKey: `whatsapp.send:${queued.outbound.clientRequestId}`,
+          idempotencyKey: `channel.send:${queued.outbound.clientRequestId}`,
           outcome: 'succeeded',
           providerMessageId: 'wamid.synth_accepted_only',
         },

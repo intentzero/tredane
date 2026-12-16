@@ -6,7 +6,7 @@ import { createControllableClock } from '../../db/clock'
 import { ingestContactMessage, workerCaller } from '../index'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from '../inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { findOpenOpportunityForConversation } from '../pipeline'
 import { ensureOpenOpportunity } from '../pipeline/operations'
 import {
@@ -71,7 +71,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:1',
-          waId: '5511987001888',
+          channel: 'whatsapp', address: '5511987001888',
           body: 'oi',
         },
         clock,
@@ -209,7 +209,7 @@ describe('DEC-086 post-booking follow-up', () => {
       const ingested = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:fu:stop:1', waId: '5511987001999', body: 'oi' },
+        { providerEventKey: 'wa:fu:stop:1', channel: 'whatsapp', address: '5511987001999', body: 'oi' },
         clock,
       )
       const conversationId = ingested.conversation!.id
@@ -267,7 +267,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:postcancel:1',
-          waId: '5511987001889',
+          channel: 'whatsapp', address: '5511987001889',
           body: 'oi',
         },
         clock,
@@ -347,7 +347,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:cta',
-          waId: '5511987001888',
+          channel: 'whatsapp', address: '5511987001888',
           body: 'oi',
         },
         clock,
@@ -388,7 +388,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:cta-lab',
-          waId: '5511987001889',
+          channel: 'whatsapp', address: '5511987001889',
           body: 'oi',
         },
         clock,
@@ -431,7 +431,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:2',
-          waId: '5511987001777',
+          channel: 'whatsapp', address: '5511987001777',
           body: 'oi',
         },
         clock,
@@ -519,7 +519,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:terminar-suppress',
-          waId: '5511987001999',
+          channel: 'whatsapp', address: '5511987001999',
           body: 'oi',
         },
         clock,
@@ -660,7 +660,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:gratidao-idle',
-          waId: '5511987002001',
+          channel: 'whatsapp', address: '5511987002001',
           body: 'oi',
         },
         clock,
@@ -719,7 +719,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:gratidao-idle:thanks',
-          waId: '5511987002001',
+          channel: 'whatsapp', address: '5511987002001',
           body: 'Gratidão!',
         },
         clock,
@@ -771,7 +771,7 @@ describe('DEC-086 post-booking follow-up', () => {
         caller,
         {
           providerEventKey: 'wa:fu:terminar-after-assumir',
-          waId: '5511987001770',
+          channel: 'whatsapp', address: '5511987001770',
           body: 'oi',
         },
         clock,

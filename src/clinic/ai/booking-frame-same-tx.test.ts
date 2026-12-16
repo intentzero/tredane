@@ -40,7 +40,7 @@ function boot() {
   )
   const contact = upsertContact(
     db,
-    { tenantId, waId: '5511900000011', displayName: 'Ana SameTX' },
+    { tenantId, channel: 'whatsapp', address: '5511900000011', displayName: 'Ana SameTX' },
     clock,
   )
   const conversation = createConversation(
@@ -113,7 +113,7 @@ describe('BookingFrame same-TX (ADR-0015)', () => {
 
       const types = sent.outbox.map((o) => o.type)
       expect(types).toContain('message.created')
-      expect(types).toContain('whatsapp.send')
+      expect(types).toContain('channel.send')
       expect(types).toContain('booking_frame.updated')
     } finally {
       close()
@@ -174,7 +174,7 @@ describe('BookingFrame same-TX (ADR-0015)', () => {
       )?.n
       expect(afterMsgs).toBe(beforeMsgs)
       const outboxN = db.get<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM outbox_events WHERE tenant_id = ? AND type IN ('whatsapp.send', 'booking_frame.updated')`,
+        `SELECT COUNT(*) AS n FROM outbox_events WHERE tenant_id = ? AND type IN ('channel.send', 'booking_frame.updated')`,
         tenantId,
       )?.n
       expect(outboxN).toBe(0)

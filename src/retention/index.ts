@@ -18,7 +18,7 @@ export {
 export {
   isTenantPurged,
   assertTenantAcceptsClinicalIngest,
-  isContactWaIdTombstoned,
+  isContactAddressTombstoned,
   recordPurgedTenant,
 } from './guards'
 export {

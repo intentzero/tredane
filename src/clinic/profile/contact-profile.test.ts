@@ -177,8 +177,8 @@ describe('readContactProfile — leitura do banco', () => {
     const clock = createControllableClock(NOW)
     const { db } = bootClinicDb({ clock })
     const caller = workerCaller(T, 'user_owner')
-    const contact = upsertContact(db, { tenantId: T, waId: '5511999990001', displayName: 'Bia' }, clock)
-    const other = upsertContact(db, { tenantId: T, waId: '5511999990002', displayName: 'Caio' }, clock)
+    const contact = upsertContact(db, { tenantId: T, channel: 'whatsapp', address: '5511999990001', displayName: 'Bia' }, clock)
+    const other = upsertContact(db, { tenantId: T, channel: 'whatsapp', address: '5511999990002', displayName: 'Caio' }, clock)
     insertRow(db, 'services', { id: 'svc_f', tenant_id: T, name: 'Depilação feminina', price_cents: 8000, audiencia: 'feminino' })
     insertRow(db, 'services', { id: 'svc_q', tenant_id: T, name: 'Laser', price_cents: null, audiencia: 'qualquer' })
     let n = 0

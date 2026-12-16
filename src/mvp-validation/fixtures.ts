@@ -2,6 +2,7 @@
  * Fixtures sintéticas partilhadas pelo harness E2E (#45).
  * Nomes, WA IDs e clínicas fictícias apenas.
  */
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import { createControllableClock } from '../db/clock'
 import {
   setWeeklyWindowsOp,
@@ -11,7 +12,7 @@ import {
 import { upsertContact } from '../clinic/contacts'
 import { createConversation } from '../clinic/inbox/conversations'
 import { insertMessage } from '../clinic/inbox/messages'
-import { seedSyntheticWhatsappTemplates } from '../clinic/inbox/templates'
+import { seedSyntheticWhatsappTemplates } from '../clinic/whatsapp/templates'
 import { clinicWhatsapp, workerCaller } from '../clinic'
 import { connectPixAccountOp, updatePixSignalSettingsOp } from '../clinic/pix'
 import { bootClinicDb } from '../clinic/test-db'
@@ -155,7 +156,8 @@ export async function seedOperationalClinic(opts: {
     db,
     {
       tenantId: opts.tenantId,
-      waId: opts.waId,
+      channel: WHATSAPP_CHANNEL_ID,
+      address: opts.waId,
       displayName: opts.displayName,
     },
     clock,

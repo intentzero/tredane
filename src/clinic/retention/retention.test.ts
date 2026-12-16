@@ -8,7 +8,7 @@ import { workerCaller } from '../envelopes'
 import { ingestContactMessage } from '../operations'
 import { ContactTombstonedError, getContact, listContacts, upsertContact } from '../contacts'
 import { deleteContactOp } from './contact-delete'
-import { findContactTombstoneByWaId } from './tombstones'
+import { findContactTombstone } from './tombstones'
 import { ANONYMIZED_CONTACT_LABEL } from './types'
 import {
   getClinicPurgeState,
@@ -31,7 +31,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:ret-1',
-          waId: '5511999990001',
+          channel: 'whatsapp', address: '5511999990001',
           displayName: 'Ana Fictícia',
           body: 'Quero agendar limpeza de pele',
         },
@@ -70,7 +70,7 @@ describe('retenção — exclusão de contacto', () => {
       expect(appt?.contact_id).toBeNull()
       expect(appt?.contact_label).toBe(ANONYMIZED_CONTACT_LABEL)
 
-      const tombstone = findContactTombstoneByWaId(db, tenantId, '5511999990001')
+      const tombstone = findContactTombstone(db, tenantId, { channel: 'whatsapp', address: '5511999990001' })
       expect(tombstone?.contactId).toBe(contactId)
 
       const replay = ingestContactMessage(
@@ -78,7 +78,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:ret-1',
-          waId: '5511999990001',
+          channel: 'whatsapp', address: '5511999990001',
           displayName: 'Ana Fictícia',
           body: 'replay não deve recriar',
         },
@@ -93,7 +93,7 @@ describe('retenção — exclusão de contacto', () => {
       expect(() =>
         upsertContact(
           db,
-          { tenantId, waId: '5511999990001', displayName: 'Ana Fictícia' },
+          { tenantId, channel: 'whatsapp', address: '5511999990001', displayName: 'Ana Fictícia' },
           clock,
         ),
       ).toThrow(ContactTombstonedError)
@@ -127,7 +127,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:old-1',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Ana Fictícia',
           body: oldBody,
         },
@@ -176,7 +176,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:old-1',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Ana Fictícia',
           body: oldBody,
         },
@@ -187,14 +187,14 @@ describe('retenção — exclusão de contacto', () => {
       expect(replay.conversation).toBeNull()
       expect(replay.message).toBeNull()
       expect(listContacts(db, tenantId)).toHaveLength(0)
-      expect(findContactTombstoneByWaId(db, tenantId, waId)?.contactId).toBe(oldContactId)
+      expect(findContactTombstone(db, tenantId, { channel: 'whatsapp', address: waId })?.contactId).toBe(oldContactId)
 
       const fresh = ingestContactMessage(
         db,
         caller,
         {
           providerEventKey: 'wa:evt:new-1',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Ana Fictícia',
           body: newBody,
         },
@@ -207,7 +207,7 @@ describe('retenção — exclusão de contacto', () => {
       expect(fresh.conversation).toBeTruthy()
       expect(fresh.conversation!.id).not.toBe(oldConversationId)
       expect(fresh.message?.body).toBe(newBody)
-      expect(findContactTombstoneByWaId(db, tenantId, waId)).toBeUndefined()
+      expect(findContactTombstone(db, tenantId, { channel: 'whatsapp', address: waId })).toBeUndefined()
 
       const bodies = db
         .all<{ body: string }>(`SELECT body FROM messages WHERE tenant_id = ?`, tenantId)
@@ -261,7 +261,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:new-2',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Ana Fictícia',
           body: 'E na quinta?',
         },
@@ -277,7 +277,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:old-1',
-          waId,
+          channel: 'whatsapp', address: waId,
           displayName: 'Ana Fictícia',
           body: oldBody,
         },
@@ -325,7 +325,7 @@ describe('retenção — exclusão de contacto', () => {
       const ingested = ingestContactMessage(
         db,
         caller,
-        { providerEventKey: 'wa:evt:ret-subject-1', waId: '5511999888766', displayName: 'Ana', body: 'Bronzeamento' },
+        { providerEventKey: 'wa:evt:ret-subject-1', channel: 'whatsapp', address: '5511999888766', displayName: 'Ana', body: 'Bronzeamento' },
         clock,
       )
       const contactId = ingested.contact!.id
@@ -361,7 +361,7 @@ describe('retenção — exclusão de contacto', () => {
         caller,
         {
           providerEventKey: 'wa:evt:ret-session-1',
-          waId: '5511999888777',
+          channel: 'whatsapp', address: '5511999888777',
           displayName: 'Paulo',
           body: 'Quero marcar',
         },
@@ -454,14 +454,14 @@ describe('retenção — exclusão de contacto', () => {
 
       const ca = upsertContact(
         a.db,
-        { tenantId: 'clinic-demo-retention-iso-a', waId: '551100000001', displayName: 'A' },
+        { tenantId: 'clinic-demo-retention-iso-a', channel: 'whatsapp', address: '551100000001', displayName: 'A' },
         clock,
       )
       deleteContactOp(a.db, callerA, ca.id, clock)
 
       const cb = upsertContact(
         b.db,
-        { tenantId: 'clinic-demo-retention-iso-b', waId: '551100000002', displayName: 'B' },
+        { tenantId: 'clinic-demo-retention-iso-b', channel: 'whatsapp', address: '551100000002', displayName: 'B' },
         clock,
       )
       expect(getContact(a.db, 'clinic-demo-retention-iso-a', ca.id)).toBeUndefined()
@@ -478,7 +478,7 @@ describe('retenção — exclusão de contacto', () => {
       const clock = systemClock
       const tenantId = 'clinic-demo-retention-wipe'
       const caller = workerCaller(tenantId, 'system')
-      upsertContact(db, { tenantId, waId: '5511888777666', displayName: 'X' }, clock)
+      upsertContact(db, { tenantId, channel: 'whatsapp', address: '5511888777666', displayName: 'X' }, clock)
       // bind
       wipeClinicOperationalData(db, caller, clock)
 

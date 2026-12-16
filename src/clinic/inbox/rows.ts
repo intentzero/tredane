@@ -76,7 +76,8 @@ export function mapMessage(row: {
 
 export function mapContactSummary(row: {
   id: string
-  wa_id: string
+  channel: string | null
+  address: string | null
   display_name: string | null
   created_at: number
   blocked_at?: number | null
@@ -89,7 +90,8 @@ export function mapContactSummary(row: {
 }): ContactSummary {
   return {
     id: row.id,
-    waId: row.wa_id,
+    channel: row.channel ?? '',
+    address: row.address ?? '',
     displayName: row.display_name,
     createdAt: row.created_at,
     blockedAt: row.blocked_at ?? null,

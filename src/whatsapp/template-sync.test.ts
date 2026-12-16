@@ -7,7 +7,7 @@ import type { WorkerBindings } from '../worker/bindings'
 import {
   SYNTHETIC_WHATSAPP_TEMPLATES,
   type MetaTemplateStatusEntry,
-} from '../clinic/inbox/templates'
+} from '../clinic/whatsapp/templates'
 import { sealAccessToken } from './crypto'
 import {
   catalogTemplatesMissingFromMeta,

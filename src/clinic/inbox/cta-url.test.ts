@@ -4,7 +4,7 @@ import { ingestContactMessage, workerCaller } from '../index'
 import { ValidationError } from '../errors'
 import { bootClinicDb } from '../test-db'
 import { syncWhatsappChannel } from '../whatsapp/channel'
-import { seedSyntheticWhatsappTemplates } from './templates'
+import { seedSyntheticWhatsappTemplates } from '../whatsapp/templates'
 import { applyOutboundSendResultOp, sendOutboundMessageOp } from './operations'
 import { findOutboundByClientRequestId } from './outbound'
 import { createMetaAdapter } from '../../whatsapp/meta'
@@ -25,7 +25,7 @@ function setup() {
   const ingested = ingestContactMessage(
     db,
     caller,
-    { providerEventKey: 'wa:cta:1', waId: '5511987001888', body: 'quero agendar' },
+    { providerEventKey: 'wa:cta:1', channel: 'whatsapp', address: '5511987001888', body: 'quero agendar' },
     clock,
   )
   const send = (interactive: Parameters<typeof sendOutboundMessageOp>[2]['interactive'], key = 'cta-1', body = 'Abra a agenda para escolher o horário.') =>
@@ -50,7 +50,7 @@ describe('botão de URL (cta_url) — ADR-0018', () => {
     const { db, close, send } = setup()
     try {
       const sent = send({ ctaUrl: { displayText: 'Abrir agenda', url: URL_OK } })
-      const ob = sent.outbox.find((o) => o.type === 'whatsapp.send')
+      const ob = sent.outbox.find((o) => o.type === 'channel.send')
       const payload = JSON.parse(ob!.payloadJson) as {
         kind: string
         interactiveCtaUrl: { displayText: string; url: string }
@@ -94,7 +94,7 @@ describe('botão de URL (cta_url) — ADR-0018', () => {
       const caller = workerCaller('clinic-demo-a', 'system:ai-autodraft')
       const clock = createControllableClock(Date.UTC(2026, 10, 17, 16))
       const sent = send({ ctaUrl: { displayText: 'Abrir agenda', url: URL_OK } })
-      const ob = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const ob = sent.outbox.find((o) => o.type === 'channel.send')!
       const outboxJson = () =>
         db.get<{ payload_json: string }>('SELECT payload_json FROM outbox_events WHERE id = ?', ob.id)!.payload_json
       const obRow = () => findOutboundByClientRequestId(db, 'clinic-demo-a', 'cta-1')

@@ -29,7 +29,7 @@ function boot() {
     const r = ingestContactMessage(
       db,
       owner,
-      { providerEventKey: `wa:fb:${n}`, waId: `55119870010${n}`, body: 'oi' },
+      { providerEventKey: `wa:fb:${n}`, channel: 'whatsapp', address: `55119870010${n}`, body: 'oi' },
       clock,
     )
     return { contactId: r.contact!.id, conversationId: r.conversation!.id }

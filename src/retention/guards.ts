@@ -5,7 +5,8 @@ import type { AdminDb } from '../db/admin/store'
 import { assertAdminSchemaReady } from '../db/admin/gate'
 import { getTenant } from '../db/admin/tenants'
 import type { ClinicDb } from '../clinic/store'
-import { findContactTombstoneByWaId } from '../clinic/retention'
+import { findContactTombstone } from '../clinic/retention'
+import type { ContactAddress } from '../clinic/contacts'
 
 export function isTenantPurged(db: AdminDb, tenantId: string): boolean {
   assertAdminSchemaReady(db)
@@ -42,15 +43,15 @@ export function assertTenantAcceptsClinicalIngest(
 
 /**
  * Tombstone ainda presente (DEC-099): o upsert directo não recria o contacto.
- * Uma mensagem nova do WhatsApp limpa a linha. O replay de evento já gravado
+ * Uma mensagem nova do mesmo endereço limpa a linha. O replay de evento já gravado
  * não depende desta função — fica em inbound_events.
  */
-export function isContactWaIdTombstoned(
+export function isContactAddressTombstoned(
   clinicDb: ClinicDb,
   tenantId: string,
-  waId: string,
+  at: ContactAddress,
 ): boolean {
-  return findContactTombstoneByWaId(clinicDb, tenantId, waId) != null
+  return findContactTombstone(clinicDb, tenantId, at) != null
 }
 
 export function recordPurgedTenant(

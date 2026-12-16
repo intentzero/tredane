@@ -504,11 +504,14 @@ export function AgendaWeekGrid({
     const headPart = r.top - sr.top + sc.scrollTop
     const footPart = Math.max(0, sr.height - sc.clientHeight - cssPx(getComputedStyle(sc).borderTopWidth))
     const avail = boxAvail - headPart - footPart
-    const fitted = Math.floor(avail / hours.length)
+    // Desktop: a hora pode ter décimas, para a grade chegar ao fundo sem a sobra do arredondamento
+    // (até uma hora de px). Celular: inteira, para as linhas das horas caírem em pixels certos.
+    const fitted = compact ? Math.floor(avail / hours.length) : Math.floor((avail / hours.length) * 100) / 100
     const h = compact
       ? Math.max(COMPACT_HOUR_HEIGHT, Math.min(COMPACT_MAX_HOUR_HEIGHT, fitted))
       : Math.max(MIN_WEEK_HOUR_HEIGHT, fitted)
-    setHourH((cur) => (cur === h ? cur : h))
+    // Tolerância de meio px: com a hora fracionada, a medida muda a cada ajuste e sem ela o fit entra em ciclo.
+    setHourH((cur) => (compact ? (cur === h ? cur : h) : Math.abs(cur - h) < 0.5 ? cur : h))
     const clip = !compact && fitted < MIN_WEEK_HOUR_HEIGHT ? Math.max(0, Math.floor(boxAvail)) : null
     setClipH((cur) => (cur === clip ? cur : clip))
   }

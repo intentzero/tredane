@@ -223,7 +223,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
     )
     const contact = upsertContact(
       boot.db,
-      { tenantId, waId: '5511900000075', displayName: 'Paulo' },
+      { tenantId, channel: 'whatsapp', address: '5511900000075', displayName: 'Paulo' },
       clock,
     )
     const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -549,7 +549,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       )
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511900000099', displayName: 'Cliente' },
+        { tenantId, channel: 'whatsapp', address: '5511900000099', displayName: 'Cliente' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -626,7 +626,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       )
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511900000088', displayName: 'Cliente' },
+        { tenantId, channel: 'whatsapp', address: '5511900000088', displayName: 'Cliente' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -744,7 +744,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
       )
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511900000098', displayName: 'Cliente' },
+        { tenantId, channel: 'whatsapp', address: '5511900000098', displayName: 'Cliente' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -1321,7 +1321,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
 
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511999000112', displayName: 'Cliente FAQ oferta' },
+        { tenantId, channel: 'whatsapp', address: '5511999000112', displayName: 'Cliente FAQ oferta' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)
@@ -1382,7 +1382,7 @@ describe('linha antes das zonas (DEC-078 / DEC-075)', () => {
 
       const contact = upsertContact(
         boot.db,
-        { tenantId, waId: '5511999000113', displayName: 'Cliente FAQ force' },
+        { tenantId, channel: 'whatsapp', address: '5511999000113', displayName: 'Cliente FAQ force' },
         clock,
       )
       const conversation = createConversation(boot.db, { tenantId, contactId: contact.id }, clock)

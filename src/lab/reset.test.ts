@@ -40,7 +40,7 @@ function seedContactGraph(
   waId: string,
   convId?: string,
 ) {
-  upsertContact(db, { tenantId, waId, displayName: 'Synth', id: contactId }, clock)
+  upsertContact(db, { tenantId, channel: 'whatsapp', address: waId, displayName: 'Synth', id: contactId }, clock)
   const cid = convId ?? `cnv_synth_${contactId.slice(-6)}`
   createConversation(db, { tenantId, contactId, status: 'open', id: cid }, clock)
   db.run(
@@ -143,7 +143,7 @@ describe('lab_reset — tabelas filhas da conversa', () => {
     const { db, close } = bootClinicDb({ clock })
     try {
       const caller = workerCaller(DEMO_CLINIC_TENANT_ID, 'lab:test')
-      upsertContact(db, { tenantId: DEMO_CLINIC_TENANT_ID, waId: WA_SYNTH_A, displayName: 'Synth', id: 'ctc_subject' }, clock)
+      upsertContact(db, { tenantId: DEMO_CLINIC_TENANT_ID, channel: 'whatsapp', address: WA_SYNTH_A, displayName: 'Synth', id: 'ctc_subject' }, clock)
       createConversation(db, { tenantId: DEMO_CLINIC_TENANT_ID, contactId: 'ctc_subject', status: 'open', id: 'cnv_subject' }, clock)
       setActiveCatalogSubject(
         db,
@@ -232,7 +232,7 @@ describe('lab_reset — Teste Paulo proteções', () => {
       const tenantId = STAGING_TESTE_PAULO_TENANT_ID
       const caller = workerCaller(tenantId, 'lab:test')
       const protectedWaContact = 'ctc_env_wa_prot'
-      upsertContact(db, { tenantId, waId: WA_PROTECTED_ENV, displayName: 'P', id: protectedWaContact }, clock)
+      upsertContact(db, { tenantId, channel: 'whatsapp', address: WA_PROTECTED_ENV, displayName: 'P', id: protectedWaContact }, clock)
       const convProt = `cnv_wa_${protectedWaContact.slice(-6)}`
       createConversation(db, { tenantId, contactId: protectedWaContact, status: 'open', id: convProt }, clock)
       db.run(
@@ -365,7 +365,7 @@ describe('lab_reset — limites SQL e FK', () => {
       const tenantId = DEMO_CLINIC_TENANT_ID
       const caller = workerCaller(tenantId, 'lab:test')
       const holder = 'ctc_bulk_holder'
-      upsertContact(db, { tenantId, waId: '550000000501', displayName: 'H', id: holder }, clock)
+      upsertContact(db, { tenantId, channel: 'whatsapp', address: '550000000501', displayName: 'H', id: holder }, clock)
       for (let i = 0; i < BULK_N; i++) {
         createConversation(
           db,

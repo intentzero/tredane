@@ -80,7 +80,7 @@ async function setup() {
   const ing = ingestContactMessage(
     clinic.db,
     caller,
-    { providerEventKey: 'wa:inline:1', waId: '5511999000099', body: 'oi' },
+    { providerEventKey: 'wa:inline:1', channel: 'whatsapp', address: '5511999000099', body: 'oi' },
     clinic.clock,
   )
   const sent = sendOutboundMessageOp(
@@ -95,12 +95,12 @@ async function setup() {
     },
     clinic.clock,
   )
-  const row = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+  const row = sent.outbox.find((o) => o.type === 'channel.send')!
   const envelope: ClinicOutboxQueueMessage = {
     source: 'clinic_outbox',
     tenantId: T_A,
     eventId: row.id,
-    type: 'whatsapp.send',
+    type: 'channel.send',
     idempotencyKey: row.idempotencyKey,
     occurredAt: row.occurredAt,
     payload: JSON.parse(row.payloadJson) as Record<string, unknown>,
@@ -402,7 +402,7 @@ describe('recusa temporária da Meta: espera e nova tentativa (DEC-302)', () => 
       expect(h.outbound().deliveryState).toBe('pending')
       expect(queued).toHaveLength(1)
       expect(queued[0]!.delaySeconds).toBe(OUTBOUND_TEMPORARY_RETRY_DELAYS_S[0])
-      expect(queued[0]!.body.type).toBe('whatsapp.send')
+      expect(queued[0]!.body.type).toBe('channel.send')
       expect(queued[0]!.body.eventId).toBe(h.envelope.eventId)
 
       // O fallback da fila chega antes da hora: espera, sem chamar a Meta.
@@ -454,7 +454,7 @@ describe('recusa temporária da Meta: espera e nova tentativa (DEC-302)', () => 
       const delays: number[] = []
       const resultQueue = {
         send: async (b: ClinicOutboxQueueMessage, opts?: { delaySeconds?: number }) => {
-          if (b.type === 'whatsapp.send') delays.push(opts?.delaySeconds ?? 0)
+          if (b.type === 'channel.send') delays.push(opts?.delaySeconds ?? 0)
         },
       }
       const run = () =>

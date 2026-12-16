@@ -13,9 +13,8 @@ import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller, workerCaller } from '../envelopes'
 import { NotFoundError, ValidationError } from '../errors'
 import { insertMessage } from '../inbox/messages'
-import { sendOutboundMessageOp } from '../inbox/operations'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { requireConversation, touchConversationMessage } from '../inbox/conversations'
-import { messagingWindowForConversation } from '../inbox/window'
 import type { MessageRow } from '../inbox/types'
 import type { OutboundMessageRow } from '../inbox/outbound'
 import { assertClinicSchemaReady } from '../migrations'
@@ -34,7 +33,8 @@ import {
 import { readZoneSnapshots } from '../config/zones'
 import { readComboSnapshot } from '../config/combos'
 import { sendPostBookingFollowupOp } from '../followup/post-booking'
-import { locationMapCtaInteractive } from '../ai/location-map-offer'
+import { locationMapLink } from '../ai/location-map-offer'
+import { intentWithChoices } from '../channel/intent'
 import {
   proposalBookedMapUrl,
   proposalResultClientRequestId,
@@ -177,12 +177,9 @@ export function sendProposalResultMessageOp(
   }
 
   requireConversation(db, meta.tenantId, proposal.conversationId)
-  const window = messagingWindowForConversation(
-    db,
-    meta.tenantId,
-    proposal.conversationId,
-    clock.nowMs(),
-  )
+  // O resultado só sai em texto livre; o canal decide (ADR-0024 F3).
+  const free =
+    canSpeak(db, meta.tenantId, proposal.conversationId, 'proposta', clock.nowMs()).mode === 'free'
   // DEC-174: variantes no rótulo; rodapé de dúvida só se o follow-up DEC-086 não seguir
   // (mesma janela 24 h que `appendPostBookingFollowup` exige).
   const zones =
@@ -203,7 +200,7 @@ export function sendProposalResultMessageOp(
       ? {
           zones,
           combo,
-          omitDoubtFallback: window.open,
+          omitDoubtFallback: free,
           ...(input.channel === 'web' ? { webReceipt: true } : {}),
           ...(replacedStartsAt != null ? { replacedStartsAt } : {}),
         }
@@ -215,7 +212,7 @@ export function sendProposalResultMessageOp(
     input.resultKind,
   )
 
-  if (!window.open) {
+  if (!free) {
     const now = clock.nowMs()
     const systemMessage = insertMessage(
       db,
@@ -301,11 +298,10 @@ export function sendProposalResultMessageOp(
       caller.actorId ? caller : workerCaller(meta.tenantId, PROPOSAL_SEND_ACTOR),
       {
         conversationId: proposal.conversationId,
-        body,
+        intent: intentWithChoices('proposta', body, mapUrl ? { link: locationMapLink(mapUrl) } : null),
         clientRequestId,
         authorClerkUserId: PROPOSAL_SEND_ACTOR,
         authorDisplayName: PROPOSAL_SEND_ACTOR_DISPLAY,
-        ...(mapUrl ? { interactive: locationMapCtaInteractive(mapUrl) } : {}),
       },
       clock,
     )

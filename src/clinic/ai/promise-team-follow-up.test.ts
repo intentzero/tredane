@@ -67,7 +67,7 @@ describe('promiseTeamFollowUp', () => {
       )
       const contact = upsertContact(
         db,
-        { tenantId, waId: '5511900000488', displayName: 'Ana' },
+        { tenantId, channel: 'whatsapp', address: '5511900000488', displayName: 'Ana' },
         clock,
       )
       const cnv = createConversation(

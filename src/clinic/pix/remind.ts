@@ -11,8 +11,7 @@ import { readZoneSnapshots, zoneLabel } from '../config/zones'
 import type { ClinicCaller } from '../envelopes'
 import { assertValidCaller } from '../envelopes'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
-import { sendOutboundMessageOp } from '../inbox/operations'
-import { messagingWindowForConversation } from '../inbox/window'
+import { canSpeak, sendOutboundMessageOp } from '../inbox/operations'
 import { assertClinicSchemaReady } from '../migrations'
 import type { OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
@@ -93,14 +92,13 @@ export function remindPixChargeOp(
   const snaps = readZoneSnapshots(db, meta.tenantId, 'pix_charge', charge.id)
   const timezone = charge.timezone ?? 'America/Sao_Paulo'
   const deadlineSeconds = charge.deadlineSecondsSnapshot ?? settings.deadlineSeconds
-  const window = messagingWindowForConversation(db, meta.tenantId, charge.conversationId, now)
+  const viaPreApproved = canSpeak(db, meta.tenantId, charge.conversationId, 'cobrar_sinal', now).mode !== 'free'
 
   const sendInput = chargeMessageSendInput({
-    windowOpen: window.open,
     conversationId: charge.conversationId,
     // Um pedido por cobrança e janela de 10 min: repetir a chamada não duplica a mensagem.
     clientRequestId: `pix-remind:${charge.id}:${Math.floor(now / PIX_REMINDER_COOLDOWN_MS)}`,
-    contactName: contact.displayName?.trim() || contact.waId || 'Cliente',
+    contactName: contact.displayName?.trim() || contact.address || 'Cliente',
     clinicName: deps.clinicName ?? null,
     serviceName: zoneLabel(service.name, snaps),
     totalLabel:
@@ -131,14 +129,14 @@ export function remindPixChargeOp(
       action: PIX_REMINDED_AUDIT_ACTION,
       objectType: 'pix_charge',
       objectId: charge.id,
-      detail: { messageId: sent.value.message.id, viaTemplate: !window.open },
+      detail: { messageId: sent.value.message.id, viaTemplate: viaPreApproved },
     },
     clock,
   )
   return {
     charge,
     messageId: sent.value.message.id,
-    viaTemplate: !window.open,
+    viaTemplate: viaPreApproved,
     outbox: sent.outbox,
   }
 }

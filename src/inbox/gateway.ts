@@ -1,4 +1,5 @@
 import type { ContactDirectoryFilter } from '../clinic/inbox'
+import { isChannelSendType } from '../clinic/inbox/dispatch'
 import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
 import type { Clock } from '../db/clock'
 import type { WorkerBindings } from '../worker/bindings'
@@ -206,7 +207,7 @@ async function drainMemoryWhatsappSends(
   accessTokenMarker?: string,
 ): Promise<void> {
   const meta = createSyntheticMetaAdapter()
-  const pending = listPendingOutbox(db, tenantId).filter((o) => o.type === 'whatsapp.send')
+  const pending = listPendingOutbox(db, tenantId).filter((o) => isChannelSendType(o.type))
   for (const row of pending) {
     const envelope = toEventEnvelope(row)
     const payload = envelope.payload
@@ -214,7 +215,7 @@ async function drainMemoryWhatsappSends(
     const kind = payload.kind === 'template' ? 'template' : 'text'
     const clientRequestId = String(payload.clientRequestId ?? '')
     const body = String(payload.body ?? '')
-    const waId = String(payload.waId ?? '000')
+    const waId = String(payload.address ?? payload.waId ?? '000')
     const phoneNumberId = String(payload.phoneNumberId ?? 'synth_phone')
     const accessToken = accessTokenMarker ?? `synth_token_${phoneNumberId}`
 

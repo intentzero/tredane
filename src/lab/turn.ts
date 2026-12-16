@@ -6,7 +6,11 @@
  * Nada aqui chama a Meta: o consumer da fila ignora o tenant demo e o resultado do
  * envio é marcado como entregue de forma sintética, só para a proposta avançar.
  */
+import { findContactByAddress } from '../clinic/contacts'
+import { WHATSAPP_CHANNEL_ID } from '../clinic/whatsapp/channel-id'
 import type { ClinicDb } from '../clinic/store'
+import { CHANNEL_SEND_TYPES } from '../clinic/inbox/dispatch'
+import { labChannelAdapter, type LabSettledSend } from './channel'
 
 export type LabTap = { buttonId: string; title: string; kind: 'button' | 'list' }
 
@@ -97,11 +101,8 @@ export type LabHooks = {
     conversationId: string
     limit?: number
   }) => Promise<Array<{ status: string; conversationId: string; reason?: string }>>
-  settleOutbound: (row: {
-    outboxEventId: string
-    idempotencyKey: string
-    outboundId: string
-  }) => Promise<void>
+  /** Grava no DO um envio que o adaptador do laboratório já executou. */
+  settleOutbound: (row: LabSettledSend) => Promise<void>
   newId: () => string
 }
 
@@ -175,10 +176,11 @@ async function settleLabSends(
 ): Promise<LabSends> {
   const sends = db.all<OutboxSql>(
     `SELECT rowid AS rid, id, idempotency_key, payload_json, occurred_at FROM outbox_events
-     WHERE tenant_id = ? AND type = 'whatsapp.send'
+     WHERE tenant_id = ? AND type IN (?, ?)
        AND (occurred_at >= ? OR processing_state IN ('pending', 'publishing', 'published'))
      ORDER BY occurred_at, id`,
     tenantId,
+    ...CHANNEL_SEND_TYPES,
     sinceMs,
   )
   const out: LabSends = {
@@ -200,7 +202,7 @@ async function settleLabSends(
       if (opts.alreadySettled?.has(row.id)) continue
       const hasCta = readCtaUrl(payload.interactiveCtaUrl) != null
       if (hasCta && row.occurred_at > sinceMs - LAB_SETTLE_FOREIGN_CTA_AFTER_MS) continue
-      if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
+      if (outboundId) await settleQuietly(settleOutbound, tenantId, row, payload, outboundId)
       opts.settled?.add(row.id)
       continue
     }
@@ -216,18 +218,21 @@ async function settleLabSends(
       if (messageId) out.ctaByMessage.set(messageId, cta)
       out.ctaUrl = cta
     }
-    if (outboundId) await settleQuietly(settleOutbound, row, outboundId)
+    if (outboundId) await settleQuietly(settleOutbound, tenantId, row, payload, outboundId)
   }
   return out
 }
 
 async function settleQuietly(
   settleOutbound: LabHooks['settleOutbound'],
+  tenantId: string,
   row: OutboxSql,
+  payload: Record<string, unknown>,
   outboundId: string,
 ): Promise<void> {
   try {
-    await settleOutbound({ outboxEventId: row.id, idempotencyKey: row.idempotency_key, outboundId })
+    const result = await labChannelAdapter.send({ tenantId, eventId: row.id, payload })
+    await settleOutbound({ outboxEventId: row.id, idempotencyKey: row.idempotency_key, outboundId, result })
   } catch {
     /* já resolvido ou sem estado a avançar: o laboratório só observa */
   }
@@ -446,13 +451,14 @@ export function readLabState(
   budget: { used: number; cap: number },
 ): LabStateResult {
   const limit = Math.min(Math.max(input.messageLimit ?? 40, 1), 100)
-  const contact =
-    db.get<Record<string, unknown>>(
-      `SELECT * FROM contacts WHERE tenant_id = ? AND wa_id = ?`,
-      tenantId,
-      input.waId,
-    ) ?? null
-  const contactId = contact ? String(contact.id) : null
+  const found = findContactByAddress(db, tenantId, { channel: WHATSAPP_CHANNEL_ID, address: input.waId })
+  const row = found
+    ? db.get<Record<string, unknown>>(`SELECT * FROM contacts WHERE tenant_id = ? AND id = ?`, tenantId, found.id)
+    : undefined
+  // `wa_id` na resposta do laboratório é o endereço (a coluna é só espelho desde a migração 0098).
+  const contact: Record<string, unknown> | null =
+    row && found ? { ...row, wa_id: found.address, channel: found.channel, address: found.address } : null
+  const contactId = found?.id ?? null
   const conversations = contactId
     ? db.all<Record<string, unknown>>(
         `SELECT * FROM conversations WHERE tenant_id = ? AND contact_id = ? ORDER BY updated_at DESC LIMIT 5`,
