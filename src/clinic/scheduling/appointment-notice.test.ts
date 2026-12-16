@@ -133,7 +133,7 @@ function boot() {
 }
 
 const sendPayload = (outbox: Array<{ type: string; payloadJson: string }>) => {
-  const row = outbox.find((o) => o.type === 'whatsapp.send')
+  const row = outbox.find((o) => o.type === 'channel.send')
   return row ? (JSON.parse(row.payloadJson) as Record<string, unknown>) : undefined
 }
 

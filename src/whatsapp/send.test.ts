@@ -239,7 +239,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         },
         clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
 
       applyOutboundSendResultOp(
         db,
@@ -321,7 +321,7 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         },
         clock,
       )
-      const failOb = failSend.outbox.find((o) => o.type === 'whatsapp.send')!
+      const failOb = failSend.outbox.find((o) => o.type === 'channel.send')!
       applyOutboundSendResultOp(
         db,
         queueCaller(T_A),
@@ -436,12 +436,12 @@ describe('Envio WhatsApp / janela / status (#33)', () => {
         },
         clinic.clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
       const envelope: ClinicOutboxQueueMessage = {
         source: 'clinic_outbox',
         tenantId: T_A,
         eventId: sendOb.id,
-        type: 'whatsapp.send',
+        type: 'channel.send',
         idempotencyKey: sendOb.idempotencyKey,
         payload: JSON.parse(sendOb.payloadJson) as Record<string, unknown>,
       }

@@ -346,7 +346,7 @@ describe('MVP-31 — excepções E2E (#45)', () => {
         },
         a.clock,
       )
-      const sendOb = sent.outbox.find((o) => o.type === 'whatsapp.send')!
+      const sendOb = sent.outbox.find((o) => o.type === 'channel.send')!
       applyOutboundSendResultOp(
         a.db,
         queueCaller(CLINIC_A),
@@ -368,7 +368,7 @@ describe('MVP-31 — excepções E2E (#45)', () => {
       // Sem segundo outbox whatsapp.send automático.
       const sendCount = a.db.get<{ n: number }>(
         `SELECT COUNT(*) AS n FROM outbox_events
-         WHERE tenant_id = ? AND type = 'whatsapp.send'`,
+         WHERE tenant_id = ? AND type = 'channel.send'`,
         CLINIC_A,
       )
       expect(Number(sendCount?.n ?? 0)).toBe(1)

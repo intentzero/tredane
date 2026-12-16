@@ -747,7 +747,7 @@ describe('Webhook Meta — erro e pricing dos estados (DEC-332 (vii) e (ix))', (
         expect.objectContaining({
           statusMessageId: 'wamid.OUT_332',
           status: 'failed',
-          metaErrorCode: 131042,
+          providerErrorCode: 131042,
           pricingCategory: 'service',
           pricingType: 'regular',
         }),

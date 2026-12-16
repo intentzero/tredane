@@ -43,8 +43,7 @@
   },
   "src/clinic/ai/index.ts": {
     "interactive": 1,
-    "wamid": 1,
-    "whatsapp": 1
+    "wamid": 1
   },
   "src/clinic/ai/location-map-offer.ts": {
     "cta_url": 1,
@@ -65,8 +64,7 @@
     "interactive": 23
   },
   "src/clinic/ai/typing-indicator.ts": {
-    "wamid": 6,
-    "whatsapp": 4
+    "wamid": 6
   },
   "src/clinic/config/readiness.ts": {
     "importa-adaptador": 1,
@@ -107,7 +105,7 @@
     "wa_id": 18
   },
   "src/clinic/inbox/dispatch.ts": {
-    "whatsapp": 3
+    "whatsapp": 1
   },
   "src/clinic/inbox/human-prefix.ts": {
     "interactive": 1,
@@ -115,7 +113,7 @@
   },
   "src/clinic/inbox/index.ts": {
     "interactive": 3,
-    "meta": 7,
+    "meta": 6,
     "template": 19,
     "whatsapp": 11
   },
@@ -123,16 +121,16 @@
     "cta_url": 13,
     "importa-adaptador": 1,
     "interactive": 67,
-    "meta": 31,
+    "meta": 4,
     "template": 41,
     "wa_id": 2,
     "wamid": 4,
-    "whatsapp": 9
+    "whatsapp": 5
   },
   "src/clinic/inbox/outbound.ts": {
     "cta_url": 23,
     "interactive": 72,
-    "meta": 12,
+    "meta": 5,
     "template": 30
   },
   "src/clinic/inbox/review-flag.ts": {

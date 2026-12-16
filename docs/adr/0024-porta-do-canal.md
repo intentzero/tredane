@@ -63,6 +63,17 @@ Um adaptador por canal, com uma interface única. O domínio só conhece a inter
 
 O outbox passa a gravar `canal.enviar` com o nome do canal no payload. A fila e a idempotência (ADR-0012) ficam como estão.
 
+**Implementado na F1** (15/12/2026; os nomes no código seguem o inglês dos outros eventos do outbox):
+
+- **Contrato:** `src/clinic/channel/port.ts` define `ChannelAdapter` (`canAttempt`, `send`, `markRead`), o resultado `ChannelSendOutcome` (`succeeded` com `providerRef`; `failed` com `errorCode`, `providerErrorCode` e `retryable`; `uncertain`) e os estados `accepted`, `delivered`, `read` e `failed`. `capacidades`, `renderizar` e `podeFalar` ficam para a F2 e a F3.
+- **Outbox:** o domínio grava `channel.send`, `channel.mark_read` e `channel.typing_indicator`. O despacho da fila aceita os nomes de antes (`whatsapp.send` e os outros dois) e o DO ainda reivindica e resolve no sweep um envio gravado com o nome de antes (`CHANNEL_SEND_TYPES` em `src/clinic/inbox/dispatch.ts`). Retirar os nomes de antes depois de uma semana em produção sem os ver.
+- **Despacho genérico:** `src/channel/dispatch.ts` reivindica, espera depois de uma recusa temporária (DEC-302), grava o resultado e reaplica pela fila. O adaptador WhatsApp (`src/whatsapp/outbound-send.ts`) só lê as credenciais, chama a Graph e traduz o resultado; a tabela das recusas temporárias continua no adaptador (`send-refusals.ts`).
+- **Estados e erros:** o adaptador traduz `sent` em `accepted` antes do DO, e o DO recebe `providerErrorCode`. O domínio lê ainda `sent` e `metaErrorCode` nos eventos guardados antes da F1, e o DO aceita `metaErrorCode` de um Worker antigo durante a publicação.
+- **Laboratório:** `src/lab/channel.ts` cumpre a mesma porta (`lab.<evento>` como referência); o turno do laboratório executa cada envio por ele antes de o gravar no DO. O despacho da fila continua a nunca enviar pela clínica demo.
+- **Prova:** `src/channel/dispatch.test.ts` corre o despacho com um adaptador falso, os nomes de antes e os dois adaptadores. A cerca da F0 desceu de 1315 para 1269 ocorrências (`meta` 134 → 99, `whatsapp` 223 → 212).
+
+**O que a F1 deixou de fora, de propósito:** o nome do canal no payload (a conversa ainda não tem canal; entra na F4), a forma do payload (F2), o identificador do provedor no recibo de leitura (F4), o motivo `meta_status_<código>` e a coluna `meta_error_code` (o painel lê o motivo; mudar exige migração), e os nomes dos eventos de log `whatsapp_send.*` (as consultas de observabilidade usam-nos).
+
 ### 3.2 Intenção de saída
 
 O domínio deixa de escolher botão, lista ou modelo. Emite:
@@ -136,7 +147,7 @@ Cada fase entrega sozinha e não muda o que a cliente recebe no WhatsApp.
 | Fase | O que faz | Migração de dados |
 | --- | --- | --- |
 | F0 | Cerca com a contagem do que existe hoje. **Implementada** (15/12/2026) | Não |
-| F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador | Não |
+| F1 | Interface da porta; outbox `canal.enviar` (o consumidor aceita o tipo antigo enquanto houver eventos em curso); estados e erros normalizados; laboratório como adaptador. **Implementada** (15/12/2026; detalhe em 3.1) | Não |
 | F2 | Intenção de saída e capacidades; handlers, propostas e follow-up deixam de montar `interactive` e `template` | Não |
 | F3 | `podeFalar` no lugar da leitura da janela | Não |
 | F4 | Endereços do contato e canal na conversa | Sim, por Clinic DO |

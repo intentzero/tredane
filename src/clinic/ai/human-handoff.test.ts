@@ -119,7 +119,7 @@ describe('pausa da IA na divergência', () => {
       s.clock.advance(7_000)
       const first = await runDueAutoDrafts(s.db, s.caller, s.clock, { mode: 'synthetic', adapter: s.adapter })
       expect(first[0]?.reason).toBe('human_handoff')
-      expect(first[0]?.replyOutbox?.some((row) => row.type === 'whatsapp.send')).toBe(true)
+      expect(first[0]?.replyOutbox?.some((row) => row.type === 'channel.send')).toBe(true)
       expect(s.calls()).toBe(0)
       expect(
         s.db.get<{ n: number }>(

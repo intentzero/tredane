@@ -392,31 +392,22 @@ export function canAdvanceDelivery(
   return OUTBOUND_DELIVERY_RANK[next] > OUTBOUND_DELIVERY_RANK[current]
 }
 
-export function mapMetaStatusToDelivery(status: string): OutboundDeliveryState | null {
-  const s = status.trim().toLowerCase()
-  if (s === 'sent' || s === 'accepted') return 'accepted'
-  if (s === 'delivered') return 'delivered'
-  if (s === 'read') return 'read'
-  if (s === 'failed') return 'failed'
-  return null
-}
-
 /**
- * DEC-332 (vii): guarda o código de erro que a Meta manda num estado `failed`, mesmo quando o
- * estado não passa a `failed` (a regra de #33 não deixa uma mensagem aceite pela Meta voltar a
- * falhar). Não apaga um código já gravado.
+ * DEC-332 (vii): guarda o código de erro que o provedor manda num estado `failed`, mesmo quando o
+ * estado não passa a `failed` (a regra de #33 não deixa uma mensagem aceite voltar a falhar).
+ * Não apaga um código já gravado. A coluna tem o nome de antes da F1 do ADR-0024.
  */
-export function recordOutboundMetaError(
+export function recordOutboundProviderError(
   db: ClinicDb,
-  input: { tenantId: string; outboundId: string; metaErrorCode: number | null },
+  input: { tenantId: string; outboundId: string; providerErrorCode: number | null },
   clock: Clock,
 ): void {
-  if (!input.metaErrorCode) return
+  if (!input.providerErrorCode) return
   db.run(
     `UPDATE outbound_messages
      SET meta_error_code = COALESCE(meta_error_code, ?), updated_at = ?
      WHERE tenant_id = ? AND id = ?`,
-    input.metaErrorCode,
+    input.providerErrorCode,
     clock.nowMs(),
     input.tenantId,
     input.outboundId,
@@ -460,8 +451,8 @@ export function applyOutboundDeliveryUpdate(
     nextState: OutboundDeliveryState
     providerMessageId?: string | null
     failureReason?: string | null
-    /** DEC-332 (vii): código da Meta, gravado só quando o envio passa a `failed`. */
-    metaErrorCode?: number | null
+    /** DEC-332 (vii): código do provedor, gravado só quando o envio passa a `failed`. */
+    providerErrorCode?: number | null
   },
   clock: Clock,
 ): { outbound: OutboundMessageRow; message: MessageRow; advanced: boolean } | null {
@@ -545,7 +536,7 @@ export function applyOutboundDeliveryUpdate(
     input.nextState,
     input.failureReason ?? null,
     input.nextState,
-    input.metaErrorCode ?? null,
+    input.providerErrorCode ?? null,
     now,
     input.tenantId,
     input.outboundId,

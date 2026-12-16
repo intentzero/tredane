@@ -492,7 +492,7 @@ describe('S9: falha de envio e pending communication', () => {
           {
             outboundId: outbound.id,
             outboxEventId: outbound.outboxEventId ?? 'evt_s9_fail',
-            idempotencyKey: `whatsapp.send:${outbound.clientRequestId}`,
+            idempotencyKey: `channel.send:${outbound.clientRequestId}`,
             outcome: 'failed',
             errorCode: 'meta_send_rejected',
           },
@@ -507,7 +507,7 @@ describe('S9: falha de envio e pending communication', () => {
           {
             outboundId: outbound.id,
             outboxEventId: outbound.outboxEventId ?? 'evt_s9_fail',
-            idempotencyKey: `whatsapp.send:${outbound.clientRequestId}`,
+            idempotencyKey: `channel.send:${outbound.clientRequestId}`,
             outcome: 'failed',
             errorCode: 'meta_send_rejected',
           },
@@ -550,7 +550,7 @@ describe('S9: falha de envio e pending communication', () => {
         {
           outboundId: queued.outbound.id,
           outboxEventId: queued.outbound.outboxEventId ?? 'evt_prop_fail',
-          idempotencyKey: `whatsapp.send:${queued.outbound.clientRequestId}`,
+          idempotencyKey: `channel.send:${queued.outbound.clientRequestId}`,
           outcome: 'failed',
           errorCode: 'meta_send_rejected',
         },

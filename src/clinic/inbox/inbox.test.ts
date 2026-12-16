@@ -339,7 +339,7 @@ describe('Clinic inbox — conversas e histórico (#29)', () => {
       // message.created + whatsapp.send + etapa automática (DEC-062: novo_contato → em_atendimento).
       expect(r1.outbox.map((e) => e.type)).toEqual([
         'message.created',
-        'whatsapp.send',
+        'channel.send',
         'opportunity.stage_changed',
         'conversation.ai_pause',
       ])

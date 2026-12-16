@@ -31,6 +31,7 @@ import { markBindingInterrupted } from './bindings'
 import type { ClinicDurableObject } from '../worker/clinic-do'
 import {
   processClinicOutboxMessage,
+  whatsappStatusToChannel,
   type OutboundSendClinicStub,
 } from './outbound-send'
 import type { MetaAdapter } from './meta'
@@ -148,9 +149,9 @@ export async function processWhatsappMessage(
       await stub.recordInboundStatus(caller, {
         providerEventKey: msg.providerEventKey,
         statusMessageId: msg.statusMessageId ?? '',
-        status: msg.status ?? 'unknown',
+        status: whatsappStatusToChannel(msg.status ?? 'unknown'),
         providerTimestamp: msg.providerTimestamp ?? null,
-        metaErrorCode: msg.metaErrorCode ?? null,
+        providerErrorCode: msg.metaErrorCode ?? null,
         pricingCategory: msg.pricingCategory ?? null,
         pricingType: msg.pricingType ?? null,
       })

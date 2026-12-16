@@ -1,12 +1,11 @@
 /**
- * Indicador nativo de «a escrever…» da Cloud API (DEC-136).
+ * Indicador de «a escrever…» do canal (DEC-136); no WhatsApp, o nativo da Cloud API.
  * Só dispara quando o bot vai responder; falha na Meta não bloqueia o envio.
  */
 import type { Clock } from '../../db/clock'
 import { insertOutboxEvent, type OutboxRow } from '../outbox'
 import type { ClinicDb } from '../store'
-
-export const WHATSAPP_TYPING_INDICATOR_TYPE = 'whatsapp.typing_indicator'
+import { CHANNEL_TYPING_INDICATOR_TYPE } from '../channel/port'
 
 /** Extrai o wamid do `external_message_id` inbound (`wa:msg:<wamid>`). */
 export function wamidFromExternalMessageId(externalMessageId: string | null | undefined): string {
@@ -38,10 +37,10 @@ export function enqueueTypingIndicator(
     db,
     {
       tenantId,
-      type: WHATSAPP_TYPING_INDICATOR_TYPE,
+      type: CHANNEL_TYPING_INDICATOR_TYPE,
       aggregateType: 'conversation',
       aggregateId: input.conversationId,
-      idempotencyKey: `whatsapp.typing_indicator:${wamid}`,
+      idempotencyKey: `${CHANNEL_TYPING_INDICATOR_TYPE}:${wamid}`,
       payload: {
         conversationId: input.conversationId,
         messageId: input.messageId,

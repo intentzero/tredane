@@ -86,7 +86,7 @@ describe('turno do laboratório (DEC-186)', () => {
         )
         db.run(
           `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
-           VALUES ('ob1', ?, 'whatsapp.send', 'outbound_message', 'out1', 'pending', ?, 'k1', ?)`,
+           VALUES ('ob1', ?, 'channel.send', 'outbound_message', 'out1', 'pending', ?, 'k1', ?)`,
           DEMO_CLINIC_TENANT_ID,
           JSON.stringify({
             outboundId: 'out1',
@@ -100,7 +100,12 @@ describe('turno do laboratório (DEC-186)', () => {
         return [{ status: 'drafted', conversationId: conv.id }]
       })
       const out = await runLabTurn(db, DEMO_CLINIC_TENANT_ID, { waId: WA, text: 'oi' }, hooks, budget())
-      expect(hooks.settleOutbound).toHaveBeenCalledWith({ outboxEventId: 'ob1', idempotencyKey: 'k1', outboundId: 'out1' })
+      expect(hooks.settleOutbound).toHaveBeenCalledWith({
+        outboxEventId: 'ob1',
+        idempotencyKey: 'k1',
+        outboundId: 'out1',
+        result: { outcome: 'succeeded', providerRef: 'lab.ob1' },
+      })
       expect(out.tappable).toEqual({ buttons: [{ id: 'confirm', title: 'Confirmar' }], list: null })
       const reply = out.messages.find((m) => m.id === 'm_out')!
       expect(reply.options?.buttons).toEqual([{ id: 'confirm', title: 'Confirmar' }])
@@ -124,7 +129,7 @@ describe('turno do laboratório (DEC-186)', () => {
         )
         db.run(
           `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
-           VALUES ('ob_cta', ?, 'whatsapp.send', 'outbound_message', 'out_cta', 'pending', ?, 'k_cta', ?)`,
+           VALUES ('ob_cta', ?, 'channel.send', 'outbound_message', 'out_cta', 'pending', ?, 'k_cta', ?)`,
           DEMO_CLINIC_TENANT_ID,
           JSON.stringify({
             outboundId: 'out_cta',
@@ -136,7 +141,7 @@ describe('turno do laboratório (DEC-186)', () => {
         )
         db.run(
           `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
-           VALUES ('ob_old', ?, 'whatsapp.send', 'outbound_message', 'out_old', 'acknowledged', ?, 'k_old', ?)`,
+           VALUES ('ob_old', ?, 'channel.send', 'outbound_message', 'out_old', 'acknowledged', ?, 'k_old', ?)`,
           DEMO_CLINIC_TENANT_ID,
           JSON.stringify({
             outboundId: 'out_old',
@@ -159,7 +164,12 @@ describe('turno do laboratório (DEC-186)', () => {
       expect(out.ctaUrl).toEqual({ displayText: 'Abrir agenda', url })
       expect(out.tappable).toBeNull()
       expect(out.messages.find((m) => m.id === 'm_cta')!.ctaUrl).toEqual({ displayText: 'Abrir agenda', url })
-      expect(hooks.settleOutbound).toHaveBeenCalledWith({ outboxEventId: 'ob_cta', idempotencyKey: 'k_cta', outboundId: 'out_cta' })
+      expect(hooks.settleOutbound).toHaveBeenCalledWith({
+        outboxEventId: 'ob_cta',
+        idempotencyKey: 'k_cta',
+        outboundId: 'out_cta',
+        result: { outcome: 'succeeded', providerRef: 'lab.ob_cta' },
+      })
     } finally {
       close()
     }
@@ -171,7 +181,7 @@ describe('turno do laboratório (DEC-186)', () => {
       const insertSend = (id: string, state: string, at: number, payload: Record<string, unknown>) =>
         db.run(
           `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
-           VALUES (?, ?, 'whatsapp.send', 'outbound_message', ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, 'channel.send', 'outbound_message', ?, ?, ?, ?, ?)`,
           id,
           DEMO_CLINIC_TENANT_ID,
           `out_${id}`,
@@ -219,7 +229,7 @@ describe('turno do laboratório (DEC-186)', () => {
       const insertSend = (id: string, payload: Record<string, unknown>) =>
         db.run(
           `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
-           VALUES (?, ?, 'whatsapp.send', 'outbound_message', ?, 'pending', ?, ?, ?)`,
+           VALUES (?, ?, 'channel.send', 'outbound_message', ?, 'pending', ?, ?, ?)`,
           id,
           DEMO_CLINIC_TENANT_ID,
           `out_${id}`,
@@ -267,7 +277,7 @@ describe('turno do laboratório (DEC-186)', () => {
       const insertSend = (id: string, conversationId: string, payload: Record<string, unknown>, at = clock.nowMs()) =>
         db.run(
           `INSERT INTO outbox_events (id, tenant_id, type, aggregate_type, aggregate_id, processing_state, payload_json, idempotency_key, occurred_at)
-           VALUES (?, ?, 'whatsapp.send', 'outbound_message', ?, 'published', ?, ?, ?)`,
+           VALUES (?, ?, 'channel.send', 'outbound_message', ?, 'published', ?, ?, ?)`,
           id,
           DEMO_CLINIC_TENANT_ID,
           `out_${id}`,

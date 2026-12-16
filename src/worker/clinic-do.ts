@@ -24,6 +24,7 @@ import { shedDueAlarmBacklog } from './clinic-do-alarm-shed'
 import { usageMonthWindows, type MonthlyMessageCount } from '../ops/usage-months'
 import { monthlyVolume } from '../clinic/usage/monthly-volume'
 import { labMaxTurnsDaily } from '../lab/gate'
+import { labApplyInput } from '../lab/channel'
 import { assertLabResetEnvironment, assertLabResetTenant } from '../lab/reset-guards'
 import {
   collectLabTurnAfterLlm,
@@ -45,6 +46,7 @@ import {
   OUTBOUND_CLAIM_STALE_MS,
   OUTBOUND_INLINE_FALLBACK_DELAY_S,
   OUTBOUND_PENDING_STALE_MS,
+  isChannelSendType,
   type ClaimOutboundSendResult,
 } from '../clinic/inbox/dispatch'
 import type { ClinicOutboxQueueMessage } from '../whatsapp/queue-types'
@@ -942,6 +944,9 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       statusMessageId: string
       status: string
       providerTimestamp?: number | null
+      /** Código de erro do provedor num estado `failed` (DEC-332 (vii)). */
+      providerErrorCode?: number | null
+      /** Nome de antes da F1 do ADR-0024: um Worker antigo durante a publicação. */
       metaErrorCode?: number | null
       pricingCategory?: string | null
       pricingType?: string | null
@@ -949,10 +954,11 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
   ): Promise<{ duplicate: boolean; inboundId: string; advanced: boolean }> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
+    const { metaErrorCode, ...rest } = input
     const result = clinicInbox.reconcileOutboundStatusOp(
       this.#db,
       caller,
-      input,
+      { ...rest, providerErrorCode: input.providerErrorCode ?? metaErrorCode ?? null },
       this.#clock,
     )
     // sent/delivered/read do envio da proposta fecha o «Aguardando aceitação Meta».
@@ -968,7 +974,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     }
   }
 
-  /** Resultado Graph/synthetic do consumer de `whatsapp.send` (#33). */
+  /** Resultado de um envio do canal (#33; ADR-0024 F1). */
   async applyOutboundSendResult(
     caller: ClinicCaller,
     input: {
@@ -978,16 +984,19 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       outcome: 'succeeded' | 'failed' | 'uncertain'
       providerMessageId?: string | null
       errorCode?: string | null
-      /** DEC-332 (vii): `error.code` da Graph quando a Meta recusou o envio. */
+      /** DEC-332 (vii): código do provedor quando recusou o envio. */
+      providerErrorCode?: number | null
+      /** Nome de antes da F1 do ADR-0024: um Worker antigo durante a publicação. */
       metaErrorCode?: number | null
     },
   ): Promise<{ deliveryState: string; advanced: boolean }> {
     this.#ensureReady()
     this.#assertInstanceTenant(caller)
+    const { metaErrorCode, ...rest } = input
     const result = clinicInbox.applyOutboundSendResultOp(
       this.#db,
       caller,
-      input,
+      { ...rest, providerErrorCode: input.providerErrorCode ?? metaErrorCode ?? null },
       this.#clock,
     )
     // S4 (#175): estado da proposta / resultado a partir do outbox (sem retry Meta).
@@ -2760,7 +2769,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
 
   /**
    * Envio manual (#33). Devolve `inlineDispatch` para o Worker chamar a Meta
-   * já no pedido (ctx.waitUntil); a mensagem de fila de `whatsapp.send` é
+   * já no pedido (ctx.waitUntil); a mensagem de fila de `channel.send` é
    * publicada com atraso e só envia se ninguém tiver reivindicado o envio.
    */
   async sendInboxOutbound(caller: ClinicCaller, input: SendOutboundInput) {
@@ -2776,7 +2785,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     await this.#sweepStuckOutbound(caller)
     const result = clinicInbox.sendOutboundMessageOp(this.#db, caller, input, this.#clock)
     await this.#fanoutOutboxes(caller, result.outbox, true)
-    const sendRow = result.outbox.find((o) => o.type === 'whatsapp.send') ?? null
+    const sendRow = result.outbox.find((o) => isChannelSendType(o.type)) ?? null
     await this.#drain(
       caller,
       sendRow
@@ -2810,7 +2819,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
     return { ...result.value, inlineDispatch }
   }
 
-  /** Reivindica o envio Meta de um outbox `whatsapp.send` (inline ou fila). */
+  /** Reivindica o envio de um outbox `channel.send` (inline ou fila). */
   async claimOutboundSend(
     caller: ClinicCaller,
     input: { outboxEventId: string; idempotencyKey: string },
@@ -3177,13 +3186,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
             ...(o.reason ? { reason: o.reason } : {}),
           })),
         settleOutbound: async (row) => {
-          await this.applyOutboundSendResult(caller, {
-            outboundId: row.outboundId,
-            outboxEventId: row.outboxEventId,
-            idempotencyKey: row.idempotencyKey,
-            outcome: 'succeeded',
-            providerMessageId: `lab.${row.outboxEventId}`,
-          })
+          await this.applyOutboundSendResult(caller, labApplyInput(row))
         },
       },
       {
@@ -3225,13 +3228,7 @@ export class ClinicDurableObject extends DurableObject<ClinicEnv> {
       {
         nowMs: () => this.#clock.nowMs(),
         settleOutbound: async (row) => {
-          await this.applyOutboundSendResult(caller, {
-            outboundId: row.outboundId,
-            outboxEventId: row.outboxEventId,
-            idempotencyKey: row.idempotencyKey,
-            outcome: 'succeeded',
-            providerMessageId: `lab.${row.outboxEventId}`,
-          })
+          await this.applyOutboundSendResult(caller, labApplyInput(row))
         },
       },
       { used, cap: labMaxTurnsDaily(this.env) },

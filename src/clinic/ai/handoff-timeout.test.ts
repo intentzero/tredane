@@ -328,7 +328,7 @@ describe('DEC-224 fora do expediente', () => {
         { conversationId: s.cnv.id, clientRequestId: 'after-hours-1' },
         s.clock,
       )
-      expect(reply.outbox.some((o) => o.type === 'whatsapp.send')).toBe(true)
+      expect(reply.outbox.some((o) => o.type === 'channel.send')).toBe(true)
       expect(readAiReplyPause(s.db, s.tenantId, s.cnv.id)).toBeNull()
       expect(readHandoffTimeoutAt(s.db, s.tenantId, s.cnv.id)).toBeNull()
       const pending = s.db.get<{ id: string }>(

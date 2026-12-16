@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AI_AUTODRAFT_DEBOUNCE_MS } from '../../ai/budgets'
 import { insertMessage } from '../inbox/messages'
-import { WHATSAPP_TYPING_INDICATOR_TYPE } from './typing-indicator'
+import { CHANNEL_TYPING_INDICATOR_TYPE } from '../channel/port'
 import { enqueueAutoDraft, getAutoDraftJob } from './autodraft'
 import { bootDialogScenario } from './evals/dialogs/scenario'
 import {
@@ -130,7 +130,7 @@ describe('enqueueAutoDraft debounce hub opção C', () => {
         `SELECT type, payload_json FROM outbox_events
          WHERE tenant_id = ? AND type = ? ORDER BY occurred_at DESC LIMIT 1`,
         s.tenantId,
-        WHATSAPP_TYPING_INDICATOR_TYPE,
+        CHANNEL_TYPING_INDICATOR_TYPE,
       )
       expect(typing).not.toBeNull()
       expect(JSON.parse(typing!.payload_json)).toMatchObject({
@@ -182,8 +182,8 @@ describe('enqueueAutoDraft debounce hub opção C', () => {
         `SELECT id FROM outbox_events
          WHERE tenant_id = ? AND type = ? AND idempotency_key = ?`,
         s.tenantId,
-        WHATSAPP_TYPING_INDICATOR_TYPE,
-        'whatsapp.typing_indicator:wamid.COMPLETE_BOOK',
+        CHANNEL_TYPING_INDICATOR_TYPE,
+        'channel.typing_indicator:wamid.COMPLETE_BOOK',
       )
       expect(typing).toBeTruthy()
     } finally {
@@ -221,8 +221,8 @@ describe('enqueueAutoDraft debounce hub opção C', () => {
         `SELECT id FROM outbox_events
          WHERE tenant_id = ? AND type = ? AND idempotency_key = ?`,
         s.tenantId,
-        WHATSAPP_TYPING_INDICATOR_TYPE,
-        'whatsapp.typing_indicator:wamid.AFFIRM_DEBOUNCE',
+        CHANNEL_TYPING_INDICATOR_TYPE,
+        'channel.typing_indicator:wamid.AFFIRM_DEBOUNCE',
       )
       expect(typing).toBeTruthy()
     } finally {
@@ -275,8 +275,8 @@ describe('enqueueAutoDraft debounce hub opção C', () => {
         `SELECT id FROM outbox_events
          WHERE tenant_id = ? AND type = ? AND idempotency_key = ?`,
         s.tenantId,
-        WHATSAPP_TYPING_INDICATOR_TYPE,
-        'whatsapp.typing_indicator:wamid.LONG_FREE_TEXT',
+        CHANNEL_TYPING_INDICATOR_TYPE,
+        'channel.typing_indicator:wamid.LONG_FREE_TEXT',
       )
       expect(typing).toBeUndefined()
     } finally {
