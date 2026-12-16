@@ -11,6 +11,9 @@ import { useNeedsPersonCount } from '../screens/inbox/needsPersonCount'
 import { useMediaQuery } from '../ui/useMediaQuery'
 import { clientesTabRoute } from '../screens/clientes/clientesView'
 import { useAgendarContext } from '../screens/agenda/agendarContext'
+import { agendaTabRoute } from '../screens/agenda/agendaView'
+import type { ShellAreaRoute } from './KeptAreas'
+import { reselectTab } from './tabReselect'
 
 /**
  * Início · Conversas · Acompanhar · Agenda · Clientes (+ Clínica owner). Opção C Confirmada;
@@ -33,6 +36,8 @@ type Props = {
   identity?: ReactNode
   /** DEC-284: papel de quem está logada, ao lado da conta no fundo do menu (só desktop). */
   roleLabel?: string
+  /** DEC-338 (3) e (6): a rota à vista, para o toque repetido e para marcar o «Agendar». */
+  route?: ShellAreaRoute
 }
 
 function areaIcon(area: PanelArea) {
@@ -52,7 +57,7 @@ function areaIcon(area: PanelArea) {
   }
 }
 
-export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity, roleLabel }: Props) {
+export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity, roleLabel, route: shown }: Props) {
   const desktop = useMediaQuery('(min-width: 1280px)')
   const phone = useMediaQuery('(max-width: 767.98px)')
   const base = phone ? PHONE_AREAS : BASE_AREAS
@@ -78,6 +83,16 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
         }
       : {}),
   }
+  // DEC-338 (6): no celular, com o Agendar aberto, fica marcado o «Agendar» do centro e não a
+  // Agenda. No tablet e no desktop o menu lateral continua a marcar a Agenda.
+  const agendarOpen = showAgendar && shown?.area === 'agenda' && shown.section === 'agendar'
+  /** A rota de cada aba: Clientes e Agenda voltam à vista em que se estava (DEC-334, DEC-338). */
+  const tabRoute = (area: PanelArea): PanelRoute =>
+    phone && area === 'clientes'
+      ? clientesTabRoute(tenantId)
+      : area === 'agenda'
+        ? agendaTabRoute(tenantId)
+        : areaRoute(tenantId, area)
 
   const { api } = useAuthSession()
   // DEC-248(2): contador de novidades na Agenda (a profissional não opera a agenda).
@@ -115,16 +130,21 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
       {areas.map((area) => {
         const Icon = areaIcon(area)
         // DEC-334: no celular a vista «Em andamento» (rota do Acompanhar) é da aba Clientes.
-        const current = area === active || (phone && area === 'clientes' && active === 'acompanhamento')
-        const route = phone && area === 'clientes' ? clientesTabRoute(tenantId) : areaRoute(tenantId, area)
+        const current =
+          (area === active && !(area === 'agenda' && agendarOpen))
+          || (phone && area === 'clientes' && active === 'acompanhamento')
+        const route = tabRoute(area)
         return (
           <Fragment key={area}>
             {showAgendar && area === 'agenda' ? (
               <a
                 className="panel-nav-agendar"
                 href={panelHref(agendarRoute)}
+                aria-current={agendarOpen ? 'page' : undefined}
                 onClick={(e) => {
                   e.preventDefault()
+                  // DEC-338 (3): o toque repetido não acrescenta histórico nem recomeça o fluxo.
+                  if (agendarOpen) return
                   navigatePanel(agendarRoute)
                 }}
               >
@@ -140,8 +160,13 @@ export function BottomNav({ tenantId, active, showClinica, agendaOnly, identity,
               aria-current={current ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault()
+                // DEC-338 (3): na aba ativa fecha a folha, volta ao começo ou sobe ao topo.
+                if (current && shown) {
+                  reselectTab(shown)
+                  return
+                }
                 // A vista lembrada pode ter mudado depois deste render (o efeito do seletor).
-                navigatePanel(phone && area === 'clientes' ? clientesTabRoute(tenantId) : route)
+                navigatePanel(tabRoute(area))
               }}
             >
               <span className="panel-nav-icon">

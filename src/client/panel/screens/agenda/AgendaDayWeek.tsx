@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight, DoorOpen, Plus, UsersRound } from 'lucide-react'
+import { lastAgendaView, rememberAgendaView } from './agendaView'
+import { useTabReset } from '../../shell/tabReselect'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import {
@@ -94,7 +96,6 @@ type Props = {
 }
 
 /** A última vista (Dia ou Semana) antes de abrir o Agendar ao lado; a rota do Agendar não a diz. */
-let lastAgendaView: 'day' | 'week' = 'day'
 
 const DEFAULT_TZ = AGENDA_DEFAULT_TZ
 
@@ -149,7 +150,7 @@ export function AgendaDayWeek({
 }: Props) {
   // DEC-320: com o Agendar ao lado, Dia · Semana troca só a vista (a rota continua no Agendar).
   const [agendarView, setAgendarView] = useState<'day' | 'week'>(lastAgendaView)
-  if (!agendar) lastAgendaView = routeView
+  if (!agendar) rememberAgendaView(routeView)
   const view = agendar ? agendarView : routeView
   /** DEC-320 (5): o horário escolhido no painel, tracejado na agenda. */
   const [agendarSel, setAgendarSel] = useState<AgendarSelection | null>(null)
@@ -462,6 +463,12 @@ export function AgendaDayWeek({
 
   const timezone = data?.timezone ?? DEFAULT_TZ
   const today = upcomingCivilDates(timezone, now, 1)[0]!
+  // DEC-338 (3): tocar de novo na aba Agenda volta a hoje, na mesma vista.
+  useTabReset('agenda', () => {
+    if (date === today) return false
+    setDate(today)
+    return true
+  })
   const strip = useWeekStrip({ api, tenantId, generation, enabled: stripOn, anchor: date, today, refreshKey: data })
   const step = view === 'week' ? 7 : 1
   // DEC-320 (5): o horário escolhido no painel fica à vista (o dia dele, ou a semana que o tem).
