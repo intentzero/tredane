@@ -9,6 +9,21 @@ import { bootClinicDb } from '../test-db'
 import { homeSummaryOp, WEB_BOOKED_AUDIT_ACTION, withoutHomeMoney } from './summary'
 
 const TZ = 'America/Sao_Paulo'
+
+/**
+ * Caminhos de campos `…Cents` com valor, fora da fila `needsYou`. Para a equipe tem de ser
+ * vazio (DEC-286, DEC-326 (3), DEC-338 (1)).
+ */
+function moneyLeaks(value: unknown, path = ''): string[] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => moneyLeaks(v, `${path}[${i}]`))
+  if (value === null || typeof value !== 'object') return []
+  return Object.entries(value).flatMap(([key, v]) => {
+    const at = path ? `${path}.${key}` : key
+    if (at === 'needsYou') return []
+    if (key.endsWith('Cents') && v !== null) return [at]
+    return moneyLeaks(v, at)
+  })
+}
 const H = 3_600_000
 
 /** TEL-14 / DEC-240: cada número do Início vem de um registo identificável. */
@@ -176,6 +191,12 @@ describe('resumo do Início', () => {
       expect(s.todayPix).toEqual({ signalsPaidCount: 1, signalsPaidCents: 7000 })
       expect(withoutHomeMoney(s).todayPix).toEqual({ signalsPaidCount: null, signalsPaidCents: null })
       expect(withoutHomeMoney(s).indicators.windows.every((w) => w.revenueCents === null)).toBe(true)
+      // DEC-338 (1): nenhuma soma em dinheiro chega à equipe. Vale para todo campo terminado
+      // em `Cents`, incluindo um que se acrescente depois; só o Pix de cada linha da fila
+      // (`needsYou`) fica, porque é a ação que a equipe faz.
+      expect(s.week.signalsPaidCents).toBe(12000)
+      expect(moneyLeaks(withoutHomeMoney(s))).toEqual([])
+      expect(moneyLeaks(s).length).toBeGreaterThan(0)
 
       // DEC-271(a): uma linha por pessoa; o Pix que vence em 1 h vem primeiro.
       expect(s.needsYou.total).toBe(5)

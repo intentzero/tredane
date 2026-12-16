@@ -303,6 +303,22 @@ describe('Início (TEL-14 / DEC-240)', () => {
     }
   })
 
+  it('DEC-338 (1): para a atendente a linha «Esta semana» não tem o valor dos sinais', async () => {
+    renderInicio(
+      makeApi({
+        getHomeSummary: vi.fn(async () =>
+          summary({ week: { signalsPaidCount: 7, signalsPaidCents: null, noShows: 2 } }),
+        ),
+      }),
+      false,
+    )
+    const week = await screen.findByRole('link', { name: /Esta semana/ })
+    expect(
+      [...week.querySelectorAll('.inicio-line-fact')].map((el) => el.textContent?.replace(/\s/g, ' ')),
+    ).toEqual(['30 em andamento', '2 faltas'])
+    expect(week.textContent).not.toMatch(/R\$/)
+  })
+
   it('DEC-327 (2): no desktop «· N sinais Pix pagos» só aparece com pelo menos um', async () => {
     const original = window.matchMedia
     window.matchMedia = ((q: string) => ({
