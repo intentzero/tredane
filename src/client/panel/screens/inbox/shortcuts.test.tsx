@@ -74,6 +74,19 @@ describe('conversasShortcut (DEC-343)', () => {
     expect(conversasShortcut(key('ArrowDown'), document.getElementById('n'), document)).toBeNull()
   })
 
+  it('dentro do Agendar aberto só o N vale (fecha-o); a escrever, nem esse', () => {
+    mount(
+      '<div class="conversas-3col-list"></div><aside id="ag" class="conversas-3col-agendar" tabindex="-1">' +
+        '<button id="b">x</button><input id="q" /></aside>',
+    )
+    expect(conversasShortcut(key('n'), document.getElementById('ag'), document)).toBe('schedule')
+    expect(conversasShortcut(key('n'), document.getElementById('b'), document)).toBe('schedule')
+    for (const k of ['a', 't', 'r', 'j', 'ArrowDown', '?']) {
+      expect(conversasShortcut(key(k), document.getElementById('b'), document)).toBeNull()
+    }
+    expect(conversasShortcut(key('n'), document.getElementById('q'), document)).toBeNull()
+  })
+
   it('com o foco na página (depois de abrir a área) os atalhos valem', () => {
     mount('<div class="conversas-3col-list"></div>')
     expect(conversasShortcut(key('ArrowDown'), document.body, document)).toBe('next')
