@@ -66,17 +66,22 @@ async function measure(page, inject) {
       const t = c ? "" : ` «${(el.textContent || "").trim().slice(0, 24)}»`;
       return `${el.tagName.toLowerCase()}${c ? "." + c : ""}${t}`;
     };
+    const cs0opacity = (el) => Number.parseFloat(getComputedStyle(el).opacity);
     const out = [];
     let checked = 0;
     const active = document.activeElement;
     for (const el of document.querySelectorAll(sel)) {
-      const r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
       // O «saltar para o conteúdo» vive fora do ecrã e só aparece no foco, com o seu próprio anel.
       if (el.classList.contains("panel-skip-link")) continue;
+      // Caixa de marcar/botão de opção escondido (opacidade 0): o anel é desenhado no irmão visível.
+      if (cs0opacity(el) === 0) continue;
       const cs0 = getComputedStyle(el);
       if (cs0.visibility === "hidden" || cs0.display === "none") continue;
-      el.focus({ preventScroll: true });
+      // Como o teclado: o foco rola o elemento para a vista, e é aí que o anel se mede.
+      el.focus();
+      r = el.getBoundingClientRect();
       if (document.activeElement !== el || !el.matches(":focus-visible")) continue;
       const cs = getComputedStyle(el);
       const w = num(cs.outlineWidth);
@@ -107,6 +112,8 @@ async function measure(page, inject) {
           r: ar.right - num(ac.borderRightWidth),
           b: ar.bottom - num(ac.borderBottomWidth),
         };
+        // Ancestral de 1 px com overflow: padrão «visualmente escondido» (a caixa de marcar do React Aria); o anel é do irmão visível.
+        if (clip.r - clip.l < 4 || clip.b - clip.t < 4) break;
         const cutX = ac.overflowX !== "visible" && (ring.l < clip.l - 0.5 || ring.r > clip.r + 0.5);
         const cutY = ac.overflowY !== "visible" && (ring.t < clip.t - 0.5 || ring.b > clip.b + 0.5);
         // O elemento fora do clip (rolado para fora) não conta: só o que está visível.
