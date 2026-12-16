@@ -26434,7 +26434,8 @@ button.hub-tile:focus-visible {
 
 .clientes-view-switch a:focus-visible {
   outline: 2px solid var(--color-field-focus-border);
-  outline-offset: 2px;
+  /* Por dentro: encostadas ao topo do `main`, por fora o anel era cortado. */
+  outline-offset: -2px;
 }
 
 /* Clientes vai de borda a borda no celular: o seletor traz o gutter. */
@@ -27094,3 +27095,39 @@ button.hub-tile:focus-visible {
   }
 }
 /* ====== FOLHA DE TRABALHO: FIM ====== */
+
+/* ====== ANEL DE FOCO POR DENTRO NO QUE ENCOSTA NO CORTE (Paulo, 16/12/2026) ======
+ * O anel global (`.panel-root :focus-visible`) é desenhado 2 px FORA da caixa. Numa linha de
+ * largura inteira dentro de uma lista com `overflow` o corte come os lados e sobram os cantos e a
+ * base: uma «borda quebrada» (caso: a linha da conversa aberta em Conversas). A classe é o anel
+ * por fora num elemento que encosta num ancestral que corta; por dentro nunca é cortado (mesma
+ * regra dos campos de texto, no topo do ficheiro). `node scripts/audit-focus-clip.mjs` mede todas
+ * as telas e recusa o anel cortado; quem acrescenta uma linha de largura inteira, uma célula de
+ * grade ou uma faixa que rola, acrescenta aqui o seu seletor. */
+.panel-root :is(
+    .inbox-row,
+    .conferir-row,
+    .clinic-nav-row,
+    .clinic-row-btn,
+    .week-grid-day,
+    .agd-item,
+    .agd-ficha-row,
+    .ic-danger-row,
+    .acomp-card,
+    .inicio-queue-main,
+    .inicio-glance-row,
+    .inicio-link,
+    .agenda-card,
+    .agenda-wgrid-scroll,
+    .agenda-dteam,
+    .agenda-wgrid-head,
+    .agenda-wblock,
+    .agenda-dteam-block,
+    .kn-sug,
+    .hub-link,
+    .inbox-filters .panel-chip,
+    .acomp-wide .panel-chip
+  ):focus-visible {
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+/* ====== ANEL DE FOCO POR DENTRO: FIM ====== */
