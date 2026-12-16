@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { shiftCivil } from './weekStrip'
 
 /**
@@ -49,7 +49,10 @@ export function DaySwipe({ enabled, date, labelOf, onStep, children }: Props) {
   const stepRef = useRef(onStep)
   stepRef.current = onStep
 
-  useEffect(() => {
+  // Os ouvintes ligam-se no próprio commit (`useLayoutEffect`), não depois dele: a Agenda monta o
+  // Dia no commit em que chegam os dados, e a roda antes de o React correr os `useEffect` não era
+  // do dia (o navegador voltava à página anterior).
+  useLayoutEffect(() => {
     const el = root.current
     if (!enabled || !el) return
     let acc = 0

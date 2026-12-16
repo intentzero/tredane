@@ -1,5 +1,5 @@
 import { MoveHorizontal } from 'lucide-react'
-import { forwardRef, startTransition, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { forwardRef, startTransition, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { civilDiff, shiftCivil } from './weekStrip'
 
 /**
@@ -106,7 +106,9 @@ export const DayPager = forwardRef<DayPagerHandle, Props>(function DayPager(
   }, [anchor, date])
 
   // Quando a rolagem para, com o dedo fora do ecrã, o painel à vista passa a ser o dia.
-  useEffect(() => {
+  // Os ouvintes ligam-se no próprio commit (`useLayoutEffect`), não depois dele: o Dia monta no
+  // commit em que chegam os dados, e um deslize antes de o React correr os `useEffect` perdia-se.
+  useLayoutEffect(() => {
     const el = scroller.current
     if (!el) return
     let timer: number | undefined
