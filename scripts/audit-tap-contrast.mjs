@@ -1,5 +1,5 @@
 /* global document, window, getComputedStyle */ // funções corridas no browser por page.evaluate
-// Auditoria: elemento tocável que se confunde com o fundo (camadas da DEC-313).
+// Auditoria: elemento tocável que se confunde com o fundo (DEC-339, sobre as camadas da DEC-313).
 //
 // Classe do defeito: um botão, linha ou chip pintado com uma superfície (chão, afundado, cartão)
 // sobre outra superfície quase igual, sem sombra nem contorno. A pessoa não vê que aquilo se
