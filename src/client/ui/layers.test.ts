@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 
 const tokens = JSON.parse(
   readFileSync(join(__dirname, '../../../docs/design/tokens.json'), 'utf8'),
-) as { color: { surface: { app: string; card: string; sunken: string } } }
+) as { color: { surface: { app: string; sheet: string; card: string; sunken: string } } }
 
 function lum(hex: string): number {
   const h = hex.replace('#', '')
@@ -42,6 +42,17 @@ describe('camadas do tema claro (DEC-313)', () => {
   it('o cartão fica acima do chão, com um degrau visível', () => {
     expect(lum(card)).toBeGreaterThan(lum(app))
     expect(ratio(card, app)).toBeGreaterThanOrEqual(STEP)
+  })
+
+  /* DEC-351 (Paulo, 16/12/2026): a folha de trabalho fica entre o chão e o cartão, mais perto do
+   * cartão. A cor é a do canvas aprovado (#FBF9FE, 1,09:1 contra o chão), um pouco abaixo do
+   * degrau das outras camadas: a borda da folha leva também um anel e a e1. O cartão sobre a folha
+   * separa-se pela e1, não pela cor. */
+  it('a folha fica entre o chão e o cartão, um degrau acima do chão', () => {
+    const { sheet } = tokens.color.surface
+    expect(lum(sheet)).toBeGreaterThan(lum(app))
+    expect(lum(sheet)).toBeLessThanOrEqual(lum(card))
+    expect(ratio(sheet, app)).toBeGreaterThanOrEqual(1.08)
   })
 })
 

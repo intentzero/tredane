@@ -178,25 +178,33 @@ describe('AgendarScreen — uma pergunta por tela (DEC-320)', () => {
     expect(api.queryAvailability).not.toHaveBeenCalled()
   })
 
-  it('a ficha tem quatro linhas, e cada uma volta preenchida', async () => {
+  it('DEC-352: sem ficha de entrada; as respostas ficam em cima e «Voltar» vai à pergunta anterior', async () => {
     renderScreen(makeApi())
     await chooseService()
     expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
-    const ficha = screen.getByRole('list', { name: 'Ficha do agendamento' })
-    const rows = within(ficha).getAllByRole('button')
-    expect(rows).toHaveLength(4)
-    expect(rows.map((r) => r.getAttribute('aria-label')?.split(':')[0])).toEqual(['Cliente', 'Serviço', 'Quando', 'Revisar'])
-    expect(rows[0]!.getAttribute('aria-label')).toContain('Marina Souza')
-    expect(rows[1]!.getAttribute('aria-label')).toContain('Limpeza · 45 min')
-    expect(rows[2]!.getAttribute('data-state')).toBe('current')
-    expect(isDisabled(rows[3]!)).toBe(true)
-    fireEvent.click(rows[2]!)
-    await pickTime()
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
-    const filled = within(screen.getByRole('list', { name: 'Ficha do agendamento' })).getAllByRole('button')
-    expect(filled[2]!.getAttribute('aria-label')).toMatch(/Quando: .*14:15–15:00, com Ana/)
-    expect(isDisabled(filled[3]!)).toBe(false)
+    expect(screen.queryByRole('list', { name: 'Ficha do agendamento' })).toBeNull()
+    expect(screen.getByRole('img', { name: 'Passo 3 de 4' })).toBeTruthy()
+    const answers = screen.getByRole('group', { name: 'Respostas dadas' })
+    expect(within(answers).getByRole('button', { name: 'Alterar cliente: Marina Souza' })).toBeTruthy()
+    const svc = within(answers).getByRole('button', { name: /^Alterar serviço: Limpeza · 45 min/ })
+    fireEvent.click(svc)
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    await chooseService()
+    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'Qual serviço?' })).toBeTruthy()
+    // O primeiro passo (vindo da conversa, o serviço) fecha em vez de voltar.
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy()
+  })
+
+  it('DEC-352: o «Revisar» é a ficha preenchida e volta a cada pergunta', async () => {
+    renderScreen(makeApi())
+    await chooseService()
+    const review = await openReview()
+    expect(within(review).getByText('Marina Souza')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('heading', { name: 'Quando?' })).toBeTruthy()
   })
 
   it('serviço: só busca e «Já fez antes», sem filtros por categoria', async () => {
@@ -369,10 +377,9 @@ describe('AgendarScreen — uma pergunta por tela (DEC-320)', () => {
     expect(api.confirmWithoutSignal).not.toHaveBeenCalled()
   })
 
-  it('Voltar leva à ficha e fechar regressa à conversa de origem', async () => {
+  it('fechar no primeiro passo regressa à conversa de origem', async () => {
     renderScreen(makeApi())
     await screen.findByRole('heading', { name: 'Qual serviço?' })
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(navigatePanel).toHaveBeenCalledWith(
       expect.objectContaining({ area: 'conversas', section: 'thread', conversationId: 'conv_1' }),
@@ -424,7 +431,6 @@ describe('AgendarScreen embutido nas Conversas (DEC-074)', () => {
     renderEmbedded(api, onClose)
     expect(await screen.findByText('Marina Souza')).toBeTruthy()
     expect(api.getInboxConversation).toHaveBeenCalledWith('t1', 'conv_1', expect.anything(), expect.anything())
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
     fireEvent.click(screen.getByRole('button', { name: 'Fechar Agendar' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(navigatePanel).not.toHaveBeenCalled()
@@ -737,19 +743,18 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
     window.history.replaceState(null, '', '/t/t1/agenda/agendar')
   })
 
-  it('abre na ficha: só a linha Cliente se abre enquanto não há cliente', async () => {
+  it('DEC-352: abre já em «Para quem é?», passo 1 de 4, e o topo fecha', async () => {
     renderScreen(withDirectory(makeApi()))
-    expect(await screen.findByRole('heading', { name: 'Novo agendamento' })).toBeTruthy()
-    const rows = within(screen.getByRole('list', { name: 'Ficha do agendamento' })).getAllByRole('button')
-    expect(rows).toHaveLength(4)
-    expect(rows[0]!.getAttribute('data-state')).toBe('current')
-    expect(rows.slice(1).every(isDisabled)).toBe(true)
+    expect(await screen.findByRole('heading', { name: 'Para quem é?' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Passo 1 de 4' })).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: 'Buscar cliente' })).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Ficha do agendamento' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy()
   })
 
   it('texto digitado na busca não conta como cliente e não há criar cliente', async () => {
     const api = withDirectory(makeApi())
     renderScreen(api)
-    fireEvent.click(await screen.findByRole('button', { name: /^Cliente:/ }))
     const search = await screen.findByRole('searchbox', { name: 'Buscar cliente' })
     fireEvent.change(search, { target: { value: 'Pessoa inventada' } })
     expect(await screen.findByText('Nenhum cliente com esse nome.')).toBeTruthy()
@@ -764,7 +769,6 @@ describe('Agendar pela Agenda sem cliente (DEC-203)', () => {
   it('escolhe da lista, segue para o serviço e confirma com esse contactId', async () => {
     const api = withDirectory(makeApi())
     renderScreen(api)
-    fireEvent.click(await screen.findByRole('button', { name: /^Cliente:/ }))
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Buscar cliente' }), { target: { value: 'Marina' } })
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Lia Costa/ })).toBeNull())
     fireEvent.click(await screen.findByRole('button', { name: /^Marina Souza/ }))

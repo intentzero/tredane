@@ -26434,7 +26434,8 @@ button.hub-tile:focus-visible {
 
 .clientes-view-switch a:focus-visible {
   outline: 2px solid var(--color-field-focus-border);
-  outline-offset: 2px;
+  /* Por dentro: encostadas ao topo do `main`, por fora o anel era cortado. */
+  outline-offset: -2px;
 }
 
 /* Clientes vai de borda a borda no celular: o seletor traz o gutter. */
@@ -26864,7 +26865,7 @@ button.hub-tile:focus-visible {
 /* ====== BARRA FLUTUANTE NO CELULAR (DEC-346, compacta pela DEC-347, Paulo, 16/12/2026) ======
  * Abaixo de 768 px a barra de baixo é um cartão branco com e2, a 8 px das bordas; em baixo a
  * 8 px ou à área segura menos 14 px (o traço do iPhone fica por baixo do cartão). Abas de
- * 56 px, ícone de 24 px e nome de 13 px; o «Agendar» é um círculo lima de 52 px que sai 14 px
+ * 56 px, ícone de 24 px e nome de 13 px; o «Agendar» é um círculo lima de 52 px que sai 22 px
  * por cima do cartão. Continua no fluxo da coluna: o <main> acaba por cima dela.
  * Revê a DEC-307 só aqui (é a única superfície de largura inteira que vira cartão).
  * --panel-nav-clear: altura que a barra tira ao fundo da tela, para o que fica preso por cima. */
@@ -26907,7 +26908,10 @@ button.hub-tile:focus-visible {
     white-space: nowrap;
   }
 
-  /* «Agendar»: o círculo sai 14 px por cima do cartão; o nome fica na linha dos outros. */
+  /* «Agendar»: o nome fica na linha dos outros e o círculo sai por cima do cartão.
+   * O círculo e o anel de «aberto» (2 px + 2 px) acabam 2 px antes do nome: na aba de 56 px
+   * o nome começa a 32 px (56 − 6 − 18), logo o círculo de 52 px acaba a 26 px (top −26).
+   * Com −18 o círculo tapava o topo do nome e o anel cortava-o (16/12/2026). */
   .panel-app .panel-nav a.panel-nav-agendar {
     position: relative;
     justify-content: flex-end;
@@ -26916,7 +26920,7 @@ button.hub-tile:focus-visible {
 
   .panel-app .panel-nav-agendar-pill {
     position: absolute;
-    top: -18px;
+    top: -26px;
     left: 50%;
     width: 52px;
     height: 52px;
@@ -26936,7 +26940,7 @@ button.hub-tile:focus-visible {
 
   .panel-app .panel-nav a.panel-nav-agendar[aria-current='page'] .panel-nav-agendar-pill {
     outline: 2px solid var(--color-primary-base);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 }
 /* ====== BARRA FLUTUANTE NO CELULAR: FIM ====== */
@@ -27347,3 +27351,125 @@ button.hub-tile:focus-visible {
 }
 
 /* ====== FOTO E ANIVERSÁRIO DO CONTATO: FIM ====== */
+
+/* ====== FOLHA DE TRABALHO (DEC-351, Paulo, 16/12/2026) ======
+ * O chão liso de ponta a ponta era plano e monótono. O menu (e no celular o cabeçalho) fica no
+ * chão; o trabalho assenta numa folha mais clara (`surface.sheet`, entre o chão e o cartão), com
+ * cantos de 32 px do lado do menu, um anel fino e e1. Os cartões continuam brancos com e1 sobre
+ * a folha; o afundado (trilhos) e o Agendar das Conversas (chão) ficam um degrau abaixo dela. */
+
+/* Celular: o cabeçalho fica no chão e o <main> é a folha, com os cantos de cima arredondados;
+ * acaba por cima da barra. */
+@media (max-width: 767.98px) {
+  .panel-app:has(> .panel-nav) .panel-shell-header {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-main {
+    border-radius: calc(var(--radius-lg) * 1.75) calc(var(--radius-lg) * 1.75) 0 0;
+    background: var(--color-surface-sheet);
+    box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border), var(--elevation-e1);
+  }
+
+  /* A lista de Clientes e Conversas (DEC-348) passa a assentar na folha, só com as linhas. */
+  .inbox-root > .inbox-list {
+    background: transparent;
+  }
+}
+
+/* Tablet: o cabeçalho e o menu no chão, o <main> é a folha com o canto do lado do menu. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .panel-app:has(> .panel-nav) .panel-nav {
+    border-right-color: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-header {
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-main {
+    border-top-left-radius: calc(var(--radius-lg) * 2);
+    background: var(--color-surface-sheet);
+    box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border), var(--elevation-e1);
+  }
+}
+
+/* Desktop: a coluna toda do trabalho (cabeçalho, faixas e conteúdo) é uma folha, 12 px abaixo
+ * do topo e acima do fundo, com os cantos do lado do menu arredondados. É um fundo posto na
+ * área da grade (absoluto, por baixo do que nela flui), para não entrar na colocação das faixas. */
+@media (min-width: 1280px) {
+  .panel-app:has(> .panel-nav)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    inset: var(--space-3) 0;
+    border-radius: calc(var(--radius-lg) * 2) 0 0 calc(var(--radius-lg) * 2);
+    background: var(--color-surface-sheet);
+    box-shadow: 0 0 0 var(--size-border-width) var(--color-line-border), var(--elevation-e1);
+    pointer-events: none;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-nav {
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-header {
+    margin-top: var(--space-3);
+    background: transparent;
+  }
+
+  .panel-app:has(> .panel-nav) .panel-shell-main {
+    margin-bottom: var(--space-3);
+  }
+
+  /* Clientes e Conversas vazias pintavam o chão por trás da lista e do «Escolha uma conversa»:
+   * no chão não se viam; na folha seriam um bloco lilás. O vazio assenta na folha. */
+  .clientes-2col,
+  .conversas-empty-pane {
+    background: transparent;
+  }
+}
+/* ====== FOLHA DE TRABALHO: FIM ====== */
+
+/* ====== ANEL DE FOCO POR DENTRO NO QUE ENCOSTA NO CORTE (Paulo, 16/12/2026) ======
+ * O anel global (`.panel-root :focus-visible`) é desenhado 2 px FORA da caixa. Numa linha de
+ * largura inteira dentro de uma lista com `overflow` o corte come os lados e sobram os cantos e a
+ * base: uma «borda quebrada» (caso: a linha da conversa aberta em Conversas). A classe é o anel
+ * por fora num elemento que encosta num ancestral que corta; por dentro nunca é cortado (mesma
+ * regra dos campos de texto, no topo do ficheiro). `node scripts/audit-focus-clip.mjs` mede todas
+ * as telas e recusa o anel cortado; quem acrescenta uma linha de largura inteira, uma célula de
+ * grade ou uma faixa que rola, acrescenta aqui o seu seletor. */
+.panel-root :is(
+    .inbox-row,
+    .conferir-row,
+    .clinic-nav-row,
+    .clinic-row-btn,
+    .week-grid-day,
+    .agd-item,
+    .agd-ficha-row,
+    .ic-danger-row,
+    .acomp-card,
+    .inicio-queue-main,
+    .inicio-glance-row,
+    .inicio-link,
+    .agenda-card,
+    .agenda-needs-who,
+    .agenda-needs-yes,
+    .agenda-needs-no,
+    .agenda-wgrid-scroll,
+    .agenda-dteam,
+    .agenda-wgrid-head,
+    .agenda-wblock,
+    .agenda-dteam-block,
+    .kn-sug,
+    .hub-link,
+    .inbox-filters .panel-chip,
+    .acomp-wide .panel-chip
+  ):focus-visible {
+  outline-offset: calc(var(--size-focus-ring-width) * -1);
+}
+/* ====== ANEL DE FOCO POR DENTRO: FIM ====== */
