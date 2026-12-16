@@ -20,6 +20,7 @@ vi.mock('../../realtime/InboxRealtime', async (importOriginal) => {
 })
 
 import { AgendarScreen } from './AgendarScreen'
+import { AgendarMinimizeContext } from './AgendarSteps'
 
 const TZ = 'America/Sao_Paulo'
 
@@ -442,6 +443,52 @@ describe('AgendarScreen embutido nas Conversas (DEC-074)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à conversa' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(navigatePanel).not.toHaveBeenCalled()
+  })
+})
+
+describe('AgendarScreen recolhido na conversa do celular (DEC-345 C)', () => {
+  it('com quem recolhe, cada passo tem «Recolher»; o rascunho diz serviço, dia e hora', async () => {
+    const minimize = vi.fn()
+    const onDraftChange = vi.fn()
+    const api = makeApi()
+    window.history.replaceState(null, '', '/t/t1/conversas/conv_9')
+    render(
+      <AgendarMinimizeContext.Provider value={minimize}>
+        <AgendarScreen
+          tenantId="t1"
+          api={api as unknown as PanelApi}
+          generation={1}
+          embedded={{ conversationId: 'conv_1', contactId: 'c1', onClose: vi.fn(), onDraftChange }}
+        />
+      </AgendarMinimizeContext.Provider>,
+    )
+    await chooseService()
+    await waitFor(() =>
+      expect(onDraftChange).toHaveBeenLastCalledWith({ service: 'Limpeza', when: null, who: null }),
+    )
+    await pickTime('14:15')
+    await waitFor(() =>
+      expect(onDraftChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ service: 'Limpeza', when: expect.stringMatching(/, 14:15$/), who: 'com Ana' }),
+      ),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher Agendar e voltar à conversa' }))
+    expect(minimize).toHaveBeenCalledTimes(1)
+  })
+
+  it('sem quem recolha (desktop, Agenda), não há «Recolher»', async () => {
+    const api = makeApi()
+    window.history.replaceState(null, '', '/t/t1/conversas/conv_9')
+    render(
+      <AgendarScreen
+        tenantId="t1"
+        api={api as unknown as PanelApi}
+        generation={1}
+        embedded={{ conversationId: 'conv_1', contactId: 'c1', onClose: vi.fn() }}
+      />,
+    )
+    await chooseService()
+    expect(screen.queryByRole('button', { name: /^Recolher/ })).toBeNull()
   })
 })
 

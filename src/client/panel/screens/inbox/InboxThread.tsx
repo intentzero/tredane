@@ -14,6 +14,7 @@ import {
   Info,
   MousePointerClick,
   SendHorizontal,
+  X,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
@@ -52,6 +53,7 @@ import {
   type ThreadAction,
 } from "./ThreadActionsSheet";
 import { TransferSheet } from "./TransferSheet";
+import { CLIENT_WEB_CTA_TEXT } from "../../../../clientweb/offer";
 import { ConversasShortcuts } from "./shortcuts";
 import {
   ContactAgendaSheet,
@@ -108,6 +110,15 @@ type Props = {
     onToggle: () => void;
     /** DEC-274(3): «Remarcar» na agenda do contato abre a mesma folha em modo remarcar. */
     onReschedule?: (appointmentId: string) => void;
+    /**
+     * DEC-345 (C), celular: o Agendar está recolhido com o fluxo montado. A conversa mostra uma
+     * barra por cima do compositor com o que já foi escolhido; tocar continua no mesmo passo.
+     */
+    minimized?: {
+      draft: { service: string; when: string | null; who: string | null } | null;
+      onResume: () => void;
+      onDiscard: () => void;
+    };
     /** DEC-343: «Atalhos de teclado» no ⋮ (a folha vive na área, ao lado da lista). */
     onShowShortcuts?: () => void;
   };
@@ -2003,6 +2014,44 @@ export function InboxThread({
         <div className="inbox-composer-wrap">
           <div className="inbox-dock">
             {handoffStrip}
+            {agendarPanel?.minimized ? (
+              <div className="inbox-agendar-min">
+                <Button
+                  id="inbox-agendar-min-resume"
+                  className="inbox-agendar-min-resume"
+                  aria-label={
+                    agendarPanel.minimized.draft
+                      ? `Continuar a marcar: ${[agendarPanel.minimized.draft.service, agendarPanel.minimized.draft.when, agendarPanel.minimized.draft.who].filter(Boolean).join(", ")}`
+                      : "Continuar a marcar"
+                  }
+                  onPress={agendarPanel.minimized.onResume}
+                >
+                  <CalendarClock aria-hidden size={20} strokeWidth={2} />
+                  <span className="inbox-agendar-min-text">
+                    <strong>
+                      {agendarPanel.minimized.draft?.when
+                        ? `A marcar: ${agendarPanel.minimized.draft.when}`
+                        : "Agendar em andamento"}
+                    </strong>
+                    {agendarPanel.minimized.draft ? (
+                      <span>
+                        {[agendarPanel.minimized.draft.service, agendarPanel.minimized.draft.who]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="inbox-agendar-min-go">Continuar</span>
+                </Button>
+                <Button
+                  className="panel-icon-btn"
+                  aria-label="Descartar o agendamento em andamento"
+                  onPress={agendarPanel.minimized.onDiscard}
+                >
+                  <X aria-hidden size={20} strokeWidth={2} />
+                </Button>
+              </div>
+            ) : null}
             <div className="inbox-dock-pills">
               {/* DEC-274(2): «Próximo» abre a agenda do contato (Remarcar / Cancelar por horário). */}
               {nextAppointment ? (
@@ -2039,7 +2088,9 @@ export function InboxThread({
                   </span>
                   <span className="inbox-next-appt-more">Ver</span>
                 </Button>
-              ) : upcomingLoad === "ready" ? (
+              ) : upcomingLoad === "ready" && !agendarPanel?.minimized ? (
+                /* DEC-345 (Em aberto fechado): com o Agendar recolhido a barra já diz o que se está a marcar;
+                   a faixa vazia sai para não empilhar três blocos por cima do compositor. */
                 <Button
                   className="inbox-next-appt"
                   isDisabled={busy}
@@ -2051,6 +2102,18 @@ export function InboxThread({
                     <span>Sem horários marcados</span>
                   </span>
                   <span className="inbox-next-appt-more">Marcar</span>
+                </Button>
+              ) : null}
+              {/* DEC-345 (A): o link da agenda num toque, onde a pessoa está quando a cliente pede horário. */}
+              {windowOpen && !blocked ? (
+                <Button
+                  className="inbox-send-agenda"
+                  isDisabled={busy}
+                  aria-label={`Enviar «${CLIENT_WEB_CTA_TEXT}» para ${contactFirstName}`}
+                  onPress={() => setAgendaSheet({ kind: "send" })}
+                >
+                  <SendHorizontal aria-hidden size={18} strokeWidth={2} />
+                  <span>Enviar agenda</span>
                 </Button>
               ) : null}
               {!windowOpen && upcoming.length === 0 ? (

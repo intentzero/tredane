@@ -100,6 +100,8 @@ type Props = {
     quote?: string | null
     /** DEC-231 (2): «Remarcar por ela» — abre em modo remarcar este compromisso. */
     rescheduleAppointmentId?: string
+    /** DEC-345 (C): o que já foi escolhido, para a barra do Agendar recolhido (null: nada). */
+    onDraftChange?: (draft: AgendarDraft | null) => void
   }
   /**
    * DEC-320 (4)–(6): no desktop (a partir de 1024 px) o Agendar abre num painel ao lado da
@@ -112,6 +114,9 @@ type Props = {
     pick: AgendarPick | null
   }
 }
+
+/** DEC-345 (C): resumo do Agendar recolhido na conversa (celular). */
+export type AgendarDraft = { service: string; when: string | null; who: string | null }
 
 type Service = ClinicConfigSnapshot['services'][number]
 
@@ -699,6 +704,25 @@ function AgendarScreenInner({ tenantId, api, generation, embedded, panel }: Prop
     if (service) setScreen((cur) => (cur === 'cliente' || cur === 'ficha' ? cur : visit.zoned && !zonesReady ? 'zonas' : 'quando'))
     // Só o toque novo conta (nonce); o resto é o estado do momento.
   }, [pick?.nonce])
+
+  // DEC-345 (C): a conversa mostra o rascunho na barra do Agendar recolhido.
+  const onDraftChange = embedded?.onDraftChange
+  const draftTz = config?.settings.timezone ?? 'America/Sao_Paulo'
+  const draftToday = allDays[0]
+  useEffect(() => {
+    if (!onDraftChange) return
+    onDraftChange(
+      service
+        ? {
+            service: service.name,
+            when: selected
+              ? `${whenDay(date, draftTz, draftToday)}, ${formatSlotTime(selected.startsAt, draftTz)}`
+              : null,
+            who: selected ? `com ${shortProName(selected.professionalName)}` : null,
+          }
+        : null,
+    )
+  }, [onDraftChange, service, selected, date, draftTz, draftToday])
 
   function back() {
     if (panel) panel.onClose()
